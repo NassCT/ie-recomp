@@ -7,7 +7,7 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString(
 
 export const saves: Save[] = [
   { id: "1", player: "Mark", team: "Raimon", chapter: 3, finished: false, level: 18, members: 16, playMinutes: 760, lastPlayed: hoursAgo(2), art: "a18" },
-  { id: "2", player: "Mark", team: "Raimon", chapter: 2, finished: false, level: 11, members: 12, playMinutes: 425, lastPlayed: hoursAgo(26), art: "a02" },
+  { id: "2", player: "Mark", copy: 1, team: "Raimon", chapter: 2, finished: false, level: 11, members: 12, playMinutes: 425, lastPlayed: hoursAgo(26), art: "a02" },
   { id: "3", player: "Mark", team: "Raimon", chapter: 1, finished: false, level: 1, members: 11, playMinutes: 12, lastPlayed: hoursAgo(24 * 38), art: "a13" },
 ];
 

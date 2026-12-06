@@ -3,6 +3,7 @@
 // « line » : quelques icônes fines pour les petits contrôles (fenêtre, flèches).
 export const filled = {
   "copy": "<path fill=\"currentColor\" d=\"M8 2h12v14H8z\"/><path fill=\"var(--i2)\" d=\"M10 4h8v10h-8z\"/><path fill=\"currentColor\" d=\"M4 7h2.5v12.5H16V22H4z\"/>",
+  "pen": "<path fill=\"currentColor\" d=\"M15.5 2.5l6 6L9 21H3v-6z\"/><path fill=\"var(--i2)\" d=\"M15.5 6l2.5 2.5L7.8 18.7H5.3v-2.5z\"/>",
   "trash": "<path fill=\"currentColor\" d=\"M8.5 1.5h7l1 2H21v3H3v-3h4.5z\"/><path fill=\"currentColor\" d=\"M5 8h14l-1.2 14H6.2z\"/><path fill=\"var(--i2)\" d=\"M9 10.5h2v9H9zM13 10.5h2v9h-2z\"/>",
   "monitor": "<path fill=\"currentColor\" d=\"M2 3h20v14H2z\"/><path fill=\"var(--i2)\" d=\"M4 5h16v10H4z\"/><path fill=\"currentColor\" d=\"M10 17h4v3h3v2H7v-2h3z\"/>",
   "pad": "<path fill=\"currentColor\" d=\"M7 6h10a5.5 5.5 0 0 1 5.2 7.3l-1.3 3.6a2.8 2.8 0 0 1-4.8.8L14.6 16H9.4l-1.5 1.7a2.8 2.8 0 0 1-4.8-.8l-1.3-3.6A5.5 5.5 0 0 1 7 6z\"/><path fill=\"var(--i2)\" d=\"M6.7 9h1.8v1.8h1.8v1.8H8.5v1.8H6.7v-1.8H4.9v-1.8h1.8z\"/><circle fill=\"var(--i2)\" cx=\"16\" cy=\"10.2\" r=\"1.2\"/><circle fill=\"var(--i2)\" cx=\"18.2\" cy=\"12.6\" r=\"1.2\"/>",

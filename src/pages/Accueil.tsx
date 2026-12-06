@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Act, Chapters, Sk } from "../components/ui";
 import { LineIcon } from "../icons/Icon";
 import { Art } from "../lib/art";
-import { ago, playTime } from "../lib/format";
+import { ago, playTime, saveName } from "../lib/format";
 import type { Save } from "../data/types";
 
 /** Accueil : l'illustration en grand, Continuer, et la seule sauvegarde choisie. */
@@ -25,7 +25,7 @@ export function Accueil({ save, count, running, error, menuOpen, onChange, onPla
           <Art id={save.art} className="hthumb" />
           <div className="in">
             <div className="lab">{t("accueil.choisie")}</div>
-            <b>{t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })}</b>
+            <b>{saveName(t, save)}</b>
             <small>{t("accueil.carteInfo", { equipe: save.team, joueurs: save.members, temps: playTime(t, save.playMinutes), quand: when })}</small>
             <Chapters done={save.chapter} />
           </div>

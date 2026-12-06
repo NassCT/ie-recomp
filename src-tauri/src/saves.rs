@@ -92,8 +92,40 @@ pub struct SaveFile {
     pub id: String,
     /// Date de la dernière modification, en millisecondes depuis 1970.
     pub modified: u64,
+    /// Le nom donné par le joueur et le numéro de copie (à côté, dans `<nom>-<n>.nom.json`).
+    #[serde(flatten)]
+    pub label: Label,
     #[serde(flatten)]
     pub summary: Summary,
+}
+
+/// Comment la sauvegarde s'appelle à l'écran. Sans nom, le launcher affiche « JOUEUR · Chapitre N » ;
+/// `copy` ajoute « (Copie) », « (Copie 2) »… Rangé à côté du .sav, jamais dedans : le jeu écrase
+/// le .sav à chaque enregistrement et sa somme de contrôle doit rester juste.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Label {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy: Option<u32>,
+}
+
+fn label_of(path: &Path) -> std::path::PathBuf {
+    path.with_extension("nom.json")
+}
+
+fn read_label(path: &Path) -> Label {
+    std::fs::read_to_string(label_of(path)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
+fn write_label(path: &Path, l: &Label) -> Result<(), String> {
+    let file = label_of(path);
+    if *l == Label::default() {
+        let _ = std::fs::remove_file(&file);
+        return Ok(());
+    }
+    std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| format!("écriture du nom impossible : {e}"))
 }
 
 /// Les sauvegardes `.sav` d'un dossier (les fichiers illisibles ou d'un autre jeu sont ignorés).
@@ -109,7 +141,7 @@ pub fn list(dir: &Path) -> Vec<SaveFile> {
                 return None;
             }
             let modified = e.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64;
-            Some(SaveFile { id: e.file_name().to_string_lossy().into_owned(), modified, summary })
+            Some(SaveFile { id: e.file_name().to_string_lossy().into_owned(), modified, label: read_label(&e.path()), summary })
         })
         .collect();
     out.sort_by(|a, b| b.modified.cmp(&a.modified));
@@ -195,10 +227,31 @@ pub fn import(dir: &Path, from: &Path) -> Result<String, String> {
 }
 
 /// Une copie de la sauvegarde, sous le premier numéro libre (« mark-1 » → « mark-2 »).
+/// Elle garde le nom de l'originale avec le premier numéro de copie libre parmi les sauvegardes
+/// du même nom : la copie d'une copie devient « (Copie 2) », pas « (Copie) (Copie) ».
 pub fn duplicate(dir: &Path, id: &str) -> Result<String, String> {
     let from = checked(dir, id)?;
     let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
-    copy_in(dir, &from, &file_name_for(base_of(&stem)))
+    let label = read_label(&from);
+    // Sans nom donné, ce sont les sauvegardes du même joueur qui comptent.
+    let key = |f: &SaveFile| match &f.label.name {
+        Some(n) => format!("nom:{n}"),
+        None => format!("joueur:{}", f.summary.player),
+    };
+    let all = list(dir);
+    let mine = all.iter().find(|f| f.id == id).map(key).unwrap_or_default();
+    let used: Vec<u32> = all.iter().filter(|f| key(f) == mine).filter_map(|f| f.label.copy).collect();
+    let copy = (1..).find(|n| !used.contains(n)).unwrap();
+    let name = copy_in(dir, &from, &file_name_for(base_of(&stem)))?;
+    write_label(&dir.join(&name), &Label { name: label.name, copy: Some(copy) })?;
+    Ok(name)
+}
+
+/// Donne un nom à la sauvegarde ; un nom vide remet le nom de départ. Ce n'est plus une « copie ».
+pub fn rename(dir: &Path, id: &str, name: &str) -> Result<(), String> {
+    let path = checked(dir, id)?;
+    let name: String = name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
+    write_label(&path, &Label { name: (!name.is_empty()).then_some(name), copy: None })
 }
 
 /// Copie la sauvegarde là où le joueur l'a choisi.
@@ -216,9 +269,11 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     let name = (0..).map(|n| if n == 0 { format!("{stem}.sav") } else { format!("{stem}.{n}.sav") }).find(|f| !bin.join(f).exists()).unwrap();
     let to = bin.join(&name);
     std::fs::rename(&from, &to).map_err(|e| format!("impossible de supprimer {id} : {e}"))?;
-    let ach = achievements_of(&from);
-    if ach.is_file() {
-        let _ = std::fs::rename(&ach, achievements_of(&to));
+    for side in [achievements_of(&from), label_of(&from)] {
+        if side.is_file() {
+            let ext = side.file_name().unwrap().to_string_lossy().split_once('.').map(|(_, x)| x.to_string()).unwrap();
+            let _ = std::fs::rename(&side, to.with_extension(ext));
+        }
     }
     Ok(())
 }
@@ -325,6 +380,20 @@ mod tests {
         export(&dir, "mark-2.sav", &root.join("copie.sav")).unwrap();
         assert_eq!(std::fs::read(root.join("copie.sav")).unwrap(), save(Some(4), true));
 
+        // Noms : la copie d'une copie prend le numéro suivant ; renommer en fait une sauvegarde à part.
+        assert_eq!(read_label(&dir.join("mark-2.sav")), Label { name: None, copy: Some(1) });
+        assert_eq!(duplicate(&dir, "mark-2.sav").unwrap(), "mark-3.sav");
+        assert_eq!(read_label(&dir.join("mark-3.sav")).copy, Some(2));
+        rename(&dir, "mark-3.sav", "  Avant la finale ").unwrap();
+        assert_eq!(read_label(&dir.join("mark-3.sav")), Label { name: Some("Avant la finale".into()), copy: None });
+        duplicate(&dir, "mark-3.sav").unwrap();
+        assert_eq!(read_label(&dir.join("mark-4.sav")), Label { name: Some("Avant la finale".into()), copy: Some(1) });
+        rename(&dir, "mark-4.sav", "").unwrap();
+        assert!(!dir.join("mark-4.nom.json").exists());
+        remove(&dir, "mark-3.sav").unwrap();
+        assert!(dir.join("supprimees/mark-3.nom.json").is_file());
+        remove(&dir, "mark-4.sav").unwrap();
+
         remove(&dir, "mark-1.sav").unwrap();
         remove(&dir, "mark-2.sav").unwrap();
         duplicate(&dir, "mark-2.sav").unwrap_err();
@@ -332,6 +401,6 @@ mod tests {
         let ids: Vec<String> = list(&dir).into_iter().map(|s| s.id).collect();
         std::fs::remove_dir_all(&root).unwrap();
         assert!(ids.is_empty());
-        assert_eq!(kept.len(), 4); // mark-1 et mark-2, chacune avec ses succès
+        assert_eq!(kept.len(), 10); // mark-1 à mark-4 avec leurs succès, et les noms de mark-2 et mark-3
     }
 }

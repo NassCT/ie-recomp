@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";
-import { ago } from "../lib/format";
+import { ago, saveName } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
 
 export function SaveMenu({ saves, current, onPick, onManage, onImport }: { saves: Save[]; current: string; onPick: (id: string) => void; onManage: () => void; onImport: () => void }) {
@@ -13,7 +13,7 @@ export function SaveMenu({ saves, current, onPick, onManage, onImport }: { saves
       {saves.map((s) => (
         <button key={s.id} className={`mi${s.id === current ? " on" : ""}`} onClick={() => onPick(s.id)}>
           <Art id={s.art} className="mthumb" />
-          <div className="tx"><b>{t("accueil.carteNom", { joueur: s.player, chapitre: s.chapter })}</b>
+          <div className="tx"><b>{saveName(t, s)}</b>
             <small>{t("accueil.menuInfo", { equipe: s.team, niveau: s.level, quand: ago(t, s.lastPlayed, i18n.language) })}</small></div>
           {s.id === current && <Icon name="check" />}
         </button>

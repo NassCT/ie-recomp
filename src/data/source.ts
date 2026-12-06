@@ -10,7 +10,7 @@ import type { Mod, Save, Shot } from "./types";
 /** Ce que renvoie la commande Rust `list_saves` (src-tauri/src/saves.rs). */
 interface SaveFile {
   id: string; modified: number; playFrames: number; chapter: number; finished: boolean;
-  level: number; members: number; player: string; team: string;
+  level: number; members: number; player: string; team: string; name?: string; copy?: number;
 }
 
 // Une illustration par chapitre, en attendant celles de la cartouche (2.3.e-4, suite).
@@ -18,7 +18,7 @@ const chapterArt = ["a13", "a13", "a02", "a18", "a12", "a16", "a25", "a04", "a05
 
 export function toSave(f: SaveFile): Save {
   return {
-    id: f.id, player: f.player, team: f.team, chapter: f.chapter, finished: f.finished, level: f.level,
+    id: f.id, player: f.player, name: f.name, copy: f.copy, team: f.team, chapter: f.chapter, finished: f.finished, level: f.level,
     members: f.members, playMinutes: Math.round(f.playFrames / 3600), lastPlayed: new Date(f.modified).toISOString(),
     art: chapterArt[f.chapter] ?? "a18",
   };
@@ -71,6 +71,11 @@ export async function importSave(): Promise<string | null> {
 
 export async function duplicateSave(id: string): Promise<string> {
   return inTauri ? invoke<string>("duplicate_save", { id }) : browserOnly("Dupliquer");
+}
+
+/** Donne un nom à une sauvegarde (vide : le nom de départ). */
+export async function renameSave(id: string, name: string): Promise<void> {
+  return inTauri ? invoke("rename_save", { id, name }) : browserOnly("Renommer");
 }
 
 /** Demande où enregistrer la copie ; renvoie false si le joueur a annulé. */

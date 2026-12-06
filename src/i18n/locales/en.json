@@ -8,7 +8,8 @@
     "reduire": "Minimise",
     "agrandir": "Maximise",
     "fermer": "Close",
-    "annuler": "Cancel"
+    "annuler": "Cancel",
+    "valider": "OK"
   },
   "onglets": {
     "accueil": "Home",
@@ -103,7 +104,13 @@
     "exportee": "Save exported",
     "supprimee": "Save deleted (kept in saves/supprimees)",
     "supprimerTitre": "Delete this save?",
-    "supprimerTexte": "“{{nom}}” will be removed from the list. The file is kept in the saves/supprimees folder: you can put it back by hand."
+    "supprimerTexte": "“{{nom}}” will be removed from the list. The file is kept in the saves/supprimees folder: you can put it back by hand.",
+    "renommer": "Rename",
+    "renommerTitre": "Rename this save",
+    "renommerTexte": "Leave empty to go back to the default name (player and chapter).",
+    "renommee": "Save renamed",
+    "copie": "Copy",
+    "copieN": "Copy {{n}}"
   },
   "mods": {
     "titre": "Mods",

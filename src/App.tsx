@@ -13,13 +13,14 @@ import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
 import { games, version } from "./data/mock";
-import { currentSave, deleteSave, duplicateSave, exportSave, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
-import { Confirm, Toast, type Note } from "./components/Dialogs";
+import { currentSave, deleteSave, duplicateSave, exportSave, renameSave, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
 import type { Mod, Save, Shot } from "./data/types";
 import { Art } from "./lib/art";
+import { saveName } from "./lib/format";
 import { languages, setLanguage } from "./i18n";
 
 type Menu = "save" | "lang" | "game" | null;
@@ -83,11 +84,13 @@ export default function App() {
   // Gérer les sauvegardes : chaque action relit la liste, choisit la nouvelle sauvegarde, et dit ce qui s'est passé.
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
+  const [renaming, setRenaming] = useState<Save | null>(null);
   const fail = (e: unknown) => setNote({ text: String(e).replace(/^Error: /, ""), error: true });
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   const saveActions = {
     onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("sauvegardes.importee") })); }).catch(fail); },
     onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("sauvegardes.dupliquee") }))).catch(fail),
+    onRename: (id: string) => setRenaming(saves?.find((s) => s.id === id) ?? null),
     onExport: (id: string) => exportSave(id).then((done) => { if (done) setNote({ text: t("sauvegardes.exportee") }); }).catch(fail),
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
   };
@@ -112,7 +115,8 @@ export default function App() {
   // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); }
+      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setRenaming(null); }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const i = pages.findIndex(([id]) => id === page);
       if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
     };
@@ -147,7 +151,13 @@ export default function App() {
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("sauvegardes.supprimerTitre")} ok={t("sauvegardes.supprimer")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
-          text={t("sauvegardes.supprimerTexte", { nom: t("accueil.carteNom", { joueur: confirmDelete.player, chapitre: confirmDelete.chapter }) })} />
+          text={t("sauvegardes.supprimerTexte", { nom: saveName(t, confirmDelete) })} />
+      </>}
+      {renaming && <>
+        <div className="veil" onClick={() => setRenaming(null)} />
+        <Prompt title={t("sauvegardes.renommerTitre")} text={t("sauvegardes.renommerTexte")} value={renaming.name ?? ""}
+          placeholder={saveName(t, { ...renaming, name: undefined, copy: undefined })} onCancel={() => setRenaming(null)}
+          onOk={(v) => { const id = renaming.id; setRenaming(null); renameSave(id, v).then(() => reload(id)).then(() => setNote({ text: t("sauvegardes.renommee") })).catch(fail); }} />
       </>}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News version={version.available} onClose={() => setNews(false)} />}

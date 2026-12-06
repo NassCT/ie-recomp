@@ -84,6 +84,12 @@ fn duplicate_save(id: String) -> Result<String, String> {
     saves::duplicate(&root().join("saves"), &id)
 }
 
+/// Donne un nom à une sauvegarde (vide : le nom de départ).
+#[tauri::command]
+fn rename_save(id: String, name: String) -> Result<(), String> {
+    saves::rename(&root().join("saves"), &id, &name)
+}
+
 /// Copie une sauvegarde là où le joueur l'a choisi.
 #[tauri::command]
 fn export_save(id: String, path: String) -> Result<(), String> {
@@ -117,6 +123,18 @@ fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
     mods::set_enabled(&root(), &id, on)
 }
 
+/// Installe un mod (dossier ou .zip) en le copiant dans `mods/`.
+#[tauri::command]
+fn install_mod(path: String) -> Result<mods::Installed, String> {
+    mods::install(&root(), std::path::Path::new(&path))
+}
+
+/// Désinstalle un mod (mis de côté dans `mods/.supprimes/`).
+#[tauri::command]
+fn uninstall_mod(id: String) -> Result<(), String> {
+    mods::uninstall(&root(), &id)
+}
+
 /// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
@@ -135,7 +153,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(root().join("screenshots"), false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, export_save, delete_save])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

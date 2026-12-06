@@ -4,13 +4,13 @@ import { Icon, PlayIcon, type FilledName } from "../icons/Icon";
 
 type SkProps = {
   children?: ReactNode; icon?: FilledName; on?: boolean; size?: "sm" | "lg"; red?: boolean;
-  className?: string; title?: string; onClick?: () => void;
+  className?: string; title?: string; type?: "button" | "submit"; onClick?: () => void;
 };
 /** Bouton ou onglet incliné. `on` = élément choisi (encoche jaune intérieure). */
-export function Sk({ children, icon, on, size, red, className = "", title, onClick }: SkProps) {
+export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick }: SkProps) {
   const cls = ["sk", on && "on", size, red && "red", className].filter(Boolean).join(" ");
   return (
-    <button className={cls} title={title} aria-pressed={on} onClick={onClick}>
+    <button type={type} className={cls} title={title} aria-pressed={on} onClick={onClick}>
       {icon && <Icon name={icon} />}{children}
     </button>
   );

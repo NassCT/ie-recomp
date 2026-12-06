@@ -8,7 +8,8 @@
     "reduire": "Réduire",
     "agrandir": "Agrandir",
     "fermer": "Fermer",
-    "annuler": "Annuler"
+    "annuler": "Annuler",
+    "valider": "Valider"
   },
   "onglets": {
     "accueil": "Accueil",
@@ -103,7 +104,13 @@
     "exportee": "Sauvegarde exportée",
     "supprimee": "Sauvegarde supprimée (gardée dans saves/supprimees)",
     "supprimerTitre": "Supprimer la sauvegarde ?",
-    "supprimerTexte": "« {{nom}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/supprimees : tu pourras la remettre à la main."
+    "supprimerTexte": "« {{nom}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/supprimees : tu pourras la remettre à la main.",
+    "renommer": "Renommer",
+    "renommerTitre": "Renommer la sauvegarde",
+    "renommerTexte": "Laisse vide pour reprendre le nom de départ (joueur et chapitre).",
+    "renommee": "Sauvegarde renommée",
+    "copie": "Copie",
+    "copieN": "Copie {{n}}"
   },
   "mods": {
     "titre": "Mods",

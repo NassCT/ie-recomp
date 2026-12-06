@@ -251,7 +251,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .side2 .sk { height: 32px; font-size: 12.5px; }
 
 /* ---------- sauvegardes ---------- */
-.save-row { grid-template-columns: 52px 1.3fr 1fr 56px 62px; height: 56px; }
+.save-row { grid-template-columns: 52px minmax(0, 1fr) 72px 50px; gap: 12px; height: 56px; }
+/* Un nom donné par le joueur peut être long : une ligne, coupée par « … » (le nom entier est en infobulle). */
+.save-row > div:nth-of-type(1) { min-width: 0; }
+.save-row .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.save-row .nm2 { display: flex; gap: 5px; white-space: nowrap; min-width: 0; }
+.save-row .nm2 span { overflow: hidden; text-overflow: ellipsis; }
+.save-row .nm2 em { flex: none; font-style: inherit; color: var(--yellow); }
+.save-row.picked .nm2 em { color: #fff3c4; }
 .save-row .n { font-family: KT; text-align: right; } .save-row .n small { font-family: KS; font-size: 10px; opacity: .8; margin-right: 2px; }
 .save-row .d2 { text-align: right; font-size: 12px; opacity: .85; }
 .save-row .chapters i { height: 6px; }
@@ -365,6 +372,12 @@ i.art { display: block; font-style: normal; }
 .modal.confirm { width: 460px; top: 180px; }
 .modal.confirm .hd h2 { font-size: 24px; }
 .modal.confirm p { margin: 4px 0 0; font-size: 14px; color: #dbe9ff; line-height: 1.5; }
+.modal.confirm .field + p { margin-top: 10px; font-size: 12.5px; color: #9fb4dc; }
+/* Champ de texte : même cadre que les lignes, le contour clair quand on écrit dedans. */
+.field { display: block; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #2c5bb8; border-radius: 3px;
+  background: rgba(4, 12, 34, .85); color: #fff; font-family: KS; font-size: 15px; outline: none; }
+.field:focus { border-color: var(--cyan); box-shadow: inset 4px 0 0 var(--yellow); }
+.field::placeholder { color: #6f86b5; }
 /* Dans la barre du bas, par-dessus les aides, le temps de le lire : il ne cache aucun bouton. */
 .toast { position: absolute; left: 36px; bottom: 7px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: 520px;
   padding: 10px 16px; font-family: KS; font-size: 13px; color: #fff; isolation: isolate; }

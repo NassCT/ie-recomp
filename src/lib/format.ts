@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import type { Save } from "../data/types";
 
 /** « il y a 2 h », « hier », ou la date courte (03/12) selon la langue. */
 export function ago(t: TFunction, iso: string, lang: string): string {
@@ -12,4 +13,17 @@ export function ago(t: TFunction, iso: string, lang: string): string {
 /** Temps de jeu : « 12 h 40 ». */
 export function playTime(t: TFunction, minutes: number): string {
   return t("temps.jeu", { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, "0") });
+}
+
+/** Le nom d'une sauvegarde à l'écran : celui du joueur, ou « Mark · Chapitre 3 », puis « (Copie 2) ». */
+export function saveName(t: TFunction, s: Save): string {
+  const [base, copy] = saveNameParts(t, s);
+  return copy ? `${base} ${copy}` : base;
+}
+
+/** Le nom et « (Copie 2) » à part, pour couper le nom sans jamais couper le numéro de copie. */
+export function saveNameParts(t: TFunction, s: Save): [string, string | null] {
+  const base = s.name ?? (s.chapter === 1 && s.level === 1 ? t("sauvegardes.nouvelle") : t("accueil.carteNom", { joueur: s.player, chapitre: s.chapter }));
+  if (!s.copy) return [base, null];
+  return [base, `(${s.copy === 1 ? t("sauvegardes.copie") : t("sauvegardes.copieN", { n: s.copy })})`];
 }

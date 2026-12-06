@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Bar, Sk } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import type { Achievement, Save } from "../data/types";
+import { saveName } from "../lib/format";
 
 type Filter = "tous" | "debloques" | "enCours" | "verrouilles";
 const state = (a: Achievement) => (a.progress >= 1 ? "unlocked" : a.progress > 0 ? "progress" : "locked");
@@ -27,8 +28,8 @@ export function Succes({ list, save }: { list: Achievement[]; save: Save }) {
     || (filter === "enCours" && a.progress > 0 && a.progress < 1) || (filter === "verrouilles" && a.progress === 0));
   return (
     <>
-      <div className="ttl"><h1>{t("succes.titre")}</h1><span>{t("succes.sauvegarde", { nom: t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter }) })}</span></div>
-      <div className="tools"><Sk size="sm" icon="save">{t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })} <LineIcon name="down" /></Sk></div>
+      <div className="ttl"><h1>{t("succes.titre")}</h1><span>{t("succes.sauvegarde", { nom: saveName(t, save) })}</span></div>
+      <div className="tools"><Sk size="sm" icon="save">{saveName(t, save)} <LineIcon name="down" /></Sk></div>
       <div className="vp summary">
         <div className="big">{got}<small>/ {list.length}</small></div>
         <div className="pb"><div className="row2">{t("succes.progression")}<b>{Math.round((100 * got) / list.length)} %</b></div><Bar value={got / list.length} /></div>

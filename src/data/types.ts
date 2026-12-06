@@ -7,6 +7,10 @@ export type ArtId = string;
 export interface Save {
   id: string;
   player: string;
+  /** Le nom donné par le joueur (sinon « JOUEUR · Chapitre N »). */
+  name?: string;
+  /** Numéro de copie : « (Copie) », « (Copie 2) »… */
+  copy?: number;
   team: string;
   chapter: number; // 1 à 10
   /** L'histoire est finie (le jeu montre le chapitre 10 avec un éclair). */
