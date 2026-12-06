@@ -14,6 +14,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 - L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
 
 ### Ajouté
+- Les vraies sauvegardes (feuille de route 2.3.e-4) : le côté Rust lit le dossier `saves/` du jeu (`src-tauri/src/saves.rs`, même format que le port C++, 6 tests) ; Accueil, Sauvegardes, menu « Changer » et Succès les affichent ; les 23 succès sont calculés à partir de la sauvegarde choisie (`src/data/achievements.ts`). Écran provisoire quand il n'y a aucune sauvegarde. Exemple `cargo run --example save_info -- <dossier>`.
 - Squelette Tauri 2 + React + TypeScript : fenêtre sans bordure de 1100 × 680, boutons réduire / agrandir / fermer (feuille de route 2.3.e-2).
 - Le style du design validé (`src/styles/app.css`) et les icônes dessinées pour le projet (`src/icons/`).
 - Les pages Accueil, Sauvegardes, Mods, Succès, Galerie et Paramètres (Affichage), les menus Jeu, Langue et « Changer de sauvegarde », la fenêtre Nouveautés, avec des données d'exemple.

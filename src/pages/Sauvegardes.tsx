@@ -4,6 +4,7 @@ import { Act, Chapters, Sk } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago, playTime } from "../lib/format";
+import { rules, unlockedCount } from "../data/achievements";
 import type { Save } from "../data/types";
 
 type Sort = "recentes" | "chapitre" | "niveau";
@@ -50,7 +51,7 @@ export function Sauvegardes({ saves, current, onPick, onPlay }: { saves: Save[];
             <div><small>{t("sauvegardes.niveau")}</small><b>{s.level}</b></div>
             <div><small>{t("sauvegardes.effectif")}</small><b>{s.members}</b></div>
             <div><small>{t("sauvegardes.temps")}</small><b>{playTime(t, s.playMinutes)}</b></div>
-            <div><small>{t("sauvegardes.succes")}</small><b>{s.achievements}/23</b></div>
+            <div><small>{t("sauvegardes.succes")}</small><b>{unlockedCount(s)}/{rules.length}</b></div>
           </div>
           <div className="row2">{t("sauvegardes.equipe", { equipe: s.team, quand: when(s) })}<b>{t("sauvegardes.chapitreSur", { chapitre: s.chapter })}</b></div>
           <Chapters done={s.chapter} />

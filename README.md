@@ -10,12 +10,13 @@ Le design (règles, écrans, maquettes) est décrit dans [ie2-recomp-projet/docs
 
 | Fait | À faire (feuille de route) |
 |---|---|
-| Fenêtre Tauri sans bordure, boutons réduire / agrandir / fermer | Lire la vraie cartouche, les sauvegardes, les succès, les mods et les captures ; lancer le jeu (2.3.e-4) |
+| Fenêtre Tauri sans bordure, boutons réduire / agrandir / fermer | Lire la vraie cartouche, les mods et les captures ; lancer le jeu (2.3.e-4) |
 | Toutes les pages du design : Accueil, Sauvegardes, Mods, Succès, Galerie, Paramètres (Affichage) | Premier lancement, écrans vides, autres sections des Paramètres, recherche `Ctrl K`, menu pause (2.3.e-5) |
 | Menus Jeu, Langue et « Changer de sauvegarde », fenêtre Nouveautés | |
 | Traductions français et anglais, vérification automatique | |
+| **Les vraies sauvegardes** du dossier `saves/` du jeu, et les succès calculés à partir d'elles | |
 
-Les données affichées sont pour l'instant des **exemples** (`src/data/mock.ts`).
+Dans la vraie fenêtre, les sauvegardes viennent du dossier `saves/` du jeu (à côté du launcher, ou celui donné par la variable `IE2_ROOT` en développement). Le reste (mods, captures, jeux) est encore des **exemples** (`src/data/mock.ts`), comme tout dans le navigateur.
 
 ## Lancer en développement
 
@@ -25,6 +26,7 @@ Il faut [Node.js](https://nodejs.org) 20 ou plus et [Rust](https://rustup.rs). S
 npm install
 npm run tauri dev     # la vraie fenêtre du launcher
 npm run dev           # seulement l'interface, dans le navigateur (http://localhost:1420)
+IE2_ROOT=/chemin/du/jeu npm run tauri dev   # avec les sauvegardes d'un dossier de jeu
 ```
 
 Dans le navigateur, l'adresse choisit l'écran : `#sauvegardes`, `#succes`, `#accueil/lang`, `#accueil/news`…
@@ -35,6 +37,7 @@ Les illustrations : sans image, le launcher affiche un dégradé neutre. Pour vo
 
 ```bash
 npm test              # traductions + types TypeScript
+cd src-tauri && cargo test --lib   # lecture des sauvegardes (fichiers fabriqués par les tests)
 npm run build         # interface de production (dist/)
 npm run tauri build   # application complète
 ```

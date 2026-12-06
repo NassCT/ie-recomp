@@ -237,5 +237,9 @@
     "maj": "Mettre à jour",
     "plusTard": "Plus tard",
     "toutes": "Toutes les versions"
+  },
+  "vide": {
+    "sauvegardesTitre": "Aucune sauvegarde",
+    "sauvegardes": "Aucune sauvegarde n’a été trouvée dans le dossier « saves » du jeu. Lance une partie et enregistre-la, ou importe une sauvegarde .sav."
   }
 }

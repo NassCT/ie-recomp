@@ -11,7 +11,10 @@ import { Mods } from "./pages/Mods";
 import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
-import { achievements, games, mods as initialMods, saves, shots, version } from "./data/mock";
+import { games, mods as initialMods, shots, version } from "./data/mock";
+import { loadSaves } from "./data/source";
+import { achievementsFor } from "./data/achievements";
+import type { Save } from "./data/types";
 import { Art } from "./lib/art";
 import { languages, setLanguage } from "./i18n";
 
@@ -33,19 +36,31 @@ function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
+/** Aucune sauvegarde dans le dossier du jeu. Écran provisoire : les écrans vides sont à concevoir (2.3.e-5). */
+function NoSave() {
+  const { t } = useTranslation();
+  return <div className="page empty"><div className="vp"><div className="vt">{t("vide.sauvegardesTitre")}</div><p>{t("vide.sauvegardes")}</p></div></div>;
+}
+
 export default function App() {
   const { t, i18n } = useTranslation();
   const init = useMemo(fromHash, []);
   const [page, setPage] = useState<PageId>(init.page);
   const [menu, setMenu] = useState<Menu>(init.menu);
   const [news, setNews] = useState(init.news);
-  const [saveId, setSaveId] = useState(saves[0].id);
+  const [saves, setSaves] = useState<Save[] | null>(null);
+  const [saveId, setSaveId] = useState("");
   const [gameId, setGameId] = useState(games[0].id);
   const [music, setMusic] = useState(true);
   const [mods, setMods] = useState(initialMods);
   const langs = useMemo(languages, []);
 
-  const save = saves.find((s) => s.id === saveId)!;
+  // Les sauvegardes du dossier du jeu (côté Rust) ; la plus récente est choisie au départ.
+  useEffect(() => {
+    loadSaves().then((list) => { setSaves(list); setSaveId((cur) => cur || list[0]?.id || ""); })
+      .catch((e) => { console.error("Lecture des sauvegardes impossible", e); setSaves([]); });
+  }, []);
+  const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const game = games.find((g) => g.id === gameId)!;
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
   const play = () => console.info("Lancer le jeu avec la sauvegarde", saveId); // branché en 2.3.e-4
@@ -70,17 +85,19 @@ export default function App() {
         hasUpdate music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {home && <Accueil save={save} count={saves.length} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
-      {page === "sauvegardes" && <Sauvegardes saves={saves} current={saveId} onPick={setSaveId} onPlay={play} />}
+      {save ? (<>
+        {home && <Accueil save={save} count={saves!.length} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
+        {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} onPick={setSaveId} onPlay={play} />}
+        {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
+        {page === "galerie" && <Galerie shots={shots} saveName={t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })} />}
+      </>) : saves && ["accueil", "sauvegardes", "succes", "galerie"].includes(page) && <NoSave />}
       {page === "mods" && <Mods mods={mods} onToggle={(id, on) => setMods(mods.map((m) => (m.id === id ? { ...m, enabled: on } : m)))} />}
-      {page === "succes" && <Succes list={achievements} save={save} />}
-      {page === "galerie" && <Galerie shots={shots} saveName={t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })} />}
       {page === "parametres" && <Parametres />}
 
       <Footer hints={hints[page]} update={version.available} onNews={() => setNews(true)} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
-      {menu === "save" && <SaveMenu saves={saves} current={saveId} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("sauvegardes"); setMenu(null); }} />}
+      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("sauvegardes"); setMenu(null); }} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "game" && <GameMenu games={games} current={gameId} onPick={(id) => { setGameId(id); setMenu(null); }} />}
       {news && <News version={version.available} onClose={() => setNews(false)} />}

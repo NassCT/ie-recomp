@@ -1,5 +1,5 @@
-// Données affichées par le launcher. Aujourd'hui des exemples (mock.ts) ;
-// plus tard lues par le côté Rust (sauvegardes, succès, mods, captures).
+// Données affichées par le launcher. Les sauvegardes sont lues par le côté Rust (source.ts) ;
+// le reste est encore des exemples (mock.ts).
 
 /** Une illustration : un identifiant d'image extraite de la cartouche du joueur. */
 export type ArtId = string;
@@ -9,13 +9,14 @@ export interface Save {
   player: string;
   team: string;
   chapter: number; // 1 à 10
+  /** L'histoire est finie (le jeu montre le chapitre 10 avec un éclair). */
+  finished: boolean;
   level: number;
   members: number;
   playMinutes: number;
   /** Date de la dernière partie (ISO). */
   lastPlayed: string;
   art: ArtId;
-  achievements: number;
 }
 
 export interface Mod {

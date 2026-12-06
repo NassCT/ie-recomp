@@ -237,5 +237,9 @@
     "maj": "Update",
     "plusTard": "Later",
     "toutes": "All versions"
+  },
+  "vide": {
+    "sauvegardesTitre": "No save",
+    "sauvegardes": "No save was found in the game’s “saves” folder. Start a game and save it, or import a .sav save."
   }
 }
