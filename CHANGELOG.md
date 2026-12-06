@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Encoche de l'élément choisi refaite comme « Récentes » : une bande collée au bord gauche, sur toute la hauteur, suivie d'un trait sombre ; contenu poussé d'autant.
 - Encoche de l'élément choisi : écartée du bord (6 px), plus de vide en haut et en bas, et le contenu poussé pour garder la même marge qu'un élément non choisi ; largeur des boutons inchangée (feuille de route 2.3.e-2).
 
 ### Corrigé
