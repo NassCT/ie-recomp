@@ -1,100 +1,106 @@
-# Journal des modifications : ie2-launcher
+# Changelog: Inazuma Eleven Recomp launcher
 
-Toutes les modifications notables du launcher. Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer](https://semver.org/lang/fr/).
+All notable changes to the launcher. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
-## [Non publié]
+## [Unreleased]
+
+## [0.1.6] - 2026-12-06
+
+### Changed
+- **Error messages follow your language**: errors (a file that is not a mod, a cartridge for another game, a failed download…) are shown in English or in French like the rest of the launcher. Rust sends a code with its parameters (`src-tauri/src/error.rs`), the interface translates it (`src/lib/errors.ts`, `errors` in the translation files).
+- **The whole launcher repository is in English**: code comments, README, this changelog and the guide for adding a language (`docs/adding-a-language.md`). French stays as a translation (`fr.json`).
 
 ## [0.1.5] - 2026-12-06
 
-### Ajouté
-- **Le launcher vérifie tout seul s'il y a une mise à jour** : toutes les 30 minutes, et quand tu reviens sur la fenêtre (au plus une fois toutes les 10 minutes). Une seule petite demande à GitHub à chaque fois.
-- **Les notes de la version installée restent lisibles** : la fenêtre Nouveautés les montre aussi quand tout est à jour.
+### Added
+- **The launcher checks for updates on its own**: every 30 minutes, and when you come back to the window (at most once every 10 minutes). A single small request to GitHub each time.
+- **The installed version's notes stay readable**: the What's new window shows them even when everything is up to date.
 
-### Changé
-- **L'anglais est la langue de départ** : le français se choisit dans le menu Langue, et le choix est gardé. Les noms des touches (Enter / Entrée, Esc / Échap…) suivent la langue. `en.json` est la référence des traductions (`scripts/check-i18n.mjs`).
-- **L'en-tête des fenêtres se distingue de leur contenu** (Nouveautés, confirmations) : fond plus clair et flou derrière le titre.
-- **Des notes de version qui disent ce qui change** : elles viennent de ce journal, section de la version (`scripts/release-notes.mjs`) ; `npm test` refuse une version sans sa section.
+### Changed
+- **English is the starting language**: French can be chosen in the Language menu, and the choice is kept. Key names (Enter, Esc…) follow the language. `en.json` is the reference for translations (`scripts/check-i18n.mjs`).
+- **Window headers stand out from their content** (What's new, confirmations): a lighter, blurred background behind the title.
+- **Release notes that say what changes**: they come from this changelog, the version's section (`scripts/release-notes.mjs`); `npm test` refuses a version without its section.
 
-### Corrigé
-- **La préparation du jeu garde son avancement quand on change d'onglet** : avant, au retour sur l'accueil, elle repartait de zéro et disait qu'une préparation tournait déjà.
-- **La fenêtre se déplace depuis toute la barre du haut**, logo et textes compris ; un double-clic l'agrandit.
-- **Le « R » du logo n'est plus coupé.**
-- **La zone « Glisser un mod ici » prend toute la largeur** quand il n'y a pas encore de mod.
+### Fixed
+- **The game preparation keeps its progress when you change tab**: before, back on the home page, it started again from zero and said a preparation was already running.
+- **The window can be moved from the whole top bar**, logo and texts included; a double-click maximises it.
+- **The "R" of the logo is no longer cut off.**
+- **The "Drop a mod here" area takes the full width** when there is no mod yet.
 
 ## [0.1.4] - 2026-12-06
 
-### Ajouté
-- **Installer et désinstaller un mod depuis le launcher** : bouton « Installer un mod » (un .zip), ou un dossier ou un .zip glissé sur la fenêtre ; « Désinstaller » demande confirmation et garde le mod dans `mods/.deleted`. Un message dit ce qui s'est passé (installé, mis à jour, désinstallé, ou pourquoi ce n'est pas un mod).
+### Added
+- **Install and uninstall a mod from the launcher**: "Install a mod" button (a .zip), or a folder or .zip dragged onto the window; "Uninstall" asks for confirmation and keeps the mod in `mods/.deleted`. A message says what happened (installed, updated, uninstalled, or why it is not a mod).
 
-### Changé
-- **Nouvelle icône** : le ballon et l'éclair du porteur, dans Windows (fichier, installateur, barre des tâches, menu Démarrer).
+### Changed
+- **New icon**: the owner's ball and lightning bolt, in Windows (file, installer, taskbar, Start menu).
 
 ## [0.1.3] - 2026-12-06
 
-### Changé
-- **Le code est en anglais** (demande du porteur) : identifiants, fichiers (`src/pages/Home.tsx`, `Saves.tsx`, `Achievements.tsx`, `Gallery.tsx`, `Settings.tsx`), onglets et adresses (`#home`, `#saves`, `#achievements`, `#gallery`, `#settings`, `?empty`, `?update=1`), clés de traduction (`home.*`, `saves.*`, `settings.*`, `update.*`…), étapes échangées avec le côté Rust. Les textes affichés ne changent pas. Les dossiers et fichiers écrits par le launcher prennent des noms anglais : `copies/` → `backups/` (et `rapides/` → `states/`), `saves/supprimees/` → `saves/deleted/`, `mods/.supprimes/` → `mods/.deleted/`, `<sauvegarde>.nom.json` → `<sauvegarde>.label.json`, `jeu/` → `game/`, `cartouche/` → `cartridge/`, `telechargements/` → `downloads/`, `outils/` → `tools/`, `jeu.version` → `game.version`, `kit.nouveau`/`kit.ancien` → `kit.new`/`kit.old`, `<exe>.ancien` → `<exe>.old`. Au lancement, les anciens noms sont renommés tout seuls (rien n'est renommé si le nouveau existe déjà). 1 test (`paths.rs`). Les étiquettes des versions (`jeu-vX.Y.Z`, `launcher-vX.Y.Z`) et les noms des fichiers publiés ne changent pas.
+### Changed
+- **The code is in English** (owner's request): identifiers, files (`src/pages/Home.tsx`, `Saves.tsx`, `Achievements.tsx`, `Gallery.tsx`, `Settings.tsx`), tabs and addresses (`#home`, `#saves`, `#achievements`, `#gallery`, `#settings`, `?empty`, `?update=1`), translation keys (`home.*`, `saves.*`, `settings.*`, `update.*`…), steps exchanged with the Rust side. The texts shown do not change. The folders and files written by the launcher take English names: `copies/` → `backups/` (and `rapides/` → `states/`), `saves/supprimees/` → `saves/deleted/`, `mods/.supprimes/` → `mods/.deleted/`, `<save>.nom.json` → `<save>.label.json`, `jeu/` → `game/`, `cartouche/` → `cartridge/`, `telechargements/` → `downloads/`, `outils/` → `tools/`, `jeu.version` → `game.version`, `kit.nouveau`/`kit.ancien` → `kit.new`/`kit.old`, `<exe>.ancien` → `<exe>.old`. At launch, the old names are renamed automatically (nothing is renamed if the new one already exists). 1 test (`paths.rs`). The release tags (`jeu-vX.Y.Z`, `launcher-vX.Y.Z`) and the names of the published files do not change.
 
 ## [0.1.2] - 2026-12-06
 
-### Corrigé
-- **La mise à jour du launcher tournait en boucle** : le launcher lisait son numéro dans `Cargo.toml` (resté à 0.1.0) alors que la version publiée venait de `tauri.conf.json` (0.1.1). Le numéro n'a plus qu'une source, `src-tauri/Cargo.toml` ; un test vérifie que `tauri.conf.json` n'en a pas.
+### Fixed
+- **The launcher update ran in a loop**: the launcher read its number from `Cargo.toml` (still at 0.1.0) while the published version came from `tauri.conf.json` (0.1.1). The number now has a single source, `src-tauri/Cargo.toml`; a test checks that `tauri.conf.json` has none.
 
-### Changé
-- **Le launcher s'appelle « Inazuma Eleven Recomp » dans Windows** (menu Démarrer, recherche, Applications, titre de la fenêtre) : taper « Inazuma » suffit pour le trouver. Il s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp` ; les données du joueur ne bougent pas.
+### Changed
+- **The launcher is called "Inazuma Eleven Recomp" in Windows** (Start menu, search, Apps, window title): typing "Inazuma" is enough to find it. It installs in `%LOCALAPPDATA%\Inazuma Eleven Recomp`; the player's data does not move.
 
 ## [0.1.1] - 2026-12-06
 
-### Ajouté
-- **Un vrai installateur Windows** (`ie-recomp-setup.exe`, NSIS, sans droits d'administrateur) : entrée dans le menu Démarrer, raccourci sur le bureau, ligne dans « Applications » de Windows pour désinstaller. Le launcher s'installe dans `%LOCALAPPDATA%\IE Recomp`. La mise à jour du launcher télécharge l'installateur et le lance sans questions (`/P /UPDATE /R`), puis il redémarre. Le fichier seul `ie-recomp-windows.exe` est encore publié, pour les launchers 0.1.0.
-- **Le README pour les joueurs** : installer, jouer, mettre à jour, désinstaller, où sont les fichiers.
+### Added
+- **A real Windows installer** (`ie-recomp-setup.exe`, NSIS, no administrator rights): a Start menu entry, a desktop shortcut, a line in Windows "Apps" to uninstall. The launcher installs in `%LOCALAPPDATA%\IE Recomp`. The launcher update downloads the installer and runs it without questions (`/P /UPDATE /R`), then it restarts. The single file `ie-recomp-windows.exe` is still published, for 0.1.0 launchers.
+- **The README for players**: install, play, update, uninstall, where the files are.
 
-### Changé
-- **Le dépôt s'appelle `ie-recomp-launcher` et il est public.** Le launcher et le kit y sont publiés, dans ses versions. Le launcher publie avec le jeton que GitHub donne à chaque exécution, sans secret. Le dépôt `ie-recomp-releases` n'existe plus.
-- **Publier une version** : il suffit de changer la version de `src-tauri/tauri.conf.json` et d'envoyer sur `main`. `.github/workflows/version.yml` publie alors le launcher dans `ie-recomp-releases` si cette version n'y est pas encore. Il n'y a plus d'étiquette à poser.
+### Changed
+- **The repository is called `ie-recomp-launcher` and it is public.** The launcher and the kit are published in its releases. The launcher publishes with the token GitHub gives each run, with no secret. The `ie-recomp-releases` repository no longer exists.
+- **Publishing a version**: change the version in `src-tauri/tauri.conf.json` and push to `main`. `.github/workflows/version.yml` then publishes the launcher in `ie-recomp-releases` if that version is not there yet. There is no longer a tag to set.
 
 ## [0.1.0] - 2026-12-06
 
-### Changé
-- Le projet s'appelle **IE Recomp** (fiche de décision 0005) : logo, titre de la fenêtre, nom du programme et identifiant `fr.ierecomp.launcher`.
-- Les données du joueur sont rangées à part du launcher (feuille de route 2.3.g) : réglages, sauvegardes, mods et copies dans `%APPDATA%\IE Recomp` (Linux : `~/.local/share/ie-recomp`), captures dans `Images\IE Recomp`, cartouche et jeu préparé dans `%LOCALAPPDATA%\IE Recomp` (`src-tauri/src/paths.rs`, crate `dirs`). Le jeu est lancé depuis `game/` avec `NTR_DATA_DIR` et `NTR_SHOTS_DIR`. `IE_RECOMP_DIR` remplace `IE2_ROOT` en développement.
-- Page Sauvegardes : Renommer, Copies, Exporter et Supprimer en icônes (avec infobulle) ; les colonnes ne débordent plus.
+### Changed
+- The project is called **IE Recomp** (decision record 0005): logo, window title, program name and identifier `fr.ierecomp.launcher`.
+- The player's data is kept apart from the launcher (roadmap 2.3.g): settings, saves, mods and copies in `%APPDATA%\IE Recomp` (Linux: `~/.local/share/ie-recomp`), screenshots in `Pictures\IE Recomp`, cartridge and prepared game in `%LOCALAPPDATA%\IE Recomp` (`src-tauri/src/paths.rs`, `dirs` crate). The game is started from `game/` with `NTR_DATA_DIR` and `NTR_SHOTS_DIR`. `IE_RECOMP_DIR` replaces `IE2_ROOT` in development.
+- Saves page: Rename, Copies, Export and Delete as icons (with a tooltip); the columns no longer overflow.
 
-### Ajouté
-- Copies de sécurité (feuille de route 2.3.g, demande du porteur) : une copie de la sauvegarde avant chaque partie, dans `backups/<sauvegarde>/`, seulement si elle a changé. Place de 50 Mo à 1 Go (100 Mo par défaut) ou illimitée : les plus vieilles partent d'abord, les 3 dernières de chaque sauvegarde restent toujours. Option pour copier aussi les sauvegardes rapides. Paramètres > Sauvegardes avec une barre « place utilisée / place donnée ». Bouton Copies (horloge) dans la page Sauvegardes : la liste des copies, Remettre avec confirmation (la sauvegarde actuelle est copiée avant). Réglages du launcher dans `launcher.json`. 4 tests (`backups.rs`, `settings.rs`).
-- Reprendre une ancienne installation (Paramètres > Dossiers) : sauvegardes, mods, captures et réglages copiés depuis un ancien dossier du jeu, sans rien y effacer ni rien écraser. 1 test (`migrate.rs`).
-- Paramètres > Dossiers : les trois dossiers, chacun avec « Ouvrir ».
-- Préparation du jeu en Rust (feuille de route 2.3.e-6), sans l'ancien launcher C++ : la cartouche est reconnue (code puis empreinte), copiée dans `cartridge/`, mise en paquet (`ie2.pak`, identique à celui du jeu), extraite par `dsd`, recompilée, compilée sur plusieurs cœurs et liée dans `game/`. Sous Windows, le compilateur est téléchargé et vérifié (SHA-256) au premier lancement. Un jeu fait avec un autre kit est refait. Journal dans `logs/preparation.log`. Testé de bout en bout avec la vraie cartouche : 2 min 18 sur 3 cœurs, le jeu démarre (`cartridge.rs`, `prepare.rs`, 5 tests dont 2 à lancer à la main).
-- Premier lancement (feuille de route 2.3.e-6) : l'accueil demande la cartouche (glissée sur la fenêtre ou choisie), puis montre la préparation en quatre temps (lire la cartouche, traduire le code, fabriquer le jeu, assembler) avec une barre, le nombre de fichiers et de cœurs, et Annuler. En cas d'échec : le message, Réessayer et le journal. Après une mise à jour du kit, le jeu est refait tout seul. « Reprendre une ancienne installation » est proposé dès ce premier écran. Si la copie de la cartouche a disparu alors qu'il y a des sauvegardes : écran « Cartouche introuvable ». Commandes `readiness`, `prepare_game`, `cancel_prepare` (évènements `prepare-step`, `prepare-done`). Icône cartouche. Testé dans la vraie fenêtre avec un dossier neuf : de la cartouche au jeu lancé.
-- Nouvelle partie : sans sauvegarde, l'accueil propose « Nouvelle partie » (le jeu enregistre dans `ie2.sav`, sinon `ie2-1.sav`…) ; un fichier créé par le jeu sans jamais avoir été enregistré est repris. 1 test (`game.rs`).
-- Mises à jour (feuille de route 2.3.c, fiches 0005 et 0006) : le launcher est un seul fichier, sans compte ni jeton. Au premier lancement, il télécharge le kit du jeu depuis le dépôt public `NassCT/ie-recomp-releases` (étiquettes `jeu-vX.Y.Z`) dans `kit/` du dossier local. La fenêtre Nouveautés montre les nouvelles versions du jeu et du launcher (`launcher-vX.Y.Z`) avec leurs notes ; « Mettre à jour » télécharge le kit (le jeu est ensuite refait tout seul, la cartouche et le compilateur restent) puis le launcher, qui se remplace et redémarre. Chaque fichier est vérifié par SHA-256 avant usage ; un kit à moitié écrit n'est jamais utilisé. Commandes `update_status`, `update` (`updates.rs`, 3 tests, plus 1 à lancer à la main contre GitHub). Publication automatique du launcher Windows sur une étiquette vX.Y.Z (`.github/workflows/version.yml`, secret `RELEASES_TOKEN`). Paramètres > Mises à jour : versions installées et prêtes, Vérifier.
+### Added
+- Safety copies (roadmap 2.3.g, owner's request): a copy of the save before each game, in `backups/<save>/`, only if it changed. Space from 50 MB to 1 GB (100 MB by default) or unlimited: the oldest go first, the last 3 of each save always stay. Option to also copy the quick saves. Settings > Saves with a "space used / space given" bar. Copies button (clock) in the Saves page: the list of copies, Restore with confirmation (the current save is copied first). Launcher settings in `launcher.json`. 4 tests (`backups.rs`, `settings.rs`).
+- Import an old installation (Settings > Folders): saves, mods, screenshots and settings copied from an old game folder, without erasing anything there or overwriting anything. 1 test (`migrate.rs`).
+- Settings > Folders: the three folders, each with "Open".
+- Game preparation in Rust (roadmap 2.3.e-6), without the old C++ launcher: the cartridge is recognised (code then checksum), copied into `cartridge/`, packed (`ie2.pak`, identical to the game's), extracted by `dsd`, recompiled, compiled on several cores and linked into `game/`. On Windows, the compiler is downloaded and checked (SHA-256) at first launch. A game built with another kit is rebuilt. Log in `logs/preparation.log`. Tested end to end with the real cartridge: 2 min 18 on 3 cores, the game starts (`cartridge.rs`, `prepare.rs`, 5 tests including 2 to run by hand).
+- First launch (roadmap 2.3.e-6): the home page asks for the cartridge (dragged onto the window or chosen), then shows the preparation in four phases (read the cartridge, translate the code, build the game, assemble) with a bar, the number of files and cores, and Cancel. On failure: the message, Try again and the log. After a kit update, the game is rebuilt on its own. "Import an old installation" is offered from this first screen. If the cartridge copy is gone while there are saves: a "Cartridge not found" screen. Commands `readiness`, `prepare_game`, `cancel_prepare` (events `prepare-step`, `prepare-done`). Cartridge icon. Tested in the real window with a fresh folder: from the cartridge to the started game.
+- New game: without a save, the home page offers "New game" (the game saves in `ie2.sav`, otherwise `ie2-1.sav`…); a file created by the game without ever being saved is reused. 1 test (`game.rs`).
+- Updates (roadmap 2.3.c, decisions 0005 and 0006): the launcher is a single file, with no account or token. At first launch, it downloads the game kit from the public repository `NassCT/ie-recomp-releases` (tags `jeu-vX.Y.Z`) into `kit/` in the local folder. The What's new window shows the new versions of the game and of the launcher (`launcher-vX.Y.Z`) with their notes; "Update" downloads the kit (the game is then rebuilt on its own, the cartridge and the compiler stay) then the launcher, which replaces itself and restarts. Each file is checked by SHA-256 before use; a half-written kit is never used. Commands `update_status`, `update` (`updates.rs`, 3 tests, plus 1 to run by hand against GitHub). Automatic publishing of the Windows launcher on a vX.Y.Z tag (`.github/workflows/version.yml`, `RELEASES_TOKEN` secret). Settings > Updates: installed and ready versions, Check.
 
-### Corrigé
-- Le dossier des sauvegardes s'appelle « saves » (le texte disait « sauvegardes »).
-- « 1 activés » : pluriels séparés pour les mods installés et activés.
-- Touches du clavier (Ctrl K, Entrée, Échap…) en gras : Barlow Semi Condensed Bold ajoutée (SIL OFL).
-- Touche « Ctrl K » : police droite (la balise `<i>` la mettait en italique) et arrondi de 3 px comme le reste.
-- Carte de l'accueil : le trait orange passe sous le contour.
-- Barre du haut et pied de page : le trait de couleur recouvre exactement la ligne fine, sans décalage.
-- Élément choisi : contenu poussé de 2 à 3 px seulement après la bande, au lieu de 6 à 8 px (trop de vide).
-- Ligne choisie (Mods) : contour opaque, qui passe par-dessus la bande jaune au lieu de la laisser déborder.
-- Encoche de l'élément choisi refaite comme « Récentes » : une bande collée au bord gauche, sur toute la hauteur, suivie d'un trait sombre ; contenu poussé d'autant.
-- Encoche de l'élément choisi : écartée du bord (6 px), plus de vide en haut et en bas, et le contenu poussé pour garder la même marge qu'un élément non choisi ; largeur des boutons inchangée (feuille de route 2.3.e-2).
+### Fixed
+- The saves folder is called "saves" (the text gave it a translated name).
+- "1 enabled": separate plurals for installed and enabled mods.
+- Keyboard keys (Ctrl K, Enter, Esc…) in bold: Barlow Semi Condensed Bold added (SIL OFL).
+- "Ctrl K" key: upright font (the `<i>` tag made it italic) and a 3 px radius like the rest.
+- Home page card: the orange line goes under the outline.
+- Top bar and footer: the coloured line exactly covers the thin line, with no offset.
+- Chosen item: content pushed by only 2 to 3 px after the band, instead of 6 to 8 px (too much empty space).
+- Chosen row (Mods): opaque outline, which goes over the yellow band instead of letting it overflow.
+- Chosen item's notch redone like "Recent": a band stuck to the left edge, over the whole height, followed by a dark line; content pushed by the same amount.
+- Chosen item's notch: moved away from the edge (6 px), more space at the top and bottom, and the content pushed to keep the same margin as an unchosen item; button width unchanged (roadmap 2.3.e-2).
 
-### Corrigé
-- L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
+### Fixed
+- The chosen item's notch (yellow, or white on orange) is a bar placed inside the edge, with space at the top and bottom; row content starts further in, to keep the same margin as an unchosen row.
 
-### Ajouté
-- Nom des sauvegardes (feuille de route 2.3.e-4, demande du porteur) : une copie s'appelle « … (Copie) », puis « (Copie 2) », « (Copie 3) »… ; la copie d'une copie prend le numéro suivant au lieu d'empiler « (Copie) (Copie) ». Bouton « Renommer » (crayon) : nom libre de 40 caractères au plus, vide pour revenir à « JOUEUR · Chapitre N ». Le nom est rangé à côté de la sauvegarde dans `<nom>-<n>.label.json`, jamais dans le .sav (le jeu l'écrase et sa somme de contrôle doit rester juste) ; il suit la sauvegarde mise de côté. Dans la liste, un nom long est coupé par « … » mais le numéro de copie reste visible ; la date passe sous le nom. Les touches Q et E ne changent plus d'onglet pendant qu'on écrit.
-- Installer et désinstaller un mod, côté Rust (feuille de route 2.3.e-4) : mêmes règles que l'ancien launcher (dossier ou .zip avec `mod.ini`, refus d'un mod pour un autre jeu, copie par un dossier temporaire, une version plus ancienne du même mod remplacée et sa place dans la liste gardée) ; un mod désinstallé est mis de côté dans `mods/.deleted/`. Boutons à venir. 2 tests.
-- Gérer les sauvegardes (feuille de route 2.3.e-4) : Importer (fenêtre « Ouvrir » du système, refuse un fichier qui n'est pas une sauvegarde d'IE2), Dupliquer, Exporter (« Enregistrer sous »), Supprimer avec confirmation ; noms « <nom>-<n>.sav » et succès qui suivent, comme l'ancien launcher ; une sauvegarde supprimée est gardée dans `saves/deleted/`. Fenêtre de confirmation et message de résultat dans la barre du bas (`src/components/Dialogs.tsx`). Module `dialog` de Tauri. 2 tests.
-- Écrans vides (feuille de route 2.3.e-5) : un cadre en pointillés comme la zone de dépôt, avec une icône, un titre et un message (`Empty` dans `src/components/ui.tsx`), pour l'Accueil, les Sauvegardes et les Succès sans sauvegarde, la Galerie sans capture et les Mods sans mod. Dans le navigateur, `?empty` dans l'adresse montre ces écrans.
-- La page Mods montre les vrais mods (feuille de route 2.3.e-4) : dossiers et `.zip` de `mods/` décrits par leur `mod.ini` (aussi dans le seul dossier d'un .zip), les activés d'abord dans leur ordre ; l'interrupteur réécrit `[mods] enabled` de `ie2.ini` ; « Ouvrir le dossier ». Écran provisoire sans mod. 2 tests (`src-tauri/src/mods.rs`).
-- La Galerie montre les vraies captures (feuille de route 2.3.e-4) : PNG et BMP du dossier `screenshots/` du jeu, la plus récente d'abord, affichées par le protocole `asset:` (limité à ce dossier) ; « Ouvrir le dossier » ouvre l'explorateur. Le filtre par sauvegarde est retiré : une capture n'est liée à aucune sauvegarde. Écran provisoire sans capture. 2 tests (`src-tauri/src/shots.rs`).
-- Lancer le jeu (feuille de route 2.3.e-4) : Continuer et Jouer écrivent la sauvegarde choisie dans `ie2.ini` (`[game] save`, le reste du fichier ne bouge pas) et lancent `ie2` depuis le dossier du jeu, comme l'ancien launcher ; « En jeu » pendant la partie, sauvegardes relues à la fermeture. Au démarrage, la sauvegarde choisie est celle de `ie2.ini`. Message provisoire si le jeu ne démarre pas. 6 tests (`src-tauri/src/game.rs`).
-- Icônes des boutons de manette dessinées pour le projet (`src/icons/Glyph.tsx`) : Xbox, PlayStation, Nintendo et clavier ; réglage « Icônes des boutons » dans Paramètres > Commandes (Auto choisit d'après la manette branchée, le clavier sans manette).
-- Les vraies sauvegardes (feuille de route 2.3.e-4) : le côté Rust lit le dossier `saves/` du jeu (`src-tauri/src/saves.rs`, même format que le port C++, 6 tests) ; Accueil, Sauvegardes, menu « Changer » et Succès les affichent ; les 23 succès sont calculés à partir de la sauvegarde choisie (`src/data/achievements.ts`). Écran provisoire quand il n'y a aucune sauvegarde. Exemple `cargo run --example save_info -- <dossier>`.
-- Squelette Tauri 2 + React + TypeScript : fenêtre sans bordure de 1100 × 680, boutons réduire / agrandir / fermer (feuille de route 2.3.e-2).
-- Le style du design validé (`src/styles/app.css`) et les icônes dessinées pour le projet (`src/icons/`).
-- Les pages Accueil, Sauvegardes, Mods, Succès, Galerie et Paramètres (Affichage), les menus Jeu, Langue et « Changer de sauvegarde », la fenêtre Nouveautés, avec des données d'exemple.
-- Traductions avec i18next : `fr.json` (référence) et `en.json`, pluriels, variables, français en secours ; avancement de chaque langue dans le menu Langue ; `npm run check-i18n` ; guide [Ajouter une langue](docs/ajouter-une-langue.md) (feuille de route 2.3.e-3).
-- Les illustrations viennent de `public/art/` (ignoré par Git) ; sans image, un dégradé neutre.
+### Added
+- Save names (roadmap 2.3.e-4, owner's request): a copy is called "… (Copy)", then "(Copy 2)", "(Copy 3)"…; the copy of a copy takes the next number instead of stacking "(Copy) (Copy)". "Rename" button (pencil): a free name of at most 40 characters, empty to go back to "PLAYER · Chapter N". The name is kept next to the save in `<name>-<n>.label.json`, never in the .sav (the game overwrites it and its checksum must stay right); it follows the save when set aside. In the list, a long name is cut with "…" but the copy number stays visible; the date moves under the name. The Q and E keys no longer change tab while typing.
+- Install and uninstall a mod, Rust side (roadmap 2.3.e-4): same rules as the old launcher (folder or .zip with `mod.ini`, a mod for another game is refused, copy through a temporary folder, an older version of the same mod replaced and its place in the list kept); an uninstalled mod is set aside in `mods/.deleted/`. Buttons to come. 2 tests.
+- Manage saves (roadmap 2.3.e-4): Import (the system's "Open" window, refuses a file that is not an IE2 save), Duplicate, Export ("Save as"), Delete with confirmation; "<name>-<n>.sav" names and achievements that follow, like the old launcher; a deleted save is kept in `saves/deleted/`. Confirmation window and result message in the bottom bar (`src/components/Dialogs.tsx`). Tauri `dialog` module. 2 tests.
+- Empty screens (roadmap 2.3.e-5): a dotted frame like the drop area, with an icon, a title and a message (`Empty` in `src/components/ui.tsx`), for Home, Saves and Achievements without a save, the Gallery without a screenshot and Mods without a mod. In the browser, `?empty` in the address shows these screens.
+- The Mods page shows the real mods (roadmap 2.3.e-4): folders and `.zip` files in `mods/` described by their `mod.ini` (also in the only folder of a .zip), the enabled ones first in their order; the switch rewrites `[mods] enabled` in `ie2.ini`; "Open the folder". Temporary screen without a mod. 2 tests (`src-tauri/src/mods.rs`).
+- The Gallery shows the real screenshots (roadmap 2.3.e-4): PNG and BMP files in the game's `screenshots/` folder, most recent first, shown through the `asset:` protocol (limited to that folder); "Open the folder" opens the file explorer. The filter by save is removed: a screenshot is not tied to any save. Temporary screen without a screenshot. 2 tests (`src-tauri/src/shots.rs`).
+- Start the game (roadmap 2.3.e-4): Continue and Play write the chosen save to `ie2.ini` (`[game] save`, the rest of the file does not change) and start `ie2` from the game folder, like the old launcher; "Playing" during the game, saves read again when it closes. At startup, the chosen save is the one in `ie2.ini`. Temporary message if the game does not start. 6 tests (`src-tauri/src/game.rs`).
+- Controller button icons drawn for the project (`src/icons/Glyph.tsx`): Xbox, PlayStation, Nintendo and keyboard; "Button icons" setting in Settings > Controls (Auto picks from the connected controller, the keyboard without a controller).
+- The real saves (roadmap 2.3.e-4): the Rust side reads the game's `saves/` folder (`src-tauri/src/saves.rs`, same format as the C++ port, 6 tests); Home, Saves, the "Change" menu and Achievements show them; the 23 achievements are computed from the chosen save (`src/data/achievements.ts`). Temporary screen when there is no save. Example `cargo run --example save_info -- <folder>`.
+- Tauri 2 + React + TypeScript skeleton: borderless 1100 × 680 window, minimise / maximise / close buttons (roadmap 2.3.e-2).
+- The approved design's style (`src/styles/app.css`) and the icons drawn for the project (`src/icons/`).
+- The Home, Saves, Mods, Achievements, Gallery and Settings (Display) pages, the Game, Language and "Change save" menus, the What's new window, with example data.
+- Translations with i18next: `fr.json` (reference) and `en.json`, plurals, variables, French as fallback; progress of each language in the Language menu; `npm run check-i18n`; guide [Adding a language](docs/adding-a-language.md) (roadmap 2.3.e-3).
+- The illustrations come from `public/art/` (ignored by Git); without an image, a neutral gradient.

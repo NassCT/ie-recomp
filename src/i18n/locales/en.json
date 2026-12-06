@@ -78,7 +78,7 @@
     "count_one": "{{count}} save",
     "count_other": "{{count}} saves",
     "playing": "Playing",
-    "error": "The game could not start: {{reason}}"
+    "error": "The game could not start. {{reason}}"
   },
   "saves": {
     "title": "Saves",
@@ -403,5 +403,114 @@
     "escape": "Esc",
     "space": "Space",
     "tab": "Tab"
+  },
+  "dialogs": {
+    "saveFilter": "Save",
+    "cartridgeFilter": "Nintendo DS cartridge",
+    "modFilter": "Mod (.zip)"
+  },
+  "errors": {
+    "fs": {
+      "createFailed": "Could not create {{path}}: {{detail}}",
+      "readFailed": "Could not read {{path}}: {{detail}}",
+      "writeFailed": "Could not write {{path}}: {{detail}}",
+      "writeDiskFull": "Could not write {{path}} (is the disk full?): {{detail}}"
+    },
+    "folders": {
+      "unknown": "Unknown folder: {{name}}",
+      "openFailed": "Could not open {{path}}: {{detail}}"
+    },
+    "settings": {
+      "writeFailed": "Could not save the settings: {{detail}}"
+    },
+    "game": {
+      "notFound": "The game cannot be found: {{path}}",
+      "alreadyRunning": "The game is already running",
+      "launchFailed": "Could not start {{path}}: {{detail}}"
+    },
+    "saves": {
+      "notASave": "“{{id}}” is not a save from the saves/ folder",
+      "notIe2": "This file is not an Inazuma Eleven 2 save",
+      "copyFailed": "Could not copy the save: {{detail}}",
+      "exportFailed": "Could not copy to {{path}}: {{detail}}",
+      "deleteFailed": "Could not delete {{id}}: {{detail}}",
+      "labelFailed": "Could not save the name: {{detail}}",
+      "closeGameToDelete": "Close the game before deleting a save"
+    },
+    "backups": {
+      "sizeRange": "Safety copies can use from 50 MB to 1 GB, or be unlimited",
+      "copyFailed": "Could not make the safety copy: {{detail}}",
+      "notACopy": "“{{id}}” is not a safety copy",
+      "restoreFailed": "Could not restore the copy: {{detail}}",
+      "closeGameToRestore": "Close the game before restoring a copy"
+    },
+    "mods": {
+      "notInFolder": "“{{id}}” is not a mod from the mods/ folder",
+      "notAMod": "A mod is a folder or a .zip",
+      "noModIni": "{{file}} is not a mod: it has no mod.ini",
+      "otherGame": "This mod is for another game ({{game}})",
+      "alreadyThere": "{{id}} is already in the mods folder",
+      "copyFailed": "Could not copy the mod: {{detail}}",
+      "unreadable": "The copied mod cannot be read",
+      "removeFailed": "Could not remove {{id}}: {{detail}}"
+    },
+    "migrate": {
+      "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2.ini",
+      "sameFolder": "This is already the data folder",
+      "settingsFailed": "Could not copy the settings: {{detail}}"
+    },
+    "cartridge": {
+      "notNds": "This file is not a DS cartridge (.nds)",
+      "wrongGame": "This is not Inazuma Eleven 2 Fire Storm (cartridge “{{name}}”, code {{code}})",
+      "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
+      "unknown": "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
+      "badSha1": "Invalid SHA-1",
+      "copyDiskFull": "Could not copy the cartridge (is the disk full?): {{detail}}",
+      "copyFailed": "Could not copy the cartridge: {{detail}}"
+    },
+    "prepare": {
+      "closeGame": "Close the game before preparing it",
+      "noKit": "The game is not downloaded yet",
+      "alreadyRunning": "The preparation is already running",
+      "cancelled": "Preparation cancelled",
+      "cartridgeMissing": "The cartridge cannot be found: drop it again",
+      "cartridgeReadFailed": "Could not read the cartridge: {{detail}}",
+      "extractFailed": "Extracting the code (dsd) failed: details in logs/preparation.log",
+      "kitIncomplete": "The kit is incomplete (manifest.tsv): {{detail}}",
+      "recompileFailed": "The recompilation failed: details in logs/preparation.log",
+      "compileFailed": "The compilation failed: details in logs/preparation.log",
+      "linkFailed": "Linking failed: details in logs/preparation.log",
+      "replaceFailed": "Could not replace the game (is it open?): {{detail}}",
+      "compilerDownloadFailed": "Downloading the compiler failed ({{detail}}). Check the connection, then try again.",
+      "compilerDamaged": "The downloaded compiler is damaged (different SHA-256): try again",
+      "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
+      "compilerIncomplete": "The extracted compiler is incomplete"
+    },
+    "updates": {
+      "unknownTarget": "Unknown update: {{target}}",
+      "busy": "Close the game and wait for the preparation to finish",
+      "alreadyRunning": "An update is already running",
+      "rateLimited": "GitHub is refusing for now (too many requests): try again in a moment",
+      "repoNotFound": "The releases repository ({{repo}}) cannot be found",
+      "httpStatus": "GitHub answers {{status}}",
+      "offline": "No connection to GitHub: check the Internet connection",
+      "network": "Could not talk to GitHub: {{detail}}",
+      "badResponse": "Unreadable answer from GitHub: {{detail}}",
+      "interrupted": "Download interrupted: {{detail}}",
+      "incomplete": "Incomplete download ({{got}} bytes out of {{size}})",
+      "noChecksums": "The release has no sha256sums.txt: it is incomplete",
+      "notInChecksums": "{{file}} is not in sha256sums.txt",
+      "damaged": "{{file}} is damaged (different checksum): try again",
+      "kitUnreadable": "Unreadable kit: {{detail}}",
+      "kitIncomplete": "This kit has no version.txt: it is incomplete",
+      "oldKitInUse": "The old kit is in use: {{detail}}",
+      "noGameRelease": "No version of the game is published yet",
+      "noKitForSystem": "Version {{version}} has no kit for this system",
+      "noLauncherRelease": "No version of the launcher is published yet",
+      "noLauncherForSystem": "Version {{version}} has no launcher for this system",
+      "installerFailed": "The installer does not start: {{detail}}",
+      "replaceFailed": "The launcher cannot be replaced: {{detail}}",
+      "placeFailed": "The new launcher could not be put in place: {{detail}}"
+    }
   }
 }

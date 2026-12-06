@@ -1,11 +1,11 @@
-# Une version du launcher (feuille de route 2.3.c et 2.3.h) : quand la version de
-# src-tauri/Cargo.toml n'est pas encore publiée (un envoi sur main qui la change), construit
-# le launcher Windows, son installateur et le fichier seul, et les publie avec sha256sums.txt dans le dépôt PUBLIC
-# NassCT/ie-recomp-launcher, étiquette launcher-vX.Y.Z : ce que la mise à jour du launcher cherche
-# (src-tauri/src/updates.rs). Ce dépôt publie dans ses propres versions, avec le jeton que
-# GitHub donne à chaque exécution (aucun secret) ; les joueurs, eux, n'ont besoin de rien. Pour publier :
-# changer la version et envoyer. Sur un autre envoi, il construit et teste seulement. Lancé à la main
-# (workflow_dispatch), il garde seulement le fichier dans les artefacts de l'exécution.
+# A launcher release (roadmap 2.3.c and 2.3.h): when the version in src-tauri/Cargo.toml is not
+# published yet (a push to main that changes it), builds the Windows launcher, its installer and
+# the single file, and publishes them with sha256sums.txt in the PUBLIC repository
+# NassCT/ie-recomp-launcher, tag launcher-vX.Y.Z: what the launcher update looks for
+# (src-tauri/src/updates.rs). This repository publishes to its own releases, with the token
+# GitHub gives each run (no secret); the players need nothing. To publish: change the version
+# and push. On any other push, it only builds and tests. Started by hand (workflow_dispatch),
+# it only keeps the file in the run's artifacts.
 name: Version
 
 on:
@@ -24,18 +24,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Cette version est-elle déjà publiée ?
+      - name: Is this version already published?
         id: v
         shell: bash
         env:
-          AUTH: "Authorization: Bearer ${{ github.token }}"  # sans clé, GitHub limite les machines partagées
+          AUTH: "Authorization: Bearer ${{ github.token }}"  # without a key, GitHub rate-limits shared machines
         run: |
-          # La version vient de src-tauri/Cargo.toml (tauri.conf.json n'en a pas : une seule source).
+          # The version comes from src-tauri/Cargo.toml (tauri.conf.json has none: a single source).
           v=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
           code=$(curl -s -H "$AUTH" -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp-launcher/releases/tags/launcher-v$v")
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if [ "$code" = 404 ] && [ "$GITHUB_EVENT_NAME" = push ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
-          echo "Version $v : launcher-v$v répond $code" >> "$GITHUB_STEP_SUMMARY"
+          echo "Version $v: launcher-v$v answers $code" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v4
         with:
@@ -50,21 +50,21 @@ jobs:
 
       - run: npm ci
 
-      - name: Tests (traductions, types, Rust)
+      - name: Tests (translations, types, Rust)
         shell: bash
         run: |
           npm test
           cd src-tauri && cargo test --lib
 
-      - name: Construire le launcher et son installateur
+      - name: Build the launcher and its installer
         run: npx tauri build --bundles nsis
 
-      - name: L'installateur, le fichier seul et leurs empreintes
+      - name: The installer, the single file and their checksums
         shell: bash
         run: |
           mkdir version
           cp src-tauri/target/release/bundle/nsis/*-setup.exe version/ie-recomp-setup.exe
-          # Le fichier seul : les launchers 0.1.0 (sans installateur) se mettent à jour avec lui.
+          # The single file: 0.1.0 launchers (without an installer) update with it.
           cp src-tauri/target/release/ie2-launcher.exe version/ie-recomp-windows.exe
           cd version && sha256sum ie-recomp-setup.exe ie-recomp-windows.exe > sha256sums.txt && cat sha256sums.txt
 
@@ -73,15 +73,15 @@ jobs:
           name: ie-recomp-windows
           path: version/
 
-      - name: Publier la version
+      - name: Publish the release
         if: steps.v.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
-          # Deux envois rapprochés : l'autre exécution vient peut-être de publier cette version.
-          if gh release view "launcher-v$V" --repo NassCT/ie-recomp-launcher >/dev/null 2>&1; then echo "launcher-v$V est déjà en ligne"; exit 0; fi
+          # Two pushes close together: the other run may have just published this version.
+          if gh release view "launcher-v$V" --repo NassCT/ie-recomp-launcher >/dev/null 2>&1; then echo "launcher-v$V is already online"; exit 0; fi
           # Notes: the version's section in CHANGELOG.md, written for the players.
           node scripts/release-notes.mjs "$V" > notes.md
           gh release create "launcher-v$V" version/ie-recomp-setup.exe version/ie-recomp-windows.exe version/sha256sums.txt \

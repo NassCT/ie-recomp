@@ -1,4 +1,4 @@
-// Fenêtre de confirmation et petit message en bas de l'écran (feuille de route 2.3.e-5).
+// Confirmation window and small message at the bottom of the screen (roadmap 2.3.e-5).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
@@ -6,7 +6,7 @@ import { Icon } from "../icons/Icon";
 import type { Backup } from "../data/source";
 import { ago, size } from "../lib/format";
 
-/** Demande confirmation avant une action qu'on ne peut pas annuler d'un clic (supprimer…). */
+/** Asks for confirmation before an action that cannot be undone in one click (delete…). */
 export function Confirm({ title, text, ok, danger, onOk, onCancel }: {
   title: string; text: string; ok: string; danger?: boolean; onOk: () => void; onCancel: () => void;
 }) {
@@ -23,7 +23,7 @@ export function Confirm({ title, text, ok, danger, onOk, onCancel }: {
   );
 }
 
-/** Demande un texte (renommer…) ; Entrée valide, Échap annule. */
+/** Asks for a text (rename…); Enter confirms, Esc cancels. */
 export function Prompt({ title, text, value, placeholder, onOk, onCancel }: {
   title: string; text: string; value: string; placeholder: string; onOk: (v: string) => void; onCancel: () => void;
 }) {
@@ -46,7 +46,7 @@ export function Prompt({ title, text, value, placeholder, onOk, onCancel }: {
   );
 }
 
-/** Les copies de sécurité d'une sauvegarde : en remettre une (la sauvegarde actuelle est copiée avant). */
+/** The safety copies of a save: restore one (the current save is copied first). */
 export function Backups({ title, list, onRestore, onClose }: { title: string; list: Backup[] | null; onRestore: (b: Backup) => void; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const when = (b: Backup) => {
@@ -77,7 +77,7 @@ export function Backups({ title, list, onRestore, onClose }: { title: string; li
 
 export interface Note { text: string; error?: boolean }
 
-/** Le résultat d'une action (« Sauvegarde importée »), qui disparaît tout seul. */
+/** The result of an action ("Save imported"), which disappears on its own. */
 export function Toast({ note, onDone }: { note: Note; onDone: () => void }) {
   useEffect(() => { const id = setTimeout(onDone, note.error ? 7000 : 3500); return () => clearTimeout(id); }, [note, onDone]);
   return <div className={`toast${note.error ? " error" : ""}`} role="status"><Icon name={note.error ? "info" : "check"} /> {note.text}</div>;

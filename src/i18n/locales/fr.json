@@ -78,7 +78,7 @@
     "count_one": "{{count}} sauvegarde",
     "count_other": "{{count}} sauvegardes",
     "playing": "En jeu",
-    "error": "Le jeu n’a pas pu démarrer : {{reason}}"
+    "error": "Le jeu n’a pas pu démarrer. {{reason}}"
   },
   "saves": {
     "title": "Sauvegardes",
@@ -403,5 +403,114 @@
     "escape": "Échap",
     "space": "Espace",
     "tab": "Tab"
+  },
+  "dialogs": {
+    "saveFilter": "Sauvegarde",
+    "cartridgeFilter": "Cartouche Nintendo DS",
+    "modFilter": "Mod (.zip)"
+  },
+  "errors": {
+    "fs": {
+      "createFailed": "Création de {{path}} impossible : {{detail}}",
+      "readFailed": "Lecture de {{path}} impossible : {{detail}}",
+      "writeFailed": "Écriture de {{path}} impossible : {{detail}}",
+      "writeDiskFull": "Écriture de {{path}} impossible (disque plein ?) : {{detail}}"
+    },
+    "folders": {
+      "unknown": "Dossier inconnu : {{name}}",
+      "openFailed": "Impossible d’ouvrir {{path}} : {{detail}}"
+    },
+    "settings": {
+      "writeFailed": "Écriture des réglages impossible : {{detail}}"
+    },
+    "game": {
+      "notFound": "Le jeu est introuvable : {{path}}",
+      "alreadyRunning": "Le jeu est déjà lancé",
+      "launchFailed": "Impossible de lancer {{path}} : {{detail}}"
+    },
+    "saves": {
+      "notASave": "« {{id}} » n’est pas une sauvegarde du dossier saves/",
+      "notIe2": "Ce fichier n’est pas une sauvegarde d’Inazuma Eleven 2",
+      "copyFailed": "Copie impossible : {{detail}}",
+      "exportFailed": "Copie vers {{path}} impossible : {{detail}}",
+      "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
+      "labelFailed": "Écriture du nom impossible : {{detail}}",
+      "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde"
+    },
+    "backups": {
+      "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",
+      "copyFailed": "Copie de sécurité impossible : {{detail}}",
+      "notACopy": "« {{id}} » n’est pas une copie de sécurité",
+      "restoreFailed": "Impossible de remettre la copie : {{detail}}",
+      "closeGameToRestore": "Ferme le jeu avant de remettre une copie"
+    },
+    "mods": {
+      "notInFolder": "« {{id}} » n’est pas un mod du dossier mods/",
+      "notAMod": "Un mod est un dossier ou un .zip",
+      "noModIni": "{{file}} n’est pas un mod : il n’a pas de mod.ini",
+      "otherGame": "Ce mod est pour un autre jeu ({{game}})",
+      "alreadyThere": "{{id}} est déjà dans le dossier mods",
+      "copyFailed": "Copie du mod impossible : {{detail}}",
+      "unreadable": "Le mod copié est illisible",
+      "removeFailed": "Impossible de retirer {{id}} : {{detail}}"
+    },
+    "migrate": {
+      "notAnInstall": "Ce dossier n’est pas une installation du jeu : il n’a ni dossier saves ni ie2.ini",
+      "sameFolder": "C’est déjà le dossier des données",
+      "settingsFailed": "Copie des réglages impossible : {{detail}}"
+    },
+    "cartridge": {
+      "notNds": "Ce fichier n’est pas une cartouche de DS (.nds)",
+      "wrongGame": "Ce n’est pas Inazuma Eleven 2 Tempête de Feu (cartouche « {{name}} », code {{code}})",
+      "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
+      "unknown": "Cette cartouche d’IE2 n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
+      "badSha1": "SHA-1 invalide",
+      "copyDiskFull": "Copie de la cartouche impossible (disque plein ?) : {{detail}}",
+      "copyFailed": "Copie de la cartouche impossible : {{detail}}"
+    },
+    "prepare": {
+      "closeGame": "Ferme le jeu avant de le préparer",
+      "noKit": "Le jeu n’est pas encore téléchargé",
+      "alreadyRunning": "La préparation est déjà en cours",
+      "cancelled": "Préparation annulée",
+      "cartridgeMissing": "La cartouche est introuvable : dépose-la de nouveau",
+      "cartridgeReadFailed": "Lecture de la cartouche impossible : {{detail}}",
+      "extractFailed": "L’extraction du code (dsd) a échoué : détails dans logs/preparation.log",
+      "kitIncomplete": "Kit incomplet (manifest.tsv) : {{detail}}",
+      "recompileFailed": "La recompilation a échoué : détails dans logs/preparation.log",
+      "compileFailed": "La compilation a échoué : détails dans logs/preparation.log",
+      "linkFailed": "L’édition des liens a échoué : détails dans logs/preparation.log",
+      "replaceFailed": "Impossible de remplacer le jeu (est-il ouvert ?) : {{detail}}",
+      "compilerDownloadFailed": "Le téléchargement du compilateur a échoué ({{detail}}). Vérifie la connexion, puis réessaie.",
+      "compilerDamaged": "Le compilateur téléchargé est abîmé (SHA-256 différent) : réessaie",
+      "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
+      "compilerIncomplete": "Le compilateur extrait est incomplet"
+    },
+    "updates": {
+      "unknownTarget": "Mise à jour inconnue : {{target}}",
+      "busy": "Ferme le jeu et attends la fin de la préparation",
+      "alreadyRunning": "Une mise à jour est déjà en cours",
+      "rateLimited": "GitHub refuse pour l’instant (trop de demandes) : réessaie dans un moment",
+      "repoNotFound": "Le dépôt des versions ({{repo}}) est introuvable",
+      "httpStatus": "GitHub répond {{status}}",
+      "offline": "Pas de connexion à GitHub : vérifie Internet",
+      "network": "Échange avec GitHub impossible : {{detail}}",
+      "badResponse": "Réponse de GitHub illisible : {{detail}}",
+      "interrupted": "Téléchargement interrompu : {{detail}}",
+      "incomplete": "Téléchargement incomplet ({{got}} octets sur {{size}})",
+      "noChecksums": "La version n’a pas de sha256sums.txt : elle est incomplète",
+      "notInChecksums": "{{file}} n’est pas dans sha256sums.txt",
+      "damaged": "{{file}} est abîmé (empreinte différente) : réessaie",
+      "kitUnreadable": "Kit illisible : {{detail}}",
+      "kitIncomplete": "Ce kit n’a pas de version.txt : il est incomplet",
+      "oldKitInUse": "L’ancien kit est utilisé : {{detail}}",
+      "noGameRelease": "Aucune version du jeu n’est encore publiée",
+      "noKitForSystem": "La version {{version}} n’a pas de kit pour ce système",
+      "noLauncherRelease": "Aucune version du launcher n’est encore publiée",
+      "noLauncherForSystem": "La version {{version}} n’a pas de launcher pour ce système",
+      "installerFailed": "L’installateur ne démarre pas : {{detail}}",
+      "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
+      "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}"
+    }
   }
 }

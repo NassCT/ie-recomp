@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Réglages recommandés par Tauri : port fixe, pas d'effacement de l'écran.
+// Settings recommended by Tauri: fixed port, no screen clearing.
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,

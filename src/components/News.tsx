@@ -1,12 +1,13 @@
-// Mises à jour (feuille de route 2.3.c) : la fenêtre Nouveautés (versions prêtes, leurs notes,
-// Mettre à jour) et la barre d'une mise à jour en cours.
+// Updates (roadmap 2.3.c): the What's new window (ready versions, their notes, Update) and the
+// bar of an update in progress.
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Act, Bar, Sk } from "./ui";
 import { newer, type UpdateStatus, type Versions } from "../data/source";
 import { notesOf, type Running } from "../lib/updates";
+import { errorText } from "../lib/errors";
 
-/** Une mise à jour en cours : son étape et sa barre. */
+/** An update in progress: its step and its bar. */
 export function UpdateProgress({ running }: { running: Running }) {
   const { t } = useTranslation();
   const s = running.step;
@@ -39,7 +40,7 @@ type Props = {
   onUpdate: () => void; onCheck: () => void; onClose: () => void;
 };
 
-/** La fenêtre Nouveautés : ce qui est prêt et Mettre à jour. */
+/** The What's new window: what is ready, and Update. */
 export function News({ status, checking, running, error, onUpdate, onCheck, onClose }: Props) {
   const { t } = useTranslation();
   const kit = status && newer(status.kit), launcher = status && newer(status.launcher);
@@ -51,7 +52,7 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
       <div className="bd">
         {!status ? <p>{t("update.checkingLong")}</p>
           : <>
-            {status.error && <p className="msg-err">{status.error.charAt(0).toUpperCase() + status.error.slice(1)}</p>}
+            {status.error && <p className="msg-err">{errorText(status.error, t)}</p>}
             {kit && <Notes title={t("update.target.kit")} v={status.kit} />}
             {launcher && <Notes title={t("update.target.launcher")} v={status.launcher} />}
             {!kit && !launcher && !status.error && (
@@ -64,7 +65,7 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
               </>
             )}
             {running && <UpdateProgress running={running} />}
-            {error && <p className="msg-err">{error.charAt(0).toUpperCase() + error.slice(1)}</p>}
+            {error && <p className="msg-err">{errorText(error, t)}</p>}
           </>}
       </div>
       <div className="ft">

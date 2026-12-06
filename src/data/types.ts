@@ -1,30 +1,30 @@
-// Données affichées par le launcher. Les sauvegardes sont lues par le côté Rust (source.ts) ;
-// le reste est encore des exemples (mock.ts).
+// Data shown by the launcher. The saves are read by the Rust side (source.ts); the rest is
+// still examples (mock.ts).
 
-/** Une illustration : un identifiant d'image extraite de la cartouche du joueur. */
+/** An illustration: the identifier of an image extracted from the player's cartridge. */
 export type ArtId = string;
 
 export interface Save {
   id: string;
   player: string;
-  /** Le nom donné par le joueur (sinon « JOUEUR · Chapitre N »). */
+  /** The name given by the player (otherwise "PLAYER · Chapter N"). */
   name?: string;
-  /** Numéro de copie : « (Copie) », « (Copie 2) »… */
+  /** Copy number: "(Copy)", "(Copy 2)"… */
   copy?: number;
   team: string;
-  chapter: number; // 1 à 10
-  /** L'histoire est finie (le jeu montre le chapitre 10 avec un éclair). */
+  chapter: number; // 1 to 10
+  /** The story is finished (the game shows chapter 10 with a bolt). */
   finished: boolean;
   level: number;
   members: number;
   playMinutes: number;
-  /** Date de la dernière partie (ISO). */
+  /** Date of the last game (ISO). */
   lastPlayed: string;
   art: ArtId;
 }
 
 export interface Mod {
-  /** Le nom du dossier ou du .zip dans mods/. */
+  /** The name of the folder or .zip in mods/. */
   id: string;
   name: string;
   description: string;
@@ -32,20 +32,20 @@ export interface Mod {
   enabled: boolean;
   hasUpdate?: boolean;
   author: string;
-  /** Exemple (mock.ts) : name et description sont des clés de traduction, avec un texte long et un avertissement. */
+  /** Example (mock.ts): name and description are translation keys, with a long text and a warning. */
   example?: boolean;
 }
 
 export interface Achievement {
   id: string;
   icon: "save" | "flag" | "bolt" | "jersey" | "clock" | "trophy";
-  /** 1 = obtenu, 0 = verrouillé, entre les deux = en cours. */
+  /** 1 = unlocked, 0 = locked, in between = in progress. */
   progress: number;
 }
 
 export interface Shot {
   id: string;
-  /** L'image du fichier (vraie fenêtre), sinon une illustration d'exemple. */
+  /** The file's image (real window), otherwise an example illustration. */
   src?: string;
   art?: ArtId;
   taken: string;
@@ -61,8 +61,8 @@ export interface Game {
 
 export interface Language {
   code: string;
-  /** Nom de la langue dans sa propre langue. */
+  /** Name of the language in that language. */
   name: string;
-  /** Pourcentage de clés traduites (calculé par scripts/check-i18n.mjs). */
+  /** Percentage of translated keys (computed by scripts/check-i18n.mjs). */
   done: number;
 }

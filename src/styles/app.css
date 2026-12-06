@@ -1,8 +1,8 @@
-/* Style du launcher IE Recomp.
-   Référence : ie2-recomp-projet/docs/design/launcher (règles, couleurs, formes).
-   Règles clés : formes inclinées à -18° (lignes -12°), icônes à -12°, cartes droites,
-   encoche de l'élément choisi À L'INTÉRIEUR de la forme, boutons d'une rangée de même
-   hauteur, jamais d'overflow:hidden autour d'une forme inclinée. */
+/* IE Recomp launcher style.
+   Reference: ie2-recomp-projet/docs/design/launcher (rules, colours, shapes).
+   Key rules: shapes slanted at -18° (rows -12°), icons at -12°, straight cards,
+   the chosen item's notch INSIDE the shape, buttons in a row of the same height,
+   never overflow:hidden around a slanted shape. */
 [hidden] { display: none !important; }
 
 @font-face { font-family: KT; src: url(../assets/fonts/Kanit-BlackItalic.ttf); }
@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .app { position: relative; width: 100%; height: 100%; min-width: 1100px; min-height: 680px; overflow: hidden; user-select: none;
   background: radial-gradient(ellipse at 80% 100%, #0c1f52 0, var(--bg) 60%); }
 
-/* ---------- icônes ---------- */
+/* ---------- icons ---------- */
 .ic { width: 16px; height: 16px; flex: none; transform: skewX(var(--skew-icon)); }
 .ic-line { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -53,10 +53,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 55%); mask-image: linear-gradient(90deg, #000 0, transparent 55%); }
 .speed.banner { height: 250px; }
 
-/* ---------- forme inclinée de base ----------
-   Encoche de l'élément choisi : une bande collée (5 px sur les boutons, 7 px sur les lignes) au bord gauche, sur toute la
-   hauteur, suivie d'un trait sombre de 1 px (comme « Récentes »). Le contenu n'est poussé
-   que de 2 à 3 px, pour ne pas laisser trop de vide. */
+/* ---------- basic slanted shape ----------
+   The chosen item's notch: a band stuck to the left edge (5 px on buttons, 7 px on rows), over the whole
+   height, followed by a dark 1 px line (like "Recent"). The content is only pushed by
+   2 to 3 px, so as not to leave too much empty space. */
 .sk { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 0 18px; height: 36px; font-family: KS; font-size: 13.5px;
   color: #cfe0ff; white-space: nowrap; isolation: isolate; }
 .sk::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); background: var(--glass);
@@ -162,7 +162,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row2 { display: flex; font-size: 12px; font-weight: 700; margin-bottom: 7px; color: #cfe0ff; }
 .row2 b { margin-left: auto; font-family: KT; font-weight: 400; color: #fff; }
 
-/* ---------- interrupteur incliné ---------- */
+/* ---------- slanted switch ---------- */
 .toggle { display: inline-block; flex: none; width: 48px; height: 24px; position: relative; transform: skewX(var(--skew));
   background: rgba(255, 255, 255, .08); border: 1px solid rgba(120, 190, 255, .3); border-radius: 3px; }
 .toggle i { position: absolute; left: 3px; top: 3px; width: 18px; height: 16px; background: #7f93bb; border-radius: 2px; transition: left .15s; }
@@ -209,7 +209,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tip .ic { color: #7fb7ff; --i2: var(--bg); }
 .actions { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
 
-/* ---------- menus déroulants ---------- */
+/* ---------- drop-down menus ---------- */
 .veil { position: absolute; inset: 46px 0 0 0; z-index: 35; background: rgba(2, 6, 18, .55); backdrop-filter: blur(3px); }
 .menu { position: absolute; z-index: 45; padding: 14px 14px 10px; background: linear-gradient(180deg, rgba(10, 24, 62, .97), rgba(6, 14, 40, .98));
   border: 1px solid rgba(120, 190, 255, .3); border-radius: 4px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
@@ -258,7 +258,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- sauvegardes ---------- */
 .save-row { grid-template-columns: 52px minmax(0, 1fr) 72px 50px; gap: 12px; height: 56px; }
-/* Un nom donné par le joueur peut être long : une ligne, coupée par « … » (le nom entier est en infobulle). */
+/* A name given by the player can be long: one line, cut with "…" (the full name is in the tooltip). */
 .save-row > div:nth-of-type(1) { min-width: 0; }
 .save-row .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .save-row .nm2 { display: flex; gap: 5px; white-space: nowrap; min-width: 0; }
@@ -300,7 +300,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .warn .ic { color: var(--orange2); --i2: #3a1d0a; }
 .mod-detail .actions { margin-top: auto; }
 
-/* ---------- succès ---------- */
+/* ---------- achievements ---------- */
 .summary { position: absolute; left: 44px; right: 44px; top: 196px; height: 74px; z-index: 3; display: flex; align-items: center; gap: 26px; padding: 0 24px; }
 .summary .big { font-family: KT; font-size: 44px; line-height: 1; } .summary .big small { font-family: KS; font-size: 16px; color: #9fb4dc; margin-left: 4px; }
 .summary .pb { flex: 1; } .summary .bar { height: 12px; }
@@ -336,7 +336,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .shot.on::before { content: ""; position: absolute; left: 0; top: 0; width: 50%; height: 3px; z-index: 3; border-top-left-radius: 4px;
   background: linear-gradient(90deg, var(--orange), var(--yellow)); clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 
-/* ---------- paramètres ---------- */
+/* ---------- settings ---------- */
 .settings { display: grid; grid-template-columns: 220px 1fr; gap: 22px; }
 .side-menu { display: flex; flex-direction: column; gap: 6px; padding-left: 8px; }
 .side-menu .sk { height: 40px; justify-content: flex-start; }
@@ -350,7 +350,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: KT; font-style: normal; font-size: 14px; color: #fff; }
 .opt .tx { min-width: 0; } .opt small.path { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- fenêtre Nouveautés ---------- */
+/* ---------- What's new window ---------- */
 .modal { position: absolute; left: 50%; top: 84px; width: 620px; transform: translateX(-50%); z-index: 50; padding: 0; }
 .modal .hd { display: flex; align-items: flex-end; gap: 14px; padding: 22px 24px 14px; border-bottom: 1px solid rgba(120, 190, 255, .22); border-radius: 4px 4px 0 0;
   background: linear-gradient(180deg, rgba(60, 110, 200, .30), rgba(30, 60, 120, .16)); backdrop-filter: blur(8px); box-shadow: 0 6px 14px -10px rgba(0, 0, 0, .8); }
@@ -367,7 +367,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .modal .ft .push { margin-left: auto; }
 i.art { display: block; font-style: normal; }
 
-/* ---------- rien à montrer : cadre en pointillés, comme la zone de dépôt ---------- */
+/* ---------- nothing to show: dotted frame, like the drop area ---------- */
 .empty-card { position: relative; display: flex; align-items: center; gap: 18px; min-height: 96px; padding: 18px 28px; isolation: isolate; }
 .empty-card::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed rgba(120, 190, 255, .3);
   border-radius: 3px; background: rgba(6, 16, 44, .78); backdrop-filter: blur(10px); z-index: -1; }
@@ -376,20 +376,20 @@ i.art { display: block; font-style: normal; }
 .empty-card b { display: block; font-family: KT; font-weight: 400; font-size: 17px; color: #fff; margin-bottom: 4px; }
 .empty-card p { margin: 0; font-family: KS; font-size: 13px; color: #9fb4dc; line-height: 1.45; max-width: 640px; }
 
-/* Le jeu n'a pas pu démarrer (message provisoire : les messages sont à concevoir, 2.3.e-5). */
+/* The game could not start (temporary message: the messages are still to be designed, 2.3.e-5). */
 .play-error { margin-top: 12px; max-width: 460px; padding: 8px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .35); color: #ffd0d0; font-size: 13px; }
 
-/* ---------- confirmation et message ---------- */
+/* ---------- confirmation and message ---------- */
 .modal.confirm { width: 460px; top: 180px; }
 .modal.confirm .hd h2 { font-size: 24px; }
 .modal.confirm p { margin: 4px 0 0; font-size: 14px; color: #dbe9ff; line-height: 1.5; }
 .modal.confirm .field + p { margin-top: 10px; font-size: 12.5px; color: #9fb4dc; }
-/* Champ de texte : même cadre que les lignes, le contour clair quand on écrit dedans. */
+/* Text field: same frame as the rows, a light outline while typing in it. */
 .field { display: block; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #2c5bb8; border-radius: 3px;
   background: rgba(4, 12, 34, .85); color: #fff; font-family: KS; font-size: 15px; outline: none; }
 .field:focus { border-color: var(--cyan); box-shadow: inset 4px 0 0 var(--yellow); }
 .field::placeholder { color: #6f86b5; }
-/* Dans la barre du bas, par-dessus les aides, le temps de le lire : il ne cache aucun bouton. */
+/* In the bottom bar, over the hints, long enough to read it: it hides no button. */
 .toast { position: absolute; left: 36px; bottom: 7px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: 520px;
   padding: 10px 16px; font-family: KS; font-size: 13px; color: #fff; isolation: isolate; }
 .toast::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); z-index: -1; border-radius: 3px;
@@ -399,7 +399,7 @@ i.art { display: block; font-style: normal; }
 .toast.error::before { background: linear-gradient(90deg, #ff6b6b 0 5px, #5a0f16 5px 6px, rgba(60, 12, 20, .96) 6px); border-color: #ff9a9a; }
 .toast.error .ic { color: #ff9a9a; }
 
-/* ---------- copies de sécurité ---------- */
+/* ---------- safety copies ---------- */
 .modal.confirm.backups { width: 520px; top: 120px; }
 .blist { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; padding: 2px 8px 2px 2px; }
 .brow { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid rgba(120, 190, 255, .16); border-radius: 3px; background: rgba(4, 12, 34, .6); }
@@ -407,11 +407,11 @@ i.art { display: block; font-style: normal; }
 .brow .tx { flex: 1; } .brow b { font-family: KS; font-weight: 400; font-size: 14px; display: block; color: #fff; } .brow small { font-size: 11.5px; color: #9fb4dc; }
 .modal.confirm .hint { margin-top: 12px; font-size: 12px; color: #9fb4dc; }
 
-/* ---------- premier lancement et préparation du jeu (Preparation.tsx) ---------- */
+/* ---------- first launch and game preparation (Preparation.tsx) ---------- */
 .prep { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 820px; }
 .prep-h { margin: 0; font-family: KT; font-weight: 400; font-size: 34px; letter-spacing: -.6px; color: #fff; text-shadow: 0 3px 0 rgba(0, 10, 40, .6); }
 .prep-sub { margin: -6px 0 6px; font-family: KS; font-size: 14px; line-height: 1.5; color: #b8cbef; max-width: 640px; }
-/* La zone de dépôt : le cadre en pointillés de .empty-card, en plus grand, cliquable. */
+/* The drop area: the dotted frame of .empty-card, larger, clickable. */
 .prep-drop { position: relative; display: flex; align-items: center; gap: 22px; width: 100%; min-height: 150px; padding: 24px 40px; isolation: isolate; cursor: pointer; }
 .prep-drop::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed rgba(120, 190, 255, .4);
   border-radius: 4px; background: rgba(6, 16, 44, .8); backdrop-filter: blur(10px); z-index: -1; transition: border-color .15s, background .15s; }
@@ -424,7 +424,7 @@ i.art { display: block; font-style: normal; }
 .prep-drop p { margin: 0; font-family: KS; font-size: 13px; color: #9fb4dc; line-height: 1.45; }
 .prep-more { display: flex; align-items: center; gap: 16px; margin-top: 4px; padding-left: 12px; }
 .prep-more p { margin: 0; font-family: KS; font-size: 13px; color: #9fb4dc; }
-/* Un message (erreur, kit manquant) : même cadre, trait rouge. */
+/* A message (error, missing kit): same frame, red line. */
 .prep-card { position: relative; display: flex; align-items: center; gap: 18px; width: 100%; padding: 16px 28px; isolation: isolate; }
 .prep-card::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px solid rgba(255, 107, 107, .55);
   border-radius: 3px; background: rgba(60, 10, 20, .78); backdrop-filter: blur(10px); z-index: -1; }
@@ -432,7 +432,7 @@ i.art { display: block; font-style: normal; }
 .prep-card .tx { flex: 1; min-width: 0; }
 .prep-card b { display: block; font-family: KT; font-weight: 400; font-size: 17px; color: #fff; margin-bottom: 4px; }
 .prep-card p { margin: 0; font-family: KS; font-size: 13px; color: #ffd0d0; line-height: 1.45; overflow-wrap: anywhere; }
-/* La fabrication : une barre pour le tout, puis les quatre temps. */
+/* The build: one bar for the whole, then the four phases. */
 .prep-run { position: relative; width: 100%; padding: 22px 34px 18px; isolation: isolate; }
 .prep-run::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 1px solid rgba(120, 190, 255, .28);
   border-radius: 4px; background: rgba(6, 16, 44, .8); backdrop-filter: blur(10px); z-index: -1; }
@@ -453,11 +453,11 @@ i.art { display: block; font-style: normal; }
 .prep-steps small { font-family: KS; font-size: 12px; color: #9fb4dc; white-space: nowrap; }
 .prep-ft { display: flex; justify-content: flex-end; margin-top: 14px; }
 
-/* Aucune sauvegarde : Nouvelle partie, puis le cadre qui explique (App.tsx, NoSave). */
+/* No save: New game, then the frame that explains (App.tsx, NoSave). */
 .nosave { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
 .nosave .empty-card { align-self: stretch; }
 
-/* ---------- mises à jour (News.tsx) : notes des versions, mise à jour en cours ---------- */
+/* ---------- updates (News.tsx): release notes, update in progress ---------- */
 .msg-err { margin: 10px 0 0; padding: 7px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .3); color: #ffd0d0; font-size: 13px; overflow-wrap: anywhere; }
 .news-modal .bd { max-height: 420px; overflow-y: auto; }
 .news-modal .bd > p { margin: 4px 0 10px; font-size: 14px; color: #dbe9ff; line-height: 1.5; }

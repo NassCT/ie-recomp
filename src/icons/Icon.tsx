@@ -3,7 +3,7 @@ import { filled, line, play } from "./paths";
 export type FilledName = keyof typeof filled;
 export type LineName = keyof typeof line;
 
-/** Icône pleine à deux tons, inclinée comme la police (voir la règle du design). */
+/** Filled two-tone icon, slanted like the font (see the design rule). */
 export function Icon({ name, className = "" }: { name: FilledName; className?: string }) {
   return (
     <svg className={`ic ${className}`} viewBox="0 0 24 24" aria-hidden="true"
@@ -11,7 +11,7 @@ export function Icon({ name, className = "" }: { name: FilledName; className?: s
   );
 }
 
-/** Icône fine, pour les petits contrôles (fenêtre, flèches, recherche). */
+/** Thin icon, for small controls (window, arrows, search). */
 export function LineIcon({ name, className = "" }: { name: LineName; className?: string }) {
   return (
     <svg className={`ic ic-line ${className}`} viewBox="0 0 24 24" aria-hidden="true"
@@ -19,7 +19,7 @@ export function LineIcon({ name, className = "" }: { name: LineName; className?:
   );
 }
 
-/** Le triangle « lecture » classique, incliné. */
+/** The classic "play" triangle, slanted. */
 export function PlayIcon() {
   return <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: play }} />;
 }

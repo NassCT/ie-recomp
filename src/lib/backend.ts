@@ -1,5 +1,5 @@
-// Pont vers le côté Rust (Tauri). Hors de Tauri (navigateur, tests), rien ne casse :
-// les boutons de fenêtre ne font simplement rien.
+// Bridge to the Rust side (Tauri). Outside Tauri (browser, tests), nothing breaks: the window
+// buttons simply do nothing.
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;

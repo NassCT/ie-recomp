@@ -1,13 +1,13 @@
-//! Copies de sécurité (fiche de décision 0005) : avant chaque partie, une copie de la sauvegarde
-//! choisie dans `backups/<sauvegarde>/<date>.sav`, avec ses succès. La place est limitée (50 Mo
-//! à 1 Go, ou illimitée) : les plus vieilles copies partent d'abord, mais les 3 dernières de
-//! chaque sauvegarde restent toujours. En option, les sauvegardes rapides (≈ 6 Mo chacune) dans
-//! `backups/states/<date>/`.
+//! Safety copies (decision record 0005): before each game, a copy of the chosen save in
+//! `backups/<save>/<date>.sav`, with its achievements. The space is limited (50 MB to 1 GB, or
+//! unlimited): the oldest copies go first, but the last 3 of each save always stay. Optionally,
+//! the quick saves (≈ 6 MB each) in `backups/states/<date>/`.
 
+use crate::error::fail;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-/// Les copies qu'on garde toujours, quelle que soit la place.
+/// The copies always kept, whatever the space.
 pub const KEEP: usize = 3;
 pub const STATES: &str = "states";
 
@@ -15,9 +15,9 @@ pub const STATES: &str = "states";
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub enabled: bool,
-    /// Place maximale en Mo ; 0 = illimitée.
+    /// Maximum space in MB; 0 = unlimited.
     pub max_mb: u64,
-    /// Copier aussi les sauvegardes rapides.
+    /// Also copy the quick saves.
     pub states: bool,
 }
 
@@ -30,11 +30,11 @@ impl Default for Settings {
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Copy {
-    /// `<sauvegarde>/<date>.sav`, relatif à `backups/`.
+    /// `<save>/<date>.sav`, relative to `backups/`.
     pub id: String,
-    /// La sauvegarde d'origine (`mark-1.sav`).
+    /// The original save (`mark-1.sav`).
     pub save: String,
-    /// Date de la copie, en millisecondes depuis 1970.
+    /// Date of the copy, in milliseconds since 1970.
     pub taken: u64,
     pub size: u64,
 }
@@ -51,7 +51,7 @@ fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
-/// Le nom d'une copie : sa date, triable (« 1765000000000 »), unique dans le dossier.
+/// The name of a copy: its date, sortable ("1765000000000"), unique in the folder.
 fn stamp_name(dir: &Path, ext: &str) -> String {
     let mut t = now_ms();
     loop {
@@ -71,11 +71,11 @@ fn size_of(path: &Path) -> u64 {
     }
 }
 
-/// Copie la sauvegarde avant une partie. Rien si elle n'a pas changé depuis la dernière copie.
-/// Renvoie le nom de la copie faite.
+/// Copies the save before a game. Nothing if it has not changed since the last copy.
+/// Returns the name of the copy made.
 pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<String>, String> {
     let from = saves.join(save);
-    let Ok(data) = std::fs::read(&from) else { return Ok(None) }; // nouvelle partie : rien à copier
+    let Ok(data) = std::fs::read(&from) else { return Ok(None) }; // new game: nothing to copy
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = root.join(&stem);
     if let Some(last) = list_of(&dir, save).last() {
@@ -83,9 +83,9 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
             return Ok(None);
         }
     }
-    std::fs::create_dir_all(&dir).map_err(|e| format!("création de {} impossible : {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let name = stamp_name(&dir, ".sav");
-    std::fs::write(dir.join(&name), &data).map_err(|e| format!("copie de sécurité impossible : {e}"))?;
+    std::fs::write(dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {
         let _ = std::fs::copy(&ach, dir.join(&name).with_extension("achievements.json"));
@@ -93,7 +93,7 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
     Ok(Some(format!("{stem}/{name}")))
 }
 
-/// Copie les sauvegardes rapides qui ont changé depuis la dernière copie.
+/// Copies the quick saves that changed since the last copy.
 pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
     let Ok(entries) = std::fs::read_dir(states) else { return Ok(false) };
     let base = root.join(STATES);
@@ -114,7 +114,7 @@ pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
     let dir = base.join(stamp_name(&base, ""));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for p in changed {
-        std::fs::copy(&p, dir.join(p.file_name().unwrap())).map_err(|e| format!("copie de sécurité impossible : {e}"))?;
+        std::fs::copy(&p, dir.join(p.file_name().unwrap())).map_err(|e| fail("backups.copyFailed").detail(e))?;
     }
     Ok(true)
 }
@@ -137,7 +137,7 @@ fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
     out
 }
 
-/// Les copies d'une sauvegarde, la plus récente d'abord.
+/// The copies of a save, most recent first.
 pub fn list(root: &Path, save: &str) -> Vec<Copy> {
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut l = list_of(&root.join(stem), save);
@@ -152,15 +152,15 @@ pub fn usage(root: &Path, settings: &Settings) -> Usage {
     Usage { bytes: size_of(root), copies: count, max_mb: settings.max_mb }
 }
 
-/// Retire les plus vieilles copies tant que la place dépasse la limite ; garde les KEEP dernières
-/// de chaque sauvegarde (les sauvegardes rapides n'ont pas cette garantie). Renvoie le nombre retiré.
+/// Removes the oldest copies while the space is over the limit; keeps the last KEEP of each save
+/// (quick saves have no such guarantee). Returns how many were removed.
 pub fn recycle(root: &Path, settings: &Settings) -> usize {
     if settings.max_mb == 0 {
         return 0;
     }
     let max = settings.max_mb * 1024 * 1024;
     let mut total = size_of(root);
-    // (date, chemin, taille) des copies qu'on peut retirer.
+    // (date, path, size) of the copies that may be removed.
     let mut removable: Vec<(u64, PathBuf, u64)> = Vec::new();
     for e in std::fs::read_dir(root).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
@@ -196,21 +196,21 @@ pub fn recycle(root: &Path, settings: &Settings) -> usize {
     removed
 }
 
-/// Remet une copie à la place de la sauvegarde. La sauvegarde actuelle est d'abord copiée,
-/// pour pouvoir revenir en arrière.
+/// Puts a copy back in place of the save. The current save is copied first, so this can be
+/// undone.
 pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
-    let (stem, name) = id.split_once('/').ok_or("copie inconnue")?;
+    let (stem, name) = id.split_once('/').ok_or_else(|| fail("backups.notACopy").with("id", id))?;
     if stem.is_empty() || stem.contains(['\\', '.']) || name.contains(['/', '\\']) || name.contains("..") || stem == STATES {
-        return Err(format!("« {id} » n'est pas une copie de sécurité"));
+        return Err(fail("backups.notACopy").with("id", id).into());
     }
     let from = root.join(stem).join(name);
     if !from.is_file() {
-        return Err(format!("« {id} » n'est pas une copie de sécurité"));
+        return Err(fail("backups.notACopy").with("id", id).into());
     }
     let save = format!("{stem}.sav");
     backup_save(root, saves, &save)?;
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
-    std::fs::copy(&from, saves.join(&save)).map_err(|e| format!("impossible de remettre la copie : {e}"))?;
+    std::fs::copy(&from, saves.join(&save)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {
         let _ = std::fs::copy(&ach, saves.join(&save).with_extension("achievements.json"));
@@ -236,12 +236,12 @@ mod tests {
         std::fs::write(saves.join("mark-1.sav"), vec![1u8; 300 * 1024]).unwrap();
         std::fs::write(saves.join("mark-1.achievements.json"), b"{}").unwrap();
 
-        // Pas de copie pour une sauvegarde qui n'existe pas, ni deux fois la même.
+        // No copy for a save that does not exist, nor twice the same one.
         assert_eq!(backup_save(&backups, &saves, "none.sav").unwrap(), None);
         assert!(backup_save(&backups, &saves, "mark-1.sav").unwrap().is_some());
         assert_eq!(backup_save(&backups, &saves, "mark-1.sav").unwrap(), None);
 
-        // Six versions différentes de 300 Kio.
+        // Six different versions of 300 KiB.
         for i in 2..=6u8 {
             std::fs::write(saves.join("mark-1.sav"), vec![i; 300 * 1024]).unwrap();
             backup_save(&backups, &saves, "mark-1.sav").unwrap();
@@ -249,14 +249,14 @@ mod tests {
         assert_eq!(list(&backups, "mark-1.sav").len(), 6);
         assert_eq!(usage(&backups, &Settings::default()).copies, 6);
 
-        // Illimité : rien ne part. 1 Mo : il ne reste que les 3 dernières (garanties).
+        // Unlimited: nothing goes. 1 MB: only the last 3 (guaranteed) remain.
         assert_eq!(recycle(&backups, &Settings { max_mb: 0, ..Settings::default() }), 0);
         assert_eq!(recycle(&backups, &Settings { max_mb: 1, ..Settings::default() }), 3);
         let left = list(&backups, "mark-1.sav");
         assert_eq!(left.len(), 3);
-        assert_eq!(std::fs::read(backups.join(&left[0].id)).unwrap()[0], 6); // la plus récente d'abord
+        assert_eq!(std::fs::read(backups.join(&left[0].id)).unwrap()[0], 6); // most recent first
 
-        // Remettre la plus vieille restante (version 4) : la version actuelle (6) est déjà copiée.
+        // Restore the oldest remaining one (version 4): the current version (6) is already copied.
         let oldest = &left[2].id;
         assert_eq!(restore(&backups, &saves, oldest).unwrap(), "mark-1.sav");
         assert_eq!(std::fs::read(saves.join("mark-1.sav")).unwrap()[0], 4);
@@ -273,7 +273,7 @@ mod tests {
         std::fs::create_dir_all(&states).unwrap();
         std::fs::write(states.join("ie2-slot1.state"), b"a").unwrap();
         assert!(backup_states(&backups, &states).unwrap());
-        assert!(!backup_states(&backups, &states).unwrap()); // rien n'a changé
+        assert!(!backup_states(&backups, &states).unwrap()); // nothing changed
         std::fs::write(states.join("ie2-slot1.state"), b"b").unwrap();
         assert!(backup_states(&backups, &states).unwrap());
         assert_eq!(std::fs::read_dir(backups.join(STATES)).unwrap().count(), 2);

@@ -1,22 +1,23 @@
-//! Les captures du jeu (feuille de route 2.3.e-4) : les PNG du dossier `screenshots/`, faits avec
-//! la touche de capture (F12 par défaut), et les BMP qu'on y met, comme l'ancienne Galerie
-//! (`launcher/gallery.cpp`). Leur nom est la date : elles ne sont liées à aucune sauvegarde.
+//! The game's screenshots (roadmap 2.3.e-4): the PNGs in the `screenshots/` folder, taken with
+//! the screenshot key (F12 by default), and the BMPs put there, like the old Gallery
+//! (`launcher/gallery.cpp`). Their name is the date: they are not tied to any save.
 
+use crate::error::fail;
 use serde::Serialize;
 use std::path::Path;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShotFile {
-    /// Le nom du fichier, qui sert d'identifiant.
+    /// The file name, used as the identifier.
     pub id: String,
-    /// Le chemin complet, pour l'afficher (protocole `asset:` de Tauri).
+    /// The full path, to show it (Tauri's `asset:` protocol).
     pub path: String,
-    /// Date de la dernière modification, en millisecondes depuis 1970.
+    /// Date of the last change, in milliseconds since 1970.
     pub modified: u64,
 }
 
-/// Les captures d'un dossier, la plus récente d'abord.
+/// The screenshots of a folder, most recent first.
 pub fn list(dir: &Path) -> Vec<ShotFile> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut out: Vec<ShotFile> = entries
@@ -35,11 +36,11 @@ pub fn list(dir: &Path) -> Vec<ShotFile> {
     out
 }
 
-/// Ouvre un dossier dans l'explorateur du système (créé s'il n'existe pas encore).
+/// Opens a folder in the system's file explorer (created if it does not exist yet).
 pub fn open_folder(dir: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("création de {} impossible : {e}", dir.display()))?;
+    std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    std::process::Command::new(program).arg(dir).spawn().map(|_| ()).map_err(|e| format!("impossible d'ouvrir {} : {e}", dir.display()))
+    std::process::Command::new(program).arg(dir).spawn().map(|_| ()).map_err(|e| fail("folders.openFailed").with("path", dir.display()).detail(e).into())
 }
 
 #[cfg(test)]
@@ -49,18 +50,18 @@ mod tests {
     #[test]
     fn folder() {
         let dir = std::env::temp_dir().join(format!("ie2-shots-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("sous-dossier.png")).unwrap();
+        std::fs::create_dir_all(dir.join("subfolder.png")).unwrap();
         std::fs::write(dir.join("ie2-20261206-101500.png"), b"x").unwrap();
-        std::fs::write(dir.join("vieille.BMP"), b"x").unwrap();
+        std::fs::write(dir.join("old.BMP"), b"x").unwrap();
         std::fs::write(dir.join("notes.txt"), b"x").unwrap();
         let mut ids: Vec<String> = list(&dir).into_iter().map(|s| s.id).collect();
         ids.sort();
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(ids, ["ie2-20261206-101500.png", "vieille.BMP"]);
+        assert_eq!(ids, ["ie2-20261206-101500.png", "old.BMP"]);
     }
 
     #[test]
     fn missing_folder() {
-        assert!(list(Path::new("/nulle/part/ie2")).is_empty());
+        assert!(list(Path::new("/nowhere/ie2")).is_empty());
     }
 }

@@ -5,7 +5,7 @@ import { usePadStyle } from "../lib/pad";
 
 export type Hint = Button;
 
-/** Ligne d'aide : les touches utiles sur la page, et la version prête à installer. */
+/** Help line: the useful keys on the page, and the version ready to install. */
 export function Footer({ hints, update, onNews }: { hints: [Hint, string][]; update?: string; onNews: () => void }) {
   const { t } = useTranslation();
   const style = usePadStyle();

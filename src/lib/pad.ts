@@ -1,5 +1,5 @@
-// Le style des icônes de boutons : choisi dans Paramètres > Commandes, ou « Auto » (d'après la
-// manette branchée : PlayStation, Nintendo, sinon Xbox ; le clavier quand il n'y a pas de manette).
+// The button icon style: chosen in Settings > Controls, or "Auto" (from the connected
+// controller: PlayStation, Nintendo, otherwise Xbox; the keyboard when there is no controller).
 import { useEffect, useState } from "react";
 
 export type PadStyle = "xbox" | "playstation" | "nintendo" | "keyboard";
@@ -7,7 +7,7 @@ export type PadChoice = "auto" | PadStyle;
 export const padChoices: PadChoice[] = ["auto", "xbox", "playstation", "nintendo", "keyboard"];
 
 const KEY = "button-icons";
-// Avant : « icones-boutons », et « clavier » pour le clavier.
+// Before: "icones-boutons", and "clavier" for the keyboard.
 const OLD_KEY = "icones-boutons";
 const listeners = new Set<() => void>();
 
@@ -22,7 +22,7 @@ export function setPadChoice(c: PadChoice) {
   listeners.forEach((f) => f());
 }
 
-/** Le style d'une manette d'après son nom (identifiants USB de Sony et de Nintendo). */
+/** A controller's style from its name (Sony and Nintendo USB identifiers). */
 export function styleOf(id: string): PadStyle {
   const s = id.toLowerCase();
   if (/054c|dualsense|dualshock|playstation|wireless controller/.test(s)) return "playstation";
@@ -35,7 +35,7 @@ function detected(): PadStyle {
   return pad ? styleOf(pad.id) : "keyboard";
 }
 
-/** Le style à afficher, mis à jour quand on change le réglage ou qu'on branche une manette. */
+/** The style to show, updated when the setting changes or a controller is connected. */
 export function usePadStyle(): PadStyle {
   const compute = () => { const c = getPadChoice(); return c === "auto" ? detected() : c; };
   const [style, setStyle] = useState<PadStyle>(compute);

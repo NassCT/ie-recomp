@@ -6,7 +6,7 @@ import { ago } from "../lib/format";
 import { openFolder } from "../data/source";
 import type { Shot } from "../data/types";
 
-/** Les captures faites en jeu (F12), la plus récente d'abord. Elles ne sont liées à aucune sauvegarde. */
+/** The screenshots taken in game (F12), most recent first. They are not tied to any save. */
 export function Gallery({ shots }: { shots: Shot[] }) {
   const { t, i18n } = useTranslation();
   const [sel, setSel] = useState(shots[0]?.id);

@@ -1,12 +1,13 @@
-//! Les sauvegardes d'IE2 : le même résumé que le port C++ (`runtime/src/savedata.cpp`,
-//! `read_ie2`), lu directement par le launcher (feuille de route 2.3.e-4).
+//! IE2 saves: the same summary as the C++ port (`runtime/src/savedata.cpp`, `read_ie2`), read
+//! directly by the launcher (roadmap 2.3.e-4).
 //!
-//! Format (aucune donnée du jeu ici, seulement la place des champs) :
-//!   0x00  CRC32 des octets 4..0x3F, puis « INAZUMA2_ » et le code du jeu
-//!   0x40  CRC32 des octets 0x44..0xBF, puis à 0x50 : temps de jeu en images (u32),
-//!         chapitre, niveau, ?, effectif ; nom du joueur à 0x5C (Shift-JIS), équipe à 0x74
-//! Chapitre : 1 à 10 tels quels ; au-delà, l'histoire est finie (le jeu montre 10 et un éclair).
+//! Format (no game data here, only where the fields are):
+//!   0x00  CRC32 of bytes 4..0x3F, then "INAZUMA2_" and the game code
+//!   0x40  CRC32 of bytes 0x44..0xBF, then at 0x50: play time in frames (u32),
+//!         chapter, level, ?, roster size; player name at 0x5C (Shift-JIS), team at 0x74
+//! Chapter: 1 to 10 as is; beyond that, the story is finished (the game shows 10 and a bolt).
 
+use crate::error::fail;
 use serde::Serialize;
 use std::path::Path;
 
@@ -15,11 +16,11 @@ pub const SAVE_SIZE: usize = 0x10000;
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {
-    /// Une sauvegarde d'IE2.
+    /// An IE2 save.
     pub valid: bool,
-    /// Valide, mais la partie n'a jamais été enregistrée.
+    /// Valid, but the game was never saved.
     pub empty: bool,
-    /// Valide, mais illisible (somme de contrôle fausse).
+    /// Valid, but unreadable (wrong checksum).
     pub unknown: bool,
     pub play_frames: u32,
     pub chapter: u8,
@@ -45,7 +46,7 @@ fn u32le(d: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([d[at], d[at + 1], d[at + 2], d[at + 3]])
 }
 
-/// Les noms du jeu sont en Shift-JIS ; les lettres et chiffres pleine largeur deviennent ASCII.
+/// The game's names are in Shift-JIS; full-width letters and digits become ASCII.
 fn from_sjis(raw: &[u8]) -> String {
     let len = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
     let (text, _, _) = encoding_rs::SHIFT_JIS.decode(&raw[..len]);
@@ -68,7 +69,7 @@ pub fn read(data: &[u8]) -> Summary {
     s.valid = true;
     let block = &data[0x40..0xC0];
     if block.iter().all(|&b| b == 0xFF) {
-        return s; // jamais enregistrée
+        return s; // never saved
     }
     if u32le(block, 0) != crc32(&block[4..]) {
         s.unknown = true;
@@ -88,20 +89,20 @@ pub fn read(data: &[u8]) -> Summary {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveFile {
-    /// Le nom du fichier, qui sert d'identifiant.
+    /// The file name, used as the identifier.
     pub id: String,
-    /// Date de la dernière modification, en millisecondes depuis 1970.
+    /// Date of the last change, in milliseconds since 1970.
     pub modified: u64,
-    /// Le nom donné par le joueur et le numéro de copie (à côté, dans `<nom>-<n>.label.json`).
+    /// The name given by the player and the copy number (beside it, in `<name>-<n>.label.json`).
     #[serde(flatten)]
     pub label: Label,
     #[serde(flatten)]
     pub summary: Summary,
 }
 
-/// Comment la sauvegarde s'appelle à l'écran. Sans nom, le launcher affiche « JOUEUR · Chapitre N » ;
-/// `copy` ajoute « (Copie) », « (Copie 2) »… Rangé à côté du .sav, jamais dedans : le jeu écrase
-/// le .sav à chaque enregistrement et sa somme de contrôle doit rester juste.
+/// What the save is called on screen. Without a name, the launcher shows "PLAYER · Chapter N";
+/// `copy` adds "(Copy)", "(Copy 2)"… Kept next to the .sav, never inside: the game overwrites the
+/// .sav at each save and its checksum must stay right.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Label {
@@ -125,10 +126,10 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
         let _ = std::fs::remove_file(&file);
         return Ok(());
     }
-    std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| format!("écriture du nom impossible : {e}"))
+    std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| fail("saves.labelFailed").detail(e).into())
 }
 
-/// Les sauvegardes `.sav` d'un dossier (les fichiers illisibles ou d'un autre jeu sont ignorés).
+/// The `.sav` saves of a folder (unreadable files or those of another game are ignored).
 pub fn list(dir: &Path) -> Vec<SaveFile> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut out: Vec<SaveFile> = entries
@@ -148,13 +149,13 @@ pub fn list(dir: &Path) -> Vec<SaveFile> {
     out
 }
 
-// ---------- gérer les fichiers : mêmes règles que l'ancien launcher (launcher/saves.cpp) ----------
-// Chaque sauvegarde s'appelle « <nom>-<n>.sav » : le nom en minuscules ASCII (lettres et chiffres),
-// n le premier numéro libre. Ses succès sont dans « <nom>-<n>.achievements.json », à côté : ils
-// suivent la sauvegarde quand elle est copiée. Une sauvegarde supprimée va dans saves/deleted/
-// (on peut la remettre à la main) : rien n'est effacé pour de bon.
+// ---------- managing the files: same rules as the old launcher (launcher/saves.cpp) ----------
+// Each save is called "<name>-<n>.sav": the name in lowercase ASCII (letters and digits), n the
+// first free number. Its achievements are in "<name>-<n>.achievements.json", beside it: they
+// follow the save when it is copied. A deleted save goes to saves/deleted/ (it can be put back
+// by hand): nothing is erased for good.
 
-/// Le nom de fichier tiré d'un nom (« Mark » → « mark »), vide s'il ne reste rien.
+/// The file name made from a name ("Mark" → "mark"), empty if nothing is left.
 pub fn file_name_for(name: &str) -> String {
     name.chars()
         .filter_map(|c| {
@@ -174,7 +175,7 @@ pub fn file_name_for(name: &str) -> String {
         .collect()
 }
 
-/// « mark-2 » → « mark » ; un nom sans numéro reste tel quel.
+/// "mark-2" → "mark"; a name without a number stays as is.
 fn base_of(stem: &str) -> &str {
     match stem.rsplit_once('-') {
         Some((b, n)) if !b.is_empty() && !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => b,
@@ -182,7 +183,7 @@ fn base_of(stem: &str) -> &str {
     }
 }
 
-/// « <base>-<n>.sav » avec le premier n libre dans le dossier.
+/// "<base>-<n>.sav" with the first free n in the folder.
 pub fn free_name(dir: &Path, base: &str) -> String {
     let base = if base.is_empty() { "save" } else { base };
     (1..).map(|n| format!("{base}-{n}.sav")).find(|f| !dir.join(f).exists()).unwrap()
@@ -192,21 +193,21 @@ fn achievements_of(path: &Path) -> std::path::PathBuf {
     path.with_extension("achievements.json")
 }
 
-/// Un nom de fichier de saves/ (pas de chemin, pas de « .. »).
+/// A file name in saves/ (no path, no "..").
 fn checked(dir: &Path, id: &str) -> Result<std::path::PathBuf, String> {
     let path = dir.join(id);
     if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") || !path.is_file() {
-        return Err(format!("« {id} » n'est pas une sauvegarde du dossier saves/"));
+        return Err(fail("saves.notASave").with("id", id).into());
     }
     Ok(path)
 }
 
-/// Copie une sauvegarde (et ses succès) sous un nouveau nom libre ; renvoie ce nom.
+/// Copies a save (and its achievements) under a new free name; returns that name.
 fn copy_in(dir: &Path, from: &Path, base: &str) -> Result<String, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let name = free_name(dir, base);
     let to = dir.join(&name);
-    std::fs::copy(from, &to).map_err(|e| format!("copie impossible : {e}"))?;
+    std::fs::copy(from, &to).map_err(|e| fail("saves.copyFailed").detail(e))?;
     let ach = achievements_of(from);
     if ach.is_file() {
         let _ = std::fs::copy(&ach, achievements_of(&to));
@@ -214,26 +215,26 @@ fn copy_in(dir: &Path, from: &Path, base: &str) -> Result<String, String> {
     Ok(name)
 }
 
-/// Importe une sauvegarde d'IE2 choisie par le joueur ; refuse un autre fichier.
+/// Imports an IE2 save chosen by the player; refuses any other file.
 pub fn import(dir: &Path, from: &Path) -> Result<String, String> {
-    let data = std::fs::read(from).map_err(|e| format!("lecture de {} impossible : {e}", from.display()))?;
+    let data = std::fs::read(from).map_err(|e| fail("fs.readFailed").with("path", from.display()).detail(e))?;
     let s = read(&data);
     if !s.valid {
-        return Err("ce fichier n'est pas une sauvegarde d'Inazuma Eleven 2".into());
+        return Err(fail("saves.notIe2").into());
     }
     let stem = from.file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
     let base = Some(file_name_for(&s.player)).filter(|b| !b.is_empty()).unwrap_or_else(|| file_name_for(base_of(&stem)));
     copy_in(dir, from, &base)
 }
 
-/// Une copie de la sauvegarde, sous le premier numéro libre (« mark-1 » → « mark-2 »).
-/// Elle garde le nom de l'originale avec le premier numéro de copie libre parmi les sauvegardes
-/// du même nom : la copie d'une copie devient « (Copie 2) », pas « (Copie) (Copie) ».
+/// A copy of the save, under the first free number ("mark-1" → "mark-2").
+/// It keeps the original's name with the first free copy number among the saves with the same
+/// name: the copy of a copy becomes "(Copy 2)", not "(Copy) (Copy)".
 pub fn duplicate(dir: &Path, id: &str) -> Result<String, String> {
     let from = checked(dir, id)?;
     let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
     let label = read_label(&from);
-    // Sans nom donné, ce sont les sauvegardes du même joueur qui comptent.
+    // Without a given name, the saves of the same player count.
     let key = |f: &SaveFile| match &f.label.name {
         Some(n) => format!("name:{n}"),
         None => format!("player:{}", f.summary.player),
@@ -247,20 +248,20 @@ pub fn duplicate(dir: &Path, id: &str) -> Result<String, String> {
     Ok(name)
 }
 
-/// Donne un nom à la sauvegarde ; un nom vide remet le nom de départ. Ce n'est plus une « copie ».
+/// Names the save; an empty name restores the original name. It is no longer a "copy".
 pub fn rename(dir: &Path, id: &str, name: &str) -> Result<(), String> {
     let path = checked(dir, id)?;
     let name: String = name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
     write_label(&path, &Label { name: (!name.is_empty()).then_some(name), copy: None })
 }
 
-/// Copie la sauvegarde là où le joueur l'a choisi.
+/// Copies the save where the player chose.
 pub fn export(dir: &Path, id: &str, to: &Path) -> Result<(), String> {
     let from = checked(dir, id)?;
-    std::fs::copy(&from, to).map(|_| ()).map_err(|e| format!("copie vers {} impossible : {e}", to.display()))
+    std::fs::copy(&from, to).map(|_| ()).map_err(|e| fail("saves.exportFailed").with("path", to.display()).detail(e).into())
 }
 
-/// Met la sauvegarde (et ses succès) de côté dans saves/deleted/.
+/// Sets the save (and its achievements) aside in saves/deleted/.
 pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     let from = checked(dir, id)?;
     let bin = dir.join("deleted");
@@ -268,7 +269,7 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
     let name = (0..).map(|n| if n == 0 { format!("{stem}.sav") } else { format!("{stem}.{n}.sav") }).find(|f| !bin.join(f).exists()).unwrap();
     let to = bin.join(&name);
-    std::fs::rename(&from, &to).map_err(|e| format!("impossible de supprimer {id} : {e}"))?;
+    std::fs::rename(&from, &to).map_err(|e| fail("saves.deleteFailed").with("id", id).detail(e))?;
     for side in [achievements_of(&from), label_of(&from)] {
         if side.is_file() {
             let ext = side.file_name().unwrap().to_string_lossy().split_once('.').map(|(_, x)| x.to_string()).unwrap();
@@ -278,7 +279,7 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Une sauvegarde d'IE2 fabriquée, pour les tests des autres modules.
+/// A made-up IE2 save, for the other modules' tests.
 #[cfg(test)]
 pub fn tests_save() -> Vec<u8> {
     tests::save(Some(4), true)
@@ -288,7 +289,7 @@ pub fn tests_save() -> Vec<u8> {
 mod tests {
     use super::*;
 
-    /// Une sauvegarde fabriquée par le test : seulement le format, comme `test_ie2_save_info.py`.
+    /// A save made by the test: only the format, like `test_ie2_save_info.py`.
     pub(crate) fn save(chapter: Option<u8>, good_crc: bool) -> Vec<u8> {
         let mut d = vec![0xFFu8; SAVE_SIZE];
         d[4..0x40].fill(0);
@@ -299,7 +300,7 @@ mod tests {
         d[0x40..0xC0].fill(0);
         d[0x50..0x54].copy_from_slice(&266_922u32.to_le_bytes());
         d[0x54..0x58].copy_from_slice(&[chapter, 7, 1, 9]);
-        // « MARK » en lettres pleine largeur (Shift-JIS), comme le jeu les écrit.
+        // "MARK" in full-width letters (Shift-JIS), as the game writes them.
         d[0x5C..0x64].copy_from_slice(&[0x82, 0x6C, 0x82, 0x60, 0x82, 0x71, 0x82, 0x6A]);
         d[0x74..0x7A].copy_from_slice(b"Raimon");
         let c = crc32(&d[0x44..0xC0]) ^ if good_crc { 0 } else { 1 };
@@ -370,30 +371,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let dir = root.join("saves");
         std::fs::create_dir_all(&dir).unwrap();
-        let src = root.join("Ma Partie.sav");
+        let src = root.join("My Game.sav");
         std::fs::write(&src, save(Some(4), true)).unwrap();
-        std::fs::write(root.join("Ma Partie.achievements.json"), b"{}").unwrap();
-        std::fs::write(root.join("autre.sav"), b"not a save").unwrap();
+        std::fs::write(root.join("My Game.achievements.json"), b"{}").unwrap();
+        std::fs::write(root.join("other.sav"), b"not a save").unwrap();
 
-        // Le nom vient du joueur (« MARK ») ; les succès suivent.
+        // The name comes from the player ("MARK"); the achievements follow.
         assert_eq!(import(&dir, &src).unwrap(), "mark-1.sav");
         assert!(dir.join("mark-1.achievements.json").is_file());
-        assert!(import(&dir, &root.join("autre.sav")).is_err());
+        assert!(import(&dir, &root.join("other.sav")).is_err());
 
         assert_eq!(duplicate(&dir, "mark-1.sav").unwrap(), "mark-2.sav");
-        assert!(duplicate(&dir, "../Ma Partie.sav").is_err());
+        assert!(duplicate(&dir, "../My Game.sav").is_err());
 
-        export(&dir, "mark-2.sav", &root.join("copie.sav")).unwrap();
-        assert_eq!(std::fs::read(root.join("copie.sav")).unwrap(), save(Some(4), true));
+        export(&dir, "mark-2.sav", &root.join("copy.sav")).unwrap();
+        assert_eq!(std::fs::read(root.join("copy.sav")).unwrap(), save(Some(4), true));
 
-        // Noms : la copie d'une copie prend le numéro suivant ; renommer en fait une sauvegarde à part.
+        // Names: the copy of a copy takes the next number; renaming makes it a separate save.
         assert_eq!(read_label(&dir.join("mark-2.sav")), Label { name: None, copy: Some(1) });
         assert_eq!(duplicate(&dir, "mark-2.sav").unwrap(), "mark-3.sav");
         assert_eq!(read_label(&dir.join("mark-3.sav")).copy, Some(2));
-        rename(&dir, "mark-3.sav", "  Avant la finale ").unwrap();
-        assert_eq!(read_label(&dir.join("mark-3.sav")), Label { name: Some("Avant la finale".into()), copy: None });
+        rename(&dir, "mark-3.sav", "  Before the final ").unwrap();
+        assert_eq!(read_label(&dir.join("mark-3.sav")), Label { name: Some("Before the final".into()), copy: None });
         duplicate(&dir, "mark-3.sav").unwrap();
-        assert_eq!(read_label(&dir.join("mark-4.sav")), Label { name: Some("Avant la finale".into()), copy: Some(1) });
+        assert_eq!(read_label(&dir.join("mark-4.sav")), Label { name: Some("Before the final".into()), copy: Some(1) });
         rename(&dir, "mark-4.sav", "").unwrap();
         assert!(!dir.join("mark-4.label.json").exists());
         remove(&dir, "mark-3.sav").unwrap();
@@ -407,6 +408,6 @@ mod tests {
         let ids: Vec<String> = list(&dir).into_iter().map(|s| s.id).collect();
         std::fs::remove_dir_all(&root).unwrap();
         assert!(ids.is_empty());
-        assert_eq!(kept.len(), 10); // mark-1 à mark-4 avec leurs succès, et les noms de mark-2 et mark-3
+        assert_eq!(kept.len(), 10); // mark-1 to mark-4 with their achievements, and the names of mark-2 and mark-3
     }
 }

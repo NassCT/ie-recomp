@@ -1,95 +1,95 @@
-# Inazuma Eleven Recomp : le launcher
+# Inazuma Eleven Recomp: the launcher
 
-Le launcher d'**Inazuma Eleven Recomp** (IE Recomp), le port PC de la série *Inazuma Eleven* (pour l'instant *Inazuma Eleven 2*). Il est fait en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript.
+The launcher of **Inazuma Eleven Recomp** (IE Recomp), the PC port of the *Inazuma Eleven* series (for now *Inazuma Eleven 2*). It is made with [Tauri 2](https://tauri.app) (Rust) and React + TypeScript.
 
-> ⚠️ **Aucune donnée du jeu dans ce dépôt** : pas de ROM (`.nds`), pas de sauvegarde (`.sav`), pas d'image extraite. Les illustrations sont lues dans la cartouche **du joueur**, sur son PC. Ne force jamais un de ces fichiers avec `git add -f`.
+> ⚠️ **No game data in this repository**: no ROM (`.nds`), no save (`.sav`), no extracted image. The illustrations are read from **the player's** cartridge, on their PC. Never force one of these files with `git add -f`.
 
-## Installer et jouer
+## Install and play
 
-1. **Télécharge l'installateur** : [ie-recomp-setup.exe](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe) (Windows 10 et 11).
-2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Il n'y a pas besoin d'être administrateur.
-3. **Ouvre Inazuma Eleven Recomp** depuis le menu Démarrer (tape « Inazuma » dans la recherche de Windows) ou le raccourci du bureau. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
-4. **Donne ta cartouche** d'*Inazuma Eleven 2* en français (le fichier `.nds`) : glisse-la sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie, en garde une copie et fabrique le jeu pour ton PC, en quelques minutes. Ton fichier d'origine ne bouge pas.
-5. **Joue** : « Nouvelle partie », ou importe une sauvegarde.
+1. **Download the installer**: [ie-recomp-setup.exe](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe) (Windows 10 and 11).
+2. **Run it.** Windows may show "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". You do not need to be an administrator.
+3. **Open Inazuma Eleven Recomp** from the Start menu (type "Inazuma" in the Windows search) or the desktop shortcut. At first launch, it downloads the game kit (a few MB).
+4. **Give your cartridge** of the French *Inazuma Eleven 2* (the `.nds` file): drag it onto the window or click "Choose the cartridge". The launcher checks it, keeps a copy and builds the game for your PC, in a few minutes. Your original file does not move.
+5. **Play**: "New game", or import a save.
 
-Le jeu n'est jamais téléchargé : il est fabriqué sur ton PC à partir de ta cartouche. Ce dépôt ne fournit ni ROM ni fichier du jeu.
+The game is never downloaded: it is built on your PC from your cartridge. This repository provides no ROM and no game file.
 
-### Les mises à jour
+### Updates
 
-Quand une nouvelle version est prête, le bouton **Mettre à jour** s'allume (en haut, et dans Paramètres, Mises à jour). Un clic suffit :
-- **le launcher** : l'installateur se lance tout seul, puis le launcher redémarre ;
-- **le jeu** (le kit) : il est téléchargé, puis le jeu est refabriqué à partir de ta cartouche.
+When a new version is ready, the **Update** button lights up (at the top, and in Settings, Updates). One click is enough:
+- **the launcher**: the installer runs on its own, then the launcher restarts;
+- **the game** (the kit): it is downloaded, then the game is rebuilt from your cartridge.
 
-Chaque fichier téléchargé est vérifié (empreinte SHA-256) avant d'être installé. Aucun compte n'est nécessaire.
+Each downloaded file is checked (SHA-256 checksum) before it is installed. No account is needed.
 
-### Désinstaller
+### Uninstall
 
-Paramètres de Windows, Applications, « Inazuma Eleven Recomp », Désinstaller. Tes sauvegardes, réglages et captures restent sur ton PC (voir ci-dessous).
+Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your saves, settings and screenshots stay on your PC (see below).
 
-### Où sont tes fichiers
+### Where your files are
 
-Les données du joueur sont rangées à part du launcher, pour qu'une réinstallation n'en perde rien :
+The player's data is kept apart from the launcher, so that a reinstall loses none of it:
 
-| Quoi | Windows | Linux |
+| What | Windows | Linux |
 |---|---|---|
-| réglages (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
-| captures | `Images\IE Recomp` | `~/Images/IE Recomp` |
-| la cartouche copiée (`cartridge/`), le kit (`kit/`), le jeu préparé (`game/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| settings (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| screenshots | `Pictures\IE Recomp` | `~/Pictures/IE Recomp` |
+| the copied cartridge (`cartridge/`), the kit (`kit/`), the prepared game (`game/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-Le launcher lui-même s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Avant chaque partie, une copie de sécurité des sauvegardes est faite dans `backups/`. Les dossiers d'une version plus ancienne du launcher (`copies/`, `jeu/`, `cartouche/`…) prennent leur nouveau nom tout seuls au lancement.
+The launcher itself is installed in `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Before each game, a safety copy of the saves is made in `backups/`. The folders of an older version of the launcher (`copies/`, `jeu/`, `cartouche/`…) take their new names on their own at launch.
 
-## Comment c'est fait
+## How it is made
 
-Le launcher est en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript. Le moteur du jeu (le traducteur du code de la cartouche et le runtime) est un projet à part, encore privé ; ce dépôt en publie le **kit**, compilé, dans ses versions.
+The launcher uses [Tauri 2](https://tauri.app) (Rust) and React + TypeScript. The game engine (the translator of the cartridge's code and the runtime) is a separate project, still private; this repository publishes its compiled **kit** in its releases.
 
-Les versions de ce dépôt :
-- `launcher-vX.Y.Z` : `ie-recomp-setup.exe` (l'installateur), `ie-recomp-windows.exe` (le launcher seul) et `sha256sums.txt` ;
-- `jeu-vX.Y.Z` : le kit du jeu pour Windows et Linux, et `sha256sums.txt`.
+The releases of this repository:
+- `launcher-vX.Y.Z`: `ie-recomp-setup.exe` (the installer), `ie-recomp-windows.exe` (the launcher alone) and `sha256sums.txt`;
+- `jeu-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
 
-Pour publier le launcher, il suffit de changer la version dans `src-tauri/Cargo.toml` (la seule source du numéro) et d'envoyer sur `main` : `.github/workflows/version.yml` construit l'installateur sur GitHub et le publie si cette version n'existe pas encore.
+To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only source of the number) and push to `main`: `.github/workflows/version.yml` builds the installer on GitHub and publishes it if that version does not exist yet.
 
-## Lancer en développement
+## Run in development
 
-Il faut [Node.js](https://nodejs.org) 20 ou plus et [Rust](https://rustup.rs). Sous Linux, il faut aussi les bibliothèques de Tauri (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
+You need [Node.js](https://nodejs.org) 20 or later and [Rust](https://rustup.rs). On Linux, you also need Tauri's libraries (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
 
 ```bash
 npm install
-npm run tauri dev     # la vraie fenêtre du launcher
-npm run dev           # seulement l'interface, dans le navigateur (http://localhost:1420)
-IE_RECOMP_DIR=/chemin/du/jeu npm run tauri dev   # tout dans un seul dossier (jeu, sauvegardes, mods)
-IE_SDK_DIR=/chemin/du/kit npm run tauri dev       # un kit à soi, au lieu de celui téléchargé
+npm run tauri dev     # the real launcher window
+npm run dev           # only the interface, in the browser (http://localhost:1420)
+IE_RECOMP_DIR=/path/to/game npm run tauri dev   # everything in a single folder (game, saves, mods)
+IE_SDK_DIR=/path/to/kit npm run tauri dev       # your own kit, instead of the downloaded one
 ```
 
-Dans le navigateur, l'adresse choisit l'écran : `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`… ; `?empty` montre les écrans sans données, `?prep=cartridge|compile|error|kit` la préparation, `?update=1` des mises à jour.
+In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates.
 
-Les illustrations : sans image, le launcher affiche un dégradé neutre. Pour voir de vraies illustrations en développement, dépose tes propres images extraites de **ta** cartouche dans `public/art/` (`a05.png`, `a18.png`…). Ce dossier est ignoré par Git.
+Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git.
 
-## Vérifier
+## Check
 
 ```bash
-npm test              # traductions + types TypeScript
-cd src-tauri && cargo test --lib   # sauvegardes, préparation, mises à jour (fichiers fabriqués par les tests)
-npm run build         # interface de production (dist/)
-npm run tauri build   # application complète et son installateur (NSIS sous Windows)
+npm test              # translations + TypeScript types
+cd src-tauri && cargo test --lib   # saves, preparation, updates (files made by the tests)
+npm run build         # production interface (dist/)
+npm run tauri build   # full application and its installer (NSIS on Windows)
 ```
 
-## Organisation
+## Layout
 
-| Dossier | Contenu |
+| Folder | Contents |
 |---|---|
-| `src/styles/app.css` | Tout le style, avec les règles du design en tête de fichier |
-| `src/icons/` | Les icônes, dessinées pour le projet |
-| `src/components/` | Barre du haut, onglets, pied de page, menus, briques de base (`ui.tsx`) |
-| `src/pages/` | Une page par onglet |
-| `src/i18n/` | Les traductions : un fichier JSON par langue dans `locales/` |
-| `src/data/` | Les types des données, l'accès au côté Rust et les exemples du navigateur |
-| `src-tauri/` | Le côté Rust : dossiers, sauvegardes, préparation du jeu (`prepare.rs`), mises à jour (`updates.rs`) |
-| `scripts/check-i18n.mjs` | La vérification des traductions |
+| `src/styles/app.css` | All the style, with the design rules at the top of the file |
+| `src/icons/` | The icons, drawn for the project |
+| `src/components/` | Top bar, tabs, footer, menus, building blocks (`ui.tsx`) |
+| `src/pages/` | One page per tab |
+| `src/i18n/` | The translations: one JSON file per language in `locales/` |
+| `src/data/` | The data types, access to the Rust side and the browser examples |
+| `src-tauri/` | The Rust side: folders, saves, game preparation (`prepare.rs`), updates (`updates.rs`) |
+| `scripts/check-i18n.mjs` | The translation check |
 
-## Traduire le launcher
+## Translate the launcher
 
-Tout le monde peut ajouter sa langue, sans savoir programmer : voir [docs/ajouter-une-langue.md](docs/ajouter-une-langue.md).
+Anyone can add their language, without knowing how to program: see [docs/adding-a-language.md](docs/adding-a-language.md).
 
-## Polices
+## Fonts
 
-Kanit et Barlow Semi Condensed, sous licence libre SIL OFL 1.1 (`src/assets/fonts/`).
+Kanit and Barlow Semi Condensed, under the free SIL OFL 1.1 licence (`src/assets/fonts/`).

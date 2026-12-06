@@ -1,11 +1,11 @@
 // Launcher translations: one JSON file per language in ./locales.
 // English is the reference and the default language: any sentence missing from a
-// language shows in English. Adding a language: docs/ajouter-une-langue.md.
+// language shows in English. Adding a language: docs/adding-a-language.md.
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { Language } from "../data/types";
 
-// Charge automatiquement tous les fichiers de ./locales (fr.json, en.json, es.json…).
+// Loads every file in ./locales automatically (fr.json, en.json, es.json…).
 const files = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*.json", { eager: true });
 
 export const resources: Record<string, Record<string, unknown>> = {};
@@ -14,7 +14,7 @@ for (const [path, mod] of Object.entries(files)) {
   resources[code] = mod.default;
 }
 
-/** Les clés « feuilles » d'un fichier (home.continue…), pluriels regroupés. */
+/** The "leaf" keys of a file (home.continue…), plurals grouped. */
 export function leafKeys(obj: unknown, prefix = ""): string[] {
   if (typeof obj !== "object" || obj === null) return [prefix];
   return Object.entries(obj as Record<string, unknown>).flatMap(([k, v]) =>
@@ -33,14 +33,14 @@ export function languages(): Language[] {
   }).sort((a, b) => (a.code === "en" ? -1 : b.code === "en" ? 1 : a.name.localeCompare(b.name)));
 }
 
-// La langue choisie (avant : la clé « langue »).
+// The chosen language (before: the "langue" key).
 const saved = localStorage.getItem("language") ?? localStorage.getItem("langue");
 document.documentElement.lang = saved && resources[saved] ? saved : "en";
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),
   lng: saved && resources[saved] ? saved : "en", // first launch: English; the player picks another
   fallbackLng: "en",
-  interpolation: { escapeValue: false }, // React protège déjà le texte
+  interpolation: { escapeValue: false }, // React already escapes the text
   returnNull: false,
 });
 

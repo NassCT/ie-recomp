@@ -1,5 +1,5 @@
-// Les mises à jour vues par l'interface (feuille de route 2.3.c) : l'état (versions), la
-// mise à jour en cours et ses étapes. Côté Rust : src-tauri/src/updates.rs.
+// Updates as seen by the interface (roadmap 2.3.c): the status (versions), the update in
+// progress and its steps. Rust side: src-tauri/src/updates.rs.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inTauri } from "./backend";
 import { newer, runUpdate, updateStatus, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
@@ -11,8 +11,9 @@ export function useUpdates() {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [checking, setChecking] = useState(false);
   const [running, setRunning] = useState<Running | null>(null);
+  /** The raw error (Rust JSON or text): shown with errorText (lib/errors.ts). */
   const [error, setError] = useState<string | null>(null);
-  // La mise à jour en cours attend sa fin (`update-done`) : on la résout depuis l'écouteur.
+  // The update in progress waits for its end (`update-done`): it is resolved from the listener.
   const waiting = useRef<((d: UpdateDone) => void) | null>(null);
 
   const refresh = useCallback(() => {
@@ -49,7 +50,7 @@ export function useUpdates() {
     return () => offs.forEach((f) => f());
   }, []);
 
-  /** Une mise à jour, jusqu'au bout ; renvoie faux en cas d'échec (le message est dans `error`). */
+  /** One update, to the end; returns false on failure (the message is in `error`). */
   const run = useCallback((target: Target) => new Promise<boolean>((resolve) => {
     setError(null);
     setRunning({ target, step: null });
@@ -58,10 +59,10 @@ export function useUpdates() {
       if (!d.ok) setError(d.error ?? "?");
       resolve(d.ok);
     };
-    runUpdate(target).catch((e) => { waiting.current = null; setRunning(null); setError(String(e).replace(/^Error: /, "")); resolve(false); });
+    runUpdate(target).catch((e) => { waiting.current = null; setRunning(null); setError(String(e)); resolve(false); });
   }), []);
 
-  /** Tout ce qui est plus récent : le kit d'abord, puis le launcher (qui redémarre). */
+  /** Everything newer: the kit first, then the launcher (which restarts). */
   const runAll = useCallback(async (onKit?: () => void) => {
     const s = status;
     if (!s) return;
@@ -77,13 +78,13 @@ export function useUpdates() {
   return { status, checking, running, error, refresh, run, runAll, available, setError };
 }
 
-/** Les notes d'une version (Markdown de GitHub) en titres et listes simples, sans liens ni mentions. */
+/** A version's notes (GitHub Markdown) as plain headings and lists, without links or mentions. */
 export function notesOf(md: string | null | undefined): { title?: string; items: string[] }[] {
   const out: { title?: string; items: string[] }[] = [];
   for (const raw of (md ?? "").split(/\r?\n/)) {
     const line = raw.trim()
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // [texte](lien) → texte
-      .replace(/\s+by @\S+ in \S+$/, "")        // « by @x in https://… » des notes générées
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // [text](link) → text
+      .replace(/\s+by @\S+ in \S+$/, "")        // "by @x in https://…" from generated notes
       .replace(/https?:\/\/\S+/g, "").trim();
     if (!line || line.startsWith("**Full Changelog")) continue;
     const h = line.match(/^#{1,4}\s*(.+)$/);

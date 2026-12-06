@@ -41,7 +41,7 @@
       "icons/icon.png"
     ],
     "publisher": "IE Recomp",
-    "shortDescription": "Inazuma Eleven Recomp, le launcher",
+    "shortDescription": "Inazuma Eleven Recomp launcher",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

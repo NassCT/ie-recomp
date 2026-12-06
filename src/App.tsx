@@ -23,6 +23,7 @@ import { achievementsFor } from "./data/achievements";
 import type { Mod, Save, Shot } from "./data/types";
 import { Art } from "./lib/art";
 import { saveName } from "./lib/format";
+import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
 
 type Menu = "save" | "lang" | "game" | null;
@@ -36,20 +37,20 @@ const hints: Record<PageId, [Hint, string][]> = {
   settings: [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]],
 };
 
-/** Lit l'état initial dans l'adresse (#page/menu), pratique pour les captures et le développement. */
+/** Reads the initial state from the address (#page/menu), handy for screenshots and development. */
 function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   const [p, m] = location.hash.slice(1).split("/");
   const page = (pages.some(([id]) => id === p) ? p : "home") as PageId;
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
-/** Aucune sauvegarde : commencer une partie, ou en importer une. */
-function NoSave({ running, error, onNew, onImport }: { running: boolean; error: string | null; onNew: () => void; onImport: () => void }) {
+/** No save: start a game, or import one. */
+function NoSave({ running, error, onNew, onImport }: { running: boolean; error: unknown; onNew: () => void; onImport: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="page nosave">
       <Act label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onNew} />
-      {error && <div className="play-error">{error}</div>}
+      {error != null && <div className="play-error">{errorText(error, t)}</div>}
       <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves")}
         action={<Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>} />
     </div>
@@ -66,38 +67,38 @@ export default function App() {
   const [saveId, setSaveId] = useState("");
   const [gameId, setGameId] = useState(games[0].id);
   const [music, setMusic] = useState(true);
-  // Les mods, relus chaque fois qu'on ouvre la page (on a pu en déposer un dans le dossier).
+  // The mods, read again each time the page opens (one may have been dropped into the folder).
   const [mods, setMods] = useState<Mod[]>([]);
   const langs = useMemo(languages, []);
 
-  // Les sauvegardes du dossier du jeu (côté Rust) ; la plus récente est choisie au départ.
+  // The saves in the game folder (Rust side); the most recent is chosen at first.
   useEffect(() => {
-    // La sauvegarde de ie2.ini (celle du jeu) si elle est dans la liste, sinon la plus récente.
+    // The save from ie2.ini (the game's) if it is in the list, otherwise the most recent.
     Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
       setSaves(list);
       setSaveId((id) => id || (list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));
     })
-      .catch((e) => { console.error("Lecture des sauvegardes impossible", e); setSaves([]); });
+      .catch((e) => { console.error("Could not read the saves", e); setSaves([]); });
   }, []);
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const game = games.find((g) => g.id === gameId)!;
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
-  // Les captures, relues chaque fois qu'on ouvre la Galerie (le jeu a pu en faire).
+  // The screenshots, read again each time the Gallery opens (the game may have taken some).
   const [shots, setShots] = useState<Shot[]>([]);
-  useEffect(() => { if (page === "gallery") loadShots().then(setShots).catch((e) => console.error("Lecture des captures impossible", e)); }, [page]);
-  useEffect(() => { if (page === "mods") loadMods().then(setMods).catch((e) => console.error("Lecture des mods impossible", e)); }, [page]);
+  useEffect(() => { if (page === "gallery") loadShots().then(setShots).catch((e) => console.error("Could not read the screenshots", e)); }, [page]);
+  useEffect(() => { if (page === "mods") loadMods().then(setMods).catch((e) => console.error("Could not read the mods", e)); }, [page]);
   const toggleMod = (id: string, on: boolean) => {
     setMods((list) => list.map((m) => (m.id === id ? { ...m, enabled: on } : m)));
-    setModEnabled(id, on).catch((e) => { console.error("Changement du mod impossible", e); loadMods().then(setMods); });
+    setModEnabled(id, on).catch((e) => { console.error("Could not change the mod", e); loadMods().then(setMods); });
   };
-  // Gérer les sauvegardes : chaque action relit la liste, choisit la nouvelle sauvegarde, et dit ce qui s'est passé.
+  // Managing saves: each action reads the list again, picks the new save, and says what happened.
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
   const [uninstalling, setUninstalling] = useState<Mod | null>(null);
   const [renaming, setRenaming] = useState<Save | null>(null);
   const [backups, setBackups] = useState<{ save: Save; list: Backup[] | null } | null>(null);
   const [restoring, setRestoring] = useState<Backup | null>(null);
-  const fail = (e: unknown) => setNote({ text: String(e).replace(/^Error: /, ""), error: true });
+  const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   const saveActions = {
     onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("saves.imported") })); }).catch(fail); },
@@ -117,7 +118,7 @@ export default function App() {
     installMod(path).then((r) => {
       if (!r) return;
       return loadMods().then(setMods).then(() => setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) }));
-    }).catch((e) => setNote({ text: String(e).replace(/^Error: /, ""), error: true }));
+    }).catch((e) => setNote({ text: errorText(e, t), error: true }));
   }, [t]);
   const doUninstall = (m: Mod) => {
     setUninstalling(null);
@@ -127,13 +128,13 @@ export default function App() {
     setConfirmDelete(null);
     deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); })).catch(fail);
   };
-  // Le jeu est-il prêt ? Sinon l'accueil montre le premier lancement ou la préparation.
+  // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
-  useEffect(() => { readiness().then(setReady).catch((e) => { console.error("État du jeu illisible", e); setReady("ready"); }); }, []);
+  useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
   const onReady = useCallback(() => { setReady("ready"); setNote({ text: t("prep.ready") }); }, [t]);
   const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); }, []);
-  // Les mises à jour : le kit téléchargé fait refaire le jeu (l'accueil montre la préparation).
+  // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
   const updateAll = () => upd.runAll(() => { onRefresh(); upd.refresh(); });
   const kitSetup = {
@@ -147,17 +148,17 @@ export default function App() {
   }).catch(fail);
 
   const [running, setRunning] = useState(false);
-  const [playError, setPlayError] = useState<string | null>(null);
+  const [playError, setPlayError] = useState<unknown>(null);
   const play = () => {
     if (prepping) { setPage("home"); return; }
     if (running) return;
     setPlayError(null);
-    startGame(save?.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(String(e)));
+    startGame(save?.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(e ?? "?"));
   };
-  // Le jeu fermé : le bouton revient, et les sauvegardes sont relues (le jeu vient d'écrire).
+  // Game closed: the button comes back, and the saves are read again (the game just wrote).
   useEffect(() => {
     if (!inTauri) return;
-    // Après une nouvelle partie, la sauvegarde qu'elle a créée est choisie.
+    // After a new game, the save it created is chosen.
     const off = listen("game-exited", () => {
       setRunning(false);
       Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
@@ -168,7 +169,7 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, []);
 
-  // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
+  // Keyboard: Esc closes, LB/RB (or Q/E) change tab.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }

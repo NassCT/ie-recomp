@@ -1,8 +1,9 @@
-//! Côté Rust du launcher (feuille de route 2.3.e-4) : lit les fichiers du jeu installé
-//! (sauvegardes, captures, mods ; ensuite la cartouche) et lance le jeu.
+//! The Rust side of the launcher (roadmap 2.3.e-4): reads the installed game's files
+//! (saves, screenshots, mods, then the cartridge) and starts the game.
 
 pub mod backups;
 pub mod cartridge;
+pub mod error;
 pub mod game;
 pub mod migrate;
 pub mod mods;
@@ -15,24 +16,25 @@ pub mod updates;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use error::fail;
 use tauri::{Emitter, Manager};
 
-/// Pour l'exemple `save_info` et les tests.
+/// For the `save_info` example and the tests.
 pub fn list_saves_in(dir: &std::path::Path) -> Vec<saves::SaveFile> {
     saves::list(dir)
 }
 
-/// Les dossiers du joueur (paths.rs, fiche 0005).
+/// The player's folders (paths.rs, decision 0005).
 fn dirs() -> paths::Paths {
     paths::Paths::system()
 }
 
-/// Le dossier des données du joueur : réglages, sauvegardes, mods.
+/// The player's data folder: settings, saves, mods.
 fn root() -> PathBuf {
     dirs().data
 }
 
-/// Le jeu tourne (lancé par ce launcher).
+/// The game is running (started by this launcher).
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
@@ -40,32 +42,32 @@ fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
-/// Les sauvegardes du dossier `saves/` du jeu, la plus récente d'abord.
+/// The saves in the game's `saves/` folder, most recent first.
 #[tauri::command]
 fn list_saves() -> Vec<saves::SaveFile> {
     saves::list(&root().join("saves"))
 }
 
-/// La sauvegarde que le jeu utilisera (`[game] save` de `ie2.ini`).
+/// The save the game will use (`[game] save` in `ie2.ini`).
 #[tauri::command]
 fn current_save() -> Option<String> {
     game::current_save(&root())
 }
 
-/// Lance le jeu avec la sauvegarde choisie (aucune : une nouvelle partie) ; renvoie la sauvegarde
-/// utilisée. Envoie `game-exited` à l'interface quand il se ferme.
+/// Starts the game with the chosen save (none: a new game); returns the save used. Sends
+/// `game-exited` to the interface when it closes.
 #[tauri::command]
 fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let d = dirs();
     let root = d.data.clone();
     let exe = game::exe(&d.game());
     if !exe.is_file() {
-        return Err(format!("le jeu est introuvable : {}", exe.display()));
+        return Err(fail("game.notFound").with("path", exe.display()).into());
     }
     if RUNNING.swap(true, Ordering::SeqCst) {
-        return Err("le jeu est déjà lancé".into());
+        return Err(fail("game.alreadyRunning").into());
     }
-    // Une copie de sécurité avant la partie (fiche 0005) ; un échec n'empêche pas de jouer.
+    // A safety copy before playing (decision 0005); a failure does not prevent playing.
     let conf = settings::load(&d.data).backups;
     if let (true, Some(save)) = (conf.enabled, &save) {
         let dir = d.backups();
@@ -86,7 +88,7 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
             .current_dir(d.game())
             .env("NTR_DATA_DIR", &d.data)
             .env("NTR_SHOTS_DIR", &d.shots)
-            .spawn().map(|c| (c, name)).map_err(|e| format!("impossible de lancer {} : {e}", exe.display()))
+            .spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
     });
     let (mut child, name) = match started {
         Ok(c) => c,
@@ -103,70 +105,70 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     Ok(name)
 }
 
-/// Importe une sauvegarde choisie par le joueur ; renvoie son nom dans saves/.
+/// Imports a save chosen by the player; returns its name in saves/.
 #[tauri::command]
 fn import_save(path: String) -> Result<String, String> {
     saves::import(&root().join("saves"), std::path::Path::new(&path))
 }
 
-/// Copie une sauvegarde sous un nouveau nom ; renvoie ce nom.
+/// Copies a save under a new name; returns that name.
 #[tauri::command]
 fn duplicate_save(id: String) -> Result<String, String> {
     saves::duplicate(&root().join("saves"), &id)
 }
 
-/// Donne un nom à une sauvegarde (vide : le nom de départ).
+/// Names a save (empty: the original name).
 #[tauri::command]
 fn rename_save(id: String, name: String) -> Result<(), String> {
     saves::rename(&root().join("saves"), &id, &name)
 }
 
-/// Copie une sauvegarde là où le joueur l'a choisi.
+/// Copies a save where the player chose.
 #[tauri::command]
 fn export_save(id: String, path: String) -> Result<(), String> {
     saves::export(&root().join("saves"), &id, std::path::Path::new(&path))
 }
 
-/// Met une sauvegarde de côté (saves/deleted/). Pas pendant que le jeu tourne : il l'utilise peut-être.
+/// Sets a save aside (saves/deleted/). Not while the game runs: it may be using it.
 #[tauri::command]
 fn delete_save(id: String) -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("ferme le jeu avant de supprimer une sauvegarde".into());
+        return Err(fail("saves.closeGameToDelete").into());
     }
     saves::remove(&root().join("saves"), &id)
 }
 
-/// Les captures du dossier `screenshots/` du jeu, la plus récente d'abord.
+/// The screenshots in the game's `screenshots/` folder, most recent first.
 #[tauri::command]
 fn list_shots() -> Vec<shots::ShotFile> {
     shots::list(&dirs().shots)
 }
 
-/// Les mods du dossier `mods/` du jeu, les activés d'abord.
+/// The mods in the game's `mods/` folder, enabled ones first.
 #[tauri::command]
 fn list_mods() -> Vec<mods::ModInfo> {
     mods::list(&root())
 }
 
-/// Active ou désactive un mod (liste `[mods] enabled` de `ie2.ini`).
+/// Enables or disables a mod (the `[mods] enabled` list in `ie2.ini`).
 #[tauri::command]
 fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
     mods::set_enabled(&root(), &id, on)
 }
 
-/// Installe un mod (dossier ou .zip) en le copiant dans `mods/`.
+/// Installs a mod (folder or .zip) by copying it into `mods/`.
 #[tauri::command]
 fn install_mod(path: String) -> Result<mods::Installed, String> {
     mods::install(&root(), std::path::Path::new(&path))
 }
 
-/// Désinstalle un mod (mis de côté dans `mods/.deleted/`).
+/// Uninstalls a mod (set aside in `mods/.deleted/`).
 #[tauri::command]
 fn uninstall_mod(id: String) -> Result<(), String> {
     mods::uninstall(&root(), &id)
 }
 
-/// Les réglages des copies de sécurité et la place qu'elles prennent.
+/// The safety copy settings and the space the copies take.
 #[tauri::command]
 fn backup_settings() -> (backups::Settings, backups::Usage) {
     let d = dirs();
@@ -174,12 +176,12 @@ fn backup_settings() -> (backups::Settings, backups::Usage) {
     (conf, backups::usage(&d.backups(), &conf))
 }
 
-/// Change les réglages des copies de sécurité ; recycle tout de suite si la place a baissé.
+/// Changes the safety copy settings; recycles right away if the space was lowered.
 #[tauri::command]
 fn set_backup_settings(conf: backups::Settings) -> Result<backups::Usage, String> {
     let d = dirs();
     if conf.max_mb != 0 && !(50..=1024).contains(&conf.max_mb) {
-        return Err("la place des copies va de 50 Mo à 1 Go, ou illimitée".into());
+        return Err(fail("backups.sizeRange").into());
     }
     let mut s = settings::load(&d.data);
     s.backups = conf;
@@ -189,23 +191,23 @@ fn set_backup_settings(conf: backups::Settings) -> Result<backups::Usage, String
     Ok(backups::usage(&dir, &conf))
 }
 
-/// Les copies de sécurité d'une sauvegarde, la plus récente d'abord.
+/// The safety copies of a save, most recent first.
 #[tauri::command]
 fn list_backups(save: String) -> Vec<backups::Copy> {
     backups::list(&dirs().backups(), &save)
 }
 
-/// Remet une copie de sécurité (la sauvegarde actuelle est d'abord copiée).
+/// Restores a safety copy (the current save is copied first).
 #[tauri::command]
 fn restore_backup(id: String) -> Result<String, String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("ferme le jeu avant de remettre une copie".into());
+        return Err(fail("backups.closeGameToRestore").into());
     }
     let d = dirs();
     backups::restore(&d.backups(), &d.saves(), &id)
 }
 
-/// Les dossiers du joueur, pour Paramètres > Dossiers.
+/// The player's folders, for Settings > Folders.
 #[derive(serde::Serialize)]
 struct Folders {
     data: String,
@@ -219,41 +221,41 @@ fn folders() -> Folders {
     Folders { data: d.data.display().to_string(), shots: d.shots.display().to_string(), game: d.local.display().to_string() }
 }
 
-/// Reprend les sauvegardes, mods, captures et réglages d'une ancienne installation.
+/// Takes over the saves, mods, screenshots and settings of an old installation.
 #[tauri::command]
 fn import_install(path: String) -> Result<migrate::Report, String> {
     migrate::import(&dirs(), std::path::Path::new(&path))
 }
 
-// ---------- préparer le jeu (prepare.rs) ----------
+// ---------- preparing the game (prepare.rs) ----------
 
-/// Une préparation est en cours ; la demande d'arrêt.
+/// A preparation is running; the request to stop it.
 static PREPARING: AtomicBool = AtomicBool::new(false);
 static CANCEL: AtomicBool = AtomicBool::new(false);
 
-/// Où en est le jeu : `noSdk`, `needsCartridge`, `needsBuild` ou `ready`.
+/// Where the game stands: `noSdk`, `needsCartridge`, `needsBuild` or `ready`.
 #[tauri::command]
 fn readiness() -> prepare::Readiness {
     prepare::readiness(&dirs(), prepare::Sdk::open(prepare::sdk_dir(&dirs())).as_ref())
 }
 
-/// Le résultat d'une préparation, envoyé avec `prepare-done`.
+/// The result of a preparation, sent with `prepare-done`.
 #[derive(serde::Serialize, Clone)]
 struct Done {
     ok: bool,
     error: Option<String>,
 }
 
-/// Prépare le jeu (cartouche donnée par le joueur, ou la copie déjà faite). Envoie
-/// `prepare-step` à chaque étape, puis `prepare-done`.
+/// Prepares the game (from the cartridge the player gave, or the copy already made). Sends
+/// `prepare-step` at each step, then `prepare-done`.
 #[tauri::command]
 fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
-        return Err("ferme le jeu avant de le préparer".into());
+        return Err(fail("prepare.closeGame").into());
     }
-    let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or("le jeu n'est pas encore téléchargé")?;
+    let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or(fail("prepare.noKit"))?;
     if PREPARING.swap(true, Ordering::SeqCst) {
-        return Err("la préparation est déjà en cours".into());
+        return Err(fail("prepare.alreadyRunning").into());
     }
     CANCEL.store(false, Ordering::SeqCst);
     std::thread::spawn(move || {
@@ -269,15 +271,15 @@ fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), 
     Ok(())
 }
 
-/// Arrête la préparation au prochain fichier.
+/// Stops the preparation at the next file.
 #[tauri::command]
 fn cancel_prepare() {
     CANCEL.store(true, Ordering::SeqCst);
 }
 
-// ---------- mises à jour (updates.rs) ----------
+// ---------- updates (updates.rs) ----------
 
-/// Une version installée et la dernière publiée.
+/// An installed version and the latest published one.
 #[derive(serde::Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct Versions {
@@ -295,7 +297,7 @@ struct UpdateStatus {
     error: Option<String>,
 }
 
-/// Les versions installées et les dernières publiées (une seule demande à GitHub, sans compte).
+/// The installed versions and the latest published ones (a single request to GitHub, no account).
 #[tauri::command]
 async fn update_status() -> UpdateStatus {
     tauri::async_runtime::spawn_blocking(|| {
@@ -321,7 +323,7 @@ async fn update_status() -> UpdateStatus {
     .unwrap_or_default()
 }
 
-/// Une mise à jour est en cours.
+/// An update is running.
 static UPDATING: AtomicBool = AtomicBool::new(false);
 
 #[derive(serde::Serialize, Clone)]
@@ -332,20 +334,20 @@ struct UpdateDone {
     error: Option<String>,
 }
 
-/// Met à jour le kit (`kit`) ou le launcher (`launcher`). Envoie `update-step` puis `update-done`.
-/// Le launcher mis à jour redémarre de lui-même.
+/// Updates the kit (`kit`) or the launcher (`launcher`). Sends `update-step` then `update-done`.
+/// The updated launcher restarts by itself.
 #[tauri::command]
 fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
     let target: &'static str = match target.as_str() {
         "kit" => "kit",
         "launcher" => "launcher",
-        _ => return Err(format!("mise à jour inconnue : {target}")),
+        _ => return Err(fail("updates.unknownTarget").with("target", target).into()),
     };
     if RUNNING.load(Ordering::SeqCst) || PREPARING.load(Ordering::SeqCst) {
-        return Err("ferme le jeu et attends la fin de la préparation".into());
+        return Err(fail("updates.busy").into());
     }
     if UPDATING.swap(true, Ordering::SeqCst) {
-        return Err("une mise à jour est déjà en cours".into());
+        return Err(fail("updates.alreadyRunning").into());
     }
     std::thread::spawn(move || {
         let emitter = app.clone();
@@ -372,7 +374,7 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
         if ok && target == "launcher" {
             std::thread::sleep(std::time::Duration::from_millis(800));
             match placed {
-                // L'installateur attend que le launcher soit fermé, puis le relance.
+                // The installer waits for the launcher to close, then restarts it.
                 Some(updates::Placed::Installer) => app.exit(0),
                 _ => app.restart(),
             }
@@ -381,8 +383,8 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Ouvre un dossier du joueur dans l'explorateur : `shots`, `saves`, `mods`, `backups`, `logs`,
-/// `data` ou `game` (le dossier local : cartouche, kit, jeu préparé).
+/// Opens one of the player's folders in the file explorer: `shots`, `saves`, `mods`, `backups`,
+/// `logs`, `data` or `game` (the local folder: cartridge, kit, prepared game).
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
     match name.as_str() {
@@ -390,7 +392,7 @@ fn open_folder(name: String) -> Result<(), String> {
         "saves" | "mods" | "backups" | "logs" => shots::open_folder(&root().join(name)),
         "data" => shots::open_folder(&dirs().data),
         "game" => shots::open_folder(&dirs().local),
-        _ => Err(format!("dossier inconnu : {name}")),
+        _ => Err(fail("folders.unknown").with("name", name).into()),
     }
 }
 
@@ -399,14 +401,14 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Avant tout le reste : les dossiers aux anciens noms (jeu/, copies/…) prennent les nouveaux.
+            // Before anything else: folders with the old names (jeu/, copies/…) take the new ones.
             dirs().migrate_names();
             updates::cleanup_old_exe(&dirs());
-            // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
+            // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update])
         .run(tauri::generate_context!())
-        .expect("impossible de démarrer le launcher");
+        .expect("could not start the launcher");
 }

@@ -1,6 +1,6 @@
-// Icônes dessinées pour le projet (voir ie2-recomp-projet/docs/design/launcher).
-// « filled » : formes pleines à deux tons ; la découpe prend la couleur --i2.
-// « line » : quelques icônes fines pour les petits contrôles (fenêtre, flèches).
+// Icons drawn for the project (see ie2-recomp-projet/docs/design/launcher).
+// "filled": two-tone filled shapes; the cut-out takes the --i2 colour.
+// "line": a few thin icons for small controls (window, arrows).
 export const filled = {
   "copy": "<path fill=\"currentColor\" d=\"M8 2h12v14H8z\"/><path fill=\"var(--i2)\" d=\"M10 4h8v10h-8z\"/><path fill=\"currentColor\" d=\"M4 7h2.5v12.5H16V22H4z\"/>",
   "pen": "<path fill=\"currentColor\" d=\"M15.5 2.5l6 6L9 21H3v-6z\"/><path fill=\"var(--i2)\" d=\"M15.5 6l2.5 2.5L7.8 18.7H5.3v-2.5z\"/>",

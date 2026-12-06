@@ -1,0 +1,182 @@
+//! Errors shown to the player: a stable code and its parameters, translated by the interface
+//! (`errors.<code>` in `src/i18n/locales/*.json`). The commands keep `Result<T, String>`: the
+//! string is the JSON `{"code": "...", "params": {...}, "message": "<English text>"}`, where the
+//! English message is only a fallback. Low-level details (OS or library errors) go in the
+//! `detail` parameter, untranslated.
+//!
+//! ```ignore
+//! return Err(fail("mods.otherGame").with("game", game).into());
+//! std::fs::copy(a, b).map_err(|e| fail("mods.copyFailed").detail(e))?;
+//! ```
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// Every code and its English text (`{name}`: a parameter). Kept in step with the `errors`
+/// section of `en.json` by the `matches_en_json` test.
+pub const MESSAGES: &[(&str, &str)] = &[
+    // Files
+    ("fs.createFailed", "Could not create {path}: {detail}"),
+    ("fs.readFailed", "Could not read {path}: {detail}"),
+    ("fs.writeFailed", "Could not write {path}: {detail}"),
+    ("fs.writeDiskFull", "Could not write {path} (is the disk full?): {detail}"),
+    ("folders.unknown", "Unknown folder: {name}"),
+    ("folders.openFailed", "Could not open {path}: {detail}"),
+    ("settings.writeFailed", "Could not save the settings: {detail}"),
+    // Playing
+    ("game.notFound", "The game cannot be found: {path}"),
+    ("game.alreadyRunning", "The game is already running"),
+    ("game.launchFailed", "Could not start {path}: {detail}"),
+    // Saves
+    ("saves.notASave", "“{id}” is not a save from the saves/ folder"),
+    ("saves.notIe2", "This file is not an Inazuma Eleven 2 save"),
+    ("saves.copyFailed", "Could not copy the save: {detail}"),
+    ("saves.exportFailed", "Could not copy to {path}: {detail}"),
+    ("saves.deleteFailed", "Could not delete {id}: {detail}"),
+    ("saves.labelFailed", "Could not save the name: {detail}"),
+    ("saves.closeGameToDelete", "Close the game before deleting a save"),
+    // Safety copies
+    ("backups.sizeRange", "Safety copies can use from 50 MB to 1 GB, or be unlimited"),
+    ("backups.copyFailed", "Could not make the safety copy: {detail}"),
+    ("backups.notACopy", "“{id}” is not a safety copy"),
+    ("backups.restoreFailed", "Could not restore the copy: {detail}"),
+    ("backups.closeGameToRestore", "Close the game before restoring a copy"),
+    // Mods
+    ("mods.notInFolder", "“{id}” is not a mod from the mods/ folder"),
+    ("mods.notAMod", "A mod is a folder or a .zip"),
+    ("mods.noModIni", "{file} is not a mod: it has no mod.ini"),
+    ("mods.otherGame", "This mod is for another game ({game})"),
+    ("mods.alreadyThere", "{id} is already in the mods folder"),
+    ("mods.copyFailed", "Could not copy the mod: {detail}"),
+    ("mods.unreadable", "The copied mod cannot be read"),
+    ("mods.removeFailed", "Could not remove {id}: {detail}"),
+    // Old installation
+    ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2.ini"),
+    ("migrate.sameFolder", "This is already the data folder"),
+    ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
+    // Cartridge
+    ("cartridge.notNds", "This file is not a DS cartridge (.nds)"),
+    ("cartridge.wrongGame", "This is not Inazuma Eleven 2 Fire Storm (cartridge “{name}”, code {code})"),
+    ("cartridge.modified", "This cartridge is a modified version ({variant}) that is not supported yet"),
+    ("cartridge.unknown", "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {sha1}, expected: {expected}"),
+    ("cartridge.badSha1", "Invalid SHA-1"),
+    ("cartridge.copyDiskFull", "Could not copy the cartridge (is the disk full?): {detail}"),
+    ("cartridge.copyFailed", "Could not copy the cartridge: {detail}"),
+    // Preparing the game
+    ("prepare.closeGame", "Close the game before preparing it"),
+    ("prepare.noKit", "The game is not downloaded yet"),
+    ("prepare.alreadyRunning", "The preparation is already running"),
+    ("prepare.cancelled", "Preparation cancelled"),
+    ("prepare.cartridgeMissing", "The cartridge cannot be found: drop it again"),
+    ("prepare.cartridgeReadFailed", "Could not read the cartridge: {detail}"),
+    ("prepare.extractFailed", "Extracting the code (dsd) failed: details in logs/preparation.log"),
+    ("prepare.kitIncomplete", "The kit is incomplete (manifest.tsv): {detail}"),
+    ("prepare.recompileFailed", "The recompilation failed: details in logs/preparation.log"),
+    ("prepare.compileFailed", "The compilation failed: details in logs/preparation.log"),
+    ("prepare.linkFailed", "Linking failed: details in logs/preparation.log"),
+    ("prepare.replaceFailed", "Could not replace the game (is it open?): {detail}"),
+    ("prepare.compilerDownloadFailed", "Downloading the compiler failed ({detail}). Check the connection, then try again."),
+    ("prepare.compilerDamaged", "The downloaded compiler is damaged (different SHA-256): try again"),
+    ("prepare.compilerExtractFailed", "Could not extract the compiler: {detail}"),
+    ("prepare.compilerIncomplete", "The extracted compiler is incomplete"),
+    // Updates
+    ("updates.unknownTarget", "Unknown update: {target}"),
+    ("updates.busy", "Close the game and wait for the preparation to finish"),
+    ("updates.alreadyRunning", "An update is already running"),
+    ("updates.rateLimited", "GitHub is refusing for now (too many requests): try again in a moment"),
+    ("updates.repoNotFound", "The releases repository ({repo}) cannot be found"),
+    ("updates.httpStatus", "GitHub answers {status}"),
+    ("updates.offline", "No connection to GitHub: check the Internet connection"),
+    ("updates.network", "Could not talk to GitHub: {detail}"),
+    ("updates.badResponse", "Unreadable answer from GitHub: {detail}"),
+    ("updates.interrupted", "Download interrupted: {detail}"),
+    ("updates.incomplete", "Incomplete download ({got} bytes out of {size})"),
+    ("updates.noChecksums", "The release has no sha256sums.txt: it is incomplete"),
+    ("updates.notInChecksums", "{file} is not in sha256sums.txt"),
+    ("updates.damaged", "{file} is damaged (different checksum): try again"),
+    ("updates.kitUnreadable", "Unreadable kit: {detail}"),
+    ("updates.kitIncomplete", "This kit has no version.txt: it is incomplete"),
+    ("updates.oldKitInUse", "The old kit is in use: {detail}"),
+    ("updates.noGameRelease", "No version of the game is published yet"),
+    ("updates.noKitForSystem", "Version {version} has no kit for this system"),
+    ("updates.noLauncherRelease", "No version of the launcher is published yet"),
+    ("updates.noLauncherForSystem", "Version {version} has no launcher for this system"),
+    ("updates.installerFailed", "The installer does not start: {detail}"),
+    ("updates.replaceFailed", "The launcher cannot be replaced: {detail}"),
+    ("updates.placeFailed", "The new launcher could not be put in place: {detail}"),
+];
+
+/// An error for the player: a code from [`MESSAGES`] and its parameters.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fail {
+    pub code: &'static str,
+    pub params: BTreeMap<String, String>,
+}
+
+pub fn fail(code: &'static str) -> Fail {
+    debug_assert!(MESSAGES.iter().any(|(c, _)| *c == code), "unknown error code {code}");
+    Fail { code, params: BTreeMap::new() }
+}
+
+impl Fail {
+    pub fn with(mut self, key: &str, value: impl fmt::Display) -> Fail {
+        self.params.insert(key.to_string(), value.to_string());
+        self
+    }
+
+    /// The low-level cause (an OS or library error), shown as is.
+    pub fn detail(self, e: impl fmt::Display) -> Fail {
+        self.with("detail", e)
+    }
+
+    /// The English text, with its parameters.
+    pub fn message(&self) -> String {
+        let template = MESSAGES.iter().find(|(c, _)| *c == self.code).map_or(self.code, |(_, m)| m);
+        self.params.iter().fold(template.to_string(), |text, (k, v)| text.replace(&format!("{{{k}}}"), v))
+    }
+}
+
+impl fmt::Display for Fail {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(&self.message())
+    }
+}
+
+impl From<Fail> for String {
+    fn from(f: Fail) -> String {
+        serde_json::json!({ "code": f.code, "params": f.params, "message": f.message() }).to_string()
+    }
+}
+
+/// The code of an error string made by [`Fail`] (`None` for any other string).
+pub fn code_of(error: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_str(error).ok()?;
+    v.get("code")?.as_str().map(String::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_string() {
+        let s: String = fail("mods.otherGame").with("game", "BOEJ").into();
+        let v: serde_json::Value = serde_json::from_str(&s).unwrap();
+        assert_eq!(v["code"], "mods.otherGame");
+        assert_eq!(v["params"]["game"], "BOEJ");
+        assert_eq!(v["message"], "This mod is for another game (BOEJ)");
+        assert_eq!(code_of(&s).as_deref(), Some("mods.otherGame"));
+        assert_eq!(code_of("plain text"), None);
+    }
+
+    /// Every code has its English text in en.json (the same, with `{{name}}` parameters).
+    #[test]
+    fn matches_en_json() {
+        let en: serde_json::Value = serde_json::from_str(include_str!("../../src/i18n/locales/en.json")).unwrap();
+        for (code, text) in MESSAGES {
+            let (group, key) = code.split_once('.').unwrap();
+            let want = text.replace('{', "{{").replace('}', "}}");
+            assert_eq!(en["errors"][group][key].as_str(), Some(want.as_str()), "errors.{code} in en.json");
+        }
+    }
+}

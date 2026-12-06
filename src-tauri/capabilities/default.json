@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Droits de la fenêtre principale : boutons réduire, agrandir, fermer, déplacement, fenêtres Ouvrir et Enregistrer sous.",
+  "description": "Rights of the main window: minimise, maximise and close buttons, dragging, Open and Save as dialogs.",
   "windows": [
     "main"
   ],

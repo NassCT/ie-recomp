@@ -1,4 +1,4 @@
-// Briques de base du style : formes inclinées, action orange, barres, interrupteur.
+// Basic style building blocks: slanted shapes, orange action, bars, switch.
 import type { ReactNode } from "react";
 import { Icon, PlayIcon, type FilledName } from "../icons/Icon";
 
@@ -6,7 +6,7 @@ type SkProps = {
   children?: ReactNode; icon?: FilledName; on?: boolean; size?: "sm" | "lg"; red?: boolean;
   className?: string; title?: string; type?: "button" | "submit"; onClick?: () => void;
 };
-/** Bouton ou onglet incliné. `on` = élément choisi (encoche jaune intérieure). */
+/** Slanted button or tab. `on` = chosen item (inner yellow notch). */
 export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick }: SkProps) {
   const cls = ["sk", on && "on", size, red && "red", className].filter(Boolean).join(" ");
   return (
@@ -16,7 +16,7 @@ export function Sk({ children, icon, on, size, red, className = "", title, type 
   );
 }
 
-/** L'action principale, en orange : Continuer, Jouer, Mettre à jour. */
+/** The main action, in orange: Continue, Play, Update. */
 export function Act({ label, icon, compact, busy, onClick }: { label: string; icon?: FilledName; compact?: boolean; busy?: boolean; onClick?: () => void }) {
   return (
     <button className={`act${compact ? " compact" : ""}${busy ? " busy" : ""}`} disabled={busy} onClick={onClick}>
@@ -25,7 +25,7 @@ export function Act({ label, icon, compact, busy, onClick }: { label: string; ic
   );
 }
 
-/** Les 10 chapitres de l'histoire, en segments inclinés. */
+/** The story's 10 chapters, as slanted segments. */
 export function Chapters({ done, total = 10 }: { done: number; total?: number }) {
   return (
     <div className="chapters" role="img" aria-label={`${done} / ${total}`}>
@@ -45,7 +45,7 @@ export function Toggle({ on, mini, onChange }: { on: boolean; mini?: boolean; on
   );
 }
 
-/** Rien à montrer (aucune sauvegarde, capture, mod…) : un cadre en pointillés, comme la zone où l'on dépose un fichier. */
+/** Nothing to show (no save, screenshot, mod…): a dotted frame, like the area where a file is dropped. */
 export function Empty({ icon, title, text, action }: { icon: FilledName; title: string; text: string; action?: ReactNode }) {
   return (
     <div className="empty-card">

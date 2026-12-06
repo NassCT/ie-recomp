@@ -1,6 +1,6 @@
-// Données d'exemple : dans le navigateur (npm run dev), et pour ce qui n'est pas encore lu
-// par le côté Rust (feuille de route 2.3.e-4).
-// Les noms et chiffres reprennent un cas réel : 3 sauvegardes, la première au chapitre 3.
+// Example data: in the browser (npm run dev), and for what the Rust side does not read yet
+// (roadmap 2.3.e-4).
+// The names and numbers follow a real case: 3 saves, the first one at chapter 3.
 import type { Game, Mod, Save, Shot } from "./types";
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -12,8 +12,8 @@ export const saves: Save[] = [
 ];
 
 export const mods: Mod[] = [
-  { id: "wide", name: "mods.examples.wide.name", description: "mods.examples.wide.desc", example: true, version: "1.2", enabled: true, author: "Communauté IE Recomp" },
-  { id: "fast", name: "mods.examples.fast.name", description: "mods.examples.fast.desc", example: true, version: "0.9", enabled: true, author: "Communauté IE Recomp" },
+  { id: "wide", name: "mods.examples.wide.name", description: "mods.examples.wide.desc", example: true, version: "1.2", enabled: true, author: "IE Recomp community" },
+  { id: "fast", name: "mods.examples.fast.name", description: "mods.examples.fast.desc", example: true, version: "0.9", enabled: true, author: "IE Recomp community" },
   { id: "hdfont", name: "mods.examples.hdfont.name", description: "mods.examples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE Recomp" },
 ];
 
@@ -30,8 +30,8 @@ export const shots: Shot[] = [
 ];
 
 export const games: Game[] = [
-  { id: "ie2fr-feu", nameKey: "games.fire", region: "FR", art: "a18", ready: true },
-  { id: "ie2fr-glace", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
+  { id: "ie2fr-fire", nameKey: "games.fire", region: "FR", art: "a18", ready: true },
+  { id: "ie2fr-ice", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };

@@ -1,34 +1,35 @@
-//! Mises à jour (feuille de route 2.3.c, fiche de décision 0006) : le kit du jeu et le launcher
-//! viennent des versions (« Releases ») du dépôt **public** `NassCT/ie-recomp-launcher`, sans
-//! compte ni jeton : le joueur télécharge le launcher, le lance, et reçoit ses mises à jour. Le
-//! moteur reste privé : son kit est publié ici (ni jeu, ni données).
+//! Updates (roadmap 2.3.c, decision record 0006): the game kit and the launcher come from the
+//! releases of the **public** repository `NassCT/ie-recomp-launcher`, with no account or token:
+//! the player downloads the launcher, starts it, and receives its updates. The engine stays
+//! private: its kit is published here (no game, no data).
 //!
-//! Deux suites de versions dans le même dépôt, reconnues à leur étiquette :
+//! Two release series in the same repository, told apart by their tag:
 //!
-//! - Le **kit** (étiquette `jeu-vX.Y.Z`, `ie-recomp-kit-<version>-<système>.zip`) : `dsd`, `ntr-recomp`, le
-//!   runtime en C++, SDL3, les succès. Il est rangé dans `kit/` du dossier local ; changer de kit
-//!   fait refaire le jeu (prepare.rs), la cartouche et le compilateur restent.
-//! - Le **launcher** (étiquette `launcher-vX.Y.Z`, `ie-recomp-<système>.exe`) : un seul fichier,
-//!   remplacé pendant qu'il tourne (l'ancien est renommé, puis effacé au lancement suivant).
+//! - The **kit** (tag `jeu-vX.Y.Z`, `ie-recomp-kit-<version>-<system>.zip`): `dsd`, `ntr-recomp`,
+//!   the C++ runtime, SDL3, the achievements. It is kept in `kit/` in the local folder; changing
+//!   the kit rebuilds the game (prepare.rs), the cartridge and the compiler stay.
+//! - The **launcher** (tag `launcher-vX.Y.Z`, `ie-recomp-<system>.exe`): a single file, replaced
+//!   while it runs (the old one is renamed, then erased at the next launch).
 //!
-//! Chaque version publie aussi `sha256sums.txt` : tout fichier téléchargé est vérifié avant usage.
+//! Each release also publishes `sha256sums.txt`: every downloaded file is checked before use.
 
+use crate::error::fail;
 use crate::paths::Paths;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-/// Le dépôt public des versions.
+/// The public releases repository.
 pub const RELEASES: &str = "NassCT/ie-recomp-launcher";
 const API: &str = "https://api.github.com";
 const SUMS: &str = "sha256sums.txt";
 
-/// Le nom de l'installateur Windows dans les versions du launcher.
+/// The name of the Windows installer in the launcher releases.
 pub const SETUP: &str = "ie-recomp-setup.exe";
 pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
-// ---------- les versions ----------
+// ---------- releases ----------
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct Asset {
@@ -38,7 +39,7 @@ pub struct Asset {
     pub browser_download_url: String,
 }
 
-/// Quelle suite de versions : le kit du jeu ou le launcher.
+/// Which release series: the game kit or the launcher.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
     Kit,
@@ -69,7 +70,7 @@ pub struct Release {
 }
 
 impl Release {
-    /// « jeu-v0.1.42 » → 0.1.42 (et à quelle suite elle appartient).
+    /// "jeu-v0.1.42" → 0.1.42 (and which series it belongs to).
     pub fn version(&self) -> Option<semver::Version> {
         let tag = self.tag_name.trim();
         let rest = [Kind::Kit, Kind::Launcher].iter().find_map(|k| tag.strip_prefix(k.prefix())).unwrap_or(tag);
@@ -93,7 +94,7 @@ impl Release {
         self.asset(|n| n == format!("ie-recomp-{OS}{ext}"))
     }
 
-    /// L'installateur Windows (NSIS), publié à côté du fichier seul depuis la 0.1.1.
+    /// The Windows installer (NSIS), published next to the single file since 0.1.1.
     pub fn setup_asset(&self) -> Option<&Asset> {
         if cfg!(windows) { self.asset(|n| n == SETUP) } else { None }
     }
@@ -108,27 +109,28 @@ fn client() -> Result<reqwest::blocking::Client, String> {
         .user_agent(concat!("IE-Recomp-launcher/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(15))
         .build()
-        .map_err(|e| e.to_string())
+        .map_err(|e| fail("updates.network").detail(e).into())
 }
 
-/// Le message à montrer pour une réponse de GitHub qui n'est pas un succès.
+/// The error to show for a GitHub answer that is not a success.
 fn http_error(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
-        403 | 429 => "GitHub refuse pour l'instant (trop de demandes) : réessaie dans un moment".into(),
-        404 => format!("le dépôt des versions ({RELEASES}) est introuvable"),
-        s => format!("GitHub répond {s}"),
+        403 | 429 => fail("updates.rateLimited"),
+        404 => fail("updates.repoNotFound").with("repo", RELEASES),
+        s => fail("updates.httpStatus").with("status", s),
     }
+    .into()
 }
 
 fn net_error(e: reqwest::Error) -> String {
     if e.is_timeout() || e.is_connect() {
-        "pas de connexion à GitHub : vérifie Internet".into()
+        fail("updates.offline").into()
     } else {
-        format!("échange avec GitHub impossible : {e}")
+        fail("updates.network").detail(e).into()
     }
 }
 
-/// Les versions publiées (sans brouillons ni préversions), la plus récente d'abord.
+/// The published releases (no drafts or pre-releases), most recent first.
 pub fn releases() -> Result<Vec<Release>, String> {
     let r = client()?
         .get(format!("{API}/repos/{RELEASES}/releases?per_page=50"))
@@ -139,11 +141,11 @@ pub fn releases() -> Result<Vec<Release>, String> {
     if !r.status().is_success() {
         return Err(http_error(r.status()));
     }
-    let list: Vec<Release> = r.json().map_err(|e| format!("réponse de GitHub illisible : {e}"))?;
+    let list: Vec<Release> = r.json().map_err(|e| fail("updates.badResponse").detail(e))?;
     Ok(list.into_iter().filter(|r| !r.draft && !r.prerelease).collect())
 }
 
-/// La plus récente d'une suite (`None` : aucune encore), parmi `list`.
+/// The most recent of a series (`None`: none yet), among `list`.
 pub fn latest_of(list: &[Release], kind: Kind) -> Option<Release> {
     list.iter().filter(|r| !r.draft && !r.prerelease && r.kind() == Some(kind) && r.version().is_some()).max_by_key(|r| r.version()).cloned()
 }
@@ -152,7 +154,7 @@ pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
     Ok(latest_of(&releases()?, kind))
 }
 
-/// Télécharge un fichier d'une version dans `dest` (écrit à côté puis renommé).
+/// Downloads a release file to `dest` (written beside it, then renamed).
 pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
     let mut r = client()?
         .get(&asset.browser_download_url)
@@ -166,12 +168,12 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let part = dest.with_extension("part");
-    let mut out = std::fs::File::create(&part).map_err(|e| format!("écriture de {} impossible : {e}", part.display()))?;
+    let mut out = std::fs::File::create(&part).map_err(|e| fail("fs.writeFailed").with("path", part.display()).detail(e))?;
     let total = asset.size.max(1) as f64;
     let mut got = 0u64;
     let mut buf = vec![0u8; 1 << 16];
     loop {
-        let n = r.read(&mut buf).map_err(|e| format!("téléchargement interrompu : {e}"))?;
+        let n = r.read(&mut buf).map_err(|e| fail("updates.interrupted").detail(e))?;
         if n == 0 {
             break;
         }
@@ -182,12 +184,12 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
     drop(out);
     if got != asset.size {
         let _ = std::fs::remove_file(&part);
-        return Err(format!("téléchargement incomplet ({got} octets sur {})", asset.size));
+        return Err(fail("updates.incomplete").with("got", got).with("size", asset.size).into());
     }
     std::fs::rename(&part, dest).map_err(|e| e.to_string())
 }
 
-/// L'empreinte attendue de `name` dans un `sha256sums.txt` (« <hex>  <nom> »).
+/// The expected checksum of `name` in a `sha256sums.txt` ("<hex>  <name>").
 pub fn expected_sum(sums: &str, name: &str) -> Option<String> {
     sums.lines().find_map(|l| {
         let (hash, file) = l.trim().split_once(char::is_whitespace)?;
@@ -209,38 +211,38 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Télécharge un fichier d'une version et le vérifie avec le `sha256sums.txt` de la même version.
+/// Downloads a release file and checks it against the same release's `sha256sums.txt`.
 fn fetch_checked(rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
-    let sums_asset = rel.asset(|n| n == SUMS).ok_or("la version n'a pas de sha256sums.txt : elle est incomplète")?;
+    let sums_asset = rel.asset(|n| n == SUMS).ok_or(fail("updates.noChecksums"))?;
     let sums_path = dest.with_file_name(SUMS);
     download(sums_asset, &sums_path, &mut |_| {})?;
     let sums = std::fs::read_to_string(&sums_path).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(&sums_path);
-    let want = expected_sum(&sums, &asset.name).ok_or_else(|| format!("{} n'est pas dans sha256sums.txt", asset.name))?;
+    let want = expected_sum(&sums, &asset.name).ok_or_else(|| fail("updates.notInChecksums").with("file", &asset.name))?;
     download(asset, dest, progress)?;
     let got = sha256_file(dest)?;
     if got != want {
         let _ = std::fs::remove_file(dest);
-        return Err(format!("{} est abîmé (empreinte différente) : réessaie", asset.name));
+        return Err(fail("updates.damaged").with("file", &asset.name).into());
     }
     Ok(())
 }
 
-// ---------- le kit ----------
+// ---------- the kit ----------
 
-/// Le dossier du kit téléchargé.
+/// The downloaded kit's folder.
 pub fn kit_dir(paths: &Paths) -> PathBuf {
     paths.local.join("kit")
 }
 
-/// Range le kit d'un .zip dans `kit/` : extrait à côté, puis échangé d'un coup (un kit à moitié
-/// écrit n'est jamais utilisé). Le dossier commun du .zip (`ie-recomp-kit/`) est retiré.
+/// Puts the kit from a .zip into `kit/`: extracted beside it, then swapped in one go (a half-
+/// written kit is never used). The .zip's common folder (`ie-recomp-kit/`) is removed.
 pub fn install_kit(paths: &Paths, zip_path: &Path) -> Result<(), String> {
     let kit = kit_dir(paths);
     let fresh = paths.local.join("kit.new");
     let old = paths.local.join("kit.old");
     let _ = std::fs::remove_dir_all(&fresh);
-    let mut archive = zip::ZipArchive::new(std::fs::File::open(zip_path).map_err(|e| e.to_string())?).map_err(|e| format!("kit illisible : {e}"))?;
+    let mut archive = zip::ZipArchive::new(std::fs::File::open(zip_path).map_err(|e| e.to_string())?).map_err(|e| fail("updates.kitUnreadable").detail(e))?;
     let names: Vec<PathBuf> = (0..archive.len()).filter_map(|i| archive.by_index(i).ok()?.enclosed_name()).collect();
     let prefix = names.first().and_then(|p| p.components().next()).map(|c| PathBuf::from(c.as_os_str()));
     let common = prefix.filter(|p| names.iter().all(|n| n.starts_with(p)) && names.iter().any(|n| n != p));
@@ -272,18 +274,18 @@ pub fn install_kit(paths: &Paths, zip_path: &Path) -> Result<(), String> {
     }
     if !fresh.join("version.txt").is_file() {
         let _ = std::fs::remove_dir_all(&fresh);
-        return Err("ce kit n'a pas de version.txt : il est incomplet".into());
+        return Err(fail("updates.kitIncomplete").into());
     }
     let _ = std::fs::remove_dir_all(&old);
     if kit.exists() {
-        std::fs::rename(&kit, &old).map_err(|e| format!("l'ancien kit est utilisé : {e}"))?;
+        std::fs::rename(&kit, &old).map_err(|e| fail("updates.oldKitInUse").detail(e))?;
     }
     std::fs::rename(&fresh, &kit).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&old);
     Ok(())
 }
 
-/// Où en est une mise à jour, pour l'écran.
+/// Where an update stands, for the screen.
 #[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Step {
@@ -291,11 +293,11 @@ pub struct Step {
     pub progress: f64,
 }
 
-/// Télécharge et range la dernière version du kit ; renvoie sa version.
+/// Downloads and installs the latest kit; returns its version.
 pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
     report(Step { step: "check", progress: -1.0 });
-    let rel = latest(Kind::Kit)?.ok_or("aucune version du jeu n'est encore publiée")?;
-    let asset = rel.kit_asset().ok_or_else(|| format!("la version {} n'a pas de kit pour ce système", rel.tag_name))?.clone();
+    let rel = latest(Kind::Kit)?.ok_or(fail("updates.noGameRelease"))?;
+    let asset = rel.kit_asset().ok_or_else(|| fail("updates.noKitForSystem").with("version", &rel.tag_name))?.clone();
     let zip = paths.downloads().join(&asset.name);
     fetch_checked(&rel, &asset, &zip, &mut |p| report(Step { step: "download", progress: p }))?;
     report(Step { step: "install", progress: -1.0 });
@@ -304,39 +306,39 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
 }
 
-// ---------- le launcher ----------
+// ---------- the launcher ----------
 
-/// Comment le nouveau launcher a été posé.
+/// How the new launcher was put in place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placed {
-    /// Le fichier a pris la place de l'ancien : il faut relancer le launcher.
+    /// The file took the old one's place: the launcher must be restarted.
     Swapped,
-    /// L'installateur tourne (barre de progression, sans questions) : le launcher doit se fermer,
-    /// l'installateur le relance à la fin.
+    /// The installer is running (progress bar, no questions): the launcher must close, the
+    /// installer restarts it at the end.
     Installer,
 }
 
-/// Met le launcher à la dernière version ; renvoie sa version et comment il a été posé. Sous
-/// Windows, l'installateur s'en charge (menu Démarrer, « Ajouter ou supprimer des programmes » à
-/// jour) ; sinon le fichier remplace l'ancien : on ne peut pas écrire sur un .exe ouvert, mais on
-/// peut le renommer.
+/// Updates the launcher to the latest version; returns its version and how it was put in place.
+/// On Windows, the installer does it (Start menu, "Add or remove programs" kept up to date);
+/// otherwise the file replaces the old one: an open .exe cannot be written to, but it can be
+/// renamed.
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
     report(Step { step: "check", progress: -1.0 });
-    let rel = latest(Kind::Launcher)?.ok_or("aucune version du launcher n'est encore publiée")?;
+    let rel = latest(Kind::Launcher)?.ok_or(fail("updates.noLauncherRelease"))?;
     let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
     let downloads = paths.downloads();
     if let Some(setup) = rel.setup_asset().cloned() {
         let file = downloads.join(&setup.name);
         fetch_checked(&rel, &setup, &file, &mut |p| report(Step { step: "download", progress: p }))?;
         report(Step { step: "install", progress: -1.0 });
-        // /P : sans questions, avec sa barre ; /UPDATE : garde les raccourcis ; /R : relance le launcher.
+        // /P: no questions, with its progress bar; /UPDATE: keeps the shortcuts; /R: restarts the launcher.
         std::process::Command::new(&file)
             .args(["/P", "/UPDATE", "/R"])
             .spawn()
-            .map_err(|e| format!("l'installateur ne démarre pas : {e}"))?;
+            .map_err(|e| fail("updates.installerFailed").detail(e))?;
         return Ok((version, Placed::Installer));
     }
-    let asset = rel.launcher_asset().ok_or_else(|| format!("la version {} n'a pas de launcher pour ce système", rel.tag_name))?.clone();
+    let asset = rel.launcher_asset().ok_or_else(|| fail("updates.noLauncherForSystem").with("version", &rel.tag_name))?.clone();
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = downloads.join(&asset.name);
     fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "download", progress: p }))?;
@@ -355,15 +357,15 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(s)
 }
 
-/// Le nouveau launcher prend la place de l'ancien, qui est gardé à côté jusqu'au prochain lancement.
+/// The new launcher takes the old one's place, which is kept beside it until the next launch.
 pub fn swap_exe(exe: &Path, new: &Path) -> Result<(), String> {
     let old = old_exe(exe);
     let _ = std::fs::remove_file(&old);
-    std::fs::rename(exe, &old).map_err(|e| format!("le launcher ne peut pas être remplacé : {e}"))?;
+    std::fs::rename(exe, &old).map_err(|e| fail("updates.replaceFailed").detail(e))?;
     let placed = std::fs::rename(new, exe).or_else(|_| std::fs::copy(new, exe).map(|_| ()));
     if let Err(e) = placed {
-        let _ = std::fs::rename(&old, exe); // on remet l'ancien
-        return Err(format!("le nouveau launcher n'a pas pu être posé : {e}"));
+        let _ = std::fs::rename(&old, exe); // put the old one back
+        return Err(fail("updates.placeFailed").detail(e).into());
     }
     let _ = std::fs::remove_file(new);
     #[cfg(unix)]
@@ -374,8 +376,8 @@ pub fn swap_exe(exe: &Path, new: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Au lancement : l'ancien launcher et l'installateur laissés par une mise à jour sont effacés
-/// (l'ancien launcher s'appelait `<exe>.ancien` avant `<exe>.old`).
+/// At startup: the old launcher and the installer left by an update are erased (the old launcher
+/// was called `<exe>.ancien` before `<exe>.old`).
 pub fn cleanup_old_exe(paths: &Paths) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
@@ -410,7 +412,7 @@ mod tests {
         assert_eq!(launcher.launcher_asset().unwrap().name, want);
         assert_eq!(launcher.setup_asset().is_some(), cfg!(windows));
         assert!(release("launcher-v0.1.0", &["ie-recomp-windows.exe"]).setup_asset().is_none());
-        // Chaque suite prend sa plus récente, même publiée avant l'autre ; « 0.10 » passe après « 0.9 ».
+        // Each series takes its most recent, even if published before the other; "0.10" comes after "0.9".
         let mut draft = release("jeu-v0.3.0", &[]);
         draft.draft = true;
         let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("jeu-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("other", &[])];
@@ -421,12 +423,12 @@ mod tests {
         assert!(parse_version("abc").is_none());
     }
 
-    /// Le numéro du launcher n'a qu'une source, Cargo.toml : si tauri.conf.json en avait un autre,
-    /// le launcher publié se croirait plus vieux que sa version et se mettrait à jour en boucle.
+    /// The launcher's version number has a single source, Cargo.toml: if tauri.conf.json had another,
+    /// the published launcher would think it is older than its version and update in a loop.
     #[test]
     fn single_version_source() {
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
-        assert!(conf.get("version").is_none(), "la version se change dans Cargo.toml, pas dans tauri.conf.json");
+        assert!(conf.get("version").is_none(), "the version is changed in Cargo.toml, not in tauri.conf.json");
     }
 
     #[test]
@@ -437,12 +439,12 @@ mod tests {
         assert_eq!(expected_sum(sums, "absent"), None);
     }
 
-    /// Le vrai dépôt des versions : cargo test --lib real_api -- --ignored
+    /// The real releases repository: cargo test --lib real_api -- --ignored
     #[test]
     #[ignore]
     fn real_api() {
         let list = releases().unwrap();
-        eprintln!("{} versions ; kit {:?} ; launcher {:?}", list.len(), latest_of(&list, Kind::Kit).map(|r| r.tag_name), latest_of(&list, Kind::Launcher).map(|r| r.tag_name));
+        eprintln!("{} releases; kit {:?}; launcher {:?}", list.len(), latest_of(&list, Kind::Kit).map(|r| r.tag_name), latest_of(&list, Kind::Launcher).map(|r| r.tag_name));
     }
 
     #[test]
@@ -469,7 +471,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.2.1");
         assert!(kit_dir(&paths).join("bin/dsd").is_file());
         assert!(!paths.local.join("kit.old").exists() && !paths.local.join("kit.new").exists());
-        // Un .zip sans version.txt : le kit en place ne bouge pas.
+        // A .zip without version.txt: the installed kit does not change.
         let bad = d.join("bad.zip");
         let mut z = zip::ZipWriter::new(std::fs::File::create(&bad).unwrap());
         z.start_file("other.txt", zip::write::SimpleFileOptions::default()).unwrap();
@@ -477,7 +479,7 @@ mod tests {
         assert!(install_kit(&paths, &bad).is_err());
         assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.2.1");
 
-        // Remplacer un « exe » : le nouveau prend la place, l'ancien attend à côté.
+        // Replacing an "exe": the new one takes its place, the old one waits beside it.
         let exe = d.join("ie-recomp.exe");
         std::fs::write(&exe, b"old").unwrap();
         let new = d.join("new.exe");

@@ -1,16 +1,17 @@
-//! La cartouche du joueur (feuille de route 2.3.e-6, fiche de décision 0005) : la reconnaître
-//! (taille puis SHA-1, comme le runtime), la copier dans `cartridge/`, et en tirer le paquet de
-//! données du jeu (`ie2.pak`). Le fichier d'origine n'est jamais modifié.
+//! The player's cartridge (roadmap 2.3.e-6, decision record 0005): recognise it (size then
+//! SHA-1, like the runtime), copy it into `cartridge/`, and build the game's data pack from it
+//! (`ie2.pak`). The original file is never modified.
 //!
-//! Le paquet est octet pour octet celui du runtime (`runtime/src/setup.cpp`, `write_pak`) et de
-//! `tools/ntr/pak.py` : un en-tête « NTRPAK », puis les zones de la cartouche que le jeu lit,
-//! alignées sur 4 Kio.
+//! The pack is byte for byte the runtime's (`runtime/src/setup.cpp`, `write_pak`) and
+//! `tools/ntr/pak.py`'s: an "NTRPAK" header, then the cartridge areas the game reads, aligned
+//! on 4 KiB.
 
+use crate::error::fail;
 use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// Les cartouches reconnues (`config/ie2fr/dumps.json` du dépôt du jeu ; à garder en accord).
+/// The recognised cartridges (`config/ie2fr/dumps.json` in the game's repository; keep in step).
 pub struct Known {
     pub sha1: &'static str,
     pub size: u64,
@@ -27,7 +28,7 @@ pub const KNOWN: &[Known] = &[Known {
     supported: true,
 }];
 
-/// Le code du jeu dans l'en-tête de la cartouche (IE2 Tempête de Feu).
+/// The game code in the cartridge header (IE2 Fire Storm).
 pub const GAME_CODE: &[u8; 4] = b"BEEF";
 pub const FILE: &str = "ie2.nds";
 
@@ -42,18 +43,15 @@ fn load32(d: &[u8], at: usize) -> u32 {
     d.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).unwrap_or(0)
 }
 
-/// Reconnaît la cartouche ; un message clair si ce n'est pas la bonne.
+/// Recognises the cartridge; a clear message if it is not the right one.
 pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, String> {
     if rom.len() < 0x4000 {
-        return Err("ce fichier n'est pas une cartouche de DS (.nds)".into());
+        return Err(fail("cartridge.notNds").into());
     }
     let code = &rom[0x0C..0x10];
     if code != GAME_CODE {
         let name = String::from_utf8_lossy(&rom[0..12]).trim_end_matches('\0').trim().to_string();
-        return Err(format!(
-            "ce n'est pas Inazuma Eleven 2 Tempête de Feu (cartouche « {name} », code {})",
-            String::from_utf8_lossy(code)
-        ));
+        return Err(fail("cartridge.wrongGame").with("name", name).with("code", String::from_utf8_lossy(code)).into());
     }
     let mut sha = sha1_smol::Sha1::new();
     for (i, chunk) in rom.chunks(8 << 20).enumerate() {
@@ -63,24 +61,21 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
     let sha1 = sha.digest().to_string();
     match KNOWN.iter().find(|k| k.sha1 == sha1) {
         Some(k) if k.supported => Ok(Checked { sha1, region: k.region.into() }),
-        Some(k) => Err(format!("cette cartouche est une version modifiée ({}) qui n'est pas encore prise en charge", k.variant)),
-        None => Err(format!(
-            "cette cartouche d'IE2 n'est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {sha1}, attendu : {}",
-            KNOWN[0].sha1
-        )),
+        Some(k) => Err(fail("cartridge.modified").with("variant", k.variant).into()),
+        None => Err(fail("cartridge.unknown").with("sha1", sha1).with("expected", KNOWN[0].sha1).into()),
     }
 }
 
-/// Copie la cartouche dans `dir/ie2.nds` (par un fichier temporaire). Rien si c'est déjà elle.
+/// Copies the cartridge to `dir/ie2.nds` (through a temporary file). Nothing if it is already there.
 pub fn copy_in(dir: &Path, from: &Path, rom: &[u8]) -> Result<PathBuf, String> {
     let to = dir.join(FILE);
     if std::fs::canonicalize(from).ok().is_some_and(|f| std::fs::canonicalize(&to).ok() == Some(f)) {
         return Ok(to);
     }
-    std::fs::create_dir_all(dir).map_err(|e| format!("création de {} impossible : {e}", dir.display()))?;
+    std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let tmp = to.with_extension("nds.tmp");
-    std::fs::write(&tmp, rom).map_err(|e| format!("copie de la cartouche impossible (disque plein ?) : {e}"))?;
-    std::fs::rename(&tmp, &to).map_err(|e| format!("copie de la cartouche impossible : {e}"))?;
+    std::fs::write(&tmp, rom).map_err(|e| fail("cartridge.copyDiskFull").detail(e))?;
+    std::fs::rename(&tmp, &to).map_err(|e| fail("cartridge.copyFailed").detail(e))?;
     Ok(to)
 }
 
@@ -91,7 +86,7 @@ fn align_up(v: u64) -> u64 {
     v.div_ceil(ALIGN) * ALIGN
 }
 
-/// Les zones que le jeu peut lire, triées et fusionnées (`rom_ranges` du runtime).
+/// The areas the game may read, sorted and merged (the runtime's `rom_ranges`).
 fn rom_ranges(rom: &[u8]) -> Vec<(u64, u64)> {
     let size = rom.len() as u64;
     let mut spans: Vec<(u64, u64)> = vec![(0, 0x4000)];
@@ -130,7 +125,7 @@ fn rom_ranges(rom: &[u8]) -> Vec<(u64, u64)> {
     merged
 }
 
-/// Écrit le paquet de données (par un fichier temporaire).
+/// Writes the data pack (through a temporary file).
 pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
     let ranges = rom_ranges(rom);
     let mut pos = align_up(0x38 + 24 * ranges.len() as u64);
@@ -139,7 +134,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
     head[8..12].copy_from_slice(&1u32.to_le_bytes());
     head[0x0C..0x10].copy_from_slice(&rom[0x0C..0x10]);
     for i in 0..20 {
-        head[0x10 + i] = u8::from_str_radix(&sha1[2 * i..2 * i + 2], 16).map_err(|_| "SHA-1 invalide")?;
+        head[0x10 + i] = u8::from_str_radix(&sha1[2 * i..2 * i + 2], 16).map_err(|_| fail("cartridge.badSha1"))?;
     }
     head[0x28..0x30].copy_from_slice(&(rom.len() as u64).to_le_bytes());
     head[0x30..0x34].copy_from_slice(&(ranges.len() as u32).to_le_bytes());
@@ -153,7 +148,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
         total += end - start;
     }
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("création de {} impossible : {e}", dir.display()))?;
+        std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     }
     let tmp = path.with_extension("pak.tmp");
     let mut write = || -> std::io::Result<()> {
@@ -174,7 +169,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
     };
     if let Err(e) = write().and_then(|()| std::fs::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
-        return Err(format!("écriture de {} impossible (disque plein ?) : {e}", path.display()));
+        return Err(fail("fs.writeDiskFull").with("path", path.display()).detail(e).into());
     }
     Ok(())
 }
@@ -182,15 +177,16 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::code_of;
 
-    /// Une petite « cartouche » : en-tête, ARM9 et deux fichiers dans la FAT.
+    /// A small "cartridge": header, ARM9 and two files in the FAT.
     fn rom() -> Vec<u8> {
         let mut r = vec![0u8; 0x20000];
         r[0..9].copy_from_slice(b"INAZUMA11");
         r[0x0C..0x10].copy_from_slice(GAME_CODE);
-        r[0x20..0x24].copy_from_slice(&0x4000u32.to_le_bytes()); // ARM9 à 0x4000
-        r[0x2C..0x30].copy_from_slice(&0x100u32.to_le_bytes()); // de 0x100 octets
-        r[0x48..0x4C].copy_from_slice(&0x5000u32.to_le_bytes()); // FAT à 0x5000
+        r[0x20..0x24].copy_from_slice(&0x4000u32.to_le_bytes()); // ARM9 at 0x4000
+        r[0x2C..0x30].copy_from_slice(&0x100u32.to_le_bytes()); // of 0x100 bytes
+        r[0x48..0x4C].copy_from_slice(&0x5000u32.to_le_bytes()); // FAT at 0x5000
         r[0x4C..0x50].copy_from_slice(&16u32.to_le_bytes());
         for (i, (s, e)) in [(0x8000u32, 0x8100u32), (0x10000, 0x10010)].iter().enumerate() {
             r[0x5000 + 8 * i..0x5004 + 8 * i].copy_from_slice(&s.to_le_bytes());
@@ -204,7 +200,7 @@ mod tests {
 
     #[test]
     fn ranges() {
-        // En-tête + ARM9 + FAT fusionnés (écart ≤ 4 Kio), puis les deux fichiers.
+        // Header + ARM9 + FAT merged (gap ≤ 4 KiB), then the two files.
         assert_eq!(rom_ranges(&rom()), vec![(0, 0x5010), (0x8000, 0x8100), (0x10000, 0x10010)]);
     }
 
@@ -212,10 +208,10 @@ mod tests {
     fn recognize() {
         let r = rom();
         let mut p = |_| {};
-        assert!(check(&r, &mut p).unwrap_err().contains("pas reconnue"));
+        assert_eq!(code_of(&check(&r, &mut p).unwrap_err()).as_deref(), Some("cartridge.unknown"));
         let mut other = r.clone();
         other[0x0C..0x10].copy_from_slice(b"BOEJ");
-        assert!(check(&other, &mut p).unwrap_err().contains("pas Inazuma Eleven 2"));
+        assert_eq!(code_of(&check(&other, &mut p).unwrap_err()).as_deref(), Some("cartridge.wrongGame"));
         assert!(check(&[0u8; 10], &mut p).is_err());
     }
 
@@ -231,12 +227,12 @@ mod tests {
         assert_eq!(&pak[0..6], b"NTRPAK");
         assert_eq!(&pak[0x0C..0x10], GAME_CODE);
         assert_eq!(load32(&pak, 0x30), 3);
-        // En-tête de 4 Kio, puis chaque zone alignée : 0x5010 → 0x6000, 0x100 → 0x1000, 0x10 → 0x1000.
+        // 4 KiB header, then each area aligned: 0x5010 → 0x6000, 0x100 → 0x1000, 0x10 → 0x1000.
         assert_eq!(pak.len(), 0x1000 + 0x6000 + 0x1000 + 0x1000);
         assert_eq!(&pak[0x7000..0x7100], &r[0x8000..0x8100]);
     }
 
-    /// Avec la vraie cartouche (chez le développeur seulement) : le paquet est celui du runtime.
+    /// With the real cartridge (on the developer's machine only): the pack is the runtime's.
     /// `IE_TEST_ROM=…/ie2.nds IE_TEST_PAK=…/ie2fr.pak cargo test real_cartridge -- --ignored`
     #[test]
     #[ignore]
@@ -247,6 +243,6 @@ mod tests {
         write_pak(&rom, &c.sha1, &out, &mut |_| {}).unwrap();
         let same = std::fs::read(&out).unwrap() == std::fs::read(std::env::var("IE_TEST_PAK").unwrap()).unwrap();
         std::fs::remove_file(&out).unwrap();
-        assert!(same, "le paquet diffère de celui du runtime");
+        assert!(same, "the pack differs from the runtime's");
     }
 }

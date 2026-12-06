@@ -1,7 +1,7 @@
 // Release notes for the players, taken from CHANGELOG.md: the section "## [X.Y.Z]".
 //   node scripts/release-notes.mjs 0.1.5 > notes.md
-// Each entry keeps its title only (the bold part, or what comes before " : "), without
-// roadmap references or code; the section headings (Ajouté, Corrigé…) stay. Fails if the
+// Each entry keeps its title only (the bold part, or what comes before " : " or ": "), without
+// roadmap references or code; the section headings (Added, Fixed…) stay. Fails if the
 // version has no section or no entry: a release always says what it changes.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,9 +19,9 @@ export function notesFor(changelog, version) {
     if (!item) continue;
     let text = item[1];
     const bold = text.match(/^\*\*(.+?)\*\*/);
-    text = bold ? bold[1] : text.split(" : ")[0];
+    text = bold ? bold[1] : text.split(/ ?: /)[0];
     text = text
-      .replace(/\s*\((feuille de route|fiche|fiches|demande du porteur)[^)]*\)/gi, "")
+      .replace(/\s*\((roadmap|decisions?|owner's request)[^)]*\)/gi, "")
       .replace(/`([^`]*)`/g, "$1")
       .replace(/[.\s:]+$/, "")
       .trim();

@@ -1,4 +1,4 @@
-// Pas de fenêtre de console sous Windows en version finale.
+// No console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {

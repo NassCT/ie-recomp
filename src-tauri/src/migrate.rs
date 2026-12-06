@@ -1,9 +1,10 @@
-//! Reprendre une ancienne installation (fiche de décision 0005) : le joueur montre le dossier
-//! d'une installation où tout était à côté du jeu (l'ancien paquet), et le launcher en copie les
-//! sauvegardes, les mods, les captures et les réglages dans les nouveaux dossiers. Rien n'est
-//! déplacé ni effacé dans l'ancien dossier, et rien n'est écrasé dans le nouveau : une sauvegarde
-//! déjà là (même contenu) n'est pas copiée deux fois.
+//! Taking over an old installation (decision record 0005): the player points to the folder of an
+//! installation where everything was next to the game (the old package), and the launcher copies
+//! its saves, mods, screenshots and settings into the new folders. Nothing is moved or erased in
+//! the old folder, and nothing is overwritten in the new one: a save already there (same
+//! content) is not copied twice.
 
+use crate::error::fail;
 use crate::{game, mods, paths::Paths, saves};
 use serde::Serialize;
 use std::path::Path;
@@ -17,31 +18,31 @@ pub struct Report {
     pub settings: bool,
 }
 
-/// Le dossier ressemble à une installation : des sauvegardes ou un fichier de réglages.
+/// The folder looks like an installation: saves or a settings file.
 pub fn looks_like_install(dir: &Path) -> bool {
     dir.join("saves").is_dir() || game::ini(dir).is_file() || dir.join("boej.ini").is_file()
 }
 
 pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
     if !looks_like_install(from) {
-        return Err("ce dossier n'est pas une installation du jeu : il n'a ni dossier saves ni ie2.ini".into());
+        return Err(fail("migrate.notAnInstall").into());
     }
     if from == to.data {
-        return Err("c'est déjà le dossier des données".into());
+        return Err(fail("migrate.sameFolder").into());
     }
     let mut r = Report::default();
 
-    // Réglages du jeu (touches, affichage, mods activés…) : seulement s'il n'y en a pas encore.
-    // Avant les mods, qui écrivent leur liste dans ce fichier.
+    // Game settings (keys, display, enabled mods…): only if there are none yet.
+    // Before the mods, which write their list to this file.
     let ini = game::ini(&to.data);
     let old = [game::ini(from), from.join("boej.ini")].into_iter().find(|p| p.is_file());
     if let (false, Some(old)) = (ini.is_file(), old) {
         std::fs::create_dir_all(&to.data).map_err(|e| e.to_string())?;
-        std::fs::copy(old, &ini).map_err(|e| format!("copie des réglages impossible : {e}"))?;
+        std::fs::copy(old, &ini).map_err(|e| fail("migrate.settingsFailed").detail(e))?;
         r.settings = true;
     }
 
-    // Sauvegardes : celles d'IE2, sauf si une sauvegarde identique est déjà là.
+    // Saves: the IE2 ones, unless an identical save is already there.
     let dest = to.saves();
     let present: Vec<Vec<u8>> = saves::list(&dest).iter().filter_map(|s| std::fs::read(dest.join(&s.id)).ok()).collect();
     for s in saves::list(&from.join("saves")) {
@@ -51,7 +52,7 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
             continue;
         }
         if let Ok(name) = saves::import(&dest, &path) {
-            // Le nom donné à la sauvegarde (`.label.json`, `.nom.json` avant).
+            // The name given to the save (`.label.json`, `.nom.json` before).
             let label = [path.with_extension("label.json"), path.with_extension("nom.json")].into_iter().find(|p| p.is_file());
             if let Some(label) = label {
                 let _ = std::fs::copy(&label, dest.join(&name).with_extension("label.json"));
@@ -60,7 +61,7 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
         }
     }
 
-    // Mods : installés comme si le joueur les déposait (les versions plus anciennes sont remplacées).
+    // Mods: installed as if the player dropped them (older versions are replaced).
     for e in std::fs::read_dir(from.join("mods")).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         if name.starts_with('.') {
@@ -71,7 +72,7 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
         }
     }
 
-    // Captures : celles qui ne sont pas déjà là.
+    // Screenshots: those not already there.
     for e in std::fs::read_dir(from.join("screenshots")).into_iter().flatten().flatten() {
         let target = to.shots.join(e.file_name());
         if e.path().is_file() && !target.exists() {
@@ -99,12 +100,12 @@ mod tests {
 
         std::fs::create_dir_all(old.join("saves")).unwrap();
         std::fs::create_dir_all(old.join("screenshots")).unwrap();
-        std::fs::create_dir_all(old.join("mods/ecran-large")).unwrap();
-        std::fs::write(old.join("mods/ecran-large/mod.ini"), "[mod]\nname = Écran large\n").unwrap();
+        std::fs::create_dir_all(old.join("mods/wide-screen")).unwrap();
+        std::fs::write(old.join("mods/wide-screen/mod.ini"), "[mod]\nname = Wide screen\n").unwrap();
         std::fs::write(old.join("screenshots/ie2-1.png"), b"png").unwrap();
         std::fs::write(old.join("ie2.ini"), "[game]\nsave = mark-1.sav\n").unwrap();
         std::fs::write(old.join("saves/not-a-save.sav"), b"x").unwrap();
-        // Une vraie sauvegarde, prise dans les tests de saves.rs par l'exemple de dossier.
+        // A real save, from the saves.rs tests.
         let save = saves::tests_save();
         std::fs::write(old.join("saves/mark-1.sav"), &save).unwrap();
 
@@ -112,9 +113,9 @@ mod tests {
         assert_eq!(r, Report { saves: 1, mods: 1, shots: 1, settings: true });
         assert!(new.saves().join("mark-1.sav").is_file());
         assert!(new.shots.join("ie2-1.png").is_file());
-        assert!(old.join("saves/mark-1.sav").is_file()); // l'ancien dossier ne bouge pas
+        assert!(old.join("saves/mark-1.sav").is_file()); // the old folder does not change
 
-        // Une deuxième fois : rien n'est copié deux fois, les réglages ne sont pas écrasés.
+        // A second time: nothing is copied twice, the settings are not overwritten.
         let r = import(&new, &old).unwrap();
         assert_eq!((r.saves, r.shots, r.settings), (0, 0, false));
         std::fs::remove_dir_all(&d).unwrap();

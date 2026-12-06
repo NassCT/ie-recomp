@@ -17,7 +17,7 @@ function dragWindow(e: React.MouseEvent) {
   else win.startDragging();
 }
 
-/** Barre du haut : nom, jeu, recherche, mise à jour, musique, langue, fenêtre. */
+/** Top bar: name, game, search, update, music, language, window. */
 export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic }: Props) {
   const { t } = useTranslation();
   return (

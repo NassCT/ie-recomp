@@ -1,4 +1,4 @@
-// Menus déroulants : changer de sauvegarde, langue, jeu.
+// Drop-down menus: change save, language, game.
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";

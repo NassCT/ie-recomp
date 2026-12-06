@@ -1,8 +1,9 @@
-//! Les réglages propres au launcher, dans `launcher.json` à côté des données du joueur (les
-//! réglages du jeu restent dans `ie2.ini`, que le jeu lit). Un fichier abîmé ou absent donne
-//! les réglages par défaut ; un réglage inconnu est ignoré.
+//! The launcher's own settings, in `launcher.json` next to the player's data (the game's
+//! settings stay in `ie2.ini`, which the game reads). A damaged or missing file gives the
+//! default settings; an unknown setting is ignored.
 
 use crate::backups;
+use crate::error::fail;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -23,8 +24,8 @@ pub fn load(data: &Path) -> Settings {
 pub fn save(data: &Path, s: &Settings) -> Result<(), String> {
     std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
     let tmp = file(data).with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_string_pretty(s).unwrap()).map_err(|e| format!("écriture des réglages impossible : {e}"))?;
-    std::fs::rename(&tmp, file(data)).map_err(|e| format!("écriture des réglages impossible : {e}"))
+    std::fs::write(&tmp, serde_json::to_string_pretty(s).unwrap()).map_err(|e| fail("settings.writeFailed").detail(e))?;
+    std::fs::rename(&tmp, file(data)).map_err(|e| fail("settings.writeFailed").detail(e).into())
 }
 
 #[cfg(test)]
@@ -41,9 +42,9 @@ mod tests {
         s.backups.states = true;
         save(&d, &s).unwrap();
         assert_eq!(load(&d), s);
-        std::fs::write(file(&d), "{\"backups\":{\"enabled\":false},\"inconnu\":1}").unwrap();
+        std::fs::write(file(&d), "{\"backups\":{\"enabled\":false},\"unknown\":1}").unwrap();
         assert_eq!(load(&d).backups, backups::Settings { enabled: false, ..backups::Settings::default() });
-        std::fs::write(file(&d), "pas du json").unwrap();
+        std::fs::write(file(&d), "not json").unwrap();
         assert_eq!(load(&d), Settings::default());
         std::fs::remove_dir_all(&d).unwrap();
     }

@@ -4,7 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 
-# Données du jeu : jamais dans le dépôt (ROM, sauvegardes, images extraites)
+# Game data: never in the repository (ROMs, saves, extracted images)
 *.nds
 *.sav
 *.dsv
@@ -12,6 +12,6 @@ public/art/
 captures/
 *.tsbuildinfo
 
-# Captures d’écran : jamais dans le dépôt (elles montrent le jeu).
+# Screenshots: never in the repository (they show the game).
 /*.png
 /*.jpg

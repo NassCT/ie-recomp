@@ -8,14 +8,14 @@ import type { Mod } from "../data/types";
 
 type Props = {
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
-  /** Installe le mod déposé (chemin) ou en demande un. */
+  /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
 };
 
 export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
-  // Un mod (dossier ou .zip) glissé sur la fenêtre s'installe.
+  // A mod (folder or .zip) dragged onto the window gets installed.
   const [over, setOver] = useState(false);
   useEffect(() => {
     if (!inTauri) return;
@@ -29,7 +29,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
     return () => off?.();
   }, [onInstall]);
   const m = mods.find((x) => x.id === sel) ?? mods[0];
-  // Un exemple porte des clés de traduction ; un vrai mod, le texte de son mod.ini.
+  // An example carries translation keys; a real mod, the text of its mod.ini.
   const txt = (x: Mod, v: string) => (x.example ? t(v) : v);
   const base = m?.example ? m.name.replace(/\.name$/, "") : "";
   const warn = base ? t(`${base}.warning`) : "";

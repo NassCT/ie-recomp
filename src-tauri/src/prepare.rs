@@ -1,20 +1,21 @@
-//! Préparer le jeu chez le joueur (feuille de route 2.3.e-6, fiche de décision 0005), sans le
-//! launcher C++ : cartouche → paquet de données et modules de code (une fois), puis modules →
-//! `ntr-recomp` → C++ → exécutable (à nouveau après chaque mise à jour du kit).
+//! Preparing the game on the player's machine (roadmap 2.3.e-6, decision record 0005), without
+//! the C++ launcher: cartridge → data pack and code modules (once), then modules → `ntr-recomp`
+//! → C++ → executable (again after each kit update).
 //!
-//! Le kit (`sdk/`, à côté du launcher) apporte `dsd`, `ntr-recomp`, le runtime en C++, et sur
-//! Windows le compilateur à télécharger (`toolchain.txt`, vérifié par SHA-256). Tout ce qui est
-//! fabriqué va dans le dossier local du joueur (`%LOCALAPPDATA%\IE Recomp`) :
+//! The kit (`sdk/`, next to the launcher) brings `dsd`, `ntr-recomp`, the C++ runtime, and on
+//! Windows the compiler to download (`toolchain.txt`, checked by SHA-256). Everything built goes
+//! into the player's local folder (`%LOCALAPPDATA%\IE Recomp`):
 //!
 //! ```text
-//! cartridge/ie2.nds         la copie de la cartouche
-//! modules/                  le code extrait par dsd (arm9, arm9_overlays) et « ok »
-//! game/                     ie2(.exe), ie2.pak, SDL3, achievements/ : le jeu prêt
-//! tools/                    le compilateur (Windows)
-//! build/                    le travail en cours (effacé à la fin)
-//! game.version              le kit et le compilateur qui ont fabriqué game/
+//! cartridge/ie2.nds         the cartridge copy
+//! modules/                  the code extracted by dsd (arm9, arm9_overlays) and "ok"
+//! game/                     ie2(.exe), ie2.pak, SDL3, achievements/: the ready game
+//! tools/                    the compiler (Windows)
+//! build/                    the work in progress (erased at the end)
+//! game.version              the kit and compiler that built game/
 //! ```
 
+use crate::error::fail;
 use crate::{cartridge, paths::Paths};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -22,11 +23,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 const EXE: &str = if cfg!(windows) { ".exe" } else { "" };
-/// Le kit et le compilateur qui ont fabriqué le jeu (dans le dossier local).
+/// The kit and compiler that built the game (in the local folder).
 const STAMP: &str = "game.version";
 
-/// Le kit : `IE_SDK_DIR` (développement), sinon `sdk/` à côté du launcher s'il y en a un, sinon
-/// celui que le launcher a téléchargé (`kit/` du dossier local, updates.rs).
+/// The kit: `IE_SDK_DIR` (development), otherwise `sdk/` next to the launcher if there is one,
+/// otherwise the one the launcher downloaded (`kit/` in the local folder, updates.rs).
 pub fn sdk_dir(paths: &Paths) -> PathBuf {
     if let Some(d) = std::env::var_os("IE_SDK_DIR") {
         return PathBuf::from(d);
@@ -42,7 +43,7 @@ fn read(path: &Path) -> String {
     std::fs::read_to_string(path).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
-/// « clé=valeur » d'un fichier du kit (`toolchain.txt`, `game.txt`).
+/// "key=value" from a kit file (`toolchain.txt`, `game.txt`).
 fn value(text: &str, key: &str) -> String {
     text.lines().find_map(|l| l.strip_prefix(&format!("{key}="))).map(|v| v.trim().to_string()).unwrap_or_default()
 }
@@ -50,7 +51,7 @@ fn value(text: &str, key: &str) -> String {
 pub struct Sdk {
     pub dir: PathBuf,
     pub version: String,
-    /// Le jeu du kit (`ie2fr`) et le nom de ses fichiers (`ie2`).
+    /// The kit's game (`ie2fr`) and the name of its files (`ie2`).
     pub game: String,
     pub stem: String,
 }
@@ -68,7 +69,7 @@ impl Sdk {
     }
 }
 
-/// Le compilateur : llvm-mingw dans `tools/` sur Windows, celui du système ailleurs.
+/// The compiler: llvm-mingw in `tools/` on Windows, the system's elsewhere.
 struct Toolchain {
     dir: String,
     cxx: PathBuf,
@@ -96,11 +97,11 @@ pub fn game_exe(paths: &Paths, sdk: &Sdk) -> PathBuf {
 #[derive(Debug, Serialize, PartialEq, Clone, Copy)]
 #[serde(rename_all = "camelCase")]
 pub enum Readiness {
-    /// Pas de kit à côté du launcher (paquet incomplet).
+    /// No kit next to the launcher (incomplete package).
     NoSdk,
-    /// Il faut la cartouche (premier lancement, ou copie disparue).
+    /// The cartridge is needed (first launch, or copy gone).
     NeedsCartridge,
-    /// La cartouche est là ; le jeu est à (re)fabriquer (premier lancement, mise à jour du kit).
+    /// The cartridge is there; the game must be (re)built (first launch, kit update).
     NeedsBuild,
     Ready,
 }
@@ -118,14 +119,14 @@ pub fn readiness(paths: &Paths, sdk: Option<&Sdk>) -> Readiness {
     Readiness::Ready
 }
 
-/// Où en est la préparation, pour l'écran : une étape (traduite par l'interface) et sa
-/// progression de 0 à 1 (négative : on ne sait pas).
+/// Where the preparation stands, for the screen: a step (translated by the interface) and its
+/// progress from 0 to 1 (negative: unknown).
 #[derive(Debug, Serialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Step {
     pub step: &'static str,
     pub progress: f64,
-    /// Un détail : le nombre de fichiers et de cœurs pendant la compilation.
+    /// A detail: the number of files and cores during the compilation.
     pub detail: String,
 }
 
@@ -135,16 +136,16 @@ fn step(report: Report, step: &'static str, progress: f64) {
     report(Step { step, progress, detail: String::new() });
 }
 
-/// Lance un programme ; sa sortie (stdout et stderr) en cas d'échec.
+/// Runs a program; its output (stdout and stderr) on failure.
 fn run(args: &[String]) -> Result<(), String> {
     let mut cmd = std::process::Command::new(&args[0]);
     cmd.args(&args[1..]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW : pas de console qui clignote
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no flashing console
     }
-    let out = cmd.output().map_err(|e| format!("impossible de lancer {} : {e}", args[0]))?;
+    let out = cmd.output().map_err(|e| format!("could not start {}: {e}", args[0]))?;
     if out.status.success() {
         Ok(())
     } else {
@@ -165,10 +166,10 @@ fn log(paths: &Paths, text: &str) {
     }
 }
 
-/// Cartouche → copie, paquet de données, modules de code.
+/// Cartridge → copy, data pack, code modules.
 fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Result<(), String> {
     step(report, "read", -1.0);
-    let rom = std::fs::read(from).map_err(|e| format!("lecture de la cartouche impossible : {e}"))?;
+    let rom = std::fs::read(from).map_err(|e| fail("prepare.cartridgeReadFailed").detail(e))?;
     let checked = cartridge::check(&rom, &mut |p| step(report, "verify", p))?;
     step(report, "copy", -1.0);
     let copy = cartridge::copy_in(&paths.cartridge(), from, &rom)?;
@@ -182,19 +183,19 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Re
     let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
     run(&[s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)]).map_err(|out| {
         log(paths, &format!("[dsd] {out}"));
-        "l'extraction du code (dsd) a échoué : détails dans logs/preparation.log".to_string()
+        String::from(fail("prepare.extractFailed"))
     })?;
     let modules = paths.local.join("modules");
     let _ = std::fs::remove_dir_all(&modules);
     std::fs::create_dir_all(&modules).map_err(|e| e.to_string())?;
     for part in ["arm9", "arm9_overlays"] {
-        std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| format!("écriture de {} impossible : {e}", modules.display()))?;
+        std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| fail("fs.writeFailed").with("path", modules.display()).detail(e))?;
     }
-    let _ = std::fs::remove_dir_all(&extract); // le reste est déjà dans le paquet
+    let _ = std::fs::remove_dir_all(&extract); // the rest is already in the pack
     std::fs::write(modules.join("ok"), format!("{}\n", sdk.version)).map_err(|e| e.to_string())
 }
 
-/// Windows : télécharge une fois le compilateur fixé dans `toolchain.txt` et vérifie son SHA-256.
+/// Windows: downloads once the compiler pinned in `toolchain.txt` and checks its SHA-256.
 #[cfg(windows)]
 fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
@@ -234,23 +235,23 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), Stri
             done.store(true, Ordering::SeqCst);
             r
         });
-        result.map_err(|out| format!("le téléchargement du compilateur a échoué ({}). Vérifie la connexion, puis réessaie.", out.trim()))?;
+        result.map_err(|out| fail("prepare.compilerDownloadFailed").detail(out.trim()))?;
         step(report, "verifyDownload", -1.0);
         if sum(&zip) != sha256 {
             let _ = std::fs::remove_file(&zip);
-            return Err("le compilateur téléchargé est abîmé (SHA-256 différent) : réessaie".into());
+            return Err(fail("prepare.compilerDamaged").into());
         }
     }
     step(report, "installCompiler", -1.0);
-    // Seulement la cible x86-64 : les trois autres (≈ 210 Mo) ne servent jamais.
+    // Only the x86-64 target: the other three (≈ 210 MB) are never used.
     run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&tools), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
         "--exclude".into(), "*/i686-w64-mingw32/*".into(), "--exclude".into(), "*/aarch64-w64-mingw32/*".into()])
-        .map_err(|out| format!("impossible d'extraire le compilateur : {}", out.trim()))?;
+        .map_err(|out| fail("prepare.compilerExtractFailed").detail(out.trim()))?;
     let _ = std::fs::remove_file(&zip);
-    if toolchain(paths, sdk).cxx.is_file() { Ok(()) } else { Err("le compilateur extrait est incomplet".into()) }
+    if toolchain(paths, sdk).cxx.is_file() { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
 }
 
-/// Les cœurs utilisés : 80 % (au moins un), pour que le PC reste utilisable pendant la compilation.
+/// The cores used: 80 % (at least one), so the PC stays usable during the compilation.
 pub fn workers() -> usize {
     (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2) * 4 / 5).max(1)
 }
@@ -274,26 +275,26 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Modules → C++ → exécutable, dans `game/`.
+/// Modules → C++ → executable, in `game/`.
 fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
     let work = paths.local.join("build");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
 
-    // Le manifeste nomme les modules {modules}/… : ils ne sont que sur ce PC.
+    // The manifest names the modules {modules}/…: they exist only on this PC.
     let modules = s(&paths.local.join("modules")).replace('\\', "/");
-    let manifest = std::fs::read_to_string(sdk.dir.join("manifest.tsv")).map_err(|e| format!("kit incomplet (manifest.tsv) : {e}"))?;
+    let manifest = std::fs::read_to_string(sdk.dir.join("manifest.tsv")).map_err(|e| fail("prepare.kitIncomplete").detail(e))?;
     std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| e.to_string())?;
     step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
     run(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))]).map_err(|out| {
         log(paths, &format!("[ntr-recomp] {out}"));
-        "la recompilation a échoué : détails dans logs/preparation.log".to_string()
+        String::from(fail("prepare.recompileFailed"))
     })?;
 
-    // Les savestates restaurent des piles d'une autre partie : pas de canaris (ils changent à
-    // chaque lancement) et, à l'édition des liens, une adresse fixe. Comme game/CMakeLists.txt.
+    // Savestates restore stacks from another session: no canaries (they change at each launch)
+    // and, at link time, a fixed address. Like game/CMakeLists.txt.
     let inc = |d: &str| format!("-I{}", s(&sdk.dir.join(d)));
     let mut common = vec![s(&tc.cxx), "-std=c++20".into(), "-fno-stack-protector".into(), inc("include"), inc("imgui")];
     let own_sdl = sdk.dir.join("sdl3").join("include").join("SDL3").join("SDL.h").is_file();
@@ -314,7 +315,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         jobs.push((args, source));
         objects.push(obj);
     };
-    // Le code généré d'abord : c'est l'essentiel du travail, les cœurs restent occupés jusqu'au bout.
+    // The generated code first: it is most of the work, so the cores stay busy until the end.
     let gen_flags = ["-O1".into(), "-w".into(), "-fno-strict-aliasing".into(), format!("-I{}", s(&work.join("gen")))];
     for f in cpp_files(&work.join("gen")) {
         let name = format!("gen_{}", f.file_stem().unwrap().to_string_lossy());
@@ -352,25 +353,25 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         }
     });
     if cancel.load(Ordering::SeqCst) {
-        return Err("préparation annulée".into());
+        return Err(fail("prepare.cancelled").into());
     }
     if let Some(f) = failure.into_inner().unwrap() {
         log(paths, &format!("[compile] {f}"));
-        return Err("la compilation a échoué : détails dans logs/preparation.log".into());
+        return Err(fail("prepare.compileFailed").into());
     }
 
     step(report, "link", -1.0);
     let game = paths.game();
     std::fs::create_dir_all(&game).map_err(|e| e.to_string())?;
     if cfg!(windows) {
-        // L'icône (game/icon.rc) ; sans windres, le jeu n'a simplement pas d'icône.
+        // The icon (game/icon.rc); without windres, the game simply has no icon.
         let windres = tc.cxx.with_file_name(format!("x86_64-w64-mingw32-windres{EXE}"));
         let icon = work.join("obj").join("icon.o");
         if run(&[s(&windres), s(&sdk.dir.join("game").join("icon.rc")), "-O".into(), "coff".into(), "-o".into(), s(&icon)]).is_ok() {
             objects.push(icon);
         }
     }
-    // Le fichier de réponse : des barres obliques, il lit les barres inverses comme des échappements.
+    // The response file: forward slashes, as it reads backslashes as escapes.
     let rsp: String = objects.iter().map(|o| format!("\"{}\"\n", s(o).replace('\\', "/"))).collect();
     std::fs::write(work.join("objects.rsp"), rsp).map_err(|e| e.to_string())?;
     let target = game_exe(paths, sdk);
@@ -386,13 +387,13 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     run(&link).map_err(|out| {
         log(paths, &format!("[link] {out}"));
-        "l'édition des liens a échoué : détails dans logs/preparation.log".to_string()
+        String::from(fail("prepare.linkFailed"))
     })?;
     let _ = std::fs::remove_file(&target);
-    std::fs::rename(&tmp, &target).map_err(|e| format!("impossible de remplacer le jeu (est-il ouvert ?) : {e}"))?;
+    std::fs::rename(&tmp, &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
 
-    // À côté du jeu : SDL3 et les définitions des succès, dans le kit (ou, pour un ancien
-    // paquet, à côté de sdk/).
+    // Next to the game: SDL3 and the achievement definitions, from the kit (or, for an old
+    // package, next to sdk/).
     let parent = sdk.dir.parent().map(Path::to_path_buf).unwrap_or_default();
     let find = |name: &str| [sdk.dir.join(name), parent.join(name)].into_iter().find(|p| p.exists());
     if let Some(dll) = find("SDL3.dll") {
@@ -414,18 +415,18 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     Ok(())
 }
 
-/// Tout ce qu'il faut pour que le jeu soit prêt. `cartridge` : la cartouche que le joueur vient
-/// de donner (sinon la copie déjà faite, si les modules manquent).
+/// Everything needed for the game to be ready. `cartridge`: the cartridge the player just gave
+/// (otherwise the copy already made, if the modules are missing).
 pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let started = std::time::Instant::now();
-    log(paths, &format!("--- préparation, kit {}", sdk.version));
+    log(paths, &format!("--- preparation, kit {}", sdk.version));
     let copy = paths.cartridge().join(cartridge::FILE);
     let has_data = paths.game().join(format!("{}.pak", sdk.stem)).is_file() && paths.local.join("modules/ok").is_file();
     if let Some(from) = cartridge {
         import_cartridge(paths, sdk, from, report)?;
     } else if !has_data {
         if !copy.is_file() {
-            return Err("la cartouche est introuvable : dépose-la de nouveau".into());
+            return Err(fail("prepare.cartridgeMissing").into());
         }
         import_cartridge(paths, sdk, &copy, report)?;
     }
@@ -434,7 +435,7 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Repor
     if readiness(paths, Some(sdk)) != Readiness::Ready {
         build(paths, sdk, report, cancel)?;
     }
-    log(paths, &format!("--- prêt en {:.0} s", started.elapsed().as_secs_f64()));
+    log(paths, &format!("--- ready in {:.0} s", started.elapsed().as_secs_f64()));
     step(report, "done", 1.0);
     Ok(())
 }
@@ -458,7 +459,7 @@ mod tests {
         std::fs::create_dir_all(paths.cartridge()).unwrap();
         std::fs::write(paths.cartridge().join(cartridge::FILE), b"x").unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::NeedsBuild);
-        // Jeu fabriqué avec ce kit : prêt ; un autre kit (mise à jour) : à refaire.
+        // Game built with this kit: ready; another kit (update): to rebuild.
         std::fs::create_dir_all(paths.game()).unwrap();
         std::fs::create_dir_all(paths.local.join("modules")).unwrap();
         std::fs::write(paths.local.join("modules/ok"), "0.2.0").unwrap();
@@ -471,7 +472,7 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
-    /// La vraie préparation, de la cartouche au jeu prêt :
+    /// The real preparation, from the cartridge to the ready game:
     /// IE_TEST_ROM=… IE_SDK_DIR=… IE_TEST_DIR=… cargo test --lib real_preparation -- --ignored
     #[test]
     #[ignore]

@@ -5,6 +5,7 @@ import type { FilledName } from "../icons/Icon";
 import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
 import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
+import { errorText } from "../lib/errors";
 import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
 
 const sections: [string, FilledName][] = [
@@ -19,16 +20,16 @@ function Seg({ items, value, onChange }: { items: string[]; value: number; onCha
   return <div className="seg">{items.map((label, i) => <Sk key={label} size="sm" on={i === value} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
 }
 
-/** Les places possibles pour les copies de sécurité, en Mo ; 0 = illimitée (fiche 0005). */
+/** The possible spaces for safety copies, in MB; 0 = unlimited (decision 0005). */
 const spaces = [50, 100, 250, 500, 1024, 0];
 
 function BackupsSection({ onNote }: { onNote: (n: Note) => void }) {
   const { t, i18n } = useTranslation();
   const [conf, setConf] = useState<BackupSettings | null>(null);
   const [usage, setUsage] = useState<BackupUsage | null>(null);
-  useEffect(() => { backupSettings().then(([c, u]) => { setConf(c); setUsage(u); }).catch((e) => onNote({ text: String(e), error: true })); }, [onNote]);
+  useEffect(() => { backupSettings().then(([c, u]) => { setConf(c); setUsage(u); }).catch((e) => onNote({ text: errorText(e, t), error: true })); }, [onNote, t]);
   if (!conf || !usage) return null;
-  const change = (c: BackupSettings) => { setConf(c); setBackupSettings(c).then(setUsage).catch((e) => onNote({ text: String(e).replace(/^Error: /, ""), error: true })); };
+  const change = (c: BackupSettings) => { setConf(c); setBackupSettings(c).then(setUsage).catch((e) => onNote({ text: errorText(e, t), error: true })); };
   const label = (mb: number) => (mb === 0 ? t("settings.space.unlimited") : size(t, mb * 1024 * 1024, i18n.language));
   const max = usage.maxMb * 1024 * 1024;
   return (
@@ -48,7 +49,7 @@ function BackupsSection({ onNote }: { onNote: (n: Note) => void }) {
   );
 }
 
-/** Mises à jour : les versions installées et publiées. */
+/** Updates: the installed and published versions. */
 function UpdatesSection({ onNews }: { onNews: () => void }) {
   const { t } = useTranslation();
   const [st, setSt] = useState<UpdateStatus | null>(null);
@@ -68,7 +69,7 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
     <>
       {line("launcher")}
       {line("kit")}
-      {st.error && <p className="msg-err">{st.error}</p>}
+      {st.error && <p className="msg-err">{errorText(st.error, t)}</p>}
       <div className="opt"><div className="tx"><b>{t("settings.updates.check")}</b><small>{t("settings.updates.source")}</small></div>
         <Sk size="sm" icon="refresh" onClick={load}>{t("update.check")}</Sk></div>
     </>
@@ -85,7 +86,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
   );
   const importOld = () => importInstall().then((r) => {
     if (r) onNote({ text: t("settings.importInstall.done", { saves: r.saves, mods: r.mods, shots: r.shots }) });
-  }).catch((e) => onNote({ text: String(e).replace(/^Error: /, ""), error: true }));
+  }).catch((e) => onNote({ text: errorText(e, t), error: true }));
   return (
     <>
       {row("data", f?.data, "data")}
@@ -98,7 +99,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
 
 export function Settings({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
   const { t } = useTranslation();
-  // La section peut venir de l'adresse (#settings/controls), pratique pour les captures.
+  // The section may come from the address (#settings/controls), handy for screenshots.
   const [section, setSection] = useState(() => { const h = location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
   const [pad, setPad] = useState(getPadChoice);
   const [mode, setMode] = useState(1), [scale, setScale] = useState(2), [layout, setLayout] = useState(0), [smooth, setSmooth] = useState(0);

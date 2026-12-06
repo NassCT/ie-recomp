@@ -1,7 +1,8 @@
-//! Lancer le jeu (feuille de route 2.3.e-4), comme l'ancien launcher C++ (`launcher/main.cpp`, `play`) :
-//! la sauvegarde choisie est écrite dans `ie2.ini` (`[game] save = <fichier de saves/>`, lu par le
-//! jeu au démarrage), puis le jeu `ie2` (`ie2.exe` sous Windows) est lancé depuis son dossier.
+//! Starting the game (roadmap 2.3.e-4), like the old C++ launcher (`launcher/main.cpp`, `play`):
+//! the chosen save is written to `ie2.ini` (`[game] save = <file in saves/>`, read by the game
+//! at startup), then the game `ie2` (`ie2.exe` on Windows) is started from its folder.
 
+use crate::error::fail;
 use std::path::{Path, PathBuf};
 
 pub const STEM: &str = "ie2";
@@ -14,7 +15,7 @@ pub fn ini(root: &Path) -> PathBuf {
     root.join(format!("{STEM}.ini"))
 }
 
-/// La valeur de `key` dans la section `[section]` d'un fichier .ini (commentaires `;` ignorés).
+/// The value of `key` in the `[section]` section of an .ini file (`;` comments ignored).
 pub fn ini_get(text: &str, section: &str, key: &str) -> Option<String> {
     let mut inside = false;
     for line in text.lines() {
@@ -32,8 +33,8 @@ pub fn ini_get(text: &str, section: &str, key: &str) -> Option<String> {
     None
 }
 
-/// Le texte du .ini avec `key = value` dans `[section]` : la ligne est remplacée si elle existe,
-/// ajoutée à la fin de la section sinon (et la section créée au besoin). Le reste ne bouge pas.
+/// The .ini text with `key = value` in `[section]`: the line is replaced if it exists, otherwise
+/// added at the end of the section (and the section created if needed). The rest is unchanged.
 pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
     let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut lines: Vec<String> = text.lines().map(String::from).collect();
@@ -49,7 +50,7 @@ pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
             match found {
                 Some(i) => lines[i] = entry,
                 None => {
-                    // Après la dernière ligne non vide de la section.
+                    // After the last non-empty line of the section.
                     let mut at = end;
                     while at > s + 1 && lines[at - 1].trim().is_empty() {
                         at -= 1;
@@ -71,25 +72,25 @@ pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
     out
 }
 
-/// La sauvegarde que le jeu utilisera (celle de `ie2.ini`), si elle est indiquée.
+/// The save the game will use (the one in `ie2.ini`), if set.
 pub fn current_save(root: &Path) -> Option<String> {
     let text = std::fs::read_to_string(ini(root)).ok()?;
     ini_get(&text, "game", "save").filter(|s| !s.is_empty())
 }
 
-/// Écrit la sauvegarde choisie dans `ie2.ini`. Le nom doit être un fichier de `saves/`.
+/// Writes the chosen save to `ie2.ini`. The name must be a file in `saves/`.
 pub fn choose_save(root: &Path, save: &str) -> Result<(), String> {
     if save.is_empty() || save.contains(['/', '\\']) || save.contains("..") || !root.join("saves").join(save).is_file() {
-        return Err(format!("« {save} » n'est pas une sauvegarde du dossier saves/"));
+        return Err(fail("saves.notASave").with("id", save).into());
     }
     let path = ini(root);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| format!("écriture de {} impossible : {e}", path.display()))
+    std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
-/// Une nouvelle partie : un fichier de `saves/` libre (`ie2.sav`, sinon `ie2-1.sav`…), écrit dans
-/// `ie2.ini`. Le jeu commence une partie neuve et l'enregistre là. Un fichier que le jeu a créé
-/// sans qu'on ait jamais enregistré (partie quittée tout de suite) est repris, pas multiplié.
+/// A new game: a free file in `saves/` (`ie2.sav`, otherwise `ie2-1.sav`…), written to `ie2.ini`.
+/// The game starts a fresh game and saves it there. A file the game created without ever being
+/// saved (game quit right away) is reused, not multiplied.
 pub fn new_save(root: &Path) -> Result<String, String> {
     let dir = root.join("saves");
     let free = |f: &str| match std::fs::read(dir.join(f)) {
@@ -104,7 +105,7 @@ pub fn new_save(root: &Path) -> Result<String, String> {
     let path = ini(root);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
-    std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| format!("écriture de {} impossible : {e}", path.display()))?;
+    std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
     Ok(name)
 }
 
@@ -112,7 +113,7 @@ pub fn new_save(root: &Path) -> Result<String, String> {
 mod tests {
     use super::*;
 
-    const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; La sauvegarde du jeu\nsave = ie2.sav\nrewind = true\n\n[mods]\nenabled =\n";
+    const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; The game's save\nsave = ie2.sav\nrewind = true\n\n[mods]\nenabled =\n";
 
     #[test]
     fn new_game() {
@@ -121,12 +122,12 @@ mod tests {
         assert_eq!(new_save(&d).unwrap(), "ie2.sav");
         assert_eq!(current_save(&d).as_deref(), Some("ie2.sav"));
         std::fs::create_dir_all(d.join("saves")).unwrap();
-        // Une partie jamais enregistrée : le fichier est repris.
+        // A game never saved: the file is reused.
         let mut blank = crate::saves::tests_save();
         blank[0x40..0xC0].fill(0xFF);
         std::fs::write(d.join("saves/ie2.sav"), blank).unwrap();
         assert_eq!(new_save(&d).unwrap(), "ie2.sav");
-        // Une vraie sauvegarde : on n'y touche pas.
+        // A real save: left alone.
         std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
         assert_eq!(new_save(&d).unwrap(), "ie2-1.sav");
         assert_eq!(current_save(&d).as_deref(), Some("ie2-1.sav"));
@@ -170,7 +171,7 @@ mod tests {
         std::fs::create_dir_all(root.join("saves")).unwrap();
         std::fs::write(root.join("saves").join("mark-1.sav"), b"x").unwrap();
         assert!(choose_save(&root, "../ie2.ini").is_err());
-        assert!(choose_save(&root, "absente.sav").is_err());
+        assert!(choose_save(&root, "missing.sav").is_err());
         choose_save(&root, "mark-1.sav").unwrap();
         assert_eq!(current_save(&root).as_deref(), Some("mark-1.sav"));
         std::fs::remove_dir_all(&root).unwrap();

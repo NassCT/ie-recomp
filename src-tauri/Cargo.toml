@@ -1,6 +1,6 @@
 [package]
 name = "ie2-launcher"
-version = "0.1.5"
+version = "0.1.6"
 description = "Launcher d'IE2 Recomp"
 edition = "2021"
 
@@ -22,6 +22,6 @@ sha1_smol = "1"
 
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
-# Mises à jour (updates.rs) : les versions publiques sur GitHub, en HTTPS.
+# Updates (updates.rs): the public releases on GitHub, over HTTPS.
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
 semver = "1"

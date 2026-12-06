@@ -1,6 +1,6 @@
-// Les icônes des boutons de manette, dessinées pour le projet (aucune image d'un constructeur).
-// Les boutons sont nommés par leur rôle, comme sur une manette Xbox : A valider, B retour,
-// X et Y les actions secondaires ; LR les gâchettes hautes, UD la croix (haut / bas).
+// Controller button icons, drawn for the project (no manufacturer's image).
+// The buttons are named by their role, as on an Xbox controller: A confirm, B back,
+// X and Y the secondary actions; LR the shoulder buttons, UD the D-pad (up / down).
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PadStyle } from "../lib/pad";
@@ -29,7 +29,7 @@ const xbox: Record<"A" | "B" | "X" | "Y", ReactNode> = {
   A: round("#11182e", letter("A", "#5fd35f")), B: round("#11182e", letter("B", "#ff5a5a")),
   X: round("#11182e", letter("X", "#4fa3ff")), Y: round("#11182e", letter("Y", "#ffcc33")),
 };
-// PlayStation : croix (valider), rond (retour), carré, triangle.
+// PlayStation: cross (confirm), circle (back), square, triangle.
 const sw = { fill: "none", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const ps: Record<"A" | "B" | "X" | "Y", ReactNode> = {
   A: round("#11182e", <path d="M7.2 7.2l7.6 7.6M14.8 7.2l-7.6 7.6" stroke="#8fb2ff" {...sw} />),
@@ -37,7 +37,7 @@ const ps: Record<"A" | "B" | "X" | "Y", ReactNode> = {
   X: round("#11182e", <rect x="7" y="7" width="8" height="8" rx=".6" stroke="#f28fd0" {...sw} />),
   Y: round("#11182e", <path d="M11 6.4l4.8 8.2H6.2z" stroke="#4fd1a5" {...sw} />),
 };
-// Nintendo : A valide et B revient aussi ; les rôles X et Y portent les lettres Y et X.
+// Nintendo: A confirms and B goes back too; the X and Y roles carry the letters Y and X.
 const nin: Record<"A" | "B" | "X" | "Y", ReactNode> = {
   A: round("#2a2f3d", letter("A", "#fff")), B: round("#2a2f3d", letter("B", "#fff")),
   X: round("#2a2f3d", letter("Y", "#fff")), Y: round("#2a2f3d", letter("X", "#fff")),
@@ -47,7 +47,7 @@ export function Glyph({ b, style }: { b: Button; style: PadStyle }): ReactNode {
   const { t } = useTranslation();
   if (b === "K") return key("Ctrl K");
   if (style === "keyboard") {
-    // Key names follow the language (Enter / Entrée…).
+    // Key names are translated (Enter, Esc…).
     const k: Record<Exclude<Button, "K">, ReactNode> = {
       A: key(t("keys.enter")), B: key(t("keys.escape")), X: key(t("keys.space")), Y: key(t("keys.tab")),
       LR: <>{key("Q")}{key("E")}</>, UD: <>{key("↑")}{key("↓")}</>,

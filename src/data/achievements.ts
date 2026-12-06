@@ -1,6 +1,6 @@
-// Les 23 succès d'IE2, calculés à partir du résumé d'une sauvegarde.
-// Mêmes règles que ie2-recomp/config/ie2fr/achievements/achievements.json (feuille de route 2.1.e) :
-// si ce fichier change, change aussi cette liste.
+// IE2's 23 achievements, computed from a save's summary.
+// Same rules as ie2-recomp/config/ie2fr/achievements/achievements.json (roadmap 2.1.e):
+// if that file changes, change this list too.
 import type { Achievement, Save } from "./types";
 
 type Field = "saved" | "chapter" | "finished" | "level" | "members" | "play_hours";
@@ -26,12 +26,12 @@ function current(save: Save, field: Field): number {
   }
 }
 
-/** Progression de chaque succès : 1 obtenu, entre 0 et 1 en cours, 0 verrouillé. */
+/** Progress of each achievement: 1 unlocked, between 0 and 1 in progress, 0 locked. */
 export function achievementsFor(save: Save): Achievement[] {
   return rules.map((r) => {
     const v = current(save, r.field);
     const target = r.value ?? 1;
-    // Un chapitre est atteint ou non : pas de barre « en cours » pour les chapitres et la fin.
+    // A chapter is reached or not: no "in progress" bar for the chapters and the ending.
     const partial = r.field === "level" || r.field === "members" || r.field === "play_hours";
     const progress = v >= target ? 1 : partial ? Math.max(0, v / target) : 0;
     return { id: r.id, icon: r.icon, progress };

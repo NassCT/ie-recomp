@@ -1,33 +1,33 @@
-//! Où le launcher range les choses (fiche de décision 0005) : les données du joueur à part du
-//! launcher, pour qu'une réinstallation, même des mois plus tard, n'en perde rien.
+//! Where the launcher keeps things (decision record 0005): the player's data apart from the
+//! launcher, so that a reinstall, even months later, loses none of it.
 //!
-//! | Quoi                                            | Windows                  | Linux                        | macOS                                  |
-//! |-------------------------------------------------|--------------------------|------------------------------|----------------------------------------|
-//! | réglages, sauvegardes, mods, copies de sécurité | `%APPDATA%\IE Recomp`     | `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
-//! | captures                                        | `Images\IE Recomp`        | `~/Images/IE Recomp`          | `~/Pictures/IE Recomp`                 |
-//! | cartouche copiée, jeu préparé                   | `%LOCALAPPDATA%\IE Recomp`| `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
+//! | What                                     | Windows                   | Linux                        | macOS                                     |
+//! |------------------------------------------|---------------------------|------------------------------|-------------------------------------------|
+//! | settings, saves, mods, safety copies     | `%APPDATA%\IE Recomp`     | `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
+//! | screenshots                              | `Pictures\IE Recomp`      | `~/Pictures/IE Recomp`        | `~/Pictures/IE Recomp`                    |
+//! | copied cartridge, prepared game          | `%LOCALAPPDATA%\IE Recomp`| `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
 //!
-//! `IE_RECOMP_DIR` met tout dans un seul dossier (développement et tests).
+//! `IE_RECOMP_DIR` puts everything in a single folder (development and tests).
 
 use std::path::PathBuf;
 
-/// Le nom des dossiers : la convention de chaque système.
+/// The folder name: each system's convention.
 const NAME: &str = if cfg!(target_os = "linux") { "ie-recomp" } else { "IE Recomp" };
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Paths {
-    /// Réglages (`ie2.ini`), `saves/`, `mods/`, `savestates/`, `logs/`, `backups/`.
+    /// Settings (`ie2.ini`), `saves/`, `mods/`, `savestates/`, `logs/`, `backups/`.
     pub data: PathBuf,
-    /// Les captures d'écran.
+    /// The screenshots.
     pub shots: PathBuf,
-    /// La copie de la cartouche (`cartridge/`) et le jeu préparé (`game/`).
+    /// The cartridge copy (`cartridge/`) and the prepared game (`game/`).
     pub local: PathBuf,
-    /// Tout dans un seul dossier (`IE_RECOMP_DIR`) : le jeu est à sa racine.
+    /// Everything in a single folder (`IE_RECOMP_DIR`): the game is at its root.
     pub single: bool,
 }
 
 impl Paths {
-    /// Tout dans un seul dossier, comme l'ancien launcher (développement, tests).
+    /// Everything in a single folder, like the old launcher (development, tests).
     pub fn single(dir: PathBuf) -> Paths {
         Paths { shots: dir.join("screenshots"), local: dir.clone(), data: dir, single: true }
     }
@@ -51,7 +51,7 @@ impl Paths {
         self.data.join("mods")
     }
 
-    /// Le dossier du jeu préparé : l'exécutable, le .pak, les succès.
+    /// The prepared game's folder: the executable, the .pak, the achievements.
     pub fn game(&self) -> PathBuf {
         if self.single { self.local.clone() } else { self.local.join("game") }
     }
@@ -60,19 +60,19 @@ impl Paths {
         self.local.join("cartridge")
     }
 
-    /// Les copies de sécurité (backups.rs).
+    /// The safety copies (backups.rs).
     pub fn backups(&self) -> PathBuf {
         self.data.join("backups")
     }
 
-    /// Les fichiers téléchargés par les mises à jour (updates.rs).
+    /// The files downloaded by updates (updates.rs).
     pub fn downloads(&self) -> PathBuf {
         self.local.join("downloads")
     }
 
-    /// Les anciens noms (en français) des dossiers et fichiers du launcher, et les nouveaux, dans
-    /// l'ordre où les renommer (un dossier avant ce qu'il contient). Pas les noms que le jeu lit
-    /// (`saves/`, `mods/`, `ie2.ini`…), qui n'ont pas changé.
+    /// The old (French) names of the launcher's folders and files, and the new ones, in the order
+    /// to rename them (a folder before what it contains). Not the names the game reads (`saves/`,
+    /// `mods/`, `ie2.ini`…), which have not changed.
     fn renamed(&self) -> Vec<(PathBuf, PathBuf)> {
         let (d, l) = (&self.data, &self.local);
         let mut v = vec![
@@ -96,14 +96,14 @@ impl Paths {
         v
     }
 
-    /// Au lancement, avant tout le reste : les dossiers et fichiers aux anciens noms prennent les
-    /// nouveaux. Si les deux existent, rien ne bouge (et c'est noté). Renvoie ce qui a été renommé.
+    /// At startup, before anything else: folders and files with the old names take the new ones.
+    /// If both exist, nothing moves (and it is logged). Returns what was renamed.
     pub fn migrate_names(&self) -> Vec<PathBuf> {
         let mut done = Vec::new();
         for (old, new) in self.renamed() {
             rename_if_free(&old, &new, &mut done);
         }
-        // Le nom donné à une sauvegarde : `<sauvegarde>.nom.json` → `<sauvegarde>.label.json`.
+        // The name given to a save: `<save>.nom.json` → `<save>.label.json`.
         let saves = self.saves();
         for dir in [saves.clone(), saves.join("deleted")] {
             for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
@@ -122,12 +122,12 @@ fn rename_if_free(old: &std::path::Path, new: &std::path::Path, done: &mut Vec<P
         return;
     }
     if std::fs::symlink_metadata(new).is_ok() {
-        eprintln!("[dossiers] {} et {} existent tous les deux : rien n'est renommé", old.display(), new.display());
+        eprintln!("[folders] {} and {} both exist: nothing is renamed", old.display(), new.display());
         return;
     }
     match std::fs::rename(old, new) {
         Ok(()) => done.push(new.to_path_buf()),
-        Err(e) => eprintln!("[dossiers] impossible de renommer {} en {} : {e}", old.display(), new.display()),
+        Err(e) => eprintln!("[folders] could not rename {} to {}: {e}", old.display(), new.display()),
     }
 }
 
@@ -175,7 +175,7 @@ mod tests {
         mk("local/cartouche/ie2.nds");
         mk("local/outils/telechargement.zip");
         mk("local/kit.ancien/version.txt");
-        // Les deux existent : rien ne bouge.
+        // Both exist: nothing moves.
         mk("local/telechargements/a.zip");
         mk("local/downloads/b.zip");
 
@@ -195,7 +195,7 @@ mod tests {
         assert!(d.join("local/telechargements/a.zip").is_file() && d.join("local/downloads/b.zip").is_file());
         assert!(!d.join("local/downloads/a.zip").exists());
 
-        // Une deuxième fois : plus rien à renommer (sauf le dossier resté en double).
+        // A second time: nothing left to rename (except the folder left duplicated).
         assert!(p.migrate_names().is_empty());
         std::fs::remove_dir_all(&d).unwrap();
     }

@@ -8,7 +8,7 @@ import { saveName } from "../lib/format";
 type Filter = "all" | "unlocked" | "inProgress" | "locked";
 const state = (a: Achievement) => (a.progress >= 1 ? "unlocked" : a.progress > 0 ? "progress" : "locked");
 
-/** Nom et description d'un succès à partir de son identifiant (chapter_03 → « Chapitre 3 »). */
+/** An achievement's name and description from its identifier (chapter_03 → "Chapter 3"). */
 function useLabel() {
   const { t } = useTranslation();
   return (id: string) => {

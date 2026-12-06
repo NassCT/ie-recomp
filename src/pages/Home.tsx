@@ -4,10 +4,11 @@ import { LineIcon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago, playTime, saveName } from "../lib/format";
 import type { Save } from "../data/types";
+import { errorText } from "../lib/errors";
 
-/** Home : l'illustration en grand, Continuer, et la seule sauvegarde choisie. */
+/** Home: the large illustration, Continue, and only the chosen save. */
 export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onImport }: {
-  save: Save; count: number; running: boolean; error: string | null; menuOpen: boolean; onChange: () => void; onPlay: () => void; onImport: () => void;
+  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void; onImport: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
@@ -18,7 +19,7 @@ export function Home({ save, count, running, error, menuOpen, onChange, onPlay, 
         <div className="logo">IE <span>RECOMP</span></div>
         <p>{t("home.summary", { player: save.player, team: save.team, chapter: save.chapter })}</p>
         <Act label={t(running ? "home.playing" : "home.continue")} busy={running} onClick={onPlay} />
-        {error && <div className="play-error">{t("home.error", { reason: error })}</div>}
+        {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
       </div>
       <div className="strip">
         <div className="hsave">
