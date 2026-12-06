@@ -51,9 +51,10 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
             continue;
         }
         if let Ok(name) = saves::import(&dest, &path) {
-            let label = path.with_extension("nom.json");
-            if label.is_file() {
-                let _ = std::fs::copy(&label, dest.join(&name).with_extension("nom.json"));
+            // Le nom donné à la sauvegarde (`.label.json`, `.nom.json` avant).
+            let label = [path.with_extension("label.json"), path.with_extension("nom.json")].into_iter().find(|p| p.is_file());
+            if let Some(label) = label {
+                let _ = std::fs::copy(&label, dest.join(&name).with_extension("label.json"));
             }
             r.saves += 1;
         }
@@ -89,10 +90,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reprendre() {
-        let d = std::env::temp_dir().join(format!("ie-reprendre-{}", std::process::id()));
+    fn import_old_install() {
+        let d = std::env::temp_dir().join(format!("ie-import-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        let old = d.join("ancien");
+        let old = d.join("old");
         let new = Paths { data: d.join("AppData"), shots: d.join("Images"), local: d.join("Local"), single: false };
         assert!(import(&new, &old).is_err());
 
@@ -102,7 +103,7 @@ mod tests {
         std::fs::write(old.join("mods/ecran-large/mod.ini"), "[mod]\nname = Écran large\n").unwrap();
         std::fs::write(old.join("screenshots/ie2-1.png"), b"png").unwrap();
         std::fs::write(old.join("ie2.ini"), "[game]\nsave = mark-1.sav\n").unwrap();
-        std::fs::write(old.join("saves/pas-une-sauvegarde.sav"), b"x").unwrap();
+        std::fs::write(old.join("saves/not-a-save.sav"), b"x").unwrap();
         // Une vraie sauvegarde, prise dans les tests de saves.rs par l'exemple de dossier.
         let save = saves::tests_save();
         std::fs::write(old.join("saves/mark-1.sav"), &save).unwrap();

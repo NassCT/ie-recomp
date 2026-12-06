@@ -1,5 +1,5 @@
 //! La cartouche du joueur (feuille de route 2.3.e-6, fiche de décision 0005) : la reconnaître
-//! (taille puis SHA-1, comme le runtime), la copier dans `cartouche/`, et en tirer le paquet de
+//! (taille puis SHA-1, comme le runtime), la copier dans `cartridge/`, et en tirer le paquet de
 //! données du jeu (`ie2.pak`). Le fichier d'origine n'est jamais modifié.
 //!
 //! Le paquet est octet pour octet celui du runtime (`runtime/src/setup.cpp`, `write_pak`) et de
@@ -203,24 +203,24 @@ mod tests {
     }
 
     #[test]
-    fn zones() {
+    fn ranges() {
         // En-tête + ARM9 + FAT fusionnés (écart ≤ 4 Kio), puis les deux fichiers.
         assert_eq!(rom_ranges(&rom()), vec![(0, 0x5010), (0x8000, 0x8100), (0x10000, 0x10010)]);
     }
 
     #[test]
-    fn reconnaitre() {
+    fn recognize() {
         let r = rom();
         let mut p = |_| {};
         assert!(check(&r, &mut p).unwrap_err().contains("pas reconnue"));
-        let mut autre = r.clone();
-        autre[0x0C..0x10].copy_from_slice(b"BOEJ");
-        assert!(check(&autre, &mut p).unwrap_err().contains("pas Inazuma Eleven 2"));
+        let mut other = r.clone();
+        other[0x0C..0x10].copy_from_slice(b"BOEJ");
+        assert!(check(&other, &mut p).unwrap_err().contains("pas Inazuma Eleven 2"));
         assert!(check(&[0u8; 10], &mut p).is_err());
     }
 
     #[test]
-    fn paquet() {
+    fn pak() {
         let r = rom();
         let d = std::env::temp_dir().join(format!("ie-pak-{}", std::process::id()));
         let path = d.join("ie2.pak");
@@ -237,13 +237,13 @@ mod tests {
     }
 
     /// Avec la vraie cartouche (chez le développeur seulement) : le paquet est celui du runtime.
-    /// `IE_TEST_ROM=…/ie2.nds IE_TEST_PAK=…/ie2fr.pak cargo test vraie_cartouche -- --ignored`
+    /// `IE_TEST_ROM=…/ie2.nds IE_TEST_PAK=…/ie2fr.pak cargo test real_cartridge -- --ignored`
     #[test]
     #[ignore]
-    fn vraie_cartouche() {
+    fn real_cartridge() {
         let rom = std::fs::read(std::env::var("IE_TEST_ROM").unwrap()).unwrap();
         let c = check(&rom, &mut |_| {}).unwrap();
-        let out = std::env::temp_dir().join("ie-vraie.pak");
+        let out = std::env::temp_dir().join("ie-real.pak");
         write_pak(&rom, &c.sha1, &out, &mut |_| {}).unwrap();
         let same = std::fs::read(&out).unwrap() == std::fs::read(std::env::var("IE_TEST_PAK").unwrap()).unwrap();
         std::fs::remove_file(&out).unwrap();

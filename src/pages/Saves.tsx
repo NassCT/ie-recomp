@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Act, Chapters, Sk } from "../components/ui";
+import { Icon } from "../icons/Icon";
+import { Art } from "../lib/art";
+import { ago, playTime, saveName, saveNameParts } from "../lib/format";
+import { rules, unlockedCount } from "../data/achievements";
+import type { Save } from "../data/types";
+
+type Sort = "recent" | "chapter" | "level";
+const sorters: Record<Sort, (a: Save, b: Save) => number> = {
+  recent: (a, b) => b.lastPlayed.localeCompare(a.lastPlayed),
+  chapter: (a, b) => b.chapter - a.chapter,
+  level: (a, b) => b.level - a.level,
+};
+
+export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
+
+export function Saves({ saves, current, running, onPick, onPlay, actions }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
+  const { t, i18n } = useTranslation();
+  const [sort, setSort] = useState<Sort>("recent");
+  const s = saves.find((x) => x.id === current) ?? saves[0];
+  const when = (x: Save) => ago(t, x.lastPlayed, i18n.language);
+  const name = (x: Save) => saveName(t, x);
+  return (
+    <>
+      <div className="ttl"><h1>{t("saves.title")}</h1><span>{t("saves.count", { count: saves.length, game: t("games.fire") })}</span></div>
+      <div className="tools">
+        {(["recent", "chapter", "level"] as Sort[]).map((k) => (
+          <Sk key={k} size="sm" icon={k === "recent" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`saves.${k}`)}</Sk>
+        ))}
+        <Sk size="sm" icon="import" onClick={actions.onImport}>{t("saves.import")}</Sk>
+      </div>
+      <div className="page split">
+        <div className="list">
+          {[...saves].sort(sorters[sort]).map((x) => (
+            <button key={x.id} className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
+              <Art id={x.art} className="thumb-row" />
+              <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub">{x.team} · {playTime(t, x.playMinutes)} · {when(x)}</div></div>
+              <Chapters done={x.chapter} />
+              <div className="n"><small>{t("home.level")}</small>{x.level}</div>
+            </button>
+          ))}
+          <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("saves.importSav")}</button>
+          <div className="tip"><Icon name="folder" /> {t("saves.folder")}</div>
+        </div>
+        <div className="vp detail">
+          <Art id={s.art} className="img">
+            <div className="nm"><span>{t("saves.selected")}</span><b>{name(s)}</b></div>
+          </Art>
+          <div className="stats">
+            <div><small>{t("saves.level")}</small><b>{s.level}</b></div>
+            <div><small>{t("saves.members")}</small><b>{s.members}</b></div>
+            <div><small>{t("saves.time")}</small><b>{playTime(t, s.playMinutes)}</b></div>
+            <div><small>{t("saves.achievements")}</small><b>{unlockedCount(s)}/{rules.length}</b></div>
+          </div>
+          <div className="row2">{t("saves.team", { team: s.team, when: when(s) })}<b>{t("saves.chapterOf", { chapter: s.chapter })}</b></div>
+          <Chapters done={s.chapter} />
+          <div className="actions">
+            <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
+            <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("saves.duplicate")}</Sk>
+            <Sk size="lg" icon="pen" className="icon-only" title={t("saves.rename")} onClick={() => actions.onRename(s.id)} />
+            <Sk size="lg" icon="clock" className="icon-only" title={t("backups.title")} onClick={() => actions.onBackups(s.id)} />
+            <Sk size="lg" icon="folder" className="icon-only" title={t("saves.export")} onClick={() => actions.onExport(s.id)} />
+            <Sk size="lg" red icon="trash" className="icon-only" title={t("saves.delete")} onClick={() => actions.onDelete(s.id)} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

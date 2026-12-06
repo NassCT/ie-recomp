@@ -3,8 +3,8 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
 import * as mock from "./mock";
 
-// Dans le navigateur, « ?vide » dans l'adresse montre les écrans sans données (pour les captures).
-const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("vide");
+// Dans le navigateur, « ?empty » dans l'adresse montre les écrans sans données (pour les captures).
+const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
 import type { Mod, Save, Shot } from "./types";
 
 /** Ce que renvoie la commande Rust `list_saves` (src-tauri/src/saves.rs). */
@@ -44,7 +44,7 @@ export async function loadShots(): Promise<Shot[]> {
 }
 
 /** Ouvre un dossier du jeu dans l'explorateur. */
-export async function openFolder(name: "screenshots" | "saves" | "mods" | "copies" | "logs" | "donnees" | "jeu"): Promise<void> {
+export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game"): Promise<void> {
   if (!inTauri) { console.info("Navigateur : ouvrir le dossier", name); return; }
   await invoke("open_folder", { name });
 }
@@ -143,14 +143,14 @@ export async function importInstall(): Promise<ImportReport | null> {
 export type Readiness = "noSdk" | "needsCartridge" | "needsBuild" | "ready";
 export interface PrepStep { step: string; progress: number; detail: string }
 
-// Dans le navigateur, « ?prep=cartouche|compiler|erreur|kit » montre l'écran de préparation (captures).
+// Dans le navigateur, « ?prep=cartridge|compile|error|kit » montre l'écran de préparation (captures).
 const mockPrep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("prep") : null;
-export const mockPrepStep: PrepStep | null = mockPrep === "compiler" ? { step: "compiler", progress: 0.42, detail: "162|3" } : null;
-export const mockPrepError = mockPrep === "erreur" ? "la compilation a échoué : détails dans logs/preparation.log" : null;
+export const mockPrepStep: PrepStep | null = mockPrep === "compile" ? { step: "compile", progress: 0.42, detail: "162|3" } : null;
+export const mockPrepError = mockPrep === "error" ? "la compilation a échoué : détails dans logs/preparation.log" : null;
 
 export async function readiness(): Promise<Readiness> {
   if (inTauri) return invoke<Readiness>("readiness");
-  return mockPrep === "cartouche" ? "needsCartridge" : mockPrep === "kit" ? "noSdk" : mockPrep ? "needsBuild" : "ready";
+  return mockPrep === "cartridge" ? "needsCartridge" : mockPrep === "kit" ? "noSdk" : mockPrep ? "needsBuild" : "ready";
 }
 
 /** Lance la préparation ; la suite arrive par les évènements `prepare-step` et `prepare-done`. */
@@ -177,8 +177,8 @@ export interface UpdateStatus { launcher: Versions; kit: Versions; error?: strin
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 
-// Dans le navigateur, « ?maj=1 » montre des mises à jour (captures).
-const mockUpdate = typeof location !== "undefined" ? new URLSearchParams(location.search).get("maj") : null;
+// Dans le navigateur, « ?update=1 » montre des mises à jour (captures).
+const mockUpdate = typeof location !== "undefined" ? new URLSearchParams(location.search).get("update") : null;
 const mockNotes = "## Ajouté\n- Écran de premier lancement : dépose ta cartouche, le jeu se prépare tout seul.\n- Nouvelle partie quand il n'y a pas encore de sauvegarde.\n## Corrigé\n- Les captures restent dans ton dossier Images.";
 
 export async function updateStatus(): Promise<UpdateStatus> {

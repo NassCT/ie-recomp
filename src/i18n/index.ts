@@ -14,7 +14,7 @@ for (const [path, mod] of Object.entries(files)) {
   resources[code] = mod.default;
 }
 
-/** Les clés « feuilles » d'un fichier (accueil.continuer…), pluriels regroupés. */
+/** Les clés « feuilles » d'un fichier (home.continue…), pluriels regroupés. */
 export function leafKeys(obj: unknown, prefix = ""): string[] {
   if (typeof obj !== "object" || obj === null) return [prefix];
   return Object.entries(obj as Record<string, unknown>).flatMap(([k, v]) =>
@@ -33,7 +33,8 @@ export function languages(): Language[] {
   }).sort((a, b) => (a.code === "fr" ? -1 : b.code === "fr" ? 1 : a.name.localeCompare(b.name)));
 }
 
-const saved = localStorage.getItem("langue");
+// La langue choisie (avant : la clé « langue »).
+const saved = localStorage.getItem("language") ?? localStorage.getItem("langue");
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),
   lng: saved && resources[saved] ? saved : "fr",
@@ -43,7 +44,8 @@ i18n.use(initReactI18next).init({
 });
 
 export function setLanguage(code: string) {
-  localStorage.setItem("langue", code);
+  localStorage.setItem("language", code);
+  localStorage.removeItem("langue");
   void i18n.changeLanguage(code);
   document.documentElement.lang = code;
 }

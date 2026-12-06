@@ -7,12 +7,12 @@
 //! fabriqué va dans le dossier local du joueur (`%LOCALAPPDATA%\IE Recomp`) :
 //!
 //! ```text
-//! cartouche/ie2.nds         la copie de la cartouche
+//! cartridge/ie2.nds         la copie de la cartouche
 //! modules/                  le code extrait par dsd (arm9, arm9_overlays) et « ok »
-//! jeu/                      ie2(.exe), ie2.pak, SDL3, achievements/ : le jeu prêt
-//! outils/                   le compilateur (Windows)
-//! construction/             le travail en cours (effacé à la fin)
-//! jeu.version               le kit et le compilateur qui ont fabriqué jeu/
+//! game/                     ie2(.exe), ie2.pak, SDL3, achievements/ : le jeu prêt
+//! tools/                    le compilateur (Windows)
+//! build/                    le travail en cours (effacé à la fin)
+//! game.version              le kit et le compilateur qui ont fabriqué game/
 //! ```
 
 use crate::{cartridge, paths::Paths};
@@ -22,6 +22,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 const EXE: &str = if cfg!(windows) { ".exe" } else { "" };
+/// Le kit et le compilateur qui ont fabriqué le jeu (dans le dossier local).
+const STAMP: &str = "game.version";
 
 /// Le kit : `IE_SDK_DIR` (développement), sinon `sdk/` à côté du launcher s'il y en a un, sinon
 /// celui que le launcher a téléchargé (`kit/` du dossier local, updates.rs).
@@ -66,7 +68,7 @@ impl Sdk {
     }
 }
 
-/// Le compilateur : llvm-mingw dans `outils/` sur Windows, celui du système ailleurs.
+/// Le compilateur : llvm-mingw dans `tools/` sur Windows, celui du système ailleurs.
 struct Toolchain {
     dir: String,
     cxx: PathBuf,
@@ -75,7 +77,7 @@ struct Toolchain {
 fn toolchain(paths: &Paths, sdk: &Sdk) -> Toolchain {
     if cfg!(windows) {
         let dir = value(&read(&sdk.dir.join("toolchain.txt")), "dir");
-        let cxx = paths.local.join("outils").join(&dir).join("bin").join("x86_64-w64-mingw32-clang++.exe");
+        let cxx = paths.local.join("tools").join(&dir).join("bin").join("x86_64-w64-mingw32-clang++.exe");
         Toolchain { dir, cxx }
     } else {
         Toolchain { dir: String::new(), cxx: PathBuf::from(std::env::var("CXX").unwrap_or_else(|_| "c++".into())) }
@@ -110,7 +112,7 @@ pub fn readiness(paths: &Paths, sdk: Option<&Sdk>) -> Readiness {
     if !has_data && !paths.cartridge().join(cartridge::FILE).is_file() {
         return Readiness::NeedsCartridge;
     }
-    if !has_data || !game_exe(paths, sdk).is_file() || read(&paths.local.join("jeu.version")) != stamp(paths, sdk) {
+    if !has_data || !game_exe(paths, sdk).is_file() || read(&paths.local.join(STAMP)) != stamp(paths, sdk) {
         return Readiness::NeedsBuild;
     }
     Readiness::Ready
@@ -165,17 +167,17 @@ fn log(paths: &Paths, text: &str) {
 
 /// Cartouche → copie, paquet de données, modules de code.
 fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Result<(), String> {
-    step(report, "lire", -1.0);
+    step(report, "read", -1.0);
     let rom = std::fs::read(from).map_err(|e| format!("lecture de la cartouche impossible : {e}"))?;
-    let checked = cartridge::check(&rom, &mut |p| step(report, "verifier", p))?;
-    step(report, "copier", -1.0);
+    let checked = cartridge::check(&rom, &mut |p| step(report, "verify", p))?;
+    step(report, "copy", -1.0);
     let copy = cartridge::copy_in(&paths.cartridge(), from, &rom)?;
     let pak = paths.game().join(format!("{}.pak", sdk.stem));
-    cartridge::write_pak(&rom, &checked.sha1, &pak, &mut |p| step(report, "paquet", p))?;
+    cartridge::write_pak(&rom, &checked.sha1, &pak, &mut |p| step(report, "pack", p))?;
     drop(rom);
 
-    step(report, "extraire", -1.0);
-    let extract = paths.local.join("construction").join("extraction");
+    step(report, "extract", -1.0);
+    let extract = paths.local.join("build").join("extract");
     let _ = std::fs::remove_dir_all(&extract);
     let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
     run(&[s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)]).map_err(|out| {
@@ -202,9 +204,9 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), Stri
     let spec = read(&sdk.dir.join("toolchain.txt"));
     let (url, sha256) = (value(&spec, "url"), value(&spec, "sha256"));
     let size: u64 = value(&spec, "size").parse().unwrap_or(0);
-    let outils = paths.local.join("outils");
-    std::fs::create_dir_all(&outils).map_err(|e| e.to_string())?;
-    let zip = outils.join("telechargement.zip");
+    let tools = paths.local.join("tools");
+    std::fs::create_dir_all(&tools).map_err(|e| e.to_string())?;
+    let zip = tools.join("download.zip");
     let sum = |p: &Path| -> String {
         use sha2::Digest;
         std::fs::File::open(p)
@@ -217,14 +219,14 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), Stri
             .unwrap_or_default()
     };
     if sum(&zip) != sha256 {
-        step(report, "telecharger", 0.0);
+        step(report, "download", 0.0);
         let done = AtomicBool::new(false);
         let result = std::thread::scope(|scope| {
             scope.spawn(|| {
                 while !done.load(Ordering::SeqCst) {
                     std::thread::sleep(std::time::Duration::from_millis(250));
                     if let (Ok(m), true) = (zip.metadata(), size > 0) {
-                        step(report, "telecharger", m.len() as f64 / size as f64);
+                        step(report, "download", m.len() as f64 / size as f64);
                     }
                 }
             });
@@ -233,15 +235,15 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), Stri
             r
         });
         result.map_err(|out| format!("le téléchargement du compilateur a échoué ({}). Vérifie la connexion, puis réessaie.", out.trim()))?;
-        step(report, "verifierTelechargement", -1.0);
+        step(report, "verifyDownload", -1.0);
         if sum(&zip) != sha256 {
             let _ = std::fs::remove_file(&zip);
             return Err("le compilateur téléchargé est abîmé (SHA-256 différent) : réessaie".into());
         }
     }
-    step(report, "installerCompilateur", -1.0);
+    step(report, "installCompiler", -1.0);
     // Seulement la cible x86-64 : les trois autres (≈ 210 Mo) ne servent jamais.
-    run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&outils), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
+    run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&tools), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
         "--exclude".into(), "*/i686-w64-mingw32/*".into(), "--exclude".into(), "*/aarch64-w64-mingw32/*".into()])
         .map_err(|out| format!("impossible d'extraire le compilateur : {}", out.trim()))?;
     let _ = std::fs::remove_file(&zip);
@@ -272,10 +274,10 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Modules → C++ → exécutable, dans `jeu/`.
+/// Modules → C++ → exécutable, dans `game/`.
 fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
-    let work = paths.local.join("construction");
+    let work = paths.local.join("build");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
 
@@ -283,7 +285,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let modules = s(&paths.local.join("modules")).replace('\\', "/");
     let manifest = std::fs::read_to_string(sdk.dir.join("manifest.tsv")).map_err(|e| format!("kit incomplet (manifest.tsv) : {e}"))?;
     std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| e.to_string())?;
-    step(report, "recompiler", -1.0);
+    step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
     run(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))]).map_err(|out| {
         log(paths, &format!("[ntr-recomp] {out}"));
@@ -329,7 +331,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 
     let total = jobs.len();
     let threads = workers();
-    report(Step { step: "compiler", progress: 0.0, detail: format!("{total}|{threads}") });
+    report(Step { step: "compile", progress: 0.0, detail: format!("{total}|{threads}") });
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let failure: Mutex<Option<String>> = Mutex::new(None);
@@ -345,7 +347,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
                     return;
                 }
                 let n = done.fetch_add(1, Ordering::SeqCst) + 1;
-                report(Step { step: "compiler", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
+                report(Step { step: "compile", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
             });
         }
     });
@@ -353,11 +355,11 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         return Err("préparation annulée".into());
     }
     if let Some(f) = failure.into_inner().unwrap() {
-        log(paths, &format!("[compilation] {f}"));
+        log(paths, &format!("[compile] {f}"));
         return Err("la compilation a échoué : détails dans logs/preparation.log".into());
     }
 
-    step(report, "lier", -1.0);
+    step(report, "link", -1.0);
     let game = paths.game();
     std::fs::create_dir_all(&game).map_err(|e| e.to_string())?;
     if cfg!(windows) {
@@ -370,10 +372,10 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     // Le fichier de réponse : des barres obliques, il lit les barres inverses comme des échappements.
     let rsp: String = objects.iter().map(|o| format!("\"{}\"\n", s(o).replace('\\', "/"))).collect();
-    std::fs::write(work.join("objets.rsp"), rsp).map_err(|e| e.to_string())?;
+    std::fs::write(work.join("objects.rsp"), rsp).map_err(|e| e.to_string())?;
     let target = game_exe(paths, sdk);
     let tmp = target.with_extension("tmp");
-    let mut link = vec![s(&tc.cxx), "-o".into(), s(&tmp), format!("@{}", s(&work.join("objets.rsp")))];
+    let mut link = vec![s(&tc.cxx), "-o".into(), s(&tmp), format!("@{}", s(&work.join("objects.rsp")))];
     if cfg!(windows) {
         link.extend(["-static".into(), s(&sdk.dir.join("sdl3/lib/libSDL3.dll.a")), "-lshell32".into(), "-Wl,--disable-dynamicbase".into(), "-Wl,--large-address-aware".into()]);
     } else {
@@ -383,7 +385,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         link.extend(["-lSDL3".into(), "-pthread".into(), "-no-pie".into()]);
     }
     run(&link).map_err(|out| {
-        log(paths, &format!("[liens] {out}"));
+        log(paths, &format!("[link] {out}"));
         "l'édition des liens a échoué : détails dans logs/preparation.log".to_string()
     })?;
     let _ = std::fs::remove_file(&target);
@@ -407,7 +409,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         let _ = std::fs::remove_dir_all(game.join("achievements"));
         let _ = copy_dir(&ach, &game.join("achievements"));
     }
-    std::fs::write(paths.local.join("jeu.version"), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
+    std::fs::write(paths.local.join(STAMP), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
 }
@@ -433,7 +435,7 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Repor
         build(paths, sdk, report, cancel)?;
     }
     log(paths, &format!("--- prêt en {:.0} s", started.elapsed().as_secs_f64()));
-    step(report, "fini", 1.0);
+    step(report, "done", 1.0);
     Ok(())
 }
 
@@ -442,7 +444,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn etats() {
+    fn states() {
         let d = std::env::temp_dir().join(format!("ie-prep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
@@ -462,7 +464,7 @@ mod tests {
         std::fs::write(paths.local.join("modules/ok"), "0.2.0").unwrap();
         std::fs::write(paths.game().join("ie2.pak"), b"p").unwrap();
         std::fs::write(game_exe(&paths, &sdk), b"e").unwrap();
-        std::fs::write(paths.local.join("jeu.version"), stamp(&paths, &sdk)).unwrap();
+        std::fs::write(paths.local.join(STAMP), stamp(&paths, &sdk)).unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::Ready);
         std::fs::write(d.join("sdk/version.txt"), "0.3.0\n").unwrap();
         assert_eq!(readiness(&paths, Sdk::open(d.join("sdk")).as_ref()), Readiness::NeedsBuild);
@@ -470,17 +472,17 @@ mod tests {
     }
 
     /// La vraie préparation, de la cartouche au jeu prêt :
-    /// IE_TEST_ROM=… IE_SDK_DIR=… IE_TEST_DIR=… cargo test --lib vraie_preparation -- --ignored
+    /// IE_TEST_ROM=… IE_SDK_DIR=… IE_TEST_DIR=… cargo test --lib real_preparation -- --ignored
     #[test]
     #[ignore]
-    fn vraie_preparation() {
+    fn real_preparation() {
         let rom = PathBuf::from(std::env::var("IE_TEST_ROM").expect("IE_TEST_ROM"));
         let d = PathBuf::from(std::env::var("IE_TEST_DIR").expect("IE_TEST_DIR"));
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
         let sdk = Sdk::open(sdk_dir(&paths)).expect("kit");
         let cancel = AtomicBool::new(false);
         let report = |s: Step| {
-            if s.progress < 0.0 || s.step != "compiler" || (s.progress * 100.0).fract() < 0.01 {
+            if s.progress < 0.0 || s.step != "compile" || (s.progress * 100.0).fract() < 0.01 {
                 eprintln!("{} {:.2} {}", s.step, s.progress, s.detail);
             }
         };
@@ -490,7 +492,7 @@ mod tests {
     }
 
     #[test]
-    fn valeurs() {
+    fn values() {
         assert_eq!(value("url=a\ndir=llvm\n", "dir"), "llvm");
         assert_eq!(value("url=a", "size"), "");
         assert!(workers() >= 1);

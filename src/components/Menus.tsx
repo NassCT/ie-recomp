@@ -9,16 +9,16 @@ export function SaveMenu({ saves, current, onPick, onManage, onImport }: { saves
   const { t, i18n } = useTranslation();
   return (
     <div className="menu" style={{ left: 620, bottom: 150, width: 400 }}>
-      <div className="vt">{t("accueil.changerTitre")}<span>{t("accueil.nb", { count: saves.length })}</span></div>
+      <div className="vt">{t("home.changeTitle")}<span>{t("home.count", { count: saves.length })}</span></div>
       {saves.map((s) => (
         <button key={s.id} className={`mi${s.id === current ? " on" : ""}`} onClick={() => onPick(s.id)}>
           <Art id={s.art} className="mthumb" />
           <div className="tx"><b>{saveName(t, s)}</b>
-            <small>{t("accueil.menuInfo", { equipe: s.team, niveau: s.level, quand: ago(t, s.lastPlayed, i18n.language) })}</small></div>
+            <small>{t("home.menuInfo", { team: s.team, level: s.level, when: ago(t, s.lastPlayed, i18n.language) })}</small></div>
           {s.id === current && <Icon name="check" />}
         </button>
       ))}
-      <div className="mfoot"><button onClick={onManage}><Icon name="save" /> {t("accueil.gerer")}</button><button onClick={onImport}><Icon name="import" /> {t("accueil.importer")}</button></div>
+      <div className="mfoot"><button onClick={onManage}><Icon name="save" /> {t("home.manage")}</button><button onClick={onImport}><Icon name="import" /> {t("home.import")}</button></div>
     </div>
   );
 }
@@ -27,15 +27,15 @@ export function LangMenu({ langs, current, onPick }: { langs: Language[]; curren
   const { t } = useTranslation();
   return (
     <div className="menu" style={{ right: 96, top: 50, width: 330 }}>
-      <div className="vt">{t("langues.titre")}</div>
+      <div className="vt">{t("languages.title")}</div>
       {langs.map((l) => (
         <button key={l.code} className={`mi${l.code === current ? " on" : ""}`} onClick={() => onPick(l.code)}>
-          <div className="tx"><b>{l.name}</b><small>{l.done >= 100 ? t("langues.complet") : t("langues.communaute", { pct: l.done })}</small></div>
+          <div className="tx"><b>{l.name}</b><small>{l.done >= 100 ? t("languages.complete") : t("languages.community", { pct: l.done })}</small></div>
           {l.code === current ? <Icon name="check" /> : l.done < 100 && <i className="pct"><i style={{ width: `${l.done}%` }} /></i>}
         </button>
       ))}
-      <div className="mfoot"><button><Icon name="globe" /> {t("langues.ajouter")}</button></div>
-      <p className="note">{t("langues.note")}</p>
+      <div className="mfoot"><button><Icon name="globe" /> {t("languages.add")}</button></div>
+      <p className="note">{t("languages.note")}</p>
     </div>
   );
 }
@@ -44,16 +44,16 @@ export function GameMenu({ games, current, onPick }: { games: Game[]; current: s
   const { t } = useTranslation();
   return (
     <div className="menu" style={{ left: 150, top: 50, width: 380 }}>
-      <div className="vt">{t("jeux.choisir")}</div>
+      <div className="vt">{t("games.choose")}</div>
       {games.map((g) => (
         <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => g.ready && onPick(g.id)}>
           <Art id={g.art} className="mthumb" />
-          <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("jeux.pret") : t("jeux.aAjouter")}</small></div>
-          {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("jeux.ajouter")}</span>}
+          <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("games.ready") : t("games.toAdd")}</small></div>
+          {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
         </button>
       ))}
-      <div className="mfoot"><button><Icon name="folder" /> {t("jeux.ajouterCartouche")}</button></div>
-      <p className="note">{t("jeux.plusTard")}</p>
+      <div className="mfoot"><button><Icon name="folder" /> {t("games.addCartridge")}</button></div>
+      <p className="note">{t("games.later")}</p>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export function Footer({ hints, update, onNews }: { hints: [Hint, string][]; upd
   return (
     <footer className="foot">
       {hints.map(([k, label]) => <span key={label}><Glyph b={k} style={style} /> {t(label)}</span>)}
-      {update && <button className="news" onClick={onNews}><span><Icon name="refresh" /> {t("aide.versionPrete", { version: update })} <LineIcon name="chev" /></span></button>}
+      {update && <button className="news" onClick={onNews}><span><Icon name="refresh" /> {t("hints.versionReady", { version: update })} <LineIcon name="chev" /></span></button>}
     </footer>
   );
 }

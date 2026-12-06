@@ -165,7 +165,7 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
     if let Some(dir) = dest.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    let part = dest.with_extension("partiel");
+    let part = dest.with_extension("part");
     let mut out = std::fs::File::create(&part).map_err(|e| format!("écriture de {} impossible : {e}", part.display()))?;
     let total = asset.size.max(1) as f64;
     let mut got = 0u64;
@@ -237,8 +237,8 @@ pub fn kit_dir(paths: &Paths) -> PathBuf {
 /// écrit n'est jamais utilisé). Le dossier commun du .zip (`ie-recomp-kit/`) est retiré.
 pub fn install_kit(paths: &Paths, zip_path: &Path) -> Result<(), String> {
     let kit = kit_dir(paths);
-    let fresh = paths.local.join("kit.nouveau");
-    let old = paths.local.join("kit.ancien");
+    let fresh = paths.local.join("kit.new");
+    let old = paths.local.join("kit.old");
     let _ = std::fs::remove_dir_all(&fresh);
     let mut archive = zip::ZipArchive::new(std::fs::File::open(zip_path).map_err(|e| e.to_string())?).map_err(|e| format!("kit illisible : {e}"))?;
     let names: Vec<PathBuf> = (0..archive.len()).filter_map(|i| archive.by_index(i).ok()?.enclosed_name()).collect();
@@ -293,12 +293,12 @@ pub struct Step {
 
 /// Télécharge et range la dernière version du kit ; renvoie sa version.
 pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
-    report(Step { step: "chercher", progress: -1.0 });
+    report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Kit)?.ok_or("aucune version du jeu n'est encore publiée")?;
     let asset = rel.kit_asset().ok_or_else(|| format!("la version {} n'a pas de kit pour ce système", rel.tag_name))?.clone();
-    let zip = paths.local.join("telechargements").join(&asset.name);
-    fetch_checked(&rel, &asset, &zip, &mut |p| report(Step { step: "telecharger", progress: p }))?;
-    report(Step { step: "installer", progress: -1.0 });
+    let zip = paths.downloads().join(&asset.name);
+    fetch_checked(&rel, &asset, &zip, &mut |p| report(Step { step: "download", progress: p }))?;
+    report(Step { step: "install", progress: -1.0 });
     install_kit(paths, &zip)?;
     let _ = std::fs::remove_file(&zip);
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
@@ -321,14 +321,14 @@ pub enum Placed {
 /// jour) ; sinon le fichier remplace l'ancien : on ne peut pas écrire sur un .exe ouvert, mais on
 /// peut le renommer.
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
-    report(Step { step: "chercher", progress: -1.0 });
+    report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Launcher)?.ok_or("aucune version du launcher n'est encore publiée")?;
     let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
-    let downloads = paths.local.join("telechargements");
+    let downloads = paths.downloads();
     if let Some(setup) = rel.setup_asset().cloned() {
         let file = downloads.join(&setup.name);
-        fetch_checked(&rel, &setup, &file, &mut |p| report(Step { step: "telecharger", progress: p }))?;
-        report(Step { step: "installer", progress: -1.0 });
+        fetch_checked(&rel, &setup, &file, &mut |p| report(Step { step: "download", progress: p }))?;
+        report(Step { step: "install", progress: -1.0 });
         // /P : sans questions, avec sa barre ; /UPDATE : garde les raccourcis ; /R : relance le launcher.
         std::process::Command::new(&file)
             .args(["/P", "/UPDATE", "/R"])
@@ -339,15 +339,19 @@ pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, 
     let asset = rel.launcher_asset().ok_or_else(|| format!("la version {} n'a pas de launcher pour ce système", rel.tag_name))?.clone();
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = downloads.join(&asset.name);
-    fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "telecharger", progress: p }))?;
-    report(Step { step: "installer", progress: -1.0 });
+    fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "download", progress: p }))?;
+    report(Step { step: "install", progress: -1.0 });
     swap_exe(&exe, &new)?;
     Ok((version, Placed::Swapped))
 }
 
 fn old_exe(exe: &Path) -> PathBuf {
-    let mut s = exe.as_os_str().to_owned();
-    s.push(".ancien");
+    with_suffix(exe, ".old")
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut s = path.as_os_str().to_owned();
+    s.push(suffix);
     PathBuf::from(s)
 }
 
@@ -370,12 +374,14 @@ pub fn swap_exe(exe: &Path, new: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Au lancement : l'ancien launcher et l'installateur laissés par une mise à jour sont effacés.
+/// Au lancement : l'ancien launcher et l'installateur laissés par une mise à jour sont effacés
+/// (l'ancien launcher s'appelait `<exe>.ancien` avant `<exe>.old`).
 pub fn cleanup_old_exe(paths: &Paths) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
+        let _ = std::fs::remove_file(with_suffix(&exe, ".ancien"));
     }
-    let _ = std::fs::remove_file(paths.local.join("telechargements").join(SETUP));
+    let _ = std::fs::remove_file(paths.downloads().join(SETUP));
 }
 
 #[cfg(test)]
@@ -394,7 +400,7 @@ mod tests {
     }
 
     #[test]
-    fn versions_et_fichiers() {
+    fn versions_and_files() {
         let kit = release("jeu-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
         let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux", SETUP]);
         assert_eq!(kit.version(), Some(semver::Version::new(0, 2, 1)));
@@ -407,7 +413,7 @@ mod tests {
         // Chaque suite prend sa plus récente, même publiée avant l'autre ; « 0.10 » passe après « 0.9 ».
         let mut draft = release("jeu-v0.3.0", &[]);
         draft.draft = true;
-        let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("jeu-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("autre", &[])];
+        let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("jeu-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("other", &[])];
         assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "jeu-v0.2.1");
         assert_eq!(latest_of(&list, Kind::Launcher).unwrap().tag_name, "launcher-v0.1.10");
         assert!(latest_of(&[], Kind::Kit).is_none());
@@ -418,30 +424,30 @@ mod tests {
     /// Le numéro du launcher n'a qu'une source, Cargo.toml : si tauri.conf.json en avait un autre,
     /// le launcher publié se croirait plus vieux que sa version et se mettrait à jour en boucle.
     #[test]
-    fn une_seule_version() {
+    fn single_version_source() {
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert!(conf.get("version").is_none(), "la version se change dans Cargo.toml, pas dans tauri.conf.json");
     }
 
     #[test]
-    fn empreintes() {
-        let sums = "abc123  ie-recomp-kit-0.2.1-windows.zip\nDEF456 *sha256sums-autre.txt\n";
+    fn checksums() {
+        let sums = "abc123  ie-recomp-kit-0.2.1-windows.zip\nDEF456 *sha256sums-other.txt\n";
         assert_eq!(expected_sum(sums, "ie-recomp-kit-0.2.1-windows.zip").as_deref(), Some("abc123"));
-        assert_eq!(expected_sum(sums, "sha256sums-autre.txt").as_deref(), Some("def456"));
+        assert_eq!(expected_sum(sums, "sha256sums-other.txt").as_deref(), Some("def456"));
         assert_eq!(expected_sum(sums, "absent"), None);
     }
 
-    /// Le vrai dépôt des versions : cargo test --lib vraie_api -- --ignored
+    /// Le vrai dépôt des versions : cargo test --lib real_api -- --ignored
     #[test]
     #[ignore]
-    fn vraie_api() {
+    fn real_api() {
         let list = releases().unwrap();
         eprintln!("{} versions ; kit {:?} ; launcher {:?}", list.len(), latest_of(&list, Kind::Kit).map(|r| r.tag_name), latest_of(&list, Kind::Launcher).map(|r| r.tag_name));
     }
 
     #[test]
-    fn ranger_le_kit_et_remplacer_le_launcher() {
-        let d = std::env::temp_dir().join(format!("ie-maj-{}", std::process::id()));
+    fn install_kit_and_swap_launcher() {
+        let d = std::env::temp_dir().join(format!("ie-update-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
@@ -462,25 +468,26 @@ mod tests {
         install_kit(&paths, &make("0.2.1")).unwrap();
         assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.2.1");
         assert!(kit_dir(&paths).join("bin/dsd").is_file());
-        assert!(!paths.local.join("kit.ancien").exists() && !paths.local.join("kit.nouveau").exists());
+        assert!(!paths.local.join("kit.old").exists() && !paths.local.join("kit.new").exists());
         // Un .zip sans version.txt : le kit en place ne bouge pas.
-        let bad = d.join("mauvais.zip");
+        let bad = d.join("bad.zip");
         let mut z = zip::ZipWriter::new(std::fs::File::create(&bad).unwrap());
-        z.start_file("autre.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        z.start_file("other.txt", zip::write::SimpleFileOptions::default()).unwrap();
         z.finish().unwrap();
         assert!(install_kit(&paths, &bad).is_err());
         assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.2.1");
 
         // Remplacer un « exe » : le nouveau prend la place, l'ancien attend à côté.
         let exe = d.join("ie-recomp.exe");
-        std::fs::write(&exe, b"ancien").unwrap();
-        let new = d.join("neuf.exe");
-        std::fs::write(&new, b"neuf").unwrap();
+        std::fs::write(&exe, b"old").unwrap();
+        let new = d.join("new.exe");
+        std::fs::write(&new, b"new").unwrap();
         swap_exe(&exe, &new).unwrap();
-        assert_eq!(std::fs::read(&exe).unwrap(), b"neuf");
-        assert_eq!(std::fs::read(old_exe(&exe)).unwrap(), b"ancien");
+        assert_eq!(std::fs::read(&exe).unwrap(), b"new");
+        assert_eq!(std::fs::read(old_exe(&exe)).unwrap(), b"old");
+        assert_eq!(old_exe(&exe), d.join("ie-recomp.exe.old"));
         assert!(!new.exists());
-        assert_eq!(sha256_file(&exe).unwrap(), "a0ad1f02374f9314a7bee2f6e82e44a2e414e0a635f5966f623f737b368f6814");
+        assert_eq!(sha256_file(&exe).unwrap(), "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437");
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

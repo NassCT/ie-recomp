@@ -68,14 +68,14 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     // Une copie de sécurité avant la partie (fiche 0005) ; un échec n'empêche pas de jouer.
     let conf = settings::load(&d.data).backups;
     if let (true, Some(save)) = (conf.enabled, &save) {
-        let copies = d.data.join("copies");
-        if let Err(e) = backups::backup_save(&copies, &d.saves(), save) {
-            eprintln!("[copies] {e}");
+        let dir = d.backups();
+        if let Err(e) = backups::backup_save(&dir, &d.saves(), save) {
+            eprintln!("[backups] {e}");
         }
         if conf.states {
-            let _ = backups::backup_states(&copies, &d.data.join("savestates"));
+            let _ = backups::backup_states(&dir, &d.data.join("savestates"));
         }
-        backups::recycle(&copies, &conf);
+        backups::recycle(&dir, &conf);
     }
     let chosen = match &save {
         Some(s) => game::choose_save(&root, s).map(|()| s.clone()),
@@ -127,7 +127,7 @@ fn export_save(id: String, path: String) -> Result<(), String> {
     saves::export(&root().join("saves"), &id, std::path::Path::new(&path))
 }
 
-/// Met une sauvegarde de côté (saves/supprimees/). Pas pendant que le jeu tourne : il l'utilise peut-être.
+/// Met une sauvegarde de côté (saves/deleted/). Pas pendant que le jeu tourne : il l'utilise peut-être.
 #[tauri::command]
 fn delete_save(id: String) -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
@@ -160,7 +160,7 @@ fn install_mod(path: String) -> Result<mods::Installed, String> {
     mods::install(&root(), std::path::Path::new(&path))
 }
 
-/// Désinstalle un mod (mis de côté dans `mods/.supprimes/`).
+/// Désinstalle un mod (mis de côté dans `mods/.deleted/`).
 #[tauri::command]
 fn uninstall_mod(id: String) -> Result<(), String> {
     mods::uninstall(&root(), &id)
@@ -171,7 +171,7 @@ fn uninstall_mod(id: String) -> Result<(), String> {
 fn backup_settings() -> (backups::Settings, backups::Usage) {
     let d = dirs();
     let conf = settings::load(&d.data).backups;
-    (conf, backups::usage(&d.data.join("copies"), &conf))
+    (conf, backups::usage(&d.backups(), &conf))
 }
 
 /// Change les réglages des copies de sécurité ; recycle tout de suite si la place a baissé.
@@ -184,15 +184,15 @@ fn set_backup_settings(conf: backups::Settings) -> Result<backups::Usage, String
     let mut s = settings::load(&d.data);
     s.backups = conf;
     settings::save(&d.data, &s)?;
-    let copies = d.data.join("copies");
-    backups::recycle(&copies, &conf);
-    Ok(backups::usage(&copies, &conf))
+    let dir = d.backups();
+    backups::recycle(&dir, &conf);
+    Ok(backups::usage(&dir, &conf))
 }
 
 /// Les copies de sécurité d'une sauvegarde, la plus récente d'abord.
 #[tauri::command]
 fn list_backups(save: String) -> Vec<backups::Copy> {
-    backups::list(&dirs().data.join("copies"), &save)
+    backups::list(&dirs().backups(), &save)
 }
 
 /// Remet une copie de sécurité (la sauvegarde actuelle est d'abord copiée).
@@ -202,7 +202,7 @@ fn restore_backup(id: String) -> Result<String, String> {
         return Err("ferme le jeu avant de remettre une copie".into());
     }
     let d = dirs();
-    backups::restore(&d.data.join("copies"), &d.saves(), &id)
+    backups::restore(&d.backups(), &d.saves(), &id)
 }
 
 /// Les dossiers du joueur, pour Paramètres > Dossiers.
@@ -381,14 +381,15 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
+/// Ouvre un dossier du joueur dans l'explorateur : `shots`, `saves`, `mods`, `backups`, `logs`,
+/// `data` ou `game` (le dossier local : cartouche, kit, jeu préparé).
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
     match name.as_str() {
-        "screenshots" => shots::open_folder(&dirs().shots),
-        "saves" | "mods" | "copies" | "logs" => shots::open_folder(&root().join(name)),
-        "donnees" => shots::open_folder(&dirs().data),
-        "jeu" => shots::open_folder(&dirs().local),
+        "shots" => shots::open_folder(&dirs().shots),
+        "saves" | "mods" | "backups" | "logs" => shots::open_folder(&root().join(name)),
+        "data" => shots::open_folder(&dirs().data),
+        "game" => shots::open_folder(&dirs().local),
         _ => Err(format!("dossier inconnu : {name}")),
     }
 }
@@ -398,6 +399,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // Avant tout le reste : les dossiers aux anciens noms (jeu/, copies/…) prennent les nouveaux.
+            dirs().migrate_names();
             updates::cleanup_old_exe(&dirs());
             // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);

@@ -32,8 +32,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lire_ecrire() {
-        let d = std::env::temp_dir().join(format!("ie-reglages-{}", std::process::id()));
+    fn load_save() {
+        let d = std::env::temp_dir().join(format!("ie-settings-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(load(&d), Settings::default());
         let mut s = Settings::default();

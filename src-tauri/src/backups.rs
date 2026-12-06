@@ -1,15 +1,15 @@
 //! Copies de sécurité (fiche de décision 0005) : avant chaque partie, une copie de la sauvegarde
-//! choisie dans `copies/<sauvegarde>/<date>.sav`, avec ses succès. La place est limitée (50 Mo
+//! choisie dans `backups/<sauvegarde>/<date>.sav`, avec ses succès. La place est limitée (50 Mo
 //! à 1 Go, ou illimitée) : les plus vieilles copies partent d'abord, mais les 3 dernières de
 //! chaque sauvegarde restent toujours. En option, les sauvegardes rapides (≈ 6 Mo chacune) dans
-//! `copies/rapides/<date>/`.
+//! `backups/states/<date>/`.
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// Les copies qu'on garde toujours, quelle que soit la place.
 pub const KEEP: usize = 3;
-pub const STATES: &str = "rapides";
+pub const STATES: &str = "states";
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -30,7 +30,7 @@ impl Default for Settings {
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Copy {
-    /// `<sauvegarde>/<date>.sav`, relatif à `copies/`.
+    /// `<sauvegarde>/<date>.sav`, relatif à `backups/`.
     pub id: String,
     /// La sauvegarde d'origine (`mark-1.sav`).
     pub save: String,
@@ -73,13 +73,13 @@ fn size_of(path: &Path) -> u64 {
 
 /// Copie la sauvegarde avant une partie. Rien si elle n'a pas changé depuis la dernière copie.
 /// Renvoie le nom de la copie faite.
-pub fn backup_save(copies: &Path, saves: &Path, save: &str) -> Result<Option<String>, String> {
+pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<String>, String> {
     let from = saves.join(save);
     let Ok(data) = std::fs::read(&from) else { return Ok(None) }; // nouvelle partie : rien à copier
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let dir = copies.join(&stem);
+    let dir = root.join(&stem);
     if let Some(last) = list_of(&dir, save).last() {
-        if std::fs::read(copies.join(&last.id)).ok().as_deref() == Some(&data[..]) {
+        if std::fs::read(root.join(&last.id)).ok().as_deref() == Some(&data[..]) {
             return Ok(None);
         }
     }
@@ -94,9 +94,9 @@ pub fn backup_save(copies: &Path, saves: &Path, save: &str) -> Result<Option<Str
 }
 
 /// Copie les sauvegardes rapides qui ont changé depuis la dernière copie.
-pub fn backup_states(copies: &Path, states: &Path) -> Result<bool, String> {
+pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
     let Ok(entries) = std::fs::read_dir(states) else { return Ok(false) };
-    let base = copies.join(STATES);
+    let base = root.join(STATES);
     let last = std::fs::read_dir(&base).ok().and_then(|r| r.flatten().map(|e| e.path()).filter(|p| p.is_dir()).max());
     let changed: Vec<PathBuf> = entries
         .flatten()
@@ -138,31 +138,31 @@ fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
 }
 
 /// Les copies d'une sauvegarde, la plus récente d'abord.
-pub fn list(copies: &Path, save: &str) -> Vec<Copy> {
+pub fn list(root: &Path, save: &str) -> Vec<Copy> {
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let mut l = list_of(&copies.join(stem), save);
+    let mut l = list_of(&root.join(stem), save);
     l.reverse();
     l
 }
 
-pub fn usage(copies: &Path, settings: &Settings) -> Usage {
-    let copies_n = std::fs::read_dir(copies)
+pub fn usage(root: &Path, settings: &Settings) -> Usage {
+    let count = std::fs::read_dir(root)
         .map(|r| r.flatten().map(|e| std::fs::read_dir(e.path()).map(|d| d.flatten().filter(|f| !f.file_name().to_string_lossy().ends_with(".json")).count()).unwrap_or(0)).sum())
         .unwrap_or(0);
-    Usage { bytes: size_of(copies), copies: copies_n, max_mb: settings.max_mb }
+    Usage { bytes: size_of(root), copies: count, max_mb: settings.max_mb }
 }
 
 /// Retire les plus vieilles copies tant que la place dépasse la limite ; garde les KEEP dernières
 /// de chaque sauvegarde (les sauvegardes rapides n'ont pas cette garantie). Renvoie le nombre retiré.
-pub fn recycle(copies: &Path, settings: &Settings) -> usize {
+pub fn recycle(root: &Path, settings: &Settings) -> usize {
     if settings.max_mb == 0 {
         return 0;
     }
     let max = settings.max_mb * 1024 * 1024;
-    let mut total = size_of(copies);
+    let mut total = size_of(root);
     // (date, chemin, taille) des copies qu'on peut retirer.
     let mut removable: Vec<(u64, PathBuf, u64)> = Vec::new();
-    for e in std::fs::read_dir(copies).into_iter().flatten().flatten() {
+    for e in std::fs::read_dir(root).into_iter().flatten().flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
         if name == STATES {
             for s in std::fs::read_dir(e.path()).into_iter().flatten().flatten() {
@@ -174,7 +174,7 @@ pub fn recycle(copies: &Path, settings: &Settings) -> usize {
             let l = list_of(&e.path(), "");
             let n = l.len().saturating_sub(KEEP);
             for c in l.into_iter().take(n) {
-                removable.push((c.taken, copies.join(&c.id), c.size));
+                removable.push((c.taken, root.join(&c.id), c.size));
             }
         }
     }
@@ -198,17 +198,17 @@ pub fn recycle(copies: &Path, settings: &Settings) -> usize {
 
 /// Remet une copie à la place de la sauvegarde. La sauvegarde actuelle est d'abord copiée,
 /// pour pouvoir revenir en arrière.
-pub fn restore(copies: &Path, saves: &Path, id: &str) -> Result<String, String> {
+pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     let (stem, name) = id.split_once('/').ok_or("copie inconnue")?;
     if stem.is_empty() || stem.contains(['\\', '.']) || name.contains(['/', '\\']) || name.contains("..") || stem == STATES {
         return Err(format!("« {id} » n'est pas une copie de sécurité"));
     }
-    let from = copies.join(stem).join(name);
+    let from = root.join(stem).join(name);
     if !from.is_file() {
         return Err(format!("« {id} » n'est pas une copie de sécurité"));
     }
     let save = format!("{stem}.sav");
-    backup_save(copies, saves, &save)?;
+    backup_save(root, saves, &save)?;
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
     std::fs::copy(&from, saves.join(&save)).map_err(|e| format!("impossible de remettre la copie : {e}"))?;
     let ach = from.with_extension("achievements.json");
@@ -223,60 +223,60 @@ mod tests {
     use super::*;
 
     fn dir(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("ie-copies-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("ie-backups-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("saves")).unwrap();
         d
     }
 
     #[test]
-    fn copier_recycler_remettre() {
+    fn backup_recycle_restore() {
         let d = dir("base");
-        let (saves, copies) = (d.join("saves"), d.join("copies"));
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
         std::fs::write(saves.join("mark-1.sav"), vec![1u8; 300 * 1024]).unwrap();
         std::fs::write(saves.join("mark-1.achievements.json"), b"{}").unwrap();
 
         // Pas de copie pour une sauvegarde qui n'existe pas, ni deux fois la même.
-        assert_eq!(backup_save(&copies, &saves, "rien.sav").unwrap(), None);
-        assert!(backup_save(&copies, &saves, "mark-1.sav").unwrap().is_some());
-        assert_eq!(backup_save(&copies, &saves, "mark-1.sav").unwrap(), None);
+        assert_eq!(backup_save(&backups, &saves, "none.sav").unwrap(), None);
+        assert!(backup_save(&backups, &saves, "mark-1.sav").unwrap().is_some());
+        assert_eq!(backup_save(&backups, &saves, "mark-1.sav").unwrap(), None);
 
         // Six versions différentes de 300 Kio.
         for i in 2..=6u8 {
             std::fs::write(saves.join("mark-1.sav"), vec![i; 300 * 1024]).unwrap();
-            backup_save(&copies, &saves, "mark-1.sav").unwrap();
+            backup_save(&backups, &saves, "mark-1.sav").unwrap();
         }
-        assert_eq!(list(&copies, "mark-1.sav").len(), 6);
-        assert_eq!(usage(&copies, &Settings::default()).copies, 6);
+        assert_eq!(list(&backups, "mark-1.sav").len(), 6);
+        assert_eq!(usage(&backups, &Settings::default()).copies, 6);
 
         // Illimité : rien ne part. 1 Mo : il ne reste que les 3 dernières (garanties).
-        assert_eq!(recycle(&copies, &Settings { max_mb: 0, ..Settings::default() }), 0);
-        assert_eq!(recycle(&copies, &Settings { max_mb: 1, ..Settings::default() }), 3);
-        let left = list(&copies, "mark-1.sav");
+        assert_eq!(recycle(&backups, &Settings { max_mb: 0, ..Settings::default() }), 0);
+        assert_eq!(recycle(&backups, &Settings { max_mb: 1, ..Settings::default() }), 3);
+        let left = list(&backups, "mark-1.sav");
         assert_eq!(left.len(), 3);
-        assert_eq!(std::fs::read(copies.join(&left[0].id)).unwrap()[0], 6); // la plus récente d'abord
+        assert_eq!(std::fs::read(backups.join(&left[0].id)).unwrap()[0], 6); // la plus récente d'abord
 
         // Remettre la plus vieille restante (version 4) : la version actuelle (6) est déjà copiée.
         let oldest = &left[2].id;
-        assert_eq!(restore(&copies, &saves, oldest).unwrap(), "mark-1.sav");
+        assert_eq!(restore(&backups, &saves, oldest).unwrap(), "mark-1.sav");
         assert_eq!(std::fs::read(saves.join("mark-1.sav")).unwrap()[0], 4);
-        assert!(restore(&copies, &saves, "../saves/mark-1.sav").is_err());
-        assert!(restore(&copies, &saves, "rapides/1").is_err());
+        assert!(restore(&backups, &saves, "../saves/mark-1.sav").is_err());
+        assert!(restore(&backups, &saves, "states/1").is_err());
         std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]
-    fn sauvegardes_rapides() {
-        let d = dir("rapides");
-        let (states, copies) = (d.join("savestates"), d.join("copies"));
-        assert!(!backup_states(&copies, &states).unwrap());
+    fn save_states() {
+        let d = dir("states");
+        let (states, backups) = (d.join("savestates"), d.join("backups"));
+        assert!(!backup_states(&backups, &states).unwrap());
         std::fs::create_dir_all(&states).unwrap();
         std::fs::write(states.join("ie2-slot1.state"), b"a").unwrap();
-        assert!(backup_states(&copies, &states).unwrap());
-        assert!(!backup_states(&copies, &states).unwrap()); // rien n'a changé
+        assert!(backup_states(&backups, &states).unwrap());
+        assert!(!backup_states(&backups, &states).unwrap()); // rien n'a changé
         std::fs::write(states.join("ie2-slot1.state"), b"b").unwrap();
-        assert!(backup_states(&copies, &states).unwrap());
-        assert_eq!(std::fs::read_dir(copies.join(STATES)).unwrap().count(), 2);
+        assert!(backup_states(&backups, &states).unwrap());
+        assert_eq!(std::fs::read_dir(backups.join(STATES)).unwrap().count(), 2);
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

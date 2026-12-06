@@ -12,9 +12,9 @@ export const saves: Save[] = [
 ];
 
 export const mods: Mod[] = [
-  { id: "wide", name: "mods.exemples.wide.nom", description: "mods.exemples.wide.desc", example: true, version: "1.2", enabled: true, author: "Communauté IE Recomp" },
-  { id: "fast", name: "mods.exemples.fast.nom", description: "mods.exemples.fast.desc", example: true, version: "0.9", enabled: true, author: "Communauté IE Recomp" },
-  { id: "hdfont", name: "mods.exemples.hdfont.nom", description: "mods.exemples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE Recomp" },
+  { id: "wide", name: "mods.examples.wide.name", description: "mods.examples.wide.desc", example: true, version: "1.2", enabled: true, author: "Communauté IE Recomp" },
+  { id: "fast", name: "mods.examples.fast.name", description: "mods.examples.fast.desc", example: true, version: "0.9", enabled: true, author: "Communauté IE Recomp" },
+  { id: "hdfont", name: "mods.examples.hdfont.name", description: "mods.examples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE Recomp" },
 ];
 
 
@@ -30,8 +30,8 @@ export const shots: Shot[] = [
 ];
 
 export const games: Game[] = [
-  { id: "ie2fr-feu", nameKey: "jeux.feu", region: "FR", art: "a18", ready: true },
-  { id: "ie2fr-glace", nameKey: "jeux.glace", region: "FR", art: "a05", ready: false },
+  { id: "ie2fr-feu", nameKey: "games.fire", region: "FR", art: "a18", ready: true },
+  { id: "ie2fr-glace", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };

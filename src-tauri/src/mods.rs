@@ -109,7 +109,7 @@ pub fn set_enabled(root: &Path, id: &str, on: bool) -> Result<(), String> {
 // Installer copie le dossier ou le .zip dans mods/ (l'original n'est pas touché). Il faut un mod.ini,
 // et son `game` (s'il est donné) doit être celui d'IE2 Tempête de Feu (BEEF). Les autres copies du
 // même mod (même nom dans mod.ini, version pas plus récente) lui laissent leur place dans la liste.
-// Désinstaller met le mod de côté dans mods/.supprimes/ (rien n'est effacé pour de bon).
+// Désinstaller met le mod de côté dans mods/.deleted/ (rien n'est effacé pour de bon).
 
 pub const GAME_CODE: &str = "BEEF";
 
@@ -157,7 +157,7 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 fn set_aside(mods: &Path, id: &str) -> Result<(), String> {
-    let bin = mods.join(".supprimes");
+    let bin = mods.join(".deleted");
     std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
     let name = (0..).map(|n| if n == 0 { id.to_string() } else { format!("{n}-{id}") }).find(|f| !bin.join(f).exists()).unwrap();
     std::fs::rename(mods.join(id), bin.join(name)).map_err(|e| format!("impossible de retirer {id} : {e}"))
@@ -201,7 +201,7 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
         return Err(format!("{id} est déjà dans le dossier mods"));
     }
     std::fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
-    let tmp = mods.join(".copie");
+    let tmp = mods.join(".copy");
     let _ = std::fs::remove_dir_all(&tmp);
     let _ = std::fs::remove_file(&tmp);
     let copied = if dir { copy_dir(from, &tmp) } else { std::fs::copy(from, &tmp).map(|_| ()) };
@@ -271,8 +271,8 @@ mod tests {
     }
 
     #[test]
-    fn lister() {
-        let r = root("lister");
+    fn list_mods() {
+        let r = root("list");
         folder_mod(&r, "ecran-large", "[mod]\nname = Écran large\nversion = 1.2\nauthor = Communauté\ndescription = Plus de terrain.\n");
         zip_mod(&r, "police-hd.zip", "police-hd/mod.ini", "[mod]\nname = Police HD\nversion = 0.4\n");
         folder_mod(&r, "sans-nom", "[mod]\nversion = 1\n");
@@ -289,8 +289,8 @@ mod tests {
     }
 
     #[test]
-    fn activer_et_desactiver() {
-        let r = root("activer");
+    fn enable_and_disable() {
+        let r = root("enable");
         folder_mod(&r, "a", "[mod]\nname = A\n");
         zip_mod(&r, "b.zip", "mod.ini", "[mod]\nname = B\n");
         std::fs::write(r.join("ie2.ini"), "[game]\nsave = x.sav\n\n[mods]\nenabled =\n").unwrap();
@@ -306,7 +306,7 @@ mod tests {
     }
 
     #[test]
-    fn versions_et_noms() {
+    fn versions_and_names() {
         assert!(newer_version("1.10", "1.9"));
         assert!(!newer_version("1.0", "1"));
         assert!(newer_version("2.0b", "2.0a"));
@@ -314,8 +314,8 @@ mod tests {
     }
 
     #[test]
-    fn installer_remplacer_desinstaller() {
-        let r = root("installer");
+    fn install_replace_uninstall() {
+        let r = root("install");
         let src = r.join("source");
         std::fs::create_dir_all(src.join("ecran-large").join("files")).unwrap();
         std::fs::write(src.join("ecran-large").join("mod.ini"), "[mod]\nname = Écran large\nversion = 1.0\ngame = BEEF\n").unwrap();
@@ -344,8 +344,8 @@ mod tests {
 
         uninstall(&r, "mod-ecran-large-1.1.zip").unwrap();
         assert!(list(&r).is_empty() && enabled_list(&r).is_empty());
-        assert!(uninstall(&r, ".supprimes").is_err());
-        let kept = std::fs::read_dir(r.join("mods/.supprimes")).unwrap().count();
+        assert!(uninstall(&r, ".deleted").is_err());
+        let kept = std::fs::read_dir(r.join("mods/.deleted")).unwrap().count();
         std::fs::remove_dir_all(&r).unwrap();
         assert_eq!(kept, 2);
     }

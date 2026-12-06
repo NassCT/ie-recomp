@@ -115,8 +115,8 @@ mod tests {
     const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; La sauvegarde du jeu\nsave = ie2.sav\nrewind = true\n\n[mods]\nenabled =\n";
 
     #[test]
-    fn nouvelle_partie() {
-        let d = std::env::temp_dir().join(format!("ie-nouvelle-{}", std::process::id()));
+    fn new_game() {
+        let d = std::env::temp_dir().join(format!("ie-new-game-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(new_save(&d).unwrap(), "ie2.sav");
         assert_eq!(current_save(&d).as_deref(), Some("ie2.sav"));
@@ -134,38 +134,38 @@ mod tests {
     }
 
     #[test]
-    fn lire() {
+    fn get() {
         assert_eq!(ini_get(INI, "game", "save").as_deref(), Some("ie2.sav"));
         assert_eq!(ini_get(INI, "audio", "save"), None);
         assert_eq!(ini_get(INI, "mods", "enabled").as_deref(), Some(""));
     }
 
     #[test]
-    fn remplacer() {
+    fn replace() {
         let out = ini_set(INI, "game", "save", "mark-1.sav");
         assert_eq!(out, INI.replace("save = ie2.sav", "save = mark-1.sav"));
     }
 
     #[test]
-    fn ajouter_dans_la_section() {
+    fn add_to_section() {
         let text = "[game]\nrewind = true\n\n[mods]\nenabled =\n";
         assert_eq!(ini_set(text, "game", "save", "a.sav"), "[game]\nrewind = true\nsave = a.sav\n\n[mods]\nenabled =\n");
     }
 
     #[test]
-    fn creer_la_section() {
+    fn create_section() {
         assert_eq!(ini_set("", "game", "save", "a.sav"), "[game]\nsave = a.sav\n");
         assert_eq!(ini_set("[audio]\nvolume = 1\n", "game", "save", "a.sav"), "[audio]\nvolume = 1\n\n[game]\nsave = a.sav\n");
     }
 
     #[test]
-    fn garder_les_fins_de_ligne_windows() {
+    fn keep_windows_line_endings() {
         let out = ini_set("[game]\r\nsave = x.sav\r\n", "game", "save", "y.sav");
         assert_eq!(out, "[game]\r\nsave = y.sav\r\n");
     }
 
     #[test]
-    fn choisir_une_sauvegarde() {
+    fn choose_a_save() {
         let root = std::env::temp_dir().join(format!("ie2-game-{}", std::process::id()));
         std::fs::create_dir_all(root.join("saves")).unwrap();
         std::fs::write(root.join("saves").join("mark-1.sav"), b"x").unwrap();

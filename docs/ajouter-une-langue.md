@@ -30,32 +30,32 @@ C'est tout pour l'enregistrer : le launcher trouve le fichier tout seul, et ta l
 Le fichier ressemble à ça :
 
 ```json
-"accueil": {
-  "continuer": "Continuer",
-  "derniere": "Dernière partie · {{quand}}"
+"home": {
+  "continue": "Continuer",
+  "lastPlayed": "Dernière partie · {{when}}"
 }
 ```
 
 **Ne traduis que le texte à droite des deux-points.** À gauche, c'est la *clé* : le launcher s'en sert pour retrouver la phrase, elle ne doit jamais changer.
 
 ```json
-"accueil": {
-  "continuer": "Continuar",
-  "derniere": "Última partida · {{quand}}"
+"home": {
+  "continue": "Continuar",
+  "lastPlayed": "Última partida · {{when}}"
 }
 ```
 
 ### Les mots entre `{{ }}`
 
-`{{quand}}`, `{{count}}`, `{{joueur}}`… sont remplacés par une valeur quand le launcher s'affiche (« il y a 2 h », « 3 », « Mark »). **Garde-les exactement comme ils sont**, sans les traduire. Tu peux les déplacer dans la phrase si ta langue le demande.
+`{{when}}`, `{{count}}`, `{{player}}`… sont remplacés par une valeur quand le launcher s'affiche (« il y a 2 h », « 3 », « Mark »). **Garde-les exactement comme ils sont**, sans les traduire. Tu peux les déplacer dans la phrase si ta langue le demande.
 
 ### Les pluriels : `_one` et `_other`
 
 Certaines clés existent en deux versions :
 
 ```json
-"compte_one": "{{count}} sauvegarde · {{jeu}}",
-"compte_other": "{{count}} sauvegardes · {{jeu}}"
+"count_one": "{{count}} sauvegarde · {{game}}",
+"count_other": "{{count}} sauvegardes · {{game}}"
 ```
 
 - `_one` : pour 1 (« 1 sauvegarde ») ;
@@ -85,8 +85,8 @@ Tu obtiens l'avancement de chaque langue et la liste des problèmes :
 
 ```
 es.json     86 %  (148/172)
-  ⚠ manquante : mods.exemples.wide.long
-  ✗ variables différentes : accueil.derniere (français : quand)
+  ⚠ manquante : mods.examples.wide.long
+  ✗ variables différentes : home.lastPlayed (français : when)
 ```
 
 - **⚠ manquante** : la phrase s'affichera en français. Ce n'est pas bloquant.
@@ -111,5 +111,5 @@ Merci pour ta traduction !
 - Bibliothèque : [i18next](https://www.i18next.com) avec [react-i18next](https://react.i18next.com) ; configuration dans `src/i18n/index.ts`.
 - Langue de référence et de secours : le français (`fallbackLng: "fr"`).
 - Les fichiers de `locales/` sont chargés automatiquement (`import.meta.glob`) : rien à déclarer dans le code.
-- Une nouvelle phrase : ajoute la clé dans `fr.json` **et** `en.json`, puis utilise `t("section.cle")` dans le composant. Les clés sont en français, groupées par écran (`accueil.*`, `sauvegardes.*`…), et ne dépendent pas du texte.
+- Une nouvelle phrase : ajoute la clé dans `fr.json` **et** `en.json`, puis utilise `t("section.key")` dans le composant. Les clés (et les noms des `{{ }}`) sont en anglais, groupées par écran (`home.*`, `saves.*`…), et ne dépendent pas du texte.
 - `npm test` lance la vérification des traductions : une clé en trop ou une variable différente fait échouer les tests.

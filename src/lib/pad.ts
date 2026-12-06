@@ -2,14 +2,18 @@
 // manette branchée : PlayStation, Nintendo, sinon Xbox ; le clavier quand il n'y a pas de manette).
 import { useEffect, useState } from "react";
 
-export type PadStyle = "xbox" | "playstation" | "nintendo" | "clavier";
+export type PadStyle = "xbox" | "playstation" | "nintendo" | "keyboard";
 export type PadChoice = "auto" | PadStyle;
-export const padChoices: PadChoice[] = ["auto", "xbox", "playstation", "nintendo", "clavier"];
+export const padChoices: PadChoice[] = ["auto", "xbox", "playstation", "nintendo", "keyboard"];
 
-const KEY = "icones-boutons";
+const KEY = "button-icons";
+// Avant : « icones-boutons », et « clavier » pour le clavier.
+const OLD_KEY = "icones-boutons";
 const listeners = new Set<() => void>();
 
 export function getPadChoice(): PadChoice {
+  const old = localStorage.getItem(OLD_KEY);
+  if (old !== null) { localStorage.setItem(KEY, old === "clavier" ? "keyboard" : old); localStorage.removeItem(OLD_KEY); }
   const v = localStorage.getItem(KEY) as PadChoice | null;
   return v && padChoices.includes(v) ? v : "auto";
 }
@@ -28,7 +32,7 @@ export function styleOf(id: string): PadStyle {
 
 function detected(): PadStyle {
   const pad = (navigator.getGamepads?.() ?? []).find(Boolean);
-  return pad ? styleOf(pad.id) : "clavier";
+  return pad ? styleOf(pad.id) : "keyboard";
 }
 
 /** Le style à afficher, mis à jour quand on change le réglage ou qu'on branche une manette. */

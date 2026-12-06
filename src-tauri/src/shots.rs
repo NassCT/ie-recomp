@@ -47,7 +47,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn dossier() {
+    fn folder() {
         let dir = std::env::temp_dir().join(format!("ie2-shots-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("sous-dossier.png")).unwrap();
         std::fs::write(dir.join("ie2-20261206-101500.png"), b"x").unwrap();
@@ -60,7 +60,7 @@ mod tests {
     }
 
     #[test]
-    fn dossier_absent() {
+    fn missing_folder() {
         assert!(list(Path::new("/nulle/part/ie2")).is_empty());
     }
 }

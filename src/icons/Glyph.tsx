@@ -44,7 +44,7 @@ const nin: Record<"A" | "B" | "X" | "Y", ReactNode> = {
 
 export function Glyph({ b, style }: { b: Button; style: PadStyle }): ReactNode {
   if (b === "K") return key("Ctrl K");
-  if (style === "clavier") {
+  if (style === "keyboard") {
     const k: Record<Exclude<Button, "K">, ReactNode> = {
       A: key("Entrée"), B: key("Échap"), X: key("Espace"), Y: key("Tab"),
       LR: <>{key("Q")}{key("E")}</>, UD: <>{key("↑")}{key("↓")}</>,

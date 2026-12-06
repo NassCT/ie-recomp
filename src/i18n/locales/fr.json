@@ -1,395 +1,395 @@
 {
   "app": {
-    "jeu": "Jeu",
-    "langue": "Langue",
-    "rechercher": "Rechercher…",
-    "miseAJour": "Mise à jour",
-    "musique": "Musique",
-    "reduire": "Réduire",
-    "agrandir": "Agrandir",
-    "fermer": "Fermer",
-    "annuler": "Annuler",
-    "valider": "Valider",
-    "ouvrir": "Ouvrir"
+    "game": "Jeu",
+    "language": "Langue",
+    "search": "Rechercher…",
+    "update": "Mise à jour",
+    "music": "Musique",
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "ok": "Valider",
+    "open": "Ouvrir"
   },
-  "onglets": {
-    "accueil": "Accueil",
-    "sauvegardes": "Sauvegardes",
+  "tabs": {
+    "home": "Accueil",
+    "saves": "Sauvegardes",
     "mods": "Mods",
-    "succes": "Succès",
-    "galerie": "Galerie",
-    "parametres": "Paramètres"
+    "achievements": "Succès",
+    "gallery": "Galerie",
+    "settings": "Paramètres"
   },
-  "aide": {
-    "jouer": "Jouer",
-    "retour": "Retour",
-    "onglets": "Onglets",
-    "rechercher": "Rechercher",
-    "choisir": "Choisir",
-    "dupliquer": "Dupliquer",
-    "activer": "Activer / désactiver",
+  "hints": {
+    "play": "Jouer",
+    "back": "Retour",
+    "tabs": "Onglets",
+    "search": "Rechercher",
+    "select": "Choisir",
+    "duplicate": "Dupliquer",
+    "toggle": "Activer / désactiver",
     "options": "Options",
-    "parcourir": "Parcourir",
-    "filtrer": "Filtrer",
-    "agrandir": "Agrandir",
-    "copier": "Copier",
-    "supprimer": "Supprimer",
-    "modifier": "Modifier",
-    "versionPrete": "v{{version}} prête · Voir les nouveautés"
+    "browse": "Parcourir",
+    "filter": "Filtrer",
+    "enlarge": "Agrandir",
+    "copy": "Copier",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "versionReady": "v{{version}} prête · Voir les nouveautés"
   },
-  "temps": {
-    "maintenant": "à l’instant",
-    "heures_one": "il y a {{count}} h",
-    "heures_other": "il y a {{count}} h",
-    "hier": "hier",
-    "jeu": "{{h}} h {{m}}"
+  "time": {
+    "now": "à l’instant",
+    "hours_one": "il y a {{count}} h",
+    "hours_other": "il y a {{count}} h",
+    "yesterday": "hier",
+    "play": "{{h}} h {{m}}"
   },
-  "jeux": {
-    "feu": "Tempête de Feu",
-    "glace": "Tempête de Glace",
-    "pret": "Cartouche prête",
-    "aAjouter": "Cartouche à ajouter",
-    "ajouter": "Ajouter",
-    "ajouterCartouche": "Ajouter une cartouche…",
-    "plusTard": "D’autres jeux pourront s’ajouter ici plus tard.",
-    "choisir": "Choisir le jeu"
+  "games": {
+    "fire": "Tempête de Feu",
+    "ice": "Tempête de Glace",
+    "ready": "Cartouche prête",
+    "toAdd": "Cartouche à ajouter",
+    "add": "Ajouter",
+    "addCartridge": "Ajouter une cartouche…",
+    "later": "D’autres jeux pourront s’ajouter ici plus tard.",
+    "choose": "Choisir le jeu"
   },
-  "langues": {
-    "titre": "Langue du launcher",
-    "complet": "Complet",
-    "communaute": "Communauté · {{pct}} %",
-    "ajouter": "Ajouter une langue…",
+  "languages": {
+    "title": "Langue du launcher",
+    "complete": "Complet",
+    "community": "Communauté · {{pct}} %",
+    "add": "Ajouter une langue…",
     "note": "Le jeu reste dans la langue de la cartouche : cette option ne change que le launcher."
   },
-  "accueil": {
-    "derniere": "Dernière partie · {{quand}}",
-    "resume": "{{joueur}} · {{equipe}} · chapitre {{chapitre}}",
-    "continuer": "Continuer",
-    "nouvelle": "Nouvelle partie",
-    "choisie": "Sauvegarde choisie",
-    "carteNom": "{{joueur}} · Chapitre {{chapitre}}",
-    "carteInfo": "{{equipe}} · {{joueurs}} joueurs · {{temps}} · {{quand}}",
-    "niveau": "Niv.",
-    "changer": "Changer ({{count}})",
-    "importer": "Importer",
-    "changerTitre": "Changer de sauvegarde",
-    "menuInfo": "{{equipe}} · Niv. {{niveau}} · {{quand}}",
-    "gerer": "Gérer les sauvegardes",
-    "nb_one": "{{count}} sauvegarde",
-    "nb_other": "{{count}} sauvegardes",
-    "enJeu": "En jeu",
-    "erreur": "Le jeu n’a pas pu démarrer : {{raison}}"
+  "home": {
+    "lastPlayed": "Dernière partie · {{when}}",
+    "summary": "{{player}} · {{team}} · chapitre {{chapter}}",
+    "continue": "Continuer",
+    "newGame": "Nouvelle partie",
+    "selected": "Sauvegarde choisie",
+    "cardName": "{{player}} · Chapitre {{chapter}}",
+    "cardInfo": "{{team}} · {{members}} joueurs · {{time}} · {{when}}",
+    "level": "Niv.",
+    "change": "Changer ({{count}})",
+    "import": "Importer",
+    "changeTitle": "Changer de sauvegarde",
+    "menuInfo": "{{team}} · Niv. {{level}} · {{when}}",
+    "manage": "Gérer les sauvegardes",
+    "count_one": "{{count}} sauvegarde",
+    "count_other": "{{count}} sauvegardes",
+    "playing": "En jeu",
+    "error": "Le jeu n’a pas pu démarrer : {{reason}}"
   },
-  "sauvegardes": {
-    "titre": "Sauvegardes",
-    "compte_one": "{{count}} sauvegarde · {{jeu}}",
-    "compte_other": "{{count}} sauvegardes · {{jeu}}",
-    "recentes": "Récentes",
-    "chapitre": "Chapitre",
-    "niveau": "Niveau",
-    "importer": "Importer",
-    "importerSav": "Importer une sauvegarde (.sav)",
-    "dossier": "Les sauvegardes sont rangées dans tes données : Paramètres > Dossiers.",
-    "choisie": "Sauvegarde choisie",
-    "effectif": "Effectif",
-    "temps": "Temps",
-    "succes": "Succès",
-    "equipe": "Équipe {{equipe}} · dernière partie {{quand}}",
-    "chapitreSur": "Ch. {{chapitre}} / 10",
-    "jouer": "Jouer",
-    "dupliquer": "Dupliquer",
-    "exporter": "Exporter",
-    "supprimer": "Supprimer",
-    "nouvelle": "Nouvelle partie",
-    "importee": "Sauvegarde importée",
-    "dupliquee": "Sauvegarde dupliquée",
-    "exportee": "Sauvegarde exportée",
-    "supprimee": "Sauvegarde supprimée (gardée dans saves/supprimees)",
-    "supprimerTitre": "Supprimer la sauvegarde ?",
-    "supprimerTexte": "« {{nom}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/supprimees : tu pourras la remettre à la main.",
-    "renommer": "Renommer",
-    "renommerTitre": "Renommer la sauvegarde",
-    "renommerTexte": "Laisse vide pour reprendre le nom de départ (joueur et chapitre).",
-    "renommee": "Sauvegarde renommée",
-    "copie": "Copie",
-    "copieN": "Copie {{n}}"
+  "saves": {
+    "title": "Sauvegardes",
+    "count_one": "{{count}} sauvegarde · {{game}}",
+    "count_other": "{{count}} sauvegardes · {{game}}",
+    "recent": "Récentes",
+    "chapter": "Chapitre",
+    "level": "Niveau",
+    "import": "Importer",
+    "importSav": "Importer une sauvegarde (.sav)",
+    "folder": "Les sauvegardes sont rangées dans tes données : Paramètres > Dossiers.",
+    "selected": "Sauvegarde choisie",
+    "members": "Effectif",
+    "time": "Temps",
+    "achievements": "Succès",
+    "team": "Équipe {{team}} · dernière partie {{when}}",
+    "chapterOf": "Ch. {{chapter}} / 10",
+    "play": "Jouer",
+    "duplicate": "Dupliquer",
+    "export": "Exporter",
+    "delete": "Supprimer",
+    "newGame": "Nouvelle partie",
+    "imported": "Sauvegarde importée",
+    "duplicated": "Sauvegarde dupliquée",
+    "exported": "Sauvegarde exportée",
+    "deleted": "Sauvegarde supprimée (gardée dans saves/deleted)",
+    "deleteTitle": "Supprimer la sauvegarde ?",
+    "deleteText": "« {{name}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/deleted : tu pourras la remettre à la main.",
+    "rename": "Renommer",
+    "renameTitle": "Renommer la sauvegarde",
+    "renameText": "Laisse vide pour reprendre le nom de départ (joueur et chapitre).",
+    "renamed": "Sauvegarde renommée",
+    "copy": "Copie",
+    "copyN": "Copie {{n}}"
   },
   "mods": {
-    "titre": "Mods",
-    "dossier": "Ouvrir le dossier",
-    "installer": "Installer un mod",
-    "glisser": "Glisser un mod ici ou cliquer pour l’installer",
-    "cartouche": "Les mods ne modifient jamais ta cartouche : ils s’appliquent au lancement.",
-    "maj": "Mise à jour",
-    "etatActif": "Mod activé",
-    "etatInactif": "Mod désactivé",
-    "auteur": "Auteur",
+    "title": "Mods",
+    "folder": "Ouvrir le dossier",
+    "install": "Installer un mod",
+    "drop": "Glisser un mod ici ou cliquer pour l’installer",
+    "cartridge": "Les mods ne modifient jamais ta cartouche : ils s’appliquent au lancement.",
+    "update": "Mise à jour",
+    "stateOn": "Mod activé",
+    "stateOff": "Mod désactivé",
+    "author": "Auteur",
     "version": "Version",
     "compatible": "Compatible",
-    "aJour": "{{version}} · à jour",
-    "active": "Activé",
-    "desactive": "Désactivé",
+    "upToDate": "{{version}} · à jour",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
     "options": "Options",
-    "desinstaller": "Désinstaller",
-    "exemples": {
+    "uninstall": "Désinstaller",
+    "examples": {
       "wide": {
-        "nom": "Écran large",
+        "name": "Écran large",
         "desc": "Affiche plus de terrain pendant les matchs",
         "long": "Agrandit le champ de vision sur les deux écrans pendant les matchs et l’exploration, sans étirer l’image.",
-        "avert": "Certains écrans de menu restent au format d’origine."
+        "warning": "Certains écrans de menu restent au format d’origine."
       },
       "fast": {
-        "nom": "Cinématiques rapides",
+        "name": "Cinématiques rapides",
         "desc": "Passe les dialogues déjà vus plus vite",
         "long": "Accélère les dialogues et les scènes que tu as déjà vus.",
-        "avert": ""
+        "warning": ""
       },
       "hdfont": {
-        "nom": "Police HD",
+        "name": "Police HD",
         "desc": "Texte du jeu plus net en haute résolution",
         "long": "Redessine le texte du jeu en haute résolution.",
-        "avert": ""
+        "warning": ""
       }
     },
-    "installes_one": "{{count}} installé",
-    "installes_other": "{{count}} installés",
-    "actifs_one": "{{count}} activé",
-    "actifs_other": "{{count}} activés"
+    "installed_one": "{{count}} installé",
+    "installed_other": "{{count}} installés",
+    "active_one": "{{count}} activé",
+    "active_other": "{{count}} activés"
   },
-  "succes": {
-    "titre": "Succès",
-    "sauvegarde": "Sauvegarde : {{nom}}",
-    "progression": "Progression",
-    "tous": "Tous",
-    "debloques": "Débloqués",
-    "enCours": "En cours",
-    "verrouilles": "Verrouillés",
-    "liste": {
+  "achievements": {
+    "title": "Succès",
+    "save": "Sauvegarde : {{name}}",
+    "progress": "Progression",
+    "all": "Tous",
+    "unlocked": "Débloqués",
+    "inProgress": "En cours",
+    "locked": "Verrouillés",
+    "list": {
       "first_save": {
-        "nom": "Coup d'envoi",
+        "name": "Coup d'envoi",
         "desc": "Première sauvegarde"
       },
       "chapter": {
-        "nom": "Chapitre {{n}}",
+        "name": "Chapitre {{n}}",
         "desc": "Atteindre le chapitre {{n}}"
       },
       "story_finished": {
-        "nom": "Tempête de Feu",
+        "name": "Tempête de Feu",
         "desc": "Terminer l’histoire"
       },
       "level": {
-        "nom": "Équipe niveau {{n}}",
+        "name": "Équipe niveau {{n}}",
         "desc": "Niveau d'équipe {{n}}"
       },
       "members": {
-        "nom": "{{n}} joueurs",
+        "name": "{{n}} joueurs",
         "desc": "{{n}} joueurs dans l’effectif"
       },
       "play": {
-        "nom": "{{n}} heures de jeu",
+        "name": "{{n}} heures de jeu",
         "desc": "Temps de jeu de la sauvegarde"
       }
     }
   },
-  "galerie": {
-    "titre": "Galerie",
-    "compte_one": "{{count}} capture · touche F12 en jeu",
-    "compte_other": "{{count}} captures · touche F12 en jeu",
-    "dossier": "Ouvrir le dossier"
+  "gallery": {
+    "title": "Galerie",
+    "count_one": "{{count}} capture · touche F12 en jeu",
+    "count_other": "{{count}} captures · touche F12 en jeu",
+    "folder": "Ouvrir le dossier"
   },
-  "parametres": {
-    "titre": "Paramètres",
-    "sousTitre": "Réglages du launcher et du jeu",
-    "reinitialiser": "Réinitialiser",
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Réglages du launcher et du jeu",
+    "reset": "Réinitialiser",
     "sections": {
-      "affichage": "Affichage",
-      "son": "Son",
-      "commandes": "Commandes",
-      "langue": "Langue",
-      "majs": "Mises à jour",
-      "dossiers": "Dossiers",
-      "apropos": "À propos",
-      "sauvegardes": "Sauvegardes"
+      "display": "Affichage",
+      "sound": "Son",
+      "controls": "Commandes",
+      "language": "Langue",
+      "updates": "Mises à jour",
+      "folders": "Dossiers",
+      "about": "À propos",
+      "saves": "Sauvegardes"
     },
-    "aVenir": "Cette section arrive bientôt.",
+    "comingSoon": "Cette section arrive bientôt.",
     "mode": {
-      "nom": "Mode d’affichage",
+      "name": "Mode d’affichage",
       "desc": "Fenêtre ou plein écran",
-      "fenetre": "Fenêtre",
-      "plein": "Plein écran",
-      "sansBordure": "Sans bordure"
+      "windowed": "Fenêtre",
+      "fullscreen": "Plein écran",
+      "borderless": "Sans bordure"
     },
-    "nettete": {
-      "nom": "Netteté",
+    "sharpness": {
+      "name": "Netteté",
       "desc": "Résolution de rendu du jeu"
     },
-    "ecrans": {
-      "nom": "Disposition des écrans",
+    "screens": {
+      "name": "Disposition des écrans",
       "desc": "Comment placer les deux écrans de la DS",
-      "cote": "Côte à côte",
-      "empiles": "Empilés",
-      "seul": "Un seul"
+      "sideBySide": "Côte à côte",
+      "stacked": "Empilés",
+      "single": "Un seul"
     },
-    "lissage": {
-      "nom": "Lissage de l’image",
+    "smoothing": {
+      "name": "Lissage de l’image",
       "desc": "Adoucit les pixels",
-      "net": "Net",
-      "lisse": "Lissé"
+      "sharp": "Net",
+      "smooth": "Lissé"
     },
-    "luminosite": {
-      "nom": "Luminosité",
+    "brightness": {
+      "name": "Luminosité",
       "desc": "Réglage de l’image du jeu"
     },
     "vsync": {
-      "nom": "Synchronisation verticale",
+      "name": "Synchronisation verticale",
       "desc": "Évite les déchirures d’image"
     },
-    "icones": {
-      "nom": "Icônes des boutons",
+    "buttonIcons": {
+      "name": "Icônes des boutons",
       "desc": "Les touches montrées en bas de l’écran",
-      "choix": {
+      "choices": {
         "auto": "Auto",
         "xbox": "Xbox",
         "playstation": "PlayStation",
         "nintendo": "Nintendo",
-        "clavier": "Clavier"
+        "keyboard": "Clavier"
       }
     },
-    "copies": {
-      "nom": "Copies de sécurité",
+    "backups": {
+      "name": "Copies de sécurité",
       "desc": "Une copie de la sauvegarde avant chaque partie, pour revenir en arrière d’un clic."
     },
-    "place": {
-      "nom": "Place pour les copies",
+    "space": {
+      "name": "Place pour les copies",
       "desc": "Les plus vieilles partent d’abord ; les 3 dernières de chaque sauvegarde restent toujours.",
-      "illimitee": "Illimitée"
+      "unlimited": "Illimitée"
     },
-    "utilisee": {
-      "nom": "Place utilisée",
-      "copies_one": "{{count}} copie",
-      "copies_other": "{{count}} copies",
-      "sur": "{{utilise}} / {{max}}",
-      "seule": "{{utilise}} utilisés"
+    "used": {
+      "name": "Place utilisée",
+      "backups_one": "{{count}} copie",
+      "backups_other": "{{count}} copies",
+      "ofMax": "{{used}} / {{max}}",
+      "total": "{{used}} utilisés"
     },
-    "rapides": {
-      "nom": "Copier aussi les sauvegardes rapides",
+    "states": {
+      "name": "Copier aussi les sauvegardes rapides",
       "desc": "Environ 6 Mo chacune : la place se remplit plus vite."
     },
-    "dossierCopies": {
-      "nom": "Dossier des copies",
+    "backupsFolder": {
+      "name": "Dossier des copies",
       "desc": "Une copie se remet depuis la page Sauvegardes."
     },
-    "donnees": {
-      "nom": "Données du joueur"
+    "data": {
+      "name": "Données du joueur"
     },
-    "captures": {
-      "nom": "Captures"
+    "shots": {
+      "name": "Captures"
     },
-    "jeuPrepare": {
-      "nom": "Cartouche et jeu préparé"
+    "game": {
+      "name": "Cartouche et jeu préparé"
     },
-    "reprendre": {
-      "nom": "Reprendre une ancienne installation",
+    "importInstall": {
+      "name": "Reprendre une ancienne installation",
       "desc": "Copie les sauvegardes, les mods, les captures et les réglages d’un ancien dossier du jeu. Rien n’y est effacé.",
-      "bouton": "Choisir le dossier…",
-      "fait": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{captures}} captures"
+      "button": "Choisir le dossier…",
+      "done": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures"
     },
-    "majs": {
-      "installee": "Installée : {{version}}",
-      "prete": "{{version}} prête",
-      "derniere": "c’est la dernière",
-      "verifier": "Nouvelles versions",
+    "updates": {
+      "installed": "Installée : {{version}}",
+      "ready": "{{version}} prête",
+      "latest": "c’est la dernière",
+      "check": "Nouvelles versions",
       "source": "Lues sur le dépôt public du launcher, sans compte"
     }
   },
-  "nouveautes": {
-    "titre": "Nouveautés",
-    "prete": "Version {{version}} · prête à installer",
-    "maj": "Mettre à jour",
-    "plusTard": "Plus tard"
+  "news": {
+    "title": "Nouveautés",
+    "ready": "Version {{version}} · prête à installer",
+    "update": "Mettre à jour",
+    "later": "Plus tard"
   },
-  "vide": {
-    "sauvegardesTitre": "Aucune sauvegarde",
-    "sauvegardes": "Aucune sauvegarde pour l’instant. Commence une nouvelle partie, importe une sauvegarde .sav, ou reprends une ancienne installation (Paramètres > Dossiers).",
-    "capturesTitre": "Aucune capture",
-    "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
-    "modsTitre": "Aucun mod",
+  "empty": {
+    "savesTitle": "Aucune sauvegarde",
+    "saves": "Aucune sauvegarde pour l’instant. Commence une nouvelle partie, importe une sauvegarde .sav, ou reprends une ancienne installation (Paramètres > Dossiers).",
+    "shotsTitle": "Aucune capture",
+    "shots": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
+    "modsTitle": "Aucun mod",
     "mods": "Dépose un mod (un dossier ou un .zip avec son mod.ini) dans le dossier « mods » du jeu : il apparaîtra ici."
   },
-  "taille": {
-    "ko": "{{n}} Ko",
-    "mo": "{{n}} Mo",
-    "go": "{{n}} Go"
+  "size": {
+    "kb": "{{n}} Ko",
+    "mb": "{{n}} Mo",
+    "gb": "{{n}} Go"
   },
-  "copies": {
-    "titre": "Copies de sécurité",
-    "titreDe": "Copies de « {{nom}} »",
-    "aucune": "Pas encore de copie : elle se fait avant chaque partie.",
-    "derniere": "La plus récente",
-    "remettre": "Remettre",
-    "remettreTitre": "Remettre cette copie ?",
-    "remettreTexte": "« {{nom}} » reviendra à cette copie. La sauvegarde actuelle est d’abord copiée : tu pourras y revenir.",
-    "remise": "Copie remise",
-    "explication": "Une copie est faite avant chaque partie (réglages dans Paramètres > Sauvegardes)."
+  "backups": {
+    "title": "Copies de sécurité",
+    "titleOf": "Copies de « {{name}} »",
+    "none": "Pas encore de copie : elle se fait avant chaque partie.",
+    "latest": "La plus récente",
+    "restore": "Remettre",
+    "restoreTitle": "Remettre cette copie ?",
+    "restoreText": "« {{name}} » reviendra à cette copie. La sauvegarde actuelle est d’abord copiée : tu pourras y revenir.",
+    "restored": "Copie remise",
+    "explanation": "Une copie est faite avant chaque partie (réglages dans Paramètres > Sauvegardes)."
   },
   "prep": {
-    "bienvenue": "Bienvenue dans IE Recomp",
+    "welcome": "Bienvenue dans IE Recomp",
     "intro": "Pour jouer, il faut ta cartouche d’Inazuma Eleven 2 en français. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
-    "introuvableTitre": "Cartouche introuvable",
-    "introuvable": "La copie de ta cartouche n’est plus dans ton dossier. Redonne-la : tes sauvegardes, mods et captures n’ont pas bougé.",
-    "deposer": "Dépose ta cartouche ici",
-    "deposerTexte": "Le fichier .nds, glissé sur la fenêtre. Il est vérifié avant d’être copié.",
-    "choisir": "Choisir la cartouche",
-    "ancienne": "Tu jouais déjà avec l’ancien launcher ? Reprends tes sauvegardes, mods et captures.",
-    "titre": "Préparation du jeu",
-    "refaireTitre": "Mise à jour du jeu",
-    "attente": "Seulement la première fois et après certaines mises à jour : quelques minutes. Tu peux laisser la fenêtre ouverte.",
-    "fichiers": "{{done}} / {{total}} fichiers · {{threads}} cœurs",
+    "missingTitle": "Cartouche introuvable",
+    "missing": "La copie de ta cartouche n’est plus dans ton dossier. Redonne-la : tes sauvegardes, mods et captures n’ont pas bougé.",
+    "drop": "Dépose ta cartouche ici",
+    "dropText": "Le fichier .nds, glissé sur la fenêtre. Il est vérifié avant d’être copié.",
+    "choose": "Choisir la cartouche",
+    "oldInstall": "Tu jouais déjà avec l’ancien launcher ? Reprends tes sauvegardes, mods et captures.",
+    "title": "Préparation du jeu",
+    "rebuildTitle": "Mise à jour du jeu",
+    "wait": "Seulement la première fois et après certaines mises à jour : quelques minutes. Tu peux laisser la fenêtre ouverte.",
+    "files": "{{done}} / {{total}} fichiers · {{threads}} cœurs",
     "phase": {
-      "cartouche": "Lire la cartouche",
-      "traduire": "Traduire le code",
-      "compiler": "Fabriquer le jeu",
-      "lier": "Assembler"
+      "cartridge": "Lire la cartouche",
+      "translate": "Traduire le code",
+      "compile": "Fabriquer le jeu",
+      "link": "Assembler"
     },
-    "etape": {
-      "depart": "Démarrage…",
-      "lire": "Lecture du fichier…",
-      "verifier": "Vérification…",
-      "copier": "Copie dans ton dossier…",
-      "paquet": "Données du jeu…",
-      "extraire": "Extraction du code…",
-      "telecharger": "Téléchargement du compilateur…",
-      "verifierTelechargement": "Vérification du téléchargement…",
-      "installerCompilateur": "Installation du compilateur…",
-      "recompiler": "Traduction pour ton PC…",
-      "compiler": "Compilation…",
-      "lier": "Assemblage…",
-      "fini": "Terminé"
+    "step": {
+      "start": "Démarrage…",
+      "read": "Lecture du fichier…",
+      "verify": "Vérification…",
+      "copy": "Copie dans ton dossier…",
+      "pack": "Données du jeu…",
+      "extract": "Extraction du code…",
+      "download": "Téléchargement du compilateur…",
+      "verifyDownload": "Vérification du téléchargement…",
+      "installCompiler": "Installation du compilateur…",
+      "recompile": "Traduction pour ton PC…",
+      "compile": "Compilation…",
+      "link": "Assemblage…",
+      "done": "Terminé"
     },
-    "reessayer": "Réessayer",
-    "erreurTitre": "La préparation n’a pas abouti",
-    "journal": "Journal",
-    "pret": "Le jeu est prêt",
-    "kitTelechargement": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
-    "kitErreur": "Le téléchargement n’a pas abouti",
-    "telecharger": "Télécharger le jeu"
+    "retry": "Réessayer",
+    "errorTitle": "La préparation n’a pas abouti",
+    "log": "Journal",
+    "ready": "Le jeu est prêt",
+    "kitDownloading": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
+    "kitError": "Le téléchargement n’a pas abouti",
+    "download": "Télécharger le jeu"
   },
-  "maj": {
-    "verification": "Vérification…",
-    "verificationEnCours": "Recherche des nouvelles versions…",
-    "verifier": "Vérifier",
-    "aJour": "Tout est à jour",
+  "update": {
+    "checking": "Vérification…",
+    "checkingLong": "Recherche des nouvelles versions…",
+    "check": "Vérifier",
+    "upToDate": "Tout est à jour",
     "versions": "Launcher {{launcher}} · jeu {{kit}}",
-    "sansNotes": "Pas de détail pour cette version.",
-    "enCours": "Mise à jour…",
-    "cible": {
+    "noNotes": "Pas de détail pour cette version.",
+    "running": "Mise à jour…",
+    "target": {
       "kit": "Jeu",
       "launcher": "Launcher"
     },
-    "etape": {
-      "chercher": "Recherche de la version…",
-      "telecharger": "Téléchargement…",
-      "installer": "Installation…"
+    "step": {
+      "check": "Recherche de la version…",
+      "download": "Téléchargement…",
+      "install": "Installation…"
     }
   }
 }

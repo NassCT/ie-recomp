@@ -1,395 +1,395 @@
 {
   "app": {
-    "jeu": "Game",
-    "langue": "Language",
-    "rechercher": "Search…",
-    "miseAJour": "Update",
-    "musique": "Music",
-    "reduire": "Minimise",
-    "agrandir": "Maximise",
-    "fermer": "Close",
-    "annuler": "Cancel",
-    "valider": "OK",
-    "ouvrir": "Open"
+    "game": "Game",
+    "language": "Language",
+    "search": "Search…",
+    "update": "Update",
+    "music": "Music",
+    "minimize": "Minimise",
+    "maximize": "Maximise",
+    "close": "Close",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "open": "Open"
   },
-  "onglets": {
-    "accueil": "Home",
-    "sauvegardes": "Saves",
+  "tabs": {
+    "home": "Home",
+    "saves": "Saves",
     "mods": "Mods",
-    "succes": "Achievements",
-    "galerie": "Gallery",
-    "parametres": "Settings"
+    "achievements": "Achievements",
+    "gallery": "Gallery",
+    "settings": "Settings"
   },
-  "aide": {
-    "jouer": "Play",
-    "retour": "Back",
-    "onglets": "Tabs",
-    "rechercher": "Search",
-    "choisir": "Select",
-    "dupliquer": "Duplicate",
-    "activer": "Enable / disable",
+  "hints": {
+    "play": "Play",
+    "back": "Back",
+    "tabs": "Tabs",
+    "search": "Search",
+    "select": "Select",
+    "duplicate": "Duplicate",
+    "toggle": "Enable / disable",
     "options": "Options",
-    "parcourir": "Browse",
-    "filtrer": "Filter",
-    "agrandir": "Enlarge",
-    "copier": "Copy",
-    "supprimer": "Delete",
-    "modifier": "Change",
-    "versionPrete": "v{{version}} ready · See what's new"
+    "browse": "Browse",
+    "filter": "Filter",
+    "enlarge": "Enlarge",
+    "copy": "Copy",
+    "delete": "Delete",
+    "edit": "Change",
+    "versionReady": "v{{version}} ready · See what's new"
   },
-  "temps": {
-    "maintenant": "just now",
-    "heures_one": "{{count}} h ago",
-    "heures_other": "{{count}} h ago",
-    "hier": "yesterday",
-    "jeu": "{{h}} h {{m}}"
+  "time": {
+    "now": "just now",
+    "hours_one": "{{count}} h ago",
+    "hours_other": "{{count}} h ago",
+    "yesterday": "yesterday",
+    "play": "{{h}} h {{m}}"
   },
-  "jeux": {
-    "feu": "Fire Storm",
-    "glace": "Blizzard",
-    "pret": "Cartridge ready",
-    "aAjouter": "Cartridge to add",
-    "ajouter": "Add",
-    "ajouterCartouche": "Add a cartridge…",
-    "plusTard": "More games may be added here later.",
-    "choisir": "Choose the game"
+  "games": {
+    "fire": "Fire Storm",
+    "ice": "Blizzard",
+    "ready": "Cartridge ready",
+    "toAdd": "Cartridge to add",
+    "add": "Add",
+    "addCartridge": "Add a cartridge…",
+    "later": "More games may be added here later.",
+    "choose": "Choose the game"
   },
-  "langues": {
-    "titre": "Launcher language",
-    "complet": "Complete",
-    "communaute": "Community · {{pct}} %",
-    "ajouter": "Add a language…",
+  "languages": {
+    "title": "Launcher language",
+    "complete": "Complete",
+    "community": "Community · {{pct}} %",
+    "add": "Add a language…",
     "note": "The game keeps the cartridge's language: this only changes the launcher."
   },
-  "accueil": {
-    "derniere": "Last played · {{quand}}",
-    "resume": "{{joueur}} · {{equipe}} · chapter {{chapitre}}",
-    "continuer": "Continue",
-    "nouvelle": "New game",
-    "choisie": "Selected save",
-    "carteNom": "{{joueur}} · Chapter {{chapitre}}",
-    "carteInfo": "{{equipe}} · {{joueurs}} players · {{temps}} · {{quand}}",
-    "niveau": "Lv.",
-    "changer": "Change ({{count}})",
-    "importer": "Import",
-    "changerTitre": "Change save",
-    "menuInfo": "{{equipe}} · Lv. {{niveau}} · {{quand}}",
-    "gerer": "Manage saves",
-    "nb_one": "{{count}} save",
-    "nb_other": "{{count}} saves",
-    "enJeu": "Playing",
-    "erreur": "The game could not start: {{raison}}"
+  "home": {
+    "lastPlayed": "Last played · {{when}}",
+    "summary": "{{player}} · {{team}} · chapter {{chapter}}",
+    "continue": "Continue",
+    "newGame": "New game",
+    "selected": "Selected save",
+    "cardName": "{{player}} · Chapter {{chapter}}",
+    "cardInfo": "{{team}} · {{members}} players · {{time}} · {{when}}",
+    "level": "Lv.",
+    "change": "Change ({{count}})",
+    "import": "Import",
+    "changeTitle": "Change save",
+    "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
+    "manage": "Manage saves",
+    "count_one": "{{count}} save",
+    "count_other": "{{count}} saves",
+    "playing": "Playing",
+    "error": "The game could not start: {{reason}}"
   },
-  "sauvegardes": {
-    "titre": "Saves",
-    "compte_one": "{{count}} save · {{jeu}}",
-    "compte_other": "{{count}} saves · {{jeu}}",
-    "recentes": "Recent",
-    "chapitre": "Chapter",
-    "niveau": "Level",
-    "importer": "Import",
-    "importerSav": "Import a save (.sav)",
-    "dossier": "Saves are kept in your data: Settings > Folders.",
-    "choisie": "Selected save",
-    "effectif": "Roster",
-    "temps": "Time",
-    "succes": "Achievements",
-    "equipe": "Team {{equipe}} · last played {{quand}}",
-    "chapitreSur": "Ch. {{chapitre}} / 10",
-    "jouer": "Play",
-    "dupliquer": "Duplicate",
-    "exporter": "Export",
-    "supprimer": "Delete",
-    "nouvelle": "New game",
-    "importee": "Save imported",
-    "dupliquee": "Save duplicated",
-    "exportee": "Save exported",
-    "supprimee": "Save deleted (kept in saves/supprimees)",
-    "supprimerTitre": "Delete this save?",
-    "supprimerTexte": "“{{nom}}” will be removed from the list. The file is kept in the saves/supprimees folder: you can put it back by hand.",
-    "renommer": "Rename",
-    "renommerTitre": "Rename this save",
-    "renommerTexte": "Leave empty to go back to the default name (player and chapter).",
-    "renommee": "Save renamed",
-    "copie": "Copy",
-    "copieN": "Copy {{n}}"
+  "saves": {
+    "title": "Saves",
+    "count_one": "{{count}} save · {{game}}",
+    "count_other": "{{count}} saves · {{game}}",
+    "recent": "Recent",
+    "chapter": "Chapter",
+    "level": "Level",
+    "import": "Import",
+    "importSav": "Import a save (.sav)",
+    "folder": "Saves are kept in your data: Settings > Folders.",
+    "selected": "Selected save",
+    "members": "Roster",
+    "time": "Time",
+    "achievements": "Achievements",
+    "team": "Team {{team}} · last played {{when}}",
+    "chapterOf": "Ch. {{chapter}} / 10",
+    "play": "Play",
+    "duplicate": "Duplicate",
+    "export": "Export",
+    "delete": "Delete",
+    "newGame": "New game",
+    "imported": "Save imported",
+    "duplicated": "Save duplicated",
+    "exported": "Save exported",
+    "deleted": "Save deleted (kept in saves/deleted)",
+    "deleteTitle": "Delete this save?",
+    "deleteText": "“{{name}}” will be removed from the list. The file is kept in the saves/deleted folder: you can put it back by hand.",
+    "rename": "Rename",
+    "renameTitle": "Rename this save",
+    "renameText": "Leave empty to go back to the default name (player and chapter).",
+    "renamed": "Save renamed",
+    "copy": "Copy",
+    "copyN": "Copy {{n}}"
   },
   "mods": {
-    "titre": "Mods",
-    "dossier": "Open folder",
-    "installer": "Install a mod",
-    "glisser": "Drop a mod here or click to install it",
-    "cartouche": "Mods never change your cartridge: they apply at launch.",
-    "maj": "Update",
-    "etatActif": "Mod enabled",
-    "etatInactif": "Mod disabled",
-    "auteur": "Author",
+    "title": "Mods",
+    "folder": "Open folder",
+    "install": "Install a mod",
+    "drop": "Drop a mod here or click to install it",
+    "cartridge": "Mods never change your cartridge: they apply at launch.",
+    "update": "Update",
+    "stateOn": "Mod enabled",
+    "stateOff": "Mod disabled",
+    "author": "Author",
     "version": "Version",
     "compatible": "Compatible",
-    "aJour": "{{version}} · up to date",
-    "active": "Enabled",
-    "desactive": "Disabled",
+    "upToDate": "{{version}} · up to date",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
     "options": "Options",
-    "desinstaller": "Uninstall",
-    "exemples": {
+    "uninstall": "Uninstall",
+    "examples": {
       "wide": {
-        "nom": "Widescreen",
+        "name": "Widescreen",
         "desc": "Shows more of the pitch during matches",
         "long": "Widens the view on both screens during matches and exploration, without stretching the picture.",
-        "avert": "Some menu screens keep their original size."
+        "warning": "Some menu screens keep their original size."
       },
       "fast": {
-        "nom": "Fast cutscenes",
+        "name": "Fast cutscenes",
         "desc": "Skips through dialogue you've already seen",
         "long": "Speeds up dialogue and scenes you have already seen.",
-        "avert": ""
+        "warning": ""
       },
       "hdfont": {
-        "nom": "HD font",
+        "name": "HD font",
         "desc": "Sharper game text at high resolution",
         "long": "Redraws the game's text at high resolution.",
-        "avert": ""
+        "warning": ""
       }
     },
-    "installes_one": "{{count}} installed",
-    "installes_other": "{{count}} installed",
-    "actifs_one": "{{count}} enabled",
-    "actifs_other": "{{count}} enabled"
+    "installed_one": "{{count}} installed",
+    "installed_other": "{{count}} installed",
+    "active_one": "{{count}} enabled",
+    "active_other": "{{count}} enabled"
   },
-  "succes": {
-    "titre": "Achievements",
-    "sauvegarde": "Save: {{nom}}",
-    "progression": "Progress",
-    "tous": "All",
-    "debloques": "Unlocked",
-    "enCours": "In progress",
-    "verrouilles": "Locked",
-    "liste": {
+  "achievements": {
+    "title": "Achievements",
+    "save": "Save: {{name}}",
+    "progress": "Progress",
+    "all": "All",
+    "unlocked": "Unlocked",
+    "inProgress": "In progress",
+    "locked": "Locked",
+    "list": {
       "first_save": {
-        "nom": "Kickoff",
+        "name": "Kickoff",
         "desc": "First save"
       },
       "chapter": {
-        "nom": "Chapter {{n}}",
+        "name": "Chapter {{n}}",
         "desc": "Reach chapter {{n}}"
       },
       "story_finished": {
-        "nom": "Fire Storm",
+        "name": "Fire Storm",
         "desc": "Finish the story"
       },
       "level": {
-        "nom": "Team level {{n}}",
+        "name": "Team level {{n}}",
         "desc": "Team level {{n}}"
       },
       "members": {
-        "nom": "{{n}} players",
+        "name": "{{n}} players",
         "desc": "{{n}} players on the roster"
       },
       "play": {
-        "nom": "{{n}} hours played",
+        "name": "{{n}} hours played",
         "desc": "The save's play time"
       }
     }
   },
-  "galerie": {
-    "titre": "Gallery",
-    "compte_one": "{{count}} screenshot · F12 in game",
-    "compte_other": "{{count}} screenshots · F12 in game",
-    "dossier": "Open folder"
+  "gallery": {
+    "title": "Gallery",
+    "count_one": "{{count}} screenshot · F12 in game",
+    "count_other": "{{count}} screenshots · F12 in game",
+    "folder": "Open folder"
   },
-  "parametres": {
-    "titre": "Settings",
-    "sousTitre": "Launcher and game settings",
-    "reinitialiser": "Reset",
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Launcher and game settings",
+    "reset": "Reset",
     "sections": {
-      "affichage": "Display",
-      "son": "Sound",
-      "commandes": "Controls",
-      "langue": "Language",
-      "majs": "Updates",
-      "dossiers": "Folders",
-      "apropos": "About",
-      "sauvegardes": "Saves"
+      "display": "Display",
+      "sound": "Sound",
+      "controls": "Controls",
+      "language": "Language",
+      "updates": "Updates",
+      "folders": "Folders",
+      "about": "About",
+      "saves": "Saves"
     },
-    "aVenir": "This section is coming soon.",
+    "comingSoon": "This section is coming soon.",
     "mode": {
-      "nom": "Display mode",
+      "name": "Display mode",
       "desc": "Window or full screen",
-      "fenetre": "Window",
-      "plein": "Full screen",
-      "sansBordure": "Borderless"
+      "windowed": "Window",
+      "fullscreen": "Full screen",
+      "borderless": "Borderless"
     },
-    "nettete": {
-      "nom": "Sharpness",
+    "sharpness": {
+      "name": "Sharpness",
       "desc": "Game render resolution"
     },
-    "ecrans": {
-      "nom": "Screen layout",
+    "screens": {
+      "name": "Screen layout",
       "desc": "How to place the two DS screens",
-      "cote": "Side by side",
-      "empiles": "Stacked",
-      "seul": "Single"
+      "sideBySide": "Side by side",
+      "stacked": "Stacked",
+      "single": "Single"
     },
-    "lissage": {
-      "nom": "Image smoothing",
+    "smoothing": {
+      "name": "Image smoothing",
       "desc": "Softens the pixels",
-      "net": "Sharp",
-      "lisse": "Smooth"
+      "sharp": "Sharp",
+      "smooth": "Smooth"
     },
-    "luminosite": {
-      "nom": "Brightness",
+    "brightness": {
+      "name": "Brightness",
       "desc": "Game picture setting"
     },
     "vsync": {
-      "nom": "Vertical sync",
+      "name": "Vertical sync",
       "desc": "Prevents screen tearing"
     },
-    "icones": {
-      "nom": "Button icons",
+    "buttonIcons": {
+      "name": "Button icons",
       "desc": "The buttons shown at the bottom of the screen",
-      "choix": {
+      "choices": {
         "auto": "Auto",
         "xbox": "Xbox",
         "playstation": "PlayStation",
         "nintendo": "Nintendo",
-        "clavier": "Keyboard"
+        "keyboard": "Keyboard"
       }
     },
-    "copies": {
-      "nom": "Backups",
+    "backups": {
+      "name": "Backups",
       "desc": "A copy of the save before each session, to go back in one click."
     },
-    "place": {
-      "nom": "Space for backups",
+    "space": {
+      "name": "Space for backups",
       "desc": "The oldest go first; the last 3 of each save are always kept.",
-      "illimitee": "Unlimited"
+      "unlimited": "Unlimited"
     },
-    "utilisee": {
-      "nom": "Space used",
-      "copies_one": "{{count}} backup",
-      "copies_other": "{{count}} backups",
-      "sur": "{{utilise}} / {{max}}",
-      "seule": "{{utilise}} used"
+    "used": {
+      "name": "Space used",
+      "backups_one": "{{count}} backup",
+      "backups_other": "{{count}} backups",
+      "ofMax": "{{used}} / {{max}}",
+      "total": "{{used}} used"
     },
-    "rapides": {
-      "nom": "Also back up quick saves",
+    "states": {
+      "name": "Also back up quick saves",
       "desc": "About 6 MB each: the space fills up faster."
     },
-    "dossierCopies": {
-      "nom": "Backups folder",
+    "backupsFolder": {
+      "name": "Backups folder",
       "desc": "A backup is restored from the Saves page."
     },
-    "donnees": {
-      "nom": "Player data"
+    "data": {
+      "name": "Player data"
     },
-    "captures": {
-      "nom": "Screenshots"
+    "shots": {
+      "name": "Screenshots"
     },
-    "jeuPrepare": {
-      "nom": "Cartridge and prepared game"
+    "game": {
+      "name": "Cartridge and prepared game"
     },
-    "reprendre": {
-      "nom": "Bring back an old installation",
+    "importInstall": {
+      "name": "Bring back an old installation",
       "desc": "Copies the saves, mods, screenshots and settings from an old game folder. Nothing there is deleted.",
-      "bouton": "Choose the folder…",
-      "fait": "Brought back: {{saves}} saves, {{mods}} mods, {{captures}} screenshots"
+      "button": "Choose the folder…",
+      "done": "Brought back: {{saves}} saves, {{mods}} mods, {{shots}} screenshots"
     },
-    "majs": {
-      "installee": "Installed: {{version}}",
-      "prete": "{{version}} ready",
-      "derniere": "latest",
-      "verifier": "New versions",
+    "updates": {
+      "installed": "Installed: {{version}}",
+      "ready": "{{version}} ready",
+      "latest": "latest",
+      "check": "New versions",
       "source": "Read from the launcher's public repository, no account needed"
     }
   },
-  "nouveautes": {
-    "titre": "What's new",
-    "prete": "Version {{version}} · ready to install",
-    "maj": "Update",
-    "plusTard": "Later"
+  "news": {
+    "title": "What's new",
+    "ready": "Version {{version}} · ready to install",
+    "update": "Update",
+    "later": "Later"
   },
-  "vide": {
-    "sauvegardesTitre": "No save",
-    "sauvegardes": "No save yet. Start a new game, import a .sav save, or bring back an old installation (Settings > Folders).",
-    "capturesTitre": "No screenshot",
-    "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
-    "modsTitre": "No mod",
+  "empty": {
+    "savesTitle": "No save",
+    "saves": "No save yet. Start a new game, import a .sav save, or bring back an old installation (Settings > Folders).",
+    "shotsTitle": "No screenshot",
+    "shots": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
+    "modsTitle": "No mod",
     "mods": "Drop a mod (a folder or a .zip with its mod.ini) into the game’s “mods” folder: it will show up here."
   },
-  "taille": {
-    "ko": "{{n}} KB",
-    "mo": "{{n}} MB",
-    "go": "{{n}} GB"
+  "size": {
+    "kb": "{{n}} KB",
+    "mb": "{{n}} MB",
+    "gb": "{{n}} GB"
   },
-  "copies": {
-    "titre": "Backups",
-    "titreDe": "Backups of “{{nom}}”",
-    "aucune": "No backup yet: one is made before each session.",
-    "derniere": "The most recent",
-    "remettre": "Restore",
-    "remettreTitre": "Restore this backup?",
-    "remettreTexte": "“{{nom}}” will go back to this backup. The current save is backed up first: you can come back to it.",
-    "remise": "Backup restored",
-    "explication": "A backup is made before each session (settings in Settings > Saves)."
+  "backups": {
+    "title": "Backups",
+    "titleOf": "Backups of “{{name}}”",
+    "none": "No backup yet: one is made before each session.",
+    "latest": "The most recent",
+    "restore": "Restore",
+    "restoreTitle": "Restore this backup?",
+    "restoreText": "“{{name}}” will go back to this backup. The current save is backed up first: you can come back to it.",
+    "restored": "Backup restored",
+    "explanation": "A backup is made before each session (settings in Settings > Saves)."
   },
   "prep": {
-    "bienvenue": "Welcome to IE Recomp",
+    "welcome": "Welcome to IE Recomp",
     "intro": "To play, you need your French Inazuma Eleven 2 cartridge. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
-    "introuvableTitre": "Cartridge not found",
-    "introuvable": "The copy of your cartridge is no longer in your folder. Give it again: your saves, mods and screenshots are untouched.",
-    "deposer": "Drop your cartridge here",
-    "deposerTexte": "The .nds file, dragged onto the window. It is checked before being copied.",
-    "choisir": "Choose the cartridge",
-    "ancienne": "Already playing with the old launcher? Bring back your saves, mods and screenshots.",
-    "titre": "Preparing the game",
-    "refaireTitre": "Updating the game",
-    "attente": "Only the first time and after some updates: a few minutes. You can leave the window open.",
-    "fichiers": "{{done}} / {{total}} files · {{threads}} cores",
+    "missingTitle": "Cartridge not found",
+    "missing": "The copy of your cartridge is no longer in your folder. Give it again: your saves, mods and screenshots are untouched.",
+    "drop": "Drop your cartridge here",
+    "dropText": "The .nds file, dragged onto the window. It is checked before being copied.",
+    "choose": "Choose the cartridge",
+    "oldInstall": "Already playing with the old launcher? Bring back your saves, mods and screenshots.",
+    "title": "Preparing the game",
+    "rebuildTitle": "Updating the game",
+    "wait": "Only the first time and after some updates: a few minutes. You can leave the window open.",
+    "files": "{{done}} / {{total}} files · {{threads}} cores",
     "phase": {
-      "cartouche": "Read the cartridge",
-      "traduire": "Translate the code",
-      "compiler": "Build the game",
-      "lier": "Assemble"
+      "cartridge": "Read the cartridge",
+      "translate": "Translate the code",
+      "compile": "Build the game",
+      "link": "Assemble"
     },
-    "etape": {
-      "depart": "Starting…",
-      "lire": "Reading the file…",
-      "verifier": "Checking…",
-      "copier": "Copying into your folder…",
-      "paquet": "Game data…",
-      "extraire": "Extracting the code…",
-      "telecharger": "Downloading the compiler…",
-      "verifierTelechargement": "Checking the download…",
-      "installerCompilateur": "Installing the compiler…",
-      "recompiler": "Translating for your PC…",
-      "compiler": "Compiling…",
-      "lier": "Assembling…",
-      "fini": "Done"
+    "step": {
+      "start": "Starting…",
+      "read": "Reading the file…",
+      "verify": "Checking…",
+      "copy": "Copying into your folder…",
+      "pack": "Game data…",
+      "extract": "Extracting the code…",
+      "download": "Downloading the compiler…",
+      "verifyDownload": "Checking the download…",
+      "installCompiler": "Installing the compiler…",
+      "recompile": "Translating for your PC…",
+      "compile": "Compiling…",
+      "link": "Assembling…",
+      "done": "Done"
     },
-    "reessayer": "Try again",
-    "erreurTitre": "Preparation did not finish",
-    "journal": "Log",
-    "pret": "The game is ready",
-    "kitTelechargement": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
-    "kitErreur": "The download did not finish",
-    "telecharger": "Download the game"
+    "retry": "Try again",
+    "errorTitle": "Preparation did not finish",
+    "log": "Log",
+    "ready": "The game is ready",
+    "kitDownloading": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
+    "kitError": "The download did not finish",
+    "download": "Download the game"
   },
-  "maj": {
-    "verification": "Checking…",
-    "verificationEnCours": "Looking for new versions…",
-    "verifier": "Check",
-    "aJour": "Everything is up to date",
+  "update": {
+    "checking": "Checking…",
+    "checkingLong": "Looking for new versions…",
+    "check": "Check",
+    "upToDate": "Everything is up to date",
     "versions": "Launcher {{launcher}} · game {{kit}}",
-    "sansNotes": "No details for this version.",
-    "enCours": "Updating…",
-    "cible": {
+    "noNotes": "No details for this version.",
+    "running": "Updating…",
+    "target": {
       "kit": "Game",
       "launcher": "Launcher"
     },
-    "etape": {
-      "chercher": "Looking for the version…",
-      "telecharger": "Downloading…",
-      "installer": "Installing…"
+    "step": {
+      "check": "Looking for the version…",
+      "download": "Downloading…",
+      "install": "Installing…"
     }
   }
 }

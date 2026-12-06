@@ -5,7 +5,7 @@ import { Icon, LineIcon } from "../icons/Icon";
 import type { Achievement, Save } from "../data/types";
 import { saveName } from "../lib/format";
 
-type Filter = "tous" | "debloques" | "enCours" | "verrouilles";
+type Filter = "all" | "unlocked" | "inProgress" | "locked";
 const state = (a: Achievement) => (a.progress >= 1 ? "unlocked" : a.progress > 0 ? "progress" : "locked");
 
 /** Nom et description d'un succès à partir de son identifiant (chapter_03 → « Chapitre 3 »). */
@@ -15,26 +15,26 @@ function useLabel() {
     const m = id.match(/^(chapter|level|members|play)_(\d+)h?$/);
     const key = m ? m[1] : id;
     const n = m ? Number(m[2]) : undefined;
-    return { name: t(`succes.liste.${key}.nom`, { n }), desc: t(`succes.liste.${key}.desc`, { n }) };
+    return { name: t(`achievements.list.${key}.name`, { n }), desc: t(`achievements.list.${key}.desc`, { n }) };
   };
 }
 
-export function Succes({ list, save }: { list: Achievement[]; save: Save }) {
+export function Achievements({ list, save }: { list: Achievement[]; save: Save }) {
   const { t } = useTranslation();
   const label = useLabel();
-  const [filter, setFilter] = useState<Filter>("tous");
+  const [filter, setFilter] = useState<Filter>("all");
   const got = list.filter((a) => a.progress >= 1).length;
-  const shown = list.filter((a) => filter === "tous" || (filter === "debloques" && a.progress >= 1)
-    || (filter === "enCours" && a.progress > 0 && a.progress < 1) || (filter === "verrouilles" && a.progress === 0));
+  const shown = list.filter((a) => filter === "all" || (filter === "unlocked" && a.progress >= 1)
+    || (filter === "inProgress" && a.progress > 0 && a.progress < 1) || (filter === "locked" && a.progress === 0));
   return (
     <>
-      <div className="ttl"><h1>{t("succes.titre")}</h1><span>{t("succes.sauvegarde", { nom: saveName(t, save) })}</span></div>
+      <div className="ttl"><h1>{t("achievements.title")}</h1><span>{t("achievements.save", { name: saveName(t, save) })}</span></div>
       <div className="tools"><Sk size="sm" icon="save">{saveName(t, save)} <LineIcon name="down" /></Sk></div>
       <div className="vp summary">
         <div className="big">{got}<small>/ {list.length}</small></div>
-        <div className="pb"><div className="row2">{t("succes.progression")}<b>{Math.round((100 * got) / list.length)} %</b></div><Bar value={got / list.length} /></div>
+        <div className="pb"><div className="row2">{t("achievements.progress")}<b>{Math.round((100 * got) / list.length)} %</b></div><Bar value={got / list.length} /></div>
         <div className="filters">
-          {(["tous", "debloques", "enCours", "verrouilles"] as Filter[]).map((f) => <Sk key={f} size="sm" on={filter === f} onClick={() => setFilter(f)}>{t(`succes.${f}`)}</Sk>)}
+          {(["all", "unlocked", "inProgress", "locked"] as Filter[]).map((f) => <Sk key={f} size="sm" on={filter === f} onClick={() => setFilter(f)}>{t(`achievements.${f}`)}</Sk>)}
         </div>
       </div>
       <div className="agrid">

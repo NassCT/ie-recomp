@@ -11,17 +11,17 @@ import { cancelPrepare, mockPrepError, mockPrepStep, openFolder, pickCartridge, 
 
 /** Les quatre temps de la préparation, et la part de chacun dans la barre. */
 const phases = [
-  { id: "cartouche", steps: ["lire", "verifier", "copier", "paquet", "extraire"], from: 0, to: 0.12 },
-  { id: "traduire", steps: ["telecharger", "verifierTelechargement", "installerCompilateur", "recompiler"], from: 0.12, to: 0.2 },
-  { id: "compiler", steps: ["compiler"], from: 0.2, to: 0.96 },
-  { id: "lier", steps: ["lier", "fini"], from: 0.96, to: 1 },
+  { id: "cartridge", steps: ["read", "verify", "copy", "pack", "extract"], from: 0, to: 0.12 },
+  { id: "translate", steps: ["download", "verifyDownload", "installCompiler", "recompile"], from: 0.12, to: 0.2 },
+  { id: "compile", steps: ["compile"], from: 0.2, to: 0.96 },
+  { id: "link", steps: ["link", "done"], from: 0.96, to: 1 },
 ] as const;
 
 /** La part de chaque étape dans son temps : celles qui durent le plus comptent plus. Le
  *  téléchargement du compilateur n'a lieu que sous Windows, et une seule fois. */
 const share: Record<string, [number, number]> = {
-  lire: [0, 0.1], verifier: [0.1, 0.4], copier: [0.4, 0.5], paquet: [0.5, 0.85], extraire: [0.85, 1],
-  telecharger: [0, 0.8], verifierTelechargement: [0.8, 0.85], installerCompilateur: [0.85, 0.9], recompiler: [0.9, 1],
+  read: [0, 0.1], verify: [0.1, 0.4], copy: [0.4, 0.5], pack: [0.5, 0.85], extract: [0.85, 1],
+  download: [0, 0.8], verifyDownload: [0.8, 0.85], installCompiler: [0.85, 0.9], recompile: [0.9, 1],
 };
 
 function overall(s: PrepStep | null): { phase: number; value: number } {
@@ -31,7 +31,7 @@ function overall(s: PrepStep | null): { phase: number; value: number } {
   let inside = Math.max(0, s.progress);
   const range = share[s.step];
   if (range) inside = range[0] + (range[1] - range[0]) * Math.max(0, s.progress);
-  if (s.step === "fini") inside = 1;
+  if (s.step === "done") inside = 1;
   return { phase, value: p.from + (p.to - p.from) * inside };
 }
 
@@ -103,29 +103,29 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
   if (state === "noSdk") {
     return (
       <div className="page prep">
-        <h2 className="prep-h">{t("prep.bienvenue")}</h2>
-        <p className="prep-sub">{t("prep.kitTelechargement")}</p>
+        <h2 className="prep-h">{t("prep.welcome")}</h2>
+        <p className="prep-sub">{t("prep.kitDownloading")}</p>
         {kit.error && (
           <div className="prep-card err">
             <Icon name="info" />
-            <div className="tx"><b>{t("prep.kitErreur")}</b><p>{cap(kit.error)}</p></div>
+            <div className="tx"><b>{t("prep.kitError")}</b><p>{cap(kit.error)}</p></div>
           </div>
         )}
         {kit.running ? <div className="prep-run"><UpdateProgress running={kit.running} /></div>
-          : <Act label={t(kit.error ? "prep.reessayer" : "prep.telecharger")} icon={kit.error ? "refresh" : "import"} onClick={kit.onDownload} />}
+          : <Act label={t(kit.error ? "prep.retry" : "prep.download")} icon={kit.error ? "refresh" : "import"} onClick={kit.onDownload} />}
       </div>
     );
   }
 
   const { phase, value } = overall(step);
-  const [total, threads] = step?.step === "compiler" ? step.detail.split("|").map(Number) : [0, 0];
+  const [total, threads] = step?.step === "compile" ? step.detail.split("|").map(Number) : [0, 0];
   const done = Math.round(Math.max(0, step?.progress ?? 0) * total);
 
   if (busy || (state === "needsBuild" && !error)) {
     return (
       <div className="page prep">
-        <h2 className="prep-h">{t(state === "needsBuild" && !step?.step.match(/lire|verifier|copier|paquet|extraire/) ? "prep.refaireTitre" : "prep.titre")}</h2>
-        <p className="prep-sub">{t("prep.attente")}</p>
+        <h2 className="prep-h">{t(state === "needsBuild" && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
+        <p className="prep-sub">{t("prep.wait")}</p>
         <div className="prep-run">
           <div className="prep-total"><Bar value={value} /><em>{Math.round(value * 100)} %</em></div>
           <ol className="prep-steps">
@@ -134,13 +134,13 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
                 <i>{i < phase ? <Icon name="check" /> : i + 1}</i>
                 <span>
                   <b>{t(`prep.phase.${p.id}`)}</b>
-                  {i === phase && <small>{p.id === "compiler" && total ? t("prep.fichiers", { done, total, threads })
-                    : step ? t(`prep.etape.${step.step}`) + (step.progress >= 0 && step.progress < 1 ? ` ${Math.round(step.progress * 100)} %` : "") : t("prep.etape.depart")}</small>}
+                  {i === phase && <small>{p.id === "compile" && total ? t("prep.files", { done, total, threads })
+                    : step ? t(`prep.step.${step.step}`) + (step.progress >= 0 && step.progress < 1 ? ` ${Math.round(step.progress * 100)} %` : "") : t("prep.step.start")}</small>}
                 </span>
               </li>
             ))}
           </ol>
-          <div className="prep-ft"><Sk size="sm" onClick={() => cancelPrepare()}>{t("app.annuler")}</Sk></div>
+          <div className="prep-ft"><Sk size="sm" onClick={() => cancelPrepare()}>{t("app.cancel")}</Sk></div>
         </div>
       </div>
     );
@@ -149,31 +149,31 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
   return (
     <div className="page prep">
       {/* Déjà des sauvegardes : la copie de la cartouche a disparu (dossier local effacé…). */}
-      <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.titre" : returning ? "prep.introuvableTitre" : "prep.bienvenue")}</h2>
-      <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.attente" : returning ? "prep.introuvable" : "prep.intro")}</p>
+      <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.title" : returning ? "prep.missingTitle" : "prep.welcome")}</h2>
+      <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>
       {error && (
         <div className="prep-card err">
           <Icon name="info" />
-          <div className="tx"><b>{t("prep.erreurTitre")}</b><p>{cap(error)}</p></div>
-          <Sk size="sm" icon="folder" onClick={() => openFolder("logs").catch(() => {})}>{t("prep.journal")}</Sk>
+          <div className="tx"><b>{t("prep.errorTitle")}</b><p>{cap(error)}</p></div>
+          <Sk size="sm" icon="folder" onClick={() => openFolder("logs").catch(() => {})}>{t("prep.log")}</Sk>
         </div>
       )}
       {state === "needsCartridge" ? (
         <div className={`prep-drop${over ? " over" : ""}`} onClick={() => pickCartridge().then((p) => p && start(p)).catch((e) => setError(String(e).replace(/^Error: /, "")))}>
           <Icon name="cart" />
           <div className="tx">
-            <b>{t("prep.deposer")}</b>
-            <p>{t("prep.deposerTexte")}</p>
+            <b>{t("prep.drop")}</b>
+            <p>{t("prep.dropText")}</p>
           </div>
-          <Sk size="lg" on icon="import">{t("prep.choisir")}</Sk>
+          <Sk size="lg" on icon="import">{t("prep.choose")}</Sk>
         </div>
       ) : (
-        <Act label={t("prep.reessayer")} icon="refresh" onClick={() => start()} />
+        <Act label={t("prep.retry")} icon="refresh" onClick={() => start()} />
       )}
       {state === "needsCartridge" && !returning && (
         <div className="prep-more">
-          <p>{t("prep.ancienne")}</p>
-          <Sk size="sm" icon="folder" onClick={onImportInstall}>{t("parametres.reprendre.bouton")}</Sk>
+          <p>{t("prep.oldInstall")}</p>
+          <Sk size="sm" icon="folder" onClick={onImportInstall}>{t("settings.importInstall.button")}</Sk>
         </div>
       )}
     </div>

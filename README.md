@@ -32,11 +32,11 @@ Les données du joueur sont rangées à part du launcher, pour qu'une réinstall
 
 | Quoi | Windows | Linux |
 |---|---|---|
-| réglages (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `copies/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| réglages (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | captures | `Images\IE Recomp` | `~/Images/IE Recomp` |
-| la cartouche copiée, le kit (`kit/`), le jeu préparé (`jeu/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| la cartouche copiée (`cartridge/`), le kit (`kit/`), le jeu préparé (`game/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-Le launcher lui-même s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Avant chaque partie, une copie de sécurité des sauvegardes est faite dans `copies/`.
+Le launcher lui-même s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Avant chaque partie, une copie de sécurité des sauvegardes est faite dans `backups/`. Les dossiers d'une version plus ancienne du launcher (`copies/`, `jeu/`, `cartouche/`…) prennent leur nouveau nom tout seuls au lancement.
 
 ## Comment c'est fait
 
@@ -60,7 +60,7 @@ IE_RECOMP_DIR=/chemin/du/jeu npm run tauri dev   # tout dans un seul dossier (je
 IE_SDK_DIR=/chemin/du/kit npm run tauri dev       # un kit à soi, au lieu de celui téléchargé
 ```
 
-Dans le navigateur, l'adresse choisit l'écran : `#sauvegardes`, `#succes`, `#accueil/lang`, `#accueil/news`…
+Dans le navigateur, l'adresse choisit l'écran : `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`… ; `?empty` montre les écrans sans données, `?prep=cartridge|compile|error|kit` la préparation, `?update=1` des mises à jour.
 
 Les illustrations : sans image, le launcher affiche un dégradé neutre. Pour voir de vraies illustrations en développement, dépose tes propres images extraites de **ta** cartouche dans `public/art/` (`a05.png`, `a18.png`…). Ce dossier est ignoré par Git.
 

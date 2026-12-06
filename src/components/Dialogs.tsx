@@ -17,7 +17,7 @@ export function Confirm({ title, text, ok, danger, onOk, onCancel }: {
       <div className="bd"><p>{text}</p></div>
       <div className="ft">
         <Sk size="lg" red={danger} icon={danger ? "trash" : undefined} onClick={onOk}>{ok}</Sk>
-        <Sk size="lg" onClick={onCancel}>{t("app.annuler")}</Sk>
+        <Sk size="lg" onClick={onCancel}>{t("app.cancel")}</Sk>
       </div>
     </div>
   );
@@ -39,8 +39,8 @@ export function Prompt({ title, text, value, placeholder, onOk, onCancel }: {
         <p>{text}</p>
       </div>
       <div className="ft">
-        <Sk size="lg" on type="submit">{t("app.valider")}</Sk>
-        <Sk size="lg" onClick={onCancel}>{t("app.annuler")}</Sk>
+        <Sk size="lg" on type="submit">{t("app.ok")}</Sk>
+        <Sk size="lg" onClick={onCancel}>{t("app.cancel")}</Sk>
       </div>
     </form>
   );
@@ -57,20 +57,20 @@ export function Backups({ title, list, onRestore, onClose }: { title: string; li
     <div className="vp modal confirm backups" role="dialog" aria-modal="true">
       <div className="hd"><h2>{title}</h2></div>
       <div className="bd">
-        {list === null ? null : list.length === 0 ? <p>{t("copies.aucune")}</p> : (
+        {list === null ? null : list.length === 0 ? <p>{t("backups.none")}</p> : (
           <div className="blist">
             {list.map((b, i) => (
               <div key={b.id} className="brow">
                 <Icon name="clock" />
-                <div className="tx"><b>{when(b)}</b><small>{i === 0 ? `${t("copies.derniere")} · ` : ""}{size(t, b.size, i18n.language)}</small></div>
-                <Sk size="sm" icon="refresh" onClick={() => onRestore(b)}>{t("copies.remettre")}</Sk>
+                <div className="tx"><b>{when(b)}</b><small>{i === 0 ? `${t("backups.latest")} · ` : ""}{size(t, b.size, i18n.language)}</small></div>
+                <Sk size="sm" icon="refresh" onClick={() => onRestore(b)}>{t("backups.restore")}</Sk>
               </div>
             ))}
           </div>
         )}
-        <p className="hint">{t("copies.explication")}</p>
+        <p className="hint">{t("backups.explanation")}</p>
       </div>
-      <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.fermer")}</Sk></div>
+      <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
     </div>
   );
 }

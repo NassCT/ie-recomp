@@ -1,0 +1,41 @@
+import { useTranslation } from "react-i18next";
+import { Act, Chapters, Sk } from "../components/ui";
+import { LineIcon } from "../icons/Icon";
+import { Art } from "../lib/art";
+import { ago, playTime, saveName } from "../lib/format";
+import type { Save } from "../data/types";
+
+/** Home : l'illustration en grand, Continuer, et la seule sauvegarde choisie. */
+export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onImport }: {
+  save: Save; count: number; running: boolean; error: string | null; menuOpen: boolean; onChange: () => void; onPlay: () => void; onImport: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const when = ago(t, save.lastPlayed, i18n.language);
+  return (
+    <>
+      <div className="hero">
+        <div className="label">{t("home.lastPlayed", { when: when })}</div>
+        <div className="logo">IE <span>RECOMP</span></div>
+        <p>{t("home.summary", { player: save.player, team: save.team, chapter: save.chapter })}</p>
+        <Act label={t(running ? "home.playing" : "home.continue")} busy={running} onClick={onPlay} />
+        {error && <div className="play-error">{t("home.error", { reason: error })}</div>}
+      </div>
+      <div className="strip">
+        <div className="hsave">
+          <Art id={save.art} className="hthumb" />
+          <div className="in">
+            <div className="lab">{t("home.selected")}</div>
+            <b>{saveName(t, save)}</b>
+            <small>{t("home.cardInfo", { team: save.team, members: save.members, time: playTime(t, save.playMinutes), when: when })}</small>
+            <Chapters done={save.chapter} />
+          </div>
+          <div className="lv">{t("home.level")}<em>{save.level}</em></div>
+        </div>
+        <div className="side2">
+          {count > 1 && <Sk icon="save" on={menuOpen} onClick={onChange}>{t("home.change", { count })} <LineIcon name="down" /></Sk>}
+          <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -92,7 +92,7 @@ pub struct SaveFile {
     pub id: String,
     /// Date de la dernière modification, en millisecondes depuis 1970.
     pub modified: u64,
-    /// Le nom donné par le joueur et le numéro de copie (à côté, dans `<nom>-<n>.nom.json`).
+    /// Le nom donné par le joueur et le numéro de copie (à côté, dans `<nom>-<n>.label.json`).
     #[serde(flatten)]
     pub label: Label,
     #[serde(flatten)]
@@ -112,7 +112,7 @@ pub struct Label {
 }
 
 fn label_of(path: &Path) -> std::path::PathBuf {
-    path.with_extension("nom.json")
+    path.with_extension("label.json")
 }
 
 fn read_label(path: &Path) -> Label {
@@ -151,7 +151,7 @@ pub fn list(dir: &Path) -> Vec<SaveFile> {
 // ---------- gérer les fichiers : mêmes règles que l'ancien launcher (launcher/saves.cpp) ----------
 // Chaque sauvegarde s'appelle « <nom>-<n>.sav » : le nom en minuscules ASCII (lettres et chiffres),
 // n le premier numéro libre. Ses succès sont dans « <nom>-<n>.achievements.json », à côté : ils
-// suivent la sauvegarde quand elle est copiée. Une sauvegarde supprimée va dans saves/supprimees/
+// suivent la sauvegarde quand elle est copiée. Une sauvegarde supprimée va dans saves/deleted/
 // (on peut la remettre à la main) : rien n'est effacé pour de bon.
 
 /// Le nom de fichier tiré d'un nom (« Mark » → « mark »), vide s'il ne reste rien.
@@ -235,8 +235,8 @@ pub fn duplicate(dir: &Path, id: &str) -> Result<String, String> {
     let label = read_label(&from);
     // Sans nom donné, ce sont les sauvegardes du même joueur qui comptent.
     let key = |f: &SaveFile| match &f.label.name {
-        Some(n) => format!("nom:{n}"),
-        None => format!("joueur:{}", f.summary.player),
+        Some(n) => format!("name:{n}"),
+        None => format!("player:{}", f.summary.player),
     };
     let all = list(dir);
     let mine = all.iter().find(|f| f.id == id).map(key).unwrap_or_default();
@@ -260,10 +260,10 @@ pub fn export(dir: &Path, id: &str, to: &Path) -> Result<(), String> {
     std::fs::copy(&from, to).map(|_| ()).map_err(|e| format!("copie vers {} impossible : {e}", to.display()))
 }
 
-/// Met la sauvegarde (et ses succès) de côté dans saves/supprimees/.
+/// Met la sauvegarde (et ses succès) de côté dans saves/deleted/.
 pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     let from = checked(dir, id)?;
-    let bin = dir.join("supprimees");
+    let bin = dir.join("deleted");
     std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
     let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
     let name = (0..).map(|n| if n == 0 { format!("{stem}.sav") } else { format!("{stem}.{n}.sav") }).find(|f| !bin.join(f).exists()).unwrap();
@@ -308,7 +308,7 @@ mod tests {
     }
 
     #[test]
-    fn resume() {
+    fn summary() {
         let s = read(&save(Some(5), true));
         assert!(s.valid && !s.empty && !s.unknown);
         assert_eq!((s.chapter, s.level, s.members, s.play_frames), (5, 7, 9, 266_922));
@@ -317,37 +317,37 @@ mod tests {
     }
 
     #[test]
-    fn histoire_finie() {
+    fn story_finished() {
         let s = read(&save(Some(11), true));
         assert_eq!((s.chapter, s.finished), (10, true));
         assert_eq!(read(&save(Some(10), true)).finished, false);
     }
 
     #[test]
-    fn jamais_enregistree() {
+    fn never_saved() {
         let s = read(&save(None, true));
         assert!(s.valid && s.empty);
     }
 
     #[test]
-    fn somme_fausse() {
+    fn bad_checksum() {
         let s = read(&save(Some(3), false));
         assert!(s.valid && s.unknown && s.empty);
         assert_eq!(s.chapter, 0);
     }
 
     #[test]
-    fn autre_fichier() {
+    fn other_file() {
         assert!(!read(&[0u8; 100]).valid);
         assert!(!read(&vec![0u8; SAVE_SIZE]).valid);
     }
 
     #[test]
-    fn dossier() {
+    fn folder() {
         let dir = std::env::temp_dir().join(format!("ie2-saves-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.sav"), save(Some(3), true)).unwrap();
-        std::fs::write(dir.join("vide.sav"), save(None, true)).unwrap();
+        std::fs::write(dir.join("empty.sav"), save(None, true)).unwrap();
         std::fs::write(dir.join("notes.txt"), b"x").unwrap();
         let l = list(&dir);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -356,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn noms() {
+    fn names() {
         assert_eq!(file_name_for("Mark Évans"), "markevans");
         assert_eq!(file_name_for("ナ"), "");
         assert_eq!(base_of("mark-12"), "mark");
@@ -365,15 +365,15 @@ mod tests {
     }
 
     #[test]
-    fn importer_dupliquer_exporter_supprimer() {
-        let root = std::env::temp_dir().join(format!("ie2-gerer-{}", std::process::id()));
+    fn import_duplicate_export_delete() {
+        let root = std::env::temp_dir().join(format!("ie2-manage-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let dir = root.join("saves");
         std::fs::create_dir_all(&dir).unwrap();
         let src = root.join("Ma Partie.sav");
         std::fs::write(&src, save(Some(4), true)).unwrap();
         std::fs::write(root.join("Ma Partie.achievements.json"), b"{}").unwrap();
-        std::fs::write(root.join("autre.sav"), b"pas une sauvegarde").unwrap();
+        std::fs::write(root.join("autre.sav"), b"not a save").unwrap();
 
         // Le nom vient du joueur (« MARK ») ; les succès suivent.
         assert_eq!(import(&dir, &src).unwrap(), "mark-1.sav");
@@ -395,15 +395,15 @@ mod tests {
         duplicate(&dir, "mark-3.sav").unwrap();
         assert_eq!(read_label(&dir.join("mark-4.sav")), Label { name: Some("Avant la finale".into()), copy: Some(1) });
         rename(&dir, "mark-4.sav", "").unwrap();
-        assert!(!dir.join("mark-4.nom.json").exists());
+        assert!(!dir.join("mark-4.label.json").exists());
         remove(&dir, "mark-3.sav").unwrap();
-        assert!(dir.join("supprimees/mark-3.nom.json").is_file());
+        assert!(dir.join("deleted/mark-3.label.json").is_file());
         remove(&dir, "mark-4.sav").unwrap();
 
         remove(&dir, "mark-1.sav").unwrap();
         remove(&dir, "mark-2.sav").unwrap();
         duplicate(&dir, "mark-2.sav").unwrap_err();
-        let kept: Vec<String> = std::fs::read_dir(dir.join("supprimees")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        let kept: Vec<String> = std::fs::read_dir(dir.join("deleted")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         let ids: Vec<String> = list(&dir).into_iter().map(|s| s.id).collect();
         std::fs::remove_dir_all(&root).unwrap();
         assert!(ids.is_empty());
