@@ -1,0 +1,241 @@
+{
+  "app": {
+    "jeu": "Game",
+    "langue": "Language",
+    "rechercher": "Search…",
+    "miseAJour": "Update",
+    "musique": "Music",
+    "reduire": "Minimise",
+    "agrandir": "Maximise",
+    "fermer": "Close"
+  },
+  "onglets": {
+    "accueil": "Home",
+    "sauvegardes": "Saves",
+    "mods": "Mods",
+    "succes": "Achievements",
+    "galerie": "Gallery",
+    "parametres": "Settings"
+  },
+  "aide": {
+    "jouer": "Play",
+    "retour": "Back",
+    "onglets": "Tabs",
+    "rechercher": "Search",
+    "choisir": "Select",
+    "dupliquer": "Duplicate",
+    "activer": "Enable / disable",
+    "options": "Options",
+    "parcourir": "Browse",
+    "filtrer": "Filter",
+    "agrandir": "Enlarge",
+    "copier": "Copy",
+    "supprimer": "Delete",
+    "modifier": "Change",
+    "versionPrete": "v{{version}} ready · See what's new"
+  },
+  "temps": {
+    "maintenant": "just now",
+    "heures_one": "{{count}} h ago",
+    "heures_other": "{{count}} h ago",
+    "hier": "yesterday",
+    "jeu": "{{h}} h {{m}}"
+  },
+  "jeux": {
+    "feu": "Fire Storm",
+    "glace": "Blizzard",
+    "pret": "Cartridge ready",
+    "aAjouter": "Cartridge to add",
+    "ajouter": "Add",
+    "ajouterCartouche": "Add a cartridge…",
+    "plusTard": "More games may be added here later.",
+    "choisir": "Choose the game"
+  },
+  "langues": {
+    "titre": "Launcher language",
+    "complet": "Complete",
+    "communaute": "Community · {{pct}} %",
+    "ajouter": "Add a language…",
+    "note": "The game keeps the cartridge's language: this only changes the launcher."
+  },
+  "accueil": {
+    "derniere": "Last played · {{quand}}",
+    "resume": "{{joueur}} · {{equipe}} · chapter {{chapitre}}",
+    "continuer": "Continue",
+    "choisie": "Selected save",
+    "carteNom": "{{joueur}} · Chapter {{chapitre}}",
+    "carteInfo": "{{equipe}} · {{joueurs}} players · {{temps}} · {{quand}}",
+    "niveau": "Lv.",
+    "changer": "Change ({{count}})",
+    "importer": "Import",
+    "changerTitre": "Change save",
+    "menuInfo": "{{equipe}} · Lv. {{niveau}} · {{quand}}",
+    "gerer": "Manage saves",
+    "nb_one": "{{count}} save",
+    "nb_other": "{{count}} saves"
+  },
+  "sauvegardes": {
+    "titre": "Saves",
+    "compte_one": "{{count}} save · {{jeu}}",
+    "compte_other": "{{count}} saves · {{jeu}}",
+    "recentes": "Recent",
+    "chapitre": "Chapter",
+    "niveau": "Level",
+    "importer": "Import",
+    "importerSav": "Import a save (.sav)",
+    "dossier": "Saves are also in the “saves” folder, next to the game.",
+    "choisie": "Selected save",
+    "effectif": "Roster",
+    "temps": "Time",
+    "succes": "Achievements",
+    "equipe": "Team {{equipe}} · last played {{quand}}",
+    "chapitreSur": "Ch. {{chapitre}} / 10",
+    "jouer": "Play",
+    "dupliquer": "Duplicate",
+    "exporter": "Export",
+    "supprimer": "Delete",
+    "nouvelle": "New game"
+  },
+  "mods": {
+    "titre": "Mods",
+    "compte": "{{installes}} installed · {{actifs}} enabled",
+    "dossier": "Open folder",
+    "installer": "Install a mod",
+    "glisser": "Drop a mod here or click to install it",
+    "cartouche": "Mods never change your cartridge: they apply at launch.",
+    "maj": "Update",
+    "etatActif": "Mod enabled",
+    "etatInactif": "Mod disabled",
+    "auteur": "Author",
+    "version": "Version",
+    "compatible": "Compatible",
+    "aJour": "{{version}} · up to date",
+    "active": "Enabled",
+    "desactive": "Disabled",
+    "options": "Options",
+    "desinstaller": "Uninstall",
+    "exemples": {
+      "wide": {
+        "nom": "Widescreen",
+        "desc": "Shows more of the pitch during matches",
+        "long": "Widens the view on both screens during matches and exploration, without stretching the picture.",
+        "avert": "Some menu screens keep their original size."
+      },
+      "fast": {
+        "nom": "Fast cutscenes",
+        "desc": "Skips through dialogue you've already seen",
+        "long": "Speeds up dialogue and scenes you have already seen.",
+        "avert": ""
+      },
+      "hdfont": {
+        "nom": "HD font",
+        "desc": "Sharper game text at high resolution",
+        "long": "Redraws the game's text at high resolution.",
+        "avert": ""
+      }
+    }
+  },
+  "succes": {
+    "titre": "Achievements",
+    "sauvegarde": "Save: {{nom}}",
+    "progression": "Progress",
+    "tous": "All",
+    "debloques": "Unlocked",
+    "enCours": "In progress",
+    "verrouilles": "Locked",
+    "liste": {
+      "first_save": {
+        "nom": "Kickoff",
+        "desc": "First save"
+      },
+      "chapter": {
+        "nom": "Chapter {{n}}",
+        "desc": "Reach chapter {{n}}"
+      },
+      "story_finished": {
+        "nom": "Fire Storm",
+        "desc": "Finish the story"
+      },
+      "level": {
+        "nom": "Team level {{n}}",
+        "desc": "Team level {{n}}"
+      },
+      "members": {
+        "nom": "{{n}} players",
+        "desc": "{{n}} players on the roster"
+      },
+      "play": {
+        "nom": "{{n}} hours played",
+        "desc": "The save's play time"
+      }
+    }
+  },
+  "galerie": {
+    "titre": "Gallery",
+    "compte_one": "{{count}} screenshot · F12 in game",
+    "compte_other": "{{count}} screenshots · F12 in game",
+    "toutes": "All",
+    "dossier": "Open folder"
+  },
+  "parametres": {
+    "titre": "Settings",
+    "sousTitre": "Launcher and game settings",
+    "reinitialiser": "Reset",
+    "sections": {
+      "affichage": "Display",
+      "son": "Sound",
+      "commandes": "Controls",
+      "langue": "Language",
+      "majs": "Updates",
+      "dossiers": "Folders",
+      "apropos": "About"
+    },
+    "aVenir": "This section is coming soon.",
+    "mode": {
+      "nom": "Display mode",
+      "desc": "Window or full screen",
+      "fenetre": "Window",
+      "plein": "Full screen",
+      "sansBordure": "Borderless"
+    },
+    "nettete": {
+      "nom": "Sharpness",
+      "desc": "Game render resolution"
+    },
+    "ecrans": {
+      "nom": "Screen layout",
+      "desc": "How to place the two DS screens",
+      "cote": "Side by side",
+      "empiles": "Stacked",
+      "seul": "Single"
+    },
+    "lissage": {
+      "nom": "Image smoothing",
+      "desc": "Softens the pixels",
+      "net": "Sharp",
+      "lisse": "Smooth"
+    },
+    "luminosite": {
+      "nom": "Brightness",
+      "desc": "Game picture setting"
+    },
+    "vsync": {
+      "nom": "Vertical sync",
+      "desc": "Prevents screen tearing"
+    }
+  },
+  "nouveautes": {
+    "titre": "What's new",
+    "prete": "Version {{version}} · ready to install",
+    "ajouts": "Added",
+    "corrections": "Fixed",
+    "a1": "Achievements page: progress read from your save",
+    "a2": "Screenshots with F12, kept in the Gallery",
+    "a3": "Choose the launcher language",
+    "c1": "Sound no longer cuts out after a long cutscene",
+    "c2": "Accents show in every menu",
+    "maj": "Update",
+    "plusTard": "Later",
+    "toutes": "All versions"
+  }
+}

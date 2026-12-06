@@ -1,0 +1,241 @@
+{
+  "app": {
+    "jeu": "Jeu",
+    "langue": "Langue",
+    "rechercher": "Rechercher…",
+    "miseAJour": "Mise à jour",
+    "musique": "Musique",
+    "reduire": "Réduire",
+    "agrandir": "Agrandir",
+    "fermer": "Fermer"
+  },
+  "onglets": {
+    "accueil": "Accueil",
+    "sauvegardes": "Sauvegardes",
+    "mods": "Mods",
+    "succes": "Succès",
+    "galerie": "Galerie",
+    "parametres": "Paramètres"
+  },
+  "aide": {
+    "jouer": "Jouer",
+    "retour": "Retour",
+    "onglets": "Onglets",
+    "rechercher": "Rechercher",
+    "choisir": "Choisir",
+    "dupliquer": "Dupliquer",
+    "activer": "Activer / désactiver",
+    "options": "Options",
+    "parcourir": "Parcourir",
+    "filtrer": "Filtrer",
+    "agrandir": "Agrandir",
+    "copier": "Copier",
+    "supprimer": "Supprimer",
+    "modifier": "Modifier",
+    "versionPrete": "v{{version}} prête · Voir les nouveautés"
+  },
+  "temps": {
+    "maintenant": "à l’instant",
+    "heures_one": "il y a {{count}} h",
+    "heures_other": "il y a {{count}} h",
+    "hier": "hier",
+    "jeu": "{{h}} h {{m}}"
+  },
+  "jeux": {
+    "feu": "Tempête de Feu",
+    "glace": "Tempête de Glace",
+    "pret": "Cartouche prête",
+    "aAjouter": "Cartouche à ajouter",
+    "ajouter": "Ajouter",
+    "ajouterCartouche": "Ajouter une cartouche…",
+    "plusTard": "D’autres jeux pourront s’ajouter ici plus tard.",
+    "choisir": "Choisir le jeu"
+  },
+  "langues": {
+    "titre": "Langue du launcher",
+    "complet": "Complet",
+    "communaute": "Communauté · {{pct}} %",
+    "ajouter": "Ajouter une langue…",
+    "note": "Le jeu reste dans la langue de la cartouche : cette option ne change que le launcher."
+  },
+  "accueil": {
+    "derniere": "Dernière partie · {{quand}}",
+    "resume": "{{joueur}} · {{equipe}} · chapitre {{chapitre}}",
+    "continuer": "Continuer",
+    "choisie": "Sauvegarde choisie",
+    "carteNom": "{{joueur}} · Chapitre {{chapitre}}",
+    "carteInfo": "{{equipe}} · {{joueurs}} joueurs · {{temps}} · {{quand}}",
+    "niveau": "Niv.",
+    "changer": "Changer ({{count}})",
+    "importer": "Importer",
+    "changerTitre": "Changer de sauvegarde",
+    "menuInfo": "{{equipe}} · Niv. {{niveau}} · {{quand}}",
+    "gerer": "Gérer les sauvegardes",
+    "nb_one": "{{count}} sauvegarde",
+    "nb_other": "{{count}} sauvegardes"
+  },
+  "sauvegardes": {
+    "titre": "Sauvegardes",
+    "compte_one": "{{count}} sauvegarde · {{jeu}}",
+    "compte_other": "{{count}} sauvegardes · {{jeu}}",
+    "recentes": "Récentes",
+    "chapitre": "Chapitre",
+    "niveau": "Niveau",
+    "importer": "Importer",
+    "importerSav": "Importer une sauvegarde (.sav)",
+    "dossier": "Les sauvegardes sont aussi dans le dossier « sauvegardes », à côté du jeu.",
+    "choisie": "Sauvegarde choisie",
+    "effectif": "Effectif",
+    "temps": "Temps",
+    "succes": "Succès",
+    "equipe": "Équipe {{equipe}} · dernière partie {{quand}}",
+    "chapitreSur": "Ch. {{chapitre}} / 10",
+    "jouer": "Jouer",
+    "dupliquer": "Dupliquer",
+    "exporter": "Exporter",
+    "supprimer": "Supprimer",
+    "nouvelle": "Nouvelle partie"
+  },
+  "mods": {
+    "titre": "Mods",
+    "compte": "{{installes}} installés · {{actifs}} activés",
+    "dossier": "Ouvrir le dossier",
+    "installer": "Installer un mod",
+    "glisser": "Glisser un mod ici ou cliquer pour l’installer",
+    "cartouche": "Les mods ne modifient jamais ta cartouche : ils s’appliquent au lancement.",
+    "maj": "Mise à jour",
+    "etatActif": "Mod activé",
+    "etatInactif": "Mod désactivé",
+    "auteur": "Auteur",
+    "version": "Version",
+    "compatible": "Compatible",
+    "aJour": "{{version}} · à jour",
+    "active": "Activé",
+    "desactive": "Désactivé",
+    "options": "Options",
+    "desinstaller": "Désinstaller",
+    "exemples": {
+      "wide": {
+        "nom": "Écran large",
+        "desc": "Affiche plus de terrain pendant les matchs",
+        "long": "Agrandit le champ de vision sur les deux écrans pendant les matchs et l’exploration, sans étirer l’image.",
+        "avert": "Certains écrans de menu restent au format d’origine."
+      },
+      "fast": {
+        "nom": "Cinématiques rapides",
+        "desc": "Passe les dialogues déjà vus plus vite",
+        "long": "Accélère les dialogues et les scènes que tu as déjà vus.",
+        "avert": ""
+      },
+      "hdfont": {
+        "nom": "Police HD",
+        "desc": "Texte du jeu plus net en haute résolution",
+        "long": "Redessine le texte du jeu en haute résolution.",
+        "avert": ""
+      }
+    }
+  },
+  "succes": {
+    "titre": "Succès",
+    "sauvegarde": "Sauvegarde : {{nom}}",
+    "progression": "Progression",
+    "tous": "Tous",
+    "debloques": "Débloqués",
+    "enCours": "En cours",
+    "verrouilles": "Verrouillés",
+    "liste": {
+      "first_save": {
+        "nom": "Coup d'envoi",
+        "desc": "Première sauvegarde"
+      },
+      "chapter": {
+        "nom": "Chapitre {{n}}",
+        "desc": "Atteindre le chapitre {{n}}"
+      },
+      "story_finished": {
+        "nom": "Tempête de Feu",
+        "desc": "Terminer l’histoire"
+      },
+      "level": {
+        "nom": "Équipe niveau {{n}}",
+        "desc": "Niveau d'équipe {{n}}"
+      },
+      "members": {
+        "nom": "{{n}} joueurs",
+        "desc": "{{n}} joueurs dans l’effectif"
+      },
+      "play": {
+        "nom": "{{n}} heures de jeu",
+        "desc": "Temps de jeu de la sauvegarde"
+      }
+    }
+  },
+  "galerie": {
+    "titre": "Galerie",
+    "compte_one": "{{count}} capture · touche F12 en jeu",
+    "compte_other": "{{count}} captures · touche F12 en jeu",
+    "toutes": "Toutes",
+    "dossier": "Ouvrir le dossier"
+  },
+  "parametres": {
+    "titre": "Paramètres",
+    "sousTitre": "Réglages du launcher et du jeu",
+    "reinitialiser": "Réinitialiser",
+    "sections": {
+      "affichage": "Affichage",
+      "son": "Son",
+      "commandes": "Commandes",
+      "langue": "Langue",
+      "majs": "Mises à jour",
+      "dossiers": "Dossiers",
+      "apropos": "À propos"
+    },
+    "aVenir": "Cette section arrive bientôt.",
+    "mode": {
+      "nom": "Mode d’affichage",
+      "desc": "Fenêtre ou plein écran",
+      "fenetre": "Fenêtre",
+      "plein": "Plein écran",
+      "sansBordure": "Sans bordure"
+    },
+    "nettete": {
+      "nom": "Netteté",
+      "desc": "Résolution de rendu du jeu"
+    },
+    "ecrans": {
+      "nom": "Disposition des écrans",
+      "desc": "Comment placer les deux écrans de la DS",
+      "cote": "Côte à côte",
+      "empiles": "Empilés",
+      "seul": "Un seul"
+    },
+    "lissage": {
+      "nom": "Lissage de l’image",
+      "desc": "Adoucit les pixels",
+      "net": "Net",
+      "lisse": "Lissé"
+    },
+    "luminosite": {
+      "nom": "Luminosité",
+      "desc": "Réglage de l’image du jeu"
+    },
+    "vsync": {
+      "nom": "Synchronisation verticale",
+      "desc": "Évite les déchirures d’image"
+    }
+  },
+  "nouveautes": {
+    "titre": "Nouveautés",
+    "prete": "Version {{version}} · prête à installer",
+    "ajouts": "Ajouts",
+    "corrections": "Corrections",
+    "a1": "Page Succès : progression lue dans ta sauvegarde",
+    "a2": "Captures d’écran avec F12, rangées dans la Galerie",
+    "a3": "Choix de la langue du launcher",
+    "c1": "Le son ne coupe plus après une longue cinématique",
+    "c2": "Les accents s’affichent dans tous les menus",
+    "maj": "Mettre à jour",
+    "plusTard": "Plus tard",
+    "toutes": "Toutes les versions"
+  }
+}

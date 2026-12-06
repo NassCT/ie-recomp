@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Act, Chapters, Sk } from "../components/ui";
+import { Icon } from "../icons/Icon";
+import { Art } from "../lib/art";
+import { ago, playTime } from "../lib/format";
+import type { Save } from "../data/types";
+
+type Sort = "recentes" | "chapitre" | "niveau";
+const sorters: Record<Sort, (a: Save, b: Save) => number> = {
+  recentes: (a, b) => b.lastPlayed.localeCompare(a.lastPlayed),
+  chapitre: (a, b) => b.chapter - a.chapter,
+  niveau: (a, b) => b.level - a.level,
+};
+
+export function Sauvegardes({ saves, current, onPick, onPlay }: { saves: Save[]; current: string; onPick: (id: string) => void; onPlay: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [sort, setSort] = useState<Sort>("recentes");
+  const s = saves.find((x) => x.id === current) ?? saves[0];
+  const when = (x: Save) => ago(t, x.lastPlayed, i18n.language);
+  const name = (x: Save) => (x.chapter === 1 && x.level === 1 ? t("sauvegardes.nouvelle") : t("accueil.carteNom", { joueur: x.player, chapitre: x.chapter }));
+  return (
+    <>
+      <div className="ttl"><h1>{t("sauvegardes.titre")}</h1><span>{t("sauvegardes.compte", { count: saves.length, jeu: t("jeux.feu") })}</span></div>
+      <div className="tools">
+        {(["recentes", "chapitre", "niveau"] as Sort[]).map((k) => (
+          <Sk key={k} size="sm" icon={k === "recentes" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`sauvegardes.${k}`)}</Sk>
+        ))}
+        <Sk size="sm" icon="import">{t("sauvegardes.importer")}</Sk>
+      </div>
+      <div className="page split">
+        <div className="list">
+          {[...saves].sort(sorters[sort]).map((x) => (
+            <button key={x.id} className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
+              <Art id={x.art} className="thumb-row" />
+              <div><b>{name(x)}</b><div className="sub">{x.team} · {playTime(t, x.playMinutes)}</div></div>
+              <Chapters done={x.chapter} />
+              <div className="n"><small>{t("accueil.niveau")}</small>{x.level}</div>
+              <div className="d2">{when(x)}</div>
+            </button>
+          ))}
+          <button className="drop"><Icon name="import" /> {t("sauvegardes.importerSav")}</button>
+          <div className="tip"><Icon name="folder" /> {t("sauvegardes.dossier")}</div>
+        </div>
+        <div className="vp detail">
+          <Art id={s.art} className="img">
+            <div className="nm"><span>{t("sauvegardes.choisie")}</span><b>{name(s)}</b></div>
+          </Art>
+          <div className="stats">
+            <div><small>{t("sauvegardes.niveau")}</small><b>{s.level}</b></div>
+            <div><small>{t("sauvegardes.effectif")}</small><b>{s.members}</b></div>
+            <div><small>{t("sauvegardes.temps")}</small><b>{playTime(t, s.playMinutes)}</b></div>
+            <div><small>{t("sauvegardes.succes")}</small><b>{s.achievements}/23</b></div>
+          </div>
+          <div className="row2">{t("sauvegardes.equipe", { equipe: s.team, quand: when(s) })}<b>{t("sauvegardes.chapitreSur", { chapitre: s.chapter })}</b></div>
+          <Chapters done={s.chapter} />
+          <div className="actions">
+            <Act compact label={t("sauvegardes.jouer")} onClick={onPlay} />
+            <Sk size="lg" icon="copy">{t("sauvegardes.dupliquer")}</Sk>
+            <Sk size="lg" icon="folder">{t("sauvegardes.exporter")}</Sk>
+            <Sk size="lg" red icon="trash" className="icon-only" title={t("sauvegardes.supprimer")} />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

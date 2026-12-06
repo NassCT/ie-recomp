@@ -1,0 +1,12 @@
+# Journal des modifications : ie2-launcher
+
+Toutes les modifications notables du launcher. Format : [Keep a Changelog](https://keepachangelog.com/fr/). Versions : [SemVer](https://semver.org/lang/fr/).
+
+## [Non publié]
+
+### Ajouté
+- Squelette Tauri 2 + React + TypeScript : fenêtre sans bordure de 1100 × 680, boutons réduire / agrandir / fermer (feuille de route 2.3.e-2).
+- Le style du design validé (`src/styles/app.css`) et les icônes dessinées pour le projet (`src/icons/`).
+- Les pages Accueil, Sauvegardes, Mods, Succès, Galerie et Paramètres (Affichage), les menus Jeu, Langue et « Changer de sauvegarde », la fenêtre Nouveautés, avec des données d'exemple.
+- Traductions avec i18next : `fr.json` (référence) et `en.json`, pluriels, variables, français en secours ; avancement de chaque langue dans le menu Langue ; `npm run check-i18n` ; guide [Ajouter une langue](docs/ajouter-une-langue.md) (feuille de route 2.3.e-3).
+- Les illustrations viennent de `public/art/` (ignoré par Git) ; sans image, un dégradé neutre.
