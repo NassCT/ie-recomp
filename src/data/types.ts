@@ -38,7 +38,9 @@ export interface Achievement {
 
 export interface Shot {
   id: string;
-  art: ArtId;
+  /** L'image du fichier (vraie fenêtre), sinon une illustration d'exemple. */
+  src?: string;
+  art?: ArtId;
   taken: string;
 }
 

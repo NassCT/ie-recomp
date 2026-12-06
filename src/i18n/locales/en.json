@@ -176,7 +176,6 @@
     "titre": "Gallery",
     "compte_one": "{{count}} screenshot · F12 in game",
     "compte_other": "{{count}} screenshots · F12 in game",
-    "toutes": "All",
     "dossier": "Open folder"
   },
   "parametres": {
@@ -253,6 +252,8 @@
   },
   "vide": {
     "sauvegardesTitre": "No save",
-    "sauvegardes": "No save was found in the game’s “saves” folder. Start a game and save it, or import a .sav save."
+    "sauvegardes": "No save was found in the game’s “saves” folder. Start a game and save it, or import a .sav save.",
+    "capturesTitre": "No screenshot",
+    "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder."
   }
 }

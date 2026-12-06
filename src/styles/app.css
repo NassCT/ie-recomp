@@ -318,6 +318,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .shot { position: relative; border-radius: 4px; border: 1px solid rgba(120, 190, 255, .2); text-align: left; }
 .shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, rgba(3, 8, 24, .85), transparent 45%); }
 .shot span { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-family: KS; font-size: 12px; color: #dbe6ff; }
+.shot.real { display: block; font-style: normal; background: #0a1430 center / contain no-repeat; }
 .shot.on { box-shadow: 0 0 0 2px var(--orange2), 0 10px 30px rgba(255, 120, 20, .3); }
 .shot.on::before { content: ""; position: absolute; left: 0; top: 0; width: 50%; height: 3px; z-index: 3; border-top-left-radius: 4px;
   background: linear-gradient(90deg, var(--orange), var(--yellow)); clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }

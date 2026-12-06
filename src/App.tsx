@@ -11,12 +11,12 @@ import { Mods } from "./pages/Mods";
 import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
-import { games, mods as initialMods, shots, version } from "./data/mock";
-import { currentSave, loadSaves, play as startGame } from "./data/source";
+import { games, mods as initialMods, version } from "./data/mock";
+import { currentSave, loadSaves, loadShots, play as startGame } from "./data/source";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
-import type { Save } from "./data/types";
+import type { Save, Shot } from "./data/types";
 import { Art } from "./lib/art";
 import { languages, setLanguage } from "./i18n";
 
@@ -45,7 +45,7 @@ function NoSave() {
 }
 
 export default function App() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const init = useMemo(fromHash, []);
   const [page, setPage] = useState<PageId>(init.page);
   const [menu, setMenu] = useState<Menu>(init.menu);
@@ -69,6 +69,9 @@ export default function App() {
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const game = games.find((g) => g.id === gameId)!;
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
+  // Les captures, relues chaque fois qu'on ouvre la Galerie (le jeu a pu en faire).
+  const [shots, setShots] = useState<Shot[]>([]);
+  useEffect(() => { if (page === "galerie") loadShots().then(setShots).catch((e) => console.error("Lecture des captures impossible", e)); }, [page]);
   const [running, setRunning] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const play = () => {
@@ -107,8 +110,8 @@ export default function App() {
         {home && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
         {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} />}
         {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
-        {page === "galerie" && <Galerie shots={shots} saveName={t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })} />}
-      </>) : saves && ["accueil", "sauvegardes", "succes", "galerie"].includes(page) && <NoSave />}
+      </>) : saves && ["accueil", "sauvegardes", "succes"].includes(page) && <NoSave />}
+      {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={(id, on) => setMods(mods.map((m) => (m.id === id ? { ...m, enabled: on } : m)))} />}
       {page === "parametres" && <Parametres />}
 

@@ -1,8 +1,8 @@
 // D'où viennent les données : du côté Rust dans la vraie fenêtre, des exemples dans le navigateur.
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
 import * as mock from "./mock";
-import type { Save } from "./types";
+import type { Save, Shot } from "./types";
 
 /** Ce que renvoie la commande Rust `list_saves` (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -30,6 +30,19 @@ export async function currentSave(): Promise<string | null> {
 export async function play(save: string): Promise<void> {
   if (!inTauri) { console.info("Navigateur : le jeu se lance seulement dans la vraie fenêtre", save); return; }
   await invoke("play", { save });
+}
+
+/** Les captures du dossier screenshots/ du jeu, la plus récente d'abord. */
+export async function loadShots(): Promise<Shot[]> {
+  if (!inTauri) return mock.shots;
+  const files = await invoke<{ id: string; path: string; modified: number }[]>("list_shots");
+  return files.map((f) => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() }));
+}
+
+/** Ouvre un dossier du jeu dans l'explorateur. */
+export async function openFolder(name: "screenshots" | "saves" | "mods"): Promise<void> {
+  if (!inTauri) { console.info("Navigateur : ouvrir le dossier", name); return; }
+  await invoke("open_folder", { name });
 }
 
 export async function loadSaves(): Promise<Save[]> {

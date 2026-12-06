@@ -1,12 +1,13 @@
 //! Côté Rust du launcher (feuille de route 2.3.e-4) : lit les fichiers du jeu installé
-//! (sauvegardes pour l'instant ; ensuite la cartouche, les mods, les captures) et lance le jeu.
+//! (sauvegardes, captures ; ensuite la cartouche et les mods) et lance le jeu.
 
 pub mod game;
 pub mod saves;
+pub mod shots;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 /// Pour l'exemple `save_info` et les tests.
 pub fn list_saves_in(dir: &std::path::Path) -> Vec<saves::SaveFile> {
@@ -70,10 +71,30 @@ fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Les captures du dossier `screenshots/` du jeu, la plus récente d'abord.
+#[tauri::command]
+fn list_shots() -> Vec<shots::ShotFile> {
+    shots::list(&root().join("screenshots"))
+}
+
+/// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
+#[tauri::command]
+fn open_folder(name: String) -> Result<(), String> {
+    match name.as_str() {
+        "screenshots" | "saves" | "mods" => shots::open_folder(&root().join(name)),
+        _ => Err(format!("dossier inconnu : {name}")),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play])
+        .setup(|app| {
+            // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
+            let _ = app.asset_protocol_scope().allow_directory(root().join("screenshots"), false);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

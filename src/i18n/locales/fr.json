@@ -176,7 +176,6 @@
     "titre": "Galerie",
     "compte_one": "{{count}} capture · touche F12 en jeu",
     "compte_other": "{{count}} captures · touche F12 en jeu",
-    "toutes": "Toutes",
     "dossier": "Ouvrir le dossier"
   },
   "parametres": {
@@ -253,6 +252,8 @@
   },
   "vide": {
     "sauvegardesTitre": "Aucune sauvegarde",
-    "sauvegardes": "Aucune sauvegarde n’a été trouvée dans le dossier « saves » du jeu. Lance une partie et enregistre-la, ou importe une sauvegarde .sav."
+    "sauvegardes": "Aucune sauvegarde n’a été trouvée dans le dossier « saves » du jeu. Lance une partie et enregistre-la, ou importe une sauvegarde .sav.",
+    "capturesTitre": "Aucune capture",
+    "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu."
   }
 }
