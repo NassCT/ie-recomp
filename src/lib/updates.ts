@@ -1,0 +1,80 @@
+// Les mises à jour vues par l'interface (feuille de route 2.3.c) : l'état (jeton, versions), la
+// mise à jour en cours et ses étapes. Côté Rust : src-tauri/src/updates.rs.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { inTauri } from "./backend";
+import { newer, runUpdate, setToken, updateStatus, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
+
+export type Target = "kit" | "launcher";
+export interface Running { target: Target; step: UpdateStep | null }
+
+export function useUpdates() {
+  const [status, setStatus] = useState<UpdateStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [running, setRunning] = useState<Running | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // La mise à jour en cours attend sa fin (`update-done`) : on la résout depuis l'écouteur.
+  const waiting = useRef<((d: UpdateDone) => void) | null>(null);
+
+  const refresh = useCallback(() => {
+    setChecking(true);
+    return updateStatus().then((s) => { setStatus(s); return s; }).finally(() => setChecking(false));
+  }, []);
+  useEffect(() => { refresh().catch((e) => console.error("Vérification des mises à jour impossible", e)); }, [refresh]);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    let offs: (() => void)[] = [];
+    import("@tauri-apps/api/event").then(({ listen }) => Promise.all([
+      listen<UpdateStep>("update-step", (e) => setRunning((r) => (r ? { ...r, step: e.payload } : r))),
+      listen<UpdateDone>("update-done", (e) => { waiting.current?.(e.payload); waiting.current = null; }),
+    ])).then((fs) => { offs = fs; });
+    return () => offs.forEach((f) => f());
+  }, []);
+
+  /** Une mise à jour, jusqu'au bout ; renvoie faux en cas d'échec (le message est dans `error`). */
+  const run = useCallback((target: Target) => new Promise<boolean>((resolve) => {
+    setError(null);
+    setRunning({ target, step: null });
+    waiting.current = (d) => {
+      setRunning(null);
+      if (!d.ok) setError(d.error ?? "?");
+      resolve(d.ok);
+    };
+    runUpdate(target).catch((e) => { waiting.current = null; setRunning(null); setError(String(e).replace(/^Error: /, "")); resolve(false); });
+  }), []);
+
+  /** Tout ce qui est plus récent : le kit d'abord, puis le launcher (qui redémarre). */
+  const runAll = useCallback(async (onKit?: () => void) => {
+    const s = status;
+    if (!s) return;
+    if (newer(s.kit)) {
+      if (!(await run("kit"))) return;
+      onKit?.();
+    }
+    if (newer(s.launcher)) await run("launcher");
+    else await refresh();
+  }, [status, run, refresh]);
+
+  const saveToken = useCallback((t: string) => setToken(t).then(refresh), [refresh]);
+
+  const available = status ? (newer(status.launcher) ? status.launcher.latest : newer(status.kit) ? status.kit.latest : null) : null;
+  return { status, checking, running, error, refresh, run, runAll, saveToken, available, setError };
+}
+
+/** Les notes d'une version (Markdown de GitHub) en titres et listes simples, sans liens ni mentions. */
+export function notesOf(md: string | null | undefined): { title?: string; items: string[] }[] {
+  const out: { title?: string; items: string[] }[] = [];
+  for (const raw of (md ?? "").split(/\r?\n/)) {
+    const line = raw.trim()
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // [texte](lien) → texte
+      .replace(/\s+by @\S+ in \S+$/, "")        // « by @x in https://… » des notes générées
+      .replace(/https?:\/\/\S+/g, "").trim();
+    if (!line || line.startsWith("**Full Changelog")) continue;
+    const h = line.match(/^#{1,4}\s*(.+)$/);
+    if (h) { out.push({ title: h[1], items: [] }); continue; }
+    const li = line.match(/^[-*]\s+(.+)$/);
+    if (!out.length) out.push({ items: [] });
+    out[out.length - 1].items.push(li ? li[1] : line);
+  }
+  return out.filter((s) => s.items.length);
+}

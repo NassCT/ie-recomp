@@ -11,6 +11,7 @@ pub mod prepare;
 pub mod saves;
 pub mod settings;
 pub mod shots;
+pub mod updates;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -233,7 +234,7 @@ static CANCEL: AtomicBool = AtomicBool::new(false);
 /// Où en est le jeu : `noSdk`, `needsCartridge`, `needsBuild` ou `ready`.
 #[tauri::command]
 fn readiness() -> prepare::Readiness {
-    prepare::readiness(&dirs(), prepare::Sdk::open(prepare::sdk_dir()).as_ref())
+    prepare::readiness(&dirs(), prepare::Sdk::open(prepare::sdk_dir(&dirs())).as_ref())
 }
 
 /// Le résultat d'une préparation, envoyé avec `prepare-done`.
@@ -250,7 +251,7 @@ fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), 
     if RUNNING.load(Ordering::SeqCst) {
         return Err("ferme le jeu avant de le préparer".into());
     }
-    let sdk = prepare::Sdk::open(prepare::sdk_dir()).ok_or("le kit du jeu manque à côté du launcher : retélécharge le launcher")?;
+    let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or("le kit du jeu manque à côté du launcher : retélécharge le launcher")?;
     if PREPARING.swap(true, Ordering::SeqCst) {
         return Err("la préparation est déjà en cours".into());
     }
@@ -274,6 +275,123 @@ fn cancel_prepare() {
     CANCEL.store(true, Ordering::SeqCst);
 }
 
+// ---------- mises à jour (updates.rs) ----------
+
+/// Une version installée et la dernière publiée.
+#[derive(serde::Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct Versions {
+    current: Option<String>,
+    latest: Option<String>,
+    notes: Option<String>,
+    date: Option<String>,
+}
+
+#[derive(serde::Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct UpdateStatus {
+    token: bool,
+    launcher: Versions,
+    kit: Versions,
+    error: Option<String>,
+}
+
+/// Les versions installées et, avec un jeton, les dernières publiées (une demande à GitHub par dépôt).
+#[tauri::command]
+async fn update_status() -> UpdateStatus {
+    tauri::async_runtime::spawn_blocking(|| {
+        let d = dirs();
+        let mut st = UpdateStatus::default();
+        st.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
+        st.kit.current = prepare::Sdk::open(prepare::sdk_dir(&d)).map(|s| s.version);
+        let Some(token) = updates::token() else { return st };
+        st.token = true;
+        let fill = |v: &mut Versions, repo: &str| -> Result<(), String> {
+            if let Some(r) = updates::latest(&token, repo)? {
+                v.latest = r.version().map(|x| x.to_string());
+                v.notes = r.body.clone();
+                v.date = r.published_at.clone();
+            }
+            Ok(())
+        };
+        if let Err(e) = fill(&mut st.kit, updates::KIT_REPO).and_then(|()| fill(&mut st.launcher, updates::LAUNCHER_REPO)) {
+            st.error = Some(e);
+        }
+        st
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// Vérifie le jeton auprès de GitHub (il doit ouvrir le dépôt du jeu), puis le range.
+#[tauri::command]
+async fn set_token(token: String) -> Result<(), String> {
+    let token = token.trim().to_string();
+    if !updates::looks_like_token(&token) {
+        return Err("ce n'est pas un jeton GitHub (il commence par github_pat_)".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        updates::latest(&token, updates::KIT_REPO)?;
+        updates::store_token(&token)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn forget_token() -> Result<(), String> {
+    updates::forget_token()
+}
+
+/// Une mise à jour est en cours.
+static UPDATING: AtomicBool = AtomicBool::new(false);
+
+#[derive(serde::Serialize, Clone)]
+struct UpdateDone {
+    target: &'static str,
+    ok: bool,
+    version: Option<String>,
+    error: Option<String>,
+}
+
+/// Met à jour le kit (`kit`) ou le launcher (`launcher`). Envoie `update-step` puis `update-done`.
+/// Le launcher mis à jour redémarre de lui-même.
+#[tauri::command]
+fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
+    let target: &'static str = match target.as_str() {
+        "kit" => "kit",
+        "launcher" => "launcher",
+        _ => return Err(format!("mise à jour inconnue : {target}")),
+    };
+    if RUNNING.load(Ordering::SeqCst) || PREPARING.load(Ordering::SeqCst) {
+        return Err("ferme le jeu et attends la fin de la préparation".into());
+    }
+    let token = updates::token().ok_or("il faut d'abord coller ton jeton GitHub")?;
+    if UPDATING.swap(true, Ordering::SeqCst) {
+        return Err("une mise à jour est déjà en cours".into());
+    }
+    std::thread::spawn(move || {
+        let emitter = app.clone();
+        let report = move |s: updates::Step| {
+            let _ = emitter.emit("update-step", s);
+        };
+        let d = dirs();
+        let result = if target == "kit" { updates::update_kit(&d, &token, &report) } else { updates::update_launcher(&d, &token, &report) };
+        UPDATING.store(false, Ordering::SeqCst);
+        let ok = result.is_ok();
+        let (version, error) = match result {
+            Ok(v) => (Some(v), None),
+            Err(e) => (None, Some(e)),
+        };
+        let _ = app.emit("update-done", UpdateDone { target, ok, version, error });
+        if ok && target == "launcher" {
+            std::thread::sleep(std::time::Duration::from_millis(800));
+            app.restart();
+        }
+    });
+    Ok(())
+}
+
 /// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
@@ -291,11 +409,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            updates::cleanup_old_exe();
             // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, set_token, forget_token, update])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

@@ -12,7 +12,8 @@ import { Mods } from "./pages/Mods";
 import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
-import { games, version } from "./data/mock";
+import { games } from "./data/mock";
+import { useUpdates } from "./lib/updates";
 import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
@@ -120,6 +121,13 @@ export default function App() {
   const prepping = ready !== null && ready !== "ready";
   const onReady = useCallback(() => { setReady("ready"); setNote({ text: t("prep.pret") }); }, [t]);
   const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); }, []);
+  // Les mises à jour : le kit téléchargé fait refaire le jeu (l'accueil montre la préparation).
+  const upd = useUpdates();
+  const updateAll = () => upd.runAll(() => { onRefresh(); upd.refresh(); });
+  const kitSetup = {
+    token: !!upd.status?.token, running: upd.running, error: upd.error, onToken: upd.saveToken,
+    onDownload: () => { upd.run("kit").then((ok) => { if (ok) { onRefresh(); upd.refresh(); } }); },
+  };
   const onImportInstall = () => importInstall().then((r) => {
     if (!r) return;
     setNote({ text: t("parametres.reprendre.fait", { saves: r.saves, mods: r.mods, captures: r.shots }) });
@@ -166,10 +174,10 @@ export default function App() {
       <Art id="a05" className={`backdrop${home ? "" : " banner"}`} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
-        hasUpdate music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
+        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {home && prepping && <Preparation state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} />}
+      {home && prepping && <Preparation state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
         {home && !prepping && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
         {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
@@ -180,7 +188,7 @@ export default function App() {
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
       {page === "parametres" && <Parametres onNote={setNote} />}
 
-      <Footer hints={hints[page]} update={version.available} onNews={() => setNews(true)} />
+      <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("sauvegardes"); setMenu(null); }} onImport={saveActions.onImport} />}
@@ -209,7 +217,8 @@ export default function App() {
             restoreBackup(b.id).then((id) => reload(id)).then(() => setNote({ text: t("copies.remise") })).catch(fail); }} />
       </>}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
-      {news && <News version={version.available} onClose={() => setNews(false)} />}
+      {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
+        onUpdate={updateAll} onCheck={() => upd.refresh()} onToken={upd.saveToken} onClose={() => { setNews(false); upd.setError(null); }} />}
     </div>
   );
 }

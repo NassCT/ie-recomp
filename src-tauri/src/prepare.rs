@@ -23,12 +23,17 @@ use std::sync::Mutex;
 
 const EXE: &str = if cfg!(windows) { ".exe" } else { "" };
 
-/// Le kit : `IE_SDK_DIR`, sinon `sdk/` à côté du launcher.
-pub fn sdk_dir() -> PathBuf {
+/// Le kit : `IE_SDK_DIR` (développement), sinon `sdk/` à côté du launcher s'il y en a un, sinon
+/// celui que le launcher a téléchargé (`kit/` du dossier local, updates.rs).
+pub fn sdk_dir(paths: &Paths) -> PathBuf {
     if let Some(d) = std::env::var_os("IE_SDK_DIR") {
         return PathBuf::from(d);
     }
-    std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("sdk"))).unwrap_or_else(|| PathBuf::from("sdk"))
+    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("sdk")));
+    match beside {
+        Some(d) if d.join("version.txt").is_file() => d,
+        _ => crate::updates::kit_dir(paths),
+    }
 }
 
 fn read(path: &Path) -> String {
@@ -384,12 +389,12 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let _ = std::fs::remove_file(&target);
     std::fs::rename(&tmp, &target).map_err(|e| format!("impossible de remplacer le jeu (est-il ouvert ?) : {e}"))?;
 
-    // À côté du jeu : SDL3 et les définitions des succès.
-    let launcher_dir = sdk.dir.parent().map(Path::to_path_buf).unwrap_or_default();
-    for lib in ["SDL3.dll"] {
-        if launcher_dir.join(lib).is_file() {
-            let _ = std::fs::copy(launcher_dir.join(lib), game.join(lib));
-        }
+    // À côté du jeu : SDL3 et les définitions des succès, dans le kit (ou, pour un ancien
+    // paquet, à côté de sdk/).
+    let parent = sdk.dir.parent().map(Path::to_path_buf).unwrap_or_default();
+    let find = |name: &str| [sdk.dir.join(name), parent.join(name)].into_iter().find(|p| p.exists());
+    if let Some(dll) = find("SDL3.dll") {
+        let _ = std::fs::copy(dll, game.join("SDL3.dll"));
     }
     if own_sdl && !cfg!(windows) {
         for e in std::fs::read_dir(sdk.dir.join("sdl3/lib")).into_iter().flatten().flatten() {
@@ -398,9 +403,9 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
             }
         }
     }
-    if launcher_dir.join("achievements").is_dir() {
+    if let Some(ach) = find("achievements").filter(|p| p.is_dir()) {
         let _ = std::fs::remove_dir_all(game.join("achievements"));
-        let _ = copy_dir(&launcher_dir.join("achievements"), &game.join("achievements"));
+        let _ = copy_dir(&ach, &game.join("achievements"));
     }
     std::fs::write(paths.local.join("jeu.version"), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&work);
@@ -472,7 +477,7 @@ mod tests {
         let rom = PathBuf::from(std::env::var("IE_TEST_ROM").expect("IE_TEST_ROM"));
         let d = PathBuf::from(std::env::var("IE_TEST_DIR").expect("IE_TEST_DIR"));
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
-        let sdk = Sdk::open(sdk_dir()).expect("kit");
+        let sdk = Sdk::open(sdk_dir(&paths)).expect("kit");
         let cancel = AtomicBool::new(false);
         let report = |s: Step| {
             if s.progress < 0.0 || s.step != "compiler" || (s.progress * 100.0).fract() < 0.01 {

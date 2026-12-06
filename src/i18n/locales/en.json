@@ -298,16 +298,8 @@
   "nouveautes": {
     "titre": "What's new",
     "prete": "Version {{version}} · ready to install",
-    "ajouts": "Added",
-    "corrections": "Fixed",
-    "a1": "Achievements page: progress read from your save",
-    "a2": "Screenshots with F12, kept in the Gallery",
-    "a3": "Choose the launcher language",
-    "c1": "Sound no longer cuts out after a long cutscene",
-    "c2": "Accents show in every menu",
     "maj": "Update",
-    "plusTard": "Later",
-    "toutes": "All versions"
+    "plusTard": "Later"
   },
   "vide": {
     "sauvegardesTitre": "No save",
@@ -371,7 +363,29 @@
     "erreurTitre": "Preparation did not finish",
     "journal": "Log",
     "pret": "The game is ready",
-    "kitTitre": "The launcher is incomplete",
-    "kit": "The “sdk” folder is missing next to the launcher. Download the whole launcher again."
+    "kitJeton": "To start, paste your GitHub token: the launcher then downloads the game (a few MB), then asks for your cartridge.",
+    "kitTelechargement": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
+    "kitErreur": "The download did not finish",
+    "telecharger": "Download the game"
+  },
+  "maj": {
+    "jetonTexte": "To get new versions, paste your GitHub token once. It is only used to read the project's private versions.",
+    "jetonAide": "Create it on GitHub: Settings › Developer settings › Fine-grained tokens, with read access (Contents) to the ie2-recomp and ie2-launcher repositories. It is kept in the system's credential store, never in a file.",
+    "verification": "Checking…",
+    "verificationEnCours": "Looking for new versions…",
+    "verifier": "Check",
+    "aJour": "Everything is up to date",
+    "versions": "Launcher {{launcher}} · game {{kit}}",
+    "sansNotes": "No details for this version.",
+    "enCours": "Updating…",
+    "cible": {
+      "kit": "Game",
+      "launcher": "Launcher"
+    },
+    "etape": {
+      "chercher": "Looking for the version…",
+      "telecharger": "Downloading…",
+      "installer": "Installing…"
+    }
   }
 }

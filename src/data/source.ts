@@ -170,3 +170,44 @@ export async function pickCartridge(): Promise<string | null> {
   const path = await open({ multiple: false, directory: false, filters: [{ name: "Cartouche Nintendo DS", extensions: ["nds"] }] });
   return typeof path === "string" ? path : null;
 }
+
+// ---------- mises à jour (côté Rust : src-tauri/src/updates.rs) ----------
+export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null }
+export interface UpdateStatus { token: boolean; launcher: Versions; kit: Versions; error?: string | null }
+export interface UpdateStep { step: string; progress: number }
+export interface UpdateDone { target: "kit" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
+
+// Dans le navigateur, « ?maj=1 » montre des mises à jour, « ?maj=jeton » l'absence de jeton (captures).
+const mockUpdate = typeof location !== "undefined" ? new URLSearchParams(location.search).get("maj") : null;
+const mockNotes = "## Ajouté\n- Écran de premier lancement : dépose ta cartouche, le jeu se prépare tout seul.\n- Nouvelle partie quand il n'y a pas encore de sauvegarde.\n## Corrigé\n- Les captures restent dans ton dossier Images.";
+
+export async function updateStatus(): Promise<UpdateStatus> {
+  if (inTauri) return invoke<UpdateStatus>("update_status");
+  if (mockUpdate === "jeton") return { token: false, launcher: { current: "0.1.0" }, kit: { current: "0.1.41" } };
+  if (mockUpdate) return { token: true, launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes } };
+  return { token: true, launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
+}
+
+export async function setToken(token: string): Promise<void> {
+  if (!inTauri) return browserOnly("Jeton");
+  await invoke("set_token", { token });
+}
+
+export async function forgetToken(): Promise<void> {
+  if (inTauri) await invoke("forget_token");
+}
+
+/** Lance une mise à jour ; la suite arrive par `update-step` et `update-done`. */
+export async function runUpdate(target: "kit" | "launcher"): Promise<void> {
+  if (!inTauri) return browserOnly("Mettre à jour");
+  await invoke("update", { target });
+}
+
+/** Une version plus récente est publiée. */
+export function newer(v: Versions): boolean {
+  if (!v.latest) return false;
+  if (!v.current) return true;
+  const a = v.latest.split(/[.-]/).map(Number), b = v.current.split(/[.-]/).map(Number);
+  for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  return false;
+}

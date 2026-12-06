@@ -448,3 +448,26 @@ i.art { display: block; font-style: normal; }
 /* Aucune sauvegarde : Nouvelle partie, puis le cadre qui explique (App.tsx, NoSave). */
 .nosave { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
 .nosave .empty-card { align-self: stretch; }
+
+/* ---------- mises à jour (News.tsx) : jeton, notes des versions, mise à jour en cours ---------- */
+.token { width: 100%; }
+.token-row { display: flex; gap: 10px; align-items: center; }
+.token-row .field { flex: 1; font-family: monospace; letter-spacing: .5px; }
+.token-help { margin: 10px 0 0; font-family: KS; font-size: 12.5px; line-height: 1.5; color: #9fb4dc; }
+.token-err { margin: 10px 0 0; padding: 7px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .3); color: #ffd0d0; font-size: 13px; overflow-wrap: anywhere; }
+.news-modal .bd { max-height: 420px; overflow-y: auto; }
+.news-modal .bd > p { margin: 4px 0 10px; font-size: 14px; color: #dbe9ff; line-height: 1.5; }
+.upd-part + .upd-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(120, 190, 255, .12); }
+.upd-part h3 { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #fff; text-transform: none; letter-spacing: 0; }
+.upd-part h3 em { display: inline-flex; align-items: center; gap: 4px; font-family: KS; font-style: normal; font-size: 12.5px; color: var(--yellow); }
+.upd-part h3 em .ic { width: 12px; height: 12px; }
+.upd-part h4 { margin: 8px 0 2px; font-family: KT; font-weight: 400; font-size: 12px; color: var(--cyan); text-transform: uppercase; letter-spacing: .5px; }
+.upd-part p { margin: 2px 0; font-size: 13px; color: #9fb4dc; }
+.upd-ok { display: flex; align-items: center; gap: 14px; padding: 6px 0 10px; }
+.upd-ok > .ic { width: 28px; height: 28px; color: var(--cyan); transform: none; }
+.upd-ok b { font-family: KT; font-weight: 400; font-size: 17px; color: #fff; }
+.upd-ok p { margin: 2px 0 0; font-size: 13px; color: #9fb4dc; }
+.upd-run { margin: 12px 0 6px; }
+.upd-run .prep-total { margin-bottom: 6px; }
+.upd-run small { font-family: KS; font-size: 12.5px; color: #9fb4dc; }
+.prep .prep-run .token-row .field { height: 44px; }
