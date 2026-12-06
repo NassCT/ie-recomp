@@ -4,6 +4,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.9]
+
+### Added
+- **Search, Ctrl K** (roadmap 2.3.e-5): `src/components/Search.tsx`, opened by the title bar's search box or Ctrl K (Esc or a click outside closes). Items: actions (play, updates, import a save, install a mod, open the screenshots or data folder), pages, every setting (`searchableSettings` in `Settings.tsx`; opens its page), saves, mods, languages. Every word must match, accents and capitals ignored; labels that start with the query come first. Settings takes an `open` page.
+
+### Changed
+- No French left outside the translations: CSS section comments, the old `langue` and `icones-boutons` storage keys and the `<exe>.ancien` cleanup are gone.
+
 ## [0.1.8]
 
 ### Added

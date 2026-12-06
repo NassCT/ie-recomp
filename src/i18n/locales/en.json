@@ -59,7 +59,7 @@
     "complete": "Complete",
     "community": "Community · {{pct}} %",
     "add": "Add a language…",
-    "note": "The game keeps the cartridge's language: this only changes the launcher."
+    "note": "The game's text keeps the cartridge's language; the pause menu follows this choice."
   },
   "home": {
     "lastPlayed": "Last played · {{when}}",
@@ -584,5 +584,24 @@
       "replaceFailed": "The launcher cannot be replaced: {{detail}}",
       "placeFailed": "The new launcher could not be put in place: {{detail}}"
     }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "A page, a setting, a save, a mod…",
+    "none": "Nothing found for “{{query}}”",
+    "play": "Play",
+    "updates": "Check for updates",
+    "installMod": "Install a mod…",
+    "openShots": "Open the screenshots folder",
+    "openData": "Open the player data folder",
+    "groups": {
+      "actions": "Actions",
+      "pages": "Pages",
+      "settings": "Settings",
+      "saves": "Saves",
+      "mods": "Mods",
+      "languages": "Languages"
+    },
+    "importSave": "Import a save…"
   }
 }

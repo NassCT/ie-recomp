@@ -14,9 +14,11 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { games } from "./data/mock";
 import { useUpdates } from "./lib/updates";
-import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
+import { Search, type SearchItem } from "./components/Search";
+import { searchableSettings } from "./pages/Settings";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
@@ -70,6 +72,9 @@ export default function App() {
   // The mods, read again each time the page opens (one may have been dropped into the folder).
   const [mods, setMods] = useState<Mod[]>([]);
   const langs = useMemo(languages, []);
+  const [search, setSearch] = useState(false);
+  // A settings page asked from outside (search): Settings opens on it.
+  const [settingsAt, setSettingsAt] = useState<{ section: string; n: number } | null>(null);
 
   // The saves in the game folder (Rust side); the most recent is chosen at first.
   useEffect(() => {
@@ -172,7 +177,8 @@ export default function App() {
   // Keyboard: Esc closes, LB/RB (or Q/E) change tab.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenu(null); setSearch((v) => !v); return; }
+      if (e.key === "Escape") { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const i = pages.findIndex(([id]) => id === page);
       if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
@@ -181,13 +187,36 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [page]);
 
+  // What the search can reach: actions, pages, settings, saves, mods, languages.
+  const searchItems = useMemo((): SearchItem[] => {
+    const g = (k: string) => t(`search.groups.${k}`);
+    const goSettings = (section: string) => { setPage("settings"); setSettingsAt((a) => ({ section, n: (a?.n ?? 0) + 1 })); };
+    return [
+      { id: "action:play", group: g("actions"), label: t("search.play"), icon: "ball", run: () => { setPage("home"); play(); } },
+      { id: "action:updates", group: g("actions"), label: t("search.updates"), icon: "refresh", run: () => setNews(true) },
+      { id: "action:importSave", group: g("actions"), label: t("search.importSave"), icon: "import", run: saveActions.onImport },
+      { id: "action:installMod", group: g("actions"), label: t("search.installMod"), icon: "mods", run: () => { setPage("mods"); onInstallMod(); } },
+      { id: "action:shots", group: g("actions"), label: t("search.openShots"), icon: "image", run: () => void openFolder("shots") },
+      { id: "action:data", group: g("actions"), label: t("search.openData"), icon: "folder", run: () => void openFolder("data") },
+      ...pages.map(([id, icon]): SearchItem => ({ id: `page:${id}`, group: g("pages"), label: t(`tabs.${id}`), icon, run: () => setPage(id) })),
+      ...searchableSettings.map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
+        hint: [t(`settings.sections.${section}`), t(`settings.${k}.desc`, { defaultValue: "" })].filter(Boolean).join(" · "), icon, run: () => goSettings(section) })),
+      ...(saves ?? []).map((sv): SearchItem => ({ id: `save:${sv.id}`, group: g("saves"), label: saveName(t, sv), hint: sv.id, icon: "save",
+        run: () => { setSaveId(sv.id); setPage("saves"); } })),
+      ...mods.map((m): SearchItem => ({ id: `mod:${m.id}`, group: g("mods"), label: m.example ? t(m.name) : m.name,
+        hint: m.example ? t(m.description) : m.description, icon: "mods", run: () => setPage("mods") })),
+      ...langs.map((l): SearchItem => ({ id: `lang:${l.code}`, group: g("languages"), label: l.name, icon: "globe", run: () => setLanguage(l.code) })),
+    ];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, saves, mods, langs, ready, running]);
+
   const home = page === "home";
   return (
     <div className="app">
       <Art id="a05" className={`backdrop${home ? "" : " banner"}`} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
-        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
+        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       {prepping && <Preparation visible={home} state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
@@ -199,11 +228,12 @@ export default function App() {
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
-      {page === "settings" && <Settings onNote={setNote} onNews={() => setNews(true)} />}
+      {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
+      {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "game" && <GameMenu games={games} current={gameId} onPick={(id) => { setGameId(id); setMenu(null); }} />}

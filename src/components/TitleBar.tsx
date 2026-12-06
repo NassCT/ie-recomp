@@ -6,7 +6,7 @@ import type { Game } from "../data/types";
 
 type Props = {
   game: Game; langName: string; menu: string | null; hasUpdate: boolean; music: boolean;
-  onMenu: (m: "game" | "lang") => void; onUpdate: () => void; onMusic: () => void;
+  onMenu: (m: "game" | "lang") => void; onUpdate: () => void; onMusic: () => void; onSearch: () => void;
 };
 
 /** The bar moves the window from anywhere that is not a button (logo and text included);
@@ -18,7 +18,7 @@ function dragWindow(e: React.MouseEvent) {
 }
 
 /** Top bar: name, game, search, update, music, language, window. */
-export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic }: Props) {
+export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic, onSearch }: Props) {
   const { t } = useTranslation();
   return (
     <div className="tbar" onMouseDown={dragWindow}>
@@ -27,7 +27,7 @@ export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpd
         <Art id={game.art} className="thumb" /><small>{t("app.game").toUpperCase()}</small>
         {t(game.nameKey)} · {game.region} <LineIcon name="down" />
       </button>
-      <button className="sk search"><LineIcon name="search" /> {t("app.search")}<i className="key">Ctrl K</i></button>
+      <button className="sk search" onClick={onSearch}><LineIcon name="search" /> {t("app.search")}<i className="key">Ctrl K</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
       <button className={`sk icb${music ? "" : " muted"}`} title={t("app.music")} aria-pressed={music} onClick={onMusic}><Icon name="music" /></button>
       <button className={`sk gsel${menu === "lang" ? " on" : ""}`} style={{ padding: "0 12px" }} onClick={() => onMenu("lang")}>

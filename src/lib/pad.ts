@@ -7,13 +7,9 @@ export type PadChoice = "auto" | PadStyle;
 export const padChoices: PadChoice[] = ["auto", "xbox", "playstation", "nintendo", "keyboard"];
 
 const KEY = "button-icons";
-// Before: "icones-boutons", and "clavier" for the keyboard.
-const OLD_KEY = "icones-boutons";
 const listeners = new Set<() => void>();
 
 export function getPadChoice(): PadChoice {
-  const old = localStorage.getItem(OLD_KEY);
-  if (old !== null) { localStorage.setItem(KEY, old === "clavier" ? "keyboard" : old); localStorage.removeItem(OLD_KEY); }
   const v = localStorage.getItem(KEY) as PadChoice | null;
   return v && padChoices.includes(v) ? v : "auto";
 }

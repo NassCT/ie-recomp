@@ -127,10 +127,21 @@ function Pick({ values, labels, value, onChange }: { values: string[]; labels?: 
   return <Seg items={labels ?? values} value={values.indexOf(value)} onChange={(i) => onChange(values[i])} />;
 }
 
-export function Settings({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
+/** The settings the search finds: page, translation key (settings.<key>.name), icon. */
+export const searchableSettings: [string, string, FilledName][] = [
+  ...["mode", "screens", "side", "sharpness", "smoothing", "interpolate", "popups", "advanced", "windowScale", "integerScale", "api", "antialiasing", "upscaler"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ["sound", "volume", "speaker"],
+  ...["buttonIcons", "fastForward", "rewind", "rewindSeconds"].map((k): [string, string, FilledName] => ["controls", k, "pad"]),
+  ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
+  ["language", "language", "globe"],
+  ...["data", "shots", "game", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
+  ["about", "discord", "info"],
+];
+
+export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: Note) => void; onNews: () => void }) {
   const { t, i18n } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
-  const [section, setSection] = useState(() => { const h = location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
+  const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
   const [pad, setPad] = useState(getPadChoice);
   const [g, setG] = useState<GameSettings | null>(null);
   const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null }>({});

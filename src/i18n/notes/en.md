@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.9
+
+### Added
+- **Search (Ctrl K)**: click the search box or press Ctrl K to reach any page, setting, save, mod or language, or to play, check for updates, import a save, install a mod or open a folder. Type a few letters, choose with the arrows, Enter to go.
+
 ## 0.1.8
 
 ### Added

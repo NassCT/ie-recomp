@@ -376,12 +376,10 @@ pub fn swap_exe(exe: &Path, new: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// At startup: the old launcher and the installer left by an update are erased (the old launcher
-/// was called `<exe>.ancien` before `<exe>.old`).
+/// At startup: the old launcher and the installer left by an update are erased.
 pub fn cleanup_old_exe(paths: &Paths) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
-        let _ = std::fs::remove_file(with_suffix(&exe, ".ancien"));
     }
     let _ = std::fs::remove_file(paths.downloads().join(SETUP));
 }

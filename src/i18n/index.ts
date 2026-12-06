@@ -33,8 +33,8 @@ export function languages(): Language[] {
   }).sort((a, b) => (a.code === "en" ? -1 : b.code === "en" ? 1 : a.name.localeCompare(b.name)));
 }
 
-// The chosen language (before: the "langue" key).
-const saved = localStorage.getItem("language") ?? localStorage.getItem("langue");
+// The chosen language.
+const saved = localStorage.getItem("language");
 document.documentElement.lang = saved && resources[saved] ? saved : "en";
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),
@@ -51,7 +51,6 @@ export const gameLanguages = ["en", "fr", "pt"];
 export function setLanguage(code: string) {
   if (gameLanguages.includes(code)) void import("../data/source").then((s) => s.setGameSettings({ "ui.language": code })).catch(() => {});
   localStorage.setItem("language", code);
-  localStorage.removeItem("langue");
   void i18n.changeLanguage(code);
   document.documentElement.lang = code;
 }

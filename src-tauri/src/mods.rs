@@ -21,7 +21,7 @@ pub struct ModInfo {
     pub enabled: bool,
 }
 
-/// Sort key without capitals or accents ("Élite" before "Sans").
+/// Sort key without capitals or accents ("Écho" before "Zulu").
 fn sort_key(name: &str) -> String {
     name.to_lowercase()
         .chars()

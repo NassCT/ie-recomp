@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.9
+
+### Ajouté
+- **Recherche (Ctrl K)** : clique sur la barre de recherche ou appuie sur Ctrl K pour aller à une page, un réglage, une sauvegarde, un mod ou une langue, ou pour jouer, chercher les mises à jour, importer une sauvegarde, installer un mod ou ouvrir un dossier. Tape quelques lettres, choisis avec les flèches, Entrée pour y aller.
+
 ## 0.1.8
 
 ### Ajouté
