@@ -1,14 +1,16 @@
-# Une version du launcher (feuille de route 2.3.c et 2.3.h) : sur une étiquette vX.Y.Z, construit
+# Une version du launcher (feuille de route 2.3.c et 2.3.h) : quand la version de
+# src-tauri/tauri.conf.json n'est pas encore publiée (un envoi sur main qui la change), construit
 # le launcher Windows en un seul fichier et le publie avec sha256sums.txt dans le dépôt PUBLIC
 # NassCT/ie-recomp-releases, étiquette launcher-vX.Y.Z : ce que la mise à jour du launcher cherche
 # (src-tauri/src/updates.rs). Le secret RELEASES_TOKEN (jeton à accès « Contents : écriture » sur
-# ce seul dépôt) permet d'y publier ; les joueurs, eux, n'ont besoin de rien. Lancé à la main
+# ce seul dépôt) permet d'y publier ; les joueurs, eux, n'ont besoin de rien. Pour publier :
+# changer la version et envoyer. Sur un autre envoi, il construit et teste seulement. Lancé à la main
 # (workflow_dispatch), il garde seulement le fichier dans les artefacts de l'exécution.
 name: Version
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,15 +24,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: L'étiquette suit la version de tauri.conf.json
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Cette version est-elle déjà publiée ?
+        id: v
         shell: bash
         run: |
           v=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
-            echo "tauri.conf.json dit $v, l'étiquette est $GITHUB_REF_NAME" >&2
-            exit 1
-          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp-releases/releases/tags/launcher-v$v")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 404 ] && [ "$GITHUB_EVENT_NAME" = push ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+          echo "Version $v : launcher-v$v répond $code" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/setup-node@v4
         with:
@@ -67,13 +69,20 @@ jobs:
           path: version/
 
       - name: Publier la version
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.v.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          V: ${{ steps.v.outputs.version }}
         run: |
-          git log --no-merges --format='- %s' "$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || git rev-list --max-parents=0 HEAD)..$GITHUB_REF_NAME" \
-            | grep -E '^- (feat|fix|perf)' | sed -E 's/^- [a-z]+(\([^)]*\))?!?: /- /' > notes.md || true
-          [ -s notes.md ] || echo "- Petites corrections." > notes.md
-          gh release create "launcher-$GITHUB_REF_NAME" version/ie-recomp-windows.exe version/sha256sums.txt \
-            --repo NassCT/ie-recomp-releases --title "Launcher $GITHUB_REF_NAME" --notes-file notes.md
+          # Notes : depuis le commit qui avait mis la version précédente dans tauri.conf.json.
+          prev=$(git log -n1 --format=%H -G'"version"' HEAD^ -- src-tauri/tauri.conf.json || true)
+          if [ -n "$(curl -fsS 'https://api.github.com/repos/NassCT/ie-recomp-releases/releases?per_page=100' | jq -r '.[].tag_name | select(startswith("launcher-v"))')" ] && [ -n "$prev" ]; then
+            git log --no-merges --format='- %s' "$prev..HEAD" \
+              | grep -E '^- (feat|fix|perf)' | sed -E 's/^- [a-z]+(\([^)]*\))?!?: /- /' > notes.md || true
+            [ -s notes.md ] || echo "- Petites corrections." > notes.md
+          else
+            printf '## Première version\n- Le launcher IE Recomp.\n' > notes.md
+          fi
+          gh release create "launcher-v$V" version/ie-recomp-windows.exe version/sha256sums.txt \
+            --repo NassCT/ie-recomp-releases --title "Launcher v$V" --notes-file notes.md
