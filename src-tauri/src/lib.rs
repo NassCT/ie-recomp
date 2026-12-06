@@ -98,6 +98,7 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err(fail("game.alreadyRunning").into());
     }
+    sync_builtin_mods(); // a kit update may bring new ones
     // A safety copy before playing (decision 0005); a failure does not prevent playing.
     let conf = settings::load(&d.data).backups;
     if let (true, Some(save)) = (conf.enabled, &save) {
@@ -180,7 +181,30 @@ fn list_shots() -> Vec<shots::ShotFile> {
 /// The mods in the game's `mods/` folder, enabled ones first.
 #[tauri::command]
 fn list_mods() -> Vec<mods::ModInfo> {
-    mods::list(&root())
+    let builtin = mods::builtin_ids(&kit_mods());
+    let mut list = mods::list(&root());
+    for m in &mut list {
+        m.builtin = builtin.contains(&m.id);
+    }
+    list
+}
+
+/// The mods that come with the game, in the kit.
+fn kit_mods() -> PathBuf {
+    prepare::sdk_dir(&dirs()).join("mods")
+}
+
+/// Puts the kit's mods in mods/ (enabled the first time); a failure does not stop the launcher.
+fn sync_builtin_mods() {
+    let d = dirs();
+    let mut conf = settings::load(&d.data);
+    match mods::sync_builtin(&d.data, &kit_mods(), &mut conf.builtin_mods_seen) {
+        Ok(true) => {
+            let _ = settings::save(&d.data, &conf);
+        }
+        Ok(false) => {}
+        Err(e) => eprintln!("[mods] {e}"),
+    }
 }
 
 /// Enables or disables a mod (the `[mods] enabled` list in `ie2.ini`).
@@ -198,6 +222,9 @@ fn install_mod(path: String) -> Result<mods::Installed, String> {
 /// Uninstalls a mod (set aside in `mods/.deleted/`).
 #[tauri::command]
 fn uninstall_mod(id: String) -> Result<(), String> {
+    if mods::builtin_ids(&kit_mods()).contains(&id) {
+        return Err(fail("mods.builtin").with("id", &id).into());
+    }
     mods::uninstall(&root(), &id)
 }
 
@@ -452,6 +479,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(dirs().art(), false);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
+                sync_builtin_mods();
                 let d = dirs();
                 let rom = d.cartridge().join(cartridge::FILE);
                 if art::ready(&d.art()).is_none() && rom.is_file() {

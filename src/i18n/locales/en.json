@@ -159,7 +159,8 @@
     "replacedDone": "“{{name}}” is updated.",
     "uninstallTitle": "Uninstall this mod?",
     "uninstallText": "“{{name}}” will be removed from the list. It is kept in mods/.deleted, just in case.",
-    "uninstalled": "“{{name}}” is uninstalled."
+    "uninstalled": "“{{name}}” is uninstalled.",
+    "builtin": "Comes with the game"
   },
   "achievements": {
     "title": "Achievements",
@@ -518,6 +519,7 @@
     },
     "mods": {
       "notInFolder": "“{{id}}” is not a mod from the mods/ folder",
+      "builtin": "“{{id}}” comes with the game: it can be turned off, not uninstalled",
       "notAMod": "A mod is a folder or a .zip",
       "noModIni": "{{file}} is not a mod: it has no mod.ini",
       "otherGame": "This mod is for another game ({{game}})",

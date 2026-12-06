@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.14
+
+### Changed
+- **HD text on from the start**: the mods that come with the game (for now, the HD text) are installed and turned on by themselves. You can turn them off in the Mods page, but not uninstall them; if you turn one off, it stays off.
+
 ## 0.1.13
 
 ### Added

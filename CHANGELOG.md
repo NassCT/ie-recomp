@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.14]
+
+### Added
+- **Mods that come with the game** (owner request): the kit's `mods/` (TexteHD) are copied into the player's `mods/` at startup and before each launch (`mods::sync_builtin`), enabled the first time the launcher sees them (`builtinModsSeen` in `launcher.json`, so a mod the player turns off stays off), marked "Comes with the game" and without the Uninstall button; `uninstall_mod` refuses them (`mods.builtin`). Test: `builtin_mods_copied_and_enabled_once`.
+
 ## [0.1.13]
 
 ### Added

@@ -34,6 +34,8 @@ export interface Mod {
   author: string;
   /** Example (mock.ts): name and description are translation keys, with a long text and a warning. */
   example?: boolean;
+  /** Comes with the game: always installed, can be turned off (Rust mods.rs). */
+  builtin?: boolean;
 }
 
 export interface Achievement {

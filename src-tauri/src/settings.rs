@@ -11,6 +11,8 @@ use std::path::Path;
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub backups: backups::Settings,
+    /// The mods that came with the game and were enabled once (mods.rs, `sync_builtin`).
+    pub builtin_mods_seen: Vec<String>,
 }
 
 fn file(data: &Path) -> std::path::PathBuf {

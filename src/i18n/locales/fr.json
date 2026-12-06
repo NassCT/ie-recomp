@@ -159,7 +159,8 @@
     "replacedDone": "« {{name}} » est mis à jour.",
     "uninstallTitle": "Désinstaller ce mod ?",
     "uninstallText": "« {{name}} » sera retiré de la liste. Il est gardé dans mods/.deleted, au cas où.",
-    "uninstalled": "« {{name}} » est désinstallé."
+    "uninstalled": "« {{name}} » est désinstallé.",
+    "builtin": "Fourni avec le jeu"
   },
   "achievements": {
     "title": "Succès",
@@ -518,6 +519,7 @@
     },
     "mods": {
       "notInFolder": "« {{id}} » n’est pas un mod du dossier mods/",
+      "builtin": "« {{id}} » est fourni avec le jeu : on peut le couper, pas le désinstaller",
       "notAMod": "Un mod est un dossier ou un .zip",
       "noModIni": "{{file}} n’est pas un mod : il n’a pas de mod.ini",
       "otherGame": "Ce mod est pour un autre jeu ({{game}})",

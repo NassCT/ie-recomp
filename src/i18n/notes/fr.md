@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.14
+
+### Modifié
+- **Texte HD activé d’office** : les mods fournis avec le jeu (pour l’instant, le texte HD) s’installent et s’activent tout seuls. Tu peux les couper dans la page Mods, mais pas les désinstaller ; si tu en coupes un, il reste coupé.
+
 ## 0.1.13
 
 ### Ajouté

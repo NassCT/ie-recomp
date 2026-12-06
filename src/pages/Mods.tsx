@@ -49,7 +49,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           {mods.map((x) => (
             <button key={x.id} className={`row mod-row${x.id === m.id ? " selected" : ""}`} onClick={() => setSel(x.id)}>
               <i className="mod-ic"><Icon name="mods" /></i>
-              <div><b>{txt(x, x.name)}{x.hasUpdate && <i className="badge">{t("mods.update").toUpperCase()}</i>}</b><small>{txt(x, x.description)}</small></div>
+              <div><b>{txt(x, x.name)}{x.hasUpdate && <i className="badge">{t("mods.update").toUpperCase()}</i>}{x.builtin && <i className="badge">{t("mods.builtin").toUpperCase()}</i>}</b><small>{txt(x, x.description)}</small></div>
               <span className="ver">{x.version && `v${x.version}`}</span>
               <Toggle on={x.enabled} onChange={(v) => onToggle(x.id, v)} />
             </button>
@@ -70,7 +70,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           <div className="actions">
             <Sk size="lg" on={m.enabled} onClick={() => onToggle(m.id, !m.enabled)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
             <Sk size="lg" icon="sliders">{t("mods.options")}</Sk>
-            {!m.example && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
+            {!m.example && !m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>
       </div>

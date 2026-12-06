@@ -19,6 +19,8 @@ pub struct ModInfo {
     pub author: String,
     pub description: String,
     pub enabled: bool,
+    /// Comes with the game (the kit's mods/): enabled the first time, never uninstalled.
+    pub builtin: bool,
 }
 
 /// Sort key without capitals or accents ("Écho" before "Zulu").
@@ -84,7 +86,7 @@ pub fn list(root: &Path) -> Vec<ModInfo> {
             let text = read_mod_ini(&e.path(), zip)?; // without mod.ini, it is not a mod
             let get = |k: &str| game::ini_get(&text, "mod", k).unwrap_or_default();
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
-            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id })
+            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false })
         })
         .collect();
     out.sort_by_key(|m| (enabled.iter().position(|e| *e == m.id).unwrap_or(usize::MAX), sort_key(&m.name)));
@@ -237,6 +239,57 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
     Ok(Installed { id, name, replaced })
 }
 
+// ---------- the mods that come with the game ----------
+// The kit brings some mods (mods/<name>/ in it, such as TexteHD). They are copied into the
+// player's mods/ at each kit (a newer kit replaces them), enabled the first time the launcher
+// sees them (`seen`, in launcher.json: a player who turns one off keeps it off), and they
+// cannot be uninstalled.
+
+/// The names of the mods in the kit's mods/ folder.
+pub fn builtin_ids(kit_mods: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(kit_mods) else { return Vec::new() };
+    let mut ids: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().join("mod.ini").is_file())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|id| !id.contains(',') && !id.starts_with('.'))
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// Copies the kit's mods into mods/ and enables the new ones; returns whether `seen` changed.
+pub fn sync_builtin(root: &Path, kit_mods: &Path, seen: &mut Vec<String>) -> Result<bool, String> {
+    let ids = builtin_ids(kit_mods);
+    if ids.is_empty() {
+        return Ok(false);
+    }
+    let mods = root.join("mods");
+    std::fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
+    for id in &ids {
+        let target = mods.join(id);
+        let tmp = mods.join(format!(".copy-{id}"));
+        let _ = std::fs::remove_dir_all(&tmp);
+        copy_dir(&kit_mods.join(id), &tmp).map_err(|e| fail("mods.copyFailed").detail(e))?;
+        let _ = std::fs::remove_dir_all(&target);
+        std::fs::rename(&tmp, &target).map_err(|e| fail("mods.copyFailed").detail(e))?;
+    }
+    let mut enabled = enabled_list(root);
+    let mut changed = false;
+    let new: Vec<&String> = ids.iter().filter(|id| !seen.contains(id)).collect();
+    for id in new {
+        if !enabled.contains(id) {
+            enabled.push(id.clone());
+        }
+        seen.push(id.clone());
+        changed = true;
+    }
+    if changed {
+        write_enabled(root, &enabled)?;
+    }
+    Ok(changed)
+}
+
 pub fn uninstall(root: &Path, id: &str) -> Result<(), String> {
     if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") || id.starts_with('.') || !root.join("mods").join(id).exists() {
         return Err(fail("mods.notInFolder").with("id", id).into());
@@ -252,6 +305,25 @@ mod tests {
     use super::*;
     use crate::error::code_of;
     use std::io::Write;
+
+    #[test]
+    fn builtin_mods_copied_and_enabled_once() {
+        let r = root("builtin");
+        let kit = r.join("kit-mods");
+        std::fs::create_dir_all(kit.join("TexteHD/hd")).unwrap();
+        std::fs::write(kit.join("TexteHD/mod.ini"), "[mod]\nname = Texte HD\nversion = 1.0\n").unwrap();
+        std::fs::write(kit.join("TexteHD/hd/fonts.json"), "{}").unwrap();
+        let mut seen = Vec::new();
+        assert!(sync_builtin(&r, &kit, &mut seen).unwrap());
+        assert!(r.join("mods/TexteHD/hd/fonts.json").is_file());
+        assert_eq!(enabled_list(&r), vec!["TexteHD".to_string()]);
+        // Turned off by the player: it stays off at the next kit.
+        set_enabled(&r, "TexteHD", false).unwrap();
+        assert!(!sync_builtin(&r, &kit, &mut seen).unwrap());
+        assert!(enabled_list(&r).is_empty());
+        assert_eq!(builtin_ids(&kit), vec!["TexteHD".to_string()]);
+        std::fs::remove_dir_all(&r).unwrap();
+    }
 
     fn root(name: &str) -> std::path::PathBuf {
         let r = std::env::temp_dir().join(format!("ie2-mods-{name}-{}", std::process::id()));
