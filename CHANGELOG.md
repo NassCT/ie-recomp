@@ -5,6 +5,9 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Touche « Ctrl K » : police droite (la balise `<i>` la mettait en italique) et arrondi de 3 px comme le reste.
+- Carte de l'accueil : le trait orange passe sous le contour.
+- Barre du haut et pied de page : le trait de couleur recouvre exactement la ligne fine, sans décalage.
 - Élément choisi : contenu poussé de 2 à 3 px seulement après la bande, au lieu de 6 à 8 px (trop de vide).
 - Ligne choisie (Mods) : contour opaque, qui passe par-dessus la bande jaune au lieu de la laisser déborder.
 - Encoche de l'élément choisi refaite comme « Récentes » : une bande collée au bord gauche, sur toute la hauteur, suivie d'un trait sombre ; contenu poussé d'autant.
@@ -14,6 +17,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 - L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
 
 ### Ajouté
+- Icônes des boutons de manette dessinées pour le projet (`src/icons/Glyph.tsx`) : Xbox, PlayStation, Nintendo et clavier ; réglage « Icônes des boutons » dans Paramètres > Commandes (Auto choisit d'après la manette branchée, le clavier sans manette).
 - Les vraies sauvegardes (feuille de route 2.3.e-4) : le côté Rust lit le dossier `saves/` du jeu (`src-tauri/src/saves.rs`, même format que le port C++, 6 tests) ; Accueil, Sauvegardes, menu « Changer » et Succès les affichent ; les 23 succès sont calculés à partir de la sauvegarde choisie (`src/data/achievements.ts`). Écran provisoire quand il n'y a aucune sauvegarde. Exemple `cargo run --example save_info -- <dossier>`.
 - Squelette Tauri 2 + React + TypeScript : fenêtre sans bordure de 1100 × 680, boutons réduire / agrandir / fermer (feuille de route 2.3.e-2).
 - Le style du design validé (`src/styles/app.css`) et les icônes dessinées pour le projet (`src/icons/`).

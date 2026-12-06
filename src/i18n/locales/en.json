@@ -222,6 +222,17 @@
     "vsync": {
       "nom": "Vertical sync",
       "desc": "Prevents screen tearing"
+    },
+    "icones": {
+      "nom": "Button icons",
+      "desc": "The buttons shown at the bottom of the screen",
+      "choix": {
+        "auto": "Auto",
+        "xbox": "Xbox",
+        "playstation": "PlayStation",
+        "nintendo": "Nintendo",
+        "clavier": "Keyboard"
+      }
     }
   },
   "nouveautes": {

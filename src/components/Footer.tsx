@@ -1,19 +1,17 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
+import { Glyph, type Button } from "../icons/Glyph";
+import { usePadStyle } from "../lib/pad";
 
-export type Hint = "A" | "B" | "X" | "Y" | "LR" | "UD" | "K";
-const glyph: Record<Hint, ReactNode> = {
-  A: <i className="glyph">A</i>, B: <i className="glyph b">B</i>, X: <i className="glyph x">X</i>, Y: <i className="glyph y">Y</i>,
-  LR: <><i className="glyph sh">LB</i><i className="glyph sh">RB</i></>, UD: <><i className="key">↑</i><i className="key">↓</i></>, K: <i className="key">Ctrl K</i>,
-};
+export type Hint = Button;
 
 /** Ligne d'aide : les touches utiles sur la page, et la version prête à installer. */
 export function Footer({ hints, update, onNews }: { hints: [Hint, string][]; update?: string; onNews: () => void }) {
   const { t } = useTranslation();
+  const style = usePadStyle();
   return (
     <footer className="foot">
-      {hints.map(([k, label]) => <span key={label}>{glyph[k]} {t(label)}</span>)}
+      {hints.map(([k, label]) => <span key={label}><Glyph b={k} style={style} /> {t(label)}</span>)}
       {update && <button className="news" onClick={onNews}><span><Icon name="refresh" /> {t("aide.versionPrete", { version: update })} <LineIcon name="chev" /></span></button>}
     </footer>
   );

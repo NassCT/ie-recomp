@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, Sk, Toggle } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
+import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
 
 const sections: [string, FilledName][] = [
   ["affichage", "monitor"], ["son", "speaker"], ["commandes", "pad"], ["langue", "globe"], ["majs", "refresh"], ["dossiers", "folder"], ["apropos", "info"],
@@ -17,7 +18,9 @@ function Seg({ items, value, onChange }: { items: string[]; value: number; onCha
 
 export function Parametres() {
   const { t } = useTranslation();
-  const [section, setSection] = useState("affichage");
+  // La section peut venir de l'adresse (#parametres/commandes), pratique pour les captures.
+  const [section, setSection] = useState(() => { const h = location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "affichage"; });
+  const [pad, setPad] = useState(getPadChoice);
   const [mode, setMode] = useState(1), [scale, setScale] = useState(2), [layout, setLayout] = useState(0), [smooth, setSmooth] = useState(0);
   const [vsync, setVsync] = useState(true);
   return (
@@ -39,6 +42,9 @@ export function Parametres() {
               <Opt k="luminosite"><div className="slider"><Bar value={0.6} /><em>60 %</em></div></Opt>
               <Opt k="vsync"><Toggle on={vsync} onChange={setVsync} /></Opt>
             </>
+          ) : section === "commandes" ? (
+            <Opt k="icones"><Seg items={padChoices.map((c) => t(`parametres.icones.choix.${c}`))} value={padChoices.indexOf(pad)}
+              onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
           ) : <p style={{ color: "var(--mute)" }}>{t("parametres.aVenir")}</p>}
         </div>
       </div>

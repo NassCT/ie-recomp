@@ -222,6 +222,17 @@
     "vsync": {
       "nom": "Synchronisation verticale",
       "desc": "Évite les déchirures d’image"
+    },
+    "icones": {
+      "nom": "Icônes des boutons",
+      "desc": "Les touches montrées en bas de l’écran",
+      "choix": {
+        "auto": "Auto",
+        "xbox": "Xbox",
+        "playstation": "PlayStation",
+        "nintendo": "Nintendo",
+        "clavier": "Clavier"
+      }
     }
   },
   "nouveautes": {
