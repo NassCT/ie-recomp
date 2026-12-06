@@ -293,6 +293,19 @@
       "desc": "Copies the saves, mods, screenshots and settings from an old game folder. Nothing there is deleted.",
       "bouton": "Choose the folder…",
       "fait": "Brought back: {{saves}} saves, {{mods}} mods, {{captures}} screenshots"
+    },
+    "majs": {
+      "installee": "Installed: {{version}}",
+      "prete": "{{version}} ready",
+      "derniere": "latest",
+      "jeton": "GitHub token",
+      "jetonRange": "Kept in the system's credential store",
+      "jetonAbsent": "None: updates are off",
+      "changer": "Change",
+      "coller": "Paste",
+      "oublier": "Forget",
+      "oublie": "Token forgotten",
+      "enregistre": "Token saved"
     }
   },
   "nouveautes": {

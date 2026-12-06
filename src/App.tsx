@@ -186,7 +186,7 @@ export default function App() {
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
-      {page === "parametres" && <Parametres onNote={setNote} />}
+      {page === "parametres" && <Parametres onNote={setNote} onNews={() => setNews(true)} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
 

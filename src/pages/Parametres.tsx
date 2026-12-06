@@ -5,7 +5,8 @@ import type { FilledName } from "../icons/Icon";
 import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
 import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
-import { backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
+import { TokenForm } from "../components/News";
+import { forgetToken, newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
 
 const sections: [string, FilledName][] = [
   ["affichage", "monitor"], ["son", "speaker"], ["commandes", "pad"], ["sauvegardes", "save"], ["langue", "globe"], ["majs", "refresh"], ["dossiers", "folder"], ["apropos", "info"],
@@ -48,6 +49,39 @@ function Copies({ onNote }: { onNote: (n: Note) => void }) {
   );
 }
 
+/** Mises à jour : les versions installées et publiées, le jeton (changer, oublier). */
+function Majs({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
+  const { t } = useTranslation();
+  const [st, setSt] = useState<UpdateStatus | null>(null);
+  const [changing, setChanging] = useState(false);
+  const load = () => updateStatus().then(setSt).catch(() => {});
+  useEffect(() => { load(); }, []);
+  if (!st) return null;
+  const line = (k: "launcher" | "kit") => {
+    const v = st[k];
+    return (
+      <div className="opt"><div className="tx"><b>{t(`maj.cible.${k}`)}</b>
+        <small>{t("parametres.majs.installee", { version: v.current ?? "—" })}{v.latest ? " · " + t(newer(v) ? "parametres.majs.prete" : "parametres.majs.derniere", { version: v.latest }) : ""}</small></div>
+        {newer(v) && <Sk size="sm" icon="refresh" on onClick={onNews}>{t("nouveautes.maj")}</Sk>}
+      </div>
+    );
+  };
+  return (
+    <>
+      {line("launcher")}
+      {line("kit")}
+      {st.error && <p className="token-err">{st.error}</p>}
+      <div className="opt"><div className="tx"><b>{t("parametres.majs.jeton")}</b><small>{t(st.token ? "parametres.majs.jetonRange" : "parametres.majs.jetonAbsent")}</small></div>
+        <div className="seg">
+          <Sk size="sm" icon="pen" onClick={() => setChanging(!changing)}>{t(st.token ? "parametres.majs.changer" : "parametres.majs.coller")}</Sk>
+          {st.token && <Sk size="sm" red icon="trash" onClick={() => forgetToken().then(load).then(() => onNote({ text: t("parametres.majs.oublie") })).catch((e) => onNote({ text: String(e), error: true }))}>{t("parametres.majs.oublier")}</Sk>}
+        </div>
+      </div>
+      {changing && <div className="opt"><TokenForm onSave={(v) => import("../data/source").then((m) => m.setToken(v)).then(() => { setChanging(false); load(); onNote({ text: t("parametres.majs.enregistre") }); })} /></div>}
+    </>
+  );
+}
+
 function Dossiers({ onNote }: { onNote: (n: Note) => void }) {
   const { t } = useTranslation();
   const [f, setF] = useState<Folders | null>(null);
@@ -69,7 +103,7 @@ function Dossiers({ onNote }: { onNote: (n: Note) => void }) {
   );
 }
 
-export function Parametres({ onNote }: { onNote: (n: Note) => void }) {
+export function Parametres({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
   const { t } = useTranslation();
   // La section peut venir de l'adresse (#parametres/commandes), pratique pour les captures.
   const [section, setSection] = useState(() => { const h = location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "affichage"; });
@@ -100,6 +134,7 @@ export function Parametres({ onNote }: { onNote: (n: Note) => void }) {
               onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
           ) : section === "sauvegardes" ? <Copies onNote={onNote} />
             : section === "dossiers" ? <Dossiers onNote={onNote} />
+            : section === "majs" ? <Majs onNote={onNote} onNews={onNews} />
             : <p style={{ color: "var(--mute)" }}>{t("parametres.aVenir")}</p>}
         </div>
       </div>

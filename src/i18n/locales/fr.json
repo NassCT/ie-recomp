@@ -293,6 +293,19 @@
       "desc": "Copie les sauvegardes, les mods, les captures et les réglages d’un ancien dossier du jeu. Rien n’y est effacé.",
       "bouton": "Choisir le dossier…",
       "fait": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{captures}} captures"
+    },
+    "majs": {
+      "installee": "Installée : {{version}}",
+      "prete": "{{version}} prête",
+      "derniere": "c’est la dernière",
+      "jeton": "Jeton GitHub",
+      "jetonRange": "Rangé dans le coffre du système",
+      "jetonAbsent": "Aucun : pas de mise à jour possible",
+      "changer": "Changer",
+      "coller": "Coller",
+      "oublier": "Oublier",
+      "oublie": "Jeton oublié",
+      "enregistre": "Jeton enregistré"
     }
   },
   "nouveautes": {
