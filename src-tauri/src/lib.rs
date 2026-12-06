@@ -6,6 +6,7 @@ pub mod backups;
 pub mod cartridge;
 pub mod error;
 pub mod game;
+mod discord;
 mod game_settings;
 pub mod migrate;
 pub mod mods;
@@ -48,7 +49,17 @@ fn game_settings() -> std::collections::BTreeMap<String, String> {
 /// Changes some of the game's settings; returns them all.
 #[tauri::command]
 fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Result<std::collections::BTreeMap<String, String>, String> {
-    game_settings::write(&root(), &changes)
+    let out = game_settings::write(&root(), &changes)?;
+    if let Some(v) = out.get("ui.discord_presence").filter(|_| changes.contains_key("ui.discord_presence")) {
+        discord::set_enabled(v == "true");
+    }
+    Ok(out)
+}
+
+/// The launcher's Discord presence text, in the player's language (discord.rs).
+#[tauri::command]
+fn discord_text(text: String) {
+    discord::set_text(text);
 }
 
 /// The defaults of some of the game's settings (Settings, Reset).
@@ -117,9 +128,11 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
             return Err(e);
         }
     };
+    discord::set_game_running(true); // the game shows its own presence
     std::thread::spawn(move || {
         let code = child.wait().ok().and_then(|s| s.code());
         RUNNING.store(false, Ordering::SeqCst);
+        discord::set_game_running(false);
         let _ = app.emit("game-exited", code);
     });
     Ok(name)
@@ -428,6 +441,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             updates::cleanup_old_exe(&dirs());
+            discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true));
             // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
@@ -448,7 +462,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

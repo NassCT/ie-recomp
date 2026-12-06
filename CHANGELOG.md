@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.12]
+
+### Added
+- **Discord presence from the launcher** (owner request): `src-tauri/src/discord.rs` talks to the Discord app over its local IPC (named pipe on Windows, socket elsewhere), with the same application as the game: "In the launcher" (`discord.inLauncher`, sent by the interface in the player's language, command `discord_text`) and the launcher's logo. When the game starts the launcher closes its connection, which clears its presence, and the game shows its own; it comes back when the game exits. Follows `ui.discord_presence`. Tests: frame format, activity, and a fake Discord on a socket.
+
 ## [0.1.11]
 
 ### Added

@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.12
+
+### Added
+- **Discord from the launcher**: as soon as the launcher is open, your Discord profile shows "Playing Inazuma Eleven Recomp", "In the launcher". When you start the game, it switches to your chapter and your team's level, and comes back when you quit.
+
 ## 0.1.11
 
 ### Changed

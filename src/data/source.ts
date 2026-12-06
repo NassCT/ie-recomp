@@ -250,3 +250,8 @@ export async function gameSettingsDefaults(ids: string[]): Promise<GameSettings>
   if (!inTauri) return Object.fromEntries(ids.filter((id) => id in mockDefaults).map((id) => [id, mockDefaults[id as keyof typeof mockDefaults]]));
   return invoke("game_settings_defaults", { ids });
 }
+
+/** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs). */
+export async function discordText(text: string): Promise<void> {
+  if (inTauri) await invoke("discord_text", { text });
+}

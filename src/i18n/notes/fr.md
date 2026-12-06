@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.12
+
+### Ajouté
+- **Discord dès le launcher** : dès que le launcher est ouvert, ton profil Discord affiche « Joue à Inazuma Eleven Recomp », « Dans le launcher ». Quand tu lances le jeu, il passe à ton chapitre et au niveau de ton équipe, puis revient quand tu quittes.
+
 ## 0.1.11
 
 ### Modifié

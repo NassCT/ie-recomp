@@ -14,7 +14,7 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { games } from "./data/mock";
 import { useUpdates } from "./lib/updates";
-import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, discordText, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { Search, type SearchItem } from "./components/Search";
@@ -135,6 +135,7 @@ export default function App() {
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
+  useEffect(() => { discordText(t("discord.inLauncher")).catch(() => {}); }, [t, i18n.language]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
   const onReady = useCallback(() => { setReady("ready"); setNote({ text: t("prep.ready") }); }, [t]);

@@ -603,5 +603,8 @@
       "languages": "Languages"
     },
     "importSave": "Import a save…"
+  },
+  "discord": {
+    "inLauncher": "In the launcher"
   }
 }
