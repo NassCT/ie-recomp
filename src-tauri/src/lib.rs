@@ -1,7 +1,8 @@
 //! Côté Rust du launcher (feuille de route 2.3.e-4) : lit les fichiers du jeu installé
-//! (sauvegardes, captures ; ensuite la cartouche et les mods) et lance le jeu.
+//! (sauvegardes, captures, mods ; ensuite la cartouche) et lance le jeu.
 
 pub mod game;
+pub mod mods;
 pub mod saves;
 pub mod shots;
 
@@ -77,6 +78,18 @@ fn list_shots() -> Vec<shots::ShotFile> {
     shots::list(&root().join("screenshots"))
 }
 
+/// Les mods du dossier `mods/` du jeu, les activés d'abord.
+#[tauri::command]
+fn list_mods() -> Vec<mods::ModInfo> {
+    mods::list(&root())
+}
+
+/// Active ou désactive un mod (liste `[mods] enabled` de `ie2.ini`).
+#[tauri::command]
+fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
+    mods::set_enabled(&root(), &id, on)
+}
+
 /// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
@@ -94,7 +107,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(root().join("screenshots"), false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

@@ -20,13 +20,16 @@ export interface Save {
 }
 
 export interface Mod {
+  /** Le nom du dossier ou du .zip dans mods/. */
   id: string;
-  nameKey: string;
-  descKey: string;
+  name: string;
+  description: string;
   version: string;
   enabled: boolean;
   hasUpdate?: boolean;
   author: string;
+  /** Exemple (mock.ts) : name et description sont des clés de traduction, avec un texte long et un avertissement. */
+  example?: boolean;
 }
 
 export interface Achievement {

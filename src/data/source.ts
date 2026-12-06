@@ -2,7 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
 import * as mock from "./mock";
-import type { Save, Shot } from "./types";
+import type { Mod, Save, Shot } from "./types";
 
 /** Ce que renvoie la commande Rust `list_saves` (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -43,6 +43,16 @@ export async function loadShots(): Promise<Shot[]> {
 export async function openFolder(name: "screenshots" | "saves" | "mods"): Promise<void> {
   if (!inTauri) { console.info("Navigateur : ouvrir le dossier", name); return; }
   await invoke("open_folder", { name });
+}
+
+/** Les mods du dossier mods/ du jeu, les activés d'abord. */
+export async function loadMods(): Promise<Mod[]> {
+  return inTauri ? invoke<Mod[]>("list_mods") : mock.mods;
+}
+
+/** Active ou désactive un mod (liste [mods] enabled de ie2.ini). */
+export async function setModEnabled(id: string, on: boolean): Promise<void> {
+  if (inTauri) await invoke("set_mod_enabled", { id, on });
 }
 
 export async function loadSaves(): Promise<Save[]> {

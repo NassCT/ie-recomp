@@ -100,7 +100,6 @@
   },
   "mods": {
     "titre": "Mods",
-    "compte": "{{installes}} installed · {{actifs}} enabled",
     "dossier": "Open folder",
     "installer": "Install a mod",
     "glisser": "Drop a mod here or click to install it",
@@ -135,7 +134,11 @@
         "long": "Redraws the game's text at high resolution.",
         "avert": ""
       }
-    }
+    },
+    "installes_one": "{{count}} installed",
+    "installes_other": "{{count}} installed",
+    "actifs_one": "{{count}} enabled",
+    "actifs_other": "{{count}} enabled"
   },
   "succes": {
     "titre": "Achievements",
@@ -254,6 +257,8 @@
     "sauvegardesTitre": "No save",
     "sauvegardes": "No save was found in the game’s “saves” folder. Start a game and save it, or import a .sav save.",
     "capturesTitre": "No screenshot",
-    "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder."
+    "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
+    "modsTitre": "No mod",
+    "mods": "Drop a mod (a folder or a .zip with its mod.ini) into the game’s “mods” folder: it will show up here."
   }
 }

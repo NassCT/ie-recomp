@@ -11,12 +11,12 @@ import { Mods } from "./pages/Mods";
 import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
-import { games, mods as initialMods, version } from "./data/mock";
-import { currentSave, loadSaves, loadShots, play as startGame } from "./data/source";
+import { games, version } from "./data/mock";
+import { currentSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
-import type { Save, Shot } from "./data/types";
+import type { Mod, Save, Shot } from "./data/types";
 import { Art } from "./lib/art";
 import { languages, setLanguage } from "./i18n";
 
@@ -54,7 +54,8 @@ export default function App() {
   const [saveId, setSaveId] = useState("");
   const [gameId, setGameId] = useState(games[0].id);
   const [music, setMusic] = useState(true);
-  const [mods, setMods] = useState(initialMods);
+  // Les mods, relus chaque fois qu'on ouvre la page (on a pu en déposer un dans le dossier).
+  const [mods, setMods] = useState<Mod[]>([]);
   const langs = useMemo(languages, []);
 
   // Les sauvegardes du dossier du jeu (côté Rust) ; la plus récente est choisie au départ.
@@ -72,6 +73,11 @@ export default function App() {
   // Les captures, relues chaque fois qu'on ouvre la Galerie (le jeu a pu en faire).
   const [shots, setShots] = useState<Shot[]>([]);
   useEffect(() => { if (page === "galerie") loadShots().then(setShots).catch((e) => console.error("Lecture des captures impossible", e)); }, [page]);
+  useEffect(() => { if (page === "mods") loadMods().then(setMods).catch((e) => console.error("Lecture des mods impossible", e)); }, [page]);
+  const toggleMod = (id: string, on: boolean) => {
+    setMods((list) => list.map((m) => (m.id === id ? { ...m, enabled: on } : m)));
+    setModEnabled(id, on).catch((e) => { console.error("Changement du mod impossible", e); loadMods().then(setMods); });
+  };
   const [running, setRunning] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const play = () => {
@@ -112,7 +118,7 @@ export default function App() {
         {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
       </>) : saves && ["accueil", "sauvegardes", "succes"].includes(page) && <NoSave />}
       {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
-      {page === "mods" && <Mods mods={mods} onToggle={(id, on) => setMods(mods.map((m) => (m.id === id ? { ...m, enabled: on } : m)))} />}
+      {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
       {page === "parametres" && <Parametres />}
 
       <Footer hints={hints[page]} update={version.available} onNews={() => setNews(true)} />

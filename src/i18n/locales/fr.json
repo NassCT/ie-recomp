@@ -100,7 +100,6 @@
   },
   "mods": {
     "titre": "Mods",
-    "compte": "{{installes}} installés · {{actifs}} activés",
     "dossier": "Ouvrir le dossier",
     "installer": "Installer un mod",
     "glisser": "Glisser un mod ici ou cliquer pour l’installer",
@@ -135,7 +134,11 @@
         "long": "Redessine le texte du jeu en haute résolution.",
         "avert": ""
       }
-    }
+    },
+    "installes_one": "{{count}} installé",
+    "installes_other": "{{count}} installés",
+    "actifs_one": "{{count}} activé",
+    "actifs_other": "{{count}} activés"
   },
   "succes": {
     "titre": "Succès",
@@ -254,6 +257,8 @@
     "sauvegardesTitre": "Aucune sauvegarde",
     "sauvegardes": "Aucune sauvegarde n’a été trouvée dans le dossier « saves » du jeu. Lance une partie et enregistre-la, ou importe une sauvegarde .sav.",
     "capturesTitre": "Aucune capture",
-    "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu."
+    "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
+    "modsTitre": "Aucun mod",
+    "mods": "Dépose un mod (un dossier ou un .zip avec son mod.ini) dans le dossier « mods » du jeu : il apparaîtra ici."
   }
 }

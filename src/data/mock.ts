@@ -12,9 +12,9 @@ export const saves: Save[] = [
 ];
 
 export const mods: Mod[] = [
-  { id: "wide", nameKey: "mods.exemples.wide.nom", descKey: "mods.exemples.wide.desc", version: "1.2", enabled: true, author: "Communauté IE2 Recomp" },
-  { id: "fast", nameKey: "mods.exemples.fast.nom", descKey: "mods.exemples.fast.desc", version: "0.9", enabled: true, author: "Communauté IE2 Recomp" },
-  { id: "hdfont", nameKey: "mods.exemples.hdfont.nom", descKey: "mods.exemples.hdfont.desc", version: "0.4", enabled: false, hasUpdate: true, author: "IE2 Recomp" },
+  { id: "wide", name: "mods.exemples.wide.nom", description: "mods.exemples.wide.desc", example: true, version: "1.2", enabled: true, author: "Communauté IE2 Recomp" },
+  { id: "fast", name: "mods.exemples.fast.nom", description: "mods.exemples.fast.desc", example: true, version: "0.9", enabled: true, author: "Communauté IE2 Recomp" },
+  { id: "hdfont", name: "mods.exemples.hdfont.nom", description: "mods.exemples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE2 Recomp" },
 ];
 
 

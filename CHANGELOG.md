@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- « 1 activés » : pluriels séparés pour les mods installés et activés.
 - Touches du clavier (Ctrl K, Entrée, Échap…) en gras : Barlow Semi Condensed Bold ajoutée (SIL OFL).
 - Touche « Ctrl K » : police droite (la balise `<i>` la mettait en italique) et arrondi de 3 px comme le reste.
 - Carte de l'accueil : le trait orange passe sous le contour.
@@ -18,6 +19,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 - L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
 
 ### Ajouté
+- La page Mods montre les vrais mods (feuille de route 2.3.e-4) : dossiers et `.zip` de `mods/` décrits par leur `mod.ini` (aussi dans le seul dossier d'un .zip), les activés d'abord dans leur ordre ; l'interrupteur réécrit `[mods] enabled` de `ie2.ini` ; « Ouvrir le dossier ». Écran provisoire sans mod. 2 tests (`src-tauri/src/mods.rs`).
 - La Galerie montre les vraies captures (feuille de route 2.3.e-4) : PNG et BMP du dossier `screenshots/` du jeu, la plus récente d'abord, affichées par le protocole `asset:` (limité à ce dossier) ; « Ouvrir le dossier » ouvre l'explorateur. Le filtre par sauvegarde est retiré : une capture n'est liée à aucune sauvegarde. Écran provisoire sans capture. 2 tests (`src-tauri/src/shots.rs`).
 - Lancer le jeu (feuille de route 2.3.e-4) : Continuer et Jouer écrivent la sauvegarde choisie dans `ie2.ini` (`[game] save`, le reste du fichier ne bouge pas) et lancent `ie2` depuis le dossier du jeu, comme l'ancien launcher ; « En jeu » pendant la partie, sauvegardes relues à la fermeture. Au démarrage, la sauvegarde choisie est celle de `ie2.ini`. Message provisoire si le jeu ne démarre pas. 6 tests (`src-tauri/src/game.rs`).
 - Icônes des boutons de manette dessinées pour le projet (`src/icons/Glyph.tsx`) : Xbox, PlayStation, Nintendo et clavier ; réglage « Icônes des boutons » dans Paramètres > Commandes (Auto choisit d'après la manette branchée, le clavier sans manette).
