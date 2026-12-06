@@ -58,6 +58,35 @@ export async function setModEnabled(id: string, on: boolean): Promise<void> {
   if (inTauri) await invoke("set_mod_enabled", { id, on });
 }
 
+// ---------- gérer les sauvegardes (côté Rust : src-tauri/src/saves.rs) ----------
+const browserOnly = (what: string) => { throw new Error(`${what} : seulement dans la vraie fenêtre`); };
+
+/** Demande un fichier .sav au joueur et l'importe ; renvoie son nom, ou null s'il a annulé. */
+export async function importSave(): Promise<string | null> {
+  if (!inTauri) return browserOnly("Importer");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, directory: false, filters: [{ name: "Sauvegarde", extensions: ["sav"] }] });
+  return path ? invoke<string>("import_save", { path }) : null;
+}
+
+export async function duplicateSave(id: string): Promise<string> {
+  return inTauri ? invoke<string>("duplicate_save", { id }) : browserOnly("Dupliquer");
+}
+
+/** Demande où enregistrer la copie ; renvoie false si le joueur a annulé. */
+export async function exportSave(id: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Exporter");
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: id, filters: [{ name: "Sauvegarde", extensions: ["sav"] }] });
+  if (!path) return false;
+  await invoke("export_save", { id, path });
+  return true;
+}
+
+export async function deleteSave(id: string): Promise<void> {
+  return inTauri ? invoke("delete_save", { id }) : browserOnly("Supprimer");
+}
+
 export async function loadSaves(): Promise<Save[]> {
   if (!inTauri) return none ? [] : mock.saves;
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);

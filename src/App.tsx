@@ -13,7 +13,8 @@ import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
 import { games, version } from "./data/mock";
-import { currentSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, deleteSave, duplicateSave, exportSave, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { Confirm, Toast, type Note } from "./components/Dialogs";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
@@ -46,7 +47,7 @@ function NoSave() {
 }
 
 export default function App() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const init = useMemo(fromHash, []);
   const [page, setPage] = useState<PageId>(init.page);
   const [menu, setMenu] = useState<Menu>(init.menu);
@@ -79,6 +80,21 @@ export default function App() {
     setMods((list) => list.map((m) => (m.id === id ? { ...m, enabled: on } : m)));
     setModEnabled(id, on).catch((e) => { console.error("Changement du mod impossible", e); loadMods().then(setMods); });
   };
+  // Gérer les sauvegardes : chaque action relit la liste, choisit la nouvelle sauvegarde, et dit ce qui s'est passé.
+  const [note, setNote] = useState<Note | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
+  const fail = (e: unknown) => setNote({ text: String(e).replace(/^Error: /, ""), error: true });
+  const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
+  const saveActions = {
+    onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("sauvegardes.importee") })); }).catch(fail); },
+    onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("sauvegardes.dupliquee") }))).catch(fail),
+    onExport: (id: string) => exportSave(id).then((done) => { if (done) setNote({ text: t("sauvegardes.exportee") }); }).catch(fail),
+    onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
+  };
+  const doDelete = (s: Save) => {
+    setConfirmDelete(null);
+    deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("sauvegardes.supprimee") }); })).catch(fail);
+  };
   const [running, setRunning] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const play = () => {
@@ -96,7 +112,7 @@ export default function App() {
   // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(null); setNews(false); }
+      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); }
       const i = pages.findIndex(([id]) => id === page);
       if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
     };
@@ -114,8 +130,8 @@ export default function App() {
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       {save ? (<>
-        {home && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
-        {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} />}
+        {home && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
+        {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
         {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
       </>) : saves && ["accueil", "sauvegardes", "succes"].includes(page) && <NoSave />}
       {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
@@ -125,9 +141,15 @@ export default function App() {
       <Footer hints={hints[page]} update={version.available} onNews={() => setNews(true)} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
-      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("sauvegardes"); setMenu(null); }} />}
+      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("sauvegardes"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "game" && <GameMenu games={games} current={gameId} onPick={(id) => { setGameId(id); setMenu(null); }} />}
+      {confirmDelete && <>
+        <div className="veil" onClick={() => setConfirmDelete(null)} />
+        <Confirm danger title={t("sauvegardes.supprimerTitre")} ok={t("sauvegardes.supprimer")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
+          text={t("sauvegardes.supprimerTexte", { nom: t("accueil.carteNom", { joueur: confirmDelete.player, chapitre: confirmDelete.chapter }) })} />
+      </>}
+      {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News version={version.available} onClose={() => setNews(false)} />}
     </div>
   );

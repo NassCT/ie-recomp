@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Le dossier des sauvegardes s'appelle « saves » (le texte disait « sauvegardes »).
 - « 1 activés » : pluriels séparés pour les mods installés et activés.
 - Touches du clavier (Ctrl K, Entrée, Échap…) en gras : Barlow Semi Condensed Bold ajoutée (SIL OFL).
 - Touche « Ctrl K » : police droite (la balise `<i>` la mettait en italique) et arrondi de 3 px comme le reste.
@@ -19,6 +20,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 - L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
 
 ### Ajouté
+- Gérer les sauvegardes (feuille de route 2.3.e-4) : Importer (fenêtre « Ouvrir » du système, refuse un fichier qui n'est pas une sauvegarde d'IE2), Dupliquer, Exporter (« Enregistrer sous »), Supprimer avec confirmation ; noms « <nom>-<n>.sav » et succès qui suivent, comme l'ancien launcher ; une sauvegarde supprimée est gardée dans `saves/supprimees/`. Fenêtre de confirmation et message de résultat dans la barre du bas (`src/components/Dialogs.tsx`). Module `dialog` de Tauri. 2 tests.
 - Écrans vides (feuille de route 2.3.e-5) : un cadre en pointillés comme la zone de dépôt, avec une icône, un titre et un message (`Empty` dans `src/components/ui.tsx`), pour l'Accueil, les Sauvegardes et les Succès sans sauvegarde, la Galerie sans capture et les Mods sans mod. Dans le navigateur, `?vide` dans l'adresse montre ces écrans.
 - La page Mods montre les vrais mods (feuille de route 2.3.e-4) : dossiers et `.zip` de `mods/` décrits par leur `mod.ini` (aussi dans le seul dossier d'un .zip), les activés d'abord dans leur ordre ; l'interrupteur réécrit `[mods] enabled` de `ie2.ini` ; « Ouvrir le dossier ». Écran provisoire sans mod. 2 tests (`src-tauri/src/mods.rs`).
 - La Galerie montre les vraies captures (feuille de route 2.3.e-4) : PNG et BMP du dossier `screenshots/` du jeu, la plus récente d'abord, affichées par le protocole `asset:` (limité à ce dossier) ; « Ouvrir le dossier » ouvre l'explorateur. Le filtre par sauvegarde est retiré : une capture n'est liée à aucune sauvegarde. Écran provisoire sans capture. 2 tests (`src-tauri/src/shots.rs`).

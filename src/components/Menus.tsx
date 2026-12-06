@@ -5,7 +5,7 @@ import { Art } from "../lib/art";
 import { ago } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
 
-export function SaveMenu({ saves, current, onPick, onManage }: { saves: Save[]; current: string; onPick: (id: string) => void; onManage: () => void }) {
+export function SaveMenu({ saves, current, onPick, onManage, onImport }: { saves: Save[]; current: string; onPick: (id: string) => void; onManage: () => void; onImport: () => void }) {
   const { t, i18n } = useTranslation();
   return (
     <div className="menu" style={{ left: 620, bottom: 150, width: 400 }}>
@@ -18,7 +18,7 @@ export function SaveMenu({ saves, current, onPick, onManage }: { saves: Save[]; 
           {s.id === current && <Icon name="check" />}
         </button>
       ))}
-      <div className="mfoot"><button onClick={onManage}><Icon name="save" /> {t("accueil.gerer")}</button><button><Icon name="import" /> {t("accueil.importer")}</button></div>
+      <div className="mfoot"><button onClick={onManage}><Icon name="save" /> {t("accueil.gerer")}</button><button onClick={onImport}><Icon name="import" /> {t("accueil.importer")}</button></div>
     </div>
   );
 }

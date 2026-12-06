@@ -7,7 +7,8 @@
     "musique": "Musique",
     "reduire": "Réduire",
     "agrandir": "Agrandir",
-    "fermer": "Fermer"
+    "fermer": "Fermer",
+    "annuler": "Annuler"
   },
   "onglets": {
     "accueil": "Accueil",
@@ -85,7 +86,7 @@
     "niveau": "Niveau",
     "importer": "Importer",
     "importerSav": "Importer une sauvegarde (.sav)",
-    "dossier": "Les sauvegardes sont aussi dans le dossier « sauvegardes », à côté du jeu.",
+    "dossier": "Les sauvegardes sont aussi dans le dossier « saves », à côté du jeu.",
     "choisie": "Sauvegarde choisie",
     "effectif": "Effectif",
     "temps": "Temps",
@@ -96,7 +97,13 @@
     "dupliquer": "Dupliquer",
     "exporter": "Exporter",
     "supprimer": "Supprimer",
-    "nouvelle": "Nouvelle partie"
+    "nouvelle": "Nouvelle partie",
+    "importee": "Sauvegarde importée",
+    "dupliquee": "Sauvegarde dupliquée",
+    "exportee": "Sauvegarde exportée",
+    "supprimee": "Sauvegarde supprimée (gardée dans saves/supprimees)",
+    "supprimerTitre": "Supprimer la sauvegarde ?",
+    "supprimerTexte": "« {{nom}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/supprimees : tu pourras la remettre à la main."
   },
   "mods": {
     "titre": "Mods",

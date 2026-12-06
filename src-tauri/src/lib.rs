@@ -72,6 +72,33 @@ fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Importe une sauvegarde choisie par le joueur ; renvoie son nom dans saves/.
+#[tauri::command]
+fn import_save(path: String) -> Result<String, String> {
+    saves::import(&root().join("saves"), std::path::Path::new(&path))
+}
+
+/// Copie une sauvegarde sous un nouveau nom ; renvoie ce nom.
+#[tauri::command]
+fn duplicate_save(id: String) -> Result<String, String> {
+    saves::duplicate(&root().join("saves"), &id)
+}
+
+/// Copie une sauvegarde là où le joueur l'a choisi.
+#[tauri::command]
+fn export_save(id: String, path: String) -> Result<(), String> {
+    saves::export(&root().join("saves"), &id, std::path::Path::new(&path))
+}
+
+/// Met une sauvegarde de côté (saves/supprimees/). Pas pendant que le jeu tourne : il l'utilise peut-être.
+#[tauri::command]
+fn delete_save(id: String) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("ferme le jeu avant de supprimer une sauvegarde".into());
+    }
+    saves::remove(&root().join("saves"), &id)
+}
+
 /// Les captures du dossier `screenshots/` du jeu, la plus récente d'abord.
 #[tauri::command]
 fn list_shots() -> Vec<shots::ShotFile> {
@@ -102,12 +129,13 @@ fn open_folder(name: String) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
             let _ = app.asset_protocol_scope().allow_directory(root().join("screenshots"), false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, export_save, delete_save])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

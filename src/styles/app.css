@@ -360,3 +360,17 @@ i.art { display: block; font-style: normal; }
 
 /* Le jeu n'a pas pu démarrer (message provisoire : les messages sont à concevoir, 2.3.e-5). */
 .play-error { margin-top: 12px; max-width: 460px; padding: 8px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .35); color: #ffd0d0; font-size: 13px; }
+
+/* ---------- confirmation et message ---------- */
+.modal.confirm { width: 460px; top: 180px; }
+.modal.confirm .hd h2 { font-size: 24px; }
+.modal.confirm p { margin: 4px 0 0; font-size: 14px; color: #dbe9ff; line-height: 1.5; }
+/* Dans la barre du bas, par-dessus les aides, le temps de le lire : il ne cache aucun bouton. */
+.toast { position: absolute; left: 36px; bottom: 7px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: 520px;
+  padding: 10px 16px; font-family: KS; font-size: 13px; color: #fff; isolation: isolate; }
+.toast::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); z-index: -1; border-radius: 3px;
+  background: linear-gradient(90deg, var(--cyan) 0 5px, #0d3fae 5px 6px, rgba(10, 24, 62, .96) 6px); border: 1px solid #6f9ee6;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.toast .ic { width: 18px; height: 18px; color: var(--cyan); --i2: #0a183e; }
+.toast.error::before { background: linear-gradient(90deg, #ff6b6b 0 5px, #5a0f16 5px 6px, rgba(60, 12, 20, .96) 6px); border-color: #ff9a9a; }
+.toast.error .ic { color: #ff9a9a; }

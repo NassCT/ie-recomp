@@ -6,8 +6,8 @@ import { ago, playTime } from "../lib/format";
 import type { Save } from "../data/types";
 
 /** Accueil : l'illustration en grand, Continuer, et la seule sauvegarde choisie. */
-export function Accueil({ save, count, running, error, menuOpen, onChange, onPlay }: {
-  save: Save; count: number; running: boolean; error: string | null; menuOpen: boolean; onChange: () => void; onPlay: () => void;
+export function Accueil({ save, count, running, error, menuOpen, onChange, onPlay, onImport }: {
+  save: Save; count: number; running: boolean; error: string | null; menuOpen: boolean; onChange: () => void; onPlay: () => void; onImport: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
@@ -33,7 +33,7 @@ export function Accueil({ save, count, running, error, menuOpen, onChange, onPla
         </div>
         <div className="side2">
           {count > 1 && <Sk icon="save" on={menuOpen} onClick={onChange}>{t("accueil.changer", { count })} <LineIcon name="down" /></Sk>}
-          <Sk icon="import">{t("accueil.importer")}</Sk>
+          <Sk icon="import" onClick={onImport}>{t("accueil.importer")}</Sk>
         </div>
       </div>
     </>

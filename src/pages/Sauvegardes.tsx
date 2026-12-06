@@ -14,7 +14,9 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
   niveau: (a, b) => b.level - a.level,
 };
 
-export function Sauvegardes({ saves, current, running, onPick, onPlay }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void }) {
+export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
+
+export function Sauvegardes({ saves, current, running, onPick, onPlay, actions }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<Sort>("recentes");
   const s = saves.find((x) => x.id === current) ?? saves[0];
@@ -27,7 +29,7 @@ export function Sauvegardes({ saves, current, running, onPick, onPlay }: { saves
         {(["recentes", "chapitre", "niveau"] as Sort[]).map((k) => (
           <Sk key={k} size="sm" icon={k === "recentes" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`sauvegardes.${k}`)}</Sk>
         ))}
-        <Sk size="sm" icon="import">{t("sauvegardes.importer")}</Sk>
+        <Sk size="sm" icon="import" onClick={actions.onImport}>{t("sauvegardes.importer")}</Sk>
       </div>
       <div className="page split">
         <div className="list">
@@ -40,7 +42,7 @@ export function Sauvegardes({ saves, current, running, onPick, onPlay }: { saves
               <div className="d2">{when(x)}</div>
             </button>
           ))}
-          <button className="drop"><Icon name="import" /> {t("sauvegardes.importerSav")}</button>
+          <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("sauvegardes.importerSav")}</button>
           <div className="tip"><Icon name="folder" /> {t("sauvegardes.dossier")}</div>
         </div>
         <div className="vp detail">
@@ -57,9 +59,9 @@ export function Sauvegardes({ saves, current, running, onPick, onPlay }: { saves
           <Chapters done={s.chapter} />
           <div className="actions">
             <Act compact label={t(running ? "accueil.enJeu" : "sauvegardes.jouer")} busy={running} onClick={onPlay} />
-            <Sk size="lg" icon="copy">{t("sauvegardes.dupliquer")}</Sk>
-            <Sk size="lg" icon="folder">{t("sauvegardes.exporter")}</Sk>
-            <Sk size="lg" red icon="trash" className="icon-only" title={t("sauvegardes.supprimer")} />
+            <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("sauvegardes.dupliquer")}</Sk>
+            <Sk size="lg" icon="folder" onClick={() => actions.onExport(s.id)}>{t("sauvegardes.exporter")}</Sk>
+            <Sk size="lg" red icon="trash" className="icon-only" title={t("sauvegardes.supprimer")} onClick={() => actions.onDelete(s.id)} />
           </div>
         </div>
       </div>

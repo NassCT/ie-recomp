@@ -7,7 +7,8 @@
     "musique": "Music",
     "reduire": "Minimise",
     "agrandir": "Maximise",
-    "fermer": "Close"
+    "fermer": "Close",
+    "annuler": "Cancel"
   },
   "onglets": {
     "accueil": "Home",
@@ -96,7 +97,13 @@
     "dupliquer": "Duplicate",
     "exporter": "Export",
     "supprimer": "Delete",
-    "nouvelle": "New game"
+    "nouvelle": "New game",
+    "importee": "Save imported",
+    "dupliquee": "Save duplicated",
+    "exportee": "Save exported",
+    "supprimee": "Save deleted (kept in saves/supprimees)",
+    "supprimerTitre": "Delete this save?",
+    "supprimerTexte": "“{{nom}}” will be removed from the list. The file is kept in the saves/supprimees folder: you can put it back by hand."
   },
   "mods": {
     "titre": "Mods",

@@ -116,6 +116,113 @@ pub fn list(dir: &Path) -> Vec<SaveFile> {
     out
 }
 
+// ---------- gérer les fichiers : mêmes règles que l'ancien launcher (launcher/saves.cpp) ----------
+// Chaque sauvegarde s'appelle « <nom>-<n>.sav » : le nom en minuscules ASCII (lettres et chiffres),
+// n le premier numéro libre. Ses succès sont dans « <nom>-<n>.achievements.json », à côté : ils
+// suivent la sauvegarde quand elle est copiée. Une sauvegarde supprimée va dans saves/supprimees/
+// (on peut la remettre à la main) : rien n'est effacé pour de bon.
+
+/// Le nom de fichier tiré d'un nom (« Mark » → « mark »), vide s'il ne reste rien.
+pub fn file_name_for(name: &str) -> String {
+    name.chars()
+        .filter_map(|c| {
+            let c = match c {
+                'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'À' | 'Á' | 'Â' | 'Ã' | 'Ä' | 'Å' => 'a',
+                'ç' | 'Ç' => 'c',
+                'è' | 'é' | 'ê' | 'ë' | 'È' | 'É' | 'Ê' | 'Ë' => 'e',
+                'ì' | 'í' | 'î' | 'ï' | 'Ì' | 'Í' | 'Î' | 'Ï' => 'i',
+                'ñ' | 'Ñ' => 'n',
+                'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'Ò' | 'Ó' | 'Ô' | 'Õ' | 'Ö' | 'Ø' => 'o',
+                'ù' | 'ú' | 'û' | 'ü' | 'Ù' | 'Ú' | 'Û' | 'Ü' => 'u',
+                'ý' | 'ÿ' | 'Ý' => 'y',
+                c => c,
+            };
+            c.is_ascii_alphanumeric().then(|| c.to_ascii_lowercase())
+        })
+        .collect()
+}
+
+/// « mark-2 » → « mark » ; un nom sans numéro reste tel quel.
+fn base_of(stem: &str) -> &str {
+    match stem.rsplit_once('-') {
+        Some((b, n)) if !b.is_empty() && !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => b,
+        _ => stem,
+    }
+}
+
+/// « <base>-<n>.sav » avec le premier n libre dans le dossier.
+pub fn free_name(dir: &Path, base: &str) -> String {
+    let base = if base.is_empty() { "save" } else { base };
+    (1..).map(|n| format!("{base}-{n}.sav")).find(|f| !dir.join(f).exists()).unwrap()
+}
+
+fn achievements_of(path: &Path) -> std::path::PathBuf {
+    path.with_extension("achievements.json")
+}
+
+/// Un nom de fichier de saves/ (pas de chemin, pas de « .. »).
+fn checked(dir: &Path, id: &str) -> Result<std::path::PathBuf, String> {
+    let path = dir.join(id);
+    if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") || !path.is_file() {
+        return Err(format!("« {id} » n'est pas une sauvegarde du dossier saves/"));
+    }
+    Ok(path)
+}
+
+/// Copie une sauvegarde (et ses succès) sous un nouveau nom libre ; renvoie ce nom.
+fn copy_in(dir: &Path, from: &Path, base: &str) -> Result<String, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let name = free_name(dir, base);
+    let to = dir.join(&name);
+    std::fs::copy(from, &to).map_err(|e| format!("copie impossible : {e}"))?;
+    let ach = achievements_of(from);
+    if ach.is_file() {
+        let _ = std::fs::copy(&ach, achievements_of(&to));
+    }
+    Ok(name)
+}
+
+/// Importe une sauvegarde d'IE2 choisie par le joueur ; refuse un autre fichier.
+pub fn import(dir: &Path, from: &Path) -> Result<String, String> {
+    let data = std::fs::read(from).map_err(|e| format!("lecture de {} impossible : {e}", from.display()))?;
+    let s = read(&data);
+    if !s.valid {
+        return Err("ce fichier n'est pas une sauvegarde d'Inazuma Eleven 2".into());
+    }
+    let stem = from.file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
+    let base = Some(file_name_for(&s.player)).filter(|b| !b.is_empty()).unwrap_or_else(|| file_name_for(base_of(&stem)));
+    copy_in(dir, from, &base)
+}
+
+/// Une copie de la sauvegarde, sous le premier numéro libre (« mark-1 » → « mark-2 »).
+pub fn duplicate(dir: &Path, id: &str) -> Result<String, String> {
+    let from = checked(dir, id)?;
+    let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
+    copy_in(dir, &from, &file_name_for(base_of(&stem)))
+}
+
+/// Copie la sauvegarde là où le joueur l'a choisi.
+pub fn export(dir: &Path, id: &str, to: &Path) -> Result<(), String> {
+    let from = checked(dir, id)?;
+    std::fs::copy(&from, to).map(|_| ()).map_err(|e| format!("copie vers {} impossible : {e}", to.display()))
+}
+
+/// Met la sauvegarde (et ses succès) de côté dans saves/supprimees/.
+pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
+    let from = checked(dir, id)?;
+    let bin = dir.join("supprimees");
+    std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
+    let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
+    let name = (0..).map(|n| if n == 0 { format!("{stem}.sav") } else { format!("{stem}.{n}.sav") }).find(|f| !bin.join(f).exists()).unwrap();
+    let to = bin.join(&name);
+    std::fs::rename(&from, &to).map_err(|e| format!("impossible de supprimer {id} : {e}"))?;
+    let ach = achievements_of(&from);
+    if ach.is_file() {
+        let _ = std::fs::rename(&ach, achievements_of(&to));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,5 +292,46 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(l.len(), 1);
         assert_eq!((l[0].id.as_str(), l[0].summary.chapter), ("a.sav", 3));
+    }
+
+    #[test]
+    fn noms() {
+        assert_eq!(file_name_for("Mark Évans"), "markevans");
+        assert_eq!(file_name_for("ナ"), "");
+        assert_eq!(base_of("mark-12"), "mark");
+        assert_eq!(base_of("ma-rk"), "ma-rk");
+        assert_eq!(base_of("blizzard"), "blizzard");
+    }
+
+    #[test]
+    fn importer_dupliquer_exporter_supprimer() {
+        let root = std::env::temp_dir().join(format!("ie2-gerer-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("saves");
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = root.join("Ma Partie.sav");
+        std::fs::write(&src, save(Some(4), true)).unwrap();
+        std::fs::write(root.join("Ma Partie.achievements.json"), b"{}").unwrap();
+        std::fs::write(root.join("autre.sav"), b"pas une sauvegarde").unwrap();
+
+        // Le nom vient du joueur (« MARK ») ; les succès suivent.
+        assert_eq!(import(&dir, &src).unwrap(), "mark-1.sav");
+        assert!(dir.join("mark-1.achievements.json").is_file());
+        assert!(import(&dir, &root.join("autre.sav")).is_err());
+
+        assert_eq!(duplicate(&dir, "mark-1.sav").unwrap(), "mark-2.sav");
+        assert!(duplicate(&dir, "../Ma Partie.sav").is_err());
+
+        export(&dir, "mark-2.sav", &root.join("copie.sav")).unwrap();
+        assert_eq!(std::fs::read(root.join("copie.sav")).unwrap(), save(Some(4), true));
+
+        remove(&dir, "mark-1.sav").unwrap();
+        remove(&dir, "mark-2.sav").unwrap();
+        duplicate(&dir, "mark-2.sav").unwrap_err();
+        let kept: Vec<String> = std::fs::read_dir(dir.join("supprimees")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        let ids: Vec<String> = list(&dir).into_iter().map(|s| s.id).collect();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(ids.is_empty());
+        assert_eq!(kept.len(), 4); // mark-1 et mark-2, chacune avec ses succès
     }
 }
