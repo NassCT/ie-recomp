@@ -7,6 +7,7 @@
 @font-face { font-family: KT; src: url(../assets/fonts/Kanit-BlackItalic.ttf); }
 @font-face { font-family: KS; src: url(../assets/fonts/Kanit-SemiBoldItalic.ttf); }
 @font-face { font-family: BR; src: url(../assets/fonts/BarlowSemiCondensed-Medium.ttf); }
+@font-face { font-family: BR; font-weight: 700; src: url(../assets/fonts/BarlowSemiCondensed-Bold.ttf); }
 
 :root {
   --bg: #050b1e;
@@ -106,7 +107,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .search { width: 300px; margin: 0 auto; padding: 0 14px; color: #8fa3cb; }
 .search::before { background: rgba(255, 255, 255, .05); }
 .key { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
-  border-radius: 3px; background: #16244a; border: 1px solid #2c3f70; font-family: BR; font-size: 10.5px; font-weight: 500; font-style: normal;
+  border-radius: 3px; background: #16244a; border: 1px solid #2c3f70; font-family: BR; font-size: 11px; font-weight: 700; font-style: normal;
   font-synthesis: none; letter-spacing: .3px; color: #cfe0ff; }
 .search .key { margin-left: auto; }
 .icb { width: 38px; padding: 0; justify-content: center; }

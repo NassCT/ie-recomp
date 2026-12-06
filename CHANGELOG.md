@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Touches du clavier (Ctrl K, Entrée, Échap…) en gras : Barlow Semi Condensed Bold ajoutée (SIL OFL).
 - Touche « Ctrl K » : police droite (la balise `<i>` la mettait en italique) et arrondi de 3 px comme le reste.
 - Carte de l'accueil : le trait orange passe sous le contour.
 - Barre du haut et pied de page : le trait de couleur recouvre exactement la ligne fine, sans décalage.
