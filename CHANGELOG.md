@@ -4,6 +4,18 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.8]
+
+### Added
+- **The Settings pages change the game** (roadmap 2.3.e): a fixed list of `ie2.ini` keys with the values the game accepts and its defaults (`src-tauri/src/game_settings.rs`, 2 tests): `video.*` (full screen, wide layout and side, window scale, 3D resolution, interpolated frames, filter, anti-aliasing, FSR 1, graphics API, integer scale), `audio.volume`, `game.fast_forward_speed`, `game.rewind`, `game.rewind_seconds`, `ui.language`, `ui.achievement_popups`, `ui.discord_presence`, `ui.video_advanced`. Commands `game_settings`, `set_game_settings`, `game_settings_defaults`; errors `settings.unknown`, `settings.badValue`. Pages Display (with Advanced settings), Sound (a slider drawn like the bars), Controls, Language, About; Reset puts the page's keys back to the defaults.
+- Player notes in `src/i18n/notes/` for 0.1.8.
+
+### Changed
+- **The game's pause menu follows the launcher's language** (`setLanguage`, `gameLanguages` in `src/i18n/index.ts`).
+
+### Removed
+- Brightness, vertical sync, borderless and single-screen choices: the game has none of them.
+
 ## [0.1.7]
 
 ### Changed

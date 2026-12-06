@@ -23,6 +23,8 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("folders.unknown", "Unknown folder: {name}"),
     ("folders.openFailed", "Could not open {path}: {detail}"),
     ("settings.writeFailed", "Could not save the settings: {detail}"),
+    ("settings.unknown", "Unknown setting: {id}"),
+    ("settings.badValue", "The setting {id} does not accept \"{value}\""),
     // Playing
     ("game.notFound", "The game cannot be found: {path}"),
     ("game.alreadyRunning", "The game is already running"),

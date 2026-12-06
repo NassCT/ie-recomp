@@ -4,6 +4,19 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.8
+
+### Added
+- **Real settings**: the Settings pages now change the game itself. Display: window or full screen, wide or stacked screens, 3D resolution, image scaling, smoother 3D at 60 fps, achievement notifications, and advanced settings (graphics API, anti-aliasing, FSR 1 upscaling). Sound: the volume. Controls: fast-forward speed and rewind. The game uses them the next time it starts.
+- **Reset**: puts the settings of the page back to the game's defaults.
+- **About**: the versions of the launcher and the game, and Discord profile display.
+
+### Changed
+- **One language for everything**: choosing the launcher's language also sets the language of the game's pause menu (English, French or Portuguese).
+
+### Removed
+- **Settings that did nothing**: brightness and vertical sync, which the game does not have, are gone.
+
 ## 0.1.7
 
 ### Changed

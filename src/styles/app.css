@@ -474,3 +474,11 @@ i.art { display: block; font-style: normal; }
 .upd-run { margin: 12px 0 6px; }
 .upd-run .prep-total { margin-bottom: 6px; }
 .upd-run small { font-family: KS; font-size: 12.5px; color: #9fb4dc; }
+
+/* Settings: a slider drawn like the bars (an invisible range input on top), and the notes under a page. */
+.slider .range { flex: 1; position: relative; display: flex; align-items: center; height: 20px; }
+.slider .range .bar { flex: 1; }
+.slider .range input { position: absolute; inset: 0; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.slider .range:focus-within .bar { outline: 1px solid var(--yellow); outline-offset: 3px; }
+.opt-note { font-size: 12px; color: var(--mute); margin: 10px 0 0; line-height: 1.45; }
+.slider .knob { position: absolute; top: 2px; width: 10px; height: 16px; margin-left: -5px; background: #fff; border: 1px solid var(--yellow); border-radius: 3px; transform: skewX(-18deg); pointer-events: none; box-shadow: 0 0 8px rgba(255, 200, 60, .45); }

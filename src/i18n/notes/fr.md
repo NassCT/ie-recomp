@@ -2,6 +2,19 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.8
+
+### Ajouté
+- **De vrais réglages** : les pages Paramètres changent maintenant le jeu lui-même. Affichage : fenêtre ou plein écran, écrans en large ou l’un sur l’autre, résolution de la 3D, agrandissement de l’image, 3D plus fluide à 60 i/s, notifications des succès, et réglages avancés (API graphique, anticrénelage, agrandissement FSR 1). Son : le volume. Commandes : vitesse de l’avance rapide et retour en arrière. Le jeu les prend au prochain lancement.
+- **Réinitialiser** : remet les réglages de la page comme le jeu les a de base.
+- **À propos** : les versions du launcher et du jeu, et l’affichage sur le profil Discord.
+
+### Changé
+- **Une seule langue pour tout** : choisir la langue du launcher règle aussi celle du menu pause du jeu (anglais, français ou portugais).
+
+### Retiré
+- **Les réglages qui ne faisaient rien** : la luminosité et la synchronisation verticale, que le jeu n’a pas, sont enlevées.
+
 ## 0.1.7
 
 ### Changé

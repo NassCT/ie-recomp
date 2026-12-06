@@ -224,3 +224,29 @@ export function newer(v: Versions): boolean {
   for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
   return false;
 }
+
+/** The game's settings shown in Settings (`ie2.ini`), "section.key" → value (game_settings.rs). */
+export type GameSettings = Record<string, string>;
+const mockGame: GameSettings = {
+  "video.fullscreen": "false", "video.wide_layout": "true", "video.wide_side": "left", "video.window_scale": "2",
+  "video.resolution_3d": "2", "video.interpolate_3d": "false", "video.filter": "nearest", "video.post_aa": "off",
+  "video.upscaler": "off", "video.api": "auto", "video.integer_scale": "false", "audio.volume": "100",
+  "game.fast_forward_speed": "4", "game.rewind": "true", "game.rewind_seconds": "30", "ui.language": "fr",
+  "ui.achievement_popups": "true", "ui.discord_presence": "false", "ui.video_advanced": "false",
+};
+const mockDefaults = { ...mockGame };
+
+export async function gameSettings(): Promise<GameSettings> {
+  if (!inTauri) return { ...mockGame };
+  return invoke("game_settings");
+}
+
+export async function setGameSettings(changes: GameSettings): Promise<GameSettings> {
+  if (!inTauri) { Object.assign(mockGame, changes); return { ...mockGame }; }
+  return invoke("set_game_settings", { changes });
+}
+
+export async function gameSettingsDefaults(ids: string[]): Promise<GameSettings> {
+  if (!inTauri) return Object.fromEntries(ids.filter((id) => id in mockDefaults).map((id) => [id, mockDefaults[id as keyof typeof mockDefaults]]));
+  return invoke("game_settings_defaults", { ids });
+}

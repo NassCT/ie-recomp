@@ -5,6 +5,7 @@ pub mod backups;
 pub mod cartridge;
 pub mod error;
 pub mod game;
+mod game_settings;
 pub mod migrate;
 pub mod mods;
 pub mod paths;
@@ -36,6 +37,24 @@ fn root() -> PathBuf {
 
 /// The game is running (started by this launcher).
 static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// The game's settings shown in Settings (`ie2.ini`), `"section.key" → value`.
+#[tauri::command]
+fn game_settings() -> std::collections::BTreeMap<String, String> {
+    game_settings::read(&root())
+}
+
+/// Changes some of the game's settings; returns them all.
+#[tauri::command]
+fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Result<std::collections::BTreeMap<String, String>, String> {
+    game_settings::write(&root(), &changes)
+}
+
+/// The defaults of some of the game's settings (Settings, Reset).
+#[tauri::command]
+fn game_settings_defaults(ids: Vec<String>) -> std::collections::BTreeMap<String, String> {
+    game_settings::defaults(&ids)
+}
 
 #[tauri::command]
 fn version() -> &'static str {
@@ -406,7 +425,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

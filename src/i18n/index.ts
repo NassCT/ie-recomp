@@ -44,7 +44,12 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+/** The languages of the game's pause menu (`[ui] language` in ie2.ini). */
+export const gameLanguages = ["en", "fr", "pt"];
+
+/** Changes the launcher's language; the game's pause menu follows when it has it. */
 export function setLanguage(code: string) {
+  if (gameLanguages.includes(code)) void import("../data/source").then((s) => s.setGameSettings({ "ui.language": code })).catch(() => {});
   localStorage.setItem("language", code);
   localStorage.removeItem("langue");
   void i18n.changeLanguage(code);
