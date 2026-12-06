@@ -336,6 +336,8 @@
   "prep": {
     "bienvenue": "Bienvenue dans IE Recomp",
     "intro": "Pour jouer, il faut ta cartouche d’Inazuma Eleven 2 en français. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
+    "introuvableTitre": "Cartouche introuvable",
+    "introuvable": "La copie de ta cartouche n’est plus dans ton dossier. Redonne-la : tes sauvegardes, mods et captures n’ont pas bougé.",
     "deposer": "Dépose ta cartouche ici",
     "deposerTexte": "Le fichier .nds, glissé sur la fenêtre. Il est vérifié avant d’être copié.",
     "choisir": "Choisir la cartouche",

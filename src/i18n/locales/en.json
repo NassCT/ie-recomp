@@ -336,6 +336,8 @@
   "prep": {
     "bienvenue": "Welcome to IE Recomp",
     "intro": "To play, you need your French Inazuma Eleven 2 cartridge. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
+    "introuvableTitre": "Cartridge not found",
+    "introuvable": "The copy of your cartridge is no longer in your folder. Give it again: your saves, mods and screenshots are untouched.",
     "deposer": "Drop your cartridge here",
     "deposerTexte": "The .nds file, dragged onto the window. It is checked before being copied.",
     "choisir": "Choose the cartridge",

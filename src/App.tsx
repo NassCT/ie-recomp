@@ -169,7 +169,7 @@ export default function App() {
         hasUpdate music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {home && prepping && <Preparation state={ready!} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} />}
+      {home && prepping && <Preparation state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} />}
       {save ? (<>
         {home && !prepping && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
         {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}

@@ -11,3 +11,7 @@ src-tauri/gen/
 public/art/
 captures/
 *.tsbuildinfo
+
+# Captures d’écran : jamais dans le dépôt (elles montrent le jeu).
+/*.png
+/*.jpg

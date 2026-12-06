@@ -33,12 +33,12 @@ function overall(s: PrepStep | null): { phase: number; value: number } {
   return { phase, value: p.from + (p.to - p.from) * inside };
 }
 
-type Props = { state: Readiness; onReady: () => void; onRefresh: () => void; onImportInstall: () => void };
+type Props = { state: Readiness; returning: boolean; onReady: () => void; onRefresh: () => void; onImportInstall: () => void };
 
 /** Les messages du côté Rust commencent par une minuscule (ils suivent souvent un « : »). */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function Preparation({ state, onReady, onRefresh, onImportInstall }: Props) {
+export function Preparation({ state, returning, onReady, onRefresh, onImportInstall }: Props) {
   const { t } = useTranslation();
   const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
   const [busy, setBusy] = useState(!!mockPrepStep);
@@ -131,8 +131,9 @@ export function Preparation({ state, onReady, onRefresh, onImportInstall }: Prop
 
   return (
     <div className="page prep">
-      <h2 className="prep-h">{t(state === "needsCartridge" ? "prep.bienvenue" : "prep.titre")}</h2>
-      <p className="prep-sub">{t(state === "needsCartridge" ? "prep.intro" : "prep.attente")}</p>
+      {/* Déjà des sauvegardes : la copie de la cartouche a disparu (dossier local effacé…). */}
+      <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.titre" : returning ? "prep.introuvableTitre" : "prep.bienvenue")}</h2>
+      <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.attente" : returning ? "prep.introuvable" : "prep.intro")}</p>
       {error && (
         <div className="prep-card err">
           <Icon name="info" />
@@ -152,7 +153,7 @@ export function Preparation({ state, onReady, onRefresh, onImportInstall }: Prop
       ) : (
         <Act label={t("prep.reessayer")} icon="refresh" onClick={() => start()} />
       )}
-      {state === "needsCartridge" && (
+      {state === "needsCartridge" && !returning && (
         <div className="prep-more">
           <p>{t("prep.ancienne")}</p>
           <Sk size="sm" icon="folder" onClick={onImportInstall}>{t("parametres.reprendre.bouton")}</Sk>
