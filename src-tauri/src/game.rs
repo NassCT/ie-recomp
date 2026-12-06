@@ -87,11 +87,51 @@ pub fn choose_save(root: &Path, save: &str) -> Result<(), String> {
     std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| format!("écriture de {} impossible : {e}", path.display()))
 }
 
+/// Une nouvelle partie : un fichier de `saves/` libre (`ie2.sav`, sinon `ie2-1.sav`…), écrit dans
+/// `ie2.ini`. Le jeu commence une partie neuve et l'enregistre là. Un fichier que le jeu a créé
+/// sans qu'on ait jamais enregistré (partie quittée tout de suite) est repris, pas multiplié.
+pub fn new_save(root: &Path) -> Result<String, String> {
+    let dir = root.join("saves");
+    let free = |f: &str| match std::fs::read(dir.join(f)) {
+        Err(_) => true,
+        Ok(data) => {
+            let s = crate::saves::read(&data);
+            s.valid && s.empty
+        }
+    };
+    let first = format!("{STEM}.sav");
+    let name = if free(&first) { first } else { (1..).map(|n| format!("{STEM}-{n}.sav")).find(|f| free(f)).unwrap() };
+    let path = ini(root);
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| format!("écriture de {} impossible : {e}", path.display()))?;
+    Ok(name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; La sauvegarde du jeu\nsave = ie2.sav\nrewind = true\n\n[mods]\nenabled =\n";
+
+    #[test]
+    fn nouvelle_partie() {
+        let d = std::env::temp_dir().join(format!("ie-nouvelle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(new_save(&d).unwrap(), "ie2.sav");
+        assert_eq!(current_save(&d).as_deref(), Some("ie2.sav"));
+        std::fs::create_dir_all(d.join("saves")).unwrap();
+        // Une partie jamais enregistrée : le fichier est repris.
+        let mut blank = crate::saves::tests_save();
+        blank[0x40..0xC0].fill(0xFF);
+        std::fs::write(d.join("saves/ie2.sav"), blank).unwrap();
+        assert_eq!(new_save(&d).unwrap(), "ie2.sav");
+        // Une vraie sauvegarde : on n'y touche pas.
+        std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
+        assert_eq!(new_save(&d).unwrap(), "ie2-1.sav");
+        assert_eq!(current_save(&d).as_deref(), Some("ie2-1.sav"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn lire() {

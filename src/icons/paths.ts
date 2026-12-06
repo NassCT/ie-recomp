@@ -28,6 +28,7 @@ export const filled = {
   "import": "<path fill=\"currentColor\" d=\"M10.3 2h3.4v8.5h4.1L12 17 6.2 10.5h4.1z\"/><path fill=\"currentColor\" d=\"M2 15h3v4h14v-4h3v7H2z\"/>",
   "globe": "<circle fill=\"currentColor\" cx=\"12\" cy=\"12\" r=\"10\"/><path fill=\"var(--i2)\" d=\"M3.5 11h17v2h-17zM11 2.5h2v19h-2z\"/><path fill=\"var(--i2)\" d=\"M12 3.2c-2.6 2.4-4 5.4-4 8.8s1.4 6.4 4 8.8l-1.4.9C7.7 19 6 15.6 6 12s1.7-7 4.6-9.7zM12 3.2c2.6 2.4 4 5.4 4 8.8s-1.4 6.4-4 8.8l1.4.9C16.3 19 18 15.6 18 12s-1.7-7-4.6-9.7z\"/>",
   "music": "<path fill=\"currentColor\" d=\"M8 4.5 21 2v13.5h-2.6V6.2L10.6 7.7V18H8z\"/><ellipse fill=\"currentColor\" cx=\"6\" cy=\"18.3\" rx=\"3.6\" ry=\"3\"/><ellipse fill=\"currentColor\" cx=\"17.4\" cy=\"15.8\" rx=\"3.6\" ry=\"3\"/>",
+  "cart": "<path fill=\"currentColor\" d=\"M4 2h12.5L20 5.5V22H4z\"/><path fill=\"var(--i2)\" d=\"M6.5 9.5h11V20h-11z\"/><path fill=\"var(--i2)\" d=\"M7 4h1.8v3.5H7zM10.2 4H12v3.5h-1.8zM13.4 4h1.8v3.5h-1.8z\"/><path fill=\"currentColor\" d=\"M8.5 12h7v2h-7z\"/>",
   "refresh": "<path fill=\"currentColor\" d=\"M12 2.5a9.5 9.5 0 0 1 8.6 5.4l1.4-.8V13l-5.6-2.6 1.9-1.1A6.6 6.6 0 0 0 5.6 10.4L2.8 9.6A9.5 9.5 0 0 1 12 2.5zM12 21.5a9.5 9.5 0 0 1-8.6-5.4L2 16.9V11l5.6 2.6-1.9 1.1a6.6 6.6 0 0 0 12.7-1.1l2.8.8A9.5 9.5 0 0 1 12 21.5z\"/>"
 } as const;
 

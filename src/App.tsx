@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import { Nav, pages, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
 import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
 import { News } from "./components/News";
-import { Empty } from "./components/ui";
+import { Act, Empty, Sk } from "./components/ui";
 import { Accueil } from "./pages/Accueil";
 import { Sauvegardes } from "./pages/Sauvegardes";
 import { Mods } from "./pages/Mods";
@@ -13,8 +13,9 @@ import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
 import { games, version } from "./data/mock";
-import { currentSave, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
+import { Preparation } from "./components/Preparation";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
@@ -41,10 +42,17 @@ function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
-/** Aucune sauvegarde dans le dossier du jeu. */
-function NoSave() {
+/** Aucune sauvegarde : commencer une partie, ou en importer une. */
+function NoSave({ running, error, onNew, onImport }: { running: boolean; error: string | null; onNew: () => void; onImport: () => void }) {
   const { t } = useTranslation();
-  return <div className="page"><Empty icon="save" title={t("vide.sauvegardesTitre")} text={t("vide.sauvegardes")} /></div>;
+  return (
+    <div className="page nosave">
+      <Act label={t(running ? "accueil.enJeu" : "accueil.nouvelle")} busy={running} onClick={onNew} />
+      {error && <div className="play-error">{error}</div>}
+      <Empty icon="save" title={t("vide.sauvegardesTitre")} text={t("vide.sauvegardes")}
+        action={<Sk size="sm" icon="import" onClick={onImport}>{t("sauvegardes.importer")}</Sk>} />
+    </div>
+  );
 }
 
 export default function App() {
@@ -106,17 +114,37 @@ export default function App() {
     setConfirmDelete(null);
     deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("sauvegardes.supprimee") }); })).catch(fail);
   };
+  // Le jeu est-il prêt ? Sinon l'accueil montre le premier lancement ou la préparation.
+  const [ready, setReady] = useState<Readiness | null>(null);
+  useEffect(() => { readiness().then(setReady).catch((e) => { console.error("État du jeu illisible", e); setReady("ready"); }); }, []);
+  const prepping = ready !== null && ready !== "ready";
+  const onReady = useCallback(() => { setReady("ready"); setNote({ text: t("prep.pret") }); }, [t]);
+  const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); }, []);
+  const onImportInstall = () => importInstall().then((r) => {
+    if (!r) return;
+    setNote({ text: t("parametres.reprendre.fait", { saves: r.saves, mods: r.mods, captures: r.shots }) });
+    return reload();
+  }).catch(fail);
+
   const [running, setRunning] = useState(false);
   const [playError, setPlayError] = useState<string | null>(null);
   const play = () => {
-    if (!save || running) return;
+    if (prepping) { setPage("accueil"); return; }
+    if (running) return;
     setPlayError(null);
-    startGame(save.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(String(e)));
+    startGame(save?.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(String(e)));
   };
   // Le jeu fermé : le bouton revient, et les sauvegardes sont relues (le jeu vient d'écrire).
   useEffect(() => {
     if (!inTauri) return;
-    const off = listen("game-exited", () => { setRunning(false); loadSaves().then(setSaves); });
+    // Après une nouvelle partie, la sauvegarde qu'elle a créée est choisie.
+    const off = listen("game-exited", () => {
+      setRunning(false);
+      Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
+        setSaves(list);
+        setSaveId((id) => (list.some((s) => s.id === id) ? id : list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));
+      });
+    });
     return () => { off.then((f) => f()); };
   }, []);
 
@@ -141,11 +169,13 @@ export default function App() {
         hasUpdate music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
+      {home && prepping && <Preparation state={ready!} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} />}
       {save ? (<>
-        {home && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
+        {home && !prepping && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
         {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
         {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
-      </>) : saves && ["accueil", "sauvegardes", "succes"].includes(page) && <NoSave />}
+      </>) : saves && !(home && prepping) && ["accueil", "sauvegardes", "succes"].includes(page) &&
+        <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
       {page === "parametres" && <Parametres onNote={setNote} />}

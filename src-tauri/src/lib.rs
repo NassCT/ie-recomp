@@ -51,9 +51,10 @@ fn current_save() -> Option<String> {
     game::current_save(&root())
 }
 
-/// Lance le jeu avec la sauvegarde choisie. Envoie `game-exited` à l'interface quand il se ferme.
+/// Lance le jeu avec la sauvegarde choisie (aucune : une nouvelle partie) ; renvoie la sauvegarde
+/// utilisée. Envoie `game-exited` à l'interface quand il se ferme.
 #[tauri::command]
-fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
+fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let d = dirs();
     let root = d.data.clone();
     let exe = game::exe(&d.game());
@@ -65,9 +66,9 @@ fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
     }
     // Une copie de sécurité avant la partie (fiche 0005) ; un échec n'empêche pas de jouer.
     let conf = settings::load(&d.data).backups;
-    if conf.enabled {
+    if let (true, Some(save)) = (conf.enabled, &save) {
         let copies = d.data.join("copies");
-        if let Err(e) = backups::backup_save(&copies, &d.saves(), &save) {
+        if let Err(e) = backups::backup_save(&copies, &d.saves(), save) {
             eprintln!("[copies] {e}");
         }
         if conf.states {
@@ -75,14 +76,18 @@ fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
         }
         backups::recycle(&copies, &conf);
     }
-    let started = game::choose_save(&root, &save).and_then(|()| {
+    let chosen = match &save {
+        Some(s) => game::choose_save(&root, s).map(|()| s.clone()),
+        None => game::new_save(&root),
+    };
+    let started = chosen.and_then(|name| {
         std::process::Command::new(&exe)
             .current_dir(d.game())
             .env("NTR_DATA_DIR", &d.data)
             .env("NTR_SHOTS_DIR", &d.shots)
-            .spawn().map_err(|e| format!("impossible de lancer {} : {e}", exe.display()))
+            .spawn().map(|c| (c, name)).map_err(|e| format!("impossible de lancer {} : {e}", exe.display()))
     });
-    let mut child = match started {
+    let (mut child, name) = match started {
         Ok(c) => c,
         Err(e) => {
             RUNNING.store(false, Ordering::SeqCst);
@@ -94,7 +99,7 @@ fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
         RUNNING.store(false, Ordering::SeqCst);
         let _ = app.emit("game-exited", code);
     });
-    Ok(())
+    Ok(name)
 }
 
 /// Importe une sauvegarde choisie par le joueur ; renvoie son nom dans saves/.
@@ -219,12 +224,62 @@ fn import_install(path: String) -> Result<migrate::Report, String> {
     migrate::import(&dirs(), std::path::Path::new(&path))
 }
 
+// ---------- préparer le jeu (prepare.rs) ----------
+
+/// Une préparation est en cours ; la demande d'arrêt.
+static PREPARING: AtomicBool = AtomicBool::new(false);
+static CANCEL: AtomicBool = AtomicBool::new(false);
+
+/// Où en est le jeu : `noSdk`, `needsCartridge`, `needsBuild` ou `ready`.
+#[tauri::command]
+fn readiness() -> prepare::Readiness {
+    prepare::readiness(&dirs(), prepare::Sdk::open(prepare::sdk_dir()).as_ref())
+}
+
+/// Le résultat d'une préparation, envoyé avec `prepare-done`.
+#[derive(serde::Serialize, Clone)]
+struct Done {
+    ok: bool,
+    error: Option<String>,
+}
+
+/// Prépare le jeu (cartouche donnée par le joueur, ou la copie déjà faite). Envoie
+/// `prepare-step` à chaque étape, puis `prepare-done`.
+#[tauri::command]
+fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("ferme le jeu avant de le préparer".into());
+    }
+    let sdk = prepare::Sdk::open(prepare::sdk_dir()).ok_or("le kit du jeu manque à côté du launcher : retélécharge le launcher")?;
+    if PREPARING.swap(true, Ordering::SeqCst) {
+        return Err("la préparation est déjà en cours".into());
+    }
+    CANCEL.store(false, Ordering::SeqCst);
+    std::thread::spawn(move || {
+        let emitter = app.clone();
+        let report = move |s: prepare::Step| {
+            let _ = emitter.emit("prepare-step", s);
+        };
+        let from = cartridge.map(PathBuf::from);
+        let result = prepare::prepare(&dirs(), &sdk, from.as_deref(), &report, &CANCEL);
+        PREPARING.store(false, Ordering::SeqCst);
+        let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err() });
+    });
+    Ok(())
+}
+
+/// Arrête la préparation au prochain fichier.
+#[tauri::command]
+fn cancel_prepare() {
+    CANCEL.store(true, Ordering::SeqCst);
+}
+
 /// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
     match name.as_str() {
         "screenshots" => shots::open_folder(&dirs().shots),
-        "saves" | "mods" | "copies" => shots::open_folder(&root().join(name)),
+        "saves" | "mods" | "copies" | "logs" => shots::open_folder(&root().join(name)),
         "donnees" => shots::open_folder(&dirs().data),
         "jeu" => shots::open_folder(&dirs().local),
         _ => Err(format!("dossier inconnu : {name}")),
@@ -240,7 +295,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

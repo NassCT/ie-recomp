@@ -65,6 +65,7 @@
     "derniere": "Last played · {{quand}}",
     "resume": "{{joueur}} · {{equipe}} · chapter {{chapitre}}",
     "continuer": "Continue",
+    "nouvelle": "New game",
     "choisie": "Selected save",
     "carteNom": "{{joueur}} · Chapter {{chapitre}}",
     "carteInfo": "{{equipe}} · {{joueurs}} players · {{temps}} · {{quand}}",
@@ -310,7 +311,7 @@
   },
   "vide": {
     "sauvegardesTitre": "No save",
-    "sauvegardes": "No save yet. Start a game and save it, import a .sav save, or bring back an old installation (Settings > Folders).",
+    "sauvegardes": "No save yet. Start a new game, import a .sav save, or bring back an old installation (Settings > Folders).",
     "capturesTitre": "No screenshot",
     "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
     "modsTitre": "No mod",
@@ -331,5 +332,44 @@
     "remettreTexte": "“{{nom}}” will go back to this backup. The current save is backed up first: you can come back to it.",
     "remise": "Backup restored",
     "explication": "A backup is made before each session (settings in Settings > Saves)."
+  },
+  "prep": {
+    "bienvenue": "Welcome to IE Recomp",
+    "intro": "To play, you need your French Inazuma Eleven 2 cartridge. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
+    "deposer": "Drop your cartridge here",
+    "deposerTexte": "The .nds file, dragged onto the window. It is checked before being copied.",
+    "choisir": "Choose the cartridge",
+    "ancienne": "Already playing with the old launcher? Bring back your saves, mods and screenshots.",
+    "titre": "Preparing the game",
+    "refaireTitre": "Updating the game",
+    "attente": "Only the first time and after some updates: a few minutes. You can leave the window open.",
+    "fichiers": "{{done}} / {{total}} files · {{threads}} cores",
+    "phase": {
+      "cartouche": "Read the cartridge",
+      "traduire": "Translate the code",
+      "compiler": "Build the game",
+      "lier": "Assemble"
+    },
+    "etape": {
+      "depart": "Starting…",
+      "lire": "Reading the file…",
+      "verifier": "Checking…",
+      "copier": "Copying into your folder…",
+      "paquet": "Game data…",
+      "extraire": "Extracting the code…",
+      "telecharger": "Downloading the compiler…",
+      "verifierTelechargement": "Checking the download…",
+      "installerCompilateur": "Installing the compiler…",
+      "recompiler": "Translating for your PC…",
+      "compiler": "Compiling…",
+      "lier": "Assembling…",
+      "fini": "Done"
+    },
+    "reessayer": "Try again",
+    "erreurTitre": "Preparation did not finish",
+    "journal": "Log",
+    "pret": "The game is ready",
+    "kitTitre": "The launcher is incomplete",
+    "kit": "The “sdk” folder is missing next to the launcher. Download the whole launcher again."
   }
 }

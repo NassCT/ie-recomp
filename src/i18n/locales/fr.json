@@ -65,6 +65,7 @@
     "derniere": "Dernière partie · {{quand}}",
     "resume": "{{joueur}} · {{equipe}} · chapitre {{chapitre}}",
     "continuer": "Continuer",
+    "nouvelle": "Nouvelle partie",
     "choisie": "Sauvegarde choisie",
     "carteNom": "{{joueur}} · Chapitre {{chapitre}}",
     "carteInfo": "{{equipe}} · {{joueurs}} joueurs · {{temps}} · {{quand}}",
@@ -310,7 +311,7 @@
   },
   "vide": {
     "sauvegardesTitre": "Aucune sauvegarde",
-    "sauvegardes": "Aucune sauvegarde pour l’instant. Lance une partie et enregistre-la, importe une sauvegarde .sav, ou reprends une ancienne installation (Paramètres > Dossiers).",
+    "sauvegardes": "Aucune sauvegarde pour l’instant. Commence une nouvelle partie, importe une sauvegarde .sav, ou reprends une ancienne installation (Paramètres > Dossiers).",
     "capturesTitre": "Aucune capture",
     "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
     "modsTitre": "Aucun mod",
@@ -331,5 +332,44 @@
     "remettreTexte": "« {{nom}} » reviendra à cette copie. La sauvegarde actuelle est d’abord copiée : tu pourras y revenir.",
     "remise": "Copie remise",
     "explication": "Une copie est faite avant chaque partie (réglages dans Paramètres > Sauvegardes)."
+  },
+  "prep": {
+    "bienvenue": "Bienvenue dans IE Recomp",
+    "intro": "Pour jouer, il faut ta cartouche d’Inazuma Eleven 2 en français. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
+    "deposer": "Dépose ta cartouche ici",
+    "deposerTexte": "Le fichier .nds, glissé sur la fenêtre. Il est vérifié avant d’être copié.",
+    "choisir": "Choisir la cartouche",
+    "ancienne": "Tu jouais déjà avec l’ancien launcher ? Reprends tes sauvegardes, mods et captures.",
+    "titre": "Préparation du jeu",
+    "refaireTitre": "Mise à jour du jeu",
+    "attente": "Seulement la première fois et après certaines mises à jour : quelques minutes. Tu peux laisser la fenêtre ouverte.",
+    "fichiers": "{{done}} / {{total}} fichiers · {{threads}} cœurs",
+    "phase": {
+      "cartouche": "Lire la cartouche",
+      "traduire": "Traduire le code",
+      "compiler": "Fabriquer le jeu",
+      "lier": "Assembler"
+    },
+    "etape": {
+      "depart": "Démarrage…",
+      "lire": "Lecture du fichier…",
+      "verifier": "Vérification…",
+      "copier": "Copie dans ton dossier…",
+      "paquet": "Données du jeu…",
+      "extraire": "Extraction du code…",
+      "telecharger": "Téléchargement du compilateur…",
+      "verifierTelechargement": "Vérification du téléchargement…",
+      "installerCompilateur": "Installation du compilateur…",
+      "recompiler": "Traduction pour ton PC…",
+      "compiler": "Compilation…",
+      "lier": "Assemblage…",
+      "fini": "Terminé"
+    },
+    "reessayer": "Réessayer",
+    "erreurTitre": "La préparation n’a pas abouti",
+    "journal": "Journal",
+    "pret": "Le jeu est prêt",
+    "kitTitre": "Le launcher est incomplet",
+    "kit": "Le dossier « sdk » manque à côté du launcher. Retélécharge le launcher en entier."
   }
 }

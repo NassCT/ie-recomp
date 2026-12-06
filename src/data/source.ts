@@ -29,10 +29,11 @@ export async function currentSave(): Promise<string | null> {
   return inTauri ? invoke<string | null>("current_save") : null;
 }
 
-/** Lance le jeu avec cette sauvegarde (erreur en texte si c'est impossible). */
-export async function play(save: string): Promise<void> {
-  if (!inTauri) { console.info("Navigateur : le jeu se lance seulement dans la vraie fenêtre", save); return; }
-  await invoke("play", { save });
+/** Lance le jeu avec cette sauvegarde, ou une nouvelle partie sans sauvegarde ; renvoie la
+ *  sauvegarde utilisée (erreur en texte si c'est impossible). */
+export async function play(save?: string): Promise<string | null> {
+  if (!inTauri) { console.info("Navigateur : le jeu se lance seulement dans la vraie fenêtre", save); return null; }
+  return invoke<string>("play", { save: save ?? null });
 }
 
 /** Les captures du dossier screenshots/ du jeu, la plus récente d'abord. */
@@ -43,7 +44,7 @@ export async function loadShots(): Promise<Shot[]> {
 }
 
 /** Ouvre un dossier du jeu dans l'explorateur. */
-export async function openFolder(name: "screenshots" | "saves" | "mods" | "copies" | "donnees" | "jeu"): Promise<void> {
+export async function openFolder(name: "screenshots" | "saves" | "mods" | "copies" | "logs" | "donnees" | "jeu"): Promise<void> {
   if (!inTauri) { console.info("Navigateur : ouvrir le dossier", name); return; }
   await invoke("open_folder", { name });
 }
@@ -136,4 +137,36 @@ export async function importInstall(): Promise<ImportReport | null> {
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({ multiple: false, directory: true });
   return path ? invoke<ImportReport>("import_install", { path }) : null;
+}
+
+// ---------- préparer le jeu (côté Rust : src-tauri/src/prepare.rs) ----------
+export type Readiness = "noSdk" | "needsCartridge" | "needsBuild" | "ready";
+export interface PrepStep { step: string; progress: number; detail: string }
+
+// Dans le navigateur, « ?prep=cartouche|compiler|erreur|kit » montre l'écran de préparation (captures).
+const mockPrep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("prep") : null;
+export const mockPrepStep: PrepStep | null = mockPrep === "compiler" ? { step: "compiler", progress: 0.42, detail: "162|3" } : null;
+export const mockPrepError = mockPrep === "erreur" ? "la compilation a échoué : détails dans logs/preparation.log" : null;
+
+export async function readiness(): Promise<Readiness> {
+  if (inTauri) return invoke<Readiness>("readiness");
+  return mockPrep === "cartouche" ? "needsCartridge" : mockPrep === "kit" ? "noSdk" : mockPrep ? "needsBuild" : "ready";
+}
+
+/** Lance la préparation ; la suite arrive par les évènements `prepare-step` et `prepare-done`. */
+export async function prepareGame(cartridge?: string): Promise<void> {
+  if (!inTauri) return browserOnly("Préparer");
+  await invoke("prepare_game", { cartridge: cartridge ?? null });
+}
+
+export async function cancelPrepare(): Promise<void> {
+  if (inTauri) await invoke("cancel_prepare");
+}
+
+/** Demande la cartouche (.nds) au joueur ; null s'il a annulé. */
+export async function pickCartridge(): Promise<string | null> {
+  if (!inTauri) return browserOnly("Choisir la cartouche");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, directory: false, filters: [{ name: "Cartouche Nintendo DS", extensions: ["nds"] }] });
+  return typeof path === "string" ? path : null;
 }
