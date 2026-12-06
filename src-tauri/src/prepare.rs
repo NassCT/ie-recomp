@@ -175,6 +175,10 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Re
     let copy = cartridge::copy_in(&paths.cartridge(), from, &rom)?;
     let pak = paths.game().join(format!("{}.pak", sdk.stem));
     cartridge::write_pak(&rom, &checked.sha1, &pak, &mut |p| step(report, "pack", p))?;
+    // The launcher's illustrations (art.rs): a failure only leaves the gradients.
+    if let Err(e) = crate::art::extract(&rom, &paths.art()) {
+        log(paths, &format!("[art] {e}"));
+    }
     drop(rom);
 
     step(report, "extract", -1.0);

@@ -1,6 +1,7 @@
 //! The Rust side of the launcher (roadmap 2.3.e-4): reads the installed game's files
 //! (saves, screenshots, mods, then the cartridge) and starts the game.
 
+pub mod art;
 pub mod backups;
 pub mod cartridge;
 pub mod error;
@@ -234,6 +235,12 @@ struct Folders {
     game: String,
 }
 
+/// The folder of the illustrations read from the cartridge, once they are there.
+#[tauri::command]
+fn art_dir() -> Option<String> {
+    art::ready(&dirs().art()).map(|p| p.display().to_string())
+}
+
 #[tauri::command]
 fn folders() -> Folders {
     let d = dirs();
@@ -423,9 +430,25 @@ pub fn run() {
             updates::cleanup_old_exe(&dirs());
             // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
+            // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
+            // older launcher, without them: they are read now, in the background.
+            let _ = app.asset_protocol_scope().allow_directory(dirs().art(), false);
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let d = dirs();
+                let rom = d.cartridge().join(cartridge::FILE);
+                if art::ready(&d.art()).is_none() && rom.is_file() {
+                    if let Ok(bytes) = std::fs::read(&rom) {
+                        if art::extract(&bytes, &d.art()).is_ok() {
+                            use tauri::Emitter;
+                            let _ = handle.emit("art-ready", ());
+                        }
+                    }
+                }
+            });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

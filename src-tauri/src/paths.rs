@@ -65,6 +65,11 @@ impl Paths {
         self.data.join("backups")
     }
 
+    /// The illustrations read from the cartridge (art.rs).
+    pub fn art(&self) -> PathBuf {
+        self.local.join("art")
+    }
+
     /// The files downloaded by updates (updates.rs).
     pub fn downloads(&self) -> PathBuf {
         self.local.join("downloads")

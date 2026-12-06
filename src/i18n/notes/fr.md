@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.10
+
+### Ajouté
+- **Les illustrations de ta cartouche** : les images du launcher (accueil, sauvegardes, menu du jeu) sont maintenant celles du jeu, lues dans ta cartouche, sur ton PC. Rien n’est téléchargé. Si ton jeu est déjà préparé, elles apparaissent quelques secondes après l’ouverture du launcher.
+
 ## 0.1.9
 
 ### Ajouté

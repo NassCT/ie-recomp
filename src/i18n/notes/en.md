@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.10
+
+### Added
+- **Illustrations from your cartridge**: the pictures of the launcher (home, saves, game menu) are now the game's own artwork, read from your cartridge on your PC. Nothing is downloaded. If your game is already prepared, they appear a few seconds after the launcher opens.
+
 ## 0.1.9
 
 ### Added

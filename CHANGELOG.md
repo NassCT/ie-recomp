@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.10]
+
+### Added
+- **Illustrations read from the player's cartridge** (roadmap 2.3.e-4): the ending stills of the game (`data_iz/pic2d/ending/fr/eduNN.pac_`) become `art/aNN.png` in the local folder (256 × 192). `src-tauri/src/art.rs` reads the cartridge's file system (FNT, FAT), LZ10 and the game's 2D pictures (palette, map, 4/8 bpp tiles), and writes PNG (`png` crate); 3 tests, one with a real cartridge (`IE_TEST_ROM`). Read when the game is prepared, or at startup when an older launcher prepared it (event `art-ready`). The interface shows them through the asset protocol (command `art_dir`, `src/lib/art.tsx`); the gradients stay until then. Same pictures as the design mock-ups.
+
 ## [0.1.9]
 
 ### Added
