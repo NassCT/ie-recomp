@@ -189,7 +189,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row.picked .chapters i { background: rgba(255, 255, 255, .3); }
 .row.picked .chapters i.done { background: #fff; }
 .row.selected::before { background: linear-gradient(90deg, var(--yellow) 0 7px, #0d3fae 7px 8px, transparent 8px), rgba(20, 50, 120, .6);
-  box-shadow: inset 0 0 0 1px rgba(159, 211, 255, .4); }
+  border-color: #6f9ee6; }
 .thumb-row { width: 48px; height: 38px; border-radius: 3px; transform: skewX(var(--skew-row)); }
 .drop { position: relative; height: 56px; display: flex; align-items: center; gap: 12px; padding-left: 22px; font-family: KS; color: #9fb4dc; font-size: 13px; isolation: isolate; }
 .drop::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed rgba(120, 190, 255, .3); border-radius: 3px; z-index: -1; }
