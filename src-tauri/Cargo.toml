@@ -22,7 +22,6 @@ sha1_smol = "1"
 
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
-# Mises à jour (updates.rs) : l'API de GitHub en HTTPS, le jeton dans le coffre du système.
+# Mises à jour (updates.rs) : les versions publiques sur GitHub, en HTTPS.
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
-keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
 semver = "1"

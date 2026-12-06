@@ -5,8 +5,7 @@ import type { FilledName } from "../icons/Icon";
 import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
 import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
-import { TokenForm } from "../components/News";
-import { forgetToken, newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
+import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
 
 const sections: [string, FilledName][] = [
   ["affichage", "monitor"], ["son", "speaker"], ["commandes", "pad"], ["sauvegardes", "save"], ["langue", "globe"], ["majs", "refresh"], ["dossiers", "folder"], ["apropos", "info"],
@@ -49,11 +48,10 @@ function Copies({ onNote }: { onNote: (n: Note) => void }) {
   );
 }
 
-/** Mises à jour : les versions installées et publiées, le jeton (changer, oublier). */
-function Majs({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
+/** Mises à jour : les versions installées et publiées. */
+function Majs({ onNews }: { onNews: () => void }) {
   const { t } = useTranslation();
   const [st, setSt] = useState<UpdateStatus | null>(null);
-  const [changing, setChanging] = useState(false);
   const load = () => updateStatus().then(setSt).catch(() => {});
   useEffect(() => { load(); }, []);
   if (!st) return null;
@@ -70,14 +68,9 @@ function Majs({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => voi
     <>
       {line("launcher")}
       {line("kit")}
-      {st.error && <p className="token-err">{st.error}</p>}
-      <div className="opt"><div className="tx"><b>{t("parametres.majs.jeton")}</b><small>{t(st.token ? "parametres.majs.jetonRange" : "parametres.majs.jetonAbsent")}</small></div>
-        <div className="seg">
-          <Sk size="sm" icon="pen" onClick={() => setChanging(!changing)}>{t(st.token ? "parametres.majs.changer" : "parametres.majs.coller")}</Sk>
-          {st.token && <Sk size="sm" red icon="trash" onClick={() => forgetToken().then(load).then(() => onNote({ text: t("parametres.majs.oublie") })).catch((e) => onNote({ text: String(e), error: true }))}>{t("parametres.majs.oublier")}</Sk>}
-        </div>
-      </div>
-      {changing && <div className="opt"><TokenForm onSave={(v) => import("../data/source").then((m) => m.setToken(v)).then(() => { setChanging(false); load(); onNote({ text: t("parametres.majs.enregistre") }); })} /></div>}
+      {st.error && <p className="msg-err">{st.error}</p>}
+      <div className="opt"><div className="tx"><b>{t("parametres.majs.verifier")}</b><small>{t("parametres.majs.source")}</small></div>
+        <Sk size="sm" icon="refresh" onClick={load}>{t("maj.verifier")}</Sk></div>
     </>
   );
 }
@@ -134,7 +127,7 @@ export function Parametres({ onNote, onNews }: { onNote: (n: Note) => void; onNe
               onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
           ) : section === "sauvegardes" ? <Copies onNote={onNote} />
             : section === "dossiers" ? <Dossiers onNote={onNote} />
-            : section === "majs" ? <Majs onNote={onNote} onNews={onNews} />
+            : section === "majs" ? <Majs onNews={onNews} />
             : <p style={{ color: "var(--mute)" }}>{t("parametres.aVenir")}</p>}
         </div>
       </div>

@@ -1,8 +1,8 @@
-// Les mises à jour vues par l'interface (feuille de route 2.3.c) : l'état (jeton, versions), la
+// Les mises à jour vues par l'interface (feuille de route 2.3.c) : l'état (versions), la
 // mise à jour en cours et ses étapes. Côté Rust : src-tauri/src/updates.rs.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inTauri } from "./backend";
-import { newer, runUpdate, setToken, updateStatus, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
+import { newer, runUpdate, updateStatus, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
 
 export type Target = "kit" | "launcher";
 export interface Running { target: Target; step: UpdateStep | null }
@@ -55,10 +55,8 @@ export function useUpdates() {
     else await refresh();
   }, [status, run, refresh]);
 
-  const saveToken = useCallback((t: string) => setToken(t).then(refresh), [refresh]);
-
   const available = status ? (newer(status.launcher) ? status.launcher.latest : newer(status.kit) ? status.kit.latest : null) : null;
-  return { status, checking, running, error, refresh, run, runAll, saveToken, available, setError };
+  return { status, checking, running, error, refresh, run, runAll, available, setError };
 }
 
 /** Les notes d'une version (Markdown de GitHub) en titres et listes simples, sans liens ni mentions. */

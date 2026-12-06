@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Bar, Sk } from "./ui";
 import { Icon } from "../icons/Icon";
-import { TokenForm, UpdateProgress } from "./News";
+import { UpdateProgress } from "./News";
 import type { Running } from "../lib/updates";
 import { inTauri } from "../lib/backend";
 import { cancelPrepare, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
@@ -37,8 +37,8 @@ function overall(s: PrepStep | null): { phase: number; value: number } {
 
 type Props = {
   state: Readiness; returning: boolean; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
-  /** Sans kit : le jeton, puis le téléchargement du kit (mises à jour, updates.rs). */
-  kit: { token: boolean; running: Running | null; error: string | null; onToken: (t: string) => Promise<unknown>; onDownload: () => void };
+  /** Sans kit : le téléchargement du kit (mises à jour, updates.rs). */
+  kit: { running: Running | null; error: string | null; onDownload: () => void };
 };
 
 /** Les messages du côté Rust commencent par une minuscule (ils suivent souvent un « : »). */
@@ -95,24 +95,23 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  // Pas encore de kit : le jeton, puis le téléchargement (une seule fois tout seul).
+  // Pas encore de kit : on le télécharge tout de suite (une seule fois tout seul).
   const autoKit = useRef(false);
   useEffect(() => {
-    if (state === "noSdk" && kit.token && !kit.running && !kit.error && !autoKit.current) { autoKit.current = true; kit.onDownload(); }
+    if (state === "noSdk" && !kit.running && !kit.error && !autoKit.current) { autoKit.current = true; kit.onDownload(); }
   }, [state, kit]);
   if (state === "noSdk") {
     return (
       <div className="page prep">
         <h2 className="prep-h">{t("prep.bienvenue")}</h2>
-        <p className="prep-sub">{t(kit.token ? "prep.kitTelechargement" : "prep.kitJeton")}</p>
+        <p className="prep-sub">{t("prep.kitTelechargement")}</p>
         {kit.error && (
           <div className="prep-card err">
             <Icon name="info" />
             <div className="tx"><b>{t("prep.kitErreur")}</b><p>{cap(kit.error)}</p></div>
           </div>
         )}
-        {!kit.token ? <div className="prep-run"><TokenForm onSave={kit.onToken} /></div>
-          : kit.running ? <div className="prep-run"><UpdateProgress running={kit.running} /></div>
+        {kit.running ? <div className="prep-run"><UpdateProgress running={kit.running} /></div>
           : <Act label={t(kit.error ? "prep.reessayer" : "prep.telecharger")} icon={kit.error ? "refresh" : "import"} onClick={kit.onDownload} />}
       </div>
     );

@@ -1,6 +1,8 @@
 # Une version du launcher (feuille de route 2.3.c et 2.3.h) : sur une étiquette vX.Y.Z, construit
-# le launcher Windows en un seul fichier et le publie avec sha256sums.txt, les deux fichiers que la
-# mise à jour du launcher cherche (src-tauri/src/updates.rs). Lancé à la main
+# le launcher Windows en un seul fichier et le publie avec sha256sums.txt dans le dépôt PUBLIC
+# NassCT/ie-recomp-releases, étiquette launcher-vX.Y.Z : ce que la mise à jour du launcher cherche
+# (src-tauri/src/updates.rs). Le secret RELEASES_TOKEN (jeton à accès « Contents : écriture » sur
+# ce seul dépôt) permet d'y publier ; les joueurs, eux, n'ont besoin de rien. Lancé à la main
 # (workflow_dispatch), il garde seulement le fichier dans les artefacts de l'exécution.
 name: Version
 
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows:
@@ -68,5 +70,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" version/ie-recomp-windows.exe version/sha256sums.txt --title "IE Recomp $GITHUB_REF_NAME" --generate-notes
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          git log --no-merges --format='- %s' "$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || git rev-list --max-parents=0 HEAD)..$GITHUB_REF_NAME" \
+            | grep -E '^- (feat|fix|perf)' | sed -E 's/^- [a-z]+(\([^)]*\))?!?: /- /' > notes.md || true
+          [ -s notes.md ] || echo "- Petites corrections." > notes.md
+          gh release create "launcher-$GITHUB_REF_NAME" version/ie-recomp-windows.exe version/sha256sums.txt \
+            --repo NassCT/ie-recomp-releases --title "Launcher $GITHUB_REF_NAME" --notes-file notes.md

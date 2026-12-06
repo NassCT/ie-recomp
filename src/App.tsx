@@ -125,7 +125,7 @@ export default function App() {
   const upd = useUpdates();
   const updateAll = () => upd.runAll(() => { onRefresh(); upd.refresh(); });
   const kitSetup = {
-    token: !!upd.status?.token, running: upd.running, error: upd.error, onToken: upd.saveToken,
+    running: upd.running, error: upd.error,
     onDownload: () => { upd.run("kit").then((ok) => { if (ok) { onRefresh(); upd.refresh(); } }); },
   };
   const onImportInstall = () => importInstall().then((r) => {
@@ -218,7 +218,7 @@ export default function App() {
       </>}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
-        onUpdate={updateAll} onCheck={() => upd.refresh()} onToken={upd.saveToken} onClose={() => { setNews(false); upd.setError(null); }} />}
+        onUpdate={updateAll} onCheck={() => upd.refresh()} onClose={() => { setNews(false); upd.setError(null); }} />}
     </div>
   );
 }

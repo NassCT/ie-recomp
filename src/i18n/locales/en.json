@@ -298,14 +298,8 @@
       "installee": "Installed: {{version}}",
       "prete": "{{version}} ready",
       "derniere": "latest",
-      "jeton": "GitHub token",
-      "jetonRange": "Kept in the system's credential store",
-      "jetonAbsent": "None: updates are off",
-      "changer": "Change",
-      "coller": "Paste",
-      "oublier": "Forget",
-      "oublie": "Token forgotten",
-      "enregistre": "Token saved"
+      "verifier": "New versions",
+      "source": "Read from the public ie-recomp-releases repository, no account needed"
     }
   },
   "nouveautes": {
@@ -376,14 +370,11 @@
     "erreurTitre": "Preparation did not finish",
     "journal": "Log",
     "pret": "The game is ready",
-    "kitJeton": "To start, paste your GitHub token: the launcher then downloads the game (a few MB), then asks for your cartridge.",
     "kitTelechargement": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
     "kitErreur": "The download did not finish",
     "telecharger": "Download the game"
   },
   "maj": {
-    "jetonTexte": "To get new versions, paste your GitHub token once. It is only used to read the project's private versions.",
-    "jetonAide": "Create it on GitHub: Settings › Developer settings › Fine-grained tokens, with read access (Contents) to the ie2-recomp and ie2-launcher repositories. It is kept in the system's credential store, never in a file.",
     "verification": "Checking…",
     "verificationEnCours": "Looking for new versions…",
     "verifier": "Check",

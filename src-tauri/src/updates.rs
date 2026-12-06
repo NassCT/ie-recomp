@@ -1,11 +1,14 @@
-//! Mises à jour (feuille de route 2.3.c, fiche de décision 0005) : le kit du jeu et le launcher
-//! viennent des versions (« Releases ») des dépôts privés, lues avec un jeton GitHub en lecture
-//! seule que le joueur colle une fois.
+//! Mises à jour (feuille de route 2.3.c, fiche de décision 0006) : le kit du jeu et le launcher
+//! viennent des versions (« Releases ») du dépôt **public** `NassCT/ie-recomp-releases`, sans
+//! compte ni jeton : le joueur télécharge le launcher, le lance, et reçoit ses mises à jour. Les
+//! sources restent privées ; ce dépôt ne contient que les versions publiées (ni jeu, ni données).
 //!
-//! - Le **kit** (`ie2-recomp`, `ie-recomp-kit-<version>-<système>.zip`) : `dsd`, `ntr-recomp`, le
+//! Deux suites de versions dans le même dépôt, reconnues à leur étiquette :
+//!
+//! - Le **kit** (étiquette `jeu-vX.Y.Z`, `ie-recomp-kit-<version>-<système>.zip`) : `dsd`, `ntr-recomp`, le
 //!   runtime en C++, SDL3, les succès. Il est rangé dans `kit/` du dossier local ; changer de kit
 //!   fait refaire le jeu (prepare.rs), la cartouche et le compilateur restent.
-//! - Le **launcher** (`ie2-launcher`, `ie-recomp-<version>-<système>.exe`) : un seul fichier,
+//! - Le **launcher** (étiquette `launcher-vX.Y.Z`, `ie-recomp-<système>.exe`) : un seul fichier,
 //!   remplacé pendant qu'il tourne (l'ancien est renommé, puis effacé au lancement suivant).
 //!
 //! Chaque version publie aussi `sha256sums.txt` : tout fichier téléchargé est vérifié avant usage.
@@ -16,53 +19,37 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-pub const OWNER: &str = "NassCT";
-pub const KIT_REPO: &str = "ie2-recomp";
-pub const LAUNCHER_REPO: &str = "ie2-launcher";
+/// Le dépôt public des versions.
+pub const RELEASES: &str = "NassCT/ie-recomp-releases";
 const API: &str = "https://api.github.com";
 const SUMS: &str = "sha256sums.txt";
 
 pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
-// ---------- le jeton ----------
-
-/// Le jeton est rangé dans le coffre du système (Gestionnaire d'identification de Windows,
-/// trousseau de macOS, trousseau du noyau sous Linux), jamais dans un fichier du launcher.
-fn entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new("IE Recomp", "github").map_err(|e| format!("coffre du système indisponible : {e}"))
-}
-
-pub fn token() -> Option<String> {
-    if let Ok(t) = std::env::var("IE_RECOMP_TOKEN") {
-        return Some(t).filter(|t| !t.is_empty());
-    }
-    entry().ok()?.get_password().ok().filter(|t| !t.is_empty())
-}
-
-pub fn store_token(token: &str) -> Result<(), String> {
-    entry()?.set_password(token).map_err(|e| format!("le jeton n'a pas pu être rangé : {e}"))
-}
-
-pub fn forget_token() -> Result<(), String> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("le jeton n'a pas pu être oublié : {e}")),
-    }
-}
-
-/// Un jeton a cette forme (classique `ghp_…` ou fin `github_pat_…`) : on refuse tôt un collage raté.
-pub fn looks_like_token(t: &str) -> bool {
-    let t = t.trim();
-    (t.starts_with("github_pat_") || t.starts_with("ghp_")) && t.len() >= 36 && t.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-}
-
 // ---------- les versions ----------
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct Asset {
-    pub id: u64,
     pub name: String,
     pub size: u64,
+    #[serde(default)]
+    pub browser_download_url: String,
+}
+
+/// Quelle suite de versions : le kit du jeu ou le launcher.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Kind {
+    Kit,
+    Launcher,
+}
+
+impl Kind {
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Kind::Kit => "jeu-v",
+            Kind::Launcher => "launcher-v",
+        }
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -72,13 +59,23 @@ pub struct Release {
     pub body: Option<String>,
     #[serde(default)]
     pub published_at: Option<String>,
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default)]
+    pub prerelease: bool,
     pub assets: Vec<Asset>,
 }
 
 impl Release {
-    /// « v0.1.42 » → 0.1.42.
+    /// « jeu-v0.1.42 » → 0.1.42 (et à quelle suite elle appartient).
     pub fn version(&self) -> Option<semver::Version> {
-        parse_version(&self.tag_name)
+        let tag = self.tag_name.trim();
+        let rest = [Kind::Kit, Kind::Launcher].iter().find_map(|k| tag.strip_prefix(k.prefix())).unwrap_or(tag);
+        parse_version(rest)
+    }
+
+    pub fn kind(&self) -> Option<Kind> {
+        [Kind::Kit, Kind::Launcher].into_iter().find(|k| self.tag_name.starts_with(k.prefix()))
     }
 
     fn asset(&self, pred: impl Fn(&str) -> bool) -> Option<&Asset> {
@@ -91,7 +88,7 @@ impl Release {
 
     pub fn launcher_asset(&self) -> Option<&Asset> {
         let ext = if cfg!(windows) { ".exe" } else { "" };
-        self.asset(|n| n.starts_with("ie-recomp-") && !n.starts_with("ie-recomp-kit-") && n.ends_with(&format!("-{OS}{ext}")))
+        self.asset(|n| n == format!("ie-recomp-{OS}{ext}"))
     }
 }
 
@@ -108,11 +105,10 @@ fn client() -> Result<reqwest::blocking::Client, String> {
 }
 
 /// Le message à montrer pour une réponse de GitHub qui n'est pas un succès.
-fn http_error(status: reqwest::StatusCode, repo: &str) -> String {
+fn http_error(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
-        401 => "GitHub refuse le jeton : il est faux ou a expiré".into(),
-        403 => "GitHub refuse pour l'instant (trop de demandes ?) : réessaie dans un moment".into(),
-        404 => format!("le jeton n'ouvre pas le dépôt {repo} : donne-lui l'accès en lecture"),
+        403 | 429 => "GitHub refuse pour l'instant (trop de demandes) : réessaie dans un moment".into(),
+        404 => format!("le dépôt des versions ({RELEASES}) est introuvable"),
         s => format!("GitHub répond {s}"),
     }
 }
@@ -125,45 +121,39 @@ fn net_error(e: reqwest::Error) -> String {
     }
 }
 
-/// La dernière version publiée d'un dépôt (`None` : aucune encore).
-pub fn latest(token: &str, repo: &str) -> Result<Option<Release>, String> {
+/// Les versions publiées (sans brouillons ni préversions), la plus récente d'abord.
+pub fn releases() -> Result<Vec<Release>, String> {
     let r = client()?
-        .get(format!("{API}/repos/{OWNER}/{repo}/releases/latest"))
-        .bearer_auth(token)
+        .get(format!("{API}/repos/{RELEASES}/releases?per_page=50"))
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
         .map_err(net_error)?;
-    if r.status() == reqwest::StatusCode::NOT_FOUND {
-        // Pas de version, ou pas d'accès : le dépôt lui-même le dit.
-        let repo_ok = client()?
-            .get(format!("{API}/repos/{OWNER}/{repo}"))
-            .bearer_auth(token)
-            .header("Accept", "application/vnd.github+json")
-            .send()
-            .map_err(net_error)?
-            .status()
-            .is_success();
-        return if repo_ok { Ok(None) } else { Err(http_error(reqwest::StatusCode::NOT_FOUND, repo)) };
-    }
     if !r.status().is_success() {
-        return Err(http_error(r.status(), repo));
+        return Err(http_error(r.status()));
     }
-    r.json::<Release>().map(Some).map_err(|e| format!("réponse de GitHub illisible : {e}"))
+    let list: Vec<Release> = r.json().map_err(|e| format!("réponse de GitHub illisible : {e}"))?;
+    Ok(list.into_iter().filter(|r| !r.draft && !r.prerelease).collect())
+}
+
+/// La plus récente d'une suite (`None` : aucune encore), parmi `list`.
+pub fn latest_of(list: &[Release], kind: Kind) -> Option<Release> {
+    list.iter().filter(|r| !r.draft && !r.prerelease && r.kind() == Some(kind) && r.version().is_some()).max_by_key(|r| r.version()).cloned()
+}
+
+pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
+    Ok(latest_of(&releases()?, kind))
 }
 
 /// Télécharge un fichier d'une version dans `dest` (écrit à côté puis renommé).
-pub fn download(token: &str, repo: &str, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
-    // GitHub renvoie vers son stockage ; reqwest ne transmet pas le jeton à un autre hôte.
+pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
     let mut r = client()?
-        .get(format!("{API}/repos/{OWNER}/{repo}/releases/assets/{}", asset.id))
-        .bearer_auth(token)
-        .header("Accept", "application/octet-stream")
+        .get(&asset.browser_download_url)
         .timeout(std::time::Duration::from_secs(600))
         .send()
         .map_err(net_error)?;
     if !r.status().is_success() {
-        return Err(http_error(r.status(), repo));
+        return Err(http_error(r.status()));
     }
     if let Some(dir) = dest.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -213,14 +203,14 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
 }
 
 /// Télécharge un fichier d'une version et le vérifie avec le `sha256sums.txt` de la même version.
-fn fetch_checked(token: &str, repo: &str, rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+fn fetch_checked(rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
     let sums_asset = rel.asset(|n| n == SUMS).ok_or("la version n'a pas de sha256sums.txt : elle est incomplète")?;
     let sums_path = dest.with_file_name(SUMS);
-    download(token, repo, sums_asset, &sums_path, &mut |_| {})?;
+    download(sums_asset, &sums_path, &mut |_| {})?;
     let sums = std::fs::read_to_string(&sums_path).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(&sums_path);
     let want = expected_sum(&sums, &asset.name).ok_or_else(|| format!("{} n'est pas dans sha256sums.txt", asset.name))?;
-    download(token, repo, asset, dest, progress)?;
+    download(asset, dest, progress)?;
     let got = sha256_file(dest)?;
     if got != want {
         let _ = std::fs::remove_file(dest);
@@ -295,12 +285,12 @@ pub struct Step {
 }
 
 /// Télécharge et range la dernière version du kit ; renvoie sa version.
-pub fn update_kit(paths: &Paths, token: &str, report: &dyn Fn(Step)) -> Result<String, String> {
+pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
     report(Step { step: "chercher", progress: -1.0 });
-    let rel = latest(token, KIT_REPO)?.ok_or("aucune version du jeu n'est encore publiée")?;
+    let rel = latest(Kind::Kit)?.ok_or("aucune version du jeu n'est encore publiée")?;
     let asset = rel.kit_asset().ok_or_else(|| format!("la version {} n'a pas de kit pour ce système", rel.tag_name))?.clone();
     let zip = paths.local.join("telechargements").join(&asset.name);
-    fetch_checked(token, KIT_REPO, &rel, &asset, &zip, &mut |p| report(Step { step: "telecharger", progress: p }))?;
+    fetch_checked(&rel, &asset, &zip, &mut |p| report(Step { step: "telecharger", progress: p }))?;
     report(Step { step: "installer", progress: -1.0 });
     install_kit(paths, &zip)?;
     let _ = std::fs::remove_file(&zip);
@@ -311,13 +301,13 @@ pub fn update_kit(paths: &Paths, token: &str, report: &dyn Fn(Step)) -> Result<S
 
 /// Remplace le launcher qui tourne par la dernière version ; renvoie sa version. Il faut ensuite
 /// le relancer. Sous Windows on ne peut pas écrire sur un .exe ouvert, mais on peut le renommer.
-pub fn update_launcher(paths: &Paths, token: &str, report: &dyn Fn(Step)) -> Result<String, String> {
+pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
     report(Step { step: "chercher", progress: -1.0 });
-    let rel = latest(token, LAUNCHER_REPO)?.ok_or("aucune version du launcher n'est encore publiée")?;
+    let rel = latest(Kind::Launcher)?.ok_or("aucune version du launcher n'est encore publiée")?;
     let asset = rel.launcher_asset().ok_or_else(|| format!("la version {} n'a pas de launcher pour ce système", rel.tag_name))?.clone();
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = paths.local.join("telechargements").join(&asset.name);
-    fetch_checked(token, LAUNCHER_REPO, &rel, &asset, &new, &mut |p| report(Step { step: "telecharger", progress: p }))?;
+    fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "telecharger", progress: p }))?;
     report(Step { step: "installer", progress: -1.0 });
     swap_exe(&exe, &new)?;
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
@@ -359,22 +349,33 @@ pub fn cleanup_old_exe() {
 mod tests {
     use super::*;
 
-    fn release(names: &[&str]) -> Release {
+    fn release(tag: &str, names: &[&str]) -> Release {
         Release {
-            tag_name: "v0.2.1".into(),
+            tag_name: tag.into(),
             body: None,
             published_at: None,
-            assets: names.iter().enumerate().map(|(i, n)| Asset { id: i as u64, name: n.to_string(), size: 1 }).collect(),
+            draft: false,
+            prerelease: false,
+            assets: names.iter().map(|n| Asset { name: n.to_string(), size: 1, browser_download_url: String::new() }).collect(),
         }
     }
 
     #[test]
     fn versions_et_fichiers() {
-        let r = release(&["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip", "ie-recomp-0.2.1-windows.exe", "ie-recomp-0.2.1-linux"]);
-        assert_eq!(r.version(), Some(semver::Version::new(0, 2, 1)));
-        assert_eq!(r.kit_asset().unwrap().name, format!("ie-recomp-kit-0.2.1-{OS}.zip"));
-        let want = if cfg!(windows) { "ie-recomp-0.2.1-windows.exe" } else { "ie-recomp-0.2.1-linux" };
-        assert_eq!(r.launcher_asset().unwrap().name, want);
+        let kit = release("jeu-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
+        let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux"]);
+        assert_eq!(kit.version(), Some(semver::Version::new(0, 2, 1)));
+        assert_eq!((kit.kind(), launcher.kind()), (Some(Kind::Kit), Some(Kind::Launcher)));
+        assert_eq!(kit.kit_asset().unwrap().name, format!("ie-recomp-kit-0.2.1-{OS}.zip"));
+        let want = if cfg!(windows) { "ie-recomp-windows.exe" } else { "ie-recomp-linux" };
+        assert_eq!(launcher.launcher_asset().unwrap().name, want);
+        // Chaque suite prend sa plus récente, même publiée avant l'autre ; « 0.10 » passe après « 0.9 ».
+        let mut draft = release("jeu-v0.3.0", &[]);
+        draft.draft = true;
+        let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("jeu-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("autre", &[])];
+        assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "jeu-v0.2.1");
+        assert_eq!(latest_of(&list, Kind::Launcher).unwrap().tag_name, "launcher-v0.1.10");
+        assert!(latest_of(&[], Kind::Kit).is_none());
         assert!(parse_version("0.1.41\n").unwrap() < parse_version("v0.1.42").unwrap());
         assert!(parse_version("abc").is_none());
     }
@@ -385,22 +386,14 @@ mod tests {
         assert_eq!(expected_sum(sums, "ie-recomp-kit-0.2.1-windows.zip").as_deref(), Some("abc123"));
         assert_eq!(expected_sum(sums, "sha256sums-autre.txt").as_deref(), Some("def456"));
         assert_eq!(expected_sum(sums, "absent"), None);
-        assert!(looks_like_token(&format!("github_pat_{}", "A1b2".repeat(20))));
-        assert!(looks_like_token(&format!("ghp_{}", "x".repeat(36))));
-        assert!(!looks_like_token("bonjour"));
-        assert!(!looks_like_token(&format!("ghp_{} ", "x y".repeat(20))));
     }
 
-    /// L'API de GitHub pour de vrai : IE_RECOMP_TOKEN=… cargo test --lib vraie_api -- --ignored
+    /// Le vrai dépôt des versions : cargo test --lib vraie_api -- --ignored
     #[test]
     #[ignore]
     fn vraie_api() {
-        let token = token().expect("IE_RECOMP_TOKEN");
-        for repo in [KIT_REPO, LAUNCHER_REPO] {
-            let r = latest(&token, repo);
-            eprintln!("{repo} : {:?}", r.as_ref().map(|o| o.as_ref().map(|r| (&r.tag_name, r.assets.len()))));
-            assert!(r.is_ok());
-        }
+        let list = releases().unwrap();
+        eprintln!("{} versions ; kit {:?} ; launcher {:?}", list.len(), latest_of(&list, Kind::Kit).map(|r| r.tag_name), latest_of(&list, Kind::Launcher).map(|r| r.tag_name));
     }
 
     #[test]

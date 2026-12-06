@@ -173,28 +173,18 @@ export async function pickCartridge(): Promise<string | null> {
 
 // ---------- mises à jour (côté Rust : src-tauri/src/updates.rs) ----------
 export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null }
-export interface UpdateStatus { token: boolean; launcher: Versions; kit: Versions; error?: string | null }
+export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 
-// Dans le navigateur, « ?maj=1 » montre des mises à jour, « ?maj=jeton » l'absence de jeton (captures).
+// Dans le navigateur, « ?maj=1 » montre des mises à jour (captures).
 const mockUpdate = typeof location !== "undefined" ? new URLSearchParams(location.search).get("maj") : null;
 const mockNotes = "## Ajouté\n- Écran de premier lancement : dépose ta cartouche, le jeu se prépare tout seul.\n- Nouvelle partie quand il n'y a pas encore de sauvegarde.\n## Corrigé\n- Les captures restent dans ton dossier Images.";
 
 export async function updateStatus(): Promise<UpdateStatus> {
   if (inTauri) return invoke<UpdateStatus>("update_status");
-  if (mockUpdate === "jeton") return { token: false, launcher: { current: "0.1.0" }, kit: { current: "0.1.41" } };
-  if (mockUpdate) return { token: true, launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes } };
-  return { token: true, launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
-}
-
-export async function setToken(token: string): Promise<void> {
-  if (!inTauri) return browserOnly("Jeton");
-  await invoke("set_token", { token });
-}
-
-export async function forgetToken(): Promise<void> {
-  if (inTauri) await invoke("forget_token");
+  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes } };
+  return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
 }
 
 /** Lance une mise à jour ; la suite arrive par `update-step` et `update-done`. */

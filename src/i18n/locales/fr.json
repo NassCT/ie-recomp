@@ -298,14 +298,8 @@
       "installee": "Installée : {{version}}",
       "prete": "{{version}} prête",
       "derniere": "c’est la dernière",
-      "jeton": "Jeton GitHub",
-      "jetonRange": "Rangé dans le coffre du système",
-      "jetonAbsent": "Aucun : pas de mise à jour possible",
-      "changer": "Changer",
-      "coller": "Coller",
-      "oublier": "Oublier",
-      "oublie": "Jeton oublié",
-      "enregistre": "Jeton enregistré"
+      "verifier": "Nouvelles versions",
+      "source": "Lues sur le dépôt public ie-recomp-releases, sans compte"
     }
   },
   "nouveautes": {
@@ -376,14 +370,11 @@
     "erreurTitre": "La préparation n’a pas abouti",
     "journal": "Journal",
     "pret": "Le jeu est prêt",
-    "kitJeton": "Pour commencer, colle ton jeton GitHub : le launcher télécharge alors le jeu (quelques Mo), puis te demande ta cartouche.",
     "kitTelechargement": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
     "kitErreur": "Le téléchargement n’a pas abouti",
     "telecharger": "Télécharger le jeu"
   },
   "maj": {
-    "jetonTexte": "Pour recevoir les nouvelles versions, colle une fois ton jeton GitHub. Il sert seulement à lire les versions privées du projet.",
-    "jetonAide": "À créer sur GitHub : Settings › Developer settings › Fine-grained tokens, avec l’accès en lecture (Contents) aux dépôts ie2-recomp et ie2-launcher. Il est rangé dans le coffre de Windows, jamais dans un fichier.",
     "verification": "Vérification…",
     "verificationEnCours": "Recherche des nouvelles versions…",
     "verifier": "Vérifier",
