@@ -5,6 +5,9 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Encoche de l'élément choisi : écartée du bord (6 px), plus de vide en haut et en bas, et le contenu poussé pour garder la même marge qu'un élément non choisi ; largeur des boutons inchangée (feuille de route 2.3.e-2).
+
+### Corrigé
 - L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
 
 ### Ajouté
