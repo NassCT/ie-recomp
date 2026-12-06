@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.11
+
+### Modifié
+- **Discord affiche Inazuma Eleven Recomp** : pendant que tu joues, ton profil Discord affiche « Joue à Inazuma Eleven Recomp » avec le logo du launcher et le badge du jeu, ton chapitre et le niveau de ton équipe. C’est activé par défaut ; tu peux le couper dans Paramètres, À propos.
+
 ## 0.1.10
 
 ### Ajouté

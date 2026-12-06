@@ -4,6 +4,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.11]
+
+### Added
+- **Discord presence pictures** (owner request): `assets/discord/logo.png` (the launcher's logo, the presence's big picture) and `assets/discord/ie2.png` (our own badge for IE2, the small picture), served from this public repository; the game sends their URLs.
+
+### Changed
+- **Discord presence on by default** (`ui.discord_presence`), as the game now has its own Discord application (Inazuma Eleven Recomp).
+
 ## [0.1.10]
 
 ### Added

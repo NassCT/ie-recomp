@@ -232,7 +232,7 @@ const mockGame: GameSettings = {
   "video.resolution_3d": "2", "video.interpolate_3d": "false", "video.filter": "nearest", "video.post_aa": "off",
   "video.upscaler": "off", "video.api": "auto", "video.integer_scale": "false", "audio.volume": "100",
   "game.fast_forward_speed": "4", "game.rewind": "true", "game.rewind_seconds": "30", "ui.language": "fr",
-  "ui.achievement_popups": "true", "ui.discord_presence": "false", "ui.video_advanced": "false",
+  "ui.achievement_popups": "true", "ui.discord_presence": "true", "ui.video_advanced": "false",
 };
 const mockDefaults = { ...mockGame };
 
