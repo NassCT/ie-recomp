@@ -77,6 +77,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.v.outputs.version }}
         run: |
+          # Deux envois rapprochés : l'autre exécution vient peut-être de publier cette version.
+          if gh release view "launcher-v$V" --repo NassCT/ie-recomp-launcher >/dev/null 2>&1; then echo "launcher-v$V est déjà en ligne"; exit 0; fi
           # Notes : depuis le commit qui avait mis la version précédente dans tauri.conf.json.
           prev=$(git log -n1 --format=%H -G'"version"' HEAD^ -- src-tauri/tauri.conf.json || true)
           if [ -n "$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/NassCT/ie-recomp-launcher/releases?per_page=100' | jq -r '.[].tag_name | select(startswith("launcher-v"))')" ] && [ -n "$prev" ]; then
