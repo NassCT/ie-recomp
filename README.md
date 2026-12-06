@@ -1,6 +1,6 @@
-# IE2 Recomp : le launcher
+# IE Recomp : le launcher
 
-Le launcher d'**IE2 Recomp**, le port PC d'*Inazuma Eleven 2*. Il est fait en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript.
+Le launcher d'**IE Recomp**, le port PC de la série *Inazuma Eleven* (pour l'instant *Inazuma Eleven 2*). Il est fait en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript.
 
 > ⚠️ **Aucune donnée du jeu dans ce dépôt** : pas de ROM (`.nds`), pas de sauvegarde (`.sav`), pas d'image extraite. Les illustrations sont lues dans la cartouche **du joueur**, sur son PC. Ne force jamais un de ces fichiers avec `git add -f`.
 
@@ -19,7 +19,15 @@ Le design (règles, écrans, maquettes) est décrit dans [ie2-recomp-projet/docs
 | **La Galerie** montre les captures du dossier `screenshots/` du jeu | |
 | **Les Mods** du dossier `mods/`, activés ou non (liste de `ie2.ini`) | |
 
-Dans la vraie fenêtre, les sauvegardes viennent du dossier `saves/` du jeu (à côté du launcher, ou celui donné par la variable `IE2_ROOT` en développement). Les captures viennent de `screenshots/`, les mods de `mods/`. Le reste (la liste des jeux, les nouveautés) est encore des **exemples** (`src/data/mock.ts`), comme tout dans le navigateur.
+Dans la vraie fenêtre, les données du joueur sont rangées à part du launcher (fiche de décision 0005), pour qu'une réinstallation n'en perde rien :
+
+| Quoi | Windows | Linux |
+|---|---|---|
+| réglages (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `copies/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| captures | `Images\IE Recomp` | `~/Images/IE Recomp` |
+| cartouche copiée, jeu préparé (`jeu/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+
+Le launcher lance le jeu depuis `jeu/` et lui donne ces dossiers (`NTR_DATA_DIR`, `NTR_SHOTS_DIR`). En développement, `IE_RECOMP_DIR` met tout dans un seul dossier. Le reste (la liste des jeux, les nouveautés) est encore des **exemples** (`src/data/mock.ts`), comme tout dans le navigateur.
 
 ## Lancer en développement
 
@@ -29,7 +37,7 @@ Il faut [Node.js](https://nodejs.org) 20 ou plus et [Rust](https://rustup.rs). S
 npm install
 npm run tauri dev     # la vraie fenêtre du launcher
 npm run dev           # seulement l'interface, dans le navigateur (http://localhost:1420)
-IE2_ROOT=/chemin/du/jeu npm run tauri dev   # avec les sauvegardes d'un dossier de jeu
+IE_RECOMP_DIR=/chemin/du/jeu npm run tauri dev   # tout dans un seul dossier (jeu, sauvegardes, mods)
 ```
 
 Dans le navigateur, l'adresse choisit l'écran : `#sauvegardes`, `#succes`, `#accueil/lang`, `#accueil/news`…

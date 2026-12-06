@@ -278,12 +278,18 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Une sauvegarde d'IE2 fabriquée, pour les tests des autres modules.
+#[cfg(test)]
+pub fn tests_save() -> Vec<u8> {
+    tests::save(Some(4), true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Une sauvegarde fabriquée par le test : seulement le format, comme `test_ie2_save_info.py`.
-    fn save(chapter: Option<u8>, good_crc: bool) -> Vec<u8> {
+    pub(crate) fn save(chapter: Option<u8>, good_crc: bool) -> Vec<u8> {
         let mut d = vec![0xFFu8; SAVE_SIZE];
         d[4..0x40].fill(0);
         d[4..0x18].copy_from_slice(b"INAZUMA2_12_EU\0\0BEEF");

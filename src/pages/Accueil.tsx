@@ -15,7 +15,7 @@ export function Accueil({ save, count, running, error, menuOpen, onChange, onPla
     <>
       <div className="hero">
         <div className="label">{t("accueil.derniere", { quand: when })}</div>
-        <div className="logo">IE2 <span>RECOMP</span></div>
+        <div className="logo">IE <span>RECOMP</span></div>
         <p>{t("accueil.resume", { joueur: save.player, equipe: save.team, chapitre: save.chapter })}</p>
         <Act label={t(running ? "accueil.enJeu" : "accueil.continuer")} busy={running} onClick={onPlay} />
         {error && <div className="play-error">{t("accueil.erreur", { raison: error })}</div>}

@@ -14,7 +14,7 @@ export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpd
   const { t } = useTranslation();
   return (
     <div className="tbar" data-tauri-drag-region>
-      <div className="brand" data-tauri-drag-region>IE2 <span>RECOMP</span></div>
+      <div className="brand" data-tauri-drag-region>IE <span>RECOMP</span></div>
       <button className={`sk gsel${menu === "game" ? " on" : ""}`} onClick={() => onMenu("game")}>
         <Art id={game.art} className="thumb" /><small>{t("app.jeu").toUpperCase()}</small>
         {t(game.nameKey)} · {game.region} <LineIcon name="down" />

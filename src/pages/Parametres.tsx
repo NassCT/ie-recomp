@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, Sk, Toggle } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
 import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
+import { size } from "../lib/format";
+import type { Note } from "../components/Dialogs";
+import { backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../data/source";
 
 const sections: [string, FilledName][] = [
-  ["affichage", "monitor"], ["son", "speaker"], ["commandes", "pad"], ["langue", "globe"], ["majs", "refresh"], ["dossiers", "folder"], ["apropos", "info"],
+  ["affichage", "monitor"], ["son", "speaker"], ["commandes", "pad"], ["sauvegardes", "save"], ["langue", "globe"], ["majs", "refresh"], ["dossiers", "folder"], ["apropos", "info"],
 ];
 
 function Opt({ k, children }: { k: string; children: ReactNode }) {
@@ -16,7 +19,57 @@ function Seg({ items, value, onChange }: { items: string[]; value: number; onCha
   return <div className="seg">{items.map((label, i) => <Sk key={label} size="sm" on={i === value} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
 }
 
-export function Parametres() {
+/** Les places possibles pour les copies de sécurité, en Mo ; 0 = illimitée (fiche 0005). */
+const places = [50, 100, 250, 500, 1024, 0];
+
+function Copies({ onNote }: { onNote: (n: Note) => void }) {
+  const { t, i18n } = useTranslation();
+  const [conf, setConf] = useState<BackupSettings | null>(null);
+  const [usage, setUsage] = useState<BackupUsage | null>(null);
+  useEffect(() => { backupSettings().then(([c, u]) => { setConf(c); setUsage(u); }).catch((e) => onNote({ text: String(e), error: true })); }, [onNote]);
+  if (!conf || !usage) return null;
+  const change = (c: BackupSettings) => { setConf(c); setBackupSettings(c).then(setUsage).catch((e) => onNote({ text: String(e).replace(/^Error: /, ""), error: true })); };
+  const label = (mb: number) => (mb === 0 ? t("parametres.place.illimitee") : size(t, mb * 1024 * 1024, i18n.language));
+  const max = usage.maxMb * 1024 * 1024;
+  return (
+    <>
+      <Opt k="copies"><Toggle on={conf.enabled} onChange={(v) => change({ ...conf, enabled: v })} /></Opt>
+      <Opt k="place"><Seg items={places.map(label)} value={Math.max(0, places.indexOf(conf.maxMb))} onChange={(i) => change({ ...conf, maxMb: places[i] })} /></Opt>
+      <div className="opt usage">
+        <div className="tx"><b>{t("parametres.utilisee.nom")}</b><small>{t("parametres.utilisee.copies", { count: usage.copies })}</small></div>
+        <div className="usage-bar">
+          <Bar value={max ? Math.min(1, usage.bytes / max) : 0} />
+          <em>{max ? t("parametres.utilisee.sur", { utilise: size(t, usage.bytes, i18n.language), max: label(usage.maxMb) }) : t("parametres.utilisee.seule", { utilise: size(t, usage.bytes, i18n.language) })}</em>
+        </div>
+      </div>
+      <Opt k="rapides"><Toggle on={conf.states} onChange={(v) => change({ ...conf, states: v })} /></Opt>
+      <Opt k="dossierCopies"><Sk size="sm" icon="folder" onClick={() => openFolder("copies")}>{t("app.ouvrir")}</Sk></Opt>
+    </>
+  );
+}
+
+function Dossiers({ onNote }: { onNote: (n: Note) => void }) {
+  const { t } = useTranslation();
+  const [f, setF] = useState<Folders | null>(null);
+  useEffect(() => { folders().then(setF).catch(() => {}); }, []);
+  const row = (k: string, path: string | undefined, name: "donnees" | "screenshots" | "jeu") => (
+    <div className="opt"><div className="tx"><b>{t(`parametres.${k}.nom`)}</b><small className="path" title={path}>{path}</small></div>
+      <Sk size="sm" icon="folder" onClick={() => openFolder(name)}>{t("app.ouvrir")}</Sk></div>
+  );
+  const reprendre = () => importInstall().then((r) => {
+    if (r) onNote({ text: t("parametres.reprendre.fait", { saves: r.saves, mods: r.mods, captures: r.shots }) });
+  }).catch((e) => onNote({ text: String(e).replace(/^Error: /, ""), error: true }));
+  return (
+    <>
+      {row("donnees", f?.data, "donnees")}
+      {row("captures", f?.shots, "screenshots")}
+      {row("jeuPrepare", f?.game, "jeu")}
+      <Opt k="reprendre"><Sk size="sm" icon="import" onClick={reprendre}>{t("parametres.reprendre.bouton")}</Sk></Opt>
+    </>
+  );
+}
+
+export function Parametres({ onNote }: { onNote: (n: Note) => void }) {
   const { t } = useTranslation();
   // La section peut venir de l'adresse (#parametres/commandes), pratique pour les captures.
   const [section, setSection] = useState(() => { const h = location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "affichage"; });
@@ -45,7 +98,9 @@ export function Parametres() {
           ) : section === "commandes" ? (
             <Opt k="icones"><Seg items={padChoices.map((c) => t(`parametres.icones.choix.${c}`))} value={padChoices.indexOf(pad)}
               onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
-          ) : <p style={{ color: "var(--mute)" }}>{t("parametres.aVenir")}</p>}
+          ) : section === "sauvegardes" ? <Copies onNote={onNote} />
+            : section === "dossiers" ? <Dossiers onNote={onNote} />
+            : <p style={{ color: "var(--mute)" }}>{t("parametres.aVenir")}</p>}
         </div>
       </div>
     </>

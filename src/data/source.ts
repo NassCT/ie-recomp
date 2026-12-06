@@ -43,7 +43,7 @@ export async function loadShots(): Promise<Shot[]> {
 }
 
 /** Ouvre un dossier du jeu dans l'explorateur. */
-export async function openFolder(name: "screenshots" | "saves" | "mods"): Promise<void> {
+export async function openFolder(name: "screenshots" | "saves" | "mods" | "copies" | "donnees" | "jeu"): Promise<void> {
   if (!inTauri) { console.info("Navigateur : ouvrir le dossier", name); return; }
   await invoke("open_folder", { name });
 }
@@ -95,4 +95,45 @@ export async function deleteSave(id: string): Promise<void> {
 export async function loadSaves(): Promise<Save[]> {
   if (!inTauri) return none ? [] : mock.saves;
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
+}
+
+// ---------- copies de sécurité et dossiers (côté Rust : backups.rs, migrate.rs, paths.rs) ----------
+export interface BackupSettings { enabled: boolean; maxMb: number; states: boolean }
+export interface BackupUsage { bytes: number; copies: number; maxMb: number }
+export interface Backup { id: string; save: string; taken: number; size: number }
+export interface Folders { data: string; shots: string; game: string }
+export interface ImportReport { saves: number; mods: number; shots: number; settings: boolean }
+
+const mockBackup: BackupSettings = { enabled: true, maxMb: 100, states: false };
+
+export async function backupSettings(): Promise<[BackupSettings, BackupUsage]> {
+  if (!inTauri) return [mockBackup, { bytes: 23_400_000, copies: 312, maxMb: mockBackup.maxMb }];
+  return invoke("backup_settings");
+}
+
+export async function setBackupSettings(conf: BackupSettings): Promise<BackupUsage> {
+  if (!inTauri) { Object.assign(mockBackup, conf); return { bytes: 23_400_000, copies: 312, maxMb: conf.maxMb }; }
+  return invoke("set_backup_settings", { conf });
+}
+
+export async function listBackups(save: string): Promise<Backup[]> {
+  if (!inTauri) return [0, 1, 3, 26, 50].map((h, i) => ({ id: `mark-1/${i}.sav`, save, taken: Date.now() - h * 3600_000 - 60_000, size: 65_536 }));
+  return invoke("list_backups", { save });
+}
+
+export async function restoreBackup(id: string): Promise<string> {
+  return inTauri ? invoke<string>("restore_backup", { id }) : browserOnly("Remettre");
+}
+
+export async function folders(): Promise<Folders> {
+  if (!inTauri) return { data: "C:\\Users\\Joueur\\AppData\\Roaming\\IE Recomp", shots: "C:\\Users\\Joueur\\Pictures\\IE Recomp", game: "C:\\Users\\Joueur\\AppData\\Local\\IE Recomp" };
+  return invoke("folders");
+}
+
+/** Demande l'ancien dossier du jeu et en reprend les données ; null si le joueur a annulé. */
+export async function importInstall(): Promise<ImportReport | null> {
+  if (!inTauri) return browserOnly("Reprendre");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, directory: true });
+  return path ? invoke<ImportReport>("import_install", { path }) : null;
 }

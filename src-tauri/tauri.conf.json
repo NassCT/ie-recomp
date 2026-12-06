@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "IE2 Recomp",
+  "productName": "IE Recomp",
   "version": "0.1.0",
-  "identifier": "fr.ie2recomp.launcher",
+  "identifier": "fr.ierecomp.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "IE2 Recomp",
+        "title": "IE Recomp",
         "width": 1100,
         "height": 680,
         "minWidth": 1100,

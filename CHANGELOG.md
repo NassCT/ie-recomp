@@ -4,6 +4,16 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+### Changé
+- Le projet s'appelle **IE Recomp** (fiche de décision 0005) : logo, titre de la fenêtre, nom du programme et identifiant `fr.ierecomp.launcher`.
+- Les données du joueur sont rangées à part du launcher (feuille de route 2.3.g) : réglages, sauvegardes, mods et copies dans `%APPDATA%\IE Recomp` (Linux : `~/.local/share/ie-recomp`), captures dans `Images\IE Recomp`, cartouche et jeu préparé dans `%LOCALAPPDATA%\IE Recomp` (`src-tauri/src/paths.rs`, crate `dirs`). Le jeu est lancé depuis `jeu/` avec `NTR_DATA_DIR` et `NTR_SHOTS_DIR`. `IE_RECOMP_DIR` remplace `IE2_ROOT` en développement.
+- Page Sauvegardes : Renommer, Copies, Exporter et Supprimer en icônes (avec infobulle) ; les colonnes ne débordent plus.
+
+### Ajouté
+- Copies de sécurité (feuille de route 2.3.g, demande du porteur) : une copie de la sauvegarde avant chaque partie, dans `copies/<sauvegarde>/`, seulement si elle a changé. Place de 50 Mo à 1 Go (100 Mo par défaut) ou illimitée : les plus vieilles partent d'abord, les 3 dernières de chaque sauvegarde restent toujours. Option pour copier aussi les sauvegardes rapides. Paramètres > Sauvegardes avec une barre « place utilisée / place donnée ». Bouton Copies (horloge) dans la page Sauvegardes : la liste des copies, Remettre avec confirmation (la sauvegarde actuelle est copiée avant). Réglages du launcher dans `launcher.json`. 4 tests (`backups.rs`, `settings.rs`).
+- Reprendre une ancienne installation (Paramètres > Dossiers) : sauvegardes, mods, captures et réglages copiés depuis un ancien dossier du jeu, sans rien y effacer ni rien écraser. 1 test (`migrate.rs`).
+- Paramètres > Dossiers : les trois dossiers, chacun avec « Ouvrir ».
+
 ### Corrigé
 - Le dossier des sauvegardes s'appelle « saves » (le texte disait « sauvegardes »).
 - « 1 activés » : pluriels séparés pour les mods installés et activés.

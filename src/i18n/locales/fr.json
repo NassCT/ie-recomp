@@ -9,7 +9,8 @@
     "agrandir": "Agrandir",
     "fermer": "Fermer",
     "annuler": "Annuler",
-    "valider": "Valider"
+    "valider": "Valider",
+    "ouvrir": "Ouvrir"
   },
   "onglets": {
     "accueil": "Accueil",
@@ -87,7 +88,7 @@
     "niveau": "Niveau",
     "importer": "Importer",
     "importerSav": "Importer une sauvegarde (.sav)",
-    "dossier": "Les sauvegardes sont aussi dans le dossier « saves », à côté du jeu.",
+    "dossier": "Les sauvegardes sont rangées dans tes données : Paramètres > Dossiers.",
     "choisie": "Sauvegarde choisie",
     "effectif": "Effectif",
     "temps": "Temps",
@@ -206,7 +207,8 @@
       "langue": "Langue",
       "majs": "Mises à jour",
       "dossiers": "Dossiers",
-      "apropos": "À propos"
+      "apropos": "À propos",
+      "sauvegardes": "Sauvegardes"
     },
     "aVenir": "Cette section arrive bientôt.",
     "mode": {
@@ -251,6 +253,45 @@
         "nintendo": "Nintendo",
         "clavier": "Clavier"
       }
+    },
+    "copies": {
+      "nom": "Copies de sécurité",
+      "desc": "Une copie de la sauvegarde avant chaque partie, pour revenir en arrière d’un clic."
+    },
+    "place": {
+      "nom": "Place pour les copies",
+      "desc": "Les plus vieilles partent d’abord ; les 3 dernières de chaque sauvegarde restent toujours.",
+      "illimitee": "Illimitée"
+    },
+    "utilisee": {
+      "nom": "Place utilisée",
+      "copies_one": "{{count}} copie",
+      "copies_other": "{{count}} copies",
+      "sur": "{{utilise}} / {{max}}",
+      "seule": "{{utilise}} utilisés"
+    },
+    "rapides": {
+      "nom": "Copier aussi les sauvegardes rapides",
+      "desc": "Environ 6 Mo chacune : la place se remplit plus vite."
+    },
+    "dossierCopies": {
+      "nom": "Dossier des copies",
+      "desc": "Une copie se remet depuis la page Sauvegardes."
+    },
+    "donnees": {
+      "nom": "Données du joueur"
+    },
+    "captures": {
+      "nom": "Captures"
+    },
+    "jeuPrepare": {
+      "nom": "Cartouche et jeu préparé"
+    },
+    "reprendre": {
+      "nom": "Reprendre une ancienne installation",
+      "desc": "Copie les sauvegardes, les mods, les captures et les réglages d’un ancien dossier du jeu. Rien n’y est effacé.",
+      "bouton": "Choisir le dossier…",
+      "fait": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{captures}} captures"
     }
   },
   "nouveautes": {
@@ -269,10 +310,26 @@
   },
   "vide": {
     "sauvegardesTitre": "Aucune sauvegarde",
-    "sauvegardes": "Aucune sauvegarde n’a été trouvée dans le dossier « saves » du jeu. Lance une partie et enregistre-la, ou importe une sauvegarde .sav.",
+    "sauvegardes": "Aucune sauvegarde pour l’instant. Lance une partie et enregistre-la, importe une sauvegarde .sav, ou reprends une ancienne installation (Paramètres > Dossiers).",
     "capturesTitre": "Aucune capture",
     "captures": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
     "modsTitre": "Aucun mod",
     "mods": "Dépose un mod (un dossier ou un .zip avec son mod.ini) dans le dossier « mods » du jeu : il apparaîtra ici."
+  },
+  "taille": {
+    "ko": "{{n}} Ko",
+    "mo": "{{n}} Mo",
+    "go": "{{n}} Go"
+  },
+  "copies": {
+    "titre": "Copies de sécurité",
+    "titreDe": "Copies de « {{nom}} »",
+    "aucune": "Pas encore de copie : elle se fait avant chaque partie.",
+    "derniere": "La plus récente",
+    "remettre": "Remettre",
+    "remettreTitre": "Remettre cette copie ?",
+    "remettreTexte": "« {{nom}} » reviendra à cette copie. La sauvegarde actuelle est d’abord copiée : tu pourras y revenir.",
+    "remise": "Copie remise",
+    "explication": "Une copie est faite avant chaque partie (réglages dans Paramètres > Sauvegardes)."
   }
 }

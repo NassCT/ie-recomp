@@ -1,4 +1,4 @@
-/* Style du launcher IE2 Recomp.
+/* Style du launcher IE Recomp.
    Référence : ie2-recomp-projet/docs/design/launcher (règles, couleurs, formes).
    Règles clés : formes inclinées à -18° (lignes -12°), icônes à -12°, cartes droites,
    encoche de l'élément choisi À L'INTÉRIEUR de la forme, boutons d'une rangée de même
@@ -178,7 +178,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ttl span { font-family: KS; color: #9fb4dc; font-size: 14px; margin-bottom: 4px; }
 .tools { position: absolute; right: 44px; top: 132px; z-index: 3; display: flex; gap: 6px; }
 .page { position: absolute; left: 44px; right: 44px; top: 200px; bottom: 60px; z-index: 3; }
-.split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 22px; }
+.split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; }
 
 /* ---------- lignes de liste ---------- */
 .list { display: flex; flex-direction: column; gap: 6px; padding: 0 8px; }
@@ -340,6 +340,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .opt .tx { flex: 1; } .opt b { font-family: KS; font-weight: 400; font-size: 14.5px; display: block; } .opt small { font-size: 12px; color: #9fb4dc; }
 .seg { display: flex; gap: 4px; }
 .slider { display: flex; align-items: center; gap: 12px; width: 250px; } .slider .bar { flex: 1; } .slider em { font-family: KT; font-style: normal; font-size: 15px; width: 44px; text-align: right; }
+.usage-bar { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 260px; }
+.usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: KT; font-style: normal; font-size: 14px; color: #fff; }
+.opt .tx { min-width: 0; } .opt small.path { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- fenêtre Nouveautés ---------- */
 .modal { position: absolute; left: 50%; top: 84px; width: 620px; transform: translateX(-50%); z-index: 50; padding: 0; }
@@ -387,3 +390,11 @@ i.art { display: block; font-style: normal; }
 .toast .ic { width: 18px; height: 18px; color: var(--cyan); --i2: #0a183e; }
 .toast.error::before { background: linear-gradient(90deg, #ff6b6b 0 5px, #5a0f16 5px 6px, rgba(60, 12, 20, .96) 6px); border-color: #ff9a9a; }
 .toast.error .ic { color: #ff9a9a; }
+
+/* ---------- copies de sécurité ---------- */
+.modal.confirm.backups { width: 520px; top: 120px; }
+.blist { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; padding: 2px 8px 2px 2px; }
+.brow { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid rgba(120, 190, 255, .16); border-radius: 3px; background: rgba(4, 12, 34, .6); }
+.brow > .ic { width: 20px; height: 20px; color: var(--cyan); --i2: var(--bg); flex: none; }
+.brow .tx { flex: 1; } .brow b { font-family: KS; font-weight: 400; font-size: 14px; display: block; color: #fff; } .brow small { font-size: 11.5px; color: #9fb4dc; }
+.modal.confirm .hint { margin-top: 12px; font-size: 12px; color: #9fb4dc; }

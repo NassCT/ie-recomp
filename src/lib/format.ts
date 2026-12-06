@@ -27,3 +27,12 @@ export function saveNameParts(t: TFunction, s: Save): [string, string | null] {
   if (!s.copy) return [base, null];
   return [base, `(${s.copy === 1 ? t("sauvegardes.copie") : t("sauvegardes.copieN", { n: s.copy })})`];
 }
+
+/** Une taille lisible : « 64 Ko », « 23,4 Mo », « 1 Go » (virgule ou point selon la langue). */
+export function size(t: TFunction, bytes: number, lang: string): string {
+  const units: [string, number][] = [["go", 1024 ** 3], ["mo", 1024 ** 2], ["ko", 1024]];
+  const [unit, div] = units.find(([, d]) => bytes >= d) ?? ["ko", 1024];
+  const v = bytes / div;
+  const n = new Intl.NumberFormat(lang, { maximumFractionDigits: v < 10 && unit !== "ko" ? 1 : 0 }).format(v);
+  return t(`taille.${unit}`, { n });
+}

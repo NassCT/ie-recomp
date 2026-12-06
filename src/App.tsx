@@ -13,8 +13,8 @@ import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
 import { games, version } from "./data/mock";
-import { currentSave, deleteSave, duplicateSave, exportSave, renameSave, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
-import { Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
+import { currentSave, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
@@ -85,12 +85,20 @@ export default function App() {
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
   const [renaming, setRenaming] = useState<Save | null>(null);
+  const [backups, setBackups] = useState<{ save: Save; list: Backup[] | null } | null>(null);
+  const [restoring, setRestoring] = useState<Backup | null>(null);
   const fail = (e: unknown) => setNote({ text: String(e).replace(/^Error: /, ""), error: true });
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   const saveActions = {
     onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("sauvegardes.importee") })); }).catch(fail); },
     onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("sauvegardes.dupliquee") }))).catch(fail),
     onRename: (id: string) => setRenaming(saves?.find((s) => s.id === id) ?? null),
+    onBackups: (id: string) => {
+      const save = saves?.find((s) => s.id === id);
+      if (!save) return;
+      setBackups({ save, list: null });
+      listBackups(id).then((list) => setBackups({ save, list })).catch(fail);
+    },
     onExport: (id: string) => exportSave(id).then((done) => { if (done) setNote({ text: t("sauvegardes.exportee") }); }).catch(fail),
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
   };
@@ -115,7 +123,7 @@ export default function App() {
   // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setRenaming(null); }
+      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setRenaming(null); setRestoring(null); setBackups(null); }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const i = pages.findIndex(([id]) => id === page);
       if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
@@ -140,7 +148,7 @@ export default function App() {
       </>) : saves && ["accueil", "sauvegardes", "succes"].includes(page) && <NoSave />}
       {page === "galerie" && <Galerie key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
-      {page === "parametres" && <Parametres />}
+      {page === "parametres" && <Parametres onNote={setNote} />}
 
       <Footer hints={hints[page]} update={version.available} onNews={() => setNews(true)} />
 
@@ -158,6 +166,17 @@ export default function App() {
         <Prompt title={t("sauvegardes.renommerTitre")} text={t("sauvegardes.renommerTexte")} value={renaming.name ?? ""}
           placeholder={saveName(t, { ...renaming, name: undefined, copy: undefined })} onCancel={() => setRenaming(null)}
           onOk={(v) => { const id = renaming.id; setRenaming(null); renameSave(id, v).then(() => reload(id)).then(() => setNote({ text: t("sauvegardes.renommee") })).catch(fail); }} />
+      </>}
+      {backups && !restoring && <>
+        <div className="veil" onClick={() => setBackups(null)} />
+        <Backups title={t("copies.titreDe", { nom: saveName(t, backups.save) })} list={backups.list} onRestore={setRestoring} onClose={() => setBackups(null)} />
+      </>}
+      {restoring && <>
+        <div className="veil" onClick={() => setRestoring(null)} />
+        <Confirm title={t("copies.remettreTitre")} ok={t("copies.remettre")} onCancel={() => setRestoring(null)}
+          text={t("copies.remettreTexte", { nom: backups ? saveName(t, backups.save) : "" })}
+          onOk={() => { const b = restoring; setRestoring(null); setBackups(null);
+            restoreBackup(b.id).then((id) => reload(id)).then(() => setNote({ text: t("copies.remise") })).catch(fail); }} />
       </>}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News version={version.available} onClose={() => setNews(false)} />}

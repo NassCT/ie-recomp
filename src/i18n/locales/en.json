@@ -9,7 +9,8 @@
     "agrandir": "Maximise",
     "fermer": "Close",
     "annuler": "Cancel",
-    "valider": "OK"
+    "valider": "OK",
+    "ouvrir": "Open"
   },
   "onglets": {
     "accueil": "Home",
@@ -87,7 +88,7 @@
     "niveau": "Level",
     "importer": "Import",
     "importerSav": "Import a save (.sav)",
-    "dossier": "Saves are also in the “saves” folder, next to the game.",
+    "dossier": "Saves are kept in your data: Settings > Folders.",
     "choisie": "Selected save",
     "effectif": "Roster",
     "temps": "Time",
@@ -206,7 +207,8 @@
       "langue": "Language",
       "majs": "Updates",
       "dossiers": "Folders",
-      "apropos": "About"
+      "apropos": "About",
+      "sauvegardes": "Saves"
     },
     "aVenir": "This section is coming soon.",
     "mode": {
@@ -251,6 +253,45 @@
         "nintendo": "Nintendo",
         "clavier": "Keyboard"
       }
+    },
+    "copies": {
+      "nom": "Backups",
+      "desc": "A copy of the save before each session, to go back in one click."
+    },
+    "place": {
+      "nom": "Space for backups",
+      "desc": "The oldest go first; the last 3 of each save are always kept.",
+      "illimitee": "Unlimited"
+    },
+    "utilisee": {
+      "nom": "Space used",
+      "copies_one": "{{count}} backup",
+      "copies_other": "{{count}} backups",
+      "sur": "{{utilise}} / {{max}}",
+      "seule": "{{utilise}} used"
+    },
+    "rapides": {
+      "nom": "Also back up quick saves",
+      "desc": "About 6 MB each: the space fills up faster."
+    },
+    "dossierCopies": {
+      "nom": "Backups folder",
+      "desc": "A backup is restored from the Saves page."
+    },
+    "donnees": {
+      "nom": "Player data"
+    },
+    "captures": {
+      "nom": "Screenshots"
+    },
+    "jeuPrepare": {
+      "nom": "Cartridge and prepared game"
+    },
+    "reprendre": {
+      "nom": "Bring back an old installation",
+      "desc": "Copies the saves, mods, screenshots and settings from an old game folder. Nothing there is deleted.",
+      "bouton": "Choose the folder…",
+      "fait": "Brought back: {{saves}} saves, {{mods}} mods, {{captures}} screenshots"
     }
   },
   "nouveautes": {
@@ -269,10 +310,26 @@
   },
   "vide": {
     "sauvegardesTitre": "No save",
-    "sauvegardes": "No save was found in the game’s “saves” folder. Start a game and save it, or import a .sav save.",
+    "sauvegardes": "No save yet. Start a game and save it, import a .sav save, or bring back an old installation (Settings > Folders).",
     "capturesTitre": "No screenshot",
     "captures": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
     "modsTitre": "No mod",
     "mods": "Drop a mod (a folder or a .zip with its mod.ini) into the game’s “mods” folder: it will show up here."
+  },
+  "taille": {
+    "ko": "{{n}} KB",
+    "mo": "{{n}} MB",
+    "go": "{{n}} GB"
+  },
+  "copies": {
+    "titre": "Backups",
+    "titreDe": "Backups of “{{nom}}”",
+    "aucune": "No backup yet: one is made before each session.",
+    "derniere": "The most recent",
+    "remettre": "Restore",
+    "remettreTitre": "Restore this backup?",
+    "remettreTexte": "“{{nom}}” will go back to this backup. The current save is backed up first: you can come back to it.",
+    "remise": "Backup restored",
+    "explication": "A backup is made before each session (settings in Settings > Saves)."
   }
 }

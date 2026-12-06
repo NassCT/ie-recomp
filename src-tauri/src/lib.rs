@@ -1,9 +1,13 @@
 //! Côté Rust du launcher (feuille de route 2.3.e-4) : lit les fichiers du jeu installé
 //! (sauvegardes, captures, mods ; ensuite la cartouche) et lance le jeu.
 
+pub mod backups;
 pub mod game;
+pub mod migrate;
 pub mod mods;
+pub mod paths;
 pub mod saves;
+pub mod settings;
 pub mod shots;
 
 use std::path::PathBuf;
@@ -15,12 +19,14 @@ pub fn list_saves_in(dir: &std::path::Path) -> Vec<saves::SaveFile> {
     saves::list(dir)
 }
 
-/// Le dossier du jeu : `IE2_ROOT` s'il est défini (développement), sinon le dossier du launcher.
+/// Les dossiers du joueur (paths.rs, fiche 0005).
+fn dirs() -> paths::Paths {
+    paths::Paths::system()
+}
+
+/// Le dossier des données du joueur : réglages, sauvegardes, mods.
 fn root() -> PathBuf {
-    if let Some(dir) = std::env::var_os("IE2_ROOT") {
-        return PathBuf::from(dir);
-    }
-    std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default()
+    dirs().data
 }
 
 /// Le jeu tourne (lancé par ce launcher).
@@ -46,16 +52,33 @@ fn current_save() -> Option<String> {
 /// Lance le jeu avec la sauvegarde choisie. Envoie `game-exited` à l'interface quand il se ferme.
 #[tauri::command]
 fn play(app: tauri::AppHandle, save: String) -> Result<(), String> {
-    let root = root();
-    let exe = game::exe(&root);
+    let d = dirs();
+    let root = d.data.clone();
+    let exe = game::exe(&d.game());
     if !exe.is_file() {
         return Err(format!("le jeu est introuvable : {}", exe.display()));
     }
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Err("le jeu est déjà lancé".into());
     }
+    // Une copie de sécurité avant la partie (fiche 0005) ; un échec n'empêche pas de jouer.
+    let conf = settings::load(&d.data).backups;
+    if conf.enabled {
+        let copies = d.data.join("copies");
+        if let Err(e) = backups::backup_save(&copies, &d.saves(), &save) {
+            eprintln!("[copies] {e}");
+        }
+        if conf.states {
+            let _ = backups::backup_states(&copies, &d.data.join("savestates"));
+        }
+        backups::recycle(&copies, &conf);
+    }
     let started = game::choose_save(&root, &save).and_then(|()| {
-        std::process::Command::new(&exe).current_dir(&root).spawn().map_err(|e| format!("impossible de lancer {} : {e}", exe.display()))
+        std::process::Command::new(&exe)
+            .current_dir(d.game())
+            .env("NTR_DATA_DIR", &d.data)
+            .env("NTR_SHOTS_DIR", &d.shots)
+            .spawn().map_err(|e| format!("impossible de lancer {} : {e}", exe.display()))
     });
     let mut child = match started {
         Ok(c) => c,
@@ -108,7 +131,7 @@ fn delete_save(id: String) -> Result<(), String> {
 /// Les captures du dossier `screenshots/` du jeu, la plus récente d'abord.
 #[tauri::command]
 fn list_shots() -> Vec<shots::ShotFile> {
-    shots::list(&root().join("screenshots"))
+    shots::list(&dirs().shots)
 }
 
 /// Les mods du dossier `mods/` du jeu, les activés d'abord.
@@ -135,11 +158,73 @@ fn uninstall_mod(id: String) -> Result<(), String> {
     mods::uninstall(&root(), &id)
 }
 
+/// Les réglages des copies de sécurité et la place qu'elles prennent.
+#[tauri::command]
+fn backup_settings() -> (backups::Settings, backups::Usage) {
+    let d = dirs();
+    let conf = settings::load(&d.data).backups;
+    (conf, backups::usage(&d.data.join("copies"), &conf))
+}
+
+/// Change les réglages des copies de sécurité ; recycle tout de suite si la place a baissé.
+#[tauri::command]
+fn set_backup_settings(conf: backups::Settings) -> Result<backups::Usage, String> {
+    let d = dirs();
+    if conf.max_mb != 0 && !(50..=1024).contains(&conf.max_mb) {
+        return Err("la place des copies va de 50 Mo à 1 Go, ou illimitée".into());
+    }
+    let mut s = settings::load(&d.data);
+    s.backups = conf;
+    settings::save(&d.data, &s)?;
+    let copies = d.data.join("copies");
+    backups::recycle(&copies, &conf);
+    Ok(backups::usage(&copies, &conf))
+}
+
+/// Les copies de sécurité d'une sauvegarde, la plus récente d'abord.
+#[tauri::command]
+fn list_backups(save: String) -> Vec<backups::Copy> {
+    backups::list(&dirs().data.join("copies"), &save)
+}
+
+/// Remet une copie de sécurité (la sauvegarde actuelle est d'abord copiée).
+#[tauri::command]
+fn restore_backup(id: String) -> Result<String, String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err("ferme le jeu avant de remettre une copie".into());
+    }
+    let d = dirs();
+    backups::restore(&d.data.join("copies"), &d.saves(), &id)
+}
+
+/// Les dossiers du joueur, pour Paramètres > Dossiers.
+#[derive(serde::Serialize)]
+struct Folders {
+    data: String,
+    shots: String,
+    game: String,
+}
+
+#[tauri::command]
+fn folders() -> Folders {
+    let d = dirs();
+    Folders { data: d.data.display().to_string(), shots: d.shots.display().to_string(), game: d.local.display().to_string() }
+}
+
+/// Reprend les sauvegardes, mods, captures et réglages d'une ancienne installation.
+#[tauri::command]
+fn import_install(path: String) -> Result<migrate::Report, String> {
+    migrate::import(&dirs(), std::path::Path::new(&path))
+}
+
 /// Ouvre un dossier du jeu dans l'explorateur : `screenshots` ou `saves`.
 #[tauri::command]
 fn open_folder(name: String) -> Result<(), String> {
     match name.as_str() {
-        "screenshots" | "saves" | "mods" => shots::open_folder(&root().join(name)),
+        "screenshots" => shots::open_folder(&dirs().shots),
+        "saves" | "mods" | "copies" => shots::open_folder(&root().join(name)),
+        "donnees" => shots::open_folder(&dirs().data),
+        "jeu" => shots::open_folder(&dirs().local),
         _ => Err(format!("dossier inconnu : {name}")),
     }
 }
@@ -150,10 +235,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
-            let _ = app.asset_protocol_scope().allow_directory(root().join("screenshots"), false);
+            let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer le launcher");
 }

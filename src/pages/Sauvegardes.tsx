@@ -14,7 +14,7 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
   niveau: (a, b) => b.level - a.level,
 };
 
-export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
+export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
 
 export function Sauvegardes({ saves, current, running, onPick, onPlay, actions }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
   const { t, i18n } = useTranslation();
@@ -60,7 +60,8 @@ export function Sauvegardes({ saves, current, running, onPick, onPlay, actions }
             <Act compact label={t(running ? "accueil.enJeu" : "sauvegardes.jouer")} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("sauvegardes.dupliquer")}</Sk>
             <Sk size="lg" icon="pen" className="icon-only" title={t("sauvegardes.renommer")} onClick={() => actions.onRename(s.id)} />
-            <Sk size="lg" icon="folder" onClick={() => actions.onExport(s.id)}>{t("sauvegardes.exporter")}</Sk>
+            <Sk size="lg" icon="clock" className="icon-only" title={t("copies.titre")} onClick={() => actions.onBackups(s.id)} />
+            <Sk size="lg" icon="folder" className="icon-only" title={t("sauvegardes.exporter")} onClick={() => actions.onExport(s.id)} />
             <Sk size="lg" red icon="trash" className="icon-only" title={t("sauvegardes.supprimer")} onClick={() => actions.onDelete(s.id)} />
           </div>
         </div>

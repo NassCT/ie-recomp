@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
 import { Icon } from "../icons/Icon";
+import type { Backup } from "../data/source";
+import { ago, size } from "../lib/format";
 
 /** Demande confirmation avant une action qu'on ne peut pas annuler d'un clic (supprimer…). */
 export function Confirm({ title, text, ok, danger, onOk, onCancel }: {
@@ -41,6 +43,35 @@ export function Prompt({ title, text, value, placeholder, onOk, onCancel }: {
         <Sk size="lg" onClick={onCancel}>{t("app.annuler")}</Sk>
       </div>
     </form>
+  );
+}
+
+/** Les copies de sécurité d'une sauvegarde : en remettre une (la sauvegarde actuelle est copiée avant). */
+export function Backups({ title, list, onRestore, onClose }: { title: string; list: Backup[] | null; onRestore: (b: Backup) => void; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const when = (b: Backup) => {
+    const d = new Date(b.taken);
+    return `${ago(t, d.toISOString(), i18n.language)} · ${new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" }).format(d)}`;
+  };
+  return (
+    <div className="vp modal confirm backups" role="dialog" aria-modal="true">
+      <div className="hd"><h2>{title}</h2></div>
+      <div className="bd">
+        {list === null ? null : list.length === 0 ? <p>{t("copies.aucune")}</p> : (
+          <div className="blist">
+            {list.map((b, i) => (
+              <div key={b.id} className="brow">
+                <Icon name="clock" />
+                <div className="tx"><b>{when(b)}</b><small>{i === 0 ? `${t("copies.derniere")} · ` : ""}{size(t, b.size, i18n.language)}</small></div>
+                <Sk size="sm" icon="refresh" onClick={() => onRestore(b)}>{t("copies.remettre")}</Sk>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="hint">{t("copies.explication")}</p>
+      </div>
+      <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.fermer")}</Sk></div>
+    </div>
   );
 }
 
