@@ -353,7 +353,15 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
             let _ = emitter.emit("update-step", s);
         };
         let d = dirs();
-        let result = if target == "kit" { updates::update_kit(&d, &report) } else { updates::update_launcher(&d, &report) };
+        let mut placed = None;
+        let result = if target == "kit" {
+            updates::update_kit(&d, &report)
+        } else {
+            updates::update_launcher(&d, &report).map(|(v, p)| {
+                placed = Some(p);
+                v
+            })
+        };
         UPDATING.store(false, Ordering::SeqCst);
         let ok = result.is_ok();
         let (version, error) = match result {
@@ -363,7 +371,11 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
         let _ = app.emit("update-done", UpdateDone { target, ok, version, error });
         if ok && target == "launcher" {
             std::thread::sleep(std::time::Duration::from_millis(800));
-            app.restart();
+            match placed {
+                // L'installateur attend que le launcher soit fermé, puis le relance.
+                Some(updates::Placed::Installer) => app.exit(0),
+                _ => app.restart(),
+            }
         }
     });
     Ok(())
@@ -386,7 +398,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            updates::cleanup_old_exe();
+            updates::cleanup_old_exe(&dirs());
             // L'interface peut afficher les captures du jeu (et seulement elles) par le protocole asset:.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             Ok(())

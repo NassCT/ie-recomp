@@ -4,6 +4,10 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+### Ajouté
+- **Un vrai installateur Windows** (`ie-recomp-setup.exe`, NSIS, sans droits d'administrateur) : entrée dans le menu Démarrer, raccourci sur le bureau, ligne dans « Applications » de Windows pour désinstaller. Le launcher s'installe dans `%LOCALAPPDATA%\IE Recomp`. La mise à jour du launcher télécharge l'installateur et le lance sans questions (`/P /UPDATE /R`), puis il redémarre. Le fichier seul `ie-recomp-windows.exe` est encore publié, pour les launchers 0.1.0.
+- **Le README pour les joueurs** : installer, jouer, mettre à jour, désinstaller, où sont les fichiers.
+
 ### Changé
 - **Le dépôt s'appelle `ie-recomp-launcher` et il est public.** Le launcher et le kit y sont publiés, dans ses versions. Le launcher publie avec le jeton que GitHub donne à chaque exécution, sans secret. Le dépôt `ie-recomp-releases` n'existe plus.
 - **Publier une version** : il suffit de changer la version de `src-tauri/tauri.conf.json` et d'envoyer sur `main`. `.github/workflows/version.yml` publie alors le launcher dans `ie-recomp-releases` si cette version n'y est pas encore. Il n'y a plus d'étiquette à poser.

@@ -24,6 +24,8 @@ pub const RELEASES: &str = "NassCT/ie-recomp-launcher";
 const API: &str = "https://api.github.com";
 const SUMS: &str = "sha256sums.txt";
 
+/// Le nom de l'installateur Windows dans les versions du launcher.
+pub const SETUP: &str = "ie-recomp-setup.exe";
 pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
 // ---------- les versions ----------
@@ -89,6 +91,11 @@ impl Release {
     pub fn launcher_asset(&self) -> Option<&Asset> {
         let ext = if cfg!(windows) { ".exe" } else { "" };
         self.asset(|n| n == format!("ie-recomp-{OS}{ext}"))
+    }
+
+    /// L'installateur Windows (NSIS), publié à côté du fichier seul depuis la 0.1.1.
+    pub fn setup_asset(&self) -> Option<&Asset> {
+        if cfg!(windows) { self.asset(|n| n == SETUP) } else { None }
     }
 }
 
@@ -299,18 +306,43 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
 
 // ---------- le launcher ----------
 
-/// Remplace le launcher qui tourne par la dernière version ; renvoie sa version. Il faut ensuite
-/// le relancer. Sous Windows on ne peut pas écrire sur un .exe ouvert, mais on peut le renommer.
-pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
+/// Comment le nouveau launcher a été posé.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placed {
+    /// Le fichier a pris la place de l'ancien : il faut relancer le launcher.
+    Swapped,
+    /// L'installateur tourne (barre de progression, sans questions) : le launcher doit se fermer,
+    /// l'installateur le relance à la fin.
+    Installer,
+}
+
+/// Met le launcher à la dernière version ; renvoie sa version et comment il a été posé. Sous
+/// Windows, l'installateur s'en charge (menu Démarrer, « Ajouter ou supprimer des programmes » à
+/// jour) ; sinon le fichier remplace l'ancien : on ne peut pas écrire sur un .exe ouvert, mais on
+/// peut le renommer.
+pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
     report(Step { step: "chercher", progress: -1.0 });
     let rel = latest(Kind::Launcher)?.ok_or("aucune version du launcher n'est encore publiée")?;
+    let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
+    let downloads = paths.local.join("telechargements");
+    if let Some(setup) = rel.setup_asset().cloned() {
+        let file = downloads.join(&setup.name);
+        fetch_checked(&rel, &setup, &file, &mut |p| report(Step { step: "telecharger", progress: p }))?;
+        report(Step { step: "installer", progress: -1.0 });
+        // /P : sans questions, avec sa barre ; /UPDATE : garde les raccourcis ; /R : relance le launcher.
+        std::process::Command::new(&file)
+            .args(["/P", "/UPDATE", "/R"])
+            .spawn()
+            .map_err(|e| format!("l'installateur ne démarre pas : {e}"))?;
+        return Ok((version, Placed::Installer));
+    }
     let asset = rel.launcher_asset().ok_or_else(|| format!("la version {} n'a pas de launcher pour ce système", rel.tag_name))?.clone();
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let new = paths.local.join("telechargements").join(&asset.name);
+    let new = downloads.join(&asset.name);
     fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "telecharger", progress: p }))?;
     report(Step { step: "installer", progress: -1.0 });
     swap_exe(&exe, &new)?;
-    Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
+    Ok((version, Placed::Swapped))
 }
 
 fn old_exe(exe: &Path) -> PathBuf {
@@ -338,11 +370,12 @@ pub fn swap_exe(exe: &Path, new: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Au lancement : l'ancien launcher laissé par une mise à jour est effacé.
-pub fn cleanup_old_exe() {
+/// Au lancement : l'ancien launcher et l'installateur laissés par une mise à jour sont effacés.
+pub fn cleanup_old_exe(paths: &Paths) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
     }
+    let _ = std::fs::remove_file(paths.local.join("telechargements").join(SETUP));
 }
 
 #[cfg(test)]
@@ -363,12 +396,14 @@ mod tests {
     #[test]
     fn versions_et_fichiers() {
         let kit = release("jeu-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
-        let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux"]);
+        let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux", SETUP]);
         assert_eq!(kit.version(), Some(semver::Version::new(0, 2, 1)));
         assert_eq!((kit.kind(), launcher.kind()), (Some(Kind::Kit), Some(Kind::Launcher)));
         assert_eq!(kit.kit_asset().unwrap().name, format!("ie-recomp-kit-0.2.1-{OS}.zip"));
         let want = if cfg!(windows) { "ie-recomp-windows.exe" } else { "ie-recomp-linux" };
         assert_eq!(launcher.launcher_asset().unwrap().name, want);
+        assert_eq!(launcher.setup_asset().is_some(), cfg!(windows));
+        assert!(release("launcher-v0.1.0", &["ie-recomp-windows.exe"]).setup_asset().is_none());
         // Chaque suite prend sa plus récente, même publiée avant l'autre ; « 0.10 » passe après « 0.9 ».
         let mut draft = release("jeu-v0.3.0", &[]);
         draft.draft = true;

@@ -1,6 +1,6 @@
 # Une version du launcher (feuille de route 2.3.c et 2.3.h) : quand la version de
 # src-tauri/tauri.conf.json n'est pas encore publiée (un envoi sur main qui la change), construit
-# le launcher Windows en un seul fichier et le publie avec sha256sums.txt dans le dépôt PUBLIC
+# le launcher Windows, son installateur et le fichier seul, et les publie avec sha256sums.txt dans le dépôt PUBLIC
 # NassCT/ie-recomp-launcher, étiquette launcher-vX.Y.Z : ce que la mise à jour du launcher cherche
 # (src-tauri/src/updates.rs). Ce dépôt publie dans ses propres versions, avec le jeton que
 # GitHub donne à chaque exécution (aucun secret) ; les joueurs, eux, n'ont besoin de rien. Pour publier :
@@ -55,15 +55,17 @@ jobs:
           npm test
           cd src-tauri && cargo test --lib
 
-      - name: Construire le launcher
-        run: npx tauri build --no-bundle
+      - name: Construire le launcher et son installateur
+        run: npx tauri build --bundles nsis
 
-      - name: Un seul fichier et son empreinte
+      - name: L'installateur, le fichier seul et leurs empreintes
         shell: bash
         run: |
           mkdir version
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe version/ie-recomp-setup.exe
+          # Le fichier seul : les launchers 0.1.0 (sans installateur) se mettent à jour avec lui.
           cp src-tauri/target/release/ie2-launcher.exe version/ie-recomp-windows.exe
-          cd version && sha256sum ie-recomp-windows.exe > sha256sums.txt && cat sha256sums.txt
+          cd version && sha256sum ie-recomp-setup.exe ie-recomp-windows.exe > sha256sums.txt && cat sha256sums.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,5 +90,5 @@ jobs:
           else
             printf '## Première version\n- Le launcher IE Recomp.\n' > notes.md
           fi
-          gh release create "launcher-v$V" version/ie-recomp-windows.exe version/sha256sums.txt \
-            --repo NassCT/ie-recomp-launcher --title "Launcher v$V" --notes-file notes.md
+          gh release create "launcher-v$V" version/ie-recomp-setup.exe version/ie-recomp-windows.exe version/sha256sums.txt \
+            --repo NassCT/ie-recomp-launcher --title "Launcher v$V" --notes-file notes.md --latest
