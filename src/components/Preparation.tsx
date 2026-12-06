@@ -36,6 +36,9 @@ function overall(s: PrepStep | null): { phase: number; value: number } {
 }
 
 type Props = {
+  /** Hors de l'accueil, la préparation reste montée mais cachée : elle garde son état et suit
+   *  le travail en cours (sinon, au retour, elle croirait n'avoir rien lancé). */
+  visible: boolean;
   state: Readiness; returning: boolean; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
   /** Sans kit : le téléchargement du kit (mises à jour, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
@@ -44,7 +47,7 @@ type Props = {
 /** Les messages du côté Rust commencent par une minuscule (ils suivent souvent un « : »). */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function Preparation({ state, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
+export function Preparation({ visible, state, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
   const { t } = useTranslation();
   const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
   const [busy, setBusy] = useState(!!mockPrepStep);
@@ -75,7 +78,7 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
 
   // La cartouche déposée sur la fenêtre.
   useEffect(() => {
-    if (!inTauri || state !== "needsCartridge") return;
+    if (!inTauri || state !== "needsCartridge" || !visible) return;
     let off: (() => void) | undefined;
     import("@tauri-apps/api/webview").then(({ getCurrentWebview }) => getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
@@ -85,7 +88,7 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
     })).then((f) => { off = f; });
     return () => off?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, busy]);
+  }, [state, busy, visible]);
 
   // Le jeu est à refaire (mise à jour du kit) : on s'y met tout de suite, la cartouche est déjà là.
   // Une seule fois : après un échec, c'est le joueur qui relance.
@@ -102,7 +105,7 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
   }, [state, kit]);
   if (state === "noSdk") {
     return (
-      <div className="page prep">
+      <div className="page prep" hidden={!visible}>
         <h2 className="prep-h">{t("prep.welcome")}</h2>
         <p className="prep-sub">{t("prep.kitDownloading")}</p>
         {kit.error && (
@@ -123,7 +126,7 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
 
   if (busy || (state === "needsBuild" && !error)) {
     return (
-      <div className="page prep">
+      <div className="page prep" hidden={!visible}>
         <h2 className="prep-h">{t(state === "needsBuild" && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
         <p className="prep-sub">{t("prep.wait")}</p>
         <div className="prep-run">
@@ -147,7 +150,7 @@ export function Preparation({ state, returning, onReady, onRefresh, onImportInst
   }
 
   return (
-    <div className="page prep">
+    <div className="page prep" hidden={!visible}>
       {/* Déjà des sauvegardes : la copie de la cartouche a disparu (dossier local effacé…). */}
       <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.title" : returning ? "prep.missingTitle" : "prep.welcome")}</h2>
       <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>

@@ -1,14 +1,14 @@
 {
   "name": "ie2-launcher",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "check-i18n": "node scripts/check-i18n.mjs",
-    "test": "node scripts/check-i18n.mjs && tsc -b",
+    "test": "node scripts/check-i18n.mjs && tsc -b && node scripts/check-version-notes.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

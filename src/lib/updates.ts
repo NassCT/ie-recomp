@@ -19,7 +19,25 @@ export function useUpdates() {
     setChecking(true);
     return updateStatus().then((s) => { setStatus(s); return s; }).finally(() => setChecking(false));
   }, []);
-  useEffect(() => { refresh().catch((e) => console.error("Vérification des mises à jour impossible", e)); }, [refresh]);
+  useEffect(() => { refresh().catch((e) => console.error("Update check failed", e)); }, [refresh]);
+
+  // Checks again on its own: every 30 minutes, and when the window comes back to the front if the
+  // last check is more than 10 minutes old. One small GitHub request each time (the public API
+  // allows 60 an hour); nothing while an update is running.
+  const lastCheck = useRef(Date.now());
+  const busy = useRef(false);
+  busy.current = !!running;
+  useEffect(() => {
+    const check = (minAge: number) => {
+      if (busy.current || Date.now() - lastCheck.current < minAge) return;
+      lastCheck.current = Date.now();
+      refresh().catch((e) => console.error("Update check failed", e));
+    };
+    const every = window.setInterval(() => check(0), 30 * 60_000);
+    const onFocus = () => check(10 * 60_000);
+    window.addEventListener("focus", onFocus);
+    return () => { window.clearInterval(every); window.removeEventListener("focus", onFocus); };
+  }, [refresh]);
 
   useEffect(() => {
     if (!inTauri) return;

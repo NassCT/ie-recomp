@@ -1,8 +1,8 @@
-// Vérifie les fichiers de traduction (src/i18n/locales/*.json) par rapport au français.
-// - clé manquante : la phrase s'affichera en français (avertissement) ;
-// - clé en trop : faute de frappe ou clé supprimée du français (erreur) ;
-// - variable {{...}} différente du français : erreur.
-// Affiche l'avancement de chaque langue. Code de sortie 1 en cas d'erreur.
+// Checks the translation files (src/i18n/locales/*.json) against English, the reference:
+// - missing key: the sentence will show in English (warning);
+// - extra key: a typo, or a key removed from English (error);
+// - {{...}} variables that differ from English: error.
+// Prints how complete each language is. Exit code 1 on error.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -14,21 +14,21 @@ const vars = (s) => [...String(s).matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1])
 
 const load = (f) => {
   try { return JSON.parse(readFileSync(join(dir, f), "utf8")); }
-  catch (e) { console.error(`✗ ${f} : JSON invalide (${e.message})`); process.exit(1); }
+  catch (e) { console.error(`✗ ${f}: invalid JSON (${e.message})`); process.exit(1); }
 };
-const fr = new Map(leaves(load("fr.json")).map(([k, v]) => [k.replace(plural, ""), v]));
+const ref = new Map(leaves(load("en.json")).map(([k, v]) => [k.replace(plural, ""), v]));
 let errors = 0;
 
-for (const f of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "fr.json").sort()) {
+for (const f of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "en.json").sort()) {
   const lang = new Map(leaves(load(f)).map(([k, v]) => [k.replace(plural, ""), v]));
-  const missing = [...fr.keys()].filter((k) => !lang.has(k));
-  const extra = [...lang.keys()].filter((k) => !fr.has(k));
-  const badVars = [...lang.keys()].filter((k) => fr.has(k) && vars(fr.get(k)) !== vars(lang.get(k)));
-  const pct = Math.round((100 * (fr.size - missing.length)) / fr.size);
-  console.log(`${f.padEnd(10)} ${String(pct).padStart(3)} %  (${fr.size - missing.length}/${fr.size})`);
-  for (const k of missing) console.log(`  ⚠ manquante : ${k}`);
-  for (const k of extra) { console.log(`  ✗ en trop : ${k}`); errors++; }
-  for (const k of badVars) { console.log(`  ✗ variables différentes : ${k} (français : ${vars(fr.get(k)) || "aucune"})`); errors++; }
+  const missing = [...ref.keys()].filter((k) => !lang.has(k));
+  const extra = [...lang.keys()].filter((k) => !ref.has(k));
+  const badVars = [...lang.keys()].filter((k) => ref.has(k) && vars(ref.get(k)) !== vars(lang.get(k)));
+  const pct = Math.round((100 * (ref.size - missing.length)) / ref.size);
+  console.log(`${f.padEnd(10)} ${String(pct).padStart(3)} %  (${ref.size - missing.length}/${ref.size})`);
+  for (const k of missing) console.log(`  ⚠ missing: ${k}`);
+  for (const k of extra) { console.log(`  ✗ extra: ${k}`); errors++; }
+  for (const k of badVars) { console.log(`  ✗ different variables: ${k} (English: ${vars(ref.get(k)) || "none"})`); errors++; }
 }
-if (errors) { console.error(`\n${errors} erreur(s).`); process.exit(1); }
-console.log("\nTraductions valides.");
+if (errors) { console.error(`\n${errors} error(s).`); process.exit(1); }
+console.log("\nTranslations are valid.");

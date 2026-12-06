@@ -395,6 +395,13 @@
       "check": "Recherche de la version…",
       "download": "Téléchargement…",
       "install": "Installation…"
-    }
+    },
+    "inThisVersion": "Nouveautés · {{what}}"
+  },
+  "keys": {
+    "enter": "Entrée",
+    "escape": "Échap",
+    "space": "Espace",
+    "tab": "Tab"
   }
 }

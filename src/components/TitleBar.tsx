@@ -9,12 +9,20 @@ type Props = {
   onMenu: (m: "game" | "lang") => void; onUpdate: () => void; onMusic: () => void;
 };
 
+/** The bar moves the window from anywhere that is not a button (logo and text included);
+ *  a double click maximizes it. */
+function dragWindow(e: React.MouseEvent) {
+  if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, a")) return;
+  if (e.detail === 2) win.toggleMaximize();
+  else win.startDragging();
+}
+
 /** Barre du haut : nom, jeu, recherche, mise à jour, musique, langue, fenêtre. */
 export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic }: Props) {
   const { t } = useTranslation();
   return (
-    <div className="tbar" data-tauri-drag-region>
-      <div className="brand" data-tauri-drag-region>IE <span>RECOMP</span></div>
+    <div className="tbar" onMouseDown={dragWindow}>
+      <div className="brand">IE <span>RECOMP</span></div>
       <button className={`sk gsel${menu === "game" ? " on" : ""}`} onClick={() => onMenu("game")}>
         <Art id={game.art} className="thumb" /><small>{t("app.game").toUpperCase()}</small>
         {t(game.nameKey)} · {game.region} <LineIcon name="down" />

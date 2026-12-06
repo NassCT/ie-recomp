@@ -3,6 +3,7 @@
    Règles clés : formes inclinées à -18° (lignes -12°), icônes à -12°, cartes droites,
    encoche de l'élément choisi À L'INTÉRIEUR de la forme, boutons d'une rangée de même
    hauteur, jamais d'overflow:hidden autour d'une forme inclinée. */
+[hidden] { display: none !important; }
 
 @font-face { font-family: KT; src: url(../assets/fonts/Kanit-BlackItalic.ttf); }
 @font-face { font-family: KS; src: url(../assets/fonts/Kanit-SemiBoldItalic.ttf); }
@@ -101,7 +102,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: rgba(3, 7, 20, .7); backdrop-filter: blur(14px); box-shadow: inset 0 -1px 0 rgba(120, 190, 255, .18); }
 .tbar::after { content: ""; position: absolute; left: 0; bottom: 0; width: 340px; height: 2px; background: linear-gradient(90deg, var(--cyan), var(--blue));
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
-.brand { font-family: KT; font-size: 17px; margin-right: 12px; }
+.brand { font-family: KT; font-size: 17px; margin-right: 12px; padding-right: 4px; user-select: none; }  /* italic font: room for the last letter */
 .brand span { color: var(--cyan); }
 .tbar .sk { height: 30px; font-size: 12.5px; }
 .tbar .sk small { color: #7fb7ff; font-family: KS; font-size: 10px; margin-right: 2px; }
@@ -351,7 +352,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- fenêtre Nouveautés ---------- */
 .modal { position: absolute; left: 50%; top: 84px; width: 620px; transform: translateX(-50%); z-index: 50; padding: 0; }
-.modal .hd { display: flex; align-items: flex-end; gap: 14px; padding: 22px 24px 14px; border-bottom: 1px solid rgba(120, 190, 255, .14); }
+.modal .hd { display: flex; align-items: flex-end; gap: 14px; padding: 22px 24px 14px; border-bottom: 1px solid rgba(120, 190, 255, .22); border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, rgba(60, 110, 200, .30), rgba(30, 60, 120, .16)); backdrop-filter: blur(8px); box-shadow: 0 6px 14px -10px rgba(0, 0, 0, .8); }
+.modal .bd { background: rgba(4, 10, 28, .35); }
 .modal .hd h2 { font-family: KT; font-weight: 400; font-size: 30px; line-height: 1; margin: 0; }
 .modal .hd span { font-family: KS; color: var(--yellow); font-size: 13px; margin-bottom: 3px; }
 .modal .hd .icb { margin-left: auto; align-self: flex-start; }

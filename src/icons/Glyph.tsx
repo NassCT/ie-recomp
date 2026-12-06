@@ -1,6 +1,7 @@
 // Les icônes des boutons de manette, dessinées pour le projet (aucune image d'un constructeur).
 // Les boutons sont nommés par leur rôle, comme sur une manette Xbox : A valider, B retour,
 // X et Y les actions secondaires ; LR les gâchettes hautes, UD la croix (haut / bas).
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PadStyle } from "../lib/pad";
 
@@ -43,10 +44,12 @@ const nin: Record<"A" | "B" | "X" | "Y", ReactNode> = {
 };
 
 export function Glyph({ b, style }: { b: Button; style: PadStyle }): ReactNode {
+  const { t } = useTranslation();
   if (b === "K") return key("Ctrl K");
   if (style === "keyboard") {
+    // Key names follow the language (Enter / Entrée…).
     const k: Record<Exclude<Button, "K">, ReactNode> = {
-      A: key("Entrée"), B: key("Échap"), X: key("Espace"), Y: key("Tab"),
+      A: key(t("keys.enter")), B: key(t("keys.escape")), X: key(t("keys.space")), Y: key(t("keys.tab")),
       LR: <>{key("Q")}{key("E")}</>, UD: <>{key("↑")}{key("↓")}</>,
     };
     return k[b];

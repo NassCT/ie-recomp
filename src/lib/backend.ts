@@ -8,4 +8,5 @@ export const win = {
   minimize: () => inTauri && getCurrentWindow().minimize(),
   toggleMaximize: () => inTauri && getCurrentWindow().toggleMaximize(),
   close: () => inTauri && getCurrentWindow().close(),
+  startDragging: () => inTauri && getCurrentWindow().startDragging(),
 };

@@ -4,16 +4,45 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+## [0.1.5] - 2026-12-06
+
+### Ajouté
+- **Le launcher vérifie tout seul s'il y a une mise à jour** : toutes les 30 minutes, et quand tu reviens sur la fenêtre (au plus une fois toutes les 10 minutes). Une seule petite demande à GitHub à chaque fois.
+- **Les notes de la version installée restent lisibles** : la fenêtre Nouveautés les montre aussi quand tout est à jour.
+
+### Changé
+- **L'anglais est la langue de départ** : le français se choisit dans le menu Langue, et le choix est gardé. Les noms des touches (Enter / Entrée, Esc / Échap…) suivent la langue. `en.json` est la référence des traductions (`scripts/check-i18n.mjs`).
+- **L'en-tête des fenêtres se distingue de leur contenu** (Nouveautés, confirmations) : fond plus clair et flou derrière le titre.
+- **Des notes de version qui disent ce qui change** : elles viennent de ce journal, section de la version (`scripts/release-notes.mjs`) ; `npm test` refuse une version sans sa section.
+
+### Corrigé
+- **La préparation du jeu garde son avancement quand on change d'onglet** : avant, au retour sur l'accueil, elle repartait de zéro et disait qu'une préparation tournait déjà.
+- **La fenêtre se déplace depuis toute la barre du haut**, logo et textes compris ; un double-clic l'agrandit.
+- **Le « R » du logo n'est plus coupé.**
+- **La zone « Glisser un mod ici » prend toute la largeur** quand il n'y a pas encore de mod.
+
+## [0.1.4] - 2026-12-06
+
 ### Ajouté
 - **Installer et désinstaller un mod depuis le launcher** : bouton « Installer un mod » (un .zip), ou un dossier ou un .zip glissé sur la fenêtre ; « Désinstaller » demande confirmation et garde le mod dans `mods/.deleted`. Un message dit ce qui s'est passé (installé, mis à jour, désinstallé, ou pourquoi ce n'est pas un mod).
+
+### Changé
+- **Nouvelle icône** : le ballon et l'éclair du porteur, dans Windows (fichier, installateur, barre des tâches, menu Démarrer).
+
+## [0.1.3] - 2026-12-06
+
+### Changé
+- **Le code est en anglais** (demande du porteur) : identifiants, fichiers (`src/pages/Home.tsx`, `Saves.tsx`, `Achievements.tsx`, `Gallery.tsx`, `Settings.tsx`), onglets et adresses (`#home`, `#saves`, `#achievements`, `#gallery`, `#settings`, `?empty`, `?update=1`), clés de traduction (`home.*`, `saves.*`, `settings.*`, `update.*`…), étapes échangées avec le côté Rust. Les textes affichés ne changent pas. Les dossiers et fichiers écrits par le launcher prennent des noms anglais : `copies/` → `backups/` (et `rapides/` → `states/`), `saves/supprimees/` → `saves/deleted/`, `mods/.supprimes/` → `mods/.deleted/`, `<sauvegarde>.nom.json` → `<sauvegarde>.label.json`, `jeu/` → `game/`, `cartouche/` → `cartridge/`, `telechargements/` → `downloads/`, `outils/` → `tools/`, `jeu.version` → `game.version`, `kit.nouveau`/`kit.ancien` → `kit.new`/`kit.old`, `<exe>.ancien` → `<exe>.old`. Au lancement, les anciens noms sont renommés tout seuls (rien n'est renommé si le nouveau existe déjà). 1 test (`paths.rs`). Les étiquettes des versions (`jeu-vX.Y.Z`, `launcher-vX.Y.Z`) et les noms des fichiers publiés ne changent pas.
+
+## [0.1.2] - 2026-12-06
 
 ### Corrigé
 - **La mise à jour du launcher tournait en boucle** : le launcher lisait son numéro dans `Cargo.toml` (resté à 0.1.0) alors que la version publiée venait de `tauri.conf.json` (0.1.1). Le numéro n'a plus qu'une source, `src-tauri/Cargo.toml` ; un test vérifie que `tauri.conf.json` n'en a pas.
 
 ### Changé
-- **Nouvelle icône** : le ballon et l'éclair du porteur, dans Windows (fichier, installateur, barre des tâches, menu Démarrer).
-- **Le code est en anglais** (demande du porteur) : identifiants, fichiers (`src/pages/Home.tsx`, `Saves.tsx`, `Achievements.tsx`, `Gallery.tsx`, `Settings.tsx`), onglets et adresses (`#home`, `#saves`, `#achievements`, `#gallery`, `#settings`, `?empty`, `?update=1`), clés de traduction (`home.*`, `saves.*`, `settings.*`, `update.*`…), étapes échangées avec le côté Rust. Les textes affichés ne changent pas. Les dossiers et fichiers écrits par le launcher prennent des noms anglais : `copies/` → `backups/` (et `rapides/` → `states/`), `saves/supprimees/` → `saves/deleted/`, `mods/.supprimes/` → `mods/.deleted/`, `<sauvegarde>.nom.json` → `<sauvegarde>.label.json`, `jeu/` → `game/`, `cartouche/` → `cartridge/`, `telechargements/` → `downloads/`, `outils/` → `tools/`, `jeu.version` → `game.version`, `kit.nouveau`/`kit.ancien` → `kit.new`/`kit.old`, `<exe>.ancien` → `<exe>.old`. Au lancement, les anciens noms sont renommés tout seuls (rien n'est renommé si le nouveau existe déjà). 1 test (`paths.rs`). Les étiquettes des versions (`jeu-vX.Y.Z`, `launcher-vX.Y.Z`) et les noms des fichiers publiés ne changent pas.
 - **Le launcher s'appelle « Inazuma Eleven Recomp » dans Windows** (menu Démarrer, recherche, Applications, titre de la fenêtre) : taper « Inazuma » suffit pour le trouver. Il s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp` ; les données du joueur ne bougent pas.
+
+## [0.1.1] - 2026-12-06
 
 ### Ajouté
 - **Un vrai installateur Windows** (`ie-recomp-setup.exe`, NSIS, sans droits d'administrateur) : entrée dans le menu Démarrer, raccourci sur le bureau, ligne dans « Applications » de Windows pour désinstaller. Le launcher s'installe dans `%LOCALAPPDATA%\IE Recomp`. La mise à jour du launcher télécharge l'installateur et le lance sans questions (`/P /UPDATE /R`), puis il redémarre. Le fichier seul `ie-recomp-windows.exe` est encore publié, pour les launchers 0.1.0.
@@ -22,6 +51,10 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ### Changé
 - **Le dépôt s'appelle `ie-recomp-launcher` et il est public.** Le launcher et le kit y sont publiés, dans ses versions. Le launcher publie avec le jeton que GitHub donne à chaque exécution, sans secret. Le dépôt `ie-recomp-releases` n'existe plus.
 - **Publier une version** : il suffit de changer la version de `src-tauri/tauri.conf.json` et d'envoyer sur `main`. `.github/workflows/version.yml` publie alors le launcher dans `ie-recomp-releases` si cette version n'y est pas encore. Il n'y a plus d'étiquette à poser.
+
+## [0.1.0] - 2026-12-06
+
+### Changé
 - Le projet s'appelle **IE Recomp** (fiche de décision 0005) : logo, titre de la fenêtre, nom du programme et identifiant `fr.ierecomp.launcher`.
 - Les données du joueur sont rangées à part du launcher (feuille de route 2.3.g) : réglages, sauvegardes, mods et copies dans `%APPDATA%\IE Recomp` (Linux : `~/.local/share/ie-recomp`), captures dans `Images\IE Recomp`, cartouche et jeu préparé dans `%LOCALAPPDATA%\IE Recomp` (`src-tauri/src/paths.rs`, crate `dirs`). Le jeu est lancé depuis `game/` avec `NTR_DATA_DIR` et `NTR_SHOTS_DIR`. `IE_RECOMP_DIR` remplace `IE2_ROOT` en développement.
 - Page Sauvegardes : Renommer, Copies, Exporter et Supprimer en icônes (avec infobulle) ; les colonnes ne débordent plus.

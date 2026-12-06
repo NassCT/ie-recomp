@@ -395,6 +395,13 @@
       "check": "Looking for the version…",
       "download": "Downloading…",
       "install": "Installing…"
-    }
+    },
+    "inThisVersion": "What’s new · {{what}}"
+  },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "space": "Space",
+    "tab": "Tab"
   }
 }

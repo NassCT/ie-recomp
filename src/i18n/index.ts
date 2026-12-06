@@ -1,6 +1,6 @@
-// Traductions du launcher : un fichier JSON par langue dans ./locales.
-// Le français est la langue de référence : toute phrase absente d'une langue
-// s'affiche en français. Ajouter une langue : docs/ajouter-une-langue.md.
+// Launcher translations: one JSON file per language in ./locales.
+// English is the reference and the default language: any sentence missing from a
+// language shows in English. Adding a language: docs/ajouter-une-langue.md.
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { Language } from "../data/types";
@@ -22,23 +22,24 @@ export function leafKeys(obj: unknown, prefix = ""): string[] {
 }
 const base = (k: string) => k.replace(/_(zero|one|two|few|many|other)$/, "");
 
-/** Avancement de chaque langue par rapport au français, pour le menu Langue. */
+/** How complete each language is compared with English, for the Language menu. */
 export function languages(): Language[] {
-  const ref = new Set(leafKeys(resources.fr).map(base));
+  const ref = new Set(leafKeys(resources.en).map(base));
   return Object.entries(resources).map(([code, res]) => {
     const have = new Set(leafKeys(res).map(base));
     const done = Math.round((100 * [...ref].filter((k) => have.has(k)).length) / ref.size);
     const name = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
     return { code, name: name.charAt(0).toUpperCase() + name.slice(1), done };
-  }).sort((a, b) => (a.code === "fr" ? -1 : b.code === "fr" ? 1 : a.name.localeCompare(b.name)));
+  }).sort((a, b) => (a.code === "en" ? -1 : b.code === "en" ? 1 : a.name.localeCompare(b.name)));
 }
 
 // La langue choisie (avant : la clé « langue »).
 const saved = localStorage.getItem("language") ?? localStorage.getItem("langue");
+document.documentElement.lang = saved && resources[saved] ? saved : "en";
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),
-  lng: saved && resources[saved] ? saved : "fr",
-  fallbackLng: "fr",
+  lng: saved && resources[saved] ? saved : "en", // first launch: English; the player picks another
+  fallbackLng: "en",
   interpolation: { escapeValue: false }, // React protège déjà le texte
   returnNull: false,
 });

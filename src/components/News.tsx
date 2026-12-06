@@ -19,12 +19,14 @@ export function UpdateProgress({ running }: { running: Running }) {
   );
 }
 
+/** The notes of a version: the coming one (current → latest), or, when up to date, the one installed. */
 function Notes({ title, v }: { title: string; v: Versions }) {
   const { t } = useTranslation();
   const sections = notesOf(v.notes);
+  const upToDate = v.current && v.current === v.latest;
   return (
     <section className="upd-part">
-      <h3>{title} <em>{v.current ?? "—"} <LineIcon name="chev" /> {v.latest}</em></h3>
+      <h3>{title} <em>{upToDate ? v.current : <>{v.current ?? "—"} <LineIcon name="chev" /> {v.latest}</>}</em></h3>
       {sections.length ? sections.map((s, i) => (
         <div key={i}>{s.title && <h4>{s.title}</h4>}<ul>{s.items.map((it, j) => <li key={j}>{it}</li>)}</ul></div>
       )) : <p>{t("update.noNotes")}</p>}
@@ -53,8 +55,13 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
             {kit && <Notes title={t("update.target.kit")} v={status.kit} />}
             {launcher && <Notes title={t("update.target.launcher")} v={status.launcher} />}
             {!kit && !launcher && !status.error && (
-              <div className="upd-ok"><Icon name="check" /><div><b>{t("update.upToDate")}</b>
-                <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
+              <>
+                <div className="upd-ok"><Icon name="check" /><div><b>{t("update.upToDate")}</b>
+                  <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
+                {/* What the installed versions brought: still readable after updating. */}
+                {status.launcher.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.launcher") })} v={status.launcher} />}
+                {status.kit.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.kit") })} v={status.kit} />}
+              </>
             )}
             {running && <UpdateProgress running={running} />}
             {error && <p className="msg-err">{error.charAt(0).toUpperCase() + error.slice(1)}</p>}
