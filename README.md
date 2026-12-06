@@ -1,6 +1,6 @@
-# IE Recomp : le launcher
+# Inazuma Eleven Recomp : le launcher
 
-Le launcher d'**IE Recomp**, le port PC de la série *Inazuma Eleven* (pour l'instant *Inazuma Eleven 2*). Il est fait en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript.
+Le launcher d'**Inazuma Eleven Recomp** (IE Recomp), le port PC de la série *Inazuma Eleven* (pour l'instant *Inazuma Eleven 2*). Il est fait en [Tauri 2](https://tauri.app) (Rust) et React + TypeScript.
 
 > ⚠️ **Aucune donnée du jeu dans ce dépôt** : pas de ROM (`.nds`), pas de sauvegarde (`.sav`), pas d'image extraite. Les illustrations sont lues dans la cartouche **du joueur**, sur son PC. Ne force jamais un de ces fichiers avec `git add -f`.
 
@@ -8,7 +8,7 @@ Le launcher d'**IE Recomp**, le port PC de la série *Inazuma Eleven* (pour l'in
 
 1. **Télécharge l'installateur** : [ie-recomp-setup.exe](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe) (Windows 10 et 11).
 2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Il n'y a pas besoin d'être administrateur.
-3. **Ouvre IE Recomp** depuis le menu Démarrer ou le raccourci du bureau. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
+3. **Ouvre Inazuma Eleven Recomp** depuis le menu Démarrer (tape « Inazuma » dans la recherche de Windows) ou le raccourci du bureau. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
 4. **Donne ta cartouche** d'*Inazuma Eleven 2* en français (le fichier `.nds`) : glisse-la sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie, en garde une copie et fabrique le jeu pour ton PC, en quelques minutes. Ton fichier d'origine ne bouge pas.
 5. **Joue** : « Nouvelle partie », ou importe une sauvegarde.
 
@@ -24,7 +24,7 @@ Chaque fichier téléchargé est vérifié (empreinte SHA-256) avant d'être ins
 
 ### Désinstaller
 
-Paramètres de Windows, Applications, « IE Recomp », Désinstaller. Tes sauvegardes, réglages et captures restent sur ton PC (voir ci-dessous).
+Paramètres de Windows, Applications, « Inazuma Eleven Recomp », Désinstaller. Tes sauvegardes, réglages et captures restent sur ton PC (voir ci-dessous).
 
 ### Où sont tes fichiers
 
@@ -34,9 +34,9 @@ Les données du joueur sont rangées à part du launcher, pour qu'une réinstall
 |---|---|---|
 | réglages (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `copies/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | captures | `Images\IE Recomp` | `~/Images/IE Recomp` |
-| le launcher installé, la cartouche copiée, le kit (`kit/`), le jeu préparé (`jeu/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| la cartouche copiée, le kit (`kit/`), le jeu préparé (`jeu/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-Avant chaque partie, une copie de sécurité des sauvegardes est faite dans `copies/`.
+Le launcher lui-même s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Avant chaque partie, une copie de sécurité des sauvegardes est faite dans `copies/`.
 
 ## Comment c'est fait
 
@@ -46,7 +46,7 @@ Les versions de ce dépôt :
 - `launcher-vX.Y.Z` : `ie-recomp-setup.exe` (l'installateur), `ie-recomp-windows.exe` (le launcher seul) et `sha256sums.txt` ;
 - `jeu-vX.Y.Z` : le kit du jeu pour Windows et Linux, et `sha256sums.txt`.
 
-Pour publier le launcher, il suffit de changer la version dans `src-tauri/tauri.conf.json` et d'envoyer sur `main` : `.github/workflows/version.yml` construit l'installateur sur GitHub et le publie si cette version n'existe pas encore.
+Pour publier le launcher, il suffit de changer la version dans `src-tauri/Cargo.toml` (la seule source du numéro) et d'envoyer sur `main` : `.github/workflows/version.yml` construit l'installateur sur GitHub et le publie si cette version n'existe pas encore.
 
 ## Lancer en développement
 

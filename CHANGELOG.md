@@ -4,6 +4,12 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+### Corrigé
+- **La mise à jour du launcher tournait en boucle** : le launcher lisait son numéro dans `Cargo.toml` (resté à 0.1.0) alors que la version publiée venait de `tauri.conf.json` (0.1.1). Le numéro n'a plus qu'une source, `src-tauri/Cargo.toml` ; un test vérifie que `tauri.conf.json` n'en a pas.
+
+### Changé
+- **Le launcher s'appelle « Inazuma Eleven Recomp » dans Windows** (menu Démarrer, recherche, Applications, titre de la fenêtre) : taper « Inazuma » suffit pour le trouver. Il s'installe dans `%LOCALAPPDATA%\Inazuma Eleven Recomp` ; les données du joueur ne bougent pas.
+
 ### Ajouté
 - **Un vrai installateur Windows** (`ie-recomp-setup.exe`, NSIS, sans droits d'administrateur) : entrée dans le menu Démarrer, raccourci sur le bureau, ligne dans « Applications » de Windows pour désinstaller. Le launcher s'installe dans `%LOCALAPPDATA%\IE Recomp`. La mise à jour du launcher télécharge l'installateur et le lance sans questions (`/P /UPDATE /R`), puis il redémarre. Le fichier seul `ie-recomp-windows.exe` est encore publié, pour les launchers 0.1.0.
 - **Le README pour les joueurs** : installer, jouer, mettre à jour, désinstaller, où sont les fichiers.

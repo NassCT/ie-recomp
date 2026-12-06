@@ -415,6 +415,14 @@ mod tests {
         assert!(parse_version("abc").is_none());
     }
 
+    /// Le numéro du launcher n'a qu'une source, Cargo.toml : si tauri.conf.json en avait un autre,
+    /// le launcher publié se croirait plus vieux que sa version et se mettrait à jour en boucle.
+    #[test]
+    fn une_seule_version() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert!(conf.get("version").is_none(), "la version se change dans Cargo.toml, pas dans tauri.conf.json");
+    }
+
     #[test]
     fn empreintes() {
         let sums = "abc123  ie-recomp-kit-0.2.1-windows.zip\nDEF456 *sha256sums-autre.txt\n";
