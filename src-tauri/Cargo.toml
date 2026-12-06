@@ -1,6 +1,6 @@
 [package]
 name = "ie2-launcher"
-version = "0.1.12"
+version = "0.1.13"
 description = "Launcher d'IE2 Recomp"
 edition = "2021"
 
@@ -27,3 +27,7 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 semver = "1"
 # The illustrations read from the cartridge (art.rs).
 png = "0.17"
+
+# Discord presence (discord.rs): is a message waiting on the pipe.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Pipes", "Win32_Foundation"] }

@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.13]
+
+### Added
+- **Discord "Join" button, placeholder** (owner request): the presence has a party (the player alone, out of `PARTY_MAX` = 4) and a join secret, so friends see "Join". The launcher registers itself under `discord-<app id>` (Windows, current user) so Discord can open it, subscribes to `ACTIVITY_JOIN` and answers with a message (`discord.join`, event `discord-join`): no multiplayer yet. Discord's answers and events are now read as they come (`pending`: `PeekNamedPipe` on Windows, `windows-sys`). Test: the fake Discord also checks the subscription and a friend's click.
+
 ## [0.1.12]
 
 ### Added

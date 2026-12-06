@@ -175,6 +175,13 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, []);
 
+  // A friend clicked "Join" on this player's Discord presence: no multiplayer yet (discord.rs).
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("discord-join", () => setNote({ text: t("discord.join") }));
+    return () => { off.then((f) => f()); };
+  }, [t]);
+
   // Keyboard: Esc closes, LB/RB (or Q/E) change tab.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

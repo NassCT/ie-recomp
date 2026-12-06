@@ -605,6 +605,7 @@
     "importSave": "Import a save…"
   },
   "discord": {
-    "inLauncher": "In the launcher"
+    "inLauncher": "In the launcher",
+    "join": "Your friend is playing Inazuma Eleven Recomp. Multiplayer is coming soon: for now, everyone plays on their own PC."
   }
 }

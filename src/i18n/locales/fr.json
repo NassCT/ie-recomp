@@ -605,6 +605,7 @@
     "importSave": "Importer une sauvegarde…"
   },
   "discord": {
-    "inLauncher": "Dans le launcher"
+    "inLauncher": "Dans le launcher",
+    "join": "Ton ami joue à Inazuma Eleven Recomp. Le multijoueur arrive bientôt : pour l’instant, chacun joue sur son PC."
   }
 }

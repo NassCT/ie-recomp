@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.13
+
+### Ajouté
+- **Bouton « Rejoindre » sur Discord** : tes amis voient un bouton « Rejoindre » sur ta présence Discord. Le multijoueur n’est pas encore là : pour l’instant, le bouton ouvre leur launcher et leur dit qu’il arrive bientôt.
+
 ## 0.1.12
 
 ### Ajouté

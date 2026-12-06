@@ -441,7 +441,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             updates::cleanup_old_exe(&dirs());
-            discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true));
+            let join = app.handle().clone();
+            discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true), move || {
+                let _ = join.emit("discord-join", ());
+            });
             // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
