@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Corrigé
+- Élément choisi : contenu poussé de 2 à 3 px seulement après la bande, au lieu de 6 à 8 px (trop de vide).
 - Ligne choisie (Mods) : contour opaque, qui passe par-dessus la bande jaune au lieu de la laisser déborder.
 - Encoche de l'élément choisi refaite comme « Récentes » : une bande collée au bord gauche, sur toute la hauteur, suivie d'un trait sombre ; contenu poussé d'autant.
 - Encoche de l'élément choisi : écartée du bord (6 px), plus de vide en haut et en bas, et le contenu poussé pour garder la même marge qu'un élément non choisi ; largeur des boutons inchangée (feuille de route 2.3.e-2).
