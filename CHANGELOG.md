@@ -4,6 +4,9 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+### Corrigé
+- L'encoche de l'élément choisi (jaune, ou blanche sur l'orange) est une barre posée à l'intérieur du bord, avec du vide en haut et en bas ; le contenu des lignes commence plus loin, pour garder la même marge qu'une ligne non choisie.
+
 ### Ajouté
 - Squelette Tauri 2 + React + TypeScript : fenêtre sans bordure de 1100 × 680, boutons réduire / agrandir / fermer (feuille de route 2.3.e-2).
 - Le style du design validé (`src/styles/app.css`) et les icônes dessinées pour le projet (`src/icons/`).
