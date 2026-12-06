@@ -1,7 +1,7 @@
 //! Mises à jour (feuille de route 2.3.c, fiche de décision 0006) : le kit du jeu et le launcher
-//! viennent des versions (« Releases ») du dépôt **public** `NassCT/ie-recomp-releases`, sans
-//! compte ni jeton : le joueur télécharge le launcher, le lance, et reçoit ses mises à jour. Les
-//! sources restent privées ; ce dépôt ne contient que les versions publiées (ni jeu, ni données).
+//! viennent des versions (« Releases ») du dépôt **public** `NassCT/ie-recomp-launcher`, sans
+//! compte ni jeton : le joueur télécharge le launcher, le lance, et reçoit ses mises à jour. Le
+//! moteur reste privé : son kit est publié ici (ni jeu, ni données).
 //!
 //! Deux suites de versions dans le même dépôt, reconnues à leur étiquette :
 //!
@@ -20,7 +20,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// Le dépôt public des versions.
-pub const RELEASES: &str = "NassCT/ie-recomp-releases";
+pub const RELEASES: &str = "NassCT/ie-recomp-launcher";
 const API: &str = "https://api.github.com";
 const SUMS: &str = "sha256sums.txt";
 

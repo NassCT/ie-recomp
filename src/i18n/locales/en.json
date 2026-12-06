@@ -299,7 +299,7 @@
       "prete": "{{version}} ready",
       "derniere": "latest",
       "verifier": "New versions",
-      "source": "Read from the public ie-recomp-releases repository, no account needed"
+      "source": "Read from the launcher's public repository, no account needed"
     }
   },
   "nouveautes": {

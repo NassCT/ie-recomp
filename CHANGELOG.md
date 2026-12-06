@@ -5,6 +5,7 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 ## [Non publié]
 
 ### Changé
+- **Le dépôt s'appelle `ie-recomp-launcher` et il est public.** Le launcher et le kit y sont publiés, dans ses versions. Le launcher publie avec le jeton que GitHub donne à chaque exécution, sans secret. Le dépôt `ie-recomp-releases` n'existe plus.
 - **Publier une version** : il suffit de changer la version de `src-tauri/tauri.conf.json` et d'envoyer sur `main`. `.github/workflows/version.yml` publie alors le launcher dans `ie-recomp-releases` si cette version n'y est pas encore. Il n'y a plus d'étiquette à poser.
 - Le projet s'appelle **IE Recomp** (fiche de décision 0005) : logo, titre de la fenêtre, nom du programme et identifiant `fr.ierecomp.launcher`.
 - Les données du joueur sont rangées à part du launcher (feuille de route 2.3.g) : réglages, sauvegardes, mods et copies dans `%APPDATA%\IE Recomp` (Linux : `~/.local/share/ie-recomp`), captures dans `Images\IE Recomp`, cartouche et jeu préparé dans `%LOCALAPPDATA%\IE Recomp` (`src-tauri/src/paths.rs`, crate `dirs`). Le jeu est lancé depuis `jeu/` avec `NTR_DATA_DIR` et `NTR_SHOTS_DIR`. `IE_RECOMP_DIR` remplace `IE2_ROOT` en développement.
