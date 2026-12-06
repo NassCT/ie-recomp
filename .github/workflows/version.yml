@@ -27,9 +27,11 @@ jobs:
       - name: Cette version est-elle déjà publiée ?
         id: v
         shell: bash
+        env:
+          AUTH: "Authorization: Bearer ${{ github.token }}"  # sans clé, GitHub limite les machines partagées
         run: |
           v=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          code=$(curl -s -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp-launcher/releases/tags/launcher-v$v")
+          code=$(curl -s -H "$AUTH" -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp-launcher/releases/tags/launcher-v$v")
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if [ "$code" = 404 ] && [ "$GITHUB_EVENT_NAME" = push ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
           echo "Version $v : launcher-v$v répond $code" >> "$GITHUB_STEP_SUMMARY"
@@ -77,7 +79,7 @@ jobs:
         run: |
           # Notes : depuis le commit qui avait mis la version précédente dans tauri.conf.json.
           prev=$(git log -n1 --format=%H -G'"version"' HEAD^ -- src-tauri/tauri.conf.json || true)
-          if [ -n "$(curl -fsS 'https://api.github.com/repos/NassCT/ie-recomp-launcher/releases?per_page=100' | jq -r '.[].tag_name | select(startswith("launcher-v"))')" ] && [ -n "$prev" ]; then
+          if [ -n "$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" 'https://api.github.com/repos/NassCT/ie-recomp-launcher/releases?per_page=100' | jq -r '.[].tag_name | select(startswith("launcher-v"))')" ] && [ -n "$prev" ]; then
             git log --no-merges --format='- %s' "$prev..HEAD" \
               | grep -E '^- (feat|fix|perf)' | sed -E 's/^- [a-z]+(\([^)]*\))?!?: /- /' > notes.md || true
             [ -s notes.md ] || echo "- Petites corrections." > notes.md
