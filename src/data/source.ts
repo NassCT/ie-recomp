@@ -59,8 +59,30 @@ export async function setModEnabled(id: string, on: boolean): Promise<void> {
   if (inTauri) await invoke("set_mod_enabled", { id, on });
 }
 
-// ---------- gérer les sauvegardes (côté Rust : src-tauri/src/saves.rs) ----------
 const browserOnly = (what: string) => { throw new Error(`${what} : seulement dans la vraie fenêtre`); };
+
+export interface InstalledMod { id: string; name: string; replaced: boolean }
+
+/** Installe un mod : le chemin donné (dossier ou .zip déposé), sinon un .zip demandé au joueur ;
+ *  null s'il a annulé. Côté Rust : src-tauri/src/mods.rs. */
+export async function installMod(path?: string): Promise<InstalledMod | null> {
+  if (!inTauri) return browserOnly("Installer un mod");
+  if (!path) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const picked = await open({ multiple: false, directory: false, filters: [{ name: "Mod (.zip)", extensions: ["zip"] }] });
+    if (typeof picked !== "string") return null;
+    path = picked;
+  }
+  return invoke<InstalledMod>("install_mod", { path });
+}
+
+/** Désinstalle un mod (il est mis de côté dans mods/.deleted/). */
+export async function uninstallMod(id: string): Promise<void> {
+  if (!inTauri) return browserOnly("Désinstaller");
+  await invoke("uninstall_mod", { id });
+}
+
+// ---------- gérer les sauvegardes (côté Rust : src-tauri/src/saves.rs) ----------
 
 /** Demande un fichier .sav au joueur et l'importe ; renvoie son nom, ou null s'il a annulé. */
 export async function importSave(): Promise<string | null> {

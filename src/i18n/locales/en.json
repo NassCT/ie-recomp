@@ -154,7 +154,12 @@
     "installed_one": "{{count}} installed",
     "installed_other": "{{count}} installed",
     "active_one": "{{count}} enabled",
-    "active_other": "{{count}} enabled"
+    "active_other": "{{count}} enabled",
+    "installDone": "“{{name}}” is installed. Turn it on to use it.",
+    "replacedDone": "“{{name}}” is updated.",
+    "uninstallTitle": "Uninstall this mod?",
+    "uninstallText": "“{{name}}” will be removed from the list. It is kept in mods/.deleted, just in case.",
+    "uninstalled": "“{{name}}” is uninstalled."
   },
   "achievements": {
     "title": "Achievements",

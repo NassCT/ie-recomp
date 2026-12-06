@@ -4,6 +4,9 @@ Toutes les modifications notables du launcher. Format : [Keep a Changelog](https
 
 ## [Non publié]
 
+### Ajouté
+- **Installer et désinstaller un mod depuis le launcher** : bouton « Installer un mod » (un .zip), ou un dossier ou un .zip glissé sur la fenêtre ; « Désinstaller » demande confirmation et garde le mod dans `mods/.deleted`. Un message dit ce qui s'est passé (installé, mis à jour, désinstallé, ou pourquoi ce n'est pas un mod).
+
 ### Corrigé
 - **La mise à jour du launcher tournait en boucle** : le launcher lisait son numéro dans `Cargo.toml` (resté à 0.1.0) alors que la version publiée venait de `tauri.conf.json` (0.1.1). Le numéro n'a plus qu'une source, `src-tauri/Cargo.toml` ; un test vérifie que `tauri.conf.json` n'en a pas.
 

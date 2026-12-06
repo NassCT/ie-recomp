@@ -154,7 +154,12 @@
     "installed_one": "{{count}} installé",
     "installed_other": "{{count}} installés",
     "active_one": "{{count}} activé",
-    "active_other": "{{count}} activés"
+    "active_other": "{{count}} activés",
+    "installDone": "« {{name}} » est installé. Active-le pour l’utiliser.",
+    "replacedDone": "« {{name}} » est mis à jour.",
+    "uninstallTitle": "Désinstaller ce mod ?",
+    "uninstallText": "« {{name}} » sera retiré de la liste. Il est gardé dans mods/.deleted, au cas où.",
+    "uninstalled": "« {{name}} » est désinstallé."
   },
   "achievements": {
     "title": "Succès",

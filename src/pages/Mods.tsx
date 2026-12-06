@@ -1,13 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { inTauri } from "../lib/backend";
 import { useTranslation } from "react-i18next";
 import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { openFolder } from "../data/source";
 import type { Mod } from "../data/types";
 
-export function Mods({ mods, onToggle }: { mods: Mod[]; onToggle: (id: string, on: boolean) => void }) {
+type Props = {
+  mods: Mod[]; onToggle: (id: string, on: boolean) => void;
+  /** Installe le mod déposé (chemin) ou en demande un. */
+  onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
+};
+
+export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
+  // Un mod (dossier ou .zip) glissé sur la fenêtre s'installe.
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    if (!inTauri) return;
+    let off: (() => void) | undefined;
+    import("@tauri-apps/api/webview").then(({ getCurrentWebview }) => getCurrentWebview().onDragDropEvent((e) => {
+      const p = e.payload;
+      if (p.type === "over" || p.type === "enter") setOver(true);
+      else if (p.type === "leave") setOver(false);
+      else if (p.type === "drop") { setOver(false); p.paths.forEach((path) => onInstall(path)); }
+    })).then((f) => { off = f; });
+    return () => off?.();
+  }, [onInstall]);
   const m = mods.find((x) => x.id === sel) ?? mods[0];
   // Un exemple porte des clés de traduction ; un vrai mod, le texte de son mod.ini.
   const txt = (x: Mod, v: string) => (x.example ? t(v) : v);
@@ -17,9 +37,12 @@ export function Mods({ mods, onToggle }: { mods: Mod[]; onToggle: (id: string, o
   return (
     <>
       <div className="ttl"><h1>{t("mods.title")}</h1><span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: mods.filter((x) => x.enabled).length })}</span></div>
-      <div className="tools"><Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk><Sk size="sm" icon="import">{t("mods.install")}</Sk></div>
+      <div className="tools"><Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk><Sk size="sm" icon="import" onClick={() => onInstall()}>{t("mods.install")}</Sk></div>
       {!m ? (
-        <div className="page"><Empty icon="mods" title={t("empty.modsTitle")} text={t("empty.mods")} /></div>
+        <div className="page">
+          <Empty icon="mods" title={t("empty.modsTitle")} text={t("empty.mods")} />
+          <button className={`drop${over ? " over" : ""}`} onClick={() => onInstall()}><Icon name="import" /> {t("mods.drop")}</button>
+        </div>
       ) : (
       <div className="page split">
         <div className="list">
@@ -31,7 +54,7 @@ export function Mods({ mods, onToggle }: { mods: Mod[]; onToggle: (id: string, o
               <Toggle on={x.enabled} onChange={(v) => onToggle(x.id, v)} />
             </button>
           ))}
-          <button className="drop"><Icon name="import" /> {t("mods.drop")}</button>
+          <button className={`drop${over ? " over" : ""}`} onClick={() => onInstall()}><Icon name="import" /> {t("mods.drop")}</button>
           <div className="tip"><Icon name="lock" /> {t("mods.cartridge")}</div>
         </div>
         <div className="vp mod-detail">
@@ -47,7 +70,7 @@ export function Mods({ mods, onToggle }: { mods: Mod[]; onToggle: (id: string, o
           <div className="actions">
             <Sk size="lg" on={m.enabled} onClick={() => onToggle(m.id, !m.enabled)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
             <Sk size="lg" icon="sliders">{t("mods.options")}</Sk>
-            <Sk size="lg" red icon="trash">{t("mods.uninstall")}</Sk>
+            {!m.example && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>
       </div>

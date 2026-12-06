@@ -14,7 +14,7 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { games } from "./data/mock";
 import { useUpdates } from "./lib/updates";
-import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { listen } from "@tauri-apps/api/event";
@@ -93,6 +93,7 @@ export default function App() {
   // Gérer les sauvegardes : chaque action relit la liste, choisit la nouvelle sauvegarde, et dit ce qui s'est passé.
   const [note, setNote] = useState<Note | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
+  const [uninstalling, setUninstalling] = useState<Mod | null>(null);
   const [renaming, setRenaming] = useState<Save | null>(null);
   const [backups, setBackups] = useState<{ save: Save; list: Backup[] | null } | null>(null);
   const [restoring, setRestoring] = useState<Backup | null>(null);
@@ -110,6 +111,17 @@ export default function App() {
     },
     onExport: (id: string) => exportSave(id).then((done) => { if (done) setNote({ text: t("saves.exported") }); }).catch(fail),
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
+  };
+  const reloadMods = () => loadMods().then(setMods);
+  const onInstallMod = useCallback((path?: string) => {
+    installMod(path).then((r) => {
+      if (!r) return;
+      return loadMods().then(setMods).then(() => setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) }));
+    }).catch((e) => setNote({ text: String(e).replace(/^Error: /, ""), error: true }));
+  }, [t]);
+  const doUninstall = (m: Mod) => {
+    setUninstalling(null);
+    uninstallMod(m.id).then(reloadMods).then(() => setNote({ text: t("mods.uninstalled", { name: m.name }) })).catch(fail);
   };
   const doDelete = (s: Save) => {
     setConfirmDelete(null);
@@ -159,7 +171,7 @@ export default function App() {
   // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setRenaming(null); setRestoring(null); setBackups(null); }
+      if (e.key === "Escape") { setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const i = pages.findIndex(([id]) => id === page);
       if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
@@ -185,7 +197,7 @@ export default function App() {
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} />}
-      {page === "mods" && <Mods mods={mods} onToggle={toggleMod} />}
+      {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
       {page === "settings" && <Settings onNote={setNote} onNews={() => setNews(true)} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
@@ -198,6 +210,11 @@ export default function App() {
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
           text={t("saves.deleteText", { name: saveName(t, confirmDelete) })} />
+      </>}
+      {uninstalling && <>
+        <div className="veil" onClick={() => setUninstalling(null)} />
+        <Confirm danger title={t("mods.uninstallTitle")} ok={t("mods.uninstall")} onOk={() => doUninstall(uninstalling)} onCancel={() => setUninstalling(null)}
+          text={t("mods.uninstallText", { name: uninstalling.name })} />
       </>}
       {renaming && <>
         <div className="veil" onClick={() => setRenaming(null)} />
