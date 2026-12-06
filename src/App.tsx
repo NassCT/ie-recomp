@@ -5,6 +5,7 @@ import { Nav, pages, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
 import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
 import { News } from "./components/News";
+import { Empty } from "./components/ui";
 import { Accueil } from "./pages/Accueil";
 import { Sauvegardes } from "./pages/Sauvegardes";
 import { Mods } from "./pages/Mods";
@@ -38,10 +39,10 @@ function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
-/** Aucune sauvegarde dans le dossier du jeu. Écran provisoire : les écrans vides sont à concevoir (2.3.e-5). */
+/** Aucune sauvegarde dans le dossier du jeu. */
 function NoSave() {
   const { t } = useTranslation();
-  return <div className="page empty"><div className="vp"><div className="vt">{t("vide.sauvegardesTitre")}</div><p>{t("vide.sauvegardes")}</p></div></div>;
+  return <div className="page"><Empty icon="save" title={t("vide.sauvegardesTitre")} text={t("vide.sauvegardes")} /></div>;
 }
 
 export default function App() {

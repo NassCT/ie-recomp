@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk, Toggle } from "../components/ui";
+import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { openFolder } from "../data/source";
 import type { Mod } from "../data/types";
@@ -19,7 +19,7 @@ export function Mods({ mods, onToggle }: { mods: Mod[]; onToggle: (id: string, o
       <div className="ttl"><h1>{t("mods.titre")}</h1><span>{t("mods.installes", { count: mods.length })} · {t("mods.actifs", { count: mods.filter((x) => x.enabled).length })}</span></div>
       <div className="tools"><Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.dossier")}</Sk><Sk size="sm" icon="import">{t("mods.installer")}</Sk></div>
       {!m ? (
-        <div className="page empty"><div className="vp"><div className="vt">{t("vide.modsTitre")}</div><p>{t("vide.mods")}</p></div></div>
+        <div className="page"><Empty icon="mods" title={t("vide.modsTitre")} text={t("vide.mods")} /></div>
       ) : (
       <div className="page split">
         <div className="list">

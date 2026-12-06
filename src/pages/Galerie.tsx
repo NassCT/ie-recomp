@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk } from "../components/ui";
+import { Empty, Sk } from "../components/ui";
 import { Art } from "../lib/art";
 import { ago } from "../lib/format";
 import { openFolder } from "../data/source";
@@ -17,7 +17,7 @@ export function Galerie({ shots }: { shots: Shot[] }) {
       <div className="ttl"><h1>{t("galerie.titre")}</h1><span>{t("galerie.compte", { count: shots.length })}</span></div>
       <div className="tools"><Sk size="sm" icon="folder" onClick={() => openFolder("screenshots")}>{t("galerie.dossier")}</Sk></div>
       {shots.length === 0 ? (
-        <div className="page empty"><div className="vp"><div className="vt">{t("vide.capturesTitre")}</div><p>{t("vide.captures")}</p></div></div>
+        <div className="page"><Empty icon="image" title={t("vide.capturesTitre")} text={t("vide.captures")} /></div>
       ) : (
         <div className="page gallery">
           {shots.map((s) => {

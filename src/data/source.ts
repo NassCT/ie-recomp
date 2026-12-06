@@ -2,6 +2,9 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
 import * as mock from "./mock";
+
+// Dans le navigateur, « ?vide » dans l'adresse montre les écrans sans données (pour les captures).
+const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("vide");
 import type { Mod, Save, Shot } from "./types";
 
 /** Ce que renvoie la commande Rust `list_saves` (src-tauri/src/saves.rs). */
@@ -34,7 +37,7 @@ export async function play(save: string): Promise<void> {
 
 /** Les captures du dossier screenshots/ du jeu, la plus récente d'abord. */
 export async function loadShots(): Promise<Shot[]> {
-  if (!inTauri) return mock.shots;
+  if (!inTauri) return none ? [] : mock.shots;
   const files = await invoke<{ id: string; path: string; modified: number }[]>("list_shots");
   return files.map((f) => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() }));
 }
@@ -47,7 +50,7 @@ export async function openFolder(name: "screenshots" | "saves" | "mods"): Promis
 
 /** Les mods du dossier mods/ du jeu, les activés d'abord. */
 export async function loadMods(): Promise<Mod[]> {
-  return inTauri ? invoke<Mod[]>("list_mods") : mock.mods;
+  return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods;
 }
 
 /** Active ou désactive un mod (liste [mods] enabled de ie2.ini). */
@@ -56,6 +59,6 @@ export async function setModEnabled(id: string, on: boolean): Promise<void> {
 }
 
 export async function loadSaves(): Promise<Save[]> {
-  if (!inTauri) return mock.saves;
+  if (!inTauri) return none ? [] : mock.saves;
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }

@@ -349,10 +349,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .modal .ft .push { margin-left: auto; }
 i.art { display: block; font-style: normal; }
 
-/* ---------- écran provisoire sans sauvegarde (les écrans vides sont à concevoir, 2.3.e-5) ---------- */
-.page.empty { display: flex; align-items: center; justify-content: center; }
-.page.empty .vp { max-width: 520px; }
-.page.empty p { margin: 0; color: #cfe0ff; font-size: 14px; line-height: 1.5; }
+/* ---------- rien à montrer : cadre en pointillés, comme la zone de dépôt ---------- */
+.empty-card { position: relative; display: flex; align-items: center; gap: 18px; min-height: 96px; padding: 18px 28px; isolation: isolate; }
+.empty-card::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed rgba(120, 190, 255, .3);
+  border-radius: 3px; background: rgba(6, 16, 44, .78); backdrop-filter: blur(10px); z-index: -1; }
+.empty-card > .ic { width: 34px; height: 34px; flex: none; color: var(--cyan); --i2: var(--bg); }
+.empty-card .tx { flex: 1; }
+.empty-card b { display: block; font-family: KT; font-weight: 400; font-size: 17px; color: #fff; margin-bottom: 4px; }
+.empty-card p { margin: 0; font-family: KS; font-size: 13px; color: #9fb4dc; line-height: 1.45; max-width: 640px; }
 
 /* Le jeu n'a pas pu démarrer (message provisoire : les messages sont à concevoir, 2.3.e-5). */
 .play-error { margin-top: 12px; max-width: 460px; padding: 8px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .35); color: #ffd0d0; font-size: 13px; }

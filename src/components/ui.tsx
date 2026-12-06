@@ -44,3 +44,14 @@ export function Toggle({ on, mini, onChange }: { on: boolean; mini?: boolean; on
       onClick={(e) => { e.stopPropagation(); onChange?.(!on); }}><i /></span>
   );
 }
+
+/** Rien à montrer (aucune sauvegarde, capture, mod…) : un cadre en pointillés, comme la zone où l'on dépose un fichier. */
+export function Empty({ icon, title, text, action }: { icon: FilledName; title: string; text: string; action?: ReactNode }) {
+  return (
+    <div className="empty-card">
+      <Icon name={icon} />
+      <div className="tx"><b>{title}</b><p>{text}</p></div>
+      {action}
+    </div>
+  );
+}
