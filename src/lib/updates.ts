@@ -78,20 +78,37 @@ export function useUpdates() {
   return { status, checking, running, error, refresh, run, runAll, available, setError };
 }
 
-/** A version's notes (GitHub Markdown) as plain headings and lists, without links or mentions. */
-export function notesOf(md: string | null | undefined): { title?: string; items: string[] }[] {
-  const out: { title?: string; items: string[] }[] = [];
-  for (const raw of (md ?? "").split(/\r?\n/)) {
+/** The block of one language in a release text: the lines after `<!-- lang:xx -->` (written by
+ *  scripts/release-notes.mjs and the game's tools/release_notes.py), else English, else everything. */
+export function notesIn(md: string | null | undefined, lang: string): string {
+  const blocks = new Map<string, string[]>();
+  let current: string[] | null = null;
+  for (const line of (md ?? "").split(/\r?\n/)) {
+    const m = line.trim().match(/^<!--\s*lang:([\w-]+)\s*-->$/);
+    if (m) { current = []; blocks.set(m[1].toLowerCase(), current); continue; }
+    current?.push(line);
+  }
+  const pick = blocks.get(lang.toLowerCase()) ?? blocks.get(lang.split("-")[0].toLowerCase()) ?? blocks.get("en");
+  return pick ? pick.join("\n") : md ?? "";
+}
+
+/** A version's notes (GitHub Markdown) in the given language, as plain headings and lists,
+ *  without links or mentions. An entry "**Title**: text" keeps its title apart. */
+export function notesOf(md: string | null | undefined, lang = "en"): { title?: string; items: { title?: string; text: string }[] }[] {
+  const out: { title?: string; items: { title?: string; text: string }[] }[] = [];
+  for (const raw of notesIn(md, lang).split(/\r?\n/)) {
     const line = raw.trim()
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // [text](link) → text
       .replace(/\s+by @\S+ in \S+$/, "")        // "by @x in https://…" from generated notes
       .replace(/https?:\/\/\S+/g, "").trim();
-    if (!line || line.startsWith("**Full Changelog")) continue;
+    if (!line || line.startsWith("**Full Changelog") || line.startsWith("<!--")) continue;
     const h = line.match(/^#{1,4}\s*(.+)$/);
     if (h) { out.push({ title: h[1], items: [] }); continue; }
     const li = line.match(/^[-*]\s+(.+)$/);
     if (!out.length) out.push({ items: [] });
-    out[out.length - 1].items.push(li ? li[1] : line);
+    const text = li ? li[1] : line;
+    const b = text.match(/^\*\*(.+?)\*\*\s*[:：]?\s*(.*)$/);
+    out[out.length - 1].items.push(b ? { title: b[1].replace(/\s*:$/, ""), text: b[2] } : { text });
   }
   return out.filter((s) => s.items.length);
 }

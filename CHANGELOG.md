@@ -4,6 +4,20 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.7]
+
+### Changed
+- **Release notes in every language** (owner's request): the notes for the players live in `src/i18n/notes/en.md` and `fr.md` (one `## X.Y.Z` section per version, `- **Title**: sentence.`), no longer in this file. `scripts/release-notes.mjs` puts them in the GitHub release, one block per language after `<!-- lang:xx -->`; the What's new window shows the block of the launcher's language (`notesIn`, `notesOf` in `src/lib/updates.ts`), with the title of each entry in bold. `npm test` fails if the version in `Cargo.toml` has no notes in a language (`scripts/check-version-notes.mjs`, `scripts/notes-lib.mjs`).
+- **The game kit tag is in English**: `game-vX.Y.Z` instead of `jeu-vX.Y.Z` (`updates.rs`).
+- **The installer speaks English first** (`tauri.conf.json`, NSIS languages).
+
+### Removed
+- **The renaming of the old French folder names** (owner's request: no French outside the translations): `Paths::migrate_names` and the `.nom.json` fallback of the import are gone. Every install that started 0.1.4 or later has already been renamed.
+
+### Fixed
+- **Release notes on Windows**: the release script did not run on the Windows build machine (its "am I the main script" test compared a `file://` address with a Windows path), so 0.1.5 and 0.1.6 were published with no text. The script now always runs, the workflow checks that the text is not empty, and every push to `main` rewrites the text of each published version that differs from `src/i18n/notes/` (`.github/workflows/version.yml`).
+- **The old "IE Recomp" install stays no more**: up to 0.1.1 the launcher was installed as "IE Recomp"; its Start menu entry, icon and app-list entry stayed after the move to "Inazuma Eleven Recomp". The installer now removes them after each install, and only the old program files, never the game, cartridge or downloads in the same folder (`src-tauri/windows/hooks.nsh`).
+
 ## [0.1.6] - 2026-12-06
 
 ### Changed

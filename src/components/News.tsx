@@ -22,14 +22,14 @@ export function UpdateProgress({ running }: { running: Running }) {
 
 /** The notes of a version: the coming one (current → latest), or, when up to date, the one installed. */
 function Notes({ title, v }: { title: string; v: Versions }) {
-  const { t } = useTranslation();
-  const sections = notesOf(v.notes);
+  const { t, i18n } = useTranslation();
+  const sections = notesOf(v.notes, i18n.language);
   const upToDate = v.current && v.current === v.latest;
   return (
     <section className="upd-part">
       <h3>{title} <em>{upToDate ? v.current : <>{v.current ?? "—"} <LineIcon name="chev" /> {v.latest}</>}</em></h3>
       {sections.length ? sections.map((s, i) => (
-        <div key={i}>{s.title && <h4>{s.title}</h4>}<ul>{s.items.map((it, j) => <li key={j}>{it}</li>)}</ul></div>
+        <div key={i}>{s.title && <h4>{s.title}</h4>}<ul>{s.items.map((it, j) => <li key={j}>{it.title && <b>{it.title}</b>}{it.title && it.text ? t("update.noteSep") : ""}{it.text}</li>)}</ul></div>
       )) : <p>{t("update.noNotes")}</p>}
     </section>
   );

@@ -46,10 +46,11 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": [
-          "French",
-          "English"
+          "English",
+          "French"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh"
       }
     }
   }

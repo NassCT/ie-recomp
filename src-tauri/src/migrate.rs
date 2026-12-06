@@ -52,8 +52,8 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
             continue;
         }
         if let Ok(name) = saves::import(&dest, &path) {
-            // The name given to the save (`.label.json`, `.nom.json` before).
-            let label = [path.with_extension("label.json"), path.with_extension("nom.json")].into_iter().find(|p| p.is_file());
+            // The name given to the save.
+            let label = Some(path.with_extension("label.json")).filter(|p| p.is_file());
             if let Some(label) = label {
                 let _ = std::fs::copy(&label, dest.join(&name).with_extension("label.json"));
             }

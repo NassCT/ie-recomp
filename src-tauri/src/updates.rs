@@ -5,7 +5,7 @@
 //!
 //! Two release series in the same repository, told apart by their tag:
 //!
-//! - The **kit** (tag `jeu-vX.Y.Z`, `ie-recomp-kit-<version>-<system>.zip`): `dsd`, `ntr-recomp`,
+//! - The **kit** (tag `game-vX.Y.Z`, `ie-recomp-kit-<version>-<system>.zip`): `dsd`, `ntr-recomp`,
 //!   the C++ runtime, SDL3, the achievements. It is kept in `kit/` in the local folder; changing
 //!   the kit rebuilds the game (prepare.rs), the cartridge and the compiler stay.
 //! - The **launcher** (tag `launcher-vX.Y.Z`, `ie-recomp-<system>.exe`): a single file, replaced
@@ -49,7 +49,7 @@ pub enum Kind {
 impl Kind {
     pub fn prefix(self) -> &'static str {
         match self {
-            Kind::Kit => "jeu-v",
+            Kind::Kit => "game-v",
             Kind::Launcher => "launcher-v",
         }
     }
@@ -70,7 +70,7 @@ pub struct Release {
 }
 
 impl Release {
-    /// "jeu-v0.1.42" → 0.1.42 (and which series it belongs to).
+    /// "game-v0.1.42" → 0.1.42 (and which series it belongs to).
     pub fn version(&self) -> Option<semver::Version> {
         let tag = self.tag_name.trim();
         let rest = [Kind::Kit, Kind::Launcher].iter().find_map(|k| tag.strip_prefix(k.prefix())).unwrap_or(tag);
@@ -403,7 +403,7 @@ mod tests {
 
     #[test]
     fn versions_and_files() {
-        let kit = release("jeu-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
+        let kit = release("game-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
         let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux", SETUP]);
         assert_eq!(kit.version(), Some(semver::Version::new(0, 2, 1)));
         assert_eq!((kit.kind(), launcher.kind()), (Some(Kind::Kit), Some(Kind::Launcher)));
@@ -413,10 +413,10 @@ mod tests {
         assert_eq!(launcher.setup_asset().is_some(), cfg!(windows));
         assert!(release("launcher-v0.1.0", &["ie-recomp-windows.exe"]).setup_asset().is_none());
         // Each series takes its most recent, even if published before the other; "0.10" comes after "0.9".
-        let mut draft = release("jeu-v0.3.0", &[]);
+        let mut draft = release("game-v0.3.0", &[]);
         draft.draft = true;
-        let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("jeu-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("other", &[])];
-        assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "jeu-v0.2.1");
+        let list = vec![release("launcher-v0.1.10", &[]), kit.clone(), release("game-v0.1.9", &[]), release("launcher-v0.1.9", &[]), draft, release("other", &[])];
+        assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "game-v0.2.1");
         assert_eq!(latest_of(&list, Kind::Launcher).unwrap().tag_name, "launcher-v0.1.10");
         assert!(latest_of(&[], Kind::Kit).is_none());
         assert!(parse_version("0.1.41\n").unwrap() < parse_version("v0.1.42").unwrap());

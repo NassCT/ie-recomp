@@ -401,8 +401,6 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Before anything else: folders with the old names (jeu/, copies/…) take the new ones.
-            dirs().migrate_names();
             updates::cleanup_old_exe(&dirs());
             // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);

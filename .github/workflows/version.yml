@@ -82,7 +82,23 @@ jobs:
         run: |
           # Two pushes close together: the other run may have just published this version.
           if gh release view "launcher-v$V" --repo NassCT/ie-recomp-launcher >/dev/null 2>&1; then echo "launcher-v$V is already online"; exit 0; fi
-          # Notes: the version's section in CHANGELOG.md, written for the players.
-          node scripts/release-notes.mjs "$V" > notes.md
+          # Notes: src/i18n/notes/<lang>.md, one block per language (scripts/release-notes.mjs).
+          node scripts/release-notes.mjs "$V" > notes.md && test -s notes.md
           gh release create "launcher-v$V" version/ie-recomp-setup.exe version/ie-recomp-windows.exe version/sha256sums.txt \
             --repo NassCT/ie-recomp-launcher --title "Launcher v$V" --notes-file notes.md --latest
+
+      # Every published version's text follows src/i18n/notes/ (a correction, a translation, notes
+      # that were missing): what changed is rewritten, the rest is left alone.
+      - name: Bring the release texts up to date
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for v in $(tr -d '\r' < src/i18n/notes/en.md | sed -n 's/^## \([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p'); do
+            body=$(gh release view "launcher-v$v" --repo NassCT/ie-recomp-launcher --json body -q .body 2>/dev/null) || continue
+            node scripts/release-notes.mjs "$v" > "notes-$v.md" && test -s "notes-$v.md"
+            if [ "$body" = "$(cat "notes-$v.md")" ]; then continue; fi
+            gh release edit "launcher-v$v" --repo NassCT/ie-recomp-launcher --notes-file "notes-$v.md"
+            echo "launcher-v$v: text updated" >> "$GITHUB_STEP_SUMMARY"
+          done

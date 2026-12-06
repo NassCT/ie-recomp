@@ -396,7 +396,8 @@
       "download": "Downloading…",
       "install": "Installing…"
     },
-    "inThisVersion": "What’s new · {{what}}"
+    "inThisVersion": "What’s new · {{what}}",
+    "noteSep": ": "
   },
   "keys": {
     "enter": "Enter",

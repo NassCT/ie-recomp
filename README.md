@@ -36,7 +36,7 @@ The player's data is kept apart from the launcher, so that a reinstall loses non
 | screenshots | `Pictures\IE Recomp` | `~/Pictures/IE Recomp` |
 | the copied cartridge (`cartridge/`), the kit (`kit/`), the prepared game (`game/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-The launcher itself is installed in `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Before each game, a safety copy of the saves is made in `backups/`. The folders of an older version of the launcher (`copies/`, `jeu/`, `cartouche/`…) take their new names on their own at launch.
+The launcher itself is installed in `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Before each game, a safety copy of the saves is made in `backups/`.
 
 ## How it is made
 
@@ -44,7 +44,7 @@ The launcher uses [Tauri 2](https://tauri.app) (Rust) and React + TypeScript. Th
 
 The releases of this repository:
 - `launcher-vX.Y.Z`: `ie-recomp-setup.exe` (the installer), `ie-recomp-windows.exe` (the launcher alone) and `sha256sums.txt`;
-- `jeu-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
+- `game-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
 
 To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only source of the number) and push to `main`: `.github/workflows/version.yml` builds the installer on GitHub and publishes it if that version does not exist yet.
 

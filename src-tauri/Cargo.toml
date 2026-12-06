@@ -1,6 +1,6 @@
 [package]
 name = "ie2-launcher"
-version = "0.1.6"
+version = "0.1.7"
 description = "Launcher d'IE2 Recomp"
 edition = "2021"
 

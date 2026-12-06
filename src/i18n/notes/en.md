@@ -1,0 +1,67 @@
+# Release notes for players
+
+One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Changed`, `### Fixed`.
+Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
+Translations: one file per language next to this one (fr.md…), same versions and entries.
+
+## 0.1.7
+
+### Changed
+- **Release notes in your language**: this window shows the notes in English or in French, depending on your language.
+- **Installer in English**: the installer speaks English first, like the launcher.
+
+### Fixed
+- **Release notes are back**: versions 0.1.5 and 0.1.6 showed "No details for this version". Every version now comes with its notes.
+- **No more old "IE Recomp" in Windows**: updating removes the old copy of the launcher left from version 0.1.1 and before: its Start menu entry, its old icon and its entry in the app list. Your game, saves and settings stay.
+
+## 0.1.6
+
+### Changed
+- **Error messages in your language**: when something goes wrong (a file that is not a mod, a cartridge for another game, a download that fails…), the message is now in the language you chose, like the rest of the launcher.
+
+## 0.1.5
+
+### Added
+- **Automatic update check**: the launcher looks for a new version every 30 minutes, and when you come back to its window. The update button lights up on its own.
+- **Notes of your version**: this window still shows what your version brought once everything is up to date.
+
+### Changed
+- **English by default**: the launcher starts in English; pick French (or another language) in the Language menu, and your choice is kept. Key names (Enter, Esc…) follow the language.
+- **Clearer windows**: the title of a window (What's new, confirmations) now stands out from its content.
+
+### Fixed
+- **Game preparation keeps going when you change tab**: going to another tab and back no longer resets the progress bar, and no longer says a preparation is already running.
+- **Move the window from the whole top bar**: grab the logo or any empty spot to move it; double-click to maximize.
+- **The logo is no longer cut off** on the last letter.
+
+## 0.1.4
+
+### Added
+- **Install and uninstall mods**: click "Install a mod" (a .zip), or drag a mod folder or .zip onto the window. "Uninstall" asks first and keeps the mod aside in mods/.deleted, just in case.
+
+### Changed
+- **New icon**: the ball and lightning bolt, on the installer, the Start menu, the desktop shortcut and the taskbar.
+
+## 0.1.3
+
+### Changed
+- **Tidier folders**: the launcher's folders on your PC now have English names (game, backups, cartridge, downloads…). Your existing folders are renamed automatically at launch; nothing is lost.
+
+## 0.1.2
+
+### Fixed
+- **Updating no longer loops**: version 0.1.1 kept offering itself as an update. Update once and it stops.
+
+### Changed
+- **Find it by typing "Inazuma"**: the launcher is now called "Inazuma Eleven Recomp" in Windows (Start menu, search, installed apps). After updating, you can uninstall the old "IE Recomp" entry; your saves stay.
+
+## 0.1.1
+
+### Added
+- **A real installer**: install the launcher with ie-recomp-setup.exe. It appears in the Start menu and on the desktop, and can be uninstalled from Windows settings. No administrator rights needed.
+- **Updates through the installer**: one click on "Update", a short progress bar, and the launcher restarts.
+
+## 0.1.0
+
+### Added
+- **First version of the launcher**: give it your Inazuma Eleven 2 cartridge, it builds the game for your PC, then play, manage your saves, mods and screenshots, and get updates with one click.

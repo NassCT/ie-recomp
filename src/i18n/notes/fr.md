@@ -1,0 +1,65 @@
+# Notes de version pour les joueurs
+
+Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
+
+## 0.1.7
+
+### Changé
+- **Les notes de version dans ta langue** : cette fenêtre montre les notes en français ou en anglais, selon ta langue.
+- **Installateur en anglais** : l’installateur parle d’abord anglais, comme le launcher.
+
+### Corrigé
+- **Les notes de version sont de retour** : les versions 0.1.5 et 0.1.6 affichaient « Pas de détail pour cette version ». Chaque version arrive maintenant avec ses notes.
+- **Plus d’ancien « IE Recomp » dans Windows** : la mise à jour enlève l’ancienne copie du launcher laissée par la version 0.1.1 et d’avant : son entrée dans le menu Démarrer, son ancienne icône et sa ligne dans la liste des applications. Ton jeu, tes sauvegardes et tes réglages restent.
+
+## 0.1.6
+
+### Changé
+- **Les messages d’erreur dans ta langue** : quand quelque chose ne va pas (un fichier qui n’est pas un mod, une cartouche d’un autre jeu, un téléchargement qui échoue…), le message est maintenant dans la langue choisie, comme le reste du launcher.
+
+## 0.1.5
+
+### Ajouté
+- **Vérification automatique des mises à jour** : le launcher cherche une nouvelle version toutes les 30 minutes, et quand tu reviens sur sa fenêtre. Le bouton de mise à jour s’allume tout seul.
+- **Les notes de ta version** : cette fenêtre montre encore ce que ta version a apporté une fois que tout est à jour.
+
+### Changé
+- **L’anglais par défaut** : le launcher démarre en anglais ; choisis le français (ou une autre langue) dans le menu Langue, ton choix est gardé. Les noms des touches (Entrée, Échap…) suivent la langue.
+- **Des fenêtres plus lisibles** : le titre d’une fenêtre (Nouveautés, confirmations) se distingue maintenant de son contenu.
+
+### Corrigé
+- **La préparation du jeu continue quand tu changes d’onglet** : aller sur un autre onglet puis revenir ne remet plus la barre à zéro, et ne dit plus qu’une préparation tourne déjà.
+- **Déplacer la fenêtre depuis toute la barre du haut** : attrape le logo ou n’importe quel espace vide pour la déplacer ; double-clic pour l’agrandir.
+- **Le logo n’est plus coupé** sur sa dernière lettre.
+
+## 0.1.4
+
+### Ajouté
+- **Installer et désinstaller des mods** : clique sur « Installer un mod » (un .zip), ou glisse un dossier ou un .zip de mod sur la fenêtre. « Désinstaller » demande d’abord, et garde le mod de côté dans mods/.deleted, au cas où.
+
+### Changé
+- **Nouvelle icône** : le ballon et l’éclair, sur l’installateur, le menu Démarrer, le raccourci du bureau et la barre des tâches.
+
+## 0.1.3
+
+### Changé
+- **Des dossiers mieux rangés** : les dossiers du launcher sur ton PC ont maintenant des noms anglais (game, backups, cartridge, downloads…). Tes dossiers existants sont renommés tout seuls au lancement, rien n’est perdu.
+
+## 0.1.2
+
+### Corrigé
+- **La mise à jour ne tourne plus en boucle** : la version 0.1.1 se proposait sans fin. Mets à jour une fois et c’est fini.
+
+### Changé
+- **Trouve-le en tapant « Inazuma »** : le launcher s’appelle maintenant « Inazuma Eleven Recomp » dans Windows (menu Démarrer, recherche, applications installées). Après la mise à jour, tu peux désinstaller l’ancienne entrée « IE Recomp » ; tes sauvegardes restent.
+
+## 0.1.1
+
+### Ajouté
+- **Un vrai installateur** : installe le launcher avec ie-recomp-setup.exe. Il apparaît dans le menu Démarrer et sur le bureau, et se désinstalle depuis les paramètres de Windows. Pas besoin des droits d’administrateur.
+- **Mises à jour par l’installateur** : un clic sur « Mettre à jour », une petite barre de progression, et le launcher redémarre.
+
+## 0.1.0
+
+### Ajouté
+- **Première version du launcher** : donne-lui ta cartouche d’Inazuma Eleven 2, il fabrique le jeu pour ton PC ; ensuite, joue, gère tes sauvegardes, tes mods et tes captures, et reçois les mises à jour en un clic.
