@@ -87,6 +87,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .act .box .ic { width: 24px; height: 24px; transform: skewX(6deg) translateX(1px); }
 .act b { font-family: KT; font-weight: 400; font-size: 24px; letter-spacing: -.4px; text-shadow: 0 2px 0 rgba(140, 50, 0, .55); }
 .act:hover::before { filter: brightness(1.06); }
+.act.busy { cursor: default; }
+.act.busy::before { filter: saturate(.55) brightness(.85); }
+.act.busy .box { opacity: .7; }
 .act.compact { height: 46px; padding-right: 26px; }
 .act.compact::after { display: none; }
 .act.compact b { font-size: 19px; }
@@ -349,3 +352,6 @@ i.art { display: block; font-style: normal; }
 .page.empty { display: flex; align-items: center; justify-content: center; }
 .page.empty .vp { max-width: 520px; }
 .page.empty p { margin: 0; color: #cfe0ff; font-size: 14px; line-height: 1.5; }
+
+/* Le jeu n'a pas pu démarrer (message provisoire : les messages sont à concevoir, 2.3.e-5). */
+.play-error { margin-top: 12px; max-width: 460px; padding: 8px 12px; border-left: 3px solid #ff6b6b; background: rgba(160, 30, 40, .35); color: #ffd0d0; font-size: 13px; }

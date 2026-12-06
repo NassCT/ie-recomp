@@ -12,7 +12,9 @@ import { Succes } from "./pages/Succes";
 import { Galerie } from "./pages/Galerie";
 import { Parametres } from "./pages/Parametres";
 import { games, mods as initialMods, shots, version } from "./data/mock";
-import { loadSaves } from "./data/source";
+import { currentSave, loadSaves, play as startGame } from "./data/source";
+import { listen } from "@tauri-apps/api/event";
+import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
 import type { Save } from "./data/types";
 import { Art } from "./lib/art";
@@ -57,13 +59,29 @@ export default function App() {
 
   // Les sauvegardes du dossier du jeu (côté Rust) ; la plus récente est choisie au départ.
   useEffect(() => {
-    loadSaves().then((list) => { setSaves(list); setSaveId((cur) => cur || list[0]?.id || ""); })
+    // La sauvegarde de ie2.ini (celle du jeu) si elle est dans la liste, sinon la plus récente.
+    Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
+      setSaves(list);
+      setSaveId((id) => id || (list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));
+    })
       .catch((e) => { console.error("Lecture des sauvegardes impossible", e); setSaves([]); });
   }, []);
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const game = games.find((g) => g.id === gameId)!;
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
-  const play = () => console.info("Lancer le jeu avec la sauvegarde", saveId); // branché en 2.3.e-4
+  const [running, setRunning] = useState(false);
+  const [playError, setPlayError] = useState<string | null>(null);
+  const play = () => {
+    if (!save || running) return;
+    setPlayError(null);
+    startGame(save.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(String(e)));
+  };
+  // Le jeu fermé : le bouton revient, et les sauvegardes sont relues (le jeu vient d'écrire).
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("game-exited", () => { setRunning(false); loadSaves().then(setSaves); });
+    return () => { off.then((f) => f()); };
+  }, []);
 
   // Clavier : Échap ferme, LB/RB (ou Q/E) changent d'onglet.
   useEffect(() => {
@@ -86,8 +104,8 @@ export default function App() {
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       {save ? (<>
-        {home && <Accueil save={save} count={saves!.length} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
-        {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} onPick={setSaveId} onPlay={play} />}
+        {home && <Accueil save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} />}
+        {page === "sauvegardes" && <Sauvegardes saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} />}
         {page === "succes" && <Succes list={achievementsFor(save)} save={save} />}
         {page === "galerie" && <Galerie shots={shots} saveName={t("accueil.carteNom", { joueur: save.player, chapitre: save.chapter })} />}
       </>) : saves && ["accueil", "sauvegardes", "succes", "galerie"].includes(page) && <NoSave />}

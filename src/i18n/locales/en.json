@@ -72,7 +72,9 @@
     "menuInfo": "{{equipe}} · Lv. {{niveau}} · {{quand}}",
     "gerer": "Manage saves",
     "nb_one": "{{count}} save",
-    "nb_other": "{{count}} saves"
+    "nb_other": "{{count}} saves",
+    "enJeu": "Playing",
+    "erreur": "The game could not start: {{raison}}"
   },
   "sauvegardes": {
     "titre": "Saves",

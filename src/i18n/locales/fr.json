@@ -72,7 +72,9 @@
     "menuInfo": "{{equipe}} · Niv. {{niveau}} · {{quand}}",
     "gerer": "Gérer les sauvegardes",
     "nb_one": "{{count}} sauvegarde",
-    "nb_other": "{{count}} sauvegardes"
+    "nb_other": "{{count}} sauvegardes",
+    "enJeu": "En jeu",
+    "erreur": "Le jeu n’a pas pu démarrer : {{raison}}"
   },
   "sauvegardes": {
     "titre": "Sauvegardes",

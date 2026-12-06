@@ -14,7 +14,7 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
   niveau: (a, b) => b.level - a.level,
 };
 
-export function Sauvegardes({ saves, current, onPick, onPlay }: { saves: Save[]; current: string; onPick: (id: string) => void; onPlay: () => void }) {
+export function Sauvegardes({ saves, current, running, onPick, onPlay }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void }) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<Sort>("recentes");
   const s = saves.find((x) => x.id === current) ?? saves[0];
@@ -56,7 +56,7 @@ export function Sauvegardes({ saves, current, onPick, onPlay }: { saves: Save[];
           <div className="row2">{t("sauvegardes.equipe", { equipe: s.team, quand: when(s) })}<b>{t("sauvegardes.chapitreSur", { chapitre: s.chapter })}</b></div>
           <Chapters done={s.chapter} />
           <div className="actions">
-            <Act compact label={t("sauvegardes.jouer")} onClick={onPlay} />
+            <Act compact label={t(running ? "accueil.enJeu" : "sauvegardes.jouer")} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy">{t("sauvegardes.dupliquer")}</Sk>
             <Sk size="lg" icon="folder">{t("sauvegardes.exporter")}</Sk>
             <Sk size="lg" red icon="trash" className="icon-only" title={t("sauvegardes.supprimer")} />

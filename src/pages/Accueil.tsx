@@ -6,8 +6,8 @@ import { ago, playTime } from "../lib/format";
 import type { Save } from "../data/types";
 
 /** Accueil : l'illustration en grand, Continuer, et la seule sauvegarde choisie. */
-export function Accueil({ save, count, menuOpen, onChange, onPlay }: {
-  save: Save; count: number; menuOpen: boolean; onChange: () => void; onPlay: () => void;
+export function Accueil({ save, count, running, error, menuOpen, onChange, onPlay }: {
+  save: Save; count: number; running: boolean; error: string | null; menuOpen: boolean; onChange: () => void; onPlay: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
@@ -17,7 +17,8 @@ export function Accueil({ save, count, menuOpen, onChange, onPlay }: {
         <div className="label">{t("accueil.derniere", { quand: when })}</div>
         <div className="logo">IE2 <span>RECOMP</span></div>
         <p>{t("accueil.resume", { joueur: save.player, equipe: save.team, chapitre: save.chapter })}</p>
-        <Act label={t("accueil.continuer")} onClick={onPlay} />
+        <Act label={t(running ? "accueil.enJeu" : "accueil.continuer")} busy={running} onClick={onPlay} />
+        {error && <div className="play-error">{t("accueil.erreur", { raison: error })}</div>}
       </div>
       <div className="strip">
         <div className="hsave">
