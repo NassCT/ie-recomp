@@ -2,10 +2,12 @@
 //! (sauvegardes, captures, mods ; ensuite la cartouche) et lance le jeu.
 
 pub mod backups;
+pub mod cartridge;
 pub mod game;
 pub mod migrate;
 pub mod mods;
 pub mod paths;
+pub mod prepare;
 pub mod saves;
 pub mod settings;
 pub mod shots;
