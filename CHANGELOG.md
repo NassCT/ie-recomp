@@ -4,6 +4,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.15]
+
 ### Added
 - **Smooth textures** (Settings, Display): the game's new `video.smooth_textures` (game 0.1.54), bilinear filtering of the 3D textures, off by default; in the reset list of the Display page and in the search.
 - **Player guide** (feuille de route 6.3): `docs/player-guide.md` and its French translation, linked from the README: keyboard and gamepad controls, saves and savestates, picture settings, Discord, mods, troubleshooting, how to report a bug, credits.

@@ -2,6 +2,12 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.15
+
+### Ajouté
+- **Textures lissées** : un nouvel interrupteur dans Réglages, Affichage filtre les images de la 3D au lieu de montrer leurs pixels. Coupé par défaut, comme sur DS ; il faut le jeu 0.1.54 ou plus et une résolution 3D au-dessus de ×1.
+- **Guide du joueur** : un guide des commandes, des sauvegardes, des réglages de l’image, de Discord, des mods et de quoi faire en cas de problème, en anglais et en français, accessible depuis la page GitHub du launcher.
+
 ## 0.1.14
 
 ### Modifié

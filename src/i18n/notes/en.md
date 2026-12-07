@@ -4,6 +4,12 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.15
+
+### Added
+- **Smooth textures**: a new switch in Settings, Display filters the pictures on the 3D instead of showing their pixels. Off by default, as on a DS; it needs game 0.1.54 or later and a 3D resolution above ×1.
+- **Player guide**: a guide to the controls, saves, picture settings, Discord, mods and what to do when something goes wrong, in English and in French, linked from the launcher's GitHub page.
+
 ## 0.1.14
 
 ### Changed
