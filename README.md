@@ -19,7 +19,6 @@
   <a href="https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp?filter=launcher-*&label=download&color=1f8fff" alt="Download IE Recomp"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/game-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, French version">
-  <a href="https://github.com/NassCT/ie-recomp/releases"><img src="https://img.shields.io/github/downloads/NassCT/ie-recomp/total?label=downloads&color=0ab887" alt="Downloads"></a>
   <a href="https://discord.gg/znfcmDgvg5"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=fff" alt="Join the Discord server"></a>
 </p>
 

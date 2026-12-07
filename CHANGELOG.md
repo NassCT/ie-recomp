@@ -5,6 +5,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **No browser menu in the launcher**: right-click no longer opens the WebView menu (Back, Reload, Save as, Print), and the browser shortcuts (Ctrl+R, F5, Ctrl+P, Alt+Left, zoom, developer tools) do nothing. Text fields keep their cut, copy and paste menu.
+- **README**: the download count badge is removed (GitHub gave up loading it after a few seconds and showed a broken image).
 - **The repository is renamed `ie-recomp`** (was `ie-recomp-launcher`): updates, the Discord logo, the links of the README and of Settings › About use the new name. GitHub redirects the old name, so launchers already installed keep finding updates.
 - **README** (feuille de route 6.3): a player-facing page with the logo, badges, install steps, features, status, screenshots of the launcher (sample data, no game images), help and credits; French version in `docs/lang/README.fr.md`; the developer sections moved to `docs/development.md`.
 - **Contributing and Security** (feuille de route 6.3): `CONTRIBUTING.md` (bugs, translations, code, no game data) and `SECURITY.md` (private reports through GitHub), shown as tabs next to the README.
