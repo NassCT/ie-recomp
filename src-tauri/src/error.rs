@@ -76,6 +76,10 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("prepare.kitIncomplete", "The kit is incomplete (manifest.tsv): {detail}"),
     ("prepare.recompileFailed", "The recompilation failed: details in logs/preparation.log"),
     ("prepare.compileFailed", "The compilation failed: details in logs/preparation.log"),
+    (
+        "prepare.compilerMissing",
+        "No C++ compiler on this computer. On macOS, install Apple’s Command Line Tools (the window that just opened, or “xcode-select --install” in Terminal); on Linux, the g++ package. Then try again.",
+    ),
     ("prepare.linkFailed", "Linking failed: details in logs/preparation.log"),
     ("prepare.replaceFailed", "Could not replace the game (is it open?): {detail}"),
     ("prepare.compilerDownloadFailed", "Downloading the compiler failed ({detail}). Check the connection, then try again."),

@@ -282,6 +282,12 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 /// Modules → C++ → executable, in `game/`.
 fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
+    // Linux and macOS use the system's compiler: without one, say so plainly. On macOS, asking
+    // for it opens Apple's window to install the Command Line Tools.
+    if !cfg!(windows) && run(&[s(&tc.cxx), "--version".into()]).is_err() {
+        log(paths, &format!("[compile] {} --version failed", tc.cxx.display()));
+        return Err(fail("prepare.compilerMissing").into());
+    }
     let work = paths.local.join("build");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
@@ -384,10 +390,17 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     if cfg!(windows) {
         link.extend(["-static".into(), s(&sdk.dir.join("sdl3/lib/libSDL3.dll.a")), "-lshell32".into(), "-Wl,--disable-dynamicbase".into(), "-Wl,--large-address-aware".into()]);
     } else {
+        // SDL3 next to the game: $ORIGIN on Linux, @executable_path on macOS.
+        let here = if cfg!(target_os = "macos") { "@executable_path" } else { "$ORIGIN" };
         if own_sdl {
-            link.extend([format!("-L{}", s(&sdk.dir.join("sdl3/lib"))), "-Wl,-rpath,$ORIGIN".into()]);
+            link.extend([format!("-L{}", s(&sdk.dir.join("sdl3/lib"))), format!("-Wl,-rpath,{here}")]);
         }
-        link.extend(["-lSDL3".into(), "-pthread".into(), "-no-pie".into()]);
+        link.extend(["-lSDL3".into(), "-pthread".into()]);
+        // A fixed address for the savestates (game/CMakeLists.txt); Apple silicon only makes
+        // position-independent programs, so a savestate there lasts as long as the game runs.
+        if !cfg!(target_os = "macos") {
+            link.push("-no-pie".into());
+        }
     }
     run(&link).map_err(|out| {
         log(paths, &format!("[link] {out}"));
@@ -405,7 +418,8 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     if own_sdl && !cfg!(windows) {
         for e in std::fs::read_dir(sdk.dir.join("sdl3/lib")).into_iter().flatten().flatten() {
-            if e.file_name().to_string_lossy().starts_with("libSDL3.so") {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with("libSDL3.so") || (name.starts_with("libSDL3") && name.ends_with(".dylib")) {
                 let _ = std::fs::copy(e.path(), game.join(e.file_name()));
             }
         }

@@ -553,6 +553,7 @@
       "kitIncomplete": "Kit incomplet (manifest.tsv) : {{detail}}",
       "recompileFailed": "La recompilation a échoué : détails dans logs/preparation.log",
       "compileFailed": "La compilation a échoué : détails dans logs/preparation.log",
+      "compilerMissing": "Aucun compilateur C++ sur cet ordinateur. Sur macOS, installe les « Command Line Tools » d’Apple (la fenêtre qui vient de s’ouvrir, ou « xcode-select --install » dans le Terminal) ; sur Linux, le paquet g++. Puis réessaie.",
       "linkFailed": "L’édition des liens a échoué : détails dans logs/preparation.log",
       "replaceFailed": "Impossible de remplacer le jeu (est-il ouvert ?) : {{detail}}",
       "compilerDownloadFailed": "Le téléchargement du compilateur a échoué ({{detail}}). Vérifie la connexion, puis réessaie.",

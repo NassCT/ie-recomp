@@ -19,6 +19,9 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.v.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,3 +105,55 @@ jobs:
             gh release edit "launcher-v$v" --repo NassCT/ie-recomp-launcher --notes-file "notes-$v.md"
             echo "launcher-v$v: text updated" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  macos:
+    # The launcher for Apple silicon (feuille de route 2.7.c): built and tested at each push,
+    # kept as an artifact. It joins the release only when the repository variable
+    # MACOS_RELEASE is "true", once the game kit for macOS is published too.
+    needs: windows
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Tests (Rust)
+        run: cd src-tauri && cargo test --lib
+
+      - name: Build the launcher and its disk image
+        run: npx tauri build --bundles dmg
+
+      - name: The disk image
+        run: |
+          mkdir version
+          cp src-tauri/target/release/bundle/dmg/*.dmg version/ie-recomp-macos.dmg
+          cd version && shasum -a 256 ie-recomp-macos.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ie-recomp-macos
+          path: version/
+
+      - name: Add it to the release
+        if: needs.windows.outputs.publish == 'true' && vars.MACOS_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.windows.outputs.version }}
+        run: |
+          cd version
+          gh release download "launcher-v$V" --repo NassCT/ie-recomp-launcher --pattern sha256sums.txt
+          shasum -a 256 ie-recomp-macos.dmg >> sha256sums.txt
+          gh release upload "launcher-v$V" ie-recomp-macos.dmg sha256sums.txt --clobber --repo NassCT/ie-recomp-launcher

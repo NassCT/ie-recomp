@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **macOS preparation** (feuille de route 2.7.c): the game is built with the system's compiler as on Linux, linked with `-Wl,-rpath,@executable_path` and without `-no-pie` (Apple silicon only makes position-independent programs), and the kit's `libSDL3*.dylib` are copied next to it. Without a C++ compiler (macOS without the Command Line Tools, Linux without g++), the preparation now says so (`prepare.compilerMissing`) instead of a failed compilation. `version.yml` builds and tests the launcher on a macOS runner (free: public repository) and keeps its disk image as an artifact; it joins the release only with the repository variable `MACOS_RELEASE`, once a macOS game kit exists. The macOS icon (`icon.icns`) is in the bundle's list.
+
 ## [0.1.14]
 
 ### Added
