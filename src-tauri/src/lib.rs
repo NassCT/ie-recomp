@@ -373,6 +373,17 @@ struct Versions {
     latest: Option<String>,
     notes: Option<String>,
     date: Option<String>,
+    /// Every published version of the series, most recent first: their notes stay readable.
+    history: Vec<PastVersion>,
+}
+
+/// A published version and its notes.
+#[derive(serde::Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct PastVersion {
+    version: String,
+    notes: Option<String>,
+    date: Option<String>,
 }
 
 #[derive(serde::Serialize, Default)]
@@ -399,6 +410,10 @@ async fn update_status() -> UpdateStatus {
                         v.notes = r.body.clone();
                         v.date = r.published_at.clone();
                     }
+                    v.history = updates::history_of(&list, kind)
+                        .into_iter()
+                        .map(|r| PastVersion { version: r.version().map(|x| x.to_string()).unwrap_or_default(), notes: r.body.clone(), date: r.published_at.clone() })
+                        .collect();
                 }
             }
             Err(e) => st.error = Some(e),

@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.27
+
+### Added
+- **Earlier versions**: the What's new window now lists every published version of the game and of the launcher; pick one to read its notes.
+
 ## 0.1.26
 
 ### Added

@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.27
+
+### Ajouts
+- **Versions précédentes** : la fenêtre Nouveautés liste maintenant toutes les versions publiées du jeu et du launcher ; choisissez-en une pour lire ses notes.
+
 ## 0.1.26
 
 ### Ajouts

@@ -195,7 +195,8 @@ export async function pickCartridge(): Promise<string | null> {
 }
 
 // ---------- updates (Rust side: src-tauri/src/updates.rs) ----------
-export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null }
+export interface PastVersion { version: string; notes?: string | null; date?: string | null }
+export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null; history?: PastVersion[] }
 export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
@@ -206,7 +207,8 @@ const mockNotes = "## Added\n- First launch screen: drop your cartridge, the gam
 
 export async function updateStatus(): Promise<UpdateStatus> {
   if (inTauri) return invoke<UpdateStatus>("update_status");
-  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes } };
+  const history = (vs: string[]): PastVersion[] => vs.map((version, i) => ({ version, notes: i ? `## Fixed\n- Changes of ${version}.` : mockNotes, date: `2026-12-0${7 - i}T10:00:00Z` }));
+  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) } };
   return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
 }
 

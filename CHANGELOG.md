@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.27]
+
+### Added
+- **Notes of earlier versions** (feuille de route 2.3.c): `update_status` gives each series a `history` (every published version, most recent first, `updates::history_of`), and the What's new window has an "Earlier versions" section (Game or Launcher, a version list, its notes). Releases are read 100 at a time instead of 50. Test: `versions_and_files`.
+
 ## [0.1.26]
 
 ### Added
