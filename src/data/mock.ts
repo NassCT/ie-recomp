@@ -52,6 +52,8 @@ export const editor: EditorData = {
     { id: 9, name: "Thunder Peak", captain: 0, places: Array.from({ length: 32 }, () => [0, 0] as [number, number]), formation: 2, kit: 37, equipment: [151, 151, 201] }],
   game_players: [], game_techniques: [], game_teams: [],
   formations: ["4-4-2", "3-5-2", "4-5-1", "3-4-3"],
+  formation_spots: [[[1, 2048, 3985], [2, 448, 3090], [2, 1398, 3270], [2, 2603, 3270], [2, 3584, 3062], [3, 352, 2271], [3, 1270, 2534],
+    [3, 3680, 2271], [3, 2603, 2534], [4, 2027, 2007], [4, 1504, 2118]]],
   matches: [{ id: 35, number: 37, opponent: 70 }, { id: 36, number: 38, opponent: 1 }],
   game_matches: [],
   team_numbers: [[1, "Blue Harbour"], [70, "???"]],

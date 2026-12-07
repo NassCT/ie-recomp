@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.24
+
+### Added
+- **Formation on a field**: in the Editor's Teams tab, the team's formation is drawn on a small field, its goalkeeper, defenders, midfielders and forwards in their colours, and follows the formation you pick.
+
 ## 0.1.23
 
 ### Added

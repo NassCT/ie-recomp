@@ -156,6 +156,8 @@ pub struct Data {
     pub game_teams: Vec<Team>,
     /// The names of the formations ("4-4-2"), the first one numbered 1.
     pub formations: Vec<String>,
+    /// Data::formations' players: [role, x, y] (Tables::formation_spots).
+    pub formation_spots: Vec<Vec<[u16; 3]>>,
     pub matches: Vec<Match>,
     pub game_matches: Vec<Match>,
     /// [team number, team name] of every team, for the opponents.
@@ -318,6 +320,21 @@ impl Tables {
 
     /// The names of the formations of `fmt.pkb` (1 568 bytes each), full-width digits made plain:
     /// "４－４－２" is "4-4-2".
+    /// The players of each formation: [role (1 GK, 2 DF, 3 MF, 4 FW), x, y] (0 to 4 095, the first of the
+    /// 16 points of the player's block: y grows toward the team's own goal).
+    pub fn formation_spots(&self) -> Vec<Vec<[u16; 3]>> {
+        self.fmt
+            .chunks_exact(FORMATION)
+            .map(|r| {
+                (0..11)
+                    .map(|i| &r[0x40 + i * 136..][..136])
+                    .filter(|b| b[0] != 0)
+                    .map(|b| [b[0] as u16, u16_at(b, 8).min(4095), u16_at(b, 12).min(4095)])
+                    .collect()
+            })
+            .collect()
+    }
+
     pub fn formations(&self) -> Vec<String> {
         self.fmt
             .chunks_exact(FORMATION)
@@ -707,6 +724,7 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
         teams: now.teams(),
         game_teams: edits.teams.iter().map(|t| game.team(t.id)).collect(),
         formations: game.formations(),
+        formation_spots: game.formation_spots(),
         matches: now.matches(),
         game_matches: edits.matches.iter().map(|m| game.game_match(m.id)).collect(),
         team_numbers: now.team_numbers(),
@@ -1000,6 +1018,9 @@ mod tests {
         assert_eq!((royal.name.as_str(), royal.captain, royal.places[0]), ("Royal Academy", t.player(20).uid, [t.player(20).uid, 1]));
         let formations = t.formations();
         assert_eq!((formations.len(), formations[0].as_str(), t.team(0).formation), (42, "4-4-2", Some(1)));
+        let spots = t.formation_spots();
+        assert_eq!(spots[0].iter().map(|s| s[0]).collect::<Vec<_>>(), [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4]);
+        assert_eq!(spots[0][0][1..], [2048, 3985]); // the goalkeeper, in front of the goal
         let first = t.game_match(35); // the first match of the story: number 37, team 70 ("???")
         assert_eq!((first.number, first.opponent), (37, 70));
         assert!(t.matches().len() > 100);
