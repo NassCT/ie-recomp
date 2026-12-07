@@ -214,6 +214,12 @@ fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
     mods::set_enabled(&root(), &id, on)
 }
 
+/// The language of the game's text: enables this translation mod and turns the others off (None: the cartridge's).
+#[tauri::command]
+fn set_translation(id: Option<String>) -> Result<(), String> {
+    mods::set_translation(&root(), id.as_deref())
+}
+
 /// Installs a mod (folder or .zip) by copying it into `mods/`.
 #[tauri::command]
 fn install_mod(path: String) -> Result<mods::Installed, String> {
@@ -506,7 +512,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save, set_translation])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

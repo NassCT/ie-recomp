@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.18]
+
+### Added
+- **Language of the game's text** (feuille de route 4.2.b): a mod whose `mod.ini` says `type = translation` carries its `language` (`ModInfo.language`); Settings, Language lists them under "Game text" next to the cartridge's text (`gameText`, in the search too), and `set_translation` enables the one picked and turns the other translations off (`mods::set_translation`, test `one_translation_at_a_time`). The engine's `tools/ie2_text.py apply --language` writes these lines.
+
 ## [0.1.17]
 
 ### Added

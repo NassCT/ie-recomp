@@ -266,3 +266,9 @@ export async function editorSave(players: Player[], techniques: Technique[], tea
   if (!inTauri) { console.info("Browser: save the editor mod", players, techniques, teams); return players.length + techniques.length + teams.length; }
   return invoke<number>("editor_save", { players, techniques, teams });
 }
+
+/** The language of the game's text: enables this translation mod and turns the others off (null: the cartridge's text). */
+export async function setTranslation(id: string | null): Promise<void> {
+  if (inTauri) await invoke("set_translation", { id });
+  else console.info("Browser: translation", id);
+}

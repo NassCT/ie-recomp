@@ -7,7 +7,8 @@ import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
-import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, gameSettingsDefaults, type GameSettings } from "../data/source";
+import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, gameSettingsDefaults, type GameSettings, loadMods, setTranslation } from "../data/source";
+import type { Mod } from "../data/types";
 
 const sections: [string, FilledName][] = [
   ["display", "monitor"], ["sound", "speaker"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"],
@@ -134,6 +135,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["buttonIcons", "fastForward", "rewind", "rewindSeconds"].map((k): [string, string, FilledName] => ["controls", k, "pad"]),
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ["language", "language", "globe"],
+  ["language", "gameText", "globe"],
   ...["data", "shots", "game", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
   ["about", "discord", "info"],
 ];
@@ -153,6 +155,16 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   const toggle = (id: string) => <Toggle on={on(id)} onChange={(v) => save({ [id]: String(v) })} />;
   const reset = () => { const ids = pageKeys[section]; if (ids) gameSettingsDefaults(ids).then(save).catch(fail); };
   const langs = languages();
+  // The translation mods (4.2.b): the game's text in one of them, or the cartridge's.
+  const [mods, setMods] = useState<Mod[]>([]);
+  useEffect(() => { if (section === "language") loadMods().then(setMods).catch(fail); }, [section, fail]);
+  const translations = mods.filter((m) => m.language);
+  const textIndex = translations.findIndex((m) => m.enabled) + 1;
+  const pickText = (i: number) => {
+    const id = i ? translations[i - 1].id : null;
+    setMods((all) => all.map((m) => (m.language ? { ...m, enabled: m.id === id } : m)));
+    setTranslation(id).catch(fail);
+  };
 
   let body: ReactNode = null;
   if (section === "saves") body = <BackupsSection onNote={onNote} />;
@@ -163,6 +175,8 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
       <Opt k="language"><Seg items={langs.map((l) => (l.done < 100 ? `${l.name} ${l.done} %` : l.name))}
         value={langs.findIndex((l) => l.code === i18n.language)} onChange={(i) => setLanguage(langs[i].code)} /></Opt>
       <p className="opt-note">{t("settings.language.note")}</p>
+      <Opt k="gameText"><Seg items={[t("settings.gameText.cartridge"), ...translations.map((m) => `${m.name} (${m.language})`)]} value={textIndex} onChange={pickText} /></Opt>
+      <p className="opt-note">{translations.length ? t("settings.gameText.note") : t("settings.gameText.none")}</p>
     </>
   );
   else if (!g) body = null;

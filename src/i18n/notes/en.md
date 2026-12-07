@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.18
+
+### Added
+- **Language of the game's text**: Settings, Language has a new "Game text" choice: the cartridge's French text, or one of the translation mods you installed. Picking a translation turns it on and the other translations off; it shows at the next start of the game.
+
 ## 0.1.17
 
 ### Added
