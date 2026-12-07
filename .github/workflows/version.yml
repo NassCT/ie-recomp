@@ -1,6 +1,6 @@
 # A launcher release (roadmap 2.3.c and 2.3.h): when the version in src-tauri/Cargo.toml is not
 # published yet (a push to main that changes it), builds the Windows launcher, its installer and
-# the single file, and publishes them with sha256sums.txt in the PUBLIC repository
+# the single file, and publishes them with their checksums in the PUBLIC repository
 # NassCT/ie-recomp, tag launcher-vX.Y.Z: what the launcher update looks for
 # (src-tauri/src/updates.rs). This repository publishes to its own releases, with the token
 # GitHub gives each run (no secret); the players need nothing. To publish: change the version
@@ -65,15 +65,27 @@ jobs:
       - name: The installer, the single file and their checksums
         shell: bash
         run: |
+          V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          N="IE-Recomp-Launcher-$V"
           mkdir version
-          cp src-tauri/target/release/bundle/nsis/*-setup.exe version/ie-recomp-setup.exe
-          # The single file: 0.1.0 launchers (without an installer) update with it.
-          cp src-tauri/target/release/ie2-launcher.exe version/ie-recomp-windows.exe
-          cd version && sha256sum ie-recomp-setup.exe ie-recomp-windows.exe > sha256sums.txt && cat sha256sums.txt
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "version/$N-Windows-x64-Setup.exe"
+          # The single file: launchers without the installer update with it.
+          cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
+          # Launchers up to 0.1.27 only know the old names (ie-recomp-setup.exe, ie-recomp-windows.exe,
+          # sha256sums.txt): the 0.1.x releases carry a copy under those names too, so that they can
+          # update once to a launcher that knows the new ones. Stops at 0.2.0.
+          case "$V" in 0.1.*)
+            cp "version/$N-Windows-x64-Setup.exe" version/ie-recomp-setup.exe
+            cp "version/$N-Windows-x64-Portable.exe" version/ie-recomp-windows.exe ;;
+          esac
+          cd version
+          sha256sum -- *.exe > "$N-SHA256.txt"
+          if [ -f ie-recomp-setup.exe ]; then cp "$N-SHA256.txt" sha256sums.txt; fi
+          cat "$N-SHA256.txt"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ie-recomp-windows
+          name: IE-Recomp-Launcher-Windows
           path: version/
 
       - name: Publish the release
@@ -87,7 +99,7 @@ jobs:
           if gh release view "launcher-v$V" --repo NassCT/ie-recomp >/dev/null 2>&1; then echo "launcher-v$V is already online"; exit 0; fi
           # Notes: src/i18n/notes/<lang>.md, one block per language (scripts/release-notes.mjs).
           node scripts/release-notes.mjs "$V" > notes.md && test -s notes.md
-          gh release create "launcher-v$V" version/ie-recomp-setup.exe version/ie-recomp-windows.exe version/sha256sums.txt \
+          gh release create "launcher-v$V" version/* \
             --repo NassCT/ie-recomp --title "Launcher v$V" --notes-file notes.md --latest
 
       # Every published version's text follows src/i18n/notes/ (a correction, a translation, notes
@@ -139,12 +151,13 @@ jobs:
       - name: The disk image
         run: |
           mkdir version
-          cp src-tauri/target/release/bundle/dmg/*.dmg version/ie-recomp-macos.dmg
-          cd version && shasum -a 256 ie-recomp-macos.dmg
+          V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          cp src-tauri/target/release/bundle/dmg/*.dmg "version/IE-Recomp-Launcher-$V-macOS.dmg"
+          cd version && shasum -a 256 -- *.dmg
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ie-recomp-macos
+          name: IE-Recomp-Launcher-macOS
           path: version/
 
       - name: Add it to the release
@@ -154,6 +167,7 @@ jobs:
           V: ${{ needs.windows.outputs.version }}
         run: |
           cd version
-          gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern sha256sums.txt
-          shasum -a 256 ie-recomp-macos.dmg >> sha256sums.txt
-          gh release upload "launcher-v$V" ie-recomp-macos.dmg sha256sums.txt --clobber --repo NassCT/ie-recomp
+          N="IE-Recomp-Launcher-$V"
+          gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern "$N-SHA256.txt"
+          shasum -a 256 "$N-macOS.dmg" >> "$N-SHA256.txt"
+          gh release upload "launcher-v$V" "$N-macOS.dmg" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp

@@ -8,7 +8,7 @@
 <p align="center">Le jeu DS reconstruit pour ton ordinateur depuis ta propre cartouche : plus net, plus fluide, modifiable.</p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe"><b>Télécharger</b></a> ·
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
   <a href="#installer">Installer</a> · <a href="#fonctions">Fonctions</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
   <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> ·
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp?filter=launcher-*&label=t%C3%A9l%C3%A9charger&color=1f8fff" alt="Télécharger IE Recomp"></a>
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp?filter=launcher-*&label=t%C3%A9l%C3%A9charger&color=1f8fff" alt="Télécharger IE Recomp"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/jeu-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, version française">
   <a href="https://discord.gg/znfcmDgvg5"><img src="https://img.shields.io/badge/Discord-rejoindre-5865F2?logo=discord&logoColor=fff" alt="Rejoindre le serveur Discord"></a>
@@ -43,14 +43,14 @@
 
 ## Installer
 
-**[Télécharger IE Recomp pour Windows →](https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe)**
+**[Télécharger IE Recomp pour Windows →](https://github.com/NassCT/ie-recomp/releases/latest)**
 
-1. **Lance l'installateur.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur.
+1. **Lance l'installateur** (`IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` sur la page de la version). Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur.
 2. **Ouvre Inazuma Eleven Recomp** depuis le menu Démarrer. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
 3. **Donne ta cartouche** : le fichier `.nds` d'*Inazuma Eleven 2* en version française. Glisse-le sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie et construit le jeu ; ton fichier ne bouge pas.
 4. **Joue** : « Nouvelle partie », ou importe ta sauvegarde (`.sav`).
 
-<sub>Fichiers : `ie-recomp-setup.exe` (installateur) · `ie-recomp-windows.exe` (le launcher seul) · `sha256sums.txt`</sub>
+<sub>Fichiers : `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installateur) · `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (le launcher seul, sans installation) · `IE-Recomp-Launcher-<version>-SHA256.txt` (sommes de contrôle)</sub>
 
 Les mises à jour se font en un clic sur **Mettre à jour**, pour le launcher comme pour le jeu. Chaque fichier est vérifié (SHA-256) avant d'être installé.
 
