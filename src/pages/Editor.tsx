@@ -232,8 +232,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
           <div className="vp ed-detail">
             <div className="ed-head"><h2>{v.name}</h2><Sk size="sm" onClick={resetP}>{t("editor.reset")}</Sk></div>
             <div className="ed-grid">
-              <label>{t("editor.name")}<input value={v.name} maxLength={31} onChange={(e) => editP((n) => { n.name = e.target.value; })} /></label>
+              <label>{t("editor.name")}<input value={v.name} maxLength={v.nickname != null ? 23 : 31} onChange={(e) => editP((n) => { n.name = e.target.value; })} /></label>
               <label>{t("editor.short")}<input value={v.short} maxLength={31} onChange={(e) => editP((n) => { n.short = e.target.value; })} /></label>
+              {v.nickname != null && <label>{t("editor.nickname")}<input value={v.nickname} maxLength={15} title={t("editor.nicknameNote")} onChange={(e) => editP((n) => { n.nickname = e.target.value; })} /></label>}
               <label>{t("editor.position")}<select value={v.position} onChange={(e) => editP((n) => { n.position = e.target.value as Player["position"]; })}>
                 {positions.map((o) => <option key={o} value={o}>{t(`editor.positions.${o}`)}</option>)}</select></label>
               <label>{t("editor.element")}<select value={v.element} onChange={(e) => editP((n) => { n.element = e.target.value as Element; })}>

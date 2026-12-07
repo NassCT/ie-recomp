@@ -514,6 +514,8 @@
     "tip": "Enregistré comme le mod « Editor » : des correctifs sur les tables de votre cartouche, que vous pouvez partager (page Mods). Pris en compte au prochain lancement du jeu.",
     "name": "Nom",
     "short": "Nom court",
+    "nickname": "Surnom",
+    "nicknameNote": "Affiché par la recherche de joueurs du jeu ; beaucoup de joueurs ont « ??? ».",
     "position": "Poste",
     "element": "Élément",
     "female": "Fille",

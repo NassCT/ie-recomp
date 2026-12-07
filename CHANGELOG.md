@@ -4,6 +4,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.26]
+
+### Added
+- **Nicknames** (feuille de route 4.3.b, 4.1.e): `Player.nickname` (`usearch.dat` 0x00, 15 bytes), editable in the Players tab when the player has a search record.
+
+### Fixed
+- **The player search kept the game's names** (4.3.b): `set_player` now writes the name (0x10, 23 bytes at most, which the name field then allows), the element (0x28) and the position (0x2D) to every `usearch.dat` record of the player's uid, and the mod carries `usearch.dat.bps`. Tests: `player_search`, `real_cartridge` (every player written back leaves `usearch.dat` as it was).
+
 ## [0.1.25]
 
 ### Added

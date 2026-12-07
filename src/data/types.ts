@@ -81,6 +81,8 @@ export interface Player {
   stats: [number, number, number][];
   /** The 4 special techniques: [technique id, level it is learnt at (100: not by level)]. */
   techniques: [number, number][];
+  /** The nickname the game's player search shows, when it has one. */
+  nickname?: string | null;
 }
 export type Element = "" | "wind" | "wood" | "fire" | "earth";
 

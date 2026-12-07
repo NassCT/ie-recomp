@@ -24,6 +24,10 @@ const SHOP_ITEMS: usize = 32;
 const COMMON: &str = "data_iz/logic"; // fmt.pkb, games.dat: the tables of every language
 const PLACES: usize = 32; // team.pkb 0x40: 8 bytes each (uid, shirt number, place, ?)
 const NAME_SIZE: usize = 32;
+/// `usearch.dat`: 56 bytes a record, a 16-byte nickname and a 24-byte name.
+const SEARCH: usize = 56;
+const NICK_SIZE: usize = 16;
+const SEARCH_NAME: usize = 24;
 pub const POSITIONS: [&str; 5] = ["", "GK", "DF", "MF", "FW"]; // unitbase 0x55 high nibble: 0, 2, 4, 6, 8
 pub const ELEMENTS: [&str; 5] = ["", "wind", "wood", "fire", "earth"];
 const KINDS: [(u8, &str); 5] = [(5, "dribble"), (6, "block"), (7, "shoot"), (8, "catch"), (9, "skill")];
@@ -59,6 +63,9 @@ pub struct Player {
     pub stats: [[u8; 3]; 7],
     /// The 4 special techniques: technique id, level it is learnt at (100: not by level).
     pub techniques: [[u16; 2]; 4],
+    /// The nickname the game's player search shows ("Eager"; `usearch.dat` 0x00), when it has one.
+    #[serde(default)]
+    pub nickname: Option<String>,
 }
 
 /// A special technique of `command.dat` (its name is text, changed by the translations).
@@ -263,6 +270,9 @@ pub struct Tables {
     pub shopname: Vec<u8>,
     /// `data_iz/logic/wearset.dat`, the kits (read only: its length).
     pub wearset: Vec<u8>,
+    /// `usearch.dat` of `data_iz/logic/fr`, the game's player search: nickname, name, element and
+    /// position of each player (by uid; some players have several records), kept in step with `unitbase.dat`.
+    pub usearch: Vec<u8>,
 }
 
 impl Tables {
@@ -281,6 +291,7 @@ impl Tables {
             shop: get("shop.dat").unwrap_or_default(),
             shopname: get("shopname.dat").unwrap_or_default(),
             wearset: rom_file(rom, &format!("{COMMON}/wearset.dat")).map(|d| d.to_vec()).unwrap_or_default(),
+            usearch: get("usearch.dat").filter(|d| d.len() % SEARCH == 0).unwrap_or_default(),
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len() % UNIT == 0 && t.stat.len() >= n * STAT && t.command.len() % COMMAND == 0 && t.uids.len() >= n * 2 && t.team.len() % TEAM == 0).then_some(t)
@@ -306,7 +317,13 @@ impl Tables {
             tp: three(8),
             stats: std::array::from_fn(|i| [s[0x10 + i * 4], s[0x11 + i * 4], s[0x12 + i * 4]]),
             techniques: std::array::from_fn(|i| [u16_at(s, 0x2C + i * 4), u16_at(s, 0x2E + i * 4)]),
+            nickname: self.search_records(u16_at(&self.uids, id as usize * 2)).next().map(|at| decode(&self.usearch[at..at + NICK_SIZE])),
         }
+    }
+
+    /// Where the `usearch.dat` records of a player (by uid) start.
+    fn search_records(&self, uid: u16) -> impl Iterator<Item = usize> + '_ {
+        (0..self.usearch.len() / SEARCH).map(|k| k * SEARCH).filter(move |&at| uid != 0 && u16_at(&self.usearch, at + 0x2A) == uid)
     }
 
     pub fn technique(&self, id: u16) -> Technique {
@@ -524,6 +541,18 @@ impl Tables {
             }
         };
         let (full, short) = (name(&p.name)?, name(&p.short)?);
+        let uid = u16_at(&self.uids, p.id as usize * 2);
+        let has_search = self.search_records(uid).next().is_some();
+        if has_search && full.len() >= SEARCH_NAME {
+            return Err(fail("editor.badName").with("name", &p.name).into());
+        }
+        let nick = match &p.nickname {
+            Some(s) if has_search => match encode(s) {
+                Some(b) if b.len() < NICK_SIZE => Some(b),
+                _ => return Err(fail("editor.badName").with("name", s).into()),
+            },
+            _ => None,
+        };
         let pos = POSITIONS.iter().position(|x| *x == p.position).ok_or_else(|| String::from(fail("editor.badValue").with("what", "position").with("value", &p.position)))?;
         let el = ELEMENTS.iter().position(|x| *x == p.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &p.element)))?;
         let u = &mut self.unit[p.id as usize * UNIT..][..UNIT];
@@ -552,6 +581,22 @@ impl Tables {
         for (i, [t, l]) in p.techniques.iter().enumerate() {
             put16(s, 0x2C + i * 4, *t);
             put16(s, 0x2E + i * 4, *l);
+        }
+        let (el_now, pos_now) = (self.unit[p.id as usize * UNIT + 0x5A], self.unit[p.id as usize * UNIT + 0x55] >> 5);
+        for at in self.search_records(uid).collect::<Vec<_>>() {
+            let r = &mut self.usearch[at..at + SEARCH];
+            for (off, size, b) in [(0x10, SEARCH_NAME, Some(&full)), (0, NICK_SIZE, nick.as_ref())] {
+                if let Some(b) = b {
+                    if decode(&r[off..off + size]) != decode(b) {
+                        r[off..off + size].fill(0);
+                        r[off..off + b.len()].copy_from_slice(b);
+                    }
+                }
+            }
+            r[0x28] = el_now;
+            if r[0x2D] != 0 {
+                r[0x2D] = pos_now;
+            }
         }
         Ok(())
     }
@@ -776,7 +821,8 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     }
     // Keep a record only if the tables changed it (a name typed again the same way does not).
     edits.players.retain(|p| {
-        let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec());
+        let uid = u16_at(&game.uids, p.id as usize * 2);
+        let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec(), t.search_records(uid).map(|at| t.usearch[at..at + SEARCH].to_vec()).collect::<Vec<_>>());
         r(&now) != r(game)
     });
     edits.teams.retain(|t| now.team[t.id as usize * TEAM..][..TEAM] != game.team[t.id as usize * TEAM..][..TEAM]);
@@ -787,7 +833,7 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     let files = dir.join("files").join(LOGIC);
     std::fs::create_dir_all(&files).map_err(|e| String::from(fail("fs.createFailed").with("path", files.display()).detail(e)))?;
     let write = |path: &Path, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
-    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command), ("team.pkb", &game.team, &now.team), ("item.dat", &game.item, &now.item), ("shop.dat", &game.shop, &now.shop)] {
+    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command), ("team.pkb", &game.team, &now.team), ("item.dat", &game.item, &now.item), ("shop.dat", &game.shop, &now.shop), ("usearch.dat", &game.usearch, &now.usearch)] {
         let path = files.join(format!("{name}.bps"));
         if before == after {
             let _ = std::fs::remove_file(&path);
@@ -862,7 +908,50 @@ mod tests {
         let mut shop = vec![0u8; SHOP * 2];
         put16(&mut shop, SHOP, 1);
         let shopname = b"x\r\nGoal-March\xba\r\n".to_vec();
-        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10] }
+        let mut usearch = vec![0u8; SEARCH * 3]; // two records for uid 7, one for another player
+        for k in [0, 2] {
+            usearch[k * SEARCH..k * SEARCH + 5].copy_from_slice(b"Eager");
+            usearch[k * SEARCH + 0x10..k * SEARCH + 0x16].copy_from_slice(b"Jean \xba");
+            usearch[k * SEARCH + 0x28] = 3;
+            put16(&mut usearch, k * SEARCH + 0x2A, 7);
+            usearch[k * SEARCH + 0x2D] = 2;
+        }
+        put16(&mut usearch, SEARCH + 0x2A, 9);
+        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10], usearch }
+    }
+
+    #[test]
+    fn player_search() {
+        let mut t = tables();
+        let mut p = t.player(1);
+        assert_eq!(p.nickname.as_deref(), Some("Eager"));
+        assert_eq!(t.player(0).nickname, None);
+        p.name = "Paul Martin".into();
+        p.nickname = Some("Rapide".into());
+        p.element = "wood".into();
+        p.position = "FW".into();
+        t.set_player(&p).unwrap();
+        for k in [0, 2] {
+            let r = &t.usearch[k * SEARCH..][..SEARCH];
+            assert_eq!((decode(&r[..NICK_SIZE]), decode(&r[0x10..0x28]), r[0x28], r[0x2D]), ("Rapide".into(), "Paul Martin".into(), 2, 4));
+        }
+        assert_eq!(u16_at(&t.usearch, SEARCH + 0x2A), 9);
+        assert!(t.usearch[SEARCH..SEARCH + 0x10].iter().all(|&b| b == 0));
+        // The search keeps 23 bytes of a name; a nickname 15.
+        p.name = "A".repeat(24);
+        assert!(t.set_player(&p).is_err());
+        p.name = "Paul".into();
+        p.nickname = Some("B".repeat(16));
+        assert!(t.set_player(&p).is_err());
+        // A nickname alone is a change worth saving.
+        let game = tables();
+        let mut p = game.player(1);
+        p.nickname = Some("Rapide".into());
+        let dir = std::env::temp_dir().join(format!("ie-editor-search-{}", std::process::id()));
+        assert_eq!(write_mod(&game, &dir, Edits { players: vec![p], ..Default::default() }).unwrap(), 1);
+        assert!(dir.join("files").join(LOGIC).join("usearch.dat.bps").exists());
+        assert!(!dir.join("files").join(LOGIC).join("unitbase.dat.bps").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1020,7 +1109,9 @@ mod tests {
         for team in t.teams() {
             copy.set_team(&team).unwrap();
         }
-        assert!(copy.unit == t.unit && copy.stat == t.stat && copy.team == t.team);
+        assert!(copy.unit == t.unit && copy.stat == t.stat && copy.team == t.team && copy.usearch == t.usearch);
+        assert_eq!(t.usearch.len(), 2400 * SEARCH);
+        eprintln!("Mark: {:?}, Axel: {:?}", mark.nickname, axel.nickname);
         let royal = t.team(1);
         assert_eq!((royal.name.as_str(), royal.captain, royal.places[0]), ("Royal Academy", t.player(20).uid, [t.player(20).uid, 1]));
         let formations = t.formations();

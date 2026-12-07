@@ -4,6 +4,14 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.26
+
+### Added
+- **Nicknames**: in the Editor's Players tab, change the nickname the game's player search shows.
+
+### Fixed
+- **Renamed players in the player search**: a player renamed in the Editor now has the new name in the game's player search too, and the same element and position.
+
 ## 0.1.25
 
 ### Added
