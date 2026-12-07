@@ -153,6 +153,12 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const mt = tab === "matches" ? allM.find((y) => y.id === sel) ?? rowsM[0] : undefined;
   const editM = (opp: number) => { if (mt) setMatches(new Map(matches).set(mt.id, { ...match(mt), opponent: opp })); };
   const resetM = () => { if (!mt) return; const m = new Map(matches); const g = gameM.get(mt.id); if (g) m.set(mt.id, { ...g }); else m.delete(mt.id); setMatches(m); };
+  // Every record back to the game's values (saved only with Save): the mod's records get the game's copy.
+  const resetAll = () => {
+    const back = <T extends { id: number }>(game: T[] | undefined) => new Map((game ?? []).map((x) => [x.id, structuredClone(x)]));
+    setPlayers(back(data.game_players)); setTechs(back(data.game_techniques)); setTeams(back(data.game_teams));
+    setMatches(back(data.game_matches)); setItems(back(data.game_items)); setShops(back(data.game_shops));
+  };
   const it = tab === "items" ? allI.find((y) => y.id === sel) ?? rowsI[0] : undefined;
   const editI = (f: (q: Item) => void) => { if (!it) return; const n = { ...item(it) }; f(n); setItems(new Map(items).set(it.id, n)); };
   const resetI = () => { if (!it) return; const m = new Map(items); const g = gameI.get(it.id); if (g) m.set(it.id, { ...g }); else m.delete(it.id); setItems(m); };
@@ -174,6 +180,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
         {(["players", "techniques", "teams", ...(data.matches ? ["matches"] : []), ...(data.items ? ["items", "shops"] : [])] as Tab[]).map((k) => (
           <Sk key={k} size="sm" on={tab === k} onClick={() => { setTab(k); setSel(null); }}>{t(`editor.${k}`)}</Sk>
         ))}
+        {changedCount > 0 && <Sk size="sm" onClick={resetAll}>{t("editor.resetAll")}</Sk>}
         <Sk size="sm" icon="save" on={pending > 0} onClick={busy ? undefined : save}>{pending ? t("editor.save", { count: pending }) : t("editor.saveNone")}</Sk>
       </div>
       <div className="page split ed">
@@ -262,6 +269,8 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
             <div className="ed-head"><h2>{v.name}</h2><Sk size="sm" onClick={resetT}>{t("editor.reset")}</Sk></div>
             <div className="kv"><span>{t("editor.kind")}</span><b>{t(`editor.kinds.${v.kind}`)}</b></div>
             {(v.players ?? 1) > 1 && <div className="kv"><span>{t("editor.together")}</span><b>{t("editor.members", { count: v.players })}</b></div>}
+            {v.partner_technique !== undefined && <div className="kv"><span>{t("editor.partner")}</span><b>{t("editor.partnerTechnique", { name: techName.get(v.partner_technique) ?? `#${v.partner_technique}` })}</b></div>}
+            {v.partner_element && <div className="kv"><span>{t("editor.partner")}</span><b>{t("editor.partnerElement", { element: el(v.partner_element) })}</b></div>}
             <div className="ed-grid">
               <label>{t("editor.tp")}<Num value={v.tp} max={999} onChange={(n) => editT((m) => { m.tp = n; })} /></label>
               <label>{t("editor.power")}<Num value={v.power} max={999} onChange={(n) => editT((m) => { m.power = n; })} /></label>

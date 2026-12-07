@@ -4,6 +4,12 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.25
+
+### Added
+- **All as the game**: a new button in the Editor puts every change back to the game's values at once; nothing is lost until you save.
+- **Partners of the special techniques**: a technique played by several players now says what its partner needs: another technique, or an element.
+
 ## 0.1.24
 
 ### Added

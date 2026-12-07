@@ -2,6 +2,12 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.25
+
+### Ajouts
+- **Tout comme le jeu** : un nouveau bouton de l'Éditeur remet d'un coup tous les changements aux valeurs du jeu ; rien n'est perdu tant que vous n'enregistrez pas.
+- **Partenaires des supertechniques** : une technique jouée à plusieurs indique maintenant ce qu'il faut à son partenaire : une autre technique, ou un élément.
+
 ## 0.1.24
 
 ### Ajouts

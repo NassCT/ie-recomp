@@ -85,7 +85,9 @@ export interface Player {
 export type Element = "" | "wind" | "wood" | "fire" | "earth";
 
 /** A special technique of the editor: its name is text, changed by the translations. */
-export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element; players?: number }
+export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element; players?: number;
+  /** What a partner must have: a technique (an id) or an element. Shown, not changed. */
+  partner_technique?: number; partner_element?: Element }
 
 /** What the editor shows: the game with the editor mod's changes, and the game's own records of what it changes. */
 /** A team: captain (a player uid) and its 32 places, [player uid (0: empty), shirt number]. */

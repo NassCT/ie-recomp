@@ -606,7 +606,11 @@
     "boots2": "Seconds crampons",
     "gloves": "Gants",
     "kit": "Tenues",
-    "kitOf": "Tenues de {{name}}"
+    "kitOf": "Tenues de {{name}}",
+    "resetAll": "Tout comme le jeu",
+    "partner": "Partenaire",
+    "partnerTechnique": "connaît {{name}}",
+    "partnerElement": "de l'élément {{element}}"
   },
   "errors": {
     "fs": {
