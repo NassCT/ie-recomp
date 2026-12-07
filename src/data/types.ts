@@ -90,7 +90,9 @@ export interface Technique { id: number; name: string; kind: string; tp: number;
 /** What the editor shows: the game with the editor mod's changes, and the game's own records of what it changes. */
 /** A team: captain (a player uid) and its 32 places, [player uid (0: empty), shirt number]. */
 /** formation: a number of EditorData.formations, counted from 1 (none: the game's). */
-export interface Team { id: number; name: string; captain: number; places: [number, number][]; formation?: number }
+export interface Team { id: number; name: string; captain: number; places: [number, number][]; formation?: number;
+  /** Boots, boots and gloves: numbers of EditorData.items (none: the game's). */
+  equipment?: [number, number, number] }
 
 /** A match of the story (games.dat): number is the game's own, opponent a team number (EditorData.team_numbers). */
 export interface Match { id: number; number: number; opponent: number }

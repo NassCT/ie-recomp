@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.22
+
+### Ajouts
+- **Équipement des équipes dans l'éditeur** : dans l'onglet Équipes de l'Éditeur, chaque équipe affiche maintenant les crampons et les gants de ses joueurs, que vous pouvez remplacer par n'importe quels crampons ou gants du jeu.
+
 ## 0.1.21
 
 ### Ajouts

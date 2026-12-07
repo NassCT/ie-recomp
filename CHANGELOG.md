@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.22]
+
+### Added
+- **Team equipment in the editor** (feuille de route 4.1.c): `Team.equipment` (`team.pkb` 0x30, 0x32, 0x34: boots, boots and gloves, items of `item.dat`; `Option`, an `editor.json` of 0.1.21 keeps the game's), checked against the items; three selects in the Teams tab, the boots and the gloves of the game. Test: `real_cartridge` (Raimon: "Crampons Raimon" twice, "Gants Raimon").
+
 ## [0.1.21]
 
 ### Added
