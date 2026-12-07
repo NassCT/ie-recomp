@@ -2,6 +2,15 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.28
+
+### Changé
+- **Noms de fichiers plus clairs** : les téléchargements s'appellent maintenant IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe (l'installateur), IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe (le launcher seul) et IE-Recomp-Launcher-0.1.28-SHA256.txt (les sommes de contrôle). Les mises à jour trouvent les nouveaux noms comme les anciens.
+- **Nouveau nom du dépôt** : la page du launcher est maintenant github.com/NassCT/ie-recomp. L'ancienne adresse y mène toujours.
+
+### Corrigé
+- **Plus de menu du navigateur** : le clic droit n'ouvre plus le menu d'un navigateur web (Retour, Actualiser, Imprimer…), et les raccourcis du navigateur (Ctrl+R, F5, Ctrl+P, zoom) ne font plus rien. Les champs de texte gardent couper, copier, coller.
+
 ## 0.1.27
 
 ### Ajouts

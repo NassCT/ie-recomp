@@ -8,10 +8,14 @@
 //! - The **kit** (tag `game-vX.Y.Z`, `ie-recomp-kit-<version>-<system>.zip`): `dsd`, `ntr-recomp`,
 //!   the C++ runtime, SDL3, the achievements. It is kept in `kit/` in the local folder; changing
 //!   the kit rebuilds the game (prepare.rs), the cartridge and the compiler stay.
-//! - The **launcher** (tag `launcher-vX.Y.Z`, `ie-recomp-<system>.exe`): a single file, replaced
-//!   while it runs (the old one is renamed, then erased at the next launch).
+//! - The **launcher** (tag `launcher-vX.Y.Z`): the installer
+//!   `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe`, and the single file
+//!   `IE-Recomp-Launcher-<version>-<System>-x64-Portable.exe`, replaced while it runs (the old one
+//!   is renamed, then erased at the next launch). Up to 0.1.27 they were `ie-recomp-setup.exe`
+//!   and `ie-recomp-<system>.exe`: both names are still recognised.
 //!
-//! Each release also publishes `sha256sums.txt`: every downloaded file is checked before use.
+//! Each release also publishes its checksums (`IE-Recomp-Launcher-<version>-SHA256.txt`, or
+//! `sha256sums.txt` for the kit and older releases): every downloaded file is checked before use.
 
 use crate::error::fail;
 use crate::paths::Paths;
@@ -23,10 +27,17 @@ use std::path::{Path, PathBuf};
 /// The public releases repository.
 pub const RELEASES: &str = "NassCT/ie-recomp";
 const API: &str = "https://api.github.com";
+/// The checksums file of older releases and of the kit.
 const SUMS: &str = "sha256sums.txt";
 
-/// The name of the Windows installer in the launcher releases.
+/// The name of the Windows installer in the launcher releases up to 0.1.27.
 pub const SETUP: &str = "ie-recomp-setup.exe";
+/// The launcher's files since 0.1.28: `IE-Recomp-Launcher-<version>-<System>-x64-<kind>`.
+const LAUNCHER_PREFIX: &str = "IE-Recomp-Launcher-";
+/// The kit's files, once renamed the same way: `IE-Recomp-Game-Kit-<version>-<System>-x64.zip`.
+const KIT_PREFIX: &str = "IE-Recomp-Game-Kit-";
+/// The system as written in the new file names.
+const OS_NAME: &str = if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" };
 pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
 // ---------- releases ----------
@@ -86,7 +97,9 @@ impl Release {
     }
 
     pub fn kit_asset(&self) -> Option<&Asset> {
-        self.asset(|n| n.starts_with("ie-recomp-kit-") && n.ends_with(&format!("-{OS}.zip")))
+        let new = format!("-{OS_NAME}-x64.zip");
+        self.asset(|n| n.starts_with(KIT_PREFIX) && n.ends_with(&new))
+            .or_else(|| self.asset(|n| n.starts_with("ie-recomp-kit-") && n.ends_with(&format!("-{OS}.zip"))))
     }
 
     /// None on macOS: the launcher there is an app bundle, updated by downloading the new disk image.
@@ -95,13 +108,28 @@ impl Release {
             return None;
         }
         let ext = if cfg!(windows) { ".exe" } else { "" };
-        self.asset(|n| n == format!("ie-recomp-{OS}{ext}"))
+        let new = format!("-{OS_NAME}-x64-Portable{ext}");
+        self.asset(|n| n.starts_with(LAUNCHER_PREFIX) && n.ends_with(&new))
+            .or_else(|| self.asset(|n| n == format!("ie-recomp-{OS}{ext}")))
     }
 
     /// The Windows installer (NSIS), published next to the single file since 0.1.1.
     pub fn setup_asset(&self) -> Option<&Asset> {
-        if cfg!(windows) { self.asset(|n| n == SETUP) } else { None }
+        if !cfg!(windows) {
+            return None;
+        }
+        self.asset(is_setup)
     }
+
+    /// The release's checksums file.
+    fn sums_asset(&self) -> Option<&Asset> {
+        self.asset(|n| (n.starts_with(LAUNCHER_PREFIX) || n.starts_with(KIT_PREFIX)) && n.ends_with("-SHA256.txt"))
+            .or_else(|| self.asset(|n| n == SUMS))
+    }
+}
+
+fn is_setup(name: &str) -> bool {
+    name == SETUP || (name.starts_with(LAUNCHER_PREFIX) && name.ends_with("-Windows-x64-Setup.exe"))
 }
 
 pub fn parse_version(s: &str) -> Option<semver::Version> {
@@ -224,8 +252,8 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
 
 /// Downloads a release file and checks it against the same release's `sha256sums.txt`.
 fn fetch_checked(rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
-    let sums_asset = rel.asset(|n| n == SUMS).ok_or(fail("updates.noChecksums"))?;
-    let sums_path = dest.with_file_name(SUMS);
+    let sums_asset = rel.sums_asset().ok_or(fail("updates.noChecksums"))?;
+    let sums_path = dest.with_file_name(&sums_asset.name);
     download(sums_asset, &sums_path, &mut |_| {})?;
     let sums = std::fs::read_to_string(&sums_path).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(&sums_path);
@@ -392,7 +420,13 @@ pub fn cleanup_old_exe(paths: &Paths) {
     if let Ok(exe) = std::env::current_exe() {
         let _ = std::fs::remove_file(old_exe(&exe));
     }
-    let _ = std::fs::remove_file(paths.downloads().join(SETUP));
+    if let Ok(dir) = std::fs::read_dir(paths.downloads()) {
+        for e in dir.flatten() {
+            if e.file_name().to_str().is_some_and(is_setup) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -428,6 +462,27 @@ mod tests {
         assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "game-v0.2.1");
         assert_eq!(latest_of(&list, Kind::Launcher).unwrap().tag_name, "launcher-v0.1.10");
         assert!(latest_of(&[], Kind::Kit).is_none());
+        // The names since 0.1.28, and the transition release that has both.
+        let new = release("launcher-v0.1.28", &[
+            "IE-Recomp-Launcher-0.1.28-SHA256.txt",
+            "IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe",
+            "IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe",
+            "IE-Recomp-Launcher-0.1.28-Linux-x64-Portable",
+            "IE-Recomp-Launcher-0.1.28-macOS.dmg",
+            "sha256sums.txt", "ie-recomp-windows.exe", SETUP,
+        ]);
+        assert_eq!(new.sums_asset().unwrap().name, "IE-Recomp-Launcher-0.1.28-SHA256.txt");
+        let want = if cfg!(windows) { Some("IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe") } else if cfg!(target_os = "macos") { None } else { Some("IE-Recomp-Launcher-0.1.28-Linux-x64-Portable") };
+        assert_eq!(new.launcher_asset().map(|a| a.name.as_str()), want);
+        if cfg!(windows) {
+            assert_eq!(new.setup_asset().unwrap().name, "IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe");
+        }
+        assert!(is_setup(SETUP) && is_setup("IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe"));
+        assert!(!is_setup("IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe"));
+        assert_eq!(launcher.sums_asset().unwrap().name, "sha256sums.txt");
+        let kit2 = release("game-v0.3.0", &["IE-Recomp-Game-Kit-0.3.0-SHA256.txt", "IE-Recomp-Game-Kit-0.3.0-Windows-x64.zip", "IE-Recomp-Game-Kit-0.3.0-Linux-x64.zip", "IE-Recomp-Game-Kit-0.3.0-macOS-x64.zip"]);
+        assert_eq!(kit2.kit_asset().unwrap().name, format!("IE-Recomp-Game-Kit-0.3.0-{OS_NAME}-x64.zip"));
+        assert_eq!(kit2.sums_asset().unwrap().name, "IE-Recomp-Game-Kit-0.3.0-SHA256.txt");
         // Every version of a series, most recent first, for the notes of past versions.
         let tags: Vec<String> = history_of(&list, Kind::Launcher).into_iter().map(|r| r.tag_name).collect();
         assert_eq!(tags, ["launcher-v0.1.10", "launcher-v0.1.9"]);

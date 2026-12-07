@@ -4,6 +4,15 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.28
+
+### Changed
+- **Clearer file names**: the downloads are now called IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe (the installer), IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe (the launcher alone) and IE-Recomp-Launcher-0.1.28-SHA256.txt (the checksums). Updates find both the new and the old names.
+- **New repository name**: the launcher's page is now github.com/NassCT/ie-recomp. The old address still leads there.
+
+### Fixed
+- **No browser menu**: right-clicking no longer opens a web browser menu (Back, Reload, Print…), and the browser shortcuts (Ctrl+R, F5, Ctrl+P, zoom) do nothing. Text fields keep cut, copy and paste.
+
 ## 0.1.27
 
 ### Added
