@@ -280,6 +280,13 @@
       "desc": "Du launcher et du menu pause du jeu",
       "note": "Le texte du jeu reste dans la langue de ta cartouche : les mods de traduction le changent. Le menu pause suit ce choix quand il existe dans le jeu (anglais, français, portugais), sinon il reste en anglais."
     },
+    "gameText": {
+      "name": "Texte du jeu",
+      "desc": "Les dialogues, menus et sous-titres du jeu",
+      "cartridge": "Cartouche (français)",
+      "note": "Une traduction est un mod : en choisir une l'active et désactive les autres traductions. Pris en compte au prochain lancement du jeu.",
+      "none": "Aucune traduction installée : un mod de traduction (fait avec tools/ie2_text.py du moteur) ajoute sa langue ici une fois dans la page Mods."
+    },
     "screens": {
       "name": "Disposition des écrans",
       "desc": "Comment placer les deux écrans de la DS",

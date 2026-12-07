@@ -36,6 +36,8 @@ export interface Mod {
   example?: boolean;
   /** Comes with the game: always installed, can be turned off (Rust mods.rs). */
   builtin?: boolean;
+  /** A translation of the game's text (type = translation in mod.ini): its language code. */
+  language?: string;
 }
 
 export interface Achievement {

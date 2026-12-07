@@ -21,6 +21,8 @@ pub struct ModInfo {
     pub enabled: bool,
     /// Comes with the game (the kit's mods/): enabled the first time, never uninstalled.
     pub builtin: bool,
+    /// A translation of the game's text (`type = translation` in mod.ini): its language code ("en"), or "".
+    pub language: String,
 }
 
 /// Sort key without capitals or accents ("Écho" before "Zulu").
@@ -86,7 +88,8 @@ pub fn list(root: &Path) -> Vec<ModInfo> {
             let text = read_mod_ini(&e.path(), zip)?; // without mod.ini, it is not a mod
             let get = |k: &str| game::ini_get(&text, "mod", k).unwrap_or_default();
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
-            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false })
+            let language = if get("type") == "translation" { get("language") } else { String::new() };
+            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language })
         })
         .collect();
     out.sort_by_key(|m| (enabled.iter().position(|e| *e == m.id).unwrap_or(usize::MAX), sort_key(&m.name)));
@@ -157,6 +160,26 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// The language of the game's text (feuille de route 4.2.b): the translation mod `id` is enabled and
+/// the other translations turned off; `None` turns them all off (the cartridge's own text).
+pub fn set_translation(root: &Path, id: Option<&str>) -> Result<(), String> {
+    let all = list(root);
+    if let Some(id) = id {
+        if !all.iter().any(|m| m.id == id && !m.language.is_empty()) {
+            return Err(fail("mods.notInFolder").with("id", id).into());
+        }
+    }
+    let others: Vec<&str> = all.iter().filter(|m| !m.language.is_empty() && Some(m.id.as_str()) != id).map(|m| m.id.as_str()).collect();
+    let mut enabled = enabled_list(root);
+    enabled.retain(|e| !others.contains(&e.as_str()));
+    if let Some(id) = id {
+        if !enabled.iter().any(|e| e == id) {
+            enabled.push(id.to_string());
+        }
+    }
+    write_enabled(root, &enabled)
 }
 
 fn set_aside(mods: &Path, id: &str) -> Result<(), String> {
@@ -360,6 +383,23 @@ mod tests {
         assert_eq!((l[0].name.as_str(), l[0].version.as_str()), ("Font HD", "0.4"));
         assert_eq!((l[1].author.as_str(), l[1].description.as_str()), ("Community", "More pitch."));
         assert_eq!(l[2].name, "no-name");
+    }
+
+    #[test]
+    fn one_translation_at_a_time() {
+        let r = root("translation");
+        folder_mod(&r, "english", "[mod]\nname = English\ntype = translation\nlanguage = en\n");
+        folder_mod(&r, "espanol", "[mod]\nname = Español\ntype = translation\nlanguage = es\n");
+        folder_mod(&r, "hd", "[mod]\nname = HD\n");
+        std::fs::write(r.join("ie2.ini"), "[mods]\nenabled = hd,espanol\n").unwrap();
+        assert_eq!(list(&r).iter().find(|m| m.id == "english").unwrap().language, "en");
+        assert_eq!(list(&r).iter().find(|m| m.id == "hd").unwrap().language, "");
+        set_translation(&r, Some("english")).unwrap();
+        assert_eq!(enabled_list(&r), ["hd", "english"]);
+        set_translation(&r, None).unwrap();
+        assert_eq!(enabled_list(&r), ["hd"]);
+        assert!(set_translation(&r, Some("hd")).is_err());
+        std::fs::remove_dir_all(&r).unwrap();
     }
 
     #[test]

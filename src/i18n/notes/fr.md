@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.18
+
+### Ajouts
+- **Langue du texte du jeu** : Paramètres, Langue propose un nouveau choix « Texte du jeu » : le texte français de la cartouche, ou une des traductions installées en mod. Choisir une traduction l'active et désactive les autres ; elle apparaît au prochain lancement du jeu.
+
 ## 0.1.17
 
 ### Ajouts
