@@ -12,6 +12,7 @@ import { Mods } from "./pages/Mods";
 import { Achievements } from "./pages/Achievements";
 import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
+import { Editor } from "./pages/Editor";
 import { games } from "./data/mock";
 import { useUpdates } from "./lib/updates";
 import { currentSave, discordText, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
@@ -36,6 +37,7 @@ const hints: Record<PageId, [Hint, string][]> = {
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["Y", "hints.options"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  editor: [["B", "hints.back"], ["LR", "hints.tabs"]],
   settings: [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]],
 };
 
@@ -236,6 +238,7 @@ export default function App() {
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
+      {page === "editor" && <Editor onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />

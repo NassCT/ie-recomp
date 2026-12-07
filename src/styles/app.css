@@ -495,3 +495,29 @@ i.art { display: block; font-style: normal; }
 .search-box .mi { min-height: 42px; }
 .search-box .mi small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .search-box .mi .tx { min-width: 0; }
+
+/* Editor (roadmap 4.3.b): a long list with a search on top, a form on the right. */
+.ed { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.ed-list { min-height: 0; }
+.ed-search { display: flex; gap: 8px; align-items: center; height: 38px; padding: 0 12px; background: rgba(6, 16, 44, .7); border: 1px solid rgba(120, 190, 255, .2); border-radius: 3px; }
+.ed-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 6px; }
+.ed-row { grid-template-columns: 76px 1fr auto; min-height: 46px; flex-shrink: 0; }
+.ed-row small { display: block; font-size: 11.5px; color: #9fb4dc; }
+.ed-pos { font-family: KS; font-size: 12px; color: var(--yellow); }
+.ed-detail { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px 22px; }
+.ed-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ed-head h2 { font-family: KT; font-weight: 400; font-size: 22px; margin: 0; }
+.ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.ed-grid label, .ed-move label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #9fb4dc; }
+.ed-grid label.ed-tog { flex-direction: row; align-items: center; gap: 12px; }
+.ed input, .ed select { background: rgba(4, 12, 34, .85); color: #fff; border: 1px solid rgba(120, 190, 255, .25); border-radius: 3px; padding: 5px 8px; font: inherit; font-size: 13px; user-select: text; }
+.ed-search input { border: 0; background: none; flex: 1; outline: 0; }
+.ed input:focus, .ed select:focus { outline: 0; border-color: var(--cyan); }
+.ed-num { width: 70px; }
+.ed-table { border-collapse: collapse; font-size: 12.5px; }
+.ed-table th { text-align: left; font-weight: 400; color: #9fb4dc; padding: 2px 10px 2px 0; }
+.ed-table td { padding: 2px 8px 2px 0; }
+.ed-sub { font-family: KS; color: var(--yellow); font-size: 13px; margin-top: 4px; }
+.ed-move { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.ed-move label { flex-direction: row; align-items: center; gap: 8px; }
+.ed-note { font-size: 11.5px; color: #8fa3cb; }

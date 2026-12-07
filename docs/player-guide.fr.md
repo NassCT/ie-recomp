@@ -63,6 +63,10 @@ Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que 
 
 L'onglet Mods installe des mods (un dossier ou un `.zip`), les active, les coupe et règle leurs options. Les mods fournis avec le jeu (comme le texte HD) sont marqués « Fourni avec le jeu » : on peut les couper, pas les désinstaller.
 
+## L'éditeur
+
+L'onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques) et les supertechniques (PT, puissance, élément) de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
+
 ## En cas de problème
 
 | Problème | Que faire |

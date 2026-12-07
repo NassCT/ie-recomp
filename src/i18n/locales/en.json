@@ -18,6 +18,7 @@
     "mods": "Mods",
     "achievements": "Achievements",
     "gallery": "Gallery",
+    "editor": "Editor",
     "settings": "Settings"
   },
   "hints": {
@@ -484,6 +485,71 @@
     "cartridgeFilter": "Nintendo DS cartridge",
     "modFilter": "Mod (.zip)"
   },
+  "editor": {
+    "title": "Editor",
+    "loading": "Reading the cartridge…",
+    "unavailable": "The editor is not available",
+    "players": "Players",
+    "techniques": "Special techniques",
+    "search": "Search by name",
+    "changed_one": "{{count}} change in the editor mod",
+    "changed_other": "{{count}} changes in the editor mod",
+    "save_one": "Save {{count}} change",
+    "save_other": "Save {{count}} changes",
+    "saveNone": "Saved",
+    "saved_one": "Editor mod saved and enabled: {{count}} change",
+    "saved_other": "Editor mod saved and enabled: {{count}} changes",
+    "savedNone": "No change left: the editor mod is turned off",
+    "edited": "changed",
+    "reset": "Game's values",
+    "more": "{{count}} more: narrow the search",
+    "none": "Nothing found",
+    "tip": "Saved as the “Editor” mod: patches over your cartridge's tables, which you can share (Mods page). Takes effect at the next start of the game.",
+    "name": "Name",
+    "short": "Short name",
+    "position": "Position",
+    "element": "Element",
+    "female": "Girl",
+    "level1": "Level 1",
+    "level99": "Level 99",
+    "curve": "Growth",
+    "fp": "FP",
+    "tp": "TP",
+    "power": "Power",
+    "kind": "Type",
+    "moves": "Special techniques",
+    "learnt": "Learnt at level",
+    "learntNote": "Level 100: not learnt by level (a manual or an event).",
+    "nameNote": "Technique names are text: they change with the translations, not here.",
+    "positions": {
+      "GK": "Goalkeeper",
+      "DF": "Defender",
+      "MF": "Midfielder",
+      "FW": "Forward"
+    },
+    "elements": {
+      "wind": "Wind",
+      "wood": "Wood",
+      "fire": "Fire",
+      "earth": "Earth"
+    },
+    "stats": {
+      "kick": "Kick",
+      "body": "Body",
+      "control": "Control",
+      "guard": "Guard",
+      "speed": "Speed",
+      "stamina": "Stamina",
+      "guts": "Guts"
+    },
+    "kinds": {
+      "dribble": "Dribble",
+      "block": "Block",
+      "shoot": "Shoot",
+      "catch": "Catch",
+      "skill": "Skill"
+    }
+  },
   "errors": {
     "fs": {
       "createFailed": "Could not create {{path}}: {{detail}}",
@@ -545,6 +611,12 @@
       "badSha1": "Invalid SHA-1",
       "copyDiskFull": "Could not copy the cartridge (is the disk full?): {{detail}}",
       "copyFailed": "Could not copy the cartridge: {{detail}}"
+    },
+    "editor": {
+      "noCartridge": "Prepare the game first: the editor reads the copied cartridge",
+      "notIe2": "The copied cartridge has no tables of Inazuma Eleven 2 (French)",
+      "badName": "“{{name}}” does not fit: at most 31 letters of the game's font",
+      "badValue": "Invalid {{what}}: {{value}}"
     },
     "prepare": {
       "closeGame": "Close the game before preparing it",

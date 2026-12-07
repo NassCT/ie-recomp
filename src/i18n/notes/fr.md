@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.16
+
+### Ajouts
+- **Éditeur** : un nouvel onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques et le niveau où ils les apprennent) et les supertechniques (PT, puissance, élément), lus dans votre propre cartouche. Vos changements sont gardés comme le mod « Editor », que vous pouvez désactiver à tout moment ou partager : il ne contient que les changements, pas le jeu. Préparez d'abord le jeu ; les changements apparaissent au prochain lancement du jeu.
+
 ## 0.1.15
 
 ### Ajouté

@@ -4,6 +4,7 @@
 pub mod art;
 pub mod backups;
 pub mod cartridge;
+pub mod editor;
 pub mod error;
 pub mod game;
 mod discord;
@@ -281,6 +282,18 @@ fn art_dir() -> Option<String> {
     art::ready(&dirs().art()).map(|p| p.display().to_string())
 }
 
+/// The editor's players and special techniques (editor.rs): the game's, with the editor mod's changes.
+#[tauri::command]
+fn editor_data() -> Result<editor::Data, String> {
+    editor::data(&dirs().cartridge(), &root())
+}
+
+/// Saves the edited players and techniques in the editor mod; returns how many it changes.
+#[tauri::command]
+fn editor_save(players: Vec<editor::Player>, techniques: Vec<editor::Technique>) -> Result<usize, String> {
+    editor::save(&dirs().cartridge(), &root(), editor::Edits { players, techniques })
+}
+
 #[tauri::command]
 fn folders() -> Folders {
     let d = dirs();
@@ -493,7 +506,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }
