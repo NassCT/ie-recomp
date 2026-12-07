@@ -51,4 +51,7 @@ export const editor: EditorData = {
   teams: [{ id: 1, name: "Blue Harbour", captain: 11, places: Array.from({ length: 32 }, (_, i) => (i < 4 ? [11 + i, i + 1] : [0, 0]) as [number, number]), formation: 1 }],
   game_players: [], game_techniques: [], game_teams: [],
   formations: ["4-4-2", "3-5-2", "4-5-1", "3-4-3"],
+  matches: [{ id: 35, number: 37, opponent: 70 }, { id: 36, number: 38, opponent: 1 }],
+  game_matches: [],
+  team_numbers: [[1, "Blue Harbour"], [70, "???"]],
 };

@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.20
+
+### Added
+- **Matches in the editor**: a new Matches tab in the Editor changes the opponent of the story's matches: pick any team, and it plays that match in place of the game's. The place and the story around the match stay the same.
+
 ## 0.1.19
 
 ### Added

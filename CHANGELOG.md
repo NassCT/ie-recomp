@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.20]
+
+### Added
+- **Matches in the editor** (feuille de route 4.1.d, 4.3.b): `Match` (`data_iz/logic/games.dat`, 48 bytes a match: the opponent's team number at 0x00, the match number at 0x2E), `Data.matches`/`game_matches`/`team_numbers` and `Edits.matches` (`serde(default)`: an `editor.json` of 0.1.19 reads); `set_match` accepts only a team number of `team.pkb` (0x20). The mod writes `files/data_iz/logic/games.dat.bps` (the table common to every language). A Matches tab in `Editor.tsx`. Tests: `matches`, `real_cartridge` (match 35 is number 37 against team 70, every match writes back unchanged, the mod read back by the engine's `tools/ie2_data.py export --mod` with Zeus).
+
 ## [0.1.19]
 
 ### Added
