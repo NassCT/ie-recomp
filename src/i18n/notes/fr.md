@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.24
+
+### Ajouts
+- **Formation sur un terrain** : dans l'onglet Équipes de l'Éditeur, la formation de l'équipe est dessinée sur un petit terrain, gardien, défenseurs, milieux et attaquants chacun de sa couleur, et suit la formation choisie.
+
 ## 0.1.23
 
 ### Ajouts

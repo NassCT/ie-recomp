@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.24]
+
+### Added
+- **Formation on a field** (feuille de route 4.1.c): `Data.formation_spots`, each formation's players read in `fmt.pkb` (11 blocks of 136 bytes: the role, 1 GK to 4 FW, then 16 points from 0 to 4 095; the first one is drawn); a `Pitch` (SVG) in the Teams tab. Test: `real_cartridge` ("4-4-2": 1, 4 × 2, 4 × 3, 2 × 4; the goalkeeper at 2 048, 3 985).
+
 ## [0.1.23]
 
 ### Added

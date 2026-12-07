@@ -109,6 +109,8 @@ export interface EditorData {
   game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];
   /** The names of the formations ("4-4-2"), the first one numbered 1. */
   formations: string[];
+  /** Each formation's players: [role (1 GK, 2 DF, 3 MF, 4 FW), x, y], 0 to 4 095, y toward the own goal. */
+  formation_spots?: [number, number, number][][];
   /** Older launchers' Rust sends none of these. */
   matches?: Match[]; game_matches?: Match[];
   /** [team number, team name] of every team: the opponents a match can have. */

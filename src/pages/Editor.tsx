@@ -25,6 +25,21 @@ function Num({ value, max, onChange }: { value: number; max: number; onChange: (
     onChange={(e) => onChange(Math.max(0, Math.min(max, Math.round(Number(e.target.value) || 0))))} />;
 }
 
+const ROLE_COLORS = ["", "#ffd34d", "#2a8bff", "#3ddc84", "#ff4d5a"]; // GK, DF, MF, FW
+
+/** The formation's players on the team's half of the field (fmt.pkb: role and first point of each player). */
+function Pitch({ spots, title }: { spots: [number, number, number][]; title: string }) {
+  return (
+    <svg className="ed-pitch" viewBox="0 1700 4096 2496" role="img" aria-label={title}>
+      <rect x="40" y="1740" width="4016" height="2416" className="ed-pitch-line" />
+      <line x1="40" y1="2048" x2="4056" y2="2048" className="ed-pitch-line" />
+      <circle cx="2048" cy="2048" r="380" className="ed-pitch-line" />
+      <rect x="1100" y="3560" width="1896" height="596" className="ed-pitch-line" />
+      {spots.map(([role, x, y], i) => <circle key={i} cx={x} cy={y} r="120" fill={ROLE_COLORS[role] ?? "#fff"} />)}
+    </svg>
+  );
+}
+
 /** A place of a team: the player typed or picked by name (a list shared by every place), and the shirt number. */
 function Place({ uid, number, names, onChange }: { uid: number; number: number; names: Map<number, string>; onChange: (uid: number, number: number) => void }) {
   const label = (u: number) => (u ? `${names.get(u) ?? "?"} · #${u}` : "");
@@ -274,6 +289,8 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                   {allI.filter((o) => o.kind === kind).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
               ))}
             </div>
+            {v.formation !== undefined && data.formation_spots?.[v.formation - 1]?.length ? (
+              <Pitch spots={data.formation_spots[v.formation - 1]} title={t("editor.formationName", { name: data.formations[v.formation - 1], id: v.formation })} />) : null}
             <div className="ed-sub">{t("editor.places")}</div>
             <div className="ed-place ed-place-head"><span>{t("editor.player")}</span><span>{t("editor.shirt")}</span></div>
             <datalist id="ed-people">{data.players.map((p) => <option key={p.uid} value={`${p.name} · #${p.uid}`} />)}</datalist>
