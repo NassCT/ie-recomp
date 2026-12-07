@@ -273,7 +273,9 @@
       "ready": "{{version}} ready",
       "latest": "latest",
       "check": "New versions",
-      "source": "Read from the launcher's public repository, no account needed"
+      "source": "Read from the launcher's public repository, no account needed",
+      "checking": "Checking…",
+      "checked": "Checked at {{time}}"
     },
     "language": {
       "name": "Language",

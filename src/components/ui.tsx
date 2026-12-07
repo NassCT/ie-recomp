@@ -4,13 +4,13 @@ import { Icon, PlayIcon, type FilledName } from "../icons/Icon";
 
 type SkProps = {
   children?: ReactNode; icon?: FilledName; on?: boolean; size?: "sm" | "lg"; red?: boolean;
-  className?: string; title?: string; type?: "button" | "submit"; onClick?: () => void;
+  className?: string; title?: string; type?: "button" | "submit"; onClick?: () => void; disabled?: boolean;
 };
 /** Slanted button or tab. `on` = chosen item (inner yellow notch). */
-export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick }: SkProps) {
+export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick, disabled }: SkProps) {
   const cls = ["sk", on && "on", size, red && "red", className].filter(Boolean).join(" ");
   return (
-    <button type={type} className={cls} title={title} aria-pressed={on} onClick={onClick}>
+    <button type={type} className={cls} title={title} aria-pressed={on} disabled={disabled} onClick={onClick}>
       {icon && <Icon name={icon} />}{children}
     </button>
   );

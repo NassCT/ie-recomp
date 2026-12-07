@@ -55,8 +55,21 @@ function BackupsSection({ onNote }: { onNote: (n: Note) => void }) {
 function UpdatesSection({ onNews }: { onNews: () => void }) {
   const { t } = useTranslation();
   const [st, setSt] = useState<UpdateStatus | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const load = () => updateStatus().then(setSt).catch(() => {});
   useEffect(() => { load(); }, []);
+  // The check gives visible feedback: a busy label, then the time of the last check.
+  const check = () => {
+    setChecking(true);
+    const start = Date.now();
+    updateStatus().then(setSt).catch(() => {}).finally(() => {
+      setTimeout(() => {
+        setChecking(false);
+        setCheckedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      }, Math.max(0, 600 - (Date.now() - start)));
+    });
+  };
   if (!st) return null;
   const line = (k: "launcher" | "kit") => {
     const v = st[k];
@@ -72,8 +85,8 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
       {line("launcher")}
       {line("kit")}
       {st.error && <p className="msg-err">{errorText(st.error, t)}</p>}
-      <div className="opt"><div className="tx"><b>{t("settings.updates.check")}</b><small>{t("settings.updates.source")}</small></div>
-        <Sk size="sm" icon="refresh" onClick={load}>{t("update.check")}</Sk></div>
+      <div className="opt"><div className="tx"><b>{t("settings.updates.check")}</b><small>{checkedAt ? t("settings.updates.checked", { time: checkedAt }) : t("settings.updates.source")}</small></div>
+        <Sk size="sm" icon="refresh" disabled={checking} onClick={check}>{checking ? t("settings.updates.checking") : t("update.check")}</Sk></div>
     </>
   );
 }
