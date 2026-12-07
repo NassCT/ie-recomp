@@ -65,7 +65,7 @@ L'onglet Mods installe des mods (un dossier ou un `.zip`), les active, les coupe
 
 ## L'éditeur
 
-L'onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques) et les supertechniques (PT, puissance, élément) de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
+L'onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques) les supertechniques (PT, puissance, élément) et les équipes (nom, capitaine, joueurs et numéros) de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
 
 ## En cas de problème
 

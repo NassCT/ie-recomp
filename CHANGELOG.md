@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.17]
+
+### Added
+- **Teams in the editor** (feuille de route 4.3.b): `team.pkb` (name, captain, the 32 places: player uid and shirt number; the place byte and the byte not understood are kept) and `unitno.dat` (each player's uid, now in `Player`) read by `editor.rs`, written as `team.pkb.bps` in the editor mod; a Teams tab in `Editor.tsx`, the players picked by name from one shared list. Tests: `read_tables`, `edit_and_keep_the_rest`, `the_mod`; `real_cartridge` checks Royal Academy (Joseph King captain and in goal) and that every team writes back unchanged.
+
 ## [0.1.16]
 
 ### Added

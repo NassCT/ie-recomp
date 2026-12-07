@@ -548,7 +548,17 @@
       "shoot": "Shoot",
       "catch": "Catch",
       "skill": "Skill"
-    }
+    },
+    "teams": "Teams",
+    "teamName": "Team name",
+    "captain": "Captain",
+    "places": "Players",
+    "player": "Player (type a name)",
+    "shirt": "Shirt",
+    "members_one": "{{count}} player",
+    "members_other": "{{count}} players",
+    "teamNote": "Your own team is kept in your save: these changes show for the teams you meet, and for yours in a new game.",
+    "colon": ": "
   },
   "errors": {
     "fs": {

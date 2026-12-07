@@ -71,7 +71,8 @@ export interface Language {
 
 /** A player of the editor (Rust editor.rs): FP, TP and stats are [level 1, level 99, growth curve]. */
 export interface Player {
-  id: number; name: string; short: string; team: number;
+  /** uid: its number in the teams (read-only). */
+  id: number; uid: number; name: string; short: string; team: number;
   position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
   fp: [number, number, number]; tp: [number, number, number];
   /** Kick, body, control, guard, speed, stamina, guts. */
@@ -85,4 +86,10 @@ export type Element = "" | "wind" | "wood" | "fire" | "earth";
 export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element }
 
 /** What the editor shows: the game with the editor mod's changes, and the game's own records of what it changes. */
-export interface EditorData { players: Player[]; techniques: Technique[]; game_players: Player[]; game_techniques: Technique[] }
+/** A team: captain (a player uid) and its 32 places, [player uid (0: empty), shirt number]. */
+export interface Team { id: number; name: string; captain: number; places: [number, number][] }
+
+export interface EditorData {
+  players: Player[]; techniques: Technique[]; teams: Team[];
+  game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];
+}

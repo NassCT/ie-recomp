@@ -290,8 +290,8 @@ fn editor_data() -> Result<editor::Data, String> {
 
 /// Saves the edited players and techniques in the editor mod; returns how many it changes.
 #[tauri::command]
-fn editor_save(players: Vec<editor::Player>, techniques: Vec<editor::Technique>) -> Result<usize, String> {
-    editor::save(&dirs().cartridge(), &root(), editor::Edits { players, techniques })
+fn editor_save(players: Vec<editor::Player>, techniques: Vec<editor::Technique>, teams: Vec<editor::Team>) -> Result<usize, String> {
+    editor::save(&dirs().cartridge(), &root(), editor::Edits { players, techniques, teams })
 }
 
 #[tauri::command]

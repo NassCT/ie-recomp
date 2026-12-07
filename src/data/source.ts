@@ -6,7 +6,7 @@ import * as mock from "./mock";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
-import type { EditorData, Mod, Player, Save, Shot, Technique } from "./types";
+import type { EditorData, Mod, Player, Save, Shot, Team, Technique } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -262,7 +262,7 @@ export async function editorData(): Promise<EditorData> {
 }
 
 /** Saves the edited records in the editor mod (mods/editor), enabled; returns how many it changes. */
-export async function editorSave(players: Player[], techniques: Technique[]): Promise<number> {
-  if (!inTauri) { console.info("Browser: save the editor mod", players, techniques); return players.length + techniques.length; }
-  return invoke<number>("editor_save", { players, techniques });
+export async function editorSave(players: Player[], techniques: Technique[], teams: Team[]): Promise<number> {
+  if (!inTauri) { console.info("Browser: save the editor mod", players, techniques, teams); return players.length + techniques.length + teams.length; }
+  return invoke<number>("editor_save", { players, techniques, teams });
 }

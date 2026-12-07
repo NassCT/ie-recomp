@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.17
+
+### Ajouts
+- **Équipes dans l'éditeur** : l'onglet Éditeur modifie aussi les équipes : leur nom, leur capitaine et leurs joueurs avec leurs numéros de maillot (tapez le nom d'un joueur pour le choisir). Votre propre équipe est gardée dans votre sauvegarde : les changements valent pour les équipes que vous affrontez, et pour la vôtre dans une nouvelle partie.
+
 ## 0.1.16
 
 ### Ajouts

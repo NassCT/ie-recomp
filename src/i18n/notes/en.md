@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.17
+
+### Added
+- **Teams in the editor**: the Editor tab now changes the teams too: their name, their captain and their players with their shirt numbers (type a player's name to pick them). Your own team is kept in your save, so the changes show for the teams you meet, and for yours in a new game.
+
 ## 0.1.16
 
 ### Added

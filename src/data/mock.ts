@@ -38,7 +38,7 @@ export const version = { current: "0.2.0", available: "0.3.0" };
 
 // The editor in the browser: made-up players and techniques (the real ones come from the player's cartridge).
 const player = (id: number, name: string, position: Player["position"], element: Player["element"], lead: number): Player => ({
-  id, name, short: name.split(" ")[0], team: 1, position, element, female: false, fp: [60, 180, 2], tp: [50, 160, 3],
+  id, uid: id + 10, name, short: name.split(" ")[0], team: 1, position, element, female: false, fp: [60, 180, 2], tp: [50, 160, 3],
   stats: Array.from({ length: 7 }, (_, i) => [12 + (i === lead ? 6 : 0), 60 + (i === lead ? 18 : 0), 2] as [number, number, number]),
   techniques: [[1, 1], [2, 12], [0, 0], [0, 0]],
 });
@@ -48,5 +48,6 @@ export const editor: EditorData = {
   techniques: [{ id: 1, name: "Big Wall", kind: "catch", tp: 20, power: 40, element: "earth" },
     { id: 2, name: "Comet Kick", kind: "shoot", tp: 30, power: 55, element: "fire" },
     { id: 3, name: "Gust Step", kind: "dribble", tp: 15, power: 30, element: "wind" }],
-  game_players: [], game_techniques: [],
+  teams: [{ id: 1, name: "Blue Harbour", captain: 11, places: Array.from({ length: 32 }, (_, i) => (i < 4 ? [11 + i, i + 1] : [0, 0]) as [number, number]) }],
+  game_players: [], game_techniques: [], game_teams: [],
 };
