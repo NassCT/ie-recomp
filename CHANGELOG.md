@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **README** (feuille de route 6.3): a player-facing page with the logo, badges, install steps, features, status, screenshots of the launcher (sample data, no game images), help and credits; French version in `docs/lang/README.fr.md`; the developer sections moved to `docs/development.md`.
+
 ## [0.1.27]
 
 ### Added

@@ -1,97 +1,115 @@
-# Inazuma Eleven Recomp: the launcher
+<p align="center">
+  <img src="docs/media/logo.png" alt="IE Recomp" width="140">
+</p>
 
-The launcher of **Inazuma Eleven Recomp** (IE Recomp), the PC port of the *Inazuma Eleven* series (for now *Inazuma Eleven 2*). It is made with [Tauri 2](https://tauri.app) (Rust) and React + TypeScript.
+<h1 align="center">Inazuma Eleven Recomp</h1>
 
-> ⚠️ **No game data in this repository**: no ROM (`.nds`), no save (`.sav`), no extracted image. The illustrations are read from **the player's** cartridge, on their PC. Never force one of these files with `git add -f`.
+<h3 align="center">Inazuma Eleven, native on PC.</h3>
+<p align="center">The DS game rebuilt for your computer from your own cartridge: sharper, smoother, moddable.</p>
 
-## Install and play
+<p align="center">
+  <a href="#install"><b>Install</b></a> · <a href="#features">Features</a> ·
+  <a href="#status">Status</a> · <a href="#how-it-works">How it works</a> ·
+  <a href="#help">Help</a> · <a href="#credits">Credits</a>
+</p>
 
-1. **Download the installer**: [ie-recomp-setup.exe](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe) (Windows 10 and 11).
-2. **Run it.** Windows may show "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". You do not need to be an administrator.
-3. **Open Inazuma Eleven Recomp** from the Start menu (type "Inazuma" in the Windows search) or the desktop shortcut. At first launch, it downloads the game kit (a few MB).
-4. **Give your cartridge** of the French *Inazuma Eleven 2* (the `.nds` file): drag it onto the window or click "Choose the cartridge". The launcher checks it, keeps a copy and builds the game for your PC, in a few minutes. Your original file does not move.
-5. **Play**: "New game", or import a save.
+<p align="center">
+  <a href="https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp-launcher?filter=launcher-*&label=download&color=1f8fff" alt="Download IE Recomp"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/game-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, French version">
+  <a href="https://github.com/NassCT/ie-recomp-launcher/releases"><img src="https://img.shields.io/github/downloads/NassCT/ie-recomp-launcher/total?label=downloads&color=0ab887" alt="Downloads"></a>
+</p>
 
-The game is never downloaded: it is built on your PC from your cartridge. This repository provides no ROM and no game file.
+<p align="center"><sub><b>English</b> · <a href="docs/lang/README.fr.md">Français</a></sub></p>
 
-Controls, settings, troubleshooting and credits: the [player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)).
+**Free, no account, nothing to download but the launcher.** Give it your cartridge and it builds the game for your PC, in a few minutes.
 
-### Updates
+<p align="center">
+  <img src="docs/media/launcher-home.webp" width="900" alt="The IE Recomp launcher: home screen with the Continue button and the selected save">
+  <br><sub>Pick up your game where you left it.</sub>
+</p>
 
-When a new version is ready, the **Update** button lights up (at the top, and in Settings, Updates). One click is enough:
-- **the launcher**: the installer runs on its own, then the launcher restarts;
-- **the game** (the kit): it is downloaded, then the game is rebuilt from your cartridge.
+## Install
 
-Each downloaded file is checked (SHA-256 checksum) before it is installed. No account is needed.
+**[Download IE Recomp for Windows →](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe)**
 
-### Uninstall
+1. **Run the installer.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed.
+2. **Open Inazuma Eleven Recomp** from the Start menu. At first launch it downloads the game kit (a few MB).
+3. **Give your cartridge**: the `.nds` file of the French *Inazuma Eleven 2*. Drag it onto the window or click "Choose the cartridge". The launcher checks it and builds the game; your file does not move.
+4. **Play**: "New game", or import your save (`.sav`).
 
-Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your saves, settings and screenshots stay on your PC (see below).
+<sub>Files: `ie-recomp-setup.exe` (installer) · `ie-recomp-windows.exe` (launcher alone) · `sha256sums.txt`</sub>
 
-### Where your files are
+Updates come with one click on **Update**, for the launcher and the game. Every file is checked (SHA-256) before it is installed.
 
-The player's data is kept apart from the launcher, so that a reinstall loses none of it:
+## Features
+
+| | |
+| --- | --- |
+| 🖥️ **Native PC game** | No emulator: the game's code is translated for your processor. |
+| 🔍 **Sharper picture** | 3D up to ×8, smooth textures, 60 fps 3D (prototype), FSR 1 and SMAA, wide 16:9 or stacked screens. |
+| 🎮 **Keyboard and gamepad** | Ready to play, buttons placed as on a Nintendo controller, fast-forward and rewind. |
+| 💾 **Your saves, safe** | In-game saves, savestates, a backup before every game; import, duplicate and export. |
+| 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, set options. HD text and HD texture packs. |
+| ✏️ **Editor** | Players, special techniques, teams, kits, story matches, items and shops, saved as a mod you can share. |
+| 🏆 **Achievements and gallery** | Achievements, and your screenshots in one place. |
+| 💬 **Discord** | Your profile shows the chapter, the place and the score of your match. |
+| 🌍 **Your language** | Launcher in English and French; anyone can add a language. |
+
+<p align="center">
+  <img src="docs/media/launcher-saves.webp" width="440" alt="The Saves tab: the list of saves and the selected save with its level, roster, time and achievements">
+  &nbsp;
+  <img src="docs/media/launcher-editor.webp" width="440" alt="The Editor tab: a player with their name, position, element and stats">
+  <br><sub>Saves and the editor, shown with the launcher's sample data and no game images.</sub>
+</p>
+
+## Status
+
+| Game | Version | State |
+| --- | --- | --- |
+| **Inazuma Eleven 2: Fire Storm** | French (`.nds`) | ✅ Playable. Automated tests play the story from the start to chapter 2 at every change. |
+| Other *Inazuma Eleven* games | | 🔜 Later |
+
+| System | State |
+| --- | --- |
+| **Windows 10 / 11** | ✅ Installer |
+| **Linux** | 🔧 Game kit ready; build the launcher from source ([development](docs/development.md)) |
+| **macOS** | 🔜 Later |
+
+Found a bug? [Report it](https://github.com/NassCT/ie-recomp-launcher/issues/new) with what you were doing and, if you can, a screenshot.
+
+## How it works
+
+The DS game is **statically recompiled**: each of its 14,633 functions is translated once from ARM code to C++, then compiled for your PC. The parts of the DS the game talks to (the screens, 2D and 3D, sound, touch screen, saves) are rebuilt in the engine, which adds what a DS cannot do: high resolution, filters, mods.
+
+**The game is never downloaded.** It is built on your PC, from your cartridge. This repository holds no ROM, no save and no game image; the pictures in the launcher are read from your own cartridge.
+
+## Help
+
+[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp-launcher/issues/new)
+
+<details>
+<summary><b>Where your files are</b></summary>
+
+Your data is kept apart from the launcher, so a reinstall loses none of it.
 
 | What | Windows | Linux |
 |---|---|---|
-| settings (`ie2.ini`, `launcher.json`), `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| settings, `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | screenshots | `Pictures\IE Recomp` | `~/Pictures/IE Recomp` |
-| the copied cartridge (`cartridge/`), the kit (`kit/`), the prepared game (`game/`) | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| the copied cartridge, the kit, the prepared game | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-The launcher itself is installed in `%LOCALAPPDATA%\Inazuma Eleven Recomp`. Before each game, a safety copy of the saves is made in `backups/`.
+To uninstall: Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your saves, settings and screenshots stay.
 
-## How it is made
+</details>
 
-The launcher uses [Tauri 2](https://tauri.app) (Rust) and React + TypeScript. The game engine (the translator of the cartridge's code and the runtime) is a separate project, still private; this repository publishes its compiled **kit** in its releases.
+## Support IE Recomp
 
-The releases of this repository:
-- `launcher-vX.Y.Z`: `ie-recomp-setup.exe` (the installer), `ie-recomp-windows.exe` (the launcher alone) and `sha256sums.txt`;
-- `game-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
+**Like the project?** A ⭐ on this repository helps other players find it. Bug reports and translations help just as much.
 
-To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only source of the number) and push to `main`: `.github/workflows/version.yml` builds the installer on GitHub and publishes it if that version does not exist yet.
+## Credits
 
-## Run in development
+- The recompilation started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence), with [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
 
-You need [Node.js](https://nodejs.org) 20 or later and [Rust](https://rustup.rs). On Linux, you also need Tauri's libraries (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
-
-```bash
-npm install
-npm run tauri dev     # the real launcher window
-npm run dev           # only the interface, in the browser (http://localhost:1420)
-IE_RECOMP_DIR=/path/to/game npm run tauri dev   # everything in a single folder (game, saves, mods)
-IE_SDK_DIR=/path/to/kit npm run tauri dev       # your own kit, instead of the downloaded one
-```
-
-In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates.
-
-Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git.
-
-## Check
-
-```bash
-npm test              # translations + TypeScript types
-cd src-tauri && cargo test --lib   # saves, preparation, updates (files made by the tests)
-npm run build         # production interface (dist/)
-npm run tauri build   # full application and its installer (NSIS on Windows)
-```
-
-## Layout
-
-| Folder | Contents |
-|---|---|
-| `src/styles/app.css` | All the style, with the design rules at the top of the file |
-| `src/icons/` | The icons, drawn for the project |
-| `src/components/` | Top bar, tabs, footer, menus, building blocks (`ui.tsx`) |
-| `src/pages/` | One page per tab |
-| `src/i18n/` | The translations: one JSON file per language in `locales/` |
-| `src/data/` | The data types, access to the Rust side and the browser examples |
-| `src-tauri/` | The Rust side: folders, saves, game preparation (`prepare.rs`), updates (`updates.rs`) |
-| `scripts/check-i18n.mjs` | The translation check |
-
-## Translate the launcher
-
-Anyone can add their language, without knowing how to program: see [docs/adding-a-language.md](docs/adding-a-language.md).
-
-## Fonts
-
-Kanit and Barlow Semi Condensed, under the free SIL OFL 1.1 licence (`src/assets/fonts/`).
+<sub>*Inazuma Eleven* is a series by LEVEL-5. IE Recomp is an unofficial fan project, not affiliated with LEVEL-5 or Nintendo. It provides no game data: you need your own cartridge.</sub>
