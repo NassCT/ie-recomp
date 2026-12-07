@@ -67,7 +67,7 @@ A translation of the game's text is a mod too: once installed, pick it in Settin
 
 ## Editor
 
-The Editor tab changes the players (names, position, element, FP, TP, stats, special techniques), the special techniques (TP, power, element) the teams (name, captain, formation, players and shirt numbers), the opponent of each match of the story, the items (price, what a drink or food gives back) and what each shop sells, from your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game.
+The Editor tab changes the players (names, position, element, FP, TP, stats, special techniques), the special techniques (TP, power, element) the teams (name, captain, formation, kits, boots and gloves, players and shirt numbers), the opponent of each match of the story, the items (price, what a drink or food gives back) and what each shop sells, from your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game.
 
 ## Troubleshooting
 
