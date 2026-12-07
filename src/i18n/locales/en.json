@@ -313,6 +313,10 @@
       "name": "Smoother 3D (60 fps)",
       "desc": "The 3D at 60 frames per second instead of 30, one frame later. Only above ×1"
     },
+    "textures": {
+      "name": "Smooth textures",
+      "desc": "The pictures on the 3D are filtered instead of showing their pixels (the DS does not filter). Only above ×1"
+    },
     "popups": {
       "name": "Achievement notifications",
       "desc": "A notice in the corner of the screen when you unlock an achievement"

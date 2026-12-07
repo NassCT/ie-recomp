@@ -50,6 +50,7 @@ Dans le launcher (Réglages, Affichage) ou le menu pause (Affichage) :
 
 - **Résolution de la 3D** : ×1 est celle de la DS, ×2 (par défaut) à ×8 affinent la 3D. À partir de ×4, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
 - **3D plus fluide (60 i/s)** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement avec une résolution de la 3D au-dessus de ×1.
+- **Textures lissées** : les images de la 3D sont filtrées au lieu de montrer leurs pixels (la DS ne filtre pas). Seulement avec une résolution de la 3D au-dessus de ×1 ; demande un peu plus au processeur.
 - **Disposition des écrans** : écran large 16:9 (les deux petits écrans d'un côté, l'écran du bas agrandi) ou les deux écrans l'un sur l'autre.
 - **Filtre** : nearest (pixels nets), linear (lissé), sharp, ou lcd (avec la grille de l'écran DS).
 - **API graphique** : auto est le bon choix. Vulkan et Direct3D 12 (bêta) ajoutent l'anticrénelage (FXAA, SMAA) et l'agrandissement AMD FSR 1.
