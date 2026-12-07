@@ -1,0 +1,83 @@
+# Guide du joueur
+
+Comment jouer à **Inazuma Eleven Recomp** une fois installé (l'installation : voir le [README](../README.md#install-and-play)). Traduction de [player-guide.md](player-guide.md).
+
+## Les commandes
+
+Chaque touche et chaque bouton se change dans le menu pause du jeu (pages Commandes et Raccourcis), ou dans `ie2.ini`.
+
+### Clavier
+
+| DS | Touche |
+|---|---|
+| Croix | Flèches |
+| A | X |
+| B | Z |
+| X | S |
+| Y | A |
+| L | Q |
+| R | W |
+| Start | Entrée |
+| Select | Maj droite ou Retour arrière |
+
+Le **clic gauche** de la souris touche l'écran du bas (le stylet).
+
+| Raccourci | Touche |
+|---|---|
+| Menu pause (réglages, sauvegardes rapides, succès) | Échap |
+| Pause sans menu (deux fois vite : fige l'image) | P |
+| Avance rapide (maintenir / marche-arrêt) | Tab / F2 |
+| A automatique, pour passer les messages (maintenir / marche-arrêt) | C / F3 |
+| Retour en arrière (maintenir) | R |
+| Sauvegarde rapide : sauver / charger | F5 / F9 |
+| Sauvegarde rapide : emplacement précédent / suivant (1 à 5) | F6 / F7 |
+| Capture d'écran | F12 |
+| Plein écran | F11 |
+
+### Manette
+
+Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la DS = bouton de droite, B = bas, X = haut, Y = gauche. L et R sont les gâchettes hautes, Start et Select les boutons Start et Back, la croix et le stick gauche déplacent. La **gâchette droite** fait l'avance rapide, la **gâchette gauche** le A automatique, le bouton Guide (Home) ouvre le menu pause.
+
+## Sauvegardes et sauvegardes rapides
+
+- **La sauvegarde du jeu** est celle que tu fais dans le jeu, comme sur DS. Elle est dans ton dossier de données (`saves/`) et passe les mises à jour. Le launcher copie tes sauvegardes dans `backups/` avant chaque partie.
+- **Les sauvegardes rapides** (F5 / F9, ou le menu pause) figent le jeu à n'importe quel moment. Elles ne marchent qu'avec la version du jeu qui les a faites : après une mise à jour, le jeu dit qu'un emplacement vient « d'une autre version » et tu repars de ta sauvegarde du jeu. C'est un confort, pas ta seule sauvegarde.
+- **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (launcher : Réglages, Commandes).
+
+## L'image
+
+Dans le launcher (Réglages, Affichage) ou le menu pause (Affichage) :
+
+- **Résolution de la 3D** : ×1 est celle de la DS, ×2 (par défaut) à ×8 affinent la 3D. À partir de ×4, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
+- **3D plus fluide (60 i/s)** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement avec une résolution de la 3D au-dessus de ×1.
+- **Disposition des écrans** : écran large 16:9 (les deux petits écrans d'un côté, l'écran du bas agrandi) ou les deux écrans l'un sur l'autre.
+- **Filtre** : nearest (pixels nets), linear (lissé), sharp, ou lcd (avec la grille de l'écran DS).
+- **API graphique** : auto est le bon choix. Vulkan et Direct3D 12 (bêta) ajoutent l'anticrénelage (FXAA, SMAA) et l'agrandissement AMD FSR 1.
+
+## Discord
+
+Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que tu joues : le chapitre, le niveau de ton équipe, où tu es (la région, comme Tokyo, et le lieu), si tu explores, si tu es en match (avec le score) ou si tu regardes une cinématique. Rien ne part sur Internet en dehors de ce que Discord affiche. Pour l'activer ou le couper : launcher, Réglages, À propos.
+
+## Les mods
+
+L'onglet Mods installe des mods (un dossier ou un `.zip`), les active, les coupe et règle leurs options. Les mods fournis avec le jeu (comme le texte HD) sont marqués « Fourni avec le jeu » : on peut les couper, pas les désinstaller.
+
+## En cas de problème
+
+| Problème | Que faire |
+|---|---|
+| Windows dit « Windows a protégé votre ordinateur » | L'installateur n'est pas signé. Clique sur « Informations complémentaires », puis « Exécuter quand même ». |
+| La cartouche est refusée | IE Recomp demande la cartouche française d'*Inazuma Eleven 2* (`.nds`). Le launcher dit quel jeu il a reconnu. Un fichier modifié ou abîmé est refusé. |
+| La préparation échoue | Clique sur « Réessayer ». Le bouton « Journal » ouvre `logs/` : envoie `preparation.log` avec ton signalement. |
+| Le jeu est lent | Baisse la résolution de la 3D (Réglages, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
+| Pas de son | Vérifie le volume (launcher : Réglages, Son ; menu pause : Son) et la sortie son de Windows. |
+| Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
+| Le jeu ne démarre pas du tout | Dans le launcher, Réglages, Dossiers, ouvre le dossier du jeu : son dossier `logs/` a un fichier par session. Envoie le dernier avec ton signalement. |
+
+**Signaler un bug** : sur la page GitHub du launcher (Issues), avec ce que tu faisais, une capture (F12) et si possible le fichier du journal. **N'envoie jamais ta cartouche ni une copie du jeu.**
+
+## Crédits
+
+- Le moteur de recompilation est parti de [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licence MIT).
+- [SDL 3](https://libsdl.org) (licence zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, les polices Kanit et Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) et React pour le launcher. Les licences complètes sont dans le dossier `licenses/` du kit du jeu.
+- *Inazuma Eleven* est une série de LEVEL-5. IE Recomp est un projet de fans non officiel, sans lien avec LEVEL-5 ni Nintendo. Il ne fournit aucune donnée du jeu : il faut ta propre cartouche.
