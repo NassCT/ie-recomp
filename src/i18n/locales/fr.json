@@ -273,7 +273,9 @@
       "ready": "{{version}} prête",
       "latest": "c’est la dernière",
       "check": "Nouvelles versions",
-      "source": "Lues sur le dépôt public du launcher, sans compte"
+      "source": "Lues sur le dépôt public du launcher, sans compte",
+      "checking": "Vérification…",
+      "checked": "Vérifié à {{time}}"
     },
     "language": {
       "name": "Langue",

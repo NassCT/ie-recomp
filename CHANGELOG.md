@@ -7,6 +7,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Changed
 - **New Discord invitation**: the README and the FAQ link to the rebuilt IE Recomp server (discord.gg/f9UvJyygQt); the old invitation no longer works.
 - **Scrollbars in the launcher's style**: thin, rounded, cyan on hover, everywhere something scrolls, instead of the browser's white bar with arrows.
+- **Settings › Updates › Check shows that it worked**: the button reads « Checking… » while it asks GitHub, then the line shows the time of the check. Before, it refreshed silently and looked like it did nothing.
 - **Old file names no longer published**: from 0.1.29, a release has only the `IE-Recomp-Launcher-…` files. 0.1.28 stays the bridge: a launcher up to 0.1.27 must update to 0.1.28 first, or be downloaded again.
 
 ## [0.1.28]
