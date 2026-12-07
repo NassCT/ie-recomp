@@ -264,6 +264,11 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               {v.formation !== undefined && data.formations.length > 0 && <label>{t("editor.formation")}<select value={v.formation} onChange={(e) => editTm((n) => { n.formation = Number(e.target.value); })}>
                 {data.formations.map((f, i) => ({ f, id: i + 1 })).filter(({ f, id }) => /^[0-9-]+$/.test(f) || id === v.formation)
                   .map(({ f, id }) => <option key={id} value={id}>{t("editor.formationName", { name: f, id })}</option>)}</select></label>}
+              {v.equipment && allI.length > 0 && (["boots", "boots", "gloves"] as const).map((kind, i) => (
+                <label key={i}>{t(i === 1 ? "editor.boots2" : `editor.${kind}`)}<select value={v.equipment![i]} onChange={(e) => editTm((n) => { n.equipment![i] = Number(e.target.value); })}>
+                  {!allI.some((o) => o.id === v.equipment![i] && o.kind === kind) && <option value={v.equipment![i]}>{itemName.get(v.equipment![i]) ?? `#${v.equipment![i]}`}</option>}
+                  {allI.filter((o) => o.kind === kind).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+              ))}
             </div>
             <div className="ed-sub">{t("editor.places")}</div>
             <div className="ed-place ed-place-head"><span>{t("editor.player")}</span><span>{t("editor.shirt")}</span></div>

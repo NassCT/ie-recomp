@@ -601,7 +601,10 @@
       "bracelet": "Bracelet",
       "pendant": "Pendentif",
       "other": "Autre"
-    }
+    },
+    "boots": "Crampons",
+    "boots2": "Seconds crampons",
+    "gloves": "Gants"
   },
   "errors": {
     "fs": {

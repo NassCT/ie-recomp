@@ -90,6 +90,9 @@ pub struct Team {
     /// before 0.1.19: the game's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub formation: Option<u16>,
+    /// Boots, boots and gloves the players wear: items of `item.dat` (0x30). None before 0.1.22.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<[u16; 3]>,
 }
 
 /// A match of `games.dat`: its number and the opponent, a team number (`team.pkb` 0x20).
@@ -333,6 +336,7 @@ impl Tables {
             captain: u16_at(r, 0x2E),
             places: (0..PLACES).map(|i| [u16_at(r, 0x40 + i * 8), r[0x42 + i * 8] as u16]).collect(),
             formation: Some(u16_at(r, 0x22)),
+            equipment: Some([u16_at(r, 0x30), u16_at(r, 0x32), u16_at(r, 0x34)]),
         }
     }
 
@@ -433,6 +437,10 @@ impl Tables {
         if let Some(f) = t.formation.filter(|&f| f == 0 || (formations > 0 && f as usize > formations)) {
             return Err(fail("editor.badValue").with("what", "formation").with("value", f).into());
         }
+        let items = self.item.len() / ITEM;
+        if let Some(bad) = t.equipment.iter().flatten().find(|&&i| items > 0 && i as usize >= items) {
+            return Err(fail("editor.badValue").with("what", "equipment").with("value", bad).into());
+        }
         let r = &mut self.team[t.id as usize * TEAM..][..TEAM];
         if decode(&r[..NAME_SIZE]) != t.name {
             r[..NAME_SIZE].fill(0);
@@ -441,6 +449,11 @@ impl Tables {
         put16(r, 0x2E, t.captain);
         if let Some(f) = t.formation {
             put16(r, 0x22, f);
+        }
+        if let Some(e) = t.equipment {
+            for (i, item) in e.iter().enumerate() {
+                put16(r, 0x30 + i * 2, *item);
+            }
         }
         for (i, [uid, number]) in t.places.iter().enumerate() {
             put16(r, 0x40 + i * 8, *uid);
@@ -983,6 +996,8 @@ mod tests {
             copy.set_shop(&sh).unwrap();
         }
         assert!(copy.item == t.item && copy.shop == t.shop);
+        let raimon = t.team(0).equipment.unwrap().map(|i| t.item(i).name);
+        assert_eq!(raimon, ["Crampons Raimon", "Crampons Raimon", "Gants Raimon"]);
         // A mod to check with the engine's tools (tools/ie2_data.py export … --mod DIR).
         if let Ok(dir) = std::env::var("IE_TEST_EDITOR_OUT") {
             let mut m = mark.clone();
