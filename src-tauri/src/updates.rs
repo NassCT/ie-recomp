@@ -1,5 +1,5 @@
 //! Updates (roadmap 2.3.c, decision record 0006): the game kit and the launcher come from the
-//! releases of the **public** repository `NassCT/ie-recomp-launcher`, with no account or token:
+//! releases of the **public** repository `NassCT/ie-recomp`, with no account or token:
 //! the player downloads the launcher, starts it, and receives its updates. The engine stays
 //! private: its kit is published here (no game, no data).
 //!
@@ -21,7 +21,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// The public releases repository.
-pub const RELEASES: &str = "NassCT/ie-recomp-launcher";
+pub const RELEASES: &str = "NassCT/ie-recomp";
 const API: &str = "https://api.github.com";
 const SUMS: &str = "sha256sums.txt";
 

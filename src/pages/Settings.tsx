@@ -219,7 +219,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   else if (section === "about") body = (
     <>
       <div className="opt"><div className="tx"><b>{t("settings.about.versions")}</b><small>{t("settings.about.versionsValue", { launcher: ver.launcher ?? "—", kit: ver.kit ?? "—" })}</small></div></div>
-      <div className="opt"><div className="tx"><b>{t("settings.about.source")}</b><small className="path">github.com/NassCT/ie-recomp-launcher</small></div></div>
+      <div className="opt"><div className="tx"><b>{t("settings.about.source")}</b><small className="path">github.com/NassCT/ie-recomp</small></div></div>
       <Opt k="discord">{toggle("ui.discord_presence")}</Opt>
       <p className="opt-note">{t("settings.about.legal")}</p>
     </>

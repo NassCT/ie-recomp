@@ -8,18 +8,18 @@
 <p align="center">Le jeu DS reconstruit pour ton ordinateur depuis ta propre cartouche : plus net, plus fluide, modifiable.</p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe"><b>Télécharger</b></a> ·
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe"><b>Télécharger</b></a> ·
   <a href="#installer">Installer</a> · <a href="#fonctions">Fonctions</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
   <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp-launcher/issues/new">Signaler un problème</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> ·
   <a href="#soutenir-ie-recomp">Soutenir</a> · <a href="https://discord.gg/znfcmDgvg5">Discord</a> · <a href="#crédits">Crédits</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp-launcher?filter=launcher-*&label=t%C3%A9l%C3%A9charger&color=1f8fff" alt="Télécharger IE Recomp"></a>
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe"><img src="https://img.shields.io/github/v/release/NassCT/ie-recomp?filter=launcher-*&label=t%C3%A9l%C3%A9charger&color=1f8fff" alt="Télécharger IE Recomp"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/jeu-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, version française">
-  <a href="https://github.com/NassCT/ie-recomp-launcher/releases"><img src="https://img.shields.io/github/downloads/NassCT/ie-recomp-launcher/total?label=t%C3%A9l%C3%A9chargements&color=0ab887" alt="Téléchargements"></a>
+  <a href="https://github.com/NassCT/ie-recomp/releases"><img src="https://img.shields.io/github/downloads/NassCT/ie-recomp/total?label=t%C3%A9l%C3%A9chargements&color=0ab887" alt="Téléchargements"></a>
   <a href="https://discord.gg/znfcmDgvg5"><img src="https://img.shields.io/badge/Discord-rejoindre-5865F2?logo=discord&logoColor=fff" alt="Rejoindre le serveur Discord"></a>
 </p>
 
@@ -44,7 +44,7 @@
 
 ## Installer
 
-**[Télécharger IE Recomp pour Windows →](https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe)**
+**[Télécharger IE Recomp pour Windows →](https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe)**
 
 1. **Lance l'installateur.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur.
 2. **Ouvre Inazuma Eleven Recomp** depuis le menu Démarrer. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
@@ -105,7 +105,7 @@ Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
 | **Linux** | 🔧 Kit du jeu prêt ; le launcher se construit depuis les sources ([développement](../development.md)) |
 | **macOS** | 🔜 Plus tard |
 
-Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp-launcher/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le sur [Discord](https://discord.gg/znfcmDgvg5).
+Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le sur [Discord](https://discord.gg/znfcmDgvg5).
 
 ## Comment ça marche
 
@@ -115,7 +115,7 @@ Le jeu DS est **recompilé statiquement** : chacune de ses 14 633 fonctions est 
 
 ## Aide
 
-[Guide du joueur](../player-guide.fr.md) ([in English](../player-guide.md)) · [FAQ](../faq.fr.md) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Contribuer](../../CONTRIBUTING.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp-launcher/issues/new) · [Discord](https://discord.gg/znfcmDgvg5)
+[Guide du joueur](../player-guide.fr.md) ([in English](../player-guide.md)) · [FAQ](../faq.fr.md) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Contribuer](../../CONTRIBUTING.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/znfcmDgvg5)
 
 <details>
 <summary><b>Où sont tes fichiers</b></summary>

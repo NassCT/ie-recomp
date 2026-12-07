@@ -4,7 +4,7 @@ Thank you for helping. There are several ways to take part, and most need no pro
 
 ## Report a bug
 
-[Open an issue](https://github.com/NassCT/ie-recomp-launcher/issues/new) and say:
+[Open an issue](https://github.com/NassCT/ie-recomp/issues/new) and say:
 
 - what you were doing, and where in the game (chapter, place, match);
 - what you expected, and what happened instead;

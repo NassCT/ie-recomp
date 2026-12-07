@@ -27,7 +27,7 @@ use serde_json::{json, Value};
 /// "Playing" on the profile. The same one as the game's (config/ie2fr/dumps.json of the engine).
 const APP_ID: &str = "1579259552942260304";
 /// The big picture: the launcher's logo, from this public repository.
-pub const LOGO: &str = "https://raw.githubusercontent.com/NassCT/ie-recomp-launcher/main/assets/discord/logo.png";
+pub const LOGO: &str = "https://raw.githubusercontent.com/NassCT/ie-recomp/main/assets/discord/logo.png";
 const RETRY: Duration = Duration::from_secs(20);
 const TICK: Duration = Duration::from_secs(1);
 /// The size of the party shown next to the player (the player is alone in it).

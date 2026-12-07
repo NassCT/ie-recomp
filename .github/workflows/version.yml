@@ -1,7 +1,7 @@
 # A launcher release (roadmap 2.3.c and 2.3.h): when the version in src-tauri/Cargo.toml is not
 # published yet (a push to main that changes it), builds the Windows launcher, its installer and
 # the single file, and publishes them with sha256sums.txt in the PUBLIC repository
-# NassCT/ie-recomp-launcher, tag launcher-vX.Y.Z: what the launcher update looks for
+# NassCT/ie-recomp, tag launcher-vX.Y.Z: what the launcher update looks for
 # (src-tauri/src/updates.rs). This repository publishes to its own releases, with the token
 # GitHub gives each run (no secret); the players need nothing. To publish: change the version
 # and push. On any other push, it only builds and tests. Started by hand (workflow_dispatch),
@@ -35,7 +35,7 @@ jobs:
         run: |
           # The version comes from src-tauri/Cargo.toml (tauri.conf.json has none: a single source).
           v=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
-          code=$(curl -s -H "$AUTH" -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp-launcher/releases/tags/launcher-v$v")
+          code=$(curl -s -H "$AUTH" -o /dev/null -w '%{http_code}' "https://api.github.com/repos/NassCT/ie-recomp/releases/tags/launcher-v$v")
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if [ "$code" = 404 ] && [ "$GITHUB_EVENT_NAME" = push ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
           echo "Version $v: launcher-v$v answers $code" >> "$GITHUB_STEP_SUMMARY"
@@ -84,11 +84,11 @@ jobs:
           V: ${{ steps.v.outputs.version }}
         run: |
           # Two pushes close together: the other run may have just published this version.
-          if gh release view "launcher-v$V" --repo NassCT/ie-recomp-launcher >/dev/null 2>&1; then echo "launcher-v$V is already online"; exit 0; fi
+          if gh release view "launcher-v$V" --repo NassCT/ie-recomp >/dev/null 2>&1; then echo "launcher-v$V is already online"; exit 0; fi
           # Notes: src/i18n/notes/<lang>.md, one block per language (scripts/release-notes.mjs).
           node scripts/release-notes.mjs "$V" > notes.md && test -s notes.md
           gh release create "launcher-v$V" version/ie-recomp-setup.exe version/ie-recomp-windows.exe version/sha256sums.txt \
-            --repo NassCT/ie-recomp-launcher --title "Launcher v$V" --notes-file notes.md --latest
+            --repo NassCT/ie-recomp --title "Launcher v$V" --notes-file notes.md --latest
 
       # Every published version's text follows src/i18n/notes/ (a correction, a translation, notes
       # that were missing): what changed is rewritten, the rest is left alone.
@@ -99,10 +99,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for v in $(tr -d '\r' < src/i18n/notes/en.md | sed -n 's/^## \([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p'); do
-            body=$(gh release view "launcher-v$v" --repo NassCT/ie-recomp-launcher --json body -q .body 2>/dev/null) || continue
+            body=$(gh release view "launcher-v$v" --repo NassCT/ie-recomp --json body -q .body 2>/dev/null) || continue
             node scripts/release-notes.mjs "$v" > "notes-$v.md" && test -s "notes-$v.md"
             if [ "$body" = "$(cat "notes-$v.md")" ]; then continue; fi
-            gh release edit "launcher-v$v" --repo NassCT/ie-recomp-launcher --notes-file "notes-$v.md"
+            gh release edit "launcher-v$v" --repo NassCT/ie-recomp --notes-file "notes-$v.md"
             echo "launcher-v$v: text updated" >> "$GITHUB_STEP_SUMMARY"
           done
 
@@ -154,6 +154,6 @@ jobs:
           V: ${{ needs.windows.outputs.version }}
         run: |
           cd version
-          gh release download "launcher-v$V" --repo NassCT/ie-recomp-launcher --pattern sha256sums.txt
+          gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern sha256sums.txt
           shasum -a 256 ie-recomp-macos.dmg >> sha256sums.txt
-          gh release upload "launcher-v$V" ie-recomp-macos.dmg sha256sums.txt --clobber --repo NassCT/ie-recomp-launcher
+          gh release upload "launcher-v$V" ie-recomp-macos.dmg sha256sums.txt --clobber --repo NassCT/ie-recomp
