@@ -4,10 +4,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **Scrollbars in the launcher's style**: thin, rounded, cyan on hover, everywhere something scrolls, instead of the browser's white bar with arrows.
+- **Old file names no longer published**: from 0.1.29, a release has only the `IE-Recomp-Launcher-…` files. 0.1.28 stays the bridge: a launcher up to 0.1.27 must update to 0.1.28 first, or be downloaded again.
+
 ## [0.1.28]
 
 ### Changed
-- **Clearer release file names**: `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe`, `-Windows-x64-Portable.exe`, `-SHA256.txt` (and `-macOS.dmg`). The updater recognises them and the old names; the 0.1.x releases also carry copies under the old names, so that launchers up to 0.1.27 can update. It also recognises a kit renamed `IE-Recomp-Game-Kit-<version>-<System>-x64.zip`. The README links to the latest release page (a versioned name cannot have a fixed download link).
+- **Clearer release file names**: `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe`, `-Windows-x64-Portable.exe`, `-SHA256.txt` (and `-macOS.dmg`). The updater recognises them and the old names; this release also carries copies under the old names, so that launchers up to 0.1.27 can update. It also recognises a kit renamed `IE-Recomp-Game-Kit-<version>-<System>-x64.zip`. The README links to the latest release page (a versioned name cannot have a fixed download link).
 - **No browser menu in the launcher**: right-click no longer opens the WebView menu (Back, Reload, Save as, Print), and the browser shortcuts (Ctrl+R, F5, Ctrl+P, Alt+Left, zoom, developer tools) do nothing. Text fields keep their cut, copy and paste menu.
 - **README**: the download count badge is removed, and the download badge is now an image of this repository (`assets/badges/`): shields.io answered too slowly and GitHub showed a broken image.
 - **The repository is renamed `ie-recomp`** (was `ie-recomp-launcher`): updates, the Discord logo, the links of the README and of Settings › About use the new name. GitHub redirects the old name, so launchers already installed keep finding updates.

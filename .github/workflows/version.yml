@@ -72,9 +72,9 @@ jobs:
           # The single file: launchers without the installer update with it.
           cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
           # Launchers up to 0.1.27 only know the old names (ie-recomp-setup.exe, ie-recomp-windows.exe,
-          # sha256sums.txt): the 0.1.x releases carry a copy under those names too, so that they can
-          # update once to a launcher that knows the new ones. Stops at 0.2.0.
-          case "$V" in 0.1.*)
+          # sha256sums.txt): 0.1.28 alone carries a copy under those names too, the bridge that lets
+          # them update once to a launcher that knows the new ones (decision of the project lead).
+          case "$V" in 0.1.28)
             cp "version/$N-Windows-x64-Setup.exe" version/ie-recomp-setup.exe
             cp "version/$N-Windows-x64-Portable.exe" version/ie-recomp-windows.exe ;;
           esac
