@@ -89,7 +89,11 @@ impl Release {
         self.asset(|n| n.starts_with("ie-recomp-kit-") && n.ends_with(&format!("-{OS}.zip")))
     }
 
+    /// None on macOS: the launcher there is an app bundle, updated by downloading the new disk image.
     pub fn launcher_asset(&self) -> Option<&Asset> {
+        if cfg!(target_os = "macos") {
+            return None;
+        }
         let ext = if cfg!(windows) { ".exe" } else { "" };
         self.asset(|n| n == format!("ie-recomp-{OS}{ext}"))
     }
@@ -401,13 +405,13 @@ mod tests {
 
     #[test]
     fn versions_and_files() {
-        let kit = release("game-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip"]);
+        let kit = release("game-v0.2.1", &["sha256sums.txt", "ie-recomp-kit-0.2.1-windows.zip", "ie-recomp-kit-0.2.1-linux.zip", "ie-recomp-kit-0.2.1-macos.zip"]);
         let launcher = release("launcher-v0.1.3", &["sha256sums.txt", "ie-recomp-windows.exe", "ie-recomp-linux", SETUP]);
         assert_eq!(kit.version(), Some(semver::Version::new(0, 2, 1)));
         assert_eq!((kit.kind(), launcher.kind()), (Some(Kind::Kit), Some(Kind::Launcher)));
         assert_eq!(kit.kit_asset().unwrap().name, format!("ie-recomp-kit-0.2.1-{OS}.zip"));
-        let want = if cfg!(windows) { "ie-recomp-windows.exe" } else { "ie-recomp-linux" };
-        assert_eq!(launcher.launcher_asset().unwrap().name, want);
+        let want = if cfg!(windows) { Some("ie-recomp-windows.exe") } else if cfg!(target_os = "macos") { None } else { Some("ie-recomp-linux") };
+        assert_eq!(launcher.launcher_asset().map(|a| a.name.as_str()), want);
         assert_eq!(launcher.setup_asset().is_some(), cfg!(windows));
         assert!(release("launcher-v0.1.0", &["ie-recomp-windows.exe"]).setup_asset().is_none());
         // Each series takes its most recent, even if published before the other; "0.10" comes after "0.9".
