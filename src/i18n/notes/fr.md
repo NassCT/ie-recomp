@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.21
+
+### Ajouts
+- **Objets et boutiques dans l'éditeur** : deux nouveaux onglets dans l'Éditeur. Objets change le prix de chaque objet, et ce que rend une boisson ou un aliment. Boutiques change ce que vend chaque boutique : ajoutez, retirez ou échangez des objets, jusqu'à 32 par boutique.
+
 ## 0.1.20
 
 ### Ajouts

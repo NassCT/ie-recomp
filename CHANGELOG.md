@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.21]
+
+### Added
+- **Items and shops in the editor** (feuille de route 4.1.e, 4.3.b): `Item` (`data_iz/logic/fr/item.dat`, 48 bytes: kind 0x21, value 0x22, price 0x24; the name read only) and `Shop` (`shop.dat`, 32 item numbers a shop; names from the same line of `shopname.dat`), in `Data` and `Edits` (`serde(default)`). `set_shop` refuses an empty shop, more than 32 items or an item with no name. The mod writes `item.dat.bps` and `shop.dat.bps`. Items and Shops tabs in `Editor.tsx`. Tests: `items_and_shops`, `real_cartridge` (mineral water 25, Goal-Marché - Inazuma; every item and shop writes back unchanged; the mod read back by `tools/ie2_data.py export --mod`).
+
 ## [0.1.20]
 
 ### Added

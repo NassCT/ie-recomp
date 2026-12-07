@@ -6,7 +6,7 @@ import * as mock from "./mock";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
-import type { Match, EditorData, Mod, Player, Save, Shot, Team, Technique } from "./types";
+import type { Item, Match, Shop, EditorData, Mod, Player, Save, Shot, Team, Technique } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -262,9 +262,9 @@ export async function editorData(): Promise<EditorData> {
 }
 
 /** Saves the edited records in the editor mod (mods/editor), enabled; returns how many it changes. */
-export async function editorSave(players: Player[], techniques: Technique[], teams: Team[], matches: Match[]): Promise<number> {
-  if (!inTauri) { console.info("Browser: save the editor mod", players, techniques, teams, matches); return players.length + techniques.length + teams.length + matches.length; }
-  return invoke<number>("editor_save", { players, techniques, teams, matches });
+export async function editorSave(players: Player[], techniques: Technique[], teams: Team[], matches: Match[], items: Item[], shops: Shop[]): Promise<number> {
+  if (!inTauri) { console.info("Browser: save the editor mod", players, techniques, teams, matches, items, shops); return players.length + techniques.length + teams.length + matches.length + items.length + shops.length; }
+  return invoke<number>("editor_save", { players, techniques, teams, matches, items, shops });
 }
 
 /** The language of the game's text: enables this translation mod and turns the others off (null: the cartridge's text). */

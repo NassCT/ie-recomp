@@ -572,7 +572,36 @@
     "formation": "Formation",
     "formationName": "{{name}} (n° {{id}})",
     "together": "Jouée à",
-    "colon": " : "
+    "colon": " : ",
+    "items": "Objets",
+    "shops": "Boutiques",
+    "price": "Prix",
+    "gives": "Rend",
+    "teaches": "Apprend",
+    "sells": "Vendu ici",
+    "remove": "Retirer",
+    "addItem": "Ajouter un objet",
+    "itemCount_one": "{{count}} objet",
+    "itemCount_other": "{{count}} objets",
+    "givesNote": "Combien de PV ou de PT l'objet rend à un joueur ; 999 rend tout.",
+    "itemNote": "Le nom d'un objet est du texte : un mod de traduction le change.",
+    "shopNote": "Une boutique vend 32 objets au plus, dans cet ordre.",
+    "itemKinds": {
+      "drink": "Boisson",
+      "food": "Nourriture",
+      "meal": "Repas",
+      "story": "Histoire",
+      "key": "Clé",
+      "formation": "Formation",
+      "manual": "Manuel",
+      "tactic": "Tactique",
+      "shirt": "Maillot",
+      "boots": "Crampons",
+      "gloves": "Gants",
+      "bracelet": "Bracelet",
+      "pendant": "Pendentif",
+      "other": "Autre"
+    }
   },
   "errors": {
     "fs": {

@@ -18,6 +18,9 @@ const COMMAND: usize = 28;
 const TEAM: usize = 320;
 const FORMATION: usize = 1568; // fmt.pkb
 const MATCH: usize = 48; // games.dat
+const ITEM: usize = 48; // item.dat: the name in the first 32 bytes
+const SHOP: usize = 64; // shop.dat: 32 item numbers
+const SHOP_ITEMS: usize = 32;
 const COMMON: &str = "data_iz/logic"; // fmt.pkb, games.dat: the tables of every language
 const PLACES: usize = 32; // team.pkb 0x40: 8 bytes each (uid, shirt number, place, ?)
 const NAME_SIZE: usize = 32;
@@ -97,6 +100,44 @@ pub struct Match {
     pub opponent: u16,
 }
 
+/// An item of `item.dat`: its kind (0x21), what it does (0x22: how much a drink or food gives back,
+/// 999 for all; the technique a manual teaches) and its price (0x24). The name is text (translations).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Item {
+    pub id: u16,
+    pub name: String,
+    pub kind: String,
+    pub value: u16,
+    pub price: u16,
+}
+
+/// A shop of `shop.dat`: the items it sells (32 at most); its name is the same line of `shopname.dat`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Shop {
+    pub id: u16,
+    pub name: String,
+    pub items: Vec<u16>,
+}
+
+fn item_kind(k: u8) -> &'static str {
+    match k {
+        1 => "drink",
+        2 => "food",
+        3 => "meal",
+        11 => "story",
+        12 => "key",
+        14 => "formation",
+        15 => "manual",
+        17 => "tactic",
+        21 => "shirt",
+        22 => "boots",
+        23 => "gloves",
+        24 => "bracelet",
+        25 => "pendant",
+        _ => "other",
+    }
+}
+
 /// What the editor shows: every player and technique as the mod makes them, and the game's
 /// own records of those the mod changes.
 #[derive(Serialize, Debug)]
@@ -113,6 +154,10 @@ pub struct Data {
     pub game_matches: Vec<Match>,
     /// [team number, team name] of every team, for the opponents.
     pub team_numbers: Vec<(u16, String)>,
+    pub items: Vec<Item>,
+    pub game_items: Vec<Item>,
+    pub shops: Vec<Shop>,
+    pub game_shops: Vec<Shop>,
 }
 
 /// `editor.json`: the records the mod changes.
@@ -126,6 +171,10 @@ pub struct Edits {
     pub teams: Vec<Team>,
     #[serde(default)]
     pub matches: Vec<Match>,
+    #[serde(default)]
+    pub items: Vec<Item>,
+    #[serde(default)]
+    pub shops: Vec<Shop>,
 }
 
 fn u16_at(d: &[u8], at: usize) -> u16 {
@@ -195,6 +244,10 @@ pub struct Tables {
     pub fmt: Vec<u8>,
     /// `data_iz/logic/games.dat`, the matches.
     pub games: Vec<u8>,
+    /// `item.dat`, `shop.dat` and `shopname.dat` (read only) of `data_iz/logic/fr`.
+    pub item: Vec<u8>,
+    pub shop: Vec<u8>,
+    pub shopname: Vec<u8>,
 }
 
 impl Tables {
@@ -209,6 +262,9 @@ impl Tables {
             team: get("team.pkb")?,
             fmt: rom_file(rom, &format!("{COMMON}/fmt.pkb")).map(|d| d.to_vec()).unwrap_or_default(),
             games: rom_file(rom, &format!("{COMMON}/games.dat")).map(|d| d.to_vec()).unwrap_or_default(),
+            item: get("item.dat").unwrap_or_default(),
+            shop: get("shop.dat").unwrap_or_default(),
+            shopname: get("shopname.dat").unwrap_or_default(),
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len() % UNIT == 0 && t.stat.len() >= n * STAT && t.command.len() % COMMAND == 0 && t.uids.len() >= n * 2 && t.team.len() % TEAM == 0).then_some(t)
@@ -278,6 +334,56 @@ impl Tables {
             places: (0..PLACES).map(|i| [u16_at(r, 0x40 + i * 8), r[0x42 + i * 8] as u16]).collect(),
             formation: Some(u16_at(r, 0x22)),
         }
+    }
+
+    pub fn item(&self, id: u16) -> Item {
+        let r = &self.item[id as usize * ITEM..][..ITEM];
+        Item { id, name: decode(&r[..NAME_SIZE]), kind: item_kind(r[0x21]).into(), value: u16_at(r, 0x22), price: u16_at(r, 0x24) }
+    }
+
+    /// The items that have a name.
+    pub fn items(&self) -> Vec<Item> {
+        (0..(self.item.len() / ITEM) as u16).filter(|&i| self.item[i as usize * ITEM] != 0).map(|i| self.item(i)).collect()
+    }
+
+    /// The value and the price; the kind and the name are kept.
+    pub fn set_item(&mut self, it: &Item) -> Result<(), String> {
+        if it.id as usize >= self.item.len() / ITEM {
+            return Err(fail("editor.badValue").with("what", "id").with("value", it.id).into());
+        }
+        let r = &mut self.item[it.id as usize * ITEM..][..ITEM];
+        put16(r, 0x22, it.value);
+        put16(r, 0x24, it.price);
+        Ok(())
+    }
+
+    pub fn shop(&self, id: u16) -> Shop {
+        let r = &self.shop[id as usize * SHOP..][..SHOP];
+        let lines: Vec<&[u8]> = self.shopname.split(|&b| b == b'\n').collect();
+        let name = lines.get(id as usize).map(|l| decode(l.strip_suffix(b"\r").unwrap_or(l))).unwrap_or_default();
+        Shop { id, name, items: (0..SHOP_ITEMS).map(|i| u16_at(r, i * 2)).filter(|&i| i != 0).collect() }
+    }
+
+    /// The shops that sell something.
+    pub fn shops(&self) -> Vec<Shop> {
+        (0..(self.shop.len() / SHOP) as u16).map(|i| self.shop(i)).filter(|s| !s.items.is_empty()).collect()
+    }
+
+    pub fn set_shop(&mut self, s: &Shop) -> Result<(), String> {
+        if s.id as usize >= self.shop.len() / SHOP {
+            return Err(fail("editor.badValue").with("what", "id").with("value", s.id).into());
+        }
+        if s.items.len() > SHOP_ITEMS || s.items.is_empty() {
+            return Err(fail("editor.badValue").with("what", "items").with("value", s.items.len()).into());
+        }
+        if let Some(bad) = s.items.iter().find(|&&i| i == 0 || i as usize >= self.item.len() / ITEM || self.item[i as usize * ITEM] == 0) {
+            return Err(fail("editor.badValue").with("what", "item").with("value", bad).into());
+        }
+        let r = &mut self.shop[s.id as usize * SHOP..][..SHOP];
+        for i in 0..SHOP_ITEMS {
+            put16(r, i * 2, s.items.get(i).copied().unwrap_or(0));
+        }
+        Ok(())
     }
 
     pub fn game_match(&self, id: u16) -> Match {
@@ -558,6 +664,12 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
     for m in &edits.matches {
         now.set_match(m)?;
     }
+    for it in &edits.items {
+        now.set_item(it)?;
+    }
+    for sh in &edits.shops {
+        now.set_shop(sh)?;
+    }
     Ok(Data {
         players: now.players(),
         techniques: now.techniques(),
@@ -569,6 +681,10 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
         matches: now.matches(),
         game_matches: edits.matches.iter().map(|m| game.game_match(m.id)).collect(),
         team_numbers: now.team_numbers(),
+        items: now.items(),
+        game_items: edits.items.iter().map(|i| game.item(i.id)).collect(),
+        shops: now.shops(),
+        game_shops: edits.shops.iter().map(|x| game.shop(x.id)).collect(),
     })
 }
 
@@ -598,6 +714,12 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     for m in &edits.matches {
         now.set_match(m)?;
     }
+    for it in &edits.items {
+        now.set_item(it)?;
+    }
+    for sh in &edits.shops {
+        now.set_shop(sh)?;
+    }
     // Keep a record only if the tables changed it (a name typed again the same way does not).
     edits.players.retain(|p| {
         let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec());
@@ -605,11 +727,13 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     });
     edits.teams.retain(|t| now.team[t.id as usize * TEAM..][..TEAM] != game.team[t.id as usize * TEAM..][..TEAM]);
     edits.matches.retain(|m| now.games[m.id as usize * MATCH..][..MATCH] != game.games[m.id as usize * MATCH..][..MATCH]);
+    edits.items.retain(|i| now.item[i.id as usize * ITEM..][..ITEM] != game.item[i.id as usize * ITEM..][..ITEM]);
+    edits.shops.retain(|x| now.shop[x.id as usize * SHOP..][..SHOP] != game.shop[x.id as usize * SHOP..][..SHOP]);
     edits.techniques.retain(|t| now.command[t.id as usize * COMMAND..][..COMMAND] != game.command[t.id as usize * COMMAND..][..COMMAND]);
     let files = dir.join("files").join(LOGIC);
     std::fs::create_dir_all(&files).map_err(|e| String::from(fail("fs.createFailed").with("path", files.display()).detail(e)))?;
     let write = |path: &Path, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
-    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command), ("team.pkb", &game.team, &now.team)] {
+    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command), ("team.pkb", &game.team, &now.team), ("item.dat", &game.item, &now.item), ("shop.dat", &game.shop, &now.shop)] {
         let path = files.join(format!("{name}.bps"));
         if before == after {
             let _ = std::fs::remove_file(&path);
@@ -623,8 +747,8 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     } else {
         write(&common, &bps(&game.games, &now.games))?;
     }
-    let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len();
-    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = BEEF\ndescription = {count} players, special techniques, teams and matches changed in the launcher's editor.\n").as_bytes())?;
+    let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len();
+    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = BEEF\ndescription = {count} players, special techniques, teams, matches, items and shops changed in the launcher's editor.\n").as_bytes())?;
     let json = serde_json::to_vec_pretty(&edits).unwrap_or_default();
     write(&dir.join("editor.json"), &json)?;
     Ok(count)
@@ -675,7 +799,29 @@ mod tests {
         put16(&mut games, MATCH, 70); // match 1 against team number 70
         put16(&mut games, MATCH + 0x2E, 37);
         put16(&mut team, 0x20, 70);
-        Tables { unit, stat, command, strs, uids, team, fmt, games }
+        let mut item = vec![0u8; ITEM * 3];
+        item[ITEM..ITEM + 4].copy_from_slice(b"Lait");
+        item[ITEM + 0x21] = 1;
+        put16(&mut item, ITEM + 0x22, 15);
+        put16(&mut item, ITEM + 0x24, 10);
+        item[2 * ITEM..2 * ITEM + 3].copy_from_slice(b"Eau");
+        let mut shop = vec![0u8; SHOP * 2];
+        put16(&mut shop, SHOP, 1);
+        let shopname = b"x\r\nGoal-March\xba\r\n".to_vec();
+        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname }
+    }
+
+    #[test]
+    fn items_and_shops() {
+        let mut t = tables();
+        assert_eq!(t.items(), vec![Item { id: 1, name: "Lait".into(), kind: "drink".into(), value: 15, price: 10 }, Item { id: 2, name: "Eau".into(), kind: "other".into(), value: 0, price: 0 }]);
+        assert_eq!(t.shops(), vec![Shop { id: 1, name: "Goal-Marché".into(), items: vec![1] }]);
+        t.set_item(&Item { price: 99, name: "ignored".into(), ..t.item(1) }).unwrap();
+        assert_eq!((t.item(1).price, t.item(1).name.as_str()), (99, "Lait"));
+        assert!(t.set_shop(&Shop { id: 1, name: String::new(), items: vec![0] }).is_err());
+        assert!(t.set_shop(&Shop { id: 1, name: String::new(), items: vec![] }).is_err());
+        t.set_shop(&Shop { id: 1, name: String::new(), items: vec![2, 1] }).unwrap();
+        assert_eq!(t.shop(1).items, vec![2, 1]);
     }
 
     #[test]
@@ -774,7 +920,7 @@ mod tests {
         t.power = 99;
         let mut team = game.team(0);
         team.name = "Raimon B".into();
-        let n = write_mod(&game, &dir, Edits { players: vec![p.clone()], techniques: vec![t.clone()], teams: vec![team], matches: vec![] }).unwrap();
+        let n = write_mod(&game, &dir, Edits { players: vec![p.clone()], techniques: vec![t.clone()], teams: vec![team], matches: vec![], items: vec![], shops: vec![] }).unwrap();
         assert_eq!(n, 3);
         assert!(dir.join("files").join(LOGIC).join("team.pkb.bps").exists());
         let files = dir.join("files").join(LOGIC);
@@ -786,7 +932,7 @@ mod tests {
         assert_eq!(d.game_players[0].short, "Jean");
         // Back to the game's values: nothing left.
         assert_eq!(d.teams[0].name, "Raimon B");
-        assert_eq!(write_mod(&game, &dir, Edits { players: vec![same], techniques: vec![game.technique(1)], teams: vec![game.team(0)], matches: vec![] }).unwrap(), 0);
+        assert_eq!(write_mod(&game, &dir, Edits { players: vec![same], techniques: vec![game.technique(1)], teams: vec![game.team(0)], matches: vec![], items: vec![], shops: vec![] }).unwrap(), 0);
         assert!(!files.join("unitbase.dat.bps").exists() && !files.join("command.dat.bps").exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -826,6 +972,17 @@ mod tests {
             copy.set_match(&m).unwrap();
         }
         assert!(copy.games == t.games);
+        let water = t.item(1);
+        assert_eq!((water.name.as_str(), water.kind.as_str(), water.value, water.price), ("Eau minérale", "drink", 25, 25));
+        let mart = t.shop(3);
+        assert_eq!((mart.name.as_str(), mart.items[1]), ("Goal-Marché - Inazuma", 1));
+        for it in t.items() {
+            copy.set_item(&it).unwrap();
+        }
+        for sh in t.shops() {
+            copy.set_shop(&sh).unwrap();
+        }
+        assert!(copy.item == t.item && copy.shop == t.shop);
         // A mod to check with the engine's tools (tools/ie2_data.py export … --mod DIR).
         if let Ok(dir) = std::env::var("IE_TEST_EDITOR_OUT") {
             let mut m = mark.clone();
@@ -836,7 +993,7 @@ mod tests {
             let mut royal = t.team(1);
             royal.places[1] = [mark.uid, 99];
             let zeus = t.team_numbers().into_iter().find(|(_, n)| n == "Zeus").unwrap().0;
-            assert_eq!(write_mod(&t, Path::new(&dir), Edits { players: vec![m], techniques: vec![g], teams: vec![royal], matches: vec![Match { opponent: zeus, ..first }] }).unwrap(), 4);
+            assert_eq!(write_mod(&t, Path::new(&dir), Edits { players: vec![m], techniques: vec![g], teams: vec![royal], matches: vec![Match { opponent: zeus, ..first }], items: vec![Item { price: 5, ..t.item(1) }], shops: vec![] }).unwrap(), 5);
         }
     }
 }
