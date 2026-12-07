@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.19
+
+### Added
+- **Formations in the editor**: in the Editor's Teams tab, each team now has its formation ("4-4-2", "3-5-2"…), which you can change. The special techniques played by two or three players say so.
+
 ## 0.1.18
 
 ### Added

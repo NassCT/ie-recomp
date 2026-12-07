@@ -16,6 +16,7 @@ const UNIT: usize = 96;
 const STAT: usize = 80;
 const COMMAND: usize = 28;
 const TEAM: usize = 320;
+const FORMATION: usize = 1568; // fmt.pkb
 const PLACES: usize = 32; // team.pkb 0x40: 8 bytes each (uid, shirt number, place, ?)
 const NAME_SIZE: usize = 32;
 pub const POSITIONS: [&str; 5] = ["", "GK", "DF", "MF", "FW"]; // unitbase 0x55 high nibble: 0, 2, 4, 6, 8
@@ -64,6 +65,13 @@ pub struct Technique {
     pub tp: u16,
     pub power: u16,
     pub element: String,
+    /// How many players it takes (1 to 3): shown, not changed.
+    #[serde(default = "one")]
+    pub players: u8,
+}
+
+fn one() -> u8 {
+    1
 }
 
 /// A team of `team.pkb`: name, captain (a player uid) and its 32 places, [player uid (0: empty), shirt number].
@@ -73,6 +81,10 @@ pub struct Team {
     pub name: String,
     pub captain: u16,
     pub places: Vec<[u16; 2]>,
+    /// The formation, a number of `fmt.pkb` (Data::formations; 1: "4-4-2"). None in an editor.json of
+    /// before 0.1.19: the game's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formation: Option<u16>,
 }
 
 /// What the editor shows: every player and technique as the mod makes them, and the game's
@@ -85,6 +97,8 @@ pub struct Data {
     pub game_techniques: Vec<Technique>,
     pub teams: Vec<Team>,
     pub game_teams: Vec<Team>,
+    /// The names of the formations ("4-4-2"), the first one numbered 1.
+    pub formations: Vec<String>,
 }
 
 /// `editor.json`: the records the mod changes.
@@ -161,6 +175,8 @@ pub struct Tables {
     pub strs: Vec<u8>,
     pub uids: Vec<u8>,
     pub team: Vec<u8>,
+    /// `data_iz/logic/fmt.pkb`, the formations (read only).
+    pub fmt: Vec<u8>,
 }
 
 impl Tables {
@@ -173,6 +189,7 @@ impl Tables {
             strs: get("command.STR")?,
             uids: get("unitno.dat")?,
             team: get("team.pkb")?,
+            fmt: rom_file(rom, "data_iz/logic/fmt.pkb").map(|d| d.to_vec()).unwrap_or_default(),
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len() % UNIT == 0 && t.stat.len() >= n * STAT && t.command.len() % COMMAND == 0 && t.uids.len() >= n * 2 && t.team.len() % TEAM == 0).then_some(t)
@@ -211,7 +228,26 @@ impl Tables {
             tp: u16_at(c, 4),
             power: u16_at(c, 6),
             element: name_of(&ELEMENTS, c[8] as usize),
+            players: 1 + c[0x0A].min(2),
         }
+    }
+
+    /// The names of the formations of `fmt.pkb` (1 568 bytes each), full-width digits made plain:
+    /// "４－４－２" is "4-4-2".
+    pub fn formations(&self) -> Vec<String> {
+        self.fmt
+            .chunks_exact(FORMATION)
+            .map(|r| {
+                decode(&r[5..0x30])
+                    .chars()
+                    .map(|c| match c {
+                        '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
+                        '－' => '-',
+                        _ => c,
+                    })
+                    .collect()
+            })
+            .collect()
     }
 
     pub fn team(&self, id: u16) -> Team {
@@ -221,6 +257,7 @@ impl Tables {
             name: decode(&r[..NAME_SIZE]),
             captain: u16_at(r, 0x2E),
             places: (0..PLACES).map(|i| [u16_at(r, 0x40 + i * 8), r[0x42 + i * 8] as u16]).collect(),
+            formation: Some(u16_at(r, 0x22)),
         }
     }
 
@@ -240,12 +277,19 @@ impl Tables {
         if let Some(n) = t.places.iter().find(|p| p[1] > 255) {
             return Err(fail("editor.badValue").with("what", "number").with("value", n[1]).into());
         }
+        let formations = self.fmt.len() / FORMATION;
+        if let Some(f) = t.formation.filter(|&f| f == 0 || (formations > 0 && f as usize > formations)) {
+            return Err(fail("editor.badValue").with("what", "formation").with("value", f).into());
+        }
         let r = &mut self.team[t.id as usize * TEAM..][..TEAM];
         if decode(&r[..NAME_SIZE]) != t.name {
             r[..NAME_SIZE].fill(0);
             r[..name.len()].copy_from_slice(&name);
         }
         put16(r, 0x2E, t.captain);
+        if let Some(f) = t.formation {
+            put16(r, 0x22, f);
+        }
         for (i, [uid, number]) in t.places.iter().enumerate() {
             put16(r, 0x40 + i * 8, *uid);
             r[0x42 + i * 8] = *number as u8;
@@ -472,6 +516,7 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
         game_techniques: edits.techniques.iter().map(|t| game.technique(t.id)).collect(),
         teams: now.teams(),
         game_teams: edits.teams.iter().map(|t| game.team(t.id)).collect(),
+        formations: game.formations(),
     })
 }
 
@@ -559,7 +604,12 @@ mod tests {
         team[0x42] = 10;
         team[0x43] = 1;
         team[0x44] = 3;
-        Tables { unit, stat, command, strs, uids, team }
+        put16(&mut team, 0x22, 1);
+        let mut fmt = vec![0u8; FORMATION * 2];
+        fmt[5..15].copy_from_slice(&encoding_rs::SHIFT_JIS.encode("４－４－２").0);
+        fmt[FORMATION + 5..FORMATION + 15].copy_from_slice(&encoding_rs::SHIFT_JIS.encode("３－５－２").0);
+        command[COMMAND + 0x0A] = 1; // with a partner
+        Tables { unit, stat, command, strs, uids, team, fmt }
     }
 
     #[test]
@@ -581,7 +631,8 @@ mod tests {
         assert_eq!((team.name.as_str(), team.captain, team.places[0], team.places[1]), ("Raimon", 7, [7, 10], [0, 0]));
         assert_eq!((p.position.as_str(), p.element.as_str(), p.female), ("DF", "fire", false));
         assert_eq!((p.fp, p.stats[0], p.techniques[0]), ([30, 150, 2], [10, 70, 3], [1, 7]));
-        assert_eq!(t.techniques(), vec![Technique { id: 1, name: "Tir épique".into(), kind: "shoot".into(), tp: 30, power: 55, element: "fire".into() }]);
+        assert_eq!(t.techniques(), vec![Technique { id: 1, name: "Tir épique".into(), kind: "shoot".into(), tp: 30, power: 55, element: "fire".into(), players: 2 }]);
+        assert_eq!((t.formations(), t.team(0).formation), (vec!["4-4-2".to_string(), "3-5-2".to_string()], Some(1)));
     }
 
     #[test]
@@ -606,6 +657,15 @@ mod tests {
         t.set_team(&team).unwrap();
         assert_eq!(t.team(0), team);
         assert_eq!((t.team[0x43], t.team[0x44]), (1, 3), "the place and the unknown byte are kept");
+        team.formation = Some(2);
+        t.set_team(&team).unwrap();
+        assert_eq!(u16_at(&t.team, 0x22), 2);
+        team.formation = None; // an editor.json of 0.1.18: the formation stays
+        t.set_team(&team).unwrap();
+        assert_eq!(u16_at(&t.team, 0x22), 2);
+        team.formation = Some(3);
+        assert!(t.set_team(&team).is_err(), "no formation 3");
+        team.formation = None;
         team.places[2] = [1, 300];
         assert!(t.set_team(&team).is_err());
     }
@@ -679,6 +739,8 @@ mod tests {
         assert!(copy.unit == t.unit && copy.stat == t.stat && copy.team == t.team);
         let royal = t.team(1);
         assert_eq!((royal.name.as_str(), royal.captain, royal.places[0]), ("Royal Academy", t.player(20).uid, [t.player(20).uid, 1]));
+        let formations = t.formations();
+        assert_eq!((formations.len(), formations[0].as_str(), t.team(0).formation), (42, "4-4-2", Some(1)));
         // A mod to check with the engine's tools (tools/ie2_data.py export … --mod DIR).
         if let Ok(dir) = std::env::var("IE_TEST_EDITOR_OUT") {
             let mut m = mark.clone();

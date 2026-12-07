@@ -189,6 +189,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
           <div className="vp ed-detail">
             <div className="ed-head"><h2>{v.name}</h2><Sk size="sm" onClick={resetT}>{t("editor.reset")}</Sk></div>
             <div className="kv"><span>{t("editor.kind")}</span><b>{t(`editor.kinds.${v.kind}`)}</b></div>
+            {(v.players ?? 1) > 1 && <div className="kv"><span>{t("editor.together")}</span><b>{t("editor.members", { count: v.players })}</b></div>}
             <div className="ed-grid">
               <label>{t("editor.tp")}<Num value={v.tp} max={999} onChange={(n) => editT((m) => { m.tp = n; })} /></label>
               <label>{t("editor.power")}<Num value={v.power} max={999} onChange={(n) => editT((m) => { m.power = n; })} /></label>
@@ -205,6 +206,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               <label>{t("editor.captain")}<select value={v.captain} onChange={(e) => editTm((n) => { n.captain = Number(e.target.value); })}>
                 {!v.places.some(([u]) => u === v.captain) && <option value={v.captain}>{byUid.get(v.captain) ?? `#${v.captain}`}</option>}
                 {v.places.filter(([u]) => u).map(([u]) => <option key={u} value={u}>{byUid.get(u) ?? `#${u}`}</option>)}</select></label>
+              {v.formation !== undefined && data.formations.length > 0 && <label>{t("editor.formation")}<select value={v.formation} onChange={(e) => editTm((n) => { n.formation = Number(e.target.value); })}>
+                {data.formations.map((f, i) => ({ f, id: i + 1 })).filter(({ f, id }) => /^[0-9-]+$/.test(f) || id === v.formation)
+                  .map(({ f, id }) => <option key={id} value={id}>{t("editor.formationName", { name: f, id })}</option>)}</select></label>}
             </div>
             <div className="ed-sub">{t("editor.places")}</div>
             <div className="ed-place ed-place-head"><span>{t("editor.player")}</span><span>{t("editor.shirt")}</span></div>

@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.19
+
+### Ajouts
+- **Formations dans l'éditeur** : dans l'onglet Équipes de l'Éditeur, chaque équipe affiche maintenant sa formation (« 4-4-2 », « 3-5-2 »…), que vous pouvez changer. Les supertechniques jouées à deux ou à trois l'indiquent.
+
 ## 0.1.18
 
 ### Ajouts

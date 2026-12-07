@@ -85,13 +85,16 @@ export interface Player {
 export type Element = "" | "wind" | "wood" | "fire" | "earth";
 
 /** A special technique of the editor: its name is text, changed by the translations. */
-export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element }
+export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element; players?: number }
 
 /** What the editor shows: the game with the editor mod's changes, and the game's own records of what it changes. */
 /** A team: captain (a player uid) and its 32 places, [player uid (0: empty), shirt number]. */
-export interface Team { id: number; name: string; captain: number; places: [number, number][] }
+/** formation: a number of EditorData.formations, counted from 1 (none: the game's). */
+export interface Team { id: number; name: string; captain: number; places: [number, number][]; formation?: number }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
   game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];
+  /** The names of the formations ("4-4-2"), the first one numbered 1. */
+  formations: string[];
 }

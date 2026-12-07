@@ -48,6 +48,7 @@ export const editor: EditorData = {
   techniques: [{ id: 1, name: "Big Wall", kind: "catch", tp: 20, power: 40, element: "earth" },
     { id: 2, name: "Comet Kick", kind: "shoot", tp: 30, power: 55, element: "fire" },
     { id: 3, name: "Gust Step", kind: "dribble", tp: 15, power: 30, element: "wind" }],
-  teams: [{ id: 1, name: "Blue Harbour", captain: 11, places: Array.from({ length: 32 }, (_, i) => (i < 4 ? [11 + i, i + 1] : [0, 0]) as [number, number]) }],
+  teams: [{ id: 1, name: "Blue Harbour", captain: 11, places: Array.from({ length: 32 }, (_, i) => (i < 4 ? [11 + i, i + 1] : [0, 0]) as [number, number]), formation: 1 }],
   game_players: [], game_techniques: [], game_teams: [],
+  formations: ["4-4-2", "3-5-2", "4-5-1", "3-4-3"],
 };

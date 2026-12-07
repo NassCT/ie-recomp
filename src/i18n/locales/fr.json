@@ -565,6 +565,9 @@
     "members_one": "{{count}} joueur",
     "members_other": "{{count}} joueurs",
     "teamNote": "Votre propre équipe est gardée dans votre sauvegarde : ces changements valent pour les équipes que vous affrontez, et pour la vôtre dans une nouvelle partie.",
+    "formation": "Formation",
+    "formationName": "{{name}} (n° {{id}})",
+    "together": "Jouée à",
     "colon": " : "
   },
   "errors": {

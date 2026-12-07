@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.19]
+
+### Added
+- **Formations in the editor** (feuille de route 4.1.c, 4.3.b): `Team.formation` (`team.pkb` 0x22, `Option`: an `editor.json` of 0.1.18 keeps the game's) and `Data.formations`, the names of `data_iz/logic/fmt.pkb` (1 568 bytes each, full-width digits made plain: "4-4-2"); the Teams tab picks one among the real formations (the minigames' are hidden). `Technique.players` (`command.dat` 0x0A + 1) is shown for the techniques of two or three players. Tests: `read_tables`, `edit_and_keep_the_rest`, `real_cartridge` (42 formations, Raimon "4-4-2").
+
 ## [0.1.18]
 
 ### Added

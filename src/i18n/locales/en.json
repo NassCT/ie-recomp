@@ -565,6 +565,9 @@
     "members_one": "{{count}} player",
     "members_other": "{{count}} players",
     "teamNote": "Your own team is kept in your save: these changes show for the teams you meet, and for yours in a new game.",
+    "formation": "Formation",
+    "formationName": "{{name}} (no. {{id}})",
+    "together": "Played by",
     "colon": ": "
   },
   "errors": {
