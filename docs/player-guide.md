@@ -1,0 +1,83 @@
+# Player guide
+
+How to play **Inazuma Eleven Recomp** once it is installed (installation: see the [README](../README.md#install-and-play)). French: [player-guide.fr.md](player-guide.fr.md).
+
+## Controls
+
+Every key and button can be changed in the game's pause menu (Controls and Shortcuts pages), or in `ie2.ini`.
+
+### Keyboard
+
+| DS | Key |
+|---|---|
+| D-pad | Arrow keys |
+| A | X |
+| B | Z |
+| X | S |
+| Y | A |
+| L | Q |
+| R | W |
+| Start | Enter |
+| Select | Right Shift or Backspace |
+
+The **left mouse button** touches the bottom screen (the stylus).
+
+| Shortcut | Key |
+|---|---|
+| Pause menu (settings, savestates, achievements) | Escape |
+| Pause without the menu (press twice quickly: freeze the picture) | P |
+| Fast forward (held / on-off) | Tab / F2 |
+| Auto A, to go through messages (held / on-off) | C / F3 |
+| Rewind (held) | R |
+| Savestate: save / load | F5 / F9 |
+| Savestate: previous / next slot (1 to 5) | F6 / F7 |
+| Screenshot | F12 |
+| Fullscreen | F11 |
+
+### Gamepad
+
+The buttons follow their **position**, as on a Nintendo controller: DS A = right button, B = bottom, X = top, Y = left. L and R are the shoulder buttons, Start and Select the Start and Back buttons, the D-pad and the left stick move. The **right trigger** fast-forwards, the **left trigger** is auto A, the Guide (Home) button opens the pause menu.
+
+## Saves and savestates
+
+- **The game's save** is the one you make in the game, as on a DS. It is kept in your data folder (`saves/`) and survives updates. The launcher copies your saves to `backups/` before each game.
+- **Savestates** (F5 / F9, or the pause menu) freeze the game at any moment. They only work with the version of the game that made them: after an update, the game says a slot comes "from another build" and you start again from your in-game save. Use them as a convenience, not as your only save.
+- **Rewind** (R held) goes back up to 30 seconds (launcher: Settings, Controls).
+
+## Picture
+
+In the launcher (Settings, Display) or the pause menu (Video):
+
+- **3D resolution**: ×1 is the DS's, ×2 (default) to ×8 sharpen the 3D. ×4 and above need a processor with several cores. **If the game slows down, lower it first.**
+- **Smoother 3D (60 fps)** (interpolated frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame late. Only with a 3D resolution above 1.
+- **Screen layout**: wide 16:9 (both small screens on one side, the bottom screen enlarged) or the two screens stacked.
+- **Filter**: nearest (sharp pixels), linear (smooth), sharp, or lcd (with the DS screen's grid).
+- **Graphics API**: auto is the right choice. Vulkan and Direct3D 12 (beta) add anti-aliasing (FXAA, SMAA) and AMD FSR 1 upscaling.
+
+## Discord
+
+With the Discord app open on the same PC, your profile can show that you are playing: the chapter, your team's level, where you are (the region, such as Tokyo, and the place), whether you are exploring, in a match (with the score) or watching a cutscene. Nothing goes on the Internet apart from what Discord itself shows. Turn it on or off in the launcher: Settings, About.
+
+## Mods
+
+The Mods tab installs mods (a folder or a `.zip`), turns them on and off and sets their options. Mods that come with the game (such as HD text) are marked "Comes with the game": they can be turned off, not uninstalled.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Windows says "Windows protected your PC" | The installer is not signed. Click "More info", then "Run anyway". |
+| The cartridge is refused | IE Recomp needs the French *Inazuma Eleven 2* cartridge (`.nds`). The launcher says which game it recognised. A modified or damaged file is refused. |
+| The preparation fails | Click "Try again". The "Log" button opens `logs/`: send `preparation.log` with your bug report. |
+| The game is slow | Lower the 3D resolution (Settings, Display), turn off Smoother 3D, close other programs. |
+| No sound | Check the volume (launcher: Settings, Sound; pause menu: Audio) and the Windows sound output. |
+| A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
+| The game does not start at all | In the launcher, Settings, Folders, open the game folder: its `logs/` folder has a file per session. Send the latest one with your report. |
+
+**Report a bug**: on the launcher's GitHub page (Issues), with what you were doing, a screenshot (F12) and, if you can, the log file. **Never send your cartridge or a copy of the game.**
+
+## Credits
+
+- The recompilation engine started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence).
+- [SDL 3](https://libsdl.org) (zlib licence), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, the Kanit and Barlow Semi Condensed fonts (SIL Open Font Licence), [Tauri](https://tauri.app) and React for the launcher. The full licences are in the game kit's `licenses/` folder.
+- *Inazuma Eleven* is a series by LEVEL-5. IE Recomp is an unofficial fan project, not affiliated with LEVEL-5 or Nintendo. It provides no game data: you need your own cartridge.

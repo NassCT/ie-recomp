@@ -14,6 +14,8 @@ The launcher of **Inazuma Eleven Recomp** (IE Recomp), the PC port of the *Inazu
 
 The game is never downloaded: it is built on your PC from your cartridge. This repository provides no ROM and no game file.
 
+Controls, settings, troubleshooting and credits: the [player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)).
+
 ### Updates
 
 When a new version is ready, the **Update** button lights up (at the top, and in Settings, Updates). One click is enough:
