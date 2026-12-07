@@ -30,4 +30,4 @@ Lower the 3D resolution first (Settings, Display): ×2 is the default; ×4 and a
 Linux: the game kit is ready, and the launcher can be built from source. macOS: later.
 
 ### How do I report a bug?
-[Open an issue](https://github.com/NassCT/ie-recomp/issues/new) or ask on [Discord](https://discord.gg/znfcmDgvg5). See [Contributing](../CONTRIBUTING.md#report-a-bug) for what to include.
+[Open an issue](https://github.com/NassCT/ie-recomp/issues/new) or ask on [Discord](https://discord.gg/xs56cQhWn7). See [Contributing](../CONTRIBUTING.md#report-a-bug) for what to include.
