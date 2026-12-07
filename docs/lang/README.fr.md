@@ -17,19 +17,19 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 et 11">
-  <img src="https://img.shields.io/badge/jeu-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, version française">
-  <a href="https://discord.gg/znfcmDgvg5"><img src="https://img.shields.io/badge/Discord-rejoindre-5865F2?logo=discord&logoColor=fff" alt="Rejoindre le serveur Discord"></a>
+  <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
+  <img src="../../assets/badges/jeu-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, version française">
+  <a href="https://discord.gg/znfcmDgvg5"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
 </p>
 
 <!-- Dons : remplacer chaque #soutenir-ie-recomp par ta page (liens dans la partie Soutenir). -->
 <p align="center">
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&logoColor=fff" alt="Sponsor sur GitHub"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=000" alt="Buy me a coffee"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=fff" alt="Ko-fi"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/PayPal-003087?logo=paypal&logoColor=fff" alt="PayPal"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Patreon-000?logo=patreon&logoColor=fff" alt="Patreon"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Stripe-635BFF?logo=stripe&logoColor=fff" alt="Faire un don avec Stripe"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/sponsor-ea4aaa.svg" alt="Sponsor sur GitHub"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/buy-me-a-coffee-ffdd00.svg" alt="Buy me a coffee"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/ko-fi-ff5e5b.svg" alt="Ko-fi"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/paypal-003087.svg" alt="PayPal"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/patreon-000.svg" alt="Patreon"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/stripe-635bff.svg" alt="Faire un don avec Stripe"></a>
 </p>
 
 <p align="center"><sub><a href="../../README.md">English</a> · <b>Français</b></sub></p>
@@ -143,13 +143,13 @@ Pour désinstaller : Paramètres de Windows, Applications, « Inazuma Eleven Rec
      Patreon :         https://patreon.com/PSEUDO
      Stripe :          ton lien de paiement Stripe -->
 <p align="center">
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Sponsor_sur_GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor sur GitHub" height="40"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" height="40"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/sponsor-sur-github-ea4aaa.svg" alt="Sponsor sur GitHub" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/buy-me-a-coffee-ffdd00.svg" alt="Buy me a coffee" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/ko-fi-ff5e5b.svg" alt="Ko-fi" height="40"></a>
   <br>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/PayPal-003087?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="40"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Patreon-000000?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon" height="40"></a>
-  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Stripe-635BFF?style=for-the-badge&logo=stripe&logoColor=white" alt="Faire un don avec Stripe" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/paypal-003087.svg" alt="PayPal" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/patreon-000000.svg" alt="Patreon" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/stripe-635bff.svg" alt="Faire un don avec Stripe" height="40"></a>
 </p>
 
 Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident tout autant. Viens discuter sur **[Discord](https://discord.gg/znfcmDgvg5)**.
