@@ -2,6 +2,14 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.26
+
+### Ajouts
+- **Surnoms** : dans l'onglet Joueurs de l'Éditeur, changez le surnom affiché par la recherche de joueurs du jeu.
+
+### Corrigé
+- **Joueurs renommés dans la recherche** : un joueur renommé dans l'Éditeur porte maintenant aussi son nouveau nom dans la recherche de joueurs du jeu, avec le même élément et le même poste.
+
 ## 0.1.25
 
 ### Ajouts

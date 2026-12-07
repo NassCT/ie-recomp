@@ -514,6 +514,8 @@
     "tip": "Saved as the “Editor” mod: patches over your cartridge's tables, which you can share (Mods page). Takes effect at the next start of the game.",
     "name": "Name",
     "short": "Short name",
+    "nickname": "Nickname",
+    "nicknameNote": "Shown by the game's player search; many players have \"???\".",
     "position": "Position",
     "element": "Element",
     "female": "Girl",
