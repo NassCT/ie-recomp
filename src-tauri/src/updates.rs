@@ -137,7 +137,7 @@ fn net_error(e: reqwest::Error) -> String {
 /// The published releases (no drafts or pre-releases), most recent first.
 pub fn releases() -> Result<Vec<Release>, String> {
     let r = client()?
-        .get(format!("{API}/repos/{RELEASES}/releases?per_page=50"))
+        .get(format!("{API}/repos/{RELEASES}/releases?per_page=100"))
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .send()
@@ -152,6 +152,13 @@ pub fn releases() -> Result<Vec<Release>, String> {
 /// The most recent of a series (`None`: none yet), among `list`.
 pub fn latest_of(list: &[Release], kind: Kind) -> Option<Release> {
     list.iter().filter(|r| !r.draft && !r.prerelease && r.kind() == Some(kind) && r.version().is_some()).max_by_key(|r| r.version()).cloned()
+}
+
+/// Every published version of a series, most recent first (the notes of past versions).
+pub fn history_of(list: &[Release], kind: Kind) -> Vec<Release> {
+    let mut v: Vec<Release> = list.iter().filter(|r| !r.draft && !r.prerelease && r.kind() == Some(kind) && r.version().is_some()).cloned().collect();
+    v.sort_by(|a, b| b.version().cmp(&a.version()));
+    v
 }
 
 pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
@@ -421,6 +428,10 @@ mod tests {
         assert_eq!(latest_of(&list, Kind::Kit).unwrap().tag_name, "game-v0.2.1");
         assert_eq!(latest_of(&list, Kind::Launcher).unwrap().tag_name, "launcher-v0.1.10");
         assert!(latest_of(&[], Kind::Kit).is_none());
+        // Every version of a series, most recent first, for the notes of past versions.
+        let tags: Vec<String> = history_of(&list, Kind::Launcher).into_iter().map(|r| r.tag_name).collect();
+        assert_eq!(tags, ["launcher-v0.1.10", "launcher-v0.1.9"]);
+        assert_eq!(history_of(&list, Kind::Kit).len(), 2);
         assert!(parse_version("0.1.41\n").unwrap() < parse_version("v0.1.42").unwrap());
         assert!(parse_version("abc").is_none());
     }

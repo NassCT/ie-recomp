@@ -1,9 +1,10 @@
 // Updates (roadmap 2.3.c): the What's new window (ready versions, their notes, Update) and the
 // bar of an update in progress.
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Act, Bar, Sk } from "./ui";
-import { newer, type UpdateStatus, type Versions } from "../data/source";
+import { newer, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
 import { notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
 
@@ -22,15 +23,44 @@ export function UpdateProgress({ running }: { running: Running }) {
 
 /** The notes of a version: the coming one (current → latest), or, when up to date, the one installed. */
 function Notes({ title, v }: { title: string; v: Versions }) {
-  const { t, i18n } = useTranslation();
-  const sections = notesOf(v.notes, i18n.language);
   const upToDate = v.current && v.current === v.latest;
   return (
     <section className="upd-part">
       <h3>{title} <em>{upToDate ? v.current : <>{v.current ?? "—"} <LineIcon name="chev" /> {v.latest}</>}</em></h3>
-      {sections.length ? sections.map((s, i) => (
-        <div key={i}>{s.title && <h4>{s.title}</h4>}<ul>{s.items.map((it, j) => <li key={j}>{it.title && <b>{it.title}</b>}{it.title && it.text ? t("update.noteSep") : ""}{it.text}</li>)}</ul></div>
-      )) : <p>{t("update.noNotes")}</p>}
+      <NoteList md={v.notes} />
+    </section>
+  );
+}
+
+/** A version's notes, in the player's language. */
+function NoteList({ md }: { md?: string | null }) {
+  const { t, i18n } = useTranslation();
+  const sections = notesOf(md, i18n.language);
+  return sections.length ? <>{sections.map((s, i) => (
+    <div key={i}>{s.title && <h4>{s.title}</h4>}<ul>{s.items.map((it, j) => <li key={j}>{it.title && <b>{it.title}</b>}{it.title && it.text ? t("update.noteSep") : ""}{it.text}</li>)}</ul></div>
+  ))}</> : <p>{t("update.noNotes")}</p>;
+}
+
+/** Earlier versions: the game or the launcher, any published version, and its notes. */
+function History({ status }: { status: UpdateStatus }) {
+  const { t, i18n } = useTranslation();
+  const [target, setTarget] = useState<"kit" | "launcher">("kit");
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const list: PastVersion[] = status[target].history ?? [];
+  if (!status.kit.history?.length && !status.launcher.history?.length) return null;
+  const version = picked[target] ?? list[0]?.version;
+  const past = list.find((p) => p.version === version);
+  const date = (d?: string | null) => d ? new Date(d).toLocaleDateString(i18n.language) : "";
+  return (
+    <section className="upd-part upd-history">
+      <h3>{t("update.history")}</h3>
+      <div className="upd-history-bar">
+        {(["kit", "launcher"] as const).map((k) => <Sk key={k} on={target === k} onClick={() => setTarget(k)}>{t(`update.target.${k}`)}</Sk>)}
+        <select aria-label={t("update.historyVersion")} value={version ?? ""} onChange={(e) => setPicked({ ...picked, [target]: e.target.value })}>
+          {list.map((p) => <option key={p.version} value={p.version}>{p.version}{p.date ? ` · ${date(p.date)}` : ""}</option>)}
+        </select>
+      </div>
+      {past ? <NoteList md={past.notes} /> : <p>{t("update.noNotes")}</p>}
     </section>
   );
 }
@@ -64,6 +94,7 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
                 {status.kit.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.kit") })} v={status.kit} />}
               </>
             )}
+            <History status={status} />
             {running && <UpdateProgress running={running} />}
             {error && <p className="msg-err">{errorText(error, t)}</p>}
           </>}

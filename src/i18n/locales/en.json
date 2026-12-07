@@ -479,7 +479,9 @@
       "install": "Installing…"
     },
     "inThisVersion": "What’s new · {{what}}",
-    "noteSep": ": "
+    "noteSep": ": ",
+    "history": "Earlier versions",
+    "historyVersion": "Version"
   },
   "keys": {
     "enter": "Enter",
