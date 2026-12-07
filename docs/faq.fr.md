@@ -30,4 +30,4 @@ Baisse d'abord la résolution 3D (Paramètres, Affichage) : ×2 par défaut ; ×
 Linux : le kit du jeu est prêt, et le launcher se construit depuis les sources. macOS : plus tard.
 
 ### Comment signaler un bug ?
-[Ouvre un ticket](https://github.com/NassCT/ie-recomp/issues/new) ou demande sur [Discord](https://discord.gg/RmUqcU8eNE). Voir [Contribuer](../CONTRIBUTING.md#report-a-bug) pour ce qu'il faut indiquer.
+[Ouvre un ticket](https://github.com/NassCT/ie-recomp/issues/new) ou demande sur [Discord](https://discord.gg/f9UvJyygQt). Voir [Contribuer](../CONTRIBUTING.md#report-a-bug) pour ce qu'il faut indiquer.
