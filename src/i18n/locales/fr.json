@@ -313,6 +313,10 @@
       "name": "3D plus fluide (60 i/s)",
       "desc": "La 3D à 60 images par seconde au lieu de 30, avec une image de retard. Seulement au-dessus de ×1"
     },
+    "textures": {
+      "name": "Textures lissées",
+      "desc": "Les images de la 3D sont filtrées au lieu de montrer leurs pixels (la DS ne filtre pas). Seulement au-dessus de ×1"
+    },
     "popups": {
       "name": "Notifications des succès",
       "desc": "Un message dans le coin de l’écran quand tu débloques un succès"

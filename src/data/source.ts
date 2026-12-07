@@ -229,7 +229,7 @@ export function newer(v: Versions): boolean {
 export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "video.fullscreen": "false", "video.wide_layout": "true", "video.wide_side": "left", "video.window_scale": "2",
-  "video.resolution_3d": "2", "video.interpolate_3d": "false", "video.filter": "nearest", "video.post_aa": "off",
+  "video.resolution_3d": "2", "video.interpolate_3d": "false", "video.smooth_textures": "false", "video.filter": "nearest", "video.post_aa": "off",
   "video.upscaler": "off", "video.api": "auto", "video.integer_scale": "false", "audio.volume": "100",
   "game.fast_forward_speed": "4", "game.rewind": "true", "game.rewind_seconds": "30", "ui.language": "fr",
   "ui.achievement_popups": "true", "ui.discord_presence": "true", "ui.video_advanced": "false",

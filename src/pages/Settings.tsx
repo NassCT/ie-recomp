@@ -100,7 +100,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
 
 /** Which game settings each page shows (Reset puts these back to the game's defaults). */
 const pageKeys: Record<string, string[]> = {
-  display: ["video.fullscreen", "video.wide_layout", "video.wide_side", "video.resolution_3d", "video.filter", "video.interpolate_3d",
+  display: ["video.fullscreen", "video.wide_layout", "video.wide_side", "video.resolution_3d", "video.filter", "video.interpolate_3d", "video.smooth_textures",
     "ui.achievement_popups", "video.window_scale", "video.integer_scale", "video.post_aa", "video.upscaler", "video.api"],
   sound: ["audio.volume"],
   controls: ["game.fast_forward_speed", "game.rewind", "game.rewind_seconds"],
@@ -129,7 +129,7 @@ function Pick({ values, labels, value, onChange }: { values: string[]; labels?: 
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "screens", "side", "sharpness", "smoothing", "interpolate", "popups", "advanced", "windowScale", "integerScale", "api", "antialiasing", "upscaler"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "screens", "side", "sharpness", "smoothing", "interpolate", "textures", "popups", "advanced", "windowScale", "integerScale", "api", "antialiasing", "upscaler"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ["sound", "volume", "speaker"],
   ...["buttonIcons", "fastForward", "rewind", "rewindSeconds"].map((k): [string, string, FilledName] => ["controls", k, "pad"]),
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
@@ -174,6 +174,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
       <Opt k="sharpness"><Pick values={["1", "2", "3", "4", "6", "8"]} labels={["×1", "×2", "×3", "×4", "×6", "×8"]} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")} /></Opt>
       <Opt k="smoothing"><Pick values={["nearest", "linear", "sharp", "lcd"]} labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.smoothing.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
       <Opt k="interpolate">{toggle("video.interpolate_3d")}</Opt>
+      <Opt k="textures">{toggle("video.smooth_textures")}</Opt>
       <Opt k="popups">{toggle("ui.achievement_popups")}</Opt>
       <Opt k="advanced">{toggle("ui.video_advanced")}</Opt>
       {on("ui.video_advanced") && (

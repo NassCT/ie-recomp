@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Smooth textures** (Settings, Display): the game's new `video.smooth_textures` (game 0.1.54), bilinear filtering of the 3D textures, off by default; in the reset list of the Display page and in the search.
 - **Player guide** (feuille de route 6.3): `docs/player-guide.md` and its French translation, linked from the README: keyboard and gamepad controls, saves and savestates, picture settings, Discord, mods, troubleshooting, how to report a bug, credits.
 - **macOS preparation** (feuille de route 2.7.c): the game is built with the system's compiler as on Linux, linked with `-Wl,-rpath,@executable_path` and without `-no-pie` (Apple silicon only makes position-independent programs), and the kit's `libSDL3*.dylib` are copied next to it. Without a C++ compiler (macOS without the Command Line Tools, Linux without g++), the preparation now says so (`prepare.compilerMissing`) instead of a failed compilation. `version.yml` builds and tests the launcher on a macOS runner (free: public repository) and keeps its disk image as an artifact; it joins the release only with the repository variable `MACOS_RELEASE`, once a macOS game kit exists. The macOS icon (`icon.icns`) is in the bundle's list.
 - On macOS the launcher does not replace itself (`launcher_asset` is `None`: an app bundle is updated by downloading the new disk image); the test `versions_and_files` expects it, and now has a macOS kit in its sample release (it failed on the macOS runner).

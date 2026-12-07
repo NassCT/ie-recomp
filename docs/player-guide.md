@@ -50,6 +50,7 @@ In the launcher (Settings, Display) or the pause menu (Video):
 
 - **3D resolution**: ×1 is the DS's, ×2 (default) to ×8 sharpen the 3D. ×4 and above need a processor with several cores. **If the game slows down, lower it first.**
 - **Smoother 3D (60 fps)** (interpolated frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame late. Only with a 3D resolution above 1.
+- **Smooth textures**: the pictures on the 3D are filtered instead of showing their pixels (the DS does not filter). Only with a 3D resolution above 1; it costs a little more processor.
 - **Screen layout**: wide 16:9 (both small screens on one side, the bottom screen enlarged) or the two screens stacked.
 - **Filter**: nearest (sharp pixels), linear (smooth), sharp, or lcd (with the DS screen's grid).
 - **Graphics API**: auto is the right choice. Vulkan and Direct3D 12 (beta) add anti-aliasing (FXAA, SMAA) and AMD FSR 1 upscaling.
