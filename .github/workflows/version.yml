@@ -111,7 +111,7 @@ jobs:
     # kept as an artifact. It joins the release only when the repository variable
     # MACOS_RELEASE is "true", once the game kit for macOS is published too.
     needs: windows
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
