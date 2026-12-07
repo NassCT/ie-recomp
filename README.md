@@ -12,14 +12,14 @@
   <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#why-ie-recomp">Why IE Recomp</a> ·
   <a href="docs/player-guide.md">Guide</a> · <a href="docs/faq.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Report a problem</a> ·
-  <a href="#support-ie-recomp">Support</a> · <a href="https://discord.gg/xs56cQhWn7">Discord</a> · <a href="#credits">Credits</a>
+  <a href="#support-ie-recomp">Support</a> · <a href="https://discord.gg/RmUqcU8eNE">Discord</a> · <a href="#credits">Credits</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/download.svg" alt="Download IE Recomp"></a>
   <img src="assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 and 11">
   <img src="assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, French version">
-  <a href="https://discord.gg/xs56cQhWn7"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
+  <a href="https://discord.gg/RmUqcU8eNE"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
 </p>
 
 <!-- Donation badges: replace each #support-ie-recomp with your page (see the links in the Support section). -->
@@ -104,7 +104,7 @@ What you get compared with the game on a DS or in an emulator:
 | **Linux** | 🔧 Game kit ready; build the launcher from source ([development](docs/development.md)) |
 | **macOS** | 🔜 Later |
 
-Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/xs56cQhWn7).
+Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/RmUqcU8eNE).
 
 ## How it works
 
@@ -114,7 +114,7 @@ The DS game is **statically recompiled**: each of its 14,633 functions is transl
 
 ## Help
 
-[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [FAQ](docs/faq.md) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/xs56cQhWn7)
+[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [FAQ](docs/faq.md) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/RmUqcU8eNE)
 
 <details>
 <summary><b>Where your files are</b></summary>
@@ -152,7 +152,7 @@ To uninstall: Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your s
   <a href="#support-ie-recomp"><img src="assets/badges/stripe-635bff.svg" alt="Donate with Stripe" height="40"></a>
 </p>
 
-No money? A ⭐ on this repository, a bug report or a translation helps just as much. Come and talk on **[Discord](https://discord.gg/xs56cQhWn7)**.
+No money? A ⭐ on this repository, a bug report or a translation helps just as much. Come and talk on **[Discord](https://discord.gg/RmUqcU8eNE)**.
 
 ## Credits
 
