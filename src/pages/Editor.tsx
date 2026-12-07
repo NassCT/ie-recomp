@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import { editorData, editorSave } from "../data/source";
-import type { EditorData, Element, Player, Technique } from "../data/types";
+import type { EditorData, Element, Player, Team, Technique } from "../data/types";
 import { errorText } from "../lib/errors";
 
 // The editor (roadmap 4.3.b): the players and special techniques of the player's cartridge,
 // changed here and kept as the "editor" mod (BPS patches: no game data in it). Rust: editor.rs.
 
-type Tab = "players" | "techniques";
+type Tab = "players" | "techniques" | "teams";
 const positions: Player["position"][] = ["GK", "DF", "MF", "FW"];
 const elements: Element[] = ["wind", "wood", "fire", "earth"];
 const stats = ["kick", "body", "control", "guard", "speed", "stamina", "guts"] as const;
@@ -23,6 +23,25 @@ function Num({ value, max, onChange }: { value: number; max: number; onChange: (
     onChange={(e) => onChange(Math.max(0, Math.min(max, Math.round(Number(e.target.value) || 0))))} />;
 }
 
+/** A place of a team: the player typed or picked by name (a list shared by every place), and the shirt number. */
+function Place({ uid, number, names, onChange }: { uid: number; number: number; names: Map<number, string>; onChange: (uid: number, number: number) => void }) {
+  const label = (u: number) => (u ? `${names.get(u) ?? "?"} · #${u}` : "");
+  const [text, setText] = useState(label(uid));
+  useEffect(() => setText(label(uid)), [uid, names]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (v: string) => {
+    setText(v);
+    if (!v.trim()) return onChange(0, 0);
+    const m = /#(\d+)$/.exec(v);
+    if (m && names.has(Number(m[1]))) onChange(Number(m[1]), number || 1);
+  };
+  return (
+    <div className="ed-place">
+      <input list="ed-people" value={text} onChange={(e) => pick(e.target.value)} onBlur={() => setText(label(uid))} />
+      <Num value={number} max={255} onChange={(n) => onChange(uid, n)} />
+    </div>
+  );
+}
+
 export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean }) => void }) {
   const { t } = useTranslation();
   const [data, setData] = useState<EditorData | null>(null);
@@ -32,19 +51,24 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const [sel, setSel] = useState<number | null>(null);
   const [players, setPlayers] = useState<Map<number, Player>>(new Map());   // unsaved changes
   const [techs, setTechs] = useState<Map<number, Technique>>(new Map());
+  const [teams, setTeams] = useState<Map<number, Team>>(new Map());
   const [busy, setBusy] = useState(false);
 
-  const load = () => editorData().then((d) => { setData(d); setPlayers(new Map()); setTechs(new Map()); setError(null); }).catch(setError);
+  const load = () => editorData().then((d) => { setData(d); setPlayers(new Map()); setTechs(new Map()); setTeams(new Map()); setError(null); }).catch(setError);
   useEffect(() => { load(); }, []);
 
   const gameP = useMemo(() => new Map(data?.game_players.map((p) => [p.id, p])), [data]);
   const gameT = useMemo(() => new Map(data?.game_techniques.map((x) => [x.id, x])), [data]);
+  const gameTm = useMemo(() => new Map(data?.game_teams.map((x) => [x.id, x])), [data]);
+  const byUid = useMemo(() => new Map(data?.players.map((p) => [p.uid, p.name])), [data]);
   const techName = useMemo(() => new Map(data?.techniques.map((x) => [x.id, x.name])), [data]);
   const player = (p: Player) => players.get(p.id) ?? p;
   const tech = (x: Technique) => techs.get(x.id) ?? x;
+  const team = (x: Team) => teams.get(x.id) ?? x;
   // Changed from the game: saved in the mod (and not put back) or changed here.
   const changedP = (p: Player) => { const g = gameP.get(p.id); return g ? !same(g, player(p)) : players.has(p.id); };
   const changedT = (x: Technique) => { const g = gameT.get(x.id); return g ? !same(g, tech(x)) : techs.has(x.id); };
+  const changedTm = (x: Team) => { const g = gameTm.get(x.id); return g ? !same(g, team(x)) : teams.has(x.id); };
 
   if (error != null) return (
     <>
@@ -57,8 +81,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const q = fold(query.trim());
   const rowsP = tab === "players" ? data.players.filter((p) => !q || fold(player(p).name).includes(q) || fold(player(p).short).includes(q)) : [];
   const rowsT = tab === "techniques" ? data.techniques.filter((x) => !q || fold(x.name).includes(q)) : [];
-  const pending = players.size + techs.size;
-  const changedCount = data.players.filter(changedP).length + data.techniques.filter(changedT).length;
+  const rowsTm = tab === "teams" ? data.teams.filter((x) => !q || fold(team(x).name).includes(q)) : [];
+  const pending = players.size + techs.size + teams.size;
+  const changedCount = data.players.filter(changedP).length + data.techniques.filter(changedT).length + data.teams.filter(changedTm).length;
 
   const save = async () => {
     setBusy(true);
@@ -66,7 +91,8 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
       // Every record that the mod changes or that was changed here: Rust drops those like the game.
       const ps = data.players.filter((p) => gameP.has(p.id) || players.has(p.id)).map(player);
       const ts = data.techniques.filter((x) => gameT.has(x.id) || techs.has(x.id)).map(tech);
-      const n = await editorSave(ps, ts);
+      const tms = data.teams.filter((x) => gameTm.has(x.id) || teams.has(x.id)).map(team);
+      const n = await editorSave(ps, ts, tms);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
       await load();
     } catch (e) {
@@ -78,6 +104,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
 
   const p = tab === "players" ? data.players.find((x) => x.id === sel) ?? rowsP[0] : undefined;
   const x = tab === "techniques" ? data.techniques.find((y) => y.id === sel) ?? rowsT[0] : undefined;
+  const tm = tab === "teams" ? data.teams.find((y) => y.id === sel) ?? rowsTm[0] : undefined;
+  const editTm = (f: (q: Team) => void) => { if (!tm) return; const n = structuredClone(team(tm)); f(n); setTeams(new Map(teams).set(tm.id, n)); };
+  const resetTm = () => { if (!tm) return; const m = new Map(teams); const g = gameTm.get(tm.id); if (g) m.set(tm.id, structuredClone(g)); else m.delete(tm.id); setTeams(m); };
   const editP = (f: (q: Player) => void) => { if (!p) return; const n = structuredClone(player(p)); f(n); setPlayers(new Map(players).set(p.id, n)); };
   const editT = (f: (q: Technique) => void) => { if (!x) return; const n = { ...tech(x) }; f(n); setTechs(new Map(techs).set(x.id, n)); };
   const resetP = () => { if (!p) return; const m = new Map(players); const g = gameP.get(p.id); if (g) m.set(p.id, structuredClone(g)); else m.delete(p.id); setPlayers(m); };
@@ -88,7 +117,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
     <>
       <div className="ttl"><h1>{t("editor.title")}</h1><span>{t("editor.changed", { count: changedCount })}</span></div>
       <div className="tools">
-        {(["players", "techniques"] as Tab[]).map((k) => (
+        {(["players", "techniques", "teams"] as Tab[]).map((k) => (
           <Sk key={k} size="sm" on={tab === k} onClick={() => { setTab(k); setSel(null); }}>{t(`editor.${k}`)}</Sk>
         ))}
         <Sk size="sm" icon="save" on={pending > 0} onClick={busy ? undefined : save}>{pending ? t("editor.save", { count: pending }) : t("editor.saveNone")}</Sk>
@@ -109,8 +138,14 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 <div><b>{v.name}{changedT(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{el(v.element)} · {t("editor.power")} {v.power} · {t("editor.tp")} {v.tp}</small></div>
                 <span className="ver">#{r.id}</span>
               </button>); })}
-            {rowsP.length + rowsT.length > LIMIT && <div className="tip">{t("editor.more", { count: rowsP.length + rowsT.length - LIMIT })}</div>}
-            {rowsP.length + rowsT.length === 0 && <div className="tip">{t("editor.none")}</div>}
+            {rowsTm.slice(0, LIMIT).map((r) => { const v = team(r); return (
+              <button key={r.id} className={`row ed-row${r.id === tm?.id ? " selected" : ""}`} onClick={() => setSel(r.id)}>
+                <span className="ed-pos">{t("editor.members", { count: v.places.filter(([u]) => u).length })}</span>
+                <div><b>{v.name}{changedTm(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.captain")}{t("editor.colon")}{byUid.get(v.captain) ?? "—"}</small></div>
+                <span className="ver">#{r.id}</span>
+              </button>); })}
+            {rowsP.length + rowsT.length + rowsTm.length > LIMIT && <div className="tip">{t("editor.more", { count: rowsP.length + rowsT.length + rowsTm.length - LIMIT })}</div>}
+            {rowsP.length + rowsT.length + rowsTm.length === 0 && <div className="tip">{t("editor.none")}</div>}
           </div>
           <div className="tip"><Icon name="lock" /> {t("editor.tip")}</div>
         </div>
@@ -161,6 +196,23 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 {elements.map((o) => <option key={o} value={o}>{el(o)}</option>)}</select></label>
             </div>
             <div className="ed-note">{t("editor.nameNote")}</div>
+          </div>); })()}
+        {tm && (() => { const v = team(tm); const last = v.places.reduce((a, [u], i) => (u ? i : a), -1); const shown = Math.min(v.places.length, Math.max(16, last + 2)); return (
+          <div className="vp ed-detail">
+            <div className="ed-head"><h2>{v.name}</h2><Sk size="sm" onClick={resetTm}>{t("editor.reset")}</Sk></div>
+            <div className="ed-grid">
+              <label>{t("editor.teamName")}<input value={v.name} maxLength={31} onChange={(e) => editTm((n) => { n.name = e.target.value; })} /></label>
+              <label>{t("editor.captain")}<select value={v.captain} onChange={(e) => editTm((n) => { n.captain = Number(e.target.value); })}>
+                {!v.places.some(([u]) => u === v.captain) && <option value={v.captain}>{byUid.get(v.captain) ?? `#${v.captain}`}</option>}
+                {v.places.filter(([u]) => u).map(([u]) => <option key={u} value={u}>{byUid.get(u) ?? `#${u}`}</option>)}</select></label>
+            </div>
+            <div className="ed-sub">{t("editor.places")}</div>
+            <div className="ed-place ed-place-head"><span>{t("editor.player")}</span><span>{t("editor.shirt")}</span></div>
+            <datalist id="ed-people">{data.players.map((p) => <option key={p.uid} value={`${p.name} · #${p.uid}`} />)}</datalist>
+            {v.places.slice(0, shown).map(([u, n], i) => (
+              <Place key={i} uid={u} number={n} names={byUid} onChange={(uid, number) => editTm((m) => { m.places[i] = [uid, number]; })} />
+            ))}
+            <div className="ed-note">{t("editor.teamNote")}</div>
           </div>); })()}
       </div>
     </>

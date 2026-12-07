@@ -548,7 +548,17 @@
       "shoot": "Tir",
       "catch": "Arrêt",
       "skill": "Talent"
-    }
+    },
+    "teams": "Équipes",
+    "teamName": "Nom de l'équipe",
+    "captain": "Capitaine",
+    "places": "Joueurs",
+    "player": "Joueur (tapez un nom)",
+    "shirt": "Maillot",
+    "members_one": "{{count}} joueur",
+    "members_other": "{{count}} joueurs",
+    "teamNote": "Votre propre équipe est gardée dans votre sauvegarde : ces changements valent pour les équipes que vous affrontez, et pour la vôtre dans une nouvelle partie.",
+    "colon": " : "
   },
   "errors": {
     "fs": {

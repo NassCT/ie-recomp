@@ -521,3 +521,5 @@ i.art { display: block; font-style: normal; }
 .ed-move { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
 .ed-move label { flex-direction: row; align-items: center; gap: 8px; }
 .ed-note { font-size: 11.5px; color: #8fa3cb; }
+.ed-place { display: grid; grid-template-columns: 1fr 70px; gap: 10px; }
+.ed-place-head { font-size: 11.5px; color: #9fb4dc; }
