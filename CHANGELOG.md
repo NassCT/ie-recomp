@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.16]
+
+### Added
+- **Editor** (feuille de route 4.3.b): a new tab, `src/pages/Editor.tsx`, over `src-tauri/src/editor.rs`. The players (`unitbase.dat`, `unitstat.dat`: names in the game's letters, position, element, sex, FP, TP, the 7 stats, the 4 special techniques and their levels) and the special techniques (`command.dat`: TP, power, element) are read from the copied cartridge (`cartridge/ie2.nds`, `art::rom_file`), with the formats of the engine's `docs/modding/IE2-DATA.md`. Saving writes the mod `mods/editor/`: BPS patches over the three tables (`files/data_iz/logic/fr/*.dat.bps`, a BPS encoder and reader in Rust), `editor.json` (the changed records, read back by the editor) and `mod.ini`; the mod is enabled, or turned off when no change is left. Records like the game's are dropped. Errors `editor.noCartridge`, `editor.notIe2`, `editor.badName`, `editor.badValue`. Tests: letters, reading, editing (the bytes not understood are kept), patches, the mod; `real_cartridge` (ignored, `IE_TEST_ROM`) reads Mark Evans, Axel Blaze and "Main céleste" and checks that every player writes back unchanged; its mod (`IE_TEST_EDITOR_OUT`) is read by the engine's `tools/ie2_data.py export --mod`.
+
 ## [0.1.15]
 
 ### Added

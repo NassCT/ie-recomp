@@ -63,6 +63,10 @@ With the Discord app open on the same PC, your profile can show that you are pla
 
 The Mods tab installs mods (a folder or a `.zip`), turns them on and off and sets their options. Mods that come with the game (such as HD text) are marked "Comes with the game": they can be turned off, not uninstalled.
 
+## Editor
+
+The Editor tab changes the players (names, position, element, FP, TP, stats, special techniques) and the special techniques (TP, power, element) of your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game.
+
 ## Troubleshooting
 
 | Problem | What to do |

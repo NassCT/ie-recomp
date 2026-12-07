@@ -6,7 +6,7 @@ import * as mock from "./mock";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
-import type { Mod, Save, Shot } from "./types";
+import type { EditorData, Mod, Player, Save, Shot, Technique } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -254,4 +254,15 @@ export async function gameSettingsDefaults(ids: string[]): Promise<GameSettings>
 /** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs). */
 export async function discordText(text: string): Promise<void> {
   if (inTauri) await invoke("discord_text", { text });
+}
+
+/** The editor's players and techniques (Rust editor.rs), read from the copied cartridge. */
+export async function editorData(): Promise<EditorData> {
+  return inTauri ? invoke<EditorData>("editor_data") : structuredClone(mock.editor);
+}
+
+/** Saves the edited records in the editor mod (mods/editor), enabled; returns how many it changes. */
+export async function editorSave(players: Player[], techniques: Technique[]): Promise<number> {
+  if (!inTauri) { console.info("Browser: save the editor mod", players, techniques); return players.length + techniques.length; }
+  return invoke<number>("editor_save", { players, techniques });
 }

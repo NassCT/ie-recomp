@@ -18,6 +18,7 @@
     "mods": "Mods",
     "achievements": "Succès",
     "gallery": "Galerie",
+    "editor": "Éditeur",
     "settings": "Paramètres"
   },
   "hints": {
@@ -484,6 +485,71 @@
     "cartridgeFilter": "Cartouche Nintendo DS",
     "modFilter": "Mod (.zip)"
   },
+  "editor": {
+    "title": "Éditeur",
+    "loading": "Lecture de la cartouche…",
+    "unavailable": "L'éditeur n'est pas disponible",
+    "players": "Joueurs",
+    "techniques": "Supertechniques",
+    "search": "Chercher par nom",
+    "changed_one": "{{count}} changement dans le mod de l'éditeur",
+    "changed_other": "{{count}} changements dans le mod de l'éditeur",
+    "save_one": "Enregistrer {{count}} changement",
+    "save_other": "Enregistrer {{count}} changements",
+    "saveNone": "Enregistré",
+    "saved_one": "Mod de l'éditeur enregistré et activé : {{count}} changement",
+    "saved_other": "Mod de l'éditeur enregistré et activé : {{count}} changements",
+    "savedNone": "Plus aucun changement : le mod de l'éditeur est désactivé",
+    "edited": "modifié",
+    "reset": "Valeurs du jeu",
+    "more": "Encore {{count}} : affinez la recherche",
+    "none": "Rien trouvé",
+    "tip": "Enregistré comme le mod « Editor » : des correctifs sur les tables de votre cartouche, que vous pouvez partager (page Mods). Pris en compte au prochain lancement du jeu.",
+    "name": "Nom",
+    "short": "Nom court",
+    "position": "Poste",
+    "element": "Élément",
+    "female": "Fille",
+    "level1": "Niveau 1",
+    "level99": "Niveau 99",
+    "curve": "Progression",
+    "fp": "PV",
+    "tp": "PT",
+    "power": "Puissance",
+    "kind": "Type",
+    "moves": "Supertechniques",
+    "learnt": "Apprise au niveau",
+    "learntNote": "Niveau 100 : pas apprise par niveau (un manuel ou un événement).",
+    "nameNote": "Les noms des techniques sont du texte : ils changent avec les traductions, pas ici.",
+    "positions": {
+      "GK": "Gardien",
+      "DF": "Défenseur",
+      "MF": "Milieu",
+      "FW": "Attaquant"
+    },
+    "elements": {
+      "wind": "Air",
+      "wood": "Bois",
+      "fire": "Feu",
+      "earth": "Terre"
+    },
+    "stats": {
+      "kick": "Frappe",
+      "body": "Physique",
+      "control": "Contrôle",
+      "guard": "Défense",
+      "speed": "Vitesse",
+      "stamina": "Endurance",
+      "guts": "Cran"
+    },
+    "kinds": {
+      "dribble": "Dribble",
+      "block": "Blocage",
+      "shoot": "Tir",
+      "catch": "Arrêt",
+      "skill": "Talent"
+    }
+  },
   "errors": {
     "fs": {
       "createFailed": "Création de {{path}} impossible : {{detail}}",
@@ -545,6 +611,12 @@
       "badSha1": "SHA-1 invalide",
       "copyDiskFull": "Copie de la cartouche impossible (disque plein ?) : {{detail}}",
       "copyFailed": "Copie de la cartouche impossible : {{detail}}"
+    },
+    "editor": {
+      "noCartridge": "Préparez d'abord le jeu : l'éditeur lit la cartouche copiée",
+      "notIe2": "La cartouche copiée n'a pas les tables d'Inazuma Eleven 2 (français)",
+      "badName": "« {{name}} » est trop long : 31 lettres au plus, dans la police du jeu",
+      "badValue": "{{what}} invalide : {{value}}"
     },
     "prepare": {
       "closeGame": "Ferme le jeu avant de le préparer",

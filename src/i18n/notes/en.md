@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.16
+
+### Added
+- **Editor**: a new Editor tab changes the players (names, position, element, FP, TP, stats, special techniques and the level they are learnt at) and the special techniques (TP, power, element), read from your own cartridge. Your changes are kept as the "Editor" mod, which you can turn off at any time or share: it holds only the changes, not the game. Prepare the game first; the changes show at the next start of the game.
+
 ## 0.1.15
 
 ### Added

@@ -2,9 +2,9 @@ import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
 import type { FilledName } from "../icons/Icon";
 
-export type PageId = "home" | "saves" | "mods" | "achievements" | "gallery" | "settings";
+export type PageId = "home" | "saves" | "mods" | "achievements" | "gallery" | "editor" | "settings";
 export const pages: [PageId, FilledName][] = [
-  ["home", "home"], ["saves", "save"], ["mods", "mods"], ["achievements", "trophy"], ["gallery", "image"], ["settings", "sliders"],
+  ["home", "home"], ["saves", "save"], ["mods", "mods"], ["achievements", "trophy"], ["gallery", "image"], ["editor", "pen"], ["settings", "sliders"],
 ];
 
 export function Nav({ page, onPage }: { page: PageId; onPage: (p: PageId) => void }) {

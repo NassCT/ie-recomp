@@ -68,3 +68,21 @@ export interface Language {
   /** Percentage of translated keys (computed by scripts/check-i18n.mjs). */
   done: number;
 }
+
+/** A player of the editor (Rust editor.rs): FP, TP and stats are [level 1, level 99, growth curve]. */
+export interface Player {
+  id: number; name: string; short: string; team: number;
+  position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
+  fp: [number, number, number]; tp: [number, number, number];
+  /** Kick, body, control, guard, speed, stamina, guts. */
+  stats: [number, number, number][];
+  /** The 4 special techniques: [technique id, level it is learnt at (100: not by level)]. */
+  techniques: [number, number][];
+}
+export type Element = "" | "wind" | "wood" | "fire" | "earth";
+
+/** A special technique of the editor: its name is text, changed by the translations. */
+export interface Technique { id: number; name: string; kind: string; tp: number; power: number; element: Element }
+
+/** What the editor shows: the game with the editor mod's changes, and the game's own records of what it changes. */
+export interface EditorData { players: Player[]; techniques: Technique[]; game_players: Player[]; game_techniques: Technique[] }

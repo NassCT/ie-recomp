@@ -65,6 +65,11 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("cartridge.badSha1", "Invalid SHA-1"),
     ("cartridge.copyDiskFull", "Could not copy the cartridge (is the disk full?): {detail}"),
     ("cartridge.copyFailed", "Could not copy the cartridge: {detail}"),
+    // Editor
+    ("editor.noCartridge", "Prepare the game first: the editor reads the copied cartridge"),
+    ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2 (French)"),
+    ("editor.badName", "“{name}” does not fit: at most 31 letters of the game's font"),
+    ("editor.badValue", "Invalid {what}: {value}"),
     // Preparing the game
     ("prepare.closeGame", "Close the game before preparing it"),
     ("prepare.noKit", "The game is not downloaded yet"),

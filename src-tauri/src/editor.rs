@@ -1,0 +1,587 @@
+//! The editor (roadmap 4.3.b): the players and the special techniques of IE2, read from the
+//! player's copied cartridge (`cartridge/ie2.nds`), changed in the launcher and kept as a mod,
+//! `mods/editor/`. The mod holds BPS patches over the game's tables (`files/data_iz/logic/fr/
+//! *.dat.bps`), so it carries no game data and can be shared, plus `editor.json`, the edited
+//! records, which the editor reads back. The formats are those of the engine's
+//! `docs/modding/IE2-DATA.md` (tools/ie2_data.py does the same from the command line).
+
+use crate::art::rom_file;
+use crate::error::fail;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+pub const MOD_ID: &str = "editor";
+const LOGIC: &str = "data_iz/logic/fr";
+const UNIT: usize = 96;
+const STAT: usize = 80;
+const COMMAND: usize = 28;
+const NAME_SIZE: usize = 32;
+pub const POSITIONS: [&str; 5] = ["", "GK", "DF", "MF", "FW"]; // unitbase 0x55 high nibble: 0, 2, 4, 6, 8
+pub const ELEMENTS: [&str; 5] = ["", "wind", "wood", "fire", "earth"];
+const KINDS: [(u8, &str); 5] = [(5, "dribble"), (6, "block"), (7, "shoot"), (8, "catch"), (9, "skill")];
+
+/// The game's one-byte letters (codes A1-DF; the engine's `config/ie2fr/charset.tsv`).
+const LETTERS: [(u8, char); 62] = [
+    (0xA1, 'Ù'), (0xA2, 'Ú'), (0xA3, 'Û'), (0xA4, 'Ü'), (0xA5, '¿'), (0xA6, 'Í'), (0xA7, 'Ï'), (0xA8, 'Ð'), (0xA9, 'Ñ'),
+    (0xAA, 'Ò'), (0xAB, 'Ó'), (0xAC, 'Ô'), (0xAD, 'Õ'), (0xAE, 'Ö'), (0xAF, 'Ø'), (0xB1, 'à'), (0xB2, 'á'), (0xB3, 'â'),
+    (0xB4, 'ã'), (0xB5, 'ä'), (0xB6, 'œ'), (0xB7, 'æ'), (0xB8, 'ç'), (0xB9, 'è'), (0xBA, 'é'), (0xBB, 'ê'), (0xBC, 'ë'),
+    (0xBD, 'ì'), (0xBE, 'í'), (0xBF, 'î'), (0xC0, 'ï'), (0xC1, 'ð'), (0xC2, 'ñ'), (0xC3, 'ò'), (0xC4, 'ó'), (0xC5, 'ô'),
+    (0xC6, 'õ'), (0xC7, 'ö'), (0xC8, '„'), (0xC9, 'ù'), (0xCA, 'ú'), (0xCB, 'û'), (0xCC, 'ü'), (0xCD, 'ý'), (0xCE, '€'),
+    (0xCF, 'ÿ'), (0xD0, 'À'), (0xD1, 'Á'), (0xD2, 'Â'), (0xD3, 'Ã'), (0xD4, 'Ä'), (0xD5, 'Œ'), (0xD6, 'Æ'), (0xD7, 'Ç'),
+    (0xD8, 'È'), (0xD9, 'É'), (0xDA, 'Ê'), (0xDB, 'Ë'), (0xDC, 'Ì'), (0xDD, 'Î'), (0xDE, 'Ý'), (0xDF, '¡'),
+];
+
+/// A player: what is understood of `unitbase.dat` and `unitstat.dat`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Player {
+    pub id: u16,
+    pub name: String,
+    pub short: String,
+    pub team: u8,
+    pub position: String,
+    pub element: String,
+    pub female: bool,
+    /// FP and TP: at level 1, at level 99, growth curve.
+    pub fp: [u16; 3],
+    pub tp: [u16; 3],
+    /// Kick, body, control, guard, speed, stamina, guts: at level 1, at level 99, growth curve.
+    pub stats: [[u8; 3]; 7],
+    /// The 4 special techniques: technique id, level it is learnt at (100: not by level).
+    pub techniques: [[u16; 2]; 4],
+}
+
+/// A special technique of `command.dat` (its name is text, changed by the translations).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Technique {
+    pub id: u16,
+    pub name: String,
+    pub kind: String,
+    pub tp: u16,
+    pub power: u16,
+    pub element: String,
+}
+
+/// What the editor shows: every player and technique as the mod makes them, and the game's
+/// own records of those the mod changes.
+#[derive(Serialize, Debug)]
+pub struct Data {
+    pub players: Vec<Player>,
+    pub techniques: Vec<Technique>,
+    pub game_players: Vec<Player>,
+    pub game_techniques: Vec<Technique>,
+}
+
+/// `editor.json`: the records the mod changes.
+#[derive(Serialize, Deserialize, Default, Debug)]
+pub struct Edits {
+    #[serde(default)]
+    pub players: Vec<Player>,
+    #[serde(default)]
+    pub techniques: Vec<Technique>,
+}
+
+fn u16_at(d: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes([d[at], d[at + 1]])
+}
+
+fn put16(d: &mut [u8], at: usize, v: u16) {
+    d[at..at + 2].copy_from_slice(&v.to_le_bytes());
+}
+
+/// Text in the game's letters: ASCII, the one-byte letters, Shift-JIS.
+pub fn decode(b: &[u8]) -> String {
+    let b = &b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())];
+    let mut out = String::new();
+    let mut i = 0;
+    while i < b.len() {
+        let c = b[i];
+        if c < 0x80 {
+            out.push(c as char);
+        } else if (0xA1..=0xDF).contains(&c) {
+            if let Some(&(_, ch)) = LETTERS.iter().find(|(k, _)| *k == c) {
+                out.push(ch);
+            }
+        } else if i + 1 < b.len() {
+            out.push_str(&encoding_rs::SHIFT_JIS.decode_without_bom_handling(&b[i..i + 2]).0);
+            i += 1;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The game's letters of a text, or None if one of them is not in the game's font.
+pub fn encode(s: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    for ch in s.chars() {
+        if (ch as u32) < 0x80 {
+            out.push(ch as u8);
+        } else if let Some(&(c, _)) = LETTERS.iter().find(|(_, k)| *k == ch) {
+            out.push(c);
+        } else {
+            let mut buf = [0u8; 4];
+            let (b, _, bad) = encoding_rs::SHIFT_JIS.encode(ch.encode_utf8(&mut buf));
+            if bad || b.len() != 2 {
+                return None;
+            }
+            out.extend_from_slice(&b);
+        }
+    }
+    Some(out)
+}
+
+fn name_of<'a>(list: &'a [&'a str], v: usize) -> String {
+    list.get(v).copied().unwrap_or("").to_string()
+}
+
+/// The game's tables.
+#[derive(Clone)]
+pub struct Tables {
+    pub unit: Vec<u8>,
+    pub stat: Vec<u8>,
+    pub command: Vec<u8>,
+    pub strs: Vec<u8>,
+}
+
+impl Tables {
+    pub fn from_rom(rom: &[u8]) -> Option<Tables> {
+        let get = |n: &str| rom_file(rom, &format!("{LOGIC}/{n}")).map(|d| d.to_vec());
+        let t = Tables { unit: get("unitbase.dat")?, stat: get("unitstat.dat")?, command: get("command.dat")?, strs: get("command.STR")? };
+        (t.unit.len() % UNIT == 0 && t.stat.len() >= t.unit.len() / UNIT * STAT && t.command.len() % COMMAND == 0).then_some(t)
+    }
+
+    pub fn player(&self, id: u16) -> Player {
+        let u = &self.unit[id as usize * UNIT..][..UNIT];
+        let s = &self.stat[id as usize * STAT..][..STAT];
+        let three = |at: usize| [u16_at(s, at), u16_at(s, at + 2), u16_at(s, at + 4)];
+        Player {
+            id,
+            name: decode(&u[0..NAME_SIZE]),
+            short: decode(&u[0x20..0x20 + NAME_SIZE]),
+            team: u[0x41],
+            position: match u[0x55] >> 4 {
+                h @ (2 | 4 | 6 | 8) => POSITIONS[h as usize / 2].to_string(),
+                _ => String::new(),
+            },
+            element: name_of(&ELEMENTS, u[0x5A] as usize),
+            female: u[0x52] == 2,
+            fp: three(0),
+            tp: three(8),
+            stats: std::array::from_fn(|i| [s[0x10 + i * 4], s[0x11 + i * 4], s[0x12 + i * 4]]),
+            techniques: std::array::from_fn(|i| [u16_at(s, 0x2C + i * 4), u16_at(s, 0x2E + i * 4)]),
+        }
+    }
+
+    pub fn technique(&self, id: u16) -> Technique {
+        let c = &self.command[id as usize * COMMAND..][..COMMAND];
+        let text = |i: u16| self.strs.get(i as usize * 32..i as usize * 32 + 32).map(decode).unwrap_or_default();
+        Technique {
+            id,
+            name: text(u16_at(c, 0x14)),
+            kind: KINDS.iter().find(|(k, _)| *k == c[0]).map(|(_, n)| n.to_string()).unwrap_or_default(),
+            tp: u16_at(c, 4),
+            power: u16_at(c, 6),
+            element: name_of(&ELEMENTS, c[8] as usize),
+        }
+    }
+
+    /// The players worth showing: those with a name and a position.
+    pub fn players(&self) -> Vec<Player> {
+        (0..(self.unit.len() / UNIT) as u16).map(|i| self.player(i)).filter(|p| !p.name.is_empty() && !p.position.is_empty()).collect()
+    }
+
+    /// The special techniques (types 5 to 9) that have a name.
+    pub fn techniques(&self) -> Vec<Technique> {
+        (0..(self.command.len() / COMMAND) as u16).map(|i| self.technique(i)).filter(|t| !t.kind.is_empty() && !t.name.is_empty()).collect()
+    }
+
+    pub fn set_player(&mut self, p: &Player) -> Result<(), String> {
+        let n = self.unit.len() / UNIT;
+        if p.id as usize >= n {
+            return Err(fail("editor.badValue").with("what", "id").with("value", p.id).into());
+        }
+        let name = |s: &str| -> Result<Vec<u8>, String> {
+            match encode(s) {
+                Some(b) if b.len() < NAME_SIZE => Ok(b),
+                _ => Err(fail("editor.badName").with("name", s).into()),
+            }
+        };
+        let (full, short) = (name(&p.name)?, name(&p.short)?);
+        let pos = POSITIONS.iter().position(|x| *x == p.position).ok_or_else(|| String::from(fail("editor.badValue").with("what", "position").with("value", &p.position)))?;
+        let el = ELEMENTS.iter().position(|x| *x == p.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &p.element)))?;
+        let u = &mut self.unit[p.id as usize * UNIT..][..UNIT];
+        for (at, b) in [(0usize, &full), (0x20, &short)] {
+            if decode(&u[at..at + NAME_SIZE]) != decode(b) {
+                u[at..at + NAME_SIZE].fill(0);
+                u[at..at + b.len()].copy_from_slice(b);
+            }
+        }
+        if pos != 0 {
+            u[0x55] = (pos as u8 * 2) << 4 | (u[0x55] & 0x0F);
+        }
+        if el != 0 {
+            u[0x5A] = el as u8;
+        }
+        u[0x52] = if p.female { 2 } else { 1 };
+        let s = &mut self.stat[p.id as usize * STAT..][..STAT];
+        for (at, v) in [(0usize, p.fp), (8, p.tp)] {
+            for (i, x) in v.iter().enumerate() {
+                put16(s, at + i * 2, *x);
+            }
+        }
+        for (i, st) in p.stats.iter().enumerate() {
+            s[0x10 + i * 4..0x13 + i * 4].copy_from_slice(st);
+        }
+        for (i, [t, l]) in p.techniques.iter().enumerate() {
+            put16(s, 0x2C + i * 4, *t);
+            put16(s, 0x2E + i * 4, *l);
+        }
+        Ok(())
+    }
+
+    pub fn set_technique(&mut self, t: &Technique) -> Result<(), String> {
+        if t.id as usize >= self.command.len() / COMMAND {
+            return Err(fail("editor.badValue").with("what", "id").with("value", t.id).into());
+        }
+        let el = ELEMENTS.iter().position(|x| *x == t.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &t.element)))?;
+        let c = &mut self.command[t.id as usize * COMMAND..][..COMMAND];
+        put16(c, 4, t.tp);
+        put16(c, 6, t.power);
+        if el != 0 {
+            c[8] = el as u8;
+        }
+        Ok(())
+    }
+}
+
+// ---------- BPS patches (the format the engine reads: ntr/package.h) ----------
+
+fn crc32(d: &[u8]) -> u32 {
+    let mut c = !0u32;
+    for &b in d {
+        c ^= b as u32;
+        for _ in 0..8 {
+            c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 };
+        }
+    }
+    !c
+}
+
+fn varint(out: &mut Vec<u8>, mut n: u64) {
+    loop {
+        let x = (n & 0x7F) as u8;
+        n >>= 7;
+        if n == 0 {
+            out.push(0x80 | x);
+            return;
+        }
+        out.push(x);
+        n -= 1;
+    }
+}
+
+/// A BPS patch that turns `source` into `target` (same size or not): the bytes that match
+/// are read from the source, the others written in the patch.
+pub fn bps(source: &[u8], target: &[u8]) -> Vec<u8> {
+    let mut out = b"BPS1".to_vec();
+    varint(&mut out, source.len() as u64);
+    varint(&mut out, target.len() as u64);
+    varint(&mut out, 0);
+    let same = |i: usize| i < source.len() && source[i] == target[i];
+    let mut i = 0;
+    while i < target.len() {
+        let start = i;
+        let kind = same(i);
+        while i < target.len() && same(i) == kind {
+            i += 1;
+        }
+        varint(&mut out, ((i - start - 1) as u64) << 2 | u64::from(!kind));
+        if !kind {
+            out.extend_from_slice(&target[start..i]);
+        }
+    }
+    out.extend_from_slice(&crc32(source).to_le_bytes());
+    out.extend_from_slice(&crc32(target).to_le_bytes());
+    let c = crc32(&out);
+    out.extend_from_slice(&c.to_le_bytes());
+    out
+}
+
+fn varint_read(p: &[u8], at: &mut usize) -> Option<u64> {
+    let (mut n, mut shift) = (0u64, 1u64);
+    loop {
+        let x = *p.get(*at)?;
+        *at += 1;
+        n += (x as u64 & 0x7F) * shift;
+        if x & 0x80 != 0 {
+            return Some(n);
+        }
+        shift <<= 7;
+        n += shift;
+    }
+}
+
+/// What a BPS patch makes of `source` (to read the mod back; None if it is not for it).
+pub fn bps_apply(patch: &[u8], source: &[u8]) -> Option<Vec<u8>> {
+    if patch.len() < 16 || &patch[..4] != b"BPS1" || crc32(&patch[..patch.len() - 4]).to_le_bytes() != patch[patch.len() - 4..] {
+        return None;
+    }
+    let end = patch.len() - 12;
+    let mut at = 4;
+    let (ssize, tsize, meta) = (varint_read(patch, &mut at)?, varint_read(patch, &mut at)?, varint_read(patch, &mut at)?);
+    if ssize as usize != source.len() || crc32(source).to_le_bytes() != patch[end..end + 4] {
+        return None;
+    }
+    at += meta as usize;
+    let mut out: Vec<u8> = Vec::with_capacity(tsize as usize);
+    let (mut src_rel, mut tgt_rel) = (0i64, 0i64);
+    let offset = |v: u64| if v & 1 != 0 { -((v >> 1) as i64) } else { (v >> 1) as i64 };
+    while at < end {
+        let d = varint_read(patch, &mut at)?;
+        let (len, kind) = ((d >> 2) as usize + 1, d & 3);
+        match kind {
+            0 => {
+                let o = out.len();
+                out.extend_from_slice(source.get(o..o + len)?);
+            }
+            1 => {
+                out.extend_from_slice(patch.get(at..at + len)?);
+                at += len;
+            }
+            2 => {
+                src_rel += offset(varint_read(patch, &mut at)?);
+                for _ in 0..len {
+                    out.push(*source.get(usize::try_from(src_rel).ok()?)?);
+                    src_rel += 1;
+                }
+            }
+            _ => {
+                tgt_rel += offset(varint_read(patch, &mut at)?);
+                for _ in 0..len {
+                    let b = *out.get(usize::try_from(tgt_rel).ok()?)?;
+                    out.push(b);
+                    tgt_rel += 1;
+                }
+            }
+        }
+    }
+    (out.len() == tsize as usize && crc32(&out).to_le_bytes() == patch[end + 4..end + 8]).then_some(out)
+}
+
+// ---------- the mod ----------
+
+fn read_rom(cartridge: &Path) -> Result<Vec<u8>, String> {
+    let path = cartridge.join(crate::cartridge::FILE);
+    std::fs::read(&path).map_err(|_| fail("editor.noCartridge").into())
+}
+
+fn read_edits(dir: &Path) -> Edits {
+    std::fs::read(dir.join("editor.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// The game's tables and the editor mod's changes.
+pub fn data(cartridge: &Path, root: &Path) -> Result<Data, String> {
+    let rom = read_rom(cartridge)?;
+    let game = Tables::from_rom(&rom).ok_or_else(|| String::from(fail("editor.notIe2")))?;
+    data_of(&game, &read_edits(&root.join("mods").join(MOD_ID)))
+}
+
+pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
+    let mut now = game.clone();
+    for p in &edits.players {
+        now.set_player(p)?;
+    }
+    for t in &edits.techniques {
+        now.set_technique(t)?;
+    }
+    Ok(Data {
+        players: now.players(),
+        techniques: now.techniques(),
+        game_players: edits.players.iter().map(|p| game.player(p.id)).collect(),
+        game_techniques: edits.techniques.iter().map(|t| game.technique(t.id)).collect(),
+    })
+}
+
+/// Saves the edited records (the others are as the game has them) in `mods/editor/` and
+/// enables the mod; returns how many records it changes. Records like the game's are dropped;
+/// with none left, the mod is emptied and turned off.
+pub fn save(cartridge: &Path, root: &Path, edits: Edits) -> Result<usize, String> {
+    let rom = read_rom(cartridge)?;
+    let game = Tables::from_rom(&rom).ok_or_else(|| String::from(fail("editor.notIe2")))?;
+    let dir = root.join("mods").join(MOD_ID);
+    let count = write_mod(&game, &dir, edits)?;
+    crate::mods::set_enabled(root, MOD_ID, count > 0)?;
+    Ok(count)
+}
+
+pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, String> {
+    let mut now = game.clone();
+    for p in &edits.players {
+        now.set_player(p)?;
+    }
+    for t in &edits.techniques {
+        now.set_technique(t)?;
+    }
+    // Keep a record only if the tables changed it (a name typed again the same way does not).
+    edits.players.retain(|p| {
+        let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec());
+        r(&now) != r(game)
+    });
+    edits.techniques.retain(|t| now.command[t.id as usize * COMMAND..][..COMMAND] != game.command[t.id as usize * COMMAND..][..COMMAND]);
+    let files = dir.join("files").join(LOGIC);
+    std::fs::create_dir_all(&files).map_err(|e| String::from(fail("fs.createFailed").with("path", files.display()).detail(e)))?;
+    let write = |path: &Path, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
+    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command)] {
+        let path = files.join(format!("{name}.bps"));
+        if before == after {
+            let _ = std::fs::remove_file(&path);
+        } else {
+            write(&path, &bps(before, after))?;
+        }
+    }
+    let count = edits.players.len() + edits.techniques.len();
+    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = BEEF\ndescription = {count} players and special techniques changed in the launcher's editor.\n").as_bytes())?;
+    let json = serde_json::to_vec_pretty(&edits).unwrap_or_default();
+    write(&dir.join("editor.json"), &json)?;
+    Ok(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tables() -> Tables {
+        let mut unit = vec![0u8; UNIT * 3];
+        let mut stat = vec![0u8; STAT * 3];
+        unit[UNIT..UNIT + 6].copy_from_slice(b"Jean \xba");
+        unit[UNIT + 0x20..UNIT + 0x24].copy_from_slice(b"Jean");
+        unit[UNIT + 0x41] = 3;
+        unit[UNIT + 0x52] = 1;
+        unit[UNIT + 0x55] = 0x43;
+        unit[UNIT + 0x5A] = 3;
+        put16(&mut stat, STAT, 30);
+        put16(&mut stat, STAT + 2, 150);
+        put16(&mut stat, STAT + 4, 2);
+        stat[STAT + 0x10..STAT + 0x13].copy_from_slice(&[10, 70, 3]);
+        put16(&mut stat, STAT + 0x2C, 1);
+        put16(&mut stat, STAT + 0x2E, 7);
+        let mut command = vec![0u8; COMMAND * 2];
+        command[COMMAND] = 7;
+        command[COMMAND + 8] = 3;
+        put16(&mut command, COMMAND + 4, 30);
+        put16(&mut command, COMMAND + 6, 55);
+        put16(&mut command, COMMAND + 0x14, 1);
+        let mut strs = vec![0u8; 64];
+        strs[32..42].copy_from_slice(b"Tir \xbapique");
+        Tables { unit, stat, command, strs }
+    }
+
+    #[test]
+    fn letters() {
+        assert_eq!(decode(b"Zo\xba\0junk"), "Zoé");
+        assert_eq!(encode("Zoé").unwrap(), b"Zo\xba");
+        assert_eq!(decode(&encode("円").unwrap()), "円");
+        assert!(encode("😀").is_none());
+    }
+
+    #[test]
+    fn read_tables() {
+        let t = tables();
+        let ps = t.players();
+        assert_eq!(ps.len(), 1);
+        let p = &ps[0];
+        assert_eq!((p.id, p.name.as_str(), p.short.as_str(), p.team), (1, "Jean é", "Jean", 3));
+        assert_eq!((p.position.as_str(), p.element.as_str(), p.female), ("DF", "fire", false));
+        assert_eq!((p.fp, p.stats[0], p.techniques[0]), ([30, 150, 2], [10, 70, 3], [1, 7]));
+        assert_eq!(t.techniques(), vec![Technique { id: 1, name: "Tir épique".into(), kind: "shoot".into(), tp: 30, power: 55, element: "fire".into() }]);
+    }
+
+    #[test]
+    fn edit_and_keep_the_rest() {
+        let game = tables();
+        let mut t = game.clone();
+        let mut p = t.player(1);
+        p.name = "Zoé".into();
+        p.position = "FW".into();
+        p.stats[0] = [20, 90, 1];
+        t.set_player(&p).unwrap();
+        assert_eq!(t.player(1), p);
+        assert_eq!(t.unit[UNIT + 0x55], 0x83, "the low bits are kept");
+        p.name = "x".repeat(32);
+        assert!(t.set_player(&p).is_err());
+        p.name = "Zoé".into();
+        p.position = "striker".into();
+        assert!(t.set_player(&p).is_err());
+    }
+
+    #[test]
+    fn patches() {
+        let a: Vec<u8> = (0..300u32).map(|i| (i * 7) as u8).collect();
+        let mut b = a.clone();
+        b[0] = 1;
+        b[150..153].copy_from_slice(b"abc");
+        b[299] = 9;
+        let p = bps(&a, &b);
+        assert_eq!(bps_apply(&p, &a).unwrap(), b);
+        assert!(bps_apply(&p, &b).is_none(), "made for another file");
+        assert_eq!(bps_apply(&bps(&a, &a), &a).unwrap(), a);
+    }
+
+    #[test]
+    fn the_mod() {
+        let game = tables();
+        let dir = std::env::temp_dir().join(format!("ie-editor-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut p = game.player(1);
+        p.short = "Jeannot".into();
+        let mut same = game.player(1);
+        same.id = 1;
+        let mut t = game.technique(1);
+        t.power = 99;
+        let n = write_mod(&game, &dir, Edits { players: vec![p.clone()], techniques: vec![t.clone()] }).unwrap();
+        assert_eq!(n, 2);
+        let files = dir.join("files").join(LOGIC);
+        assert!(!files.join("unitstat.dat.bps").exists());
+        let unit = bps_apply(&std::fs::read(files.join("unitbase.dat.bps")).unwrap(), &game.unit).unwrap();
+        assert_eq!(decode(&unit[UNIT + 0x20..UNIT + 0x40]), "Jeannot");
+        let d = data_of(&game, &read_edits(&dir)).unwrap();
+        assert_eq!((d.players[0].short.as_str(), d.techniques[0].power), ("Jeannot", 99));
+        assert_eq!(d.game_players[0].short, "Jean");
+        // Back to the game's values: nothing left.
+        assert_eq!(write_mod(&game, &dir, Edits { players: vec![same], techniques: vec![game.technique(1)] }).unwrap(), 0);
+        assert!(!files.join("unitbase.dat.bps").exists() && !files.join("command.dat.bps").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// With a real cartridge: IE_TEST_ROM=…/ie2.nds cargo test --lib editor -- --ignored
+    #[test]
+    #[ignore]
+    fn real_cartridge() {
+        let rom = std::fs::read(std::env::var("IE_TEST_ROM").unwrap()).unwrap();
+        let t = Tables::from_rom(&rom).unwrap();
+        let mark = t.player(1);
+        assert_eq!((mark.name.as_str(), mark.position.as_str(), mark.element.as_str()), ("Mark Evans", "GK", "earth"));
+        let axel = t.player(10);
+        assert_eq!((axel.name.as_str(), axel.position.as_str(), axel.element.as_str()), ("Axel Blaze", "FW", "fire"));
+        let god = t.techniques().into_iter().find(|x| x.name == "Main céleste").unwrap();
+        assert_eq!((god.kind.as_str(), god.element.as_str()), ("catch", "earth"));
+        assert!(mark.techniques.contains(&[god.id, 1]));
+        let n = t.players().len();
+        assert!(n > 1000, "{n} players");
+        // Every record reads back as it was written.
+        let mut copy = t.clone();
+        for p in t.players() {
+            copy.set_player(&p).unwrap();
+        }
+        assert!(copy.unit == t.unit && copy.stat == t.stat);
+        // A mod to check with the engine's tools (tools/ie2_data.py export … --mod DIR).
+        if let Ok(dir) = std::env::var("IE_TEST_EDITOR_OUT") {
+            let mut m = mark.clone();
+            m.short = "Marco".into();
+            m.stats[0] = [50, 99, 2];
+            let mut g = god.clone();
+            g.power = 99;
+            assert_eq!(write_mod(&t, Path::new(&dir), Edits { players: vec![m], techniques: vec![g] }).unwrap(), 2);
+        }
+    }
+}
