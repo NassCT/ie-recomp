@@ -92,9 +92,16 @@ export interface Technique { id: number; name: string; kind: string; tp: number;
 /** formation: a number of EditorData.formations, counted from 1 (none: the game's). */
 export interface Team { id: number; name: string; captain: number; places: [number, number][]; formation?: number }
 
+/** A match of the story (games.dat): number is the game's own, opponent a team number (EditorData.team_numbers). */
+export interface Match { id: number; number: number; opponent: number }
+
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
   game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];
   /** The names of the formations ("4-4-2"), the first one numbered 1. */
   formations: string[];
+  /** Older launchers' Rust sends none of these. */
+  matches?: Match[]; game_matches?: Match[];
+  /** [team number, team name] of every team: the opponents a match can have. */
+  team_numbers?: [number, string][];
 }

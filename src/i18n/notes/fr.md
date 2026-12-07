@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.20
+
+### Ajouts
+- **Matchs dans l'éditeur** : un nouvel onglet Matchs dans l'Éditeur change l'adversaire des matchs de l'histoire : choisissez n'importe quelle équipe, elle joue ce match à la place de celle du jeu. Le lieu et l'histoire autour du match restent les mêmes.
+
 ## 0.1.19
 
 ### Ajouts
