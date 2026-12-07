@@ -4,6 +4,12 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.25]
+
+### Added
+- **All as the game** (feuille de route 4.3.b): `resetAll` in `Editor.tsx` puts the game's copy of every record of the mod in the unsaved changes (Save then empties and turns off the mod).
+- **Partners of the special techniques** (4.1.b): `Technique.partner_technique` / `partner_element` (`command.dat` 0x0B 0x0E or 0x0F, 0x0C), shown in the technique's details. Test: `real_cartridge` ("Tornade du dragon" needs "Tornade de feu"; "Feu glacé" an element).
+
 ## [0.1.24]
 
 ### Added

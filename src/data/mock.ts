@@ -46,7 +46,7 @@ export const editor: EditorData = {
   players: [player(1, "Léo Martin", "GK", "earth", 3), player(2, "Hugo Petit", "DF", "wood", 1), player(3, "Sam Leroy", "MF", "wind", 2),
     player(4, "Noé Garnier", "FW", "fire", 0)],
   techniques: [{ id: 1, name: "Big Wall", kind: "catch", tp: 20, power: 40, element: "earth" },
-    { id: 2, name: "Comet Kick", kind: "shoot", tp: 30, power: 55, element: "fire" },
+    { id: 2, name: "Comet Kick", kind: "shoot", tp: 30, power: 55, element: "fire", players: 2, partner_technique: 3 },
     { id: 3, name: "Gust Step", kind: "dribble", tp: 15, power: 30, element: "wind" }],
   teams: [{ id: 1, name: "Blue Harbour", captain: 11, places: Array.from({ length: 32 }, (_, i) => (i < 4 ? [11 + i, i + 1] : [0, 0]) as [number, number]), formation: 1, kit: 1, equipment: [151, 151, 201] },
     { id: 9, name: "Thunder Peak", captain: 0, places: Array.from({ length: 32 }, () => [0, 0] as [number, number]), formation: 2, kit: 37, equipment: [151, 151, 201] }],

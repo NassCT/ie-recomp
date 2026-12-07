@@ -606,7 +606,11 @@
     "boots2": "Second boots",
     "gloves": "Gloves",
     "kit": "Kits",
-    "kitOf": "{{name}}'s kits"
+    "kitOf": "{{name}}'s kits",
+    "resetAll": "All as the game",
+    "partner": "Partner",
+    "partnerTechnique": "knows {{name}}",
+    "partnerElement": "of the {{element}} element"
   },
   "errors": {
     "fs": {

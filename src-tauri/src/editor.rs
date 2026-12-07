@@ -73,6 +73,11 @@ pub struct Technique {
     /// How many players it takes (1 to 3): shown, not changed.
     #[serde(default = "one")]
     pub players: u8,
+    /// What a partner must have (`command.dat` 0x0B, 0x0C): a technique (its id) or an element. Shown, not changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner_technique: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner_element: Option<String>,
 }
 
 fn one() -> u8 {
@@ -315,6 +320,8 @@ impl Tables {
             power: u16_at(c, 6),
             element: name_of(&ELEMENTS, c[8] as usize),
             players: 1 + c[0x0A].min(2),
+            partner_technique: (c[0x0A] > 0 && c[0x0B] == 0x0E).then(|| u16_at(c, 0x0C)),
+            partner_element: (c[0x0A] > 0 && c[0x0B] == 0x0F).then(|| name_of(&ELEMENTS, u16_at(c, 0x0C) as usize)),
         }
     }
 
@@ -908,7 +915,7 @@ mod tests {
         assert_eq!((team.name.as_str(), team.captain, team.places[0], team.places[1]), ("Raimon", 7, [7, 10], [0, 0]));
         assert_eq!((p.position.as_str(), p.element.as_str(), p.female), ("DF", "fire", false));
         assert_eq!((p.fp, p.stats[0], p.techniques[0]), ([30, 150, 2], [10, 70, 3], [1, 7]));
-        assert_eq!(t.techniques(), vec![Technique { id: 1, name: "Tir épique".into(), kind: "shoot".into(), tp: 30, power: 55, element: "fire".into(), players: 2 }]);
+        assert_eq!(t.techniques(), vec![Technique { id: 1, name: "Tir épique".into(), kind: "shoot".into(), tp: 30, power: 55, element: "fire".into(), players: 2, partner_technique: None, partner_element: None }]);
         assert_eq!((t.formations(), t.team(0).formation), (vec!["4-4-2".to_string(), "3-5-2".to_string()], Some(1)));
     }
 
@@ -1021,6 +1028,10 @@ mod tests {
         let spots = t.formation_spots();
         assert_eq!(spots[0].iter().map(|s| s[0]).collect::<Vec<_>>(), [1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4]);
         assert_eq!(spots[0][0][1..], [2048, 3985]); // the goalkeeper, in front of the goal
+        let techs = t.techniques();
+        let dragon = techs.iter().find(|x| x.name == "Tornade du dragon").unwrap();
+        assert_eq!(dragon.partner_technique.map(|i| t.technique(i).name), Some("Tornade de feu".to_string()));
+        assert_eq!(techs.iter().find(|x| x.name == "Feu glacé").unwrap().partner_element.is_some(), true);
         let first = t.game_match(35); // the first match of the story: number 37, team 70 ("???")
         assert_eq!((first.number, first.opponent), (37, 70));
         assert!(t.matches().len() > 100);
