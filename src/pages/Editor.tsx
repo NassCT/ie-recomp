@@ -3,13 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import { editorData, editorSave } from "../data/source";
-import type { EditorData, Element, Match, Player, Team, Technique } from "../data/types";
+import type { EditorData, Element, Item, Match, Player, Shop, Team, Technique } from "../data/types";
 import { errorText } from "../lib/errors";
 
 // The editor (roadmap 4.3.b): the players and special techniques of the player's cartridge,
 // changed here and kept as the "editor" mod (BPS patches: no game data in it). Rust: editor.rs.
 
-type Tab = "players" | "techniques" | "teams" | "matches";
+type Tab = "players" | "techniques" | "teams" | "matches" | "items" | "shops";
+const SHOP_ITEMS = 32;
+const gives = ["drink", "food", "meal"];
 const positions: Player["position"][] = ["GK", "DF", "MF", "FW"];
 const elements: Element[] = ["wind", "wood", "fire", "earth"];
 const stats = ["kick", "body", "control", "guard", "speed", "stamina", "guts"] as const;
@@ -53,15 +55,20 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const [techs, setTechs] = useState<Map<number, Technique>>(new Map());
   const [teams, setTeams] = useState<Map<number, Team>>(new Map());
   const [matches, setMatches] = useState<Map<number, Match>>(new Map());
+  const [items, setItems] = useState<Map<number, Item>>(new Map());
+  const [shops, setShops] = useState<Map<number, Shop>>(new Map());
   const [busy, setBusy] = useState(false);
 
-  const load = () => editorData().then((d) => { setData(d); setPlayers(new Map()); setTechs(new Map()); setTeams(new Map()); setMatches(new Map()); setError(null); }).catch(setError);
+  const load = () => editorData().then((d) => { setData(d); setPlayers(new Map()); setTechs(new Map()); setTeams(new Map()); setMatches(new Map()); setItems(new Map()); setShops(new Map()); setError(null); }).catch(setError);
   useEffect(() => { load(); }, []);
 
   const gameP = useMemo(() => new Map(data?.game_players.map((p) => [p.id, p])), [data]);
   const gameT = useMemo(() => new Map(data?.game_techniques.map((x) => [x.id, x])), [data]);
   const gameTm = useMemo(() => new Map(data?.game_teams.map((x) => [x.id, x])), [data]);
   const gameM = useMemo(() => new Map(data?.game_matches?.map((x) => [x.id, x])), [data]);
+  const gameI = useMemo(() => new Map(data?.game_items?.map((x) => [x.id, x])), [data]);
+  const gameS = useMemo(() => new Map(data?.game_shops?.map((x) => [x.id, x])), [data]);
+  const itemName = useMemo(() => new Map(data?.items?.map((x) => [x.id, x.name])), [data]);
   const teamOf = useMemo(() => new Map(data?.team_numbers), [data]);
   const byUid = useMemo(() => new Map(data?.players.map((p) => [p.uid, p.name])), [data]);
   const techName = useMemo(() => new Map(data?.techniques.map((x) => [x.id, x.name])), [data]);
@@ -69,11 +76,15 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const tech = (x: Technique) => techs.get(x.id) ?? x;
   const team = (x: Team) => teams.get(x.id) ?? x;
   const match = (x: Match) => matches.get(x.id) ?? x;
+  const item = (x: Item) => items.get(x.id) ?? x;
+  const shop = (x: Shop) => shops.get(x.id) ?? x;
   // Changed from the game: saved in the mod (and not put back) or changed here.
   const changedP = (p: Player) => { const g = gameP.get(p.id); return g ? !same(g, player(p)) : players.has(p.id); };
   const changedT = (x: Technique) => { const g = gameT.get(x.id); return g ? !same(g, tech(x)) : techs.has(x.id); };
   const changedTm = (x: Team) => { const g = gameTm.get(x.id); return g ? !same(g, team(x)) : teams.has(x.id); };
   const changedM = (x: Match) => { const g = gameM.get(x.id); return g ? !same(g, match(x)) : matches.has(x.id); };
+  const changedI = (x: Item) => { const g = gameI.get(x.id); return g ? !same(g, item(x)) : items.has(x.id); };
+  const changedS = (x: Shop) => { const g = gameS.get(x.id); return g ? !same(g, shop(x)) : shops.has(x.id); };
 
   if (error != null) return (
     <>
@@ -90,9 +101,14 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const allM = data.matches ?? [];
   const opponent = (n: number) => teamOf.get(n) ?? `#${n}`;
   const rowsM = tab === "matches" ? allM.filter((x) => !q || fold(opponent(match(x).opponent)).includes(q) || String(x.number) === q) : [];
-  const pending = players.size + techs.size + teams.size + matches.size;
+  const allI = data.items ?? [];
+  const allS = data.shops ?? [];
+  const rowsI = tab === "items" ? allI.filter((x) => !q || fold(x.name).includes(q)) : [];
+  const rowsS = tab === "shops" ? allS.filter((x) => !q || fold(x.name).includes(q)) : [];
+  const pending = players.size + techs.size + teams.size + matches.size + items.size + shops.size;
   const changedCount = data.players.filter(changedP).length + data.techniques.filter(changedT).length + data.teams.filter(changedTm).length
-    + allM.filter(changedM).length;
+    + allM.filter(changedM).length + allI.filter(changedI).length + allS.filter(changedS).length;
+  const shown = rowsP.length + rowsT.length + rowsTm.length + rowsM.length + rowsI.length + rowsS.length;
 
   const save = async () => {
     setBusy(true);
@@ -102,7 +118,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
       const ts = data.techniques.filter((x) => gameT.has(x.id) || techs.has(x.id)).map(tech);
       const tms = data.teams.filter((x) => gameTm.has(x.id) || teams.has(x.id)).map(team);
       const ms = allM.filter((x) => gameM.has(x.id) || matches.has(x.id)).map(match);
-      const n = await editorSave(ps, ts, tms, ms);
+      const is = allI.filter((x) => gameI.has(x.id) || items.has(x.id)).map(item);
+      const ss = allS.filter((x) => gameS.has(x.id) || shops.has(x.id)).map(shop);
+      const n = await editorSave(ps, ts, tms, ms, is, ss);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
       await load();
     } catch (e) {
@@ -118,6 +136,12 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const mt = tab === "matches" ? allM.find((y) => y.id === sel) ?? rowsM[0] : undefined;
   const editM = (opp: number) => { if (mt) setMatches(new Map(matches).set(mt.id, { ...match(mt), opponent: opp })); };
   const resetM = () => { if (!mt) return; const m = new Map(matches); const g = gameM.get(mt.id); if (g) m.set(mt.id, { ...g }); else m.delete(mt.id); setMatches(m); };
+  const it = tab === "items" ? allI.find((y) => y.id === sel) ?? rowsI[0] : undefined;
+  const editI = (f: (q: Item) => void) => { if (!it) return; const n = { ...item(it) }; f(n); setItems(new Map(items).set(it.id, n)); };
+  const resetI = () => { if (!it) return; const m = new Map(items); const g = gameI.get(it.id); if (g) m.set(it.id, { ...g }); else m.delete(it.id); setItems(m); };
+  const sh = tab === "shops" ? allS.find((y) => y.id === sel) ?? rowsS[0] : undefined;
+  const editS = (f: (q: Shop) => void) => { if (!sh) return; const n = structuredClone(shop(sh)); f(n); setShops(new Map(shops).set(sh.id, n)); };
+  const resetS = () => { if (!sh) return; const m = new Map(shops); const g = gameS.get(sh.id); if (g) m.set(sh.id, structuredClone(g)); else m.delete(sh.id); setShops(m); };
   const editTm = (f: (q: Team) => void) => { if (!tm) return; const n = structuredClone(team(tm)); f(n); setTeams(new Map(teams).set(tm.id, n)); };
   const resetTm = () => { if (!tm) return; const m = new Map(teams); const g = gameTm.get(tm.id); if (g) m.set(tm.id, structuredClone(g)); else m.delete(tm.id); setTeams(m); };
   const editP = (f: (q: Player) => void) => { if (!p) return; const n = structuredClone(player(p)); f(n); setPlayers(new Map(players).set(p.id, n)); };
@@ -130,7 +154,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
     <>
       <div className="ttl"><h1>{t("editor.title")}</h1><span>{t("editor.changed", { count: changedCount })}</span></div>
       <div className="tools">
-        {(["players", "techniques", "teams", ...(data.matches ? ["matches"] : [])] as Tab[]).map((k) => (
+        {(["players", "techniques", "teams", ...(data.matches ? ["matches"] : []), ...(data.items ? ["items", "shops"] : [])] as Tab[]).map((k) => (
           <Sk key={k} size="sm" on={tab === k} onClick={() => { setTab(k); setSel(null); }}>{t(`editor.${k}`)}</Sk>
         ))}
         <Sk size="sm" icon="save" on={pending > 0} onClick={busy ? undefined : save}>{pending ? t("editor.save", { count: pending }) : t("editor.saveNone")}</Sk>
@@ -163,8 +187,20 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 <div><b>{opponent(v.opponent)}{changedM(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.opponent")}</small></div>
                 <span className="ver">#{r.id}</span>
               </button>); })}
-            {rowsP.length + rowsT.length + rowsTm.length + rowsM.length > LIMIT && <div className="tip">{t("editor.more", { count: rowsP.length + rowsT.length + rowsTm.length + rowsM.length - LIMIT })}</div>}
-            {rowsP.length + rowsT.length + rowsTm.length + rowsM.length === 0 && <div className="tip">{t("editor.none")}</div>}
+            {rowsI.slice(0, LIMIT).map((r) => { const v = item(r); return (
+              <button key={r.id} className={`row ed-row${r.id === it?.id ? " selected" : ""}`} onClick={() => setSel(r.id)}>
+                <span className="ed-pos">{t(`editor.itemKinds.${v.kind}`)}</span>
+                <div><b>{v.name}{changedI(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.price")} {v.price}</small></div>
+                <span className="ver">#{r.id}</span>
+              </button>); })}
+            {rowsS.slice(0, LIMIT).map((r) => { const v = shop(r); return (
+              <button key={r.id} className={`row ed-row${r.id === sh?.id ? " selected" : ""}`} onClick={() => setSel(r.id)}>
+                <span className="ed-pos">{t("editor.itemCount", { count: v.items.length })}</span>
+                <div><b>{v.name || `#${r.id}`}{changedS(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{v.items.slice(0, 3).map((i) => itemName.get(i) ?? `#${i}`).join(", ")}</small></div>
+                <span className="ver">#{r.id}</span>
+              </button>); })}
+            {shown > LIMIT && <div className="tip">{t("editor.more", { count: shown - LIMIT })}</div>}
+            {shown === 0 && <div className="tip">{t("editor.none")}</div>}
           </div>
           <div className="tip"><Icon name="lock" /> {t("editor.tip")}</div>
         </div>
@@ -236,6 +272,33 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               <Place key={i} uid={u} number={n} names={byUid} onChange={(uid, number) => editTm((m) => { m.places[i] = [uid, number]; })} />
             ))}
             <div className="ed-note">{t("editor.teamNote")}</div>
+          </div>); })()}
+        {it && (() => { const v = item(it); return (
+          <div className="vp ed-detail">
+            <div className="ed-head"><h2>{v.name}</h2><Sk size="sm" onClick={resetI}>{t("editor.reset")}</Sk></div>
+            <div className="kv"><span>{t("editor.kind")}</span><b>{t(`editor.itemKinds.${v.kind}`)}</b></div>
+            {v.kind === "manual" && <div className="kv"><span>{t("editor.teaches")}</span><b>{techName.get(v.value) ?? `#${v.value}`}</b></div>}
+            <div className="ed-grid">
+              <label>{t("editor.price")}<Num value={v.price} max={65535} onChange={(n) => editI((m) => { m.price = n; })} /></label>
+              {gives.includes(v.kind) && <label>{t("editor.gives")}<Num value={v.value} max={999} onChange={(n) => editI((m) => { m.value = n; })} /></label>}
+            </div>
+            <div className="ed-note">{t(gives.includes(v.kind) ? "editor.givesNote" : "editor.itemNote")}</div>
+          </div>); })()}
+        {sh && (() => { const v = shop(sh); return (
+          <div className="vp ed-detail">
+            <div className="ed-head"><h2>{v.name || `#${sh.id}`}</h2><Sk size="sm" onClick={resetS}>{t("editor.reset")}</Sk></div>
+            <div className="ed-sub">{t("editor.sells")}</div>
+            {v.items.map((id, i) => (
+              <div key={i} className="ed-move">
+                <select value={id} onChange={(e) => editS((m) => { m.items[i] = Number(e.target.value); })}>
+                  {!itemName.has(id) && <option value={id}>#{id}</option>}
+                  {allI.map((o) => <option key={o.id} value={o.id}>{o.name} · {item(o).price}</option>)}
+                </select>
+                {v.items.length > 1 && <Sk size="sm" onClick={() => editS((m) => { m.items.splice(i, 1); })}>{t("editor.remove")}</Sk>}
+              </div>
+            ))}
+            {v.items.length < SHOP_ITEMS && allI.length > 0 && <Sk size="sm" onClick={() => editS((m) => { m.items.push(allI[0].id); })}>{t("editor.addItem")}</Sk>}
+            <div className="ed-note">{t("editor.shopNote")}</div>
           </div>); })()}
         {mt && (() => { const v = match(mt); return (
           <div className="vp ed-detail">

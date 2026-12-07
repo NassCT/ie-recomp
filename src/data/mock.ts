@@ -54,4 +54,9 @@ export const editor: EditorData = {
   matches: [{ id: 35, number: 37, opponent: 70 }, { id: 36, number: 38, opponent: 1 }],
   game_matches: [],
   team_numbers: [[1, "Blue Harbour"], [70, "???"]],
+  items: [{ id: 1, name: "Mineral water", kind: "drink", value: 25, price: 25 }, { id: 2, name: "Sports drink", kind: "drink", value: 50, price: 70 },
+    { id: 11, name: "Cereal bar", kind: "food", value: 25, price: 30 }, { id: 291, name: "Comet Kick", kind: "manual", value: 2, price: 1300 }],
+  game_items: [],
+  shops: [{ id: 3, name: "Corner Shop - Harbour", items: [1, 2, 11] }],
+  game_shops: [],
 };

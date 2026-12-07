@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.21
+
+### Added
+- **Items and shops in the editor**: two new tabs in the Editor. Items changes the price of every item, and how much a drink or food gives back. Shops changes what each shop sells: add, remove or swap items, up to 32 a shop.
+
 ## 0.1.20
 
 ### Added

@@ -572,7 +572,36 @@
     "formation": "Formation",
     "formationName": "{{name}} (no. {{id}})",
     "together": "Played by",
-    "colon": ": "
+    "colon": ": ",
+    "items": "Items",
+    "shops": "Shops",
+    "price": "Price",
+    "gives": "Gives back",
+    "teaches": "Teaches",
+    "sells": "Sold here",
+    "remove": "Remove",
+    "addItem": "Add an item",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "givesNote": "How much FP or TP the item gives back to a player; 999 gives back all of it.",
+    "itemNote": "The name of an item is text: a translation mod changes it.",
+    "shopNote": "A shop sells 32 items at most, in this order.",
+    "itemKinds": {
+      "drink": "Drink",
+      "food": "Food",
+      "meal": "Meal",
+      "story": "Story",
+      "key": "Key",
+      "formation": "Formation",
+      "manual": "Manual",
+      "tactic": "Tactic",
+      "shirt": "Shirt",
+      "boots": "Boots",
+      "gloves": "Gloves",
+      "bracelet": "Bracelet",
+      "pendant": "Pendant",
+      "other": "Other"
+    }
   },
   "errors": {
     "fs": {

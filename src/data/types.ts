@@ -95,6 +95,11 @@ export interface Team { id: number; name: string; captain: number; places: [numb
 /** A match of the story (games.dat): number is the game's own, opponent a team number (EditorData.team_numbers). */
 export interface Match { id: number; number: number; opponent: number }
 
+/** An item: value is what a drink or food gives back (999: all) or the technique a manual teaches. */
+export interface Item { id: number; name: string; kind: string; value: number; price: number }
+/** A shop and the items it sells (numbers of EditorData.items, 32 at most). */
+export interface Shop { id: number; name: string; items: number[] }
+
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
   game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];
@@ -104,4 +109,5 @@ export interface EditorData {
   matches?: Match[]; game_matches?: Match[];
   /** [team number, team name] of every team: the opponents a match can have. */
   team_numbers?: [number, string][];
+  items?: Item[]; game_items?: Item[]; shops?: Shop[]; game_shops?: Shop[];
 }
