@@ -67,7 +67,7 @@ Une traduction du texte du jeu est aussi un mod : une fois installée, choisisse
 
 ## L'éditeur
 
-L'onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques) les supertechniques (PT, puissance, élément) et les équipes (nom, capitaine, formation, joueurs et numéros) de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
+L'onglet Éditeur modifie les joueurs (noms, poste, élément, PV, PT, statistiques, supertechniques), les supertechniques (PT, puissance, élément) les équipes (nom, capitaine, formation, joueurs et numéros), l'adversaire de chaque match de l'histoire, les objets (prix, ce que rend une boisson ou un aliment) et ce que vend chaque boutique, à partir de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
 
 ## En cas de problème
 
