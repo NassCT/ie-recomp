@@ -7,6 +7,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Changed
 - **README** (feuille de route 6.3): a player-facing page with the logo, badges, install steps, features, status, screenshots of the launcher (sample data, no game images), help and credits; French version in `docs/lang/README.fr.md`; the developer sections moved to `docs/development.md`.
 - **Contributing and Security** (feuille de route 6.3): `CONTRIBUTING.md` (bugs, translations, code, no game data) and `SECURITY.md` (private reports through GitHub), shown as tabs next to the README.
+- **README: Discord, donations, comparison, FAQ** (feuille de route 6.3): Discord badge and links (server invite), donation badges (GitHub Sponsors, Buy Me a Coffee, Ko-fi, PayPal, Patreon, Stripe) ready for the maintainer's pages, a link bar (download, guide, FAQ, report a problem, support, Discord), a "Why IE Recomp" table (DS, emulator, IE Recomp) and an FAQ (`docs/faq.md`, `docs/faq.fr.md`).
 
 ## [0.1.27]
 

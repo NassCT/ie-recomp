@@ -8,9 +8,11 @@
 <p align="center">Le jeu DS reconstruit pour ton ordinateur depuis ta propre cartouche : plus net, plus fluide, modifiable.</p>
 
 <p align="center">
-  <a href="#installer"><b>Installer</b></a> · <a href="#fonctions">Fonctions</a> ·
-  <a href="#où-en-est-le-projet">Avancement</a> · <a href="#comment-ça-marche">Comment ça marche</a> ·
-  <a href="#aide">Aide</a> · <a href="#crédits">Crédits</a>
+  <a href="https://github.com/NassCT/ie-recomp-launcher/releases/latest/download/ie-recomp-setup.exe"><b>Télécharger</b></a> ·
+  <a href="#installer">Installer</a> · <a href="#fonctions">Fonctions</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
+  <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
+  <a href="https://github.com/NassCT/ie-recomp-launcher/issues/new">Signaler un problème</a> ·
+  <a href="#soutenir-ie-recomp">Soutenir</a> · <a href="https://discord.gg/znfcmDgvg5">Discord</a> · <a href="#crédits">Crédits</a>
 </p>
 
 <p align="center">
@@ -18,6 +20,17 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=fff" alt="Windows 10 et 11">
   <img src="https://img.shields.io/badge/jeu-Inazuma%20Eleven%202%20(FR)-ff8a00" alt="Inazuma Eleven 2, version française">
   <a href="https://github.com/NassCT/ie-recomp-launcher/releases"><img src="https://img.shields.io/github/downloads/NassCT/ie-recomp-launcher/total?label=t%C3%A9l%C3%A9chargements&color=0ab887" alt="Téléchargements"></a>
+  <a href="https://discord.gg/znfcmDgvg5"><img src="https://img.shields.io/badge/Discord-rejoindre-5865F2?logo=discord&logoColor=fff" alt="Rejoindre le serveur Discord"></a>
+</p>
+
+<!-- Dons : remplacer chaque #soutenir-ie-recomp par ta page (liens dans la partie Soutenir). -->
+<p align="center">
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&logoColor=fff" alt="Sponsor sur GitHub"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=000" alt="Buy me a coffee"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=fff" alt="Ko-fi"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/PayPal-003087?logo=paypal&logoColor=fff" alt="PayPal"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Patreon-000?logo=patreon&logoColor=fff" alt="Patreon"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Stripe-635BFF?logo=stripe&logoColor=fff" alt="Faire un don avec Stripe"></a>
 </p>
 
 <p align="center"><sub><a href="../../README.md">English</a> · <b>Français</b></sub></p>
@@ -63,6 +76,22 @@ Les mises à jour se font en un clic sur **Mettre à jour**, pour le launcher co
   <br><sub>Les sauvegardes et l'éditeur, avec les données d'exemple du launcher et sans image du jeu.</sub>
 </p>
 
+## Pourquoi IE Recomp
+
+Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
+
+| | Nintendo DS | Émulateur | **IE Recomp** |
+| --- | --- | --- | --- |
+| Comment ça tourne | La console | Un programme imite toute la DS, processeur compris | **Le code du jeu lui-même, traduit pour ton PC** |
+| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×8, textures lissées, 3D à 60 images/s (prototype), FSR 1, SMAA** |
+| Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou empilés | **16:9 large ou empilés, écran du bas agrandi** |
+| Sauvegardes | Dans le jeu | Dans le jeu, états sauvegardés | **Dans le jeu, états sauvegardés, retour en arrière, copie avant chaque partie** |
+| Mods et traductions | — | Patcher des fichiers à la main | **Un onglet Mods, texte HD, textures HD, traductions du texte du jeu** |
+| Modifier le jeu | — | Outils de hack | **Un éditeur intégré : joueurs, techniques, équipes, matchs, objets, boutiques** |
+| Discord | — | « En train de jouer » au mieux | **Chapitre, lieu, score du match** |
+| Mises à jour | — | À la main | **Un clic, chaque fichier vérifié** |
+| Avoir le jeu | Ta cartouche | Un fichier que tu fournis | **Ta cartouche, construite sur ton PC ; rien n'est téléchargé** |
+
 ## Où en est le projet
 
 | Jeu | Version | État |
@@ -76,7 +105,7 @@ Les mises à jour se font en un clic sur **Mettre à jour**, pour le launcher co
 | **Linux** | 🔧 Kit du jeu prêt ; le launcher se construit depuis les sources ([développement](../development.md)) |
 | **macOS** | 🔜 Plus tard |
 
-Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp-launcher/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran.
+Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp-launcher/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le sur [Discord](https://discord.gg/znfcmDgvg5).
 
 ## Comment ça marche
 
@@ -86,7 +115,7 @@ Le jeu DS est **recompilé statiquement** : chacune de ses 14 633 fonctions est 
 
 ## Aide
 
-[Guide du joueur](../player-guide.fr.md) ([in English](../player-guide.md)) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp-launcher/issues/new)
+[Guide du joueur](../player-guide.fr.md) ([in English](../player-guide.md)) · [FAQ](../faq.fr.md) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Contribuer](../../CONTRIBUTING.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp-launcher/issues/new) · [Discord](https://discord.gg/znfcmDgvg5)
 
 <details>
 <summary><b>Où sont tes fichiers</b></summary>
@@ -105,7 +134,26 @@ Pour désinstaller : Paramètres de Windows, Applications, « Inazuma Eleven Rec
 
 ## Soutenir IE Recomp
 
-**Le projet te plaît ?** Une ⭐ sur ce dépôt aide d'autres joueurs à le trouver. Signaler un bug ou traduire aide tout autant.
+**IE Recomp est gratuit et fait sur du temps libre.** Un don aide à le continuer et à amener d'autres jeux de la série sur PC.
+
+<!-- Remplacer chaque #soutenir-ie-recomp ci-dessous par ta page :
+     GitHub Sponsors : https://github.com/sponsors/PSEUDO
+     Buy Me a Coffee : https://buymeacoffee.com/PSEUDO
+     Ko-fi :           https://ko-fi.com/PSEUDO
+     PayPal :          https://paypal.me/PSEUDO
+     Patreon :         https://patreon.com/PSEUDO
+     Stripe :          ton lien de paiement Stripe -->
+<p align="center">
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Sponsor_sur_GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor sur GitHub" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white" alt="Ko-fi" height="40"></a>
+  <br>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/PayPal-003087?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Patreon-000000?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon" height="40"></a>
+  <a href="#soutenir-ie-recomp"><img src="https://img.shields.io/badge/Stripe-635BFF?style=for-the-badge&logo=stripe&logoColor=white" alt="Faire un don avec Stripe" height="40"></a>
+</p>
+
+Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident tout autant. Viens discuter sur **[Discord](https://discord.gg/znfcmDgvg5)**.
 
 ## Crédits
 
