@@ -4,6 +4,11 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.23]
+
+### Added
+- **Team kits in the editor** (feuille de route 4.1.c): `Team.kit` (`team.pkb` 0x26, the first of the team's four records in `data_iz/logic/wearset.dat`; checked in the game by the engine's `test_kit_of_the_first_opponent`: the first match's opponent in Zeus's kits); `set_team` refuses a kit past `wearset.dat`. The Teams tab offers each team's kits by its name. Tests: `items_and_shops`, `real_cartridge` (Raimon 1, Zeus 37).
+
 ## [0.1.22]
 
 ### Added

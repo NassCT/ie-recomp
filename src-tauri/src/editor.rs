@@ -90,6 +90,9 @@ pub struct Team {
     /// before 0.1.19: the game's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub formation: Option<u16>,
+    /// The kits: the first of the team's records in `wearset.dat` (0x26). None before 0.1.23.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kit: Option<u16>,
     /// Boots, boots and gloves the players wear: items of `item.dat` (0x30). None before 0.1.22.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equipment: Option<[u16; 3]>,
@@ -251,6 +254,8 @@ pub struct Tables {
     pub item: Vec<u8>,
     pub shop: Vec<u8>,
     pub shopname: Vec<u8>,
+    /// `data_iz/logic/wearset.dat`, the kits (read only: its length).
+    pub wearset: Vec<u8>,
 }
 
 impl Tables {
@@ -268,6 +273,7 @@ impl Tables {
             item: get("item.dat").unwrap_or_default(),
             shop: get("shop.dat").unwrap_or_default(),
             shopname: get("shopname.dat").unwrap_or_default(),
+            wearset: rom_file(rom, &format!("{COMMON}/wearset.dat")).map(|d| d.to_vec()).unwrap_or_default(),
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len() % UNIT == 0 && t.stat.len() >= n * STAT && t.command.len() % COMMAND == 0 && t.uids.len() >= n * 2 && t.team.len() % TEAM == 0).then_some(t)
@@ -336,6 +342,7 @@ impl Tables {
             captain: u16_at(r, 0x2E),
             places: (0..PLACES).map(|i| [u16_at(r, 0x40 + i * 8), r[0x42 + i * 8] as u16]).collect(),
             formation: Some(u16_at(r, 0x22)),
+            kit: Some(u16_at(r, 0x26)),
             equipment: Some([u16_at(r, 0x30), u16_at(r, 0x32), u16_at(r, 0x34)]),
         }
     }
@@ -441,6 +448,12 @@ impl Tables {
         if let Some(bad) = t.equipment.iter().flatten().find(|&&i| items > 0 && i as usize >= items) {
             return Err(fail("editor.badValue").with("what", "equipment").with("value", bad).into());
         }
+        // A kit is a record of wearset.dat (12 bytes each); the editor offers the teams' own.
+        let kits = self.wearset.len() / 12;
+        let was = u16_at(&self.team[t.id as usize * TEAM..], 0x26);
+        if let Some(k) = t.kit.filter(|&k| k != was && (k == 0 || (kits > 0 && k as usize + 4 > kits))) {
+            return Err(fail("editor.badValue").with("what", "kit").with("value", k).into());
+        }
         let r = &mut self.team[t.id as usize * TEAM..][..TEAM];
         if decode(&r[..NAME_SIZE]) != t.name {
             r[..NAME_SIZE].fill(0);
@@ -449,6 +462,9 @@ impl Tables {
         put16(r, 0x2E, t.captain);
         if let Some(f) = t.formation {
             put16(r, 0x22, f);
+        }
+        if let Some(k) = t.kit {
+            put16(r, 0x26, k);
         }
         if let Some(e) = t.equipment {
             for (i, item) in e.iter().enumerate() {
@@ -821,12 +837,18 @@ mod tests {
         let mut shop = vec![0u8; SHOP * 2];
         put16(&mut shop, SHOP, 1);
         let shopname = b"x\r\nGoal-March\xba\r\n".to_vec();
-        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname }
+        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10] }
     }
 
     #[test]
     fn items_and_shops() {
         let mut t = tables();
+        let mut raimon = t.team(0);
+        raimon.kit = Some(7);
+        assert!(t.set_team(&raimon).is_err()); // 7 + 4 records past the 10 of wearset.dat
+        raimon.kit = Some(5);
+        t.set_team(&raimon).unwrap();
+        assert_eq!(t.team(0).kit, Some(5));
         assert_eq!(t.items(), vec![Item { id: 1, name: "Lait".into(), kind: "drink".into(), value: 15, price: 10 }, Item { id: 2, name: "Eau".into(), kind: "other".into(), value: 0, price: 0 }]);
         assert_eq!(t.shops(), vec![Shop { id: 1, name: "Goal-Marché".into(), items: vec![1] }]);
         t.set_item(&Item { price: 99, name: "ignored".into(), ..t.item(1) }).unwrap();
@@ -996,6 +1018,7 @@ mod tests {
             copy.set_shop(&sh).unwrap();
         }
         assert!(copy.item == t.item && copy.shop == t.shop);
+        assert_eq!((t.team(0).kit, t.team(9).kit), (Some(1), Some(37))); // Raimon, Zeus
         let raimon = t.team(0).equipment.unwrap().map(|i| t.item(i).name);
         assert_eq!(raimon, ["Crampons Raimon", "Crampons Raimon", "Gants Raimon"]);
         // A mod to check with the engine's tools (tools/ie2_data.py export … --mod DIR).

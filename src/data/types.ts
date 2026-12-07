@@ -91,6 +91,8 @@ export interface Technique { id: number; name: string; kind: string; tp: number;
 /** A team: captain (a player uid) and its 32 places, [player uid (0: empty), shirt number]. */
 /** formation: a number of EditorData.formations, counted from 1 (none: the game's). */
 export interface Team { id: number; name: string; captain: number; places: [number, number][]; formation?: number;
+  /** The kits (a record of wearset.dat, as another team's kit; none: the game's). */
+  kit?: number;
   /** Boots, boots and gloves: numbers of EditorData.items (none: the game's). */
   equipment?: [number, number, number] }
 

@@ -604,7 +604,9 @@
     },
     "boots": "Crampons",
     "boots2": "Seconds crampons",
-    "gloves": "Gants"
+    "gloves": "Gants",
+    "kit": "Tenues",
+    "kitOf": "Tenues de {{name}}"
   },
   "errors": {
     "fs": {
