@@ -2,6 +2,11 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.23
+
+### Ajouts
+- **Tenues des équipes dans l'éditeur** : dans l'onglet Équipes de l'Éditeur, donnez à une équipe les tenues de n'importe quelle autre équipe : ses joueurs les portent alors, sur le terrain et dans les portraits.
+
 ## 0.1.22
 
 ### Ajouts

@@ -69,6 +69,8 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const gameI = useMemo(() => new Map(data?.game_items?.map((x) => [x.id, x])), [data]);
   const gameS = useMemo(() => new Map(data?.game_shops?.map((x) => [x.id, x])), [data]);
   const itemName = useMemo(() => new Map(data?.items?.map((x) => [x.id, x.name])), [data]);
+  // Each kit once, named after the first team that wears it in the game (the order of team.pkb).
+  const kits = useMemo(() => { const m = new Map<number, string>(); data?.teams.forEach((x) => { const g = gameTm.get(x.id) ?? x; if (g.kit !== undefined && !m.has(g.kit)) m.set(g.kit, g.name); }); return m; }, [data, gameTm]);
   const teamOf = useMemo(() => new Map(data?.team_numbers), [data]);
   const byUid = useMemo(() => new Map(data?.players.map((p) => [p.uid, p.name])), [data]);
   const techName = useMemo(() => new Map(data?.techniques.map((x) => [x.id, x.name])), [data]);
@@ -264,6 +266,8 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               {v.formation !== undefined && data.formations.length > 0 && <label>{t("editor.formation")}<select value={v.formation} onChange={(e) => editTm((n) => { n.formation = Number(e.target.value); })}>
                 {data.formations.map((f, i) => ({ f, id: i + 1 })).filter(({ f, id }) => /^[0-9-]+$/.test(f) || id === v.formation)
                   .map(({ f, id }) => <option key={id} value={id}>{t("editor.formationName", { name: f, id })}</option>)}</select></label>}
+              {v.kit !== undefined && <label>{t("editor.kit")}<select value={v.kit} onChange={(e) => editTm((n) => { n.kit = Number(e.target.value); })}>
+                {[...kits].map(([k, name]) => <option key={k} value={k}>{t("editor.kitOf", { name })}</option>)}</select></label>}
               {v.equipment && allI.length > 0 && (["boots", "boots", "gloves"] as const).map((kind, i) => (
                 <label key={i}>{t(i === 1 ? "editor.boots2" : `editor.${kind}`)}<select value={v.equipment![i]} onChange={(e) => editTm((n) => { n.equipment![i] = Number(e.target.value); })}>
                   {!allI.some((o) => o.id === v.equipment![i] && o.kind === kind) && <option value={v.equipment![i]}>{itemName.get(v.equipment![i]) ?? `#${v.equipment![i]}`}</option>}

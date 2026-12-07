@@ -4,6 +4,11 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.23
+
+### Added
+- **Team kits in the editor**: in the Editor's Teams tab, give a team the kits of any other team: its players, on the field and in the portraits, then wear them.
+
 ## 0.1.22
 
 ### Added
