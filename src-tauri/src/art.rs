@@ -9,6 +9,10 @@
 //! (offset, size) of each section: palette (BGR555), map (u16 per 8 × 8 cell: tile, h/v flip in
 //! bits 10/11, palette bank in 12-15) and tiles (4 bpp, 8 bpp when the palette has more than 128
 //! colours). The stills are 32 cells wide.
+//!
+//! The version's thumbnail is the cartridge's own icon, the one the DS menu shows (`icon.png`,
+//! 32 × 32 with transparency): the header's u32 at 0x68 gives the banner, whose bitmap (4 bpp,
+//! 4 × 4 tiles of 8 × 8) is at +0x20 and its 16 BGR555 colours at +0x220, colour 0 transparent.
 
 use crate::error::fail;
 use std::path::{Path, PathBuf};
@@ -17,6 +21,8 @@ use std::path::{Path, PathBuf};
 pub const COUNT: usize = 26;
 const DIR: &str = "data_iz/pic2d/ending/fr";
 const SCALE: usize = 1;
+/// The cartridge's icon, in the version's folder.
+pub const ICON: &str = "icon.png";
 
 fn u16_at(d: &[u8], at: usize) -> Option<u16> {
     d.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]))
@@ -136,14 +142,38 @@ pub fn picture(pac: &[u8], cols: usize) -> Option<(usize, usize, Vec<u8>)> {
     Some((w, h, rgb))
 }
 
-/// PNG of RGB pixels, each one `scale` × `scale`.
-fn png(w: usize, h: usize, rgb: &[u8], scale: usize) -> Result<Vec<u8>, String> {
-    let mut big = Vec::with_capacity(w * h * 3 * scale * scale);
+/// The cartridge's icon (the DS menu's): 32 × 32 RGBA pixels, colour 0 transparent.
+pub fn banner_icon(rom: &[u8]) -> Option<Vec<u8>> {
+    let banner = u32_at(rom, 0x68)?;
+    if banner == 0 {
+        return None;
+    }
+    let bitmap = rom.get(banner + 0x20..banner + 0x220)?;
+    let pal = rom.get(banner + 0x220..banner + 0x240)?;
+    let mut rgba = vec![0u8; 32 * 32 * 4];
+    for y in 0..32 {
+        for x in 0..32 {
+            let tile = (y / 8 * 4 + x / 8) * 32;
+            let c = (bitmap[tile + (y % 8) * 4 + (x % 8) / 2] >> (4 * (x & 1)) & 15) as usize;
+            if c == 0 {
+                continue;
+            }
+            let v = u16::from_le_bytes([pal[c * 2], pal[c * 2 + 1]]) as u32;
+            let px = [((v & 31) * 255 / 31) as u8, ((v >> 5 & 31) * 255 / 31) as u8, ((v >> 10 & 31) * 255 / 31) as u8, 255];
+            rgba[(y * 32 + x) * 4..][..4].copy_from_slice(&px);
+        }
+    }
+    Some(rgba)
+}
+
+/// PNG of RGB (`channels` = 3) or RGBA (4) pixels, each one `scale` × `scale`.
+fn png(w: usize, h: usize, px: &[u8], channels: usize, scale: usize) -> Result<Vec<u8>, String> {
+    let mut big = Vec::with_capacity(w * h * channels * scale * scale);
     for y in 0..h {
-        let mut row = Vec::with_capacity(w * 3 * scale);
+        let mut row = Vec::with_capacity(w * channels * scale);
         for x in 0..w {
             for _ in 0..scale {
-                row.extend_from_slice(&rgb[(y * w + x) * 3..][..3]);
+                row.extend_from_slice(&px[(y * w + x) * channels..][..channels]);
             }
         }
         for _ in 0..scale {
@@ -152,7 +182,7 @@ fn png(w: usize, h: usize, rgb: &[u8], scale: usize) -> Result<Vec<u8>, String> 
     }
     let mut out = Vec::new();
     let mut enc = png::Encoder::new(&mut out, (w * scale) as u32, (h * scale) as u32);
-    enc.set_color(png::ColorType::Rgb);
+    enc.set_color(if channels == 4 { png::ColorType::Rgba } else { png::ColorType::Rgb });
     enc.set_depth(png::BitDepth::Eight);
     let mut writer = enc.write_header().map_err(|e| e.to_string())?;
     writer.write_image_data(&big).map_err(|e| e.to_string())?;
@@ -160,7 +190,28 @@ fn png(w: usize, h: usize, rgb: &[u8], scale: usize) -> Result<Vec<u8>, String> 
     Ok(out)
 }
 
-/// Writes `aNN.png` for each still into `dir` (a half-written folder is never left: the pictures
+/// The icon as a PNG file, if the cartridge has one.
+fn icon_png(rom: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    banner_icon(rom).map(|rgba| png(32, 32, &rgba, 4, 1)).transpose()
+}
+
+/// Writes the cartridge's icon into `dir` (for a cartridge prepared before the icons, whose
+/// stills are already there). Returns whether it was written.
+pub fn extract_icon(rom: &[u8], dir: &Path) -> Result<bool, String> {
+    let Some(bytes) = icon_png(rom)? else { return Ok(false) };
+    std::fs::create_dir_all(dir).map_err(|e| String::from(fail("fs.createFailed").with("path", dir.display()).detail(e)))?;
+    let (path, tmp) = (dir.join(ICON), dir.join("icon.png.new"));
+    std::fs::write(&tmp, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", tmp.display()).detail(e)))?;
+    std::fs::rename(&tmp, &path).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+    Ok(true)
+}
+
+/// The cartridge's icon of a version's folder, if it is there.
+pub fn icon(dir: &Path) -> Option<PathBuf> {
+    Some(dir.join(ICON)).filter(|p| p.is_file())
+}
+
+/// Writes `aNN.png` for each still, and the cartridge's icon (`icon.png`), into `dir` (a half-written folder is never left: the pictures
 /// go to `dir.new`, then take its place). Returns how many were written.
 pub fn extract(rom: &[u8], dir: &Path) -> Result<usize, String> {
     let tmp = dir.with_extension("new");
@@ -172,8 +223,12 @@ pub fn extract(rom: &[u8], dir: &Path) -> Result<usize, String> {
         let pac = lz10(file).unwrap_or_else(|| file.to_vec());
         let Some((w, h, rgb)) = picture(&pac, 32) else { continue };
         let path = tmp.join(format!("a{n:02}.png"));
-        std::fs::write(&path, png(w, h, &rgb, SCALE)?).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+        std::fs::write(&path, png(w, h, &rgb, 3, SCALE)?).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
         count += 1;
+    }
+    if let Some(bytes) = icon_png(rom)? {
+        let path = tmp.join(ICON);
+        std::fs::write(&path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
     }
     let _ = std::fs::remove_dir_all(dir);
     std::fs::rename(&tmp, dir).map_err(|e| String::from(fail("fs.writeFailed").with("path", dir.display()).detail(e)))?;
@@ -220,6 +275,31 @@ mod tests {
         assert_eq!(&rgb[0..3], &[0, 0, 0]);
     }
 
+    #[test]
+    fn small_icon() {
+        // A banner at 0x200: pixel (0, 0) colour 0 (transparent), (1, 0) colour 1 (red), and
+        // (8, 0) - the second tile - colour 2 (blue); the rest colour 0.
+        let mut rom = vec![0u8; 0x200 + 0x240];
+        rom[0x68..0x6C].copy_from_slice(&0x200u32.to_le_bytes());
+        rom[0x220] = 0x10; // tile 0, row 0: x = 0 -> 0, x = 1 -> 1
+        rom[0x220 + 32] = 0x02; // tile 1, row 0: x = 8 -> 2
+        rom[0x200 + 0x222..0x200 + 0x224].copy_from_slice(&0x001Fu16.to_le_bytes());
+        rom[0x200 + 0x224..0x200 + 0x226].copy_from_slice(&0x7C00u16.to_le_bytes());
+        let px = banner_icon(&rom).unwrap();
+        assert_eq!(px.len(), 32 * 32 * 4);
+        assert_eq!(&px[0..4], &[0, 0, 0, 0]);
+        assert_eq!(&px[4..8], &[255, 0, 0, 255]);
+        assert_eq!(&px[8 * 4..9 * 4], &[0, 0, 255, 255]);
+        assert_eq!(px[(31 * 32 + 31) * 4 + 3], 0);
+        let file = png(32, 32, &px, 4, 1).unwrap();
+        let dec = png::Decoder::new(std::io::Cursor::new(file)).read_info().unwrap();
+        assert_eq!(dec.info().color_type, png::ColorType::Rgba);
+        // No banner, or one past the end: no icon.
+        assert!(banner_icon(&[0u8; 0x200]).is_none());
+        rom[0x68..0x6C].copy_from_slice(&0x300u32.to_le_bytes());
+        assert!(banner_icon(&rom).is_none());
+    }
+
     /// With a real cartridge: IE_TEST_ROM=…/ie2.nds cargo test --lib art -- --ignored
     #[test]
     #[ignore]
@@ -229,11 +309,29 @@ mod tests {
         assert_eq!(extract(&rom, &dir).unwrap(), COUNT);
         let img = std::fs::read(dir.join("a05.png")).unwrap();
         assert_eq!(&img[1..4], b"PNG");
+        assert!(icon(&dir).is_some());
         if let Ok(keep) = std::env::var("IE_TEST_ART_OUT") {
             let _ = std::fs::remove_dir_all(&keep);
             std::fs::rename(&dir, keep).unwrap();
         } else {
             let _ = std::fs::remove_dir_all(&dir);
         }
+    }
+
+    /// The cartridge's icon alone: IE_TEST_ROM=…/ie2.nds [IE_TEST_ICON_OUT=icon.png] cargo test --lib art -- --ignored
+    #[test]
+    #[ignore]
+    fn real_cartridge_icon() {
+        let rom = std::fs::read(std::env::var("IE_TEST_ROM").unwrap()).unwrap();
+        let px = banner_icon(&rom).unwrap();
+        // A picture, not a blank square (the IE2 icons fill the whole square: no colour 0).
+        assert!(px.chunks_exact(4).filter(|p| p[3] == 255).count() > 512);
+        assert!(px.chunks_exact(4).map(|p| [p[0], p[1], p[2]]).collect::<std::collections::HashSet<_>>().len() > 4);
+        let dir = std::env::temp_dir().join(format!("ie-icon-{}", std::process::id()));
+        assert!(extract_icon(&rom, &dir).unwrap());
+        if let Ok(keep) = std::env::var("IE_TEST_ICON_OUT") {
+            std::fs::copy(dir.join(ICON), keep).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

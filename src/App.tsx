@@ -25,7 +25,7 @@ import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Mod, Save, Shot } from "./data/types";
-import { Art, reloadArt } from "./lib/art";
+import { Backdrop, reloadArt } from "./lib/art";
 import { saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
@@ -207,6 +207,13 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, []);
 
+  // The cartridges' icons read in the background at startup (art.rs): the game menu shows them.
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen("art-ready", () => { void reloadGames(); });
+    return () => { off.then((f) => f()); };
+  }, [reloadGames]);
+
   // A friend clicked "Join" on this player's Discord presence: no multiplayer yet (discord.rs).
   useEffect(() => {
     if (!inTauri) return;
@@ -253,7 +260,7 @@ export default function App() {
   const home = page === "home";
   return (
     <div className="app">
-      <Art id="a05" className={`backdrop${home ? "" : " banner"}`} />
+      <Backdrop className={`backdrop${home ? "" : " banner"}`} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />

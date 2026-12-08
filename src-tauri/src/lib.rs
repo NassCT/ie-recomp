@@ -95,6 +95,8 @@ struct VersionInfo {
     /// Its cartridge was given: it can be played (after a preparation if needed).
     ready: bool,
     current: bool,
+    /// Its cartridge's icon (the DS menu's), once read from the cartridge (art.rs).
+    icon: Option<String>,
 }
 
 #[tauri::command]
@@ -108,6 +110,7 @@ fn versions() -> Vec<VersionInfo> {
             id: v.id,
             ready: prepare::pak(&d, v).is_file() || prepare::cartridge_copy(&d, v).is_file(),
             current: v.code == current,
+            icon: art::icon(&d.art_of(v)).map(|p| p.display().to_string()),
         })
         .collect()
 }
@@ -343,6 +346,15 @@ struct Folders {
 #[tauri::command]
 fn art_dir() -> Option<String> {
     art::ready(&dirs().art_of(game::version())).map(|p| p.display().to_string())
+}
+
+/// The picture chosen for the version's home page, if there is one: `backgrounds/<stem>.png`,
+/// `.jpg` or `.webp` in the data folder (local only, nothing ships with the launcher).
+#[tauri::command]
+fn background() -> Option<String> {
+    let dir = dirs().backgrounds();
+    let stem = game::version().stem;
+    ["png", "jpg", "webp"].iter().map(|ext| dir.join(format!("{stem}.{ext}"))).find(|p| p.is_file()).map(|p| p.display().to_string())
 }
 
 /// The tracks of the launcher's music found on the cartridge (music.rs).
@@ -659,24 +671,33 @@ pub fn run() {
             }
             // And the track of music being played, decoded from the cartridge (music.rs).
             let _ = app.asset_protocol_scope().allow_directory(dirs().music(), false);
+            // And the home page's pictures chosen by the player (`background`).
+            let _ = app.asset_protocol_scope().allow_directory(dirs().backgrounds(), false);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 sync_builtin_mods();
                 let d = dirs();
-                let version = game::version();
-                let (rom, art_dir) = (prepare::cartridge_copy(&d, version), d.art_of(version));
-                if art::ready(&art_dir).is_none() && rom.is_file() {
-                    if let Ok(bytes) = std::fs::read(&rom) {
-                        if art::extract(&bytes, &art_dir).is_ok() {
-                            use tauri::Emitter;
-                            let _ = handle.emit("art-ready", ());
-                        }
+                let current = game::version();
+                // The stills of the version shown, and the icon of every version whose
+                // cartridge was given (the game menu shows them all).
+                let mut written = false;
+                for v in cartridge::VERSIONS {
+                    let (rom, art_dir) = (prepare::cartridge_copy(&d, v), d.art_of(v));
+                    let stills = v.code == current.code && art::ready(&art_dir).is_none();
+                    if !rom.is_file() || !(stills || art::icon(&art_dir).is_none()) {
+                        continue;
                     }
+                    let Ok(bytes) = std::fs::read(&rom) else { continue };
+                    written |= if stills { art::extract(&bytes, &art_dir).is_ok() } else { art::extract_icon(&bytes, &art_dir).unwrap_or(false) };
+                }
+                if written {
+                    use tauri::Emitter;
+                    let _ = handle.emit("art-ready", ());
                 }
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

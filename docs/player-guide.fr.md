@@ -55,6 +55,10 @@ Dans le launcher (Réglages, Affichage) ou le menu pause (Affichage) :
 - **Filtre** : nearest (pixels nets), linear (lissé), sharp, ou lcd (avec la grille de l'écran DS).
 - **API graphique** : auto est le bon choix. Vulkan et Direct3D 12 (bêta) ajoutent l'anticrénelage (FXAA, SMAA) et l'agrandissement AMD FSR 1.
 
+## Le fond de l'accueil
+
+Les images du launcher viennent de ta propre cartouche : le menu des jeux montre l'icône de chaque version (celle du menu de la DS), l'accueil une image de fin. Pour mettre ta propre image derrière l'accueil, copie-la dans le dossier `backgrounds` du dossier de données du launcher (Réglages, Dossiers, Données du joueur ; sous Windows `%APPDATA%\IE Recomp\backgrounds`), nommée d'après la version : `ie2firestorm` pour Tempête de Feu, `ie2blizzard` pour Tempête de Glace, en `.png`, `.jpg` ou `.webp` (par exemple `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). Elle s'affiche au prochain démarrage du launcher, ou quand tu changes de version. Supprime le fichier pour retrouver l'image de fin. L'image reste sur ton PC.
+
 ## Discord
 
 Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que tu joues : le chapitre, le niveau de ton équipe, où tu es (la région, comme Tokyo, et le lieu), si tu explores, si tu es en match (avec le score) ou si tu regardes une cinématique. Rien ne part sur Internet en dehors de ce que Discord affiche. Pour l'activer ou le couper : launcher, Réglages, À propos.

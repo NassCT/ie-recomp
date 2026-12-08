@@ -55,6 +55,10 @@ In the launcher (Settings, Display) or the pause menu (Video):
 - **Filter**: nearest (sharp pixels), linear (smooth), sharp, or lcd (with the DS screen's grid).
 - **Graphics API**: auto is the right choice. Vulkan and Direct3D 12 (beta) add anti-aliasing (FXAA, SMAA) and AMD FSR 1 upscaling.
 
+## Home page background
+
+The launcher's pictures come from your own cartridge: the game menu shows each version's DS menu icon, and the home page an ending still. To put your own picture behind the home page, copy it into the `backgrounds` folder of the launcher's data folder (Settings, Folders, Player data; on Windows `%APPDATA%\IE Recomp\backgrounds`), named after the version: `ie2firestorm` for Fire Storm, `ie2blizzard` for Blizzard, in `.png`, `.jpg` or `.webp` (for example `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). It shows at the next start of the launcher, or when you switch version. Remove the file to get the still back. The picture stays on your PC.
+
 ## Discord
 
 With the Discord app open on the same PC, your profile can show that you are playing: the chapter, your team's level, where you are (the region, such as Tokyo, and the place), whether you are exploring, in a match (with the score) or watching a cutscene. Nothing goes on the Internet apart from what Discord itself shows. Turn it on or off in the launcher: Settings, About.

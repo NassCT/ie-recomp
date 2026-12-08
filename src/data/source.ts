@@ -269,14 +269,14 @@ export async function discordText(text: string, game?: string): Promise<void> {
 }
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
-interface VersionInfo { code: string; id: string; ready: boolean; current: boolean }
+interface VersionInfo { code: string; id: string; ready: boolean; current: boolean; icon: string | null }
 const versionArt: Record<string, Game["art"]> = { fire: "a18", ice: "a05" };
 
 /** The versions (Tempête de Feu, Tempête de Glace): which cartridges were given, which is played. */
 export async function loadGames(): Promise<Game[]> {
   if (!inTauri) return mock.games;
   return (await invoke<VersionInfo[]>("versions")).map((v) => ({
-    id: v.code, nameKey: `games.${v.id}`, region: "FR", art: versionArt[v.id] ?? "a18", ready: v.ready, current: v.current,
+    id: v.code, nameKey: `games.${v.id}`, region: "FR", art: versionArt[v.id] ?? "a18", ready: v.ready, current: v.current, icon: v.icon ?? undefined,
   }));
 }
 

@@ -110,6 +110,12 @@ impl Paths {
         if v.code == crate::cartridge::VERSIONS[0].code { self.local.join("art") } else { self.local.join(format!("art-{}", v.old_stem)) }
     }
 
+    /// Pictures the player or the owner chose for the home page, one per version
+    /// (`backgrounds/ie2blizzard.webp`): never shipped, only read (lib.rs `background`).
+    pub fn backgrounds(&self) -> PathBuf {
+        self.data.join("backgrounds")
+    }
+
     /// The track of the launcher's music being played, decoded from the cartridge (music.rs).
     pub fn music(&self) -> PathBuf {
         self.local.join("music")

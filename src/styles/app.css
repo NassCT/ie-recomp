@@ -108,6 +108,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .tbar .sk small { color: #7fb7ff; font-family: KS; font-size: 10px; margin-right: 2px; }
 .gsel { padding: 0 14px 0 6px; color: #fff; }
 .gsel .thumb { width: 22px; height: 22px; border-radius: 3px; transform: skewX(var(--skew)); }
+.gsel .thumb.dsicon { width: 24px; height: 24px; }
 .search { flex: 0 1 300px; min-width: 120px; margin: 0 auto; padding: 0 14px; color: #8fa3cb; }
 .search::before { background: rgba(255, 255, 255, .05); }
 .key { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
@@ -226,6 +227,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mi.dim .mthumb { filter: grayscale(.8) brightness(.6); }
 .mi.dim b { color: #9fb4dc; }
 .mthumb { width: 44px; height: 34px; border-radius: 3px; flex: none; }
+/* A version's cartridge icon (32 x 32 pixel art): whole pixels, in the thumbnail's skewed frame. */
+.dsicon { display: block; overflow: hidden; background: #0a1430; }
+.dsicon img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.mthumb.dsicon { width: 32px; height: 32px; margin: 0 6px; transform: skewX(var(--skew-row)); }
 .mi .tx { flex: 1; } .mi b { font-family: KT; font-weight: 400; font-size: 14.5px; display: block; color: #fff; } .mi small { font-size: 12px; opacity: .85; }
 .mi > .ic { width: 18px; height: 18px; --i2: var(--orange); }
 .pct { width: 54px; height: 6px; background: rgba(255, 255, 255, .1); transform: skewX(-20deg); }

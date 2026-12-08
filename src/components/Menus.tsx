@@ -1,7 +1,7 @@
 // Drop-down menus: change save, language, game.
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
-import { Art } from "../lib/art";
+import { Art, GameThumb } from "../lib/art";
 import { ago, saveName } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
 
@@ -48,7 +48,7 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
       <div className="vt">{t("games.choose")}</div>
       {games.map((g) => (
         <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => onPick(g.id)}>
-          <Art id={g.art} className="mthumb" />
+          <GameThumb game={g} className="mthumb" />
           <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("games.ready") : t("games.toAdd")}</small></div>
           {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
         </button>
