@@ -5,7 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
-- **Discord presence: buttons in the launcher, « Ask to Join » in the game**. Discord refuses custom buttons next to an invitation, so each side has one: in the launcher, « Discord server » and « Get IE Recomp » (in the player's language: « Serveur Discord », « Obtenir IE Recomp »), the second one to the latest release page rather than the installer, which Discord flags as a dangerous download; in the game, « Ask to Join » / « Invite to play » (a join secret), where multiplayer will be.
+- **Discord presence: buttons in the launcher, « Ask to Join » in the game**. Discord refuses custom buttons next to an invitation, so each side has one: in the launcher, « Discord » and « Get IE Recomp » (« Obtenir IE Recomp » in French), the second one to the latest release page rather than the installer, which Discord flags as a dangerous download; in the game, « Ask to Join » / « Invite to play » (a join secret), where multiplayer will be.
 
 ### Added
 - **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard, made for the project. A picture of the player's own in `backgrounds/` still wins.

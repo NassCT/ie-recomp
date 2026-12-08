@@ -364,7 +364,7 @@ mod tests {
     }
 
     fn text(details: &str, game: &str) -> Text {
-        Text { details: details.into(), game: game.into(), buttons: ["Serveur Discord".into(), "Obtenir IE Recomp".into()] }
+        Text { details: details.into(), game: game.into(), buttons: ["Discord".into(), "Obtenir IE Recomp".into()] }
     }
 
     #[test]
@@ -379,7 +379,7 @@ mod tests {
         assert_eq!(a["timestamps"]["start"], 5);
         assert_eq!(a["party"]["id"], "p");
         assert!(a.get("secrets").is_none(), "Discord refuses buttons next to a join secret");
-        assert_eq!(a["buttons"][0], json!({ "label": "Serveur Discord", "url": INVITE }));
+        assert_eq!(a["buttons"][0], json!({ "label": "Discord", "url": INVITE }));
         assert_eq!(a["buttons"][1], json!({ "label": "Obtenir IE Recomp", "url": DOWNLOAD }));
         assert!(!DOWNLOAD.ends_with(".exe"), "Discord flags a direct .exe link as dangerous");
     }
