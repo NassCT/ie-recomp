@@ -5,7 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
-- **Music in the launcher**: the Music button now plays the game's own music, read from your cartridge (nothing of the game ships with the launcher): the title theme first, then the opening, the story's scene music and the ending, one after the other. Silent while the game runs; the button remembers its state. The field and match music (sequenced by the game) will come later.
+- **Music in the launcher**: the game's own music, read from your cartridge (nothing of the game ships with the launcher): the main theme, the opening, the story's scene music and the ending credits. The Music button opens a player: play/pause, previous/next, shuffle, loop (whole queue, one track, none), volume, progress bar, and the queue: tick the tracks to play, select all or none, click one to play it. Everything is remembered; silent while the game runs. Field and match music (sequenced by the game) will come later.
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
 ### Changed

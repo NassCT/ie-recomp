@@ -759,5 +759,31 @@
   "discord": {
     "inLauncher": "In the launcher",
     "join": "Your friend is playing Inazuma Eleven Recomp. Multiplayer is coming soon: for now, everyone plays on their own PC."
+  },
+  "music": {
+    "title": "Music",
+    "sub": "Read from your cartridge",
+    "play": "Play",
+    "pause": "Pause",
+    "previous": "Previous",
+    "next": "Next",
+    "shuffle": "Shuffle",
+    "loop": {
+      "all": "Loop: whole queue",
+      "one": "Loop: this track",
+      "none": "No loop"
+    },
+    "volume": "Volume",
+    "all": "Select all",
+    "none": "Select none",
+    "queued": "{{count}} / {{total}} queued",
+    "empty": "No music yet: prepare the game with your cartridge.",
+    "names": {
+      "TITLE": "Main theme",
+      "op00": "Opening",
+      "bg_end": "Ending credits",
+      "scene": "Scene {{n}}"
+    },
+    "later": "Field and match music will come later."
   }
 }

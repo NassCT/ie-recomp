@@ -1,76 +1,176 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
 
 // The launcher's music: the game's own tracks, decoded one at a time from the player's cartridge
-// (src-tauri/src/music.rs) and played through the asset protocol. The title theme first, then
-// the next tracks in turn. Silent while the game runs, when the music button is off, or without
-// a cartridge. In the browser (development), nothing plays.
+// (src-tauri/src/music.rs) and played through the asset protocol. The player picks the tracks of
+// the queue (all by default), the loop (the queue, one track, or none), shuffle and the volume;
+// all of it is remembered. Silent while the game runs. In the browser (development), a sample
+// list shows and nothing plays.
 
-type Track = { index: number; count: number; path: string };
+export type Track = { id: string; seconds: number };
+export type Loop = "all" | "one" | "none";
 
-const VOLUME = 0.35;
-
-/** One player for the whole launcher. */
-const player = {
-  audio: null as HTMLAudioElement | null,
-  on: false,
-  index: 0,
-  loading: false,
-
-  element(): HTMLAudioElement {
-    if (!this.audio) {
-      this.audio = new Audio();
-      this.audio.volume = VOLUME;
-      this.audio.onended = () => { this.index += 1; void this.load(); };
-    }
-    return this.audio;
-  },
-
-  /** Decodes track `index` and plays it if the music is on. */
-  async load() {
-    if (this.loading) return;
-    this.loading = true;
-    try {
-      const t = await invoke<Track | null>("music_track", { index: this.index });
-      if (!t) return;
-      this.index = t.index;
-      const a = this.element();
-      a.src = convertFileSrc(t.path);
-      if (this.on) await this.start();
-    } catch {
-      // No music (unreadable cartridge): the launcher stays silent.
-    } finally {
-      this.loading = false;
-    }
-  },
-
-  /** Plays; if the web view wants a click first, plays on the first click. */
-  async start() {
-    const a = this.element();
-    try {
-      await a.play();
-    } catch {
-      window.addEventListener("pointerdown", () => { if (this.on) void a.play().catch(() => {}); }, { once: true });
-    }
-  },
-
-  set(on: boolean) {
-    this.on = on;
-    const a = this.element();
-    if (!on) a.pause();
-    else if (a.getAttribute("src")) void this.start();
-    else void this.load();
-  },
+export type MusicState = {
+  tracks: Track[] | null;   // null until read
+  off: string[];            // tracks left out of the queue
+  current: string | null;
+  playing: boolean;         // the player's choice (paused while the game runs)
+  volume: number;           // 0 to 1
+  loop: Loop;
+  shuffle: boolean;
+  time: number;             // seconds into the current track
 };
 
-if (inTauri) {
-  // Once the game is prepared the cartridge is there: start if nothing was playing.
-  void listen("prepare-done", () => { if (player.on && !player.audio?.getAttribute("src")) void player.load(); });
+const KEY = "music.v1";
+const saved = (() => {
+  try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
+})();
+
+let state: MusicState = {
+  tracks: null,
+  off: Array.isArray(saved.off) ? saved.off : [],
+  current: typeof saved.current === "string" ? saved.current : null,
+  playing: saved.playing ?? localStorage.getItem("music") !== "off",
+  volume: typeof saved.volume === "number" ? saved.volume : 0.35,
+  loop: saved.loop === "one" || saved.loop === "none" ? saved.loop : "all",
+  shuffle: !!saved.shuffle,
+  time: 0,
+};
+let suspended = false;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<MusicState>) {
+  state = { ...state, ...patch };
+  const { off, current, playing, volume, loop, shuffle } = state;
+  localStorage.setItem(KEY, JSON.stringify({ off, current, playing, volume, loop, shuffle }));
+  listeners.forEach((f) => f());
 }
 
-/** Plays the launcher's music while `on` is true. */
-export function useMusic(on: boolean) {
-  useEffect(() => { if (inTauri) player.set(on); }, [on]);
+let audio: HTMLAudioElement | null = null;
+let loaded: string | null = null;   // the track whose file is in the audio element
+let loading = false;
+
+function element(): HTMLAudioElement {
+  if (!audio) {
+    audio = new Audio();
+    audio.volume = state.volume;
+    audio.onended = () => { void advance(true); };
+    audio.ontimeupdate = () => { if (audio && Math.abs(audio.currentTime - state.time) >= 0.5) set({ time: audio.currentTime }); };
+  }
+  return audio;
+}
+
+/** The tracks to play, in order. */
+function queue(): Track[] {
+  return (state.tracks ?? []).filter((t) => !state.off.includes(t.id));
+}
+
+/** Plays (or keeps paused) according to the state; loads `state.current` if needed. */
+async function sync() {
+  const a = element();
+  a.volume = state.volume;
+  const want = state.playing && !suspended && state.current;
+  if (!want) { a.pause(); return; }
+  if (loaded !== state.current) {
+    if (loading || !inTauri) return;
+    loading = true;
+    const id = state.current!;
+    try {
+      const path = await invoke<string | null>("music_track", { id });
+      if (!path) return;
+      loaded = id;
+      a.src = convertFileSrc(path);
+      set({ time: 0 });
+    } catch {
+      return; // unreadable cartridge: silent
+    } finally {
+      loading = false;
+    }
+    if (state.current !== id) { void sync(); return; }
+  }
+  try {
+    await a.play();
+  } catch {
+    // The web view may want a click first: play on the first one.
+    window.addEventListener("pointerdown", () => { void sync(); }, { once: true });
+  }
+}
+
+/** The next (or previous) track of the queue; `ended`: the current one finished. */
+async function advance(ended: boolean, back = false) {
+  const q = queue();
+  if (!q.length) { set({ playing: false }); void sync(); return; }
+  if (ended && state.loop === "one" && state.current) {
+    element().currentTime = 0;
+    void sync();
+    return;
+  }
+  const all = state.tracks ?? [];
+  let next: Track | undefined;
+  if (state.shuffle && q.length > 1) {
+    const others = q.filter((t) => t.id !== state.current);
+    next = others[Math.floor(Math.random() * others.length)];
+  } else {
+    const at = all.findIndex((t) => t.id === state.current);
+    const step = back ? -1 : 1;
+    for (let i = 1; i <= all.length && !next; i++) {
+      const j = at + step * i;
+      if (ended && state.loop === "none" && (j >= all.length || j < 0)) break;
+      const t = all[(j + all.length) % all.length];
+      if (!state.off.includes(t.id)) next = t;
+    }
+  }
+  if (!next) { set({ playing: false }); void sync(); return; }
+  set({ current: next.id });
+  void sync();
+}
+
+export const music = {
+  subscribe(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; },
+  get: () => state,
+
+  /** Reads the list from the cartridge (again after the game is prepared). */
+  async load() {
+    let tracks: Track[];
+    if (inTauri) {
+      tracks = await invoke<Track[]>("music_list").catch(() => []);
+    } else {
+      tracks = ["TITLE", "op00", "a2m02", "a2m03", "a2m04", "bg_end"].map((id, i) => ({ id, seconds: 40 + i * 17 }));
+    }
+    const current = tracks.some((t) => t.id === state.current) ? state.current : tracks[0]?.id ?? null;
+    set({ tracks, current });
+    void sync();
+  },
+
+  toggle() { set({ playing: !state.playing }); if (state.playing && !queue().some((t) => t.id === state.current)) void advance(false); else void sync(); },
+  play(id: string) { set({ current: id, playing: true, off: state.off.filter((x) => x !== id) }); void sync(); },
+  next() { void advance(false); },
+  previous() {
+    if (audio && audio.currentTime > 3) { audio.currentTime = 0; return; }
+    void advance(false, true);
+  },
+  seek(seconds: number) { if (audio && loaded === state.current) { audio.currentTime = seconds; set({ time: seconds }); } },
+  setVolume(v: number) { set({ volume: Math.min(1, Math.max(0, v)) }); element().volume = state.volume; },
+  cycleLoop() { set({ loop: state.loop === "all" ? "one" : state.loop === "one" ? "none" : "all" }); },
+  setShuffle(on: boolean) { set({ shuffle: on }); },
+  check(id: string, on: boolean) { set({ off: on ? state.off.filter((x) => x !== id) : [...state.off, id] }); },
+  checkAll(on: boolean) { set({ off: on ? [] : (state.tracks ?? []).map((t) => t.id) }); },
+
+  /** Pauses while the game runs. */
+  suspend(on: boolean) { suspended = on; void sync(); },
+};
+
+void music.load();
+if (inTauri) void listen("prepare-done", () => { void music.load(); });
+
+/** The music's state, for the interface. */
+export function useMusicState(): MusicState {
+  return useSyncExternalStore(music.subscribe, music.get);
+}
+
+/** Silent while the game runs. */
+export function useMusicPause(running: boolean) {
+  useEffect(() => { music.suspend(running); }, [running]);
 }
