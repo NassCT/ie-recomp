@@ -765,6 +765,8 @@
   },
   "discord": {
     "inLauncher": "In the launcher",
+    "buttonServer": "Discord server",
+    "buttonGet": "Get IE Recomp",
     "join": "Your friend is playing Inazuma Eleven Recomp. Multiplayer is coming soon: for now, everyone plays on their own PC."
   },
   "music": {

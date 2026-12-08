@@ -144,7 +144,7 @@ export default function App() {
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
-  useEffect(() => { discordText(t("discord.inLauncher"), `Inazuma Eleven 2 - ${t(game.nameKey)}`).catch(() => {}); }, [t, i18n.language, game.nameKey]);
+  useEffect(() => { discordText(t("discord.inLauncher"), `Inazuma Eleven 2 - ${t(game.nameKey)}`, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, game.nameKey]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
   // A cartridge chosen from the game menu: the preparation starts with it.
