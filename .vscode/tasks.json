@@ -1,33 +1,33 @@
 {
-  // Ctrl+Shift+P > "Tasks: Run Task". See docs/development.md and the project's guide-dev.md.
+  // Ctrl+Shift+P > "Tasks: Run Task". See docs/development.md and guide-dev.md in ie-recomp-projet.
+
   "version": "2.0.0",
   "tasks": [
     {
       "label": "Kit: build on Windows",
-      "detail": "git pull + py tools/release.py --game ie2fr in ..\\ie2-recomp; the kit lands in ..\\ie2-recomp\\build\\release",
+      "detail": "git pull + py tools/release.py --game ie2fr in ..\\ie-recomp-engine; the kit lands in ..\\ie-recomp-engine\\build\\release",
       "type": "shell",
       "command": "git pull --ff-only; if ($LASTEXITCODE) { exit $LASTEXITCODE }; py tools/release.py --game ie2fr; exit $LASTEXITCODE",
       "options": {
-        "cwd": "${workspaceFolder}\\..\\ie2-recomp",
-        "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"] }
+        "cwd": "${workspaceFolder}\\..\\ie-recomp-engine",
+        "shell": {
+          "executable": "powershell.exe",
+          "args": [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command"
+          ]
+        }
       },
       "problemMatcher": []
     },
     {
       "label": "Kit + launcher dev",
       "dependsOrder": "sequence",
-      "dependsOn": ["Kit: build on Windows", "Launcher: dev (newest kit)"],
-      "problemMatcher": []
-    },
-    {
-      "label": "Kit: build in WSL",
-      "detail": "git pull + tools/release.py --game ie2fr in ~/ie2-recomp (WSL), newest kit copied to ..\\kits",
-      "type": "process",
-      "command": "wsl",
-      "args": [
-        "--", "bash", "-lc",
-        "set -e; cd ~/ie2-recomp; git pull --ff-only; python3 tools/release.py --game ie2fr; d=$(wslpath \"$0\"); mkdir -p \"$d\"; cp -p \"$(ls -t build/release/ie-recomp-kit-*-windows.zip | head -1)\" \"$d\"/; echo \"kit copied to $0\"",
-        "${workspaceFolder}\\..\\kits"
+      "dependsOn": [
+        "Kit: build on Windows",
+        "Launcher: dev (newest kit)"
       ],
       "problemMatcher": []
     },
@@ -36,28 +36,41 @@
       "detail": "scripts\\dev.ps1: IE_RECOMP_DEV_KIT = newest kit, IE_RECOMP_DIR = %LOCALAPPDATA%\\IE Recomp Dev, npm run tauri dev",
       "type": "process",
       "command": "powershell",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\scripts\\dev.ps1"],
-      "problemMatcher": []
-    },
-    {
-      "label": "Kit (WSL) + launcher dev",
-      "dependsOrder": "sequence",
-      "dependsOn": ["Kit: build in WSL", "Launcher: dev (newest kit)"],
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\dev.ps1"
+      ],
       "problemMatcher": []
     },
     {
       "label": "Launcher: build exe",
       "type": "process",
       "command": "npm",
-      "args": ["run", "tauri", "build"],
-      "windows": { "command": "npm.cmd" },
+      "args": [
+        "run",
+        "tauri",
+        "build"
+      ],
+      "windows": {
+        "command": "npm.cmd"
+      },
       "problemMatcher": []
     },
     {
       "label": "Launcher: built exe with newest kit",
       "type": "process",
       "command": "powershell",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\scripts\\dev.ps1", "-Built"],
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\dev.ps1",
+        "-Built"
+      ],
       "problemMatcher": []
     },
     {
