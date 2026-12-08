@@ -497,6 +497,26 @@ fn open_folder(name: String) -> Result<(), String> {
     }
 }
 
+/// Opens one of the project's pages in the browser: `discord` (the community server). Only known
+/// names, so the interface cannot open any address.
+#[tauri::command]
+fn open_link(name: String) -> Result<(), String> {
+    let url = match name.as_str() {
+        "discord" => discord::INVITE,
+        _ => return Err(fail("links.unknown").with("name", name).into()),
+    };
+    let mut cmd = if cfg!(windows) {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    cmd.arg(url).spawn().map(|_| ()).map_err(|e| fail("links.openFailed").detail(e).into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -528,7 +548,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save, set_translation])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save, set_translation])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

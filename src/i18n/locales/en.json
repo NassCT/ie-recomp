@@ -10,7 +10,8 @@
     "close": "Close",
     "cancel": "Cancel",
     "ok": "OK",
-    "open": "Open"
+    "open": "Open",
+    "discord": "Discord server"
   },
   "tabs": {
     "home": "Home",
@@ -730,6 +731,10 @@
       "installerFailed": "The installer does not start: {{detail}}",
       "replaceFailed": "The launcher cannot be replaced: {{detail}}",
       "placeFailed": "The new launcher could not be put in place: {{detail}}"
+    },
+    "links": {
+      "unknown": "Unknown link: {{name}}",
+      "openFailed": "Could not open the link: {{detail}}"
     }
   },
   "search": {
