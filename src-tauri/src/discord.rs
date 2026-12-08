@@ -29,7 +29,7 @@ const APP_ID: &str = "1579259552942260304";
 /// The community server, the presence's first button.
 pub const INVITE: &str = "https://discord.gg/f9UvJyygQt";
 /// The download page, the presence's second button.
-pub const DOWNLOAD: &str = "https://github.com/NassCT/ie-recomp/releases/latest";
+pub const DOWNLOAD: &str = "https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe";
 pub const LOGO: &str = "https://raw.githubusercontent.com/NassCT/ie-recomp/main/assets/discord/logo.png";
 const RETRY: Duration = Duration::from_secs(20);
 const TICK: Duration = Duration::from_secs(1);

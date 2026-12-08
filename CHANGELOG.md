@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **Discord presence: « Get IE Recomp » downloads the installer directly** (`releases/latest/download/ie-recomp-setup.exe`) instead of opening the release page. The « Discord » button still opens the community server invite.
+
 ### Added
 - **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard, made for the project. A picture of the player's own in `backgrounds/` still wins.
 - **Inazuma Eleven 2 Blizzard (Tempête de Glace)**: the French Blizzard cartridge (`BEBF`) is recognised by its SHA-1 and prepared like Fire Storm's, into the same game (a newer game kit is needed, with `code_variants.tsv`: an older kit says so). The game menu in the top bar lists both versions: choose one to play it, or « Add a cartridge… » to give another. Each version has its own title, pictures (read from its cartridge, `art-ie2blizzard/`), saves (`saves/ie2blizzard.sav`; a save shows only under the version that made it), settings (`ie2blizzard.ini`) and enabled mods. The launcher remembers the version (`version` in `launcher.json`), and the Discord presence names it. Mods may list several versions (`game = BEEF, BEBF`), and the Mods page shows which. The editor's mod is made for both.
