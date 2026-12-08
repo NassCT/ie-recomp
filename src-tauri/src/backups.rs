@@ -93,17 +93,40 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
     Ok(Some(format!("{stem}/{name}")))
 }
 
+/// The quick saves under `states`: `ie2-slotN.state`, and those of each set of mods in its
+/// own folder (`mods-<fingerprint>/ie2-slotN.state`), as paths relative to `states`.
+fn state_files(states: &Path) -> Vec<PathBuf> {
+    let is_state = |p: &Path| p.is_file() && p.extension().is_some_and(|x| x == "state");
+    let mut out = Vec::new();
+    for e in std::fs::read_dir(states).into_iter().flatten().flatten() {
+        let p = e.path();
+        if is_state(&p) {
+            out.push(PathBuf::from(e.file_name()));
+        } else if p.is_dir() {
+            for f in std::fs::read_dir(&p).into_iter().flatten().flatten() {
+                if is_state(&f.path()) {
+                    out.push(PathBuf::from(e.file_name()).join(f.file_name()));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Copies the quick saves that changed since the last copy.
 pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
-    let Ok(entries) = std::fs::read_dir(states) else { return Ok(false) };
+    if !states.is_dir() {
+        return Ok(false);
+    }
     let base = root.join(STATES);
-    let last = std::fs::read_dir(&base).ok().and_then(|r| r.flatten().map(|e| e.path()).filter(|p| p.is_dir()).max());
-    let changed: Vec<PathBuf> = entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "state"))
-        .filter(|p| match &last {
-            Some(l) => std::fs::read(l.join(p.file_name().unwrap())).ok() != std::fs::read(p).ok(),
+    // A copy holds only what changed, so each file is compared with its latest copy.
+    let mut copies: Vec<PathBuf> =
+        std::fs::read_dir(&base).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    copies.sort();
+    let changed: Vec<PathBuf> = state_files(states)
+        .into_iter()
+        .filter(|rel| match copies.iter().rev().find(|c| c.join(rel).is_file()) {
+            Some(c) => std::fs::read(c.join(rel)).ok() != std::fs::read(states.join(rel)).ok(),
             None => true,
         })
         .collect();
@@ -112,9 +135,10 @@ pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
     }
     std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
     let dir = base.join(stamp_name(&base, ""));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    for p in changed {
-        std::fs::copy(&p, dir.join(p.file_name().unwrap())).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    for rel in changed {
+        let to = dir.join(&rel);
+        std::fs::create_dir_all(to.parent().unwrap_or(&dir)).map_err(|e| e.to_string())?;
+        std::fs::copy(states.join(&rel), &to).map_err(|e| fail("backups.copyFailed").detail(e))?;
     }
     Ok(true)
 }
@@ -277,6 +301,13 @@ mod tests {
         std::fs::write(states.join("ie2-slot1.state"), b"b").unwrap();
         assert!(backup_states(&backups, &states).unwrap());
         assert_eq!(std::fs::read_dir(backups.join(STATES)).unwrap().count(), 2);
+        // the slots of a set of mods, in their own folder
+        std::fs::create_dir_all(states.join("mods-0123456789abcdef")).unwrap();
+        std::fs::write(states.join("mods-0123456789abcdef/ie2-slot2.state"), b"c").unwrap();
+        assert!(backup_states(&backups, &states).unwrap());
+        let newest = std::fs::read_dir(backups.join(STATES)).unwrap().flatten().map(|e| e.path()).max().unwrap();
+        assert_eq!(std::fs::read(newest.join("mods-0123456789abcdef/ie2-slot2.state")).unwrap(), b"c");
+        assert!(!backup_states(&backups, &states).unwrap());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

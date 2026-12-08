@@ -8,6 +8,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Music in the launcher**: the game's own music, read from your cartridge (nothing of the game ships with the launcher): the main theme, the opening and the ending credits. The Music button opens a player: play/pause, previous/next, shuffle, loop (whole queue, one track, none), volume, progress bar, and the queue: tick the tracks to play, select all or none, click one to play it. Everything is remembered; silent while the game runs. Field and match music (sequenced by the game) will come later.
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
+### Fixed
+- **Quick saves (savestates) and mods**: with the next game kit, each set of mods keeps its own quick-save slots, so turning mods on and off no longer overwrites or hides them, and they come back when the same mods are turned on again, whatever their order. The automatic copies (Settings › Backups) now include these slots too.
+
 ### Changed
 - **Code extraction without dsd**: the preparation takes the game's code out of your cartridge with the kit's own `ntr-recomp extract`, which also decrypts the game's anti-copy functions, when the kit carries `dsprot.tsv`. Older kits still use dsd. Same files, byte for byte.
 - **Discord button on the presence**: friends see « Discord » (joins the IE Recomp server) and « Get IE Recomp » (download page) under your status, in the launcher and in the game. They replace « Join », which only said that multiplayer is coming.
