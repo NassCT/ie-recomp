@@ -2,6 +2,7 @@
 // (tick the tracks to play).
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { useEffect, useRef } from "react";
 import { LineIcon } from "../icons/Icon";
 import { Bar } from "./ui";
 import { music, useMusicState, type Track } from "../lib/music";
@@ -21,6 +22,9 @@ export function MusicMenu() {
   const current: Track | undefined = tracks.find((x) => x.id === m.current);
   const queued = tracks.filter((x) => !m.off.includes(x.id)).length;
   const loopIcon = m.loop === "one" ? "repeat1" : "repeat";
+  // The box over the queue: ticked when every track is, half when some are.
+  const all = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (all.current) all.current.indeterminate = queued > 0 && queued < tracks.length; });
   return (
     <div className="menu music" style={{ right: 300, top: 50, width: 420 }}>
       <div className="vt">{t("music.title")}<span>{t("music.sub")}</span></div>
@@ -45,11 +49,11 @@ export function MusicMenu() {
             <em>{Math.round(m.volume * 100)} %</em>
           </div>
         </div>
-        <div className="qhead">
+        <label className="qhead qi" title={queued === tracks.length ? t("music.none") : t("music.all")}>
+          <span className="box"><input ref={all} type="checkbox" checked={queued === tracks.length} aria-label={t("music.all")}
+            onChange={() => music.checkAll(queued !== tracks.length)} /><i><LineIcon name="check" /></i></span>
           <span>{t("music.queued", { count: queued, total: tracks.length })}</span>
-          <button onClick={() => music.checkAll(true)}>{t("music.all")}</button>
-          <button onClick={() => music.checkAll(false)}>{t("music.none")}</button>
-        </div>
+        </label>
         <div className="queue">
           {tracks.map((x) => {
             const on = !m.off.includes(x.id);
