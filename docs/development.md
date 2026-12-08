@@ -22,7 +22,8 @@ npm run tauri dev     # the real launcher window
 npm run dev           # only the interface, in the browser (http://localhost:1420)
 IE_RECOMP_DIR=/path/to/game npm run tauri dev   # everything in a single folder (game, saves, mods)
 IE_SDK_DIR=/path/to/kit npm run tauri dev       # a kit folder read in place, nothing else changes
-IE_RECOMP_DEV_KIT=/path/to/ie-recomp-kit-0.1.58-windows.zip npm run tauri dev   # a dev kit (below)
+IE_RECOMP_DEV_KIT=/path/to/ie-recomp-kit-0.1.58-windows.zip npm run tauri dev   # a dev kit (below), in the Dev folders
+IE_RECOMP_DEV=1 npm run tauri dev                 # the development launcher's folders, published kits
 ```
 
 ### A kit you built: `IE_RECOMP_DEV_KIT`
@@ -31,7 +32,20 @@ To test a game kit before publishing it, build it with the game's `tools/release
 
 `IE_SDK_DIR` is older and simpler: it reads a kit folder where it is, does not take a `.zip`, still offers the published kit updates, and only rebuilds the game when the version number changes. If both are set, `IE_SDK_DIR` wins.
 
-Use it with `IE_RECOMP_DIR` pointing at a separate folder, so that the development launcher never touches your real saves. On Windows, `scripts/dev.ps1` sets both (default folder `%LOCALAPPDATA%\IE Recomp Dev`, newest kit in `..\ie-recomp-engine\build\release`, `..\kits` or `..\ie2-recomp\build\release`) and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Built` runs the exe of `npm run tauri build` instead.
+### The development launcher's folders
+
+With `IE_RECOMP_DEV_KIT` set, or `IE_RECOMP_DEV=1` (to work on the launcher with a published kit), the launcher runs as the **development launcher**: the same layout as the player's, under its own names, so it never touches the installed launcher's files.
+
+| What | Player | Development launcher |
+|---|---|---|
+| settings, saves, mods, savestates, logs, safety copies | `%APPDATA%\IE Recomp` | `%APPDATA%\IE Recomp Dev` |
+| cartridge copy, prepared game, kit | `%LOCALAPPDATA%\IE Recomp` | `%LOCALAPPDATA%\IE Recomp Dev` |
+| screenshots | `Pictures\IE Recomp` | `Pictures\IE Recomp Dev` |
+| web view data (the interface's language, music, gamepad in local storage) | `%LOCALAPPDATA%\fr.ierecomp.launcher` | `%LOCALAPPDATA%\IE Recomp Dev\webview` |
+
+On Linux the folders are `~/.local/share/ie-recomp-dev` and `~/Pictures/IE Recomp Dev`; on macOS `~/Library/Application Support/IE Recomp Dev`. To play your real saves there, **copy** them (do not move them) from `%APPDATA%\IE Recomp\saves` to `%APPDATA%\IE Recomp Dev\saves`. `IE_RECOMP_DIR` still puts everything in one folder and wins over the rest (tests, a throwaway folder).
+
+On Windows, `scripts/dev.ps1` sets `IE_RECOMP_DEV_KIT` (newest kit in `..\ie-recomp-engine\build\release`, `..\kits` or `..\ie2-recomp\build\release`) and `IE_RECOMP_DEV=1`, and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Dir <folder>` puts everything in that single folder (`IE_RECOMP_DIR`), `-Built` runs the exe of `npm run tauri build` instead. Up to now the script used `%LOCALAPPDATA%\IE Recomp Dev` as a single folder: its saves, settings and mods are at the root of that folder; copy the saves to `%APPDATA%\IE Recomp Dev\saves`, and the game is prepared again in `game\`.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
