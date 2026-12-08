@@ -54,7 +54,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.unreadable", "The copied mod cannot be read"),
     ("mods.removeFailed", "Could not remove {id}: {detail}"),
     // Old installation
-    ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2.ini"),
+    ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini"),
     ("migrate.sameFolder", "This is already the data folder"),
     ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
     // Cartridge

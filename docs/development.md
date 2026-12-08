@@ -41,6 +41,22 @@ In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/
 
 Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git.
 
+## Player file names
+
+Each version of IE2 names the player's files after its English name; the executable (`ie2`, `ie2.exe`) is shared by both and keeps its name:
+
+| | Fire Storm (Tempête de Feu, `BEEF`) | Blizzard (Tempête de Glace, `BEBF`) |
+|---|---|---|
+| settings | `ie2firestorm.ini` | `ie2blizzard.ini` |
+| game save | `saves/ie2firestorm.sav` (`ie2firestorm-1.sav`…) | `saves/ie2blizzard.sav` |
+| savestates | `savestates/ie2firestorm-slotN.state`, `savestates/mods-*/…` | `savestates/ie2blizzard-slotN.state` |
+| safety copies | `backups/ie2firestorm/` | `backups/ie2blizzard/` |
+| cartridge copy, data pack | `cartridge/ie2firestorm.nds`, `game/ie2firestorm.pak` | `cartridge/ie2blizzard.nds`, `game/ie2blizzard.pak` |
+| pictures | `art-ie2firestorm/` | `art-ie2blizzard/` |
+| screenshots | `ie2firestorm-<date>.png` | `ie2blizzard-<date>.png` |
+
+Older launchers and games used `ie2.*` (and `art/`) and `ie2glace.*`. At each start, `src-tauri/src/rename.rs` renames what it finds under an old name, in the system folders or the `IE_RECOMP_DIR` folder: it never overwrites a file (an old file whose new name is taken stays as it is), never deletes one, makes `[game] save` follow a renamed save, and writes what it did to `logs/rename.log`. Old screenshots keep their names. The game itself, which can be started without the launcher, reads a file under its old name while the new one is missing. A kit whose game still reads `ie2.ini` (its `game.txt` has no `versions=` line) is given `NTR_CONFIG` pointing at the version's settings file.
+
 ## Check
 
 ```bash

@@ -4,7 +4,7 @@ Comment jouer à **Inazuma Eleven Recomp** une fois installé (l'installation : 
 
 ## Les commandes
 
-Chaque touche et chaque bouton se change dans le menu pause du jeu (pages Commandes et Raccourcis), ou dans `ie2.ini`.
+Chaque touche et chaque bouton se change dans le menu pause du jeu (pages Commandes et Raccourcis), ou dans `ie2firestorm.ini` (`ie2blizzard.ini` pour Tempête de Glace).
 
 ### Clavier
 

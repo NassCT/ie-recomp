@@ -18,9 +18,20 @@ pub struct Report {
     pub settings: bool,
 }
 
+/// The settings files an installation may have for the version played, newest name first:
+/// `ie2firestorm.ini`, then the names of older versions (`ie2.ini`, `boej.ini`).
+fn settings_files(dir: &Path) -> Vec<std::path::PathBuf> {
+    let v = game::version();
+    let mut out = vec![game::ini(dir), dir.join(format!("{}.ini", v.old_stem))];
+    if v.code == crate::cartridge::VERSIONS[0].code {
+        out.push(dir.join("boej.ini"));
+    }
+    out
+}
+
 /// The folder looks like an installation: saves or a settings file.
 pub fn looks_like_install(dir: &Path) -> bool {
-    dir.join("saves").is_dir() || game::ini(dir).is_file() || dir.join("boej.ini").is_file()
+    dir.join("saves").is_dir() || settings_files(dir).iter().any(|p| p.is_file())
 }
 
 pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
@@ -35,7 +46,7 @@ pub fn import(to: &Paths, from: &Path) -> Result<Report, String> {
     // Game settings (keys, display, enabled mods…): only if there are none yet.
     // Before the mods, which write their list to this file.
     let ini = game::ini(&to.data);
-    let old = [game::ini(from), from.join("boej.ini")].into_iter().find(|p| p.is_file());
+    let old = settings_files(from).into_iter().find(|p| p.is_file());
     if let (false, Some(old)) = (ini.is_file(), old) {
         std::fs::create_dir_all(&to.data).map_err(|e| e.to_string())?;
         std::fs::copy(old, &ini).map_err(|e| fail("migrate.settingsFailed").detail(e))?;
@@ -112,6 +123,8 @@ mod tests {
         let r = import(&new, &old).unwrap();
         assert_eq!(r, Report { saves: 1, mods: 1, shots: 1, settings: true });
         assert!(new.saves().join("mark-1.sav").is_file());
+        // The old settings (ie2.ini) under the version's name.
+        assert!(game::ini(&new.data).ends_with("ie2firestorm.ini") && game::ini(&new.data).is_file());
         assert!(new.shots.join("ie2-1.png").is_file());
         assert!(old.join("saves/mark-1.sav").is_file()); // the old folder does not change
 

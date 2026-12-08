@@ -87,7 +87,7 @@ export default function App() {
 
   // The saves in the game folder (Rust side); the most recent is chosen at first.
   useEffect(() => {
-    // The save from ie2.ini (the game's) if it is in the list, otherwise the most recent.
+    // The save from ie2firestorm.ini (the game's) if it is in the list, otherwise the most recent.
     Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
       setSaves(list);
       setSaveId((id) => id || (list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));

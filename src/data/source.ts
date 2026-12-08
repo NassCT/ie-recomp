@@ -25,7 +25,7 @@ export function toSave(f: SaveFile): Save {
   };
 }
 
-/** The save the game will use (the one in ie2.ini), or null. */
+/** The save the game will use (the one in ie2firestorm.ini), or null. */
 export async function currentSave(): Promise<string | null> {
   return inTauri ? invoke<string | null>("current_save") : null;
 }
@@ -61,7 +61,7 @@ export async function loadMods(): Promise<Mod[]> {
   return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods;
 }
 
-/** Enables or disables a mod (the [mods] enabled list in ie2.ini). */
+/** Enables or disables a mod (the [mods] enabled list in ie2firestorm.ini). */
 export async function setModEnabled(id: string, on: boolean): Promise<void> {
   if (inTauri) await invoke("set_mod_enabled", { id, on });
 }
@@ -236,7 +236,7 @@ export function newer(v: Versions): boolean {
   return false;
 }
 
-/** The game's settings shown in Settings (`ie2.ini`), "section.key" → value (game_settings.rs). */
+/** The game's settings shown in Settings (`ie2firestorm.ini`), "section.key" → value (game_settings.rs). */
 export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "video.fullscreen": "false", "video.wide_layout": "true", "video.wide_side": "left", "video.window_scale": "2",

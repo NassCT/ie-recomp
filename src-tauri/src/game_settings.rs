@@ -1,5 +1,5 @@
 //! The game's settings that the launcher shows in Settings (roadmap 2.3.e): a fixed list of
-//! keys of `ie2.ini`, each with the values the game accepts and its default (the game's own,
+//! keys of `ie2firestorm.ini`, each with the values the game accepts and its default (the game's own,
 //! `runtime/src/config.cpp` of the engine). A missing or unknown value reads as the default; a
 //! value outside the list is refused. The game reads them when it starts.
 
@@ -59,7 +59,7 @@ fn accepts(s: &Setting, value: &str) -> bool {
     }
 }
 
-/// Every setting, `"section.key" → value`, from the game's text (`ie2.ini`).
+/// Every setting, `"section.key" → value`, from the game's text (`ie2firestorm.ini`).
 pub fn read_text(text: &str) -> BTreeMap<String, String> {
     SETTINGS
         .iter()
