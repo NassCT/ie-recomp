@@ -351,7 +351,7 @@
     },
     "api": {
       "name": "API graphique",
-      "desc": "Prise en compte à l’ouverture du jeu ; si elle ne marche pas, le jeu prend celle par défaut",
+      "desc": "Prise en compte à l’ouverture du jeu. Auto prend Direct3D 12 ou Vulkan si la carte graphique les gère ; si celle choisie ne marche pas, le jeu prend celle par défaut",
       "auto": "Auto",
       "d3d11": "Direct3D 11",
       "d3d12": "Direct3D 12 (bêta)",
@@ -360,11 +360,11 @@
     },
     "antialiasing": {
       "name": "Anticrénelage de la 3D",
-      "desc": "Lisse les escaliers de la 3D (Vulkan ou Direct3D 12 seulement)"
+      "desc": "Lisse les escaliers de la 3D (Auto, Vulkan ou Direct3D 12 ; pas Direct3D 11 ni OpenGL)"
     },
     "upscaler": {
       "name": "Agrandissement de la 3D",
-      "desc": "AMD FSR 1 : proche d’une résolution bien plus haute, pour peu de calcul (Vulkan ou Direct3D 12 seulement)"
+      "desc": "AMD FSR 1 : proche d’une résolution bien plus haute, pour peu de calcul (Auto, Vulkan ou Direct3D 12 ; pas Direct3D 11 ni OpenGL)"
     },
     "off": "Désactivé",
     "volume": {
