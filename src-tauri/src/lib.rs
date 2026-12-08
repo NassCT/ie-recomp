@@ -11,6 +11,7 @@ mod discord;
 mod game_settings;
 pub mod migrate;
 pub mod mods;
+pub mod music;
 pub mod paths;
 pub mod prepare;
 pub mod saves;
@@ -288,6 +289,15 @@ fn art_dir() -> Option<String> {
     art::ready(&dirs().art()).map(|p| p.display().to_string())
 }
 
+/// A track of the launcher's music, decoded from the cartridge (music.rs); `None` without one.
+#[tauri::command]
+async fn music_track(index: usize) -> Result<Option<music::Track>, String> {
+    let d = dirs();
+    tauri::async_runtime::spawn_blocking(move || music::track(&d.cartridge(), &d.music(), index))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// The editor's players and special techniques (editor.rs): the game's, with the editor mod's changes.
 #[tauri::command]
 fn editor_data() -> Result<editor::Data, String> {
@@ -532,6 +542,8 @@ pub fn run() {
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
             // older launcher, without them: they are read now, in the background.
             let _ = app.asset_protocol_scope().allow_directory(dirs().art(), false);
+            // And the track of music being played, decoded from the cartridge (music.rs).
+            let _ = app.asset_protocol_scope().allow_directory(dirs().music(), false);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 sync_builtin_mods();
@@ -548,7 +560,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, discord_text, editor_data, editor_save, set_translation])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, music_track, discord_text, editor_data, editor_save, set_translation])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }
