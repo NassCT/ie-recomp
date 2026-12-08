@@ -2,6 +2,27 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.29
+
+### Ajouts
+- **Inazuma Eleven 2 Tempête de Glace** : la cartouche française de Tempête de Glace est maintenant reconnue et préparée comme celle de Tempête de Feu. Choisissez la version dans le menu du jeu en haut ; chacune a ses sauvegardes, ses réglages, ses mods et ses images. Tempête de Glace demande le kit du jeu 0.1.59, que le launcher télécharge tout seul.
+- **Un fond pour chaque version** : l'accueil montre une illustration de feu pour Tempête de Feu et de glace pour Tempête de Glace. Votre propre image dans le dossier backgrounds passe toujours avant.
+- **L'icône de chaque version** : le menu du jeu et la barre du haut montrent l'icône de chaque cartouche, celle que la DS affiche dans son menu.
+- **La musique dans le launcher** : le thème principal, l'opening et le générique de fin du jeu, lus dans votre cartouche, avec un petit lecteur (aléatoire, boucle, file d'attente, volume). Elle se tait pendant que le jeu tourne.
+- **Bouton Discord** : un nouveau bouton dans la barre du haut ouvre le serveur IE Recomp.
+
+### Changé
+- **Présence Discord** : dans le launcher, vos amis voient deux boutons sous votre statut, « Discord » (le serveur IE Recomp) et « Obtenir IE Recomp » (la page de téléchargement). En jeu, ils peuvent demander à rejoindre et vous pouvez les inviter depuis une conversation ; le multijoueur lui-même viendra plus tard.
+- **Noms de fichiers d'après le nom anglais de chaque version** : les fichiers de Tempête de Feu s'appellent maintenant ie2firestorm, ceux de Tempête de Glace ie2blizzard. Vos sauvegardes, réglages et sauvegardes rapides sont renommés tout seuls au démarrage.
+- **Barres de défilement au style du launcher** : fines et arrondies, partout où quelque chose défile.
+- **La recherche de mises à jour montre qu'elle a marché** : Paramètres › Mises à jour › Vérifier affiche « Vérification… », puis l'heure de la vérification.
+- **Mise à jour depuis un ancien launcher** : un launcher en version 0.1.27 ou plus ancienne ne peut plus se mettre à jour seul ; téléchargez une fois le nouveau depuis la page des versions.
+
+### Corrigé
+- **Cartouche de la mauvaise version** : une cartouche de Tempête de Feu donnée pour Tempête de Glace, ou l'inverse, est refusée avant toute copie, avec un message qui nomme les deux versions.
+- **« IE RECOMP » sur une ligne** : le logo de la barre du haut ne passe plus sur deux lignes quand la fenêtre est étroite.
+- **Sauvegardes rapides et mods** : avec le kit du jeu 0.1.59, chaque ensemble de mods garde ses propres emplacements de sauvegarde rapide : activer ou désactiver des mods ne les écrase plus. Les copies de sécurité automatiques les incluent aussi.
+
 ## 0.1.28
 
 ### Changé

@@ -4,8 +4,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
-### Changed
-- **Discord presence: buttons in the launcher, « Ask to Join » in the game**. Discord refuses custom buttons next to an invitation, so each side has one: in the launcher, « Discord » and « Get IE Recomp » (« Obtenir IE Recomp » in French), the second one to the latest release page rather than the installer, which Discord flags as a dangerous download; in the game, « Ask to Join » / « Invite to play » (a join secret), where multiplayer will be.
+## [0.1.29] - 2026-12-08
 
 ### Added
 - **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard, made for the project. A picture of the player's own in `backgrounds/` still wins.
@@ -25,10 +24,10 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Quick saves (savestates) and mods**: with the next game kit, each set of mods keeps its own quick-save slots, so turning mods on and off no longer overwrites or hides them, and they come back when the same mods are turned on again, whatever their order. The automatic copies (Settings › Backups) now include these slots too.
 
 ### Changed
+- **Discord presence: buttons in the launcher, « Ask to Join » in the game**. Discord refuses custom buttons next to an invitation, so each side has one: in the launcher, « Discord » and « Get IE Recomp » (« Obtenir IE Recomp » in French), the second one to the latest release page rather than the installer, which Discord flags as a dangerous download; in the game, « Ask to Join » / « Invite to play » (a join secret), where multiplayer will be.
 - **Old web view folder removed**: until 2026-12-06 the launcher's identifier was `fr.ie2recomp.launcher`; its leftover web view cache, `%LOCALAPPDATA%\fr.ie2recomp.launcher`, is removed at startup when it holds nothing but that cache (`EBWebView`). Anything else in it, and it stays; `logs/startup.log` says which. Not done by the development launcher.
 - **File names after each version's English name**: Fire Storm's files are now `ie2firestorm.*` (settings `ie2firestorm.ini`, save `saves/ie2firestorm.sav`, savestates `ie2firestorm-slotN.state`, safety copies `backups/ie2firestorm/`, cartridge copy `cartridge/ie2firestorm.nds`, data pack `ie2firestorm.pak`, pictures `art-ie2firestorm/`), Blizzard's `ie2blizzard.*`. At startup the launcher renames the files of older versions (`ie2.*`, `art/`, `ie2glace.*`) once, in the normal folders and in an `IE_RECOMP_DIR` folder: nothing is deleted or overwritten (an old file whose new name is taken stays), the chosen save follows its file, and `logs/rename.log` lists what was done. The game executable keeps its name (`ie2`), old screenshots theirs. With a game kit older than these names, the launcher points the game at the new settings file (`NTR_CONFIG`). New Discord badges `assets/discord/ie2firestorm.png` and `ie2blizzard.png` (copies of `ie2.png`, kept for released games). See `docs/development.md`.
 - **Code extraction without dsd**: the preparation takes the game's code out of your cartridge with the kit's own `ntr-recomp extract`, which also decrypts the game's anti-copy functions, when the kit carries `dsprot.tsv`. Older kits still use dsd. Same files, byte for byte.
-- **Discord button on the presence**: friends see « Discord » (joins the IE Recomp server) and « Get IE Recomp » (download page) under your status, in the launcher and in the game. They replace « Join », which only said that multiplayer is coming.
 - **New Discord invitation**: the README and the FAQ link to the rebuilt IE Recomp server (discord.gg/f9UvJyygQt); the old invitation no longer works.
 - **Scrollbars in the launcher's style**: thin, rounded, cyan on hover, everywhere something scrolls, instead of the browser's white bar with arrows.
 - **Settings › Updates › Check shows that it worked**: the button reads « Checking… » while it asks GitHub, then the line shows the time of the check. Before, it refreshed silently and looked like it did nothing.
