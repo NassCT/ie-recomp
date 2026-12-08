@@ -7,10 +7,9 @@ import { LineIcon } from "../icons/Icon";
 import { Bar } from "./ui";
 import { music, useMusicState, type Track } from "../lib/music";
 
-/** A track's name: the main ones by name, the story's scene music by number. */
+/** A track's name. */
 export function trackName(t: TFunction, id: string): string {
-  if (id === "TITLE" || id === "op00" || id === "bg_end") return t(`music.names.${id}`);
-  return t("music.names.scene", { n: id.replace(/^a2m0?/, "") });
+  return t(`music.names.${id}`, { defaultValue: id });
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

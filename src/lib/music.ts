@@ -137,7 +137,7 @@ export const music = {
     if (inTauri) {
       tracks = await invoke<Track[]>("music_list").catch(() => []);
     } else {
-      tracks = ["TITLE", "op00", "a2m02", "a2m03", "a2m04", "bg_end"].map((id, i) => ({ id, seconds: 40 + i * 17 }));
+      tracks = [["TITLE", 49.9], ["op00", 97.1], ["bg_end", 219.4]].map(([id, seconds]) => ({ id: id as string, seconds: seconds as number }));
     }
     const current = tracks.some((t) => t.id === state.current) ? state.current : tracks[0]?.id ?? null;
     set({ tracks, current });
