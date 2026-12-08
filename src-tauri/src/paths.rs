@@ -7,14 +7,31 @@
 //! | screenshots                              | `Pictures\IE Recomp`      | `~/Pictures/IE Recomp`        | `~/Pictures/IE Recomp`                    |
 //! | copied cartridge, prepared game          | `%LOCALAPPDATA%\IE Recomp`| `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
 //!
-//! `IE_RECOMP_DIR` puts everything in a single folder (development and tests); with
-//! `IE_RECOMP_DEV_KIT` (updates.rs), a kit built by hand, the developer tests a kit there before
-//! publishing it, away from the real saves.
+//! The development launcher (`dev_mode`: `IE_RECOMP_DEV_KIT` or `IE_RECOMP_DEV=1`) has the same
+//! layout under its own names, `IE Recomp Dev` (`ie-recomp-dev` on Linux): `%APPDATA%\IE Recomp
+//! Dev`, `%LOCALAPPDATA%\IE Recomp Dev`, `Pictures\IE Recomp Dev`. It never touches the player's
+//! folders, and its web view keeps its own data (`webview/` in its local folder: the interface's
+//! language, music, gamepad) instead of the installed launcher's.
+//!
+//! `IE_RECOMP_DIR` puts everything in a single folder (tests, or a throwaway development folder);
+//! it wins over the rest.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// The folder name: each system's convention.
 const NAME: &str = if cfg!(target_os = "linux") { "ie-recomp" } else { "IE Recomp" };
+/// The development launcher's.
+const DEV_NAME: &str = if cfg!(target_os = "linux") { "ie-recomp-dev" } else { "IE Recomp Dev" };
+/// The pictures folder's name (the same on every system).
+const PICTURES: &str = "IE Recomp";
+const DEV_PICTURES: &str = "IE Recomp Dev";
+
+/// The launcher runs for development: a kit built by hand (`IE_RECOMP_DEV_KIT`, updates.rs) or
+/// `IE_RECOMP_DEV=1`. It then uses its own folders (`IE Recomp Dev`).
+pub fn dev_mode() -> bool {
+    let set = |name: &str| std::env::var_os(name).is_some_and(|v| !v.is_empty() && v != "0");
+    set(crate::updates::DEV_KIT_VAR) || set("IE_RECOMP_DEV")
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Paths {
@@ -39,10 +56,24 @@ impl Paths {
             return Paths::single(PathBuf::from(dir));
         }
         let home = dirs::home_dir().unwrap_or_default();
-        let data = dirs::data_dir().unwrap_or_else(|| home.clone()).join(NAME);
-        let local = dirs::data_local_dir().unwrap_or_else(|| home.clone()).join(NAME);
-        let shots = dirs::picture_dir().map(|p| p.join("IE Recomp")).unwrap_or_else(|| data.join("screenshots"));
-        Paths { data, shots, local, single: false }
+        let data = dirs::data_dir().unwrap_or_else(|| home.clone());
+        let local = dirs::data_local_dir().unwrap_or(home);
+        Paths::under(&data, &local, dirs::picture_dir().as_deref(), dev_mode())
+    }
+
+    /// The folders under the system's data, local data and pictures folders: the player's
+    /// (`IE Recomp`) or the development launcher's (`IE Recomp Dev`).
+    pub fn under(data: &Path, local: &Path, pictures: Option<&Path>, dev: bool) -> Paths {
+        let (name, shots_name) = if dev { (DEV_NAME, DEV_PICTURES) } else { (NAME, PICTURES) };
+        let data = data.join(name);
+        let shots = pictures.map(|p| p.join(shots_name)).unwrap_or_else(|| data.join("screenshots"));
+        Paths { shots, local: local.join(name), data, single: false }
+    }
+
+    /// The web view's own data in development (cookies, local storage: the interface's
+    /// language, music, gamepad), apart from the installed launcher's.
+    pub fn webview(&self) -> PathBuf {
+        self.local.join("webview")
     }
 
     pub fn saves(&self) -> PathBuf {
@@ -90,6 +121,44 @@ impl Paths {
     }
 }
 
+/// The launcher's identifier until 2026-12-06 (now `fr.ierecomp.launcher`): its web view data
+/// folder, `%LOCALAPPDATA%\fr.ie2recomp.launcher`, may be left over.
+pub const OLD_IDENTIFIER: &str = "fr.ie2recomp.launcher";
+
+/// Removes the web view data folder of the launcher's old identifier, `<local>/<OLD_IDENTIFIER>`,
+/// when it holds nothing but the web view's cache (`EBWebView`); anything else in it, and it
+/// stays. Returns what was done, for the log (`None`: no such folder).
+pub fn remove_old_webview(local: &Path) -> Option<String> {
+    let dir = local.join(OLD_IDENTIFIER);
+    if !dir.is_dir() {
+        return None;
+    }
+    let others: Vec<String> = std::fs::read_dir(&dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n != "EBWebView")
+        .collect();
+    if !others.is_empty() {
+        return Some(format!("{} kept: it holds more than the web view's cache ({})", dir.display(), others.join(", ")));
+    }
+    Some(match std::fs::remove_dir_all(&dir) {
+        Ok(()) => format!("{} removed (web view cache of the old identifier)", dir.display()),
+        Err(e) => format!("{} kept: {e}", dir.display()),
+    })
+}
+
+/// A line in `logs/startup.log` (and the terminal).
+pub fn startup_log(paths: &Paths, line: &str) {
+    eprintln!("[startup] {line}");
+    let dir = paths.data.join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("startup.log")) {
+        use std::io::Write;
+        let _ = writeln!(f, "{line}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,13 +172,58 @@ mod tests {
         assert_eq!(p.cartridge(), PathBuf::from("/tmp/x/cartridge"));
     }
 
+    /// The development launcher: the same layout, its own folders, nothing shared.
+    #[test]
+    fn dev_folders() {
+        let (data, local, pictures) = (PathBuf::from("/r/Roaming"), PathBuf::from("/r/Local"), PathBuf::from("/r/Pictures"));
+        let player = Paths::under(&data, &local, Some(&pictures), false);
+        let dev = Paths::under(&data, &local, Some(&pictures), true);
+        assert_eq!(player.data, data.join(NAME));
+        assert_eq!(player.local, local.join(NAME));
+        assert_eq!(player.shots, pictures.join("IE Recomp"));
+        assert_eq!(dev.data, data.join(DEV_NAME));
+        assert_eq!(dev.local, local.join(DEV_NAME));
+        assert_eq!(dev.shots, pictures.join("IE Recomp Dev"));
+        assert!(DEV_NAME.ends_with("Dev") || DEV_NAME.ends_with("-dev"));
+        assert_eq!((dev.saves(), dev.game(), dev.cartridge()), (data.join(DEV_NAME).join("saves"), local.join(DEV_NAME).join("game"), local.join(DEV_NAME).join("cartridge")));
+        assert_eq!(dev.webview(), local.join(DEV_NAME).join("webview"));
+        assert!(!dev.single);
+        // Nothing of the development launcher is inside the player's folders, or the reverse.
+        for (a, b) in [(&dev.data, &player.data), (&dev.local, &player.local), (&dev.shots, &player.shots)] {
+            assert!(!a.starts_with(b) && !b.starts_with(a), "{} {}", a.display(), b.display());
+        }
+        // Without a pictures folder, the screenshots go with the data.
+        assert_eq!(Paths::under(&data, &local, None, true).shots, data.join(DEV_NAME).join("screenshots"));
+    }
+
+    #[test]
+    fn old_webview_folder() {
+        let local = std::env::temp_dir().join(format!("ie-old-webview-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&local);
+        assert_eq!(remove_old_webview(&local), None);
+        // Only the web view's cache: removed.
+        std::fs::create_dir_all(local.join(OLD_IDENTIFIER).join("EBWebView/Default")).unwrap();
+        std::fs::write(local.join(OLD_IDENTIFIER).join("EBWebView/Default/Cookies"), b"x").unwrap();
+        assert!(remove_old_webview(&local).unwrap().contains("removed"));
+        assert!(!local.join(OLD_IDENTIFIER).exists());
+        // Anything else: kept, whole.
+        std::fs::create_dir_all(local.join(OLD_IDENTIFIER).join("EBWebView")).unwrap();
+        std::fs::write(local.join(OLD_IDENTIFIER).join("notes.txt"), b"mine").unwrap();
+        assert!(remove_old_webview(&local).unwrap().contains("kept"));
+        assert!(local.join(OLD_IDENTIFIER).join("notes.txt").is_file() && local.join(OLD_IDENTIFIER).join("EBWebView").is_dir());
+        // Neighbours are never touched.
+        assert!(local.exists());
+        std::fs::remove_dir_all(&local).unwrap();
+    }
+
     #[test]
     fn system_folders() {
         if std::env::var_os("IE_RECOMP_DIR").is_some() {
             return;
         }
         let p = Paths::system();
-        assert!(p.data.ends_with(NAME) && p.local.ends_with(NAME));
+        let name = if dev_mode() { DEV_NAME } else { NAME };
+        assert!(p.data.ends_with(name) && p.local.ends_with(name));
         assert!(p.game().ends_with("game") && !p.single);
     }
 }

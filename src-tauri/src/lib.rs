@@ -626,6 +626,15 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            // The window (tauri.conf.json, "create": false): the development launcher's web view
+            // keeps its data apart from the installed one's (paths.rs).
+            let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            if paths::dev_mode() {
+                window = window.data_directory(dirs().webview());
+            } else if let Some(line) = dirs::data_local_dir().and_then(|l| paths::remove_old_webview(&l)) {
+                paths::startup_log(&dirs(), &line);
+            }
+            window.build()?;
             updates::cleanup_old_exe(&dirs());
             // The files of older versions get their version's name (rename.rs), before anything
             // reads them.

@@ -33,7 +33,7 @@
     },
     {
       "label": "Launcher: dev (newest kit)",
-      "detail": "scripts\\dev.ps1: IE_RECOMP_DEV_KIT = newest kit, IE_RECOMP_DIR = %LOCALAPPDATA%\\IE Recomp Dev, npm run tauri dev",
+      "detail": "scripts\\dev.ps1: IE_RECOMP_DEV_KIT = newest kit, folders %APPDATA%\\IE Recomp Dev and %LOCALAPPDATA%\\IE Recomp Dev, npm run tauri dev",
       "type": "process",
       "command": "powershell",
       "args": [

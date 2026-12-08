@@ -6,11 +6,14 @@
 #
 # -Kit: a kit .zip or an unpacked kit folder (IE_RECOMP_DEV_KIT). Without it, the newest
 #       ie-recomp-kit-*-windows.zip in ..\ie-recomp-engine\build\release (or ..\kits, ..\ie2-recomp\build\release).
-# -Dir: the folder for everything (IE_RECOMP_DIR): cartridge copy, prepared game, saves, mods,
-#       settings. Default: %LOCALAPPDATA%\IE Recomp Dev, never the player's real folders.
+# The development launcher uses its own folders, laid out like the player's (paths.rs):
+# %APPDATA%\IE Recomp Dev (settings, saves, mods, savestates, logs, backups),
+# %LOCALAPPDATA%\IE Recomp Dev (cartridge copy, prepared game, kit, web view data) and
+# Pictures\IE Recomp Dev (screenshots); never the player's real folders.
+# -Dir: everything in this single folder instead (IE_RECOMP_DIR), for a throwaway test.
 param(
     [string]$Kit = "",
-    [string]$Dir = (Join-Path $env:LOCALAPPDATA "IE Recomp Dev"),
+    [string]$Dir = "",
     [switch]$Built
 )
 $ErrorActionPreference = "Stop"
@@ -26,12 +29,17 @@ if (-not $Kit) {
     $Kit = $found.FullName
 }
 if (-not (Test-Path -LiteralPath $Kit)) { throw "Kit not found: $Kit" }
-New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-
 $env:IE_RECOMP_DEV_KIT = (Resolve-Path -LiteralPath $Kit).ProviderPath
-$env:IE_RECOMP_DIR = (Resolve-Path -LiteralPath $Dir).ProviderPath
-Write-Host "Kit:    $env:IE_RECOMP_DEV_KIT"
-Write-Host "Folder: $env:IE_RECOMP_DIR"
+$env:IE_RECOMP_DEV = "1"
+Write-Host "Kit:     $env:IE_RECOMP_DEV_KIT"
+if ($Dir) {
+    New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+    $env:IE_RECOMP_DIR = (Resolve-Path -LiteralPath $Dir).ProviderPath
+    Write-Host "Folder:  $env:IE_RECOMP_DIR"
+} else {
+    Remove-Item Env:IE_RECOMP_DIR -ErrorAction SilentlyContinue
+    Write-Host "Folders: $(Join-Path $env:APPDATA 'IE Recomp Dev'), $(Join-Path $env:LOCALAPPDATA 'IE Recomp Dev')"
+}
 
 Push-Location $root
 try {
