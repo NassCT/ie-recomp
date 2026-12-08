@@ -34,19 +34,19 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **No browser menu in the launcher**: right-click no longer opens the WebView menu (Back, Reload, Save as, Print), and the browser shortcuts (Ctrl+R, F5, Ctrl+P, Alt+Left, zoom, developer tools) do nothing. Text fields keep their cut, copy and paste menu.
 - **README**: the download count badge is removed, and the download badge is now an image of this repository (`assets/badges/`): shields.io answered too slowly and GitHub showed a broken image.
 - **The repository is renamed `ie-recomp`** (was `ie-recomp-launcher`): updates, the Discord logo, the links of the README and of Settings › About use the new name. GitHub redirects the old name, so launchers already installed keep finding updates.
-- **README** (feuille de route 6.3): a player-facing page with the logo, badges, install steps, features, status, screenshots of the launcher (sample data, no game images), help and credits; French version in `docs/lang/README.fr.md`; the developer sections moved to `docs/development.md`.
-- **Contributing and Security** (feuille de route 6.3): `CONTRIBUTING.md` (bugs, translations, code, no game data) and `SECURITY.md` (private reports through GitHub), shown as tabs next to the README.
-- **README: Discord, donations, comparison, FAQ** (feuille de route 6.3): Discord badge and links (server invite), donation badges (GitHub Sponsors, Buy Me a Coffee, Ko-fi, PayPal, Patreon, Stripe) ready for the maintainer's pages, a link bar (download, guide, FAQ, report a problem, support, Discord), a "Why IE Recomp" table (DS, emulator, IE Recomp) and an FAQ (`docs/faq.md`, `docs/faq.fr.md`).
+- **README** (roadmap 6.3): a player-facing page with the logo, badges, install steps, features, status, screenshots of the launcher (sample data, no game images), help and credits; French version in `docs/lang/README.fr.md`; the developer sections moved to `docs/development.md`.
+- **Contributing and Security** (roadmap 6.3): `CONTRIBUTING.md` (bugs, translations, code, no game data) and `SECURITY.md` (private reports through GitHub), shown as tabs next to the README.
+- **README: Discord, donations, comparison, FAQ** (roadmap 6.3): Discord badge and links (server invite), donation badges (GitHub Sponsors, Buy Me a Coffee, Ko-fi, PayPal, Patreon, Stripe) ready for the maintainer's pages, a link bar (download, guide, FAQ, report a problem, support, Discord), a "Why IE Recomp" table (DS, emulator, IE Recomp) and an FAQ (`docs/faq.md`, `docs/faq.fr.md`).
 
 ## [0.1.27]
 
 ### Added
-- **Notes of earlier versions** (feuille de route 2.3.c): `update_status` gives each series a `history` (every published version, most recent first, `updates::history_of`), and the What's new window has an "Earlier versions" section (Game or Launcher, a version list, its notes). Releases are read 100 at a time instead of 50. Test: `versions_and_files`.
+- **Notes of earlier versions** (roadmap 2.3.c): `update_status` gives each series a `history` (every published version, most recent first, `updates::history_of`), and the What's new window has an "Earlier versions" section (Game or Launcher, a version list, its notes). Releases are read 100 at a time instead of 50. Test: `versions_and_files`.
 
 ## [0.1.26]
 
 ### Added
-- **Nicknames** (feuille de route 4.3.b, 4.1.e): `Player.nickname` (`usearch.dat` 0x00, 15 bytes), editable in the Players tab when the player has a search record.
+- **Nicknames** (roadmap 4.3.b, 4.1.e): `Player.nickname` (`usearch.dat` 0x00, 15 bytes), editable in the Players tab when the player has a search record.
 
 ### Fixed
 - **The player search kept the game's names** (4.3.b): `set_player` now writes the name (0x10, 23 bytes at most, which the name field then allows), the element (0x28) and the position (0x2D) to every `usearch.dat` record of the player's uid, and the mod carries `usearch.dat.bps`. Tests: `player_search`, `real_cartridge` (every player written back leaves `usearch.dat` as it was).
@@ -54,60 +54,60 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.25]
 
 ### Added
-- **All as the game** (feuille de route 4.3.b): `resetAll` in `Editor.tsx` puts the game's copy of every record of the mod in the unsaved changes (Save then empties and turns off the mod).
+- **All as the game** (roadmap 4.3.b): `resetAll` in `Editor.tsx` puts the game's copy of every record of the mod in the unsaved changes (Save then empties and turns off the mod).
 - **Partners of the special techniques** (4.1.b): `Technique.partner_technique` / `partner_element` (`command.dat` 0x0B 0x0E or 0x0F, 0x0C), shown in the technique's details. Test: `real_cartridge` ("Tornade du dragon" needs "Tornade de feu"; "Feu glacé" an element).
 
 ## [0.1.24]
 
 ### Added
-- **Formation on a field** (feuille de route 4.1.c): `Data.formation_spots`, each formation's players read in `fmt.pkb` (11 blocks of 136 bytes: the role, 1 GK to 4 FW, then 16 points from 0 to 4 095; the first one is drawn); a `Pitch` (SVG) in the Teams tab. Test: `real_cartridge` ("4-4-2": 1, 4 × 2, 4 × 3, 2 × 4; the goalkeeper at 2 048, 3 985).
+- **Formation on a field** (roadmap 4.1.c): `Data.formation_spots`, each formation's players read in `fmt.pkb` (11 blocks of 136 bytes: the role, 1 GK to 4 FW, then 16 points from 0 to 4 095; the first one is drawn); a `Pitch` (SVG) in the Teams tab. Test: `real_cartridge` ("4-4-2": 1, 4 × 2, 4 × 3, 2 × 4; the goalkeeper at 2 048, 3 985).
 
 ## [0.1.23]
 
 ### Added
-- **Team kits in the editor** (feuille de route 4.1.c): `Team.kit` (`team.pkb` 0x26, the first of the team's four records in `data_iz/logic/wearset.dat`; checked in the game by the engine's `test_kit_of_the_first_opponent`: the first match's opponent in Zeus's kits); `set_team` refuses a kit past `wearset.dat`. The Teams tab offers each team's kits by its name. Tests: `items_and_shops`, `real_cartridge` (Raimon 1, Zeus 37).
+- **Team kits in the editor** (roadmap 4.1.c): `Team.kit` (`team.pkb` 0x26, the first of the team's four records in `data_iz/logic/wearset.dat`; checked in the game by the engine's `test_kit_of_the_first_opponent`: the first match's opponent in Zeus's kits); `set_team` refuses a kit past `wearset.dat`. The Teams tab offers each team's kits by its name. Tests: `items_and_shops`, `real_cartridge` (Raimon 1, Zeus 37).
 
 ## [0.1.22]
 
 ### Added
-- **Team equipment in the editor** (feuille de route 4.1.c): `Team.equipment` (`team.pkb` 0x30, 0x32, 0x34: boots, boots and gloves, items of `item.dat`; `Option`, an `editor.json` of 0.1.21 keeps the game's), checked against the items; three selects in the Teams tab, the boots and the gloves of the game. Test: `real_cartridge` (Raimon: "Crampons Raimon" twice, "Gants Raimon").
+- **Team equipment in the editor** (roadmap 4.1.c): `Team.equipment` (`team.pkb` 0x30, 0x32, 0x34: boots, boots and gloves, items of `item.dat`; `Option`, an `editor.json` of 0.1.21 keeps the game's), checked against the items; three selects in the Teams tab, the boots and the gloves of the game. Test: `real_cartridge` (Raimon: "Crampons Raimon" twice, "Gants Raimon").
 
 ## [0.1.21]
 
 ### Added
-- **Items and shops in the editor** (feuille de route 4.1.e, 4.3.b): `Item` (`data_iz/logic/fr/item.dat`, 48 bytes: kind 0x21, value 0x22, price 0x24; the name read only) and `Shop` (`shop.dat`, 32 item numbers a shop; names from the same line of `shopname.dat`), in `Data` and `Edits` (`serde(default)`). `set_shop` refuses an empty shop, more than 32 items or an item with no name. The mod writes `item.dat.bps` and `shop.dat.bps`. Items and Shops tabs in `Editor.tsx`. Tests: `items_and_shops`, `real_cartridge` (mineral water 25, Goal-Marché - Inazuma; every item and shop writes back unchanged; the mod read back by `tools/ie2_data.py export --mod`).
+- **Items and shops in the editor** (roadmap 4.1.e, 4.3.b): `Item` (`data_iz/logic/fr/item.dat`, 48 bytes: kind 0x21, value 0x22, price 0x24; the name read only) and `Shop` (`shop.dat`, 32 item numbers a shop; names from the same line of `shopname.dat`), in `Data` and `Edits` (`serde(default)`). `set_shop` refuses an empty shop, more than 32 items or an item with no name. The mod writes `item.dat.bps` and `shop.dat.bps`. Items and Shops tabs in `Editor.tsx`. Tests: `items_and_shops`, `real_cartridge` (mineral water 25, Goal-Marché - Inazuma; every item and shop writes back unchanged; the mod read back by `tools/ie2_data.py export --mod`).
 
 ## [0.1.20]
 
 ### Added
-- **Matches in the editor** (feuille de route 4.1.d, 4.3.b): `Match` (`data_iz/logic/games.dat`, 48 bytes a match: the opponent's team number at 0x00, the match number at 0x2E), `Data.matches`/`game_matches`/`team_numbers` and `Edits.matches` (`serde(default)`: an `editor.json` of 0.1.19 reads); `set_match` accepts only a team number of `team.pkb` (0x20). The mod writes `files/data_iz/logic/games.dat.bps` (the table common to every language). A Matches tab in `Editor.tsx`. Tests: `matches`, `real_cartridge` (match 35 is number 37 against team 70, every match writes back unchanged, the mod read back by the engine's `tools/ie2_data.py export --mod` with Zeus).
+- **Matches in the editor** (roadmap 4.1.d, 4.3.b): `Match` (`data_iz/logic/games.dat`, 48 bytes a match: the opponent's team number at 0x00, the match number at 0x2E), `Data.matches`/`game_matches`/`team_numbers` and `Edits.matches` (`serde(default)`: an `editor.json` of 0.1.19 reads); `set_match` accepts only a team number of `team.pkb` (0x20). The mod writes `files/data_iz/logic/games.dat.bps` (the table common to every language). A Matches tab in `Editor.tsx`. Tests: `matches`, `real_cartridge` (match 35 is number 37 against team 70, every match writes back unchanged, the mod read back by the engine's `tools/ie2_data.py export --mod` with Zeus).
 
 ## [0.1.19]
 
 ### Added
-- **Formations in the editor** (feuille de route 4.1.c, 4.3.b): `Team.formation` (`team.pkb` 0x22, `Option`: an `editor.json` of 0.1.18 keeps the game's) and `Data.formations`, the names of `data_iz/logic/fmt.pkb` (1 568 bytes each, full-width digits made plain: "4-4-2"); the Teams tab picks one among the real formations (the minigames' are hidden). `Technique.players` (`command.dat` 0x0A + 1) is shown for the techniques of two or three players. Tests: `read_tables`, `edit_and_keep_the_rest`, `real_cartridge` (42 formations, Raimon "4-4-2").
+- **Formations in the editor** (roadmap 4.1.c, 4.3.b): `Team.formation` (`team.pkb` 0x22, `Option`: an `editor.json` of 0.1.18 keeps the game's) and `Data.formations`, the names of `data_iz/logic/fmt.pkb` (1 568 bytes each, full-width digits made plain: "4-4-2"); the Teams tab picks one among the real formations (the minigames' are hidden). `Technique.players` (`command.dat` 0x0A + 1) is shown for the techniques of two or three players. Tests: `read_tables`, `edit_and_keep_the_rest`, `real_cartridge` (42 formations, Raimon "4-4-2").
 
 ## [0.1.18]
 
 ### Added
-- **Language of the game's text** (feuille de route 4.2.b): a mod whose `mod.ini` says `type = translation` carries its `language` (`ModInfo.language`); Settings, Language lists them under "Game text" next to the cartridge's text (`gameText`, in the search too), and `set_translation` enables the one picked and turns the other translations off (`mods::set_translation`, test `one_translation_at_a_time`). The engine's `tools/ie2_text.py apply --language` writes these lines.
+- **Language of the game's text** (roadmap 4.2.b): a mod whose `mod.ini` says `type = translation` carries its `language` (`ModInfo.language`); Settings, Language lists them under "Game text" next to the cartridge's text (`gameText`, in the search too), and `set_translation` enables the one picked and turns the other translations off (`mods::set_translation`, test `one_translation_at_a_time`). The engine's `tools/ie2_text.py apply --language` writes these lines.
 
 ## [0.1.17]
 
 ### Added
-- **Teams in the editor** (feuille de route 4.3.b): `team.pkb` (name, captain, the 32 places: player uid and shirt number; the place byte and the byte not understood are kept) and `unitno.dat` (each player's uid, now in `Player`) read by `editor.rs`, written as `team.pkb.bps` in the editor mod; a Teams tab in `Editor.tsx`, the players picked by name from one shared list. Tests: `read_tables`, `edit_and_keep_the_rest`, `the_mod`; `real_cartridge` checks Royal Academy (Joseph King captain and in goal) and that every team writes back unchanged.
+- **Teams in the editor** (roadmap 4.3.b): `team.pkb` (name, captain, the 32 places: player uid and shirt number; the place byte and the byte not understood are kept) and `unitno.dat` (each player's uid, now in `Player`) read by `editor.rs`, written as `team.pkb.bps` in the editor mod; a Teams tab in `Editor.tsx`, the players picked by name from one shared list. Tests: `read_tables`, `edit_and_keep_the_rest`, `the_mod`; `real_cartridge` checks Royal Academy (Joseph King captain and in goal) and that every team writes back unchanged.
 
 ## [0.1.16]
 
 ### Added
-- **Editor** (feuille de route 4.3.b): a new tab, `src/pages/Editor.tsx`, over `src-tauri/src/editor.rs`. The players (`unitbase.dat`, `unitstat.dat`: names in the game's letters, position, element, sex, FP, TP, the 7 stats, the 4 special techniques and their levels) and the special techniques (`command.dat`: TP, power, element) are read from the copied cartridge (`cartridge/ie2.nds`, `art::rom_file`), with the formats of the engine's `docs/modding/IE2-DATA.md`. Saving writes the mod `mods/editor/`: BPS patches over the three tables (`files/data_iz/logic/fr/*.dat.bps`, a BPS encoder and reader in Rust), `editor.json` (the changed records, read back by the editor) and `mod.ini`; the mod is enabled, or turned off when no change is left. Records like the game's are dropped. Errors `editor.noCartridge`, `editor.notIe2`, `editor.badName`, `editor.badValue`. Tests: letters, reading, editing (the bytes not understood are kept), patches, the mod; `real_cartridge` (ignored, `IE_TEST_ROM`) reads Mark Evans, Axel Blaze and "Main céleste" and checks that every player writes back unchanged; its mod (`IE_TEST_EDITOR_OUT`) is read by the engine's `tools/ie2_data.py export --mod`.
+- **Editor** (roadmap 4.3.b): a new tab, `src/pages/Editor.tsx`, over `src-tauri/src/editor.rs`. The players (`unitbase.dat`, `unitstat.dat`: names in the game's letters, position, element, sex, FP, TP, the 7 stats, the 4 special techniques and their levels) and the special techniques (`command.dat`: TP, power, element) are read from the copied cartridge (`cartridge/ie2.nds`, `art::rom_file`), with the formats of the engine's `docs/modding/IE2-DATA.md`. Saving writes the mod `mods/editor/`: BPS patches over the three tables (`files/data_iz/logic/fr/*.dat.bps`, a BPS encoder and reader in Rust), `editor.json` (the changed records, read back by the editor) and `mod.ini`; the mod is enabled, or turned off when no change is left. Records like the game's are dropped. Errors `editor.noCartridge`, `editor.notIe2`, `editor.badName`, `editor.badValue`. Tests: letters, reading, editing (the bytes not understood are kept), patches, the mod; `real_cartridge` (ignored, `IE_TEST_ROM`) reads Mark Evans, Axel Blaze and "Main céleste" and checks that every player writes back unchanged; its mod (`IE_TEST_EDITOR_OUT`) is read by the engine's `tools/ie2_data.py export --mod`.
 
 ## [0.1.15]
 
 ### Added
 - **Smooth textures** (Settings, Display): the game's new `video.smooth_textures` (game 0.1.54), bilinear filtering of the 3D textures, off by default; in the reset list of the Display page and in the search.
-- **Player guide** (feuille de route 6.3): `docs/player-guide.md` and its French translation, linked from the README: keyboard and gamepad controls, saves and savestates, picture settings, Discord, mods, troubleshooting, how to report a bug, credits.
-- **macOS preparation** (feuille de route 2.7.c): the game is built with the system's compiler as on Linux, linked with `-Wl,-rpath,@executable_path` and without `-no-pie` (Apple silicon only makes position-independent programs), and the kit's `libSDL3*.dylib` are copied next to it. Without a C++ compiler (macOS without the Command Line Tools, Linux without g++), the preparation now says so (`prepare.compilerMissing`) instead of a failed compilation. `version.yml` builds and tests the launcher on a macOS runner (free: public repository) and keeps its disk image as an artifact; it joins the release only with the repository variable `MACOS_RELEASE`, once a macOS game kit exists. The macOS icon (`icon.icns`) is in the bundle's list.
+- **Player guide** (roadmap 6.3): `docs/player-guide.md` and its French translation, linked from the README: keyboard and gamepad controls, saves and savestates, picture settings, Discord, mods, troubleshooting, how to report a bug, credits.
+- **macOS preparation** (roadmap 2.7.c): the game is built with the system's compiler as on Linux, linked with `-Wl,-rpath,@executable_path` and without `-no-pie` (Apple silicon only makes position-independent programs), and the kit's `libSDL3*.dylib` are copied next to it. Without a C++ compiler (macOS without the Command Line Tools, Linux without g++), the preparation now says so (`prepare.compilerMissing`) instead of a failed compilation. `version.yml` builds and tests the launcher on a macOS runner (free: public repository) and keeps its disk image as an artifact; it joins the release only with the repository variable `MACOS_RELEASE`, once a macOS game kit exists. The macOS icon (`icon.icns`) is in the bundle's list.
 - On macOS the launcher does not replace itself (`launcher_asset` is `None`: an app bundle is updated by downloading the new disk image); the test `versions_and_files` expects it, and now has a macOS kit in its sample release (it failed on the macOS runner).
 
 ## [0.1.14]

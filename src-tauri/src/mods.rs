@@ -175,7 +175,7 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The language of the game's text (feuille de route 4.2.b): the translation mod `id` is enabled and
+/// The language of the game's text (roadmap 4.2.b): the translation mod `id` is enabled and
 /// the other translations turned off; `None` turns them all off (the cartridge's own text).
 pub fn set_translation(root: &Path, id: Option<&str>) -> Result<(), String> {
     let all = list(root);

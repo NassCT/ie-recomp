@@ -111,7 +111,7 @@ jobs:
           done
 
   macos:
-    # The launcher for Apple silicon (feuille de route 2.7.c): built and tested at each push,
+    # The launcher for Apple silicon (roadmap 2.7.c): built and tested at each push,
     # kept as an artifact. It joins the release only when the repository variable
     # MACOS_RELEASE is "true", once the game kit for macOS is published too.
     needs: windows
