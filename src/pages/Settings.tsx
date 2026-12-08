@@ -52,6 +52,12 @@ function BackupsSection({ onNote }: { onNote: (n: Note) => void }) {
 }
 
 /** Updates: the installed and published versions. */
+/** The kit comes from IE_RECOMP_DEV_KIT (a kit built by hand, docs/development.md). */
+function DevKitBadge({ version }: { version?: string | null }) {
+  const { t } = useTranslation();
+  return <i className="badge" title={t("settings.updates.devKitHint")}>{t("settings.updates.devKit", { version: version ?? "—" }).toUpperCase()}</i>;
+}
+
 function UpdatesSection({ onNews }: { onNews: () => void }) {
   const { t } = useTranslation();
   const [st, setSt] = useState<UpdateStatus | null>(null);
@@ -74,7 +80,7 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
   const line = (k: "launcher" | "kit") => {
     const v = st[k];
     return (
-      <div className="opt"><div className="tx"><b>{t(`update.target.${k}`)}</b>
+      <div className="opt"><div className="tx"><b>{t(`update.target.${k}`)}{v.dev && <DevKitBadge version={v.current} />}</b>
         <small>{t("settings.updates.installed", { version: v.current ?? "—" })}{v.latest ? " · " + t(newer(v) ? "settings.updates.ready" : "settings.updates.latest", { version: v.latest }) : ""}</small></div>
         {newer(v) && <Sk size="sm" icon="refresh" on onClick={onNews}>{t("news.update")}</Sk>}
       </div>
@@ -159,9 +165,9 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
   const [pad, setPad] = useState(getPadChoice);
   const [g, setG] = useState<GameSettings | null>(null);
-  const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null }>({});
+  const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { gameSettings().then(setG).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current })).catch(() => {}); }, [fail]);
+  useEffect(() => { gameSettings().then(setG).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail]);
   const save = (changes: GameSettings) => { setG((old) => old && { ...old, ...changes }); setGameSettings(changes).then(setG).catch(fail); };
   const set = (id: string) => (v: string) => save({ [id]: v });
   const on = (id: string) => g?.[id] === "true";
@@ -231,7 +237,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   );
   else if (section === "about") body = (
     <>
-      <div className="opt"><div className="tx"><b>{t("settings.about.versions")}</b><small>{t("settings.about.versionsValue", { launcher: ver.launcher ?? "—", kit: ver.kit ?? "—" })}</small></div></div>
+      <div className="opt"><div className="tx"><b>{t("settings.about.versions")}{ver.dev && <DevKitBadge version={ver.kit} />}</b><small>{t("settings.about.versionsValue", { launcher: ver.launcher ?? "—", kit: ver.kit ?? "—" })}</small></div></div>
       <div className="opt"><div className="tx"><b>{t("settings.about.source")}</b><small className="path">github.com/NassCT/ie-recomp</small></div></div>
       <Opt k="discord">{toggle("ui.discord_presence")}</Opt>
       <p className="opt-note">{t("settings.about.legal")}</p>

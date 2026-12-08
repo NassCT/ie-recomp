@@ -6,6 +6,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 - **Music in the launcher**: the game's own music, read from your cartridge (nothing of the game ships with the launcher): the main theme, the opening and the ending credits. The Music button opens a player: play/pause, previous/next, shuffle, loop (whole queue, one track, none), volume, progress bar, and the queue: tick the tracks to play, select all or none, click one to play it. Everything is remembered; silent while the game runs. Field and match music (sequenced by the game) will come later.
+- **Development kit** (for the project's developer, not for players): `IE_RECOMP_DEV_KIT=<kit .zip or unpacked kit folder>` makes the launcher install that kit when it differs from the installed one (size and date kept in `kit.dev`), rebuild the game as after a kit update, never download kit updates, and show a « Dev kit » badge in Settings › Updates and Settings › About. The launcher's own updates are unchanged. `scripts/dev.ps1` runs the launcher in development on Windows with such a kit and a separate folder (`IE_RECOMP_DIR`), away from the real saves. See `docs/development.md`.
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
 ### Fixed

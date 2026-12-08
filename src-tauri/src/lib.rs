@@ -392,6 +392,8 @@ struct Versions {
     date: Option<String>,
     /// Every published version of the series, most recent first: their notes stay readable.
     history: Vec<PastVersion>,
+    /// The kit comes from `IE_RECOMP_DEV_KIT` (development): no kit update is offered.
+    dev: bool,
 }
 
 /// A published version and its notes.
@@ -435,6 +437,16 @@ async fn update_status() -> UpdateStatus {
             }
             Err(e) => st.error = Some(e),
         }
+        // A development kit: shown as such, and never replaced by a published one.
+        if updates::dev_kit_source().is_some() {
+            st.kit.dev = true;
+            st.kit.latest = None;
+            st.kit.notes = None;
+            st.kit.date = None;
+            if let Some(e) = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone()) {
+                st.error = Some(e);
+            }
+        }
         st
     })
     .await
@@ -443,6 +455,25 @@ async fn update_status() -> UpdateStatus {
 
 /// An update is running.
 static UPDATING: AtomicBool = AtomicBool::new(false);
+
+/// Why the development kit could not be installed at startup (shown in Settings › Updates).
+static DEV_KIT_ERROR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// At startup, with `IE_RECOMP_DEV_KIT`: installs that kit if it changed (updates.rs). Before the
+/// interface asks where the game stands, so that a new kit rebuilds the game like a kit update.
+fn sync_dev_kit() {
+    let Some(src) = updates::dev_kit_source() else { return };
+    match updates::sync_dev_kit(&dirs(), &src) {
+        Ok(Some(v)) => eprintln!("[dev kit] {} installed (version {v})", src.display()),
+        Ok(None) => {}
+        Err(e) => {
+            eprintln!("[dev kit] {}: {e}", src.display());
+            if let Ok(mut slot) = DEV_KIT_ERROR.lock() {
+                *slot = Some(e);
+            }
+        }
+    }
+}
 
 #[derive(serde::Serialize, Clone)]
 struct UpdateDone {
@@ -540,6 +571,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             updates::cleanup_old_exe(&dirs());
+            sync_dev_kit();
             let join = app.handle().clone();
             discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true), move || {
                 let _ = join.emit("discord-join", ());
