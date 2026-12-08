@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
+
 ### Changed
 - **Discord button on the presence**: friends see « Discord » (joins the IE Recomp server) and « Get IE Recomp » (download page) under your status, in the launcher and in the game. They replace « Join », which only said that multiplayer is coming.
 - **New Discord invitation**: the README and the FAQ link to the rebuilt IE Recomp server (discord.gg/f9UvJyygQt); the old invitation no longer works.

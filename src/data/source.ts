@@ -50,6 +50,12 @@ export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | 
   await invoke("open_folder", { name });
 }
 
+/** Opens one of the project's pages in the browser (only known names). */
+export async function openLink(name: "discord"): Promise<void> {
+  if (!inTauri) { window.open("https://discord.gg/f9UvJyygQt", "_blank"); return; }
+  await invoke("open_link", { name });
+}
+
 /** The mods in the game's mods/ folder, enabled ones first. */
 export async function loadMods(): Promise<Mod[]> {
   return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods;

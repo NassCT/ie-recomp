@@ -10,7 +10,8 @@
     "close": "Fermer",
     "cancel": "Annuler",
     "ok": "Valider",
-    "open": "Ouvrir"
+    "open": "Ouvrir",
+    "discord": "Serveur Discord"
   },
   "tabs": {
     "home": "Accueil",
@@ -730,6 +731,10 @@
       "installerFailed": "L’installateur ne démarre pas : {{detail}}",
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
       "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}"
+    },
+    "links": {
+      "unknown": "Lien inconnu : {{name}}",
+      "openFailed": "Impossible d’ouvrir le lien : {{detail}}"
     }
   },
   "search": {
