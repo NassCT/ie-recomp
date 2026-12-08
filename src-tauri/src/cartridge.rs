@@ -42,6 +42,14 @@ pub fn version_of(code: &str) -> Option<&'static Version> {
     VERSIONS.iter().find(|v| v.code == code)
 }
 
+/// The version a save belongs to, from its game code, whatever the region: the code's last letter
+/// is the region (BEEF French, BEEP European, BEBS Spanish…), the first three the version (BEE Fire
+/// Storm, BEB Blizzard). Every region has the same game data, so a save of any region plays.
+pub fn version_of_save(code: &str) -> Option<&'static Version> {
+    let family = code.get(..3)?;
+    VERSIONS.iter().find(|v| v.code.starts_with(family))
+}
+
 /// The recognised cartridges (`config/ie2fr/dumps.json` in the game's repository; keep in step).
 pub struct Known {
     pub sha1: &'static str,
@@ -213,6 +221,16 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn saves_of_every_region() {
+        assert_eq!(version_of_save("BEEF").map(|v| v.id), Some("fire"));
+        assert_eq!(version_of_save("BEEP").map(|v| v.id), Some("fire"));
+        assert_eq!(version_of_save("BEBS").map(|v| v.id), Some("ice"));
+        assert_eq!(version_of_save("BEBJ").map(|v| v.id), Some("ice"));
+        assert!(version_of_save("BOEJ").is_none());
+        assert!(version_of_save("").is_none());
+    }
+
     use super::*;
     use crate::error::code_of;
 

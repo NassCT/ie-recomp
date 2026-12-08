@@ -104,6 +104,7 @@
     "delete": "Delete",
     "newGame": "New game",
     "imported": "Save imported",
+    "importedOther": "Save imported. It is a {{version}} save: choose {{version}} in the game menu at the top to see it.",
     "duplicated": "Save duplicated",
     "exported": "Save exported",
     "deleted": "Save deleted (kept in saves/deleted)",

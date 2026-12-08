@@ -92,11 +92,18 @@ export async function uninstallMod(id: string): Promise<void> {
 // ---------- managing saves (Rust side: src-tauri/src/saves.rs) ----------
 
 /** Asks the player for a .sav file and imports it; returns its name, or null if they cancelled. */
-export async function importSave(): Promise<string | null> {
+/** The imported save's id, and the version it belongs to when it is not the one shown (it is
+ *  then listed under that version only). */
+export interface ImportedSave {
+  id: string;
+  otherVersion: string | null;
+}
+
+export async function importSave(): Promise<ImportedSave | null> {
   if (!inTauri) return browserOnly("Import");
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["sav"] }] });
-  return path ? invoke<string>("import_save", { path }) : null;
+  return path ? invoke<ImportedSave>("import_save", { path }) : null;
 }
 
 export async function duplicateSave(id: string): Promise<string> {
