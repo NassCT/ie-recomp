@@ -31,7 +31,7 @@ To test a game kit before publishing it, build it with the game's `tools/release
 
 `IE_SDK_DIR` is older and simpler: it reads a kit folder where it is, does not take a `.zip`, still offers the published kit updates, and only rebuilds the game when the version number changes. If both are set, `IE_SDK_DIR` wins.
 
-Use it with `IE_RECOMP_DIR` pointing at a separate folder, so that the development launcher never touches your real saves. On Windows, `scripts/dev.ps1` sets both (default folder `%LOCALAPPDATA%\IE Recomp Dev`, newest kit in `..\ie2-recomp\build\release`) and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Built` runs the exe of `npm run tauri build` instead.
+Use it with `IE_RECOMP_DIR` pointing at a separate folder, so that the development launcher never touches your real saves. On Windows, `scripts/dev.ps1` sets both (default folder `%LOCALAPPDATA%\IE Recomp Dev`, newest kit in `..\kits` or `..\ie2-recomp\build\release`) and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Built` runs the exe of `npm run tauri build` instead.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
