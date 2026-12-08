@@ -10,11 +10,12 @@
 //! Without Discord open, it tries again now and then. Off with the game's setting
 //! `ui.discord_presence`.
 //!
-//! The presence has a party (the player alone, out of PARTY_MAX) and a join secret, so the
-//! player can "Invite to play" from a chat and friends can join (the launcher is registered under
-//! discord-<APP_ID>; a join opens it, event `discord-join`). Discord refuses custom buttons next
-//! to a join secret ("secrets cannot currently be sent with buttons"), so there are none: the
-//! invitation wins.
+//! The presence has a party (the player alone, out of PARTY_MAX) and two buttons, labelled in the
+//! player's language: the community server and the latest release page. Discord refuses custom
+//! buttons next to a join secret ("secrets cannot currently be sent with buttons"), so the
+//! launcher has the buttons and the game has "Ask to Join" / "Invite to play" (its own
+//! discord.cpp), where multiplayer will be. The launcher still registers itself under
+//! discord-<APP_ID>: a friend's "Join" on the game's presence opens it (event `discord-join`).
 
 use std::io::{Read, Write};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
@@ -27,18 +28,30 @@ use serde_json::{json, Value};
 /// "Playing" on the profile. The same one as the game's (config/ie2fr/dumps.json of the engine).
 const APP_ID: &str = "1579259552942260304";
 /// The big picture: the launcher's logo, from this public repository.
-/// The community server, opened from the launcher (`open_link`).
+/// The community server: the presence's first button, also opened from the launcher (`open_link`).
 pub const INVITE: &str = "https://discord.gg/f9UvJyygQt";
+/// The latest release page, the presence's second button (not the .exe itself: Discord flags a
+/// direct download as dangerous).
+pub const DOWNLOAD: &str = "https://github.com/NassCT/ie-recomp/releases/latest";
 pub const LOGO: &str = "https://raw.githubusercontent.com/NassCT/ie-recomp/main/assets/discord/logo.png";
 const RETRY: Duration = Duration::from_secs(20);
 const TICK: Duration = Duration::from_secs(1);
 /// The size of the party shown next to the player (the player is alone in it).
 pub const PARTY_MAX: u32 = 4;
 
+/// What the interface gives, in the player's language.
+#[derive(Clone, Default, PartialEq)]
+pub struct Text {
+    /// "In the launcher".
+    pub details: String,
+    /// The version shown ("Inazuma Eleven 2 - Tempête de Glace"), empty if unknown.
+    pub game: String,
+    /// The labels of the buttons to INVITE and DOWNLOAD.
+    pub buttons: [String; 2],
+}
+
 enum Msg {
-    /// The interface's text for the presence (in the player's language), and the name of the
-    /// version shown ("Inazuma Eleven 2 - Tempête de Glace"), empty if unknown.
-    Text(String, String),
+    Text(Text),
     Enabled(bool),
     GameRunning(bool),
 }
@@ -51,8 +64,8 @@ fn send(msg: Msg) {
     }
 }
 
-pub fn set_text(text: String, game: String) {
-    send(Msg::Text(text, game));
+pub fn set_text(text: Text) {
+    send(Msg::Text(text));
 }
 pub fn set_enabled(on: bool) {
     send(Msg::Enabled(on));
@@ -71,13 +84,13 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
     register();
     std::thread::spawn(move || {
         let started = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        let secret = format!("ier-{}-{started}", std::process::id());
-        let (mut text, mut on, mut game) = ((String::new(), String::new()), enabled, false);
+        let party = format!("ier-{}-{started}-party", std::process::id());
+        let (mut text, mut on, mut game) = (Text::default(), enabled, false);
         let mut conn: Option<Conn> = None;
-        let mut sent = (String::new(), String::new());
+        let mut sent = Text::default();
         let mut last_try: Option<Instant> = None;
         loop {
-            let wanted = on && !game && !text.0.is_empty();
+            let wanted = on && !game && !text.details.is_empty();
             if !wanted {
                 conn = None; // closing clears the presence
                 sent = Default::default();
@@ -90,7 +103,7 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
                 if let Some(c) = &mut conn {
                     let mut ok = true;
                     if sent != text {
-                        ok = c.set_activity(&activity(&text.0, &text.1, started, &secret)).is_ok();
+                        ok = c.set_activity(&activity(&text, started, &party)).is_ok();
                         if ok {
                             sent = text.clone();
                         }
@@ -113,7 +126,7 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
                 }
             }
             match rx.recv_timeout(TICK) {
-                Ok(Msg::Text(t, g)) => text = (t, g),
+                Ok(Msg::Text(t)) => text = t,
                 Ok(Msg::Enabled(b)) => on = b,
                 Ok(Msg::GameRunning(b)) => game = b,
                 Err(RecvTimeoutError::Timeout) => {}
@@ -151,18 +164,28 @@ fn register() {
     }
 }
 
-/// `game`: the version shown in the launcher (cartridge.rs), as the presence's second line.
-pub fn activity(details: &str, game: &str, started: u64, secret: &str) -> Value {
+/// `text.game`: the version shown in the launcher (cartridge.rs), as the presence's second line.
+/// No join secret: Discord refuses it next to the buttons (the game's presence has it).
+pub fn activity(text: &Text, started: u64, party: &str) -> Value {
     let mut a = json!({
-        "details": details,
+        "details": text.details,
         "timestamps": { "start": started },
         "assets": { "large_image": LOGO, "large_text": "IE Recomp" },
-        "party": { "id": format!("{secret}-party"), "size": [1, PARTY_MAX] },
-        // "Invite to play". No custom buttons: Discord refuses them next to a join secret.
-        "secrets": { "join": secret },
+        "party": { "id": party, "size": [1, PARTY_MAX] },
     });
-    if !game.is_empty() {
-        a["state"] = json!(game);
+    if !text.game.is_empty() {
+        a["state"] = json!(text.game);
+    }
+    // Discord allows 1 to 32 characters per label; an empty label drops its button.
+    let buttons: Vec<Value> = text
+        .buttons
+        .iter()
+        .zip([INVITE, DOWNLOAD])
+        .filter(|(label, _)| !label.trim().is_empty())
+        .map(|(label, url)| json!({ "label": label.chars().take(32).collect::<String>(), "url": url }))
+        .collect();
+    if !buttons.is_empty() {
+        a["buttons"] = json!(buttons);
     }
     a
 }
@@ -328,29 +351,48 @@ mod tests {
         });
         std::env::set_var("XDG_RUNTIME_DIR", &dir);
         let mut conn = Conn::open().expect("handshake");
-        conn.set_activity(&activity("Dans le launcher", "Inazuma Eleven 2 - Tempête de Glace", 7, "s")).expect("activity");
+        conn.set_activity(&activity(&text("Dans le launcher", "Inazuma Eleven 2 - Tempête de Glace"), 7, "p")).expect("activity");
         let (sub, op, cmd) = server.join().unwrap();
         assert_eq!((sub["cmd"].as_str(), sub["evt"].as_str()), (Some("SUBSCRIBE"), Some("ACTIVITY_JOIN")));
         assert_eq!(op, 1);
         assert_eq!(cmd["cmd"], "SET_ACTIVITY");
         assert_eq!(cmd["args"]["activity"]["details"], "Dans le launcher");
-        assert_eq!(cmd["args"]["activity"]["secrets"]["join"], "s");
+        assert_eq!(cmd["args"]["activity"]["buttons"][0]["url"], INVITE);
         assert_eq!(conn.pending(), Some(true));
         assert_eq!(conn.read().unwrap().1["evt"], "ACTIVITY_JOIN");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    fn text(details: &str, game: &str) -> Text {
+        Text { details: details.into(), game: game.into(), buttons: ["Serveur Discord".into(), "Obtenir IE Recomp".into()] }
+    }
+
     #[test]
     fn activity_shows_the_logo() {
-        let a = activity("In the launcher", "", 5, "s");
+        let a = activity(&text("In the launcher", ""), 5, "p");
         assert!(a.get("state").is_none());
-        let ice = activity("In the launcher", "Inazuma Eleven 2 - Tempête de Glace", 5, "s");
+        let ice = activity(&text("In the launcher", "Inazuma Eleven 2 - Tempête de Glace"), 5, "p");
         assert_eq!(ice["state"], "Inazuma Eleven 2 - Tempête de Glace");
         assert_eq!(a["party"]["size"], json!([1, PARTY_MAX]));
         assert_eq!(a["details"], "In the launcher");
         assert_eq!(a["assets"]["large_image"], LOGO);
         assert_eq!(a["timestamps"]["start"], 5);
-        assert_eq!(a["secrets"]["join"], "s");
-        assert!(a.get("buttons").is_none(), "Discord refuses buttons next to a join secret");
+        assert_eq!(a["party"]["id"], "p");
+        assert!(a.get("secrets").is_none(), "Discord refuses buttons next to a join secret");
+        assert_eq!(a["buttons"][0], json!({ "label": "Serveur Discord", "url": INVITE }));
+        assert_eq!(a["buttons"][1], json!({ "label": "Obtenir IE Recomp", "url": DOWNLOAD }));
+        assert!(!DOWNLOAD.ends_with(".exe"), "Discord flags a direct .exe link as dangerous");
+    }
+
+    #[test]
+    fn buttons_are_cut_and_skipped() {
+        let mut t = text("In the launcher", "");
+        t.buttons = ["A label far longer than the thirty-two characters".into(), " ".into()];
+        let a = activity(&t, 5, "p");
+        let buttons = a["buttons"].as_array().unwrap();
+        assert_eq!(buttons.len(), 1);
+        assert_eq!(buttons[0]["label"].as_str().unwrap().chars().count(), 32);
+        t.buttons = Default::default();
+        assert!(activity(&t, 5, "p").get("buttons").is_none());
     }
 }

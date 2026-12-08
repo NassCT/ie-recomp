@@ -59,11 +59,11 @@ fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Res
     Ok(out)
 }
 
-/// The launcher's Discord presence text, in the player's language (discord.rs), and the name
-/// of the version shown ("Tempête de Glace").
+/// The launcher's Discord presence text, in the player's language (discord.rs), the name of the
+/// version shown ("Tempête de Glace") and the labels of its two buttons (server, get the game).
 #[tauri::command]
-fn discord_text(text: String, game: Option<String>) {
-    discord::set_text(text, game.unwrap_or_default());
+fn discord_text(text: String, game: Option<String>, buttons: Option<[String; 2]>) {
+    discord::set_text(discord::Text { details: text, game: game.unwrap_or_default(), buttons: buttons.unwrap_or_default() });
 }
 
 /// The defaults of some of the game's settings (Settings, Reset).

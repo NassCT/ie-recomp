@@ -263,9 +263,10 @@ export async function gameSettingsDefaults(ids: string[]): Promise<GameSettings>
 }
 
 /** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs),
- *  and the name of the version shown ("Inazuma Eleven 2 - Tempête de Glace"). */
-export async function discordText(text: string, game?: string): Promise<void> {
-  if (inTauri) await invoke("discord_text", { text, game: game ?? null });
+ *  the name of the version shown ("Inazuma Eleven 2 - Tempête de Glace") and the labels of its
+ *  buttons (the server, the latest release), 32 characters at most. */
+export async function discordText(text: string, game?: string, buttons?: [string, string]): Promise<void> {
+  if (inTauri) await invoke("discord_text", { text, game: game ?? null, buttons: buttons ?? null });
 }
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
