@@ -34,6 +34,14 @@ export const filled = {
 } as const;
 
 export const line = {
+  "play": "<path d=\"M8 5.5v13l10.5-6.5z\" fill=\"currentColor\"/>",
+  "pause": "<path d=\"M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z\" fill=\"currentColor\"/>",
+  "prev": "<path d=\"M18 6v12l-8.5-6zM6.5 6v12\" fill=\"currentColor\"/><path d=\"M6.5 6v12\"/>",
+  "next": "<path d=\"M6 6v12l8.5-6zM17.5 6v12\" fill=\"currentColor\"/><path d=\"M17.5 6v12\"/>",
+  "shuffle": "<path d=\"M3 7h3.5c4 0 6.5 10 11 10H21M3 17h3.5c1.7 0 3-1.6 4.2-3.6M13.3 9.6C14.5 8 15.8 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3\"/>",
+  "repeat": "<path d=\"M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3\"/>",
+  "repeat1": "<path d=\"M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3\"/><path d=\"M11.3 10.2 12.5 9.5v5\"/>",
+  "volume": "<path d=\"M4 9.5h3.5L12 6v12l-4.5-3.5H4z\" fill=\"currentColor\"/><path d=\"M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11\"/>",
   "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/>",
   "down": "<path d=\"m6 9 6 6 6-6\"/>",
   "chev": "<path d=\"m9 6 6 6-6 6\"/>",

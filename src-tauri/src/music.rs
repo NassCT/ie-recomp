@@ -2,6 +2,7 @@
 //! launcher. The tracks are the game's streamed music (`data_iz/sound/fr/*.SAD`: the title theme,
 //! the opening, the story's scene music and the ending). One track at a time is decoded to a WAV
 //! file in the local folder (`music/`), which the interface plays; the previous one is removed.
+//! The interface chooses the order (its queue, src/lib/music.ts).
 //!
 //! The SAD format ("sadl", Procyon Studio): a 0x100-byte header (0x31 loop flag, 0x32 channels,
 //! 0x33 codec in the high nibble (0xB0 = Procyon ADPCM) and rate in bits 1-2 (4 = 32728 Hz,
@@ -102,22 +103,41 @@ pub fn wav(pcm: &Pcm) -> Vec<u8> {
     w
 }
 
-/// The track the interface asked for, decoded into `dir`.
+/// A track of the list: its name (the file's) and its length in seconds.
 #[derive(Serialize)]
-pub struct Track {
-    pub index: usize,
-    pub count: usize,
-    pub path: String,
+pub struct Entry {
+    pub id: &'static str,
+    pub seconds: f64,
 }
 
-/// Decodes track `index` (wrapping around) from the cartridge into `dir`, removing the other
-/// tracks there. `None` without a cartridge.
-pub fn track(cartridge: &Path, dir: &Path, index: usize) -> Result<Option<Track>, String> {
+/// The length of a SAD file, from its header and size.
+fn seconds(sad: &[u8]) -> Option<f64> {
+    let channels = *sad.get(0x32)? as usize;
+    let rate = if sad.get(0x33)? & 6 == 4 { 32728.0 } else { 16364.0 };
+    let start = u32_at(sad, 0x48).filter(|s| *s >= 0x100).unwrap_or(0x100);
+    let end = u32_at(sad, 0x58).filter(|e| *e > start && *e <= sad.len()).unwrap_or(sad.len());
+    (channels > 0).then(|| ((end - start) / (16 * channels) * 30) as f64 / rate)
+}
+
+/// The tracks found on the cartridge, in TRACKS order; empty without a cartridge.
+pub fn list(cartridge: &Path) -> Vec<Entry> {
+    let Ok(rom) = std::fs::read(cartridge) else { return Vec::new() };
+    TRACKS
+        .iter()
+        .filter_map(|id| {
+            let sad = rom_file(&rom, &format!("{DIR}/{id}.SAD"))?;
+            Some(Entry { id, seconds: seconds(sad)? })
+        })
+        .collect()
+}
+
+/// Decodes the track `id` from the cartridge into `dir` (once; the other tracks there are
+/// removed) and returns the WAV file's path. `None` without a cartridge or for an unknown id.
+pub fn track(cartridge: &Path, dir: &Path, id: &str) -> Result<Option<String>, String> {
+    let Some(name) = TRACKS.iter().find(|t| **t == id) else { return Ok(None) };
     if !cartridge.is_file() {
         return Ok(None);
     }
-    let index = index % TRACKS.len();
-    let name = TRACKS[index];
     let path = dir.join(format!("{name}.wav"));
     if !path.is_file() {
         let rom = std::fs::read(cartridge).map_err(|e| String::from(fail("fs.readFailed").with("path", cartridge.display()).detail(e)))?;
@@ -134,7 +154,7 @@ pub fn track(cartridge: &Path, dir: &Path, index: usize) -> Result<Option<Track>
             }
         }
     }
-    Ok(Some(Track { index, count: TRACKS.len(), path: path.display().to_string() }))
+    Ok(Some(path.display().to_string()))
 }
 
 #[cfg(test)]
@@ -168,10 +188,14 @@ mod tests {
     fn real_cartridge() {
         let rom = std::env::var("IE_TEST_ROM").unwrap();
         let dir = std::env::temp_dir().join(format!("ie-music-{}", std::process::id()));
-        for i in 0..TRACKS.len() {
-            let t = track(Path::new(&rom), &dir, i).unwrap().expect(TRACKS[i]);
-            assert!(std::fs::metadata(&t.path).unwrap().len() > 100_000, "{}", TRACKS[i]);
+        let list = list(Path::new(&rom));
+        assert_eq!(list.len(), TRACKS.len());
+        assert!((list[0].seconds - 49.9).abs() < 0.5, "title theme: {}", list[0].seconds);
+        for id in TRACKS {
+            let path = track(Path::new(&rom), &dir, id).unwrap().expect(id);
+            assert!(std::fs::metadata(&path).unwrap().len() > 100_000, "{id}");
         }
+        assert!(track(Path::new(&rom), &dir, "nope").unwrap().is_none());
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }

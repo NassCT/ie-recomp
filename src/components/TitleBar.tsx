@@ -31,7 +31,7 @@ export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpd
       <button className="sk search" onClick={onSearch}><LineIcon name="search" /> {t("app.search")}<i className="key">Ctrl K</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
       <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
-      <button className={`sk icb${music ? "" : " muted"}`} title={t("app.music")} aria-pressed={music} onClick={onMusic}><Icon name="music" /></button>
+      <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
       <button className={`sk gsel${menu === "lang" ? " on" : ""}`} style={{ padding: "0 12px" }} onClick={() => onMenu("lang")}>
         <Icon name="globe" /><small>{t("app.language").toUpperCase()}</small>{langName} <LineIcon name="down" />
       </button>

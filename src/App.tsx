@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMusic } from "./lib/music";
+import { useMusicPause, useMusicState } from "./lib/music";
+import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import { Nav, pages, type PageId } from "./components/Nav";
@@ -30,7 +31,7 @@ import { saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
 
-type Menu = "save" | "lang" | "game" | null;
+type Menu = "save" | "lang" | "game" | "music" | null;
 
 const hints: Record<PageId, [Hint, string][]> = {
   home: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
@@ -71,8 +72,7 @@ export default function App() {
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [saveId, setSaveId] = useState("");
   const [gameId, setGameId] = useState(games[0].id);
-  const [music, setMusic] = useState(() => localStorage.getItem("music") !== "off");
-  useEffect(() => { localStorage.setItem("music", music ? "on" : "off"); }, [music]);
+  const music = useMusicState().playing;
   // The mods, read again each time the page opens (one may have been dropped into the folder).
   const [mods, setMods] = useState<Mod[]>([]);
   const langs = useMemo(languages, []);
@@ -159,7 +159,7 @@ export default function App() {
 
   const [running, setRunning] = useState(false);
   // The game's music in the launcher, silent while the game runs.
-  useMusic(music && !running);
+  useMusicPause(running);
   const [playError, setPlayError] = useState<unknown>(null);
   const play = () => {
     if (prepping) { setPage("home"); return; }
@@ -230,7 +230,7 @@ export default function App() {
       <Art id="a05" className={`backdrop${home ? "" : " banner"}`} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
-        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => setMusic(!music)} onSearch={() => { setMenu(null); setSearch(true); }} />
+        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       {prepping && <Preparation visible={home} state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
@@ -251,6 +251,7 @@ export default function App() {
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
+      {menu === "music" && <MusicMenu />}
       {menu === "game" && <GameMenu games={games} current={gameId} onPick={(id) => { setGameId(id); setMenu(null); }} />}
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
