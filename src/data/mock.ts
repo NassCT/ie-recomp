@@ -30,8 +30,9 @@ export const shots: Shot[] = [
 ];
 
 export const games: Game[] = [
-  { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true },
-  { id: "BEBF", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
+  // The icons: public/art/icon-BEEF.png and icon-BEBF.png if you put them there (ignored by Git).
+  { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true, icon: "/art/icon-BEEF.png" },
+  { id: "BEBF", nameKey: "games.ice", region: "FR", art: "a05", ready: false, icon: "/art/icon-BEBF.png" },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useState, type CSSProperties } from "react";
-import type { ArtId } from "../data/types";
+import type { ArtId, Game } from "../data/types";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
@@ -24,12 +24,21 @@ const mounted = new Set<() => void>();
 let base: string | null = inTauri ? null : "/art";
 const url = (id: ArtId) => (base === "/art" ? `/art/${id}.png` : convertFileSrc(`${base}/${id}.png`));
 
+// The home page's picture chosen by the player for the version (Rust `background`:
+// `backgrounds/<stem>.png|.jpg|.webp` in the data folder), if there is one.
+let background: string | null = null;
+
 function locate() {
   invoke<string | null>("art_dir").then((dir) => {
     // Another version: its own pictures (none yet until its cartridge is given).
     if (dir === base) return;
     base = dir;
     status.clear();
+    mounted.forEach((f) => f());
+  }).catch(() => {});
+  invoke<string | null>("background").then((file) => {
+    if (file === background) return;
+    background = file;
     mounted.forEach((f) => f());
   }).catch(() => {});
 }
@@ -75,4 +84,24 @@ export function useArt(id: ArtId): CSSProperties {
 export function Art({ id, className = "", children, ...rest }: { id: ArtId; className?: string; children?: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
   const style = useArt(id);
   return <i className={`art ${className}`} style={style} {...rest}>{children}</i>;
+}
+
+/** The home page's background: the picture the player chose for the version, otherwise the still. */
+export function Backdrop({ className }: { className: string }) {
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const cb = () => refresh((n) => n + 1);
+    mounted.add(cb);
+    return () => { mounted.delete(cb); };
+  }, []);
+  if (!background) return <Art id="a05" className={className} />;
+  return <i className={`art ${className}`} style={{ backgroundImage: `url("${convertFileSrc(background)}")`, backgroundColor: "#0a1430" }} />;
+}
+
+/** A version's thumbnail: its cartridge's icon (pixel art, kept crisp), otherwise its illustration. */
+export function GameThumb({ game, className }: { game: Game; className: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!game.icon || failed === game.icon) return <Art id={game.art} className={className} />;
+  const src = inTauri ? convertFileSrc(game.icon) : game.icon;
+  return <i className={`${className} dsicon`}><img src={src} alt="" draggable={false} onError={() => setFailed(game.icon!)} /></i>;
 }

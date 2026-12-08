@@ -53,7 +53,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits
 
 In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit.
 
-Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git.
+Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git. The game menu's icons (each cartridge's DS menu icon, `icon.png` in `art-<stem>/`) are `public/art/icon-BEEF.png` and `icon-BEBF.png` there; without them, the stills stand in. The real-cartridge tests write them: `IE_TEST_ROM=…/your.nds IE_TEST_ICON_OUT=public/art/icon-BEEF.png cargo test --lib real_cartridge_icon -- --ignored` (from `src-tauri/`, with an absolute output path).
+
+Home page background: `backgrounds/<stem>.png`, `.jpg` or `.webp` in the data folder (`%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`; `%APPDATA%\IE Recomp Dev\backgrounds\` for the development launcher) replaces the version's still on the home page (lib.rs `background`). Nothing of it ships: the folder is the player's or the owner's, on their PC only. Read at startup and when the version changes.
 
 ## Player file names
 
@@ -66,7 +68,8 @@ Each version of IE2 names the player's files after its English name; the executa
 | savestates | `savestates/ie2firestorm-slotN.state`, `savestates/mods-*/…` | `savestates/ie2blizzard-slotN.state` |
 | safety copies | `backups/ie2firestorm/` | `backups/ie2blizzard/` |
 | cartridge copy, data pack | `cartridge/ie2firestorm.nds`, `game/ie2firestorm.pak` | `cartridge/ie2blizzard.nds`, `game/ie2blizzard.pak` |
-| pictures | `art-ie2firestorm/` | `art-ie2blizzard/` |
+| pictures (stills `aNN.png`, icon `icon.png`) | `art-ie2firestorm/` | `art-ie2blizzard/` |
+| home page background (optional, yours) | `backgrounds/ie2firestorm.png\|.jpg\|.webp` | `backgrounds/ie2blizzard.png\|.jpg\|.webp` |
 | screenshots | `ie2firestorm-<date>.png` | `ie2blizzard-<date>.png` |
 
 Older launchers and games used `ie2.*` (and `art/`) and `ie2glace.*`. At each start, `src-tauri/src/rename.rs` renames what it finds under an old name, in the system folders or the `IE_RECOMP_DIR` folder: it never overwrites a file (an old file whose new name is taken stays as it is), never deletes one, makes `[game] save` follow a renamed save, and writes what it did to `logs/rename.log`. Old screenshots keep their names. The game itself, which can be started without the launcher, reads a file under its old name while the new one is missing. A kit whose game still reads `ie2.ini` (its `game.txt` has no `versions=` line) is given `NTR_CONFIG` pointing at the version's settings file.

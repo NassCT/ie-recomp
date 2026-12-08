@@ -67,6 +67,9 @@ export interface Game {
   ready: boolean;
   /** The version played now. */
   current?: boolean;
+  /** Its cartridge's icon (the DS menu's), once read from the cartridge: a file path (Tauri) or a
+   *  URL (browser). Without it, the illustration `art` stands in. */
+  icon?: string;
 }
 
 export interface Language {
