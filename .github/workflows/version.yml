@@ -71,16 +71,8 @@ jobs:
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "version/$N-Windows-x64-Setup.exe"
           # The single file: launchers without the installer update with it.
           cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
-          # Launchers up to 0.1.27 only know the old names (ie-recomp-setup.exe, ie-recomp-windows.exe,
-          # sha256sums.txt): 0.1.28 alone carries a copy under those names too, the bridge that lets
-          # them update once to a launcher that knows the new ones (decision of the project lead).
-          case "$V" in 0.1.28)
-            cp "version/$N-Windows-x64-Setup.exe" version/ie-recomp-setup.exe
-            cp "version/$N-Windows-x64-Portable.exe" version/ie-recomp-windows.exe ;;
-          esac
           cd version
           sha256sum -- *.exe > "$N-SHA256.txt"
-          if [ -f ie-recomp-setup.exe ]; then cp "$N-SHA256.txt" sha256sums.txt; fi
           cat "$N-SHA256.txt"
 
       - uses: actions/upload-artifact@v4
