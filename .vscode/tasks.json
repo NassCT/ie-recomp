@@ -3,6 +3,23 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Kit: build on Windows",
+      "detail": "git pull + py tools/release.py --game ie2fr in ..\\ie2-recomp; the kit lands in ..\\ie2-recomp\\build\\release",
+      "type": "shell",
+      "command": "git pull --ff-only; if ($LASTEXITCODE) { exit $LASTEXITCODE }; py tools/release.py --game ie2fr; exit $LASTEXITCODE",
+      "options": {
+        "cwd": "${workspaceFolder}\\..\\ie2-recomp",
+        "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"] }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Kit + launcher dev",
+      "dependsOrder": "sequence",
+      "dependsOn": ["Kit: build on Windows", "Launcher: dev (newest kit)"],
+      "problemMatcher": []
+    },
+    {
       "label": "Kit: build in WSL",
       "detail": "git pull + tools/release.py --game ie2fr in ~/ie2-recomp (WSL), newest kit copied to ..\\kits",
       "type": "process",
@@ -23,7 +40,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Kit + launcher dev",
+      "label": "Kit (WSL) + launcher dev",
       "dependsOrder": "sequence",
       "dependsOn": ["Kit: build in WSL", "Launcher: dev (newest kit)"],
       "problemMatcher": []
