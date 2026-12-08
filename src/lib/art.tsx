@@ -4,6 +4,8 @@ import type { ArtId, Game } from "../data/types";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
+import fireBackground from "../assets/backgrounds/fire.webp";
+import iceBackground from "../assets/backgrounds/ice.webp";
 
 // The illustrations come from the player's cartridge: the launcher reads them when it prepares
 // the game (src-tauri/src/art.rs), into its local folder, and shows them through the asset
@@ -86,14 +88,20 @@ export function Art({ id, className = "", children, ...rest }: { id: ArtId; clas
   return <i className={`art ${className}`} style={style} {...rest}>{children}</i>;
 }
 
-/** The home page's background: the picture the player chose for the version, otherwise the still. */
-export function Backdrop({ className }: { className: string }) {
+/** The launcher's own background for each version (artwork made for the project). */
+const versionBackgrounds: Record<string, string> = { BEEF: fireBackground, BEBF: iceBackground };
+
+/** The home page's background: the picture the player chose for the version, otherwise the
+ *  launcher's own for that version, otherwise the still. */
+export function Backdrop({ className, version }: { className: string; version?: string }) {
   const [, refresh] = useState(0);
   useEffect(() => {
     const cb = () => refresh((n) => n + 1);
     mounted.add(cb);
     return () => { mounted.delete(cb); };
   }, []);
+  const own = version ? versionBackgrounds[version] : undefined;
+  if (!background && own) return <i className={`art ${className}`} style={{ backgroundImage: `url("${own}")`, backgroundColor: "#0a1430" }} />;
   if (!background) return <Art id="a05" className={className} />;
   return <i className={`art ${className}`} style={{ backgroundImage: `url("${convertFileSrc(background)}")`, backgroundColor: "#0a1430" }} />;
 }
