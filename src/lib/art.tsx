@@ -26,12 +26,18 @@ const url = (id: ArtId) => (base === "/art" ? `/art/${id}.png` : convertFileSrc(
 
 function locate() {
   invoke<string | null>("art_dir").then((dir) => {
-    if (!dir || dir === base) return;
+    // Another version: its own pictures (none yet until its cartridge is given).
+    if (dir === base) return;
     base = dir;
     status.clear();
     mounted.forEach((f) => f());
   }).catch(() => {});
 }
+/** The version changed (cartridge.rs): its pictures. */
+export function reloadArt() {
+  if (inTauri) locate();
+}
+
 if (inTauri) {
   locate();
   // Read in the background at startup, or when the game is prepared.

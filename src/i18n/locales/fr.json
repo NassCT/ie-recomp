@@ -676,7 +676,7 @@
     },
     "cartridge": {
       "notNds": "Ce fichier n’est pas une cartouche de DS (.nds)",
-      "wrongGame": "Ce n’est pas Inazuma Eleven 2 Tempête de Feu (cartouche « {{name}} », code {{code}})",
+      "wrongGame": "Ce n’est pas Inazuma Eleven 2 Tempête de Feu ou de Glace (cartouche « {{name}} », code {{code}})",
       "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
       "unknown": "Cette cartouche d’IE2 n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
       "badSha1": "SHA-1 invalide",
@@ -698,6 +698,7 @@
       "cartridgeReadFailed": "Lecture de la cartouche impossible : {{detail}}",
       "extractFailed": "L’extraction du code a échoué : détails dans logs/preparation.log",
       "kitIncomplete": "Kit incomplet (manifest.tsv) : {{detail}}",
+      "kitTooOld": "Cette version du jeu demande un kit plus récent : mettez le jeu à jour, puis réessayez",
       "recompileFailed": "La recompilation a échoué : détails dans logs/preparation.log",
       "compileFailed": "La compilation a échoué : détails dans logs/preparation.log",
       "compilerMissing": "Aucun compilateur C++ sur cet ordinateur. Sur macOS, installe les « Command Line Tools » d’Apple (la fenêtre qui vient de s’ouvrir, ou « xcode-select --install » dans le Terminal) ; sur Linux, le paquet g++. Puis réessaie.",

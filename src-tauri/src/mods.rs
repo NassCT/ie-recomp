@@ -23,6 +23,8 @@ pub struct ModInfo {
     pub builtin: bool,
     /// A translation of the game's text (`type = translation` in mod.ini): its language code ("en"), or "".
     pub language: String,
+    /// The versions of IE2 it is made for (`game` in mod.ini: "BEEF", "BEBF"); empty: all of them.
+    pub games: Vec<String>,
 }
 
 /// Sort key without capitals or accents ("Écho" before "Zulu").
@@ -89,7 +91,8 @@ pub fn list(root: &Path) -> Vec<ModInfo> {
             let get = |k: &str| game::ini_get(&text, "mod", k).unwrap_or_default();
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
             let language = if get("type") == "translation" { get("language") } else { String::new() };
-            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language })
+            let games = codes(&get("game")).into_iter().map(String::from).collect();
+            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games })
         })
         .collect();
     out.sort_by_key(|m| (enabled.iter().position(|e| *e == m.id).unwrap_or(usize::MAX), sort_key(&m.name)));
@@ -113,11 +116,21 @@ pub fn set_enabled(root: &Path, id: &str, on: bool) -> Result<(), String> {
 
 // ---------- installing and uninstalling: same rules as the old launcher (launcher/mods.cpp) ----------
 // Installing copies the folder or .zip into mods/ (the original is not touched). A mod.ini is
-// required, and its `game` (if given) must be IE2 Fire Storm's (BEEF). The other copies of the
+// required, and its `game` (if given) must name a version of IE2 (BEEF Fire Storm, BEBF
+// Blizzard: "BEEF, BEBF" for both; the game turns off a mod made for another version). The other copies of the
 // same mod (same name in mod.ini, version not newer) give it their place in the list.
 // Uninstalling sets the mod aside in mods/.deleted/ (nothing is erased for good).
 
-pub const GAME_CODE: &str = "BEEF";
+/// `game` of a mod.ini fits IE2: empty (any version) or a list naming one of its versions.
+pub fn fits_ie2(game: &str) -> bool {
+    let codes = codes(game);
+    codes.is_empty() || codes.iter().any(|c| crate::cartridge::version_of(c).is_some())
+}
+
+/// The game codes of a `game` line ("BEEF, BEBF"), as the game reads them (runtime/src/mods.cpp).
+fn codes(game: &str) -> Vec<&str> {
+    game.split(|c: char| ",; \t".contains(c)).filter(|c| !c.is_empty()).collect()
+}
 
 /// A folder name without forbidden characters or commas (the mod list is comma-separated).
 fn folder_name(s: &str) -> String {
@@ -213,7 +226,7 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
     }
     let text = read_mod_ini(from, !dir).ok_or_else(|| fail("mods.noModIni").with("file", &file))?;
     let game = game::ini_get(&text, "mod", "game").unwrap_or_default();
-    if !game.is_empty() && game != GAME_CODE {
+    if !fits_ie2(&game) {
         return Err(fail("mods.otherGame").with("game", game).into());
     }
     let id = if dir {
@@ -425,6 +438,22 @@ mod tests {
         assert!(!newer_version("1.0", "1"));
         assert!(newer_version("2.0b", "2.0a"));
         assert_eq!(folder_name("5421 - My mod, v2"), "My mod- v2");
+    }
+
+    #[test]
+    fn mods_for_each_version() {
+        assert!(fits_ie2(""));
+        assert!(fits_ie2("BEEF"));
+        assert!(fits_ie2("BEBF"));
+        assert!(fits_ie2("BEEF, BEBF"));
+        assert!(fits_ie2("BEBF;BOEJ"));
+        assert!(!fits_ie2("BOEJ"));
+        let r = root("games");
+        folder_mod(&r, "both", "[mod]\nname = Both\ngame = BEEF, BEBF\n");
+        folder_mod(&r, "any", "[mod]\nname = Any\n");
+        let l = list(&r);
+        assert_eq!(l.iter().find(|m| m.id == "both").unwrap().games, ["BEEF", "BEBF"]);
+        assert!(l.iter().find(|m| m.id == "any").unwrap().games.is_empty());
     }
 
     #[test]

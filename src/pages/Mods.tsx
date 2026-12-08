@@ -3,7 +3,7 @@ import { inTauri } from "../lib/backend";
 import { useTranslation } from "react-i18next";
 import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
-import { openFolder } from "../data/source";
+import { gameKey, openFolder } from "../data/source";
 import type { Mod } from "../data/types";
 
 type Props = {
@@ -64,7 +64,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           <div className="kv">
             {m.author && <><span>{t("mods.author")}</span><b>{m.author}</b></>}
             {m.version && <><span>{t("mods.version")}</span><b>{m.hasUpdate === false || m.example ? t("mods.upToDate", { version: m.version }) : m.version}</b></>}
-            <span>{t("mods.compatible")}</span><b>{t("games.fire")} · FR</b>
+            <span>{t("mods.compatible")}</span><b>{(m.games?.length ? m.games : ["BEEF", "BEBF"]).map((c) => (gameKey(c) ? t(gameKey(c)) : c)).join(", ")} · FR</b>
           </div>
           {warn && <div className="warn"><Icon name="bolt" /> {warn}</div>}
           <div className="actions">

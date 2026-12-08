@@ -6,7 +6,7 @@ import * as mock from "./mock";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
-import type { Item, Match, Shop, EditorData, Mod, Player, Save, Shot, Team, Technique } from "./types";
+import type { Item, Match, Shop, EditorData, Game, Mod, Player, Save, Shot, Team, Technique } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -262,10 +262,32 @@ export async function gameSettingsDefaults(ids: string[]): Promise<GameSettings>
   return invoke("game_settings_defaults", { ids });
 }
 
-/** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs). */
-export async function discordText(text: string): Promise<void> {
-  if (inTauri) await invoke("discord_text", { text });
+/** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs),
+ *  and the name of the version shown ("Inazuma Eleven 2 - Tempête de Glace"). */
+export async function discordText(text: string, game?: string): Promise<void> {
+  if (inTauri) await invoke("discord_text", { text, game: game ?? null });
 }
+
+// ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
+interface VersionInfo { code: string; id: string; ready: boolean; current: boolean }
+const versionArt: Record<string, Game["art"]> = { fire: "a18", ice: "a05" };
+
+/** The versions (Tempête de Feu, Tempête de Glace): which cartridges were given, which is played. */
+export async function loadGames(): Promise<Game[]> {
+  if (!inTauri) return mock.games;
+  return (await invoke<VersionInfo[]>("versions")).map((v) => ({
+    id: v.code, nameKey: `games.${v.id}`, region: "FR", art: versionArt[v.id] ?? "a18", ready: v.ready, current: v.current,
+  }));
+}
+
+/** Plays another version: its saves, settings and mods (without its cartridge, the home page asks for it). */
+export async function setGame(code: string): Promise<void> {
+  if (inTauri) await invoke("set_version", { code });
+  else mock.games.forEach((g) => { g.current = g.id === code; });
+}
+
+/** The interface name of a game code (mod.ini `game`). */
+export const gameKey = (code: string) => ({ BEEF: "games.fire", BEBF: "games.ice" } as Record<string, string>)[code];
 
 /** The editor's players and techniques (Rust editor.rs), read from the copied cartridge. */
 export async function editorData(): Promise<EditorData> {
