@@ -4,7 +4,9 @@
 //! Format (no game data here, only where the fields are):
 //!   0x00  CRC32 of bytes 4..0x3F, then "INAZUMA2_" and the game code (at 0x14: BEEF for
 //!         Tempête de Feu, BEBF for Tempête de Glace, other letters at the end for the other
-//!         regions; the launcher lists a version's saves only, from any region)
+//!         regions). Every version and region has the same save format and game data: the
+//!         launcher lists every IE2 save under both versions, and the interface tags those made
+//!         by another cartridge.
 //!   0x40  CRC32 of bytes 0x44..0xBF, then at 0x50: play time in frames (u32),
 //!         chapter, level, ?, roster size; player name at 0x5C (Shift-JIS), team at 0x74
 //! Chapter: 1 to 10 as is; beyond that, the story is finished (the game shows 10 and a bolt).
@@ -136,8 +138,12 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
 
 /// The saves of a version (its game code): the others are the other version's.
 pub fn list_for(dir: &Path, code: &str) -> Vec<SaveFile> {
-    let want = crate::cartridge::version_of_save(code).map(|v| v.code);
-    list(dir).into_iter().filter(|s| want.is_some() && crate::cartridge::version_of_save(&s.summary.code).map(|v| v.code) == want).collect()
+    // A Fire Storm save plays in Blizzard and the reverse (checked: a BEEF save continues its
+    // story in the Blizzard game), so `code` only has to be an IE2 version.
+    if crate::cartridge::version_of_save(code).is_none() {
+        return Vec::new();
+    }
+    list(dir).into_iter().filter(|s| crate::cartridge::version_of_save(&s.summary.code).is_some()).collect()
 }
 
 /// The `.sav` saves of a folder (unreadable files or those of another game are ignored).
@@ -370,7 +376,7 @@ mod tests {
         assert_eq!((l[0].id.as_str(), l[0].summary.chapter), ("a.sav", 3));
     }
 
-    /// Each version lists its own saves, by the game code inside them.
+    /// Both versions list every IE2 save, by the game code inside them.
     #[test]
     fn folder_per_version() {
         let dir = std::env::temp_dir().join(format!("ie2-saves-ice-{}", std::process::id()));
@@ -383,11 +389,20 @@ mod tests {
         spanish_ice[0x14..0x18].copy_from_slice(b"BEBS");
         std::fs::write(dir.join("es.sav"), &spanish_ice).unwrap();
         let (fire, ice) = (list_for(&dir, "BEEF"), list_for(&dir, "BEBF"));
-        assert!(ice.iter().any(|s| s.id == "es.sav"), "a Spanish Blizzard save is a Blizzard save");
-        assert!(!fire.iter().any(|s| s.id == "es.sav"));
+        let mut other_game = tests_save();
+        other_game[0x14..0x18].copy_from_slice(b"BOEJ");
+        std::fs::write(dir.join("ie3.sav"), &other_game).unwrap();
+        let ids = |l: &[SaveFile]| {
+            let mut v: Vec<String> = l.iter().map(|s| s.id.clone()).collect();
+            v.sort();
+            v
+        };
+        let unknown = list_for(&dir, "BOEJ");
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(fire.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["ie2firestorm.sav"]);
-        assert_eq!(ice.len(), 2);
+        // Every IE2 save, whatever its version and region, under both versions; nothing else.
+        assert_eq!(ids(&fire), ["es.sav", "ie2blizzard.sav", "ie2firestorm.sav"]);
+        assert_eq!(ids(&ice), ids(&fire));
+        assert!(unknown.is_empty());
         let own = ice.iter().find(|s| s.id == "ie2blizzard.sav").unwrap();
         assert_eq!((own.summary.chapter, own.summary.code.as_str()), (5, "BEBF"));
     }

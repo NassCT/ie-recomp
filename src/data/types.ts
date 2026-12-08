@@ -21,6 +21,9 @@ export interface Save {
   /** Date of the last game (ISO). */
   lastPlayed: string;
   art: ArtId;
+  /** The game code of the cartridge that made it: BEEF (Fire Storm, French), BEBS (Blizzard,
+   *  Spanish)… Every version plays every save; the list tags those of another cartridge. */
+  code?: string;
 }
 
 export interface Mod {

@@ -12,6 +12,8 @@ import type { Item, Match, Shop, EditorData, Game, Mod, Player, Save, Shot, Team
 interface SaveFile {
   id: string; modified: number; playFrames: number; chapter: number; finished: boolean;
   level: number; members: number; player: string; team: string; name?: string; copy?: number;
+  /** The game code of the cartridge that made it (BEEF, BEBS…). */
+  code: string;
 }
 
 // One illustration per chapter, until those from the cartridge (2.3.e-4, continued).
@@ -21,7 +23,7 @@ export function toSave(f: SaveFile): Save {
   return {
     id: f.id, player: f.player, name: f.name, copy: f.copy, team: f.team, chapter: f.chapter, finished: f.finished, level: f.level,
     members: f.members, playMinutes: Math.round(f.playFrames / 3600), lastPlayed: new Date(f.modified).toISOString(),
-    art: chapterArt[f.chapter] ?? "a18",
+    art: chapterArt[f.chapter] ?? "a18", code: f.code,
   };
 }
 
@@ -92,18 +94,11 @@ export async function uninstallMod(id: string): Promise<void> {
 // ---------- managing saves (Rust side: src-tauri/src/saves.rs) ----------
 
 /** Asks the player for a .sav file and imports it; returns its name, or null if they cancelled. */
-/** The imported save's id, and the version it belongs to when it is not the one shown (it is
- *  then listed under that version only). */
-export interface ImportedSave {
-  id: string;
-  otherVersion: string | null;
-}
-
-export async function importSave(): Promise<ImportedSave | null> {
+export async function importSave(): Promise<string | null> {
   if (!inTauri) return browserOnly("Import");
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["sav"] }] });
-  return path ? invoke<ImportedSave>("import_save", { path }) : null;
+  return path ? invoke<string>("import_save", { path }) : null;
 }
 
 export async function duplicateSave(id: string): Promise<string> {

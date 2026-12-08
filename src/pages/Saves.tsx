@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Act, Chapters, Sk } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";
-import { ago, playTime, saveName, saveNameParts } from "../lib/format";
+import { ago, playTime, saveName, saveNameParts, saveOrigin } from "../lib/format";
 import { rules, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 
@@ -22,6 +22,8 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
   const s = saves.find((x) => x.id === current) ?? saves[0];
   const when = (x: Save) => ago(t, x.lastPlayed, i18n.language);
   const name = (x: Save) => saveName(t, x);
+  const origin = (x: Save) => saveOrigin(t, x.code, game.id);
+  const tag = (x: Save) => origin(x) && <span className="origin" title={t("saves.originTitle", { code: x.code })}>{origin(x)}</span>;
   return (
     <>
       <div className="ttl"><h1>{t("saves.title")}</h1><span>{t("saves.count", { count: saves.length, game: t(game.nameKey) })}</span></div>
@@ -36,7 +38,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
           {[...saves].sort(sorters[sort]).map((x) => (
             <button key={x.id} className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
               <Art id={x.art} className="thumb-row" />
-              <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub">{x.team} · {playTime(t, x.playMinutes)} · {when(x)}</div></div>
+              <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub">{tag(x)}{x.team} · {playTime(t, x.playMinutes)} · {when(x)}</div></div>
               <Chapters done={x.chapter} />
               <div className="n"><small>{t("home.level")}</small>{x.level}</div>
             </button>
@@ -46,7 +48,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
         </div>
         <div className="vp detail">
           <Art id={s.art} className="img">
-            <div className="nm"><span>{t("saves.selected")}</span><b>{name(s)}</b></div>
+            <div className="nm"><span>{t("saves.selected")}</span><b>{name(s)}</b>{tag(s)}</div>
           </Art>
           <div className="stats">
             <div><small>{t("saves.level")}</small><b>{s.level}</b></div>
