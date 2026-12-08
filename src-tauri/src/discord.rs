@@ -10,10 +10,11 @@
 //! Without Discord open, it tries again now and then. Off with the game's setting
 //! `ui.discord_presence`.
 //!
-//! The presence has a party (the player alone, out of PARTY_MAX) and two buttons: "Discord"
-//! (the community server) and "Get IE Recomp" (the download page). Discord refuses buttons next
-//! to a join secret, so there is no "Join" until multiplayer exists; the ACTIVITY_JOIN handling
-//! (launcher registered under discord-<APP_ID>, event `discord-join`) stays ready for it.
+//! The presence has a party (the player alone, out of PARTY_MAX) and a join secret, so the
+//! player can "Invite to play" from a chat and friends can join (the launcher is registered under
+//! discord-<APP_ID>; a join opens it, event `discord-join`). Discord refuses custom buttons next
+//! to a join secret ("secrets cannot currently be sent with buttons"), so there are none: the
+//! invitation wins.
 
 use std::io::{Read, Write};
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
@@ -26,10 +27,8 @@ use serde_json::{json, Value};
 /// "Playing" on the profile. The same one as the game's (config/ie2fr/dumps.json of the engine).
 const APP_ID: &str = "1579259552942260304";
 /// The big picture: the launcher's logo, from this public repository.
-/// The community server, the presence's first button.
+/// The community server, opened from the launcher (`open_link`).
 pub const INVITE: &str = "https://discord.gg/f9UvJyygQt";
-/// The download page, the presence's second button.
-pub const DOWNLOAD: &str = "https://github.com/NassCT/ie-recomp/releases/latest/download/ie-recomp-setup.exe";
 pub const LOGO: &str = "https://raw.githubusercontent.com/NassCT/ie-recomp/main/assets/discord/logo.png";
 const RETRY: Duration = Duration::from_secs(20);
 const TICK: Duration = Duration::from_secs(1);
@@ -159,12 +158,8 @@ pub fn activity(details: &str, game: &str, started: u64, secret: &str) -> Value 
         "timestamps": { "start": started },
         "assets": { "large_image": LOGO, "large_text": "IE Recomp" },
         "party": { "id": format!("{secret}-party"), "size": [1, PARTY_MAX] },
-        // Discord refuses buttons next to a join secret: until multiplayer exists, the presence
-        // links to the community server and the download page instead of "Join".
-        "buttons": [
-            { "label": "Discord", "url": INVITE },
-            { "label": "Get IE Recomp", "url": DOWNLOAD },
-        ],
+        // "Invite to play". No custom buttons: Discord refuses them next to a join secret.
+        "secrets": { "join": secret },
     });
     if !game.is_empty() {
         a["state"] = json!(game);
@@ -339,7 +334,7 @@ mod tests {
         assert_eq!(op, 1);
         assert_eq!(cmd["cmd"], "SET_ACTIVITY");
         assert_eq!(cmd["args"]["activity"]["details"], "Dans le launcher");
-        assert_eq!(cmd["args"]["activity"]["buttons"][0]["url"], INVITE);
+        assert_eq!(cmd["args"]["activity"]["secrets"]["join"], "s");
         assert_eq!(conn.pending(), Some(true));
         assert_eq!(conn.read().unwrap().1["evt"], "ACTIVITY_JOIN");
         let _ = std::fs::remove_dir_all(&dir);
@@ -355,8 +350,7 @@ mod tests {
         assert_eq!(a["details"], "In the launcher");
         assert_eq!(a["assets"]["large_image"], LOGO);
         assert_eq!(a["timestamps"]["start"], 5);
-        assert!(a.get("secrets").is_none(), "Discord refuses buttons next to a join secret");
-        assert_eq!(a["buttons"][0]["label"], "Discord");
-        assert_eq!(a["buttons"][1]["url"], DOWNLOAD);
+        assert_eq!(a["secrets"]["join"], "s");
+        assert!(a.get("buttons").is_none(), "Discord refuses buttons next to a join secret");
     }
 }
