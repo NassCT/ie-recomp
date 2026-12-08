@@ -2,13 +2,13 @@
 //! the C++ launcher: cartridge → data pack and code modules (once), then modules → `ntr-recomp`
 //! → C++ → executable (again after each kit update).
 //!
-//! The kit (`sdk/`, next to the launcher) brings `dsd`, `ntr-recomp`, the C++ runtime, and on
+//! The kit (`sdk/`, next to the launcher) brings `ntr-recomp` (and `dsd` for older launchers), the C++ runtime, and on
 //! Windows the compiler to download (`toolchain.txt`, checked by SHA-256). Everything built goes
 //! into the player's local folder (`%LOCALAPPDATA%\IE Recomp`):
 //!
 //! ```text
 //! cartridge/ie2.nds         the cartridge copy
-//! modules/                  the code extracted by dsd (arm9, arm9_overlays) and "ok"
+//! modules/                  the code extracted by `ntr-recomp extract` (arm9, arm9_overlays) and "ok"
 //! game/                     ie2(.exe), ie2.pak, SDL3, achievements/: the ready game
 //! tools/                    the compiler (Windows)
 //! build/                    the work in progress (erased at the end)
@@ -184,9 +184,17 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Re
     step(report, "extract", -1.0);
     let extract = paths.local.join("build").join("extract");
     let _ = std::fs::remove_dir_all(&extract);
-    let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
-    run(&[s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)]).map_err(|out| {
-        log(paths, &format!("[dsd] {out}"));
+    // Kits that carry dsprot.tsv have "ntr-recomp extract"; older ones only dsd.
+    let dsprot = sdk.dir.join("dsprot.tsv");
+    let (tag, command) = if dsprot.is_file() {
+        let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
+        ("ntr-recomp extract", vec![s(&recomp), "extract".into(), s(&copy), s(&extract), s(&dsprot)])
+    } else {
+        let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
+        ("dsd", vec![s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)])
+    };
+    run(&command).map_err(|out| {
+        log(paths, &format!("[{tag}] {out}"));
         String::from(fail("prepare.extractFailed"))
     })?;
     let modules = paths.local.join("modules");

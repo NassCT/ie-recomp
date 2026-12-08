@@ -77,7 +77,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("prepare.cancelled", "Preparation cancelled"),
     ("prepare.cartridgeMissing", "The cartridge cannot be found: drop it again"),
     ("prepare.cartridgeReadFailed", "Could not read the cartridge: {detail}"),
-    ("prepare.extractFailed", "Extracting the code (dsd) failed: details in logs/preparation.log"),
+    ("prepare.extractFailed", "Extracting the code failed: details in logs/preparation.log"),
     ("prepare.kitIncomplete", "The kit is incomplete (manifest.tsv): {detail}"),
     ("prepare.recompileFailed", "The recompilation failed: details in logs/preparation.log"),
     ("prepare.compileFailed", "The compilation failed: details in logs/preparation.log"),

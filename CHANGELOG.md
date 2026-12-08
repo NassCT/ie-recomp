@@ -9,6 +9,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
 ### Changed
+- **Code extraction without dsd**: the preparation takes the game's code out of your cartridge with the kit's own `ntr-recomp extract`, which also decrypts the game's anti-copy functions, when the kit carries `dsprot.tsv`. Older kits still use dsd. Same files, byte for byte.
 - **Discord button on the presence**: friends see « Discord » (joins the IE Recomp server) and « Get IE Recomp » (download page) under your status, in the launcher and in the game. They replace « Join », which only said that multiplayer is coming.
 - **New Discord invitation**: the README and the FAQ link to the rebuilt IE Recomp server (discord.gg/f9UvJyygQt); the old invitation no longer works.
 - **Scrollbars in the launcher's style**: thin, rounded, cyan on hover, everywhere something scrolls, instead of the browser's white bar with arrows.

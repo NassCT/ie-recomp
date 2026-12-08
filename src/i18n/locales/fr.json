@@ -694,7 +694,7 @@
       "cancelled": "Préparation annulée",
       "cartridgeMissing": "La cartouche est introuvable : dépose-la de nouveau",
       "cartridgeReadFailed": "Lecture de la cartouche impossible : {{detail}}",
-      "extractFailed": "L’extraction du code (dsd) a échoué : détails dans logs/preparation.log",
+      "extractFailed": "L’extraction du code a échoué : détails dans logs/preparation.log",
       "kitIncomplete": "Kit incomplet (manifest.tsv) : {{detail}}",
       "recompileFailed": "La recompilation a échoué : détails dans logs/preparation.log",
       "compileFailed": "La compilation a échoué : détails dans logs/preparation.log",
