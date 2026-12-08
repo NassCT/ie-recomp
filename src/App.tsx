@@ -260,7 +260,7 @@ export default function App() {
   const home = page === "home";
   return (
     <div className="app">
-      <Backdrop className={`backdrop${home ? "" : " banner"}`} />
+      <Backdrop className={`backdrop${home ? "" : " banner"}`} version={games.find((g) => g.current)?.id} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
