@@ -1,10 +1,10 @@
 //! Starting the game (roadmap 2.3.e-4), like the old C++ launcher (`launcher/main.cpp`, `play`):
-//! the chosen save is written to `ie2.ini` (`[game] save = <file in saves/>`, read by the game
+//! the chosen save is written to `ie2firestorm.ini` (`[game] save = <file in saves/>`, read by the game
 //! at startup), then the game `ie2` (`ie2.exe` on Windows) is started from its folder.
 //!
 //! The same executable plays both versions of IE2 (cartridge.rs, `VERSIONS`); the files of the
-//! player depend on the version chosen (`set_version`): `ie2.ini` and `ie2.sav` for Tempête de
-//! Feu, `ie2glace.ini` and `ie2glace.sav` for Tempête de Glace.
+//! player depend on the version chosen (`set_version`): `ie2firestorm.ini` and `ie2firestorm.sav` for Tempête de
+//! Feu, `ie2blizzard.ini` and `ie2blizzard.sav` for Tempête de Glace.
 
 use crate::cartridge::{Version, VERSIONS};
 use crate::error::fail;
@@ -31,7 +31,7 @@ pub fn exe(root: &Path) -> PathBuf {
     root.join(if cfg!(windows) { format!("{STEM}.exe") } else { STEM.to_string() })
 }
 
-/// The settings of the version played (`ie2.ini`, `ie2glace.ini`).
+/// The settings of the version played (`ie2firestorm.ini`, `ie2blizzard.ini`).
 pub fn ini(root: &Path) -> PathBuf {
     ini_of(root, version())
 }
@@ -97,7 +97,7 @@ pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
     out
 }
 
-/// The save the game will use (the one in `ie2.ini`), if set.
+/// The save the game will use (the one in `ie2firestorm.ini`), if set.
 pub fn current_save(root: &Path) -> Option<String> {
     current_save_of(root, version())
 }
@@ -107,7 +107,7 @@ pub fn current_save_of(root: &Path, v: &Version) -> Option<String> {
     ini_get(&text, "game", "save").filter(|s| !s.is_empty())
 }
 
-/// Writes the chosen save to `ie2.ini`. The name must be a file in `saves/`.
+/// Writes the chosen save to `ie2firestorm.ini`. The name must be a file in `saves/`.
 pub fn choose_save(root: &Path, save: &str) -> Result<(), String> {
     choose_save_of(root, save, version())
 }
@@ -121,8 +121,8 @@ pub fn choose_save_of(root: &Path, save: &str, v: &Version) -> Result<(), String
     std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
-/// A new game: a free file in `saves/` (`ie2.sav`, otherwise `ie2-1.sav`…; `ie2glace.sav` for
-/// Tempête de Glace), written to `ie2.ini`. The game starts a fresh game and saves it there. A
+/// A new game: a free file in `saves/` (`ie2firestorm.sav`, otherwise `ie2firestorm-1.sav`…; `ie2blizzard.sav` for
+/// Tempête de Glace), written to `ie2firestorm.ini`. The game starts a fresh game and saves it there. A
 /// file the game created without ever being saved (game quit right away) is reused, not
 /// multiplied; one of the other version is never taken.
 pub fn new_save(root: &Path) -> Result<String, String> {
@@ -152,24 +152,24 @@ pub fn new_save_of(root: &Path, v: &Version) -> Result<String, String> {
 mod tests {
     use super::*;
 
-    const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; The game's save\nsave = ie2.sav\nrewind = true\n\n[mods]\nenabled =\n";
+    const INI: &str = "[audio]\nvolume = 100\n\n[game]\n; The game's save\nsave = ie2firestorm.sav\nrewind = true\n\n[mods]\nenabled =\n";
 
     #[test]
     fn new_game() {
         let d = std::env::temp_dir().join(format!("ie-new-game-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        assert_eq!(new_save(&d).unwrap(), "ie2.sav");
-        assert_eq!(current_save(&d).as_deref(), Some("ie2.sav"));
+        assert_eq!(new_save(&d).unwrap(), "ie2firestorm.sav");
+        assert_eq!(current_save(&d).as_deref(), Some("ie2firestorm.sav"));
         std::fs::create_dir_all(d.join("saves")).unwrap();
         // A game never saved: the file is reused.
         let mut blank = crate::saves::tests_save();
         blank[0x40..0xC0].fill(0xFF);
-        std::fs::write(d.join("saves/ie2.sav"), blank).unwrap();
-        assert_eq!(new_save(&d).unwrap(), "ie2.sav");
+        std::fs::write(d.join("saves/ie2firestorm.sav"), blank).unwrap();
+        assert_eq!(new_save(&d).unwrap(), "ie2firestorm.sav");
         // A real save: left alone.
-        std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
-        assert_eq!(new_save(&d).unwrap(), "ie2-1.sav");
-        assert_eq!(current_save(&d).as_deref(), Some("ie2-1.sav"));
+        std::fs::write(d.join("saves/ie2firestorm.sav"), crate::saves::tests_save()).unwrap();
+        assert_eq!(new_save(&d).unwrap(), "ie2firestorm-1.sav");
+        assert_eq!(current_save(&d).as_deref(), Some("ie2firestorm-1.sav"));
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -179,19 +179,19 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ie-new-game-ice-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let (fire, ice) = (&VERSIONS[0], crate::cartridge::version_of("BEBF").unwrap());
-        assert_eq!(new_save_of(&d, fire).unwrap(), "ie2.sav");
+        assert_eq!(new_save_of(&d, fire).unwrap(), "ie2firestorm.sav");
         std::fs::create_dir_all(d.join("saves")).unwrap();
-        std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
-        assert_eq!(new_save_of(&d, ice).unwrap(), "ie2glace.sav");
-        assert_eq!(current_save_of(&d, ice).as_deref(), Some("ie2glace.sav"));
-        assert_eq!(current_save_of(&d, fire).as_deref(), Some("ie2.sav"));
-        assert!(ini_of(&d, ice).ends_with("ie2glace.ini") && ini_of(&d, fire).ends_with("ie2.ini"));
+        std::fs::write(d.join("saves/ie2firestorm.sav"), crate::saves::tests_save()).unwrap();
+        assert_eq!(new_save_of(&d, ice).unwrap(), "ie2blizzard.sav");
+        assert_eq!(current_save_of(&d, ice).as_deref(), Some("ie2blizzard.sav"));
+        assert_eq!(current_save_of(&d, fire).as_deref(), Some("ie2firestorm.sav"));
+        assert!(ini_of(&d, ice).ends_with("ie2blizzard.ini") && ini_of(&d, fire).ends_with("ie2firestorm.ini"));
         std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]
     fn get() {
-        assert_eq!(ini_get(INI, "game", "save").as_deref(), Some("ie2.sav"));
+        assert_eq!(ini_get(INI, "game", "save").as_deref(), Some("ie2firestorm.sav"));
         assert_eq!(ini_get(INI, "audio", "save"), None);
         assert_eq!(ini_get(INI, "mods", "enabled").as_deref(), Some(""));
     }
@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn replace() {
         let out = ini_set(INI, "game", "save", "mark-1.sav");
-        assert_eq!(out, INI.replace("save = ie2.sav", "save = mark-1.sav"));
+        assert_eq!(out, INI.replace("save = ie2firestorm.sav", "save = mark-1.sav"));
     }
 
     #[test]
@@ -225,7 +225,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("ie2-game-{}", std::process::id()));
         std::fs::create_dir_all(root.join("saves")).unwrap();
         std::fs::write(root.join("saves").join("mark-1.sav"), b"x").unwrap();
-        assert!(choose_save(&root, "../ie2.ini").is_err());
+        assert!(choose_save(&root, "../ie2firestorm.ini").is_err());
         assert!(choose_save(&root, "missing.sav").is_err());
         choose_save(&root, "mark-1.sav").unwrap();
         assert_eq!(current_save(&root).as_deref(), Some("mark-1.sav"));

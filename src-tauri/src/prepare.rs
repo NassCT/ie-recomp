@@ -7,12 +7,13 @@
 //! into the player's local folder (`%LOCALAPPDATA%\IE Recomp`):
 //!
 //! ```text
-//! cartridge/ie2.nds         the cartridge copy (ie2glace.nds for Tempête de Glace)
-//! modules/                  the code extracted by `ntr-recomp extract` (arm9, arm9_overlays) and "ok"
-//! game/                     ie2(.exe), ie2.pak (and ie2glace.pak), SDL3, achievements/: the ready game
-//! tools/                    the compiler (Windows)
-//! build/                    the work in progress (erased at the end)
-//! game.version              the kit and compiler that built game/
+//! cartridge/ie2firestorm.nds  the cartridge copy (ie2blizzard.nds for Tempête de Glace)
+//! modules/                    the code extracted by `ntr-recomp extract` (arm9, arm9_overlays) and "ok"
+//! game/                       ie2(.exe), ie2firestorm.pak (and ie2blizzard.pak), SDL3, achievements/: the ready game
+//! art-ie2firestorm/           the pictures read from the cartridge (art-ie2blizzard/ for Tempête de Glace)
+//! tools/                      the compiler (Windows)
+//! build/                      the work in progress (erased at the end)
+//! game.version                the kit and compiler that built game/
 //! ```
 
 use crate::cartridge::{Version, VERSIONS};
@@ -57,9 +58,12 @@ fn value(text: &str, key: &str) -> String {
 pub struct Sdk {
     pub dir: PathBuf,
     pub version: String,
-    /// The kit's game (`ie2fr`) and the name of its files (`ie2`).
+    /// The kit's game (`ie2fr`) and the name of its executable (`ie2`).
     pub game: String,
     pub stem: String,
+    /// The kit's game names the player's files after the version (`ie2firestorm.ini`,
+    /// `versions=` in `game.txt`); older kits' read `ie2.ini` (rename.rs, `play`).
+    pub version_files: bool,
 }
 
 impl Sdk {
@@ -71,7 +75,8 @@ impl Sdk {
         let g = read(&dir.join("game.txt"));
         let game = Some(value(&g, "game")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2fr".into());
         let stem = Some(value(&g, "stem")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2".into());
-        Some(Sdk { dir, version, game, stem })
+        let version_files = !value(&g, "versions").is_empty();
+        Some(Sdk { dir, version, game, stem, version_files })
     }
 }
 
@@ -118,12 +123,12 @@ pub enum Readiness {
     Ready,
 }
 
-/// A version's data pack: `game/ie2.pak`, `game/ie2glace.pak`.
+/// A version's data pack: `game/ie2firestorm.pak`, `game/ie2blizzard.pak`.
 pub fn pak(paths: &Paths, v: &Version) -> PathBuf {
     paths.game().join(format!("{}.pak", v.stem))
 }
 
-/// A version's copy of the cartridge: `cartridge/ie2.nds`, `cartridge/ie2glace.nds`.
+/// A version's copy of the cartridge: `cartridge/ie2firestorm.nds`, `cartridge/ie2blizzard.nds`.
 pub fn cartridge_copy(paths: &Paths, v: &Version) -> PathBuf {
     paths.cartridge().join(cartridge::file(v))
 }
@@ -543,7 +548,11 @@ mod tests {
         std::fs::create_dir_all(d.join("sdk")).unwrap();
         std::fs::write(d.join("sdk/version.txt"), "0.2.0\n").unwrap();
         let sdk = Sdk::open(d.join("sdk")).unwrap();
-        assert_eq!((sdk.game.as_str(), sdk.stem.as_str()), ("ie2fr", "ie2"));
+        assert_eq!((sdk.game.as_str(), sdk.stem.as_str(), sdk.version_files), ("ie2fr", "ie2", false));
+        // A kit whose game names the files after the version.
+        std::fs::write(d.join("sdk/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        assert!(Sdk::open(d.join("sdk")).unwrap().version_files);
+        std::fs::remove_file(d.join("sdk/game.txt")).unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::NeedsCartridge);
         let fire = &VERSIONS[0];
         std::fs::create_dir_all(paths.cartridge()).unwrap();
@@ -553,7 +562,7 @@ mod tests {
         std::fs::create_dir_all(paths.game()).unwrap();
         std::fs::create_dir_all(paths.local.join("modules")).unwrap();
         std::fs::write(paths.local.join("modules/ok"), "0.2.0").unwrap();
-        std::fs::write(paths.game().join("ie2.pak"), b"p").unwrap();
+        std::fs::write(paths.game().join("ie2firestorm.pak"), b"p").unwrap();
         std::fs::write(game_exe(&paths, &sdk), b"e").unwrap();
         std::fs::write(paths.local.join(STAMP), stamp(&paths, &sdk)).unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::Ready);
@@ -562,7 +571,7 @@ mod tests {
         assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::NeedsCartridge);
         std::fs::write(cartridge_copy(&paths, ice), b"x").unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::NeedsBuild);
-        std::fs::write(paths.game().join("ie2glace.pak"), b"p").unwrap();
+        std::fs::write(paths.game().join("ie2blizzard.pak"), b"p").unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::Ready);
         std::fs::write(d.join("sdk/version.txt"), "0.3.0\n").unwrap();
         assert_eq!(readiness_of(&paths, Sdk::open(d.join("sdk")).as_ref(), fire), Readiness::NeedsBuild);
@@ -577,9 +586,9 @@ mod tests {
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
         assert_eq!(pick_version(&paths).code, "BEEF");
         std::fs::create_dir_all(paths.game()).unwrap();
-        std::fs::write(paths.game().join("ie2glace.pak"), b"p").unwrap();
+        std::fs::write(paths.game().join("ie2blizzard.pak"), b"p").unwrap();
         assert_eq!(pick_version(&paths).code, "BEBF"); // only Tempête de Glace is there
-        std::fs::write(paths.game().join("ie2.pak"), b"p").unwrap();
+        std::fs::write(paths.game().join("ie2firestorm.pak"), b"p").unwrap();
         assert_eq!(pick_version(&paths).code, "BEEF");
         let mut conf = settings::load(&paths.data);
         conf.version = Some("BEBF".into());

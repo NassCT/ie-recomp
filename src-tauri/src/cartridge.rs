@@ -1,12 +1,14 @@
 //! The player's cartridge (roadmap 2.3.e-6, decision record 0005): recognise it (size then
 //! SHA-1, like the runtime), copy it into `cartridge/`, and build the game's data pack from it
-//! (`ie2.pak`). The original file is never modified.
+//! (`ie2firestorm.pak`). The original file is never modified.
 //!
 //! IE2 comes in two versions, Tempête de Feu (BEEF) and Tempête de Glace (BEBF): the same code,
 //! so the same executable plays both, but their own data and player files (`VERSIONS`). The
-//! cartridge says which one it is; each has its own copy (`cartridge/ie2.nds`,
-//! `cartridge/ie2glace.nds`), data pack (`ie2.pak`, `ie2glace.pak`), settings (`ie2.ini`,
-//! `ie2glace.ini`) and saves (`ie2.sav`, `ie2glace.sav`; the game code is in each save).
+//! cartridge says which one it is; each has its own copy (`cartridge/ie2firestorm.nds`,
+//! `cartridge/ie2blizzard.nds`), data pack (`ie2firestorm.pak`, `ie2blizzard.pak`), settings
+//! (`ie2firestorm.ini`, `ie2blizzard.ini`) and saves (`ie2firestorm.sav`, `ie2blizzard.sav`; the
+//! game code is in each save). Older launchers and games named them `ie2.*` and `ie2glace.*`:
+//! rename.rs renames them at startup.
 //!
 //! The pack is byte for byte the runtime's (`runtime/src/setup.cpp`, `write_pak`) and
 //! `tools/ntr/pak.py`'s: an "NTRPAK" header, then the cartridge areas the game reads, aligned
@@ -24,14 +26,16 @@ pub struct Version {
     pub code: &'static str,
     /// The name of its files: `<stem>.nds`, `<stem>.pak`, `<stem>.ini`, `<stem>.sav`.
     pub stem: &'static str,
+    /// The name older launchers and games gave them (rename.rs).
+    pub old_stem: &'static str,
     /// The interface's name for it (`games.<id>` in the translations).
     pub id: &'static str,
 }
 
 /// The versions, Tempête de Feu first: the one an installation of an older launcher has.
 pub const VERSIONS: &[Version] = &[
-    Version { code: "BEEF", stem: "ie2", id: "fire" },
-    Version { code: "BEBF", stem: "ie2glace", id: "ice" },
+    Version { code: "BEEF", stem: "ie2firestorm", old_stem: "ie2", id: "fire" },
+    Version { code: "BEBF", stem: "ie2blizzard", old_stem: "ie2glace", id: "ice" },
 ];
 
 pub fn version_of(code: &str) -> Option<&'static Version> {
@@ -57,7 +61,7 @@ pub const KNOWN: &[Known] = &[
 /// The game code of IE2 Fire Storm, the first version.
 pub const GAME_CODE: &[u8; 4] = b"BEEF";
 
-/// The copy of a version's cartridge, in `cartridge/`: `ie2.nds`, `ie2glace.nds`.
+/// The copy of a version's cartridge, in `cartridge/`: `ie2firestorm.nds`, `ie2blizzard.nds`.
 pub fn file(v: &Version) -> String {
     format!("{}.nds", v.stem)
 }
@@ -98,7 +102,7 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
     }
 }
 
-/// Copies the cartridge to `dir/<stem>.nds` (`ie2.nds`, `ie2glace.nds`; through a temporary
+/// Copies the cartridge to `dir/<stem>.nds` (`ie2firestorm.nds`, `ie2blizzard.nds`; through a temporary
 /// file). Nothing if it is already there.
 pub fn copy_in(dir: &Path, from: &Path, rom: &[u8], v: &Version) -> Result<PathBuf, String> {
     let to = dir.join(file(v));
@@ -253,8 +257,8 @@ mod tests {
 
     #[test]
     fn versions() {
-        assert_eq!(version_of("BEBF").map(|v| (v.stem, v.id)), Some(("ie2glace", "ice")));
-        assert_eq!(version_of("BEEF").map(|v| file(v)).as_deref(), Some("ie2.nds"));
+        assert_eq!(version_of("BEBF").map(|v| (v.stem, v.id)), Some(("ie2blizzard", "ice")));
+        assert_eq!(version_of("BEEF").map(|v| file(v)).as_deref(), Some("ie2firestorm.nds"));
         assert!(version_of("BOEJ").is_none());
         // Every known dump belongs to a version; each version has its own files.
         assert!(KNOWN.iter().all(|k| version_of(k.code).is_some()));
@@ -267,7 +271,7 @@ mod tests {
     fn pak() {
         let r = rom();
         let d = std::env::temp_dir().join(format!("ie-pak-{}", std::process::id()));
-        let path = d.join("ie2.pak");
+        let path = d.join("ie2firestorm.pak");
         let sha = sha1_smol::Sha1::from(&r).digest().to_string();
         write_pak(&r, &sha, &path, &mut |_| {}).unwrap();
         let pak = std::fs::read(&path).unwrap();

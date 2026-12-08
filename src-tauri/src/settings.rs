@@ -1,5 +1,5 @@
 //! The launcher's own settings, in `launcher.json` next to the player's data (the game's
-//! settings stay in `ie2.ini`, which the game reads). A damaged or missing file gives the
+//! settings stay in `ie2firestorm.ini`, which the game reads). A damaged or missing file gives the
 //! default settings; an unknown setting is ignored.
 
 use crate::backups;

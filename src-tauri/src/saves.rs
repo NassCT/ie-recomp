@@ -372,12 +372,12 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut ice = save(Some(5), true);
         ice[0x14..0x18].copy_from_slice(b"BEBF");
-        std::fs::write(dir.join("ie2glace.sav"), ice).unwrap();
-        std::fs::write(dir.join("ie2.sav"), save(Some(3), true)).unwrap();
+        std::fs::write(dir.join("ie2blizzard.sav"), ice).unwrap();
+        std::fs::write(dir.join("ie2firestorm.sav"), save(Some(3), true)).unwrap();
         let (fire, ice) = (list_for(&dir, "BEEF"), list_for(&dir, "BEBF"));
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(fire.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["ie2.sav"]);
-        assert_eq!((ice[0].id.as_str(), ice[0].summary.chapter, ice.len()), ("ie2glace.sav", 5, 1));
+        assert_eq!(fire.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["ie2firestorm.sav"]);
+        assert_eq!((ice[0].id.as_str(), ice[0].summary.chapter, ice.len()), ("ie2blizzard.sav", 5, 1));
         assert_eq!(ice[0].summary.code, "BEBF");
     }
 

@@ -670,7 +670,7 @@
       "removeFailed": "Could not remove {{id}}: {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2.ini",
+      "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini",
       "sameFolder": "This is already the data folder",
       "settingsFailed": "Could not copy the settings: {{detail}}"
     },

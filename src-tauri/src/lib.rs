@@ -14,6 +14,7 @@ pub mod mods;
 pub mod music;
 pub mod paths;
 pub mod prepare;
+pub mod rename;
 pub mod saves;
 pub mod settings;
 pub mod shots;
@@ -42,7 +43,7 @@ fn root() -> PathBuf {
 /// The game is running (started by this launcher).
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
-/// The game's settings shown in Settings (`ie2.ini`), `"section.key" → value`.
+/// The game's settings shown in Settings (`ie2firestorm.ini`), `"section.key" → value`.
 #[tauri::command]
 fn game_settings() -> std::collections::BTreeMap<String, String> {
     game_settings::read(&root())
@@ -130,7 +131,7 @@ fn cartridge_file(d: &paths::Paths) -> PathBuf {
     cartridge::VERSIONS.iter().map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
 }
 
-/// The save the game will use (`[game] save` in `ie2.ini`).
+/// The save the game will use (`[game] save` in `ie2firestorm.ini`).
 #[tauri::command]
 fn current_save() -> Option<String> {
     game::current_save(&root())
@@ -166,15 +167,18 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         Some(s) => game::choose_save(&root, s).map(|()| s.clone()),
         None => game::new_save(&root),
     };
-    // The version's data pack says which version the game plays (ie2.pak, ie2glace.pak).
+    // The version's data pack says which version the game plays (ie2firestorm.pak, ie2blizzard.pak).
     let pak = prepare::pak(&d, game::version());
+    // A game built from a kit older than the version's file names (ie2firestorm.ini) still
+    // reads ie2.ini: it is given the version's settings file instead.
+    let old_kit = prepare::Sdk::open(prepare::sdk_dir(&d)).is_some_and(|s| !s.version_files);
     let started = chosen.and_then(|name| {
-        std::process::Command::new(&exe)
-            .arg(&pak)
-            .current_dir(d.game())
-            .env("NTR_DATA_DIR", &d.data)
-            .env("NTR_SHOTS_DIR", &d.shots)
-            .spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.arg(&pak).current_dir(d.game()).env("NTR_DATA_DIR", &d.data).env("NTR_SHOTS_DIR", &d.shots);
+        if old_kit {
+            cmd.env("NTR_CONFIG", game::ini(&d.data));
+        }
+        cmd.spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
     });
     let (mut child, name) = match started {
         Ok(c) => c,
@@ -261,7 +265,7 @@ fn sync_builtin_mods() {
     }
 }
 
-/// Enables or disables a mod (the `[mods] enabled` list in `ie2.ini`).
+/// Enables or disables a mod (the `[mods] enabled` list in `ie2firestorm.ini`).
 #[tauri::command]
 fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
     mods::set_enabled(&root(), &id, on)
@@ -623,6 +627,9 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             updates::cleanup_old_exe(&dirs());
+            // The files of older versions get their version's name (rename.rs), before anything
+            // reads them.
+            rename::at_startup(&dirs());
             // The version shown: the one played last (before anything reads the player's files).
             game::set_version(prepare::pick_version(&dirs()));
             sync_dev_kit();

@@ -18,7 +18,7 @@ const NAME: &str = if cfg!(target_os = "linux") { "ie-recomp" } else { "IE Recom
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Paths {
-    /// Settings (`ie2.ini`), `saves/`, `mods/`, `savestates/`, `logs/`, `backups/`.
+    /// Settings (`ie2firestorm.ini`), `saves/`, `mods/`, `savestates/`, `logs/`, `backups/`.
     pub data: PathBuf,
     /// The screenshots.
     pub shots: PathBuf,
@@ -67,15 +67,16 @@ impl Paths {
         self.data.join("backups")
     }
 
-    /// The illustrations read from the cartridge (art.rs).
-    pub fn art(&self) -> PathBuf {
-        self.local.join("art")
+    /// A version's illustrations, read from its own cartridge (art.rs): `art-ie2firestorm/`,
+    /// `art-ie2blizzard/`.
+    pub fn art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
+        self.local.join(format!("art-{}", v.stem))
     }
 
-    /// A version's illustrations, read from its own cartridge: `art/` for Tempête de Feu (as
-    /// before), `art-ie2glace/` for Tempête de Glace.
-    pub fn art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
-        if v.code == crate::cartridge::VERSIONS[0].code { self.art() } else { self.local.join(format!("art-{}", v.stem)) }
+    /// Where older launchers put a version's illustrations: `art/` for Tempête de Feu,
+    /// `art-ie2glace/` for Tempête de Glace (rename.rs).
+    pub fn old_art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
+        if v.code == crate::cartridge::VERSIONS[0].code { self.local.join("art") } else { self.local.join(format!("art-{}", v.old_stem)) }
     }
 
     /// The track of the launcher's music being played, decoded from the cartridge (music.rs).

@@ -4,7 +4,7 @@ How to play **Inazuma Eleven Recomp** once it is installed (installation: see th
 
 ## Controls
 
-Every key and button can be changed in the game's pause menu (Controls and Shortcuts pages), or in `ie2.ini`.
+Every key and button can be changed in the game's pause menu (Controls and Shortcuts pages), or in `ie2firestorm.ini` (`ie2blizzard.ini` for Blizzard).
 
 ### Keyboard
 

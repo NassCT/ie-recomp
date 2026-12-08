@@ -1,5 +1,5 @@
 //! The editor (roadmap 4.3.b): the players and the special techniques of IE2, read from the
-//! player's copied cartridge (`cartridge/ie2.nds`), changed in the launcher and kept as a mod,
+//! player's copied cartridge (`cartridge/ie2firestorm.nds`), changed in the launcher and kept as a mod,
 //! `mods/editor/`. The mod holds BPS patches over the game's tables (`files/data_iz/logic/fr/
 //! *.dat.bps`), so it carries no game data and can be shared, plus `editor.json`, the edited
 //! records, which the editor reads back. The formats are those of the engine's
@@ -732,7 +732,7 @@ pub fn bps_apply(patch: &[u8], source: &[u8]) -> Option<Vec<u8>> {
 
 // ---------- the mod ----------
 
-/// `cartridge` is the copy of a cartridge (`cartridge/ie2.nds`): the versions share these tables.
+/// `cartridge` is the copy of a cartridge (`cartridge/ie2firestorm.nds`): the versions share these tables.
 fn read_rom(cartridge: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(cartridge).map_err(|_| fail("editor.noCartridge").into())
 }

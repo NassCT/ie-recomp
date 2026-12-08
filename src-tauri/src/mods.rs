@@ -1,7 +1,7 @@
 //! Mods (roadmap 2.3.e-4): one folder or `.zip` per mod in `mods/`, described by its `mod.ini`
 //! (`[mod] name, version, author, description`), like the old launcher (`launcher/mods.cpp`,
 //! format in ie2-recomp's `docs/modding/MODS.md`). The enabled mods and their order are in
-//! `ie2.ini`: `[mods] enabled = a,b.zip` (the name of the folder or .zip).
+//! `ie2firestorm.ini`: `[mods] enabled = a,b.zip` (the name of the folder or .zip).
 
 use crate::error::fail;
 use crate::game;
@@ -63,7 +63,7 @@ fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
     Some(text)
 }
 
-/// The enabled mods, in their order (`[mods] enabled` in `ie2.ini`).
+/// The enabled mods, in their order (`[mods] enabled` in `ie2firestorm.ini`).
 pub fn enabled_list(root: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(game::ini(root)).unwrap_or_default();
     game::ini_get(&text, "mods", "enabled")
@@ -99,7 +99,7 @@ pub fn list(root: &Path) -> Vec<ModInfo> {
     out
 }
 
-/// Enables or disables a mod: the list in `ie2.ini` is rewritten (an enabled mod goes last).
+/// Enables or disables a mod: the list in `ie2firestorm.ini` is rewritten (an enabled mod goes last).
 pub fn set_enabled(root: &Path, id: &str, on: bool) -> Result<(), String> {
     if !list(root).iter().any(|m| m.id == id) {
         return Err(fail("mods.notInFolder").with("id", id).into());
@@ -387,7 +387,7 @@ mod tests {
         zip_mod(&r, "font-hd.zip", "font-hd/mod.ini", "[mod]\nname = Font HD\nversion = 0.4\n");
         folder_mod(&r, "no-name", "[mod]\nversion = 1\n");
         std::fs::create_dir_all(r.join("mods").join("not-a-mod")).unwrap();
-        std::fs::write(r.join("ie2.ini"), "[mods]\nenabled = font-hd.zip, absent\n").unwrap();
+        std::fs::write(r.join("ie2firestorm.ini"), "[mods]\nenabled = font-hd.zip, absent\n").unwrap();
         let l = list(&r);
         std::fs::remove_dir_all(&r).unwrap();
         let ids: Vec<&str> = l.iter().map(|m| m.id.as_str()).collect();
@@ -404,7 +404,7 @@ mod tests {
         folder_mod(&r, "english", "[mod]\nname = English\ntype = translation\nlanguage = en\n");
         folder_mod(&r, "espanol", "[mod]\nname = Español\ntype = translation\nlanguage = es\n");
         folder_mod(&r, "hd", "[mod]\nname = HD\n");
-        std::fs::write(r.join("ie2.ini"), "[mods]\nenabled = hd,espanol\n").unwrap();
+        std::fs::write(r.join("ie2firestorm.ini"), "[mods]\nenabled = hd,espanol\n").unwrap();
         assert_eq!(list(&r).iter().find(|m| m.id == "english").unwrap().language, "en");
         assert_eq!(list(&r).iter().find(|m| m.id == "hd").unwrap().language, "");
         set_translation(&r, Some("english")).unwrap();
@@ -420,14 +420,14 @@ mod tests {
         let r = root("enable");
         folder_mod(&r, "a", "[mod]\nname = A\n");
         zip_mod(&r, "b.zip", "mod.ini", "[mod]\nname = B\n");
-        std::fs::write(r.join("ie2.ini"), "[game]\nsave = x.sav\n\n[mods]\nenabled =\n").unwrap();
+        std::fs::write(r.join("ie2firestorm.ini"), "[game]\nsave = x.sav\n\n[mods]\nenabled =\n").unwrap();
         set_enabled(&r, "b.zip", true).unwrap();
         set_enabled(&r, "a", true).unwrap();
         assert_eq!(enabled_list(&r), ["b.zip", "a"]);
         set_enabled(&r, "b.zip", false).unwrap();
         assert_eq!(enabled_list(&r), ["a"]);
         assert!(set_enabled(&r, "unknown", true).is_err());
-        let ini = std::fs::read_to_string(r.join("ie2.ini")).unwrap();
+        let ini = std::fs::read_to_string(r.join("ie2firestorm.ini")).unwrap();
         std::fs::remove_dir_all(&r).unwrap();
         assert!(ini.contains("save = x.sav"));
     }
