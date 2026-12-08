@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **Discord button on the presence**: friends see « Discord » (joins the IE Recomp server) and « Get IE Recomp » (download page) under your status, in the launcher and in the game. They replace « Join », which only said that multiplayer is coming.
 - **New Discord invitation**: the README and the FAQ link to the rebuilt IE Recomp server (discord.gg/f9UvJyygQt); the old invitation no longer works.
 - **Scrollbars in the launcher's style**: thin, rounded, cyan on hover, everywhere something scrolls, instead of the browser's white bar with arrows.
 - **Settings › Updates › Check shows that it worked**: the button reads « Checking… » while it asks GitHub, then the line shows the time of the check. Before, it refreshed silently and looked like it did nothing.
