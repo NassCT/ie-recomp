@@ -7,7 +7,9 @@
 //! | screenshots                              | `Pictures\IE Recomp`      | `~/Pictures/IE Recomp`        | `~/Pictures/IE Recomp`                    |
 //! | copied cartridge, prepared game          | `%LOCALAPPDATA%\IE Recomp`| `~/.local/share/ie-recomp`    | `~/Library/Application Support/IE Recomp` |
 //!
-//! `IE_RECOMP_DIR` puts everything in a single folder (development and tests).
+//! `IE_RECOMP_DIR` puts everything in a single folder (development and tests); with
+//! `IE_RECOMP_DEV_KIT` (updates.rs), a kit built by hand, the developer tests a kit there before
+//! publishing it, away from the real saves.
 
 use std::path::PathBuf;
 

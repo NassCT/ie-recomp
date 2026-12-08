@@ -26,11 +26,16 @@ const EXE: &str = if cfg!(windows) { ".exe" } else { "" };
 /// The kit and compiler that built the game (in the local folder).
 const STAMP: &str = "game.version";
 
-/// The kit: `IE_SDK_DIR` (development), otherwise `sdk/` next to the launcher if there is one,
+/// The kit: `IE_SDK_DIR` (development: a kit folder read in place, nothing else changes),
+/// otherwise `kit/` in the local folder when `IE_RECOMP_DEV_KIT` gives a development kit
+/// (installed there, updates.rs), otherwise `sdk/` next to the launcher if there is one,
 /// otherwise the one the launcher downloaded (`kit/` in the local folder, updates.rs).
 pub fn sdk_dir(paths: &Paths) -> PathBuf {
     if let Some(d) = std::env::var_os("IE_SDK_DIR") {
         return PathBuf::from(d);
+    }
+    if crate::updates::dev_kit_source().is_some() {
+        return crate::updates::kit_dir(paths);
     }
     let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("sdk")));
     match beside {
@@ -88,6 +93,12 @@ fn toolchain(paths: &Paths, sdk: &Sdk) -> Toolchain {
 fn stamp(paths: &Paths, sdk: &Sdk) -> String {
     let tc = toolchain(paths, sdk);
     format!("{} {}", sdk.version, if tc.dir.is_empty() { tc.cxx.display().to_string() } else { tc.dir })
+}
+
+/// The game must be rebuilt (a new development kit, even with the same version number): the
+/// stamp of the prepared game is removed, `readiness` then answers `NeedsBuild`.
+pub fn forget_build(paths: &Paths) {
+    let _ = std::fs::remove_file(paths.local.join(STAMP));
 }
 
 pub fn game_exe(paths: &Paths, sdk: &Sdk) -> PathBuf {

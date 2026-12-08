@@ -277,9 +277,7 @@ pub fn kit_dir(paths: &Paths) -> PathBuf {
 /// Puts the kit from a .zip into `kit/`: extracted beside it, then swapped in one go (a half-
 /// written kit is never used). The .zip's common folder (`ie-recomp-kit/`) is removed.
 pub fn install_kit(paths: &Paths, zip_path: &Path) -> Result<(), String> {
-    let kit = kit_dir(paths);
     let fresh = paths.local.join("kit.new");
-    let old = paths.local.join("kit.old");
     let _ = std::fs::remove_dir_all(&fresh);
     let mut archive = zip::ZipArchive::new(std::fs::File::open(zip_path).map_err(|e| e.to_string())?).map_err(|e| fail("updates.kitUnreadable").detail(e))?;
     let names: Vec<PathBuf> = (0..archive.len()).filter_map(|i| archive.by_index(i).ok()?.enclosed_name()).collect();
@@ -311,17 +309,120 @@ pub fn install_kit(paths: &Paths, zip_path: &Path) -> Result<(), String> {
             let _ = std::fs::set_permissions(&out, std::fs::Permissions::from_mode(mode));
         }
     }
+    swap_in(paths, &fresh)
+}
+
+/// The kit prepared in `kit.new` takes the place of `kit/` in one go (checked first: a kit
+/// without `version.txt` is refused and the installed one stays).
+fn swap_in(paths: &Paths, fresh: &Path) -> Result<(), String> {
+    let kit = kit_dir(paths);
+    let old = paths.local.join("kit.old");
     if !fresh.join("version.txt").is_file() {
-        let _ = std::fs::remove_dir_all(&fresh);
+        let _ = std::fs::remove_dir_all(fresh);
         return Err(fail("updates.kitIncomplete").into());
     }
     let _ = std::fs::remove_dir_all(&old);
     if kit.exists() {
         std::fs::rename(&kit, &old).map_err(|e| fail("updates.oldKitInUse").detail(e))?;
     }
-    std::fs::rename(&fresh, &kit).map_err(|e| e.to_string())?;
+    std::fs::rename(fresh, &kit).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&old);
     Ok(())
+}
+
+// ---------- the development kit ----------
+//
+// For the project's developer (docs/development.md): `IE_RECOMP_DEV_KIT` names a kit built by
+// hand with the game's `tools/release.py`, either its .zip or an unpacked kit folder. The
+// launcher then installs that kit into `kit/` whenever it differs from the one installed
+// (`kit.dev`, next to `kit/`, keeps its fingerprint), never downloads kit updates, and shows a
+// "Dev kit" badge. The launcher's own updates are unchanged. Unlike `IE_SDK_DIR` (prepare.rs),
+// which reads a kit folder in place and changes nothing else, a new dev kit rebuilds the game
+// even when its version number is the same.
+
+/// The variable naming the development kit.
+pub const DEV_KIT_VAR: &str = "IE_RECOMP_DEV_KIT";
+/// The fingerprint of the installed development kit, in the local folder.
+const DEV_STAMP: &str = "kit.dev";
+
+/// The development kit given by `IE_RECOMP_DEV_KIT`, if any.
+pub fn dev_kit_source() -> Option<PathBuf> {
+    std::env::var_os(DEV_KIT_VAR).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+fn mtime(meta: &std::fs::Metadata) -> u128 {
+    meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos())
+}
+
+/// What tells two development kits apart without reading them whole: a .zip's size and date;
+/// for a folder, the path, size and date of each of its files.
+pub fn dev_fingerprint(src: &Path) -> Result<String, String> {
+    let meta = std::fs::metadata(src).map_err(|_| fail("updates.devKitMissing").with("path", src.display()))?;
+    if meta.is_file() {
+        return Ok(format!("zip {} {}", meta.len(), mtime(&meta)));
+    }
+    let mut files = Vec::new();
+    let mut stack = vec![src.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for e in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+            let Ok(m) = e.metadata() else { continue };
+            if m.is_dir() {
+                stack.push(e.path());
+            } else {
+                let rel = e.path().strip_prefix(src).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+                files.push(format!("{rel}\t{}\t{}", m.len(), mtime(&m)));
+            }
+        }
+    }
+    files.sort();
+    let mut h = Sha256::new();
+    for f in &files {
+        h.update(f.as_bytes());
+        h.update(b"\n");
+    }
+    Ok(format!("dir {}", h.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>()))
+}
+
+fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)?.flatten() {
+        let dest = to.join(e.file_name());
+        if e.file_type()?.is_dir() {
+            copy_tree(&e.path(), &dest)?;
+        } else {
+            std::fs::copy(e.path(), &dest)?;
+        }
+    }
+    Ok(())
+}
+
+/// Installs the development kit `src` (a .zip or a kit folder) if it differs from the installed
+/// one; returns its version when it was installed, `None` when nothing changed. The game is then
+/// rebuilt as after a kit update: the stamp of the prepared game is removed (prepare.rs).
+pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String> {
+    let print = dev_fingerprint(src)?;
+    let stamp = paths.local.join(DEV_STAMP);
+    let installed = kit_dir(paths).join("version.txt").is_file();
+    if installed && std::fs::read_to_string(&stamp).is_ok_and(|s| s.trim() == print) {
+        return Ok(None);
+    }
+    std::fs::create_dir_all(&paths.local).map_err(|e| e.to_string())?;
+    if src.is_dir() {
+        let fresh = paths.local.join("kit.new");
+        let _ = std::fs::remove_dir_all(&fresh);
+        copy_tree(src, &fresh).map_err(|e| fail("updates.devKitFailed").detail(e))?;
+        swap_in(paths, &fresh)?;
+    } else {
+        install_kit(paths, src)?;
+    }
+    std::fs::write(&stamp, &print).map_err(|e| e.to_string())?;
+    crate::prepare::forget_build(paths);
+    Ok(Some(std::fs::read_to_string(kit_dir(paths).join("version.txt")).unwrap_or_default().trim().to_string()))
+}
+
+/// The kit in `kit/` is a development kit (installed by `sync_dev_kit`).
+pub fn is_dev_kit_installed(paths: &Paths) -> bool {
+    paths.local.join(DEV_STAMP).is_file()
 }
 
 /// Where an update stands, for the screen.
@@ -334,6 +435,9 @@ pub struct Step {
 
 /// Downloads and installs the latest kit; returns its version.
 pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
+    if dev_kit_source().is_some() {
+        return Err(fail("updates.devKit").into());
+    }
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Kit)?.ok_or(fail("updates.noGameRelease"))?;
     let asset = rel.kit_asset().ok_or_else(|| fail("updates.noKitForSystem").with("version", &rel.tag_name))?.clone();
@@ -342,6 +446,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     report(Step { step: "install", progress: -1.0 });
     install_kit(paths, &zip)?;
     let _ = std::fs::remove_file(&zip);
+    let _ = std::fs::remove_file(paths.local.join(DEV_STAMP)); // a published kit again
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
 }
 
@@ -513,6 +618,60 @@ mod tests {
     fn real_api() {
         let list = releases().unwrap();
         eprintln!("{} releases; kit {:?}; launcher {:?}", list.len(), latest_of(&list, Kind::Kit).map(|r| r.tag_name), latest_of(&list, Kind::Launcher).map(|r| r.tag_name));
+    }
+
+    /// IE_RECOMP_DEV_KIT: a .zip or a folder, installed once per change, and the game rebuilt.
+    #[test]
+    fn dev_kit() {
+        let d = std::env::temp_dir().join(format!("ie-devkit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let paths = Paths::single(d.join("dev"));
+        let built = paths.local.join("game.version"); // prepare.rs's stamp of the prepared game
+        let zip = d.join("ie-recomp-kit-0.4.0-linux.zip");
+        let write_zip = |version: &str| {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
+            let o = zip::write::SimpleFileOptions::default();
+            z.start_file("ie-recomp-kit/version.txt", o).unwrap();
+            z.write_all(version.as_bytes()).unwrap();
+            z.finish().unwrap();
+        };
+        // A missing kit: a clear error, nothing installed.
+        assert!(sync_dev_kit(&paths, &d.join("absent.zip")).unwrap_err().contains("updates.devKitMissing"));
+        assert!(!is_dev_kit_installed(&paths));
+
+        write_zip("0.4.0");
+        assert_eq!(sync_dev_kit(&paths, &zip).unwrap().as_deref(), Some("0.4.0"));
+        assert!(is_dev_kit_installed(&paths));
+        assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.4.0");
+        // The same .zip again: nothing to do, the prepared game stays.
+        std::fs::write(&built, "0.4.0 c++").unwrap();
+        assert_eq!(sync_dev_kit(&paths, &zip).unwrap(), None);
+        assert!(built.is_file());
+        // Rebuilt with the same version (another size): installed again, the game is rebuilt.
+        write_zip("0.4.0 ");
+        assert_eq!(sync_dev_kit(&paths, &zip).unwrap().as_deref(), Some("0.4.0"));
+        assert!(!built.exists());
+
+        // An unpacked kit folder.
+        let dir = d.join("kit-src");
+        std::fs::create_dir_all(dir.join("bin")).unwrap();
+        std::fs::write(dir.join("version.txt"), "0.4.1").unwrap();
+        std::fs::write(dir.join("bin/ntr-recomp"), "a").unwrap();
+        assert_eq!(sync_dev_kit(&paths, &dir).unwrap().as_deref(), Some("0.4.1"));
+        assert_eq!(std::fs::read(kit_dir(&paths).join("bin/ntr-recomp")).unwrap(), b"a");
+        std::fs::write(&built, "0.4.1 c++").unwrap();
+        assert_eq!(sync_dev_kit(&paths, &dir).unwrap(), None);
+        std::fs::write(dir.join("bin/ntr-recomp"), "bb").unwrap();
+        assert!(sync_dev_kit(&paths, &dir).unwrap().is_some());
+        assert_eq!(std::fs::read(kit_dir(&paths).join("bin/ntr-recomp")).unwrap(), b"bb");
+        assert!(!built.exists());
+        // A folder that is not a kit: refused, the installed one stays.
+        let empty = d.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert!(sync_dev_kit(&paths, &empty).is_err());
+        assert_eq!(std::fs::read_to_string(kit_dir(&paths).join("version.txt")).unwrap(), "0.4.1");
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

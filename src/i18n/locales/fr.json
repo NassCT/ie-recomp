@@ -276,7 +276,9 @@
       "check": "Nouvelles versions",
       "source": "Lues sur le dépôt public du launcher, sans compte",
       "checking": "Vérification…",
-      "checked": "Vérifié à {{time}}"
+      "checked": "Vérifié à {{time}}",
+      "devKit": "Kit de dev {{version}}",
+      "devKitHint": "Installé depuis IE_RECOMP_DEV_KIT : le kit n’est pas mis à jour depuis GitHub"
     },
     "language": {
       "name": "Langue",
@@ -730,7 +732,10 @@
       "noLauncherForSystem": "La version {{version}} n’a pas de launcher pour ce système",
       "installerFailed": "L’installateur ne démarre pas : {{detail}}",
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
-      "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}"
+      "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}",
+      "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
+      "devKitMissing": "Le kit de développement est introuvable : {{path}}",
+      "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}"
     },
     "links": {
       "unknown": "Lien inconnu : {{name}}",

@@ -21,10 +21,23 @@ npm install
 npm run tauri dev     # the real launcher window
 npm run dev           # only the interface, in the browser (http://localhost:1420)
 IE_RECOMP_DIR=/path/to/game npm run tauri dev   # everything in a single folder (game, saves, mods)
-IE_SDK_DIR=/path/to/kit npm run tauri dev       # your own kit, instead of the downloaded one
+IE_SDK_DIR=/path/to/kit npm run tauri dev       # a kit folder read in place, nothing else changes
+IE_RECOMP_DEV_KIT=/path/to/ie-recomp-kit-0.1.58-windows.zip npm run tauri dev   # a dev kit (below)
 ```
 
-In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates.
+### A kit you built: `IE_RECOMP_DEV_KIT`
+
+To test a game kit before publishing it, build it with the game's `tools/release.py` and point `IE_RECOMP_DEV_KIT` at the `.zip` (or at an unpacked kit folder). At startup the launcher installs it into its `kit/` folder when it differs from the one installed (size and date of the `.zip`, or of every file of the folder, kept in `kit.dev` next to `kit/`), then rebuilds the game as after a kit update, even if the version number did not change. While the variable is set, it never downloads a kit from GitHub, and Settings › Updates and Settings › About show a **Dev kit** badge. The launcher's own updates are unchanged. Restart the launcher after rebuilding the kit.
+
+`IE_SDK_DIR` is older and simpler: it reads a kit folder where it is, does not take a `.zip`, still offers the published kit updates, and only rebuilds the game when the version number changes. If both are set, `IE_SDK_DIR` wins.
+
+Use it with `IE_RECOMP_DIR` pointing at a separate folder, so that the development launcher never touches your real saves. On Windows, `scripts/dev.ps1` sets both (default folder `%LOCALAPPDATA%\IE Recomp Dev`, newest kit in `..\ie2-recomp\build\release`) and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Built` runs the exe of `npm run tauri build` instead.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
+```
+
+In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit.
 
 Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git.
 
