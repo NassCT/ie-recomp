@@ -72,6 +72,12 @@ impl Paths {
         self.local.join("art")
     }
 
+    /// A version's illustrations, read from its own cartridge: `art/` for Tempête de Feu (as
+    /// before), `art-ie2glace/` for Tempête de Glace.
+    pub fn art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
+        if v.code == crate::cartridge::VERSIONS[0].code { self.art() } else { self.local.join(format!("art-{}", v.stem)) }
+    }
+
     /// The track of the launcher's music being played, decoded from the cartridge (music.rs).
     pub fn music(&self) -> PathBuf {
         self.local.join("music")

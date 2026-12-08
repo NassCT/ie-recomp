@@ -58,10 +58,11 @@ fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Res
     Ok(out)
 }
 
-/// The launcher's Discord presence text, in the player's language (discord.rs).
+/// The launcher's Discord presence text, in the player's language (discord.rs), and the name
+/// of the version shown ("Tempête de Glace").
 #[tauri::command]
-fn discord_text(text: String) {
-    discord::set_text(text);
+fn discord_text(text: String, game: Option<String>) {
+    discord::set_text(text, game.unwrap_or_default());
 }
 
 /// The defaults of some of the game's settings (Settings, Reset).
@@ -75,10 +76,58 @@ fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
-/// The saves in the game's `saves/` folder, most recent first.
+/// The saves of the version played in the game's `saves/` folder, most recent first.
 #[tauri::command]
 fn list_saves() -> Vec<saves::SaveFile> {
-    saves::list(&root().join("saves"))
+    saves::list_for(&root().join("saves"), game::version().code)
+}
+
+// ---------- the versions of IE2 (cartridge.rs: Tempête de Feu, Tempête de Glace) ----------
+
+/// A version for the game menu.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct VersionInfo {
+    code: &'static str,
+    /// The interface's name: `games.<id>` (`fire`, `ice`).
+    id: &'static str,
+    /// Its cartridge was given: it can be played (after a preparation if needed).
+    ready: bool,
+    current: bool,
+}
+
+#[tauri::command]
+fn versions() -> Vec<VersionInfo> {
+    let d = dirs();
+    let current = game::version().code;
+    cartridge::VERSIONS
+        .iter()
+        .map(|v| VersionInfo {
+            code: v.code,
+            id: v.id,
+            ready: prepare::pak(&d, v).is_file() || prepare::cartridge_copy(&d, v).is_file(),
+            current: v.code == current,
+        })
+        .collect()
+}
+
+/// Plays another version (one whose cartridge was given): its saves, settings and mods list.
+#[tauri::command]
+fn set_version(code: String) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) || PREPARING.load(Ordering::SeqCst) {
+        return Err(fail("game.alreadyRunning").into());
+    }
+    let v = cartridge::version_of(&code).ok_or_else(|| fail("cartridge.wrongGame").with("name", "").with("code", &code))?;
+    prepare::choose_version(&dirs(), v)
+}
+
+/// The copy of the version's cartridge (any version's for what they share, such as the music).
+fn cartridge_file(d: &paths::Paths) -> PathBuf {
+    let own = prepare::cartridge_copy(d, game::version());
+    if own.is_file() {
+        return own;
+    }
+    cartridge::VERSIONS.iter().map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
 }
 
 /// The save the game will use (`[game] save` in `ie2.ini`).
@@ -117,8 +166,11 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         Some(s) => game::choose_save(&root, s).map(|()| s.clone()),
         None => game::new_save(&root),
     };
+    // The version's data pack says which version the game plays (ie2.pak, ie2glace.pak).
+    let pak = prepare::pak(&d, game::version());
     let started = chosen.and_then(|name| {
         std::process::Command::new(&exe)
+            .arg(&pak)
             .current_dir(d.game())
             .env("NTR_DATA_DIR", &d.data)
             .env("NTR_SHOTS_DIR", &d.shots)
@@ -283,24 +335,24 @@ struct Folders {
     game: String,
 }
 
-/// The folder of the illustrations read from the cartridge, once they are there.
+/// The folder of the illustrations read from the version's cartridge, once they are there.
 #[tauri::command]
 fn art_dir() -> Option<String> {
-    art::ready(&dirs().art()).map(|p| p.display().to_string())
+    art::ready(&dirs().art_of(game::version())).map(|p| p.display().to_string())
 }
 
 /// The tracks of the launcher's music found on the cartridge (music.rs).
 #[tauri::command]
 async fn music_list() -> Result<Vec<music::Entry>, String> {
     let d = dirs();
-    tauri::async_runtime::spawn_blocking(move || music::list(&d.cartridge())).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || music::list(&cartridge_file(&d))).await.map_err(|e| e.to_string())
 }
 
 /// A track of the launcher's music, decoded from the cartridge (music.rs); `None` without one.
 #[tauri::command]
 async fn music_track(id: String) -> Result<Option<String>, String> {
     let d = dirs();
-    tauri::async_runtime::spawn_blocking(move || music::track(&d.cartridge(), &d.music(), &id))
+    tauri::async_runtime::spawn_blocking(move || music::track(&cartridge_file(&d), &d.music(), &id))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -308,14 +360,14 @@ async fn music_track(id: String) -> Result<Option<String>, String> {
 /// The editor's players and special techniques (editor.rs): the game's, with the editor mod's changes.
 #[tauri::command]
 fn editor_data() -> Result<editor::Data, String> {
-    editor::data(&dirs().cartridge(), &root())
+    editor::data(&cartridge_file(&dirs()), &root())
 }
 
 /// Saves the edited players and techniques in the editor mod; returns how many it changes.
 #[tauri::command]
 fn editor_save(players: Vec<editor::Player>, techniques: Vec<editor::Technique>, teams: Vec<editor::Team>, matches: Option<Vec<editor::Match>>, items: Option<Vec<editor::Item>>, shops: Option<Vec<editor::Shop>>) -> Result<usize, String> {
     let (matches, items, shops) = (matches.unwrap_or_default(), items.unwrap_or_default(), shops.unwrap_or_default());
-    editor::save(&dirs().cartridge(), &root(), editor::Edits { players, techniques, teams, matches, items, shops })
+    editor::save(&cartridge_file(&dirs()), &root(), editor::Edits { players, techniques, teams, matches, items, shops })
 }
 
 #[tauri::command]
@@ -571,6 +623,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             updates::cleanup_old_exe(&dirs());
+            // The version shown: the one played last (before anything reads the player's files).
+            game::set_version(prepare::pick_version(&dirs()));
             sync_dev_kit();
             let join = app.handle().clone();
             discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true), move || {
@@ -580,17 +634,20 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
             // older launcher, without them: they are read now, in the background.
-            let _ = app.asset_protocol_scope().allow_directory(dirs().art(), false);
+            for v in cartridge::VERSIONS {
+                let _ = app.asset_protocol_scope().allow_directory(dirs().art_of(v), false);
+            }
             // And the track of music being played, decoded from the cartridge (music.rs).
             let _ = app.asset_protocol_scope().allow_directory(dirs().music(), false);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 sync_builtin_mods();
                 let d = dirs();
-                let rom = d.cartridge().join(cartridge::FILE);
-                if art::ready(&d.art()).is_none() && rom.is_file() {
+                let version = game::version();
+                let (rom, art_dir) = (prepare::cartridge_copy(&d, version), d.art_of(version));
+                if art::ready(&art_dir).is_none() && rom.is_file() {
                     if let Ok(bytes) = std::fs::read(&rom) {
-                        if art::extract(&bytes, &d.art()).is_ok() {
+                        if art::extract(&bytes, &art_dir).is_ok() {
                             use tauri::Emitter;
                             let _ = handle.emit("art-ready", ());
                         }
@@ -599,7 +656,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, music_list, music_track, discord_text, editor_data, editor_save, set_translation])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, game_settings_defaults, art_dir, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

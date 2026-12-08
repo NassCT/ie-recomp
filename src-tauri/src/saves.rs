@@ -2,7 +2,8 @@
 //! directly by the launcher (roadmap 2.3.e-4).
 //!
 //! Format (no game data here, only where the fields are):
-//!   0x00  CRC32 of bytes 4..0x3F, then "INAZUMA2_" and the game code
+//!   0x00  CRC32 of bytes 4..0x3F, then "INAZUMA2_" and the game code (at 0x14: BEEF for
+//!         Tempête de Feu, BEBF for Tempête de Glace; the launcher lists a version's saves only)
 //!   0x40  CRC32 of bytes 0x44..0xBF, then at 0x50: play time in frames (u32),
 //!         chapter, level, ?, roster size; player name at 0x5C (Shift-JIS), team at 0x74
 //! Chapter: 1 to 10 as is; beyond that, the story is finished (the game shows 10 and a bolt).
@@ -22,6 +23,8 @@ pub struct Summary {
     pub empty: bool,
     /// Valid, but unreadable (wrong checksum).
     pub unknown: bool,
+    /// The game code of the version that made it (`BEEF`, `BEBF`).
+    pub code: String,
     pub play_frames: u32,
     pub chapter: u8,
     pub finished: bool,
@@ -67,6 +70,7 @@ pub fn read(data: &[u8]) -> Summary {
         return s;
     }
     s.valid = true;
+    s.code = String::from_utf8_lossy(&data[0x14..0x18]).into_owned();
     let block = &data[0x40..0xC0];
     if block.iter().all(|&b| b == 0xFF) {
         return s; // never saved
@@ -127,6 +131,11 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
         return Ok(());
     }
     std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| fail("saves.labelFailed").detail(e).into())
+}
+
+/// The saves of a version (its game code): the others are the other version's.
+pub fn list_for(dir: &Path, code: &str) -> Vec<SaveFile> {
+    list(dir).into_iter().filter(|s| s.summary.code == code).collect()
 }
 
 /// The `.sav` saves of a folder (unreadable files or those of another game are ignored).
@@ -354,6 +363,22 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(l.len(), 1);
         assert_eq!((l[0].id.as_str(), l[0].summary.chapter), ("a.sav", 3));
+    }
+
+    /// Each version lists its own saves, by the game code inside them.
+    #[test]
+    fn folder_per_version() {
+        let dir = std::env::temp_dir().join(format!("ie2-saves-ice-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut ice = save(Some(5), true);
+        ice[0x14..0x18].copy_from_slice(b"BEBF");
+        std::fs::write(dir.join("ie2glace.sav"), ice).unwrap();
+        std::fs::write(dir.join("ie2.sav"), save(Some(3), true)).unwrap();
+        let (fire, ice) = (list_for(&dir, "BEEF"), list_for(&dir, "BEBF"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(fire.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["ie2.sav"]);
+        assert_eq!((ice[0].id.as_str(), ice[0].summary.chapter, ice.len()), ("ie2glace.sav", 5, 1));
+        assert_eq!(ice[0].summary.code, "BEBF");
     }
 
     #[test]

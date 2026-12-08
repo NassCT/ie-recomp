@@ -7,16 +7,17 @@
 //! into the player's local folder (`%LOCALAPPDATA%\IE Recomp`):
 //!
 //! ```text
-//! cartridge/ie2.nds         the cartridge copy
+//! cartridge/ie2.nds         the cartridge copy (ie2glace.nds for Tempête de Glace)
 //! modules/                  the code extracted by `ntr-recomp extract` (arm9, arm9_overlays) and "ok"
-//! game/                     ie2(.exe), ie2.pak, SDL3, achievements/: the ready game
+//! game/                     ie2(.exe), ie2.pak (and ie2glace.pak), SDL3, achievements/: the ready game
 //! tools/                    the compiler (Windows)
 //! build/                    the work in progress (erased at the end)
 //! game.version              the kit and compiler that built game/
 //! ```
 
+use crate::cartridge::{Version, VERSIONS};
 use crate::error::fail;
-use crate::{cartridge, paths::Paths};
+use crate::{cartridge, game, paths::Paths, settings};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -117,11 +118,45 @@ pub enum Readiness {
     Ready,
 }
 
+/// A version's data pack: `game/ie2.pak`, `game/ie2glace.pak`.
+pub fn pak(paths: &Paths, v: &Version) -> PathBuf {
+    paths.game().join(format!("{}.pak", v.stem))
+}
+
+/// A version's copy of the cartridge: `cartridge/ie2.nds`, `cartridge/ie2glace.nds`.
+pub fn cartridge_copy(paths: &Paths, v: &Version) -> PathBuf {
+    paths.cartridge().join(cartridge::file(v))
+}
+
+/// The version the launcher shows when it starts: the one chosen last (`launcher.json`), else
+/// the first one prepared or with a cartridge (Tempête de Feu for an older installation).
+pub fn pick_version(paths: &Paths) -> &'static Version {
+    let chosen = settings::load(&paths.data).version.as_deref().and_then(cartridge::version_of);
+    let has = |v: &&Version| pak(paths, v).is_file() || cartridge_copy(paths, v).is_file();
+    chosen.filter(has).or_else(|| VERSIONS.iter().find(has)).unwrap_or(&VERSIONS[0])
+}
+
+/// Plays this version from now on, and remembers it for the next start.
+pub fn choose_version(paths: &Paths, v: &'static Version) -> Result<(), String> {
+    game::set_version(v);
+    let mut conf = settings::load(&paths.data);
+    if conf.version.as_deref() == Some(v.code) {
+        return Ok(());
+    }
+    conf.version = Some(v.code.to_string());
+    settings::save(&paths.data, &conf)
+}
+
 pub fn readiness(paths: &Paths, sdk: Option<&Sdk>) -> Readiness {
+    readiness_of(paths, sdk, game::version())
+}
+
+/// Where a version stands. The executable is the same for every version: only the data pack
+/// (and, to make it, the cartridge) is the version's own.
+pub fn readiness_of(paths: &Paths, sdk: Option<&Sdk>, v: &Version) -> Readiness {
     let Some(sdk) = sdk else { return Readiness::NoSdk };
-    let pak = paths.game().join(format!("{}.pak", sdk.stem));
-    let has_data = pak.is_file() && paths.local.join("modules").join("ok").is_file();
-    if !has_data && !paths.cartridge().join(cartridge::FILE).is_file() {
+    let has_data = pak(paths, v).is_file() && paths.local.join("modules").join("ok").is_file();
+    if !has_data && !cartridge_copy(paths, v).is_file() {
         return Readiness::NeedsCartridge;
     }
     if !has_data || !game_exe(paths, sdk).is_file() || read(&paths.local.join(STAMP)) != stamp(paths, sdk) {
@@ -177,17 +212,23 @@ fn log(paths: &Paths, text: &str) {
     }
 }
 
-/// Cartridge → copy, data pack, code modules.
-fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Result<(), String> {
+/// Cartridge → copy, data pack, code modules; the cartridge's version.
+fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Result<&'static Version, String> {
     step(report, "read", -1.0);
     let rom = std::fs::read(from).map_err(|e| fail("prepare.cartridgeReadFailed").detail(e))?;
     let checked = cartridge::check(&rom, &mut |p| step(report, "verify", p))?;
+    let version = cartridge::version_of(&checked.code).ok_or_else(|| fail("cartridge.unknown").with("sha1", &checked.sha1))?;
+    // Another version's code is made the first one's by "ntr-recomp extract" with the kit's
+    // code_variants.tsv (the same executable): an older kit does not have it.
+    let variants = sdk.dir.join("code_variants.tsv");
+    if version.code != VERSIONS[0].code && !variants.is_file() {
+        return Err(fail("prepare.kitTooOld").into());
+    }
     step(report, "copy", -1.0);
-    let copy = cartridge::copy_in(&paths.cartridge(), from, &rom)?;
-    let pak = paths.game().join(format!("{}.pak", sdk.stem));
-    cartridge::write_pak(&rom, &checked.sha1, &pak, &mut |p| step(report, "pack", p))?;
-    // The launcher's illustrations (art.rs): a failure only leaves the gradients.
-    if let Err(e) = crate::art::extract(&rom, &paths.art()) {
+    let copy = cartridge::copy_in(&paths.cartridge(), from, &rom, version)?;
+    cartridge::write_pak(&rom, &checked.sha1, &pak(paths, version), &mut |p| step(report, "pack", p))?;
+    // The launcher's illustrations (art.rs), each version's own: a failure only leaves the gradients.
+    if let Err(e) = crate::art::extract(&rom, &paths.art_of(version)) {
         log(paths, &format!("[art] {e}"));
     }
     drop(rom);
@@ -199,7 +240,11 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Re
     let dsprot = sdk.dir.join("dsprot.tsv");
     let (tag, command) = if dsprot.is_file() {
         let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
-        ("ntr-recomp extract", vec![s(&recomp), "extract".into(), s(&copy), s(&extract), s(&dsprot)])
+        let mut args = vec![s(&recomp), "extract".into(), s(&copy), s(&extract), s(&dsprot)];
+        if variants.is_file() {
+            args.push(s(&variants));
+        }
+        ("ntr-recomp extract", args)
     } else {
         let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
         ("dsd", vec![s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)])
@@ -215,7 +260,9 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Re
         std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| fail("fs.writeFailed").with("path", modules.display()).detail(e))?;
     }
     let _ = std::fs::remove_dir_all(&extract); // the rest is already in the pack
-    std::fs::write(modules.join("ok"), format!("{}\n", sdk.version)).map_err(|e| e.to_string())
+    std::fs::write(modules.join("ok"), format!("{}\n", sdk.version)).map_err(|e| e.to_string())?;
+    log(paths, &format!("[cartridge] {} ({}), {}", version.code, checked.region, checked.sha1));
+    Ok(version)
 }
 
 /// Windows: downloads once the compiler pinned in `toolchain.txt` and checks its SHA-256.
@@ -453,14 +500,19 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 }
 
 /// Everything needed for the game to be ready. `cartridge`: the cartridge the player just gave
-/// (otherwise the copy already made, if the modules are missing).
+/// (otherwise the copy already made, if the modules are missing). The cartridge given says
+/// which version is played from now on (Tempête de Feu or de Glace).
 pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let started = std::time::Instant::now();
     log(paths, &format!("--- preparation, kit {}", sdk.version));
-    let copy = paths.cartridge().join(cartridge::FILE);
-    let has_data = paths.game().join(format!("{}.pak", sdk.stem)).is_file() && paths.local.join("modules/ok").is_file();
+    let current = game::version();
+    let copy = cartridge_copy(paths, current);
+    let has_data = pak(paths, current).is_file() && paths.local.join("modules/ok").is_file();
     if let Some(from) = cartridge {
-        import_cartridge(paths, sdk, from, report)?;
+        let version = import_cartridge(paths, sdk, from, report)?;
+        if let Err(e) = choose_version(paths, version) {
+            log(paths, &format!("[version] {e}"));
+        }
     } else if !has_data {
         if !copy.is_file() {
             return Err(fail("prepare.cartridgeMissing").into());
@@ -493,9 +545,10 @@ mod tests {
         let sdk = Sdk::open(d.join("sdk")).unwrap();
         assert_eq!((sdk.game.as_str(), sdk.stem.as_str()), ("ie2fr", "ie2"));
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::NeedsCartridge);
+        let fire = &VERSIONS[0];
         std::fs::create_dir_all(paths.cartridge()).unwrap();
-        std::fs::write(paths.cartridge().join(cartridge::FILE), b"x").unwrap();
-        assert_eq!(readiness(&paths, Some(&sdk)), Readiness::NeedsBuild);
+        std::fs::write(cartridge_copy(&paths, fire), b"x").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsBuild);
         // Game built with this kit: ready; another kit (update): to rebuild.
         std::fs::create_dir_all(paths.game()).unwrap();
         std::fs::create_dir_all(paths.local.join("modules")).unwrap();
@@ -503,9 +556,35 @@ mod tests {
         std::fs::write(paths.game().join("ie2.pak"), b"p").unwrap();
         std::fs::write(game_exe(&paths, &sdk), b"e").unwrap();
         std::fs::write(paths.local.join(STAMP), stamp(&paths, &sdk)).unwrap();
-        assert_eq!(readiness(&paths, Some(&sdk)), Readiness::Ready);
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::Ready);
+        // Tempête de Glace: the same executable, but its own cartridge and data pack.
+        let ice = cartridge::version_of("BEBF").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::NeedsCartridge);
+        std::fs::write(cartridge_copy(&paths, ice), b"x").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::NeedsBuild);
+        std::fs::write(paths.game().join("ie2glace.pak"), b"p").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::Ready);
         std::fs::write(d.join("sdk/version.txt"), "0.3.0\n").unwrap();
-        assert_eq!(readiness(&paths, Sdk::open(d.join("sdk")).as_ref()), Readiness::NeedsBuild);
+        assert_eq!(readiness_of(&paths, Sdk::open(d.join("sdk")).as_ref(), fire), Readiness::NeedsBuild);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// The version shown at start: the one chosen last if it is there, else the first one there.
+    #[test]
+    fn version_at_start() {
+        let d = std::env::temp_dir().join(format!("ie-prep-version-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        assert_eq!(pick_version(&paths).code, "BEEF");
+        std::fs::create_dir_all(paths.game()).unwrap();
+        std::fs::write(paths.game().join("ie2glace.pak"), b"p").unwrap();
+        assert_eq!(pick_version(&paths).code, "BEBF"); // only Tempête de Glace is there
+        std::fs::write(paths.game().join("ie2.pak"), b"p").unwrap();
+        assert_eq!(pick_version(&paths).code, "BEEF");
+        let mut conf = settings::load(&paths.data);
+        conf.version = Some("BEBF".into());
+        settings::save(&paths.data, &conf).unwrap();
+        assert_eq!(pick_version(&paths).code, "BEBF");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -527,6 +606,7 @@ mod tests {
         prepare(&paths, &sdk, Some(&rom), &report, &cancel).unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::Ready);
         assert!(game_exe(&paths, &sdk).is_file());
+        assert!(pak(&paths, game::version()).is_file());
     }
 
     #[test]

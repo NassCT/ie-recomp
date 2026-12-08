@@ -1,18 +1,43 @@
 //! Starting the game (roadmap 2.3.e-4), like the old C++ launcher (`launcher/main.cpp`, `play`):
 //! the chosen save is written to `ie2.ini` (`[game] save = <file in saves/>`, read by the game
 //! at startup), then the game `ie2` (`ie2.exe` on Windows) is started from its folder.
+//!
+//! The same executable plays both versions of IE2 (cartridge.rs, `VERSIONS`); the files of the
+//! player depend on the version chosen (`set_version`): `ie2.ini` and `ie2.sav` for Tempête de
+//! Feu, `ie2glace.ini` and `ie2glace.sav` for Tempête de Glace.
 
+use crate::cartridge::{Version, VERSIONS};
 use crate::error::fail;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
+/// The executable's name, the same for every version.
 pub const STEM: &str = "ie2";
+
+/// The version the launcher shows and plays (an index in `VERSIONS`).
+static VERSION: AtomicUsize = AtomicUsize::new(0);
+
+pub fn version() -> &'static Version {
+    &VERSIONS[VERSION.load(Ordering::SeqCst).min(VERSIONS.len() - 1)]
+}
+
+pub fn set_version(v: &Version) {
+    if let Some(i) = VERSIONS.iter().position(|x| x.code == v.code) {
+        VERSION.store(i, Ordering::SeqCst);
+    }
+}
 
 pub fn exe(root: &Path) -> PathBuf {
     root.join(if cfg!(windows) { format!("{STEM}.exe") } else { STEM.to_string() })
 }
 
+/// The settings of the version played (`ie2.ini`, `ie2glace.ini`).
 pub fn ini(root: &Path) -> PathBuf {
-    root.join(format!("{STEM}.ini"))
+    ini_of(root, version())
+}
+
+pub fn ini_of(root: &Path, v: &Version) -> PathBuf {
+    root.join(format!("{}.ini", v.stem))
 }
 
 /// The value of `key` in the `[section]` section of an .ini file (`;` comments ignored).
@@ -74,24 +99,37 @@ pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
 
 /// The save the game will use (the one in `ie2.ini`), if set.
 pub fn current_save(root: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(ini(root)).ok()?;
+    current_save_of(root, version())
+}
+
+pub fn current_save_of(root: &Path, v: &Version) -> Option<String> {
+    let text = std::fs::read_to_string(ini_of(root, v)).ok()?;
     ini_get(&text, "game", "save").filter(|s| !s.is_empty())
 }
 
 /// Writes the chosen save to `ie2.ini`. The name must be a file in `saves/`.
 pub fn choose_save(root: &Path, save: &str) -> Result<(), String> {
+    choose_save_of(root, save, version())
+}
+
+pub fn choose_save_of(root: &Path, save: &str, v: &Version) -> Result<(), String> {
     if save.is_empty() || save.contains(['/', '\\']) || save.contains("..") || !root.join("saves").join(save).is_file() {
         return Err(fail("saves.notASave").with("id", save).into());
     }
-    let path = ini(root);
+    let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
-/// A new game: a free file in `saves/` (`ie2.sav`, otherwise `ie2-1.sav`…), written to `ie2.ini`.
-/// The game starts a fresh game and saves it there. A file the game created without ever being
-/// saved (game quit right away) is reused, not multiplied.
+/// A new game: a free file in `saves/` (`ie2.sav`, otherwise `ie2-1.sav`…; `ie2glace.sav` for
+/// Tempête de Glace), written to `ie2.ini`. The game starts a fresh game and saves it there. A
+/// file the game created without ever being saved (game quit right away) is reused, not
+/// multiplied; one of the other version is never taken.
 pub fn new_save(root: &Path) -> Result<String, String> {
+    new_save_of(root, version())
+}
+
+pub fn new_save_of(root: &Path, v: &Version) -> Result<String, String> {
     let dir = root.join("saves");
     let free = |f: &str| match std::fs::read(dir.join(f)) {
         Err(_) => true,
@@ -100,9 +138,10 @@ pub fn new_save(root: &Path) -> Result<String, String> {
             s.valid && s.empty
         }
     };
-    let first = format!("{STEM}.sav");
-    let name = if free(&first) { first } else { (1..).map(|n| format!("{STEM}-{n}.sav")).find(|f| free(f)).unwrap() };
-    let path = ini(root);
+    let stem = v.stem;
+    let first = format!("{stem}.sav");
+    let name = if free(&first) { first } else { (1..).map(|n| format!("{stem}-{n}.sav")).find(|f| free(f)).unwrap() };
+    let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
     std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
@@ -131,6 +170,22 @@ mod tests {
         std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
         assert_eq!(new_save(&d).unwrap(), "ie2-1.sav");
         assert_eq!(current_save(&d).as_deref(), Some("ie2-1.sav"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// Tempête de Glace has its own settings and saves: a new game never takes Tempête de Feu's.
+    #[test]
+    fn new_game_per_version() {
+        let d = std::env::temp_dir().join(format!("ie-new-game-ice-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (fire, ice) = (&VERSIONS[0], crate::cartridge::version_of("BEBF").unwrap());
+        assert_eq!(new_save_of(&d, fire).unwrap(), "ie2.sav");
+        std::fs::create_dir_all(d.join("saves")).unwrap();
+        std::fs::write(d.join("saves/ie2.sav"), crate::saves::tests_save()).unwrap();
+        assert_eq!(new_save_of(&d, ice).unwrap(), "ie2glace.sav");
+        assert_eq!(current_save_of(&d, ice).as_deref(), Some("ie2glace.sav"));
+        assert_eq!(current_save_of(&d, fire).as_deref(), Some("ie2.sav"));
+        assert!(ini_of(&d, ice).ends_with("ie2glace.ini") && ini_of(&d, fire).ends_with("ie2.ini"));
         std::fs::remove_dir_all(&d).unwrap();
     }
 

@@ -38,6 +38,8 @@ export interface Mod {
   builtin?: boolean;
   /** A translation of the game's text (type = translation in mod.ini): its language code. */
   language?: string;
+  /** The versions it is made for (game in mod.ini: "BEEF", "BEBF"); empty or absent: all of them. */
+  games?: string[];
 }
 
 export interface Achievement {
@@ -55,12 +57,16 @@ export interface Shot {
   taken: string;
 }
 
+/** A version of the game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF). */
 export interface Game {
   id: string;
   nameKey: string;
   region: string;
   art: ArtId;
+  /** Its cartridge was given. */
   ready: boolean;
+  /** The version played now. */
+  current?: boolean;
 }
 
 export interface Language {

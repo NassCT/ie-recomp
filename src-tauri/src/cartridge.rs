@@ -2,6 +2,12 @@
 //! SHA-1, like the runtime), copy it into `cartridge/`, and build the game's data pack from it
 //! (`ie2.pak`). The original file is never modified.
 //!
+//! IE2 comes in two versions, Tempête de Feu (BEEF) and Tempête de Glace (BEBF): the same code,
+//! so the same executable plays both, but their own data and player files (`VERSIONS`). The
+//! cartridge says which one it is; each has its own copy (`cartridge/ie2.nds`,
+//! `cartridge/ie2glace.nds`), data pack (`ie2.pak`, `ie2glace.pak`), settings (`ie2.ini`,
+//! `ie2glace.ini`) and saves (`ie2.sav`, `ie2glace.sav`; the game code is in each save).
+//!
 //! The pack is byte for byte the runtime's (`runtime/src/setup.cpp`, `write_pak`) and
 //! `tools/ntr/pak.py`'s: an "NTRPAK" header, then the cartridge areas the game reads, aligned
 //! on 4 KiB.
@@ -11,6 +17,27 @@ use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// A version of the game (`config/ie2fr/dumps.json` in the game's repository; keep in step).
+#[derive(Debug, PartialEq)]
+pub struct Version {
+    /// The game code in the cartridge header (and in the saves, at 0x14).
+    pub code: &'static str,
+    /// The name of its files: `<stem>.nds`, `<stem>.pak`, `<stem>.ini`, `<stem>.sav`.
+    pub stem: &'static str,
+    /// The interface's name for it (`games.<id>` in the translations).
+    pub id: &'static str,
+}
+
+/// The versions, Tempête de Feu first: the one an installation of an older launcher has.
+pub const VERSIONS: &[Version] = &[
+    Version { code: "BEEF", stem: "ie2", id: "fire" },
+    Version { code: "BEBF", stem: "ie2glace", id: "ice" },
+];
+
+pub fn version_of(code: &str) -> Option<&'static Version> {
+    VERSIONS.iter().find(|v| v.code == code)
+}
+
 /// The recognised cartridges (`config/ie2fr/dumps.json` in the game's repository; keep in step).
 pub struct Known {
     pub sha1: &'static str,
@@ -18,25 +45,30 @@ pub struct Known {
     pub variant: &'static str,
     pub region: &'static str,
     pub supported: bool,
+    /// Its version's game code.
+    pub code: &'static str,
 }
 
-pub const KNOWN: &[Known] = &[Known {
-    sha1: "233487cc3526194a40cc0f83e6b69b771c48eb31",
-    size: 268_435_456,
-    variant: "retail",
-    region: "EUR-FR",
-    supported: true,
-}];
+pub const KNOWN: &[Known] = &[
+    Known { sha1: "233487cc3526194a40cc0f83e6b69b771c48eb31", size: 268_435_456, variant: "retail", region: "EUR-FR", supported: true, code: "BEEF" },
+    Known { sha1: "8d14f2c396c52502f3c1b2386fb9b94648f1bd22", size: 268_435_456, variant: "glace", region: "EUR-FR", supported: true, code: "BEBF" },
+];
 
-/// The game code in the cartridge header (IE2 Fire Storm).
+/// The game code of IE2 Fire Storm, the first version.
 pub const GAME_CODE: &[u8; 4] = b"BEEF";
-pub const FILE: &str = "ie2.nds";
+
+/// The copy of a version's cartridge, in `cartridge/`: `ie2.nds`, `ie2glace.nds`.
+pub fn file(v: &Version) -> String {
+    format!("{}.nds", v.stem)
+}
 
 #[derive(Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Checked {
     pub sha1: String,
     pub region: String,
+    /// The version's game code.
+    pub code: String,
 }
 
 fn load32(d: &[u8], at: usize) -> u32 {
@@ -49,7 +81,7 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
         return Err(fail("cartridge.notNds").into());
     }
     let code = &rom[0x0C..0x10];
-    if code != GAME_CODE {
+    if !VERSIONS.iter().any(|v| v.code.as_bytes() == code) {
         let name = String::from_utf8_lossy(&rom[0..12]).trim_end_matches('\0').trim().to_string();
         return Err(fail("cartridge.wrongGame").with("name", name).with("code", String::from_utf8_lossy(code)).into());
     }
@@ -60,15 +92,16 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
     }
     let sha1 = sha.digest().to_string();
     match KNOWN.iter().find(|k| k.sha1 == sha1) {
-        Some(k) if k.supported => Ok(Checked { sha1, region: k.region.into() }),
+        Some(k) if k.supported => Ok(Checked { sha1, region: k.region.into(), code: k.code.into() }),
         Some(k) => Err(fail("cartridge.modified").with("variant", k.variant).into()),
         None => Err(fail("cartridge.unknown").with("sha1", sha1).with("expected", KNOWN[0].sha1).into()),
     }
 }
 
-/// Copies the cartridge to `dir/ie2.nds` (through a temporary file). Nothing if it is already there.
-pub fn copy_in(dir: &Path, from: &Path, rom: &[u8]) -> Result<PathBuf, String> {
-    let to = dir.join(FILE);
+/// Copies the cartridge to `dir/<stem>.nds` (`ie2.nds`, `ie2glace.nds`; through a temporary
+/// file). Nothing if it is already there.
+pub fn copy_in(dir: &Path, from: &Path, rom: &[u8], v: &Version) -> Result<PathBuf, String> {
+    let to = dir.join(file(v));
     if std::fs::canonicalize(from).ok().is_some_and(|f| std::fs::canonicalize(&to).ok() == Some(f)) {
         return Ok(to);
     }
@@ -213,6 +246,21 @@ mod tests {
         other[0x0C..0x10].copy_from_slice(b"BOEJ");
         assert_eq!(code_of(&check(&other, &mut p).unwrap_err()).as_deref(), Some("cartridge.wrongGame"));
         assert!(check(&[0u8; 10], &mut p).is_err());
+        // Tempête de Glace's code is IE2's too: an unknown dump of it, not another game.
+        other[0x0C..0x10].copy_from_slice(b"BEBF");
+        assert_eq!(code_of(&check(&other, &mut p).unwrap_err()).as_deref(), Some("cartridge.unknown"));
+    }
+
+    #[test]
+    fn versions() {
+        assert_eq!(version_of("BEBF").map(|v| (v.stem, v.id)), Some(("ie2glace", "ice")));
+        assert_eq!(version_of("BEEF").map(|v| file(v)).as_deref(), Some("ie2.nds"));
+        assert!(version_of("BOEJ").is_none());
+        // Every known dump belongs to a version; each version has its own files.
+        assert!(KNOWN.iter().all(|k| version_of(k.code).is_some()));
+        let stems: std::collections::HashSet<_> = VERSIONS.iter().map(|v| v.stem).collect();
+        assert_eq!(stems.len(), VERSIONS.len());
+        assert_eq!(VERSIONS[0].code.as_bytes(), GAME_CODE);
     }
 
     #[test]
@@ -234,11 +282,13 @@ mod tests {
 
     /// With the real cartridge (on the developer's machine only): the pack is the runtime's.
     /// `IE_TEST_ROM=…/ie2.nds IE_TEST_PAK=…/ie2fr.pak cargo test real_cartridge -- --ignored`
+    /// (a Tempête de Glace cartridge too, with its package: `IE_TEST_CODE=BEBF`).
     #[test]
     #[ignore]
     fn real_cartridge() {
         let rom = std::fs::read(std::env::var("IE_TEST_ROM").unwrap()).unwrap();
         let c = check(&rom, &mut |_| {}).unwrap();
+        assert_eq!(c.code, std::env::var("IE_TEST_CODE").unwrap_or_else(|_| "BEEF".into()));
         let out = std::env::temp_dir().join("ie-real.pak");
         write_pak(&rom, &c.sha1, &out, &mut |_| {}).unwrap();
         let same = std::fs::read(&out).unwrap() == std::fs::read(std::env::var("IE_TEST_PAK").unwrap()).unwrap();

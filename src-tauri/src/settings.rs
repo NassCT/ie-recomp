@@ -13,6 +13,9 @@ pub struct Settings {
     pub backups: backups::Settings,
     /// The mods that came with the game and were enabled once (mods.rs, `sync_builtin`).
     pub builtin_mods_seen: Vec<String>,
+    /// The version of IE2 played last (its game code, cartridge.rs `VERSIONS`); none: the first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 fn file(data: &Path) -> std::path::PathBuf {
