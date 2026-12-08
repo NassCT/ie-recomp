@@ -5,7 +5,7 @@ import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago, playTime, saveName, saveNameParts } from "../lib/format";
 import { rules, unlockedCount } from "../data/achievements";
-import type { Save } from "../data/types";
+import type { Game, Save } from "../data/types";
 
 type Sort = "recent" | "chapter" | "level";
 const sorters: Record<Sort, (a: Save, b: Save) => number> = {
@@ -16,7 +16,7 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
 
 export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ saves, current, running, onPick, onPlay, actions }: { saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
+export function Saves({ game, saves, current, running, onPick, onPlay, actions }: { game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<Sort>("recent");
   const s = saves.find((x) => x.id === current) ?? saves[0];
@@ -24,7 +24,7 @@ export function Saves({ saves, current, running, onPick, onPlay, actions }: { sa
   const name = (x: Save) => saveName(t, x);
   return (
     <>
-      <div className="ttl"><h1>{t("saves.title")}</h1><span>{t("saves.count", { count: saves.length, game: t("games.fire") })}</span></div>
+      <div className="ttl"><h1>{t("saves.title")}</h1><span>{t("saves.count", { count: saves.length, game: t(game.nameKey) })}</span></div>
       <div className="tools">
         {(["recent", "chapter", "level"] as Sort[]).map((k) => (
           <Sk key={k} size="sm" icon={k === "recent" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`saves.${k}`)}</Sk>

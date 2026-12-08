@@ -30,8 +30,8 @@ export const shots: Shot[] = [
 ];
 
 export const games: Game[] = [
-  { id: "ie2fr-fire", nameKey: "games.fire", region: "FR", art: "a18", ready: true },
-  { id: "ie2fr-ice", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
+  { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true },
+  { id: "BEBF", nameKey: "games.ice", region: "FR", art: "a05", ready: false },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };

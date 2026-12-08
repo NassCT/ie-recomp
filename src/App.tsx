@@ -15,9 +15,8 @@ import { Achievements } from "./pages/Achievements";
 import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
-import { games } from "./data/mock";
 import { useUpdates } from "./lib/updates";
-import { currentSave, discordText, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { Search, type SearchItem } from "./components/Search";
@@ -25,13 +24,16 @@ import { searchableSettings } from "./pages/Settings";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
-import type { Mod, Save, Shot } from "./data/types";
-import { Art } from "./lib/art";
+import type { Game, Mod, Save, Shot } from "./data/types";
+import { Art, reloadArt } from "./lib/art";
 import { saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
 
 type Menu = "save" | "lang" | "game" | "music" | null;
+
+/** Before the versions are read (Rust `versions`): IE2 Tempête de Feu. */
+const defaultGame: Game = { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true };
 
 const hints: Record<PageId, [Hint, string][]> = {
   home: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
@@ -71,7 +73,10 @@ export default function App() {
   const [news, setNews] = useState(init.news);
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [saveId, setSaveId] = useState("");
-  const [gameId, setGameId] = useState(games[0].id);
+  // The versions of the game (Tempête de Feu, Tempête de Glace) and the one played (cartridge.rs).
+  const [games, setGames] = useState<Game[]>([]);
+  const reloadGames = useCallback(() => loadGames().then(setGames).catch((e) => console.error("Could not read the versions", e)), []);
+  useEffect(() => { void reloadGames(); }, [reloadGames]);
   const music = useMusicState().playing;
   // The mods, read again each time the page opens (one may have been dropped into the folder).
   const [mods, setMods] = useState<Mod[]>([]);
@@ -90,7 +95,7 @@ export default function App() {
       .catch((e) => { console.error("Could not read the saves", e); setSaves([]); });
   }, []);
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
-  const game = games.find((g) => g.id === gameId)!;
+  const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
   // The screenshots, read again each time the Gallery opens (the game may have taken some).
   const [shots, setShots] = useState<Shot[]>([]);
@@ -139,11 +144,32 @@ export default function App() {
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
-  useEffect(() => { discordText(t("discord.inLauncher")).catch(() => {}); }, [t, i18n.language]);
+  useEffect(() => { discordText(t("discord.inLauncher"), `Inazuma Eleven 2 - ${t(game.nameKey)}`).catch(() => {}); }, [t, i18n.language, game.nameKey]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
-  const onReady = useCallback(() => { setReady("ready"); setNote({ text: t("prep.ready") }); }, [t]);
-  const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); }, []);
+  // A cartridge chosen from the game menu: the preparation starts with it.
+  const [adding, setAdding] = useState<string | null>(null);
+  // Another version: its saves, mods, pictures and state (the preparation may have chosen it too).
+  const versionChanged = useCallback(() => {
+    void reloadGames();
+    reloadArt();
+    Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
+      setSaves(list);
+      setSaveId(list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? "");
+    }).catch(() => {});
+    loadMods().then(setMods).catch(() => {});
+  }, [reloadGames]);
+  const onReady = useCallback(() => { setReady("ready"); setAdding(null); versionChanged(); setNote({ text: t("prep.ready") }); }, [t, versionChanged]);
+  const onRefresh = useCallback(() => { setAdding(null); readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  const pickGame = (id: string) => {
+    setMenu(null);
+    if (id === game.id) return;
+    setGame(id).then(() => { versionChanged(); return readiness().then(setReady); }).then(() => setPage("home")).catch(fail);
+  };
+  const addCartridge = () => {
+    setMenu(null);
+    pickCartridge().then((p) => { if (!p) return; setAdding(p); setReady((r) => (r === "ready" ? "needsCartridge" : r)); setPage("home"); }).catch(fail);
+  };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
   const updateAll = () => upd.runAll(() => { onRefresh(); upd.refresh(); });
@@ -233,10 +259,10 @@ export default function App() {
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {prepping && <Preparation visible={home} state={ready!} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
         {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
-        {page === "saves" && <Saves saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
+        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
         {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
@@ -252,7 +278,7 @@ export default function App() {
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "music" && <MusicMenu />}
-      {menu === "game" && <GameMenu games={games} current={gameId} onPick={(id) => { setGameId(id); setMenu(null); }} />}
+      {menu === "game" && <GameMenu games={games} current={game.id} onPick={pickGame} onAdd={addCartridge} />}
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}

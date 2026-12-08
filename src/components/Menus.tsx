@@ -40,19 +40,20 @@ export function LangMenu({ langs, current, onPick }: { langs: Language[]; curren
   );
 }
 
-export function GameMenu({ games, current, onPick }: { games: Game[]; current: string; onPick: (id: string) => void }) {
+/** The versions: a given cartridge is played at once; another one asks for its cartridge (home page). */
+export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void }) {
   const { t } = useTranslation();
   return (
     <div className="menu" style={{ left: 150, top: 50, width: 380 }}>
       <div className="vt">{t("games.choose")}</div>
       {games.map((g) => (
-        <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => g.ready && onPick(g.id)}>
+        <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => onPick(g.id)}>
           <Art id={g.art} className="mthumb" />
           <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("games.ready") : t("games.toAdd")}</small></div>
           {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
         </button>
       ))}
-      <div className="mfoot"><button><Icon name="folder" /> {t("games.addCartridge")}</button></div>
+      <div className="mfoot"><button onClick={onAdd}><Icon name="folder" /> {t("games.addCartridge")}</button></div>
       <p className="note">{t("games.later")}</p>
     </div>
   );

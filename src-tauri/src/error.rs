@@ -59,7 +59,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
     // Cartridge
     ("cartridge.notNds", "This file is not a DS cartridge (.nds)"),
-    ("cartridge.wrongGame", "This is not Inazuma Eleven 2 Fire Storm (cartridge “{name}”, code {code})"),
+    ("cartridge.wrongGame", "This is not Inazuma Eleven 2 Fire Storm or Blizzard (cartridge “{name}”, code {code})"),
     ("cartridge.modified", "This cartridge is a modified version ({variant}) that is not supported yet"),
     ("cartridge.unknown", "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {sha1}, expected: {expected}"),
     ("cartridge.badSha1", "Invalid SHA-1"),
@@ -79,6 +79,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("prepare.cartridgeReadFailed", "Could not read the cartridge: {detail}"),
     ("prepare.extractFailed", "Extracting the code failed: details in logs/preparation.log"),
     ("prepare.kitIncomplete", "The kit is incomplete (manifest.tsv): {detail}"),
+    ("prepare.kitTooOld", "This version of the game needs a newer kit: update the game, then try again"),
     ("prepare.recompileFailed", "The recompilation failed: details in logs/preparation.log"),
     ("prepare.compileFailed", "The compilation failed: details in logs/preparation.log"),
     (

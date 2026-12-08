@@ -732,9 +732,9 @@ pub fn bps_apply(patch: &[u8], source: &[u8]) -> Option<Vec<u8>> {
 
 // ---------- the mod ----------
 
+/// `cartridge` is the copy of a cartridge (`cartridge/ie2.nds`): the versions share these tables.
 fn read_rom(cartridge: &Path) -> Result<Vec<u8>, String> {
-    let path = cartridge.join(crate::cartridge::FILE);
-    std::fs::read(&path).map_err(|_| fail("editor.noCartridge").into())
+    std::fs::read(cartridge).map_err(|_| fail("editor.noCartridge").into())
 }
 
 fn read_edits(dir: &Path) -> Edits {
@@ -848,7 +848,9 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
         write(&common, &bps(&game.games, &now.games))?;
     }
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len();
-    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = BEEF\ndescription = {count} players, special techniques, teams, matches, items and shops changed in the launcher's editor.\n").as_bytes())?;
+    // The versions share these tables: the mod fits them all.
+    let games = crate::cartridge::VERSIONS.iter().map(|v| v.code).collect::<Vec<_>>().join(", ");
+    write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {games}\ndescription = {count} players, special techniques, teams, matches, items and shops changed in the launcher's editor.\n").as_bytes())?;
     let json = serde_json::to_vec_pretty(&edits).unwrap_or_default();
     write(&dir.join("editor.json"), &json)?;
     Ok(count)

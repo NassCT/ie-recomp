@@ -37,8 +37,9 @@ const TICK: Duration = Duration::from_secs(1);
 pub const PARTY_MAX: u32 = 4;
 
 enum Msg {
-    /// The interface's text for the presence (in the player's language).
-    Text(String),
+    /// The interface's text for the presence (in the player's language), and the name of the
+    /// version shown ("Inazuma Eleven 2 - Tempête de Glace"), empty if unknown.
+    Text(String, String),
     Enabled(bool),
     GameRunning(bool),
 }
@@ -51,8 +52,8 @@ fn send(msg: Msg) {
     }
 }
 
-pub fn set_text(text: String) {
-    send(Msg::Text(text));
+pub fn set_text(text: String, game: String) {
+    send(Msg::Text(text, game));
 }
 pub fn set_enabled(on: bool) {
     send(Msg::Enabled(on));
@@ -72,25 +73,25 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
     std::thread::spawn(move || {
         let started = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let secret = format!("ier-{}-{started}", std::process::id());
-        let (mut text, mut on, mut game) = (String::new(), enabled, false);
+        let (mut text, mut on, mut game) = ((String::new(), String::new()), enabled, false);
         let mut conn: Option<Conn> = None;
-        let mut sent = String::new();
+        let mut sent = (String::new(), String::new());
         let mut last_try: Option<Instant> = None;
         loop {
-            let wanted = on && !game && !text.is_empty();
+            let wanted = on && !game && !text.0.is_empty();
             if !wanted {
                 conn = None; // closing clears the presence
-                sent.clear();
+                sent = Default::default();
             } else {
                 if conn.is_none() && last_try.map_or(true, |t| t.elapsed() >= RETRY) {
                     last_try = Some(Instant::now());
                     conn = Conn::open();
-                    sent.clear();
+                    sent = Default::default();
                 }
                 if let Some(c) = &mut conn {
                     let mut ok = true;
                     if sent != text {
-                        ok = c.set_activity(&activity(&text, started, &secret)).is_ok();
+                        ok = c.set_activity(&activity(&text.0, &text.1, started, &secret)).is_ok();
                         if ok {
                             sent = text.clone();
                         }
@@ -113,7 +114,7 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
                 }
             }
             match rx.recv_timeout(TICK) {
-                Ok(Msg::Text(t)) => text = t,
+                Ok(Msg::Text(t, g)) => text = (t, g),
                 Ok(Msg::Enabled(b)) => on = b,
                 Ok(Msg::GameRunning(b)) => game = b,
                 Err(RecvTimeoutError::Timeout) => {}
@@ -151,8 +152,9 @@ fn register() {
     }
 }
 
-pub fn activity(details: &str, started: u64, secret: &str) -> Value {
-    json!({
+/// `game`: the version shown in the launcher (cartridge.rs), as the presence's second line.
+pub fn activity(details: &str, game: &str, started: u64, secret: &str) -> Value {
+    let mut a = json!({
         "details": details,
         "timestamps": { "start": started },
         "assets": { "large_image": LOGO, "large_text": "IE Recomp" },
@@ -163,7 +165,11 @@ pub fn activity(details: &str, started: u64, secret: &str) -> Value {
             { "label": "Discord", "url": INVITE },
             { "label": "Get IE Recomp", "url": DOWNLOAD },
         ],
-    })
+    });
+    if !game.is_empty() {
+        a["state"] = json!(game);
+    }
+    a
 }
 
 /// One message of the IPC: header (opcode, length), then the JSON.
@@ -327,7 +333,7 @@ mod tests {
         });
         std::env::set_var("XDG_RUNTIME_DIR", &dir);
         let mut conn = Conn::open().expect("handshake");
-        conn.set_activity(&activity("Dans le launcher", 7, "s")).expect("activity");
+        conn.set_activity(&activity("Dans le launcher", "Inazuma Eleven 2 - Tempête de Glace", 7, "s")).expect("activity");
         let (sub, op, cmd) = server.join().unwrap();
         assert_eq!((sub["cmd"].as_str(), sub["evt"].as_str()), (Some("SUBSCRIBE"), Some("ACTIVITY_JOIN")));
         assert_eq!(op, 1);
@@ -341,7 +347,10 @@ mod tests {
 
     #[test]
     fn activity_shows_the_logo() {
-        let a = activity("In the launcher", 5, "s");
+        let a = activity("In the launcher", "", 5, "s");
+        assert!(a.get("state").is_none());
+        let ice = activity("In the launcher", "Inazuma Eleven 2 - Tempête de Glace", 5, "s");
+        assert_eq!(ice["state"], "Inazuma Eleven 2 - Tempête de Glace");
         assert_eq!(a["party"]["size"], json!([1, PARTY_MAX]));
         assert_eq!(a["details"], "In the launcher");
         assert_eq!(a["assets"]["large_image"], LOGO);

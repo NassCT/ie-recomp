@@ -40,12 +40,14 @@ type Props = {
   /** Away from the home page, the preparation stays mounted but hidden: it keeps its state and
    *  follows the work in progress (otherwise, on return, it would think it started nothing). */
   visible: boolean;
-  state: Readiness; returning: boolean; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
+  state: Readiness; returning: boolean;
+  /** A cartridge chosen elsewhere (the game menu): the preparation starts with it. */
+  startWith?: string | null; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
+export function Preparation({ visible, state, startWith, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
   const { t } = useTranslation();
   const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
   const [busy, setBusy] = useState(!!mockPrepStep);
@@ -87,6 +89,12 @@ export function Preparation({ visible, state, returning, onReady, onRefresh, onI
     return () => off?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, busy, visible]);
+
+  // A cartridge chosen from the game menu.
+  useEffect(() => {
+    if (startWith && !busy) start(startWith);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWith]);
 
   // The game must be rebuilt (kit update): start right away, the cartridge is already there.
   // Only once: after a failure, the player starts it again.

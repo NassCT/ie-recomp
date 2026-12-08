@@ -676,7 +676,7 @@
     },
     "cartridge": {
       "notNds": "This file is not a DS cartridge (.nds)",
-      "wrongGame": "This is not Inazuma Eleven 2 Fire Storm (cartridge “{{name}}”, code {{code}})",
+      "wrongGame": "This is not Inazuma Eleven 2 Fire Storm or Blizzard (cartridge “{{name}}”, code {{code}})",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
       "unknown": "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",
@@ -698,6 +698,7 @@
       "cartridgeReadFailed": "Could not read the cartridge: {{detail}}",
       "extractFailed": "Extracting the code failed: details in logs/preparation.log",
       "kitIncomplete": "The kit is incomplete (manifest.tsv): {{detail}}",
+      "kitTooOld": "This version of the game needs a newer kit: update the game, then try again",
       "recompileFailed": "The recompilation failed: details in logs/preparation.log",
       "compileFailed": "The compilation failed: details in logs/preparation.log",
       "compilerMissing": "No C++ compiler on this computer. On macOS, install Apple’s Command Line Tools (the window that just opened, or “xcode-select --install” in Terminal); on Linux, the g++ package. Then try again.",
