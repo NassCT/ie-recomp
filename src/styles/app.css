@@ -1,5 +1,5 @@
 /* IE Recomp launcher style.
-   Reference: ie2-recomp-projet/docs/design/launcher (rules, colours, shapes).
+   Reference: ie-recomp-projet/docs/design/launcher (rules, colours, shapes).
    Key rules: shapes slanted at -18° (rows -12°), icons at -12°, straight cards,
    the chosen item's notch INSIDE the shape, buttons in a row of the same height,
    never overflow:hidden around a slanted shape. */

@@ -1,4 +1,4 @@
-// Icons drawn for the project (see ie2-recomp-projet/docs/design/launcher).
+// Icons drawn for the project (see ie-recomp-projet/docs/design/launcher).
 // "filled": two-tone filled shapes; the cut-out takes the --i2 colour.
 // "line": a few thin icons for small controls (window, arrows).
 export const filled = {
