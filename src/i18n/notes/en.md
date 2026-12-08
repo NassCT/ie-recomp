@@ -4,6 +4,27 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.29
+
+### Added
+- **Inazuma Eleven 2 Blizzard**: the French Blizzard cartridge (Tempête de Glace) is now recognised and prepared like Fire Storm's. Pick the version in the game menu at the top; each one has its own saves, settings, mods and pictures. Blizzard needs game kit 0.1.59, which the launcher downloads by itself.
+- **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard. Your own picture in the backgrounds folder still comes first.
+- **Each version's icon**: the game menu and the top bar show the icon of each cartridge, the one the DS shows in its menu.
+- **Music in the launcher**: the game's main theme, opening and ending credits, read from your cartridge, with a small player (shuffle, loop, queue, volume). It goes quiet while the game runs.
+- **Discord button**: a new button in the top bar opens the IE Recomp server.
+
+### Changed
+- **Discord presence**: in the launcher, your friends see two buttons under your status, « Discord » (the IE Recomp server) and « Get IE Recomp » (the download page). In the game, they can « Ask to Join » and you can invite them from a chat; multiplayer itself comes later.
+- **File names after each version's English name**: Fire Storm's files are now called ie2firestorm, Blizzard's ie2blizzard. Your saves, settings and quick saves are renamed by themselves at start-up.
+- **Scrollbars in the launcher's style**: thin and rounded, everywhere something scrolls.
+- **Checking for updates shows that it worked**: Settings › Updates › Check says « Checking… », then the time of the check.
+- **Updating from an old launcher**: a launcher of version 0.1.27 or older cannot update by itself any more; download the new one from the releases page once.
+
+### Fixed
+- **Wrong version's cartridge**: a Fire Storm cartridge given for Blizzard, or the reverse, is refused before anything is copied, with a message naming both versions.
+- **« IE RECOMP » on one line**: the logo in the top bar no longer breaks onto two lines when the window is narrow.
+- **Quick saves and mods**: with game kit 0.1.59, each set of mods keeps its own quick-save slots, so turning mods on and off no longer overwrites them. The automatic safety copies include them too.
+
 ## 0.1.28
 
 ### Changed
