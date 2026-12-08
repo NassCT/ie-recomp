@@ -7,7 +7,7 @@ How the launcher is made, how to run it and how to check it.
 The launcher uses [Tauri 2](https://tauri.app) (Rust) and React + TypeScript. The game engine (the translator of the cartridge's code and the runtime) is a separate project, still private; this repository publishes its compiled **kit** in its releases.
 
 The releases of this repository:
-- `launcher-vX.Y.Z`: `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Setup.exe` (the installer), `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Portable.exe` (the launcher alone) and `IE-Recomp-Launcher-X.Y.Z-SHA256.txt`; release 0.1.28 alone also carries copies under the names of 0.1.27 and earlier (`ie-recomp-setup.exe`, `ie-recomp-windows.exe`, `sha256sums.txt`), which older launchers look for;
+- `launcher-vX.Y.Z`: `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Setup.exe` (the installer), `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Portable.exe` (the launcher alone) and `IE-Recomp-Launcher-X.Y.Z-SHA256.txt`; launchers up to 0.1.27 looked for older names (`ie-recomp-setup.exe`, `ie-recomp-windows.exe`, `sha256sums.txt`) and must be downloaded again;
 - `game-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
 
 To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only source of the number) and push to `main`: `.github/workflows/version.yml` builds the installer on GitHub and publishes it if that version does not exist yet.
