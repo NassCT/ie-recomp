@@ -781,8 +781,7 @@
     "names": {
       "TITLE": "Thème principal",
       "op00": "Ouverture",
-      "bg_end": "Générique de fin",
-      "scene": "Scène {{n}}"
+      "bg_end": "Générique de fin"
     },
     "later": "La musique des terrains et des matchs viendra plus tard."
   }

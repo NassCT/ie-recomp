@@ -1,6 +1,6 @@
 //! The launcher's music, read from the player's own cartridge: nothing of the game ships with the
 //! launcher. The tracks are the game's streamed music (`data_iz/sound/fr/*.SAD`: the title theme,
-//! the opening, the story's scene music and the ending). One track at a time is decoded to a WAV
+//! the opening and the ending credits). One track at a time is decoded to a WAV
 //! file in the local folder (`music/`), which the interface plays; the previous one is removed.
 //! The interface chooses the order (its queue, src/lib/music.ts).
 //!
@@ -20,13 +20,9 @@ use std::path::Path;
 
 const DIR: &str = "data_iz/sound/fr";
 
-/// The tracks, in the order the launcher plays them: the title theme first, then the rest.
-pub const TRACKS: &[&str] = &[
-    "TITLE", "op00", "a2m02", "a2m03", "a2m04", "a2m05", "a2m06", "a2m07", "a2m08", "a2m09", "a2m10",
-    "a2m11", "a2m13", "a2m14", "a2m16", "a2m17", "a2m18a", "a2m18b", "a2m19", "a2m20", "a2m21",
-    "a2m23", "a2m26", "a2m27", "a2m28", "a2m29", "a2m31", "a2m33", "a2m35", "a2m36", "a2m37",
-    "a2m40", "a2m41", "bg_end",
-];
+/// The tracks, in the order the launcher plays them: the main theme, the opening, the ending
+/// credits. The `a2m*` files are the sound of the story's video scenes, not music: left out.
+pub const TRACKS: &[&str] = &["TITLE", "op00", "bg_end"];
 
 const COEF: [(i32, i32); 5] = [(0, 0), (0x3C, 0), (0x73, -0x34), (0x62, -0x37), (0x7A, -0x3C)];
 

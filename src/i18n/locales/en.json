@@ -781,8 +781,7 @@
     "names": {
       "TITLE": "Main theme",
       "op00": "Opening",
-      "bg_end": "Ending credits",
-      "scene": "Scene {{n}}"
+      "bg_end": "Ending credits"
     },
     "later": "Field and match music will come later."
   }
