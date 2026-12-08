@@ -5,7 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
-- **Discord presence: « Get IE Recomp » downloads the installer directly** (`releases/latest/download/ie-recomp-setup.exe`) instead of opening the release page. The « Discord » button still opens the community server invite.
+- **Discord presence: « Invite to play » is back** (a join secret with the « 1 of 4 » party): invite a friend from a chat again. Discord refuses custom buttons next to an invitation, so the « Discord » and « Get IE Recomp » buttons are gone.
 
 ### Added
 - **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard, made for the project. A picture of the player's own in `backgrounds/` still wins.
