@@ -677,6 +677,7 @@
     "cartridge": {
       "notNds": "This file is not a DS cartridge (.nds)",
       "wrongGame": "This is not Inazuma Eleven 2 Fire Storm or Blizzard (cartridge “{{name}}”, code {{code}})",
+      "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
       "unknown": "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",

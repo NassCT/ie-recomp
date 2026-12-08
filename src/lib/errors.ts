@@ -19,6 +19,9 @@ export function errorText(e: unknown, t: TFunction): string {
   const f = parse(raw);
   if (!f) return raw;
   const key = `errors.${f.code}`;
-  const text = t(key, { ...f.params, defaultValue: "" });
+  // Versions are sent as ids ("fire", "ice"): shown by their name in the player's language.
+  const params = { ...f.params };
+  for (const k of ["given", "wanted"]) if (params[k]) params[k] = t(`games.${params[k]}`);
+  const text = t(key, { ...params, defaultValue: "" });
   return text && text !== key ? text : f.message || f.code;
 }

@@ -54,11 +54,13 @@ export function Preparation({ visible, state, startWith, returning, onReady, onR
   const [error, setError] = useState<string | null>(mockPrepError);
   const [over, setOver] = useState(false);
 
-  const start = (cartridge?: string) => {
+  /** `any`: a cartridge added from the game menu, of any version; otherwise it must be the
+   *  version shown (once another one is installed). */
+  const start = (cartridge?: string, any = false) => {
     setError(null);
     setStep(null);
     setBusy(true);
-    prepareGame(cartridge).catch((e) => { setBusy(false); setError(String(e)); });
+    prepareGame(cartridge, any).catch((e) => { setBusy(false); setError(String(e)); });
   };
 
   // The steps and the end, sent by the Rust side.
@@ -92,7 +94,7 @@ export function Preparation({ visible, state, startWith, returning, onReady, onR
 
   // A cartridge chosen from the game menu.
   useEffect(() => {
-    if (startWith && !busy) start(startWith);
+    if (startWith && !busy) start(startWith, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startWith]);
 
