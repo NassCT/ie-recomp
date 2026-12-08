@@ -13,6 +13,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
 ### Fixed
+- **Wrong version's cartridge**: once one version is installed, the home page of the other version (chosen in the game menu) only takes that version's cartridge. A Fire Storm cartridge given for Blizzard, or the reverse, is refused before anything is copied, with a message naming both versions. « Add a cartridge… » in the game menu still takes either version.
 - **« IE RECOMP » on one line**: the logo in the top bar no longer breaks onto two lines when the bar is full; the search box gives way instead.
 - **Music**: the launcher read the music from the cartridge folder instead of the cartridge copy inside it.
 - **Quick saves (savestates) and mods**: with the next game kit, each set of mods keeps its own quick-save slots, so turning mods on and off no longer overwrites or hides them, and they come back when the same mods are turned on again, whatever their order. The automatic copies (Settings › Backups) now include these slots too.

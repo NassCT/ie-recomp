@@ -406,9 +406,11 @@ struct Done {
 }
 
 /// Prepares the game (from the cartridge the player gave, or the copy already made). Sends
-/// `prepare-step` at each step, then `prepare-done`.
+/// `prepare-step` at each step, then `prepare-done`. `any`: the cartridge was added from the game
+/// menu, any version is welcome; otherwise it was given for the version shown, and once another
+/// version is installed, a cartridge of the wrong version is refused.
 #[tauri::command]
-fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), String> {
+fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<(), String> {
     if RUNNING.load(Ordering::SeqCst) {
         return Err(fail("prepare.closeGame").into());
     }
@@ -423,7 +425,9 @@ fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>) -> Result<(), 
             let _ = emitter.emit("prepare-step", s);
         };
         let from = cartridge.map(PathBuf::from);
-        let result = prepare::prepare(&dirs(), &sdk, from.as_deref(), &report, &CANCEL);
+        let d = dirs();
+        let expected = if any.unwrap_or(false) { None } else { prepare::expected_version(&d) };
+        let result = prepare::prepare(&d, &sdk, from.as_deref(), expected, &report, &CANCEL);
         PREPARING.store(false, Ordering::SeqCst);
         let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err() });
     });

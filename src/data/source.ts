@@ -183,9 +183,9 @@ export async function readiness(): Promise<Readiness> {
 }
 
 /** Starts the preparation; what follows arrives through the `prepare-step` and `prepare-done` events. */
-export async function prepareGame(cartridge?: string): Promise<void> {
+export async function prepareGame(cartridge?: string, any = false): Promise<void> {
   if (!inTauri) return browserOnly("Prepare");
-  await invoke("prepare_game", { cartridge: cartridge ?? null });
+  await invoke("prepare_game", { cartridge: cartridge ?? null, any });
 }
 
 export async function cancelPrepare(): Promise<void> {

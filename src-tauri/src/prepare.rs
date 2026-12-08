@@ -141,6 +141,17 @@ pub fn pick_version(paths: &Paths) -> &'static Version {
     chosen.filter(has).or_else(|| VERSIONS.iter().find(has)).unwrap_or(&VERSIONS[0])
 }
 
+/// The version a cartridge given on the home page must be: the one shown, once another version
+/// is installed. On a first installation, any version is welcome.
+pub fn expected_version(paths: &Paths) -> Option<&'static Version> {
+    expected_for(paths, game::version())
+}
+
+fn expected_for(paths: &Paths, current: &'static Version) -> Option<&'static Version> {
+    let other = VERSIONS.iter().any(|v| v.code != current.code && (pak(paths, v).is_file() || cartridge_copy(paths, v).is_file()));
+    other.then_some(current)
+}
+
 /// Plays this version from now on, and remembers it for the next start.
 pub fn choose_version(paths: &Paths, v: &'static Version) -> Result<(), String> {
     game::set_version(v);
@@ -217,12 +228,16 @@ fn log(paths: &Paths, text: &str) {
     }
 }
 
-/// Cartridge → copy, data pack, code modules; the cartridge's version.
-fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, report: Report) -> Result<&'static Version, String> {
+/// Cartridge → copy, data pack, code modules; the cartridge's version. `expected`: the version
+/// whose cartridge is asked for (another one is refused before anything is copied).
+fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Version>, report: Report) -> Result<&'static Version, String> {
     step(report, "read", -1.0);
     let rom = std::fs::read(from).map_err(|e| fail("prepare.cartridgeReadFailed").detail(e))?;
     let checked = cartridge::check(&rom, &mut |p| step(report, "verify", p))?;
     let version = cartridge::version_of(&checked.code).ok_or_else(|| fail("cartridge.unknown").with("sha1", &checked.sha1))?;
+    if let Some(want) = expected.filter(|w| w.code != version.code) {
+        return Err(fail("cartridge.otherVersion").with("given", version.id).with("wanted", want.id).into());
+    }
     // Another version's code is made the first one's by "ntr-recomp extract" with the kit's
     // code_variants.tsv (the same executable): an older kit does not have it.
     let variants = sdk.dir.join("code_variants.tsv");
@@ -506,15 +521,16 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 
 /// Everything needed for the game to be ready. `cartridge`: the cartridge the player just gave
 /// (otherwise the copy already made, if the modules are missing). The cartridge given says
-/// which version is played from now on (Tempête de Feu or de Glace).
-pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+/// which version is played from now on (Tempête de Feu or de Glace), unless `expected` names the
+/// version asked for: a cartridge of another version is then refused.
+pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Option<&Version>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let started = std::time::Instant::now();
     log(paths, &format!("--- preparation, kit {}", sdk.version));
     let current = game::version();
     let copy = cartridge_copy(paths, current);
     let has_data = pak(paths, current).is_file() && paths.local.join("modules/ok").is_file();
     if let Some(from) = cartridge {
-        let version = import_cartridge(paths, sdk, from, report)?;
+        let version = import_cartridge(paths, sdk, from, expected, report)?;
         if let Err(e) = choose_version(paths, version) {
             log(paths, &format!("[version] {e}"));
         }
@@ -522,7 +538,7 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, report: Repor
         if !copy.is_file() {
             return Err(fail("prepare.cartridgeMissing").into());
         }
-        import_cartridge(paths, sdk, &copy, report)?;
+        import_cartridge(paths, sdk, &copy, None, report)?;
     }
     #[cfg(windows)]
     ensure_toolchain(paths, sdk, report)?;
@@ -578,6 +594,27 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    /// A cartridge given for the version shown: any version on a first installation, then only
+    /// the version shown.
+    #[test]
+    fn expected_cartridge() {
+        let d = std::env::temp_dir().join(format!("ie-prep-expected-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let (fire, ice) = (&VERSIONS[0], &VERSIONS[1]);
+        assert!(expected_for(&paths, fire).is_none());
+        assert!(expected_for(&paths, ice).is_none());
+        std::fs::create_dir_all(paths.cartridge()).unwrap();
+        std::fs::write(cartridge_copy(&paths, fire), b"x").unwrap();
+        // Tempête de Feu is there: its own screen still takes any cartridge (a rebuild, a first
+        // copy lost), Tempête de Glace's only a Tempête de Glace one.
+        assert!(expected_for(&paths, fire).is_none());
+        assert_eq!(expected_for(&paths, ice).map(|v| v.code), Some("BEBF"));
+        std::fs::write(cartridge_copy(&paths, ice), b"x").unwrap();
+        assert_eq!(expected_for(&paths, fire).map(|v| v.code), Some("BEEF"));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     /// The version shown at start: the one chosen last if it is there, else the first one there.
     #[test]
     fn version_at_start() {
@@ -612,7 +649,7 @@ mod tests {
                 eprintln!("{} {:.2} {}", s.step, s.progress, s.detail);
             }
         };
-        prepare(&paths, &sdk, Some(&rom), &report, &cancel).unwrap();
+        prepare(&paths, &sdk, Some(&rom), None, &report, &cancel).unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::Ready);
         assert!(game_exe(&paths, &sdk).is_file());
         assert!(pak(&paths, game::version()).is_file());

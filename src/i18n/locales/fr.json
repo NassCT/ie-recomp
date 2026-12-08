@@ -677,6 +677,7 @@
     "cartridge": {
       "notNds": "Ce fichier n’est pas une cartouche de DS (.nds)",
       "wrongGame": "Ce n’est pas Inazuma Eleven 2 Tempête de Feu ou de Glace (cartouche « {{name}} », code {{code}})",
+      "otherVersion": "Cette cartouche est {{given}}, pas {{wanted}}. Donne ta cartouche {{wanted}}, ou choisis {{given}} dans le menu du jeu en haut.",
       "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
       "unknown": "Cette cartouche d’IE2 n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
       "badSha1": "SHA-1 invalide",
