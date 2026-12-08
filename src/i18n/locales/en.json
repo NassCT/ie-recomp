@@ -351,7 +351,7 @@
     },
     "api": {
       "name": "Graphics API",
-      "desc": "Taken into account when the game opens; if it fails, the game uses the default one",
+      "desc": "Taken into account when the game opens. Auto picks Direct3D 12 or Vulkan when the graphics card has them; if the chosen one fails, the game uses the default one",
       "auto": "Auto",
       "d3d11": "Direct3D 11",
       "d3d12": "Direct3D 12 (beta)",
@@ -360,11 +360,11 @@
     },
     "antialiasing": {
       "name": "3D anti-aliasing",
-      "desc": "Smooths the jagged edges of the 3D (Vulkan or Direct3D 12 only)"
+      "desc": "Smooths the jagged edges of the 3D (Auto, Vulkan or Direct3D 12; not Direct3D 11 or OpenGL)"
     },
     "upscaler": {
       "name": "3D upscaling",
-      "desc": "AMD FSR 1: close to a much higher resolution at a low cost (Vulkan or Direct3D 12 only)"
+      "desc": "AMD FSR 1: close to a much higher resolution at a low cost (Auto, Vulkan or Direct3D 12; not Direct3D 11 or OpenGL)"
     },
     "off": "Off",
     "volume": {

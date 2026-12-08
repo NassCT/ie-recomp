@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- **Graphics settings texts**: anti-aliasing and 3D upscaling now say they work with Auto too (the game's Auto picks Direct3D 12 or Vulkan from kit 0.1.60 on; before, they stayed off with Auto).
 - **Saves from other regions and versions**: a save made by a Spanish, European or other cartridge (game code `BEBS`, `BEEP`…) was imported but listed under no version, so it looked lost. Every IE2 save is now listed under both versions (checked in the game: a Fire Storm save continues its story in Blizzard), and a save made by another cartridge has a small tag, « Blizzard · ES », with its game code on hover.
 
 ## [0.1.29] - 2026-12-08
