@@ -202,8 +202,13 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
 
 /// Imports a save chosen by the player; returns its name in saves/.
 #[tauri::command]
-fn import_save(path: String) -> Result<String, String> {
-    saves::import(&root().join("saves"), std::path::Path::new(&path))
+fn import_save(path: String) -> Result<serde_json::Value, String> {
+    let dir = root().join("saves");
+    let id = saves::import(&dir, std::path::Path::new(&path))?;
+    // A save of the other version is listed under that version only: the interface says where.
+    let code = saves::read(&std::fs::read(dir.join(&id)).unwrap_or_default()).code;
+    let other = cartridge::version_of_save(&code).filter(|v| v.code != game::version().code).map(|v| v.id);
+    Ok(serde_json::json!({ "id": id, "otherVersion": other }))
 }
 
 /// Copies a save under a new name; returns that name.

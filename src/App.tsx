@@ -115,7 +115,11 @@ export default function App() {
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   const saveActions = {
-    onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("saves.imported") })); }).catch(fail); },
+    onImport: () => { setMenu(null); importSave().then((r) => {
+      if (!r) return;
+      if (r.otherVersion) return reload().then(() => setNote({ text: t("saves.importedOther", { version: t(`games.${r.otherVersion}`) }) }));
+      return reload(r.id).then(() => setNote({ text: t("saves.imported") }));
+    }).catch(fail); },
     onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("saves.duplicated") }))).catch(fail),
     onRename: (id: string) => setRenaming(saves?.find((s) => s.id === id) ?? null),
     onBackups: (id: string) => {

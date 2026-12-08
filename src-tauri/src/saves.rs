@@ -3,7 +3,8 @@
 //!
 //! Format (no game data here, only where the fields are):
 //!   0x00  CRC32 of bytes 4..0x3F, then "INAZUMA2_" and the game code (at 0x14: BEEF for
-//!         Tempête de Feu, BEBF for Tempête de Glace; the launcher lists a version's saves only)
+//!         Tempête de Feu, BEBF for Tempête de Glace, other letters at the end for the other
+//!         regions; the launcher lists a version's saves only, from any region)
 //!   0x40  CRC32 of bytes 0x44..0xBF, then at 0x50: play time in frames (u32),
 //!         chapter, level, ?, roster size; player name at 0x5C (Shift-JIS), team at 0x74
 //! Chapter: 1 to 10 as is; beyond that, the story is finished (the game shows 10 and a bolt).
@@ -135,7 +136,8 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
 
 /// The saves of a version (its game code): the others are the other version's.
 pub fn list_for(dir: &Path, code: &str) -> Vec<SaveFile> {
-    list(dir).into_iter().filter(|s| s.summary.code == code).collect()
+    let want = crate::cartridge::version_of_save(code).map(|v| v.code);
+    list(dir).into_iter().filter(|s| want.is_some() && crate::cartridge::version_of_save(&s.summary.code).map(|v| v.code) == want).collect()
 }
 
 /// The `.sav` saves of a folder (unreadable files or those of another game are ignored).
@@ -232,6 +234,9 @@ pub fn import(dir: &Path, from: &Path) -> Result<String, String> {
         return Err(fail("saves.notIe2").into());
     }
     let stem = from.file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
+    if crate::cartridge::version_of_save(&s.code).is_none() {
+        return Err(fail("saves.notIe2").into());
+    }
     let base = Some(file_name_for(&s.player)).filter(|b| !b.is_empty()).unwrap_or_else(|| file_name_for(base_of(&stem)));
     copy_in(dir, from, &base)
 }
@@ -374,11 +379,17 @@ mod tests {
         ice[0x14..0x18].copy_from_slice(b"BEBF");
         std::fs::write(dir.join("ie2blizzard.sav"), ice).unwrap();
         std::fs::write(dir.join("ie2firestorm.sav"), save(Some(3), true)).unwrap();
+        let mut spanish_ice = tests_save();
+        spanish_ice[0x14..0x18].copy_from_slice(b"BEBS");
+        std::fs::write(dir.join("es.sav"), &spanish_ice).unwrap();
         let (fire, ice) = (list_for(&dir, "BEEF"), list_for(&dir, "BEBF"));
+        assert!(ice.iter().any(|s| s.id == "es.sav"), "a Spanish Blizzard save is a Blizzard save");
+        assert!(!fire.iter().any(|s| s.id == "es.sav"));
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(fire.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["ie2firestorm.sav"]);
-        assert_eq!((ice[0].id.as_str(), ice[0].summary.chapter, ice.len()), ("ie2blizzard.sav", 5, 1));
-        assert_eq!(ice[0].summary.code, "BEBF");
+        assert_eq!(ice.len(), 2);
+        let own = ice.iter().find(|s| s.id == "ie2blizzard.sav").unwrap();
+        assert_eq!((own.summary.chapter, own.summary.code.as_str()), (5, "BEBF"));
     }
 
     #[test]

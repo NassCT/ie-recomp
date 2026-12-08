@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- **Saves from other regions**: a save made by a Spanish, European or other cartridge (game code `BEBS`, `BEEP`…) was imported but listed under no version, so it looked lost. Saves now go with their version whatever the region (`BEE?` Fire Storm, `BEB?` Blizzard), and importing a save of the other version says to pick that version in the game menu to see it.
+
 ## [0.1.29] - 2026-12-08
 
 ### Added

@@ -104,6 +104,7 @@
     "delete": "Supprimer",
     "newGame": "Nouvelle partie",
     "imported": "Sauvegarde importée",
+    "importedOther": "Sauvegarde importée. C’est une sauvegarde de {{version}} : choisis {{version}} dans le menu du jeu en haut pour la voir.",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
     "deleted": "Sauvegarde supprimée (gardée dans saves/deleted)",
