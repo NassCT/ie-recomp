@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMusic } from "./lib/music";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import { Nav, pages, type PageId } from "./components/Nav";
@@ -70,7 +71,8 @@ export default function App() {
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [saveId, setSaveId] = useState("");
   const [gameId, setGameId] = useState(games[0].id);
-  const [music, setMusic] = useState(true);
+  const [music, setMusic] = useState(() => localStorage.getItem("music") !== "off");
+  useEffect(() => { localStorage.setItem("music", music ? "on" : "off"); }, [music]);
   // The mods, read again each time the page opens (one may have been dropped into the folder).
   const [mods, setMods] = useState<Mod[]>([]);
   const langs = useMemo(languages, []);
@@ -156,6 +158,8 @@ export default function App() {
   }).catch(fail);
 
   const [running, setRunning] = useState(false);
+  // The game's music in the launcher, silent while the game runs.
+  useMusic(music && !running);
   const [playError, setPlayError] = useState<unknown>(null);
   const play = () => {
     if (prepping) { setPage("home"); return; }

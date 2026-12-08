@@ -70,6 +70,11 @@ impl Paths {
         self.local.join("art")
     }
 
+    /// The track of the launcher's music being played, decoded from the cartridge (music.rs).
+    pub fn music(&self) -> PathBuf {
+        self.local.join("music")
+    }
+
     /// The files downloaded by updates (updates.rs).
     pub fn downloads(&self) -> PathBuf {
         self.local.join("downloads")
