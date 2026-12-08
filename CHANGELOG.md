@@ -5,12 +5,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Inazuma Eleven 2 Blizzard (Tempête de Glace)**: the French Blizzard cartridge (`BEBF`) is recognised by its SHA-1 and prepared like Fire Storm's, into the same game (a newer game kit is needed, with `code_variants.tsv`: an older kit says so). The game menu in the top bar lists both versions: choose one to play it, or « Add a cartridge… » to give another. Each version has its own title, pictures (read from its cartridge, `art-ie2glace/`), saves (`saves/ie2glace.sav`; a save shows only under the version that made it), settings (`ie2glace.ini`) and enabled mods; Fire Storm's files keep their names. The launcher remembers the version (`version` in `launcher.json`), and the Discord presence names it. Mods may list several versions (`game = BEEF, BEBF`), and the Mods page shows which. The editor's mod is made for both.
 - **Music in the launcher**: the game's own music, read from your cartridge (nothing of the game ships with the launcher): the main theme, the opening and the ending credits. The Music button opens a player: play/pause, previous/next, shuffle, loop (whole queue, one track, none), volume, progress bar, and the queue: tick the tracks to play, select all or none, click one to play it. Everything is remembered; silent while the game runs. Field and match music (sequenced by the game) will come later.
 - **Development kit** (for the project's developer, not for players): `IE_RECOMP_DEV_KIT=<kit .zip or unpacked kit folder>` makes the launcher install that kit when it differs from the installed one (size and date kept in `kit.dev`), rebuild the game as after a kit update, never download kit updates, and show a « Dev kit » badge in Settings › Updates and Settings › About. The launcher's own updates are unchanged. `scripts/dev.ps1` runs the launcher in development on Windows with such a kit and a separate folder (`IE_RECOMP_DIR`), away from the real saves. See `docs/development.md`.
 - **VS Code tasks** (`.vscode/tasks.json`, for the developer): « Kit: build in WSL » (pull, `tools/release.py`, newest kit copied to `..\kits`), « Launcher: dev (newest kit) », both in sequence, the exe build, the built exe with the kit, and the tests. `scripts/dev.ps1` now also looks for the newest kit in `..\kits`.
 - **Discord button in the top bar**, between Updates and Music: opens the IE Recomp server's invitation in the browser.
 
 ### Fixed
+- **Music**: the launcher read the music from the cartridge folder instead of the cartridge copy inside it.
 - **Quick saves (savestates) and mods**: with the next game kit, each set of mods keeps its own quick-save slots, so turning mods on and off no longer overwrites or hides them, and they come back when the same mods are turned on again, whatever their order. The automatic copies (Settings › Backups) now include these slots too.
 
 ### Changed
