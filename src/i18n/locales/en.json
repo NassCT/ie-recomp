@@ -512,6 +512,8 @@
     "scriptOf": "Match {{number}}'s ({{opponent}})",
     "scriptOfMany": "Match {{number}}'s ({{opponent}}) and {{count}} more",
     "vsScreen": "\"Raimon VS\" screen",
+    "keepRecruited": "Opponent keeps players you recruited",
+    "keepRecruitedHint": "Off (story matches): the opposing players you already have in your team, and their other versions, are left out of the opposing team. On (friendly matches and encounters): the opponent plays with all its players.",
     "matchNote": "The team picked here plays the match in place of the game's; the place and the story around the match stay the game's. Some matches of the story (like the first one) are played 4 against 4.",
     "matchMoreNote": "The rule sets how long the match lasts and, in the 4 against 4 matches, its objective. The music and what is said before the kick-off can only be those of a match of the game. Without the \"Raimon VS\" screen, the game goes from the talk straight to the field.",
     "musicSr": "Second sequence",

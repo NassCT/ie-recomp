@@ -209,6 +209,10 @@ pub struct Match {
     /// Whether the "Raimon VS ..." screen comes before the kick-off: bit 0 of 0x10 clear (the other bits kept).
     #[serde(default)]
     pub vs_screen: Option<bool>,
+    /// Whether the opponent keeps the players you recruited (0x0D = 1, friendly matches and encounters). With 0
+    /// (story matches) the opposing players you already have, and their other versions, leave the opposing team.
+    #[serde(default)]
+    pub keep_recruited: Option<bool>,
     /// The music: sequence P<n> of the sound archive (0x12; checked in the game: 18 instead of 11 plays P18).
     /// Only the music of a match of the game. IE2 reads a u16, IE1 a byte.
     #[serde(default = "keep_u16")]
@@ -613,6 +617,7 @@ impl Tables {
             rule: r[0x0A] as u16 * RULE_STEP,
             start_half: r[0x0C],
             vs_screen: Some(r[0x10] & NO_VS_SCREEN == 0),
+            keep_recruited: Some(r[0x0D] != 0),
             music: self.music_of(r),
             music_sr: if self.layout == Layout::Ie1 { r[0x13] } else { 0 },
             script: u32_at(r, 0x14),
@@ -670,6 +675,7 @@ impl Tables {
             rule: if m.rule == keep_u16() { now.rule } else { m.rule },
             start_half: if m.start_half == keep_u8() { now.start_half } else { m.start_half },
             vs_screen: m.vs_screen.or(now.vs_screen),
+            keep_recruited: m.keep_recruited.or(now.keep_recruited),
             music: if m.music == keep_u16() { now.music } else { m.music },
             music_sr: if m.music_sr == keep_u8() || self.layout == Layout::Ie2 { now.music_sr } else { m.music_sr },
             script: if m.script == keep_u32() { now.script } else { m.script },
@@ -717,6 +723,9 @@ impl Tables {
         }
         r[0x0C] = m.start_half;
         r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen.unwrap_or(true) { 0 } else { NO_VS_SCREEN };
+        if m.keep_recruited != Some(r[0x0D] != 0) {
+            r[0x0D] = m.keep_recruited.unwrap_or(false) as u8;
+        }
         match layout {
             Layout::Ie2 => put16(r, 0x12, m.music),
             Layout::Ie1 => {
@@ -1306,7 +1315,7 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: Some(true), music: 11, music_sr: 0, script: 0x0100_0001 };
+        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: Some(true), keep_recruited: Some(false), music: 11, music_sr: 0, script: 0x0100_0001 };
         assert_eq!(t.matches(), vec![one.clone()]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
         assert_eq!(t.rules(), vec![Rule { id: 4, objective: String::new() }, Rule { id: 8, objective: "Goal".into() }]);
@@ -1338,6 +1347,15 @@ mod tests {
         assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10]), (2, 0x81));
         t.set_match(&one).unwrap();
         assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10], t.games[MATCH + 0x0A]), (1, 0x80, 1));
+        // The opponent filter (0x0D): 1 keeps the players you recruited in the opposing team, 0 takes them out.
+        t.set_match(&Match { keep_recruited: Some(true), ..one.clone() }).unwrap();
+        assert_eq!((t.games[MATCH + 0x0D], t.game_match(1).keep_recruited), (1, Some(true)));
+        t.set_match(&old).unwrap(); // an editor.json without it leaves the byte alone
+        assert_eq!(t.games[MATCH + 0x0D], 1);
+        t.set_match(&Match { keep_recruited: None, ..one.clone() }).unwrap();
+        assert_eq!(t.games[MATCH + 0x0D], 1);
+        t.set_match(&Match { keep_recruited: Some(false), ..one.clone() }).unwrap();
+        assert_eq!((t.games[MATCH + 0x0D], t.game_match(1).keep_recruited), (0, Some(false)));
         // The music and the script: only those of a match of the game (match 0 has neither yet).
         assert!(t.set_match(&Match { music: 18, ..one.clone() }).is_err());
         assert!(t.set_match(&Match { script: 0x0100_0002, ..one.clone() }).is_err());

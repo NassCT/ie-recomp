@@ -129,6 +129,9 @@ export interface Match { id: number; number: number; opponent: number; level: nu
   start_half: number;
   /** Whether the "Raimon VS ..." screen comes before the kick-off. */
   vs_screen: boolean;
+  /** Whether the opponent keeps the players you recruited (games.dat 0x0D = 1, friendly matches and encounters);
+   *  false: they leave the opposing team (story matches). */
+  keep_recruited: boolean;
   /** The music, sequence P<n>, and the script (what is said before the kick-off): those of a match of the game. */
   music: number; script: number;
   /** Inazuma Eleven 1 only: the second sequence SR_<nnn> played with the music (0: none). Always 0 in IE2. */
