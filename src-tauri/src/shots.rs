@@ -36,6 +36,20 @@ pub fn list(dir: &Path) -> Vec<ShotFile> {
     out
 }
 
+/// Sets a screenshot aside in `.deleted/` of its folder (nothing is erased for good; the list
+/// does not look into folders).
+pub fn delete(dir: &Path, id: &str) -> Result<(), String> {
+    let from = dir.join(id);
+    let is_shot = !id.contains(['/', '\\']) && !id.starts_with('.') && from.is_file() && list(dir).iter().any(|s| s.id == id);
+    if !is_shot {
+        return Err(fail("shots.notAShot").with("id", id).into());
+    }
+    let bin = dir.join(".deleted");
+    std::fs::create_dir_all(&bin).map_err(|e| fail("fs.createFailed").with("path", bin.display()).detail(e))?;
+    let to = (0..).map(|n| if n == 0 { bin.join(id) } else { bin.join(format!("{n}-{id}")) }).find(|p| !p.exists()).unwrap();
+    std::fs::rename(&from, &to).map_err(|e| fail("shots.deleteFailed").with("id", id).detail(e).into())
+}
+
 /// Opens a folder in the system's file explorer (created if it does not exist yet).
 pub fn open_folder(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
@@ -58,6 +72,23 @@ mod tests {
         ids.sort();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(ids, ["ie2-20261206-101500.png", "old.BMP"]);
+    }
+
+    #[test]
+    fn delete_sets_aside() {
+        let dir = std::env::temp_dir().join(format!("ie2-shots-del-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.png"), b"1").unwrap();
+        std::fs::write(dir.join("notes.txt"), b"x").unwrap();
+        delete(&dir, "a.png").unwrap();
+        std::fs::write(dir.join("a.png"), b"2").unwrap();
+        delete(&dir, "a.png").unwrap();
+        assert!(delete(&dir, "notes.txt").is_err());
+        assert!(delete(&dir, "../a.png").is_err());
+        assert!(delete(&dir, "a.png").is_err());
+        assert!(list(&dir).is_empty());
+        assert_eq!(std::fs::read_dir(dir.join(".deleted")).unwrap().count(), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

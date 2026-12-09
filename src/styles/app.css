@@ -591,3 +591,14 @@ i.art { display: block; font-style: normal; }
 .origin { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--cyan, #3ad0ff); border: 1px solid currentColor; transform: skewX(-12deg); vertical-align: 1px; }
 .nm .origin { margin: 4px 0 0; }
 .save-row.picked .origin { color: #fff; }
+
+/* Keyboard and controller navigation (lib/nav.ts): the focused control, in yellow, until the mouse is used. */
+.key-nav :focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
+/* Slanted buttons get a slanted ring, like the pause menu's. */
+.key-nav .sk:focus { outline: 0; }
+.key-nav .sk:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: 5px; pointer-events: none; }
+.key-nav .row:focus, .key-nav .mi:focus { outline: 0; }
+.key-nav .row:focus::after, .key-nav .mi:focus::after { content: ""; position: absolute; inset: -3px; transform: skewX(var(--skew-row)); border: 2px solid var(--yellow); border-radius: 5px; pointer-events: none; }
+/* A screenshot shown large (Gallery). */
+.modal.shot-view { width: 900px; top: 70px; }
+.shot-big { display: block; height: 500px; background: #0a1430 center / contain no-repeat; border-radius: 0 0 4px 4px; }

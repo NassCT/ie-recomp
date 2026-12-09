@@ -5,6 +5,7 @@ import { Empty, Sk, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { gameKey, openFolder } from "../data/source";
 import type { Mod } from "../data/types";
+import { usePageKeys } from "../lib/nav";
 
 type Props = {
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
@@ -29,6 +30,8 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
     return () => off?.();
   }, [onInstall]);
   const m = mods.find((x) => x.id === sel) ?? mods[0];
+  const step = (d: number) => { const i = mods.findIndex((x) => x.id === m?.id); if (m) setSel(mods[Math.min(mods.length - 1, Math.max(0, i + d))].id); };
+  usePageKeys(m ? { a: () => onToggle(m.id, !m.enabled), up: () => step(-1), down: () => step(1) } : {});
   // An example carries translation keys; a real mod, the text of its mod.ini.
   const txt = (x: Mod, v: string) => (x.example ? t(v) : v);
   const base = m?.example ? m.name.replace(/\.name$/, "") : "";

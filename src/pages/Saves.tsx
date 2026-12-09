@@ -6,6 +6,7 @@ import { Art } from "../lib/art";
 import { ago, playTime, saveName, saveNameParts, saveOrigin } from "../lib/format";
 import { rules, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
+import { usePageKeys } from "../lib/nav";
 
 type Sort = "recent" | "chapter" | "level";
 const sorters: Record<Sort, (a: Save, b: Save) => number> = {
@@ -23,6 +24,9 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
   const when = (x: Save) => ago(t, x.lastPlayed, i18n.language);
   const name = (x: Save) => saveName(t, x);
   const origin = (x: Save) => saveOrigin(t, x.code, game.id);
+  const sorted = [...saves].sort(sorters[sort]);
+  const step = (d: number) => { const i = sorted.findIndex((x) => x.id === s.id); onPick(sorted[Math.min(sorted.length - 1, Math.max(0, i + d))].id); };
+  usePageKeys({ a: onPlay, x: () => actions.onDuplicate(s.id), up: () => step(-1), down: () => step(1) });
   const tag = (x: Save) => origin(x) && <span className="origin" title={t("saves.originTitle", { code: x.code })}>{origin(x)}</span>;
   return (
     <>
@@ -35,7 +39,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
       </div>
       <div className="page split">
         <div className="list">
-          {[...saves].sort(sorters[sort]).map((x) => (
+          {sorted.map((x) => (
             <button key={x.id} className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
               <Art id={x.art} className="thumb-row" />
               <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub">{tag(x)}{x.team} · {playTime(t, x.playMinutes)} · {when(x)}</div></div>

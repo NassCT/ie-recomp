@@ -4,10 +4,15 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Keyboard and controller navigation**: the keys and buttons shown at the bottom of the screen now do what they say. The arrows (the D-pad or the left stick) move a yellow, slanted focus ring to the nearest button, Enter (A) presses it, Esc (B) closes what is open, Q / E (LB / RB) change tab. Each page has its own: Home and Saves, Enter (A) plays; Saves and Mods, up / down change the selected save or mod, Space (X) duplicates the save, Enter (A) turns the mod on or off; Achievements, up / down scroll, Space (X) changes the filter; Gallery, Enter (A) shows the screenshot large, Delete (Y) deletes it. Controllers are read with the browser's Gamepad API (`src/lib/nav.ts`). Hints for actions that did not exist (copy a screenshot, a mod's options) are gone; the keyboard's Y key is now Delete instead of Tab.
+- **Gallery: large view and delete**: a double click (or Enter, A) shows a screenshot large; « Delete » (or Delete, Y) sets it aside in the screenshots folder's `.deleted` folder after a confirmation (`delete_shot`).
+
 ### Changed
 - **Each setting in one place**: the game's display, sound, fast-forward, rewind and achievement notification settings leave the launcher's Settings; they are in the game's pause menu, which already had all of them and applies them right away (the launcher's copies only took effect at the next start, and the two places could disagree). Settings › Controls says where they are. The Display and Sound sections, their search entries, the « Advanced settings » switch (`ui.video_advanced`) and the Reset button go with them. The launcher keeps what is its own: language and game text, button icons, safety copies, updates, folders, and Discord (Settings › About), which also governs the launcher's own presence. `game_settings.rs` only accepts `ui.language` and `ui.discord_presence`; the `game_settings_defaults` command is removed.
 
 ### Fixed
+- **Controller icons for an Xbox pad over Bluetooth**: it names itself « Xbox Wireless Controller », which was taken for a PlayStation pad (« Wireless Controller ») and showed PlayStation buttons.
 - **Buttons that did nothing**: « Add a language… » in the language menu and « Options » on a mod's page are gone (a mod's options are in the game's pause menu, which the Mods page now says). The save button above the achievements opens the list of saves, like « Change » on the home page: the achievements shown are those of the chosen save.
 - **Graphics settings texts**: anti-aliasing and 3D upscaling now say they work with Auto too (the game's Auto picks Direct3D 12 or Vulkan from kit 0.1.60 on; before, they stayed off with Auto).
 - **Saves from other regions and versions**: a save made by a Spanish, European or other cartridge (game code `BEBS`, `BEEP`…) was imported but listed under no version, so it looked lost. Every IE2 save is now listed under both versions (checked in the game: a Fire Storm save continues its story in Blizzard), and a save made by another cartridge has a small tag, « Blizzard · ES », with its game code on hover.

@@ -33,7 +33,6 @@
     "browse": "Browse",
     "filter": "Filter",
     "enlarge": "Enlarge",
-    "copy": "Copy",
     "delete": "Delete",
     "edit": "Change",
     "versionReady": "v{{version}} ready · See what's new"
@@ -204,7 +203,11 @@
     "title": "Gallery",
     "count_one": "{{count}} screenshot · F12 in game",
     "count_other": "{{count}} screenshots · F12 in game",
-    "folder": "Open folder"
+    "folder": "Open folder",
+    "delete": "Delete",
+    "deleteTitle": "Delete this screenshot?",
+    "deleteText": "It is set aside in the screenshots folder's .deleted folder, just in case.",
+    "deleted": "Screenshot deleted"
   },
   "settings": {
     "title": "Settings",
@@ -400,7 +403,7 @@
     "enter": "Enter",
     "escape": "Esc",
     "space": "Space",
-    "tab": "Tab"
+    "delete": "Del"
   },
   "dialogs": {
     "saveFilter": "Save",
@@ -576,6 +579,10 @@
       "copyFailed": "Could not copy the mod: {{detail}}",
       "unreadable": "The copied mod cannot be read",
       "removeFailed": "Could not remove {{id}}: {{detail}}"
+    },
+    "shots": {
+      "notAShot": "“{{id}}” is not a screenshot from the screenshots folder",
+      "deleteFailed": "Could not delete {{id}}: {{detail}}"
     },
     "migrate": {
       "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini",

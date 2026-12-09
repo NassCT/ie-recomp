@@ -49,7 +49,7 @@ export function Glyph({ b, style }: { b: Button; style: PadStyle }): ReactNode {
   if (style === "keyboard") {
     // Key names are translated (Enter, Esc…).
     const k: Record<Exclude<Button, "K">, ReactNode> = {
-      A: key(t("keys.enter")), B: key(t("keys.escape")), X: key(t("keys.space")), Y: key(t("keys.tab")),
+      A: key(t("keys.enter")), B: key(t("keys.escape")), X: key(t("keys.space")), Y: key(t("keys.delete")),
       LR: <>{key("Q")}{key("E")}</>, UD: <>{key("↑")}{key("↓")}</>,
     };
     return k[b];

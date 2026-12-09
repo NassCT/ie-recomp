@@ -53,6 +53,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.copyFailed", "Could not copy the mod: {detail}"),
     ("mods.unreadable", "The copied mod cannot be read"),
     ("mods.removeFailed", "Could not remove {id}: {detail}"),
+    // Screenshots
+    ("shots.notAShot", "“{id}” is not a screenshot from the screenshots folder"),
+    ("shots.deleteFailed", "Could not delete {id}: {detail}"),
     // Old installation
     ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini"),
     ("migrate.sameFolder", "This is already the data folder"),
