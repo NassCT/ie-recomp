@@ -10,6 +10,10 @@
 //!   0x40  CRC32 of bytes 0x44..0xBF, then at 0x50: play time in frames (u32),
 //!         chapter, level, ?, roster size; player name at 0x5C (Shift-JIS), team at 0x74
 //! Chapter: 1 to 10 as is; beyond that, the story is finished (the game shows 10 and a bolt).
+//!
+//! Inazuma Eleven 1 keeps this layout ("INAZUMA_11_EU" at 4, YEEF at 0x14; the engine's
+//! `read_save_data`, checked on a YEEF save): its saves are listed only under IE1, IE2's only
+//! under IE2.
 
 use crate::error::fail;
 use serde::Serialize;
@@ -69,7 +73,7 @@ fn from_sjis(raw: &[u8]) -> String {
 
 pub fn read(data: &[u8]) -> Summary {
     let mut s = Summary { empty: true, ..Default::default() };
-    if data.len() < SAVE_SIZE || &data[4..13] != b"INAZUMA2_" {
+    if data.len() < SAVE_SIZE || (&data[4..13] != b"INAZUMA2_" && &data[4..14] != b"INAZUMA_11") {
         return s;
     }
     s.valid = true;
@@ -136,14 +140,12 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
     std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| fail("saves.labelFailed").detail(e).into())
 }
 
-/// The saves of a version (its game code): the others are the other version's.
+/// The saves of a version (its game code): those of every version of its game.
 pub fn list_for(dir: &Path, code: &str) -> Vec<SaveFile> {
     // A Fire Storm save plays in Blizzard and the reverse (checked: a BEEF save continues its
-    // story in the Blizzard game), so `code` only has to be an IE2 version.
-    if crate::cartridge::version_of_save(code).is_none() {
-        return Vec::new();
-    }
-    list(dir).into_iter().filter(|s| crate::cartridge::version_of_save(&s.summary.code).is_some()).collect()
+    // story in the Blizzard game), so a save only has to be of the same game (IE2 or IE1).
+    let Some(game) = crate::cartridge::version_of_save(code).map(|v| v.game) else { return Vec::new() };
+    list(dir).into_iter().filter(|s| crate::cartridge::version_of_save(&s.summary.code).is_some_and(|v| v.game == game)).collect()
 }
 
 /// The `.sav` saves of a folder (unreadable files or those of another game are ignored).
@@ -392,6 +394,11 @@ mod tests {
         let mut other_game = tests_save();
         other_game[0x14..0x18].copy_from_slice(b"BOEJ");
         std::fs::write(dir.join("ie3.sav"), &other_game).unwrap();
+        // An IE1 save: the same layout, its own magic and game code.
+        let mut ie1 = save(Some(2), true);
+        ie1[4..0x18].copy_from_slice(b"INAZUMA_11_EU\0\0\0YEEF");
+        std::fs::write(dir.join("ie1.sav"), &ie1).unwrap();
+        let first = list_for(&dir, "YEEF");
         let ids = |l: &[SaveFile]| {
             let mut v: Vec<String> = l.iter().map(|s| s.id.clone()).collect();
             v.sort();
@@ -403,6 +410,9 @@ mod tests {
         assert_eq!(ids(&fire), ["es.sav", "ie2blizzard.sav", "ie2firestorm.sav"]);
         assert_eq!(ids(&ice), ids(&fire));
         assert!(unknown.is_empty());
+        // IE1 lists its own saves only, and IE2 never lists them.
+        assert_eq!(ids(&first), ["ie1.sav"]);
+        assert_eq!((first[0].summary.chapter, first[0].summary.code.as_str(), first[0].summary.player.as_str()), (2, "YEEF", "MARK"));
         let own = ice.iter().find(|s| s.id == "ie2blizzard.sav").unwrap();
         assert_eq!((own.summary.chapter, own.summary.code.as_str()), (5, "BEBF"));
     }

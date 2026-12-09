@@ -1,5 +1,5 @@
 // Drop-down menus: change save, language, game.
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art, GameThumb } from "../lib/art";
@@ -41,19 +41,23 @@ export function LangMenu({ langs, current, onPick }: { langs: Language[]; curren
   );
 }
 
-/** The versions: a given cartridge is played at once; another one asks for its cartridge (home page). */
+/** The games and their versions (IE2 Fire Storm and Blizzard, IE1): a given cartridge is played at once;
+ *  another one asks for its cartridge (home page). With several games, each has its heading. */
 export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void }) {
   const { t } = useTranslation();
+  const family = (g: Game) => g.game ?? "ie2";
+  const several = new Set(games.map(family)).size > 1;
   return (
     <div className="menu" style={{ left: 150, top: 50, width: 380 }}>
       <div className="vt">{t("games.choose")}</div>
-      {games.map((g) => (
+      {games.map((g, i) => (<Fragment key={g.id}>
+        {several && (i === 0 || family(games[i - 1]) !== family(g)) && <div className="mgame">{t(`games.family.${family(g)}`)}</div>}
         <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => onPick(g.id)}>
           <GameThumb game={g} className="mthumb" />
           <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("games.ready") : t("games.toAdd")}</small></div>
           {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
         </button>
-      ))}
+      </Fragment>))}
       <div className="mfoot"><button onClick={onAdd}><Icon name="folder" /> {t("games.addCartridge")}</button></div>
       <p className="note">{t("games.later")}</p>
     </div>

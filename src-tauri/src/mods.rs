@@ -23,7 +23,7 @@ pub struct ModInfo {
     pub builtin: bool,
     /// A translation of the game's text (`type = translation` in mod.ini): its language code ("en"), or "".
     pub language: String,
-    /// The versions of IE2 it is made for (`game` in mod.ini: "BEEF", "BEBF"); empty: all of them.
+    /// The versions it is made for (`game` in mod.ini: "BEEF", "BEBF", "YEEF"); empty: every version of IE2.
     pub games: Vec<String>,
 }
 
@@ -74,8 +74,15 @@ pub fn enabled_list(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The mods in `mods/`: first the enabled ones in their order, then the others by name.
+/// The mods in `mods/` made for the game played (IE2 or IE1, `fits_game`): first the enabled ones
+/// in their order, then the others by name.
 pub fn list(root: &Path) -> Vec<ModInfo> {
+    let v = game::version();
+    list_all(root).into_iter().filter(|m| fits_game(&m.games, v)).collect()
+}
+
+/// Every mod in `mods/`, whatever its game.
+pub fn list_all(root: &Path) -> Vec<ModInfo> {
     let enabled = enabled_list(root);
     let Ok(entries) = std::fs::read_dir(root.join("mods")) else { return Vec::new() };
     let mut out: Vec<ModInfo> = entries
@@ -116,15 +123,27 @@ pub fn set_enabled(root: &Path, id: &str, on: bool) -> Result<(), String> {
 
 // ---------- installing and uninstalling: same rules as the old launcher (launcher/mods.cpp) ----------
 // Installing copies the folder or .zip into mods/ (the original is not touched). A mod.ini is
-// required, and its `game` (if given) must name a version of IE2 (BEEF Fire Storm, BEBF
-// Blizzard: "BEEF, BEBF" for both; the game turns off a mod made for another version). The other copies of the
+// required, and its `game` (if given) must name a version of the game played (BEEF Fire Storm,
+// BEBF Blizzard: "BEEF, BEBF" for both; YEEF for IE1; the game turns off a mod made for another
+// version). The other copies of the
 // same mod (same name in mod.ini, version not newer) give it their place in the list.
 // Uninstalling sets the mod aside in mods/.deleted/ (nothing is erased for good).
 
-/// `game` of a mod.ini fits IE2: empty (any version) or a list naming one of its versions.
+/// `game` of a mod.ini fits a game the launcher knows: empty (any version of IE2) or a list
+/// naming one of its versions (IE2's or IE1's).
 pub fn fits_ie2(game: &str) -> bool {
     let codes = codes(game);
     codes.is_empty() || codes.iter().any(|c| crate::cartridge::version_of(c).is_some())
+}
+
+/// A mod's game codes fit the game of version `v`: one of them is a version of that game, or
+/// there are none and `v` is IE2 (every mod made before IE1 was supported is IE2's). An IE2 mod
+/// is never shown nor enabled for IE1, nor the reverse.
+pub fn fits_game(games: &[String], v: &crate::cartridge::Version) -> bool {
+    if games.is_empty() {
+        return v.game == crate::cartridge::VERSIONS[0].game;
+    }
+    games.iter().any(|c| crate::cartridge::version_of(c).is_some_and(|x| x.game == v.game))
 }
 
 /// The game codes of a `game` line ("BEEF, BEBF"), as the game reads them (runtime/src/mods.cpp).
@@ -226,7 +245,9 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
     }
     let text = read_mod_ini(from, !dir).ok_or_else(|| fail("mods.noModIni").with("file", &file))?;
     let game = game::ini_get(&text, "mod", "game").unwrap_or_default();
-    if !fits_ie2(&game) {
+    // A mod of the other game (IE1 while IE2 is played) would be installed but never shown.
+    let mine: Vec<String> = codes(&game).into_iter().map(String::from).collect();
+    if !fits_ie2(&game) || !fits_game(&mine, game::version()) {
         return Err(fail("mods.otherGame").with("game", game).into());
     }
     let id = if dir {
@@ -454,6 +475,26 @@ mod tests {
         let l = list(&r);
         assert_eq!(l.iter().find(|m| m.id == "both").unwrap().games, ["BEEF", "BEBF"]);
         assert!(l.iter().find(|m| m.id == "any").unwrap().games.is_empty());
+    }
+
+    /// IE1's mods (`game = YEEF`) are IE1's only; IE2's (or none named) are IE2's only.
+    #[test]
+    fn mods_of_each_game() {
+        assert!(fits_ie2("YEEF"));
+        let (fire, ice, ie1) = (&crate::cartridge::VERSIONS[0], crate::cartridge::version_of("BEBF").unwrap(), crate::cartridge::version_of("YEEF").unwrap());
+        let g = |c: &[&str]| c.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(fits_game(&g(&[]), fire) && fits_game(&g(&[]), ice) && !fits_game(&g(&[]), ie1));
+        assert!(fits_game(&g(&["YEEF"]), ie1) && !fits_game(&g(&["YEEF"]), fire));
+        assert!(fits_game(&g(&["BEBF"]), fire) && !fits_game(&g(&["BEEF", "BEBF"]), ie1));
+        assert!(!fits_game(&g(&["BOEJ"]), fire));
+        let r = root("games-ie1");
+        folder_mod(&r, "ie1-mod", "[mod]\nname = IE1\ngame = YEEF\n");
+        folder_mod(&r, "ie2-mod", "[mod]\nname = IE2\n");
+        let all = list_all(&r);
+        std::fs::remove_dir_all(&r).unwrap();
+        let ie1_list: Vec<_> = all.iter().filter(|m| fits_game(&m.games, ie1)).map(|m| m.id.as_str()).collect();
+        let fire_list: Vec<_> = all.iter().filter(|m| fits_game(&m.games, fire)).map(|m| m.id.as_str()).collect();
+        assert_eq!((ie1_list, fire_list), (vec!["ie1-mod"], vec!["ie2-mod"]));
     }
 
     #[test]

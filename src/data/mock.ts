@@ -33,6 +33,7 @@ export const games: Game[] = [
   // The icons: public/art/icon-BEEF.png and icon-BEBF.png if you put them there (ignored by Git).
   { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true, icon: "/art/icon-BEEF.png" },
   { id: "BEBF", nameKey: "games.ice", region: "FR", art: "a05", ready: false, icon: "/art/icon-BEBF.png" },
+  { id: "YEEF", nameKey: "games.ie1", game: "ie1", region: "FR", art: "a12", ready: false, icon: "/art/icon-YEEF.png" },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };
@@ -67,4 +68,16 @@ export const editor: EditorData = {
   game_items: [],
   shops: [{ id: 3, name: "Corner Shop - Harbour", items: [1, 2, 11] }],
   game_shops: [],
+};
+
+// The editor of Inazuma Eleven 1 in the browser (`?game=ie1`): the same made-up records, with IE1's music (P<n>
+// and a second sequence SR_<nnn>) and no music player titles.
+export const editorIe1: EditorData = {
+  ...editor,
+  game: "ie1",
+  matches: [{ id: 1, number: 1, opponent: 70, level: 20, field: 1, rule: 52, start_half: 2, vs_screen: false, music: 1, music_sr: 1, script: 94000100 },
+    { id: 2, number: 2, opponent: 1, level: 3, field: 1, rule: 48, start_half: 1, vs_screen: true, music: 1, music_sr: 1, script: 94000200 },
+    { id: 5, number: 5, opponent: 1, level: 18, field: 9, rule: 16, start_half: 1, vs_screen: true, music: 4, music_sr: 0, script: 94000500 }],
+  rules: [{ id: 16, objective: "" }, { id: 48, objective: "" }, { id: 52, objective: "" }],
+  music_titles: [],
 };

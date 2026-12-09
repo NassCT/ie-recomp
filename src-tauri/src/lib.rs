@@ -77,15 +77,17 @@ fn list_saves() -> Vec<saves::SaveFile> {
     saves::list_for(&root().join("saves"), game::version().code)
 }
 
-// ---------- the versions of IE2 (cartridge.rs: Tempête de Feu, Tempête de Glace) ----------
+// ---------- the games and versions (cartridge.rs: IE2 Tempête de Feu, Tempête de Glace; IE1) ----------
 
 /// A version for the game menu.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct VersionInfo {
     code: &'static str,
-    /// The interface's name: `games.<id>` (`fire`, `ice`).
+    /// The interface's name: `games.<id>` (`fire`, `ice`, `ie1`).
     id: &'static str,
+    /// The game it is a version of (`ie2`, `ie1`).
+    game: &'static str,
     /// Its cartridge was given: it can be played (after a preparation if needed).
     ready: bool,
     current: bool,
@@ -102,6 +104,7 @@ fn versions() -> Vec<VersionInfo> {
         .map(|v| VersionInfo {
             code: v.code,
             id: v.id,
+            game: v.game,
             ready: prepare::pak(&d, v).is_file() || prepare::cartridge_copy(&d, v).is_file(),
             current: v.code == current,
             icon: art::icon(&d.art_of(v)).map(|p| p.display().to_string()),
@@ -119,13 +122,14 @@ fn set_version(code: String) -> Result<(), String> {
     prepare::choose_version(&dirs(), v)
 }
 
-/// The copy of the version's cartridge (any version's for what they share, such as the music).
+/// The copy of the version's cartridge (another version's of the same game for what they share,
+/// such as the music; never another game's: IE1's tables are not IE2's).
 fn cartridge_file(d: &paths::Paths) -> PathBuf {
     let own = prepare::cartridge_copy(d, game::version());
     if own.is_file() {
         return own;
     }
-    cartridge::VERSIONS.iter().map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
+    cartridge::same_game(game::version()).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
 }
 
 /// The save the game will use (`[game] save` in `ie2firestorm.ini`).

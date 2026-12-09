@@ -10,6 +10,8 @@
 //! game code is in each save). Older launchers and games named them `ie2.*` and `ie2glace.*`:
 //! rename.rs renames them at startup.
 //!
+//! Inazuma Eleven 1 (YEEF) is recognised the same way: `cartridge/ie1.nds`, `ie1.pak`, `ie1.ini`.
+//!
 //! The pack is byte for byte the runtime's (`runtime/src/setup.cpp`, `write_pak`) and
 //! `tools/ntr/pak.py`'s: an "NTRPAK" header, then the cartridge areas the game reads, aligned
 //! on 4 KiB.
@@ -30,12 +32,18 @@ pub struct Version {
     pub old_stem: &'static str,
     /// The interface's name for it (`games.<id>` in the translations).
     pub id: &'static str,
+    /// The game it is a version of, and the name of that game's executable (`ie2`, `ie1`): the
+    /// versions of a game share their executable, their saves and their mods.
+    pub game: &'static str,
 }
 
-/// The versions, Tempête de Feu first: the one an installation of an older launcher has.
+/// The versions, Tempête de Feu first: the one an installation of an older launcher has. Inazuma
+/// Eleven 1 (YEEF, `config/ie1/dumps.json`) is another game: its own executable, built from its
+/// own kit (prepare.rs, `Sdk::supports`).
 pub const VERSIONS: &[Version] = &[
-    Version { code: "BEEF", stem: "ie2firestorm", old_stem: "ie2", id: "fire" },
-    Version { code: "BEBF", stem: "ie2blizzard", old_stem: "ie2glace", id: "ice" },
+    Version { code: "BEEF", stem: "ie2firestorm", old_stem: "ie2", id: "fire", game: "ie2" },
+    Version { code: "BEBF", stem: "ie2blizzard", old_stem: "ie2glace", id: "ice", game: "ie2" },
+    Version { code: "YEEF", stem: "ie1", old_stem: "ie1", id: "ie1", game: "ie1" },
 ];
 
 pub fn version_of(code: &str) -> Option<&'static Version> {
@@ -44,7 +52,8 @@ pub fn version_of(code: &str) -> Option<&'static Version> {
 
 /// The version a save belongs to, from its game code, whatever the region: the code's last letter
 /// is the region (BEEF French, BEEP European, BEBS Spanish…), the first three the version (BEE Fire
-/// Storm, BEB Blizzard). Every region has the same game data, so a save of any region plays.
+/// Storm, BEB Blizzard, YEE Inazuma Eleven 1). Every region has the same game data, so a save of
+/// any region plays.
 pub fn version_of_save(code: &str) -> Option<&'static Version> {
     let family = code.get(..3)?;
     VERSIONS.iter().find(|v| v.code.starts_with(family))
@@ -64,12 +73,20 @@ pub struct Known {
 pub const KNOWN: &[Known] = &[
     Known { sha1: "233487cc3526194a40cc0f83e6b69b771c48eb31", size: 268_435_456, variant: "retail", region: "EUR-FR", supported: true, code: "BEEF" },
     Known { sha1: "8d14f2c396c52502f3c1b2386fb9b94648f1bd22", size: 268_435_456, variant: "glace", region: "EUR-FR", supported: true, code: "BEBF" },
+    Known { sha1: "7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", size: 268_435_456, variant: "retail", region: "EUR-FR", supported: true, code: "YEEF" },
 ];
 
 /// The game code of IE2 Fire Storm, the first version.
 pub const GAME_CODE: &[u8; 4] = b"BEEF";
+/// The game code of Inazuma Eleven 1 (French cartridge).
+pub const IE1_CODE: &str = "YEEF";
 
-/// The copy of a version's cartridge, in `cartridge/`: `ie2firestorm.nds`, `ie2blizzard.nds`.
+/// The versions of the same game as `v` (IE2's two, or IE1).
+pub fn same_game(v: &Version) -> impl Iterator<Item = &'static Version> + '_ {
+    VERSIONS.iter().filter(move |x| x.game == v.game)
+}
+
+/// The copy of a version's cartridge, in `cartridge/`: `ie2firestorm.nds`, `ie2blizzard.nds`, `ie1.nds`.
 pub fn file(v: &Version) -> String {
     format!("{}.nds", v.stem)
 }
@@ -227,6 +244,7 @@ mod tests {
         assert_eq!(version_of_save("BEEP").map(|v| v.id), Some("fire"));
         assert_eq!(version_of_save("BEBS").map(|v| v.id), Some("ice"));
         assert_eq!(version_of_save("BEBJ").map(|v| v.id), Some("ice"));
+        assert_eq!(version_of_save("YEEF").map(|v| (v.id, v.game)), Some(("ie1", "ie1")));
         assert!(version_of_save("BOEJ").is_none());
         assert!(version_of_save("").is_none());
     }
@@ -271,6 +289,9 @@ mod tests {
         // Tempête de Glace's code is IE2's too: an unknown dump of it, not another game.
         other[0x0C..0x10].copy_from_slice(b"BEBF");
         assert_eq!(code_of(&check(&other, &mut p).unwrap_err()).as_deref(), Some("cartridge.unknown"));
+        // Inazuma Eleven 1 is recognised too: an unknown dump of it.
+        other[0x0C..0x10].copy_from_slice(b"YEEF");
+        assert_eq!(code_of(&check(&other, &mut p).unwrap_err()).as_deref(), Some("cartridge.unknown"));
     }
 
     #[test]
@@ -283,6 +304,11 @@ mod tests {
         let stems: std::collections::HashSet<_> = VERSIONS.iter().map(|v| v.stem).collect();
         assert_eq!(stems.len(), VERSIONS.len());
         assert_eq!(VERSIONS[0].code.as_bytes(), GAME_CODE);
+        // IE1 is its own game: its own files, executable, and no IE2 version beside it.
+        let ie1 = version_of(IE1_CODE).unwrap();
+        assert_eq!((file(ie1).as_str(), ie1.game), ("ie1.nds", "ie1"));
+        assert_eq!(same_game(ie1).map(|v| v.code).collect::<Vec<_>>(), ["YEEF"]);
+        assert_eq!(same_game(&VERSIONS[1]).map(|v| v.code).collect::<Vec<_>>(), ["BEEF", "BEBF"]);
     }
 
     #[test]
