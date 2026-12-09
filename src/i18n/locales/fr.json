@@ -437,7 +437,7 @@
     "recruitLevel": "Niveau d'arrivée",
     "recruitCost": "Points d'amitié",
     "transfer": "Transfert",
-    "search": "Recherche par lieu",
+    "searchPlace": "Recherche par lieu",
     "recruitNote": "Ligne {{line}} des tables de prix du jeu, partagée par {{count}} joueurs de l'éditeur : la changer change aussi leur prix. Le prix des transferts est vérifié dans le jeu.",
     "nicknameNote": "Affiché par la recherche de joueurs du jeu ; beaucoup de joueurs ont « ??? ».",
     "position": "Poste",
