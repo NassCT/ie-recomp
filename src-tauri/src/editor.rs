@@ -129,6 +129,10 @@ pub struct Match {
     pub opponent: u16,
     #[serde(default)]
     pub level: u8,
+    /// The field it is played on (0x04; checked in the game: a friendly match given another match's field is
+    /// played on snow instead of grass). Only fields that matches of the game use are accepted.
+    #[serde(default)]
+    pub field: u16,
 }
 
 /// An item of `item.dat`: its kind (0x21), what it does (0x22: how much a drink or food gives back,
@@ -472,7 +476,7 @@ impl Tables {
 
     pub fn game_match(&self, id: u16) -> Match {
         let r = &self.games[id as usize * MATCH..][..MATCH];
-        Match { id, number: u16_at(r, 0x2E), opponent: u16_at(r, 0), level: r[3] }
+        Match { id, number: u16_at(r, 0x2E), opponent: u16_at(r, 0), level: r[3], field: u16_at(r, 4) }
     }
 
     /// The matches against a team that has a name (the others are not matches of the story).
@@ -488,12 +492,17 @@ impl Tables {
         if m.opponent == 0 || !self.team_numbers().iter().any(|(n, _)| *n == m.opponent) {
             return Err(fail("editor.badValue").with("what", "opponent").with("value", m.opponent).into());
         }
+        let fields: std::collections::HashSet<u16> = (0..self.games.len() / MATCH).map(|k| u16_at(&self.games, k * MATCH + 4)).filter(|&f| f != 0).collect();
         let r = &mut self.games[m.id as usize * MATCH..][..MATCH];
+        if m.field != u16_at(r, 4) && !fields.contains(&m.field) {
+            return Err(fail("editor.badValue").with("what", "field").with("value", m.field).into());
+        }
         if m.level != r[3] && !(1..=99).contains(&m.level) {
             return Err(fail("editor.badValue").with("what", "level").with("value", m.level).into());
         }
         put16(r, 0, m.opponent);
         r[3] = m.level;
+        put16(r, 4, m.field);
         Ok(())
     }
 
@@ -1056,16 +1065,17 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        assert_eq!(t.matches(), vec![Match { id: 1, number: 37, opponent: 70, level: 0 }]);
+        assert_eq!(t.matches(), vec![Match { id: 1, number: 37, opponent: 70, level: 0, field: 0 }]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
-        assert!(t.set_match(&Match { id: 1, number: 37, opponent: 5, level: 0 }).is_err()); // no such team
-        assert!(t.set_match(&Match { id: 9, number: 0, opponent: 70, level: 0 }).is_err());
+        assert!(t.set_match(&Match { id: 1, number: 37, opponent: 5, level: 0, field: 0 }).is_err()); // no such team
+        assert!(t.set_match(&Match { id: 9, number: 0, opponent: 70, level: 0, field: 0 }).is_err());
         put16(&mut t.games, 0, 3);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 0 }).is_ok());
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 0, field: 0 }).is_ok());
         assert_eq!(t.game_match(0).opponent, 70);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 100 }).is_err());
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60 }).is_ok());
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 100, field: 0 }).is_err());
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60, field: 0 }).is_ok());
         assert_eq!(t.game_match(0).level, 60);
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60, field: 0x99 }).is_err()); // no match is played there
     }
 
     #[test]

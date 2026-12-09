@@ -55,7 +55,7 @@ export const editor: EditorData = {
   formations: ["4-4-2", "3-5-2", "4-5-1", "3-4-3"],
   formation_spots: [[[1, 2048, 3985], [2, 448, 3090], [2, 1398, 3270], [2, 2603, 3270], [2, 3584, 3062], [3, 352, 2271], [3, 1270, 2534],
     [3, 3680, 2271], [3, 2603, 2534], [4, 2027, 2007], [4, 1504, 2118]]],
-  matches: [{ id: 35, number: 37, opponent: 70, level: 1 }, { id: 36, number: 38, opponent: 1, level: 2 }],
+  matches: [{ id: 35, number: 37, opponent: 70, level: 1, field: 0x49 }, { id: 36, number: 38, opponent: 1, level: 2, field: 0x45 }],
   game_matches: [],
   team_numbers: [[1, "Blue Harbour"], [70, "???"]],
   items: [{ id: 1, name: "Mineral water", kind: "drink", value: 25, price: 25 }, { id: 2, name: "Sports drink", kind: "drink", value: 50, price: 70 },

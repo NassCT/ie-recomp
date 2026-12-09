@@ -118,7 +118,9 @@ export interface Team { id: number; name: string; captain: number; places: [numb
 
 /** A match of the story (games.dat): number is the game's own, opponent a team number (EditorData.team_numbers),
  *  level the opponent's level (1 to 99). */
-export interface Match { id: number; number: number; opponent: number; level: number }
+export interface Match { id: number; number: number; opponent: number; level: number;
+  /** The field it is played on: one of the fields the game's matches use. */
+  field: number }
 
 /** An item: value is what a drink or food gives back (999: all) or the technique a manual teaches. */
 export interface Item { id: number; name: string; kind: string; value: number; price: number }
