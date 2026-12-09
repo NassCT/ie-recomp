@@ -245,7 +245,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               <thead><tr><th /><th>{t("editor.level1")}</th><th>{t("editor.level99")}</th><th>{t("editor.curve")}</th></tr></thead>
               <tbody>
                 {(["fp", "tp"] as const).map((k) => (
-                  <tr key={k}><th>{t(`editor.${k}`)}</th>{[0, 1, 2].map((i) => <td key={i}><Num value={v[k][i]} max={i === 2 ? 5 : 999} onChange={(n) => editP((m) => { m[k][i] = n; })} /></td>)}</tr>
+                  <tr key={k}><th>{t(k === "search" ? "editor.searchPlace" : "editor.transfer")}</th>{[0, 1, 2].map((i) => <td key={i}><Num value={v[k][i]} max={i === 2 ? 5 : 999} onChange={(n) => editP((m) => { m[k][i] = n; })} /></td>)}</tr>
                 ))}
                 {stats.map((k, s) => (
                   <tr key={k}><th>{t(`editor.stats.${k}`)}</th>{[0, 1, 2].map((i) => <td key={i}><Num value={v.stats[s][i]} max={i === 2 ? 5 : 255} onChange={(n) => editP((m) => { m.stats[s][i] = n; })} /></td>)}</tr>
@@ -258,7 +258,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 <thead><tr><th /><th>{t("editor.recruitLevel")}</th><th>{t("editor.recruitCost")}</th></tr></thead>
                 <tbody>
                   {(["transfer", "search"] as const).map((k) => { const x = v[k]; return x && (
-                    <tr key={k}><th>{t(`editor.${k}`)}</th>
+                    <tr key={k}><th>{t(k === "search" ? "editor.searchPlace" : "editor.transfer")}</th>
                       <td><Num value={x[0]} max={99} onChange={(n) => editP((m) => { m[k]![0] = Math.max(1, n); })} /></td>
                       <td><Num value={x[1]} max={65535} onChange={(n) => editP((m) => { m[k]![1] = n; })} /></td></tr>); })}
                 </tbody>
