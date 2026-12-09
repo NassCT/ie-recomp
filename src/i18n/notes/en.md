@@ -4,6 +4,24 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.30
+
+### Added
+- **Inazuma Eleven 1**: your French Inazuma Eleven cartridge is now recognised and prepared like IE2. Choose it in the game menu at the top; it has its own saves, settings, mods, pictures and editor. It needs game kit 0.1.60, which the launcher downloads by itself.
+- **Keyboard and controller navigation**: the arrows or the D-pad move between buttons, Enter (A) presses, Esc (B) closes, Q / E (LB / RB) change tab, as the hints at the bottom of the screen say.
+- **Gallery: large view and delete**: a double click (or Enter, A) shows a screenshot large, and Delete (Y) sets it aside after a confirmation.
+- **Editor: more about matches**: the opponent's level, the field, the rule, the music, the half the match starts in, the VS screen, and whether the opponent keeps the players you recruited.
+- **Editor: recruitment prices**: a player's page shows and changes the level they join at and their cost in friendship points.
+
+### Changed
+- **Each game setting in one place**: display, sound, fast forward, rewind and achievement notifications are now set only in the game's pause menu, which applies them right away. The launcher keeps the language, button icons, backups, updates, folders and Discord.
+- **Saves and mods by game**: IE1's saves and mods show only under IE1, IE2's only under IE2.
+
+### Fixed
+- **Saves from other regions**: a save made by a Spanish, European or other cartridge is now listed under both IE2 versions, with a small tag that names its cartridge.
+- **Xbox controller over Bluetooth**: it now shows Xbox buttons instead of PlayStation ones.
+- **Buttons that did nothing**: they are gone, and the save button above the achievements opens the list of saves.
+
 ## 0.1.29
 
 ### Added
