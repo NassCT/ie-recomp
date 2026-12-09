@@ -4,21 +4,23 @@ Comment jouer à **Inazuma Eleven Recomp** une fois installé (l'installation : 
 
 ## Les commandes
 
-Chaque touche et chaque bouton se change dans le menu pause du jeu (pages Commandes et Raccourcis), ou dans `ie2firestorm.ini` (`ie2blizzard.ini` pour Tempête de Glace).
+Chaque touche et chaque bouton se change dans le launcher (Paramètres › Commandes : clique sur un bouton de la DS dessinée, puis appuie sur la touche ou le bouton de manette à lui donner) ou dans le menu pause du jeu (page Commandes). Les deux lisent et écrivent le même fichier, `ie2firestorm.ini` (`ie2blizzard.ini` pour Tempête de Glace) ; le launcher écrit le fichier de chaque version du jeu. Échap annule l'attente ; une touche déjà prise par une autre action passe à la nouvelle (l'autre action prend la touche remplacée). Le choix **Icônes des boutons** (Auto, Xbox, PlayStation, Nintendo, Clavier) règle aussi les icônes du menu pause.
 
 ### Clavier
 
-| DS | Touche |
-|---|---|
-| Croix | Flèches |
-| A | X |
-| B | Z |
-| X | S |
-| Y | A |
-| L | Q |
-| R | W |
-| Start | Entrée |
-| Select | Maj droite ou Retour arrière |
+Les touches sont liées à leur **place** sur le clavier : le tableau donne les lettres d'un clavier français AZERTY ; sur un clavier QWERTY, les mêmes places sont W A S D, Q E et Z X C V. Le launcher et le menu pause affichent les noms de ton clavier.
+
+| DS | Touche (AZERTY) | Même place en QWERTY |
+|---|---|---|
+| Croix | Z Q S D, ou les flèches | W A S D |
+| A | V | V |
+| B | C | C |
+| X | X | X |
+| Y | W | Z |
+| L | A | Q |
+| R | E | E |
+| Start | Entrée | Entrée |
+| Select | Maj (gauche ou droite) ou Retour arrière | les mêmes |
 
 Le **clic gauche** de la souris touche l'écran du bas (le stylet).
 
@@ -27,12 +29,13 @@ Le **clic gauche** de la souris touche l'écran du bas (le stylet).
 | Menu pause (réglages, sauvegardes rapides, succès) | Échap |
 | Pause sans menu (deux fois vite : fige l'image) | P |
 | Avance rapide (maintenir / marche-arrêt) | Tab / F2 |
-| A automatique, pour passer les messages (maintenir / marche-arrêt) | C / F3 |
+| A automatique, pour passer les messages (maintenir / marche-arrêt) | F / F3 |
 | Retour en arrière (maintenir) | R |
 | Sauvegarde rapide : sauver / charger | F5 / F9 |
 | Sauvegarde rapide : emplacement précédent / suivant (1 à 5) | F6 / F7 |
 | Capture d'écran | F12 |
 | Plein écran | F11 |
+| Inverser les écrans | F4 |
 
 ### Manette
 
