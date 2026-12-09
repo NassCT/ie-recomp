@@ -2,6 +2,24 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.30
+
+### Ajouts
+- **Inazuma Eleven 1** : votre cartouche française d'Inazuma Eleven est maintenant reconnue et préparée comme IE2. Choisissez-la dans le menu du jeu en haut ; elle a ses sauvegardes, réglages, mods, images et son éditeur. Elle demande le kit du jeu 0.1.60, que le launcher télécharge tout seul.
+- **Navigation au clavier et à la manette** : les flèches ou la croix passent d'un bouton à l'autre, Entrée (A) appuie, Échap (B) ferme, Q / E (LB / RB) changent d'onglet, comme l'indiquent les aides en bas de l'écran.
+- **Galerie : grande vue et suppression** : un double clic (ou Entrée, A) montre une capture en grand, et Suppr (Y) la met de côté après confirmation.
+- **Éditeur : plus de réglages des matchs** : le niveau de l'adversaire, le terrain, la règle, la musique, la mi-temps de départ, l'écran « VS », et si l'adversaire garde les joueurs que vous avez recrutés.
+- **Éditeur : prix du recrutement** : la page d'un joueur montre et change le niveau auquel il arrive et son coût en points d'amitié.
+
+### Changé
+- **Chaque réglage du jeu à un seul endroit** : l'affichage, le son, l'avance rapide, le retour en arrière et les notifications des succès se règlent maintenant seulement dans le menu pause du jeu, qui les applique tout de suite. Le launcher garde la langue, les icônes des boutons, les copies de sécurité, les mises à jour, les dossiers et Discord.
+- **Sauvegardes et mods par jeu** : les sauvegardes et mods d'IE1 n'apparaissent que sous IE1, ceux d'IE2 que sous IE2.
+
+### Corrigé
+- **Sauvegardes d'autres régions** : une sauvegarde faite par une cartouche espagnole, européenne ou autre apparaît maintenant sous les deux versions d'IE2, avec une petite étiquette qui nomme sa cartouche.
+- **Manette Xbox en Bluetooth** : elle affiche maintenant les boutons Xbox au lieu de ceux de PlayStation.
+- **Boutons qui ne faisaient rien** : ils sont retirés, et le bouton de sauvegarde au-dessus des succès ouvre la liste des sauvegardes.
+
 ## 0.1.29
 
 ### Ajouts
