@@ -42,7 +42,7 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "4" },
     Setting { section: "game", key: "rewind", kind: BOOL, default: "true" },
     Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
-    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "pt"]), default: "fr" },
+    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr"]), default: "fr" },
     Setting { section: "ui", key: "achievement_popups", kind: BOOL, default: "true" },
     Setting { section: "ui", key: "discord_presence", kind: BOOL, default: "true" },
     Setting { section: "ui", key: "video_advanced", kind: BOOL, default: "false" },
