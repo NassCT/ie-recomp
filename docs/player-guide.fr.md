@@ -42,11 +42,11 @@ Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la 
 
 - **La sauvegarde du jeu** est celle que tu fais dans le jeu, comme sur DS. Elle est dans ton dossier de données (`saves/`) et passe les mises à jour. Le launcher copie tes sauvegardes dans `backups/` avant chaque partie.
 - **Les sauvegardes rapides** (F5 / F9, ou le menu pause) figent le jeu à n'importe quel moment. Elles ne marchent qu'avec la version du jeu qui les a faites : après une mise à jour, le jeu dit qu'un emplacement vient « d'une autre version » et tu repars de ta sauvegarde du jeu. C'est un confort, pas ta seule sauvegarde.
-- **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (launcher : Réglages, Commandes).
+- **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (menu pause : Général).
 
 ## L'image
 
-Dans le launcher (Réglages, Affichage) ou le menu pause (Affichage) :
+Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changement se voit tout de suite :
 
 - **Résolution de la 3D** : ×1 est celle de la DS, ×2 (par défaut) à ×8 affinent la 3D. À partir de ×4, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
 - **3D plus fluide (60 i/s)** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement avec une résolution de la 3D au-dessus de ×1.
@@ -80,8 +80,8 @@ L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs
 | Windows dit « Windows a protégé votre ordinateur » | L'installateur n'est pas signé. Clique sur « Informations complémentaires », puis « Exécuter quand même ». |
 | La cartouche est refusée | IE Recomp demande la cartouche française d'*Inazuma Eleven 2* (`.nds`). Le launcher dit quel jeu il a reconnu. Un fichier modifié ou abîmé est refusé. |
 | La préparation échoue | Clique sur « Réessayer ». Le bouton « Journal » ouvre `logs/` : envoie `preparation.log` avec ton signalement. |
-| Le jeu est lent | Baisse la résolution de la 3D (Réglages, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
-| Pas de son | Vérifie le volume (launcher : Réglages, Son ; menu pause : Son) et la sortie son de Windows. |
+| Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
+| Pas de son | Vérifie le volume (menu pause : Son) et la sortie son de Windows. |
 | Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
 | Le jeu ne démarre pas du tout | Dans le launcher, Réglages, Dossiers, ouvre le dossier du jeu : son dossier `logs/` a un fichier par session. Envoie le dernier avec ton signalement. |
 

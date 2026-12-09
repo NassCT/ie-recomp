@@ -42,11 +42,11 @@ The buttons follow their **position**, as on a Nintendo controller: DS A = right
 
 - **The game's save** is the one you make in the game, as on a DS. It is kept in your data folder (`saves/`) and survives updates. The launcher copies your saves to `backups/` before each game.
 - **Savestates** (F5 / F9, or the pause menu) freeze the game at any moment. They only work with the version of the game that made them: after an update, the game says a slot comes "from another build" and you start again from your in-game save. Use them as a convenience, not as your only save.
-- **Rewind** (R held) goes back up to 30 seconds (launcher: Settings, Controls).
+- **Rewind** (R held) goes back up to 30 seconds (pause menu: General).
 
 ## Picture
 
-In the launcher (Settings, Display) or the pause menu (Video):
+In the pause menu (Esc during the game), Display page; each change shows at once:
 
 - **3D resolution**: ×1 is the DS's, ×2 (default) to ×8 sharpen the 3D. ×4 and above need a processor with several cores. **If the game slows down, lower it first.**
 - **Smoother 3D (60 fps)** (interpolated frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame late. Only with a 3D resolution above 1.
@@ -80,8 +80,8 @@ The Editor tab changes the players (names, nickname in the player search, positi
 | Windows says "Windows protected your PC" | The installer is not signed. Click "More info", then "Run anyway". |
 | The cartridge is refused | IE Recomp needs the French *Inazuma Eleven 2* cartridge (`.nds`). The launcher says which game it recognised. A modified or damaged file is refused. |
 | The preparation fails | Click "Try again". The "Log" button opens `logs/`: send `preparation.log` with your bug report. |
-| The game is slow | Lower the 3D resolution (Settings, Display), turn off Smoother 3D, close other programs. |
-| No sound | Check the volume (launcher: Settings, Sound; pause menu: Audio) and the Windows sound output. |
+| The game is slow | Lower the 3D resolution (pause menu, Display), turn off Smoother 3D, close other programs. |
+| No sound | Check the volume (pause menu: Sound) and the Windows sound output. |
 | A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
 | The game does not start at all | In the launcher, Settings, Folders, open the game folder: its `logs/` folder has a file per session. Send the latest one with your report. |
 

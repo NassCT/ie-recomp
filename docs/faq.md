@@ -24,7 +24,7 @@ Savestates only work with the version of the game that made them. Your in-game s
 The installer is not signed yet. Click "More info", then "Run anyway".
 
 ### The game is slow.
-Lower the 3D resolution first (Settings, Display): ×2 is the default; ×4 and above need a processor with several cores.
+Lower the 3D resolution first (the game's pause menu, Display): ×2 is the default; ×4 and above need a processor with several cores.
 
 ### Does it work on Linux or macOS?
 Linux: the game kit is ready, and the launcher can be built from source. macOS: later.
