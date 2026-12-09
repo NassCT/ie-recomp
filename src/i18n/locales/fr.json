@@ -48,7 +48,10 @@
     "fire": "Tempête de Feu",
     "ice": "Tempête de Glace",
     "ie1": "Inazuma Eleven",
-    "family": { "ie2": "Inazuma Eleven 2", "ie1": "Inazuma Eleven" },
+    "family": {
+      "ie2": "Inazuma Eleven 2",
+      "ie1": "Inazuma Eleven"
+    },
     "ready": "Cartouche prête",
     "toAdd": "Cartouche à ajouter",
     "add": "Ajouter",
@@ -104,7 +107,10 @@
     "newGame": "Nouvelle partie",
     "origin": "{{version}} · {{region}}",
     "originTitle": "Faite avec la cartouche {{code}}. Les deux versions lisent toutes les sauvegardes.",
-    "versionShort": { "fire": "Feu", "ice": "Glace" },
+    "versionShort": {
+      "fire": "Feu",
+      "ice": "Glace"
+    },
     "imported": "Sauvegarde importée",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
@@ -224,7 +230,7 @@
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
-      "desc": "Les touches montrées en bas de l’écran",
+      "desc": "Les touches montrées en bas de l’écran et dans le menu pause du jeu",
       "choices": {
         "auto": "Auto",
         "xbox": "Xbox",
@@ -233,7 +239,7 @@
         "keyboard": "Clavier"
       }
     },
-    "inGameNote": "L’affichage, le son, les touches, l’avance rapide, le retour en arrière et les notifications des succès se règlent dans le menu pause du jeu (Échap pendant la partie), où ils s’appliquent tout de suite.",
+    "inGameNote": "L’affichage, le son, l’avance rapide, le retour en arrière et les notifications des succès se règlent dans le menu pause du jeu (Échap pendant la partie). Les commandes se règlent ici ou dans le menu pause : les deux lisent et écrivent les mêmes réglages du jeu, comme les icônes des boutons.",
     "backups": {
       "name": "Copies de sécurité",
       "desc": "Une copie de la sauvegarde avant chaque partie, pour revenir en arrière d’un clic."
@@ -305,6 +311,57 @@
       "versionsValue": "Launcher {{launcher}} · jeu {{kit}}",
       "source": "Code source",
       "legal": "Inazuma Eleven est une marque de ses propriétaires. IE Recomp est un projet de fans, sans lien avec eux : il ne contient rien du jeu, qui est fabriqué à partir de ta propre cartouche."
+    },
+    "binder": {
+      "name": "Commandes du jeu",
+      "desc": "Les touches et les boutons de manette du jeu, réglables aussi dans son menu pause",
+      "devices": {
+        "keyboard": "Clavier",
+        "gamepad": "Manette"
+      },
+      "reset": "Commandes par défaut",
+      "layoutNote": "Touches par leur place : les noms sont ceux de ton clavier",
+      "padNote": "Boutons par leur place, comme sur une manette Nintendo",
+      "howTo": "Choisis un bouton de la DS, puis appuie sur la touche ou le bouton à lui donner",
+      "pressKey": "Appuie sur une touche…",
+      "pressButton": "Appuie sur un bouton ou bouge un stick…",
+      "cancel": "Annuler",
+      "chosenNote": "Le bouton choisi sur la DS : ses autres commandes",
+      "shortcuts": "Raccourcis",
+      "note": "Choisis une commande pour la changer, + pour en ajouter une ; clic droit ou Suppr la retire. Échap annule l’attente. Une commande ne sert qu’à une action : donnée à une autre, elle quitte la première (qui prend celle remplacée). Enregistré pour toutes les versions du jeu, et pris par le menu pause au prochain lancement.",
+      "chipHint": "Choisir : changer · Clic droit ou Suppr : retirer",
+      "add": "Ajouter une commande",
+      "swapped": "{{input}} était sur {{action}} : elle prend {{other}}.",
+      "moved": "{{input}} était sur {{action}} : retirée là-bas.",
+      "actions": {
+        "UP": "Haut",
+        "DOWN": "Bas",
+        "LEFT": "Gauche",
+        "RIGHT": "Droite",
+        "A": "A",
+        "B": "B",
+        "X": "X",
+        "Y": "Y",
+        "L": "L",
+        "R": "R",
+        "START": "Start",
+        "SELECT": "Select",
+        "menu": "Menu pause",
+        "fast_forward": "Accélérer (maintenir)",
+        "fast_forward_toggle": "Accélérer (activer/désactiver)",
+        "turbo": "A automatique (maintenir)",
+        "turbo_toggle": "A automatique (activer/désactiver)",
+        "rewind": "Retour en arrière (maintenir)",
+        "save_state": "Sauvegarde rapide",
+        "load_state": "Chargement rapide",
+        "state_slot_prev": "Emplacement précédent",
+        "state_slot_next": "Emplacement suivant",
+        "screenshot": "Capture d’écran",
+        "fullscreen": "Plein écran",
+        "pause": "Pause",
+        "swap_screens": "Inverser les écrans",
+        "debug_dump": "Signaler un problème"
+      }
     }
   },
   "news": {
@@ -407,7 +464,21 @@
     "enter": "Entrée",
     "escape": "Échap",
     "space": "Espace",
-    "delete": "Suppr"
+    "delete": "Suppr",
+    "backspace": "Retour arrière",
+    "tab": "Tab",
+    "shiftLeft": "Maj gauche",
+    "shiftRight": "Maj droite",
+    "ctrlLeft": "Ctrl gauche",
+    "ctrlRight": "Ctrl droite",
+    "numEnter": "Entrée (pavé)",
+    "capsLock": "Verr. maj",
+    "insert": "Inser",
+    "home": "Début",
+    "end": "Fin",
+    "pageUp": "Page préc.",
+    "pageDown": "Page suiv.",
+    "num": "Pavé"
   },
   "dialogs": {
     "saveFilter": "Sauvegarde",

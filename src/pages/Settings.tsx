@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, Sk, Toggle } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
-import { getPadChoice, padChoices, setPadChoice } from "../lib/pad";
+import { getPadChoice, padChoices, setPadChoice, takeGameChoice } from "../lib/pad";
+import { Binder } from "../components/Binder";
 import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
@@ -10,8 +11,9 @@ import { languages, setLanguage } from "../i18n";
 import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
 import type { Mod } from "../data/types";
 
-// The game's own settings (display, sound, keys, fast-forward, rewind, notifications) are in its
-// pause menu, where they apply right away: each setting has one place.
+// The game's own settings (display, sound, fast-forward, rewind, notifications) are in its pause
+// menu, where they apply right away. The controls are in both: the binder below and the pause
+// menu read and write the same [keyboard] and [gamepad] of the game's settings file.
 const sections: [string, FilledName][] = [
   ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"],
 ];
@@ -123,6 +125,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
   ["controls", "buttonIcons", "pad"],
+  ["controls", "binder", "pad"],
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ["language", "language", "globe"],
   ["language", "gameText", "globe"],
@@ -138,7 +141,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   const [g, setG] = useState<GameSettings | null>(null);
   const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { gameSettings().then(setG).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail]);
+  useEffect(() => { gameSettings().then((s) => { setG(s); takeGameChoice(s["ui.button_icons"]); setPad(getPadChoice()); }).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail]);
   const save = (changes: GameSettings) => { setG((old) => old && { ...old, ...changes }); setGameSettings(changes).then(setG).catch(fail); };
   const toggle = (id: string) => <Toggle on={g?.[id] === "true"} onChange={(v) => save({ [id]: String(v) })} />;
   const langs = languages();
@@ -171,6 +174,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)}
         onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
       <p className="opt-note">{t("settings.inGameNote")}</p>
+      {g && <Binder settings={g} onChange={save} />}
     </>
   );
   else if (section === "about") body = (

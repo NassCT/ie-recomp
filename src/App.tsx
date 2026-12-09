@@ -16,8 +16,8 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
-import { useNavigation, usePageKeys } from "./lib/nav";
-import { currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { navigationPaused, useNavigation, usePageKeys } from "./lib/nav";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { Search, type SearchItem } from "./components/Search";
@@ -30,6 +30,7 @@ import { Backdrop, reloadArt } from "./lib/art";
 import { saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
+import { takeGameChoice } from "./lib/pad";
 
 type Menu = "save" | "lang" | "game" | "music" | null;
 
@@ -213,6 +214,16 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, []);
 
+  // The button icons are also the game's setting: its pause menu may have changed them. Read at
+  // startup and when the game closes.
+  useEffect(() => {
+    const read = () => { gameSettings().then((g) => takeGameChoice(g["ui.button_icons"])).catch(() => {}); };
+    read();
+    if (!inTauri) return;
+    const off = listen("game-exited", read);
+    return () => { off.then((f) => f()); };
+  }, []);
+
   // The cartridges' icons read in the background at startup (art.rs): the game menu shows them.
   useEffect(() => {
     if (!inTauri) return;
@@ -227,7 +238,8 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, [t]);
 
-  // Esc (B) closes what is open, Q / E (LB / RB) change tab (lib/nav.ts); Ctrl K searches.
+  // Esc (B) closes what is open, the keys at the places of Q / E (A / E on AZERTY; LB / RB)
+  // change tab (lib/nav.ts); Ctrl K searches.
   const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
@@ -236,9 +248,11 @@ export default function App() {
   useNavigation(back, tab);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (navigationPaused()) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenu(null); setSearch((v) => !v); return; }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.key === "q" || e.key === "e") tab(e.key === "e" ? 1 : -1);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === "KeyQ" || e.code === "KeyE") tab(e.code === "KeyE" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

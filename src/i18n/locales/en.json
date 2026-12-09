@@ -48,7 +48,10 @@
     "fire": "Fire Storm",
     "ice": "Blizzard",
     "ie1": "Inazuma Eleven",
-    "family": { "ie2": "Inazuma Eleven 2", "ie1": "Inazuma Eleven" },
+    "family": {
+      "ie2": "Inazuma Eleven 2",
+      "ie1": "Inazuma Eleven"
+    },
     "ready": "Cartridge ready",
     "toAdd": "Cartridge to add",
     "add": "Add",
@@ -104,7 +107,10 @@
     "newGame": "New game",
     "origin": "{{version}} · {{region}}",
     "originTitle": "Made with the {{code}} cartridge. Both versions read every save.",
-    "versionShort": { "fire": "Fire Storm", "ice": "Blizzard" },
+    "versionShort": {
+      "fire": "Fire Storm",
+      "ice": "Blizzard"
+    },
     "imported": "Save imported",
     "duplicated": "Save duplicated",
     "exported": "Save exported",
@@ -224,7 +230,7 @@
     },
     "buttonIcons": {
       "name": "Button icons",
-      "desc": "The buttons shown at the bottom of the screen",
+      "desc": "The keys shown at the bottom of the screen and in the game's pause menu",
       "choices": {
         "auto": "Auto",
         "xbox": "Xbox",
@@ -233,7 +239,7 @@
         "keyboard": "Keyboard"
       }
     },
-    "inGameNote": "The game's display, sound, keys, fast-forward, rewind and achievement notifications are set in its pause menu (Esc during the game), where they apply right away.",
+    "inGameNote": "Display, sound, fast-forward, rewind and achievement notifications are set in the game's pause menu (Esc during the game). The controls are set here or in the pause menu: both read and write the same game settings, like the button icons.",
     "backups": {
       "name": "Backups",
       "desc": "A copy of the save before each session, to go back in one click."
@@ -305,6 +311,57 @@
       "versionsValue": "Launcher {{launcher}} · game {{kit}}",
       "source": "Source code",
       "legal": "Inazuma Eleven is a trademark of its owners. IE Recomp is a fan project, with no link to them: it contains nothing from the game, which is built from your own cartridge."
+    },
+    "binder": {
+      "name": "Game controls",
+      "desc": "The keys and controller buttons of the game, also set in its pause menu",
+      "devices": {
+        "keyboard": "Keyboard",
+        "gamepad": "Controller"
+      },
+      "reset": "Default controls",
+      "layoutNote": "Keys by their place: the names are those of your keyboard",
+      "padNote": "Buttons by their place, as on a Nintendo controller",
+      "howTo": "Choose a button of the DS, then press the key or the button to give it",
+      "pressKey": "Press a key…",
+      "pressButton": "Press a button or move a stick…",
+      "cancel": "Cancel",
+      "chosenNote": "The button chosen on the DS: its other inputs",
+      "shortcuts": "Shortcuts",
+      "note": "Choose an input to change it, + to add one; a right click or Delete removes it. Esc cancels the wait. An input is on one action only: given to another, it leaves the first one (which gets the replaced input). Saved in every version of the game, and seen by the pause menu at the next launch.",
+      "chipHint": "Choose: change · Right click or Delete: remove",
+      "add": "Add an input",
+      "swapped": "{{input}} was on {{action}}: it gets {{other}}.",
+      "moved": "{{input}} was on {{action}}: removed there.",
+      "actions": {
+        "UP": "Up",
+        "DOWN": "Down",
+        "LEFT": "Left",
+        "RIGHT": "Right",
+        "A": "A",
+        "B": "B",
+        "X": "X",
+        "Y": "Y",
+        "L": "L",
+        "R": "R",
+        "START": "Start",
+        "SELECT": "Select",
+        "menu": "Pause menu",
+        "fast_forward": "Fast-forward (hold)",
+        "fast_forward_toggle": "Fast-forward (toggle)",
+        "turbo": "Auto-A (hold)",
+        "turbo_toggle": "Auto-A (toggle)",
+        "rewind": "Rewind (hold)",
+        "save_state": "Quick save",
+        "load_state": "Quick load",
+        "state_slot_prev": "Previous slot",
+        "state_slot_next": "Next slot",
+        "screenshot": "Screenshot",
+        "fullscreen": "Fullscreen",
+        "pause": "Pause",
+        "swap_screens": "Swap the screens",
+        "debug_dump": "Report a problem"
+      }
     }
   },
   "news": {
@@ -407,7 +464,21 @@
     "enter": "Enter",
     "escape": "Esc",
     "space": "Space",
-    "delete": "Del"
+    "delete": "Del",
+    "backspace": "Backspace",
+    "tab": "Tab",
+    "shiftLeft": "Left Shift",
+    "shiftRight": "Right Shift",
+    "ctrlLeft": "Left Ctrl",
+    "ctrlRight": "Right Ctrl",
+    "numEnter": "Num Enter",
+    "capsLock": "Caps Lock",
+    "insert": "Insert",
+    "home": "Home",
+    "end": "End",
+    "pageUp": "Page Up",
+    "pageDown": "Page Down",
+    "num": "Num"
   },
   "dialogs": {
     "saveFilter": "Save",

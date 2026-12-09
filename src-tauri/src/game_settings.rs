@@ -4,12 +4,19 @@
 //! value outside the list is refused. The game reads them when it starts.
 //!
 //! Only the settings that are the launcher's own business are here: the language (of the
-//! launcher and of the pause menu) and Discord (the launcher's presence and the game's). Display,
-//! sound, keys and the port's features are set in the game's pause menu, where they apply
-//! right away: each setting has one place.
+//! launcher and of the pause menu), Discord (the launcher's presence and the game's), the button
+//! icons (the launcher's hints and the pause menu's) and the controls (`[keyboard]` and
+//! `[gamepad]`, also set in the pause menu: both read and write the same file). Display, sound
+//! and the port's features are set in the game's pause menu, where they apply right away.
+//!
+//! The controls and the button icons are written to every version's file of the game played
+//! (`ie2firestorm.ini` and `ie2blizzard.ini`), the ones that exist besides the current one:
+//! a player sets them once for the game. The game itself writes only the file of the version
+//! it plays; the launcher shows the current version's.
 
 use crate::error::fail;
-use crate::game::{ini, ini_get, ini_set};
+use crate::cartridge::VERSIONS;
+use crate::game::{ini, ini_get, ini_of, ini_set, version};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -26,10 +33,132 @@ const BOOL: &[&str] = &["true", "false"];
 const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "language", values: &["en", "fr"], default: "fr" },
     Setting { section: "ui", key: "discord_presence", values: BOOL, default: "true" },
+    Setting { section: "ui", key: "button_icons", values: &["auto", "xbox", "playstation", "nintendo", "keyboard"], default: "auto" },
 ];
 
 fn find(id: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|s| format!("{}.{}", s.section, s.key) == id)
+}
+
+/// The settings written to every version's file of the game (the module's comment).
+pub fn shared(id: &str) -> bool {
+    id == "ui.button_icons" || id.starts_with("keyboard.") || id.starts_with("gamepad.")
+}
+
+/// An action of `[keyboard]` and `[gamepad]`, with the game's defaults (`runtime/src/config.cpp`
+/// of the engine; keys by their place on a US keyboard, SDL scancode names).
+struct Action {
+    key: &'static str,
+    keyboard: &'static str,
+    gamepad: &'static str,
+    /// The keyboard's default before `by_position` (engine 0.1.60 and older), SDL key names.
+    old_keyboard: &'static str,
+}
+
+const ACTIONS: &[Action] = &[
+    Action { key: "A", keyboard: "V", gamepad: "east", old_keyboard: "X" },
+    Action { key: "B", keyboard: "C", gamepad: "south", old_keyboard: "Z" },
+    Action { key: "X", keyboard: "X", gamepad: "north", old_keyboard: "S" },
+    Action { key: "Y", keyboard: "Z", gamepad: "west", old_keyboard: "A" },
+    Action { key: "L", keyboard: "Q", gamepad: "leftshoulder", old_keyboard: "Q" },
+    Action { key: "R", keyboard: "E", gamepad: "rightshoulder", old_keyboard: "W" },
+    Action { key: "START", keyboard: "Return", gamepad: "start", old_keyboard: "Return" },
+    Action { key: "SELECT", keyboard: "Left Shift, Right Shift, Backspace", gamepad: "back", old_keyboard: "Right Shift, Backspace" },
+    Action { key: "UP", keyboard: "W, Up", gamepad: "dpup, lefty-", old_keyboard: "Up" },
+    Action { key: "DOWN", keyboard: "S, Down", gamepad: "dpdown, lefty+", old_keyboard: "Down" },
+    Action { key: "LEFT", keyboard: "A, Left", gamepad: "dpleft, leftx-", old_keyboard: "Left" },
+    Action { key: "RIGHT", keyboard: "D, Right", gamepad: "dpright, leftx+", old_keyboard: "Right" },
+    Action { key: "menu", keyboard: "Escape", gamepad: "guide", old_keyboard: "Escape" },
+    Action { key: "fast_forward", keyboard: "Tab", gamepad: "righttrigger", old_keyboard: "Tab" },
+    Action { key: "fast_forward_toggle", keyboard: "F2", gamepad: "", old_keyboard: "F2" },
+    Action { key: "turbo", keyboard: "F", gamepad: "lefttrigger", old_keyboard: "C" },
+    Action { key: "turbo_toggle", keyboard: "F3", gamepad: "", old_keyboard: "F3" },
+    Action { key: "screenshot", keyboard: "F12", gamepad: "", old_keyboard: "F12" },
+    Action { key: "debug_dump", keyboard: "F8", gamepad: "", old_keyboard: "F8" },
+    Action { key: "fullscreen", keyboard: "F11", gamepad: "", old_keyboard: "F11" },
+    Action { key: "save_state", keyboard: "F5", gamepad: "", old_keyboard: "F5" },
+    Action { key: "load_state", keyboard: "F9", gamepad: "", old_keyboard: "F9" },
+    Action { key: "state_slot_prev", keyboard: "F6", gamepad: "", old_keyboard: "F6" },
+    Action { key: "state_slot_next", keyboard: "F7", gamepad: "", old_keyboard: "F7" },
+    Action { key: "rewind", keyboard: "R", gamepad: "", old_keyboard: "R" },
+    Action { key: "pause", keyboard: "P", gamepad: "", old_keyboard: "P" },
+    Action { key: "swap_screens", keyboard: "F4", gamepad: "", old_keyboard: "F4" },
+];
+
+fn action(key: &str) -> Option<&'static Action> {
+    ACTIONS.iter().find(|a| a.key == key)
+}
+
+/// The SDL scancode names a key may have (`SDL_GetScancodeName`): the keys of a PC keyboard.
+const KEY_NAMES: &[&str] = &[
+    "Return", "Escape", "Backspace", "Tab", "Space", "-", "=", "[", "]", "\\", "#", ";", "'", "`", ",", ".", "/", "CapsLock",
+    "PrintScreen", "ScrollLock", "Pause", "Insert", "Home", "PageUp", "Delete", "End", "PageDown", "Right", "Left", "Down", "Up",
+    "Numlock", "Keypad /", "Keypad *", "Keypad -", "Keypad +", "Keypad Enter", "Keypad 1", "Keypad 2", "Keypad 3", "Keypad 4",
+    "Keypad 5", "Keypad 6", "Keypad 7", "Keypad 8", "Keypad 9", "Keypad 0", "Keypad .", "NonUSBackslash", "Application",
+    "Left Ctrl", "Left Shift", "Left Alt", "Left GUI", "Right Ctrl", "Right Shift", "Right Alt", "Right GUI",
+];
+
+fn key_name_ok(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let single = n.len() == 1 && n.chars().all(|c| c.is_ascii_alphanumeric());
+    let function = n.strip_prefix('f').and_then(|d| d.parse::<u8>().ok()).is_some_and(|d| (1..=24).contains(&d));
+    single || function || KEY_NAMES.iter().any(|k| k.eq_ignore_ascii_case(name))
+}
+
+/// The gamepad inputs the game reads (`runtime/src/host.cpp`): buttons by position or SDL name,
+/// a stick's axis with + or -, a trigger.
+const PAD_BUTTONS: &[&str] = &[
+    "south", "east", "west", "north", "a", "b", "x", "y", "back", "guide", "start", "leftstick", "rightstick", "leftshoulder",
+    "rightshoulder", "dpup", "dpdown", "dpleft", "dpright", "misc1", "paddle1", "paddle2", "paddle3", "paddle4", "touchpad",
+];
+
+fn pad_name_ok(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    if PAD_BUTTONS.contains(&n.as_str()) || n == "lefttrigger" || n == "righttrigger" {
+        return true;
+    }
+    n.strip_suffix(['+', '-']).is_some_and(|axis| ["leftx", "lefty", "rightx", "righty", "lefttrigger", "righttrigger"].contains(&axis))
+}
+
+/// "A, Left" → its items, trimmed, without empty ones.
+fn items(value: &str) -> Vec<&str> {
+    value.split(',').map(str::trim).filter(|s| !s.is_empty()).collect()
+}
+
+/// A binding value, as the game writes it, if every item is an input the game knows.
+fn binding_value(section: &str, value: &str) -> Option<String> {
+    let ok: fn(&str) -> bool = if section == "keyboard" { key_name_ok } else { pad_name_ok };
+    let list = items(value);
+    list.iter().all(|i| ok(i)).then(|| list.join(", "))
+}
+
+fn same_items(a: &str, b: &str) -> bool {
+    let (a, b) = (items(a), items(b));
+    a.len() == b.len() && a.iter().zip(&b).all(|(x, y)| x.eq_ignore_ascii_case(y))
+}
+
+/// The controls of the file, `"keyboard.A" → "V"` and `"gamepad.A" → "east"`, defaults for the
+/// missing ones. `keyboard.by_position` is "false" for a file of an older game whose keys are
+/// still the names its layout printed (the game moves them over when it starts): keys at the
+/// old defaults read as the new ones, the others as they are, for the window to place them.
+fn read_controls(text: &str, out: &mut BTreeMap<String, String>) {
+    let by_position = ini_get(text, "keyboard", "by_position").map(|v| v.to_lowercase());
+    let old_file = by_position.is_none() && ACTIONS.iter().any(|a| ini_get(text, "keyboard", a.key).is_some());
+    let by_position = match by_position.as_deref() {
+        Some("false") | Some("0") | Some("no") => false,
+        Some(_) => true,
+        None => !old_file,
+    };
+    for a in ACTIONS {
+        let mut key = ini_get(text, "keyboard", a.key).and_then(|v| binding_value("keyboard", &v)).unwrap_or_else(|| a.keyboard.to_string());
+        if old_file && same_items(&key, a.old_keyboard) {
+            key = a.keyboard.to_string();
+        }
+        out.insert(format!("keyboard.{}", a.key), key);
+        let pad = ini_get(text, "gamepad", a.key).and_then(|v| binding_value("gamepad", &v)).unwrap_or_else(|| a.gamepad.to_string());
+        out.insert(format!("gamepad.{}", a.key), pad);
+    }
+    out.insert("keyboard.by_position".into(), by_position.to_string());
 }
 
 fn accepts(s: &Setting, value: &str) -> bool {
@@ -38,25 +167,57 @@ fn accepts(s: &Setting, value: &str) -> bool {
 
 /// Every setting, `"section.key" → value`, from the game's text (`ie2firestorm.ini`).
 pub fn read_text(text: &str) -> BTreeMap<String, String> {
-    SETTINGS
+    let mut out: BTreeMap<String, String> = SETTINGS
         .iter()
         .map(|s| {
             let v = ini_get(text, s.section, s.key).map(|v| v.to_lowercase()).filter(|v| accepts(s, v));
             (format!("{}.{}", s.section, s.key), v.unwrap_or_else(|| s.default.to_string()))
         })
-        .collect()
+        .collect();
+    read_controls(text, &mut out);
+    out
 }
 
 /// The text with these settings changed; refuses an unknown setting or a value it does not accept.
 pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<String, String> {
     let mut out = text.to_string();
+    let mut keys_written = false;
     for (id, value) in changes {
+        let bad = || String::from(fail("settings.badValue").with("id", id).with("value", value.trim()));
+        if let Some((section @ ("keyboard" | "gamepad"), key)) = id.split_once('.') {
+            if section == "keyboard" && key == "by_position" {
+                // Always true once the launcher writes keys (below); false is refused.
+                if value.trim() != "true" {
+                    return Err(bad());
+                }
+                continue;
+            }
+            action(key).ok_or_else(|| String::from(fail("settings.unknown").with("id", id)))?;
+            let v = binding_value(section, value).ok_or_else(bad)?;
+            out = ini_set(&out, section, key, &v);
+            keys_written |= section == "keyboard";
+            continue;
+        }
         let s = find(id).ok_or_else(|| String::from(fail("settings.unknown").with("id", id)))?;
         let value = value.trim().to_lowercase();
         if !accepts(s, &value) {
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
         }
         out = ini_set(&out, s.section, s.key, &value);
+    }
+    if keys_written {
+        // Keys from the launcher are named by their place. An older file's other keys are
+        // written as read (the old defaults as the new ones), so that the whole section agrees.
+        if ini_get(&out, "keyboard", "by_position").is_none() {
+            let now = read_text(&out);
+            for a in ACTIONS {
+                let id = format!("keyboard.{}", a.key);
+                if !changes.contains_key(&id) {
+                    out = ini_set(&out, "keyboard", a.key, &now[&id]);
+                }
+            }
+        }
+        out = ini_set(&out, "keyboard", "by_position", "true");
     }
     Ok(out)
 }
@@ -71,6 +232,17 @@ pub fn write(root: &Path, changes: &BTreeMap<String, String>) -> Result<BTreeMap
     let out = write_text(&text, changes)?;
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
     std::fs::write(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+    // The controls and the icons also go to the game's other versions that have a file.
+    let shared_changes: BTreeMap<String, String> = changes.iter().filter(|(id, _)| shared(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
+    if !shared_changes.is_empty() {
+        let current = version();
+        for v in VERSIONS.iter().filter(|v| v.code != current.code && (v.game == current.game || shared_changes.keys().all(|id| id == "ui.button_icons"))) {
+            let other = ini_of(root, v);
+            let Ok(text) = std::fs::read_to_string(&other) else { continue };
+            let out = write_text(&text, &shared_changes)?;
+            std::fs::write(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
+        }
+    }
     Ok(read_text(&out))
 }
 
@@ -88,7 +260,81 @@ mod tests {
         assert_eq!(got["ui.language"], "fr");
         assert_eq!(got["ui.discord_presence"], "false");
         assert_eq!(read_text("")["ui.discord_presence"], "true");
-        assert_eq!(got.len(), 2);
+        assert_eq!(got["ui.button_icons"], "auto");
+        // 3 settings, 27 keyboard and 27 gamepad actions, keyboard.by_position.
+        assert_eq!(got.len(), 3 + 27 * 2 + 1);
+    }
+
+    #[test]
+    fn controls_defaults_and_values() {
+        let got = read_text("");
+        assert_eq!(got["keyboard.UP"], "W, Up");
+        assert_eq!(got["keyboard.A"], "V");
+        assert_eq!(got["gamepad.A"], "east");
+        assert_eq!(got["keyboard.by_position"], "true");
+        let got = read_text("[keyboard]\nby_position = true\nA = Space\nB =\nX = Nope\n[gamepad]\nA = south, lefty-\nB = elbow\n");
+        assert_eq!(got["keyboard.A"], "Space");
+        assert_eq!(got["keyboard.B"], "", "empty: turned off");
+        assert_eq!(got["keyboard.X"], "X", "an unknown key reads as the default");
+        assert_eq!(got["gamepad.A"], "south, lefty-");
+        assert_eq!(got["gamepad.B"], "south");
+    }
+
+    #[test]
+    fn older_files_take_the_new_defaults_but_keep_the_players_keys() {
+        // Written by an engine before by_position: the old defaults, and A changed to K.
+        let text = "[keyboard]\nA = K\nB = Z\nUP = Up\nturbo = C\nSELECT = Right Shift, Backspace\n";
+        let got = read_text(text);
+        assert_eq!(got["keyboard.by_position"], "false");
+        assert_eq!(got["keyboard.A"], "K");
+        assert_eq!(got["keyboard.B"], "C");
+        assert_eq!(got["keyboard.UP"], "W, Up");
+        assert_eq!(got["keyboard.turbo"], "F");
+        assert_eq!(got["keyboard.SELECT"], "Left Shift, Right Shift, Backspace");
+        // Writing one key writes the whole section by place.
+        let out = write_text(text, &one("keyboard.L", "Tab")).unwrap();
+        assert_eq!(ini_get(&out, "keyboard", "by_position").as_deref(), Some("true"));
+        assert_eq!(ini_get(&out, "keyboard", "B").as_deref(), Some("C"));
+        assert_eq!(ini_get(&out, "keyboard", "L").as_deref(), Some("Tab"));
+        assert_eq!(read_text(&out)["keyboard.by_position"], "true");
+    }
+
+    #[test]
+    fn writing_controls_is_checked() {
+        let out = write_text("", &one("keyboard.START", " Return ,Keypad Enter")).unwrap();
+        assert_eq!(ini_get(&out, "keyboard", "START").as_deref(), Some("Return, Keypad Enter"));
+        assert_eq!(ini_get(&out, "keyboard", "by_position").as_deref(), Some("true"));
+        assert!(write_text("", &one("keyboard.START", "Enter")).is_err(), "not an SDL name");
+        assert!(write_text("", &one("keyboard.jump", "A")).is_err(), "not an action");
+        assert!(write_text("", &one("keyboard.by_position", "false")).is_err());
+        let out = write_text("", &one("gamepad.rewind", "leftstick, righty+")).unwrap();
+        assert_eq!(read_text(&out)["gamepad.rewind"], "leftstick, righty+");
+        assert!(write_text("", &one("gamepad.rewind", "lefty")).is_err(), "a stick needs its direction");
+        let out = write_text("", &one("keyboard.pause", "")).unwrap();
+        assert_eq!(read_text(&out)["keyboard.pause"], "");
+        let out = write_text("", &one("ui.button_icons", "PlayStation")).unwrap();
+        assert_eq!(read_text(&out)["ui.button_icons"], "playstation");
+        assert!(write_text("", &one("ui.button_icons", "sega")).is_err());
+    }
+
+    #[test]
+    fn controls_go_to_every_version_of_the_game() {
+        let root = std::env::temp_dir().join(format!("ie-game-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let (fire, ice, ie1) = (&VERSIONS[0], &VERSIONS[1], &VERSIONS[2]);
+        crate::game::set_version(fire);
+        std::fs::write(ini_of(&root, ice), "[ui]\nlanguage = fr\n").unwrap();
+        std::fs::write(ini_of(&root, ie1), "[ui]\nlanguage = fr\n").unwrap();
+        write(&root, &one("keyboard.A", "Space")).unwrap();
+        let read = |v| std::fs::read_to_string(ini_of(&root, v)).unwrap();
+        assert_eq!(ini_get(&read(fire), "keyboard", "A").as_deref(), Some("Space"));
+        assert_eq!(ini_get(&read(ice), "keyboard", "A").as_deref(), Some("Space"));
+        assert_eq!(ini_get(&read(ie1), "keyboard", "A"), None, "another game");
+        write(&root, &one("ui.button_icons", "nintendo")).unwrap();
+        assert_eq!(ini_get(&read(ie1), "ui", "button_icons").as_deref(), Some("nintendo"));
+        write(&root, &one("ui.language", "en")).unwrap();
+        assert_eq!(ini_get(&read(ice), "ui", "language").as_deref(), Some("fr"), "only the version played");
+        std::fs::remove_dir_all(&root).ok();
     }
 
     #[test]

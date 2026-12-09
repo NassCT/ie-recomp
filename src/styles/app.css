@@ -604,3 +604,55 @@ i.art { display: block; font-style: normal; }
 /* A screenshot shown large (Gallery). */
 .modal.shot-view { width: 900px; top: 70px; }
 .shot-big { display: block; height: 500px; background: #0a1430 center / contain no-repeat; border-radius: 0 0 4px 4px; }
+
+/* ---------- controls binder (Settings > Controls) ----------
+   A DS drawn for the project (straight, like the cards), its buttons over the drawing; the inputs
+   are key caps or controller glyphs. The button waiting for an input is outlined in yellow. */
+.binder { margin-top: 14px; }
+.binder-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.ds { position: relative; width: 640px; height: 460px; margin: 0 auto 6px; flex: none; }
+.ds-body { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ds-screen { position: absolute; left: 33.75%; width: 33.75%; height: 34.8%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6px; padding: 10px 14px; text-align: center; }
+.ds-screen.top { top: 5.65%; }
+.ds-screen.bottom { top: 52.2%; }
+.ds-screen b { font-family: KT; font-size: 17px; font-weight: 400; color: #fff; text-transform: uppercase; letter-spacing: .4px; }
+.ds-screen small { font-size: 12px; color: var(--mute); line-height: 1.35; }
+.ds-screen .notice { color: var(--yellow); }
+.ds-screen.waiting b { color: var(--yellow); }
+.ds-btn { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; color: #cfe0ff; isolation: isolate; }
+.ds-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #11182e; border: 1px solid rgba(255, 255, 255, .28); }
+.ds-btn:hover::before { border-color: rgba(159, 211, 255, .7); }
+.ds-btn.arm { width: 46px; height: 46px; }
+.ds-btn.arm::before { border-radius: 4px; }
+.ds-btn.face { width: 58px; height: 58px; }
+.ds-btn.face::before { border-radius: 50%; }
+.ds-btn.pill { width: 84px; height: 30px; flex-direction: row; gap: 6px; }
+.ds-btn.pill::before { border-radius: 15px; }
+.ds-btn.shoulder { width: 140px; height: 30px; flex-direction: row; gap: 8px; }
+.ds-btn.shoulder::before { transform: skewX(var(--skew)); border-radius: 3px; background: linear-gradient(180deg, #1b3a82, #11182e); }
+.ds-btn.chosen::before { border-color: #9fd3ff; box-shadow: 0 0 0 1px rgba(159, 211, 255, .35); }
+.ds-btn.waiting::before { border: 2px solid var(--yellow); box-shadow: 0 0 14px rgba(255, 211, 77, .45); }
+.ds-name { font-family: KT; font-size: 10px; color: var(--yellow); line-height: 1; }
+.ds-btn.arm .ds-name { display: none; }
+.ds-input { display: flex; align-items: center; justify-content: center; min-height: 20px; }
+.ds-input .glyph { width: 20px; height: 20px; }
+.ds-input .none { font-style: normal; color: var(--mute); }
+.ds-more { position: absolute; right: -6px; top: -6px; font-family: KT; font-size: 9px; color: #050b1e; background: var(--yellow);
+  border-radius: 6px; padding: 0 4px; line-height: 13px; }
+.binder-vt { margin: 18px 0 4px; }
+.bind-row .tx b { font-size: 13.5px; }
+.bind-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.bind-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 30px; padding: 0 12px;
+  isolation: isolate; color: var(--mute); font-family: KT; font-size: 15px; }
+.bind-chip::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: var(--glass);
+  border: 1px solid rgba(120, 190, 255, .28); border-radius: 3px; }
+.bind-chip:hover::before { border-color: rgba(159, 211, 255, .6); }
+.bind-chip.add::before { background: rgba(255, 255, 255, .03); border-color: rgba(120, 190, 255, .2); }
+.bind-chip.waiting::before { background: rgba(255, 211, 77, .1); border-color: var(--yellow); }
+.bind-chip em { font-family: KS; font-style: normal; font-size: 12.5px; color: var(--yellow); }
+.key-nav .ds-btn:focus, .key-nav .bind-chip:focus { outline: 0; }
+.key-nav .ds-btn:focus::after { content: ""; position: absolute; inset: -5px; border: 2px solid var(--yellow); border-radius: 6px; pointer-events: none; }
+.key-nav .ds-btn.face:focus::after { border-radius: 50%; }
+.key-nav .bind-chip:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: 5px; pointer-events: none; }

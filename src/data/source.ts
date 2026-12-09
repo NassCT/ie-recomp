@@ -3,6 +3,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
 import i18n from "../i18n";
 import * as mock from "./mock";
+import { defaults as keyDefaults } from "../lib/keys";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
@@ -246,9 +247,13 @@ export function newer(v: Versions): boolean {
 }
 
 /** The game's settings that the launcher keeps (`ie2firestorm.ini`), "section.key" → value
- *  (game_settings.rs): the pause menu's language and Discord. The others are in the game's pause menu. */
+ *  (game_settings.rs): the pause menu's language, Discord, the button icons and the controls
+ *  ([keyboard] and [gamepad], "keyboard.A" → "V"). The others are in the game's pause menu. */
 export type GameSettings = Record<string, string>;
-const mockGame: GameSettings = { "ui.language": "fr", "ui.discord_presence": "true" };
+const mockGame: GameSettings = {
+  "ui.language": "fr", "ui.discord_presence": "true", "ui.button_icons": "auto", "keyboard.by_position": "true",
+  ...Object.fromEntries((["keyboard", "gamepad"] as const).flatMap((d) => Object.entries(keyDefaults[d]).map(([a, v]) => [`${d}.${a}`, v]))),
+};
 
 export async function gameSettings(): Promise<GameSettings> {
   if (!inTauri) return { ...mockGame };
