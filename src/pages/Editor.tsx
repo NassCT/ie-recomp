@@ -357,6 +357,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 {!teamOf.has(v.opponent) && <option value={v.opponent}>#{v.opponent}</option>}
                 {(data.team_numbers ?? []).map(([n, name]) => <option key={n} value={n}>{name} · #{n}</option>)}</select></label>
               <label>{t("editor.opponentLevel")}<Num value={v.level} max={99} onChange={(n) => editM({ level: Math.max(1, n) })} /></label>
+              <label>{t("editor.field")}<select value={v.field} onChange={(e) => editM({ field: Number(e.target.value) })}>
+                {[...new Set([v.field, ...allM.map((o) => gameM.get(o.id)?.field ?? o.field)])].sort((a, b) => a - b).map((f) => (
+                  <option key={f} value={f}>{t("editor.fieldOf", { id: f, matches: allM.filter((o) => (gameM.get(o.id)?.field ?? o.field) === f).map((o) => o.number).slice(0, 4).join(", ") })}</option>))}</select></label>
             </div>
             <div className="ed-note">{t("editor.matchNote")}</div>
           </div>); })()}
