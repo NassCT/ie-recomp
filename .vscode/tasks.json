@@ -5,9 +5,9 @@
   "tasks": [
     {
       "label": "Kit: build on Windows",
-      "detail": "git pull + py tools/release.py --game ie2fr in ..\\ie-recomp-engine; the kit lands in ..\\ie-recomp-engine\\build\\release",
+      "detail": "git pull + py tools/release.py (every game: IE2 and IE1) in ..\\ie-recomp-engine; the kit lands in ..\\ie-recomp-engine\\build\\release",
       "type": "shell",
-      "command": "git pull --ff-only; if ($LASTEXITCODE) { exit $LASTEXITCODE }; py tools/release.py --game ie2fr; exit $LASTEXITCODE",
+      "command": "git pull --ff-only; if ($LASTEXITCODE) { exit $LASTEXITCODE }; py tools/release.py; exit $LASTEXITCODE",
       "options": {
         "cwd": "${workspaceFolder}\\..\\ie-recomp-engine",
         "shell": {
