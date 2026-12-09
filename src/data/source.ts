@@ -46,6 +46,12 @@ export async function loadShots(): Promise<Shot[]> {
   return files.map((f) => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() }));
 }
 
+/** Sets a screenshot aside (screenshots/.deleted/, shots.rs). */
+export async function deleteShot(id: string): Promise<void> {
+  if (!inTauri) { console.info("Browser: delete the screenshot", id); return; }
+  await invoke("delete_shot", { id });
+}
+
 /** Opens a game folder in the file explorer. */
 export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game"): Promise<void> {
   if (!inTauri) { console.info("Browser: open the folder", name); return; }

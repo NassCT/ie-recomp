@@ -33,7 +33,6 @@
     "browse": "Parcourir",
     "filter": "Filtrer",
     "enlarge": "Agrandir",
-    "copy": "Copier",
     "delete": "Supprimer",
     "edit": "Modifier",
     "versionReady": "v{{version}} prête · Voir les nouveautés"
@@ -204,7 +203,11 @@
     "title": "Galerie",
     "count_one": "{{count}} capture · touche F12 en jeu",
     "count_other": "{{count}} captures · touche F12 en jeu",
-    "folder": "Ouvrir le dossier"
+    "folder": "Ouvrir le dossier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cette capture ?",
+    "deleteText": "Elle est mise de côté dans le dossier .deleted du dossier des captures, au cas où.",
+    "deleted": "Capture supprimée"
   },
   "settings": {
     "title": "Paramètres",
@@ -400,7 +403,7 @@
     "enter": "Entrée",
     "escape": "Échap",
     "space": "Espace",
-    "tab": "Tab"
+    "delete": "Suppr"
   },
   "dialogs": {
     "saveFilter": "Sauvegarde",
@@ -576,6 +579,10 @@
       "copyFailed": "Copie du mod impossible : {{detail}}",
       "unreadable": "Le mod copié est illisible",
       "removeFailed": "Impossible de retirer {{id}} : {{detail}}"
+    },
+    "shots": {
+      "notAShot": "« {{id}} » n’est pas une capture du dossier des captures",
+      "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}"
     },
     "migrate": {
       "notAnInstall": "Ce dossier n’est pas une installation du jeu : il n’a ni dossier saves ni ie2firestorm.ini",

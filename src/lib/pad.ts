@@ -21,6 +21,8 @@ export function setPadChoice(c: PadChoice) {
 /** A controller's style from its name (Sony and Nintendo USB identifiers). */
 export function styleOf(id: string): PadStyle {
   const s = id.toLowerCase();
+  // Xbox first: an Xbox pad over Bluetooth calls itself "Xbox Wireless Controller".
+  if (/045e|xbox|xinput/.test(s)) return "xbox";
   if (/054c|dualsense|dualshock|playstation|wireless controller/.test(s)) return "playstation";
   if (/057e|nintendo|pro controller|joy-con/.test(s)) return "nintendo";
   return "xbox";

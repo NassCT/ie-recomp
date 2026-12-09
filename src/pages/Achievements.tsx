@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Bar, Sk } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import type { Achievement, Save } from "../data/types";
 import { saveName } from "../lib/format";
+import { usePageKeys } from "../lib/nav";
 
 type Filter = "all" | "unlocked" | "inProgress" | "locked";
 const state = (a: Achievement) => (a.progress >= 1 ? "unlocked" : a.progress > 0 ? "progress" : "locked");
@@ -25,6 +26,10 @@ export function Achievements({ list, save, menuOpen, onSave }: { list: Achieveme
   const label = useLabel();
   const [filter, setFilter] = useState<Filter>("all");
   const got = list.filter((a) => a.progress >= 1).length;
+  const filters: Filter[] = ["all", "unlocked", "inProgress", "locked"];
+  const grid = useRef<HTMLDivElement>(null);
+  const scroll = (d: number) => grid.current?.scrollBy({ top: d * 72, behavior: "smooth" });
+  usePageKeys({ x: () => setFilter(filters[(filters.indexOf(filter) + 1) % filters.length]), up: () => scroll(-1), down: () => scroll(1) });
   const shown = list.filter((a) => filter === "all" || (filter === "unlocked" && a.progress >= 1)
     || (filter === "inProgress" && a.progress > 0 && a.progress < 1) || (filter === "locked" && a.progress === 0));
   return (
@@ -35,10 +40,10 @@ export function Achievements({ list, save, menuOpen, onSave }: { list: Achieveme
         <div className="big">{got}<small>/ {list.length}</small></div>
         <div className="pb"><div className="row2">{t("achievements.progress")}<b>{Math.round((100 * got) / list.length)} %</b></div><Bar value={got / list.length} /></div>
         <div className="filters">
-          {(["all", "unlocked", "inProgress", "locked"] as Filter[]).map((f) => <Sk key={f} size="sm" on={filter === f} onClick={() => setFilter(f)}>{t(`achievements.${f}`)}</Sk>)}
+          {filters.map((f) => <Sk key={f} size="sm" on={filter === f} onClick={() => setFilter(f)}>{t(`achievements.${f}`)}</Sk>)}
         </div>
       </div>
-      <div className="agrid">
+      <div className="agrid" ref={grid}>
         {shown.map((a) => {
           const { name, desc } = label(a.id);
           const st = state(a);

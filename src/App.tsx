@@ -16,6 +16,7 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
+import { useNavigation, usePageKeys } from "./lib/nav";
 import { currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
@@ -40,7 +41,7 @@ const hints: Record<PageId, [Hint, string][]> = {
   saves: [["A", "hints.play"], ["UD", "hints.select"], ["X", "hints.duplicate"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
-  gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  gallery: [["A", "hints.enlarge"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   editor: [["B", "hints.back"], ["LR", "hints.tabs"]],
   settings: [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]],
 };
@@ -55,6 +56,7 @@ function fromHash(): { page: PageId; menu: Menu; news: boolean } {
 /** No save: start a game, or import one. */
 function NoSave({ running, error, onNew, onImport }: { running: boolean; error: unknown; onNew: () => void; onImport: () => void }) {
   const { t } = useTranslation();
+  usePageKeys({ a: onNew });
   return (
     <div className="page nosave">
       <Act label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onNew} />
@@ -221,18 +223,22 @@ export default function App() {
     return () => { off.then((f) => f()); };
   }, [t]);
 
-  // Keyboard: Esc closes, LB/RB (or Q/E) change tab.
+  // Esc (B) closes what is open, Q / E (LB / RB) change tab (lib/nav.ts); Ctrl K searches.
+  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }, []);
+  const tab = useCallback((step: 1 | -1) => {
+    setMenu(null);
+    setPage((p) => pages[(pages.findIndex(([id]) => id === p) + step + pages.length) % pages.length][0]);
+  }, []);
+  useNavigation(back, tab);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenu(null); setSearch((v) => !v); return; }
-      if (e.key === "Escape") { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      const i = pages.findIndex(([id]) => id === page);
-      if (e.key === "q" || e.key === "e") setPage(pages[(i + (e.key === "e" ? 1 : pages.length - 1)) % pages.length][0]);
+      if (e.key === "q" || e.key === "e") tab(e.key === "e" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page]);
+  }, [back, tab]);
 
   // What the search can reach: actions, pages, settings, saves, mods, languages.
   const searchItems = useMemo((): SearchItem[] => {
@@ -273,7 +279,7 @@ export default function App() {
         {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
-      {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} />}
+      {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
       {page === "editor" && <Editor onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}

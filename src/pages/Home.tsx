@@ -5,6 +5,7 @@ import { Art } from "../lib/art";
 import { ago, playTime, saveName } from "../lib/format";
 import type { Save } from "../data/types";
 import { errorText } from "../lib/errors";
+import { usePageKeys } from "../lib/nav";
 
 /** Home: the large illustration, Continue, and only the chosen save. */
 export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onImport }: {
@@ -12,6 +13,7 @@ export function Home({ save, count, running, error, menuOpen, onChange, onPlay, 
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
+  usePageKeys({ a: onPlay });
   return (
     <>
       <div className="hero">
