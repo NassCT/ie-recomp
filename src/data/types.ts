@@ -120,7 +120,18 @@ export interface Team { id: number; name: string; captain: number; places: [numb
  *  level the opponent's level (1 to 99). */
 export interface Match { id: number; number: number; opponent: number; level: number;
   /** The field it is played on: one of the fields the game's matches use. */
-  field: number }
+  field: number;
+  /** The rule: a gamerule.dat record number (EditorData.rules), a multiple of 4. */
+  rule: number;
+  /** The half the match starts in: 1 or 2. */
+  start_half: number;
+  /** Whether the "Raimon VS ..." screen comes before the kick-off. */
+  vs_screen: boolean;
+  /** The music, sequence P<n>, and the script (what is said before the kick-off): those of a match of the game. */
+  music: number; script: number }
+
+/** A rule a match can have: its gamerule.dat record number and the objective of the 4 against 4 rules. */
+export interface Rule { id: number; objective: string }
 
 /** An item: value is what a drink or food gives back (999: all) or the technique a manual teaches. */
 export interface Item { id: number; name: string; kind: string; value: number; price: number }
@@ -136,6 +147,8 @@ export interface EditorData {
   formation_spots?: [number, number, number][][];
   /** Older launchers' Rust sends none of these. */
   matches?: Match[]; game_matches?: Match[];
+  /** The rules a match can have, and [n, title] of the music sequences P<n> that have a title. */
+  rules?: Rule[]; music_titles?: [number, string][];
   /** [team number, team name] of every team: the opponents a match can have. */
   team_numbers?: [number, string][];
   items?: Item[]; game_items?: Item[]; shops?: Shop[]; game_shops?: Shop[];
