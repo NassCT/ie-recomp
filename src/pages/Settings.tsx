@@ -7,11 +7,13 @@ import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
-import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, gameSettingsDefaults, type GameSettings, loadMods, setTranslation } from "../data/source";
+import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
 import type { Mod } from "../data/types";
 
+// The game's own settings (display, sound, keys, fast-forward, rewind, notifications) are in its
+// pause menu, where they apply right away: each setting has one place.
 const sections: [string, FilledName][] = [
-  ["display", "monitor"], ["sound", "speaker"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"],
+  ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"],
 ];
 
 function Opt({ k, children }: { k: string; children: ReactNode }) {
@@ -118,40 +120,9 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
   );
 }
 
-/** Which game settings each page shows (Reset puts these back to the game's defaults). */
-const pageKeys: Record<string, string[]> = {
-  display: ["video.fullscreen", "video.wide_layout", "video.wide_side", "video.resolution_3d", "video.filter", "video.interpolate_3d", "video.smooth_textures",
-    "ui.achievement_popups", "video.window_scale", "video.integer_scale", "video.post_aa", "video.upscaler", "video.api"],
-  sound: ["audio.volume"],
-  controls: ["game.fast_forward_speed", "game.rewind", "game.rewind_seconds"],
-  about: ["ui.discord_presence"],
-};
-const onWindows = navigator.userAgent.includes("Windows");
-
-/** A whole-number slider drawn like the bars, with its value; saved when let go. */
-function Slider({ value, min, max, onChange }: { value: number; min: number; max: number; onChange: (v: number) => void }) {
-  const [v, setV] = useState(value);
-  useEffect(() => setV(value), [value]);
-  return (
-    <div className="slider">
-      <div className="range"><Bar value={(v - min) / (max - min)} /><b className="knob" style={{ left: `${(100 * (v - min)) / (max - min)}%` }} />
-        <input type="range" min={min} max={max} value={v} onChange={(e) => setV(+e.target.value)}
-          onPointerUp={() => onChange(v)} onKeyUp={() => onChange(v)} onBlur={() => v !== value && onChange(v)} /></div>
-      <em>{v} %</em>
-    </div>
-  );
-}
-
-/** A choice among values of the game's settings, shown with these labels. */
-function Pick({ values, labels, value, onChange }: { values: string[]; labels?: string[]; value: string; onChange: (v: string) => void }) {
-  return <Seg items={labels ?? values} value={values.indexOf(value)} onChange={(i) => onChange(values[i])} />;
-}
-
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "screens", "side", "sharpness", "smoothing", "interpolate", "textures", "popups", "advanced", "windowScale", "integerScale", "api", "antialiasing", "upscaler"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
-  ["sound", "volume", "speaker"],
-  ...["buttonIcons", "fastForward", "rewind", "rewindSeconds"].map((k): [string, string, FilledName] => ["controls", k, "pad"]),
+  ["controls", "buttonIcons", "pad"],
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ["language", "language", "globe"],
   ["language", "gameText", "globe"],
@@ -162,17 +133,14 @@ export const searchableSettings: [string, string, FilledName][] = [
 export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: Note) => void; onNews: () => void }) {
   const { t, i18n } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
-  const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
+  const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "controls"; });
   const [pad, setPad] = useState(getPadChoice);
   const [g, setG] = useState<GameSettings | null>(null);
   const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   useEffect(() => { gameSettings().then(setG).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail]);
   const save = (changes: GameSettings) => { setG((old) => old && { ...old, ...changes }); setGameSettings(changes).then(setG).catch(fail); };
-  const set = (id: string) => (v: string) => save({ [id]: v });
-  const on = (id: string) => g?.[id] === "true";
-  const toggle = (id: string) => <Toggle on={on(id)} onChange={(v) => save({ [id]: String(v) })} />;
-  const reset = () => { const ids = pageKeys[section]; if (ids) gameSettingsDefaults(ids).then(save).catch(fail); };
+  const toggle = (id: string) => <Toggle on={g?.[id] === "true"} onChange={(v) => save({ [id]: String(v) })} />;
   const langs = languages();
   // The translation mods (4.2.b): the game's text in one of them, or the cartridge's.
   const [mods, setMods] = useState<Mod[]>([]);
@@ -198,48 +166,18 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
       <p className="opt-note">{translations.length ? t("settings.gameText.note") : t("settings.gameText.none")}</p>
     </>
   );
-  else if (!g) body = null;
-  else if (section === "display") body = (
-    <>
-      <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.windowed"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
-      <Opt k="screens"><Pick values={["true", "false"]} labels={[t("settings.screens.wide"), t("settings.screens.stacked")]} value={g["video.wide_layout"]} onChange={set("video.wide_layout")} /></Opt>
-      {on("video.wide_layout") && <Opt k="side"><Pick values={["left", "right"]} labels={[t("settings.side.left"), t("settings.side.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
-      <Opt k="sharpness"><Pick values={["1", "2", "3", "4", "6", "8"]} labels={["×1", "×2", "×3", "×4", "×6", "×8"]} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")} /></Opt>
-      <Opt k="smoothing"><Pick values={["nearest", "linear", "sharp", "lcd"]} labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.smoothing.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
-      <Opt k="interpolate">{toggle("video.interpolate_3d")}</Opt>
-      <Opt k="textures">{toggle("video.smooth_textures")}</Opt>
-      <Opt k="popups">{toggle("ui.achievement_popups")}</Opt>
-      <Opt k="advanced">{toggle("ui.video_advanced")}</Opt>
-      {on("ui.video_advanced") && (
-        <>
-          {!on("video.wide_layout") && <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>}
-          {!on("video.wide_layout") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
-          <Opt k="api"><Pick values={onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"]}
-            labels={(onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"]).map((a) => t(`settings.api.${a}`))} value={g["video.api"]} onChange={set("video.api")} /></Opt>
-          <Opt k="antialiasing"><Pick values={["off", "fxaa", "smaa"]} labels={[t("settings.off"), "FXAA", "SMAA"]} value={g["video.post_aa"]} onChange={set("video.post_aa")} /></Opt>
-          <Opt k="upscaler"><Pick values={["off", "fsr1"]} labels={[t("settings.off"), "FSR 1"]} value={g["video.upscaler"]} onChange={set("video.upscaler")} /></Opt>
-        </>
-      )}
-    </>
-  );
-  else if (section === "sound") body = (
-    <Opt k="volume"><Slider value={+g["audio.volume"]} min={0} max={100} onChange={(v) => save({ "audio.volume": String(v) })} /></Opt>
-  );
   else if (section === "controls") body = (
     <>
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)}
         onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
-      <Opt k="fastForward"><Pick values={["2", "3", "4", "6", "8", "10"]} labels={["2", "3", "4", "6", "8", "10"].map((n) => `×${n}`)} value={g["game.fast_forward_speed"]} onChange={set("game.fast_forward_speed")} /></Opt>
-      <Opt k="rewind">{toggle("game.rewind")}</Opt>
-      {on("game.rewind") && <Opt k="rewindSeconds"><Pick values={["10", "30", "60", "120"]} labels={["10", "30", "60", "120"].map((n) => t("settings.seconds", { n }))} value={g["game.rewind_seconds"]} onChange={set("game.rewind_seconds")} /></Opt>}
-      <p className="opt-note">{t("settings.keysNote")}</p>
+      <p className="opt-note">{t("settings.inGameNote")}</p>
     </>
   );
   else if (section === "about") body = (
     <>
       <div className="opt"><div className="tx"><b>{t("settings.about.versions")}{ver.dev && <DevKitBadge version={ver.kit} />}</b><small>{t("settings.about.versionsValue", { launcher: ver.launcher ?? "—", kit: ver.kit ?? "—" })}</small></div></div>
       <div className="opt"><div className="tx"><b>{t("settings.about.source")}</b><small className="path">github.com/NassCT/ie-recomp</small></div></div>
-      <Opt k="discord">{toggle("ui.discord_presence")}</Opt>
+      {g && <Opt k="discord">{toggle("ui.discord_presence")}</Opt>}
       <p className="opt-note">{t("settings.about.legal")}</p>
     </>
   );
@@ -247,7 +185,7 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   return (
     <>
       <div className="ttl"><h1>{t("settings.title")}</h1><span>{t("settings.subtitle")}</span></div>
-      <div className="tools">{pageKeys[section] && <Sk size="sm" icon="refresh" onClick={reset}>{t("settings.reset")}</Sk>}</div>
+      <div className="tools" />
       <div className="page settings">
         <div className="side-menu">
           {sections.map(([id, icon]) => <Sk key={id} icon={icon} on={section === id} onClick={() => setSection(id)}>{t(`settings.sections.${id}`)}</Sk>)}
@@ -255,7 +193,6 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
         <div className="vp opts">
           <div className="vt">{t(`settings.sections.${section}`)}</div>
           {body}
-          {pageKeys[section] && <p className="opt-note">{t("settings.atNextLaunch")}</p>}
         </div>
       </div>
     </>

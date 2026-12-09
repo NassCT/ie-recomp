@@ -211,10 +211,7 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Launcher and game settings",
-    "reset": "Reset",
     "sections": {
-      "display": "Display",
-      "sound": "Sound",
       "controls": "Controls",
       "language": "Language",
       "updates": "Updates",
@@ -233,6 +230,7 @@
         "keyboard": "Keyboard"
       }
     },
+    "inGameNote": "The game's display, sound, keys, fast-forward, rewind and achievement notifications are set in its pause menu (Esc during the game), where they apply right away.",
     "backups": {
       "name": "Backups",
       "desc": "A copy of the save before each session, to go back in one click."
@@ -295,107 +293,16 @@
       "note": "A translation is a mod: picking one turns it on and the other translations off. Takes effect at the next start of the game.",
       "none": "No translation installed: a translation mod (made with the engine's tools/ie2_text.py) adds its language here once it is in the Mods page."
     },
-    "screens": {
-      "name": "Screen layout",
-      "desc": "How to place the two DS screens",
-      "wide": "Wide (16:9)",
-      "stacked": "Stacked"
-    },
-    "side": {
-      "name": "Small screens",
-      "desc": "In wide layout, the side of the two small screens",
-      "left": "Left",
-      "right": "Right"
-    },
-    "mode": {
-      "name": "Display mode",
-      "desc": "Window or full screen (F11 switches during the game)",
-      "windowed": "Window",
-      "fullscreen": "Full screen"
-    },
-    "sharpness": {
-      "name": "3D resolution",
-      "desc": "Sharper 3D; above ×4, it needs a processor with several cores"
-    },
-    "smoothing": {
-      "name": "Image scaling",
-      "desc": "How the picture is enlarged",
-      "nearest": "Sharp",
-      "linear": "Smooth",
-      "sharp": "Even pixels",
-      "lcd": "DS screen"
-    },
-    "interpolate": {
-      "name": "Smoother 3D (60 fps)",
-      "desc": "The 3D at 60 frames per second instead of 30, one frame later. Only above ×1"
-    },
-    "textures": {
-      "name": "Smooth textures",
-      "desc": "The pictures on the 3D are filtered instead of showing their pixels (the DS does not filter). Only above ×1"
-    },
-    "popups": {
-      "name": "Achievement notifications",
-      "desc": "A notice in the corner of the screen when you unlock an achievement"
-    },
-    "advanced": {
-      "name": "Advanced settings",
-      "desc": "Graphics API, anti-aliasing, upscaling"
-    },
-    "windowScale": {
-      "name": "Window size",
-      "desc": "At opening, in multiples of the DS screens (stacked layout only)"
-    },
-    "integerScale": {
-      "name": "Whole-number scaling",
-      "desc": "Only whole multiples, with black bands around (stacked layout only)"
-    },
-    "api": {
-      "name": "Graphics API",
-      "desc": "Taken into account when the game opens. Auto picks Direct3D 12 or Vulkan when the graphics card has them; if the chosen one fails, the game uses the default one",
-      "auto": "Auto",
-      "d3d11": "Direct3D 11",
-      "d3d12": "Direct3D 12 (beta)",
-      "vulkan": "Vulkan (beta)",
-      "opengl": "OpenGL"
-    },
-    "antialiasing": {
-      "name": "3D anti-aliasing",
-      "desc": "Smooths the jagged edges of the 3D (Auto, Vulkan or Direct3D 12; not Direct3D 11 or OpenGL)"
-    },
-    "upscaler": {
-      "name": "3D upscaling",
-      "desc": "AMD FSR 1: close to a much higher resolution at a low cost (Auto, Vulkan or Direct3D 12; not Direct3D 11 or OpenGL)"
-    },
-    "off": "Off",
-    "volume": {
-      "name": "Volume",
-      "desc": "0 % = no sound"
-    },
-    "fastForward": {
-      "name": "Fast-forward speed",
-      "desc": "Times the normal speed (Tab held, F2 to switch)"
-    },
-    "rewind": {
-      "name": "Rewind",
-      "desc": "Hold the rewind key to go back in time; uses a little processor and memory"
-    },
-    "rewindSeconds": {
-      "name": "Rewind length",
-      "desc": "How far back you can go"
-    },
-    "seconds": "{{n}} s",
-    "keysNote": "The keyboard and controller keys are changed in the game's pause menu (Esc), Controls page.",
     "discord": {
       "name": "Show on Discord",
-      "desc": "Shows on your Discord profile that you are playing, with the chapter. Only with the Discord app open on this PC"
+      "desc": "Shows on your Discord profile that you are playing: in the launcher, then in the game with the chapter. Only with the Discord app open on this PC"
     },
     "about": {
       "versions": "Versions",
       "versionsValue": "Launcher {{launcher}} · game {{kit}}",
       "source": "Source code",
       "legal": "Inazuma Eleven is a trademark of its owners. IE Recomp is a fan project, with no link to them: it contains nothing from the game, which is built from your own cartridge."
-    },
-    "atNextLaunch": "Taken into account the next time the game starts."
+    }
   },
   "news": {
     "title": "What's new",
