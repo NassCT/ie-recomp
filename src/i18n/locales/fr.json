@@ -321,7 +321,7 @@
       },
       "reset": "Commandes par défaut",
       "layoutNote": "Touches par leur place : les noms sont ceux de ton clavier",
-      "padNote": "Boutons par leur place, comme sur une manette Nintendo",
+      "padNote": "Boutons par leur place : A est celui de droite, quelle que soit la manette",
       "howTo": "Choisis un bouton de la DS, puis appuie sur la touche ou le bouton à lui donner",
       "pressKey": "Appuie sur une touche…",
       "pressButton": "Appuie sur un bouton ou bouge un stick…",
@@ -361,7 +361,8 @@
         "pause": "Pause",
         "swap_screens": "Inverser les écrans",
         "debug_dump": "Signaler un problème"
-      }
+      },
+      "dpad": "Croix"
     }
   },
   "news": {
