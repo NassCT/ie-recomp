@@ -95,6 +95,10 @@ export interface Player {
   techniques: [number, number][];
   /** The nickname the game's player search shows, when it has one. */
   nickname?: string | null;
+  /** Its price: a line (from 1) of the recruitment tables, which other players may share (0: none). */
+  price?: number;
+  /** [level it joins at, cost in friendship points]: by transfer and by the search by place. */
+  transfer?: [number, number] | null; search?: [number, number] | null;
 }
 export type Element = "" | "wind" | "wood" | "fire" | "earth";
 

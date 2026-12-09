@@ -66,6 +66,16 @@ pub struct Player {
     /// The nickname the game's player search shows ("Eager"; `usearch.dat` 0x00), when it has one.
     #[serde(default)]
     pub nickname: Option<String>,
+    /// Its price (`usearch.dat` 0x2C): a line, from 1, of `HeadhuntData.dat` and `ScoutData.dat`, which other
+    /// players may share (read-only here; 0: none).
+    #[serde(default)]
+    pub price: u8,
+    /// The level it joins at and its cost in friendship points: by transfer (`HeadhuntData.dat`, checked in
+    /// the game) and by the search by place (`ScoutData.dat`), from its price's line when the table has one.
+    #[serde(default)]
+    pub transfer: Option<[u16; 2]>,
+    #[serde(default)]
+    pub search: Option<[u16; 2]>,
 }
 
 /// A special technique of `command.dat` (its name is text, changed by the translations).
@@ -276,6 +286,15 @@ pub struct Tables {
     /// `usearch.dat` of `data_iz/logic/fr`, the game's player search: nickname, name, element and
     /// position of each player (by uid; some players have several records), kept in step with `unitbase.dat`.
     pub usearch: Vec<u8>,
+    /// `data_iz/logic/HeadhuntData.dat` and `ScoutData.dat`: a u16 count, then a level and a cost a line.
+    pub headhunt: Vec<u8>,
+    pub scout: Vec<u8>,
+}
+
+/// Where line `line` (from 1) of a price table starts, when it has it.
+fn price_line(table: &[u8], line: u8) -> Option<usize> {
+    let count = if table.len() >= 2 { u16_at(table, 0) as usize } else { 0 };
+    (line >= 1 && (line as usize) <= count && table.len() >= 2 + 4 * line as usize).then(|| 2 + 4 * (line as usize - 1))
 }
 
 impl Tables {
@@ -295,6 +314,8 @@ impl Tables {
             shopname: get("shopname.dat").unwrap_or_default(),
             wearset: rom_file(rom, &format!("{COMMON}/wearset.dat")).map(|d| d.to_vec()).unwrap_or_default(),
             usearch: get("usearch.dat").filter(|d| d.len() % SEARCH == 0).unwrap_or_default(),
+            headhunt: rom_file(rom, &format!("{COMMON}/HeadhuntData.dat")).map(|d| d.to_vec()).unwrap_or_default(),
+            scout: rom_file(rom, &format!("{COMMON}/ScoutData.dat")).map(|d| d.to_vec()).unwrap_or_default(),
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len() % UNIT == 0 && t.stat.len() >= n * STAT && t.command.len() % COMMAND == 0 && t.uids.len() >= n * 2 && t.team.len() % TEAM == 0).then_some(t)
@@ -321,7 +342,15 @@ impl Tables {
             stats: std::array::from_fn(|i| [s[0x10 + i * 4], s[0x11 + i * 4], s[0x12 + i * 4]]),
             techniques: std::array::from_fn(|i| [u16_at(s, 0x2C + i * 4), u16_at(s, 0x2E + i * 4)]),
             nickname: self.search_records(u16_at(&self.uids, id as usize * 2)).next().map(|at| decode(&self.usearch[at..at + NICK_SIZE])),
+            price: self.price_of(id),
+            transfer: price_line(&self.headhunt, self.price_of(id)).map(|at| [u16_at(&self.headhunt, at), u16_at(&self.headhunt, at + 2)]),
+            search: price_line(&self.scout, self.price_of(id)).map(|at| [u16_at(&self.scout, at), u16_at(&self.scout, at + 2)]),
         }
+    }
+
+    /// A player's price, from its first `usearch.dat` record (0: none).
+    fn price_of(&self, id: u16) -> u8 {
+        self.search_records(u16_at(&self.uids, id as usize * 2)).next().map(|at| self.usearch[at + 0x2C]).unwrap_or(0)
     }
 
     /// Where the `usearch.dat` records of a player (by uid) start.
@@ -606,6 +635,16 @@ impl Tables {
                 r[0x2D] = pos_now;
             }
         }
+        let price = self.price_of(p.id);
+        for (table, v) in [(&mut self.headhunt, p.transfer), (&mut self.scout, p.search)] {
+            if let (Some([level, cost]), Some(at)) = (v, price_line(table, price)) {
+                if !(1..=99).contains(&level) && level != u16_at(table, at) {
+                    return Err(fail("editor.badValue").with("what", "level").with("value", level).into());
+                }
+                put16(table, at, level);
+                put16(table, at + 2, cost);
+            }
+        }
         Ok(())
     }
 
@@ -830,7 +869,8 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
     // Keep a record only if the tables changed it (a name typed again the same way does not).
     edits.players.retain(|p| {
         let uid = u16_at(&game.uids, p.id as usize * 2);
-        let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec(), t.search_records(uid).map(|at| t.usearch[at..at + SEARCH].to_vec()).collect::<Vec<_>>());
+        let line = |table: &[u8]| price_line(table, game.price_of(p.id)).map(|at| table[at..at + 4].to_vec());
+        let r = |t: &Tables| (t.unit[p.id as usize * UNIT..][..UNIT].to_vec(), t.stat[p.id as usize * STAT..][..STAT].to_vec(), t.search_records(uid).map(|at| t.usearch[at..at + SEARCH].to_vec()).collect::<Vec<_>>(), line(&t.headhunt), line(&t.scout));
         r(&now) != r(game)
     });
     edits.teams.retain(|t| now.team[t.id as usize * TEAM..][..TEAM] != game.team[t.id as usize * TEAM..][..TEAM]);
@@ -849,11 +889,15 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
             write(&path, &bps(before, after))?;
         }
     }
-    let common = dir.join("files").join(COMMON).join("games.dat.bps");
-    if game.games == now.games {
-        let _ = std::fs::remove_file(&common);
-    } else {
-        write(&common, &bps(&game.games, &now.games))?;
+    let common = dir.join("files").join(COMMON);
+    for (name, before, after) in [("games.dat", &game.games, &now.games), ("HeadhuntData.dat", &game.headhunt, &now.headhunt), ("ScoutData.dat", &game.scout, &now.scout)] {
+        let path = common.join(format!("{name}.bps"));
+        if before == after {
+            let _ = std::fs::remove_file(&path);
+        } else {
+            std::fs::create_dir_all(&common).map_err(|e| String::from(fail("fs.createFailed").with("path", common.display()).detail(e)))?;
+            write(&path, &bps(before, after))?;
+        }
     }
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len();
     // The versions share these tables: the mod fits them all.
@@ -925,9 +969,35 @@ mod tests {
             usearch[k * SEARCH + 0x28] = 3;
             put16(&mut usearch, k * SEARCH + 0x2A, 7);
             usearch[k * SEARCH + 0x2D] = 2;
+            usearch[k * SEARCH + 0x2C] = 2; // price: line 2
         }
         put16(&mut usearch, SEARCH + 0x2A, 9);
-        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10], usearch }
+        let mut headhunt = vec![0u8; 2 + 4 * 2]; // two lines: (5, 50) and (8, 90)
+        put16(&mut headhunt, 0, 2);
+        for (k, (level, cost)) in [(5u16, 50u16), (8, 90)].into_iter().enumerate() {
+            put16(&mut headhunt, 2 + 4 * k, level);
+            put16(&mut headhunt, 4 + 4 * k, cost);
+        }
+        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![] }
+    }
+
+    #[test]
+    fn recruitment_price() {
+        let game = tables();
+        let mut p = game.player(1);
+        assert_eq!((p.price, p.transfer, p.search), (2, Some([8, 90]), None));
+        assert_eq!((game.player(0).price, game.player(0).transfer), (0, None));
+        let mut t = game.clone();
+        p.transfer = Some([100, 11]);
+        assert!(t.set_player(&p).is_err());
+        p.transfer = Some([33, 11]);
+        t.set_player(&p).unwrap();
+        assert_eq!(t.player(1).transfer, Some([33, 11]));
+        let dir = std::env::temp_dir().join(format!("ie-editor-price-{}", std::process::id()));
+        assert_eq!(write_mod(&game, &dir, Edits { players: vec![p], ..Default::default() }).unwrap(), 1);
+        assert!(dir.join("files").join(COMMON).join("HeadhuntData.dat.bps").exists());
+        assert!(!dir.join("files").join(COMMON).join("ScoutData.dat.bps").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1123,7 +1193,12 @@ mod tests {
             copy.set_team(&team).unwrap();
         }
         assert!(copy.unit == t.unit && copy.stat == t.stat && copy.team == t.team && copy.usearch == t.usearch);
+        assert!(copy.headhunt == t.headhunt && copy.scout == t.scout);
         assert_eq!(t.usearch.len(), 2400 * SEARCH);
+        // Checked in the game: Ursus by transfer at level 8 for 90 points, Pourer by place at 14 for 50.
+        let by_name = |n: &str| t.players().into_iter().find(|p| p.name == n).unwrap();
+        assert_eq!(by_name("Martin Ursus").transfer, Some([8, 90]));
+        assert_eq!(by_name("Gerald Pourer").search, Some([14, 50]));
         eprintln!("Mark: {:?}, Axel: {:?}", mark.nickname, axel.nickname);
         let royal = t.team(1);
         assert_eq!((royal.name.as_str(), royal.captain, royal.places[0]), ("Royal Academy", t.player(20).uid, [t.player(20).uid, 1]));

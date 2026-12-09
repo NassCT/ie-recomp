@@ -41,7 +41,7 @@ export const version = { current: "0.2.0", available: "0.3.0" };
 const player = (id: number, name: string, position: Player["position"], element: Player["element"], lead: number): Player => ({
   id, uid: id + 10, name, short: name.split(" ")[0], team: 1, position, element, female: false, fp: [60, 180, 2], tp: [50, 160, 3],
   stats: Array.from({ length: 7 }, (_, i) => [12 + (i === lead ? 6 : 0), 60 + (i === lead ? 18 : 0), 2] as [number, number, number]),
-  techniques: [[1, 1], [2, 12], [0, 0], [0, 0]], nickname: name.split(" ")[0],
+  techniques: [[1, 1], [2, 12], [0, 0], [0, 0]], nickname: name.split(" ")[0], price: 20, transfer: [8, 90], search: [7, 28],
 });
 export const editor: EditorData = {
   players: [player(1, "Léo Martin", "GK", "earth", 3), player(2, "Hugo Petit", "DF", "wood", 1), player(3, "Sam Leroy", "MF", "wind", 2),

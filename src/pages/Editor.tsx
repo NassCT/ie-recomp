@@ -252,6 +252,19 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 ))}
               </tbody>
             </table>
+            {(v.transfer || v.search) && <>
+              <div className="ed-sub">{t("editor.recruit")}</div>
+              <table className="ed-table">
+                <thead><tr><th /><th>{t("editor.recruitLevel")}</th><th>{t("editor.recruitCost")}</th></tr></thead>
+                <tbody>
+                  {(["transfer", "search"] as const).map((k) => { const x = v[k]; return x && (
+                    <tr key={k}><th>{t(`editor.${k}`)}</th>
+                      <td><Num value={x[0]} max={99} onChange={(n) => editP((m) => { m[k]![0] = Math.max(1, n); })} /></td>
+                      <td><Num value={x[1]} max={65535} onChange={(n) => editP((m) => { m[k]![1] = n; })} /></td></tr>); })}
+                </tbody>
+              </table>
+              <div className="ed-note">{t("editor.recruitNote", { line: v.price, count: data.players.filter((o) => o.price === v.price).length })}</div>
+            </>}
             <div className="ed-sub">{t("editor.moves")}</div>
             {v.techniques.map(([id, level], i) => (
               <div key={i} className="ed-move">
