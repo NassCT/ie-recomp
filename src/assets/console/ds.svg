@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 660">
+  <!-- A DS-style handheld drawn for the project (no logo, no trace of a photo): open clamshell
+       from the front. The controls binder (src/components/Binder.tsx) places its hotspots on
+       these coordinates: d-pad centre 96,430; face buttons 504,430 (X 504,396, A 538,430,
+       B 504,464, Y 470,430); START 500,520; SELECT 500,552; shoulders 95,324 and 505,324. -->
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c3754"/>
+      <stop offset=".55" stop-color="#1a2338"/>
+      <stop offset="1" stop-color="#111829"/>
+    </linearGradient>
+    <linearGradient id="shellLow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26304b"/>
+      <stop offset=".5" stop-color="#1a2338"/>
+      <stop offset="1" stop-color="#0f1525"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fd3ff" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#3ad0ff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#2a6bff" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="hinge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1120"/>
+      <stop offset=".35" stop-color="#36405c"/>
+      <stop offset=".5" stop-color="#4a5576"/>
+      <stop offset=".7" stop-color="#232c44"/>
+      <stop offset="1" stop-color="#0a0f1c"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2257"/>
+      <stop offset=".6" stop-color="#071640"/>
+      <stop offset="1" stop-color="#05102e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".7">
+      <stop offset="0" stop-color="#3ad0ff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#3ad0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="button" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4564"/>
+      <stop offset="1" stop-color="#151c2e"/>
+    </linearGradient>
+    <linearGradient id="recess" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0f1c"/>
+      <stop offset="1" stop-color="#1e2740"/>
+    </linearGradient>
+    <linearGradient id="shoulder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a5576"/>
+      <stop offset="1" stop-color="#1a2236"/>
+    </linearGradient>
+    <pattern id="lines" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-62)">
+      <rect width="2" height="14" fill="#fff" opacity=".035"/>
+    </pattern>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+
+  <!-- the lid -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="8" width="540" height="300" rx="34" fill="url(#shell)"/>
+  </g>
+  <rect x="30.75" y="8.75" width="538.5" height="298.5" rx="33.5" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+  <path d="M64 9h472a33 33 0 0 1 33 33v62C420 84 180 84 31 104V42A33 33 0 0 1 64 9z" fill="url(#gloss)"/>
+  <rect x="150" y="44" width="300" height="228" rx="12" fill="#070b16" stroke="#000" stroke-opacity=".6"/>
+  <rect x="150.5" y="44.5" width="299" height="227" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".07"/>
+  <rect x="174" y="62" width="252" height="189" rx="2" fill="url(#screen)"/>
+  <rect x="174" y="62" width="252" height="189" rx="2" fill="url(#lines)"/>
+  <rect x="174" y="62" width="252" height="189" rx="2" fill="url(#glow)"/>
+  <path d="M174 62h150l-12 5H174z" fill="#3ad0ff" opacity=".6"/>
+  <!-- speakers, beside the top screen -->
+  <g fill="#070b16" opacity=".9">
+    <circle cx="88" cy="146" r="2.6"/><circle cx="100" cy="146" r="2.6"/><circle cx="112" cy="146" r="2.6"/>
+    <circle cx="94" cy="157" r="2.6"/><circle cx="106" cy="157" r="2.6"/>
+    <circle cx="88" cy="168" r="2.6"/><circle cx="100" cy="168" r="2.6"/><circle cx="112" cy="168" r="2.6"/>
+    <circle cx="488" cy="146" r="2.6"/><circle cx="500" cy="146" r="2.6"/><circle cx="512" cy="146" r="2.6"/>
+    <circle cx="494" cy="157" r="2.6"/><circle cx="506" cy="157" r="2.6"/>
+    <circle cx="488" cy="168" r="2.6"/><circle cx="500" cy="168" r="2.6"/><circle cx="512" cy="168" r="2.6"/>
+  </g>
+
+  <!-- the shoulder buttons, behind the top edge of the lower half -->
+  <path d="M42 336c0-12 10-20 24-20h74c10 0 14 6 14 14v6z" fill="url(#shoulder)" stroke="#000" stroke-opacity=".5"/>
+  <path d="M558 336c0-12-10-20-24-20h-74c-10 0-14 6-14 14v6z" fill="url(#shoulder)" stroke="#000" stroke-opacity=".5"/>
+  <path d="M50 324c4-4 9-6 16-6h70" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M550 324c-4-4-9-6-16-6h-70" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- the lower half -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="330" width="540" height="300" rx="34" fill="url(#shellLow)"/>
+  </g>
+  <rect x="30.75" y="330.75" width="538.5" height="298.5" rx="33.5" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+  <path d="M64 331h472a33 33 0 0 1 33 33v38C420 386 180 386 31 402v-38a33 33 0 0 1 33-33z" fill="url(#gloss)" opacity=".8"/>
+  <rect x="150" y="364" width="300" height="228" rx="12" fill="#070b16" stroke="#000" stroke-opacity=".6"/>
+  <rect x="150.5" y="364.5" width="299" height="227" rx="11.5" fill="none" stroke="#fff" stroke-opacity=".07"/>
+  <rect x="174" y="384" width="252" height="189" rx="2" fill="url(#screen)"/>
+  <rect x="174" y="384" width="252" height="189" rx="2" fill="url(#lines)"/>
+  <path d="M426 573H300l12-5h114z" fill="#2a6bff" opacity=".6"/>
+
+  <!-- the hinge, with its lights and microphone -->
+  <rect x="140" y="300" width="320" height="40" rx="16" fill="url(#hinge)" stroke="#000" stroke-opacity=".5"/>
+  <circle cx="300" cy="320" r="2.2" fill="#05080f"/>
+  <circle cx="420" cy="320" r="3" fill="#3ad0ff"/>
+  <circle cx="420" cy="320" r="7" fill="#3ad0ff" opacity=".18"/>
+  <circle cx="436" cy="320" r="3" fill="#ff7a14" opacity=".55"/>
+
+  <!-- the d-pad -->
+  <circle cx="96" cy="430" r="54" fill="url(#recess)" opacity=".55"/>
+  <path d="M82 394a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v22h22a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4h-22v22a4 4 0 0 1-4 4H86a4 4 0 0 1-4-4v-22H60a4 4 0 0 1-4-4v-20a4 4 0 0 1 4-4h22z"
+    fill="#0a0f1c" transform="translate(0 2)"/>
+  <path d="M82 394a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v22h22a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4h-22v22a4 4 0 0 1-4 4H86a4 4 0 0 1-4-4v-22H60a4 4 0 0 1-4-4v-20a4 4 0 0 1 4-4h22z"
+    fill="url(#button)" stroke="#fff" stroke-opacity=".12"/>
+  <circle cx="96" cy="430" r="7" fill="#000" opacity=".25"/>
+  <g fill="#8fa3cb" opacity=".55">
+    <path d="M96 396l5 7h-10z"/><path d="M96 464l5-7h-10z"/><path d="M62 430l7-5v10z"/><path d="M130 430l-7-5v10z"/>
+  </g>
+
+  <!-- the face buttons -->
+  <circle cx="504" cy="430" r="58" fill="url(#recess)" opacity=".45"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" text-anchor="middle" fill="#8fa3cb">
+    <g><circle cx="504" cy="398" r="16" fill="#0a0f1c"/><circle cx="504" cy="396" r="16" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/><text x="504" y="401">X</text></g>
+    <g><circle cx="538" cy="432" r="16" fill="#0a0f1c"/><circle cx="538" cy="430" r="16" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/><text x="538" y="435">A</text></g>
+    <g><circle cx="504" cy="466" r="16" fill="#0a0f1c"/><circle cx="504" cy="464" r="16" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/><text x="504" y="469">B</text></g>
+    <g><circle cx="470" cy="432" r="16" fill="#0a0f1c"/><circle cx="470" cy="430" r="16" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/><text x="470" y="435">Y</text></g>
+  </g>
+
+  <!-- START and SELECT -->
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="9" letter-spacing=".8" fill="#6f81a8" text-anchor="end">
+    <rect x="487" y="514" width="26" height="12" rx="6" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/>
+    <text x="478" y="523">START</text>
+    <rect x="487" y="546" width="26" height="12" rx="6" fill="url(#button)" stroke="#fff" stroke-opacity=".14"/>
+    <text x="478" y="555">SELECT</text>
+  </g>
+  <!-- the power light and the stylus slot -->
+  <circle cx="96" cy="560" r="3" fill="#3ad0ff" opacity=".8"/>
+  <rect x="530" y="600" width="24" height="5" rx="2.5" fill="#05080f" opacity=".7"/>
+</svg>

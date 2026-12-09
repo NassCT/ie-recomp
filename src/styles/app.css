@@ -606,41 +606,54 @@ i.art { display: block; font-style: normal; }
 .shot-big { display: block; height: 500px; background: #0a1430 center / contain no-repeat; border-radius: 0 0 4px 4px; }
 
 /* ---------- controls binder (Settings > Controls) ----------
-   A DS drawn for the project (straight, like the cards), its buttons over the drawing; the inputs
-   are key caps or controller glyphs. The button waiting for an input is outlined in yellow. */
+   The console drawn for the project (assets/console/ds.svg) in the middle of the stage, a light
+   hotspot over each of its buttons and, on each side, a slanted label with the button's input,
+   joined to it by a thin line. Chosen: cyan; waiting for an input: yellow. */
 .binder { margin-top: 14px; }
 .binder-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.ds { position: relative; width: 640px; height: 460px; margin: 0 auto 6px; flex: none; }
-.ds-body { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ds-screen { position: absolute; left: 33.75%; width: 33.75%; height: 34.8%; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 6px; padding: 10px 14px; text-align: center; }
-.ds-screen.top { top: 5.65%; }
-.ds-screen.bottom { top: 52.2%; }
-.ds-screen b { font-family: KT; font-size: 17px; font-weight: 400; color: #fff; text-transform: uppercase; letter-spacing: .4px; }
-.ds-screen small { font-size: 12px; color: var(--mute); line-height: 1.35; }
+.ds-stage { position: relative; width: 100%; max-width: 980px; aspect-ratio: 1000 / 660; margin: 0 auto 4px; user-select: none; }
+.ds-art { position: absolute; left: 20%; top: 0; width: 60%; height: 100%; pointer-events: none;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .55)); }
+.ds-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ds-lines path { fill: none; stroke: rgba(120, 190, 255, .28); stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: stroke .15s; }
+.ds-lines path.chosen { stroke: var(--cyan); stroke-width: 1.6; filter: drop-shadow(0 0 3px rgba(58, 208, 255, .8)); }
+.ds-lines path.waiting { stroke: var(--yellow); stroke-width: 1.6; filter: drop-shadow(0 0 3px rgba(255, 211, 77, .8)); }
+.ds-screen { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 16px; text-align: center; pointer-events: none; }
+.ds-screen > * { pointer-events: auto; }
+.ds-screen b { font-family: KT; font-size: 16px; font-weight: 400; color: #fff; text-transform: uppercase; letter-spacing: .4px;
+  text-shadow: 0 0 12px rgba(58, 208, 255, .55); }
+.ds-screen small { font-size: 11.5px; color: rgba(214, 232, 255, .78); line-height: 1.35; max-width: 92%; }
 .ds-screen .notice { color: var(--yellow); }
-.ds-screen.waiting b { color: var(--yellow); }
-.ds-btn { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 2px; color: #cfe0ff; isolation: isolate; }
-.ds-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #11182e; border: 1px solid rgba(255, 255, 255, .28); }
-.ds-btn:hover::before { border-color: rgba(159, 211, 255, .7); }
-.ds-btn.arm { width: 46px; height: 46px; }
-.ds-btn.arm::before { border-radius: 4px; }
-.ds-btn.face { width: 58px; height: 58px; }
-.ds-btn.face::before { border-radius: 50%; }
-.ds-btn.pill { width: 84px; height: 30px; flex-direction: row; gap: 6px; }
-.ds-btn.pill::before { border-radius: 15px; }
-.ds-btn.shoulder { width: 140px; height: 30px; flex-direction: row; gap: 8px; }
-.ds-btn.shoulder::before { transform: skewX(var(--skew)); border-radius: 3px; background: linear-gradient(180deg, #1b3a82, #11182e); }
-.ds-btn.chosen::before { border-color: #9fd3ff; box-shadow: 0 0 0 1px rgba(159, 211, 255, .35); }
-.ds-btn.waiting::before { border: 2px solid var(--yellow); box-shadow: 0 0 14px rgba(255, 211, 77, .45); }
-.ds-name { font-family: KT; font-size: 10px; color: var(--yellow); line-height: 1; }
-.ds-btn.arm .ds-name { display: none; }
-.ds-input { display: flex; align-items: center; justify-content: center; min-height: 20px; }
-.ds-input .glyph { width: 20px; height: 20px; }
+.ds-screen.waiting b { color: var(--yellow); text-shadow: 0 0 12px rgba(255, 211, 77, .55); }
+.ds-screen.waiting small { color: #fff; animation: ds-blink 1.1s ease-in-out infinite; }
+@keyframes ds-blink { 50% { opacity: .45; } }
+.ds-hot { position: absolute; cursor: pointer; transition: box-shadow .15s, background .15s; }
+.ds-hot:hover, .ds-hot.hover { background: rgba(159, 211, 255, .14); box-shadow: 0 0 0 1.5px rgba(159, 211, 255, .55), 0 0 14px rgba(58, 208, 255, .45); }
+.ds-hot.chosen { background: rgba(58, 208, 255, .16); box-shadow: 0 0 0 2px var(--cyan), 0 0 16px rgba(58, 208, 255, .75); }
+.ds-hot.waiting { background: rgba(255, 211, 77, .16); box-shadow: 0 0 0 2px var(--yellow), 0 0 18px rgba(255, 211, 77, .8);
+  animation: ds-pulse 1.1s ease-in-out infinite; }
+@keyframes ds-pulse { 50% { box-shadow: 0 0 0 3px var(--yellow), 0 0 26px rgba(255, 211, 77, .95); } }
+.ds-label { position: absolute; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 124px; height: 34px;
+  padding: 0 14px 0 16px; border: 0; background: none; color: #fff; cursor: pointer; z-index: 1; white-space: nowrap; }
+.ds-label.l { flex-direction: row-reverse; padding: 0 16px 0 14px; }
+.ds-label::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); border-radius: 3px;
+  background: linear-gradient(180deg, rgba(26, 46, 96, .92), rgba(10, 18, 44, .92)); border: 1px solid rgba(120, 190, 255, .3);
+  transition: border-color .15s, box-shadow .15s; }
+.ds-label:hover::before, .ds-label.hover::before { border-color: rgba(159, 211, 255, .75); }
+.ds-label.chosen::before { border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(58, 208, 255, .4), 0 0 14px rgba(58, 208, 255, .35); }
+.ds-label.waiting::before { border-color: var(--yellow); background: linear-gradient(180deg, rgba(70, 56, 12, .92), rgba(30, 24, 6, .92));
+  box-shadow: 0 0 14px rgba(255, 211, 77, .45); }
+.ds-name { font-family: KT; font-size: 11px; color: var(--yellow); letter-spacing: .5px; text-transform: uppercase; }
+.ds-input { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; }
+.ds-input .glyph { width: 22px; height: 22px; }
+.ds-input .key { height: 22px; min-width: 26px; font-size: 12.5px; }
+.ds-input em { font-style: normal; font-family: KT; color: var(--yellow); }
 .ds-input .none { font-style: normal; color: var(--mute); }
-.ds-more { position: absolute; right: -6px; top: -6px; font-family: KT; font-size: 9px; color: #050b1e; background: var(--yellow);
-  border-radius: 6px; padding: 0 4px; line-height: 13px; }
+.key-nav .ds-label:focus { outline: 0; }
+.key-nav .ds-label:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow);
+  border-radius: 5px; pointer-events: none; }
 .binder-vt { margin: 18px 0 4px; }
 .bind-row .tx b { font-size: 13.5px; }
 .bind-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
@@ -652,7 +665,5 @@ i.art { display: block; font-style: normal; }
 .bind-chip.add::before { background: rgba(255, 255, 255, .03); border-color: rgba(120, 190, 255, .2); }
 .bind-chip.waiting::before { background: rgba(255, 211, 77, .1); border-color: var(--yellow); }
 .bind-chip em { font-family: KS; font-style: normal; font-size: 12.5px; color: var(--yellow); }
-.key-nav .ds-btn:focus, .key-nav .bind-chip:focus { outline: 0; }
-.key-nav .ds-btn:focus::after { content: ""; position: absolute; inset: -5px; border: 2px solid var(--yellow); border-radius: 6px; pointer-events: none; }
-.key-nav .ds-btn.face:focus::after { border-radius: 50%; }
+.key-nav .bind-chip:focus { outline: 0; }
 .key-nav .bind-chip:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: 5px; pointer-events: none; }

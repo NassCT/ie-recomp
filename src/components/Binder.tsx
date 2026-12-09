@@ -4,10 +4,11 @@
 // (runtime/ui/ui.cpp, finish_binding): an input belongs to one action only, so taking one from
 // another action gives that action the input replaced (a swap), or removes it there when the
 // input was added. Saved at once in the game's settings (game_settings.rs).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
-import { Face } from "../icons/Glyph";
+import { DpadGlyph, Face, ShoulderGlyph, StickGlyph, SystemGlyph } from "../icons/Glyph";
+import dsArt from "../assets/console/ds.svg";
 import { usePadStyle, type PadStyle } from "../lib/pad";
 import { pauseNavigation } from "../lib/nav";
 import {
@@ -33,27 +34,38 @@ function bindingsOf(g: GameSettings, device: Device): Bindings {
   return out;
 }
 
-/** A controller input as the chosen icons show it. */
+/** A controller input as the chosen icons show it: the controller's own buttons, never text. */
 function PadLabel({ input, style }: { input: string; style: PadStyle }) {
   const s = style === "keyboard" ? "xbox" : style;
-  const pick = (x: string, p: string, n: string) => (s === "playstation" ? p : s === "nintendo" ? n : x);
-  const pill = (text: string) => <i className="glyph-sh">{text}</i>;
   const name = input.toLowerCase();
   const face = ["south", "east", "west", "north"].indexOf(name);
   if (face >= 0) return <Face place={face} style={s} />;
   const dpad = ["dpup", "dpdown", "dpleft", "dpright"].indexOf(name);
-  if (dpad >= 0) return pill(`✚ ${"↑↓←→"[dpad]}`);
-  const sticks = /^(left|right)([xy])([+-])$/.exec(name);
-  if (sticks) {
-    const arrow = sticks[2] === "y" ? (sticks[3] === "-" ? "↑" : "↓") : sticks[3] === "-" ? "←" : "→";
-    return pill(`${sticks[1] === "left" ? "LS" : "RS"} ${arrow}`);
+  if (dpad >= 0) return <DpadGlyph dir={dpad} />;
+  const stick = /^(left|right)(?:([xy])([+-])|stick)$/.exec(name);
+  if (stick) {
+    const dir = !stick[2] ? -1 : stick[2] === "y" ? (stick[3] === "-" ? 0 : 1) : stick[3] === "-" ? 2 : 3;
+    return <StickGlyph side={stick[1] === "left" ? "L" : "R"} dir={dir} />;
   }
+  if (name === "start" || name === "back" || name === "guide") return <SystemGlyph which={name} style={s} />;
+  if (name === "leftshoulder" || name === "rightshoulder" || name === "lefttrigger" || name === "righttrigger") return <ShoulderGlyph name={name} style={s} />;
+  return <i className="glyph-sh">{input}</i>;
+}
+
+/** A controller input in words, for the messages (the button's letter or symbol). */
+function padText(input: string, style: PadStyle, t: (k: string) => string): string {
+  const s = style === "keyboard" ? "xbox" : style;
+  const pick = (x: string, p: string, n: string) => (s === "playstation" ? p : s === "nintendo" ? n : x);
+  const name = input.toLowerCase();
+  const face = ["south", "east", "west", "north"].indexOf(name);
+  if (face >= 0) return pick(["A", "B", "X", "Y"][face], ["×", "○", "□", "△"][face], ["B", "A", "Y", "X"][face]);
+  const dpad = ["dpup", "dpdown", "dpleft", "dpright"].indexOf(name);
+  if (dpad >= 0) return `${t("settings.binder.dpad")} ${"↑↓←→"[dpad]}`;
   const named: Record<string, string> = {
     leftshoulder: pick("LB", "L1", "L"), rightshoulder: pick("RB", "R1", "R"), lefttrigger: pick("LT", "L2", "ZL"),
-    righttrigger: pick("RT", "R2", "ZR"), start: pick("Menu", "Options", "+"), back: pick("View", "Share", "−"),
-    guide: pick("Xbox", "PS", "Home"), leftstick: pick("LS", "L3", "L") + " ●", rightstick: pick("RS", "R3", "R") + " ●",
+    righttrigger: pick("RT", "R2", "ZR"), start: pick("Menu", "Options", "+"), back: pick("View", "Share", "−"), guide: pick("Xbox", "PS", "Home"),
   };
-  return pill(named[name] ?? input);
+  return named[name] ?? input;
 }
 
 /** One input, drawn as a key cap or a controller button. */
@@ -64,37 +76,28 @@ function Input({ input, device, style }: { input: string; device: Device; style:
   return <i className="key">{label(input, t)}</i>;
 }
 
-/** Where the DS's buttons are on the drawing (its viewBox, 640 × 460), and their shape. */
-const places: Record<(typeof dsButtons)[number], { x: number; y: number; shape: "arm" | "face" | "pill" | "shoulder" }> = {
-  UP: { x: 130, y: 254, shape: "arm" }, DOWN: { x: 130, y: 346, shape: "arm" }, LEFT: { x: 84, y: 300, shape: "arm" },
-  RIGHT: { x: 176, y: 300, shape: "arm" }, X: { x: 510, y: 252, shape: "face" }, A: { x: 558, y: 300, shape: "face" },
-  B: { x: 510, y: 348, shape: "face" }, Y: { x: 462, y: 300, shape: "face" }, SELECT: { x: 466, y: 414, shape: "pill" },
-  START: { x: 556, y: 414, shape: "pill" }, L: { x: 96, y: 206, shape: "shoulder" }, R: { x: 544, y: 206, shape: "shoulder" },
+// The stage: the console (src/assets/console/ds.svg, 600 × 660, its coordinates in its comment)
+// in the middle of a 1000 × 660 area; the labels in a column on each side, each joined to its
+// button by a thin line.
+const W = 1000, H = 660, DX = 200;
+interface Spot { x: number; y: number; w: number; h: number; r: number; side: "l" | "r"; row: number; line: string }
+const spots: Record<(typeof dsButtons)[number], Spot> = {
+  L: { x: DX + 95, y: 324, w: 116, h: 22, r: 9, side: "l", row: 286, line: `M184 286H${DX + 95}V313` },
+  UP: { x: DX + 96, y: 403, w: 30, h: 29, r: 5, side: "l", row: 356, line: `M184 356H${DX + 96}V388` },
+  LEFT: { x: DX + 69, y: 430, w: 29, h: 30, r: 5, side: "l", row: 430, line: `M184 430H${DX + 54}` },
+  DOWN: { x: DX + 96, y: 457, w: 30, h: 29, r: 5, side: "l", row: 500, line: `M184 500H${DX + 96}V472` },
+  RIGHT: { x: DX + 123, y: 430, w: 29, h: 30, r: 5, side: "l", row: 570, line: `M184 570H${DX + 123}V446` },
+  R: { x: DX + 505, y: 324, w: 116, h: 22, r: 9, side: "r", row: 286, line: `M816 286H${DX + 505}V313` },
+  X: { x: DX + 504, y: 396, w: 36, h: 36, r: 18, side: "r", row: 344, line: `M816 344H${DX + 504}V378` },
+  A: { x: DX + 538, y: 430, w: 36, h: 36, r: 18, side: "r", row: 400, line: `M816 400H${DX + 576}V430H${DX + 556}` },
+  B: { x: DX + 504, y: 464, w: 36, h: 36, r: 18, side: "r", row: 452, line: `M816 452H${DX + 562}V464H${DX + 522}` },
+  Y: { x: DX + 470, y: 430, w: 36, h: 36, r: 18, side: "r", row: 504, line: `M816 504H${DX + 470}V448` },
+  START: { x: DX + 500, y: 520, w: 34, h: 18, r: 9, side: "r", row: 560, line: `M816 560H${DX + 572}V520H${DX + 517}` },
+  SELECT: { x: DX + 500, y: 552, w: 34, h: 18, r: 9, side: "r", row: 614, line: `M816 614H${DX + 550}V552H${DX + 517}` },
 };
-
-/** The DS itself (no button: those are the controls over it). */
-function DsBody({ children }: { children?: ReactNode }) {
-  return (
-    <svg className="ds-body" viewBox="0 0 640 460" aria-hidden>
-      <defs>
-        <linearGradient id="ds-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#16306e" /><stop offset="1" stopColor="#0a1a42" /></linearGradient>
-        <linearGradient id="ds-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#061233" /><stop offset="1" stopColor="#0b2a66" /></linearGradient>
-      </defs>
-      {/* the lid, the hinge, the lower half */}
-      <rect x="104" y="8" width="432" height="194" rx="16" fill="url(#ds-shell)" stroke="rgba(120,190,255,.35)" strokeWidth="1.5" />
-      <rect x="212" y="26" width="216" height="160" rx="3" fill="url(#ds-screen)" stroke="rgba(58,208,255,.55)" strokeWidth="1.5" />
-      <path d="M212 26h120l-14 6H212z" fill="#3ad0ff" opacity=".55" />
-      <rect x="150" y="200" width="340" height="14" rx="4" fill="#0a1a42" stroke="rgba(120,190,255,.25)" />
-      <rect x="20" y="212" width="600" height="238" rx="20" fill="url(#ds-shell)" stroke="rgba(120,190,255,.35)" strokeWidth="1.5" />
-      <rect x="212" y="240" width="216" height="160" rx="3" fill="url(#ds-screen)" stroke="rgba(58,208,255,.55)" strokeWidth="1.5" />
-      <path d="M428 400h-120l14-6h106z" fill="#2a6bff" opacity=".55" />
-      {/* the d-pad's cross and the face buttons' well */}
-      <path d="M107 231h46v46h46v46h-46v46h-46v-46H61v-46h46z" fill="#0b1636" stroke="rgba(255,255,255,.12)" />
-      <circle cx="510" cy="300" r="86" fill="rgba(255,255,255,.03)" stroke="rgba(120,190,255,.12)" />
-      {children}
-    </svg>
-  );
-}
+// Tab order of the labels: the left column, then the right one, each from top to bottom.
+const labelOrder = [...dsButtons].sort((a, b) => (spots[a].side === spots[b].side ? spots[a].row - spots[b].row : spots[a].side === "l" ? -1 : 1));
+const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 export function Binder({ settings, onChange }: { settings: GameSettings; onChange: (changes: GameSettings) => void }) {
   const { t } = useTranslation();
@@ -103,12 +106,13 @@ export function Binder({ settings, onChange }: { settings: GameSettings; onChang
   const [pending, setPending] = useState<Pending | null>(null);
   const [chosen, setChosen] = useState<Action>("A");
   const [notice, setNotice] = useState<string | null>(null);
+  const [hover, setHover] = useState<Action | null>(null);
   const bindings = bindingsOf(settings, device);
   const label = useKeyLabel();
   const legacy = device === "keyboard" && settings["keyboard.by_position"] === "false";
 
   const name = useCallback((a: Action) => t(`settings.binder.actions.${a}`), [t]);
-  const inputText = useCallback((input: string) => (device === "keyboard" ? label(input, t) : input), [device, label, t]);
+  const inputText = useCallback((input: string) => (device === "keyboard" ? label(input, t) : padText(input, style, t)), [device, label, t, style]);
 
   /** Writes these actions' new bindings (an older file: the whole keyboard, by place). */
   const write = useCallback((next: Bindings, changed: Action[]) => {
@@ -203,7 +207,6 @@ export function Binder({ settings, onChange }: { settings: GameSettings; onChang
 
   const waitText = device === "keyboard" ? t("settings.binder.pressKey") : t("settings.binder.pressButton");
   const first = (a: Action) => items(bindings[a])[0];
-  const more = (a: Action) => Math.max(0, items(bindings[a]).length - 1);
 
   /** The chips of an action: its inputs (choose: replace; right click or Delete: remove), then +. */
   const chips = (a: Action) => (
@@ -236,28 +239,42 @@ export function Binder({ settings, onChange }: { settings: GameSettings; onChang
         </div>
         <Sk size="sm" icon="refresh" onClick={reset}>{t("settings.binder.reset")}</Sk>
       </div>
-      <div className="ds">
-        <DsBody />
-        <div className="ds-screen top">
+      <div className="ds-stage">
+        <img className="ds-art" src={dsArt} alt="" draggable={false} />
+        <svg className="ds-lines" viewBox={`0 0 ${W} ${H}`} aria-hidden>
+          {dsButtons.map((a) => (
+            <path key={a} d={spots[a].line} className={pending?.action === a ? "waiting" : chosen === a ? "chosen" : ""} />
+          ))}
+        </svg>
+        <div className="ds-screen top" style={{ left: pct(DX + 174, W), top: pct(62, H), width: pct(252, W), height: pct(189, H) }}>
           <b>{t(`settings.binder.devices.${device}`)}</b>
           <small>{device === "keyboard" ? t("settings.binder.layoutNote") : t("settings.binder.padNote")}</small>
         </div>
-        <div className={`ds-screen bottom${pending ? " waiting" : ""}`}>
+        <div className={`ds-screen bottom${pending ? " waiting" : ""}`} style={{ left: pct(DX + 174, W), top: pct(384, H), width: pct(252, W), height: pct(189, H) }}>
           {pending ? (
             <><b>{name(pending.action)}</b><small>{waitText}</small><Sk size="sm" onClick={() => setPending(null)}>{t("settings.binder.cancel")}</Sk></>
           ) : notice ? <small className="notice">{notice}</small> : <small>{t("settings.binder.howTo")}</small>}
         </div>
         {dsButtons.map((a) => {
-          const p = places[a];
+          const p = spots[a];
+          const cls = `${pending?.action === a ? " waiting" : ""}${chosen === a ? " chosen" : ""}${hover === a ? " hover" : ""}`;
+          return (
+            <div key={a} className={`ds-hot${cls}`} aria-hidden
+              style={{ left: pct(p.x - p.w / 2, W), top: pct(p.y - p.h / 2, H), width: pct(p.w, W), height: pct(p.h, H), borderRadius: p.r }}
+              onMouseEnter={() => setHover(a)} onMouseLeave={() => setHover(null)} onClick={() => start(a, items(bindings[a]).length ? 0 : -1)} />
+          );
+        })}
+        {labelOrder.map((a) => {
+          const p = spots[a];
           const input = first(a);
           const waiting = pending?.action === a;
           return (
-            <button key={a} className={`ds-btn ${p.shape}${waiting ? " waiting" : ""}${chosen === a ? " chosen" : ""}`}
-              style={{ left: `${(p.x / 640) * 100}%`, top: `${(p.y / 460) * 100}%` }}
-              title={name(a)} aria-label={name(a)} onClick={() => start(a, items(bindings[a]).length ? 0 : -1)} onFocus={() => setChosen(a)}>
-              <span className="ds-name">{p.shape === "arm" ? "↑↓←→"[["UP", "DOWN", "LEFT", "RIGHT"].indexOf(a)] : name(a)}</span>
-              <span className="ds-input">{waiting ? "…" : input ? <Input input={input} device={device} style={style} /> : <i className="none">—</i>}</span>
-              {more(a) > 0 && !waiting && <span className="ds-more">+{more(a)}</span>}
+            <button key={a} className={`ds-label ${p.side}${waiting ? " waiting" : ""}${chosen === a ? " chosen" : ""}${hover === a ? " hover" : ""}`}
+              style={p.side === "l" ? { right: pct(W - 184, W), top: pct(p.row, H) } : { left: pct(816, W), top: pct(p.row, H) }}
+              aria-label={name(a)} onClick={() => start(a, items(bindings[a]).length ? 0 : -1)} onFocus={() => setChosen(a)}
+              onMouseEnter={() => setHover(a)} onMouseLeave={() => setHover(null)}>
+              <span className="ds-name">{name(a)}</span>
+              <span className="ds-input">{waiting ? <em>…</em> : input ? <Input input={input} device={device} style={style} /> : <i className="none">—</i>}</span>
             </button>
           );
         })}
