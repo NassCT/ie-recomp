@@ -30,7 +30,6 @@
     "select": "Select",
     "duplicate": "Duplicate",
     "toggle": "Enable / disable",
-    "options": "Options",
     "browse": "Browse",
     "filter": "Filter",
     "enlarge": "Enlarge",
@@ -60,7 +59,6 @@
     "title": "Launcher language",
     "complete": "Complete",
     "community": "Community · {{pct}} %",
-    "add": "Add a language…",
     "note": "The game's text keeps the cartridge's language; the pause menu follows this choice."
   },
   "home": {
@@ -134,7 +132,7 @@
     "upToDate": "{{version}} · up to date",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "options": "Options",
+    "optionsInGame": "A mod's options, when it has some, are in the game's pause menu: Settings, Mods.",
     "uninstall": "Uninstall",
     "examples": {
       "wide": {

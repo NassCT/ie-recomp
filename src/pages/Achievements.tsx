@@ -19,7 +19,8 @@ function useLabel() {
   };
 }
 
-export function Achievements({ list, save }: { list: Achievement[]; save: Save }) {
+/** `onSave` opens the list of saves (the achievements are those of the chosen save). */
+export function Achievements({ list, save, menuOpen, onSave }: { list: Achievement[]; save: Save; menuOpen: boolean; onSave: () => void }) {
   const { t } = useTranslation();
   const label = useLabel();
   const [filter, setFilter] = useState<Filter>("all");
@@ -29,7 +30,7 @@ export function Achievements({ list, save }: { list: Achievement[]; save: Save }
   return (
     <>
       <div className="ttl"><h1>{t("achievements.title")}</h1><span>{t("achievements.save", { name: saveName(t, save) })}</span></div>
-      <div className="tools"><Sk size="sm" icon="save">{saveName(t, save)} <LineIcon name="down" /></Sk></div>
+      <div className="tools"><Sk size="sm" icon="save" on={menuOpen} onClick={onSave}>{saveName(t, save)} <LineIcon name="down" /></Sk></div>
       <div className="vp summary">
         <div className="big">{got}<small>/ {list.length}</small></div>
         <div className="pb"><div className="row2">{t("achievements.progress")}<b>{Math.round((100 * got) / list.length)} %</b></div><Bar value={got / list.length} /></div>
