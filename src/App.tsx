@@ -38,7 +38,7 @@ const defaultGame: Game = { id: "BEEF", nameKey: "games.fire", region: "FR", art
 const hints: Record<PageId, [Hint, string][]> = {
   home: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
   saves: [["A", "hints.play"], ["UD", "hints.select"], ["X", "hints.duplicate"], ["B", "hints.back"], ["LR", "hints.tabs"]],
-  mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["Y", "hints.options"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   editor: [["B", "hints.back"], ["LR", "hints.tabs"]],
@@ -270,7 +270,7 @@ export default function App() {
       {save ? (<>
         {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
         {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
-        {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} />}
+        {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
       {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} />}
@@ -282,7 +282,7 @@ export default function App() {
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
-      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
+      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} at={page === "achievements" ? { right: 44, top: 176 } : undefined} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "music" && <MusicMenu />}
       {menu === "game" && <GameMenu games={games} current={game.id} onPick={pickGame} onAdd={addCartridge} />}

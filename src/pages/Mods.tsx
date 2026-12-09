@@ -56,6 +56,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           ))}
           <button className={`drop${over ? " over" : ""}`} onClick={() => onInstall()}><Icon name="import" /> {t("mods.drop")}</button>
           <div className="tip"><Icon name="lock" /> {t("mods.cartridge")}</div>
+          <div className="tip"><Icon name="sliders" /> {t("mods.optionsInGame")}</div>
         </div>
         <div className="vp mod-detail">
           <div className="by">{m.enabled ? t("mods.stateOn") : t("mods.stateOff")}</div>
@@ -69,7 +70,6 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           {warn && <div className="warn"><Icon name="bolt" /> {warn}</div>}
           <div className="actions">
             <Sk size="lg" on={m.enabled} onClick={() => onToggle(m.id, !m.enabled)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
-            <Sk size="lg" icon="sliders">{t("mods.options")}</Sk>
             {!m.example && !m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>

@@ -30,7 +30,6 @@
     "select": "Choisir",
     "duplicate": "Dupliquer",
     "toggle": "Activer / désactiver",
-    "options": "Options",
     "browse": "Parcourir",
     "filter": "Filtrer",
     "enlarge": "Agrandir",
@@ -60,7 +59,6 @@
     "title": "Langue du launcher",
     "complete": "Complet",
     "community": "Communauté · {{pct}} %",
-    "add": "Ajouter une langue…",
     "note": "Le texte du jeu garde la langue de la cartouche ; le menu pause suit ce choix."
   },
   "home": {
@@ -134,7 +132,7 @@
     "upToDate": "{{version}} · à jour",
     "enabled": "Activé",
     "disabled": "Désactivé",
-    "options": "Options",
+    "optionsInGame": "Les options d’un mod, quand il en a, sont dans le menu pause du jeu : Réglages, Mods.",
     "uninstall": "Désinstaller",
     "examples": {
       "wide": {
