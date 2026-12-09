@@ -151,7 +151,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const x = tab === "techniques" ? data.techniques.find((y) => y.id === sel) ?? rowsT[0] : undefined;
   const tm = tab === "teams" ? data.teams.find((y) => y.id === sel) ?? rowsTm[0] : undefined;
   const mt = tab === "matches" ? allM.find((y) => y.id === sel) ?? rowsM[0] : undefined;
-  const editM = (opp: number) => { if (mt) setMatches(new Map(matches).set(mt.id, { ...match(mt), opponent: opp })); };
+  const editM = (change: Partial<Match>) => { if (mt) setMatches(new Map(matches).set(mt.id, { ...match(mt), ...change })); };
   const resetM = () => { if (!mt) return; const m = new Map(matches); const g = gameM.get(mt.id); if (g) m.set(mt.id, { ...g }); else m.delete(mt.id); setMatches(m); };
   // Every record back to the game's values (saved only with Save): the mod's records get the game's copy.
   const resetAll = () => {
@@ -208,7 +208,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
             {rowsM.slice(0, LIMIT).map((r) => { const v = match(r); return (
               <button key={r.id} className={`row ed-row${r.id === mt?.id ? " selected" : ""}`} onClick={() => setSel(r.id)}>
                 <span className="ed-pos">{t("editor.matchNumber", { number: r.number })}</span>
-                <div><b>{opponent(v.opponent)}{changedM(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.opponent")}</small></div>
+                <div><b>{opponent(v.opponent)}{changedM(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.opponent")} · {t("editor.opponentLevel")} {v.level}</small></div>
                 <span className="ver">#{r.id}</span>
               </button>); })}
             {rowsI.slice(0, LIMIT).map((r) => { const v = item(r); return (
@@ -340,9 +340,10 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
           <div className="vp ed-detail">
             <div className="ed-head"><h2>{t("editor.matchNumber", { number: mt.number })}</h2><Sk size="sm" onClick={resetM}>{t("editor.reset")}</Sk></div>
             <div className="ed-grid">
-              <label>{t("editor.opponent")}<select value={v.opponent} onChange={(e) => editM(Number(e.target.value))}>
+              <label>{t("editor.opponent")}<select value={v.opponent} onChange={(e) => editM({ opponent: Number(e.target.value) })}>
                 {!teamOf.has(v.opponent) && <option value={v.opponent}>#{v.opponent}</option>}
                 {(data.team_numbers ?? []).map(([n, name]) => <option key={n} value={n}>{name} · #{n}</option>)}</select></label>
+              <label>{t("editor.opponentLevel")}<Num value={v.level} max={99} onChange={(n) => editM({ level: Math.max(1, n) })} /></label>
             </div>
             <div className="ed-note">{t("editor.matchNote")}</div>
           </div>); })()}

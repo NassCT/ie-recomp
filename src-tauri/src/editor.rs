@@ -110,12 +110,15 @@ pub struct Team {
     pub equipment: Option<[u16; 3]>,
 }
 
-/// A match of `games.dat`: its number and the opponent, a team number (`team.pkb` 0x20).
+/// A match of `games.dat`: its number, the opponent, a team number (`team.pkb` 0x20), and the opponent's
+/// level (0x03; checked in the game: a friendly match at 60 instead of 6 brings the opponents to level 60).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Match {
     pub id: u16,
     pub number: u16,
     pub opponent: u16,
+    #[serde(default)]
+    pub level: u8,
 }
 
 /// An item of `item.dat`: its kind (0x21), what it does (0x22: how much a drink or food gives back,
@@ -440,7 +443,7 @@ impl Tables {
 
     pub fn game_match(&self, id: u16) -> Match {
         let r = &self.games[id as usize * MATCH..][..MATCH];
-        Match { id, number: u16_at(r, 0x2E), opponent: u16_at(r, 0) }
+        Match { id, number: u16_at(r, 0x2E), opponent: u16_at(r, 0), level: r[3] }
     }
 
     /// The matches against a team that has a name (the others are not matches of the story).
@@ -456,7 +459,12 @@ impl Tables {
         if m.opponent == 0 || !self.team_numbers().iter().any(|(n, _)| *n == m.opponent) {
             return Err(fail("editor.badValue").with("what", "opponent").with("value", m.opponent).into());
         }
-        put16(&mut self.games[m.id as usize * MATCH..][..MATCH], 0, m.opponent);
+        let r = &mut self.games[m.id as usize * MATCH..][..MATCH];
+        if m.level != r[3] && !(1..=99).contains(&m.level) {
+            return Err(fail("editor.badValue").with("what", "level").with("value", m.level).into());
+        }
+        put16(r, 0, m.opponent);
+        r[3] = m.level;
         Ok(())
     }
 
@@ -978,13 +986,16 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        assert_eq!(t.matches(), vec![Match { id: 1, number: 37, opponent: 70 }]);
+        assert_eq!(t.matches(), vec![Match { id: 1, number: 37, opponent: 70, level: 0 }]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
-        assert!(t.set_match(&Match { id: 1, number: 37, opponent: 5 }).is_err()); // no such team
-        assert!(t.set_match(&Match { id: 9, number: 0, opponent: 70 }).is_err());
+        assert!(t.set_match(&Match { id: 1, number: 37, opponent: 5, level: 0 }).is_err()); // no such team
+        assert!(t.set_match(&Match { id: 9, number: 0, opponent: 70, level: 0 }).is_err());
         put16(&mut t.games, 0, 3);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70 }).is_ok());
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 0 }).is_ok());
         assert_eq!(t.game_match(0).opponent, 70);
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 100 }).is_err());
+        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60 }).is_ok());
+        assert_eq!(t.game_match(0).level, 60);
     }
 
     #[test]

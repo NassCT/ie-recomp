@@ -488,6 +488,7 @@
     "matches": "Matches",
     "matchNumber": "Match {{number}}",
     "opponent": "Opponent",
+    "opponentLevel": "Opponent level",
     "matchNote": "The team picked here plays the match in place of the game's; the place and the story around the match stay the game's. Some matches of the story (like the first one) are played 4 against 4.",
     "formation": "Formation",
     "formationName": "{{name}} (no. {{id}})",

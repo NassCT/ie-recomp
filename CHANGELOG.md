@@ -6,6 +6,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 - **Keyboard and controller navigation**: the keys and buttons shown at the bottom of the screen now do what they say. The arrows (the D-pad or the left stick) move a yellow, slanted focus ring to the nearest button, Enter (A) presses it, Esc (B) closes what is open, Q / E (LB / RB) change tab. Each page has its own: Home and Saves, Enter (A) plays; Saves and Mods, up / down change the selected save or mod, Space (X) duplicates the save, Enter (A) turns the mod on or off; Achievements, up / down scroll, Space (X) changes the filter; Gallery, Enter (A) shows the screenshot large, Delete (Y) deletes it. Controllers are read with the browser's Gamepad API (`src/lib/nav.ts`). Hints for actions that did not exist (copy a screenshot, a mod's options) are gone; the keyboard's Y key is now Delete instead of Tab.
+- **Editor: the opponent's level**: the Matches tab shows and changes the level of the opposing team (1 to 99; `games.dat` 0x03, checked in the game: a friendly match at 60 instead of 6 brings the opponents to level 60).
 - **Gallery: large view and delete**: a double click (or Enter, A) shows a screenshot large; « Delete » (or Delete, Y) sets it aside in the screenshots folder's `.deleted` folder after a confirmation (`delete_shot`).
 
 ### Changed

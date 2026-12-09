@@ -488,6 +488,7 @@
     "matches": "Matchs",
     "matchNumber": "Match {{number}}",
     "opponent": "Adversaire",
+    "opponentLevel": "Niveau adverse",
     "matchNote": "L'équipe choisie ici joue le match à la place de celle du jeu ; le lieu et l'histoire autour du match restent ceux du jeu. Certains matchs de l'histoire (comme le premier) se jouent à 4 contre 4.",
     "formation": "Formation",
     "formationName": "{{name}} (n° {{id}})",
