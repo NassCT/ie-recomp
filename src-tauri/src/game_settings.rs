@@ -1,51 +1,31 @@
-//! The game's settings that the launcher shows in Settings (roadmap 2.3.e): a fixed list of
-//! keys of `ie2firestorm.ini`, each with the values the game accepts and its default (the game's own,
+//! The game's settings that the launcher keeps (roadmap 2.3.e): a fixed list of keys of
+//! `ie2firestorm.ini`, each with the values the game accepts and its default (the game's own,
 //! `runtime/src/config.cpp` of the engine). A missing or unknown value reads as the default; a
 //! value outside the list is refused. The game reads them when it starts.
+//!
+//! Only the settings that are the launcher's own business are here: the language (of the
+//! launcher and of the pause menu) and Discord (the launcher's presence and the game's). Display,
+//! sound, keys and the port's features are set in the game's pause menu, where they apply
+//! right away: each setting has one place.
 
 use crate::error::fail;
 use crate::game::{ini, ini_get, ini_set};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// What a setting accepts.
-enum Kind {
-    /// One of these words.
-    Choice(&'static [&'static str]),
-    /// A whole number in this range.
-    Range(i64, i64),
-}
-
 struct Setting {
     section: &'static str,
     key: &'static str,
-    kind: Kind,
+    /// The words it accepts.
+    values: &'static [&'static str],
     default: &'static str,
 }
 
-const BOOL: Kind = Kind::Choice(&["true", "false"]);
+const BOOL: &[&str] = &["true", "false"];
 
 const SETTINGS: &[Setting] = &[
-    Setting { section: "video", key: "fullscreen", kind: BOOL, default: "false" },
-    Setting { section: "video", key: "wide_layout", kind: BOOL, default: "true" },
-    Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
-    Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
-    Setting { section: "video", key: "resolution_3d", kind: Kind::Range(1, 10), default: "2" },
-    Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
-    Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
-    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "linear", "sharp", "lcd"]), default: "nearest" },
-    Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "fxaa", "smaa"]), default: "off" },
-    Setting { section: "video", key: "upscaler", kind: Kind::Choice(&["off", "fsr1"]), default: "off" },
-    Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "opengl", "vulkan", "d3d12"]), default: "auto" },
-    Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
-    Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "100" },
-    Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "4" },
-    Setting { section: "game", key: "rewind", kind: BOOL, default: "true" },
-    Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
-    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr"]), default: "fr" },
-    Setting { section: "ui", key: "achievement_popups", kind: BOOL, default: "true" },
-    Setting { section: "ui", key: "discord_presence", kind: BOOL, default: "true" },
-    Setting { section: "ui", key: "video_advanced", kind: BOOL, default: "false" },
+    Setting { section: "ui", key: "language", values: &["en", "fr"], default: "fr" },
+    Setting { section: "ui", key: "discord_presence", values: BOOL, default: "true" },
 ];
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -53,10 +33,7 @@ fn find(id: &str) -> Option<&'static Setting> {
 }
 
 fn accepts(s: &Setting, value: &str) -> bool {
-    match s.kind {
-        Kind::Choice(list) => list.contains(&value),
-        Kind::Range(lo, hi) => value.parse::<i64>().is_ok_and(|n| (lo..=hi).contains(&n)),
-    }
+    s.values.contains(&value)
 }
 
 /// Every setting, `"section.key" → value`, from the game's text (`ie2firestorm.ini`).
@@ -84,11 +61,6 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
     Ok(out)
 }
 
-/// The defaults of these settings (to put a page back as it was).
-pub fn defaults(ids: &[String]) -> BTreeMap<String, String> {
-    ids.iter().filter_map(|id| find(id).map(|s| (id.clone(), s.default.to_string()))).collect()
-}
-
 pub fn read(root: &Path) -> BTreeMap<String, String> {
     read_text(&std::fs::read_to_string(ini(root)).unwrap_or_default())
 }
@@ -112,21 +84,23 @@ mod tests {
 
     #[test]
     fn defaults_and_bad_values() {
-        let got = read_text("[video]\nresolution_3d = 3\nfilter = blurry\n[audio]\nvolume = 250\n");
-        assert_eq!(got["video.resolution_3d"], "3");
-        assert_eq!(got["video.filter"], "nearest");
-        assert_eq!(got["audio.volume"], "100");
+        let got = read_text("[ui]\nlanguage = pt\ndiscord_presence = FALSE\n");
         assert_eq!(got["ui.language"], "fr");
+        assert_eq!(got["ui.discord_presence"], "false");
+        assert_eq!(read_text("")["ui.discord_presence"], "true");
+        assert_eq!(got.len(), 2);
     }
 
     #[test]
     fn write_keeps_the_rest() {
-        let text = "; mine\n[video]\n; comment\nfilter = nearest\n\n[mods]\nenabled = a\n";
-        let out = write_text(text, &one("video.filter", "LCD")).unwrap();
-        assert_eq!(out, "; mine\n[video]\n; comment\nfilter = lcd\n\n[mods]\nenabled = a\n");
-        assert!(write_text(text, &one("audio.volume", "101")).is_err());
+        let text = "; mine\n[ui]\n; comment\nlanguage = fr\n\n[mods]\nenabled = a\n";
+        let out = write_text(text, &one("ui.language", "EN")).unwrap();
+        assert_eq!(out, "; mine\n[ui]\n; comment\nlanguage = en\n\n[mods]\nenabled = a\n");
+        assert!(write_text(text, &one("ui.language", "pt")).is_err());
         assert!(write_text(text, &one("mods.enabled", "x")).is_err());
-        let out = write_text("", &one("audio.volume", "40")).unwrap();
-        assert_eq!(read_text(&out)["audio.volume"], "40");
+        // The pause menu's settings are not the launcher's.
+        assert!(write_text(text, &one("audio.volume", "40")).is_err());
+        let out = write_text("", &one("ui.discord_presence", "false")).unwrap();
+        assert_eq!(read_text(&out)["ui.discord_presence"], "false");
     }
 }

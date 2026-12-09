@@ -211,10 +211,7 @@
   "settings": {
     "title": "Paramètres",
     "subtitle": "Réglages du launcher et du jeu",
-    "reset": "Réinitialiser",
     "sections": {
-      "display": "Affichage",
-      "sound": "Son",
       "controls": "Commandes",
       "language": "Langue",
       "updates": "Mises à jour",
@@ -233,6 +230,7 @@
         "keyboard": "Clavier"
       }
     },
+    "inGameNote": "L’affichage, le son, les touches, l’avance rapide, le retour en arrière et les notifications des succès se règlent dans le menu pause du jeu (Échap pendant la partie), où ils s’appliquent tout de suite.",
     "backups": {
       "name": "Copies de sécurité",
       "desc": "Une copie de la sauvegarde avant chaque partie, pour revenir en arrière d’un clic."
@@ -295,107 +293,16 @@
       "note": "Une traduction est un mod : en choisir une l'active et désactive les autres traductions. Pris en compte au prochain lancement du jeu.",
       "none": "Aucune traduction installée : un mod de traduction (fait avec tools/ie2_text.py du moteur) ajoute sa langue ici une fois dans la page Mods."
     },
-    "screens": {
-      "name": "Disposition des écrans",
-      "desc": "Comment placer les deux écrans de la DS",
-      "wide": "Large (16:9)",
-      "stacked": "L’un sur l’autre"
-    },
-    "side": {
-      "name": "Petits écrans",
-      "desc": "En disposition large, le côté des deux petits écrans",
-      "left": "Gauche",
-      "right": "Droite"
-    },
-    "mode": {
-      "name": "Mode d’affichage",
-      "desc": "Fenêtre ou plein écran (F11 bascule pendant le jeu)",
-      "windowed": "Fenêtre",
-      "fullscreen": "Plein écran"
-    },
-    "sharpness": {
-      "name": "Résolution de la 3D",
-      "desc": "3D plus nette ; au-dessus de ×4, il faut un processeur à plusieurs cœurs"
-    },
-    "smoothing": {
-      "name": "Agrandissement de l’image",
-      "desc": "Comment l’image est agrandie",
-      "nearest": "Net",
-      "linear": "Lissé",
-      "sharp": "Pixels égaux",
-      "lcd": "Écran DS"
-    },
-    "interpolate": {
-      "name": "3D plus fluide (60 i/s)",
-      "desc": "La 3D à 60 images par seconde au lieu de 30, avec une image de retard. Seulement au-dessus de ×1"
-    },
-    "textures": {
-      "name": "Textures lissées",
-      "desc": "Les images de la 3D sont filtrées au lieu de montrer leurs pixels (la DS ne filtre pas). Seulement au-dessus de ×1"
-    },
-    "popups": {
-      "name": "Notifications des succès",
-      "desc": "Un message dans le coin de l’écran quand tu débloques un succès"
-    },
-    "advanced": {
-      "name": "Réglages avancés",
-      "desc": "API graphique, anticrénelage, agrandissement"
-    },
-    "windowScale": {
-      "name": "Taille de la fenêtre",
-      "desc": "À l’ouverture, en multiples des écrans de la DS (écrans l’un sur l’autre seulement)"
-    },
-    "integerScale": {
-      "name": "Agrandissement entier",
-      "desc": "Seulement en multiples entiers, avec des bandes noires autour (écrans l’un sur l’autre seulement)"
-    },
-    "api": {
-      "name": "API graphique",
-      "desc": "Prise en compte à l’ouverture du jeu. Auto prend Direct3D 12 ou Vulkan si la carte graphique les gère ; si celle choisie ne marche pas, le jeu prend celle par défaut",
-      "auto": "Auto",
-      "d3d11": "Direct3D 11",
-      "d3d12": "Direct3D 12 (bêta)",
-      "vulkan": "Vulkan (bêta)",
-      "opengl": "OpenGL"
-    },
-    "antialiasing": {
-      "name": "Anticrénelage de la 3D",
-      "desc": "Lisse les escaliers de la 3D (Auto, Vulkan ou Direct3D 12 ; pas Direct3D 11 ni OpenGL)"
-    },
-    "upscaler": {
-      "name": "Agrandissement de la 3D",
-      "desc": "AMD FSR 1 : proche d’une résolution bien plus haute, pour peu de calcul (Auto, Vulkan ou Direct3D 12 ; pas Direct3D 11 ni OpenGL)"
-    },
-    "off": "Désactivé",
-    "volume": {
-      "name": "Volume",
-      "desc": "0 % = sans son"
-    },
-    "fastForward": {
-      "name": "Vitesse de l’avance rapide",
-      "desc": "Fois la vitesse normale (Tab maintenu, F2 pour basculer)"
-    },
-    "rewind": {
-      "name": "Retour en arrière",
-      "desc": "Maintiens la touche de retour pour remonter le temps ; utilise un peu de processeur et de mémoire"
-    },
-    "rewindSeconds": {
-      "name": "Durée du retour",
-      "desc": "Jusqu’où tu peux remonter"
-    },
-    "seconds": "{{n}} s",
-    "keysNote": "Les touches du clavier et de la manette se changent dans le menu pause du jeu (Échap), page Commandes.",
     "discord": {
       "name": "Afficher sur Discord",
-      "desc": "Montre sur ton profil Discord que tu joues, avec le chapitre. Seulement avec l’application Discord ouverte sur ce PC"
+      "desc": "Montre sur ton profil Discord que tu joues : dans le launcher, puis dans le jeu avec le chapitre. Seulement avec l’application Discord ouverte sur ce PC"
     },
     "about": {
       "versions": "Versions",
       "versionsValue": "Launcher {{launcher}} · jeu {{kit}}",
       "source": "Code source",
       "legal": "Inazuma Eleven est une marque de ses propriétaires. IE Recomp est un projet de fans, sans lien avec eux : il ne contient rien du jeu, qui est fabriqué à partir de ta propre cartouche."
-    },
-    "atNextLaunch": "Pris en compte au prochain lancement du jeu."
+    }
   },
   "news": {
     "title": "Nouveautés",
