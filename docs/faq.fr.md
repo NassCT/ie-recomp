@@ -24,7 +24,7 @@ Un état sauvegardé ne marche qu'avec la version du jeu qui l'a créé. Ta sauv
 L'installateur n'est pas encore signé. Clique sur « Informations complémentaires », puis « Exécuter quand même ».
 
 ### Le jeu rame.
-Baisse d'abord la résolution 3D (Paramètres, Affichage) : ×2 par défaut ; ×4 et plus demandent un processeur à plusieurs cœurs.
+Baisse d'abord la résolution 3D (menu pause du jeu, Affichage) : ×2 par défaut ; ×4 et plus demandent un processeur à plusieurs cœurs.
 
 ### Ça marche sur Linux ou macOS ?
 Linux : le kit du jeu est prêt, et le launcher se construit depuis les sources. macOS : plus tard.
