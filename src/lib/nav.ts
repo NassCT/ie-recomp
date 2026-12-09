@@ -3,7 +3,9 @@
 // The arrows (the D-pad or the left stick) move the focus to the nearest control in that
 // direction, or call the page's own up / down (a list whose selection moves). Enter (A) presses
 // the focused control, or does the page's main action when nothing is focused; Esc (B) goes
-// back; Space (X) and Delete (Y) are the page's secondary actions; Q / E (LB / RB) change tab.
+// back; Space (X) and Delete (Y) are the page's secondary actions; the keys at the places of
+// Q / E on a US keyboard (A / E on AZERTY; LB / RB) change tab (App.tsx).
+// While the controls binder waits for a key or a button (pauseNavigation), nothing here acts.
 // Controllers are read with the Gamepad API (standard mapping: buttons by position, A south).
 import { useEffect } from "react";
 
@@ -15,6 +17,11 @@ export interface PageKeys {
 }
 
 let page: PageKeys = {};
+let paused = false;
+
+/** The controls binder takes every key and button while it waits for one. */
+export function pauseNavigation(on: boolean) { paused = on; }
+export const navigationPaused = () => paused;
 
 /** Gives the page's actions while it is shown (the latest render's). */
 export function usePageKeys(keys: PageKeys) {
@@ -90,6 +97,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void)
   useEffect(() => {
     const goBack = () => { if (!page.back?.()) onBack(); };
     const onKey = (e: KeyboardEvent) => {
+      if (paused) return;
       if (e.key === "Escape") { goBack(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       const dirs: Record<string, Dir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -118,7 +126,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void)
     const poll = () => {
       frame = requestAnimationFrame(poll);
       const pad = (navigator.getGamepads?.() ?? []).find((p) => p?.mapping === "standard") ?? (navigator.getGamepads?.() ?? []).find(Boolean);
-      if (!pad) { held.clear(); return; }
+      if (!pad || paused) { held.clear(); return; }
       const b = (i: number) => !!pad.buttons[i]?.pressed;
       const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;
       const state: Record<string, boolean> = {

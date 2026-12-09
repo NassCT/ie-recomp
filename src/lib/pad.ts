@@ -1,6 +1,9 @@
 // The button icon style: chosen in Settings > Controls, or "Auto" (from the connected
 // controller: PlayStation, Nintendo, otherwise Xbox; the keyboard when there is no controller).
+// The choice is also the game's ([ui] button_icons of its .ini, the pause menu's icons): the
+// launcher writes it there and takes the game's when it reads the game's settings.
 import { useEffect, useState } from "react";
+import { setGameSettings } from "../data/source";
 
 export type PadStyle = "xbox" | "playstation" | "nintendo" | "keyboard";
 export type PadChoice = "auto" | PadStyle;
@@ -13,9 +16,18 @@ export function getPadChoice(): PadChoice {
   const v = localStorage.getItem(KEY) as PadChoice | null;
   return v && padChoices.includes(v) ? v : "auto";
 }
-export function setPadChoice(c: PadChoice) {
-  localStorage.setItem(KEY, c);
-  listeners.forEach((f) => f());
+/** The player's choice; `toGame` also writes it to the game's settings. */
+export function setPadChoice(c: PadChoice, toGame = true) {
+  if (localStorage.getItem(KEY) !== c) {
+    localStorage.setItem(KEY, c);
+    listeners.forEach((f) => f());
+  }
+  if (toGame) setGameSettings({ "ui.button_icons": c }).catch(() => {});
+}
+
+/** The game's value, read with its settings (the pause menu may have changed it). */
+export function takeGameChoice(value: string | undefined) {
+  if (value && padChoices.includes(value as PadChoice)) setPadChoice(value as PadChoice, false);
 }
 
 /** A controller's style from its name (Sony and Nintendo USB identifiers). */

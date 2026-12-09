@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { PadStyle } from "../lib/pad";
+import { useKeyLabel } from "../lib/keys";
 
 export type Button = "A" | "B" | "X" | "Y" | "LR" | "UD" | "K";
 
@@ -43,14 +44,25 @@ const nin: Record<"A" | "B" | "X" | "Y", ReactNode> = {
   X: round("#2a2f3d", letter("Y", "#fff")), Y: round("#2a2f3d", letter("X", "#fff")),
 };
 
+/** A face button by its place (0 south, 1 east, 2 west, 3 north), as the controller prints it:
+ *  on a Nintendo controller the south button is B. */
+export function Face({ place, style }: { place: number; style: PadStyle }): ReactNode {
+  const role = (["A", "B", "X", "Y"] as const)[place];
+  if (style === "playstation") return ps[role];
+  if (style === "nintendo") return round("#2a2f3d", letter(["B", "A", "Y", "X"][place], "#fff"));
+  return xbox[role];
+}
+
 export function Glyph({ b, style }: { b: Button; style: PadStyle }): ReactNode {
   const { t } = useTranslation();
+  const label = useKeyLabel();
   if (b === "K") return key("Ctrl K");
   if (style === "keyboard") {
-    // Key names are translated (Enter, Esc…).
+    // Key names are translated (Enter, Esc…); the tab keys are the places of Q and E, named as
+    // the layout prints them (A and E on AZERTY).
     const k: Record<Exclude<Button, "K">, ReactNode> = {
       A: key(t("keys.enter")), B: key(t("keys.escape")), X: key(t("keys.space")), Y: key(t("keys.delete")),
-      LR: <>{key("Q")}{key("E")}</>, UD: <>{key("↑")}{key("↓")}</>,
+      LR: <>{key(label("Q", t))}{key(label("E", t))}</>, UD: <>{key("↑")}{key("↓")}</>,
     };
     return k[b];
   }
