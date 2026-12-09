@@ -360,8 +360,27 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
               <label>{t("editor.field")}<select value={v.field} onChange={(e) => editM({ field: Number(e.target.value) })}>
                 {[...new Set([v.field, ...allM.map((o) => gameM.get(o.id)?.field ?? o.field)])].sort((a, b) => a - b).map((f) => (
                   <option key={f} value={f}>{t("editor.fieldOf", { id: f, matches: allM.filter((o) => (gameM.get(o.id)?.field ?? o.field) === f).map((o) => o.number).slice(0, 4).join(", ") })}</option>))}</select></label>
+              <label>{t("editor.rule")}<select value={v.rule} onChange={(e) => editM({ rule: Number(e.target.value) })}>
+                {!(data.rules ?? []).some((r) => r.id === v.rule) && <option value={v.rule}>{t("editor.ruleName", { id: v.rule })}</option>}
+                {(data.rules ?? []).map((r) => { const used = allM.filter((o) => (gameM.get(o.id) ?? o).rule === r.id).map((o) => o.number);
+                  return <option key={r.id} value={r.id}>{[t("editor.ruleName", { id: r.id }), r.objective, used.length ? t("editor.usedBy", { matches: used.slice(0, 4).join(", ") + (used.length > 4 ? "…" : "") }) : ""].filter(Boolean).join(" · ")}</option>; })}</select></label>
+              <label>{t("editor.startHalf")}<select value={v.start_half} onChange={(e) => editM({ start_half: Number(e.target.value) })}>
+                {![1, 2].includes(v.start_half) && <option value={v.start_half}>#{v.start_half}</option>}
+                <option value={1}>{t("editor.firstHalf")}</option><option value={2}>{t("editor.secondHalf")}</option></select></label>
+              <label>{t("editor.music")}<select value={v.music} onChange={(e) => editM({ music: Number(e.target.value) })}>
+                {[...new Set([v.music, ...allM.map((o) => (gameM.get(o.id) ?? o).music)])].sort((a, b) => a - b).map((n) => {
+                  const title = (data.music_titles ?? []).find(([k]) => k === n)?.[1];
+                  return <option key={n} value={n}>{[`P${String(n).padStart(2, "0")}`, title].filter(Boolean).join(" · ")}</option>; })}</select></label>
+              <label>{t("editor.script")}<select value={v.script} onChange={(e) => editM({ script: Number(e.target.value) })}>
+                {[...new Set([v.script, ...allM.map((o) => (gameM.get(o.id) ?? o).script)])].map((id) => [id, allM.findIndex((o) => (gameM.get(o.id) ?? o).script === id)])
+                  .sort((a, b) => (a[1] < 0 ? Infinity : a[1]) - (b[1] < 0 ? Infinity : b[1])).map(([id]) => {
+                  const from = allM.filter((o) => (gameM.get(o.id) ?? o).script === id);
+                  const label = from.length ? t(from.length > 1 ? "editor.scriptOfMany" : "editor.scriptOf", { number: from[0].number, opponent: opponent((gameM.get(from[0].id) ?? from[0]).opponent), count: from.length - 1 }) : `#${id.toString(16).toUpperCase()}`;
+                  return <option key={id} value={id}>{label}</option>; })}</select></label>
+              <label className="ed-tog">{t("editor.vsScreen")}<Toggle on={v.vs_screen} onChange={(on) => editM({ vs_screen: on })} /></label>
             </div>
             <div className="ed-note">{t("editor.matchNote")}</div>
+            <div className="ed-note">{t("editor.matchMoreNote")}</div>
           </div>); })()}
       </div>
     </>

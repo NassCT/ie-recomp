@@ -18,6 +18,12 @@ const COMMAND: usize = 28;
 const TEAM: usize = 320;
 const FORMATION: usize = 1568; // fmt.pkb
 const MATCH: usize = 48; // games.dat
+const RULE: usize = 72; // gamerule.dat
+/// games.dat 0x0A: the rule is `gamerule.dat` record 4 times the byte.
+const RULE_STEP: u16 = 4;
+/// games.dat 0x10: no "Raimon VS ..." screen before the kick-off.
+const NO_VS_SCREEN: u8 = 0x01;
+const TRACK: usize = 144; // bgm_collection.bin: the track's name (16 bytes), then its title
 const ITEM: usize = 48; // item.dat: the name in the first 32 bytes
 const SHOP: usize = 64; // shop.dat: 32 item numbers
 const SHOP_ITEMS: usize = 32;
@@ -133,6 +139,32 @@ pub struct Match {
     /// played on snow instead of grass). Only fields that matches of the game use are accepted.
     #[serde(default)]
     pub field: u16,
+    /// The rule: the number of its `gamerule.dat` record, 4 times 0x0A (checked in the game: 2 instead of 1
+    /// at 0x0A makes the game copy rule 8 instead of rule 4). Only a multiple of 4 whose record is not empty.
+    #[serde(default)]
+    pub rule: u16,
+    /// The half the match starts in (0x0C): 1, or 2 (checked in the game: "2e mi-temps 00:00" at the kick-off).
+    #[serde(default)]
+    pub start_half: u8,
+    /// Whether the "Raimon VS ..." screen comes before the kick-off: bit 0 of 0x10 clear (the other bits kept).
+    #[serde(default)]
+    pub vs_screen: bool,
+    /// The music: sequence P<n> of the sound archive (0x12; checked in the game: 18 instead of 11 plays P18).
+    /// Only the music of a match of the game.
+    #[serde(default)]
+    pub music: u16,
+    /// The script, what is said before the kick-off: an id of `data_iz/script/fr/mch.pkb` (0x14; checked in
+    /// the game: another match's script has Mark say that match's line). Only the script of a match of the game.
+    #[serde(default)]
+    pub script: u32,
+}
+
+/// A match rule of `gamerule.dat` a match can have: its number and the objective of the 4 against 4 rules
+/// (0x20), empty for the others.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Rule {
+    pub id: u16,
+    pub objective: String,
 }
 
 /// An item of `item.dat`: its kind (0x21), what it does (0x22: how much a drink or food gives back,
@@ -189,6 +221,10 @@ pub struct Data {
     pub formation_spots: Vec<Vec<[u16; 3]>>,
     pub matches: Vec<Match>,
     pub game_matches: Vec<Match>,
+    /// The rules a match can have (Tables::rules).
+    pub rules: Vec<Rule>,
+    /// [n, title] of the music sequences P<n> the game's music player names (`bgm_collection.bin`).
+    pub music_titles: Vec<(u16, String)>,
     /// [team number, team name] of every team, for the opponents.
     pub team_numbers: Vec<(u16, String)>,
     pub items: Vec<Item>,
@@ -216,6 +252,10 @@ pub struct Edits {
 
 fn u16_at(d: &[u8], at: usize) -> u16 {
     u16::from_le_bytes([d[at], d[at + 1]])
+}
+
+fn u32_at(d: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes([d[at], d[at + 1], d[at + 2], d[at + 3]])
 }
 
 fn put16(d: &mut [u8], at: usize, v: u16) {
@@ -281,6 +321,10 @@ pub struct Tables {
     pub fmt: Vec<u8>,
     /// `data_iz/logic/games.dat`, the matches.
     pub games: Vec<u8>,
+    /// `gamerule.dat` and `bgm_collection.bin` of `data_iz/logic/fr`: the match rules and the music
+    /// player's titles (read only).
+    pub gamerule: Vec<u8>,
+    pub bgm: Vec<u8>,
     /// `item.dat`, `shop.dat` and `shopname.dat` (read only) of `data_iz/logic/fr`.
     pub item: Vec<u8>,
     pub shop: Vec<u8>,
@@ -313,6 +357,8 @@ impl Tables {
             team: get("team.pkb")?,
             fmt: rom_file(rom, &format!("{COMMON}/fmt.pkb")).map(|d| d.to_vec()).unwrap_or_default(),
             games: rom_file(rom, &format!("{COMMON}/games.dat")).map(|d| d.to_vec()).unwrap_or_default(),
+            gamerule: get("gamerule.dat").unwrap_or_default(),
+            bgm: get("bgm_collection.bin").unwrap_or_default(),
             item: get("item.dat").unwrap_or_default(),
             shop: get("shop.dat").unwrap_or_default(),
             shopname: get("shopname.dat").unwrap_or_default(),
@@ -476,7 +522,44 @@ impl Tables {
 
     pub fn game_match(&self, id: u16) -> Match {
         let r = &self.games[id as usize * MATCH..][..MATCH];
-        Match { id, number: u16_at(r, 0x2E), opponent: u16_at(r, 0), level: r[3], field: u16_at(r, 4) }
+        Match {
+            id,
+            number: u16_at(r, 0x2E),
+            opponent: u16_at(r, 0),
+            level: r[3],
+            field: u16_at(r, 4),
+            rule: r[0x0A] as u16 * RULE_STEP,
+            start_half: r[0x0C],
+            vs_screen: r[0x10] & NO_VS_SCREEN == 0,
+            music: u16_at(r, 0x12),
+            script: u32_at(r, 0x14),
+        }
+    }
+
+    /// The rules a match can have: every 4th record of `gamerule.dat` that is not empty.
+    pub fn rules(&self) -> Vec<Rule> {
+        (0..self.gamerule.len() / RULE)
+            .step_by(RULE_STEP as usize)
+            .filter(|&k| self.gamerule[k * RULE..][..RULE].iter().any(|&b| b != 0))
+            .map(|k| Rule { id: k as u16, objective: decode(&self.gamerule[k * RULE + 0x20..][..RULE - 0x20]) })
+            .collect()
+    }
+
+    /// [n, title] of the tracks "P<n>" of the music player (`bgm_collection.bin`) that have a title.
+    pub fn music_titles(&self) -> Vec<(u16, String)> {
+        let mut out: Vec<(u16, String)> = self
+            .bgm
+            .chunks_exact(TRACK)
+            .filter_map(|r| {
+                let name = decode(&r[..16]);
+                let n = name.strip_prefix(['P', 'p'])?.parse().ok()?;
+                let title = decode(&r[16..]);
+                (!title.is_empty()).then_some((n, title))
+            })
+            .collect();
+        out.sort();
+        out.dedup_by_key(|x| x.0);
+        out
     }
 
     /// The matches against a team that has a name (the others are not matches of the story).
@@ -493,6 +576,11 @@ impl Tables {
             return Err(fail("editor.badValue").with("what", "opponent").with("value", m.opponent).into());
         }
         let fields: std::collections::HashSet<u16> = (0..self.games.len() / MATCH).map(|k| u16_at(&self.games, k * MATCH + 4)).filter(|&f| f != 0).collect();
+        // The music and scripts of the matches of the game (those with an opponent), as tools/ie2_data.py.
+        let played = (0..self.games.len() / MATCH).map(|k| &self.games[k * MATCH..][..MATCH]).filter(|r| u16_at(r, 0) != 0);
+        let music: std::collections::HashSet<u16> = played.clone().map(|r| u16_at(r, 0x12)).collect();
+        let scripts: std::collections::HashSet<u32> = played.map(|r| u32_at(r, 0x14)).collect();
+        let rule_ok = m.rule % RULE_STEP == 0 && (m.rule as usize) < self.gamerule.len() / RULE && self.gamerule[m.rule as usize * RULE..][..RULE].iter().any(|&b| b != 0);
         let r = &mut self.games[m.id as usize * MATCH..][..MATCH];
         if m.field != u16_at(r, 4) && !fields.contains(&m.field) {
             return Err(fail("editor.badValue").with("what", "field").with("value", m.field).into());
@@ -500,9 +588,28 @@ impl Tables {
         if m.level != r[3] && !(1..=99).contains(&m.level) {
             return Err(fail("editor.badValue").with("what", "level").with("value", m.level).into());
         }
+        if m.rule != r[0x0A] as u16 * RULE_STEP && !rule_ok {
+            return Err(fail("editor.badValue").with("what", "rule").with("value", m.rule).into());
+        }
+        if m.start_half != r[0x0C] && !(1..=2).contains(&m.start_half) {
+            return Err(fail("editor.badValue").with("what", "start_half").with("value", m.start_half).into());
+        }
+        if m.music != u16_at(r, 0x12) && !music.contains(&m.music) {
+            return Err(fail("editor.badValue").with("what", "music").with("value", m.music).into());
+        }
+        if m.script != u32_at(r, 0x14) && !scripts.contains(&m.script) {
+            return Err(fail("editor.badValue").with("what", "script").with("value", format!("{:#x}", m.script)).into());
+        }
         put16(r, 0, m.opponent);
         r[3] = m.level;
         put16(r, 4, m.field);
+        if m.rule != r[0x0A] as u16 * RULE_STEP {
+            r[0x0A] = (m.rule / RULE_STEP) as u8;
+        }
+        r[0x0C] = m.start_half;
+        r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen { 0 } else { NO_VS_SCREEN };
+        put16(r, 0x12, m.music);
+        r[0x14..0x18].copy_from_slice(&m.script.to_le_bytes());
         Ok(())
     }
 
@@ -835,6 +942,8 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
         formation_spots: game.formation_spots(),
         matches: now.matches(),
         game_matches: edits.matches.iter().map(|m| game.game_match(m.id)).collect(),
+        rules: game.rules(),
+        music_titles: game.music_titles(),
         team_numbers: now.team_numbers(),
         items: now.items(),
         game_items: edits.items.iter().map(|i| game.item(i.id)).collect(),
@@ -961,6 +1070,21 @@ mod tests {
         let mut games = vec![0u8; MATCH * 2];
         put16(&mut games, MATCH, 70); // match 1 against team number 70
         put16(&mut games, MATCH + 0x2E, 37);
+        games[MATCH + 0x0A] = 1; // rule 4
+        games[MATCH + 0x0C] = 1;
+        games[MATCH + 0x10] = 0x80;
+        put16(&mut games, MATCH + 0x12, 11);
+        games[MATCH + 0x14..MATCH + 0x18].copy_from_slice(&0x0100_0001u32.to_le_bytes());
+        let mut gamerule = vec![0u8; RULE * 9]; // rules 4 and 8; 0 is empty
+        put16(&mut gamerule, 4 * RULE + 8, 1800);
+        put16(&mut gamerule, 8 * RULE + 8, 600);
+        gamerule[8 * RULE + 0x20..8 * RULE + 0x24].copy_from_slice(b"Goal");
+        let mut bgm = vec![0u8; TRACK * 3];
+        bgm[..3].copy_from_slice(b"P11");
+        bgm[16..20].copy_from_slice(b"Fast");
+        bgm[TRACK..TRACK + 3].copy_from_slice(b"P01"); // no title
+        bgm[2 * TRACK..2 * TRACK + 5].copy_from_slice(b"BGM01");
+        bgm[2 * TRACK + 16..2 * TRACK + 19].copy_from_slice(b"Map");
         put16(&mut team, 0x20, 70);
         let mut item = vec![0u8; ITEM * 3];
         item[ITEM..ITEM + 4].copy_from_slice(b"Lait");
@@ -987,7 +1111,7 @@ mod tests {
             put16(&mut headhunt, 2 + 4 * k, level);
             put16(&mut headhunt, 4 + 4 * k, cost);
         }
-        Tables { unit, stat, command, strs, uids, team, fmt, games, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![] }
+        Tables { unit, stat, command, strs, uids, team, fmt, games, gamerule, bgm, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![] }
     }
 
     #[test]
@@ -1065,17 +1189,39 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        assert_eq!(t.matches(), vec![Match { id: 1, number: 37, opponent: 70, level: 0, field: 0 }]);
+        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: true, music: 11, script: 0x0100_0001 };
+        assert_eq!(t.matches(), vec![one.clone()]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
-        assert!(t.set_match(&Match { id: 1, number: 37, opponent: 5, level: 0, field: 0 }).is_err()); // no such team
-        assert!(t.set_match(&Match { id: 9, number: 0, opponent: 70, level: 0, field: 0 }).is_err());
+        assert_eq!(t.rules(), vec![Rule { id: 4, objective: String::new() }, Rule { id: 8, objective: "Goal".into() }]);
+        assert_eq!(t.music_titles(), vec![(11, "Fast".to_string())]);
+        assert!(t.set_match(&Match { opponent: 5, ..one.clone() }).is_err()); // no such team
+        assert!(t.set_match(&Match { id: 9, ..one.clone() }).is_err());
         put16(&mut t.games, 0, 3);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 0, field: 0 }).is_ok());
+        let zero = t.game_match(0);
+        assert!(t.set_match(&Match { opponent: 70, ..zero.clone() }).is_ok());
         assert_eq!(t.game_match(0).opponent, 70);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 100, field: 0 }).is_err());
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60, field: 0 }).is_ok());
+        assert!(t.set_match(&Match { level: 100, ..t.game_match(0) }).is_err());
+        assert!(t.set_match(&Match { level: 60, ..t.game_match(0) }).is_ok());
         assert_eq!(t.game_match(0).level, 60);
-        assert!(t.set_match(&Match { id: 0, number: 0, opponent: 70, level: 60, field: 0x99 }).is_err()); // no match is played there
+        assert!(t.set_match(&Match { field: 0x99, ..t.game_match(0) }).is_err()); // no match is played there
+        // The rule: a multiple of 4 whose gamerule.dat record is not empty.
+        for bad in [0, 6, 12, 400] {
+            assert!(t.set_match(&Match { rule: bad, ..one.clone() }).is_err(), "rule {bad}");
+        }
+        t.set_match(&Match { rule: 8, ..one.clone() }).unwrap();
+        assert_eq!((t.games[MATCH + 0x0A], t.game_match(1).rule), (2, 8));
+        // The half it starts in, 1 or 2; the VS screen, bit 0 of 0x10 (the other bits kept).
+        assert!(t.set_match(&Match { start_half: 3, ..one.clone() }).is_err());
+        t.set_match(&Match { start_half: 2, vs_screen: false, ..one.clone() }).unwrap();
+        assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10]), (2, 0x81));
+        t.set_match(&one).unwrap();
+        assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10], t.games[MATCH + 0x0A]), (1, 0x80, 1));
+        // The music and the script: only those of a match of the game (match 0 has neither yet).
+        assert!(t.set_match(&Match { music: 18, ..one.clone() }).is_err());
+        assert!(t.set_match(&Match { script: 0x0100_0002, ..one.clone() }).is_err());
+        t.set_match(&Match { music: 11, script: 0x0100_0001, ..t.game_match(0) }).unwrap();
+        assert_eq!((t.game_match(0).music, t.game_match(0).script), (11, 0x0100_0001));
+        assert_eq!(&t.games[0x14..0x18], &0x0100_0001u32.to_le_bytes());
     }
 
     #[test]
@@ -1224,6 +1370,27 @@ mod tests {
         let first = t.game_match(35); // the first match of the story: number 37, team 70 ("???")
         assert_eq!((first.number, first.opponent), (37, 70));
         assert!(t.matches().len() > 100);
+        assert_eq!((first.rule, first.start_half, first.vs_screen, first.music), (104, 1, false, 10)); // 4 against 4
+        // The friendly match against the Services secrets, checked in the game (tools/ie2_data.py export).
+        let friendly = t.game_match(63);
+        assert_eq!((friendly.number, friendly.rule, friendly.start_half, friendly.vs_screen), (65, 4, 1, true));
+        assert_eq!((friendly.music, friendly.script, t.game_match(65).script), (11, 0x016E_5D4F, 0x016E_5D51));
+        assert_eq!(t.game_match(16).start_half, 2);
+        let rules = t.rules();
+        assert_eq!(rules.iter().map(|r| r.id).collect::<Vec<_>>(), [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124]);
+        assert!(rules[1].objective.is_empty() && !rules.iter().find(|r| r.id == 104).unwrap().objective.is_empty()); // 11-a-side, 4 against 4
+        assert!(t.music_titles().iter().any(|(n, _)| *n == 11));
+        let mut mod63 = t.clone();
+        mod63.set_match(&Match { rule: 8, start_half: 2, vs_screen: false, music: 18, script: 0x016E_5D51, ..friendly.clone() }).unwrap();
+        assert_eq!(&mod63.games[63 * MATCH + 0x0A..63 * MATCH + 0x18], &t.games[63 * MATCH + 0x0A..63 * MATCH + 0x18].iter().enumerate().map(|(i, &b)| match i + 0x0A {
+            0x0A => 2,
+            0x0C => 2,
+            0x10 => b | 1,
+            0x12 => 18,
+            0x14 => 0x51,
+            _ => b,
+        }).collect::<Vec<_>>()[..]);
+        assert!(mod63.set_match(&Match { music: 7, ..friendly.clone() }).is_err()); // P07 is no match's music
         for m in t.matches() {
             copy.set_match(&m).unwrap();
         }
