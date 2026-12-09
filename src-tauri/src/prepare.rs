@@ -9,12 +9,20 @@
 //! ```text
 //! cartridge/ie2firestorm.nds  the cartridge copy (ie2blizzard.nds for Tempête de Glace)
 //! modules/                    the code extracted by `ntr-recomp extract` (arm9, arm9_overlays) and "ok"
+//!                             (modules-ie1/ for IE1: each game has its own)
 //! game/                       ie2(.exe), ie2firestorm.pak (and ie2blizzard.pak), SDL3, achievements/: the ready game
+//!                             (ie1(.exe), ie1.pak and achievements-ie1/ next to them for IE1)
 //! art-ie2firestorm/           the pictures read from the cartridge (art-ie2blizzard/ for Tempête de Glace)
 //! tools/                      the compiler (Windows)
 //! build/                      the work in progress (erased at the end)
-//! game.version                the kit and compiler that built game/
+//! game.version                the kit and compiler that built game/ (game-ie1.version for IE1)
 //! ```
+//!
+//! A kit may hold several games (`games=ie2fr,ie1` in its `game.txt`, `versions=` listing the
+//! versions of all of them): each game's own files (`game.txt`, `manifest.tsv`, `dsprot.tsv`,
+//! `code_variants.tsv`, `icon.ico`, `achievements/`) are in `games/<game>/`, and the version
+//! played picks the game that is built (`Sdk::for_version`). The first game's files are also at
+//! the top of the kit, where a kit of one game has them.
 
 use crate::cartridge::{Version, VERSIONS};
 use crate::error::fail;
@@ -55,8 +63,14 @@ fn value(text: &str, key: &str) -> String {
     text.lines().find_map(|l| l.strip_prefix(&format!("{key}="))).map(|v| v.trim().to_string()).unwrap_or_default()
 }
 
+#[derive(Clone)]
 pub struct Sdk {
     pub dir: PathBuf,
+    /// The game's own files (manifest, DS Protect list, icon, achievements): `dir`, or
+    /// `games/<game>/` in a kit of several games.
+    pub files: PathBuf,
+    /// The games of a kit of several games (`games=` in `game.txt`), the main one first.
+    pub games: Vec<String>,
     pub version: String,
     /// The kit's game (`ie2fr`) and the name of its executable (`ie2`).
     pub game: String,
@@ -79,6 +93,69 @@ impl Sdk {
         }
         self.codes.iter().any(|c| c == v.code)
     }
+
+    /// The kit as seen by the game of this version: in a kit of several games, that game's
+    /// name, executable and files (`games/<game>/`); otherwise the kit itself.
+    pub fn for_version(&self, v: &Version) -> Sdk {
+        for g in &self.games {
+            let files = self.dir.join("games").join(g);
+            let Some(mut sub) = Sdk::read_game(self.dir.clone(), files, self.version.clone()) else { continue };
+            if sub.codes.iter().any(|c| c == v.code) {
+                sub.games = self.games.clone();
+                return sub;
+            }
+        }
+        self.clone()
+    }
+
+    /// The kit's main game (the first one): it keeps the local folder's first names
+    /// (`modules/`, `game.version`, `achievements/`).
+    fn is_main(&self) -> bool {
+        self.games.first().is_none_or(|g| *g == self.game)
+    }
+
+    /// `modules`, `game.version`: IE2's names; another game adds its own (`modules-ie1`).
+    fn local_name(&self, base: &str) -> String {
+        if self.game == "ie2fr" || self.game == "boej" { base.to_string() } else { format!("{base}-{}", self.game) }
+    }
+
+    /// The game's code modules, extracted from its cartridge.
+    pub fn modules(&self, paths: &Paths) -> PathBuf {
+        paths.local.join(self.local_name("modules"))
+    }
+
+    fn stamp_file(&self, paths: &Paths) -> PathBuf {
+        let name = self.local_name("game");
+        paths.local.join(if name == "game" { STAMP.to_string() } else { format!("{name}.version") })
+    }
+
+    /// The modules are there, and they are this game's ("ok" holds the kit version, then the
+    /// game since kits of several games; older ones only the version).
+    fn has_modules(&self, paths: &Paths) -> bool {
+        let ok = read(&self.modules(paths).join("ok"));
+        self.modules(paths).join("ok").is_file() && ok.split_whitespace().nth(1).is_none_or(|g| g == self.game)
+    }
+
+    /// The achievements' folder next to the executable: `achievements`, `achievements-ie1` for
+    /// a game that is not the kit's main one (the game reads its own first).
+    fn achievements_name(&self) -> String {
+        if self.is_main() { "achievements".into() } else { format!("achievements-{}", self.stem) }
+    }
+
+    /// game.txt of a kit (or of one of its games, `games/<game>/game.txt`).
+    fn read_game(dir: PathBuf, files: PathBuf, version: String) -> Option<Sdk> {
+        let g = read(&files.join("game.txt"));
+        if g.is_empty() && files != dir {
+            return None;
+        }
+        let game = Some(value(&g, "game")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2fr".into());
+        let stem = Some(value(&g, "stem")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2".into());
+        let versions = value(&g, "versions");
+        let version_files = !versions.is_empty();
+        let codes = versions.split(',').filter_map(|e| e.split(':').next()).map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
+        let games = value(&g, "games").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+        Some(Sdk { dir, files, games, version, game, stem, version_files, codes })
+    }
 }
 
 impl Sdk {
@@ -87,13 +164,7 @@ impl Sdk {
         if version.is_empty() {
             return None;
         }
-        let g = read(&dir.join("game.txt"));
-        let game = Some(value(&g, "game")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2fr".into());
-        let stem = Some(value(&g, "stem")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2".into());
-        let versions = value(&g, "versions");
-        let version_files = !versions.is_empty();
-        let codes = versions.split(',').filter_map(|e| e.split(':').next()).map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
-        Some(Sdk { dir, version, game, stem, version_files, codes })
+        Sdk::read_game(dir.clone(), dir, version)
     }
 }
 
@@ -122,6 +193,13 @@ fn stamp(paths: &Paths, sdk: &Sdk) -> String {
 /// stamp of the prepared game is removed, `readiness` then answers `NeedsBuild`.
 pub fn forget_build(paths: &Paths) {
     let _ = std::fs::remove_file(paths.local.join(STAMP));
+    // Every game's (game-ie1.version...).
+    for e in std::fs::read_dir(&paths.local).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with("game-") && name.ends_with(".version") {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
 }
 
 pub fn game_exe(paths: &Paths, sdk: &Sdk) -> PathBuf {
@@ -194,11 +272,12 @@ pub fn readiness_of(paths: &Paths, sdk: Option<&Sdk>, v: &Version) -> Readiness 
     if !sdk.supports(v) {
         return if cartridge_copy(paths, v).is_file() { Readiness::NoGameKit } else { Readiness::NeedsCartridge };
     }
-    let has_data = pak(paths, v).is_file() && paths.local.join("modules").join("ok").is_file();
+    let sdk = &sdk.for_version(v);
+    let has_data = pak(paths, v).is_file() && sdk.has_modules(paths);
     if !has_data && !cartridge_copy(paths, v).is_file() {
         return Readiness::NeedsCartridge;
     }
-    if !has_data || !game_exe(paths, sdk).is_file() || read(&paths.local.join(STAMP)) != stamp(paths, sdk) {
+    if !has_data || !game_exe(paths, sdk).is_file() || read(&sdk.stamp_file(paths)) != stamp(paths, sdk) {
         return Readiness::NeedsBuild;
     }
     Readiness::Ready
@@ -261,9 +340,11 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     if let Some(want) = expected.filter(|w| w.code != version.code) {
         return Err(fail("cartridge.otherVersion").with("given", version.id).with("wanted", want.id).into());
     }
+    // In a kit of several games, the files of this cartridge's game.
+    let sdk = &sdk.for_version(version);
     // Another version's code is made the first one's by "ntr-recomp extract" with the kit's
     // code_variants.tsv (the same executable): an older kit does not have it.
-    let variants = sdk.dir.join("code_variants.tsv");
+    let variants = sdk.files.join("code_variants.tsv");
     let supported = sdk.supports(version);
     if supported && version.code != VERSIONS[0].code && version.game == VERSIONS[0].game && !variants.is_file() {
         return Err(fail("prepare.kitTooOld").into());
@@ -287,7 +368,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     let extract = paths.local.join("build").join("extract");
     let _ = std::fs::remove_dir_all(&extract);
     // Kits that carry dsprot.tsv have "ntr-recomp extract"; older ones only dsd.
-    let dsprot = sdk.dir.join("dsprot.tsv");
+    let dsprot = sdk.files.join("dsprot.tsv");
     let (tag, command) = if dsprot.is_file() {
         let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
         let mut args = vec![s(&recomp), "extract".into(), s(&copy), s(&extract), s(&dsprot)];
@@ -303,14 +384,14 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
         log(paths, &format!("[{tag}] {out}"));
         String::from(fail("prepare.extractFailed"))
     })?;
-    let modules = paths.local.join("modules");
+    let modules = sdk.modules(paths);
     let _ = std::fs::remove_dir_all(&modules);
     std::fs::create_dir_all(&modules).map_err(|e| e.to_string())?;
     for part in ["arm9", "arm9_overlays"] {
         std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| fail("fs.writeFailed").with("path", modules.display()).detail(e))?;
     }
     let _ = std::fs::remove_dir_all(&extract); // the rest is already in the pack
-    std::fs::write(modules.join("ok"), format!("{}\n", sdk.version)).map_err(|e| e.to_string())?;
+    std::fs::write(modules.join("ok"), format!("{} {}\n", sdk.version, sdk.game)).map_err(|e| e.to_string())?;
     log(paths, &format!("[cartridge] {} ({}), {}", version.code, checked.region, checked.sha1));
     Ok(version)
 }
@@ -409,8 +490,8 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
 
     // The manifest names the modules {modules}/…: they exist only on this PC.
-    let modules = s(&paths.local.join("modules")).replace('\\', "/");
-    let manifest = std::fs::read_to_string(sdk.dir.join("manifest.tsv")).map_err(|e| fail("prepare.kitIncomplete").detail(e))?;
+    let modules = s(&sdk.modules(paths)).replace('\\', "/");
+    let manifest = std::fs::read_to_string(sdk.files.join("manifest.tsv")).map_err(|e| fail("prepare.kitIncomplete").detail(e))?;
     std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| e.to_string())?;
     step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
@@ -493,7 +574,14 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         // The icon (game/icon.rc); without windres, the game simply has no icon.
         let windres = tc.cxx.with_file_name(format!("x86_64-w64-mingw32-windres{EXE}"));
         let icon = work.join("obj").join("icon.o");
-        if run(&[s(&windres), s(&sdk.dir.join("game").join("icon.rc")), "-O".into(), "coff".into(), "-o".into(), s(&icon)]).is_ok() {
+        // A game of a kit of several games has its own icon (games/<game>/icon.ico).
+        let mut rc = sdk.dir.join("game").join("icon.rc");
+        let own = sdk.files.join("icon.ico");
+        if sdk.files != sdk.dir && own.is_file() {
+            rc = work.join("icon.rc");
+            std::fs::write(&rc, format!("1 ICON \"{}\"\n", s(&own).replace('\\', "/"))).map_err(|e| e.to_string())?;
+        }
+        if run(&[s(&windres), s(&rc), "-O".into(), "coff".into(), "-o".into(), s(&icon)]).is_ok() {
             objects.push(icon);
         }
     }
@@ -540,11 +628,13 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
             }
         }
     }
-    if let Some(ach) = find("achievements").filter(|p| p.is_dir()) {
-        let _ = std::fs::remove_dir_all(game.join("achievements"));
-        let _ = copy_dir(&ach, &game.join("achievements"));
+    let ach = if sdk.files != sdk.dir { Some(sdk.files.join("achievements")) } else { find("achievements") };
+    if let Some(ach) = ach.filter(|p| p.is_dir()) {
+        let to = game.join(sdk.achievements_name());
+        let _ = std::fs::remove_dir_all(&to);
+        let _ = copy_dir(&ach, &to);
     }
-    std::fs::write(paths.local.join(STAMP), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
+    std::fs::write(sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
 }
@@ -558,7 +648,7 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
     log(paths, &format!("--- preparation, kit {}", sdk.version));
     let current = game::version();
     let copy = cartridge_copy(paths, current);
-    let has_data = pak(paths, current).is_file() && paths.local.join("modules/ok").is_file();
+    let has_data = pak(paths, current).is_file() && sdk.for_version(current).has_modules(paths);
     if let Some(from) = cartridge {
         let version = import_cartridge(paths, sdk, from, expected, report)?;
         if let Err(e) = choose_version(paths, version) {
@@ -579,7 +669,8 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
     #[cfg(windows)]
     ensure_toolchain(paths, sdk, report)?;
     if readiness(paths, Some(sdk)) != Readiness::Ready {
-        build(paths, sdk, report, cancel)?;
+        // The game of the version played (a kit of several games builds one at a time).
+        build(paths, &sdk.for_version(game::version()), report, cancel)?;
     }
     log(paths, &format!("--- ready in {:.0} s", started.elapsed().as_secs_f64()));
     step(report, "done", 1.0);
@@ -639,6 +730,59 @@ mod tests {
         std::fs::remove_file(d.join("sdk/game.txt")).unwrap();
         std::fs::write(d.join("sdk/version.txt"), "0.3.0\n").unwrap();
         assert_eq!(readiness_of(&paths, Sdk::open(d.join("sdk")).as_ref(), fire), Readiness::NeedsBuild);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A kit of several games: each version is built from its own game's files, with its own
+    /// modules, stamp and achievements folder.
+    #[test]
+    fn kit_of_several_games() {
+        let d = std::env::temp_dir().join(format!("ie-prep-games-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let kit = d.join("sdk");
+        std::fs::create_dir_all(kit.join("games/ie2fr")).unwrap();
+        std::fs::create_dir_all(kit.join("games/ie1")).unwrap();
+        std::fs::write(kit.join("version.txt"), "0.4.0\n").unwrap();
+        std::fs::write(kit.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,YEEF:ie1\ngames=ie2fr,ie1\n").unwrap();
+        std::fs::write(kit.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        std::fs::write(kit.join("games/ie1/game.txt"), "game=ie1\nstem=ie1\nversions=YEEF:ie1\n").unwrap();
+        let sdk = Sdk::open(kit.clone()).unwrap();
+        let (fire, ice, ie1) = (&VERSIONS[0], &VERSIONS[1], cartridge::version_of("YEEF").unwrap());
+        assert!(sdk.supports(fire) && sdk.supports(ice) && sdk.supports(ie1));
+        assert_eq!(sdk.games, ["ie2fr", "ie1"]);
+        let one = sdk.for_version(ie1);
+        assert_eq!((one.game.as_str(), one.stem.as_str(), one.files.clone()), ("ie1", "ie1", kit.join("games/ie1")));
+        assert_eq!((one.modules(&paths), one.achievements_name()), (paths.local.join("modules-ie1"), "achievements-ie1".to_string()));
+        let two = sdk.for_version(ice);
+        assert_eq!((two.game.as_str(), two.files.clone()), ("ie2fr", kit.join("games/ie2fr")));
+        assert_eq!((two.modules(&paths), two.achievements_name()), (paths.local.join("modules"), "achievements".to_string()));
+        assert_eq!(two.stamp_file(&paths), paths.local.join(STAMP));
+        // IE1 built: IE2 is not ready for all that (its own modules, executable and stamp).
+        std::fs::create_dir_all(paths.cartridge()).unwrap();
+        std::fs::create_dir_all(paths.game()).unwrap();
+        for v in [fire, ie1] {
+            std::fs::write(cartridge_copy(&paths, v), b"x").unwrap();
+            std::fs::write(pak(&paths, v), b"p").unwrap();
+        }
+        std::fs::create_dir_all(one.modules(&paths)).unwrap();
+        std::fs::write(one.modules(&paths).join("ok"), "0.4.0 ie1\n").unwrap();
+        std::fs::write(game_exe(&paths, &one), b"e").unwrap();
+        std::fs::write(one.stamp_file(&paths), stamp(&paths, &one)).unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), ie1), Readiness::Ready);
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsBuild);
+        // IE1's modules in IE2's folder (an older IE1 kit's) are not taken for IE2's.
+        std::fs::create_dir_all(paths.local.join("modules")).unwrap();
+        std::fs::write(paths.local.join("modules/ok"), "0.4.0 ie1\n").unwrap();
+        assert!(!two.has_modules(&paths));
+        std::fs::write(paths.local.join("modules/ok"), "0.4.0 ie2fr\n").unwrap();
+        std::fs::write(game_exe(&paths, &two), b"e").unwrap();
+        std::fs::write(two.stamp_file(&paths), stamp(&paths, &two)).unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::Ready);
+        // A new kit: every game is built again.
+        forget_build(&paths);
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsBuild);
+        assert_eq!(readiness_of(&paths, Some(&sdk), ie1), Readiness::NeedsBuild);
         std::fs::remove_dir_all(&d).unwrap();
     }
 
