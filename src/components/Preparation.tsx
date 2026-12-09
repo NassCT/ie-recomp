@@ -128,6 +128,16 @@ export function Preparation({ visible, state, startWith, returning, onReady, onR
     );
   }
 
+  // Another game's cartridge than the kit's (IE1 with IE2's kit): kept for the editor, waits for its kit.
+  if (state === "noGameKit" && !busy) {
+    return (
+      <div className="page prep" hidden={!visible}>
+        <h2 className="prep-h">{t("prep.gameKitTitle")}</h2>
+        <p className="prep-sub">{t("prep.gameKitText")}</p>
+      </div>
+    );
+  }
+
   const { phase, value } = overall(step);
   const [total, threads] = step?.step === "compile" ? step.detail.split("|").map(Number) : [0, 0];
   const done = Math.round(Math.max(0, step?.progress ?? 0) * total);

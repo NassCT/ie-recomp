@@ -60,10 +60,12 @@ export interface Shot {
   taken: string;
 }
 
-/** A version of the game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF). */
+/** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF; YEEF for IE1). */
 export interface Game {
   id: string;
   nameKey: string;
+  /** The game it is a version of: "ie2" (Fire Storm, Blizzard) or "ie1" (none: ie2). */
+  game?: string;
   region: string;
   art: ArtId;
   /** Its cartridge was given. */
@@ -128,7 +130,9 @@ export interface Match { id: number; number: number; opponent: number; level: nu
   /** Whether the "Raimon VS ..." screen comes before the kick-off. */
   vs_screen: boolean;
   /** The music, sequence P<n>, and the script (what is said before the kick-off): those of a match of the game. */
-  music: number; script: number }
+  music: number; script: number;
+  /** Inazuma Eleven 1 only: the second sequence SR_<nnn> played with the music (0: none). Always 0 in IE2. */
+  music_sr?: number }
 
 /** A rule a match can have: its gamerule.dat record number and the objective of the 4 against 4 rules. */
 export interface Rule { id: number; objective: string }
@@ -152,4 +156,6 @@ export interface EditorData {
   /** [team number, team name] of every team: the opponents a match can have. */
   team_numbers?: [number, string][];
   items?: Item[]; game_items?: Item[]; shops?: Shop[]; game_shops?: Shop[];
+  /** The game the tables are of (older launchers' Rust sends none: IE2). */
+  game?: "ie2" | "ie1";
 }

@@ -64,6 +64,21 @@ pub struct Sdk {
     /// The kit's game names the player's files after the version (`ie2firestorm.ini`,
     /// `versions=` in `game.txt`); older kits' read `ie2.ini` (rename.rs, `play`).
     pub version_files: bool,
+    /// The game codes of the versions it plays (`versions=` in `game.txt`: `BEEF:ie2firestorm,...`);
+    /// empty for older kits, which play IE2's two.
+    pub codes: Vec<String>,
+}
+
+impl Sdk {
+    /// The kit builds the game of this version: IE2's kit plays Tempête de Feu and de Glace, IE1's
+    /// (`game=ie1`, `versions=YEEF:ie1`) plays IE1. A version of another game keeps its cartridge
+    /// copy (the editor reads it) but waits for its own kit (`Readiness::NoGameKit`).
+    pub fn supports(&self, v: &Version) -> bool {
+        if self.codes.is_empty() {
+            return v.game == VERSIONS[0].game;
+        }
+        self.codes.iter().any(|c| c == v.code)
+    }
 }
 
 impl Sdk {
@@ -75,8 +90,10 @@ impl Sdk {
         let g = read(&dir.join("game.txt"));
         let game = Some(value(&g, "game")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2fr".into());
         let stem = Some(value(&g, "stem")).filter(|s| !s.is_empty()).unwrap_or_else(|| "ie2".into());
-        let version_files = !value(&g, "versions").is_empty();
-        Some(Sdk { dir, version, game, stem, version_files })
+        let versions = value(&g, "versions");
+        let version_files = !versions.is_empty();
+        let codes = versions.split(',').filter_map(|e| e.split(':').next()).map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
+        Some(Sdk { dir, version, game, stem, version_files, codes })
     }
 }
 
@@ -121,6 +138,9 @@ pub enum Readiness {
     /// The cartridge is there; the game must be (re)built (first launch, kit update).
     NeedsBuild,
     Ready,
+    /// The cartridge of another game than the kit's is there (IE1 with IE2's kit): it waits for
+    /// that game's kit. The editor already reads it.
+    NoGameKit,
 }
 
 /// A version's data pack: `game/ie2firestorm.pak`, `game/ie2blizzard.pak`.
@@ -171,6 +191,9 @@ pub fn readiness(paths: &Paths, sdk: Option<&Sdk>) -> Readiness {
 /// (and, to make it, the cartridge) is the version's own.
 pub fn readiness_of(paths: &Paths, sdk: Option<&Sdk>, v: &Version) -> Readiness {
     let Some(sdk) = sdk else { return Readiness::NoSdk };
+    if !sdk.supports(v) {
+        return if cartridge_copy(paths, v).is_file() { Readiness::NoGameKit } else { Readiness::NeedsCartridge };
+    }
     let has_data = pak(paths, v).is_file() && paths.local.join("modules").join("ok").is_file();
     if !has_data && !cartridge_copy(paths, v).is_file() {
         return Readiness::NeedsCartridge;
@@ -241,7 +264,8 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     // Another version's code is made the first one's by "ntr-recomp extract" with the kit's
     // code_variants.tsv (the same executable): an older kit does not have it.
     let variants = sdk.dir.join("code_variants.tsv");
-    if version.code != VERSIONS[0].code && !variants.is_file() {
+    let supported = sdk.supports(version);
+    if supported && version.code != VERSIONS[0].code && version.game == VERSIONS[0].game && !variants.is_file() {
         return Err(fail("prepare.kitTooOld").into());
     }
     step(report, "copy", -1.0);
@@ -252,6 +276,12 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
         log(paths, &format!("[art] {e}"));
     }
     drop(rom);
+    // Another game's cartridge (IE1 with IE2's kit): kept, but its code is not this kit's game's,
+    // so the modules of the kit's game stay as they are.
+    if !supported {
+        log(paths, &format!("[cartridge] {} ({}), {}: waits for its game's kit", version.code, checked.region, checked.sha1));
+        return Ok(version);
+    }
 
     step(report, "extract", -1.0);
     let extract = paths.local.join("build").join("extract");
@@ -534,6 +564,12 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
         if let Err(e) = choose_version(paths, version) {
             log(paths, &format!("[version] {e}"));
         }
+        if !sdk.supports(version) {
+            step(report, "done", 1.0);
+            return Ok(()); // readiness: NoGameKit
+        }
+    } else if !sdk.supports(current) {
+        return Err(fail("prepare.noGameKit").into());
     } else if !has_data {
         if !copy.is_file() {
             return Err(fail("prepare.cartridgeMissing").into());
@@ -589,6 +625,18 @@ mod tests {
         assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::NeedsBuild);
         std::fs::write(paths.game().join("ie2blizzard.pak"), b"p").unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), ice), Readiness::Ready);
+        // IE1 with IE2's kit: its cartridge is kept, and waits for IE1's kit.
+        let ie1 = cartridge::version_of("YEEF").unwrap();
+        assert!(sdk.supports(fire) && sdk.supports(ice) && !sdk.supports(ie1));
+        assert_eq!(readiness_of(&paths, Some(&sdk), ie1), Readiness::NeedsCartridge);
+        std::fs::write(cartridge_copy(&paths, ie1), b"x").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&sdk), ie1), Readiness::NoGameKit);
+        // IE1's kit plays IE1 only.
+        std::fs::write(d.join("sdk/game.txt"), "game=ie1\nstem=ie1\nversions=YEEF:ie1\n").unwrap();
+        let ie1_kit = Sdk::open(d.join("sdk")).unwrap();
+        assert_eq!((ie1_kit.codes.as_slice(), ie1_kit.supports(ie1), ie1_kit.supports(fire)), (&["YEEF".to_string()][..], true, false));
+        assert_eq!(readiness_of(&paths, Some(&ie1_kit), ie1), Readiness::NeedsBuild);
+        std::fs::remove_file(d.join("sdk/game.txt")).unwrap();
         std::fs::write(d.join("sdk/version.txt"), "0.3.0\n").unwrap();
         assert_eq!(readiness_of(&paths, Sdk::open(d.join("sdk")).as_ref(), fire), Readiness::NeedsBuild);
         std::fs::remove_dir_all(&d).unwrap();

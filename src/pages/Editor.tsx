@@ -116,6 +116,12 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const rowsT = tab === "techniques" ? data.techniques.filter((x) => !q || fold(x.name).includes(q)) : [];
   const rowsTm = tab === "teams" ? data.teams.filter((x) => !q || fold(team(x).name).includes(q)) : [];
   const allM = data.matches ?? [];
+  // Inazuma Eleven 1: a match plays two sequences, P<n> and a second one SR_<nnn> (0: none); no music player titles.
+  const ie1 = data.game === "ie1";
+  const titles = data.music_titles ?? [];
+  const pTrack = (n: number) => `P${String(n).padStart(2, "0")}`;
+  const srTrack = (n: number) => `SR_${String(n).padStart(3, "0")}`;
+  const musicOf = (m: Match) => (ie1 && m.music_sr ? `${pTrack(m.music)} + ${srTrack(m.music_sr)}` : pTrack(m.music));
   const opponent = (n: number) => teamOf.get(n) ?? `#${n}`;
   const rowsM = tab === "matches" ? allM.filter((x) => !q || fold(opponent(match(x).opponent)).includes(q) || String(x.number) === q) : [];
   const allI = data.items ?? [];
@@ -208,7 +214,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
             {rowsM.slice(0, LIMIT).map((r) => { const v = match(r); return (
               <button key={r.id} className={`row ed-row${r.id === mt?.id ? " selected" : ""}`} onClick={() => setSel(r.id)}>
                 <span className="ed-pos">{t("editor.matchNumber", { number: r.number })}</span>
-                <div><b>{opponent(v.opponent)}{changedM(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.opponent")} · {t("editor.opponentLevel")} {v.level}</small></div>
+                <div><b>{opponent(v.opponent)}{changedM(r) && <i className="badge">{t("editor.edited").toUpperCase()}</i>}</b><small>{t("editor.opponent")} · {t("editor.opponentLevel")} {v.level}{ie1 && ` · ${musicOf(v)}`}</small></div>
                 <span className="ver">#{r.id}</span>
               </button>); })}
             {rowsI.slice(0, LIMIT).map((r) => { const v = item(r); return (
@@ -369,8 +375,12 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                 <option value={1}>{t("editor.firstHalf")}</option><option value={2}>{t("editor.secondHalf")}</option></select></label>
               <label>{t("editor.music")}<select value={v.music} onChange={(e) => editM({ music: Number(e.target.value) })}>
                 {[...new Set([v.music, ...allM.map((o) => (gameM.get(o.id) ?? o).music)])].sort((a, b) => a - b).map((n) => {
-                  const title = (data.music_titles ?? []).find(([k]) => k === n)?.[1];
-                  return <option key={n} value={n}>{[`P${String(n).padStart(2, "0")}`, title].filter(Boolean).join(" · ")}</option>; })}</select></label>
+                  const title = titles.length ? titles.find(([k]) => k === n)?.[1] : undefined;
+                  return <option key={n} value={n}>{[pTrack(n), title].filter(Boolean).join(" · ")}</option>; })}</select></label>
+              {ie1 && <label>{t("editor.musicSr")}<select value={v.music_sr ?? 0} onChange={(e) => editM({ music_sr: Number(e.target.value) })}>
+                {[...new Set([0, v.music_sr ?? 0, ...allM.map((o) => (gameM.get(o.id) ?? o).music_sr ?? 0)])].sort((a, b) => a - b).map((n) => {
+                  const used = n ? allM.filter((o) => (gameM.get(o.id) ?? o).music_sr === n).map((o) => o.number) : [];
+                  return <option key={n} value={n}>{n ? [srTrack(n), used.length ? t("editor.usedBy", { matches: used.slice(0, 4).join(", ") + (used.length > 4 ? "…" : "") }) : ""].filter(Boolean).join(" · ") : t("editor.noMusicSr")}</option>; })}</select></label>}
               <label>{t("editor.script")}<select value={v.script} onChange={(e) => editM({ script: Number(e.target.value) })}>
                 {[...new Set([v.script, ...allM.map((o) => (gameM.get(o.id) ?? o).script)])].map((id) => [id, allM.findIndex((o) => (gameM.get(o.id) ?? o).script === id)])
                   .sort((a, b) => (a[1] < 0 ? Infinity : a[1]) - (b[1] < 0 ? Infinity : b[1])).map(([id]) => {
@@ -381,6 +391,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
             </div>
             <div className="ed-note">{t("editor.matchNote")}</div>
             <div className="ed-note">{t("editor.matchMoreNote")}</div>
+            {ie1 && <div className="ed-note">{t("editor.musicSrNote", { music: musicOf(v) })}</div>}
           </div>); })()}
       </div>
     </>

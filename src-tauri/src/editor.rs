@@ -4,6 +4,11 @@
 //! *.dat.bps`), so it carries no game data and can be shared, plus `editor.json`, the edited
 //! records, which the editor reads back. The formats are those of the engine's
 //! `docs/modding/IE2-DATA.md` (tools/ie2_data.py does the same from the command line).
+//!
+//! Inazuma Eleven 1 (YEEF) has the same tables and records (`docs/modding/IE1-DATA.md`,
+//! tools/ie1_data.py), with a few differences (`Layout`): `games.dat` is in `data_iz/logic/fr/`,
+//! the music of a match is two bytes (P<n>, then SR_<nnn>), the shop names are `ShopName.dat` and
+//! there is no music player (`bgm_collection.bin`). Its mod is `mods/editor-ie1/`, `game = YEEF`.
 
 use crate::art::rom_file;
 use crate::error::fail;
@@ -48,6 +53,61 @@ const LETTERS: [(u8, char); 62] = [
     (0xCF, 'ÿ'), (0xD0, 'À'), (0xD1, 'Á'), (0xD2, 'Â'), (0xD3, 'Ã'), (0xD4, 'Ä'), (0xD5, 'Œ'), (0xD6, 'Æ'), (0xD7, 'Ç'),
     (0xD8, 'È'), (0xD9, 'É'), (0xDA, 'Ê'), (0xDB, 'Ë'), (0xDC, 'Ì'), (0xDD, 'Î'), (0xDE, 'Ý'), (0xDF, '¡'),
 ];
+
+/// Where the tables of a game differ (IE2 or IE1), from the cartridge's game code.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Layout {
+    #[default]
+    Ie2,
+    Ie1,
+}
+
+impl Layout {
+    /// The layout of a cartridge's game code (0x0C): YEE* is IE1, anything else IE2.
+    pub fn of_code(code: &[u8]) -> Layout {
+        if code.starts_with(b"YEE") {
+            Layout::Ie1
+        } else {
+            Layout::Ie2
+        }
+    }
+
+    /// The game (`Version::game` of cartridge.rs).
+    pub fn game(self) -> &'static str {
+        match self {
+            Layout::Ie2 => "ie2",
+            Layout::Ie1 => "ie1",
+        }
+    }
+
+    /// The editor's mod in `mods/`: each game its own (the mods of one game are hidden for the other).
+    pub fn mod_id(self) -> &'static str {
+        match self {
+            Layout::Ie2 => MOD_ID,
+            Layout::Ie1 => "editor-ie1",
+        }
+    }
+
+    /// The folder of `games.dat`: no language folder in IE2, `fr/` in IE1.
+    fn games_dir(self) -> &'static str {
+        match self {
+            Layout::Ie2 => COMMON,
+            Layout::Ie1 => LOGIC,
+        }
+    }
+
+    fn shop_names(self) -> &'static str {
+        match self {
+            Layout::Ie2 => "shopname.dat",
+            Layout::Ie1 => "ShopName.dat",
+        }
+    }
+
+    /// `game` of the mod.ini: every version of the game (the versions of IE2 share these tables).
+    fn mod_games(self) -> String {
+        crate::cartridge::VERSIONS.iter().filter(|v| v.game == self.game()).map(|v| v.code).collect::<Vec<_>>().join(", ")
+    }
+}
 
 /// A player: what is understood of `unitbase.dat` and `unitstat.dat`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -150,9 +210,13 @@ pub struct Match {
     #[serde(default)]
     pub vs_screen: Option<bool>,
     /// The music: sequence P<n> of the sound archive (0x12; checked in the game: 18 instead of 11 plays P18).
-    /// Only the music of a match of the game.
+    /// Only the music of a match of the game. IE2 reads a u16, IE1 a byte.
     #[serde(default = "keep_u16")]
     pub music: u16,
+    /// IE1 only: the second sequence SR_<nnn> played with the music (0x13; 0: none). Only a value of a
+    /// match of the game, or 0. Always 0 in IE2 (its music is a u16 there), and not written.
+    #[serde(default = "keep_u8")]
+    pub music_sr: u8,
     /// The script, what is said before the kick-off: an id of `data_iz/script/fr/mch.pkb` (0x14; checked in
     /// the game: another match's script has Mark say that match's line). Only the script of a match of the game.
     #[serde(default = "keep_u32")]
@@ -234,8 +298,11 @@ pub struct Data {
     pub game_matches: Vec<Match>,
     /// The rules a match can have (Tables::rules).
     pub rules: Vec<Rule>,
-    /// [n, title] of the music sequences P<n> the game's music player names (`bgm_collection.bin`).
+    /// [n, title] of the music sequences P<n> the game's music player names (`bgm_collection.bin`;
+    /// empty for IE1, which has no music player).
     pub music_titles: Vec<(u16, String)>,
+    /// The game the tables are of: "ie2" or "ie1" (`Layout::game`).
+    pub game: &'static str,
     /// [team number, team name] of every team, for the opponents.
     pub team_numbers: Vec<(u16, String)>,
     pub items: Vec<Item>,
@@ -348,6 +415,8 @@ pub struct Tables {
     /// `data_iz/logic/HeadhuntData.dat` and `ScoutData.dat`: a u16 count, then a level and a cost a line.
     pub headhunt: Vec<u8>,
     pub scout: Vec<u8>,
+    /// The game they are of.
+    pub layout: Layout,
 }
 
 /// Where line `line` (from 1) of a price table starts, when it has it.
@@ -358,8 +427,10 @@ fn price_line(table: &[u8], line: u8) -> Option<usize> {
 
 impl Tables {
     pub fn from_rom(rom: &[u8]) -> Option<Tables> {
+        let layout = Layout::of_code(rom.get(0x0C..0x10)?);
         let get = |n: &str| rom_file(rom, &format!("{LOGIC}/{n}")).map(|d| d.to_vec());
         let t = Tables {
+            layout,
             unit: get("unitbase.dat")?,
             stat: get("unitstat.dat")?,
             command: get("command.dat")?,
@@ -367,12 +438,12 @@ impl Tables {
             uids: get("unitno.dat")?,
             team: get("team.pkb")?,
             fmt: rom_file(rom, &format!("{COMMON}/fmt.pkb")).map(|d| d.to_vec()).unwrap_or_default(),
-            games: rom_file(rom, &format!("{COMMON}/games.dat")).map(|d| d.to_vec()).unwrap_or_default(),
+            games: rom_file(rom, &format!("{}/games.dat", layout.games_dir())).map(|d| d.to_vec()).unwrap_or_default(),
             gamerule: get("gamerule.dat").unwrap_or_default(),
-            bgm: get("bgm_collection.bin").unwrap_or_default(),
+            bgm: if layout == Layout::Ie1 { Vec::new() } else { get("bgm_collection.bin").unwrap_or_default() },
             item: get("item.dat").unwrap_or_default(),
             shop: get("shop.dat").unwrap_or_default(),
-            shopname: get("shopname.dat").unwrap_or_default(),
+            shopname: get(layout.shop_names()).unwrap_or_default(),
             wearset: rom_file(rom, &format!("{COMMON}/wearset.dat")).map(|d| d.to_vec()).unwrap_or_default(),
             usearch: get("usearch.dat").filter(|d| d.len() % SEARCH == 0).unwrap_or_default(),
             headhunt: rom_file(rom, &format!("{COMMON}/HeadhuntData.dat")).map(|d| d.to_vec()).unwrap_or_default(),
@@ -542,8 +613,17 @@ impl Tables {
             rule: r[0x0A] as u16 * RULE_STEP,
             start_half: r[0x0C],
             vs_screen: Some(r[0x10] & NO_VS_SCREEN == 0),
-            music: u16_at(r, 0x12),
+            music: self.music_of(r),
+            music_sr: if self.layout == Layout::Ie1 { r[0x13] } else { 0 },
             script: u32_at(r, 0x14),
+        }
+    }
+
+    /// A match's music: the u16 at 0x12 in IE2, the byte in IE1 (0x13 is the second sequence there).
+    fn music_of(&self, r: &[u8]) -> u16 {
+        match self.layout {
+            Layout::Ie2 => u16_at(r, 0x12),
+            Layout::Ie1 => r[0x12] as u16,
         }
     }
 
@@ -591,6 +671,7 @@ impl Tables {
             start_half: if m.start_half == keep_u8() { now.start_half } else { m.start_half },
             vs_screen: m.vs_screen.or(now.vs_screen),
             music: if m.music == keep_u16() { now.music } else { m.music },
+            music_sr: if m.music_sr == keep_u8() || self.layout == Layout::Ie2 { now.music_sr } else { m.music_sr },
             script: if m.script == keep_u32() { now.script } else { m.script },
             ..m.clone()
         };
@@ -600,7 +681,10 @@ impl Tables {
         let fields: std::collections::HashSet<u16> = (0..self.games.len() / MATCH).map(|k| u16_at(&self.games, k * MATCH + 4)).filter(|&f| f != 0).collect();
         // The music and scripts of the matches of the game (those with an opponent), as tools/ie2_data.py.
         let played = (0..self.games.len() / MATCH).map(|k| &self.games[k * MATCH..][..MATCH]).filter(|r| u16_at(r, 0) != 0);
-        let music: std::collections::HashSet<u16> = played.clone().map(|r| u16_at(r, 0x12)).collect();
+        let music: std::collections::HashSet<u16> = played.clone().map(|r| self.music_of(r)).collect();
+        // IE1's second sequence: one some match has, or none.
+        let second: std::collections::HashSet<u8> = played.clone().map(|r| r[0x13]).chain([0]).collect();
+        let (music_now, layout) = (self.music_of(&self.games[m.id as usize * MATCH..][..MATCH]), self.layout);
         let scripts: std::collections::HashSet<u32> = played.map(|r| u32_at(r, 0x14)).collect();
         let rule_ok = m.rule % RULE_STEP == 0 && (m.rule as usize) < self.gamerule.len() / RULE && self.gamerule[m.rule as usize * RULE..][..RULE].iter().any(|&b| b != 0);
         let r = &mut self.games[m.id as usize * MATCH..][..MATCH];
@@ -616,8 +700,11 @@ impl Tables {
         if m.start_half != r[0x0C] && !(1..=2).contains(&m.start_half) {
             return Err(fail("editor.badValue").with("what", "start_half").with("value", m.start_half).into());
         }
-        if m.music != u16_at(r, 0x12) && !music.contains(&m.music) {
+        if m.music != music_now && !music.contains(&m.music) {
             return Err(fail("editor.badValue").with("what", "music").with("value", m.music).into());
+        }
+        if layout == Layout::Ie1 && m.music_sr != r[0x13] && !second.contains(&m.music_sr) {
+            return Err(fail("editor.badValue").with("what", "music_sr").with("value", m.music_sr).into());
         }
         if m.script != u32_at(r, 0x14) && !scripts.contains(&m.script) {
             return Err(fail("editor.badValue").with("what", "script").with("value", format!("{:#x}", m.script)).into());
@@ -630,7 +717,13 @@ impl Tables {
         }
         r[0x0C] = m.start_half;
         r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen.unwrap_or(true) { 0 } else { NO_VS_SCREEN };
-        put16(r, 0x12, m.music);
+        match layout {
+            Layout::Ie2 => put16(r, 0x12, m.music),
+            Layout::Ie1 => {
+                r[0x12] = m.music as u8; // checked above: the music of a match, so a byte
+                r[0x13] = m.music_sr;
+            }
+        }
         r[0x14..0x18].copy_from_slice(&m.script.to_le_bytes());
         Ok(())
     }
@@ -930,7 +1023,7 @@ fn read_edits(dir: &Path) -> Edits {
 pub fn data(cartridge: &Path, root: &Path) -> Result<Data, String> {
     let rom = read_rom(cartridge)?;
     let game = Tables::from_rom(&rom).ok_or_else(|| String::from(fail("editor.notIe2")))?;
-    data_of(&game, &read_edits(&root.join("mods").join(MOD_ID)))
+    data_of(&game, &read_edits(&root.join("mods").join(game.layout.mod_id())))
 }
 
 pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
@@ -966,6 +1059,7 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
         game_matches: edits.matches.iter().map(|m| game.game_match(m.id)).collect(),
         rules: game.rules(),
         music_titles: game.music_titles(),
+        game: game.layout.game(),
         team_numbers: now.team_numbers(),
         items: now.items(),
         game_items: edits.items.iter().map(|i| game.item(i.id)).collect(),
@@ -980,9 +1074,10 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
 pub fn save(cartridge: &Path, root: &Path, edits: Edits) -> Result<usize, String> {
     let rom = read_rom(cartridge)?;
     let game = Tables::from_rom(&rom).ok_or_else(|| String::from(fail("editor.notIe2")))?;
-    let dir = root.join("mods").join(MOD_ID);
+    let id = game.layout.mod_id();
+    let dir = root.join("mods").join(id);
     let count = write_mod(&game, &dir, edits)?;
-    crate::mods::set_enabled(root, MOD_ID, count > 0)?;
+    crate::mods::set_enabled(root, id, count > 0)?;
     Ok(count)
 }
 
@@ -1029,19 +1124,19 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
             write(&path, &bps(before, after))?;
         }
     }
-    let common = dir.join("files").join(COMMON);
-    for (name, before, after) in [("games.dat", &game.games, &now.games), ("HeadhuntData.dat", &game.headhunt, &now.headhunt), ("ScoutData.dat", &game.scout, &now.scout)] {
-        let path = common.join(format!("{name}.bps"));
+    for (folder, name, before, after) in [(game.layout.games_dir(), "games.dat", &game.games, &now.games), (COMMON, "HeadhuntData.dat", &game.headhunt, &now.headhunt), (COMMON, "ScoutData.dat", &game.scout, &now.scout)] {
+        let at = dir.join("files").join(folder);
+        let path = at.join(format!("{name}.bps"));
         if before == after {
             let _ = std::fs::remove_file(&path);
         } else {
-            std::fs::create_dir_all(&common).map_err(|e| String::from(fail("fs.createFailed").with("path", common.display()).detail(e)))?;
+            std::fs::create_dir_all(&at).map_err(|e| String::from(fail("fs.createFailed").with("path", at.display()).detail(e)))?;
             write(&path, &bps(before, after))?;
         }
     }
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len();
-    // The versions share these tables: the mod fits them all.
-    let games = crate::cartridge::VERSIONS.iter().map(|v| v.code).collect::<Vec<_>>().join(", ");
+    // The versions of a game share these tables: the mod fits them all (IE1's: YEEF).
+    let games = game.layout.mod_games();
     write(&dir.join("mod.ini"), format!("[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {games}\ndescription = {count} players, special techniques, teams, matches, items and shops changed in the launcher's editor.\n").as_bytes())?;
     let json = serde_json::to_vec_pretty(&edits).unwrap_or_default();
     write(&dir.join("editor.json"), &json)?;
@@ -1133,7 +1228,7 @@ mod tests {
             put16(&mut headhunt, 2 + 4 * k, level);
             put16(&mut headhunt, 4 + 4 * k, cost);
         }
-        Tables { unit, stat, command, strs, uids, team, fmt, games, gamerule, bgm, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![] }
+        Tables { unit, stat, command, strs, uids, team, fmt, games, gamerule, bgm, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![], layout: Layout::Ie2 }
     }
 
     #[test]
@@ -1211,7 +1306,7 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: Some(true), music: 11, script: 0x0100_0001 };
+        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: Some(true), music: 11, music_sr: 0, script: 0x0100_0001 };
         assert_eq!(t.matches(), vec![one.clone()]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
         assert_eq!(t.rules(), vec![Rule { id: 4, objective: String::new() }, Rule { id: 8, objective: "Goal".into() }]);
@@ -1249,6 +1344,90 @@ mod tests {
         t.set_match(&Match { music: 11, script: 0x0100_0001, ..t.game_match(0) }).unwrap();
         assert_eq!((t.game_match(0).music, t.game_match(0).script), (11, 0x0100_0001));
         assert_eq!(&t.games[0x14..0x18], &0x0100_0001u32.to_le_bytes());
+    }
+
+    /// IE1's tables: the same records, with its own music bytes, `games.dat` folder and mod.
+    fn ie1_tables() -> Tables {
+        let mut t = tables();
+        t.layout = Layout::Ie1;
+        t.bgm.clear(); // no music player
+        t.games.extend(vec![0u8; 2 * MATCH]); // matches 2 and 3, against team 70 too
+        put16(&mut t.games, 2 * MATCH, 70);
+        put16(&mut t.games, 3 * MATCH, 70);
+        for k in [1, 3] {
+            t.games[k * MATCH + 0x12] = 1; // P01 with SR_001 (the first two matches of the story)
+            t.games[k * MATCH + 0x13] = 1;
+        }
+        t.games[2 * MATCH + 0x12] = 10; // P10, no second sequence
+        t
+    }
+
+    #[test]
+    fn ie1_matches() {
+        assert_eq!((Layout::of_code(b"YEEF"), Layout::of_code(b"BEEF"), Layout::of_code(b"BEBF")), (Layout::Ie1, Layout::Ie2, Layout::Ie2));
+        let mut t = ie1_tables();
+        let one = t.game_match(1);
+        assert_eq!((one.music, one.music_sr), (1, 1));
+        assert_eq!((t.game_match(2).music, t.game_match(2).music_sr), (10, 0));
+        assert!(t.music_titles().is_empty());
+        // An editor.json without music_sr (or music) keeps the cartridge's bytes.
+        let old: Match = serde_json::from_str(r#"{"id":1,"number":37,"opponent":70,"music":10}"#).unwrap();
+        assert_eq!(old.music_sr, u8::MAX);
+        let mut older = t.clone();
+        older.set_match(&old).unwrap();
+        assert_eq!((older.games[MATCH + 0x12], older.games[MATCH + 0x13]), (10, 1));
+        // Only values some match has: P01 or P10; SR_001 or none.
+        assert!(t.set_match(&Match { music: 11, ..one.clone() }).is_err());
+        assert!(t.set_match(&Match { music: 0x0101, ..one.clone() }).is_err()); // not a byte
+        assert!(t.set_match(&Match { music_sr: 5, ..one.clone() }).is_err());
+        t.set_match(&Match { music: 10, music_sr: 0, ..one.clone() }).unwrap();
+        assert_eq!((t.games[MATCH + 0x12], t.games[MATCH + 0x13]), (10, 0));
+        t.set_match(&Match { music: 1, music_sr: 1, ..t.game_match(2) }).unwrap();
+        assert_eq!((t.games[2 * MATCH + 0x12], t.games[2 * MATCH + 0x13]), (1, 1));
+        // Every match reads back as it was written.
+        let mut copy = ie1_tables();
+        for m in copy.matches() {
+            let before = copy.games.clone();
+            copy.set_match(&m).unwrap();
+            assert_eq!(copy.games, before);
+        }
+    }
+
+    /// IE2: the music is a u16 and there is no second sequence; a music_sr given is not written.
+    #[test]
+    fn ie2_music_sr_ignored() {
+        let mut t = tables();
+        assert_eq!(t.game_match(1).music_sr, 0);
+        let before = t.games.clone();
+        t.set_match(&Match { music_sr: 7, ..t.game_match(1) }).unwrap();
+        assert_eq!(t.games, before);
+    }
+
+    #[test]
+    fn ie1_mod() {
+        let game = ie1_tables();
+        let dir = std::env::temp_dir().join(format!("ie-editor-ie1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let m = Match { music: 10, music_sr: 0, ..game.game_match(1) };
+        assert_eq!(write_mod(&game, &dir, Edits { matches: vec![m], ..Default::default() }).unwrap(), 1);
+        // games.dat is in data_iz/logic/fr/ in IE1, and the mod is IE1's only.
+        let patch = dir.join("files").join(LOGIC).join("games.dat.bps");
+        assert!(patch.is_file() && !dir.join("files").join(COMMON).join("games.dat.bps").exists());
+        let games = bps_apply(&std::fs::read(&patch).unwrap(), &game.games).unwrap();
+        assert_eq!((games[MATCH + 0x12], games[MATCH + 0x13]), (10, 0));
+        let ini = std::fs::read_to_string(dir.join("mod.ini")).unwrap();
+        assert!(ini.contains("game = YEEF\n"), "{ini}");
+        let d = data_of(&game, &read_edits(&dir)).unwrap();
+        assert_eq!((d.game, d.music_titles.len(), d.matches.iter().find(|x| x.id == 1).map(|x| (x.music, x.music_sr))), ("ie1", 0, Some((10, 0))));
+        assert_eq!((Layout::Ie1.mod_id(), Layout::Ie2.mod_id()), ("editor-ie1", "editor"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        // IE2's editor mod names both versions, and keeps games.dat out of the language folder.
+        let game = tables();
+        let m = Match { level: 30, ..game.game_match(1) };
+        write_mod(&game, &dir, Edits { matches: vec![m], ..Default::default() }).unwrap();
+        assert!(dir.join("files").join(COMMON).join("games.dat.bps").is_file());
+        assert!(std::fs::read_to_string(dir.join("mod.ini")).unwrap().contains("game = BEEF, BEBF\n"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -1352,12 +1531,19 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// With a real cartridge: IE_TEST_ROM=…/ie2.nds cargo test --lib editor -- --ignored
+    /// With a real cartridge: IE_TEST_ROM=…/ie2.nds cargo test --lib editor -- --ignored (an IE1
+    /// cartridge, YEEF, too: `real_ie1`).
     #[test]
     #[ignore]
     fn real_cartridge() {
-        let rom = std::fs::read(std::env::var("IE_TEST_ROM").unwrap()).unwrap();
+        let Some(rom) = std::env::var("IE_TEST_ROM").ok().and_then(|p| std::fs::read(p).ok()) else {
+            eprintln!("IE_TEST_ROM not given or not there: skipped");
+            return;
+        };
         let t = Tables::from_rom(&rom).unwrap();
+        if t.layout == Layout::Ie1 {
+            return real_ie1(&t);
+        }
         let mark = t.player(1);
         assert_eq!((mark.name.as_str(), mark.position.as_str(), mark.element.as_str()), ("Mark Evans", "GK", "earth"));
         let axel = t.player(10);
@@ -1447,6 +1633,50 @@ mod tests {
             royal.places[1] = [mark.uid, 99];
             let zeus = t.team_numbers().into_iter().find(|(_, n)| n == "Zeus").unwrap().0;
             assert_eq!(write_mod(&t, Path::new(&dir), Edits { players: vec![m], techniques: vec![g], teams: vec![royal], matches: vec![Match { opponent: zeus, ..first }], items: vec![Item { price: 5, ..t.item(1) }], shops: vec![] }).unwrap(), 5);
+        }
+    }
+
+    /// IE1's French cartridge (YEEF): the same tables as IE2's, read and written back as they are.
+    fn real_ie1(t: &Tables) {
+        let (mark, axel) = (t.player(1), t.player(10));
+        assert_eq!((mark.name.as_str(), mark.position.as_str(), axel.name.as_str(), axel.position.as_str()), ("Mark Evans", "GK", "Axel Blaze", "FW"));
+        assert!(t.players().len() > 1000 && t.techniques().len() > 300);
+        assert_eq!((t.teams().len(), t.items().len(), t.shops().len(), t.rules().len()), (175, 612, 7, 26));
+        assert_eq!(t.team(1).name, "Royal Academy");
+        assert_eq!(t.shop(t.shops()[0].id).name, "Boutique du collège"); // ShopName.dat
+        // games.dat of data_iz/logic/fr: the first matches of the story play P01 with SR_001.
+        let matches = t.matches();
+        assert!(matches.len() > 150, "{} matches", matches.len());
+        let first = t.game_match(1);
+        assert_eq!((first.number, first.music, first.music_sr), (1, 1, 1));
+        assert!(t.music_titles().is_empty());
+        let mut copy = t.clone();
+        for p in t.players() {
+            copy.set_player(&p).unwrap();
+        }
+        for team in t.teams() {
+            copy.set_team(&team).unwrap();
+        }
+        for m in &matches {
+            copy.set_match(m).unwrap();
+        }
+        for it in t.items() {
+            copy.set_item(&it).unwrap();
+        }
+        for sh in t.shops() {
+            copy.set_shop(&sh).unwrap();
+        }
+        assert!(copy.unit == t.unit && copy.stat == t.stat && copy.team == t.team && copy.games == t.games && copy.item == t.item && copy.shop == t.shop && copy.usearch == t.usearch);
+        // The second sequence: none is accepted, a value no match has is not.
+        let mut m = t.clone();
+        m.set_match(&Match { music_sr: 0, ..first.clone() }).unwrap();
+        assert_eq!((m.games[MATCH + 0x12], m.games[MATCH + 0x13]), (1, 0));
+        assert!(m.set_match(&Match { music_sr: 250, ..first.clone() }).is_err());
+        // A mod to check with the engine's tools (tools/ie1_data.py export … --mod DIR).
+        if let Ok(dir) = std::env::var("IE_TEST_EDITOR_OUT") {
+            let other = matches.iter().map(|x| x.music).find(|&x| x != 1).unwrap();
+            let edits = Edits { players: vec![Player { short: "Marco".into(), ..mark }], matches: vec![Match { music: other, music_sr: 0, level: 30, ..first }], ..Default::default() };
+            assert_eq!(write_mod(t, Path::new(&dir), edits).unwrap(), 2);
         }
     }
 }

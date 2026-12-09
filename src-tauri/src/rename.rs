@@ -136,7 +136,8 @@ fn follow_save(paths: &Paths, v: &Version, r: &mut Report) {
 /// Renames the files of every version found under their old names (see the module's comment).
 pub fn rename_old_files(paths: &Paths) -> Report {
     let mut r = Report::default();
-    for v in VERSIONS {
+    // A version that never had another name (IE1) has nothing to rename.
+    for v in VERSIONS.iter().filter(|v| v.old_stem != v.stem) {
         r.rename(&paths.data.join(format!("{}.ini", v.old_stem)), &game::ini_of(&paths.data, v));
         rename_in(&paths.saves(), v, false, &mut r);
         rename_in(&paths.backups(), v, true, &mut r);

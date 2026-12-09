@@ -11,9 +11,6 @@ use crate::error::fail;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The executable's name, the same for every version.
-pub const STEM: &str = "ie2";
-
 /// The version the launcher shows and plays (an index in `VERSIONS`).
 static VERSION: AtomicUsize = AtomicUsize::new(0);
 
@@ -27,8 +24,13 @@ pub fn set_version(v: &Version) {
     }
 }
 
+/// The executable of the version played: `ie2` for IE2, `ie1` for IE1 (`.exe` on Windows).
 pub fn exe(root: &Path) -> PathBuf {
-    root.join(if cfg!(windows) { format!("{STEM}.exe") } else { STEM.to_string() })
+    exe_of(root, version())
+}
+
+pub fn exe_of(root: &Path, v: &Version) -> PathBuf {
+    root.join(if cfg!(windows) { format!("{}.exe", v.game) } else { v.game.to_string() })
 }
 
 /// The settings of the version played (`ie2firestorm.ini`, `ie2blizzard.ini`).

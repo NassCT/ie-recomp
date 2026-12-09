@@ -146,7 +146,7 @@ export default function App() {
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
-  useEffect(() => { discordText(t("discord.inLauncher"), `Inazuma Eleven 2 - ${t(game.nameKey)}`, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, game.nameKey]);
+  useEffect(() => { discordText(t("discord.inLauncher"), game.game === "ie1" ? t(game.nameKey) : `Inazuma Eleven 2 - ${t(game.nameKey)}`, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, game.nameKey, game.game]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
   // A cartridge chosen from the game menu: the preparation starts with it.
@@ -161,7 +161,11 @@ export default function App() {
     }).catch(() => {});
     loadMods().then(setMods).catch(() => {});
   }, [reloadGames]);
-  const onReady = useCallback(() => { setReady("ready"); setAdding(null); versionChanged(); setNote({ text: t("prep.ready") }); }, [t, versionChanged]);
+  // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
+  const onReady = useCallback(() => {
+    setAdding(null); versionChanged();
+    readiness().then((r) => { setReady(r); if (r === "ready") setNote({ text: t("prep.ready") }); }).catch(() => setReady("ready"));
+  }, [t, versionChanged]);
   const onRefresh = useCallback(() => { setAdding(null); readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
   const pickGame = (id: string) => {
     setMenu(null);
