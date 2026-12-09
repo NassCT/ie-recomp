@@ -39,7 +39,8 @@ pub struct Version {
 
 /// The versions, Tempête de Feu first: the one an installation of an older launcher has. Inazuma
 /// Eleven 1 (YEEF, `config/ie1/dumps.json`) is another game: its own executable, built from its
-/// own kit (prepare.rs, `Sdk::supports`).
+/// kit's files for that game (a kit of one game, or `games/ie1/` of a kit of several; prepare.rs,
+/// `Sdk::supports`, `Sdk::for_version`).
 pub const VERSIONS: &[Version] = &[
     Version { code: "BEEF", stem: "ie2firestorm", old_stem: "ie2", id: "fire", game: "ie2" },
     Version { code: "BEBF", stem: "ie2blizzard", old_stem: "ie2glace", id: "ice", game: "ie2" },
