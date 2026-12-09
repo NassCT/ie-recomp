@@ -133,30 +133,41 @@ pub struct Match {
     pub id: u16,
     pub number: u16,
     pub opponent: u16,
-    #[serde(default)]
+    #[serde(default = "keep_u8")]
     pub level: u8,
     /// The field it is played on (0x04; checked in the game: a friendly match given another match's field is
     /// played on snow instead of grass). Only fields that matches of the game use are accepted.
-    #[serde(default)]
+    #[serde(default = "keep_u16")]
     pub field: u16,
     /// The rule: the number of its `gamerule.dat` record, 4 times 0x0A (checked in the game: 2 instead of 1
     /// at 0x0A makes the game copy rule 8 instead of rule 4). Only a multiple of 4 whose record is not empty.
-    #[serde(default)]
+    #[serde(default = "keep_u16")]
     pub rule: u16,
     /// The half the match starts in (0x0C): 1, or 2 (checked in the game: "2e mi-temps 00:00" at the kick-off).
-    #[serde(default)]
+    #[serde(default = "keep_u8")]
     pub start_half: u8,
     /// Whether the "Raimon VS ..." screen comes before the kick-off: bit 0 of 0x10 clear (the other bits kept).
     #[serde(default)]
-    pub vs_screen: bool,
+    pub vs_screen: Option<bool>,
     /// The music: sequence P<n> of the sound archive (0x12; checked in the game: 18 instead of 11 plays P18).
     /// Only the music of a match of the game.
-    #[serde(default)]
+    #[serde(default = "keep_u16")]
     pub music: u16,
     /// The script, what is said before the kick-off: an id of `data_iz/script/fr/mch.pkb` (0x14; checked in
     /// the game: another match's script has Mark say that match's line). Only the script of a match of the game.
-    #[serde(default)]
+    #[serde(default = "keep_u32")]
     pub script: u32,
+}
+
+// A field missing from an editor.json saved by an older launcher keeps the cartridge's value (set_match).
+fn keep_u8() -> u8 {
+    u8::MAX
+}
+fn keep_u16() -> u16 {
+    u16::MAX
+}
+fn keep_u32() -> u32 {
+    u32::MAX
 }
 
 /// A match rule of `gamerule.dat` a match can have: its number and the objective of the 4 against 4 rules
@@ -530,7 +541,7 @@ impl Tables {
             field: u16_at(r, 4),
             rule: r[0x0A] as u16 * RULE_STEP,
             start_half: r[0x0C],
-            vs_screen: r[0x10] & NO_VS_SCREEN == 0,
+            vs_screen: Some(r[0x10] & NO_VS_SCREEN == 0),
             music: u16_at(r, 0x12),
             script: u32_at(r, 0x14),
         }
@@ -572,6 +583,17 @@ impl Tables {
         if m.id as usize >= self.games.len() / MATCH {
             return Err(fail("editor.badValue").with("what", "id").with("value", m.id).into());
         }
+        let now = self.game_match(m.id);
+        let m = &Match {
+            level: if m.level == keep_u8() { now.level } else { m.level },
+            field: if m.field == keep_u16() { now.field } else { m.field },
+            rule: if m.rule == keep_u16() { now.rule } else { m.rule },
+            start_half: if m.start_half == keep_u8() { now.start_half } else { m.start_half },
+            vs_screen: m.vs_screen.or(now.vs_screen),
+            music: if m.music == keep_u16() { now.music } else { m.music },
+            script: if m.script == keep_u32() { now.script } else { m.script },
+            ..m.clone()
+        };
         if m.opponent == 0 || !self.team_numbers().iter().any(|(n, _)| *n == m.opponent) {
             return Err(fail("editor.badValue").with("what", "opponent").with("value", m.opponent).into());
         }
@@ -607,7 +629,7 @@ impl Tables {
             r[0x0A] = (m.rule / RULE_STEP) as u8;
         }
         r[0x0C] = m.start_half;
-        r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen { 0 } else { NO_VS_SCREEN };
+        r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen.unwrap_or(true) { 0 } else { NO_VS_SCREEN };
         put16(r, 0x12, m.music);
         r[0x14..0x18].copy_from_slice(&m.script.to_le_bytes());
         Ok(())
@@ -1189,11 +1211,16 @@ mod tests {
     #[test]
     fn matches() {
         let mut t = tables();
-        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: true, music: 11, script: 0x0100_0001 };
+        let one = Match { id: 1, number: 37, opponent: 70, level: 0, field: 0, rule: 4, start_half: 1, vs_screen: Some(true), music: 11, script: 0x0100_0001 };
         assert_eq!(t.matches(), vec![one.clone()]);
         assert_eq!(t.team_numbers(), vec![(70, "Raimon".to_string())]);
         assert_eq!(t.rules(), vec![Rule { id: 4, objective: String::new() }, Rule { id: 8, objective: "Goal".into() }]);
         assert_eq!(t.music_titles(), vec![(11, "Fast".to_string())]);
+        // An editor.json of an older launcher has no level, field, rule...: the cartridge's values stay.
+        let before = t.game_match(1);
+        let old: Match = serde_json::from_str(r#"{"id":1,"number":37,"opponent":70}"#).unwrap();
+        t.set_match(&old).unwrap();
+        assert_eq!(t.game_match(1), before);
         assert!(t.set_match(&Match { opponent: 5, ..one.clone() }).is_err()); // no such team
         assert!(t.set_match(&Match { id: 9, ..one.clone() }).is_err());
         put16(&mut t.games, 0, 3);
@@ -1212,7 +1239,7 @@ mod tests {
         assert_eq!((t.games[MATCH + 0x0A], t.game_match(1).rule), (2, 8));
         // The half it starts in, 1 or 2; the VS screen, bit 0 of 0x10 (the other bits kept).
         assert!(t.set_match(&Match { start_half: 3, ..one.clone() }).is_err());
-        t.set_match(&Match { start_half: 2, vs_screen: false, ..one.clone() }).unwrap();
+        t.set_match(&Match { start_half: 2, vs_screen: Some(false), ..one.clone() }).unwrap();
         assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10]), (2, 0x81));
         t.set_match(&one).unwrap();
         assert_eq!((t.games[MATCH + 0x0C], t.games[MATCH + 0x10], t.games[MATCH + 0x0A]), (1, 0x80, 1));
@@ -1370,10 +1397,10 @@ mod tests {
         let first = t.game_match(35); // the first match of the story: number 37, team 70 ("???")
         assert_eq!((first.number, first.opponent), (37, 70));
         assert!(t.matches().len() > 100);
-        assert_eq!((first.rule, first.start_half, first.vs_screen, first.music), (104, 1, false, 10)); // 4 against 4
+        assert_eq!((first.rule, first.start_half, first.vs_screen, first.music), (104, 1, Some(false), 10)); // 4 against 4
         // The friendly match against the Services secrets, checked in the game (tools/ie2_data.py export).
         let friendly = t.game_match(63);
-        assert_eq!((friendly.number, friendly.rule, friendly.start_half, friendly.vs_screen), (65, 4, 1, true));
+        assert_eq!((friendly.number, friendly.rule, friendly.start_half, friendly.vs_screen), (65, 4, 1, Some(true)));
         assert_eq!((friendly.music, friendly.script, t.game_match(65).script), (11, 0x016E_5D4F, 0x016E_5D51));
         assert_eq!(t.game_match(16).start_half, 2);
         let rules = t.rules();
@@ -1381,7 +1408,7 @@ mod tests {
         assert!(rules[1].objective.is_empty() && !rules.iter().find(|r| r.id == 104).unwrap().objective.is_empty()); // 11-a-side, 4 against 4
         assert!(t.music_titles().iter().any(|(n, _)| *n == 11));
         let mut mod63 = t.clone();
-        mod63.set_match(&Match { rule: 8, start_half: 2, vs_screen: false, music: 18, script: 0x016E_5D51, ..friendly.clone() }).unwrap();
+        mod63.set_match(&Match { rule: 8, start_half: 2, vs_screen: Some(false), music: 18, script: 0x016E_5D51, ..friendly.clone() }).unwrap();
         assert_eq!(&mod63.games[63 * MATCH + 0x0A..63 * MATCH + 0x18], &t.games[63 * MATCH + 0x0A..63 * MATCH + 0x18].iter().enumerate().map(|(i, &b)| match i + 0x0A {
             0x0A => 2,
             0x0C => 2,
