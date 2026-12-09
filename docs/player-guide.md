@@ -4,21 +4,23 @@ How to play **Inazuma Eleven Recomp** once it is installed (installation: see th
 
 ## Controls
 
-Every key and button can be changed in the game's pause menu (Controls and Shortcuts pages), or in `ie2firestorm.ini` (`ie2blizzard.ini` for Blizzard).
+Every key and button can be changed in the launcher (Settings › Controls: click a button of the drawn DS, then press the key or controller button to give it) or in the game's pause menu (Controls page). Both read and write the same file, `ie2firestorm.ini` (`ie2blizzard.ini` for Blizzard); the launcher writes every version's file of the game. Esc cancels the wait; a key already used by another action moves to the new one (that action gets the replaced key). The **Button icons** choice (Auto, Xbox, PlayStation, Nintendo, Keyboard) also sets the pause menu's icons.
 
 ### Keyboard
 
-| DS | Key |
-|---|---|
-| D-pad | Arrow keys |
-| A | X |
-| B | Z |
-| X | S |
-| Y | A |
-| L | Q |
-| R | W |
-| Start | Enter |
-| Select | Right Shift or Backspace |
+Keys are bound by their **place** on the keyboard: the table gives the letters of a French AZERTY keyboard; on a QWERTY keyboard the same places are W A S D, Q E and Z X C V. The launcher and the pause menu show the names of your own keyboard.
+
+| DS | Key (AZERTY) | Same place on QWERTY |
+|---|---|---|
+| D-pad | Z Q S D, or the arrow keys | W A S D |
+| A | V | V |
+| B | C | C |
+| X | X | X |
+| Y | W | Z |
+| L | A | Q |
+| R | E | E |
+| Start | Enter | Enter |
+| Select | Shift (left or right) or Backspace | the same |
 
 The **left mouse button** touches the bottom screen (the stylus).
 
@@ -27,12 +29,13 @@ The **left mouse button** touches the bottom screen (the stylus).
 | Pause menu (settings, savestates, achievements) | Escape |
 | Pause without the menu (press twice quickly: freeze the picture) | P |
 | Fast forward (held / on-off) | Tab / F2 |
-| Auto A, to go through messages (held / on-off) | C / F3 |
+| Auto A, to go through messages (held / on-off) | F / F3 |
 | Rewind (held) | R |
 | Savestate: save / load | F5 / F9 |
 | Savestate: previous / next slot (1 to 5) | F6 / F7 |
 | Screenshot | F12 |
 | Fullscreen | F11 |
+| Swap the screens | F4 |
 
 ### Gamepad
 
