@@ -56,8 +56,8 @@ export const editor: EditorData = {
   formations: ["4-4-2", "3-5-2", "4-5-1", "3-4-3"],
   formation_spots: [[[1, 2048, 3985], [2, 448, 3090], [2, 1398, 3270], [2, 2603, 3270], [2, 3584, 3062], [3, 352, 2271], [3, 1270, 2534],
     [3, 3680, 2271], [3, 2603, 2534], [4, 2027, 2007], [4, 1504, 2118]]],
-  matches: [{ id: 35, number: 37, opponent: 70, level: 1, field: 0x49, rule: 104, start_half: 1, vs_screen: false, music: 10, script: 0x1000023 },
-    { id: 36, number: 38, opponent: 1, level: 2, field: 0x45, rule: 4, start_half: 1, vs_screen: true, music: 11, script: 0x1000024 }],
+  matches: [{ id: 35, number: 37, opponent: 70, level: 1, field: 0x49, rule: 104, start_half: 1, vs_screen: false, keep_recruited: false, music: 10, script: 0x1000023 },
+    { id: 36, number: 38, opponent: 1, level: 2, field: 0x45, rule: 4, start_half: 1, vs_screen: true, keep_recruited: false, music: 11, script: 0x1000024 }],
   game_matches: [],
   rules: [{ id: 4, objective: "" }, { id: 8, objective: "" }, { id: 104, objective: "Score first!" }],
   music_titles: [[10, "Team theme"], [11, "Match theme"]],
@@ -75,9 +75,9 @@ export const editor: EditorData = {
 export const editorIe1: EditorData = {
   ...editor,
   game: "ie1",
-  matches: [{ id: 1, number: 1, opponent: 70, level: 20, field: 1, rule: 52, start_half: 2, vs_screen: false, music: 1, music_sr: 1, script: 94000100 },
-    { id: 2, number: 2, opponent: 1, level: 3, field: 1, rule: 48, start_half: 1, vs_screen: true, music: 1, music_sr: 1, script: 94000200 },
-    { id: 5, number: 5, opponent: 1, level: 18, field: 9, rule: 16, start_half: 1, vs_screen: true, music: 4, music_sr: 0, script: 94000500 }],
+  matches: [{ id: 1, number: 1, opponent: 70, level: 20, field: 1, rule: 52, start_half: 2, vs_screen: false, keep_recruited: false, music: 1, music_sr: 1, script: 94000100 },
+    { id: 2, number: 2, opponent: 1, level: 3, field: 1, rule: 48, start_half: 1, vs_screen: true, keep_recruited: false, music: 1, music_sr: 1, script: 94000200 },
+    { id: 5, number: 5, opponent: 1, level: 18, field: 9, rule: 16, start_half: 1, vs_screen: true, keep_recruited: false, music: 4, music_sr: 0, script: 94000500 }],
   rules: [{ id: 16, objective: "" }, { id: 48, objective: "" }, { id: 52, objective: "" }],
   music_titles: [],
 };

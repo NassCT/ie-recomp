@@ -512,6 +512,8 @@
     "scriptOf": "Celui du match {{number}} ({{opponent}})",
     "scriptOfMany": "Celui du match {{number}} ({{opponent}}) et de {{count}} autres",
     "vsScreen": "Écran « Raimon VS »",
+    "keepRecruited": "L'adversaire garde les joueurs que vous avez recrutés",
+    "keepRecruitedHint": "Désactivé (matchs de l'histoire) : les joueurs adverses que vous avez déjà dans votre équipe, et leurs autres versions, sont retirés de l'équipe adverse. Activé (matchs amicaux et rencontres) : l'adversaire joue avec tous ses joueurs.",
     "matchNote": "L'équipe choisie ici joue le match à la place de celle du jeu ; le lieu et l'histoire autour du match restent ceux du jeu. Certains matchs de l'histoire (comme le premier) se jouent à 4 contre 4.",
     "matchMoreNote": "La règle fixe la durée du match et, dans les matchs à 4 contre 4, son objectif. La musique et ce qui se dit avant le coup d'envoi ne peuvent être que ceux d'un match du jeu. Sans l'écran « Raimon VS », le jeu passe directement du dialogue au terrain.",
     "musicSr": "Seconde séquence",

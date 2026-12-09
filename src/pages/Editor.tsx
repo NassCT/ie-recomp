@@ -388,9 +388,11 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
                   const label = from.length ? t(from.length > 1 ? "editor.scriptOfMany" : "editor.scriptOf", { number: from[0].number, opponent: opponent((gameM.get(from[0].id) ?? from[0]).opponent), count: from.length - 1 }) : `#${id.toString(16).toUpperCase()}`;
                   return <option key={id} value={id}>{label}</option>; })}</select></label>
               <label className="ed-tog">{t("editor.vsScreen")}<Toggle on={v.vs_screen} onChange={(on) => editM({ vs_screen: on })} /></label>
+              <label className="ed-tog" title={t("editor.keepRecruitedHint")}>{t("editor.keepRecruited")}<Toggle on={v.keep_recruited} onChange={(on) => editM({ keep_recruited: on })} /></label>
             </div>
             <div className="ed-note">{t("editor.matchNote")}</div>
             <div className="ed-note">{t("editor.matchMoreNote")}</div>
+            <div className="ed-note">{t("editor.keepRecruitedHint")}</div>
             {ie1 && <div className="ed-note">{t("editor.musicSrNote", { music: musicOf(v) })}</div>}
           </div>); })()}
       </div>
