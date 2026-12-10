@@ -84,6 +84,10 @@ A translation of the game's text is a mod too: once installed, pick it in Settin
 
 The Editor tab changes the players (names, nickname in the player search, position, element, FP, TP, stats, special techniques), the special techniques (TP, power, element) the teams (name, captain, formation, kits, boots and gloves, players and shirt numbers), the opponent of each match of the story, the items (price, what a drink or food gives back) and what each shop sells, from your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game.
 
+## Launcher settings
+
+Settings › Launcher chooses what the launcher does when the game starts: stay open, minimise (it comes back when the game closes) or close. It also turns off the automatic look for updates (the launcher then only looks when you ask, in News or Settings › Updates). "Prepare the game again" rebuilds the prepared game from your cartridge copy, as the first time, if the game misbehaves: saves, mods and settings stay as they are. Settings › Credits lists the projects IE Recomp is built on and their licences.
+
 ## Troubleshooting
 
 | Problem | What to do |
@@ -94,12 +98,12 @@ The Editor tab changes the players (names, nickname in the player search, positi
 | The game is slow | Lower the 3D resolution (pause menu, Display), turn off Smoother 3D, close other programs. |
 | No sound | Check the volume (pause menu: Sound) and the Windows sound output. |
 | A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
-| The game does not start at all | In the launcher, Settings, Folders, open the game folder: its `logs/` folder has a file per session. Send the latest one with your report. |
+| The game does not start at all | In the launcher, Settings, Folders, Logs opens the logs folder: it has a file per session. Send the latest one with your report. If it keeps failing, try Settings, Launcher, "Prepare the game again". |
 
 **Report a bug**: on the launcher's GitHub page (Issues), with what you were doing, a screenshot (F12) and, if you can, the log file. **Never send your cartridge or a copy of the game.**
 
 ## Credits
 
 - The recompilation engine started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence).
-- [SDL 3](https://libsdl.org) (zlib licence), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, the Kanit and Barlow Semi Condensed fonts (SIL Open Font Licence), [Tauri](https://tauri.app) and React for the launcher. The full licences are in the game kit's `licenses/` folder.
+- [SDL 3](https://libsdl.org) (zlib licence), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, the Kanit and Barlow Semi Condensed fonts (SIL Open Font Licence), [Tauri](https://tauri.app) and React for the launcher. The full licences are in the game kit's `licenses/` folder; the launcher lists every library it ships, with its licence, in Settings › Credits.
 - *Inazuma Eleven* is a series by LEVEL-5. IE Recomp is an unofficial fan project, not affiliated with LEVEL-5 or Nintendo. It provides no game data: you need your own cartridge.

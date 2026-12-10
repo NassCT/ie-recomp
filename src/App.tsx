@@ -17,7 +17,7 @@ import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
-import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { DeletedMods, DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
@@ -208,6 +208,9 @@ export default function App() {
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
   const updateAll = () => upd.runAll(() => { onRefresh(); upd.refresh(); });
+  // What's new opened before any check (the automatic check may be off): it checks now.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (news && !upd.status && !upd.checking) upd.refresh().catch(() => {}); }, [news]);
   const kitSetup = {
     running: upd.running, error: upd.error,
     onDownload: () => { upd.run("kit").then((ok) => { if (ok) { onRefresh(); upd.refresh(); } }); },
@@ -339,7 +342,8 @@ export default function App() {
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} onMove={onMoveMod}
         deleted={deletedMods?.length ?? 0} onDeleted={() => setModBin(true)} />}
       {page === "editor" && <Editor onNote={setNote} />}
-      {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}
+      {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
+        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
 

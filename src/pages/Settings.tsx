@@ -10,12 +10,15 @@ import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
 import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
 import type { Mod } from "../data/types";
+import { Confirm } from "../components/Dialogs";
+import { Credits } from "../components/Credits";
+import { launcherSettings, setLauncherSettings, type LauncherSettings, type OnPlay } from "../data/source";
 
 // The game's own settings (display, sound, fast-forward, rewind, notifications) are in its pause
 // menu, where they apply right away. The controls are in both: the binder below and the pause
 // menu read and write the same [keyboard] and [gamepad] of the game's settings file.
 const sections: [string, FilledName][] = [
-  ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"],
+  ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"], ["credits", "medal"],
 ];
 
 function Opt({ k, children }: { k: string; children: ReactNode }) {
@@ -51,6 +54,32 @@ function BackupsSection({ onNote }: { onNote: (n: Note) => void }) {
       </div>
       <Opt k="states"><Toggle on={conf.states} onChange={(v) => change({ ...conf, states: v })} /></Opt>
       <Opt k="backupsFolder"><Sk size="sm" icon="folder" onClick={() => openFolder("backups")}>{t("app.open")}</Sk></Opt>
+    </>
+  );
+}
+
+const onPlayChoices: OnPlay[] = ["stay", "minimize", "close"];
+
+/** The launcher's own behaviour: when the game starts, the update check, preparing the game again. */
+function LauncherSection({ onNote, onRebuild }: { onNote: (n: Note) => void; onRebuild: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const [conf, setConf] = useState<LauncherSettings | null>(null);
+  const [asking, setAsking] = useState(false);
+  const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
+  if (!conf) return null;
+  const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
+  return (
+    <>
+      <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
+        onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>
+      <Opt k="checkUpdates"><Toggle on={conf.checkUpdates} onChange={(v) => change({ ...conf, checkUpdates: v })} /></Opt>
+      <Opt k="rebuild"><Sk size="sm" icon="refresh" onClick={() => setAsking(true)}>{t("settings.rebuild.button")}</Sk></Opt>
+      {asking && <>
+        <div className="veil" onClick={() => setAsking(false)} />
+        <Confirm title={t("settings.rebuild.title")} text={t("settings.rebuild.text")} ok={t("settings.rebuild.ok")} onCancel={() => setAsking(false)}
+          onOk={() => { setAsking(false); onRebuild().catch(fail); }} />
+      </>}
     </>
   );
 }
@@ -117,6 +146,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
       {row("data", f?.data, "data")}
       {row("shots", f?.shots, "shots")}
       {row("game", f?.game, "game")}
+      <Opt k="logs"><Sk size="sm" icon="folder" onClick={() => openFolder("logs").catch((e) => onNote({ text: errorText(e, t), error: true }))}>{t("app.open")}</Sk></Opt>
       <Opt k="importInstall"><Sk size="sm" icon="import" onClick={importOld}>{t("settings.importInstall.button")}</Sk></Opt>
     </>
   );
@@ -129,11 +159,15 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ["language", "language", "globe"],
   ["language", "gameText", "globe"],
-  ...["data", "shots", "game", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
+  ...["onPlay", "checkUpdates", "rebuild"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ...["data", "shots", "game", "logs", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
   ["about", "discord", "info"],
+  ["credits", "licences", "medal"],
 ];
 
-export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: Note) => void; onNews: () => void }) {
+export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; onNote: (n: Note) => void; onNews: () => void;
+  /** Prepares the game again (the home page shows the preparation). */
+  onRebuild: () => Promise<void> }) {
   const { t, i18n } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
   const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "controls"; });
@@ -160,6 +194,8 @@ export function Settings({ open, onNote, onNews }: { open?: string; onNote: (n: 
   if (section === "saves") body = <BackupsSection onNote={onNote} />;
   else if (section === "folders") body = <FoldersSection onNote={onNote} />;
   else if (section === "updates") body = <UpdatesSection onNews={onNews} />;
+  else if (section === "launcher") body = <LauncherSection onNote={onNote} onRebuild={onRebuild} />;
+  else if (section === "credits") body = <Credits />;
   else if (section === "language") body = (
     <>
       <Opt k="language"><Seg items={langs.map((l) => (l.done < 100 ? `${l.name} ${l.done} %` : l.name))}

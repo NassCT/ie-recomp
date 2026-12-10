@@ -16,6 +16,36 @@ pub struct Settings {
     /// The version of IE2 played last (its game code, cartridge.rs `VERSIONS`); none: the first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// How the launcher behaves (Settings › Launcher).
+    pub launcher: Launcher,
+}
+
+/// What the launcher does when the game starts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OnPlay {
+    /// Stays as it is.
+    #[default]
+    Stay,
+    /// Minimises its window, and shows it again when the game closes.
+    Minimize,
+    /// Closes (the game goes on alone).
+    Close,
+}
+
+/// The launcher's own behaviour.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Launcher {
+    pub on_play: OnPlay,
+    /// Look for new versions at startup and every 30 minutes (else only when asked).
+    pub check_updates: bool,
+}
+
+impl Default for Launcher {
+    fn default() -> Self {
+        Launcher { on_play: OnPlay::Stay, check_updates: true }
+    }
 }
 
 fn file(data: &Path) -> std::path::PathBuf {
@@ -49,6 +79,12 @@ mod tests {
         assert_eq!(load(&d), s);
         std::fs::write(file(&d), "{\"backups\":{\"enabled\":false},\"unknown\":1}").unwrap();
         assert_eq!(load(&d).backups, backups::Settings { enabled: false, ..backups::Settings::default() });
+        // The launcher's behaviour: on by default, kept, an unknown value gives the default.
+        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Stay, check_updates: true });
+        std::fs::write(file(&d), "{\"launcher\":{\"onPlay\":\"minimize\"}}").unwrap();
+        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Minimize, check_updates: true });
+        std::fs::write(file(&d), "{\"launcher\":{\"checkUpdates\":false}}").unwrap();
+        assert!(!load(&d).launcher.check_updates);
         std::fs::write(file(&d), "not json").unwrap();
         assert_eq!(load(&d), Settings::default());
         std::fs::remove_dir_all(&d).unwrap();

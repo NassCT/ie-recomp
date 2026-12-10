@@ -266,6 +266,29 @@ export async function importInstall(): Promise<ImportReport | null> {
   return path ? invoke<ImportReport>("import_install", { path }) : null;
 }
 
+// ---------- the launcher's behaviour (Rust side: settings.rs) ----------
+/** What the launcher does when the game starts. */
+export type OnPlay = "stay" | "minimize" | "close";
+export interface LauncherSettings { onPlay: OnPlay; checkUpdates: boolean }
+const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true };
+
+export async function launcherSettings(): Promise<LauncherSettings> {
+  return inTauri ? invoke<LauncherSettings>("launcher_settings") : { ...mockLauncher };
+}
+
+/** Saves the launcher's behaviour; the update check (lib/updates.ts) hears it at once. */
+export async function setLauncherSettings(conf: LauncherSettings): Promise<void> {
+  if (inTauri) await invoke("set_launcher_settings", { conf });
+  else Object.assign(mockLauncher, conf);
+  window.dispatchEvent(new CustomEvent("launcher-settings", { detail: conf }));
+}
+
+/** Marks the game to be prepared again (its data from the cartridge copy, its code rebuilt). */
+export async function rebuildGame(): Promise<void> {
+  if (!inTauri) return browserOnly("Rebuild the game");
+  await invoke("rebuild_game");
+}
+
 // ---------- preparing the game (Rust side: src-tauri/src/prepare.rs) ----------
 /** noGameKit: the cartridge of a game the kit does not build (IE1 with IE2's kit): kept, the editor reads it. */
 export type Readiness = "noSdk" | "needsCartridge" | "needsBuild" | "ready" | "noGameKit";

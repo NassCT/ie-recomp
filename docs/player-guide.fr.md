@@ -84,6 +84,10 @@ Une traduction du texte du jeu est aussi un mod : une fois installée, choisisse
 
 L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs, poste, élément, PV, PT, statistiques, supertechniques), les supertechniques (PT, puissance, élément) les équipes (nom, capitaine, formation, tenues, crampons et gants, joueurs et numéros), l'adversaire de chaque match de l'histoire, les objets (prix, ce que rend une boisson ou un aliment) et ce que vend chaque boutique, à partir de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
 
+## Les réglages du launcher
+
+Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre : rester ouvert, se réduire (il revient quand le jeu se ferme) ou se fermer. On y coupe aussi la recherche automatique des mises à jour (le launcher ne cherche alors que quand tu le demandes, dans Nouveautés ou Paramètres › Mises à jour). « Préparer à nouveau » reconstruit le jeu préparé depuis la copie de ta cartouche, comme la première fois, si le jeu se comporte bizarrement : sauvegardes, mods et réglages restent tels quels. Paramètres › Crédits liste les projets sur lesquels IE Recomp repose et leurs licences.
+
 ## En cas de problème
 
 | Problème | Que faire |
@@ -94,12 +98,12 @@ L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs
 | Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
 | Pas de son | Vérifie le volume (menu pause : Son) et la sortie son de Windows. |
 | Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
-| Le jeu ne démarre pas du tout | Dans le launcher, Réglages, Dossiers, ouvre le dossier du jeu : son dossier `logs/` a un fichier par session. Envoie le dernier avec ton signalement. |
+| Le jeu ne démarre pas du tout | Dans le launcher, Paramètres, Dossiers, Journaux ouvre le dossier des journaux : il a un fichier par session. Envoie le dernier avec ton signalement. Si ça continue, essaie Paramètres, Launcher, « Préparer à nouveau ». |
 
 **Signaler un bug** : sur la page GitHub du launcher (Issues), avec ce que tu faisais, une capture (F12) et si possible le fichier du journal. **N'envoie jamais ta cartouche ni une copie du jeu.**
 
 ## Crédits
 
 - Le moteur de recompilation est parti de [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licence MIT).
-- [SDL 3](https://libsdl.org) (licence zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, les polices Kanit et Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) et React pour le launcher. Les licences complètes sont dans le dossier `licenses/` du kit du jeu.
+- [SDL 3](https://libsdl.org) (licence zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, les polices Kanit et Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) et React pour le launcher. Les licences complètes sont dans le dossier `licenses/` du kit du jeu ; le launcher liste chaque bibliothèque qu’il embarque, avec sa licence, dans Paramètres › Crédits.
 - *Inazuma Eleven* est une série de LEVEL-5. IE Recomp est un projet de fans non officiel, sans lien avec LEVEL-5 ni Nintendo. Il ne fournit aucune donnée du jeu : il faut ta propre cartouche.
