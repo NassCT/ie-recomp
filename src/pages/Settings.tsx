@@ -20,7 +20,7 @@ import { launcherSettings, setLauncherSettings, type LauncherSettings, type OnPl
 // and write the same [video], [keyboard] and [gamepad] of the game's settings file, with the same
 // names and the same one-sentence explanations.
 const sections: [string, FilledName][] = [
-  ["display", "monitor"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"], ["credits", "medal"],
+  ["display", "monitor"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["advanced", "bolt"], ["about", "info"], ["credits", "medal"],
 ];
 
 /** A setting: its name, one plain sentence (`desc` replaces settings.<k>.desc), its control. */
@@ -161,6 +161,23 @@ function LauncherSection({ onNote, onRebuild }: { onNote: (n: Note) => void; onR
   );
 }
 
+/** Advanced: the diagnostic mode, the game's logs and the bug report (decision 0008). */
+function AdvancedSection({ onNote, onTool }: { onNote: (n: Note) => void; onTool: (tool: "logs" | "report") => void }) {
+  const { t } = useTranslation();
+  const [conf, setConf] = useState<LauncherSettings | null>(null);
+  const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
+  if (!conf) return null;
+  return (
+    <>
+      <Opt k="diagnostic"><Toggle on={conf.diagnostic} onChange={(v) => { const c = { ...conf, diagnostic: v }; setConf(c); setLauncherSettings(c).catch(fail); }} /></Opt>
+      <Opt k="gameLogs"><Sk size="sm" icon="news" onClick={() => onTool("logs")}>{t("settings.gameLogs.button")}</Sk></Opt>
+      <Opt k="report"><Sk size="sm" icon="bug" onClick={() => onTool("report")}>{t("settings.report.button")}</Sk></Opt>
+      <p className="opt-note">{t("settings.advancedNote")}</p>
+    </>
+  );
+}
+
 /** Updates: the installed and published versions. */
 /** The kit comes from IE_RECOMP_DEV_KIT (a kit built by hand, docs/development.md). */
 function DevKitBadge({ version }: { version?: string | null }) {
@@ -262,16 +279,19 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["language", "gameText", "globe"],
   ...["onPlay", "checkUpdates", "rebuild"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ...["data", "shots", "game", "logs", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
+  ...["diagnostic", "gameLogs", "report"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "discord", "info"],
   ["credits", "licences", "medal"],
 ];
 
-export function Settings({ game, open, onNote, onNews, onRebuild }: {
+export function Settings({ game, open, onNote, onNews, onRebuild, onTool }: {
   /** The version played: the game's settings shown and changed are its own (its settings file,
    *  one per region's engine game); read again when another one is played. */
   game?: Game; open?: string; onNote: (n: Note) => void; onNews: () => void;
   /** Prepares the game again (the home page shows the preparation). */
-  onRebuild: () => Promise<void> }) {
+  onRebuild: () => Promise<void>;
+  /** Opens the game's logs or the bug report (App.tsx). */
+  onTool: (tool: "logs" | "report") => void }) {
   const { t, i18n } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
   const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
@@ -299,6 +319,7 @@ export function Settings({ game, open, onNote, onNews, onRebuild }: {
   else if (section === "saves") body = <BackupsSection onNote={onNote} />;
   else if (section === "folders") body = <FoldersSection onNote={onNote} />;
   else if (section === "updates") body = <UpdatesSection onNews={onNews} />;
+  else if (section === "advanced") body = <AdvancedSection onNote={onNote} onTool={onTool} />;
   else if (section === "launcher") body = <LauncherSection onNote={onNote} onRebuild={onRebuild} />;
   else if (section === "credits") body = <Credits />;
   else if (section === "language") body = (

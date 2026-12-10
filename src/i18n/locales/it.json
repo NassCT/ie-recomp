@@ -329,7 +329,8 @@
       "saves": "Salvataggi",
       "launcher": "Launcher",
       "credits": "Riconoscimenti",
-      "display": "Schermo"
+      "display": "Schermo",
+      "advanced": "Avanzate"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",
@@ -645,7 +646,69 @@
       "auto": "Auto",
       "on": "Attiva"
     },
-    "forVersion": "Impostazioni di gioco di {{game}}"
+    "forVersion": "Impostazioni di gioco di {{game}}",
+    "diagnostic": {
+      "name": "Modalità diagnostica",
+      "desc": "Il gioco scrive registri dettagliati (fotogrammi al secondo, audio, 3D) che aiutano a trovare un bug. Attivala quando te lo chiedono su Discord: il gioco in sé non cambia."
+    },
+    "gameLogs": {
+      "name": "Registri del gioco",
+      "desc": "Ciò che il gioco ha scritto a ogni partita (gli ultimi 10 per gioco): da leggere, copiare o salvare.",
+      "button": "Vedi i registri"
+    },
+    "report": {
+      "name": "Segnala un bug",
+      "desc": "Invia una descrizione, degli screenshot e l'ultimo registro al forum dei bug del server Discord.",
+      "button": "Segnala un bug"
+    },
+    "advancedNote": "I registri non contengono mai i tuoi salvataggi né la tua cartuccia: solo ciò che il gioco stampa mentre gira."
+  },
+  "logs": {
+    "title": "Registri",
+    "subtitle": "Ciò che il gioco ha scritto, un file per partita",
+    "none": "Ancora nessun registro: se ne scrive uno a ogni partita avviata dal launcher.",
+    "truncated": "[…] È mostrata solo la fine del registro.",
+    "hint": "L'ultima partita è in alto. La fine del registro, dove si vede un crash, è mostrata per prima.",
+    "copy": "Copia",
+    "save": "Salva con nome…",
+    "attach": "Allega alla segnalazione",
+    "folder": "Cartella",
+    "copied": "Registro copiato",
+    "saved": "Registro salvato",
+    "attached": "Registro allegato alla segnalazione"
+  },
+  "report": {
+    "title": "Segnala un bug",
+    "short": "Segnala un bug",
+    "subtitle": "Al forum dei bug del server Discord",
+    "titleField": "Titolo",
+    "titlePlaceholder": "Cosa non va, in poche parole",
+    "description": "Cosa è successo",
+    "descriptionPlaceholder": "Cosa stavi facendo, cosa ti aspettavi, cosa hai visto invece. Succede ogni volta?",
+    "shots": "Screenshot (al massimo {{max}})",
+    "dropShots": "Trascina, incolla (Ctrl+V) o clicca per scegliere",
+    "removeShot": "Rimuovi",
+    "game": "Gioco",
+    "gameVersion": "Versione del gioco",
+    "launcherVersion": "Versione del launcher",
+    "platform": "Sistema",
+    "discordUser": "Nome utente Discord (facoltativo)",
+    "discordPlaceholder": "Per poterti rispondere",
+    "logs": "Allega i registri",
+    "noLog": "Ancora nessun registro",
+    "logOf": "Partita del {{date}}",
+    "seeLogs": "Registri",
+    "send": "Invia",
+    "sending": "Invio…",
+    "retry": "Riprova",
+    "save": "Salva la segnalazione",
+    "discord": "Server Discord",
+    "sent": "Segnalazione inviata, grazie! È sul server Discord.",
+    "failed": "Impossibile inviare la segnalazione",
+    "failedText": "{{error}}. Salva la segnalazione e pubblica il .zip nel forum dei bug su Discord.",
+    "offline": "Questa versione non può inviare segnalazioni. Salvala in .zip e pubblicala nel forum dei bug su Discord.",
+    "savedZip": "Segnalazione salvata",
+    "privacy": "Inviati: il contenuto di questo modulo, le immagini, il registro e un numero casuale che limita lo spam. Nient'altro sul tuo computer."
   },
   "news": {
     "title": "Novità",
@@ -768,7 +831,10 @@
   "dialogs": {
     "saveFilter": "Salvataggio",
     "cartridgeFilter": "Cartuccia Nintendo DS",
-    "modFilter": "Mod (.zip)"
+    "modFilter": "Mod (.zip)",
+    "logFilter": "Registro",
+    "reportFilter": "Segnalazione di bug (.zip)",
+    "pictureFilter": "Immagine"
   },
   "editor": {
     "title": "Editor",
@@ -1103,6 +1169,22 @@
       "ie1": "I salvataggi di Inazuma Eleven 1 non si possono ancora modificare",
       "closeGame": "Chiudi il gioco prima di modificare un salvataggio",
       "regionNotChecked": "I salvataggi di questa cartuccia non si possono ancora modificare: il loro formato è verificato solo sulle cartucce francesi"
+    },
+    "logs": {
+      "notALog": "«{{name}}» non è un registro del gioco",
+      "exportFailed": "Impossibile copiare in {{path}}: {{detail}}",
+      "copyFailed": "Impossibile copiare il registro: {{detail}}"
+    },
+    "report": {
+      "noTitle": "La segnalazione ha bisogno di un titolo",
+      "tooManyShots": "Al massimo {{max}} screenshot",
+      "badShot": "{{name}} non è un'immagine PNG, JPEG o WebP",
+      "shotTooBig": "{{name}} supera {{max}} MB",
+      "notConfigured": "Questa versione non può inviare segnalazioni: salvala e pubblicala su Discord",
+      "network": "Impossibile inviare la segnalazione: {{detail}}",
+      "tooMany": "Troppe segnalazioni da questo computer: riprova tra qualche minuto",
+      "refused": "La segnalazione è stata rifiutata (errore {{status}})",
+      "zipFailed": "Impossibile scrivere {{path}}: {{detail}}"
     }
   },
   "search": {

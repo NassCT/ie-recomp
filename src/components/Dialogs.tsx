@@ -1,9 +1,14 @@
 // Confirmation window and small message at the bottom of the screen (roadmap 2.3.e-5).
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk } from "./ui";
+import type { TFunction } from "i18next";
+import { Sk, Toggle } from "./ui";
 import { Icon } from "../icons/Icon";
-import type { Backup } from "../data/source";
+import { copyLog, exportLog, gameName, listLogs, loadPicture, maxShotBytes, maxShots, openFolder, openLink, pickPictures, readLog, reportInfo, saveReport, sendReport, shotTypes, updateStatus,
+  type Backup, type LogFile, type LogText, type Report, type ReportInfo, type ReportShot } from "../data/source";
+import type { Game } from "../data/types";
+import { inTauri } from "../lib/backend";
+import { errorText } from "../lib/errors";
 import { ago, size } from "../lib/format";
 
 /** Asks for confirmation before an action that cannot be undone in one click (delete…). */
@@ -81,4 +86,226 @@ export interface Note { text: string; error?: boolean }
 export function Toast({ note, onDone }: { note: Note; onDone: () => void }) {
   useEffect(() => { const id = setTimeout(onDone, note.error ? 7000 : 3500); return () => clearTimeout(id); }, [note, onDone]);
   return <div className={`toast${note.error ? " error" : ""}`} role="status"><Icon name={note.error ? "info" : "check"} /> {note.text}</div>;
+}
+
+// ---------- the game's logs and the bug report (decision 0008, roadmap 2.3.h) ----------
+
+/** A log's start, in the player's language: "10 Dec, 14:03". The name is in UTC. */
+function logDate(l: LogFile, lang: string): string {
+  const m = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)$/.exec(l.started);
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : new Date(l.modified);
+  return new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+/** The game a log is of, by its files' stem (ie2firestorm, ie1…). */
+function logGame(t: TFunction, l: LogFile, games: Game[]): string {
+  const g = games.find((x) => x.stem === l.game) ?? games.find((x) => l.game.startsWith(x.stem ?? "\0"));
+  return g ? [gameName(t, g), g.region].filter(Boolean).join(" · ") : l.game;
+}
+
+/** The game's logs: one per game started (the last 10 of each game), to read, copy, save or
+ *  join to a bug report. */
+export function Logs({ games, start, onAttach, onClose, onNote }: {
+  games: Game[]; start?: string; onAttach: (l: LogFile) => void; onClose: () => void; onNote: (n: Note) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [list, setList] = useState<LogFile[] | null>(null);
+  const [sel, setSel] = useState<string | undefined>(start);
+  const [text, setText] = useState<LogText | null>(null);
+  const view = useRef<HTMLPreElement>(null);
+  const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  useEffect(() => { listLogs().then((l) => { setList(l); setSel((s) => (s && l.some((x) => x.name === s) ? s : l[0]?.name)); }).catch(fail); }, [fail]);
+  useEffect(() => { setText(null); if (sel) readLog(sel).then(setText).catch(fail); }, [sel, fail]);
+  // The end first: that is where a crash is.
+  useEffect(() => { if (view.current) view.current.scrollTop = view.current.scrollHeight; }, [text]);
+  const log = list?.find((l) => l.name === sel);
+  return (
+    <div className="vp modal confirm logs" role="dialog" aria-modal="true">
+      <div className="hd"><h2>{t("logs.title")}</h2><span>{t("logs.subtitle")}</span></div>
+      <div className="bd">
+        {list?.length === 0 ? <p>{t("logs.none")}</p> : (
+          <div className="logs-body">
+            <div className="blist">
+              {list?.map((l) => (
+                <button key={l.name} className={`brow${l.name === sel ? " on" : ""}`} onClick={() => setSel(l.name)}>
+                  <Icon name="news" />
+                  <div className="tx"><b>{logGame(t, l, games)}</b><small>{logDate(l, i18n.language)} · {size(t, l.size, i18n.language)}</small></div>
+                </button>
+              ))}
+            </div>
+            <pre ref={view} className="log-view" tabIndex={0}>{text?.truncated ? t("logs.truncated") + "\n" : ""}{text?.text}</pre>
+          </div>
+        )}
+        <p className="hint">{t("logs.hint")}</p>
+      </div>
+      <div className="ft">
+        <Sk size="sm" icon="copy" disabled={!log} onClick={() => log && copyLog(log.name).then(() => onNote({ text: t("logs.copied") })).catch(fail)}>{t("logs.copy")}</Sk>
+        <Sk size="sm" icon="save" disabled={!log} onClick={() => log && exportLog(log).then((done) => { if (done) onNote({ text: t("logs.saved") }); }).catch(fail)}>{t("logs.save")}</Sk>
+        <Sk size="sm" icon="bug" on disabled={!log} onClick={() => log && onAttach(log)}>{t("logs.attach")}</Sk>
+        <Sk size="sm" icon="folder" className="push" onClick={() => openFolder("logs").catch(fail)}>{t("logs.folder")}</Sk>
+        <Sk size="sm" onClick={onClose}>{t("app.close")}</Sk>
+      </div>
+    </div>
+  );
+}
+
+const pictureMime: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+const mimeOf = (name: string) => pictureMime[name.split(".").pop()?.toLowerCase() ?? ""] ?? "image/png";
+
+/** A picture of the browser (paste, file input) read as base64. */
+function readPicture(f: File): Promise<ReportShot> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve({ name: f.name || "screenshot.png", data: String(r.result).replace(/^data:[^,]*,/, "") });
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(f);
+  });
+}
+
+/** What the form starts with (the browser preview's `?bug=filled`). */
+export interface ReportDraft { title?: string; description?: string; discordUser?: string; shots?: ReportShot[] }
+
+/** « Report a bug »: title, description, screenshots, the versions and the platform filled in,
+ *  the game's latest log joined. Sent to the project's Discord bot; saved as a .zip when it
+ *  cannot be sent. */
+export function BugReport({ hidden, game, games, log: given, draft, onLogs, onClose, onNote }: {
+  /** Kept (with what is typed) while the logs window is open over it. */
+  hidden?: boolean;
+  game: Game; games: Game[];
+  /** The log chosen in the logs window (otherwise the latest of the game). */
+  log?: LogFile | null;
+  draft?: ReportDraft;
+  onLogs: (current?: string) => void; onClose: () => void; onNote: (n: Note) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [shots, setShots] = useState<ReportShot[]>(draft?.shots ?? []);
+  const [gameText, setGameText] = useState([gameName(t, game), game.region].filter(Boolean).join(" · "));
+  const [gameVersion, setGameVersion] = useState("");
+  const [launcherVersion, setLauncherVersion] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [discordUser, setDiscordUser] = useState(draft?.discordUser ?? "");
+  const [info, setInfo] = useState<ReportInfo | null>(null);
+  const [latest, setLatest] = useState<LogFile | null>(null);
+  const [withLog, setWithLog] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  useEffect(() => {
+    reportInfo().then((i) => { setInfo(i); setLauncherVersion(i.launcherVersion); setPlatform(i.platform); }).catch(fail);
+    updateStatus().then((s) => setGameVersion([game.id, s.kit.current && `kit ${s.kit.current}`].filter(Boolean).join(" · "))).catch(() => setGameVersion(game.id));
+    listLogs().then((l) => setLatest(l.find((x) => x.game === game.stem) ?? l[0] ?? null)).catch(() => {});
+  }, [fail, game]);
+  const log = given ?? latest;
+
+  const add = useCallback((more: ReportShot[]) => setShots((old) => {
+    const ok = more.filter((s) => {
+      const bytes = Math.floor(s.data.length * 3 / 4);
+      if (!shotTypes.includes(s.name.split(".").pop()?.toLowerCase() ?? "") && !/^(iVBOR|\/9j\/|UklGR)/.test(s.data)) { onNote({ text: t("errors.report.badShot", { name: s.name }), error: true }); return false; }
+      if (bytes > maxShotBytes) { onNote({ text: t("errors.report.shotTooBig", { name: s.name, max: maxShotBytes / 1024 / 1024 }), error: true }); return false; }
+      return true;
+    });
+    if (old.length + ok.length > maxShots) onNote({ text: t("errors.report.tooManyShots", { max: maxShots }), error: true });
+    return [...old, ...ok].slice(0, maxShots);
+  }), [onNote, t]);
+  const addFiles = (files: FileList | File[] | null | undefined) => {
+    const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (list.length) Promise.all(list.map(readPicture)).then(add).catch(fail);
+  };
+  // A picture pasted anywhere in the form (Ctrl+V after a screenshot).
+  useEffect(() => {
+    if (hidden) return;
+    const paste = (e: ClipboardEvent) => { const files = e.clipboardData?.files; if (files?.length) { e.preventDefault(); addFiles(files); } };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  });
+  // In the window, a dropped file arrives as a path (Tauri); in the browser, as a file.
+  useEffect(() => {
+    if (!inTauri || hidden) return;
+    let off: (() => void) | undefined;
+    import("@tauri-apps/api/webview").then(({ getCurrentWebview }) => getCurrentWebview().onDragDropEvent((e) => {
+      const p = e.payload;
+      if (p.type === "over" || p.type === "enter") setOver(true);
+      else if (p.type === "leave") setOver(false);
+      else if (p.type === "drop") { setOver(false); Promise.all(p.paths.map(loadPicture)).then(add).catch(fail); }
+    })).then((f) => { off = f; });
+    return () => off?.();
+  }, [add, fail, hidden]);
+  const browse = () => pickPictures().then((l) => { if (l === null) input.current?.click(); else add(l); }).catch(fail);
+
+  const report = (): Report => ({
+    title: title.trim(), description: description.trim(), game: gameText, gameVersion, launcherVersion, platform,
+    discordUser: discordUser.trim() || undefined, shots, log: withLog && log ? log.name : undefined,
+  });
+  const save = () => saveReport(report()).then((done) => { if (done) { onNote({ text: t("report.savedZip") }); onClose(); } }).catch(fail);
+  const send = () => {
+    if (!title.trim()) { onNote({ text: t("errors.report.noTitle"), error: true }); return; }
+    setBusy(true); setFailed(null);
+    sendReport(report()).then(() => { onNote({ text: t("report.sent") }); onClose(); })
+      .catch((e) => { setFailed(errorText(e, t)); onNote({ text: t("report.failed"), error: true }); })
+      .finally(() => setBusy(false));
+  };
+  const offline = info && !info.canSend;
+  const field = (label: string, value: string, set: (v: string) => void) => (
+    <label className="rf"><small>{label}</small><input className="field sm" value={value} onChange={(e) => set(e.target.value)} /></label>
+  );
+  return (
+    <div className="vp modal confirm report" role="dialog" aria-modal="true" hidden={hidden}>
+      <div className="hd"><h2>{t("report.title")}</h2><span>{t("report.subtitle")}</span></div>
+      <div className="bd">
+        <label className="rf"><small>{t("report.titleField")}</small>
+          <input className="field" value={title} maxLength={100} placeholder={t("report.titlePlaceholder")} onChange={(e) => setTitle(e.target.value)} autoFocus /></label>
+        <label className="rf"><small>{t("report.description")}</small>
+          <textarea className="field area" value={description} maxLength={3500} placeholder={t("report.descriptionPlaceholder")} onChange={(e) => setDescription(e.target.value)} /></label>
+        <div className="rf"><small>{t("report.shots", { max: maxShots })}</small>
+          <div className="shots-row">
+            {shots.map((s, i) => (
+              <div key={i} className="shot-thumb" title={s.name}>
+                <img src={`data:${mimeOf(s.name)};base64,${s.data}`} alt={s.name} />
+                <button className="x" title={t("report.removeShot")} onClick={() => setShots((l) => l.filter((_, j) => j !== i))}>×</button>
+              </div>
+            ))}
+            {shots.length < maxShots && (
+              <div className={`drop shot-drop${over ? " over" : ""}`} role="button" tabIndex={0} onClick={browse}
+                onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+                onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}>
+                <Icon name="image" /> {t("report.dropShots")}
+              </div>
+            )}
+            <input ref={input} type="file" hidden multiple accept="image/png,image/jpeg,image/webp" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+          </div>
+        </div>
+        <div className="rf-grid four">
+          {field(t("report.game"), gameText, setGameText)}
+          {field(t("report.gameVersion"), gameVersion, setGameVersion)}
+          {field(t("report.launcherVersion"), launcherVersion, setLauncherVersion)}
+          {field(t("report.platform"), platform, setPlatform)}
+        </div>
+        <div className="rf-grid">
+          <label className="rf"><small>{t("report.discordUser")}</small>
+            <input className="field sm" value={discordUser} maxLength={40} placeholder={t("report.discordPlaceholder")} onChange={(e) => setDiscordUser(e.target.value)} /></label>
+          <div className="rf rf-log">
+            <small>{t("report.logs")}</small>
+            <div className="rf-log-row">
+              <Toggle on={withLog && !!log} onChange={log ? setWithLog : undefined} />
+              <span className="log-name" title={log ? `${logGame(t, log, games)} · ${log.name}` : undefined}>{log ? t("report.logOf", { date: logDate(log, i18n.language) }) : t("report.noLog")}</span>
+              <Sk size="sm" icon="news" onClick={() => onLogs(log?.name)}>{t("report.seeLogs")}</Sk>
+            </div>
+          </div>
+        </div>
+        {failed || offline
+          ? <div className="report-off"><p>{failed ? t("report.failedText", { error: failed }) : t("report.offline")}</p></div>
+          : <p className="hint">{t("report.privacy")}</p>}
+      </div>
+      <div className="ft">
+        {!offline && <Sk size="lg" on={!failed} icon="bug" disabled={busy} onClick={send}>{busy ? t("report.sending") : t(failed ? "report.retry" : "report.send")}</Sk>}
+        <Sk size={offline || failed ? "lg" : "sm"} on={!!(offline || failed)} icon="save" disabled={busy} onClick={save}>{t("report.save")}</Sk>
+        <Sk size="sm" icon="discord" onClick={() => openLink("discord").catch(fail)}>{t("report.discord")}</Sk>
+        <Sk size="sm" className="push" onClick={onClose}>{t("app.cancel")}</Sk>
+      </div>
+    </div>
+  );
 }

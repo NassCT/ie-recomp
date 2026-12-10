@@ -19,6 +19,11 @@ on:
 permissions:
   contents: write
 
+# The Discord bot's address for the « Report a bug » form (src-tauri/src/report.rs, read at build
+# time): the repository variable IE_REPORT_URL. Unset, the launcher only saves reports as a .zip.
+env:
+  IE_REPORT_URL: ${{ vars.IE_REPORT_URL }}
+
 jobs:
   windows:
     runs-on: windows-latest

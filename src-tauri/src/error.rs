@@ -146,6 +146,19 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("updates.devKit", "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off"),
     ("updates.devKitMissing", "The development kit cannot be found: {path}"),
     ("updates.devKitFailed", "The development kit could not be installed: {detail}"),
+    // Logs and bug reports (report.rs)
+    ("logs.notALog", "“{name}” is not a game log"),
+    ("logs.exportFailed", "Could not copy to {path}: {detail}"),
+    ("logs.copyFailed", "Could not copy the log: {detail}"),
+    ("report.noTitle", "The report needs a title"),
+    ("report.tooManyShots", "{max} screenshots at most"),
+    ("report.badShot", "{name} is not a PNG, JPEG or WebP picture"),
+    ("report.shotTooBig", "{name} is over {max} MB"),
+    ("report.notConfigured", "This version cannot send reports: save it and post it on Discord"),
+    ("report.network", "Could not send the report: {detail}"),
+    ("report.tooMany", "Too many reports from this computer: try again in a few minutes"),
+    ("report.refused", "The report was refused (error {status})"),
+    ("report.zipFailed", "Could not write {path}: {detail}"),
 ];
 
 /// An error for the player: a code from [`MESSAGES`] and its parameters.

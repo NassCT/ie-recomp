@@ -313,7 +313,8 @@
       "saves": "セーブ",
       "launcher": "ランチャー",
       "credits": "クレジット",
-      "display": "表示"
+      "display": "表示",
+      "advanced": "詳細"
     },
     "buttonIcons": {
       "name": "ボタンアイコン",
@@ -628,7 +629,69 @@
       "auto": "自動",
       "on": "オン"
     },
-    "forVersion": "{{game}}のゲーム設定"
+    "forVersion": "{{game}}のゲーム設定",
+    "diagnostic": {
+      "name": "診断モード",
+      "desc": "ゲームが詳しいログ (フレームレート、音、3D) を書き出し、バグを探す手がかりになります。Discord で頼まれたときにオンにしてください。ゲームそのものは変わりません。"
+    },
+    "gameLogs": {
+      "name": "ゲームのログ",
+      "desc": "プレイのたびにゲームが書き出した内容 (ゲームごとに最新 10 件): 読む、コピーする、保存する。",
+      "button": "ログを見る"
+    },
+    "report": {
+      "name": "バグを報告",
+      "desc": "説明、スクリーンショット、最新のログを Discord サーバーのバグフォーラムに送ります。",
+      "button": "バグを報告"
+    },
+    "advancedNote": "ログにセーブデータやカートリッジは含まれません。ゲームの実行中に出力された内容だけです。"
+  },
+  "logs": {
+    "title": "ログ",
+    "subtitle": "ゲームが書き出した内容、プレイごとに 1 ファイル",
+    "none": "ログはまだありません。ランチャーからプレイするたびに書き出されます。",
+    "truncated": "[…] ログの末尾だけを表示しています。",
+    "hint": "最新のプレイが一番上です。クラッシュが分かるログの末尾から表示します。",
+    "copy": "コピー",
+    "save": "名前を付けて保存…",
+    "attach": "レポートに添付",
+    "folder": "フォルダー",
+    "copied": "ログをコピーしました",
+    "saved": "ログを保存しました",
+    "attached": "ログをレポートに添付しました"
+  },
+  "report": {
+    "title": "バグを報告",
+    "short": "バグを報告",
+    "subtitle": "Discord サーバーのバグフォーラムへ",
+    "titleField": "タイトル",
+    "titlePlaceholder": "何が起きているか、短く",
+    "description": "起きたこと",
+    "descriptionPlaceholder": "何をしていたか、何を期待していたか、代わりに何が見えたか。毎回起きますか?",
+    "shots": "スクリーンショット (最大 {{max}} 枚)",
+    "dropShots": "ドロップ、貼り付け (Ctrl+V)、またはクリックして選択",
+    "removeShot": "削除",
+    "game": "ゲーム",
+    "gameVersion": "ゲームのバージョン",
+    "launcherVersion": "ランチャーのバージョン",
+    "platform": "システム",
+    "discordUser": "Discord のユーザー名 (任意)",
+    "discordPlaceholder": "返信のために",
+    "logs": "ログを添付",
+    "noLog": "ログはまだありません",
+    "logOf": "{{date}} のプレイ",
+    "seeLogs": "ログ",
+    "send": "送信",
+    "sending": "送信中…",
+    "retry": "再試行",
+    "save": "レポートを保存",
+    "discord": "Discord サーバー",
+    "sent": "レポートを送信しました。ありがとうございます! Discord サーバーに届いています。",
+    "failed": "レポートを送信できませんでした",
+    "failedText": "{{error}}。レポートを保存して、.zip を Discord のバグフォーラムに投稿してください。",
+    "offline": "このバージョンはレポートを送信できません。.zip で保存して Discord のバグフォーラムに投稿してください。",
+    "savedZip": "レポートを保存しました",
+    "privacy": "送信されるもの: このフォームの内容、画像、ログ、スパム対策のランダムな番号。パソコンについてのその他の情報は送りません。"
   },
   "news": {
     "title": "新機能",
@@ -751,7 +814,10 @@
   "dialogs": {
     "saveFilter": "セーブ",
     "cartridgeFilter": "ニンテンドーDS カートリッジ",
-    "modFilter": "MOD (.zip)"
+    "modFilter": "MOD (.zip)",
+    "logFilter": "ログ",
+    "reportFilter": "バグレポート (.zip)",
+    "pictureFilter": "画像"
   },
   "editor": {
     "title": "エディター",
@@ -1081,6 +1147,22 @@
       "ie1": "Inazuma Eleven 1 のセーブはまだ編集できません",
       "closeGame": "セーブを編集する前にゲームを閉じてください",
       "regionNotChecked": "このカートリッジのセーブはまだ編集できません。形式を確認済みなのはフランス版のカートリッジだけです"
+    },
+    "logs": {
+      "notALog": "「{{name}}」はゲームのログではありません",
+      "exportFailed": "{{path}} にコピーできませんでした: {{detail}}",
+      "copyFailed": "ログをコピーできませんでした: {{detail}}"
+    },
+    "report": {
+      "noTitle": "レポートにはタイトルが必要です",
+      "tooManyShots": "スクリーンショットは最大 {{max}} 枚です",
+      "badShot": "{{name}} は PNG・JPEG・WebP の画像ではありません",
+      "shotTooBig": "{{name}} は {{max}} MB を超えています",
+      "notConfigured": "このバージョンはレポートを送信できません。保存して Discord に投稿してください",
+      "network": "レポートを送信できませんでした: {{detail}}",
+      "tooMany": "このパソコンからのレポートが多すぎます。数分後にもう一度お試しください",
+      "refused": "レポートが拒否されました (エラー {{status}})",
+      "zipFailed": "{{path}} に書き込めませんでした: {{detail}}"
     }
   },
   "search": {

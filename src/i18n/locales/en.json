@@ -329,7 +329,8 @@
       "saves": "Saves",
       "launcher": "Launcher",
       "credits": "Credits",
-      "display": "Display"
+      "display": "Display",
+      "advanced": "Advanced"
     },
     "buttonIcons": {
       "name": "Button icons",
@@ -645,7 +646,69 @@
       "auto": "Auto",
       "on": "On"
     },
-    "forVersion": "Game settings of {{game}}"
+    "forVersion": "Game settings of {{game}}",
+    "diagnostic": {
+      "name": "Diagnostic mode",
+      "desc": "The game writes detailed logs (frame rate, sound, 3D) that help find a bug. Turn it on when asked on Discord: the game itself does not change."
+    },
+    "gameLogs": {
+      "name": "Game logs",
+      "desc": "What the game wrote each time you played (the last 10 per game): read, copy or save one.",
+      "button": "See the logs"
+    },
+    "report": {
+      "name": "Report a bug",
+      "desc": "Sends a description, screenshots and the latest log to the bug forum of the Discord server.",
+      "button": "Report a bug"
+    },
+    "advancedNote": "The logs never hold your saves or your cartridge: only what the game prints while it runs."
+  },
+  "logs": {
+    "title": "Logs",
+    "subtitle": "What the game wrote, one file per session",
+    "none": "No log yet: one is written each time you play from the launcher.",
+    "truncated": "[…] Only the end of the log is shown.",
+    "hint": "The latest session is at the top. The end of a log, where a crash shows, comes first.",
+    "copy": "Copy",
+    "save": "Save as…",
+    "attach": "Attach to the report",
+    "folder": "Folder",
+    "copied": "Log copied",
+    "saved": "Log saved",
+    "attached": "Log attached to the report"
+  },
+  "report": {
+    "title": "Report a bug",
+    "short": "Report a bug",
+    "subtitle": "To the bug forum of the Discord server",
+    "titleField": "Title",
+    "titlePlaceholder": "What goes wrong, in a few words",
+    "description": "What happened",
+    "descriptionPlaceholder": "What you did, what you expected, what you saw instead. Does it happen every time?",
+    "shots": "Screenshots ({{max}} at most)",
+    "dropShots": "Drop, paste (Ctrl+V) or click to browse",
+    "removeShot": "Remove",
+    "game": "Game",
+    "gameVersion": "Game version",
+    "launcherVersion": "Launcher version",
+    "platform": "System",
+    "discordUser": "Discord username (optional)",
+    "discordPlaceholder": "So we can answer you",
+    "logs": "Attach the logs",
+    "noLog": "No log yet",
+    "logOf": "Game of {{date}}",
+    "seeLogs": "Logs",
+    "send": "Send",
+    "sending": "Sending…",
+    "retry": "Try again",
+    "save": "Save the report",
+    "discord": "Discord server",
+    "sent": "Report sent, thanks! It is on the Discord server.",
+    "failed": "The report could not be sent",
+    "failedText": "{{error}}. Save the report and post the .zip in the bug forum on Discord.",
+    "offline": "This version cannot send reports. Save it as a .zip and post it in the bug forum on Discord.",
+    "savedZip": "Report saved",
+    "privacy": "Sent: what is in this form, the pictures, the log and a random number that limits spam. Nothing else about your computer."
   },
   "news": {
     "title": "What's new",
@@ -768,7 +831,10 @@
   "dialogs": {
     "saveFilter": "Save",
     "cartridgeFilter": "Nintendo DS cartridge",
-    "modFilter": "Mod (.zip)"
+    "modFilter": "Mod (.zip)",
+    "logFilter": "Log",
+    "reportFilter": "Bug report (.zip)",
+    "pictureFilter": "Picture"
   },
   "editor": {
     "title": "Editor",
@@ -1103,6 +1169,22 @@
       "ie1": "Inazuma Eleven 1 saves cannot be edited yet",
       "closeGame": "Close the game before editing a save",
       "regionNotChecked": "Saves of this cartridge cannot be edited yet: their layout is only checked on the French cartridges"
+    },
+    "logs": {
+      "notALog": "“{{name}}” is not a game log",
+      "exportFailed": "Could not copy to {{path}}: {{detail}}",
+      "copyFailed": "Could not copy the log: {{detail}}"
+    },
+    "report": {
+      "noTitle": "The report needs a title",
+      "tooManyShots": "{{max}} screenshots at most",
+      "badShot": "{{name}} is not a PNG, JPEG or WebP picture",
+      "shotTooBig": "{{name}} is over {{max}} MB",
+      "notConfigured": "This version cannot send reports: save it and post it on Discord",
+      "network": "Could not send the report: {{detail}}",
+      "tooMany": "Too many reports from this computer: try again in a few minutes",
+      "refused": "The report was refused (error {{status}})",
+      "zipFailed": "Could not write {{path}}: {{detail}}"
     }
   },
   "search": {

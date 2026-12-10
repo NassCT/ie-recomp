@@ -18,6 +18,10 @@ pub struct Settings {
     pub version: Option<String>,
     /// How the launcher behaves (Settings › Launcher).
     pub launcher: Launcher,
+    /// A random id made for the bug reports (report.rs, `install_id`): the bot limits the
+    /// reports per machine with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub install_id: Option<String>,
 }
 
 /// What the launcher does when the game starts.
@@ -40,11 +44,13 @@ pub struct Launcher {
     pub on_play: OnPlay,
     /// Look for new versions at startup and every 30 minutes (else only when asked).
     pub check_updates: bool,
+    /// Diagnostic mode (Settings › Advanced): the game writes its detailed logs (report.rs).
+    pub diagnostic: bool,
 }
 
 impl Default for Launcher {
     fn default() -> Self {
-        Launcher { on_play: OnPlay::Stay, check_updates: true }
+        Launcher { on_play: OnPlay::Stay, check_updates: true, diagnostic: false }
     }
 }
 
@@ -80,9 +86,11 @@ mod tests {
         std::fs::write(file(&d), "{\"backups\":{\"enabled\":false},\"unknown\":1}").unwrap();
         assert_eq!(load(&d).backups, backups::Settings { enabled: false, ..backups::Settings::default() });
         // The launcher's behaviour: on by default, kept, an unknown value gives the default.
-        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Stay, check_updates: true });
+        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Stay, check_updates: true, diagnostic: false });
         std::fs::write(file(&d), "{\"launcher\":{\"onPlay\":\"minimize\"}}").unwrap();
-        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Minimize, check_updates: true });
+        assert_eq!(load(&d).launcher, Launcher { on_play: OnPlay::Minimize, check_updates: true, diagnostic: false });
+        std::fs::write(file(&d), "{\"launcher\":{\"diagnostic\":true}}").unwrap();
+        assert!(load(&d).launcher.diagnostic);
         std::fs::write(file(&d), "{\"launcher\":{\"checkUpdates\":false}}").unwrap();
         assert!(!load(&d).launcher.check_updates);
         std::fs::write(file(&d), "not json").unwrap();

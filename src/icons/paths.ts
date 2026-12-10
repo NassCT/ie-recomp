@@ -2,6 +2,7 @@
 // "filled": two-tone filled shapes; the cut-out takes the --i2 colour.
 // "line": a few thin icons for small controls (window, arrows).
 export const filled = {
+  "bug": "<path fill=\"currentColor\" d=\"M8 3.5l1.7 1.7A4.6 4.6 0 0 1 12 4.6c.8 0 1.6.2 2.3.6L16 3.5l1.4 1.4-1.6 1.6c.6.6 1 1.4 1.2 2.2H7c.2-.8.6-1.6 1.2-2.2L6.6 4.9z\"/><path fill=\"currentColor\" d=\"M6 10.5h12V15a6 6 0 0 1-12 0z\"/><path fill=\"var(--i2)\" d=\"M11 12h2v8.4h-2z\"/><path fill=\"currentColor\" d=\"M1.5 12h3.6v2H1.5zM18.9 12h3.6v2h-3.6zM2.2 19.2l3.2-1.8 1 1.7-3.2 1.8zM21.8 19.2l-3.2-1.8-1 1.7 3.2 1.8z\"/>",
   "copy": "<path fill=\"currentColor\" d=\"M8 2h12v14H8z\"/><path fill=\"var(--i2)\" d=\"M10 4h8v10h-8z\"/><path fill=\"currentColor\" d=\"M4 7h2.5v12.5H16V22H4z\"/>",
   "pen": "<path fill=\"currentColor\" d=\"M15.5 2.5l6 6L9 21H3v-6z\"/><path fill=\"var(--i2)\" d=\"M15.5 6l2.5 2.5L7.8 18.7H5.3v-2.5z\"/>",
   "trash": "<path fill=\"currentColor\" d=\"M8.5 1.5h7l1 2H21v3H3v-3h4.5z\"/><path fill=\"currentColor\" d=\"M5 8h14l-1.2 14H6.2z\"/><path fill=\"var(--i2)\" d=\"M9 10.5h2v9H9zM13 10.5h2v9h-2z\"/>",

@@ -117,3 +117,44 @@ export const editorIe1: EditorData = {
   rules: [{ id: 16, objective: "" }, { id: 48, objective: "" }, { id: 52, objective: "" }],
   music_titles: [],
 };
+
+// The game's logs (logs/game/, report.rs): the launcher's header, then the game's output.
+const logHeader = (game: string, code: string, title: string, started: string, diagnostic: boolean) =>
+  `IE Recomp launcher 0.1.31, kit 0.1.60\nGame: ${title} (${code}, ${game})\nPlatform: Windows x86_64\nStarted: ${started.replace("_", " ").replace(/-(\d\d)-(\d\d)$/, ":$1:$2")} UTC\n` +
+  `Diagnostic mode: ${diagnostic ? "on" : "off"}\nEnvironment: ${diagnostic ? "NTR_PACING_LOG=1 NTR_LOG_3D=1 NTR_LOG_WM=1" : "-"}\n----\n`;
+const gameOutput = (diagnostic: boolean) => {
+  const lines = ["[host] Direct3D 12: NVIDIA GeForce RTX 3060 (driver 32.0.15.6094)", "[host] window 1280x960, vsync auto (display 60 Hz)",
+    "[mods] 2 enabled: hd-text, faster-dialogues", "[save] saves/mark-1.sav (65536 bytes)", "[audio] 48000 Hz, queue target 50 ms"];
+  for (let s = 0; diagnostic && s < 40; s++) {
+    lines.push(`[pacing] ${(59.9 + (s % 3) * 0.03).toFixed(2)} fps, 60 shown, ${s === 17 ? 3 : 0} caught up, audio queue min ${(38 + (s * 7) % 9).toFixed(1)} ms, target 50.0 ms`);
+    if (s % 5 === 0) lines.push(`[3d] swap: ${1180 + s * 3} polygons drawn, ${4012 + s * 11} vertices, ${210 + s} culled, 12 clipped away; DISP3DCNT 0x1003`);
+    if (s === 17) lines.push("[audio] the sound ran out 2 times in the last second (queue target 50 ms)");
+  }
+  lines.push("[host] quit (window closed)");
+  return lines.join("\n") + "\n";
+};
+export const logs: { name: string; game: string; started: string; modified: number; text: string }[] = [
+  ["ie2firestorm", "BEEF", "Inazuma Eleven 2 - Tempête de Feu", "2026-12-10_14-03-22", 0.5, true],
+  ["ie2firestorm", "BEEF", "Inazuma Eleven 2 - Tempête de Feu", "2026-12-09_20-41-07", 18, false],
+  ["ie2blizzard", "BEBF", "Inazuma Eleven 2 - Tempête de Glace", "2026-12-08_17-12-55", 45, false],
+  ["ie1", "YEEF", "Inazuma Eleven", "2026-12-07_13-45-10", 70, false],
+].map(([game, code, title, started, h, diag]) => ({
+  name: `${game}-${started}.log`, game: game as string, started: started as string, modified: Date.now() - (h as number) * 3600_000,
+  text: logHeader(game as string, code as string, title as string, started as string, diag as boolean) + gameOutput(diag as boolean),
+}));
+
+/** The bug report filled in (`?bug=filled`), with two pictures of the launcher's backgrounds. */
+export async function mockReportDraft() {
+  const [{ default: fire }, { default: ice }] = await Promise.all([import("../assets/backgrounds/fire.webp"), import("../assets/backgrounds/ice.webp")]);
+  const read = async (url: string, name: string) => {
+    const blob = await (await fetch(url)).blob();
+    const data = await new Promise<string>((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, "")); r.readAsDataURL(blob); });
+    return { name, data };
+  };
+  return {
+    title: "The game freezes after the second half kick-off",
+    description: "Chapter 4, match against Shuriken. After the half-time scene the field shows but nothing moves; the music goes on. It happens every time with this save.",
+    discordUser: "mark_evans",
+    shots: [await read(fire, "freeze.webp"), await read(ice, "half-time.webp")],
+  };
+}

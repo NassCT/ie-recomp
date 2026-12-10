@@ -17,6 +17,7 @@ pub mod music;
 pub mod paths;
 pub mod prepare;
 pub mod rename;
+pub mod report;
 pub mod save_edit;
 pub mod saves;
 pub mod settings;
@@ -209,12 +210,25 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let pak = prepare::pak(&d, game::version());
     // A game built from a kit older than the version's file names (ie2firestorm.ini) still
     // reads ie2.ini: it is given the version's settings file instead.
-    let old_kit = sdk.is_some_and(|s| !s.version_files);
+    let old_kit = sdk.as_ref().is_some_and(|s| !s.version_files);
+    // The game's output goes to a log for the bug reports (report.rs); with the diagnostic mode
+    // (Settings › Advanced), the game writes its detailed logs too.
+    let diagnostic = settings::load(&d.data).launcher.diagnostic;
+    let header = report::header(env!("CARGO_PKG_VERSION"), sdk.as_ref().map(|s| s.version.as_str()), game::version(), diagnostic);
+    let log = report::create(&report::logs_dir(&d.data), game::version().stem, &header).map_err(|e| eprintln!("[logs] {e}")).ok();
     let started = chosen.and_then(|name| {
         let mut cmd = std::process::Command::new(&exe);
         cmd.arg(&pak).current_dir(d.game()).env("NTR_DATA_DIR", &d.data).env("NTR_SHOTS_DIR", &d.shots);
         if old_kit {
             cmd.env("NTR_CONFIG", game::ini(&d.data));
+        }
+        if diagnostic {
+            cmd.envs(report::DIAGNOSTIC_ENV.iter().copied());
+        }
+        if let Some((file, _)) = log {
+            if let Ok(err) = file.try_clone() {
+                cmd.stdout(file).stderr(err);
+            }
         }
         cmd.spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
     });
@@ -837,6 +851,65 @@ fn open_folder(name: String) -> Result<(), String> {
     }
 }
 
+// ---------- the game's logs and the bug reports (report.rs, decision 0008) ----------
+
+/// The game's logs (`logs/game/`), most recent first.
+#[tauri::command]
+fn list_logs() -> Vec<report::LogFile> {
+    report::list(&report::logs_dir(&root()))
+}
+
+/// A log's text: its end when it is long.
+#[tauri::command]
+fn read_log(name: String) -> Result<report::LogText, String> {
+    report::read(&report::logs_dir(&root()), &name, report::SHOWN_LOG_BYTES)
+}
+
+/// Copies a log where the player chose.
+#[tauri::command]
+fn export_log(name: String, path: String) -> Result<(), String> {
+    report::export(&report::logs_dir(&root()), &name, std::path::Path::new(&path))
+}
+
+/// Puts a log's text on the clipboard.
+#[tauri::command]
+async fn copy_log(name: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || report::copy(&report::logs_dir(&root()), &name)).await.map_err(|e| e.to_string())?
+}
+
+/// What the bug report form fills in by itself.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReportInfo {
+    launcher_version: &'static str,
+    platform: String,
+    /// Reports can be sent (the build has the bot's address); otherwise only saved.
+    can_send: bool,
+}
+
+#[tauri::command]
+fn report_info() -> ReportInfo {
+    ReportInfo { launcher_version: env!("CARGO_PKG_VERSION"), platform: report::platform(), can_send: report::REPORT_URL.is_some_and(|u| !u.is_empty()) }
+}
+
+/// A picture chosen or dropped on the bug report form, read for it (PNG, JPEG, WebP; 8 MB at most).
+#[tauri::command]
+fn load_picture(path: String) -> Result<report::Shot, String> {
+    report::load_picture(std::path::Path::new(&path))
+}
+
+/// Sends a bug report to the project's Discord bot.
+#[tauri::command]
+async fn send_report(report: report::Report) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || report::send(&report, &root(), report::REPORT_URL)).await.map_err(|e| e.to_string())?
+}
+
+/// Saves a bug report as a .zip where the player chose.
+#[tauri::command]
+async fn save_report(report: report::Report, path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || report::save_zip(&report, &root(), std::path::Path::new(&path))).await.map_err(|e| e.to_string())?
+}
+
 /// Opens one of the project's pages in the browser: `discord` (the community server) or
 /// `releases` (the published versions, for the portable copies). Only known names, so the
 /// interface cannot open any address.
@@ -925,7 +998,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

@@ -26,6 +26,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
     if (!inTauri) return;
     let off: (() => void) | undefined;
     import("@tauri-apps/api/webview").then(({ getCurrentWebview }) => getCurrentWebview().onDragDropEvent((e) => {
+      if (document.querySelector(".modal.report:not([hidden])")) return; // the bug report takes the pictures
       const p = e.payload;
       if (p.type === "over" || p.type === "enter") setOver(true);
       else if (p.type === "leave") setOver(false);

@@ -101,6 +101,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
     if (!inTauri || state !== "needsCartridge" || !visible) return;
     let off: (() => void) | undefined;
     import("@tauri-apps/api/webview").then(({ getCurrentWebview }) => getCurrentWebview().onDragDropEvent((e) => {
+      if (document.querySelector(".modal.report:not([hidden])")) return; // the bug report takes the pictures
       const p = e.payload;
       if (p.type === "over" || p.type === "enter") setOver(true);
       else if (p.type === "leave") setOver(false);

@@ -329,7 +329,8 @@
       "saves": "Sauvegardes",
       "launcher": "Launcher",
       "credits": "Crédits",
-      "display": "Affichage"
+      "display": "Affichage",
+      "advanced": "Avancé"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
@@ -645,7 +646,69 @@
       "auto": "Auto",
       "on": "Activée"
     },
-    "forVersion": "Réglages du jeu de {{game}}"
+    "forVersion": "Réglages du jeu de {{game}}",
+    "diagnostic": {
+      "name": "Mode diagnostic",
+      "desc": "Le jeu écrit des journaux détaillés (images par seconde, son, 3D) qui aident à trouver un bug. À activer quand on te le demande sur Discord : le jeu lui-même ne change pas."
+    },
+    "gameLogs": {
+      "name": "Journaux du jeu",
+      "desc": "Ce que le jeu a écrit à chaque partie (les 10 dernières par jeu) : à lire, copier ou enregistrer.",
+      "button": "Voir les journaux"
+    },
+    "report": {
+      "name": "Signaler un bug",
+      "desc": "Envoie une description, des captures et le dernier journal au forum des bugs du serveur Discord.",
+      "button": "Signaler un bug"
+    },
+    "advancedNote": "Les journaux ne contiennent jamais tes sauvegardes ni ta cartouche : seulement ce que le jeu affiche pendant qu’il tourne."
+  },
+  "logs": {
+    "title": "Journaux",
+    "subtitle": "Ce que le jeu a écrit, un fichier par partie",
+    "none": "Pas encore de journal : il s’en écrit un à chaque partie lancée depuis le launcher.",
+    "truncated": "[…] Seule la fin du journal est affichée.",
+    "hint": "La dernière partie est en haut. La fin du journal, là où se voit un plantage, s’affiche d’abord.",
+    "copy": "Copier",
+    "save": "Enregistrer sous…",
+    "attach": "Joindre au rapport",
+    "folder": "Dossier",
+    "copied": "Journal copié",
+    "saved": "Journal enregistré",
+    "attached": "Journal joint au rapport"
+  },
+  "report": {
+    "title": "Signaler un bug",
+    "short": "Signaler un bug",
+    "subtitle": "Vers le forum des bugs du serveur Discord",
+    "titleField": "Titre",
+    "titlePlaceholder": "Ce qui ne va pas, en quelques mots",
+    "description": "Ce qui s’est passé",
+    "descriptionPlaceholder": "Ce que tu faisais, ce que tu attendais, ce que tu as vu à la place. Ça arrive à chaque fois ?",
+    "shots": "Captures ({{max}} au maximum)",
+    "dropShots": "Glisse, colle (Ctrl+V) ou clique pour choisir",
+    "removeShot": "Retirer",
+    "game": "Jeu",
+    "gameVersion": "Version du jeu",
+    "launcherVersion": "Version du launcher",
+    "platform": "Système",
+    "discordUser": "Pseudo Discord (facultatif)",
+    "discordPlaceholder": "Pour pouvoir te répondre",
+    "logs": "Joindre les journaux",
+    "noLog": "Pas encore de journal",
+    "logOf": "Partie du {{date}}",
+    "seeLogs": "Journaux",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "retry": "Réessayer",
+    "save": "Enregistrer le rapport",
+    "discord": "Serveur Discord",
+    "sent": "Rapport envoyé, merci ! Il est sur le serveur Discord.",
+    "failed": "Le rapport n’a pas pu être envoyé",
+    "failedText": "{{error}}. Enregistre le rapport et poste le .zip dans le forum des bugs sur Discord.",
+    "offline": "Cette version ne peut pas envoyer de rapport. Enregistre-le en .zip et poste-le dans le forum des bugs sur Discord.",
+    "savedZip": "Rapport enregistré",
+    "privacy": "Envoyé : le contenu de ce formulaire, les images, le journal et un numéro au hasard qui limite le spam. Rien d’autre sur ton ordinateur."
   },
   "news": {
     "title": "Nouveautés",
@@ -768,7 +831,10 @@
   "dialogs": {
     "saveFilter": "Sauvegarde",
     "cartridgeFilter": "Cartouche Nintendo DS",
-    "modFilter": "Mod (.zip)"
+    "modFilter": "Mod (.zip)",
+    "logFilter": "Journal",
+    "reportFilter": "Rapport de bug (.zip)",
+    "pictureFilter": "Image"
   },
   "editor": {
     "title": "Éditeur",
@@ -1103,6 +1169,22 @@
       "ie1": "Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore",
       "closeGame": "Fermez le jeu avant de modifier une sauvegarde",
       "regionNotChecked": "Les sauvegardes de cette cartouche ne se modifient pas encore : leur format n’est vérifié que sur les cartouches françaises"
+    },
+    "logs": {
+      "notALog": "« {{name}} » n’est pas un journal du jeu",
+      "exportFailed": "Impossible de copier vers {{path}} : {{detail}}",
+      "copyFailed": "Impossible de copier le journal : {{detail}}"
+    },
+    "report": {
+      "noTitle": "Le rapport a besoin d’un titre",
+      "tooManyShots": "{{max}} captures au maximum",
+      "badShot": "{{name}} n’est pas une image PNG, JPEG ou WebP",
+      "shotTooBig": "{{name}} dépasse {{max}} Mo",
+      "notConfigured": "Cette version ne peut pas envoyer de rapport : enregistre-le et poste-le sur Discord",
+      "network": "Impossible d’envoyer le rapport : {{detail}}",
+      "tooMany": "Trop de rapports depuis cet ordinateur : réessaie dans quelques minutes",
+      "refused": "Le rapport a été refusé (erreur {{status}})",
+      "zipFailed": "Impossible d’écrire {{path}} : {{detail}}"
     }
   },
   "search": {

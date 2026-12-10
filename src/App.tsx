@@ -18,7 +18,7 @@ import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
 import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, gameName, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
-import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
+import { Backups, BugReport, Confirm, Logs, Prompt, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { DeletedMods, DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -34,6 +34,13 @@ import { cartridgeLanguages, saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
 import { takeGameChoice } from "./lib/pad";
+import type { LogFile } from "./data/source";
+import { mockReportDraft } from "./data/mock";
+
+/** In the browser, "?logs" opens the logs window, "?bug" the bug report ("?bug=filled": filled
+ *  in, with a screenshot), for screenshots. */
+const toolParams = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
+const startTool = inTauri ? null : toolParams.has("logs") ? "logs" : toolParams.has("bug") ? "report" : null;
 
 type Menu = "save" | "lang" | "game" | "music" | null;
 
@@ -117,6 +124,12 @@ export default function App() {
   };
   // Managing saves: each action reads the list again, picks the new save, and says what happened.
   const [note, setNote] = useState<Note | null>(null);
+  // The game's logs and the bug report (Settings › Advanced, the footer): the logs window opened
+  // from the report joins the log chosen to it.
+  const [report, setReport] = useState<{ log?: LogFile | null; draft?: ReportDraft } | null>(startTool === "report" && toolParams.get("bug") !== "filled" ? {} : null);
+  useEffect(() => { if (startTool === "report" && toolParams.get("bug") === "filled") void mockReportDraft().then((draft) => setReport({ draft })); }, []);
+  const [logs, setLogs] = useState<{ start?: string } | null>(startTool === "logs" ? {} : null);
+  const openTool = (tool: "logs" | "report") => (tool === "logs" ? setLogs({}) : setReport({}));
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
   const [uninstalling, setUninstalling] = useState<Mod | null>(null);
   const [renaming, setRenaming] = useState<Save | null>(null);
@@ -396,9 +409,9 @@ export default function App() {
         deleted={deletedMods?.length ?? 0} onDeleted={() => setModBin(true)} />}
       {page === "editor" && <Editor game={game} onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} game={game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
-        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} />}
+        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onTool={openTool} />}
 
-      <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
+      <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
@@ -453,6 +466,15 @@ export default function App() {
           text={t("backups.restoreText", { name: backups ? saveName(t, backups.save) : "" })}
           onOk={() => { const b = restoring; setRestoring(null); setBackups(null);
             restoreBackup(b.id).then((id) => reload(id)).then(() => setNote({ text: t("backups.restored") })).catch(fail); }} />
+      </>}
+      {report && <>
+        {!logs && <div className="veil" onClick={() => setReport(null)} />}
+        <BugReport hidden={!!logs} game={game} games={games} log={report.log} draft={report.draft} onNote={setNote} onClose={() => setReport(null)} onLogs={(start) => setLogs({ start })} />
+      </>}
+      {logs && <>
+        <div className="veil" onClick={() => setLogs(null)} />
+        <Logs games={games} start={logs.start} onNote={setNote} onClose={() => setLogs(null)}
+          onAttach={(l) => { setLogs(null); setReport((r) => ({ ...r, log: l })); setNote({ text: t("logs.attached") }); }} />
       </>}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
