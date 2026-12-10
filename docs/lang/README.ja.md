@@ -12,7 +12,7 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
   <img src="../../assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2 フランス版">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
-  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Decomp Buddy に掲載"></a>
+  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Decomp Buddy でインストール"></a>
 </p>
 
 <p align="center">

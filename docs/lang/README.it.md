@@ -12,7 +12,7 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 e 11">
   <img src="../../assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, versione francese">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Unisciti al server Discord"></a>
-  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Presente su Decomp Buddy"></a>
+  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installa con Decomp Buddy"></a>
 </p>
 
 <p align="center">
