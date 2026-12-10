@@ -66,6 +66,45 @@
   <br><sub>Ultra-large 21:9 avec la 3D en écran large (expérimentale).</sub>
 </p>
 
+### De près
+
+<p align="center"><sub>Chaque carré coloré agrandi sans lissage : la DS (×1) à gauche, IE Recomp (3D ×4, SMAA, filtre net) à droite.</sub></p>
+
+<p align="center">
+  <img src="../media/zoom-match.webp" width="740" alt="Un match contre Epsilon, trois endroits agrandis : DS contre IE Recomp">
+  <br><sub>Une technique spéciale en match.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-field.webp" width="740" alt="La rue ouest d'Ehime, trois endroits agrandis : DS contre IE Recomp">
+  <br><sub>Ehime, avec la 3D en écran large.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-relations.webp" width="740" alt="Le tableau des relations dans la caravane, trois endroits agrandis : DS contre IE Recomp">
+  <br><sub>Le tableau des relations (2D).</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-consoles.webp" width="740" alt="L'intérieur de la caravane, les deux consoles et un siège agrandis : DS contre IE Recomp">
+  <br><sub>Dans la Caravane Inazuma : les consoles et les sièges.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-trophy.webp" width="740" alt="L'équipe autour du trophée du Football Frontier, le trophée, le but et un projecteur agrandis : DS contre IE Recomp">
+  <br><sub>Le trophée du Football Frontier, au début du jeu.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-shop-wide.webp" width="740" alt="Un magasin de sport à Osaka en 16:9, ballons et chaussures agrandis : DS contre IE Recomp">
+  <br><sub>Un magasin de sport à Osaka, en 16:9 avec la 3D en écran large.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/aa-modes.webp" width="740" alt="Le même coin d'Ehime quatre fois : A SMAA et filtre linéaire, B SMAA et net, C FXAA et net, D sans anticrénelage et net">
+  <br><sub>Anticrénelage et filtre d'écran, agrandis ×1,5. B est le réglage des images ci-dessus.</sub>
+</p>
+
 > [!NOTE]
 > **Limites.** La 3D est dessinée par le processeur : au-delà de 1024 × 768 (×4), il faut plusieurs cœurs, alors baisse-la d'abord si le jeu ralentit. Le SMAA, le FXAA et le FSR 1 demandent Vulkan ou Direct3D 12 (le moteur de rendu Auto en prend un quand il peut). La 3D en écran large est expérimentale : seule la 3D s'élargit, la 2D (menus, texte, la carte) reste en 4:3, et ce que le jeu ne dessine pas hors de sa vue 4:3 (personnages, bouts de décor) manque sur les côtés. Détails : [guide du joueur](../player-guide.fr.md#limage).
 

@@ -68,6 +68,45 @@
   <br><sub>21:9 のウルトラワイドとワイドスクリーン 3D（実験的）。</sub>
 </p>
 
+### 拡大して見る
+
+<p align="center"><sub>色の枠をなめらかにせずに拡大: 左が DS（×1）、右が IE Recomp（3D ×4、SMAA、シャープフィルター）。</sub></p>
+
+<p align="center">
+  <img src="../media/zoom-match.webp" width="740" alt="エイリア学園イプシロンとの試合、3 か所を拡大: DS と IE Recomp">
+  <br><sub>試合中の必殺技。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-field.webp" width="740" alt="愛媛の西通り、3 か所を拡大: DS と IE Recomp">
+  <br><sub>愛媛（ワイドスクリーン 3D）。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-relations.webp" width="740" alt="キャラバンの人間関係の画面、3 か所を拡大: DS と IE Recomp">
+  <br><sub>人間関係の画面（2D）。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-consoles.webp" width="740" alt="キャラバンの中、2 台のコンソールと座席を拡大: DS と IE Recomp">
+  <br><sub>イナズマキャラバンの中: コンソールと座席。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-trophy.webp" width="740" alt="フットボールフロンティアのトロフィーを囲むチーム、トロフィー・ゴール・照明を拡大: DS と IE Recomp">
+  <br><sub>ゲーム冒頭、フットボールフロンティアのトロフィー。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-shop-wide.webp" width="740" alt="16:9 の大阪のスポーツ用品店、ボールと靴を拡大: DS と IE Recomp">
+  <br><sub>大阪のスポーツ用品店（16:9、ワイドスクリーン 3D）。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/aa-modes.webp" width="740" alt="愛媛の同じ場所を 4 通りで: A SMAA と線形、B SMAA とシャープ、C FXAA とシャープ、D アンチエイリアスなしとシャープ">
+  <br><sub>アンチエイリアスと画面フィルター（1.5 倍）。B が上の画像の設定です。</sub>
+</p>
+
 > [!NOTE]
 > **制限。** 3D はプロセッサーが描きます。1024 × 768（×4）を超えるとマルチコアが必要なので、ゲームが重いときはまずこれを下げてください。SMAA、FXAA、FSR 1 には Vulkan か Direct3D 12 が必要です（レンダラーの「オート」は使えるときにどちらかを選びます）。ワイドスクリーン 3D は実験的です。広がるのは 3D だけで、2D（メニュー、文字、マップ）は 4:3 のまま、ゲームが 4:3 の視野の外に描かないもの（キャラクター、背景の一部）は左右に表示されません。詳しくは[プレイヤーガイド](../player-guide.ja.md#画面)へ。
 

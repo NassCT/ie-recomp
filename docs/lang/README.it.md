@@ -68,6 +68,45 @@
   <br><sub>Ultralarga 21:9 con il 3D panoramico (sperimentale).</sub>
 </p>
 
+### Da vicino
+
+<p align="center"><sub>Ogni quadrato colorato ingrandito senza smussatura: il DS (×1) a sinistra, IE Recomp (3D ×4, SMAA, filtro nitido) a destra.</sub></p>
+
+<p align="center">
+  <img src="../media/zoom-match.webp" width="740" alt="Una partita contro Epsilon, tre punti ingranditi: DS contro IE Recomp">
+  <br><sub>Una tecnica speciale in partita.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-field.webp" width="740" alt="La strada ovest di Ehime, tre punti ingranditi: DS contro IE Recomp">
+  <br><sub>Ehime, con il 3D panoramico.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-relations.webp" width="740" alt="La rete delle relazioni nella carovana, tre punti ingranditi: DS contro IE Recomp">
+  <br><sub>La rete delle relazioni (2D).</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-caravan-consoles.webp" width="740" alt="L'interno della carovana, le due console e un sedile ingranditi: DS contro IE Recomp">
+  <br><sub>Nella Carovana Inazuma: le console e i sedili.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-trophy.webp" width="740" alt="La squadra intorno al trofeo del Football Frontier, il trofeo, la porta e un riflettore ingranditi: DS contro IE Recomp">
+  <br><sub>Il trofeo del Football Frontier, all'inizio del gioco.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/zoom-shop-wide.webp" width="740" alt="Un negozio di articoli sportivi a Osaka in 16:9, palloni e scarpe ingranditi: DS contro IE Recomp">
+  <br><sub>Un negozio di articoli sportivi a Osaka, in 16:9 con il 3D panoramico.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/aa-modes.webp" width="740" alt="Lo stesso angolo di Ehime quattro volte: A SMAA e filtro lineare, B SMAA e nitido, C FXAA e nitido, D senza antialiasing e nitido">
+  <br><sub>Antialiasing e filtro dello schermo, ingranditi ×1,5. B è l’impostazione delle immagini qui sopra.</sub>
+</p>
+
 > [!NOTE]
 > **Limiti.** Il 3D è disegnato dal processore: oltre 1024 × 768 (×4) servono più core, quindi abbassalo per primo se il gioco rallenta. SMAA, FXAA e FSR 1 richiedono Vulkan o Direct3D 12 (il renderer Auto ne sceglie uno quando può). Il 3D panoramico è sperimentale: si allarga solo il 3D, il 2D (menu, testo, la mappa) resta in 4:3, e ciò che il gioco non disegna fuori dalla sua vista 4:3 (personaggi, pezzi di scenario) manca ai lati. Dettagli: [guida del giocatore](../player-guide.it.md#limmagine).
 

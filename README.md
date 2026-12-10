@@ -66,6 +66,45 @@
   <br><sub>Ultrawide 21:9 with widescreen 3D (experimental).</sub>
 </p>
 
+### Up close
+
+<p align="center"><sub>Each coloured square zoomed without smoothing: the DS (×1) on the left, IE Recomp (3D ×4, SMAA, sharp filter) on the right.</sub></p>
+
+<p align="center">
+  <img src="docs/media/zoom-match.webp" width="740" alt="A match against Epsilon, three spots zoomed: DS against IE Recomp">
+  <br><sub>A special technique in a match.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/zoom-field.webp" width="740" alt="Ehime's west street, three spots zoomed: DS against IE Recomp">
+  <br><sub>Ehime, with widescreen 3D.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/zoom-caravan-relations.webp" width="740" alt="The relations chart in the caravan, three spots zoomed: DS against IE Recomp">
+  <br><sub>The relations chart (2D).</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/zoom-caravan-consoles.webp" width="740" alt="Inside the caravan, the two consoles and a seat zoomed: DS against IE Recomp">
+  <br><sub>Inside the Inazuma Caravan: the consoles and the seats.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/zoom-trophy.webp" width="740" alt="The team around the Football Frontier trophy, the trophy, the goal and a floodlight zoomed: DS against IE Recomp">
+  <br><sub>The Football Frontier trophy, at the start of the game.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/zoom-shop-wide.webp" width="740" alt="A sports shop in Osaka in 16:9, balls and shoes zoomed: DS against IE Recomp">
+  <br><sub>A sports shop in Osaka, in 16:9 with widescreen 3D.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/media/aa-modes.webp" width="740" alt="The same corner of Ehime four times: A SMAA and linear filter, B SMAA and sharp, C FXAA and sharp, D no anti-aliasing and sharp">
+  <br><sub>Anti-aliasing and screen filter, enlarged ×1.5. B is the setting of the pictures above.</sub>
+</p>
+
 > [!NOTE]
 > **Limits.** The 3D is drawn by the processor: above 1024 × 768 (×4) it needs several cores, so lower it first if the game slows down. SMAA, FXAA and FSR 1 need Vulkan or Direct3D 12 (the Auto renderer picks one when it can). Widescreen 3D is experimental: only the 3D widens, the 2D (menus, text, the map) stays 4:3, and what the game does not draw outside its 4:3 view (characters, bits of scenery) is missing from the sides. Details: [player guide](docs/player-guide.md#picture).
 
