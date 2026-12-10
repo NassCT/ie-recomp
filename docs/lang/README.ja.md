@@ -8,15 +8,6 @@
 <p align="center">あなた自身のカートリッジから、DS のゲームを PC 向けに再構築。よりくっきり、よりなめらかに、改造もできます。</p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>ダウンロード</b></a> ·
-  <a href="https://github.com/NassCT/ie-recomp-engine"><b>エンジンのソースコード</b></a> ·
-  <a href="#遊び方">遊び方</a> · <a href="#ランチャー">ランチャー</a> · <a href="#ダウンロード">ダウンロード</a> · <a href="#ie-recomp-の特長">IE Recomp の特長</a> ·
-  <a href="../player-guide.ja.md">ガイド</a> · <a href="../faq.ja.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp/issues/new">問題を報告</a> ·
-  <a href="#ソースからビルド">ビルド</a> · <a href="#ie-recomp-を応援する">応援</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#クレジット">クレジット</a>
-</p>
-
-<p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp をダウンロード"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
   <img src="../../assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2 フランス版">
@@ -24,37 +15,89 @@
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Decomp Buddy に掲載"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>ダウンロード</b></a> ·
+  <a href="#遊び方">遊び方</a> · <a href="../player-guide.ja.md">プレイヤーガイド</a> · <a href="../faq.ja.md">FAQ</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">問題を報告</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> ·
+  <a href="https://github.com/NassCT/ie-recomp-engine">エンジンのソースコード</a>
+</p>
+
 <p align="center"><sub><a href="../../README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <b>日本語</b></sub></p>
 
 > 新しい翻訳のため、見直しを歓迎します。日本語ネイティブの方からの修正（Issue または Pull Request）をお待ちしています。内容に迷ったときは[英語版](../../README.md)が基準です。
 
+<p align="center">
+  <img src="../media/compare-field-ds.png" width="200" alt="DS の愛媛・西通り: 上画面にマップ、下画面に 3D の町、DS の解像度で">
+  <img src="../media/compare-field-recomp.webp" width="533" alt="IE Recomp の同じ場面: 16:9 のウィンドウいっぱいにくっきりした 3D の町、隅にマップ">
+  <br><sub><b>左:</b> DS（×1、本体と同じ2画面）。<b>右:</b> 同じ瞬間の IE Recomp: 3D ×4、SMAA、HD テキスト、16:9 のワイド配置とワイド画面の 3D。</sub>
+</p>
+
 **無料、アカウント不要、ゲームファイルのダウンロードなし。** 自分のカートリッジをランチャーに渡すと、数分で PC 用のゲームを構築します。その後はゲームの拠点として、セーブ、MOD、エディター、実績、スクリーンショット、操作設定、音楽を、日本語、英語、フランス語、イタリア語で使えます。
 
+- **よりくっきりした画面**: DS の最大 ×8 の解像度の 3D、なめらかなテクスチャ、SMAA、FXAA、AMD FSR 1、HD テキスト。
+- **画面に合わせた配置**: もう一方の画面を隅に置く 16:9 のワイドや 21:9 のウルトラワイド、ハイブリッド、上下、左右、1画面。ワイド画面の 3D（実験的）。
+- **好きな操作で**: キーボード、タッチスクリーンにはマウス、またはコントローラーだけでも。早送り、巻き戻し、ステートセーブ。
+- **ゲームのためのランチャー**: バックアップ付きのセーブ、セーブエディター、MOD、ゲームエディター、実績、ギャラリー、ゲームの音楽、Discord。
+
+## ビフォー・アフター
+
 <p align="center">
-  <img src="../media/launcher-home.webp" width="900" alt="IE Recomp ランチャー: つづきからボタンと選択中のセーブがあるホーム画面">
-  <br><sub>やめたところから再開。（ランチャーのサンプルデータ。ゲームの画像は含みません。）</sub>
+  <img src="../media/compare-match-ds.png" width="200" alt="DS のエイリア学園イプシロン戦: 下画面の必殺技">
+  <img src="../media/compare-match-recomp.webp" width="533" alt="IE Recomp の同じ必殺技、16:9 のウィンドウでくっきりした 3D">
+  <br><sub>試合中の必殺技（フランス版の « Pluie de météores »）。</sub>
 </p>
+
+<p align="center">
+  <img src="../media/compare-dialogue-ds.png" width="200" alt="DS の愛媛での会話、ゲームの小さな文字">
+  <img src="../media/compare-dialogue-recomp.webp" width="533" alt="IE Recomp の同じ会話: 高解像度で描き直した文字">
+  <br><sub>会話: HD テキストの MOD が、ゲームの文字を画面の解像度で描き直します。</sub>
+</p>
+
+<p align="center">
+  <img src="../media/widescreen-21-9.webp" width="740" alt="IE Recomp の 21:9 ウルトラワイド配置の愛媛: 左右に広がった 3D、隅にマップ">
+  <br><sub>21:9 のウルトラワイドとワイド画面の 3D（実験的）。</sub>
+</p>
+
+> [!NOTE]
+> **制限。** 3D はプロセッサーが描きます。×4 以上はマルチコアが必要なので、ゲームが重いときはまずこれを下げてください。SMAA、FXAA、FSR 1 には Vulkan か Direct3D 12 が必要です（グラフィックス API の「auto」は使えるときに選びます）。ワイド画面の 3D は実験的です。広がるのは 3D だけで、2D（メニュー、文字、マップ）は 4:3 のまま、ゲームが 4:3 の視野の外に描かないもの（キャラクター、背景の一部）は左右に表示されません。詳しくは[プレイヤーガイド](../player-guide.ja.md#画面)へ。
 
 ## 遊び方
 
-**必要なもの**: 自分で吸い出した DS カートリッジの `.nds` ファイル（zip でも可）。IE Recomp にはゲームのファイルは含まれず、ダウンロードもされません。ランチャーは次のカートリッジを認識します。地域ごとに別のバージョンとして専用のファイルを持つので、複数を並べて保存できます（FR、EU、IT、JP のバッジで、遊んでいるものがわかります）。
+**必要なもの**: 自分で吸い出した DS カートリッジの `.nds` ファイル（zip でも可）。IE Recomp にはゲームのファイルは含まれず、ダウンロードもされません。
 
 | ゲーム | カートリッジ（ゲームコード） |
 | --- | --- |
 | *Inazuma Eleven 2: Firestorm* | フランス版 *Tempête de Feu* `BEEF`、ヨーロッパ版 `BEEP` |
 | *Inazuma Eleven 2: Blizzard* | フランス版 *Tempête de Glace* `BEBF`、ヨーロッパ版 `BEBP` |
-| *Inazuma Eleven*（イナズマイレブン） | フランス版 `YEEF`、ヨーロッパ版 `YEEP`、イタリア版 `YEEI`（日本版 *イナズマイレブン* `YEEJ` は認識しますが、まだ対応していません） |
+| *Inazuma Eleven*（イナズマイレブン） | フランス版 `YEEF`、ヨーロッパ版 `YEEP`、イタリア版 `YEEI` |
 
-フランス版のカートリッジは完全に対応しています。ほかのカートリッジはすでに認識・保存でき、ゲームキットがその地域を構築できるようになりしだいプレイできます（ゲームメニューに「ゲームキット待ち」と表示され、アップデート後にランチャーが自動で構築します）。セーブエディターとエディターは、形式の確認が済むまで読み取り専用です。
+フランス版のカートリッジは完全に対応しています。ほかのカートリッジはすでに認識・保存でき、ゲームキットがその地域を構築できるようになりしだいプレイできます（そのときランチャーが自動で構築します）。日本版 *イナズマイレブン*（`YEEJ`）は認識しますが、まだ対応していません。地域ごとに別のバージョンとして専用のセーブ、設定、MOD を持ち、上部の**ゲーム**メニューで切り替えます。
 
-1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から（どのファイルかは[ダウンロード](#ダウンロード)を参照）、またはゲームカタログから（[ゲームカタログ](#ゲームカタログ)を参照）。
-2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。管理者権限は不要です。ゲームキットがまだない場合、ランチャーが先にダウンロードします（数 MB）。アーカイブ版にはすでに入っています。
-3. **カートリッジを渡す**: `.nds` ファイルをウィンドウにドラッグするか、「カートリッジを選択」をクリックします。ランチャーはファイルをチェックし（サイズと SHA-1）、自分のフォルダーにコピーして、PC 用のゲームを構築します。元のファイルはそのまま残ります。初回は数分かかります。Windows ではランチャーがコンパイラーを一度だけダウンロードし（約 190 MB）、Linux ではシステムの C++ コンパイラー（`g++` または `clang++`）を使います。
+1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)）。
+2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。
+3. **カートリッジを渡す**: `.nds` ファイルをウィンドウにドラッグします。ランチャーはファイルをチェックし、自分のフォルダーにコピーして、PC 用のゲームを構築します。初回は数分かかります（Windows ではコンパイラーを一度だけダウンロードします。約 190 MB）。
 4. **遊ぶ**: 「はじめから」「つづきから」、または DS やエミュレーターのセーブ（`.sav`）をインポートします。
 
-ゲーム、バージョン、地域ごとに専用のセーブ、設定、MOD、スクリーンショットがあり、上部の**ゲーム**メニューで切り替えます。同じゲームのヨーロッパ版とイタリア版のカートリッジは互いのセーブを読み込めます。
-
 ## ランチャー
+
+<p align="center">
+  <img src="../media/launcher-home.webp" width="400" alt="ホーム画面: つづきから、選択中のセーブ、Fire Storm の背景">
+  <img src="../media/launcher-saves.webp" width="400" alt="セーブタブ: セーブの一覧と、レベル、メンバー、時間、実績を表示した選択中のセーブ">
+  <br><sub>ホームとセーブ: ワンクリックで再開。各セーブの章、チーム、実績。</sub>
+</p>
+<p align="center">
+  <img src="../media/launcher-editor.webp" width="400" alt="エディタータブ: 名前、ポジション、属性、能力値を表示した選手">
+  <img src="../media/launcher-controls.webp" width="400" alt="設定の操作: 開いた DS 本体と、各ボタンのキー">
+  <br><sub>エディター（選手、必殺技、チーム、試合、アイテム、ショップ）と、DS の絵の上で設定する操作。</sub>
+</p>
+<p align="center">
+  <img src="../media/launcher-music.webp" width="400" alt="音楽プレイヤー: 各ゲームのメインテーマ、オープニング、エンディング">
+  <img src="../media/launcher-settings.webp" width="400" alt="設定のセーブ: バックアップとその容量">
+  <br><sub>カートリッジから読み込むゲームの音楽と、設定。（ランチャーのサンプルのセーブ、英語の画面。）</sub>
+</p>
+
+<details>
+<summary><b>ランチャーでできること</b></summary>
 
 | | |
 | --- | --- |
@@ -67,39 +110,42 @@
 | 🛠️ **エディター** | 選手、必殺技、チーム、ユニフォーム、ストーリーの試合、アイテム、ショップを、あなたのカートリッジから読み込み、共有できる MOD として保存します。 |
 | ⚙️ **設定** | ボタンアイコン（Xbox、PlayStation、Nintendo、キーボード）、バックアップ、ランチャーとゲームのテキストの言語、プレイ中のランチャーの動作、アップデート、フォルダー、Discord、クレジット。 |
 | 🎮 **操作** | 設定 › 操作では、開いた DS の各ボタンの横に、割り当てられたキーやコントローラーのボタンを表示します。クリックして新しいキーを押すだけです。早送り、巻き戻し、クイックセーブとクイックロード、スクリーンショット、フルスクリーンなどのショートカットも、キーボードとコントローラーの両方で設定できます。ゲームのポーズメニューも同じ設定を読み込みます。 |
-| 🎵 **音楽** | 音楽ボタンで、カートリッジを渡した各ゲーム（*Inazuma Eleven 2* と *Inazuma Eleven*、ゲームごとにまとめて表示）のメインテーマ、オープニング、エンディングを、あなたのカートリッジからデコードして再生します。キュー、シャッフル、リピート、音量。ゲーム中は鳴りません。 |
+| 🎵 **音楽** | カートリッジを渡した各ゲームのメインテーマ、オープニング、エンディングを、あなたのカートリッジからデコードして再生します。キュー、シャッフル、リピート、音量。ゲーム中は鳴りません。 |
 | 💬 **Discord** | プロフィールにプレイ中であることを表示し、章、場所、試合のスコアも表示します。 |
 | ⌨️ **キーボードとコントローラー** | ランチャー全体を、矢印キーまたは十字ボタン、Enter（A）、Esc（B）、Q / E（LB / RB）で操作できます。 |
 
-<p align="center">
-  <img src="../media/launcher-saves.webp" width="440" alt="セーブタブ: セーブの一覧と、レベル、メンバー、時間、実績を表示した選択中のセーブ">
-  &nbsp;
-  <img src="../media/launcher-editor.webp" width="440" alt="エディタータブ: 名前、ポジション、属性、能力値を表示した選手">
-  <br><sub>セーブとエディター。ランチャーのサンプルデータで表示しており、ゲームの画像は含みません。</sub>
-</p>
+ゲーム内では、ポーズメニュー（Esc）で画面、画面配置、サウンド、操作、早送り、巻き戻し、ステートセーブを設定します。
 
-ゲーム本体では: 最大 ×8 の 3D、なめらかなテクスチャ、60 fps の 3D（試作）、FSR 1 と SMAA、16:9 のワイド表示または上下表示、キーボードとゲームパッド、早送り、巻き戻し、ステートセーブ。すべてゲームのポーズメニュー（Esc）で設定します。
+</details>
 
 ## ダウンロード
 
-[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)の各ランチャーリリースには次のファイルがあります。ランチャーがダウンロードするファイルはすべて、使う前にリリースの SHA-256 チェックサムで確認されます。
+[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)の各リリースには、Windows のインストーラー（推奨。ワンクリックで**自動更新**）、Windows のポータブル版、Linux 版があります。ランチャーがダウンロードするファイルはすべて、リリースの SHA-256 チェックサムで確認されます。
+
+<details>
+<summary><b>どのファイルを選ぶか</b></summary>
 
 | ファイル | 内容 | アップデート |
 | --- | --- | --- |
 | `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` | **インストーラー**（Windows、推奨）: スタートメニューに登録、アンインストーラー付き | **自動更新**: ランチャーとゲームキットを**アップデート**のワンクリックで |
-| `IE-Recomp-Launcher-<バージョン>-Windows-x64-Portable.exe` | **ポータブル**の単一ファイル: ランチャーのみ、インストール不要 | **自動更新なし**: 新しいバージョンはリリースページからダウンロード |
+| `IE-Recomp-Launcher-<バージョン>-Windows-x64-Portable.exe` | **ポータブル**の単一ファイル: ランチャーのみ、インストール不要 | 自動更新なし: 新しいバージョンはリリースページからダウンロード |
 | `IE-Recomp-<バージョン>-Windows-x64.zip` | ポータブルアーカイブ: `IE-Recomp.exe`、ゲームキット（`sdk/`）、`recomplauncher.json`。好きな場所に展開 | 自動更新なし（ゲームカタログが更新） |
 | `IE-Recomp-<バージョン>-Linux-x64.AppImage` | Linux 用、ポータブル、ゲームキット入り | 自動更新なし（ゲームカタログが更新） |
 | `IE-Recomp-<バージョン>-Linux-x64.tar.xz` | 同じものをフォルダーで: `AppRun` を起動 | 自動更新なし |
 | `IE-Recomp-Launcher-<バージョン>-SHA256.txt` | 上記ファイルのチェックサム | |
 
-**ポータブル版は自動で更新されません。** 新しいバージョンの確認もしません。設定 › アップデートに「ポータブル版: アップデートはオフです」と表示され、リリースページへのボタンがあります。ファイル名に `-Portable` を含むとき、横に `portable`（または `portable.txt`）というファイルがあるとき、上記のアーカイブのいずれか（横に `recomplauncher.json` か `sdk/` がある）のとき、または Windows でインストーラーからインストールされていないとき（横に `uninstall.exe` がない）、そのコピーはポータブル版として扱われます。自動で更新されるのはインストーラー版だけです。自動確認は設定 › ランチャーでオフにできます。
+**ポータブル版は自動で更新されず**、新しいバージョンの確認もしません（設定 › アップデートにその旨と、リリースページへのボタンが表示されます）。ファイル名に `-Portable` を含むとき、横に `portable`（または `portable.txt`）というファイルがあるとき、上記のアーカイブのいずれか（横に `recomplauncher.json` か `sdk/` がある）のとき、または Windows でインストーラーからインストールされていないとき（横に `uninstall.exe` がない）、そのコピーはポータブル版として扱われます。インストーラー版の自動確認は設定 › ランチャーでオフにできます。
+
+ゲームキットがまだない場合、ランチャーが先にダウンロードします（数 MB）。アーカイブ版にはすでに入っています。Linux では、ランチャーはシステムの C++ コンパイラー（`g++` または `clang++`）でゲームを構築します。
+
+</details>
 
 ### ゲームカタログ
 
-**[Quiver Launcher](https://quiverlauncher.com)** と **[RecompLauncher](https://recomplauncher.com)** は再コンパイル作品をインストールし、最新の状態に保ちます（IE Recomp は両方に申請中です）。ポータブルアーカイブをインストールし、`recomplauncher.json`（3つのゲーム、各地域のカートリッジ、下記のコマンド）を読み込み、カートリッジを求め、ゲームを一度構築してから起動します。この方法でインストールした IE Recomp は自分で更新することはなく、すべて（設定、セーブ、MOD、スクリーンショット、ログ、コピーしたカートリッジ、構築したゲーム）をカタログのデータフォルダーに保存します。どのカタログが管理しているかは設定 › アップデートに表示されます。
+**[Quiver Launcher](https://quiverlauncher.com)** と **[RecompLauncher](https://recomplauncher.com)** は再コンパイル作品をインストールし、最新の状態に保ちます（IE Recomp は両方に申請中です）。ポータブルアーカイブをインストールし、`recomplauncher.json` を読み込み、カートリッジを求め、ゲームを一度構築してから起動します。この方法でインストールした IE Recomp は自分で更新することはなく、すべてをカタログのデータフォルダーに保存します。どのカタログが管理しているかは設定 › アップデートに表示されます。
 
-同じプログラムでコマンドラインからも実行できます:
+<details>
+<summary><b>カタログが使うコマンドライン</b></summary>
 
 ```bash
 IE-Recomp --prepare --data <dir> --ie2firestorm=<cartridge.nds or .zip> [--ie2blizzard=…] [--ie1=…] [--dry-run]
@@ -109,15 +155,36 @@ IE-Recomp --help
 
 `--ie2firestorm`、`--ie2blizzard`、`--ie1` は、そのゲームのどの地域のカートリッジも受け付けます（ヘッダーで判別します）。複数の地域を残すため、それぞれに専用のオプションもあります（`--ie2firestorm-en`、`--ie2blizzard-en`、`--ie1en`、`--ie1it`）。`--prepare` はウィンドウなしでゲームを構築して進行状況を出力し、`--play` は選んだバージョンを最後のセーブで起動してゲームの終了コードを返します。詳細: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher)（英語）。
 
-## IE Recomp の特長
+</details>
 
-DS 本体やエミュレーターと比べて:
+## 開発状況
+
+| ゲーム | バージョン | 状態 |
+| --- | --- | --- |
+| **Inazuma Eleven 2: Fire Storm** と **Blizzard** | フランス版（`BEEF`、`BEBF`） | ✅ プレイ可能。変更のたびに、自動テストがストーリーを最初から第2章までプレイします。 |
+| **Inazuma Eleven** | フランス版（`YEEF`） | 🧪 IE2 と同じように準備され、専用のセーブ、設定、MOD、画像があります（ゲームキット 0.1.60 以降）。セーブエディターは IE1 のセーブにまだ対応していません。 |
+| **Inazuma Eleven 2**、**Inazuma Eleven** | ヨーロッパ版（`BEEP`、`BEBP`、`YEEP`）、イタリア版（`YEEI`） | 🧪 認識・保存済み。ゲームキットが各地域を構築できるようになればプレイ可能。エディターは読み取り専用。 |
+| **Inazuma Eleven** | 日本版（`YEEJ`） | ⛔ 認識はしますが、まだ対応していません。ランチャーはその旨を表示し、保存しません。 |
+| ほかの *イナズマイレブン* シリーズ | | 🔜 今後 |
+
+**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません）。**macOS**: 🔜 今後。
+
+バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/f9UvJyygQt) で教えてください。
+
+## しくみ
+
+DS のゲームは**静的再コンパイル**されます。各関数が ARM コードから C++ に一度だけ変換され、ランチャーがあなたの PC でコンパイルします。ゲームがやりとりする DS の部分（画面、2D と 3D、サウンド、タッチスクリーン、セーブ）は[エンジン](https://github.com/NassCT/ie-recomp-engine)内で再構築され、高解像度、フィルター、MOD など DS にはできないことが加わります。
+
+**ゲームがダウンロードされることはありません。** あなたのカートリッジから、あなたの PC 上で構築されます。このリポジトリには ROM もセーブも含まれず、ランチャーに表示されるゲームの画像、アイコン、音楽はあなた自身のカートリッジから読み込まれます。エンジンのコンパイル済み**ゲームキット**（変換ツールとランタイムのみ、ゲームデータなし）がこのリポジトリのリリースで公開されています。
+
+<details>
+<summary><b>DS 本体やエミュレーターとの比較</b></summary>
 
 | | ニンテンドーDS | エミュレーター | **IE Recomp** |
 | --- | --- | --- | --- |
 | 動作のしくみ | 本体 | プログラムが CPU を含む DS 全体を模倣 | **ゲーム自身のコードを PC 向けに変換** |
-| 画質 | 1画面 256 × 192 | エミュレーター次第 | **最大 ×8 の 3D、なめらかなテクスチャ、60 fps の 3D（試作）、FSR 1、SMAA** |
-| 画面 | 上下に2画面 | 多くは左右または上下 | **16:9 ワイドまたは上下、下画面を拡大** |
+| 画質 | 1画面 256 × 192 | エミュレーター次第 | **最大 ×8 の 3D、なめらかなテクスチャ、HD テキスト、SMAA、FSR 1** |
+| 画面 | 上下に2画面 | 多くは左右または上下 | **16:9 や 21:9 のワイド、ハイブリッド、上下、左右。ワイド画面の 3D（実験的）** |
 | セーブ | ゲーム内 | ゲーム内、ステートセーブ | **ゲーム内、ステートセーブ、巻き戻し、毎回プレイ前のバックアップ、セーブエディター** |
 | MOD と翻訳 | — | ファイルを手作業でパッチ | **MOD タブ、HD テキスト、HD テクスチャ、ゲームのテキストの翻訳** |
 | ゲームの改造 | — | ハックツール | **内蔵エディター: 選手、必殺技、チーム、試合、アイテム、ショップ** |
@@ -125,41 +192,20 @@ DS 本体やエミュレーターと比べて:
 | アップデート | — | 手作業 | **インストーラーならワンクリック、全ファイルを確認** |
 | ゲームの入手 | 自分のカートリッジ | 自分で用意するファイル | **自分のカートリッジから PC 上で構築。何もダウンロードしません** |
 
-## 開発状況
-
-| ゲーム | バージョン | 状態 |
-| --- | --- | --- |
-| **Inazuma Eleven 2: Fire Storm** | フランス版（`BEEF`） | ✅ プレイ可能。変更のたびに、自動テストがストーリーを最初から第2章までプレイします。 |
-| **Inazuma Eleven 2: Blizzard** | フランス版（`BEBF`） | ✅ プレイ可能（Fire Storm と同じゲームコード）。 |
-| **Inazuma Eleven** | フランス版（`YEEF`） | 🧪 IE2 と同じように認識・準備され、専用のセーブ、設定、MOD、画像があります。ゲームキット 0.1.60 以降が必要です。セーブエディターは IE1 のセーブにまだ対応していません。 |
-| **Inazuma Eleven 2: Firestorm、Blizzard** | ヨーロッパ版（`BEEP`、`BEBP`） | 🧪 認識・保存済み。ゲームキットがヨーロッパ版を構築できるようになればプレイ可能。エディターは読み取り専用。 |
-| **Inazuma Eleven** | ヨーロッパ版、イタリア版（`YEEP`、`YEEI`） | 🧪 認識・保存済み。ゲームキットが各地域を構築できるようになればプレイ可能。エディターは読み取り専用。 |
-| **Inazuma Eleven** | 日本版（`YEEJ`） | ⛔ 認識はしますが、まだ対応していません。ランチャーはその旨を表示し、保存しません。 |
-| ほかの *イナズマイレブン* シリーズ | | 🔜 今後 |
-
-| システム | 状態 |
-| --- | --- |
-| **Windows 10 / 11** | ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ |
-| **Linux** | 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません） |
-| **macOS** | 🔜 今後 |
-
-バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/f9UvJyygQt) で教えてください。
-
-## しくみ
-
-DS のゲームは**静的再コンパイル**されます。各関数が ARM コードから C++ に一度だけ変換され、ランチャーがあなたの PC でコンパイルします。ゲームがやりとりする DS の部分（画面、2D と 3D、サウンド、タッチスクリーン、セーブ）はエンジン内で再構築され、高解像度、フィルター、MOD など DS にはできないことが加わります。
-
-**ゲームがダウンロードされることはありません。** あなたのカートリッジから、あなたの PC 上で構築されます。このリポジトリには ROM もセーブも含まれず、ランチャーに表示されるゲームの画像、アイコン、音楽はあなた自身のカートリッジから読み込まれます。エンジンは別のプロジェクトで、コンパイル済みの**ゲームキット**（変換ツールとランタイムのみ、ゲームデータなし）がこのリポジトリのリリースで公開されています。
+</details>
 
 ## 言語
 
-ランチャーは**英語**、**フランス語**、**イタリア語**、**日本語**に対応しています。対応カートリッジの言語はすべて、このプロジェクトの正式な言語です。初回起動時は、システムの言語がこれらのいずれかならその言語を、そうでなければ英語を使います。設定 › 言語で変更できます（ゲームのポーズメニューも変わります。イタリア語と日本語は次のゲームキットで対応し、それより古いキットでは英語で表示されます）。ゲーム本編のテキストはカートリッジの言語のままで、翻訳 MOD で変更できます。イタリア語と日本語の翻訳は新しいため、ネイティブスピーカーの方からの修正（Issue または Pull Request）を歓迎します。
-
-プログラミングの知識がなくても、誰でもランチャーに言語を追加できます。`src/i18n/locales/en.json` をコピーして翻訳し、`npm run check-i18n` で確認してください（[手順](../adding-a-language.md)、英語）。次の候補はドイツ語とスペイン語で、まだカタログはありません。
+ランチャーは**英語**、**フランス語**、**イタリア語**、**日本語**に対応しています。初回起動時はシステムの言語を使い、設定 › 言語で変更できます（ゲームのポーズメニューも変わります）。ゲーム本編のテキストはカートリッジの言語のままで、翻訳 MOD で変更できます。ネイティブスピーカーの方からの修正を歓迎します。プログラミングの知識がなくても、誰でも[言語を追加](../adding-a-language.md)（英語）できます。
 
 ## ソースからビルド
 
-ランチャーは [Tauri 2](https://tauri.app)（Rust）と React、TypeScript で作られています。[Node.js](https://nodejs.org) 20 以降と [Rust](https://rustup.rs) が必要です。Linux では Tauri のライブラリ（`libwebkit2gtk-4.1-dev`、`libsoup-3.0-dev`、`librsvg2-dev`）も必要です。
+ランチャーは [Tauri 2](https://tauri.app)（Rust）と React、TypeScript で作られています。フォルダー、環境変数、リリースの手順、コードの構成: [docs/development.md](../development.md)（英語）。貢献: [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+
+<details>
+<summary><b>コマンド</b></summary>
+
+[Node.js](https://nodejs.org) 20 以降と [Rust](https://rustup.rs) が必要です。Linux では Tauri のライブラリ（`libwebkit2gtk-4.1-dev`、`libsoup-3.0-dev`、`librsvg2-dev`）も必要です。
 
 ```bash
 npm install
@@ -171,11 +217,13 @@ npm run build                      # the production interface (dist/)
 npm run tauri build                # the full application (and its installer on Windows)
 ```
 
-`IE_RECOMP_DIR=<フォルダー>` ですべてを1つのフォルダーにまとめ、`IE_RECOMP_DEV_KIT=<キットの .zip またはフォルダー>` で自分でビルドしたゲームキットを試せます。フォルダー、環境変数、リリースの手順、コードの構成: [docs/development.md](../development.md)（英語）。貢献: [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+`IE_RECOMP_DIR=<フォルダー>` ですべてを1つのフォルダーにまとめ、`IE_RECOMP_DEV_KIT=<キットの .zip またはフォルダー>` で自分でビルドしたゲームキットを試せます。
+
+</details>
 
 ## ヘルプ
 
-[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [困ったときは](../player-guide.ja.md#困ったときは) · [言語を追加](../adding-a-language.md) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [困ったときは](../player-guide.ja.md#困ったときは) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
 
 <details>
 <summary><b>ファイルの保存場所</b></summary>
@@ -203,10 +251,10 @@ npm run tauri build                # the full application (and its installer on 
 ## クレジット
 
 - 再コンパイルは matheus2x による [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp)（MIT ライセンス）から始まり、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）を使っています。
-- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、AMD FidelityFX FSR 1、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
+- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、AMD FidelityFX FSR 1、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
 
 ## ライセンス
 
-ランチャーのコードは [MIT ライセンス](../../LICENSE)です。*イナズマイレブン* は株式会社レベルファイブに帰属します。ランチャーが表示するゲームの画像、アイコン、音楽はプレイヤー自身のカートリッジから読み込まれ、`src/assets/backgrounds/` の炎と氷の背景にはレベルファイブのキャラクターとロゴが描かれています。これらはいずれもこのライセンスの対象外です。
+ランチャーのコードは [MIT ライセンス](../../LICENSE)です。*イナズマイレブン* は株式会社レベルファイブに帰属します。ランチャーが表示するゲームの画像、アイコン、音楽はプレイヤー自身のカートリッジから読み込まれ、`src/assets/backgrounds/` の炎と氷の背景にはレベルファイブのキャラクターとロゴが描かれ、`docs/media/` のビフォー・アフターのスクリーンショットにはレベルファイブのゲームが写っています。これらはいずれもこのライセンスの対象外です。
 
 <sub>*イナズマイレブン* はレベルファイブのシリーズです。IE Recomp は非公式のファンプロジェクトであり、レベルファイブおよび任天堂とは関係ありません。ゲームのデータは一切提供しません。自分のカートリッジが必要です。</sub>

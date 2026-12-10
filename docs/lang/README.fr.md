@@ -8,15 +8,6 @@
 <p align="center">Le jeu DS reconstruit pour ton ordinateur depuis ta propre cartouche : plus net, plus fluide, modifiable.</p>
 
 <p align="center">
-  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
-  <a href="https://github.com/NassCT/ie-recomp-engine"><b>Code du moteur</b></a> ·
-  <a href="#comment-jouer">Comment jouer</a> · <a href="#le-launcher">Le launcher</a> · <a href="#téléchargements">Téléchargements</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
-  <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> ·
-  <a href="#compiler-depuis-les-sources">Compiler</a> · <a href="#soutenir-ie-recomp">Soutenir</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#crédits">Crédits</a>
-</p>
-
-<p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
   <img src="../../assets/badges/jeu-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, version française">
@@ -24,45 +15,87 @@
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Listed on Decomp Buddy"></a>
 </p>
 
-<!-- Badges de dons : remplacer chaque #soutenir-ie-recomp par ta page (liens dans la partie Soutenir). -->
 <p align="center">
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/sponsor-ea4aaa.svg" alt="Sponsor sur GitHub"></a>
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/buy-me-a-coffee-ffdd00.svg" alt="Buy me a coffee"></a>
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/ko-fi-ff5e5b.svg" alt="Ko-fi"></a>
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/paypal-003087.svg" alt="PayPal"></a>
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/patreon-000.svg" alt="Patreon"></a>
-  <a href="#soutenir-ie-recomp"><img src="../../assets/badges/stripe-635bff.svg" alt="Faire un don avec Stripe"></a>
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
+  <a href="#comment-jouer">Comment jouer</a> · <a href="../player-guide.fr.md">Guide du joueur</a> · <a href="../faq.fr.md">FAQ</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> ·
+  <a href="https://github.com/NassCT/ie-recomp-engine">Code du moteur</a>
 </p>
 
 <p align="center"><sub><a href="../../README.md">English</a> · <b>Français</b> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a></sub></p>
 
+<p align="center">
+  <img src="../media/compare-field-ds.png" width="200" alt="La rue ouest d'Ehime sur DS : la carte sur l'écran du haut, la ville en 3D sur l'écran du bas, à la résolution de la DS">
+  <img src="../media/compare-field-recomp.webp" width="533" alt="Le même moment dans IE Recomp : la ville en 3D nette sur une fenêtre 16:9, la carte dans un coin">
+  <br><sub><b>À gauche :</b> la DS (×1, les deux écrans comme sur la console). <b>À droite :</b> IE Recomp au même moment : 3D ×4, SMAA, texte HD, disposition large 16:9 avec la 3D en écran large.</sub>
+</p>
+
 **Gratuit, sans compte, aucun fichier du jeu à télécharger.** Donne ta propre cartouche au launcher et il construit le jeu pour ton PC, en quelques minutes. Ensuite, c'est ta base pour le jeu : sauvegardes, mods, éditeur, succès, captures d'écran, commandes et musique, en français, en anglais, en italien ou en japonais.
 
+- **Une image plus nette** : 3D jusqu'à ×8 la résolution de la DS, textures lissées, SMAA, FXAA, AMD FSR 1 et texte HD.
+- **Ton écran, ta disposition** : large 16:9 ou ultra-large 21:9 avec l'autre écran dans un coin, hybride, superposés, côte à côte ou un seul écran ; 3D en écran large (expérimentale).
+- **Joue comme tu veux** : clavier, souris sur l'écran tactile ou manette seule ; avance rapide, retour en arrière et états sauvegardés.
+- **Un launcher fait pour le jeu** : sauvegardes avec copies de sécurité, éditeur de sauvegarde, mods, éditeur du jeu, succès, galerie, musique du jeu et Discord.
+
+## Avant et après
+
 <p align="center">
-  <img src="../media/launcher-home.webp" width="900" alt="Le launcher IE Recomp : l'accueil avec le bouton Continuer et la sauvegarde choisie">
-  <br><sub>Reprends ta partie là où tu l'as laissée. (Données d'exemple du launcher, aucune image du jeu.)</sub>
+  <img src="../media/compare-match-ds.png" width="200" alt="Un match contre Epsilon sur DS : une technique spéciale sur l'écran du bas">
+  <img src="../media/compare-match-recomp.webp" width="533" alt="La même technique dans IE Recomp, en 3D nette sur une fenêtre 16:9">
+  <br><sub>Une technique spéciale en match (« Pluie de météores »).</sub>
 </p>
+
+<p align="center">
+  <img src="../media/compare-dialogue-ds.png" width="200" alt="Un dialogue à Ehime sur DS, avec les petites lettres du jeu">
+  <img src="../media/compare-dialogue-recomp.webp" width="533" alt="Le même dialogue dans IE Recomp : les lettres redessinées en haute résolution">
+  <br><sub>Un dialogue : le mod de texte HD redessine les lettres du jeu à la résolution de ton écran.</sub>
+</p>
+
+<p align="center">
+  <img src="../media/widescreen-21-9.webp" width="740" alt="Ehime dans la disposition ultra-large 21:9 d'IE Recomp : la 3D élargie des deux côtés, la carte dans un coin">
+  <br><sub>Ultra-large 21:9 avec la 3D en écran large (expérimentale).</sub>
+</p>
+
+> [!NOTE]
+> **Limites.** La 3D est dessinée par le processeur : à partir de ×4, il faut plusieurs cœurs, alors baisse-la d'abord si le jeu ralentit. Le SMAA, le FXAA et le FSR 1 demandent Vulkan ou Direct3D 12 (l'API graphique « auto » les choisit quand elle peut). La 3D en écran large est expérimentale : seule la 3D s'élargit, la 2D (menus, texte, la carte) reste en 4:3, et ce que le jeu ne dessine pas hors de sa vue 4:3 (personnages, bouts de décor) manque sur les côtés. Détails : [guide du joueur](../player-guide.fr.md#limage).
 
 ## Comment jouer
 
-**Ce qu'il te faut** : ta propre copie d'une cartouche DS, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé. Le launcher reconnaît ces cartouches ; chaque région est une version à part, avec ses propres fichiers, donc tu peux en garder plusieurs côte à côte (un badge, FR, EU, IT ou JP, indique celle à laquelle tu joues).
+**Ce qu'il te faut** : ta propre copie d'une cartouche DS, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé.
 
 | Jeu | Cartouches (code du jeu) |
 | --- | --- |
 | *Inazuma Eleven 2 : Tempête de Feu* | française `BEEF`, européenne *Firestorm* `BEEP` |
 | *Inazuma Eleven 2 : Tempête de Glace* | française `BEBF`, européenne *Blizzard* `BEBP` |
-| *Inazuma Eleven* | française `YEEF`, européenne `YEEP`, italienne `YEEI` (la japonaise *イナズマイレブン* `YEEJ` est reconnue, pas encore prise en charge) |
+| *Inazuma Eleven* | française `YEEF`, européenne `YEEP`, italienne `YEEI` |
 
-Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui ; chacune devient jouable dès que le kit du jeu construit sa région (le menu Jeu l'indique, « attend son kit du jeu » ; le launcher la construit tout seul après la mise à jour). Leur éditeur de sauvegarde et leur éditeur restent en lecture seule tant que leur format n'est pas vérifié.
+Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui, et deviennent jouables dès que le kit du jeu construit leur région (le launcher les construit alors tout seul). La japonaise *イナズマイレブン* (`YEEJ`) est reconnue, pas encore prise en charge. Chaque région est une version à part, avec ses propres sauvegardes, réglages et mods : le menu **Jeu** en haut passe de l'une à l'autre.
 
-1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) (quel fichier : voir [Téléchargements](#téléchargements)), ou depuis un catalogue de jeux (voir [Catalogues de jeux](#catalogues-de-jeux)).
-2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur. S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques Mo) ; les archives l'ont déjà.
-3. **Donne ta cartouche** : glisse le fichier `.nds` sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie (taille et SHA-1), la copie dans son propre dossier et construit le jeu pour ton PC ; ton fichier reste où il est. La première fois prend quelques minutes : sous Windows, le launcher télécharge une fois le compilateur (environ 190 Mo) ; sous Linux, il utilise le compilateur C++ du système (`g++` ou `clang++`).
+1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) : la plupart des joueurs prennent l'installateur, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([les autres fichiers](#téléchargements)).
+2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ».
+3. **Donne ta cartouche** : glisse le fichier `.nds` sur la fenêtre. Le launcher la vérifie, la copie dans son propre dossier et construit le jeu pour ton PC. La première fois prend quelques minutes (sous Windows, il télécharge une fois le compilateur, environ 190 Mo).
 4. **Joue** : « Nouvelle partie », « Continuer », ou importe une sauvegarde (`.sav`) de ta DS ou d'un émulateur.
 
-Chaque jeu, chaque version et chaque région a ses propres sauvegardes, réglages, mods et captures d'écran : passe de l'un à l'autre avec le menu **Jeu** en haut. Les cartouches européennes et italienne d'un jeu lisent les sauvegardes les unes des autres.
-
 ## Le launcher
+
+<p align="center">
+  <img src="../media/launcher-home.webp" width="400" alt="L'accueil : Continuer, la sauvegarde choisie et le fond Tempête de Feu">
+  <img src="../media/launcher-saves.webp" width="400" alt="L'onglet Sauvegardes : la liste des sauvegardes et la sauvegarde choisie avec son niveau, son effectif, son temps et ses succès">
+  <br><sub>L'accueil et les sauvegardes : reprends en un clic ; chaque sauvegarde avec son chapitre, son équipe et ses succès.</sub>
+</p>
+<p align="center">
+  <img src="../media/launcher-editor.webp" width="400" alt="L'onglet Éditeur : un joueur avec son nom, son poste, son élément et ses statistiques">
+  <img src="../media/launcher-controls.webp" width="400" alt="Paramètres, Commandes : une console DS ouverte avec la touche de chacun de ses boutons">
+  <br><sub>L'éditeur (joueurs, techniques, équipes, matchs, objets, boutiques) et les commandes, réglées sur un dessin de la DS.</sub>
+</p>
+<p align="center">
+  <img src="../media/launcher-music.webp" width="400" alt="Le lecteur de musique : thème du titre, génériques de début et de fin de chaque jeu">
+  <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Sauvegardes : les copies de sécurité et la place qu'elles prennent">
+  <br><sub>La musique du jeu, lue dans ta cartouche, et les paramètres. (Sauvegardes d'exemple du launcher, interface en anglais.)</sub>
+</p>
+
+<details>
+<summary><b>Tout ce que fait le launcher</b></summary>
 
 | | |
 | --- | --- |
@@ -75,39 +108,42 @@ Chaque jeu, chaque version et chaque région a ses propres sauvegardes, réglage
 | 🛠️ **Éditeur** | Joueurs, techniques spéciales, équipes, tenues, matchs de l'histoire, objets et boutiques, lus dans ta cartouche et enregistrés en un mod à partager. |
 | ⚙️ **Paramètres** | Icônes des boutons (Xbox, PlayStation, Nintendo, clavier), copies de sécurité, langue du launcher et du texte du jeu, ce que fait le launcher pendant que tu joues, mises à jour, dossiers, Discord, crédits. |
 | 🎮 **Commandes** | Paramètres › Commandes dessine une console DS ouverte avec, à côté de chacun de ses boutons, la touche ou le bouton de manette associé : clique sur l'un d'eux et appuie sur la nouvelle touche. Aussi les raccourcis du portage (avance rapide, retour en arrière, sauvegarde et chargement rapides, capture d'écran, plein écran…), au clavier et à la manette. Le menu pause du jeu lit les mêmes réglages. |
-| 🎵 **Musique** | Le bouton musique joue le thème du titre, le générique de début et celui de fin de chaque jeu dont tu as donné la cartouche (*Inazuma Eleven 2* et *Inazuma Eleven*, regroupés par jeu), décodés depuis ta propre cartouche : file d'attente, lecture aléatoire, boucle et volume. Silencieux pendant que le jeu tourne. |
+| 🎵 **Musique** | Le thème du titre, le générique de début et celui de fin de chaque jeu dont tu as donné la cartouche, décodés depuis ta propre cartouche : file d'attente, lecture aléatoire, boucle et volume. Silencieux pendant que le jeu tourne. |
 | 💬 **Discord** | Ton profil montre que tu joues, puis le chapitre, le lieu et le score de ton match. |
 | ⌨️ **Clavier et manette** | Tout le launcher se pilote avec les flèches ou la croix directionnelle, Entrée (A), Échap (B) et Q / E (LB / RB). |
 
-<p align="center">
-  <img src="../media/launcher-saves.webp" width="440" alt="L'onglet Sauvegardes : la liste des sauvegardes et la sauvegarde choisie avec son niveau, son effectif, son temps et ses succès">
-  &nbsp;
-  <img src="../media/launcher-editor.webp" width="440" alt="L'onglet Éditeur : un joueur avec son nom, son poste, son élément et ses statistiques">
-  <br><sub>Les sauvegardes et l'éditeur, avec les données d'exemple du launcher et sans image du jeu.</sub>
-</p>
+Dans le jeu, le menu pause (Échap) règle l'image, la disposition des écrans, le son, les commandes, l'avance rapide, le retour en arrière et les états sauvegardés.
 
-Dans le jeu lui-même : 3D jusqu'à ×8, textures lissées, 3D à 60 images/s (prototype), FSR 1 et SMAA, écrans en 16:9 large ou empilés, clavier et manette, avance rapide, retour en arrière et états sauvegardés, le tout réglé dans le menu pause du jeu (Échap).
+</details>
 
 ## Téléchargements
 
-Chaque version du launcher sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) contient ces fichiers. Chaque fichier que le launcher télécharge est vérifié avec les sommes de contrôle SHA-256 de la version avant d'être utilisé.
+Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) contient un installateur Windows (conseillé : il **se met à jour tout seul** en un clic), des fichiers portables pour Windows et des versions Linux. Chaque fichier que le launcher télécharge est vérifié avec les sommes de contrôle SHA-256 de la version.
+
+<details>
+<summary><b>Quel fichier</b></summary>
 
 | Fichier | Ce que c'est | Mises à jour |
 | --- | --- | --- |
 | `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installateur** (Windows, conseillé) : entrée dans le menu Démarrer, désinstallateur | **Se met à jour tout seul** : launcher et kit du jeu, un clic sur **Mise à jour** |
-| `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** en un seul fichier : le launcher seul, rien d'installé | **Pas de mise à jour automatique** : télécharge la nouvelle version sur la page des versions |
+| `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** en un seul fichier : le launcher seul, rien d'installé | Pas de mise à jour automatique : télécharge la nouvelle version sur la page des versions |
 | `IE-Recomp-<version>-Windows-x64.zip` | Archive portable : `IE-Recomp.exe`, le kit du jeu (`sdk/`) et `recomplauncher.json` ; à dézipper où tu veux | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
 | `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | La même chose en dossier : lance `AppRun` | Pas de mise à jour automatique |
 | `IE-Recomp-Launcher-<version>-SHA256.txt` | Les sommes de contrôle des fichiers ci-dessus | |
 
-**Les copies portables ne se mettent jamais à jour toutes seules.** Elles ne cherchent même pas de nouvelle version : Paramètres › Mises à jour indique « Version portable : les mises à jour sont désactivées », avec un bouton vers la page des versions. Une copie compte comme portable quand son nom de fichier contient `-Portable`, quand un fichier nommé `portable` (ou `portable.txt`) se trouve à côté, quand c'est l'une des archives ci-dessus (`recomplauncher.json` ou `sdk/` à côté), ou, sous Windows, quand elle n'a pas été installée par l'installateur (pas de `uninstall.exe` à côté). Seule la copie de l'installateur se met à jour toute seule ; tu peux désactiver sa vérification automatique dans Paramètres › Launcher.
+**Les copies portables ne se mettent jamais à jour toutes seules** et ne cherchent même pas de nouvelle version (Paramètres › Mises à jour l'indique, avec un bouton vers la page des versions). Une copie compte comme portable quand son nom de fichier contient `-Portable`, quand un fichier nommé `portable` (ou `portable.txt`) se trouve à côté, quand c'est l'une des archives ci-dessus (`recomplauncher.json` ou `sdk/` à côté), ou, sous Windows, quand elle n'a pas été installée par l'installateur (pas de `uninstall.exe` à côté). La vérification automatique de l'installateur se désactive dans Paramètres › Launcher.
+
+S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques Mo) ; les archives l'ont déjà. Sous Linux, le launcher construit le jeu avec le compilateur C++ du système (`g++` ou `clang++`).
+
+</details>
 
 ### Catalogues de jeux
 
-**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est en cours de soumission aux deux). Ils installent l'archive portable, lisent `recomplauncher.json` (les trois jeux, les cartouches de chaque région et les commandes ci-dessous), demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout (réglages, sauvegardes, mods, captures d'écran, journaux, la cartouche copiée, le jeu construit) dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
+**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est en cours de soumission aux deux). Ils installent l'archive portable, lisent `recomplauncher.json`, demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
 
-Le même programme le fait en ligne de commande :
+<details>
+<summary><b>La ligne de commande des catalogues</b></summary>
 
 ```bash
 IE-Recomp --prepare --data <dir> --ie2firestorm=<cartridge.nds or .zip> [--ie2blizzard=…] [--ie1=…] [--dry-run]
@@ -117,15 +153,36 @@ IE-Recomp --help
 
 `--ie2firestorm`, `--ie2blizzard` et `--ie1` prennent la cartouche de ce jeu dans n'importe quelle région (son en-tête dit laquelle) ; pour garder plusieurs régions, chacune a aussi sa propre option (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`). `--prepare` construit le jeu sans fenêtre et affiche des lignes de progression ; `--play` lance la version choisie avec sa dernière sauvegarde et renvoie le code de sortie du jeu. Détails : [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (en anglais).
 
-## Pourquoi IE Recomp
+</details>
 
-Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
+## Où en est le projet
+
+| Jeu | Version | État |
+| --- | --- | --- |
+| **Inazuma Eleven 2 : Tempête de Feu** et **Tempête de Glace** | françaises (`BEEF`, `BEBF`) | ✅ Jouables. Des tests automatiques jouent l'histoire du début jusqu'au chapitre 2 à chaque changement. |
+| **Inazuma Eleven** | française (`YEEF`) | 🧪 Préparé comme IE2, avec ses propres sauvegardes, réglages, mods et images (kit du jeu 0.1.60 ou plus récent). L'éditeur de sauvegarde ne modifie pas encore les sauvegardes d'IE1. |
+| **Inazuma Eleven 2**, **Inazuma Eleven** | européennes (`BEEP`, `BEBP`, `YEEP`), italienne (`YEEI`) | 🧪 Reconnues et gardées ; jouables dès que le kit du jeu construit chaque région. Éditeurs en lecture seule. |
+| **Inazuma Eleven** | japonaise (`YEEJ`) | ⛔ Reconnue, pas encore prise en charge : le launcher le dit et ne la garde pas. |
+| Les autres jeux *Inazuma Eleven* | | 🔜 Plus tard |
+
+**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs). **macOS** : 🔜 plus tard.
+
+Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/f9UvJyygQt).
+
+## Comment ça marche
+
+Le jeu DS est **recompilé statiquement** : chacune de ses fonctions est traduite une fois du code ARM vers du C++, puis compilée sur ton PC par le launcher. Les parties de la DS auxquelles le jeu parle (les écrans, la 2D et la 3D, le son, l'écran tactile, les sauvegardes) sont reconstruites dans le [moteur](https://github.com/NassCT/ie-recomp-engine), qui ajoute ce qu'une DS ne sait pas faire : haute résolution, filtres, mods.
+
+**Le jeu n'est jamais téléchargé.** Il est construit sur ton PC, depuis ta cartouche. Ce dépôt ne contient aucune ROM et aucune sauvegarde ; les images, icônes et musiques du jeu affichées dans le launcher sont lues dans ta propre cartouche. Le **kit du jeu** compilé du moteur (le traducteur, le runtime, aucune donnée du jeu) est publié dans les versions de ce dépôt.
+
+<details>
+<summary><b>Par rapport à une DS ou à un émulateur</b></summary>
 
 | | Nintendo DS | Émulateur | **IE Recomp** |
 | --- | --- | --- | --- |
 | Comment ça tourne | La console | Un programme imite toute la DS, processeur compris | **Le code du jeu lui-même, traduit pour ton PC** |
-| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×8, textures lissées, 3D à 60 images/s (prototype), FSR 1, SMAA** |
-| Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou empilés | **16:9 large ou empilés, écran du bas agrandi** |
+| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×8, textures lissées, texte HD, SMAA, FSR 1** |
+| Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou superposés | **Large 16:9 ou 21:9, hybride, superposés, côte à côte ; 3D en écran large (expérimentale)** |
 | Sauvegardes | Dans le jeu | Dans le jeu, états sauvegardés | **Dans le jeu, états sauvegardés, retour en arrière, une copie de sécurité avant chaque partie, un éditeur de sauvegarde** |
 | Mods et traductions | — | Patcher des fichiers à la main | **Un onglet Mods, texte HD, textures HD, traductions du texte du jeu** |
 | Modifier le jeu | — | Outils de hack | **Un éditeur intégré : joueurs, techniques, équipes, matchs, objets, boutiques** |
@@ -133,41 +190,20 @@ Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
 | Mises à jour | — | À la main | **Un clic avec l'installateur, chaque fichier vérifié** |
 | Avoir le jeu | Ta cartouche | Un fichier que tu fournis | **Ta cartouche, construite sur ton PC ; rien n'est téléchargé** |
 
-## Où en est le projet
-
-| Jeu | Version | État |
-| --- | --- | --- |
-| **Inazuma Eleven 2 : Tempête de Feu** | française (`BEEF`) | ✅ Jouable. Des tests automatiques jouent l'histoire du début jusqu'au chapitre 2 à chaque changement. |
-| **Inazuma Eleven 2 : Tempête de Glace** | française (`BEBF`) | ✅ Jouable (même code de jeu que Tempête de Feu). |
-| **Inazuma Eleven** | française (`YEEF`) | 🧪 Reconnu et préparé comme IE2, avec ses propres sauvegardes, réglages, mods et images ; demande le kit du jeu 0.1.60 ou plus récent. L'éditeur de sauvegarde ne modifie pas encore les sauvegardes d'IE1. |
-| **Inazuma Eleven 2 : Firestorm, Blizzard** | européennes (`BEEP`, `BEBP`) | 🧪 Reconnues et gardées ; jouables dès que le kit du jeu construit la version européenne. Éditeurs en lecture seule. |
-| **Inazuma Eleven** | européenne, italienne (`YEEP`, `YEEI`) | 🧪 Reconnues et gardées ; jouables dès que le kit du jeu construit chaque région. Éditeurs en lecture seule. |
-| **Inazuma Eleven** | japonaise (`YEEJ`) | ⛔ Reconnue, pas encore prise en charge : le launcher le dit et ne la garde pas. |
-| Les autres jeux *Inazuma Eleven* | | 🔜 Plus tard |
-
-| Système | État |
-| --- | --- |
-| **Windows 10 / 11** | ✅ Installateur, portable en un seul fichier, archive portable |
-| **Linux** | 🧪 AppImage et archive (encore peu essayées par les joueurs) |
-| **macOS** | 🔜 Plus tard |
-
-Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/f9UvJyygQt).
-
-## Comment ça marche
-
-Le jeu DS est **recompilé statiquement** : chacune de ses fonctions est traduite une fois du code ARM vers du C++, puis compilée sur ton PC par le launcher. Les parties de la DS auxquelles le jeu parle (les écrans, la 2D et la 3D, le son, l'écran tactile, les sauvegardes) sont reconstruites dans le moteur, qui ajoute ce qu'une DS ne sait pas faire : haute résolution, filtres, mods.
-
-**Le jeu n'est jamais téléchargé.** Il est construit sur ton PC, depuis ta cartouche. Ce dépôt ne contient aucune ROM et aucune sauvegarde ; les images, icônes et musiques du jeu affichées dans le launcher sont lues dans ta propre cartouche. Le moteur est un projet séparé ; son **kit du jeu** compilé (le traducteur, le runtime, aucune donnée du jeu) est publié dans les versions de ce dépôt.
+</details>
 
 ## Langues
 
-Le launcher est en **anglais**, en **français**, en **italien** et en **japonais** : chaque langue d'une cartouche prise en charge est une langue à part entière du projet. Au premier lancement, il prend la langue de ton système quand c'est l'une d'elles, sinon l'anglais ; Paramètres › Langue la change (ainsi que le menu pause du jeu ; l'italien et le japonais y arrivent avec le prochain kit du jeu, les kits plus anciens affichent l'anglais). Le texte du jeu lui-même reste dans la langue de ta cartouche ; les mods de traduction le changent. Les traductions italienne et japonaise sont nouvelles : les corrections de locuteurs natifs sont les bienvenues (un ticket ou une pull request).
-
-Tout le monde peut ajouter une langue au launcher, sans programmer : copie `src/i18n/locales/en.json`, traduis-le et vérifie-le avec `npm run check-i18n` ([mode d'emploi](../adding-a-language.md), en anglais). L'allemand et l'espagnol sont les prochains candidats ; ils n'ont pas encore de catalogue.
+Le launcher est en **anglais**, en **français**, en **italien** et en **japonais** : au premier lancement, il prend la langue de ton système, et Paramètres › Langue la change (ainsi que celle du menu pause du jeu). Le texte du jeu lui-même reste dans la langue de ta cartouche ; les mods de traduction le changent. Les corrections de locuteurs natifs sont les bienvenues, et tout le monde peut [ajouter une langue](../adding-a-language.md) (en anglais) sans programmer.
 
 ## Compiler depuis les sources
 
-Le launcher utilise [Tauri 2](https://tauri.app) (Rust) avec React et TypeScript. Il te faut [Node.js](https://nodejs.org) 20 ou plus récent et [Rust](https://rustup.rs) ; sous Linux, les bibliothèques de Tauri aussi (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
+Le launcher utilise [Tauri 2](https://tauri.app) (Rust) avec React et TypeScript. Les dossiers, les variables, le processus de publication et l'organisation du code : [docs/development.md](../development.md) (en anglais). Contribuer : [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+<details>
+<summary><b>Les commandes</b></summary>
+
+Il te faut [Node.js](https://nodejs.org) 20 ou plus récent et [Rust](https://rustup.rs) ; sous Linux, les bibliothèques de Tauri aussi (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
 
 ```bash
 npm install
@@ -179,11 +215,13 @@ npm run build                      # l'interface de production (dist/)
 npm run tauri build                # l'application complète (et son installateur sous Windows)
 ```
 
-`IE_RECOMP_DIR=<dossier>` garde tout dans un seul dossier ; `IE_RECOMP_DEV_KIT=<.zip ou dossier du kit>` teste un kit du jeu que tu as compilé. Les dossiers, les variables, le processus de publication et l'organisation du code : [docs/development.md](../development.md) (en anglais). Contribuer : [CONTRIBUTING.md](../../CONTRIBUTING.md).
+`IE_RECOMP_DIR=<dossier>` garde tout dans un seul dossier ; `IE_RECOMP_DEV_KIT=<.zip ou dossier du kit>` teste un kit du jeu que tu as compilé.
+
+</details>
 
 ## Aide
 
-[Guide du joueur](../player-guide.fr.md) ([English](../player-guide.md), [italiano](../player-guide.it.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.fr.md) ([English](../faq.md), [italiano](../faq.it.md), [日本語](../faq.ja.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Guide du joueur](../player-guide.fr.md) ([English](../player-guide.md), [italiano](../player-guide.it.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.fr.md) ([English](../faq.md), [italiano](../faq.it.md), [日本語](../faq.ja.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
 
 <details>
 <summary><b>Où sont tes fichiers</b></summary>
@@ -228,10 +266,10 @@ Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident 
 ## Crédits
 
 - La recompilation est partie d'[ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licence MIT), avec [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) et React. Polices : Kanit et Barlow Semi Condensed (SIL Open Font Licence). Licences complètes dans le dossier `licenses/` du kit du jeu.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) et React. Polices : Kanit et Barlow Semi Condensed (SIL Open Font Licence) ; le mod de texte HD utilise Atkinson Hyperlegible et Rubik (SIL Open Font Licence). Licences complètes dans le dossier `licenses/` du kit du jeu.
 
 ## Licence
 
-Le code du launcher est sous [licence MIT](../../LICENSE). *Inazuma Eleven* appartient à LEVEL-5 Inc. ; les images, icônes et musiques du jeu affichées par le launcher sont lues dans la propre cartouche du joueur, et les fonds de feu et de glace de `src/assets/backgrounds/` montrent les personnages et le logo de LEVEL-5 : rien de tout cela n'est couvert par cette licence.
+Le code du launcher est sous [licence MIT](../../LICENSE). *Inazuma Eleven* appartient à LEVEL-5 Inc. : les images, icônes et musiques du jeu affichées par le launcher sont lues dans la propre cartouche du joueur, les fonds de feu et de glace de `src/assets/backgrounds/` montrent les personnages et le logo de LEVEL-5, et les captures avant/après de `docs/media/` montrent le jeu de LEVEL-5. Rien de tout cela n'est couvert par cette licence.
 
 <sub>*Inazuma Eleven* est une série de LEVEL-5. IE Recomp est un projet de fans non officiel, sans lien avec LEVEL-5 ni Nintendo. Il ne fournit aucune donnée du jeu : il faut ta propre cartouche.</sub>

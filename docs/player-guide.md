@@ -62,12 +62,22 @@ The Gallery tab shows your screenshots (F12 in the game). With several versions,
 
 In the pause menu (Esc during the game), Display page; each change shows at once:
 
+- **Screen layout**: hybrid (16:9, both small screens on one side and the bottom screen enlarged; the default), stacked (as on the DS), side by side, a single screen, wide (16:9) or ultrawide (21:9). In wide and ultrawide the other screen is small, in a corner: drag it with the right mouse button and resize it with the wheel. F4 swaps the two screens.
+- **Widescreen 3D** (wide and ultrawide only, experimental): the 3D fills the whole width instead of showing bars (see the limits below).
 - **3D resolution**: ×1 is the DS's, ×2 (default) to ×8 sharpen the 3D. ×4 and above need a processor with several cores. **If the game slows down, lower it first.**
 - **Smoother 3D (60 fps)** (interpolated frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame late. Only with a 3D resolution above 1.
 - **Smooth textures**: the pictures on the 3D are filtered instead of showing their pixels (the DS does not filter). Only with a 3D resolution above 1; it costs a little more processor.
-- **Screen layout**: wide 16:9 (both small screens on one side, the bottom screen enlarged) or the two screens stacked.
 - **Filter**: nearest (sharp pixels), linear (smooth), sharp, or lcd (with the DS screen's grid).
 - **Graphics API**: auto is the right choice. Vulkan and Direct3D 12 (beta) add anti-aliasing (FXAA, SMAA) and AMD FSR 1 upscaling.
+
+**HD text** is a mod that comes with the game: pick its font in its options (the launcher's Mods tab or the pause menu's Mods page), Atkinson Hyperlegible or Rubik instead of « The game's letters ». It then draws the game's letters again at the window's resolution, with a 3D resolution above 1. Letters its font does not have (kana, kanji) stay as the game draws them.
+
+### Limits
+
+- **The 3D is drawn by the processor**, not the graphics card, whatever the API. Its cost grows with the square of the resolution: ×4 draws 16 times the pixels of ×1, ×8 64 times. On the developer's PC a frame took about 4 ms at ×1 and 11 ms at ×4 (a frame has 16.7 ms). The settings file (`resolution_3d` in `[video]` of the game's `.ini`) goes up to ×10; the menu stops at ×8.
+- **On the graphics card**: SMAA, FXAA and FSR 1 run there and cost little, but only with Vulkan or Direct3D 12 (« auto » picks one when the PC has it; with Direct3D 11 or OpenGL they stay off). They smooth the 3D only: the HUD and the text do not change. FXAA and FSR 1 also soften the pixel-art textures (faces, kits); SMAA touches them less. FSR 1 replaces the filter.
+- **Above ×1 only**: smooth textures, smoother 3D, HD text and HD textures do nothing at ×1, the DS's resolution.
+- **Widescreen 3D is experimental.** Only the 3D widens; the 2D (menus, dialogue boxes, the HUD, the top screen's map) stays 4:3 in the middle, its backgrounds carried on sideways, and 2D near the edges can be cut or smeared. The game does not draw what it thinks is off screen: characters and objects beyond its 4:3 view are missing from the sides and appear as they come into it, and the scenery can stop short (a black corner in a street at 21:9). Screens without 3D stay 4:3. Matches were not checked closely: players outside the 4:3 view are not drawn. The wider picture also costs more processor (a third more 3D at 16:9, three quarters more at 21:9).
 
 ## Home page background
 

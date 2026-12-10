@@ -62,12 +62,22 @@ L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions,
 
 Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changement se voit tout de suite :
 
+- **Disposition des écrans** : hybride (16:9, les deux petits écrans d'un côté et l'écran du bas agrandi ; par défaut), superposés (comme sur la DS), côte à côte, un seul écran, large (16:9) ou ultra-large (21:9). En large et ultra-large, l'autre écran est petit, dans un coin : déplace-le avec le bouton droit de la souris et change sa taille avec la molette. F4 échange les deux écrans.
+- **3D en écran large** (large et ultra-large seulement, expérimental) : la 3D remplit toute la largeur au lieu d'afficher des bandes (voir les limites plus bas).
 - **Résolution de la 3D** : ×1 est celle de la DS, ×2 (par défaut) à ×8 affinent la 3D. À partir de ×4, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
 - **3D plus fluide (60 i/s)** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement avec une résolution de la 3D au-dessus de ×1.
 - **Textures lissées** : les images de la 3D sont filtrées au lieu de montrer leurs pixels (la DS ne filtre pas). Seulement avec une résolution de la 3D au-dessus de ×1 ; demande un peu plus au processeur.
-- **Disposition des écrans** : écran large 16:9 (les deux petits écrans d'un côté, l'écran du bas agrandi) ou les deux écrans l'un sur l'autre.
 - **Filtre** : nearest (pixels nets), linear (lissé), sharp, ou lcd (avec la grille de l'écran DS).
 - **API graphique** : auto est le bon choix. Vulkan et Direct3D 12 (bêta) ajoutent l'anticrénelage (FXAA, SMAA) et l'agrandissement AMD FSR 1.
+
+Le **texte HD** est un mod livré avec le jeu : choisis sa police dans ses options (onglet Mods du launcher ou page Mods du menu pause), Atkinson Hyperlegible ou Rubik au lieu de « Les lettres du jeu ». Il redessine alors les lettres du jeu à la résolution de la fenêtre, avec une résolution de la 3D au-dessus de ×1. Les lettres que sa police n'a pas (kana, kanji) restent comme le jeu les dessine.
+
+### Les limites
+
+- **La 3D est dessinée par le processeur**, pas par la carte graphique, quelle que soit l'API. Son coût grandit avec le carré de la résolution : ×4 dessine 16 fois plus de pixels que ×1, ×8 64 fois plus. Sur le PC du développeur, une image prenait environ 4 ms en ×1 et 11 ms en ×4 (une image a 16,7 ms). Le fichier de réglages (`resolution_3d` dans `[video]` du `.ini` du jeu) monte jusqu'à ×10 ; le menu s'arrête à ×8.
+- **Sur la carte graphique** : le SMAA, le FXAA et le FSR 1 y tournent et coûtent peu, mais seulement avec Vulkan ou Direct3D 12 (« auto » en prend un quand le PC l'a ; avec Direct3D 11 ou OpenGL, ils restent coupés). Ils ne lissent que la 3D : l'interface et le texte ne changent pas. Le FXAA et le FSR 1 adoucissent aussi les textures en pixel art (visages, maillots) ; le SMAA les touche moins. Le FSR 1 remplace le filtre.
+- **Seulement au-dessus de ×1** : les textures lissées, la 3D plus fluide, le texte HD et les textures HD ne font rien en ×1, la résolution de la DS.
+- **La 3D en écran large est expérimentale.** Seule la 3D s'élargit ; la 2D (menus, bulles de dialogue, interface, la carte de l'écran du haut) reste en 4:3 au milieu, ses fonds prolongés sur les côtés, et la 2D près des bords peut être coupée ou étirée. Le jeu ne dessine pas ce qu'il croit hors de l'écran : les personnages et les objets au-delà de sa vue 4:3 manquent sur les côtés et apparaissent quand ils y entrent, et le décor peut s'arrêter net (un coin noir dans une rue en 21:9). Les écrans sans 3D restent en 4:3. Les matchs n'ont pas été vérifiés de près : les joueurs hors de la vue 4:3 ne sont pas dessinés. L'image plus large demande aussi plus au processeur (un tiers de 3D en plus en 16:9, trois quarts en plus en 21:9).
 
 ## Le fond de l'accueil
 
