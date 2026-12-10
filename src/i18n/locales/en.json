@@ -98,7 +98,6 @@
     "level": "Level",
     "import": "Import",
     "importSav": "Import a save (.sav)",
-    "folder": "Saves are kept in your data: Settings > Folders.",
     "selected": "Selected save",
     "members": "Roster",
     "time": "Time",
@@ -119,15 +118,42 @@
     "imported": "Save imported",
     "duplicated": "Save duplicated",
     "exported": "Save exported",
-    "deleted": "Save deleted (kept in saves/deleted)",
+    "deleted": "Save deleted (it can be put back)",
     "deleteTitle": "Delete this save?",
-    "deleteText": "“{{name}}” will be removed from the list. The file is kept in the saves/deleted folder: you can put it back by hand.",
+    "deleteText": "“{{name}}” will be removed from the list. The file is kept in the saves/deleted folder: you can put it back from this page.",
     "rename": "Rename",
     "renameTitle": "Rename this save",
     "renameText": "Leave empty to go back to the default name (player and chapter).",
     "renamed": "Save renamed",
     "copy": "Copy",
-    "copyN": "Copy {{n}}"
+    "copyN": "Copy {{n}}",
+    "openFolder": "Saves folder",
+    "deletedButton_one": "Deleted save ({{count}})",
+    "deletedButton_other": "Deleted saves ({{count}})",
+    "deletedTitle": "Deleted saves",
+    "deletedNone": "No deleted save.",
+    "deletedInfo": "Lv. {{level}} · {{time}} · last played {{when}}",
+    "deletedHint": "A deleted save is kept in the saves/deleted folder until you remove it there. Put back, it comes back to the list with its name and achievements; it never replaces another save.",
+    "restore": "Put back",
+    "restored": "“{{name}}” is back in the list",
+    "states": {
+      "button_one": "Quick save ({{count}})",
+      "button_other": "Quick saves ({{count}})",
+      "title": "Quick saves",
+      "none": "No quick save for this version yet. In the game, F5 (or the pause menu) makes one.",
+      "noMods": "Without mods",
+      "withMods": "With a set of mods ({{set}})",
+      "slot": "Slot {{n}}",
+      "damaged": "Damaged",
+      "deleteAll": "Delete all",
+      "deleteTitle": "Delete for good?",
+      "deleteText": "Slot {{n}} ({{set}}) will be erased. A quick save cannot be put back.",
+      "deleteAllText_one": "The {{count}} quick save of “{{set}}” will be erased. It cannot be put back.",
+      "deleteAllText_other": "The {{count}} quick saves of “{{set}}” will be erased. They cannot be put back.",
+      "deleted_one": "Quick save deleted",
+      "deleted_other": "{{count}} quick saves deleted",
+      "hint": "The quick saves of the version played (F5 / F9 in the game). Each set of mods that changes the game's files has its own slots: they come back when you turn the same mods on again. They take about 6 MB each."
+    }
   },
   "mods": {
     "title": "Mods",
@@ -667,7 +693,9 @@
       "exportFailed": "Could not copy to {{path}}: {{detail}}",
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "labelFailed": "Could not save the name: {{detail}}",
-      "closeGameToDelete": "Close the game before deleting a save"
+      "closeGameToDelete": "Close the game before deleting a save",
+      "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
+      "restoreFailed": "Could not put {{id}} back: {{detail}}"
     },
     "backups": {
       "sizeRange": "Safety copies can use from 50 MB to 1 GB, or be unlimited",
@@ -765,6 +793,11 @@
     "links": {
       "unknown": "Unknown link: {{name}}",
       "openFailed": "Could not open the link: {{detail}}"
+    },
+    "states": {
+      "notAState": "“{{id}}” is not a quick save of this version",
+      "deleteFailed": "Could not delete {{id}}: {{detail}}",
+      "closeGame": "Close the game before deleting a quick save"
     }
   },
   "search": {

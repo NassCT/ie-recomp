@@ -46,6 +46,7 @@ Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la 
 - **La sauvegarde du jeu** est celle que tu fais dans le jeu, comme sur DS. Elle est dans ton dossier de données (`saves/`) et passe les mises à jour. Le launcher copie tes sauvegardes dans `backups/` avant chaque partie.
 - **Une nouvelle partie** sans perdre tes sauvegardes : « Nouvelle partie » sur l'accueil ou dans l'onglet Sauvegardes lance le jeu depuis le début dans un nouveau fichier de sauvegarde ; tes autres sauvegardes restent telles quelles.
 - **Les sauvegardes rapides** (F5 / F9, ou le menu pause) figent le jeu à n'importe quel moment. Elles ne marchent qu'avec la version du jeu qui les a faites : après une mise à jour, le jeu dit qu'un emplacement vient « d'une autre version » et tu repars de ta sauvegarde du jeu. C'est un confort, pas ta seule sauvegarde.
+- **Dans l'onglet Sauvegardes** : « Dossier des sauvegardes » ouvre le dossier ; « Sauvegardes supprimées » liste les sauvegardes que tu as supprimées (elles sont gardées dans `saves/deleted/`) et en remet une avec son nom et ses succès, jamais à la place d'une autre ; « Sauvegardes rapides » liste les sauvegardes rapides de la version, regroupées par ensemble de mods (chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements), avec leur image, leur date et leur lieu, et les supprime (pour de bon, après confirmation).
 - **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (menu pause : Général).
 
 ## L'image

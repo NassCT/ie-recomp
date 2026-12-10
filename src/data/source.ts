@@ -136,6 +136,42 @@ export async function loadSaves(): Promise<Save[]> {
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }
 
+/** The saves set aside in saves/deleted/ (the game played), most recent first. */
+export async function loadDeletedSaves(): Promise<Save[]> {
+  if (!inTauri) return none ? [] : mock.deletedSaves;
+  return (await invoke<SaveFile[]>("list_deleted_saves")).map(toSave);
+}
+
+/** Puts a deleted save back in saves/ (under a new name if its own is taken); returns its name. */
+export async function restoreSave(id: string): Promise<string> {
+  if (!inTauri) { mock.deletedSaves.splice(mock.deletedSaves.findIndex((s) => s.id === id), 1); return mock.saves[0].id; }
+  return invoke<string>("restore_save", { id });
+}
+
+/** A quick save (savestate) of the version played (Rust states.rs). */
+export interface QuickSave {
+  /** Its path in savestates/ ("ie2firestorm-slot1.state", "mods-0123…/ie2firestorm-slot1.state"). */
+  id: string; slot: number;
+  /** The set of mods it was made with (16 hex digits); null: the game's own files. */
+  mods: string | null;
+  /** When it was saved (ms since 1970). */
+  saved: number; size: number; damaged: boolean;
+  /** Its picture: a URL (real window), or an example illustration. */
+  src?: string; art?: string; place?: string | null;
+}
+
+export async function loadStates(): Promise<QuickSave[]> {
+  if (!inTauri) return none ? [] : mock.states;
+  const list = await invoke<(Omit<QuickSave, "src"> & { thumbnail?: string | null })[]>("list_states");
+  return list.map(({ thumbnail, ...s }) => ({ ...s, src: thumbnail ? `${convertFileSrc(thumbnail)}?v=${s.saved}` : undefined }));
+}
+
+/** Deletes a quick save for good (with its picture). */
+export async function deleteState(id: string): Promise<void> {
+  if (!inTauri) { mock.states.splice(mock.states.findIndex((s) => s.id === id), 1); return; }
+  await invoke("delete_state", { id });
+}
+
 // ---------- safety copies and folders (Rust side: backups.rs, migrate.rs, paths.rs) ----------
 export interface BackupSettings { enabled: boolean; maxMb: number; states: boolean }
 export interface BackupUsage { bytes: number; copies: number; maxMb: number }

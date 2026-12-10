@@ -301,6 +301,38 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The saves set aside in `deleted/` of a version's game (as `list_for`), most recent first.
+pub fn list_deleted(dir: &Path, code: &str) -> Vec<SaveFile> {
+    list_for(&dir.join("deleted"), code)
+}
+
+/// "mark-1.2" (the second "mark-1" set aside) → "mark-1"; a stem without such a number stays as is.
+fn original_stem(stem: &str) -> &str {
+    match stem.rsplit_once('.') {
+        Some((b, n)) if !b.is_empty() && !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => b,
+        _ => stem,
+    }
+}
+
+/// Puts a save set aside by `remove` back in the folder, with its name and achievements: under
+/// its first name when it is free, else under a new free one (an existing save is never
+/// replaced). Returns its name in the folder.
+pub fn restore(dir: &Path, id: &str) -> Result<String, String> {
+    let bin = dir.join("deleted");
+    let from = checked(&bin, id).map_err(|_| fail("saves.notDeleted").with("id", id))?;
+    let stem = from.file_stem().unwrap().to_string_lossy().into_owned();
+    let first = format!("{}.sav", original_stem(&stem));
+    let name = if dir.join(&first).exists() { free_name(dir, base_of(original_stem(&stem))) } else { first };
+    let to = dir.join(&name);
+    std::fs::rename(&from, &to).map_err(|e| fail("saves.restoreFailed").with("id", id).detail(e))?;
+    for (side, back) in [(achievements_of(&from), achievements_of(&to)), (label_of(&from), label_of(&to))] {
+        if side.is_file() && !back.exists() {
+            let _ = std::fs::rename(&side, &back);
+        }
+    }
+    Ok(name)
+}
+
 /// A made-up IE2 save, for the other modules' tests.
 #[cfg(test)]
 pub fn tests_save() -> Vec<u8> {
@@ -310,6 +342,7 @@ pub fn tests_save() -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::code_of;
 
     /// A save made by the test: only the format, like `test_ie2_save_info.py`.
     pub(crate) fn save(chapter: Option<u8>, good_crc: bool) -> Vec<u8> {
@@ -424,6 +457,35 @@ mod tests {
         assert_eq!(base_of("mark-12"), "mark");
         assert_eq!(base_of("ma-rk"), "ma-rk");
         assert_eq!(base_of("blizzard"), "blizzard");
+    }
+
+    /// A deleted save comes back with its name and achievements, never over another save.
+    #[test]
+    fn delete_and_restore() {
+        let dir = std::env::temp_dir().join(format!("ie2-saves-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let data = save(Some(3), true);
+        std::fs::write(dir.join("mark-1.sav"), &data).unwrap();
+        std::fs::write(dir.join("mark-1.achievements.json"), b"{}").unwrap();
+        rename(&dir, "mark-1.sav", "Before the final").unwrap();
+        remove(&dir, "mark-1.sav").unwrap();
+        // Another save takes the name, and is deleted too.
+        std::fs::write(dir.join("mark-1.sav"), &data).unwrap();
+        remove(&dir, "mark-1.sav").unwrap();
+        let ids: Vec<String> = list_deleted(&dir, "BEEF").into_iter().map(|s| s.id).collect();
+        assert_eq!(ids.len(), 2);
+        assert!(ids.contains(&"mark-1.sav".to_string()) && ids.contains(&"mark-1.1.sav".to_string()));
+        assert!(list_deleted(&dir, "YEEF").is_empty());
+        assert_eq!(restore(&dir, "mark-1.sav").unwrap(), "mark-1.sav");
+        assert!(dir.join("mark-1.achievements.json").is_file());
+        assert_eq!(read_label(&dir.join("mark-1.sav")).name.as_deref(), Some("Before the final"));
+        // Its first name is taken: a new one.
+        assert_eq!(restore(&dir, "mark-1.1.sav").unwrap(), "mark-2.sav");
+        assert!(list_deleted(&dir, "BEEF").is_empty());
+        assert_eq!(code_of(&restore(&dir, "mark-1.sav").unwrap_err()).as_deref(), Some("saves.notDeleted"));
+        assert!(restore(&dir, "../mark-1.sav").is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
