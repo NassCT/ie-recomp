@@ -741,6 +741,38 @@
     "partnerTechnique": "knows {{name}}",
     "partnerElement": "of the {{element}} element"
   },
+  "saveEdit": {
+    "button": "Edit this save",
+    "title": "Edit the save",
+    "tabs": {
+      "money": "Points",
+      "items": "Items",
+      "team": "Team"
+    },
+    "money": "Prestige points",
+    "moneyHint": "The money of the shops, shown as “Motivation” in the menu of the French version.",
+    "friendship": "Friendship points",
+    "friendshipHint": "The second currency, shown as “Amitié” in the menu: the one for recruiting players.",
+    "moneyMax": "From 0 to {{max}}.",
+    "itemN": "Item {{id}}",
+    "lockedItem": "kept as it is (story)",
+    "addItem": "Add",
+    "pickItem": "Add an item…",
+    "itemsHint": "From 0 to {{max}} of each. Story items and keys are shown but not changed: the story checks them.",
+    "playerN": "Player {{uid}}",
+    "xp": "{{xp}} XP",
+    "notInTeam": "not in the lineup",
+    "level": "Lv.",
+    "levelsHint": "From 1 to 99. The experience is set to the start of the level, on the player's own curve. Team level shown in the list: {{level}}.",
+    "noCartridge": "Prepare the game first: names and levels are read from the copied cartridge. Only the money can be changed until then.",
+    "closeGame": "Close the game before editing a save: it would write over the changes.",
+    "ie1": "Inazuma Eleven 1 saves cannot be edited yet: only the IE2 save format is known.",
+    "apply": "Save the changes",
+    "saved": "Changes saved. A copy of the previous version was made first.",
+    "restore": "Restore previous version",
+    "restored": "Previous version restored",
+    "safety": "Before each change, the launcher copies the save to the backups folder. Only the fields known for sure are shown."
+  },
   "errors": {
     "fs": {
       "createFailed": "Could not create {{path}}: {{detail}}",
@@ -880,6 +912,12 @@
       "notAState": "“{{id}}” is not a quick save of this version",
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "closeGame": "Close the game before deleting a quick save"
+    },
+    "saveEdit": {
+      "badChecksum": "This save's checksums are wrong: it is not edited",
+      "badValue": "Invalid {{what}}: {{value}}",
+      "ie1": "Inazuma Eleven 1 saves cannot be edited yet",
+      "closeGame": "Close the game before editing a save"
     }
   },
   "search": {

@@ -1,0 +1,29 @@
+/* The save editor (components/SaveEditor.tsx): a dialog of the Saves page. */
+.modal.confirm.save-edit { width: 600px; top: 86px; }
+.save-edit .bd { max-height: calc(100vh - 290px); overflow: auto; }
+.save-edit .se-tabs { display: flex; gap: 6px; margin: 2px 0 12px; }
+.save-edit .se-note { display: flex; gap: 8px; align-items: center; padding: 8px 10px; margin: 0 0 10px; border-radius: 3px;
+  background: rgba(60, 120, 220, .14); border: 1px solid rgba(120, 190, 255, .22); font-size: 13px; }
+.save-edit .se-note .ic { width: 16px; height: 16px; flex: none; color: var(--cyan); --i2: var(--bg); }
+.save-edit .se-note.warn { background: rgba(230, 90, 60, .14); border-color: rgba(255, 130, 100, .35); }
+.save-edit .se-note.warn .ic { color: #ff9a7c; }
+.save-edit .se-note.ok .ic { color: var(--yellow); }
+.save-edit .se-money { display: grid; gap: 12px; }
+.save-edit .se-money label { display: grid; grid-template-columns: 1fr 160px; grid-template-rows: auto auto; column-gap: 14px; align-items: center; }
+.save-edit .se-money b { font-family: KS; font-weight: 400; font-size: 15px; color: #fff; }
+.save-edit .se-money small { grid-row: 2; font-size: 12px; color: #9fb4dc; line-height: 1.4; }
+.save-edit .se-money .field { grid-column: 2; grid-row: 1 / span 2; }
+.save-edit .se-list { display: grid; gap: 5px; max-height: 300px; overflow: auto; padding-right: 4px; }
+.save-edit .brow.off { opacity: .62; }
+.save-edit .field.num { width: 92px; height: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+.save-edit .se-money .field.num { width: 100%; height: 40px; }
+.save-edit .field.bad { border-color: #ff6a4d; box-shadow: inset 4px 0 0 #ff6a4d; }
+.save-edit .field:disabled { opacity: .55; }
+.save-edit .se-count { display: inline-flex; gap: 6px; align-items: center; min-width: 92px; justify-content: flex-end; font-family: KS; color: #dbe9ff; }
+.save-edit .se-count .ic { width: 13px; height: 13px; color: #9fb4dc; }
+.save-edit .se-place { width: 22px; text-align: center; font-family: KT; color: var(--yellow); }
+.save-edit .se-lv { font-family: KS; color: #9fb4dc; }
+.save-edit .se-add { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.save-edit .se-add select.field { height: 34px; flex: 1; }
+.save-edit .sk:disabled { opacity: .45; cursor: default; filter: saturate(.6); }
+.sk.se-off { opacity: .45; filter: grayscale(1); }

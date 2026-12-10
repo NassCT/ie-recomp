@@ -15,6 +15,7 @@ pub mod music;
 pub mod paths;
 pub mod prepare;
 pub mod rename;
+pub mod save_edit;
 pub mod saves;
 pub mod settings;
 pub mod shots;
@@ -449,6 +450,24 @@ fn list_backups(save: String) -> Vec<backups::Copy> {
     backups::list(&dirs().backups(), &save)
 }
 
+/// The save editor's view of a save (save_edit.rs): money, items, players' levels.
+#[tauri::command]
+fn save_edit_read(id: String) -> Result<save_edit::View, String> {
+    let d = dirs();
+    save_edit::read(&d.saves(), &id, &cartridge_file(&d))
+}
+
+/// Writes the save editor's changes, after a safety copy; returns the copy's id. Not while the
+/// game runs: it would write the save again.
+#[tauri::command]
+fn save_edit_write(id: String, edit: save_edit::Edit) -> Result<Option<String>, String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err(fail("saveEdit.closeGame").into());
+    }
+    let d = dirs();
+    save_edit::write(&d.saves(), &d.backups(), &id, &cartridge_file(&d), &edit)
+}
+
 /// Restores a safety copy (the current save is copied first).
 #[tauri::command]
 fn restore_backup(id: String) -> Result<String, String> {
@@ -825,7 +844,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

@@ -8,6 +8,7 @@ import { rulesFor, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 import { openFolder } from "../data/source";
+import { SaveEditButton } from "../components/SaveEditor";
 
 type Sort = "recent" | "chapter" | "level";
 const sorters: Record<Sort, (a: Save, b: Save) => number> = {
@@ -76,6 +77,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
             <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("saves.duplicate")}</Sk>
             <Sk size="lg" icon="pen" className="icon-only" title={t("saves.rename")} onClick={() => actions.onRename(s.id)} />
+            <SaveEditButton save={s} running={running} ie1={game.game === "ie1"} />
             <Sk size="lg" icon="clock" className="icon-only" title={t("backups.title")} onClick={() => actions.onBackups(s.id)} />
             <Sk size="lg" icon="folder" className="icon-only" title={t("saves.export")} onClick={() => actions.onExport(s.id)} />
             <Sk size="lg" red icon="trash" className="icon-only" title={t("saves.delete")} onClick={() => actions.onDelete(s.id)} />

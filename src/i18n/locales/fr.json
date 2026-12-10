@@ -741,6 +741,38 @@
     "partnerTechnique": "connaît {{name}}",
     "partnerElement": "de l'élément {{element}}"
   },
+  "saveEdit": {
+    "button": "Modifier cette sauvegarde",
+    "title": "Modifier la sauvegarde",
+    "tabs": {
+      "money": "Points",
+      "items": "Objets",
+      "team": "Équipe"
+    },
+    "money": "Points de motivation",
+    "moneyHint": "L'argent des boutiques, affiché « Motivation » dans le menu.",
+    "friendship": "Points d'amitié",
+    "friendshipHint": "La seconde monnaie, affichée « Amitié » dans le menu : celle du recrutement des joueurs.",
+    "moneyMax": "De 0 à {{max}}.",
+    "itemN": "Objet {{id}}",
+    "lockedItem": "laissé tel quel (histoire)",
+    "addItem": "Ajouter",
+    "pickItem": "Ajouter un objet…",
+    "itemsHint": "De 0 à {{max}} de chaque. Les objets d'histoire et les clés sont montrés sans être modifiés : l'histoire les vérifie.",
+    "playerN": "Joueur {{uid}}",
+    "xp": "{{xp}} XP",
+    "notInTeam": "hors de la composition",
+    "level": "Niv.",
+    "levelsHint": "De 1 à 99. L'expérience est mise au début du niveau, sur la courbe propre au joueur. Niveau d'équipe affiché dans la liste : {{level}}.",
+    "noCartridge": "Préparez d'abord le jeu : noms et niveaux sont lus dans la cartouche copiée. D'ici là, seul l'argent est modifiable.",
+    "closeGame": "Fermez le jeu avant de modifier une sauvegarde : il écrirait par-dessus.",
+    "ie1": "Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore : seul le format d'IE2 est connu.",
+    "apply": "Enregistrer",
+    "saved": "Modifications enregistrées. Une copie de la version précédente a été faite avant.",
+    "restore": "Restaurer la version précédente",
+    "restored": "Version précédente restaurée",
+    "safety": "Avant chaque modification, le lanceur copie la sauvegarde dans le dossier backups. Seuls les champs connus avec certitude sont proposés."
+  },
   "errors": {
     "fs": {
       "createFailed": "Création de {{path}} impossible : {{detail}}",
@@ -880,6 +912,12 @@
       "notAState": "« {{id}} » n’est pas une sauvegarde rapide de cette version",
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "closeGame": "Ferme le jeu avant de supprimer une sauvegarde rapide"
+    },
+    "saveEdit": {
+      "badChecksum": "Les sommes de contrôle de cette sauvegarde sont fausses : elle n'est pas modifiée",
+      "badValue": "{{what}} invalide : {{value}}",
+      "ie1": "Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore",
+      "closeGame": "Fermez le jeu avant de modifier une sauvegarde"
     }
   },
   "search": {
