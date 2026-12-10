@@ -249,8 +249,8 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
       .finally(() => setBusy(false));
   };
   const offline = info && !info.canSend;
-  const field = (label: string, value: string, set: (v: string) => void) => (
-    <label className="rf"><small>{label}</small><input className="field sm" value={value} onChange={(e) => set(e.target.value)} /></label>
+  const field = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
+    <label className="rf"><small>{label}</small><input className="field sm" value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>
   );
   return (
     <div className="vp modal confirm report" role="dialog" aria-modal="true" hidden={hidden}>
@@ -279,10 +279,10 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
           </div>
         </div>
         <div className="rf-grid four">
-          {field(t("report.game"), gameText, setGameText)}
-          {field(t("report.gameVersion"), gameVersion, setGameVersion)}
-          {field(t("report.launcherVersion"), launcherVersion, setLauncherVersion)}
-          {field(t("report.platform"), platform, setPlatform)}
+          {field(t("report.game"), gameText, setGameText, t("report.gamePlaceholder"))}
+          {field(t("report.gameVersion"), gameVersion, setGameVersion, t("report.gameVersionPlaceholder"))}
+          {field(t("report.launcherVersion"), launcherVersion, setLauncherVersion, t("report.launcherVersionPlaceholder"))}
+          {field(t("report.platform"), platform, setPlatform, t("report.platformPlaceholder"))}
         </div>
         <div className="rf-grid">
           <label className="rf"><small>{t("report.discordUser")}</small>
@@ -301,8 +301,8 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
           : <p className="hint">{t("report.privacy")}</p>}
       </div>
       <div className="ft">
-        {!offline && <Sk size="lg" on={!failed} icon="bug" disabled={busy} onClick={send}>{busy ? t("report.sending") : t(failed ? "report.retry" : "report.send")}</Sk>}
-        <Sk size={offline || failed ? "lg" : "sm"} on={!!(offline || failed)} icon="save" disabled={busy} onClick={save}>{t("report.save")}</Sk>
+        {!offline && <Sk size="sm" on={!failed} icon="bug" disabled={busy} onClick={send}>{busy ? t("report.sending") : t(failed ? "report.retry" : "report.send")}</Sk>}
+        <Sk size="sm" on={!!(offline || failed)} icon="save" disabled={busy} onClick={save}>{t("report.save")}</Sk>
         <Sk size="sm" icon="discord" onClick={() => openLink("discord").catch(fail)}>{t("report.discord")}</Sk>
         <Sk size="sm" className="push" onClick={onClose}>{t("app.cancel")}</Sk>
       </div>
