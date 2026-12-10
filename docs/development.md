@@ -107,6 +107,15 @@ IE-Recomp --help
 
 **Managed mode** (`src-tauri/src/catalog.rs`): with `RECOMPLAUNCHER=1`, `RECOMPLAUNCHER_DATA` or `--data`, the launcher never asks GitHub for updates nor downloads a kit (`updates.managed`), takes the kit in the archive (`sdk/` beside the program or at the AppImage's root), writes everything in the data folder (`Paths::catalog`: settings, saves, mods, screenshots, logs, `cartridge/`, `game/`, the web view's `webview/`), and Settings › Updates says "Managed by RecompLauncher" (or "by your game launcher" for Quiver, which does not say its name). In the browser, `?managed=1` shows that page. The one download left is the Windows compiler (`toolchain.txt` of the kit, about 190 MB, once, into the data folder), with `progress` lines.
 
+**Portable copies** (`src-tauri/src/updates.rs`, `portable`): only the installer's copy updates itself. A portable copy never asks GitHub (`update_status` answers `portable` with no request) and refuses the launcher and kit updates (`updates.portable`); the first kit download, which prepares the game, stays. Settings › Updates and What's new say "Portable version: updates are off" with a button to the releases page (`open_link("releases")`); in the browser, `?portable=1` shows it. A copy is portable, from the most explicit sign to the least (`is_portable_exe`, read once at startup and logged as `[updates] portable copy`):
+
+1. its file name contains `-Portable` (any case: `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Portable.exe`), or is one of the single file's names up to 0.1.27 (`ie-recomp-windows.exe`, `ie-recomp-linux`); an update keeps the file's name, so this stays true;
+2. a file named `portable` or `portable.txt` sits beside the program (a renamed file, a packager);
+3. it is a catalogs' archive run outside its catalog: `recomplauncher.json` or `sdk/version.txt` beside it, or the kit at the AppImage's root (inside a catalog, managed mode wins);
+4. on Windows, in a release build: no `uninstall.exe` beside the program. The NSIS installer always writes it next to the program it registers in "Add or remove programs", so this is the installer's registry entry, read without the registry. Development builds skip this rule.
+
+To check by hand: rename the built program `…-Portable` (or put a `portable` file beside it), start it, and see `[updates] portable copy` in its output and no `[updates] asking GitHub` line.
+
 **Try it as a catalog does** (Linux, with a kit and your cartridge):
 
 ```bash
