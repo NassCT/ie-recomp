@@ -534,14 +534,14 @@
     },
     "layout": {
       "name": "Disposizione degli schermi",
-      "desc": "Come i due schermi del DS si dividono la finestra: Impilati come sul DS, Ibrida con lo schermo inferiore grande accanto ai due piccoli, Larga e Ultralarga (21:9) con uno schermo piccolo sopra uno grande.",
+      "desc": "Come i due schermi del DS si dividono la finestra: Sovrapposti come sul DS, Ibrida con lo schermo inferiore grande accanto ai due piccoli, Largo e Ultralargo (21:9) con uno schermo piccolo sopra uno grande.",
       "choices": {
-        "stacked": "Impilati (DS)",
+        "stacked": "Sovrapposti (DS)",
         "side-by-side": "Affiancati",
         "single": "Schermo singolo",
         "hybrid": "Ibrida",
-        "wide": "Larga",
-        "ultrawide": "Ultralarga"
+        "wide": "Largo",
+        "ultrawide": "Ultralargo"
       }
     },
     "swap": {

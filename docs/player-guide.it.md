@@ -67,7 +67,7 @@ Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di p
 - **Risoluzione 3D**: prende il nome dall’altezza di schermo che raggiunge: DS originale (×1), 360p (×2, predefinita), 480p, 720p (×4), 1080p (×6), 1440p (×8), Quasi 4K (×10). Scegli l’altezza del tuo schermo per l’immagine più nitida; oltre 720p serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
 - **3D a 60 fps** (fotogrammi intermedi, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo sopra DS originale.
 - **Texture levigate**: ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Solo sopra DS originale.
-- **Disposizione degli schermi**: Impilati come sul DS, Ibrida (lo schermo inferiore grande accanto ai due piccoli), Larga e Ultralarga (uno schermo piccolo sopra uno grande), Affiancati, Schermo singolo.
+- **Disposizione degli schermi**: Sovrapposti come sul DS, Ibrida (lo schermo inferiore grande accanto ai due piccoli), Largo e Ultralargo (uno schermo piccolo sopra uno grande), Affiancati, Schermo singolo.
 - **Filtro dello schermo**: Pixel (pixel quadrati e netti), Morbido, Nitido (netto e regolare a ogni dimensione) o LCD (la griglia dello schermo del DS).
 - **Renderer**: Auto è la scelta giusta. Direct3D 12 e Vulkan aggiungono i **Bordi levigati (anti-aliasing)**: SMAA è più nitido, FXAA pesa meno sulla GPU; e l’**Upscaling (FSR 1)**: ingrandisce una risoluzione più bassa fino alla tua finestra, più veloce, un po’ più morbido.
 

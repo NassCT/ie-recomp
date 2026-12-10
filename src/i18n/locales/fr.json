@@ -534,14 +534,14 @@
     },
     "layout": {
       "name": "Disposition des écrans",
-      "desc": "Comment les deux écrans de la DS se partagent la fenêtre : Empilés comme sur la DS, Hybride avec l’écran du bas en grand à côté des deux petits, Large et Ultralarge (21:9) avec un petit écran par-dessus un grand.",
+      "desc": "Comment les deux écrans de la DS se partagent la fenêtre : Superposés comme sur la DS, Hybride avec l’écran du bas en grand à côté des deux petits, Large et Ultra-large (21:9) avec un petit écran par-dessus un grand.",
       "choices": {
-        "stacked": "Empilés (DS)",
+        "stacked": "Superposés (DS)",
         "side-by-side": "Côte à côte",
         "single": "Un seul écran",
         "hybrid": "Hybride",
         "wide": "Large",
-        "ultrawide": "Ultralarge"
+        "ultrawide": "Ultra-large"
       }
     },
     "swap": {
@@ -549,7 +549,7 @@
       "desc": "Les écrans du haut et du bas échangent leur place (F4 pendant la partie)."
     },
     "widescreen": {
-      "name": "3D en grand écran",
+      "name": "3D en écran large",
       "desc": "Expérimental : la 3D remplit la fenêtre large et montre plus de chaque côté ; les menus et le texte restent en 4:3, et certains éléments peuvent manquer sur les bords."
     },
     "wideSide": {
