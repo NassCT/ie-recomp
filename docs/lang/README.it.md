@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Scarica</b></a> ·
+  <a href="https://github.com/NassCT/ie-recomp-engine"><b>Codice del motore</b></a> ·
   <a href="#come-giocare">Come giocare</a> · <a href="#il-launcher">Il launcher</a> · <a href="#download">Download</a> · <a href="#perché-ie-recomp">Perché IE Recomp</a> ·
   <a href="../player-guide.it.md">Guida</a> · <a href="../faq.it.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Segnala un problema</a> ·
@@ -20,6 +21,7 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 e 11">
   <img src="../../assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, versione francese">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Unisciti al server Discord"></a>
+  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Presente su Decomp Buddy"></a>
 </p>
 
 <p align="center"><sub><a href="../../README.md">English</a> · <a href="README.fr.md">Français</a> · <b>Italiano</b> · <a href="README.ja.md">日本語</a></sub></p>
