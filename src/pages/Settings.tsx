@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, Sk, Toggle } from "../components/ui";
+import { Bar, Region, Sk, Toggle } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
 import { getPadChoice, padChoices, setPadChoice, takeGameChoice } from "../lib/pad";
 import { Binder } from "../components/Binder";
-import { size } from "../lib/format";
+import { cartridgeLanguages, size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
-import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation, currentGame } from "../data/source";
-import type { Mod } from "../data/types";
+import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation, currentGame, gameName } from "../data/source";
+import type { Game, Mod } from "../data/types";
 import { Confirm } from "../components/Dialogs";
 import { Credits } from "../components/Credits";
 import { scales } from "../lib/scale";
@@ -266,7 +266,10 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["credits", "licences", "medal"],
 ];
 
-export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; onNote: (n: Note) => void; onNews: () => void;
+export function Settings({ game, open, onNote, onNews, onRebuild }: {
+  /** The version played: the game's settings shown and changed are its own (its settings file,
+   *  one per region's engine game); read again when another one is played. */
+  game?: Game; open?: string; onNote: (n: Note) => void; onNews: () => void;
   /** Prepares the game again (the home page shows the preparation). */
   onRebuild: () => Promise<void> }) {
   const { t, i18n } = useTranslation();
@@ -276,13 +279,13 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
   const [g, setG] = useState<GameSettings | null>(null);
   const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { gameSettings().then((s) => { setG(s); takeGameChoice(s["ui.button_icons"]); setPad(getPadChoice()); }).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail]);
+  useEffect(() => { gameSettings().then((s) => { setG(s); takeGameChoice(s["ui.button_icons"]); setPad(getPadChoice()); }).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail, game?.id]);
   const save = (changes: GameSettings) => { setG((old) => old && { ...old, ...changes }); setGameSettings(changes).then(setG).catch(fail); };
   const toggle = (id: string) => <Toggle on={g?.[id] === "true"} onChange={(v) => save({ [id]: String(v) })} />;
   const langs = languages();
   // The translation mods (4.2.b): the game's text in one of them, or the cartridge's.
   const [mods, setMods] = useState<Mod[]>([]);
-  useEffect(() => { if (section === "language") loadMods().then(setMods).catch(fail); }, [section, fail]);
+  useEffect(() => { if (section === "language") loadMods().then(setMods).catch(fail); }, [section, fail, game?.id]);
   const translations = mods.filter((m) => m.language);
   const textIndex = translations.findIndex((m) => m.enabled) + 1;
   const pickText = (i: number) => {
@@ -327,7 +330,8 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
 
   return (
     <>
-      <div className="ttl"><h1>{t("settings.title")}</h1><span>{t("settings.subtitle")}</span></div>
+      <div className="ttl"><h1>{t("settings.title")}</h1><span>{t("settings.subtitle")}</span>
+        {game && <span className="set-for">{t("settings.forVersion", { game: gameName(t, game) })} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} lang={cartridgeLanguages(game.languages)} /></span>}</div>
       <div className="tools" />
       <div className="page settings">
         <div className="side-menu">

@@ -299,6 +299,8 @@ export interface PrepStep { step: string; progress: number; detail: string }
 // In the browser, "?prep=cartridge|compile|error|kit" shows the preparation screen (screenshots).
 const mockPrep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("prep") : null;
 export const mockPrepStep: PrepStep | null = mockPrep === "compile" ? { step: "compile", progress: 0.42, detail: "162|3" } : null;
+/** "?prep=compile&detected=BEEP": the version the cartridge was recognised as (screenshots). */
+export const mockDetected = typeof location !== "undefined" ? new URLSearchParams(location.search).get("detected") : null;
 export const mockPrepError = mockPrep === "error" ? JSON.stringify({ code: "prepare.compileFailed", params: {} }) : null;
 
 export async function readiness(): Promise<Readiness> {

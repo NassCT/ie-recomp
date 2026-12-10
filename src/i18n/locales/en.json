@@ -637,7 +637,8 @@
       "desc": "Each frame is shown in step with the screen, so the picture no longer judders or tears when it scrolls. Auto: on screens at about 60 Hz; On: on every screen; Off: the DS's own pace.",
       "auto": "Auto",
       "on": "On"
-    }
+    },
+    "forVersion": "Game settings of {{game}}"
   },
   "news": {
     "title": "What's new",
@@ -1157,5 +1158,22 @@
     "ES": "Spain",
     "DE": "Germany",
     "US": "North America"
+  },
+  "cartridges": {
+    "switch": "Region of the cartridge played",
+    "given": "Given",
+    "title": "Add a cartridge",
+    "titleFor": "Add a {{game}} cartridge",
+    "intro": "Choose your cartridge's .nds file. The launcher recognises by itself which game, version and region it is, and files it in the right place.",
+    "introHalf": "Choose your {{half}} cartridge's .nds file. If it turns out to be another version or region, the launcher recognises it and files it under the right one.",
+    "compatible": "Compatible cartridges",
+    "detect": "The launcher recognises a cartridge by its content (checksum and game code), not by its file name.",
+    "choose": "Choose the file",
+    "none": "No cartridge yet",
+    "add": "Add a cartridge",
+    "ready": "{{game}} is ready",
+    "recognised": "Cartridge recognised: {{game}}",
+    "filedAs": "It is not a {{asked}} cartridge: it is {{game}}, so it is added as {{game}}.",
+    "switchTo": "{{game}}: play the {{region}} cartridge"
   }
 }

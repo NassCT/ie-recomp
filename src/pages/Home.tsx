@@ -8,6 +8,8 @@ import type { Game, Save } from "../data/types";
 import { gameName } from "../data/source";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
+import { RegionSwitch } from "../components/Cartridges";
+import type { RegionOf } from "../lib/cartridges";
 
 /** What the game played is, in a few lines: Inazuma Eleven 1 or 2, and for 2 what differs
  *  between Fire Storm and Blizzard (the names of the region played). */
@@ -37,9 +39,12 @@ export function GameInfo({ game, onClose }: { game: Game; onClose: () => void })
 }
 
 /** Home: the large illustration, Continue, and only the chosen save. */
-export function Home({ game, save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
+export function Home({ game, regions = [], onRegion, save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
   /** The version played: its name and region above the logo. */
-  game: Game; save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
+  game: Game;
+  /** The regions of its game whose cartridge was given: with several, a small switch in place of the badge. */
+  regions?: RegionOf[]; onRegion?: (region: string) => void;
+  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
   /** A new game in a new save file (the others are kept). */
   onNew: () => void; onImport: () => void;
 }) {
@@ -50,7 +55,8 @@ export function Home({ game, save, count, running, error, menuOpen, onChange, on
   return (
     <>
       <div className={`hero${info ? " raised" : ""}`}>
-        <div className="gname">{gameName(t, game)} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} lang={cartridgeLanguages(game.languages)} />
+        <div className="gname">{gameName(t, game)} {regions.length > 1 && onRegion ? <RegionSwitch regions={regions} current={game.region} onPick={onRegion} />
+          : <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} lang={cartridgeLanguages(game.languages)} />}
           <button className="info-b" title={t("games.about.title")} aria-expanded={info} onClick={() => setInfo((v) => !v)}><Icon name="info" /></button></div>
         {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
         <div className="label">{t("home.lastPlayed", { when: when })}</div>

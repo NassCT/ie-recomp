@@ -637,7 +637,8 @@
       "desc": "Chaque image s'affiche en rythme avec l'écran : l'image ne saccade plus et ne se déchire plus en défilant. Auto : sur les écrans à environ 60 Hz ; Activée : sur tous les écrans ; Désactivée : le rythme propre de la DS.",
       "auto": "Auto",
       "on": "Activée"
-    }
+    },
+    "forVersion": "Réglages du jeu de {{game}}"
   },
   "news": {
     "title": "Nouveautés",
@@ -1157,5 +1158,22 @@
     "ES": "Espagne",
     "DE": "Allemagne",
     "US": "Amérique du Nord"
+  },
+  "cartridges": {
+    "switch": "Région de la cartouche jouée",
+    "given": "Ajoutée",
+    "title": "Ajouter une cartouche",
+    "titleFor": "Ajouter une cartouche {{game}}",
+    "intro": "Choisis le fichier .nds de ta cartouche. Le launcher reconnaît tout seul le jeu, la version et la région, et la range au bon endroit.",
+    "introHalf": "Choisis le fichier .nds de ta cartouche {{half}}. Si c'est une autre version ou une autre région, le launcher la reconnaît et la range sous la bonne.",
+    "compatible": "Cartouches compatibles",
+    "detect": "Le launcher reconnaît une cartouche à son contenu (somme de contrôle et code du jeu), pas au nom du fichier.",
+    "choose": "Choisir le fichier",
+    "none": "Pas encore de cartouche",
+    "add": "Ajouter une cartouche",
+    "ready": "{{game}} est prêt",
+    "recognised": "Cartouche reconnue : {{game}}",
+    "filedAs": "Ce n'est pas une cartouche {{asked}} : c'est {{game}}, elle est donc ajoutée en tant que {{game}}.",
+    "switchTo": "{{game}} : jouer la cartouche {{region}}"
   }
 }

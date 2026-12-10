@@ -268,6 +268,7 @@ fn stage(step: &str) -> (f64, f64, &'static str) {
     match step {
         "read" => (0.0, 0.01, "Reading your cartridge"),
         "verify" => (0.01, 0.05, "Checking your cartridge"),
+        "detected" => (0.05, 0.05, "Cartridge recognised"),
         "copy" => (0.05, 0.06, "Copying your cartridge"),
         "pack" => (0.06, 0.10, "Reading the game's data"),
         "extract" => (0.10, 0.12, "Extracting the game's code"),

@@ -15,6 +15,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Italian and Japanese**: the launcher now speaks Italian and Japanese too, and starts in your system's language when it is English, French, Italian or Japanese.
 
 ### Changed
+- **One entry per game**: the game menu is back to one entry per game, Inazuma Eleven and Inazuma Eleven 2 (Fire Storm | Blizzard), with the region and language of the cartridge you gave. « Add a cartridge » lists the compatible regions, recognises the file and files it under the right version by itself; a game you have in two regions gets a small FR / EU·EN switch.
 - **3D resolution by its size**: the choices now say the size each screen is drawn at, from DS original (256 × 192) to 2560 × 1920, with the multiple in small text, instead of names like 720p that meant something else for videos.
 - **Editors on checked cartridges only**: the save editor and the editor change the French cartridges; for the other regions they show the data read only until their layout is checked.
 

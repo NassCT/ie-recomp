@@ -1,13 +1,14 @@
 // Drop-down menus: change save, language, game.
-import { Fragment, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art, GameThumb } from "../lib/art";
-import { ago, cartridgeLanguages, saveName } from "../lib/format";
+import { ago, saveName } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
 import { gameName } from "../data/source";
-import { Region } from "./ui";
 import { FireIce } from "./FireIce";
+import { RegionBadge } from "./Cartridges";
+import { family, families, ownedRegions, regionInUse, regionsOf, sideOf, switchTo, versionIn, type AddFor } from "../lib/cartridges";
 
 /** Under Home's "Change", or (`at`) under another button that opens it. */
 export function SaveMenu({ saves, current, at, onPick, onManage, onImport }: { saves: Save[]; current: string; at?: CSSProperties; onPick: (id: string) => void; onManage: () => void; onImport: () => void }) {
@@ -44,67 +45,51 @@ export function LangMenu({ langs, current, onPick }: { langs: Language[]; curren
   );
 }
 
-/** Inazuma Eleven 2's two versions of one region: Fire Storm (BEE?) and Blizzard (BEB?). */
-interface Pair { fire: Game; ice: Game }
-type Entry = { one: Game } | { pair: Pair };
-
-/** The menu's order: Inazuma Eleven first, then Inazuma Eleven 2, whose two versions of a region
- *  make one entry (a version without its other half stays alone). */
-function entries(games: Game[]): [string, Entry[]][] {
-  const family = (g: Game) => g.game ?? "ie2";
-  const families = [...new Set(games.map(family))].sort((a, b) => (a === "ie1" ? -1 : b === "ie1" ? 1 : 0));
-  return families.map((f) => {
-    const list = games.filter((g) => family(g) === f);
-    const out: Entry[] = [];
-    const used = new Set<string>();
-    for (const g of list) {
-      if (used.has(g.id)) continue;
-      const fire = f === "ie2" && g.id[2] === "E" ? g : undefined;
-      const ice = f === "ie2" && g.id[2] === "B" ? g : undefined;
-      const other = list.find((o) => !used.has(o.id) && o.id !== g.id && o.id[3] === g.id[3] && o.region === g.region && o.id[2] === (fire ? "B" : "E"));
-      if ((fire || ice) && other) {
-        out.push({ pair: fire ? { fire, ice: other } : { fire: other, ice: ice! } });
-        used.add(other.id);
-      } else out.push({ one: g });
-      used.add(g.id);
-    }
-    return [f, out];
-  });
-}
-
 /** A version's state under its name: ready, to add, waiting for its kit, not supported. */
 function status(t: (k: string) => string, g: Game) {
   return g.supported === false ? t("games.notSupported") : !g.ready ? t("games.toAdd") : g.playable === false ? t("games.waitsKit") : t("games.ready");
 }
 
-/** The games and their versions: Inazuma Eleven (FR, EU, IT, JP), then Inazuma Eleven 2, each
- *  region one card with Fire Storm and Blizzard side by side (FireIce). Every version shows its
- *  region and the language of its cartridge. A given cartridge is played at once; another one
- *  asks for its cartridge (home page); the Japanese IE1 is shown, greyed: not supported yet. */
-export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void }) {
+/** The games, one entry each as before the regions: Inazuma Eleven, then Inazuma Eleven 2 with Fire
+ *  Storm and Blizzard side by side (FireIce). Each entry shows the region and language of the
+ *  cartridge the player gave (recognised from the dump); a game given in several regions has a
+ *  small switch of its regions instead; a game without a cartridge offers to add one. Adding
+ *  opens the dialog that lists the cartridges taken (AddCartridge), and the launcher files the
+ *  file chosen under its own version. */
+export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
   const { t } = useTranslation();
-  const groups = entries(games);
-  const region = (g: Game) => <Region code={g.region} title={t(`regions.${g.region}`, { defaultValue: g.region })} lang={cartridgeLanguages(g.languages)} />;
   return (
     <div className="menu gmenu" style={{ left: 150, top: 50, width: 540 }}>
       <div className="vt">{t("games.choose")}</div>
-      {groups.map(([family, list]) => (<Fragment key={family}>
-        {groups.length > 1 && <div className="mgame">{t(`games.family.${family}`)}</div>}
-        {list.map((e) => "pair" in e
-          ? <FireIce key={e.pair.fire.id} pair={e.pair} current={current} region={region(e.pair.fire)} status={(g) => status(t, g)} onPick={onPick} />
-          : (() => {
-            const g = e.one, off = g.supported === false;
-            return (
-              <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready && !off ? "" : " dim"}`} disabled={off} onClick={() => onPick(g.id)}>
-                <GameThumb game={g} className="mthumb" />
-                <div className="tx"><b>{gameName(t, g)} {region(g)}</b>
-                  <small>{status(t, g)}</small></div>
-                {g.id === current ? <Icon name="check" /> : !g.ready && !off && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
-              </button>
-            );
-          })())}
-      </Fragment>))}
-      <div className="mfoot"><button onClick={onAdd}><Icon name="folder" /> {t("games.addCartridge")}</button></div>
+      {families(games).map((f) => {
+        const regions = ownedRegions(games, f);
+        const region = regionInUse(games, f);
+        // The versions shown: the region in use's, else (nothing given yet) the first region taken.
+        const shown = region ?? regionsOf(games, f).find((r) => r.supported)?.region ?? games.find((g) => family(g) === f)!.region;
+        const pick = (g: Game) => (g.ready && g.supported !== false ? onPick(g.id) : onAdd({ family: f, side: sideOf(g), from: g.id }));
+        const switchRegion = (r: string) => { const g = switchTo(games, f, r); if (g) onPick(g.id); };
+        const fire = versionIn(games, f, shown, "fire"), ice = versionIn(games, f, shown, "ice");
+        const one = versionIn(games, f, shown);
+        return (
+          <div key={f} className={`gm-card${region ? "" : " empty"}`}>
+            <div className="gm-head">
+              <span className="gm-name">{t(`games.family.${f}`, { defaultValue: f })}</span>
+              {region ? <RegionBadge regions={regions} current={region} onPick={switchRegion} /> : <span className="gm-none">{t("cartridges.none")}</span>}
+              <button className="gm-add" onClick={() => onAdd({ family: f })}><Icon name="import" /> {t(region ? "cartridges.add" : "games.add")}</button>
+            </div>
+            {f === "ie2" && fire && ice
+              ? <FireIce pair={{ fire, ice }} current={current} status={(g) => status(t, g)} onPick={(id) => pick(games.find((g) => g.id === id)!)} />
+              : one && (
+                <button className={`mi${one.id === current ? " on" : ""}${one.ready ? "" : " dim"}`} onClick={() => pick(one)}>
+                  <GameThumb game={one} className="mthumb" />
+                  <div className="tx"><b>{gameName(t, one)}</b><small>{status(t, one)}</small></div>
+                  {one.id === current ? <Icon name="check" /> : !one.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
+                </button>
+              )}
+          </div>
+        );
+      })}
+      <div className="mfoot"><button onClick={() => onAdd({})}><Icon name="folder" /> {t("games.addCartridge")}</button></div>
       <p className="note">{t("games.later")}</p>
     </div>
   );

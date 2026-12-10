@@ -11,7 +11,9 @@ import { errorText } from "../lib/errors";
 import type { Game } from "../data/types";
 import { Region } from "./ui";
 import { cartridgeLanguages } from "../lib/format";
-import { cancelPrepare, gameName, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
+import { Compatible } from "./Cartridges";
+import { otherThanAsked, type AddFor } from "../lib/cartridges";
+import { cancelPrepare, gameName, gameOfCode, mockDetected, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
 
 /** The four phases of the preparation, and the share of each in the bar. */
 const phases = [
@@ -51,23 +53,30 @@ type Props = {
    *  region and language. */
   cartridges?: Game[];
   /** A cartridge chosen elsewhere (the game menu): the preparation starts with it. */
-  startWith?: string | null; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
+  startWith?: string | null;
+  /** What the cartridge being added was chosen for (the game menu's entry or half): the screen
+   *  says when the launcher recognised another version and filed it there. */
+  asked?: AddFor | null;
+  onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], startWith, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], startWith, asked = null, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
   const { t } = useTranslation();
   const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
   const [busy, setBusy] = useState(!!mockPrepStep);
   const [error, setError] = useState<string | null>(mockPrepError);
   const [over, setOver] = useState(false);
+  // The version the cartridge given was recognised as (the Rust side's "detected" step).
+  const [detected, setDetected] = useState<string | null>(mockDetected);
 
   /** `any`: a cartridge added from the game menu, of any version; otherwise it must be the
    *  version shown (once another one is installed). */
   const start = (cartridge?: string, any = false) => {
     setError(null);
     setStep(null);
+    setDetected(null);
     setBusy(true);
     prepareGame(cartridge, any).catch((e) => { setBusy(false); setError(String(e)); });
   };
@@ -77,7 +86,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
     if (!inTauri) return;
     let offs: (() => void)[] = [];
     import("@tauri-apps/api/event").then(({ listen }) => Promise.all([
-      listen<PrepStep>("prepare-step", (e) => setStep(e.payload)),
+      listen<PrepStep>("prepare-step", (e) => { if (e.payload.step === "detected") setDetected(e.payload.detail); else setStep(e.payload); }),
       listen<{ ok: boolean; error: string | null }>("prepare-done", (e) => {
         setBusy(false);
         if (e.payload.ok) onReady();
@@ -149,6 +158,10 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
     );
   }
 
+  const found = detected ? gameOfCode(detected) : undefined;
+  // What the player chose it for: a half of Inazuma Eleven 2 ("Blizzard"), else the game.
+  const from = asked?.from ? gameOfCode(asked.from) : undefined;
+  const askedName = from ? gameName(t, from) : asked?.family ? t(`games.family.${asked.family}`, { defaultValue: asked.family }) : "";
   const { phase, value } = overall(step);
   const [total, threads] = step?.step === "compile" ? step.detail.split("|").map(Number) : [0, 0];
   const done = Math.round(Math.max(0, step?.progress ?? 0) * total);
@@ -158,6 +171,15 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
       <div className="page prep" hidden={!visible}>
         <h2 className="prep-h">{t(state === "needsBuild" && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
         <p className="prep-sub">{t("prep.wait")}</p>
+        {found && (
+          <div className={`prep-found${otherThanAsked(asked, found) ? " other" : ""}`}>
+            <Icon name={otherThanAsked(asked, found) ? "info" : "check"} />
+            <div className="tx">
+              <b>{t("cartridges.recognised", { game: t(found.nameKey.replace("games.", "games.full."), { defaultValue: found.title ?? gameName(t, found) }) })} <Region code={found.region} lang={cartridgeLanguages(found.languages)} /></b>
+              {otherThanAsked(asked, found) && <p>{t("cartridges.filedAs", { asked: askedName, game: gameName(t, found) })}</p>}
+            </div>
+          </div>
+        )}
         <div className="prep-run">
           <div className="prep-total"><Bar value={value} /><em>{Math.round(value * 100)} %</em></div>
           <ol className="prep-steps">
@@ -207,15 +229,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
       {state === "needsCartridge" && !returning && cartridges.length > 0 && (
         <div className="prep-carts">
           <b>{t("prep.accepted")}</b>
-          <ul>
-            {cartridges.map((g) => (
-              <li key={g.id} className={g.supported === false ? "off" : ""}>
-                {t(g.nameKey.replace("games.", "games.full."), { defaultValue: g.title ?? gameName(t, g) })}
-                <Region code={g.region} title={t(`regions.${g.region}`, { defaultValue: g.region })} lang={cartridgeLanguages(g.languages)} />
-                {g.supported === false && <em>{t("games.notSupported")}</em>}
-              </li>
-            ))}
-          </ul>
+          <Compatible games={cartridges} />
+          <p>{t("cartridges.detect")}</p>
         </div>
       )}
       {state === "needsCartridge" && !returning && (

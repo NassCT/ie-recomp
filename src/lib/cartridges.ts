@@ -1,0 +1,80 @@
+// The games as the player sees them: one entry per game (Inazuma Eleven, Inazuma Eleven 2), whatever
+// the regions of its cartridges. A version (Game) is one cartridge of one region; the game menu,
+// the search and the home page show the region in use of each game, which follows the cartridge
+// the player gave (the Rust side recognises it by its SHA-1 and game code, cartridge.rs).
+import type { Game } from "../data/types";
+
+export type Side = "fire" | "ice";
+
+/** The game a version is of: "ie2" (Fire Storm, Blizzard) or "ie1". */
+export const family = (g: Game) => g.game ?? "ie2";
+
+/** Inazuma Eleven 2's half of a version: Fire Storm (BEE?) or Blizzard (BEB?); none for IE1. */
+export const sideOf = (g: Game): Side | null => (family(g) !== "ie2" ? null : g.id[2] === "B" ? "ice" : "fire");
+
+/** The games, Inazuma Eleven first, then Inazuma Eleven 2 (then any other a kit adds). */
+export function families(games: Game[]): string[] {
+  return [...new Set(games.map(family))].sort((a, b) => (a === "ie1" ? -1 : b === "ie1" ? 1 : 0));
+}
+
+/** One region of a game: its versions, the languages of their cartridges, whether the launcher
+ *  takes them and whether the player gave one of them. */
+export interface RegionOf { region: string; versions: Game[]; languages: string[]; supported: boolean; owned: boolean }
+
+/** A game's regions, in the launcher's order (FR, EU, IT, JP for IE1). */
+export function regionsOf(games: Game[], f: string): RegionOf[] {
+  const out: RegionOf[] = [];
+  for (const g of games.filter((v) => family(v) === f)) {
+    let r = out.find((x) => x.region === g.region);
+    if (!r) out.push((r = { region: g.region, versions: [], languages: [], supported: false, owned: false }));
+    r.versions.push(g);
+    for (const l of g.languages ?? []) if (!r.languages.includes(l)) r.languages.push(l);
+    r.supported ||= g.supported !== false;
+    r.owned ||= g.ready && g.supported !== false;
+  }
+  return out;
+}
+
+/** The regions of a game whose cartridge the player gave. */
+export const ownedRegions = (games: Game[], f: string) => regionsOf(games, f).filter((r) => r.owned);
+
+const remembered = (f: string) => { try { return localStorage.getItem(`ie.region.${f}`); } catch { return null; } };
+
+/** Remembers the region last played of a version's game: the menu shows it while another game is played. */
+export function rememberRegion(g: Game) {
+  try { localStorage.setItem(`ie.region.${family(g)}`, g.region); } catch { /* private mode */ }
+}
+
+/** The region in use of a game: the version played's when it is of this game, else the one played
+ *  last, else the first one given; null when no cartridge of this game was given. */
+export function regionInUse(games: Game[], f: string): string | null {
+  const current = games.find((g) => g.current);
+  const owned = ownedRegions(games, f);
+  if (current && family(current) === f && owned.some((r) => r.region === current.region)) return current.region;
+  const last = remembered(f);
+  return owned.find((r) => r.region === last)?.region ?? owned[0]?.region ?? null;
+}
+
+/** A game's version in a region: for Inazuma Eleven 2, the given half (Fire Storm, Blizzard). */
+export function versionIn(games: Game[], f: string, region: string, side: Side | null = null): Game | undefined {
+  return games.find((g) => family(g) === f && g.region === region && (side === null || sideOf(g) === side));
+}
+
+/** The version to play when the player switches a game to another region: the same half as the
+ *  one played when its cartridge was given, else any version of that region that was. */
+export function switchTo(games: Game[], f: string, region: string): Game | undefined {
+  const current = games.find((g) => g.current);
+  const side = current && family(current) === f ? sideOf(current) : null;
+  const ready = games.filter((g) => family(g) === f && g.region === region && g.ready && g.supported !== false);
+  return ready.find((g) => sideOf(g) === side) ?? ready[0];
+}
+
+/** What the add-cartridge dialog was opened for: a game (none: any game) and, for Inazuma Eleven
+ *  2, the half chosen (`from`: its version). The launcher still files the cartridge under the version it is. */
+export interface AddFor { family?: string; side?: Side | null; from?: string }
+
+/** The cartridge given is not the one the dialog was opened for (another half or another game). */
+export function otherThanAsked(asked: AddFor | null, got: Game | undefined): boolean {
+  if (!asked || !got || !asked.family) return false;
+  return asked.family !== family(got) || (!!asked.side && asked.side !== sideOf(got));
+}

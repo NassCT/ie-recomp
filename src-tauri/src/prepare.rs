@@ -358,6 +358,9 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     if let Some(want) = expected.filter(|w| w.code != version.code) {
         return Err(fail("cartridge.otherVersion").with("given", version.id).with("wanted", want.id).into());
     }
+    // The version recognised from the dump (SHA-1, game code): the screen says which, before the
+    // long steps, in particular when it is not the one the player added it for.
+    report(Step { step: "detected", progress: 1.0, detail: version.code.to_string() });
     // In a kit of several games, the files of this cartridge's game.
     let sdk = &sdk.for_version(version);
     // Another version's code is made the first one's by "ntr-recomp extract" with the kit's

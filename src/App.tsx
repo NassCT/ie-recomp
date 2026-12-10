@@ -17,10 +17,12 @@ import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
-import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, gameName, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, gameName, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { DeletedMods, DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
+import { AddCartridge } from "./components/Cartridges";
+import { family, families, ownedRegions, regionInUse, rememberRegion, sideOf, switchTo, type AddFor } from "./lib/cartridges";
 import { Search, type SearchItem } from "./components/Search";
 import { searchableSettings } from "./pages/Settings";
 import { listen } from "@tauri-apps/api/event";
@@ -188,6 +190,15 @@ export default function App() {
   const prepping = ready !== null && ready !== "ready";
   // A cartridge chosen from the game menu: the preparation starts with it.
   const [adding, setAdding] = useState<string | null>(null);
+  // The add-cartridge dialog (open: what it was opened for), and what the cartridge being
+  // prepared was added for: the launcher says when it is another version than the one chosen.
+  // In the browser, "?add" (or "?add=ie2") opens the dialog (screenshots).
+  const [addFor, setAddFor] = useState<AddFor | null>(() => { const a = new URLSearchParams(location.search).get("add"); return a === null ? null : { family: a || undefined }; });
+  // "?prep=compile&detected=BEEP&asked=BEBF": a Firestorm cartridge added from Blizzard's half.
+  const [asked, setAsked] = useState<AddFor | null>(() => {
+    const a = new URLSearchParams(location.search).get("asked");
+    return a ? { family: a[0] === "Y" ? "ie1" : "ie2", side: a[0] === "Y" ? null : a[2] === "B" ? "ice" : "fire", from: a } : null;
+  });
   // Another version: its saves, mods, pictures and state (the preparation may have chosen it too).
   const versionChanged = useCallback(() => {
     void reloadGames();
@@ -200,18 +211,35 @@ export default function App() {
   }, [reloadGames]);
   // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
   const onReady = useCallback(() => {
-    setAdding(null); versionChanged();
-    readiness().then((r) => { setReady(r); if (r === "ready") setNote({ text: t("prep.ready") }); }).catch(() => setReady("ready"));
-  }, [t, versionChanged]);
-  const onRefresh = useCallback(() => { setAdding(null); readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+    setAdding(null); setAsked(null); versionChanged();
+    // A cartridge just added: the version it was recognised as (the Rust side chose it).
+    const added = asked !== null;
+    Promise.all([readiness(), loadGames()]).then(([r]) => {
+      setReady(r);
+      const g = currentGame();
+      if (r === "ready") setNote({ text: added && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
+    }).catch(() => setReady("ready"));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, versionChanged, asked]);
+  const onRefresh = useCallback(() => { setAdding(null); setAsked(null); readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  /** "Firestorm · EU · English": a version's name, region and language. */
+  const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   const pickGame = (id: string) => {
     setMenu(null);
     if (id === game.id) return;
     setGame(id).then(() => { versionChanged(); return readiness().then(setReady); }).then(() => setPage("home")).catch(fail);
   };
-  const addCartridge = () => {
-    setMenu(null);
-    pickCartridge().then((p) => { if (!p) return; setAdding(p); setReady((r) => (r === "ready" ? "needsCartridge" : r)); setPage("home"); }).catch(fail);
+  // The region in use of each game is the one played last.
+  useEffect(() => { if (game.ready && games.length) rememberRegion(game); }, [game, games.length]);
+  /** Another region of the game played (the compact switch): that region's cartridge. */
+  const pickRegion = (f: string, region: string) => { const v = switchTo(games, f, region); if (v) pickGame(v.id); };
+  /** Opens the dialog that lists the cartridges taken; the file chosen is recognised and filed
+   *  under its own version, whatever it was added for. */
+  const addCartridge = (what: AddFor = {}) => { setMenu(null); setAddFor(what); };
+  const chooseCartridge = () => {
+    const what = addFor;
+    setAddFor(null);
+    pickCartridge().then((p) => { if (!p) return; setAsked(what ?? {}); setAdding(p); setReady((r) => (r === "ready" ? "needsCartridge" : r)); setPage("home"); }).catch(fail);
   };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
@@ -287,7 +315,7 @@ export default function App() {
 
   // Esc (B) closes what is open, the keys at the places of Q / E (A / E on AZERTY; LB / RB)
   // change tab (lib/nav.ts); Ctrl K searches.
-  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); setFiles(null); setModBin(false); }, []);
+  const back = useCallback(() => { setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); setFiles(null); setModBin(false); }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
     setPage((p) => pages[(pages.findIndex(([id]) => id === p) + step + pages.length) % pages.length][0]);
@@ -325,10 +353,23 @@ export default function App() {
       ...mods.map((m): SearchItem => ({ id: `mod:${m.id}`, group: g("mods"), label: m.example ? t(m.name) : m.name,
         hint: m.example ? t(m.description) : m.description, icon: "mods", run: () => setPage("mods") })),
       ...langs.map((l): SearchItem => ({ id: `lang:${l.code}`, group: g("languages"), label: l.name, icon: "globe", run: () => setLanguage(l.code) })),
-      // Every version, found by its name, its full title, its region (EU, Europe) or its code.
-      ...games.filter((v) => v.supported !== false).map((v): SearchItem => ({ id: `game:${v.id}`, group: g("games"), label: `${gameName(t, v)} · ${v.region}${v.languages?.length ? ` · ${cartridgeLanguages(v.languages)}` : ""}`,
-        hint: [t(v.nameKey.replace("games.", "games.full."), { defaultValue: v.title ?? "" }), t(`regions.${v.region}`, { defaultValue: v.region }), v.id, t(v.ready ? "games.ready" : "games.toAdd")].filter(Boolean).join(" · "),
-        icon: "cart", run: () => pickGame(v.id) })),
+      // Each game as in the game menu: the versions of its region in use (Fire Storm and Blizzard
+      // for IE2), its other regions given (to switch), and adding one of its cartridges. Found by
+      // name, full title, region (EU, Europe) or code; no list of every region.
+      ...families(games).flatMap((f): SearchItem[] => {
+        const region = regionInUse(games, f);
+        const shown = games.filter((v) => (v.game ?? "ie2") === f && v.region === region && v.supported !== false);
+        const name = t(`games.family.${f}`, { defaultValue: f });
+        return [
+          ...shown.map((v): SearchItem => ({ id: `game:${v.id}`, group: g("games"), label: versionLabel(v),
+            hint: [t(v.nameKey.replace("games.", "games.full."), { defaultValue: v.title ?? "" }), t(`regions.${v.region}`, { defaultValue: v.region }), v.id, t(v.ready ? "games.ready" : "games.toAdd")].filter(Boolean).join(" · "),
+            icon: "cart", run: () => (v.ready ? pickGame(v.id) : addCartridge({ family: f, side: sideOf(v), from: v.id })) })),
+          ...ownedRegions(games, f).filter((r) => r.region !== region).map((r): SearchItem => ({ id: `region:${f}:${r.region}`, group: g("games"),
+            label: t("cartridges.switchTo", { game: name, region: [r.region, cartridgeLanguages(r.languages)].filter(Boolean).join(" · ") }),
+            hint: t(`regions.${r.region}`, { defaultValue: r.region }), icon: "globe", run: () => pickRegion(f, r.region) })),
+          { id: `add:${f}`, group: g("games"), label: t("cartridges.titleFor", { game: name }), icon: "import", run: () => addCartridge({ family: f }) },
+        ];
+      }),
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, saves, mods, langs, ready, running, games]);
@@ -342,9 +383,9 @@ export default function App() {
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} startWith={adding} asked={asked} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
-        {home && !prepping && <Home game={game} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
+        {home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
         {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions}
           deleted={deletedSaves?.length ?? 0} states={states?.length ?? 0} onFiles={setFiles} />}
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
@@ -354,7 +395,7 @@ export default function App() {
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} onMove={onMoveMod}
         deleted={deletedMods?.length ?? 0} onDeleted={() => setModBin(true)} />}
       {page === "editor" && <Editor game={game} onNote={setNote} />}
-      {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
+      {page === "settings" && <Settings key={settingsAt?.n ?? 0} game={game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} />}
 
       <Footer hints={hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} />
@@ -365,6 +406,10 @@ export default function App() {
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "music" && <MusicMenu />}
       {menu === "game" && <GameMenu games={games} current={game.id} onPick={pickGame} onAdd={addCartridge} />}
+      {addFor && <>
+        <div className="veil" onClick={() => setAddFor(null)} />
+        <AddCartridge games={games} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />
+      </>}
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}

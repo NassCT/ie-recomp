@@ -776,6 +776,54 @@ i.art { display: block; font-style: normal; }
   .fi-glow, .fi-glow i { transition: none; }
   .fi-fx { display: none; }
 }
+/* ---------- game menu: one entry per game (Menus.tsx, Cartridges.tsx) ---------- */
+.gm-card { margin: 2px 0 10px; }
+.gm-head { display: flex; align-items: center; gap: 8px; margin: 0 6px 5px 8px; min-height: 22px; }
+.gm-name { font-size: 11.5px; color: #9fb3d9; text-transform: uppercase; letter-spacing: .4px; }
+.gm-head .rg { margin-left: 0; }
+.gm-none { font-family: KS; font-size: 12px; color: #7f93bb; }
+.gm-add { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-family: KS; font-size: 12px; color: #7fd8ff; padding: 2px 4px; }
+.gm-add .ic { width: 14px; height: 14px; --i2: #0a1a42; }
+.gm-add:hover { color: #fff; }
+.gm-card .mi { margin-bottom: 0; }
+.fi-add { display: inline-flex; align-items: center; gap: 5px; font-family: KS; font-size: 12px; color: #7fd8ff; flex: none; }
+/* The regions given of one game: small badges side by side, the one played lit. */
+.rsw { display: inline-flex; gap: 3px; vertical-align: 1px; }
+.rsw button { padding: 0 6px; font-family: BR; font-weight: 700; font-size: 10.5px; line-height: 16px; letter-spacing: .6px; color: #9fc4ec;
+  border: 1px solid rgba(127, 216, 255, .3); border-radius: 2px; background: rgba(58, 208, 255, .04); transform: skewX(var(--skew-icon)); }
+.rsw button:hover { color: #fff; border-color: rgba(159, 211, 255, .7); }
+.rsw button.on { color: #1a0d00; border-color: #ffe9a8; background: linear-gradient(90deg, var(--orange), var(--orange2)); cursor: default; }
+.hero .gname .rsw { margin-left: 5px; }
+/* The cartridges taken, game by game (the add dialog, the first run). */
+.compat { display: flex; flex-direction: column; gap: 10px; }
+.compat-game > b { display: block; font-family: KS; font-weight: 400; font-size: 13px; color: #cfe0ff; margin-bottom: 4px; }
+.compat ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.compat li { list-style: none; display: flex; align-items: baseline; gap: 8px; font-family: KS; font-size: 13px; color: #cfe0ff; white-space: nowrap; }
+.compat li .rg { margin-left: 0; }
+.compat li .where { color: #9fb4dc; }
+.compat li small { color: #7f93bb; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.compat li.off { opacity: .55; }
+.modal .compat li { padding: 2px 0; }
+.modal .compat li::before { content: none; }
+.compat li .where { min-width: 74px; }
+.compat li em { font-style: normal; color: #ffcf8a; font-size: 12px; }
+.compat .got { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: #8fe6a8; font-size: 12px; }
+.compat .got .ic { width: 13px; height: 13px; --i2: var(--bg); }
+.modal.confirm.addcart { width: 540px; top: 96px; }
+.modal.confirm.addcart .bd { padding-bottom: 12px; }
+/* The version a cartridge was recognised as, during its preparation. */
+.prep-found { display: flex; align-items: flex-start; gap: 12px; margin: -4px 0 14px; padding: 10px 14px; max-width: 640px; border: 1px solid rgba(120, 220, 160, .4);
+  background: rgba(6, 24, 16, .82); border-radius: 3px; color: #dff5e6; font-family: KS; font-size: 13.5px; }
+.prep-found .ic { --i2: var(--bg); color: #8fe6a8; margin-top: 2px; flex: none; }
+.prep-found b { font-weight: 400; }
+.prep-found p { margin: 4px 0 0; color: #ffe2b8; }
+.prep-found.other { border-color: rgba(255, 174, 46, .45); background: rgba(30, 16, 4, .82); }
+.prep-found.other .ic { color: var(--orange2); }
+.prep-carts .compat { margin-bottom: 6px; }
+.prep-carts > p { margin: 4px 0 0; font-size: 12px; color: #8fa3cb; }
+/* Settings: the version whose game settings are shown. */
+.ttl .set-for { margin-left: 6px; color: #cfe0ff; font-size: 13px; }
+.ttl .set-for span { margin-bottom: 0; }
 /* The first run: the cartridges the launcher takes, with their region and language. */
 .prep-carts { margin: 2px 0 4px; padding-left: 12px; font-family: KS; font-size: 12.5px; color: #9fb4dc; }
 .prep-carts b { display: block; font-weight: 400; color: #cfe0ff; margin-bottom: 4px; }

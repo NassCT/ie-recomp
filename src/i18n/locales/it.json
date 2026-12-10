@@ -637,7 +637,8 @@
       "desc": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del DS.",
       "auto": "Auto",
       "on": "Attiva"
-    }
+    },
+    "forVersion": "Impostazioni di gioco di {{game}}"
   },
   "news": {
     "title": "Novità",
@@ -1157,5 +1158,22 @@
     "ES": "Spagna",
     "DE": "Germania",
     "US": "Nord America"
+  },
+  "cartridges": {
+    "switch": "Regione della cartuccia giocata",
+    "given": "Aggiunta",
+    "title": "Aggiungi una cartuccia",
+    "titleFor": "Aggiungi una cartuccia di {{game}}",
+    "intro": "Scegli il file .nds della tua cartuccia. Il launcher riconosce da solo il gioco, la versione e la regione, e la mette al posto giusto.",
+    "introHalf": "Scegli il file .nds della tua cartuccia di {{half}}. Se è un'altra versione o un'altra regione, il launcher la riconosce e la mette sotto quella giusta.",
+    "compatible": "Cartucce compatibili",
+    "detect": "Il launcher riconosce una cartuccia dal suo contenuto (checksum e codice del gioco), non dal nome del file.",
+    "choose": "Scegli il file",
+    "none": "Ancora nessuna cartuccia",
+    "add": "Aggiungi una cartuccia",
+    "ready": "{{game}} è pronto",
+    "recognised": "Cartuccia riconosciuta: {{game}}",
+    "filedAs": "Non è una cartuccia di {{asked}}: è {{game}}, quindi viene aggiunta come {{game}}.",
+    "switchTo": "{{game}}: gioca la cartuccia {{region}}"
   }
 }

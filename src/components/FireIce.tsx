@@ -3,7 +3,7 @@
 // transition before the switch: the glow slides across while embers rise and turn into falling
 // snowflakes (to Blizzard), or flakes melt into rising embers (to Fire Storm). With
 // prefers-reduced-motion, the switch happens at once, without the transition.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { GameThumb } from "../lib/art";
@@ -84,8 +84,9 @@ function playParticles(canvas: HTMLCanvasElement, to: Side): () => void {
   return () => { cancelAnimationFrame(frame); ctx.clearRect(0, 0, w, h); };
 }
 
-export function FireIce({ pair, current, region, status, onPick }: {
-  pair: { fire: Game; ice: Game }; current: string; region: ReactNode; status: (g: Game) => string; onPick: (id: string) => void;
+/** `onPick` also gets a half whose cartridge is not given yet: the menu then offers to add it. */
+export function FireIce({ pair, current, status, onPick }: {
+  pair: { fire: Game; ice: Game }; current: string; status: (g: Game) => string; onPick: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const side: Side | null = pair.fire.id === current ? "fire" : pair.ice.id === current ? "ice" : null;
@@ -99,7 +100,7 @@ export function FireIce({ pair, current, region, status, onPick }: {
   const choose = (to: Side) => {
     if (busy) return;
     const g = pair[to];
-    if (!side || side === to || reducedMotion()) { onPick(g.id); return; }
+    if (!side || side === to || !g.ready || reducedMotion()) { onPick(g.id); return; }
     setBusy(true);
     setShown(to);
     if (canvas.current) stop.current = playParticles(canvas.current, to);
@@ -112,13 +113,12 @@ export function FireIce({ pair, current, region, status, onPick }: {
       <button className={`fi-half ${s}${shown === s ? " on" : ""}${g.ready ? "" : " dim"}`} aria-pressed={side === s} onClick={() => choose(s)}>
         <GameThumb game={g} className="mthumb" />
         <div className="tx"><b>{gameName(t, g)}</b><small>{status(g)}</small></div>
-        {side === s ? <Icon name="check" /> : !g.ready && <span className="fi-add"><Icon name="import" /></span>}
+        {side === s ? <Icon name="check" /> : !g.ready && <span className="fi-add"><Icon name="import" /> {t("games.add")}</span>}
       </button>
     );
   };
   return (
     <div className={`fi-card${side ? " has-current" : ""}${busy ? " busy" : ""}`}>
-      <div className="fi-head">{region}</div>
       <div className="fi-row">
         <i className={`fi-glow${shown ? ` ${shown}` : " none"}`} aria-hidden><i className="f" /><i className="i" /></i>
         {half("fire")}

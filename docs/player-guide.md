@@ -43,6 +43,8 @@ The buttons follow their **position**, as on a Nintendo controller: DS A = right
 
 ## Regions
 
+The game menu at the top shows one entry per game: *Inazuma Eleven*, and *Inazuma Eleven 2* with Fire Storm and Blizzard side by side. Each entry shows the region and language of the cartridge you gave (FR, EU · English, IT...), recognised from the file itself. « Add a cartridge » lists the cartridges each game takes, then recognises the file you choose and files it under the right version: a European Firestorm chosen from Blizzard's half is added as Firestorm, and the launcher says so. If you gave a game in two regions, small badges (FR, EU·EN) next to its name switch between them, in the menu and on the home page. Settings › Display and Controls always change the version you play.
+
 Each region of a game is its own version: the French *Tempête de Feu* (`BEEF`) and the European *Firestorm* (`BEEP`) can sit side by side, each with its own settings, saves, mods and pictures. A small badge (FR, EU, IT, JP) next to the game's name says which one you are on, in the title bar, on the home page and in the Saves, Gallery, Mods and Music tabs. The European cartridges of a game read one another's saves (the Saves tab lists them with their region). The Japanese *Inazuma Eleven* (`YEEJ`) is recognised but not supported yet: the launcher says so and does not keep it. The save editor and the editor only change the regions whose layout is checked (the French cartridges today); the others are shown read only.
 
 ## Saves and savestates

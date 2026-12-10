@@ -13,6 +13,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Italien et japonais** : le launcher parle aussi italien et japonais, et démarre dans la langue de votre système quand c'est l'anglais, le français, l'italien ou le japonais.
 
 ### Changé
+- **Une entrée par jeu** : le menu des jeux revient à une entrée par jeu, Inazuma Eleven et Inazuma Eleven 2 (Tempête de Feu | Tempête de Glace), avec la région et la langue de la cartouche que tu as donnée. « Ajouter une cartouche » liste les régions compatibles, reconnaît le fichier et le range tout seul sous la bonne version ; un jeu que tu as dans deux régions a un petit sélecteur FR / EU·EN.
 - **La résolution 3D par sa taille** : les choix donnent maintenant la taille de chaque écran, de DS d'origine (256 × 192) à 2560 × 1920, avec le multiple en petit, au lieu de noms comme 720p qui veulent dire autre chose pour les vidéos.
 - **Éditeurs sur les cartouches vérifiées seulement** : l'éditeur de sauvegarde et l'éditeur modifient les cartouches françaises ; pour les autres régions, ils montrent les données en lecture seule tant que leur format n'est pas vérifié.
 
