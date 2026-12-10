@@ -157,6 +157,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("report.notConfigured", "This version cannot send reports: save it and post it on Discord"),
     ("report.network", "Could not send the report: {detail}"),
     ("report.tooMany", "Too many reports from this computer: try again in a few minutes"),
+    ("report.tooManyToday", "Too many reports from this computer today: try again tomorrow, or post on Discord"),
     ("report.refused", "The report was refused (error {status})"),
     ("report.zipFailed", "Could not write {path}: {detail}"),
 ];

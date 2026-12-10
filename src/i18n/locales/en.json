@@ -1183,6 +1183,7 @@
       "notConfigured": "This version cannot send reports: save it and post it on Discord",
       "network": "Could not send the report: {{detail}}",
       "tooMany": "Too many reports from this computer: try again in a few minutes",
+      "tooManyToday": "Too many reports from this computer today: try again tomorrow, or post on Discord",
       "refused": "The report was refused (error {{status}})",
       "zipFailed": "Could not write {{path}}: {{detail}}"
     }

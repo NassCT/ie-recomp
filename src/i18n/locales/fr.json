@@ -1183,6 +1183,7 @@
       "notConfigured": "Cette version ne peut pas envoyer de rapport : enregistre-le et poste-le sur Discord",
       "network": "Impossible d’envoyer le rapport : {{detail}}",
       "tooMany": "Trop de rapports depuis cet ordinateur : réessaie dans quelques minutes",
+      "tooManyToday": "Trop de rapports depuis cet ordinateur aujourd’hui : réessaie demain, ou poste sur Discord",
       "refused": "Le rapport a été refusé (erreur {{status}})",
       "zipFailed": "Impossible d’écrire {{path}} : {{detail}}"
     }

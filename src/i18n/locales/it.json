@@ -1183,6 +1183,7 @@
       "notConfigured": "Questa versione non può inviare segnalazioni: salvala e pubblicala su Discord",
       "network": "Impossibile inviare la segnalazione: {{detail}}",
       "tooMany": "Troppe segnalazioni da questo computer: riprova tra qualche minuto",
+      "tooManyToday": "Troppe segnalazioni da questo computer oggi: riprova domani, o pubblica su Discord",
       "refused": "La segnalazione è stata rifiutata (errore {{status}})",
       "zipFailed": "Impossibile scrivere {{path}}: {{detail}}"
     }

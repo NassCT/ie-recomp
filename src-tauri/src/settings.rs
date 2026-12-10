@@ -22,6 +22,9 @@ pub struct Settings {
     /// reports per machine with it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub install_id: Option<String>,
+    /// When the last reports were sent (seconds since 1970, the last day): report.rs limits them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub reports_sent: Vec<u64>,
 }
 
 /// What the launcher does when the game starts.
