@@ -1,12 +1,14 @@
-// IE2's 23 achievements, computed from a save's summary.
-// Same rules as ie2-recomp/config/ie2fr/achievements/achievements.json (roadmap 2.1.e):
-// if that file changes, change this list too.
+// The achievements, computed from a save's summary: IE2's 23 and IE1's 22.
+// Same rules as the engine's config/ie2fr/achievements/achievements.json and
+// config/ie1/achievements/achievements.json (roadmap 2.1.e; the kit ships them as achievements/
+// and achievements-ie1/ next to the game): if those files change, change these lists too.
+// IE1 has the same rules as IE2 except "story finished": its save has no such mark.
 import type { Achievement, Save } from "./types";
 
 type Field = "saved" | "chapter" | "finished" | "level" | "members" | "play_hours";
 interface Rule { id: string; icon: Achievement["icon"]; field: Field; value?: number }
 
-export const rules: Rule[] = [
+const ie2: Rule[] = [
   { id: "first_save", icon: "save", field: "saved" },
   ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ id: `chapter_${String(n).padStart(2, "0")}`, icon: "flag" as const, field: "chapter" as const, value: n })),
   { id: "story_finished", icon: "trophy", field: "finished" },
@@ -14,6 +16,11 @@ export const rules: Rule[] = [
   ...[16, 30, 50, 100].map((n) => ({ id: `members_${n}`, icon: "jersey" as const, field: "members" as const, value: n })),
   ...[10, 50, 100].map((n) => ({ id: `play_${n}h`, icon: "clock" as const, field: "play_hours" as const, value: n })),
 ];
+
+const ie1: Rule[] = ie2.filter((r) => r.id !== "story_finished");
+
+/** The rules of a game ("ie2", "ie1"; none: IE2). */
+export const rulesFor = (game?: string): Rule[] => (game === "ie1" ? ie1 : ie2);
 
 function current(save: Save, field: Field): number {
   switch (field) {
@@ -27,8 +34,8 @@ function current(save: Save, field: Field): number {
 }
 
 /** Progress of each achievement: 1 unlocked, between 0 and 1 in progress, 0 locked. */
-export function achievementsFor(save: Save): Achievement[] {
-  return rules.map((r) => {
+export function achievementsFor(save: Save, game?: string): Achievement[] {
+  return rulesFor(game).map((r) => {
     const v = current(save, r.field);
     const target = r.value ?? 1;
     // A chapter is reached or not: no "in progress" bar for the chapters and the ending.
@@ -38,4 +45,4 @@ export function achievementsFor(save: Save): Achievement[] {
   });
 }
 
-export const unlockedCount = (save: Save) => achievementsFor(save).filter((a) => a.progress >= 1).length;
+export const unlockedCount = (save: Save, game?: string) => achievementsFor(save, game).filter((a) => a.progress >= 1).length;
