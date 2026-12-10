@@ -4,7 +4,7 @@ import { Act, Chapters, Sk } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago, playTime, saveName, saveNameParts, saveOrigin } from "../lib/format";
-import { rules, unlockedCount } from "../data/achievements";
+import { rulesFor, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 import { openFolder } from "../data/source";
@@ -68,7 +68,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
             <div><small>{t("saves.level")}</small><b>{s.level}</b></div>
             <div><small>{t("saves.members")}</small><b>{s.members}</b></div>
             <div><small>{t("saves.time")}</small><b>{playTime(t, s.playMinutes)}</b></div>
-            <div><small>{t("saves.achievements")}</small><b>{unlockedCount(s)}/{rules.length}</b></div>
+            <div><small>{t("saves.achievements")}</small><b>{unlockedCount(s, game.game)}/{rulesFor(game.game).length}</b></div>
           </div>
           <div className="row2">{t("saves.team", { team: s.team, when: when(s) })}<b>{t("saves.chapterOf", { chapter: s.chapter })}</b></div>
           <Chapters done={s.chapter} />
