@@ -3,13 +3,16 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
 
-// The launcher's music: the game's own tracks, decoded one at a time from the player's cartridge
-// (src-tauri/src/music.rs) and played through the asset protocol. The player picks the tracks of
+// The launcher's music: the games' own tracks, decoded one at a time from the player's cartridges
+// (src-tauri/src/music.rs: IE2's, then IE1's when its cartridge was given) and played through the
+// asset protocol. The player picks the tracks of
 // the queue (all by default), the loop (the queue, one track, or none), shuffle and the volume;
 // all of it is remembered. Silent while the game runs. In the browser (development), a sample
 // list shows and nothing plays.
 
-export type Track = { id: string; seconds: number };
+/** A track: `id` is the file's name for IE2 (`TITLE`) and `<game>:<name>` for IE1 (`ie1:TITLE`);
+ *  `game` is `ie2` or `ie1`, `name` the file's name (older lists have neither: IE2). */
+export type Track = { id: string; seconds: number; game?: string; name?: string };
 export type Loop = "all" | "one" | "none";
 
 export type MusicState = {
@@ -137,7 +140,9 @@ export const music = {
     if (inTauri) {
       tracks = await invoke<Track[]>("music_list").catch(() => []);
     } else {
-      tracks = [["TITLE", 49.9], ["op00", 97.1], ["bg_end", 219.4]].map(([id, seconds]) => ({ id: id as string, seconds: seconds as number }));
+      const sample = (game: string, list: [string, number][]) =>
+        list.map(([name, seconds]) => ({ id: game === "ie2" ? name : `${game}:${name}`, game, name, seconds }));
+      tracks = [...sample("ie2", [["TITLE", 49.9], ["op00", 97.1], ["bg_end", 219.4]]), ...sample("ie1", [["TITLE", 42.0], ["op00", 88.2], ["bg_end", 191.0]])];
     }
     const current = tracks.some((t) => t.id === state.current) ? state.current : tracks[0]?.id ?? null;
     set({ tracks, current });
