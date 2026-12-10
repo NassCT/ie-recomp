@@ -87,7 +87,7 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 | File | Contents |
 |---|---|
 | `IE-Recomp-X.Y.Z-Windows-x64.zip` | `IE-Recomp.exe` (the launcher), `sdk/` (the Windows game kit of the latest `game-v*` release), `recomplauncher.json` |
-| `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, with `sdk/` (the Linux kit) and `recomplauncher.json` at its root |
+| `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, packed again with `sdk/` (the Linux kit) and `recomplauncher.json` at its root (Tauri's `appimage.files` setting copied nothing with tauri-cli 2.13) |
 | `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` | The same AppImage, unpacked (`AppRun`, `usr/`, `sdk/`, `recomplauncher.json`) |
 
 The names never contain "Launcher" (the catalogs' pattern is `IE-Recomp-*-Windows-x64.zip`, which must not take `IE-Recomp-Launcher-…-Setup.exe`) and only the version changes. The kit inside is the one published when the launcher release is built: a new kit alone reaches catalog players with the next launcher release. To make an archive by hand: `scripts/catalog-package.sh kit windows build-kit`, then `scripts/catalog-package.sh windows 0.1.31 <ie2-launcher.exe> build-kit/sdk out`.
