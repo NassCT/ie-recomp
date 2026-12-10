@@ -83,9 +83,16 @@
       "ie1Short": "Inazuma Eleven 2, the sequel, is the story of the aliens of Alius Academy.",
       "ie2Short": "The first game, Inazuma Eleven, is Raimon's first season, up to the national tournament.",
       "versions": "{{fire}} and {{ice}}: the same story, a few differences",
-      "exclusive": "Some players and teams can only be recruited in one of the two versions, and some special moves are exclusive too.",
-      "rivals": "Each version has its own Alius Academy team to beat: Prominence in {{fire}}, Diamond Dust in {{ice}}.",
-      "trade": "On the DS, many of the other version's players could be obtained by trading with a friend who had it."
+      "players": "Players: Prominence's members can only be recruited in {{fire}}, Diamond Dust's only in {{ice}}, as can a few special recruits.",
+      "moves": "Special moves: each version sells two of its own, such as the Twin Boost F shot in {{fire}} and Double Tornado in {{ice}}.",
+      "rivals": "Opponents: Prominence in {{fire}}, Diamond Dust in {{ice}}. Once each is beaten, linking the two versions unlocks a match against Chaos, the two teams combined.",
+      "trade": "Each version also has a few kits of its own. On the DS, the other version's players were obtained by trading with a friend who had it.",
+      "spoilers": "Story differences (spoilers)",
+      "spoilShow": "Show spoilers",
+      "spoilHide": "Hide spoilers",
+      "spoilStory": "Mark grows closer to Nelly in {{fire}}, who has more scenes there; in {{ice}}, it is Silvia.",
+      "spoilJoin": "A manager can join the team as a player: Nelly only in {{fire}}, Silvia only in {{ice}}.",
+      "spoilGuest": "Two surprise recruits: Canon Evans in {{fire}}, Syon Blaze in {{ice}}."
     }
   },
   "languages": {

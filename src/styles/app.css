@@ -847,6 +847,10 @@ i.art { display: block; font-style: normal; }
 .game-info b { display: block; font-weight: 400; color: var(--yellow); margin: 8px 0 3px; }
 .game-info ul { margin: 0; padding-left: 18px; }
 .game-info li { margin: 2px 0; }
+.game-info .spoil-h { display: flex; align-items: center; gap: 10px; margin: 8px 0 3px; }
+.game-info .spoil-h b { margin: 0; }
+.game-info .spoil-b { padding: 1px 8px; border: 1px solid rgba(127, 216, 255, .45); border-radius: 3px; font: inherit; font-size: 12px; color: #9fd3ff; background: rgba(58, 208, 255, .06); cursor: pointer; }
+.game-info .spoil-b:hover, .game-info .spoil-b[aria-expanded="true"] { border-color: #ffe9a8; color: #fff; background: rgba(255, 255, 255, .1); }
 /* Settings > Display: a setting without effect now, and the multiple beside a 3D resolution. */
 .opt.dim .tx { opacity: .55; }
 .opt.wide { flex-direction: column; align-items: stretch; gap: 8px; } .opt.wide .seg { justify-content: flex-start; flex-wrap: wrap; }

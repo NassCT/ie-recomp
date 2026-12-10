@@ -11,6 +11,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Tutte le regioni della tua cartuccia**: Inazuma Eleven 2 Firestorm e Blizzard europei, e Inazuma Eleven europeo e italiano sono ora riconosciuti e conservati, ciascuno come una versione a sé accanto a quelle francesi. Diventano giocabili appena il kit di gioco costruisce la loro regione; il menu dei giochi indica quando uno è in attesa. Inazuma Eleven giapponese è riconosciuto, ma non ancora supportato.
 - **Badge della regione**: un piccolo badge FR, EU, IT o JP accanto al nome del gioco indica la cartuccia con cui giochi, nella home, nei salvataggi, nella galleria, nelle mod, nella musica e nella ricerca.
 - **Italiano e giapponese**: il launcher parla ora anche italiano e giapponese, e si avvia nella lingua del tuo sistema quando è inglese, francese, italiano o giapponese.
+- **Cosa cambia tra Fire Storm e Blizzard**: la (i) accanto al nome del gioco ora elenca i giocatori, le tecniche speciali, gli avversari e le divise di ogni versione, e tiene le differenze della storia dietro un pulsante « Mostra gli spoiler ».
 
 ### Modifiche
 - **Una voce per gioco**: il menu dei giochi torna a una voce per gioco, Inazuma Eleven e Inazuma Eleven 2 (Fire Storm | Blizzard), con la regione e la lingua della cartuccia che hai dato. «Aggiungi una cartuccia» elenca le regioni compatibili, riconosce il file e lo mette da solo sotto la versione giusta; un gioco che hai in due regioni ha un piccolo selettore FR / EU·EN.

@@ -11,6 +11,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Toutes les régions de votre cartouche** : Inazuma Eleven 2 Firestorm et Blizzard européens, et Inazuma Eleven européen et italien sont maintenant reconnus et gardés, chacun comme une version à part à côté des versions françaises. Ils deviennent jouables dès que le kit du jeu construit leur région ; le menu du jeu indique quand l'un d'eux attend. Inazuma Eleven japonais est reconnu, mais pas encore pris en charge.
 - **Badges de région** : un petit badge FR, EU, IT ou JP à côté du nom du jeu indique la cartouche à laquelle vous jouez, sur l'accueil, dans les sauvegardes, la galerie, les mods, la musique et la recherche.
 - **Italien et japonais** : le launcher parle aussi italien et japonais, et démarre dans la langue de votre système quand c'est l'anglais, le français, l'italien ou le japonais.
+- **Ce qui change entre Tempête de Feu et Tempête de Glace** : le (i) à côté du nom du jeu liste maintenant les joueurs, supertechniques, adversaires et maillots propres à chaque version, et garde les différences de l'histoire derrière un bouton « Afficher les spoilers ».
 
 ### Changé
 - **Une entrée par jeu** : le menu des jeux revient à une entrée par jeu, Inazuma Eleven et Inazuma Eleven 2 (Tempête de Feu | Tempête de Glace), avec la région et la langue de la cartouche que tu as donnée. « Ajouter une cartouche » liste les régions compatibles, reconnaît le fichier et le range tout seul sous la bonne version ; un jeu que tu as dans deux régions a un petit sélecteur FR / EU·EN.

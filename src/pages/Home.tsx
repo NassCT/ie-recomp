@@ -12,9 +12,11 @@ import { RegionSwitch } from "../components/Cartridges";
 import type { RegionOf } from "../lib/cartridges";
 
 /** What the game played is, in a few lines: Inazuma Eleven 1 or 2, and for 2 what differs
- *  between Fire Storm and Blizzard (the names of the region played). */
+ *  between Fire Storm and Blizzard (the names of the region played). The story's differences
+ *  stay hidden until the player asks for them. */
 export function GameInfo({ game, onClose }: { game: Game; onClose: () => void }) {
   const { t } = useTranslation();
+  const [spoilers, setSpoilers] = useState(false);
   const ie2 = (game.game ?? "ie2") === "ie2";
   const eu = game.nameKey.endsWith("Eu");
   const names = { fire: t(eu ? "games.fireEu" : "games.fire"), ice: t(eu ? "games.iceEu" : "games.ice") };
@@ -28,10 +30,22 @@ export function GameInfo({ game, onClose }: { game: Game; onClose: () => void })
         {ie2 && <>
           <b>{t("games.about.versions", names)}</b>
           <ul>
-            <li>{t("games.about.exclusive")}</li>
+            <li>{t("games.about.players", names)}</li>
+            <li>{t("games.about.moves", names)}</li>
             <li>{t("games.about.rivals", names)}</li>
             <li>{t("games.about.trade")}</li>
           </ul>
+          <div className="spoil-h">
+            <b>{t("games.about.spoilers")}</b>
+            <button className="spoil-b" aria-expanded={spoilers} aria-controls="game-info-spoilers" onClick={() => setSpoilers((v) => !v)}>
+              {t(spoilers ? "games.about.spoilHide" : "games.about.spoilShow")}
+            </button>
+          </div>
+          {spoilers && <ul id="game-info-spoilers">
+            <li>{t("games.about.spoilStory", names)}</li>
+            <li>{t("games.about.spoilJoin", names)}</li>
+            <li>{t("games.about.spoilGuest", names)}</li>
+          </ul>}
         </>}
       </div>
     </>

@@ -83,9 +83,16 @@
       "ie1Short": "La suite, Inazuma Eleven 2, raconte l’histoire des extraterrestres de l’Académie Alius.",
       "ie2Short": "Le premier jeu, Inazuma Eleven, raconte la première saison de Raimon, jusqu’au tournoi national.",
       "versions": "{{fire}} et {{ice}} : la même histoire, quelques différences",
-      "exclusive": "Certains joueurs et certaines équipes ne se recrutent que dans l’une des deux versions, et certaines techniques spéciales sont exclusives aussi.",
-      "rivals": "Chaque version a sa propre équipe de l’Académie Alius à battre : Prominence dans {{fire}}, Diamond Dust dans {{ice}}.",
-      "trade": "Sur DS, beaucoup de joueurs de l’autre version s’obtenaient par échange avec un ami qui l’avait."
+      "players": "Joueurs : les membres de Prominence ne se recrutent que dans {{fire}}, ceux de Diamond Dust que dans {{ice}}, tout comme quelques recrues spéciales.",
+      "moves": "Supertechniques : chaque version en vend deux bien à elle, comme le tir Tornade puissance 2 dans {{fire}} et Tornade double dans {{ice}}.",
+      "rivals": "Adversaires : Prominence dans {{fire}}, Diamond Dust dans {{ice}}. Une fois chacune battue, relier les deux versions ouvre un match contre Chaos, les deux équipes réunies.",
+      "trade": "Chaque version a aussi quelques maillots à elle. Sur DS, les joueurs de l’autre version s’obtenaient par échange avec un ami qui l’avait.",
+      "spoilers": "Différences dans l’histoire (spoilers)",
+      "spoilShow": "Afficher les spoilers",
+      "spoilHide": "Masquer les spoilers",
+      "spoilStory": "Dans {{fire}}, Mark se rapproche de Nelly, qui y a plus de scènes ; dans {{ice}}, c’est Silvia.",
+      "spoilJoin": "Une manager peut rejoindre l’équipe comme joueuse : Nelly seulement dans {{fire}}, Silvia seulement dans {{ice}}.",
+      "spoilGuest": "Deux recrues surprises : Canon Evans dans {{fire}}, Syon Blaze dans {{ice}}."
     }
   },
   "languages": {
