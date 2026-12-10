@@ -56,7 +56,8 @@ kit)
   mkdir -p "$dir"
   # The latest published kit (no draft, no pre-release): what the launcher's own update takes.
   gh api "repos/$REPO/releases?per_page=100" > "$dir/releases.json"
-  read -r tag url name sums < <("$PY" - "$dir/releases.json" "$new" "$old" <<'EOF'
+  # tr: Python on Windows ends its line with \r, which would stay on the last URL.
+  read -r tag url name sums < <("$PY" - "$dir/releases.json" "$new" "$old" <<'EOF' | tr -d '\r'
 import json, sys
 rels, new, old = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
 for r in rels:
