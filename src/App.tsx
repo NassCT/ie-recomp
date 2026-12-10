@@ -131,6 +131,12 @@ export default function App() {
   }, []);
   useEffect(() => { if (page === "saves" || page === "home") reloadFiles(); }, [page, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
+  // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.
+  useEffect(() => {
+    const f = () => { loadSaves().then(setSaves).catch(fail); };
+    window.addEventListener("ie-saves-changed", f);
+    return () => window.removeEventListener("ie-saves-changed", f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const saveActions = {
     onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("saves.imported") })); }).catch(fail); },
     onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("saves.duplicated") }))).catch(fail),

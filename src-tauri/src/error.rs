@@ -85,6 +85,11 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2 (French)"),
     ("editor.badName", "“{name}” does not fit: at most 31 letters of the game's font"),
     ("editor.badValue", "Invalid {what}: {value}"),
+    // Save editor
+    ("saveEdit.badChecksum", "This save's checksums are wrong: it is not edited"),
+    ("saveEdit.badValue", "Invalid {what}: {value}"),
+    ("saveEdit.ie1", "Inazuma Eleven 1 saves cannot be edited yet"),
+    ("saveEdit.closeGame", "Close the game before editing a save"),
     // Preparing the game
     ("prepare.closeGame", "Close the game before preparing it"),
     ("prepare.noKit", "The game is not downloaded yet"),
