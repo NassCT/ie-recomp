@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { GameThumb } from "../lib/art";
 import { win } from "../lib/backend";
-import { openLink } from "../data/source";
+import { gameName, openLink } from "../data/source";
+import { Region } from "./ui";
 import type { Game } from "../data/types";
 
 type Props = {
@@ -26,7 +27,7 @@ export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpd
       <div className="brand">IE <span>RECOMP</span></div>
       <button className={`sk gsel${menu === "game" ? " on" : ""}`} onClick={() => onMenu("game")}>
         <GameThumb game={game} className="thumb" /><small>{t("app.game").toUpperCase()}</small>
-        {t(game.nameKey)} · {game.region} <LineIcon name="down" />
+        {gameName(t, game)} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} /> <LineIcon name="down" />
       </button>
       <button className="sk search" onClick={onSearch}><LineIcon name="search" /> {t("app.search")}<i className="key">Ctrl K</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>

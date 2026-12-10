@@ -92,6 +92,14 @@ struct VersionInfo {
     id: &'static str,
     /// The game it is a version of (`ie2`, `ie1`).
     game: &'static str,
+    /// Its region (FR, EU, IT, JP), its title in the cartridge's language, its files' stem.
+    region: &'static str,
+    title: &'static str,
+    stem: &'static str,
+    /// Its save and tables are known to the editors (otherwise they are read only).
+    editor: bool,
+    /// The kit plays it (otherwise its cartridge is kept and waits for a kit that does).
+    playable: bool,
     /// Its cartridge was given: it can be played (after a preparation if needed).
     ready: bool,
     current: bool,
@@ -102,13 +110,19 @@ struct VersionInfo {
 #[tauri::command]
 fn versions() -> Vec<VersionInfo> {
     let d = dirs();
+    let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
     let current = game::version().code;
-    cartridge::VERSIONS
+    cartridge::versions()
         .iter()
         .map(|v| VersionInfo {
             code: v.code,
             id: v.id,
             game: v.game,
+            region: v.region,
+            title: v.title,
+            stem: v.stem,
+            editor: v.editor,
+            playable: sdk.as_ref().is_some_and(|s| s.supports(v)),
             ready: prepare::pak(&d, v).is_file() || prepare::cartridge_copy(&d, v).is_file(),
             current: v.code == current,
             icon: art::icon(&d.art_of(v)).map(|p| p.display().to_string()),
@@ -126,14 +140,25 @@ fn set_version(code: String) -> Result<(), String> {
     prepare::choose_version(&dirs(), v)
 }
 
-/// The copy of the version's cartridge (another version's of the same game for what they share,
-/// such as the music; never another game's: IE1's tables are not IE2's).
+/// The copy of the version's cartridge (another version's of the same engine game for what they
+/// share, such as the tables; never another game's or region's: IE1's tables are not IE2's, the
+/// European text is not the French one).
 fn cartridge_file(d: &paths::Paths) -> PathBuf {
     let own = prepare::cartridge_copy(d, game::version());
     if own.is_file() {
         return own;
     }
-    cartridge::same_game(game::version()).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
+    cartridge::same_config(game::version()).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
+}
+
+/// The editors read and write only the versions whose layout was checked (`Version::editor`).
+fn editor_checked() -> Result<(), String> {
+    let v = game::version();
+    if v.editor {
+        Ok(())
+    } else {
+        Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into())
+    }
 }
 
 /// The save the game will use (`[game] save` in `ie2firestorm.ini`).
@@ -149,7 +174,8 @@ fn current_save() -> Option<String> {
 fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let d = dirs();
     let root = d.data.clone();
-    let exe = game::exe(&d.game());
+    let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+    let exe = prepare::exe_of(&d, sdk.as_ref(), game::version());
     if !exe.is_file() {
         return Err(fail("game.notFound").with("path", exe.display()).into());
     }
@@ -177,7 +203,7 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let pak = prepare::pak(&d, game::version());
     // A game built from a kit older than the version's file names (ie2firestorm.ini) still
     // reads ie2.ini: it is given the version's settings file instead.
-    let old_kit = prepare::Sdk::open(prepare::sdk_dir(&d)).is_some_and(|s| !s.version_files);
+    let old_kit = sdk.is_some_and(|s| !s.version_files);
     let started = chosen.and_then(|name| {
         let mut cmd = std::process::Command::new(&exe);
         cmd.arg(&pak).current_dir(d.game()).env("NTR_DATA_DIR", &d.data).env("NTR_SHOTS_DIR", &d.shots);
@@ -456,7 +482,19 @@ fn list_backups(save: String) -> Vec<backups::Copy> {
 #[tauri::command]
 fn save_edit_read(id: String) -> Result<save_edit::View, String> {
     let d = dirs();
-    save_edit::read(&d.saves(), &id, &cartridge_file(&d))
+    let mut view = save_edit::read(&d.saves(), &id, &cartridge_file(&d))?;
+    // A save of a region whose layout is not checked is shown, never changed.
+    if !save_checked(&d, &id) {
+        view.editable = false;
+        view.checked = false;
+    }
+    Ok(view)
+}
+
+/// The save's version (its game code) and the version shown are both checked by the editor.
+fn save_checked(d: &paths::Paths, id: &str) -> bool {
+    let code = std::fs::read(d.saves().join(id)).map(|data| saves::read(&data).code).unwrap_or_default();
+    game::version().editor && cartridge::version_of_save(&code).is_some_and(|v| v.editor)
 }
 
 /// Writes the save editor's changes, after a safety copy; returns the copy's id. Not while the
@@ -467,6 +505,9 @@ fn save_edit_write(id: String, edit: save_edit::Edit) -> Result<Option<String>, 
         return Err(fail("saveEdit.closeGame").into());
     }
     let d = dirs();
+    if !save_checked(&d, &id) {
+        return Err(fail("saveEdit.regionNotChecked").into());
+    }
     save_edit::write(&d.saves(), &d.backups(), &id, &cartridge_file(&d), &edit)
 }
 
@@ -504,12 +545,15 @@ fn background() -> Option<String> {
 }
 
 /// The cartridge copy of a game (`ie2`, `ie1`) for the launcher's music: the version played when
-/// it is of that game (`cartridge_file`), else the first of its versions given.
+/// it is of that game and its cartridge is there, else the first of its versions given (the
+/// European ones before the Japanese: the track list is theirs).
 fn game_cartridge(d: &paths::Paths, game: &str) -> Option<PathBuf> {
     if game::version().game == game {
-        return Some(cartridge_file(d)).filter(|p| p.is_file());
+        if let Some(own) = Some(cartridge_file(d)).filter(|p| p.is_file()) {
+            return Some(own);
+        }
     }
-    cartridge::VERSIONS.iter().filter(|v| v.game == game).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file())
+    cartridge::versions().iter().filter(|v| v.game == game).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file())
 }
 
 /// The tracks of the launcher's music found on the cartridges, IE2's then IE1's (music.rs).
@@ -531,12 +575,14 @@ async fn music_track(id: String) -> Result<Option<String>, String> {
 /// The editor's players and special techniques (editor.rs): the game's, with the editor mod's changes.
 #[tauri::command]
 fn editor_data() -> Result<editor::Data, String> {
+    editor_checked()?;
     editor::data(&cartridge_file(&dirs()), &root())
 }
 
 /// Saves the edited players and techniques in the editor mod; returns how many it changes.
 #[tauri::command]
 fn editor_save(players: Vec<editor::Player>, techniques: Vec<editor::Technique>, teams: Vec<editor::Team>, matches: Option<Vec<editor::Match>>, items: Option<Vec<editor::Item>>, shops: Option<Vec<editor::Shop>>) -> Result<usize, String> {
+    editor_checked()?;
     let (matches, items, shops) = (matches.unwrap_or_default(), items.unwrap_or_default(), shops.unwrap_or_default());
     editor::save(&cartridge_file(&dirs()), &root(), editor::Edits { players, techniques, teams, matches, items, shops })
 }
@@ -840,7 +886,7 @@ pub fn run() {
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots.join(".deleted"), false);
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
             // older launcher, without them: they are read now, in the background.
-            for v in cartridge::VERSIONS {
+            for v in cartridge::versions() {
                 let _ = app.asset_protocol_scope().allow_directory(dirs().art_of(v), false);
             }
             // And the quick saves' pictures (`.state.png`, in `savestates/` and its `mods-*/`).
@@ -857,7 +903,7 @@ pub fn run() {
                 // The stills of the version shown, and the icon of every version whose
                 // cartridge was given (the game menu shows them all).
                 let mut written = false;
-                for v in cartridge::VERSIONS {
+                for v in cartridge::versions() {
                     let (rom, art_dir) = (prepare::cartridge_copy(&d, v), d.art_of(v));
                     let stills = v.code == current.code && art::ready(&art_dir).is_none();
                     if !rom.is_file() || !(stills || art::icon(&art_dir).is_none()) {

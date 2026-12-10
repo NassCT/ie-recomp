@@ -24,7 +24,7 @@
 //! played picks the game that is built (`Sdk::for_version`). The first game's files are also at
 //! the top of the kit, where a kit of one game has them.
 
-use crate::cartridge::{Version, VERSIONS};
+use crate::cartridge::{versions, Version};
 use crate::error::fail;
 use crate::{cartridge, game, paths::Paths, settings};
 use serde::Serialize;
@@ -72,6 +72,9 @@ pub struct Sdk {
     /// The kit's game (`ie2fr`) and the name of its executable (`ie2`).
     pub game: String,
     pub stem: String,
+    /// The executable's file name (without `.exe`): `stem`, or the game's own name when another
+    /// game of the kit has the same stem (a region's game: `ie2en` beside `ie2fr`'s `ie2`).
+    pub exe: String,
     /// The kit's game names the player's files after the version (`ie2firestorm.ini`,
     /// `versions=` in `game.txt`); older kits' read `ie2.ini` (rename.rs, `play`).
     pub version_files: bool,
@@ -86,7 +89,8 @@ impl Sdk {
     /// copy (the editor reads it) but waits for its own kit (`Readiness::NoGameKit`).
     pub fn supports(&self, v: &Version) -> bool {
         if self.codes.is_empty() {
-            return v.game == VERSIONS[0].game;
+            // Older kits play the French IE2 only.
+            return v.config == versions()[0].config;
         }
         self.codes.iter().any(|c| c == v.code)
     }
@@ -99,6 +103,12 @@ impl Sdk {
             let Some(mut sub) = Sdk::read_game(self.dir.clone(), files, self.version.clone()) else { continue };
             if sub.codes.iter().any(|c| c == v.code) {
                 sub.games = self.games.clone();
+                // Two games of the kit named alike would build the same executable: the one that
+                // is not the main game takes its own name.
+                let clash = self.games.iter().filter(|o| *o != g).any(|o| value(&read(&self.dir.join("games").join(o).join("game.txt")), "stem") == sub.stem);
+                if clash && !sub.is_main() {
+                    sub.exe = sub.game.clone();
+                }
                 return sub;
             }
         }
@@ -136,7 +146,7 @@ impl Sdk {
     /// The achievements' folder next to the executable: `achievements`, `achievements-ie1` for
     /// a game that is not the kit's main one (the game reads its own first).
     fn achievements_name(&self) -> String {
-        if self.is_main() { "achievements".into() } else { format!("achievements-{}", self.stem) }
+        if self.is_main() { "achievements".into() } else { format!("achievements-{}", self.exe) }
     }
 
     /// game.txt of a kit (or of one of its games, `games/<game>/game.txt`).
@@ -151,7 +161,8 @@ impl Sdk {
         let version_files = !versions.is_empty();
         let codes = versions.split(',').filter_map(|e| e.split(':').next()).map(|c| c.trim().to_string()).filter(|c| !c.is_empty()).collect();
         let games = value(&g, "games").split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-        Some(Sdk { dir, files, games, version, game, stem, version_files, codes })
+        let exe = stem.clone();
+        Some(Sdk { dir, files, games, version, game, stem, exe, version_files, codes })
     }
 }
 
@@ -161,6 +172,8 @@ impl Sdk {
         if version.is_empty() {
             return None;
         }
+        // The versions and dumps the kit knows (a region added by the engine, renamed files).
+        cartridge::load_kit(&dir);
         Sdk::read_game(dir.clone(), dir, version)
     }
 }
@@ -200,7 +213,15 @@ pub fn forget_build(paths: &Paths) {
 }
 
 pub fn game_exe(paths: &Paths, sdk: &Sdk) -> PathBuf {
-    paths.game().join(format!("{}{EXE}", sdk.stem))
+    paths.game().join(format!("{}{EXE}", sdk.exe))
+}
+
+/// The executable that plays version `v`: its game's in the kit, else the series' name (`ie2`).
+pub fn exe_of(paths: &Paths, sdk: Option<&Sdk>, v: &Version) -> PathBuf {
+    match sdk.filter(|s| s.supports(v)) {
+        Some(s) => game_exe(paths, &s.for_version(v)),
+        None => game::exe_of(&paths.game(), v),
+    }
 }
 
 #[derive(Debug, Serialize, PartialEq, Clone, Copy)]
@@ -233,7 +254,7 @@ pub fn cartridge_copy(paths: &Paths, v: &Version) -> PathBuf {
 pub fn pick_version(paths: &Paths) -> &'static Version {
     let chosen = settings::load(&paths.data).version.as_deref().and_then(cartridge::version_of);
     let has = |v: &&Version| pak(paths, v).is_file() || cartridge_copy(paths, v).is_file();
-    chosen.filter(has).or_else(|| VERSIONS.iter().find(has)).unwrap_or(&VERSIONS[0])
+    chosen.filter(has).or_else(|| versions().iter().find(has)).unwrap_or(&versions()[0])
 }
 
 /// The version a cartridge given on the home page must be: the one shown, once another version
@@ -243,7 +264,7 @@ pub fn expected_version(paths: &Paths) -> Option<&'static Version> {
 }
 
 fn expected_for(paths: &Paths, current: &'static Version) -> Option<&'static Version> {
-    let other = VERSIONS.iter().any(|v| v.code != current.code && (pak(paths, v).is_file() || cartridge_copy(paths, v).is_file()));
+    let other = versions().iter().any(|v| v.code != current.code && (pak(paths, v).is_file() || cartridge_copy(paths, v).is_file()));
     other.then_some(current)
 }
 
@@ -343,7 +364,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     // code_variants.tsv (the same executable): an older kit does not have it.
     let variants = sdk.files.join("code_variants.tsv");
     let supported = sdk.supports(version);
-    if supported && version.code != VERSIONS[0].code && version.game == VERSIONS[0].game && !variants.is_file() {
+    if supported && !version.canonical && !variants.is_file() {
         return Err(fail("prepare.kitTooOld").into());
     }
     step(report, "copy", -1.0);
@@ -694,7 +715,7 @@ mod tests {
         assert!(Sdk::open(d.join("sdk")).unwrap().version_files);
         std::fs::remove_file(d.join("sdk/game.txt")).unwrap();
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::NeedsCartridge);
-        let fire = &VERSIONS[0];
+        let fire = &versions()[0];
         std::fs::create_dir_all(paths.cartridge()).unwrap();
         std::fs::write(cartridge_copy(&paths, fire), b"x").unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsBuild);
@@ -745,7 +766,7 @@ mod tests {
         std::fs::write(kit.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
         std::fs::write(kit.join("games/ie1/game.txt"), "game=ie1\nstem=ie1\nversions=YEEF:ie1\n").unwrap();
         let sdk = Sdk::open(kit.clone()).unwrap();
-        let (fire, ice, ie1) = (&VERSIONS[0], &VERSIONS[1], cartridge::version_of("YEEF").unwrap());
+        let (fire, ice, ie1) = (&versions()[0], &versions()[1], cartridge::version_of("YEEF").unwrap());
         assert!(sdk.supports(fire) && sdk.supports(ice) && sdk.supports(ie1));
         assert_eq!(sdk.games, ["ie2fr", "ie1"]);
         let one = sdk.for_version(ie1);
@@ -783,6 +804,49 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    /// The French and European IE2 side by side, with a kit of both: each its own engine game,
+    /// modules, executable (the European game's own name, both stems being `ie2`) and data pack;
+    /// with the French kit alone, the European cartridge is kept and waits.
+    #[test]
+    fn regions_side_by_side() {
+        let d = std::env::temp_dir().join(format!("ie-prep-regions-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let kit = d.join("sdk");
+        std::fs::create_dir_all(kit.join("games/ie2fr")).unwrap();
+        std::fs::create_dir_all(kit.join("games/ie2en")).unwrap();
+        std::fs::write(kit.join("version.txt"), "0.5.0\n").unwrap();
+        std::fs::write(kit.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        let (fire, ice) = (cartridge::version_of("BEEF").unwrap(), cartridge::version_of("BEBF").unwrap());
+        let (fire_eu, ice_eu) = (cartridge::version_of("BEEP").unwrap(), cartridge::version_of("BEBP").unwrap());
+        // The French kit alone (and an older one, without versions=): the European cartridge waits.
+        let fr = Sdk::open(kit.clone()).unwrap();
+        assert!(fr.supports(fire) && fr.supports(ice) && !fr.supports(fire_eu));
+        std::fs::write(kit.join("game.txt"), "").unwrap();
+        assert!(!Sdk::open(kit.clone()).unwrap().supports(fire_eu));
+        std::fs::create_dir_all(paths.cartridge()).unwrap();
+        std::fs::write(cartridge_copy(&paths, fire_eu), b"x").unwrap();
+        assert_eq!(readiness_of(&paths, Some(&fr), fire_eu), Readiness::NoGameKit);
+        assert_eq!(cartridge_copy(&paths, fire_eu), paths.cartridge().join("ie2firestorm-eu.nds"));
+        // A kit of both.
+        std::fs::write(kit.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2firestorm-eu,BEBP:ie2blizzard-eu\ngames=ie2fr,ie2en\n").unwrap();
+        std::fs::write(kit.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        std::fs::write(kit.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2\nversions=BEEP:ie2firestorm-eu,BEBP:ie2blizzard-eu\n").unwrap();
+        let sdk = Sdk::open(kit.clone()).unwrap();
+        let (one, two) = (sdk.for_version(fire), sdk.for_version(ice_eu));
+        assert_eq!((one.game.as_str(), one.exe.as_str(), two.game.as_str(), two.exe.as_str()), ("ie2fr", "ie2", "ie2en", "ie2en"));
+        assert_eq!((one.modules(&paths), two.modules(&paths)), (paths.local.join("modules"), paths.local.join("modules-ie2en")));
+        assert_eq!((two.stamp_file(&paths), two.achievements_name()), (paths.local.join("game-ie2en.version"), "achievements-ie2en".to_string()));
+        assert_ne!(game_exe(&paths, &one), game_exe(&paths, &two));
+        assert_eq!(exe_of(&paths, Some(&sdk), fire_eu), game_exe(&paths, &two));
+        assert_eq!((pak(&paths, fire), pak(&paths, fire_eu)), (paths.game().join("ie2firestorm.pak"), paths.game().join("ie2firestorm-eu.pak")));
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire_eu), Readiness::NeedsBuild);
+        assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsCartridge);
+        // Blizzard needs the code variants of its engine game, Firestorm (canonical) does not.
+        assert!(fire_eu.canonical && !ice_eu.canonical);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     /// A cartridge given for the version shown: any version on a first installation, then only
     /// the version shown.
     #[test]
@@ -790,7 +854,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ie-prep-expected-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
-        let (fire, ice) = (&VERSIONS[0], &VERSIONS[1]);
+        let (fire, ice) = (&versions()[0], &versions()[1]);
         assert!(expected_for(&paths, fire).is_none());
         assert!(expected_for(&paths, ice).is_none());
         std::fs::create_dir_all(paths.cartridge()).unwrap();

@@ -189,6 +189,8 @@ pub struct View {
     pub catalog: Vec<(u16, String, String)>,
     /// The names come from the cartridge (without it: numbers only, levels read only).
     pub named: bool,
+    /// The save's region was checked against this editor (false: shown, never changed).
+    pub checked: bool,
 }
 
 #[derive(Debug, Default, Deserialize, Clone)]
@@ -223,7 +225,7 @@ pub fn team_level(d: &[u8]) -> u8 {
 pub fn view(d: &[u8], game: Option<&Game>) -> Result<View, String> {
     let g = kind(d)?;
     if g == "ie1" {
-        return Ok(View { game: g.into(), editable: false, money: 0, friendship: 0, team_level: 0, items: vec![], players: vec![], catalog: vec![], named: false });
+        return Ok(View { game: g.into(), editable: false, money: 0, friendship: 0, team_level: 0, items: vec![], players: vec![], catalog: vec![], named: false, checked: true });
     }
     let name_of = |id: u16| game.and_then(|g| g.items.iter().find(|i| i.0 == id)).map(|i| (i.1.clone(), i.2.clone()));
     let items = (0..ITEM_COUNT as u16)
@@ -255,6 +257,7 @@ pub fn view(d: &[u8], game: Option<&Game>) -> Result<View, String> {
         players,
         catalog,
         named: game.is_some(),
+        checked: true,
     })
 }
 

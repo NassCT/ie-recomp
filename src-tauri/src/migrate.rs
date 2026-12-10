@@ -23,7 +23,7 @@ pub struct Report {
 fn settings_files(dir: &Path) -> Vec<std::path::PathBuf> {
     let v = game::version();
     let mut out = vec![game::ini(dir), dir.join(format!("{}.ini", v.old_stem))];
-    if v.code == crate::cartridge::VERSIONS[0].code {
+    if v.code == crate::cartridge::versions()[0].code {
         out.push(dir.join("boej.ini"));
     }
     out

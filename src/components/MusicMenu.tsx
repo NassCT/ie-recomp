@@ -4,7 +4,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef } from "react";
 import { LineIcon } from "../icons/Icon";
-import { Bar } from "./ui";
+import { Bar, Region } from "./ui";
+import { musicSource } from "../data/source";
 import { music, useMusicState, type Track } from "../lib/music";
 
 /** A track's name (the same for every game: the main theme, the opening, the ending credits). */
@@ -32,7 +33,7 @@ export function MusicMenu() {
   const games = [...new Set(tracks.map(gameOf))];
   return (
     <div className="menu music" style={{ right: 300, top: 50, width: 420 }}>
-      <div className="vt">{t("music.title")}<span>{t("music.sub")}</span></div>
+      <div className="vt">{t("music.title")}<span>{t("music.sub")}{games.length === 1 && musicSource(games[0]) && <Region code={musicSource(games[0])!.region} title={t("music.from", { region: musicSource(games[0])!.region })} />}</span></div>
       {!tracks.length ? <p className="note">{t("music.empty")}</p> : <>
         <div className="now">
           <div className="tx"><b>{current ? trackName(t, current) : "—"}</b>
@@ -63,7 +64,7 @@ export function MusicMenu() {
         <div className="queue">
           {games.map((g) => (
             <div key={g} className="qgroup">
-              {games.length > 1 && <div className="qgame">{t(`games.family.${g}`, { defaultValue: g })}</div>}
+              {games.length > 1 && <div className="qgame">{t(`games.family.${g}`, { defaultValue: g })}{musicSource(g) && <Region code={musicSource(g)!.region} title={t("music.from", { region: musicSource(g)!.region })} />}</div>}
               {tracks.filter((x) => gameOf(x) === g).map((x) => {
                 const on = !m.off.includes(x.id);
                 return (

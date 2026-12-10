@@ -140,12 +140,14 @@ fn write_label(path: &Path, l: &Label) -> Result<(), String> {
     std::fs::write(&file, serde_json::to_string_pretty(l).unwrap()).map_err(|e| fail("saves.labelFailed").detail(e).into())
 }
 
-/// The saves of a version (its game code): those of every version of its game.
+/// The saves of a version (its game code): those of every version with the same save layout
+/// (`Version::saves`).
 pub fn list_for(dir: &Path, code: &str) -> Vec<SaveFile> {
     // A Fire Storm save plays in Blizzard and the reverse (checked: a BEEF save continues its
-    // story in the Blizzard game), so a save only has to be of the same game (IE2 or IE1).
-    let Some(game) = crate::cartridge::version_of_save(code).map(|v| v.game) else { return Vec::new() };
-    list(dir).into_iter().filter(|s| crate::cartridge::version_of_save(&s.summary.code).is_some_and(|v| v.game == game)).collect()
+    // story in the Blizzard game), and the European cartridges share their layout, so a save
+    // only has to be of the same game (IE2 or IE1) and not Japanese for a European cartridge.
+    let Some(group) = crate::cartridge::version_of_save(code).map(|v| v.saves) else { return Vec::new() };
+    list(dir).into_iter().filter(|s| crate::cartridge::version_of_save(&s.summary.code).is_some_and(|v| v.saves == group)).collect()
 }
 
 /// The `.sav` saves of a folder (unreadable files or those of another game are ignored).

@@ -58,7 +58,23 @@
     "add": "Add",
     "addCartridge": "Add a cartridge…",
     "later": "More games may be added here later.",
-    "choose": "Choose the game"
+    "choose": "Choose the game",
+    "fireEu": "Firestorm",
+    "iceEu": "Blizzard",
+    "ie1Eu": "Inazuma Eleven",
+    "ie1It": "Inazuma Eleven",
+    "ie1Jp": "イナズマイレブン",
+    "full": {
+      "fire": "Inazuma Eleven 2 - Fire Storm",
+      "ice": "Inazuma Eleven 2 - Blizzard",
+      "fireEu": "Inazuma Eleven 2: Firestorm",
+      "iceEu": "Inazuma Eleven 2: Blizzard",
+      "ie1": "Inazuma Eleven",
+      "ie1Eu": "Inazuma Eleven",
+      "ie1It": "Inazuma Eleven",
+      "ie1Jp": "イナズマイレブン"
+    },
+    "waitsKit": "Cartridge kept · waits for its game kit"
   },
   "languages": {
     "title": "Launcher language",
@@ -111,10 +127,11 @@
     "delete": "Delete",
     "newGame": "New game",
     "origin": "{{version}} · {{region}}",
-    "originTitle": "Made with the {{code}} cartridge. Both versions read every save.",
+    "originTitle": "Made with the {{code}} cartridge. The European cartridges read each other's saves.",
     "versionShort": {
       "fire": "Fire Storm",
-      "ice": "Blizzard"
+      "ice": "Blizzard",
+      "ie1": "Inazuma Eleven"
     },
     "imported": "Save imported",
     "duplicated": "Save duplicated",
@@ -220,7 +237,8 @@
     "conflictLoses_one": "“{{name}}” also replaces this file and comes later: its version is used, not this mod's.",
     "conflictLoses_other": "“{{name}}” also replaces these {{count}} files and comes later: its versions are used, not this mod's.",
     "conflictMore_one": "and {{count}} more",
-    "conflictMore_other": "and {{count}} more"
+    "conflictMore_other": "and {{count}} more",
+    "everyIe2": "Every version of Inazuma Eleven 2"
   },
   "achievements": {
     "title": "Achievements",
@@ -369,7 +387,7 @@
     "gameText": {
       "name": "Game text",
       "desc": "The dialogues, menus and subtitles of the game",
-      "cartridge": "Cartridge (French)",
+      "cartridge": "Cartridge ({{region}})",
       "note": "A translation is a mod: picking one turns it on and the other translations off. Takes effect at the next start of the game.",
       "none": "No translation installed: a translation mod (made with the engine's tools/ie2_text.py) adds its language here once it is in the Mods page."
     },
@@ -510,7 +528,7 @@
   },
   "prep": {
     "welcome": "Welcome to IE Recomp",
-    "intro": "To play, you need your French Inazuma Eleven 2 cartridge. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
+    "intro": "To play, you need your own Inazuma Eleven 2 (Fire Storm, Blizzard) or Inazuma Eleven cartridge: French, European, Italian or Japanese. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
     "missingTitle": "Cartridge not found",
     "missing": "The copy of your cartridge is no longer in your folder. Give it again: your saves, mods and screenshots are untouched.",
     "drop": "Drop your cartridge here",
@@ -519,8 +537,8 @@
     "oldInstall": "Already playing with the old launcher? Bring back your saves, mods and screenshots.",
     "title": "Preparing the game",
     "rebuildTitle": "Updating the game",
-    "gameKitTitle": "Inazuma Eleven: cartridge kept",
-    "gameKitText": "Your Inazuma Eleven cartridge is copied and the editor already reads it. Playing Inazuma Eleven needs its own game kit, which is not available yet. Meanwhile, Inazuma Eleven 2 stays playable from the game menu at the top.",
+    "gameKitTitle": "{{game}}: cartridge kept",
+    "gameKitText": "Your {{game}} cartridge ({{region}}) is recognised and copied. Playing it needs a game kit that builds this version, which is not available yet: the launcher builds it as soon as an update brings it. Meanwhile, your other versions stay playable from the game menu at the top.",
     "wait": "Only the first time and after some updates: a few minutes. You can leave the window open.",
     "files": "{{done}} / {{total}} files · {{threads}} cores",
     "phase": {
@@ -550,7 +568,8 @@
     "ready": "The game is ready",
     "kitDownloading": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
     "kitError": "The download did not finish",
-    "download": "Download the game"
+    "download": "Download the game",
+    "forVersion": "Cartridge asked for: {{game}}"
   },
   "update": {
     "checking": "Checking…",
@@ -745,7 +764,9 @@
     "resetAll": "All as the game",
     "partner": "Partner",
     "partnerTechnique": "knows {{name}}",
-    "partnerElement": "of the {{element}} element"
+    "partnerElement": "of the {{element}} element",
+    "regionTitle": "Not available for this cartridge ({{region}}) yet",
+    "regionText": "The editor reads and changes the tables of the French cartridges, the only ones checked so far. {{game}} ({{region}}) plays normally; its editor will come once its tables are checked."
   },
   "saveEdit": {
     "button": "Edit this save",
@@ -777,7 +798,8 @@
     "saved": "Changes saved. A copy of the previous version was made first.",
     "restore": "Restore previous version",
     "restored": "Previous version restored",
-    "safety": "Before each change, the launcher copies the save to the backups folder. Only the fields known for sure are shown."
+    "safety": "Before each change, the launcher copies the save to the backups folder. Only the fields known for sure are shown.",
+    "region": "Saves of this cartridge cannot be edited yet: their layout is only checked on the French cartridges. They play normally."
   },
   "errors": {
     "fs": {
@@ -846,19 +868,20 @@
     },
     "cartridge": {
       "notNds": "This file is not a DS cartridge (.nds)",
-      "wrongGame": "This is not Inazuma Eleven 2 Fire Storm or Blizzard, nor Inazuma Eleven (cartridge “{{name}}”, code {{code}})",
+      "wrongGame": "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{{name}}”, code {{code}})",
       "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
-      "unknown": "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
+      "unknown": "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",
       "copyDiskFull": "Could not copy the cartridge (is the disk full?): {{detail}}",
       "copyFailed": "Could not copy the cartridge: {{detail}}"
     },
     "editor": {
       "noCartridge": "Prepare the game first: the editor reads the copied cartridge",
-      "notIe2": "The copied cartridge has no tables of Inazuma Eleven 2 (French)",
+      "notIe2": "The copied cartridge has no tables of Inazuma Eleven 2",
       "badName": "“{{name}}” does not fit: at most 31 letters of the game's font",
-      "badValue": "Invalid {{what}}: {{value}}"
+      "badValue": "Invalid {{what}}: {{value}}",
+      "regionNotChecked": "The editor does not know the tables of this cartridge ({{region}}) yet: it edits the French cartridges for now"
     },
     "prepare": {
       "closeGame": "Close the game before preparing it",
@@ -925,7 +948,8 @@
       "badChecksum": "This save's checksums are wrong: it is not edited",
       "badValue": "Invalid {{what}}: {{value}}",
       "ie1": "Inazuma Eleven 1 saves cannot be edited yet",
-      "closeGame": "Close the game before editing a save"
+      "closeGame": "Close the game before editing a save",
+      "regionNotChecked": "Saves of this cartridge cannot be edited yet: their layout is only checked on the French cartridges"
     }
   },
   "search": {
@@ -943,7 +967,8 @@
       "settings": "Settings",
       "saves": "Saves",
       "mods": "Mods",
-      "languages": "Languages"
+      "languages": "Languages",
+      "games": "Games"
     },
     "importSave": "Import a save…"
   },
@@ -976,6 +1001,16 @@
       "op00": "Opening",
       "bg_end": "Ending credits"
     },
-    "later": "Field and match music will come later."
+    "later": "Field and match music will come later.",
+    "from": "Read from your {{region}} cartridge"
+  },
+  "regions": {
+    "FR": "France",
+    "EU": "Europe",
+    "IT": "Italy",
+    "JP": "Japan",
+    "ES": "Spain",
+    "DE": "Germany",
+    "US": "North America"
   }
 }

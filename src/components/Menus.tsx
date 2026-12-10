@@ -5,6 +5,8 @@ import { Icon } from "../icons/Icon";
 import { Art, GameThumb } from "../lib/art";
 import { ago, saveName } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
+import { gameName } from "../data/source";
+import { Region } from "./ui";
 
 /** Under Home's "Change", or (`at`) under another button that opens it. */
 export function SaveMenu({ saves, current, at, onPick, onManage, onImport }: { saves: Save[]; current: string; at?: CSSProperties; onPick: (id: string) => void; onManage: () => void; onImport: () => void }) {
@@ -41,20 +43,23 @@ export function LangMenu({ langs, current, onPick }: { langs: Language[]; curren
   );
 }
 
-/** The games and their versions (IE2 Fire Storm and Blizzard, IE1): a given cartridge is played at once;
- *  another one asks for its cartridge (home page). With several games, each has its heading. */
+/** The games and their versions (IE2 Fire Storm and Blizzard, IE1), each in its regions (FR, EU,
+ *  IT, JP badges): a given cartridge is played at once; another one asks for its cartridge (home
+ *  page). With several games, each has its heading. A cartridge kept for a version the kit does
+ *  not build yet says so. */
 export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void }) {
   const { t } = useTranslation();
   const family = (g: Game) => g.game ?? "ie2";
   const several = new Set(games.map(family)).size > 1;
   return (
-    <div className="menu" style={{ left: 150, top: 50, width: 380 }}>
+    <div className="menu gmenu" style={{ left: 150, top: 50, width: 380 }}>
       <div className="vt">{t("games.choose")}</div>
       {games.map((g, i) => (<Fragment key={g.id}>
         {several && (i === 0 || family(games[i - 1]) !== family(g)) && <div className="mgame">{t(`games.family.${family(g)}`)}</div>}
         <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => onPick(g.id)}>
           <GameThumb game={g} className="mthumb" />
-          <div className="tx"><b>{t(g.nameKey)} · {g.region}</b><small>{g.ready ? t("games.ready") : t("games.toAdd")}</small></div>
+          <div className="tx"><b>{gameName(t, g)} <Region code={g.region} title={t(`regions.${g.region}`, { defaultValue: g.region })} /></b>
+            <small>{!g.ready ? t("games.toAdd") : g.playable === false ? t("games.waitsKit") : t("games.ready")}</small></div>
           {g.id === current ? <Icon name="check" /> : !g.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
         </button>
       </Fragment>))}

@@ -23,7 +23,7 @@
 //! `logs/rename.log`. Both layouts (paths.rs) are covered: the system folders and the single
 //! folder of `IE_RECOMP_DIR`.
 
-use crate::cartridge::{Version, VERSIONS};
+use crate::cartridge::{versions, Version};
 use crate::game;
 use crate::paths::Paths;
 use std::path::Path;
@@ -137,7 +137,7 @@ fn follow_save(paths: &Paths, v: &Version, r: &mut Report) {
 pub fn rename_old_files(paths: &Paths) -> Report {
     let mut r = Report::default();
     // A version that never had another name (IE1) has nothing to rename.
-    for v in VERSIONS.iter().filter(|v| v.old_stem != v.stem) {
+    for v in versions().iter().filter(|v| v.old_stem != v.stem) {
         r.rename(&paths.data.join(format!("{}.ini", v.old_stem)), &game::ini_of(&paths.data, v));
         rename_in(&paths.saves(), v, false, &mut r);
         rename_in(&paths.backups(), v, true, &mut r);
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn new_names() {
-        let (fire, ice) = (&VERSIONS[0], &VERSIONS[1]);
+        let (fire, ice) = (&versions()[0], &versions()[1]);
         assert_eq!(renamed("ie2.sav", fire).as_deref(), Some("ie2firestorm.sav"));
         assert_eq!(renamed("ie2-12.sav", fire).as_deref(), Some("ie2firestorm-12.sav"));
         assert_eq!(renamed("ie2.achievements.json", fire).as_deref(), Some("ie2firestorm.achievements.json"));
@@ -229,7 +229,7 @@ mod tests {
     }
 
     fn check_renamed(p: &Paths) {
-        let (fire, ice) = (&VERSIONS[0], &VERSIONS[1]);
+        let (fire, ice) = (&versions()[0], &versions()[1]);
         assert_eq!(std::fs::read(game::ini_of(&p.data, fire)).unwrap(), b"[game]\nsave = ie2firestorm-1.sav\n");
         assert_eq!(game::current_save_of(&p.data, ice).as_deref(), Some("ie2blizzard.sav"));
         for f in ["ie2firestorm.sav", "ie2firestorm.achievements.json", "ie2firestorm.label.json", "ie2firestorm-1.sav", "ie2blizzard.sav", "mark-1.sav", "deleted/ie2.sav"] {
@@ -313,7 +313,7 @@ mod tests {
         write(&p.saves().join("mark-1.sav"), b"m");
         write(&p.saves().join("ie2.sav"), b"f");
         rename_old_files(&p);
-        assert_eq!(game::current_save_of(&p.data, &VERSIONS[0]).as_deref(), Some("mark-1.sav"));
+        assert_eq!(game::current_save_of(&p.data, &versions()[0]).as_deref(), Some("mark-1.sav"));
         assert!(p.saves().join("ie2firestorm.sav").is_file());
         std::fs::remove_dir_all(&d).unwrap();
     }

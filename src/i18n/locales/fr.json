@@ -58,7 +58,23 @@
     "add": "Ajouter",
     "addCartridge": "Ajouter une cartouche…",
     "later": "D’autres jeux pourront s’ajouter ici plus tard.",
-    "choose": "Choisir le jeu"
+    "choose": "Choisir le jeu",
+    "fireEu": "Firestorm",
+    "iceEu": "Blizzard",
+    "ie1Eu": "Inazuma Eleven",
+    "ie1It": "Inazuma Eleven",
+    "ie1Jp": "イナズマイレブン",
+    "full": {
+      "fire": "Inazuma Eleven 2 - Tempête de Feu",
+      "ice": "Inazuma Eleven 2 - Tempête de Glace",
+      "fireEu": "Inazuma Eleven 2: Firestorm",
+      "iceEu": "Inazuma Eleven 2: Blizzard",
+      "ie1": "Inazuma Eleven",
+      "ie1Eu": "Inazuma Eleven",
+      "ie1It": "Inazuma Eleven",
+      "ie1Jp": "イナズマイレブン"
+    },
+    "waitsKit": "Cartouche gardée · attend son kit de jeu"
   },
   "languages": {
     "title": "Langue du launcher",
@@ -111,10 +127,11 @@
     "delete": "Supprimer",
     "newGame": "Nouvelle partie",
     "origin": "{{version}} · {{region}}",
-    "originTitle": "Faite avec la cartouche {{code}}. Les deux versions lisent toutes les sauvegardes.",
+    "originTitle": "Faite avec la cartouche {{code}}. Les cartouches européennes lisent les sauvegardes les unes des autres.",
     "versionShort": {
       "fire": "Feu",
-      "ice": "Glace"
+      "ice": "Glace",
+      "ie1": "Inazuma Eleven"
     },
     "imported": "Sauvegarde importée",
     "duplicated": "Sauvegarde dupliquée",
@@ -220,7 +237,8 @@
     "conflictLoses_one": "« {{name}} » remplace aussi ce fichier et vient après : c’est sa version qui est utilisée, pas celle de ce mod.",
     "conflictLoses_other": "« {{name}} » remplace aussi ces {{count}} fichiers et vient après : ce sont ses versions qui sont utilisées, pas celles de ce mod.",
     "conflictMore_one": "et {{count}} autre",
-    "conflictMore_other": "et {{count}} autres"
+    "conflictMore_other": "et {{count}} autres",
+    "everyIe2": "Toutes les versions d’Inazuma Eleven 2"
   },
   "achievements": {
     "title": "Succès",
@@ -369,7 +387,7 @@
     "gameText": {
       "name": "Texte du jeu",
       "desc": "Les dialogues, menus et sous-titres du jeu",
-      "cartridge": "Cartouche (français)",
+      "cartridge": "Cartouche ({{region}})",
       "note": "Une traduction est un mod : en choisir une l'active et désactive les autres traductions. Pris en compte au prochain lancement du jeu.",
       "none": "Aucune traduction installée : un mod de traduction (fait avec tools/ie2_text.py du moteur) ajoute sa langue ici une fois dans la page Mods."
     },
@@ -510,7 +528,7 @@
   },
   "prep": {
     "welcome": "Bienvenue dans IE Recomp",
-    "intro": "Pour jouer, il faut ta cartouche d’Inazuma Eleven 2 en français. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
+    "intro": "Pour jouer, il faut ta propre cartouche d’Inazuma Eleven 2 (Tempête de Feu, Tempête de Glace) ou d’Inazuma Eleven : française, européenne, italienne ou japonaise. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
     "missingTitle": "Cartouche introuvable",
     "missing": "La copie de ta cartouche n’est plus dans ton dossier. Redonne-la : tes sauvegardes, mods et captures n’ont pas bougé.",
     "drop": "Dépose ta cartouche ici",
@@ -519,8 +537,8 @@
     "oldInstall": "Tu jouais déjà avec l’ancien launcher ? Reprends tes sauvegardes, mods et captures.",
     "title": "Préparation du jeu",
     "rebuildTitle": "Mise à jour du jeu",
-    "gameKitTitle": "Inazuma Eleven : cartouche conservée",
-    "gameKitText": "Ta cartouche d’Inazuma Eleven est copiée et l’éditeur la lit déjà. Pour jouer à Inazuma Eleven, il faut son propre kit de jeu, pas encore disponible. En attendant, Inazuma Eleven 2 reste jouable depuis le menu des jeux en haut.",
+    "gameKitTitle": "{{game}} : cartouche conservée",
+    "gameKitText": "Ta cartouche {{game}} ({{region}}) est reconnue et copiée. Pour y jouer, il faut un kit de jeu qui fabrique cette version, pas encore disponible : le launcher la fabriquera dès qu’une mise à jour l’apportera. En attendant, tes autres versions restent jouables depuis le menu des jeux en haut.",
     "wait": "Seulement la première fois et après certaines mises à jour : quelques minutes. Tu peux laisser la fenêtre ouverte.",
     "files": "{{done}} / {{total}} fichiers · {{threads}} cœurs",
     "phase": {
@@ -550,7 +568,8 @@
     "ready": "Le jeu est prêt",
     "kitDownloading": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
     "kitError": "Le téléchargement n’a pas abouti",
-    "download": "Télécharger le jeu"
+    "download": "Télécharger le jeu",
+    "forVersion": "Cartouche demandée : {{game}}"
   },
   "update": {
     "checking": "Vérification…",
@@ -745,7 +764,9 @@
     "resetAll": "Tout comme le jeu",
     "partner": "Partenaire",
     "partnerTechnique": "connaît {{name}}",
-    "partnerElement": "de l'élément {{element}}"
+    "partnerElement": "de l'élément {{element}}",
+    "regionTitle": "Pas encore disponible pour cette cartouche ({{region}})",
+    "regionText": "L’éditeur lit et modifie les tables des cartouches françaises, les seules vérifiées pour l’instant. {{game}} ({{region}}) se joue normalement ; son éditeur viendra une fois ses tables vérifiées."
   },
   "saveEdit": {
     "button": "Modifier cette sauvegarde",
@@ -777,7 +798,8 @@
     "saved": "Modifications enregistrées. Une copie de la version précédente a été faite avant.",
     "restore": "Restaurer la version précédente",
     "restored": "Version précédente restaurée",
-    "safety": "Avant chaque modification, le lanceur copie la sauvegarde dans le dossier backups. Seuls les champs connus avec certitude sont proposés."
+    "safety": "Avant chaque modification, le lanceur copie la sauvegarde dans le dossier backups. Seuls les champs connus avec certitude sont proposés.",
+    "region": "Les sauvegardes de cette cartouche ne se modifient pas encore : leur format n’est vérifié que sur les cartouches françaises. Elles se jouent normalement."
   },
   "errors": {
     "fs": {
@@ -846,19 +868,20 @@
     },
     "cartridge": {
       "notNds": "Ce fichier n’est pas une cartouche de DS (.nds)",
-      "wrongGame": "Ce n’est ni Inazuma Eleven 2 Tempête de Feu ou de Glace, ni Inazuma Eleven (cartouche « {{name}} », code {{code}})",
+      "wrongGame": "Ce n’est ni Inazuma Eleven 2 (Tempête de Feu, Tempête de Glace), ni Inazuma Eleven (cartouche « {{name}} », code {{code}})",
       "otherVersion": "Cette cartouche est {{given}}, pas {{wanted}}. Donne ta cartouche {{wanted}}, ou choisis {{given}} dans le menu du jeu en haut.",
       "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
-      "unknown": "Cette cartouche d’IE2 n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
+      "unknown": "Cette copie de cartouche n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
       "badSha1": "SHA-1 invalide",
       "copyDiskFull": "Copie de la cartouche impossible (disque plein ?) : {{detail}}",
       "copyFailed": "Copie de la cartouche impossible : {{detail}}"
     },
     "editor": {
       "noCartridge": "Préparez d'abord le jeu : l'éditeur lit la cartouche copiée",
-      "notIe2": "La cartouche copiée n'a pas les tables d'Inazuma Eleven 2 (français)",
+      "notIe2": "La cartouche copiée n'a pas les tables d'Inazuma Eleven 2",
       "badName": "« {{name}} » est trop long : 31 lettres au plus, dans la police du jeu",
-      "badValue": "{{what}} invalide : {{value}}"
+      "badValue": "{{what}} invalide : {{value}}",
+      "regionNotChecked": "L’éditeur ne connaît pas encore les tables de cette cartouche ({{region}}) : il modifie les cartouches françaises pour l’instant"
     },
     "prepare": {
       "closeGame": "Ferme le jeu avant de le préparer",
@@ -925,7 +948,8 @@
       "badChecksum": "Les sommes de contrôle de cette sauvegarde sont fausses : elle n'est pas modifiée",
       "badValue": "{{what}} invalide : {{value}}",
       "ie1": "Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore",
-      "closeGame": "Fermez le jeu avant de modifier une sauvegarde"
+      "closeGame": "Fermez le jeu avant de modifier une sauvegarde",
+      "regionNotChecked": "Les sauvegardes de cette cartouche ne se modifient pas encore : leur format n’est vérifié que sur les cartouches françaises"
     }
   },
   "search": {
@@ -943,7 +967,8 @@
       "settings": "Réglages",
       "saves": "Sauvegardes",
       "mods": "Mods",
-      "languages": "Langues"
+      "languages": "Langues",
+      "games": "Jeux"
     },
     "importSave": "Importer une sauvegarde…"
   },
@@ -976,6 +1001,16 @@
       "op00": "Ouverture",
       "bg_end": "Générique de fin"
     },
-    "later": "La musique des terrains et des matchs viendra plus tard."
+    "later": "La musique des terrains et des matchs viendra plus tard.",
+    "from": "Lue sur ta cartouche {{region}}"
+  },
+  "regions": {
+    "FR": "France",
+    "EU": "Europe",
+    "IT": "Italie",
+    "JP": "Japon",
+    "ES": "Espagne",
+    "DE": "Allemagne",
+    "US": "Amérique du Nord"
   }
 }

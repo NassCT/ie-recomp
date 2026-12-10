@@ -1,13 +1,13 @@
 import { useEffect, useState, type HTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Empty, Sk } from "../components/ui";
+import { Empty, Region, Sk } from "../components/ui";
 import { Confirm, type Note } from "../components/Dialogs";
 import { LineIcon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago } from "../lib/format";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
-import { copyShot, deleteShot, gameKey, loadDeletedShots, openFolder, restoreShot, shotVersion } from "../data/source";
+import { codeLabel, copyShot, deleteShot, gameName, gameOfCode, knownCodes, loadDeletedShots, openFolder, restoreShot, shotVersion } from "../data/source";
 import type { Shot } from "../data/types";
 
 /** A screenshot as a picture: the real file, or an illustration in the browser's examples. */
@@ -17,8 +17,6 @@ function Picture({ shot, className, children, ...rest }: { shot: Shot; className
     : <Art id={shot.art ?? ""} className={className} {...rest}>{children}</Art>;
 }
 
-/** The versions in the order of the game menu; "other": a picture whose name says no version. */
-const versionOrder = ["BEEF", "BEBF", "YEEF", "other"];
 
 /** The screenshots taken in game (F12), most recent first. They are not tied to any save; their
  *  name gives the version, which filters them. A double click (or A) shows one large, where left
@@ -28,7 +26,8 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState("all");
   const versionOf = (s: Shot) => shotVersion(s.id) ?? "other";
-  const versions = versionOrder.filter((v) => shots.some((s) => versionOf(s) === v));
+  // The versions in the order of the game menu; "other": a picture whose name says no version.
+  const versions = [...knownCodes(), "other"].filter((v) => shots.some((s) => versionOf(s) === v));
   const shown = filter === "all" ? shots : shots.filter((s) => versionOf(s) === filter);
   const [sel, setSel] = useState(shown[0]?.id);
   const [large, setLarge] = useState(false);
@@ -40,7 +39,9 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const shot = shown.find((s) => s.id === sel) ?? shown[0];
   const at = shot ? shown.indexOf(shot) : -1;
   const time = (iso: string) => `${ago(t, iso, i18n.language)} · ${new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" }).format(new Date(iso))}`;
-  const versionName = (v: string) => (v === "other" ? t("gallery.other") : t(gameKey(v)));
+  const versionName = (v: string) => (v === "other" ? t("gallery.other") : codeLabel(t, v));
+  // A filter's name: the version's, with its region badge.
+  const versionChip = (v: string) => { const g = gameOfCode(v); return g ? <>{gameName(t, g)} <Region code={g.region} /></> : versionName(v); };
   const go = (step: 1 | -1) => setSel((cur) => {
     const i = Math.max(0, shown.findIndex((s) => s.id === cur));
     return shown.length ? shown[(i + step + shown.length) % shown.length].id : cur;
@@ -78,7 +79,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
         {versions.length > 1 && (
           <div className="gallery-filters">
             <Sk size="sm" on={filter === "all"} onClick={() => setFilter("all")}>{t("gallery.all")}</Sk>
-            {versions.map((v) => <Sk key={v} size="sm" on={filter === v} onClick={() => setFilter(v)}>{versionName(v)} <em>{shots.filter((s) => versionOf(s) === v).length}</em></Sk>)}
+            {versions.map((v) => <Sk key={v} size="sm" on={filter === v} onClick={() => setFilter(v)}>{versionChip(v)} <em>{shots.filter((s) => versionOf(s) === v).length}</em></Sk>)}
           </div>
         )}
         <div className={`page gallery${versions.length > 1 ? " filtered" : ""}`}>

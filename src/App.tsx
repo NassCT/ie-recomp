@@ -17,7 +17,7 @@ import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
-import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, gameName, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, rebuildGame, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { DeletedMods, DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
@@ -181,7 +181,9 @@ export default function App() {
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
-  useEffect(() => { discordText(t("discord.inLauncher"), game.game === "ie1" ? t(game.nameKey) : `Inazuma Eleven 2 - ${t(game.nameKey)}`, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, game.nameKey, game.game]);
+  // The version's full title, in its region's language ("Inazuma Eleven 2: Firestorm"), and its region.
+  const fullTitle = `${t(game.nameKey.replace("games.", "games.full."), { defaultValue: game.title ?? gameName(t, game) })} · ${game.region}`;
+  useEffect(() => { discordText(t("discord.inLauncher"), fullTitle, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, fullTitle]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
   const prepping = ready !== null && ready !== "ready";
   // A cartridge chosen from the game menu: the preparation starts with it.
@@ -323,9 +325,13 @@ export default function App() {
       ...mods.map((m): SearchItem => ({ id: `mod:${m.id}`, group: g("mods"), label: m.example ? t(m.name) : m.name,
         hint: m.example ? t(m.description) : m.description, icon: "mods", run: () => setPage("mods") })),
       ...langs.map((l): SearchItem => ({ id: `lang:${l.code}`, group: g("languages"), label: l.name, icon: "globe", run: () => setLanguage(l.code) })),
+      // Every version, found by its name, its full title, its region (EU, Europe) or its code.
+      ...games.map((v): SearchItem => ({ id: `game:${v.id}`, group: g("games"), label: `${gameName(t, v)} · ${v.region}`,
+        hint: [t(v.nameKey.replace("games.", "games.full."), { defaultValue: v.title ?? "" }), t(`regions.${v.region}`, { defaultValue: v.region }), v.id, t(v.ready ? "games.ready" : "games.toAdd")].filter(Boolean).join(" · "),
+        icon: "cart", run: () => pickGame(v.id) })),
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, saves, mods, langs, ready, running]);
+  }, [t, saves, mods, langs, ready, running, games]);
 
   const home = page === "home";
   return (
@@ -336,18 +342,18 @@ export default function App() {
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {prepping && <Preparation visible={home} state={ready!} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
-        {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
+        {home && !prepping && <Home game={game} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
         {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions}
           deleted={deletedSaves?.length ?? 0} states={states?.length ?? 0} onFiles={setFiles} />}
-        {page === "achievements" && <Achievements list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
+        {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} deleted={deletedSaves?.length ?? 0} onNew={play} onImport={saveActions.onImport} onDeleted={() => setFiles("deleted")} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} onMove={onMoveMod}
         deleted={deletedMods?.length ?? 0} onDeleted={() => setModBin(true)} />}
-      {page === "editor" && <Editor onNote={setNote} />}
+      {page === "editor" && <Editor game={game} onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} />}
 

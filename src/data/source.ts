@@ -67,12 +67,14 @@ export async function copyShot(id: string): Promise<void> {
   await invoke("copy_shot", { id });
 }
 
-/** The version a screenshot was taken with, from its name (ie2firestorm-…, ie2blizzard-…, ie1-…;
- *  the older ie2-… and ie2glace-…); null: unknown (a picture put in the folder). */
+/** The version a screenshot was taken with, from its name (ie2firestorm-…, ie2blizzard-…,
+ *  ie2firestorm-eu-…, ie1-…, ie1-jp-…; the older ie2-… and ie2glace-…): the longest stem it
+ *  starts with; null: unknown (a picture put in the folder). */
 export function shotVersion(id: string): string | null {
-  const m = id.match(/^(?:\d+-)?(ie2firestorm|ie2blizzard|ie2glace|ie2|ie1)-/i);
-  if (!m) return null;
-  return ({ ie2firestorm: "BEEF", ie2: "BEEF", ie2blizzard: "BEBF", ie2glace: "BEBF", ie1: "YEEF" } as Record<string, string>)[m[1].toLowerCase()];
+  const name = id.replace(/^\d+-/, "").toLowerCase();
+  const stems: [string, string][] = [["ie2", "BEEF"], ["ie2glace", "BEBF"], ...knownGames.filter((g) => g.stem).map((g): [string, string] => [g.stem!.toLowerCase(), g.id])];
+  const found = stems.filter(([stem]) => name.startsWith(`${stem}-`)).sort((a, b) => b[0].length - a[0].length)[0];
+  return found ? found[1] : null;
 }
 
 /** Sets a screenshot aside (screenshots/.deleted/, shots.rs). */
@@ -393,18 +395,31 @@ export async function discordText(text: string, game?: string, buttons?: [string
 }
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
-interface VersionInfo { code: string; id: string; game?: string; ready: boolean; current: boolean; icon: string | null }
-const versionArt: Record<string, Game["art"]> = { fire: "a18", ice: "a05", ie1: "a12" };
-/** In the browser, `?game=ie1` shows Inazuma Eleven 1 as the game played (its editor's music). */
-const mockIe1 = typeof location !== "undefined" && new URLSearchParams(location.search).get("game") === "ie1";
-if (mockIe1) mock.games.forEach((g) => { g.current = g.id === "YEEF"; g.ready = g.ready || g.current; });
+interface VersionInfo {
+  code: string; id: string; game?: string; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean;
+  ready: boolean; current: boolean; icon: string | null;
+}
+const versionArt: Record<string, Game["art"]> = { fire: "a18", ice: "a05", fireEu: "a18", iceEu: "a05", ie1: "a12", ie1Eu: "a12", ie1It: "a12", ie1Jp: "a12" };
+/** In the browser, `?game=ie1` shows Inazuma Eleven 1 as the game played (its editor's music);
+ *  `?game=<code>` (BEEP, YEEJ...) any other version. */
+const mockGameParam = typeof location !== "undefined" ? new URLSearchParams(location.search).get("game") : null;
+const mockCode = mockGameParam === "ie1" ? "YEEF" : mockGameParam?.toUpperCase();
+const mockIe1 = mockCode?.startsWith("YEE") ?? false;
+if (mockCode && mock.games.some((g) => g.id === mockCode)) mock.games.forEach((g) => { g.current = g.id === mockCode; g.ready = g.ready || g.current; });
 
-/** The games and versions (IE2 Tempête de Feu, Tempête de Glace; IE1): which cartridges were given, which is played. */
+/** The versions last read (`loadGames`): names and regions of game codes, stems of screenshots. */
+let knownGames: Game[] = mock.games;
+
+/** The games and versions (IE2 Fire Storm and Blizzard, IE1; each in its regions): which
+ *  cartridges were given, which is played. */
 export async function loadGames(): Promise<Game[]> {
-  if (!inTauri) return mock.games;
-  return (await invoke<VersionInfo[]>("versions")).map((v) => ({
-    id: v.code, nameKey: `games.${v.id}`, game: v.game, region: "FR", art: versionArt[v.id] ?? "a18", ready: v.ready, current: v.current, icon: v.icon ?? undefined,
+  if (!inTauri) return (knownGames = mock.games);
+  knownGames = (await invoke<VersionInfo[]>("versions")).map((v) => ({
+    id: v.code, nameKey: `games.${v.id}`, game: v.game, region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
+    editor: v.editor ?? true, playable: v.playable ?? true, art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : "a18"),
+    ready: v.ready, current: v.current, icon: v.icon ?? undefined,
   }));
+  return knownGames;
 }
 
 /** Plays another version: its saves, settings and mods (without its cartridge, the home page asks for it). */
@@ -413,11 +428,32 @@ export async function setGame(code: string): Promise<void> {
   else mock.games.forEach((g) => { g.current = g.id === code; });
 }
 
-/** The interface name of a game code (mod.ini `game`). */
-export const gameKey = (code: string) => ({ BEEF: "games.fire", BEBF: "games.ice", YEEF: "games.ie1" } as Record<string, string>)[code];
+/** The region of a game code's last letter (BEEF FR, BEEP EU, YEEI IT, YEEJ JP...). */
+export function regionOfCode(code: string): string {
+  return ({ F: "FR", P: "EU", I: "IT", J: "JP", D: "DE", S: "ES", E: "US", K: "KR", X: "EU", Y: "EU" } as Record<string, string>)[code[3]] ?? code.slice(3);
+}
+
+/** The version of a game code, when the launcher knows it. */
+export const gameOfCode = (code: string): Game | undefined => knownGames.find((g) => g.id === code);
+
+/** The interface name of a game code (mod.ini `game`), without its region. */
+export const gameKey = (code: string) => gameOfCode(code)?.nameKey;
+
+/** A version's name in the interface ("Firestorm", "Tempête de Feu"): its translation, else its
+ *  title from the cartridge (a version added by the kit). */
+export function gameName(t: (key: string, o?: Record<string, unknown>) => string, g: Pick<Game, "nameKey" | "title" | "id">): string {
+  return t(g.nameKey, { defaultValue: g.title ?? g.id });
+}
+
+/** The name of a game code with its region, in one line ("Firestorm · EU"); the code itself if unknown. */
+export function codeLabel(t: (key: string, o?: Record<string, unknown>) => string, code: string): string {
+  const g = gameOfCode(code);
+  return g ? `${gameName(t, g)} · ${g.region}` : code;
+}
 
 /** The editor's players and techniques (Rust editor.rs), read from the copied cartridge. */
 export async function editorData(): Promise<EditorData> {
+  if (!inTauri && mock.games.find((g) => g.current)?.editor === false) throw new Error(JSON.stringify({ code: "editor.regionNotChecked", params: { region: mock.games.find((g) => g.current)!.region }, message: "" }));
   return inTauri ? invoke<EditorData>("editor_data") : structuredClone(mockIe1 ? mock.editorIe1 : mock.editor);
 }
 
@@ -432,3 +468,23 @@ export async function setTranslation(id: string | null): Promise<void> {
   if (inTauri) await invoke("set_translation", { id });
   else console.info("Browser: translation", id);
 }
+
+/** The game codes of the versions, in the order of the game menu. */
+export const knownCodes = (): string[] => knownGames.map((g) => g.id);
+
+/** The version whose cartridge the launcher's music of a game ("ie2", "ie1") is read from, as the
+ *  Rust side picks it (lib.rs `game_cartridge`): the version played if it is of that game and its
+ *  cartridge was given, else the first one given. */
+export function musicSource(game: string): Game | undefined {
+  const of = knownGames.filter((g) => (g.game ?? "ie2") === game && g.ready);
+  return of.find((g) => g.current) ?? of[0];
+}
+
+/** The name of a version's id (`fire`, `fireEu`: Rust `Version::id`) with its region. */
+export function idLabel(t: (key: string, o?: Record<string, unknown>) => string, id: string): string {
+  const g = knownGames.find((x) => x.nameKey === `games.${id}`);
+  return g ? `${gameName(t, g)} · ${g.region}` : t(`games.${id}`, { defaultValue: id });
+}
+
+/** The version played, as last read (`loadGames`). */
+export const currentGame = (): Game | undefined => knownGames.find((g) => g.current);

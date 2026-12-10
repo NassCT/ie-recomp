@@ -103,9 +103,10 @@ impl Layout {
         }
     }
 
-    /// `game` of the mod.ini: every version of the game (the versions of IE2 share these tables).
+    /// `game` of the mod.ini: every version of the game whose tables the editor knows (the French
+    /// versions of IE2 share these tables; another region's text must not be replaced by them).
     fn mod_games(self) -> String {
-        crate::cartridge::VERSIONS.iter().filter(|v| v.game == self.game()).map(|v| v.code).collect::<Vec<_>>().join(", ")
+        crate::cartridge::versions().iter().filter(|v| v.game == self.game() && v.editor).map(|v| v.code).collect::<Vec<_>>().join(", ")
     }
 }
 

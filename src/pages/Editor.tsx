@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Empty, Sk, Toggle } from "../components/ui";
+import { Empty, Region, Sk, Toggle } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
-import { editorData, editorSave } from "../data/source";
-import type { EditorData, Element, Item, Match, Player, Shop, Team, Technique } from "../data/types";
+import { editorData, editorSave, gameName } from "../data/source";
+import type { EditorData, Game, Element, Item, Match, Player, Shop, Team, Technique } from "../data/types";
 import { errorText } from "../lib/errors";
 
 // The editor (roadmap 4.3.b): the players and special techniques of the player's cartridge,
@@ -59,8 +59,10 @@ function Place({ uid, number, names, onChange }: { uid: number; number: number; 
   );
 }
 
-export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean }) => void }) {
+export function Editor({ game, onNote }: { game: Game; onNote: (n: { text: string; error?: boolean }) => void }) {
   const { t } = useTranslation();
+  // The version whose tables are edited, with its region ("Tempête de Feu FR").
+  const which = <span className="ed-game">{gameName(t, game)} <Region code={game.region} /></span>;
   const [data, setData] = useState<EditorData | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [tab, setTab] = useState<Tab>("players");
@@ -75,7 +77,9 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const [busy, setBusy] = useState(false);
 
   const load = () => editorData().then((d) => { setData(d); setPlayers(new Map()); setTechs(new Map()); setTeams(new Map()); setMatches(new Map()); setItems(new Map()); setShops(new Map()); setError(null); }).catch(setError);
-  useEffect(() => { load(); }, []);
+  // Read again for another version; a region whose tables are not checked is not read at all.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (game.editor !== false) load(); else setData(null); }, [game.id]);
 
   const gameP = useMemo(() => new Map(data?.game_players.map((p) => [p.id, p])), [data]);
   const gameT = useMemo(() => new Map(data?.game_techniques.map((x) => [x.id, x])), [data]);
@@ -103,9 +107,15 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
   const changedI = (x: Item) => { const g = gameI.get(x.id); return g ? !same(g, item(x)) : items.has(x.id); };
   const changedS = (x: Shop) => { const g = gameS.get(x.id); return g ? !same(g, shop(x)) : shops.has(x.id); };
 
+  if (game.editor === false) return (
+    <>
+      <div className="ttl"><h1>{t("editor.title")}</h1><span>{which}</span></div>
+      <div className="page"><Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} /></div>
+    </>
+  );
   if (error != null) return (
     <>
-      <div className="ttl"><h1>{t("editor.title")}</h1></div>
+      <div className="ttl"><h1>{t("editor.title")}</h1><span>{which}</span></div>
       <div className="page"><Empty icon="pen" title={t("editor.unavailable")} text={errorText(error, t)} /></div>
     </>
   );
@@ -181,7 +191,7 @@ export function Editor({ onNote }: { onNote: (n: { text: string; error?: boolean
 
   return (
     <>
-      <div className="ttl"><h1>{t("editor.title")}</h1><span>{t("editor.changed", { count: changedCount })}</span></div>
+      <div className="ttl"><h1>{t("editor.title")}</h1><span>{which} · {t("editor.changed", { count: changedCount })}</span></div>
       <div className="tools">
         {(["players", "techniques", "teams", ...(data.matches ? ["matches"] : []), ...(data.items ? ["items", "shops"] : [])] as Tab[]).map((k) => (
           <Sk key={k} size="sm" on={tab === k} onClick={() => { setTab(k); setSel(null); }}>{t(`editor.${k}`)}</Sk>

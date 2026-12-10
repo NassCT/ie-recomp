@@ -2,24 +2,24 @@
 //! the chosen save is written to `ie2firestorm.ini` (`[game] save = <file in saves/>`, read by the game
 //! at startup), then the game `ie2` (`ie2.exe` on Windows) is started from its folder.
 //!
-//! The same executable plays both versions of IE2 (cartridge.rs, `VERSIONS`); the files of the
+//! The same executable plays both versions of IE2 (cartridge.rs, `versions()`); the files of the
 //! player depend on the version chosen (`set_version`): `ie2firestorm.ini` and `ie2firestorm.sav` for Tempête de
 //! Feu, `ie2blizzard.ini` and `ie2blizzard.sav` for Tempête de Glace.
 
-use crate::cartridge::{Version, VERSIONS};
+use crate::cartridge::{versions, Version};
 use crate::error::fail;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The version the launcher shows and plays (an index in `VERSIONS`).
+/// The version the launcher shows and plays (an index in `versions()`).
 static VERSION: AtomicUsize = AtomicUsize::new(0);
 
 pub fn version() -> &'static Version {
-    &VERSIONS[VERSION.load(Ordering::SeqCst).min(VERSIONS.len() - 1)]
+    &versions()[VERSION.load(Ordering::SeqCst).min(versions().len() - 1)]
 }
 
 pub fn set_version(v: &Version) {
-    if let Some(i) = VERSIONS.iter().position(|x| x.code == v.code) {
+    if let Some(i) = versions().iter().position(|x| x.code == v.code) {
         VERSION.store(i, Ordering::SeqCst);
     }
 }
@@ -200,7 +200,7 @@ mod tests {
     fn new_game_per_version() {
         let d = std::env::temp_dir().join(format!("ie-new-game-ice-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        let (fire, ice) = (&VERSIONS[0], crate::cartridge::version_of("BEBF").unwrap());
+        let (fire, ice) = (&versions()[0], crate::cartridge::version_of("BEBF").unwrap());
         assert_eq!(new_save_of(&d, fire).unwrap(), "ie2firestorm.sav");
         std::fs::create_dir_all(d.join("saves")).unwrap();
         std::fs::write(d.join("saves/ie2firestorm.sav"), crate::saves::tests_save()).unwrap();

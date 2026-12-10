@@ -5,7 +5,9 @@ import { inTauri } from "../lib/backend";
 export interface ItemCount { id: number; count: number; name: string; kind: string; locked: boolean }
 export interface PlayerLevel { uid: number; name: string; level: number; xp: number; place: number; editable: boolean }
 export interface SaveView {
-  game: "ie2" | "ie1"; editable: boolean; money: number; friendship: number; teamLevel: number;
+  game: "ie2" | "ie1"; editable: boolean;
+  /** The save's region was checked against the editor (false: shown, never changed; older launchers send none). */
+  checked?: boolean; money: number; friendship: number; teamLevel: number;
   items: ItemCount[]; players: PlayerLevel[]; catalog: [number, string, string][]; named: boolean;
 }
 export interface SaveEdit { money?: number; friendship?: number; items: [number, number][]; levels: [number, number][] }
@@ -39,7 +41,13 @@ const mock: SaveView = {
 const query = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 
 export async function readSave(id: string): Promise<SaveView> {
-  if (!inTauri) return query.has("ie1") ? { ...mock, game: "ie1", editable: false, items: [], players: [] } : structuredClone(mock);
+  if (!inTauri) {
+    if (query.has("ie1")) return { ...mock, game: "ie1", editable: false, items: [], players: [] };
+    // "?game=BEEP" (any cartridge but the French ones): shown, never changed.
+    const code = query.get("game")?.toUpperCase();
+    if (code && code.length === 4 && !code.endsWith("F")) return { ...structuredClone(mock), editable: false, checked: false };
+    return structuredClone(mock);
+  }
   return invoke<SaveView>("save_edit_read", { id });
 }
 

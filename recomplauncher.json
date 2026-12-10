@@ -6,24 +6,35 @@
   "inputs": [
     {
       "id": "ie2firestorm",
-      "label": "Your Inazuma Eleven 2: Fire Storm cartridge dump (.nds, or zipped), French release (BEEF).",
+      "label": "Your Inazuma Eleven 2: Fire Storm (Firestorm) cartridge dump (.nds, or zipped): French (BEEF) or European (BEEP) release.",
       "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
-      "check": { "ids": ["BEEF"] },
-      "dumps": [{ "name": "France", "size": 268435456, "crc32": "b574d31b" }]
+      "check": { "ids": ["BEEF", "BEEP"] },
+      "dumps": [
+        { "name": "France", "size": 268435456, "crc32": "b574d31b" },
+        { "name": "Europe", "size": 268435456, "crc32": "c32471b6" }
+      ]
     },
     {
       "id": "ie2blizzard",
-      "label": "Your Inazuma Eleven 2: Blizzard cartridge dump (.nds, or zipped), French release (BEBF).",
+      "label": "Your Inazuma Eleven 2: Blizzard cartridge dump (.nds, or zipped): French (BEBF) or European (BEBP) release.",
       "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
-      "check": { "ids": ["BEBF"] },
-      "dumps": [{ "name": "France", "size": 268435456, "crc32": "73f7a01a" }]
+      "check": { "ids": ["BEBF", "BEBP"] },
+      "dumps": [
+        { "name": "France", "size": 268435456, "crc32": "73f7a01a" },
+        { "name": "Europe", "size": 268435456, "crc32": "391e1b3c" }
+      ]
     },
     {
       "id": "ie1",
-      "label": "Your Inazuma Eleven cartridge dump (.nds, or zipped), French release (YEEF).",
+      "label": "Your Inazuma Eleven cartridge dump (.nds, or zipped): French (YEEF), European (YEEP), Italian (YEEI) or Japanese (YEEJ) release.",
       "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
-      "check": { "ids": ["YEEF"] },
-      "dumps": [{ "name": "France", "size": 268435456, "crc32": "1ab39bca" }]
+      "check": { "ids": ["YEEF", "YEEP", "YEEI", "YEEJ"] },
+      "dumps": [
+        { "name": "France", "size": 268435456, "crc32": "1ab39bca" },
+        { "name": "Europe", "size": 268435456, "crc32": "c18c1468" },
+        { "name": "Italy", "size": 268435456, "crc32": "40734946" },
+        { "name": "Japan", "size": 134217728, "crc32": "edcfa217" }
+      ]
     }
   ],
   "games": [

@@ -8,7 +8,7 @@ import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
-import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
+import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation, currentGame } from "../data/source";
 import type { Mod } from "../data/types";
 import { Confirm } from "../components/Dialogs";
 import { Credits } from "../components/Credits";
@@ -224,7 +224,7 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
       <Opt k="language"><Seg items={langs.map((l) => (l.done < 100 ? `${l.name} ${l.done} %` : l.name))}
         value={langs.findIndex((l) => l.code === i18n.language)} onChange={(i) => setLanguage(langs[i].code)} /></Opt>
       <p className="opt-note">{t("settings.language.note")}</p>
-      <Opt k="gameText"><Seg items={[t("settings.gameText.cartridge"), ...translations.map((m) => `${m.name} (${m.language})`)]} value={textIndex} onChange={pickText} /></Opt>
+      <Opt k="gameText"><Seg items={[t("settings.gameText.cartridge", { region: currentGame()?.region ?? "FR" }), ...translations.map((m) => `${m.name} (${m.language})`)]} value={textIndex} onChange={pickText} /></Opt>
       <p className="opt-note">{translations.length ? t("settings.gameText.note") : t("settings.gameText.none")}</p>
     </>
   );

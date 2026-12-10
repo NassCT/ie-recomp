@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { inTauri } from "../lib/backend";
 import { useTranslation } from "react-i18next";
-import { Empty, Sk, Toggle } from "../components/ui";
+import { Empty, Region, Sk, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
-import { gameKey, openFolder } from "../data/source";
+import { gameName, gameOfCode, openFolder } from "../data/source";
 import type { Mod } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 
@@ -81,7 +81,9 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
           <div className="kv">
             {m.author && <><span>{t("mods.author")}</span><b>{m.author}</b></>}
             {m.version && <><span>{t("mods.version")}</span><b>{m.version}</b></>}
-            <span>{t("mods.compatible")}</span><b>{(m.games?.length ? m.games : ["BEEF", "BEBF"]).map((c) => (gameKey(c) ? t(gameKey(c)) : c)).join(", ")}</b>
+            <span>{t("mods.compatible")}</span><b className="mod-games">{m.games?.length
+              ? m.games.map((c, i) => { const g = gameOfCode(c); return <span key={c}>{i > 0 && ", "}{g ? <>{gameName(t, g)} <Region code={g.region} /></> : c}</span>; })
+              : t("mods.everyIe2")}</b>
             {place >= 0 && order.length > 1 && <><span>{t("mods.order")}</span>
               <b className="order-line">{t("mods.orderValue", { n: place + 1, count: order.length })}
                 <Sk size="sm" disabled={place === 0} onClick={() => onMove(m.id, -1)}>{t("mods.moveUp")}</Sk>

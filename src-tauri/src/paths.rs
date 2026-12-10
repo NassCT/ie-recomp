@@ -120,7 +120,7 @@ impl Paths {
     /// Where older launchers put a version's illustrations: `art/` for Tempête de Feu,
     /// `art-ie2glace/` for Tempête de Glace (rename.rs).
     pub fn old_art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
-        if v.code == crate::cartridge::VERSIONS[0].code { self.local.join("art") } else { self.local.join(format!("art-{}", v.old_stem)) }
+        if v.code == crate::cartridge::versions()[0].code { self.local.join("art") } else { self.local.join(format!("art-{}", v.old_stem)) }
     }
 
     /// Pictures the player or the owner chose for the home page, one per version

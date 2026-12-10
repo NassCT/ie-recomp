@@ -234,14 +234,16 @@ pub fn fits_ie2(game: &str) -> bool {
     codes.is_empty() || codes.iter().any(|c| crate::cartridge::version_of(c).is_some())
 }
 
-/// A mod's game codes fit the game of version `v`: one of them is a version of that game, or
-/// there are none and `v` is IE2 (every mod made before IE1 was supported is IE2's). An IE2 mod
-/// is never shown nor enabled for IE1, nor the reverse.
+/// A mod's game codes fit the game of version `v`: one of them is a version played by the same
+/// engine game (Fire Storm and Blizzard of one region: `Version::config`), or there are none and
+/// `v` is IE2 (every mod made before IE1 was supported is IE2's). An IE2 mod is never shown nor
+/// enabled for IE1, nor the reverse; a mod of the French cartridges is not one of the European
+/// ones (its text, its addresses).
 pub fn fits_game(games: &[String], v: &crate::cartridge::Version) -> bool {
     if games.is_empty() {
-        return v.game == crate::cartridge::VERSIONS[0].game;
+        return v.game == crate::cartridge::versions()[0].game;
     }
-    games.iter().any(|c| crate::cartridge::version_of(c).is_some_and(|x| x.game == v.game))
+    games.iter().any(|c| crate::cartridge::version_of(c).is_some_and(|x| x.config == v.config))
 }
 
 /// The game codes of a `game` line ("BEEF, BEBF"), as the game reads them (runtime/src/mods.cpp).
@@ -685,7 +687,7 @@ mod tests {
     #[test]
     fn mods_of_each_game() {
         assert!(fits_ie2("YEEF"));
-        let (fire, ice, ie1) = (&crate::cartridge::VERSIONS[0], crate::cartridge::version_of("BEBF").unwrap(), crate::cartridge::version_of("YEEF").unwrap());
+        let (fire, ice, ie1) = (&crate::cartridge::versions()[0], crate::cartridge::version_of("BEBF").unwrap(), crate::cartridge::version_of("YEEF").unwrap());
         let g = |c: &[&str]| c.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(fits_game(&g(&[]), fire) && fits_game(&g(&[]), ice) && !fits_game(&g(&[]), ie1));
         assert!(fits_game(&g(&["YEEF"]), ie1) && !fits_game(&g(&["YEEF"]), fire));

@@ -716,3 +716,16 @@ i.art { display: block; font-style: normal; }
 .lic li span { color: var(--mute); font-size: 11.5px; }
 .lic li em { font-style: normal; color: var(--cyan); font-size: 11.5px; margin-left: 6px; }
 .lic.all { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 0; border-bottom: 1px solid rgba(120, 190, 255, .1); }
+
+/* ---------- regions ---------- */
+/* A version's region beside its name (FR, EU, IT, JP): a small slanted outline, never a flag. */
+.rg { display: inline-block; margin: 0 2px 0 5px; padding: 0 5px; font-family: BR; font-style: normal; font-weight: 700; font-size: 10.5px;
+  line-height: 15px; letter-spacing: .6px; color: #cfeaff; border: 1px solid rgba(127, 216, 255, .55); border-radius: 2px;
+  background: rgba(58, 208, 255, .08); transform: skewX(var(--skew-icon)); vertical-align: 1px; }
+.mi.on .rg { color: #fff; border-color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .12); }
+.gmenu { max-height: calc(100% - 70px); overflow-y: auto; }
+.hero .gname { font-family: KS; font-size: 14px; color: #cfe0ff; margin-bottom: 2px; }
+.region-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; margin: 0 0 12px; border: 1px solid rgba(255, 174, 46, .45);
+  background: rgba(255, 122, 20, .08); border-radius: 3px; color: #ffe2b8; }
+.region-note .ic { --i2: var(--bg); color: var(--orange2); margin-top: 2px; }
+.prep-for { margin: -6px 0 14px; font-family: KS; font-size: 14px; color: #cfe0ff; }

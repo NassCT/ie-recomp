@@ -74,13 +74,25 @@ export interface Shot {
   taken: string;
 }
 
-/** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF; YEEF for IE1). */
+/** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF, BEEP,
+ *  BEBP; YEEF, YEEP, YEEI, YEEJ for IE1). */
 export interface Game {
   id: string;
+  /** Its name in the interface (`games.<id>`); a version the launcher does not know yet (added by
+   *  the kit) has none: its `title` stands in. */
   nameKey: string;
   /** The game it is a version of: "ie2" (Fire Storm, Blizzard) or "ie1" (none: ie2). */
   game?: string;
+  /** Its region, shown as a badge: FR, EU, IT, JP. */
   region: string;
+  /** Its title in the cartridge's own language ("Inazuma Eleven 2: Firestorm"). */
+  title?: string;
+  /** The stem of its files (ie2firestorm, ie2firestorm-eu): its screenshots' names start with it. */
+  stem?: string;
+  /** Its save and tables are known to the editors (only the French cartridges for now). */
+  editor?: boolean;
+  /** The kit builds it (otherwise its cartridge is kept and waits). */
+  playable?: boolean;
   art: ArtId;
   /** Its cartridge was given. */
   ready: boolean;

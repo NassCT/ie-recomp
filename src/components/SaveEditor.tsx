@@ -18,13 +18,13 @@ export const SAVES_CHANGED = "ie-saves-changed";
 type Tab = "money" | "items" | "team";
 
 /** The button of the Saves page and its window. */
-export function SaveEditButton({ save, running, ie1 }: { save: Save; running: boolean; ie1?: boolean }) {
+export function SaveEditButton({ save, running, ie1, unchecked }: { save: Save; running: boolean; ie1?: boolean; unchecked?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   // Greyed for Inazuma Eleven 1 (its format is not known yet): the window says why.
   return (
     <>
-      <Sk size="lg" icon="sliders" className={`icon-only${ie1 ? " se-off" : ""}`} title={t(ie1 ? "saveEdit.ie1" : "saveEdit.button")} onClick={() => setOpen(true)} />
+      <Sk size="lg" icon="sliders" className={`icon-only${ie1 || unchecked ? " se-off" : ""}`} title={t(ie1 ? "saveEdit.ie1" : unchecked ? "saveEdit.region" : "saveEdit.button")} onClick={() => setOpen(true)} />
       {/* Over the whole window, as the other dialogs of App.tsx (the page's panels are positioned). */}
       {open && createPortal(<>
         <div className="veil" onClick={() => setOpen(false)} />
@@ -119,6 +119,7 @@ export function SaveEditor({ save, running, onClose }: { save: Save; running: bo
       <div className="bd">
         {running && <p className="se-note warn"><Icon name="info" /> {t("saveEdit.closeGame")}</p>}
         {view?.game === "ie1" && <p className="se-note"><Icon name="lock" /> {t("saveEdit.ie1")}</p>}
+        {view?.game !== "ie1" && view?.checked === false && <p className="se-note"><Icon name="lock" /> {t("saveEdit.region")}</p>}
         {view && view.game === "ie2" && !view.named && <p className="se-note"><Icon name="info" /> {t("saveEdit.noCartridge")}</p>}
         {error && <p className="se-note warn"><Icon name="info" /> {error}</p>}
         {view?.game === "ie2" && <>
@@ -171,7 +172,7 @@ export function SaveEditor({ save, running, onClose }: { save: Save; running: bo
         <p className="hint">{t("saveEdit.safety")}</p>
       </div>
       <div className="ft">
-        {view?.game !== "ie1" && <Sk size="lg" on icon="save" disabled={locked || busy || !valid || !changed} onClick={apply}>{t("saveEdit.apply")}</Sk>}
+        {view?.game !== "ie1" && view?.checked !== false && <Sk size="lg" on icon="save" disabled={locked || busy || !valid || !changed} onClick={apply}>{t("saveEdit.apply")}</Sk>}
         {copy && <Sk size="lg" icon="refresh" disabled={running || busy} onClick={restore}>{t("saveEdit.restore")}</Sk>}
         <Sk size="lg" onClick={onClose}>{t("app.close")}</Sk>
       </div>

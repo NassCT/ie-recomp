@@ -89,7 +89,7 @@ export function Art({ id, className = "", children, ...rest }: { id: ArtId; clas
 }
 
 /** The launcher's own background for each version (artwork made for the project). */
-const versionBackgrounds: Record<string, string> = { BEEF: fireBackground, BEBF: iceBackground };
+const versionBackgrounds: Record<string, string> = { BEEF: fireBackground, BEBF: iceBackground, BEEP: fireBackground, BEBP: iceBackground };
 
 /** The home page's background: the picture the player chose for the version, otherwise the
  *  launcher's own for that version, otherwise the still. */

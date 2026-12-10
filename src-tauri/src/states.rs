@@ -128,7 +128,7 @@ pub fn delete(states: &Path, v: &Version, id: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cartridge::{version_of, VERSIONS};
+    use crate::cartridge::{version_of, versions};
     use crate::error::code_of;
 
     fn state(path: &Path, time: u64) {
@@ -143,7 +143,7 @@ mod tests {
     fn list_and_delete() {
         let s = std::env::temp_dir().join(format!("ie2-states-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&s);
-        let (fire, ice) = (&VERSIONS[0], version_of("BEBF").unwrap());
+        let (fire, ice) = (&versions()[0], version_of("BEBF").unwrap());
         state(&s.join("ie2firestorm-slot2.state"), 1_700_000_000);
         state(&s.join("ie2firestorm-slot1.state"), 1_700_000_100);
         std::fs::write(s.join("ie2firestorm-slot1.state.png"), b"png").unwrap();

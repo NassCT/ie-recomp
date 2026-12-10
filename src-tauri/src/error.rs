@@ -74,22 +74,24 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
     // Cartridge
     ("cartridge.notNds", "This file is not a DS cartridge (.nds)"),
-    ("cartridge.wrongGame", "This is not Inazuma Eleven 2 Fire Storm or Blizzard, nor Inazuma Eleven (cartridge “{name}”, code {code})"),
+    ("cartridge.wrongGame", "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{name}”, code {code})"),
     ("cartridge.modified", "This cartridge is a modified version ({variant}) that is not supported yet"),
-    ("cartridge.unknown", "This IE2 cartridge is not recognised (it may have been modified, or badly copied). SHA-1: {sha1}, expected: {expected}"),
+    ("cartridge.unknown", "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {sha1}, expected: {expected}"),
     ("cartridge.badSha1", "Invalid SHA-1"),
     ("cartridge.copyDiskFull", "Could not copy the cartridge (is the disk full?): {detail}"),
     ("cartridge.copyFailed", "Could not copy the cartridge: {detail}"),
     // Editor
     ("editor.noCartridge", "Prepare the game first: the editor reads the copied cartridge"),
-    ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2 (French)"),
+    ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2"),
     ("editor.badName", "“{name}” does not fit: at most 31 letters of the game's font"),
     ("editor.badValue", "Invalid {what}: {value}"),
+    ("editor.regionNotChecked", "The editor does not know the tables of this cartridge ({region}) yet: it edits the French cartridges for now"),
     // Save editor
     ("saveEdit.badChecksum", "This save's checksums are wrong: it is not edited"),
     ("saveEdit.badValue", "Invalid {what}: {value}"),
     ("saveEdit.ie1", "Inazuma Eleven 1 saves cannot be edited yet"),
     ("saveEdit.closeGame", "Close the game before editing a save"),
+    ("saveEdit.regionNotChecked", "Saves of this cartridge cannot be edited yet: their layout is only checked on the French cartridges"),
     // Preparing the game
     ("prepare.closeGame", "Close the game before preparing it"),
     ("prepare.noKit", "The game is not downloaded yet"),

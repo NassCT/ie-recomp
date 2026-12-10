@@ -15,7 +15,7 @@
 //! it plays; the launcher shows the current version's.
 
 use crate::error::fail;
-use crate::cartridge::VERSIONS;
+use crate::cartridge::versions;
 use crate::game::{ini, ini_get, ini_of, ini_set, version};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -236,7 +236,7 @@ pub fn write(root: &Path, changes: &BTreeMap<String, String>) -> Result<BTreeMap
     let shared_changes: BTreeMap<String, String> = changes.iter().filter(|(id, _)| shared(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
     if !shared_changes.is_empty() {
         let current = version();
-        for v in VERSIONS.iter().filter(|v| v.code != current.code && (v.game == current.game || shared_changes.keys().all(|id| id == "ui.button_icons"))) {
+        for v in versions().iter().filter(|v| v.code != current.code && (v.game == current.game || shared_changes.keys().all(|id| id == "ui.button_icons"))) {
             let other = ini_of(root, v);
             let Ok(text) = std::fs::read_to_string(&other) else { continue };
             let out = write_text(&text, &shared_changes)?;
@@ -321,7 +321,7 @@ mod tests {
     fn controls_go_to_every_version_of_the_game() {
         let root = std::env::temp_dir().join(format!("ie-game-settings-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
-        let (fire, ice, ie1) = (&VERSIONS[0], &VERSIONS[1], &VERSIONS[2]);
+        let (fire, ice, ie1) = (&versions()[0], &versions()[1], crate::cartridge::version_of("YEEF").unwrap());
         crate::game::set_version(fire);
         std::fs::write(ini_of(&root, ice), "[ui]\nlanguage = fr\n").unwrap();
         std::fs::write(ini_of(&root, ie1), "[ui]\nlanguage = fr\n").unwrap();

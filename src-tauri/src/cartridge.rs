@@ -20,9 +20,12 @@ use crate::error::fail;
 use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 
-/// A version of the game (`config/ie2fr/dumps.json` in the game's repository; keep in step).
-#[derive(Debug, PartialEq)]
+/// A version of a game: one cartridge (game code) of one region. The launcher knows the
+/// cartridges listed in the engine's `config/<game>/dumps.json` files (`BUILTIN`, keep in step);
+/// a kit can add more or rename their files (`load_kit`), so a new region needs no launcher change.
+#[derive(Debug, PartialEq, Clone)]
 pub struct Version {
     /// The game code in the cartridge header (and in the saves, at 0x14).
     pub code: &'static str,
@@ -32,35 +35,51 @@ pub struct Version {
     pub old_stem: &'static str,
     /// The interface's name for it (`games.<id>` in the translations).
     pub id: &'static str,
-    /// The game it is a version of, and the name of that game's executable (`ie2`, `ie1`): the
-    /// versions of a game share their executable, their saves and their mods.
+    /// The series it belongs to (`ie2`, `ie1`): its music, achievements and heading in the menu,
+    /// and the executable's name when the kit does not say otherwise.
     pub game: &'static str,
+    /// The engine's game that plays it (`config/<config>` in the engine, `games/<config>/` in a
+    /// kit): `ie2fr` plays both French versions of IE2, `ie2en` the European ones...
+    pub config: &'static str,
+    /// The region shown beside its name: FR, EU, IT, JP.
+    pub region: &'static str,
+    /// Its title, in the cartridge's own language (the command line, logs, Discord).
+    pub title: &'static str,
+    /// The versions whose saves it lists and plays: the European cartridges share their save
+    /// layout, the Japanese ones have their own (`saves.rs`, `list_for`).
+    pub saves: &'static str,
+    /// Its save and its tables were checked against the launcher's editors (editor.rs,
+    /// save_edit.rs); the others are shown read only.
+    pub editor: bool,
+    /// The dump its game's code is made from (the other versions of the same engine game need
+    /// the kit's `code_variants.tsv`).
+    pub canonical: bool,
 }
 
-/// The versions, Tempête de Feu first: the one an installation of an older launcher has. Inazuma
-/// Eleven 1 (YEEF, `config/ie1/dumps.json`) is another game: its own executable, built from its
-/// kit's files for that game (a kit of one game, or `games/ie1/` of a kit of several; prepare.rs,
-/// `Sdk::supports`, `Sdk::for_version`).
-pub const VERSIONS: &[Version] = &[
-    Version { code: "BEEF", stem: "ie2firestorm", old_stem: "ie2", id: "fire", game: "ie2" },
-    Version { code: "BEBF", stem: "ie2blizzard", old_stem: "ie2glace", id: "ice", game: "ie2" },
-    Version { code: "YEEF", stem: "ie1", old_stem: "ie1", id: "ie1", game: "ie1" },
+#[allow(clippy::too_many_arguments)]
+const fn version(code: &'static str, stem: &'static str, old_stem: &'static str, id: &'static str, game: &'static str, config: &'static str, region: &'static str, title: &'static str, saves: &'static str, editor: bool, canonical: bool) -> Version {
+    Version { code, stem, old_stem, id, game, config, region, title, saves, editor, canonical }
+}
+
+/// The versions, Tempête de Feu first: the one an installation of an older launcher has. The
+/// French ones keep their names (`ie2firestorm`, `ie2blizzard`, `ie1`); every other region adds
+/// its own to the files' stem (`ie2firestorm-eu`), so a player can keep several side by side.
+/// Inazuma Eleven 1 is another game: its own executable, built from its kit's files for that game
+/// (a kit of one game, or `games/ie1/` of a kit of several; prepare.rs, `Sdk::supports`,
+/// `Sdk::for_version`).
+pub const BUILTIN: &[Version] = &[
+    version("BEEF", "ie2firestorm", "ie2", "fire", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Feu", "ie2", true, true),
+    version("BEBF", "ie2blizzard", "ie2glace", "ice", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Glace", "ie2", true, false),
+    version("BEEP", "ie2firestorm-eu", "ie2firestorm-eu", "fireEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Firestorm", "ie2", false, true),
+    version("BEBP", "ie2blizzard-eu", "ie2blizzard-eu", "iceEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Blizzard", "ie2", false, false),
+    version("YEEF", "ie1", "ie1", "ie1", "ie1", "ie1", "FR", "Inazuma Eleven", "ie1", true, true),
+    version("YEEP", "ie1-eu", "ie1-eu", "ie1Eu", "ie1", "ie1en", "EU", "Inazuma Eleven", "ie1", false, true),
+    version("YEEI", "ie1-it", "ie1-it", "ie1It", "ie1", "ie1it", "IT", "Inazuma Eleven", "ie1", false, true),
+    version("YEEJ", "ie1-jp", "ie1-jp", "ie1Jp", "ie1", "ie1jp", "JP", "イナズマイレブン", "ie1jp", false, true),
 ];
 
-pub fn version_of(code: &str) -> Option<&'static Version> {
-    VERSIONS.iter().find(|v| v.code == code)
-}
-
-/// The version a save belongs to, from its game code, whatever the region: the code's last letter
-/// is the region (BEEF French, BEEP European, BEBS Spanish…), the first three the version (BEE Fire
-/// Storm, BEB Blizzard, YEE Inazuma Eleven 1). Every region has the same game data, so a save of
-/// any region plays.
-pub fn version_of_save(code: &str) -> Option<&'static Version> {
-    let family = code.get(..3)?;
-    VERSIONS.iter().find(|v| v.code.starts_with(family))
-}
-
-/// The recognised cartridges (`config/ie2fr/dumps.json` in the game's repository; keep in step).
+/// The recognised cartridges (the `dumps` of the engine's `config/<game>/dumps.json`; keep in step).
+#[derive(Debug, PartialEq, Clone)]
 pub struct Known {
     pub sha1: &'static str,
     pub size: u64,
@@ -71,20 +90,194 @@ pub struct Known {
     pub code: &'static str,
 }
 
+const fn known(sha1: &'static str, size: u64, variant: &'static str, region: &'static str, code: &'static str) -> Known {
+    Known { sha1, size, variant, region, supported: true, code }
+}
+
 pub const KNOWN: &[Known] = &[
-    Known { sha1: "233487cc3526194a40cc0f83e6b69b771c48eb31", size: 268_435_456, variant: "retail", region: "EUR-FR", supported: true, code: "BEEF" },
-    Known { sha1: "8d14f2c396c52502f3c1b2386fb9b94648f1bd22", size: 268_435_456, variant: "glace", region: "EUR-FR", supported: true, code: "BEBF" },
-    Known { sha1: "7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", size: 268_435_456, variant: "retail", region: "EUR-FR", supported: true, code: "YEEF" },
+    known("233487cc3526194a40cc0f83e6b69b771c48eb31", 268_435_456, "retail", "EUR-FR", "BEEF"),
+    known("8d14f2c396c52502f3c1b2386fb9b94648f1bd22", 268_435_456, "glace", "EUR-FR", "BEBF"),
+    known("e4fc850fb5e574d5cce7b33ea333a4851eaea061", 268_435_456, "retail", "EUR", "BEEP"),
+    known("18f2efd017f9e17779dbbb2c6834fd5e46b7459c", 268_435_456, "blizzard", "EUR", "BEBP"),
+    known("7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", 268_435_456, "retail", "EUR-FR", "YEEF"),
+    known("d55169c0b93d26b4037379d3b81a61b5404945e5", 268_435_456, "retail", "EUR", "YEEP"),
+    known("c9208e3548a690bf74a481c4eaad61277fe862e5", 268_435_456, "retail", "EUR-IT", "YEEI"),
+    known("e74f1ccb2e948dea1f094a89df6247ce4fd631da", 134_217_728, "retail", "JPN", "YEEJ"),
 ];
+
+/// The versions and dumps in use: `BUILTIN` and `KNOWN`, with what the kit adds (`load_kit`).
+static REGISTRY: RwLock<Option<(&'static [Version], &'static [Known])>> = RwLock::new(None);
+
+/// Every version the launcher knows, the built-in ones first, in their order.
+pub fn versions() -> &'static [Version] {
+    REGISTRY.read().ok().and_then(|r| r.map(|r| r.0)).unwrap_or(BUILTIN)
+}
+
+/// Every dump the launcher recognises.
+pub fn known_dumps() -> &'static [Known] {
+    REGISTRY.read().ok().and_then(|r| r.map(|r| r.1)).unwrap_or(KNOWN)
+}
+
+pub fn version_of(code: &str) -> Option<&'static Version> {
+    versions().iter().find(|v| v.code == code)
+}
+
+/// The region of a game code, from its last letter (BEEF FR, BEEP EU, YEEI IT, YEEJ JP...).
+pub fn region_of_code(code: &str) -> &'static str {
+    match code.as_bytes().get(3) {
+        Some(b'F') => "FR",
+        Some(b'P') | Some(b'X') | Some(b'Y') => "EU",
+        Some(b'I') => "IT",
+        Some(b'J') => "JP",
+        Some(b'D') => "DE",
+        Some(b'S') => "ES",
+        Some(b'E') => "US",
+        Some(b'K') => "KR",
+        _ => "",
+    }
+}
+
+/// The version a save belongs to, from its game code: its own version when the launcher knows
+/// it, else a version of the same game (the code's first three letters: BEE Fire Storm, BEB
+/// Blizzard, YEE Inazuma Eleven) with the same save layout: the European cartridges (BEEF, BEEP,
+/// BEBS...) share theirs, a Japanese save (…J) only goes with a Japanese version.
+pub fn version_of_save(code: &str) -> Option<&'static Version> {
+    if let Some(v) = version_of(code) {
+        return Some(v);
+    }
+    let family = code.get(..3)?;
+    let japanese = code.ends_with('J');
+    versions().iter().find(|v| v.code.starts_with(family) && v.code.ends_with('J') == japanese)
+}
+
+/// "key=value" from a kit file.
+fn kit_value<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    text.lines().find_map(|l| l.trim().strip_prefix(key)?.strip_prefix('=')).map(str::trim)
+}
+
+fn leak(s: &str) -> &'static str {
+    Box::leak(s.to_string().into_boxed_str())
+}
+
+/// What a kit says of the versions: its games' `game.txt` (`versions=BEEP:<stem>,...`) and, when
+/// the kit carries them, their `dumps.json` (the engine's `config/<game>/dumps.json`: each dump's
+/// `game_code`, `stem`, `old_stem`, `region`, `title`, `subtitle`, `sha1`, `size`, `supported`).
+/// A version the launcher knows takes the kit's file name (its old name is renamed at startup,
+/// rename.rs) and engine game; a version it does not know is added, with its dumps.
+pub fn load_kit(dir: &Path) {
+    let merged = merge_kit(dir);
+    if let Ok(mut r) = REGISTRY.write() {
+        let (v, k) = r.unwrap_or((BUILTIN, KNOWN));
+        // The same as before: nothing is leaked again.
+        if v == merged.0.as_slice() && k == merged.1.as_slice() {
+            return;
+        }
+        *r = Some((Box::leak(merged.0.into_boxed_slice()), Box::leak(merged.1.into_boxed_slice())));
+    }
+}
+
+/// `load_kit` without touching the registry.
+fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
+    let mut out: Vec<Version> = BUILTIN.to_vec();
+    let mut dumps: Vec<Known> = KNOWN.to_vec();
+    let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
+    let top = read(&dir.join("game.txt"));
+    let mut games: Vec<(String, std::path::PathBuf)> = kit_value(&top, "games")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|g| !g.is_empty())
+        .map(|g| (g.to_string(), dir.join("games").join(g)))
+        .collect();
+    if games.is_empty() {
+        games.push((kit_value(&top, "game").filter(|g| !g.is_empty()).unwrap_or("ie2fr").to_string(), dir.to_path_buf()));
+    }
+    for (config, files) in games {
+        let text = read(&files.join("game.txt"));
+        let config = kit_value(&text, "game").filter(|g| !g.is_empty()).map(str::to_string).unwrap_or(config);
+        let catalog: serde_json::Value = serde_json::from_str(&read(&files.join("dumps.json"))).unwrap_or_default();
+        let series = catalog["short_name"].as_str().filter(|s| !s.is_empty()).map(str::to_string);
+        let canonical = catalog["canonical"].as_str().unwrap_or("retail").to_string();
+        // The versions of game.txt (code:stem), then those of dumps.json.
+        let mut found: Vec<(String, String, Option<&serde_json::Value>)> = kit_value(&text, "versions")
+            .unwrap_or_default()
+            .split(',')
+            .filter_map(|e| e.split_once(':'))
+            .map(|(c, s)| (c.trim().to_string(), s.trim().to_string(), None))
+            .filter(|(c, s, _)| c.len() == 4 && !s.is_empty())
+            .collect();
+        for d in catalog["dumps"].as_array().into_iter().flatten() {
+            let Some(code) = d["game_code"].as_str().filter(|c| c.len() == 4) else { continue };
+            let stem = d["stem"].as_str().unwrap_or_default().to_string();
+            match found.iter_mut().find(|f| f.0 == code) {
+                Some(f) => f.2 = Some(d),
+                None => found.push((code.to_string(), stem, Some(d))),
+            }
+            if let (Some(sha1), false) = (d["sha1"].as_str(), dumps.iter().any(|k| d["sha1"].as_str() == Some(k.sha1))) {
+                let variant = leak(d["variant"].as_str().unwrap_or("retail"));
+                let region = leak(d["region"].as_str().unwrap_or_default());
+                dumps.push(Known { sha1: leak(sha1), size: d["size"].as_u64().unwrap_or(0), variant, region, supported: d["supported"].as_bool().unwrap_or(true), code: leak(code) });
+            }
+        }
+        for (code, stem, entry) in found {
+            let stem = if stem.is_empty() { code.to_ascii_lowercase() } else { stem };
+            match out.iter_mut().find(|v| v.code == code) {
+                Some(v) => {
+                    if v.stem != stem {
+                        // The kit names it otherwise: the launcher's name becomes the old one.
+                        v.old_stem = v.stem;
+                        v.stem = leak(&stem);
+                    }
+                    if v.config != config {
+                        v.config = leak(&config);
+                    }
+                    if let Some(variant) = entry.and_then(|e| e["variant"].as_str()) {
+                        v.canonical = variant == canonical;
+                    }
+                }
+                None => {
+                    let e = entry.cloned().unwrap_or_default();
+                    let region = region_of_code(&code);
+                    let game = series.clone().unwrap_or_else(|| if code.starts_with('Y') { "ie1".into() } else { "ie2".into() });
+                    let title = [e["title"].as_str(), catalog["title"].as_str()].into_iter().flatten().find(|t| !t.is_empty()).unwrap_or("Inazuma Eleven");
+                    let saves = if region == "JP" { format!("{game}jp") } else { game.clone() };
+                    let id = leak(&code.to_ascii_lowercase());
+                    let stem = leak(&stem);
+                    let old = e["old_stem"].as_str().map(leak).unwrap_or(stem);
+                    out.push(Version {
+                        code: leak(&code),
+                        stem,
+                        old_stem: old,
+                        id,
+                        game: leak(&game),
+                        config: leak(&config),
+                        region,
+                        title: leak(title),
+                        saves: leak(&saves),
+                        editor: false,
+                        canonical: e["variant"].as_str().is_none_or(|v| v == canonical),
+                    });
+                }
+            }
+        }
+    }
+    (out, dumps)
+}
 
 /// The game code of IE2 Fire Storm, the first version.
 pub const GAME_CODE: &[u8; 4] = b"BEEF";
 /// The game code of Inazuma Eleven 1 (French cartridge).
 pub const IE1_CODE: &str = "YEEF";
 
-/// The versions of the same game as `v` (IE2's two, or IE1).
+/// The versions of the same series as `v` (IE2's four, IE1's four).
 pub fn same_game(v: &Version) -> impl Iterator<Item = &'static Version> + '_ {
-    VERSIONS.iter().filter(move |x| x.game == v.game)
+    versions().iter().filter(move |x| x.game == v.game)
+}
+
+/// The versions played by the same engine game as `v` (Fire Storm and Blizzard of one region):
+/// they share their tables, so one's cartridge stands in for the other's.
+pub fn same_config(v: &Version) -> impl Iterator<Item = &'static Version> + '_ {
+    versions().iter().filter(move |x| x.config == v.config)
 }
 
 /// The copy of a version's cartridge, in `cartridge/`: `ie2firestorm.nds`, `ie2blizzard.nds`, `ie1.nds`.
@@ -111,7 +304,7 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
         return Err(fail("cartridge.notNds").into());
     }
     let code = &rom[0x0C..0x10];
-    if !VERSIONS.iter().any(|v| v.code.as_bytes() == code) {
+    if !versions().iter().any(|v| v.code.as_bytes() == code) {
         let name = String::from_utf8_lossy(&rom[0..12]).trim_end_matches('\0').trim().to_string();
         return Err(fail("cartridge.wrongGame").with("name", name).with("code", String::from_utf8_lossy(code)).into());
     }
@@ -121,10 +314,16 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
         progress(((i + 1) * (8 << 20)).min(rom.len()) as f64 / rom.len() as f64);
     }
     let sha1 = sha.digest().to_string();
-    match KNOWN.iter().find(|k| k.sha1 == sha1) {
+    let dumps = known_dumps();
+    match dumps.iter().find(|k| k.sha1 == sha1) {
         Some(k) if k.supported => Ok(Checked { sha1, region: k.region.into(), code: k.code.into() }),
         Some(k) => Err(fail("cartridge.modified").with("variant", k.variant).into()),
-        None => Err(fail("cartridge.unknown").with("sha1", sha1).with("expected", KNOWN[0].sha1).into()),
+        None => {
+            // The dump expected for this game code (another region's code: its own).
+            let code = String::from_utf8_lossy(code).to_string();
+            let expected = dumps.iter().find(|k| k.code == code).unwrap_or(&dumps[0]).sha1;
+            Err(fail("cartridge.unknown").with("sha1", sha1).with("expected", expected).into())
+        }
     }
 }
 
@@ -242,12 +441,87 @@ mod tests {
     #[test]
     fn saves_of_every_region() {
         assert_eq!(version_of_save("BEEF").map(|v| v.id), Some("fire"));
-        assert_eq!(version_of_save("BEEP").map(|v| v.id), Some("fire"));
+        assert_eq!(version_of_save("BEEP").map(|v| v.id), Some("fireEu"));
+        // A region without a version of its own: the first one of its game with its layout.
         assert_eq!(version_of_save("BEBS").map(|v| v.id), Some("ice"));
-        assert_eq!(version_of_save("BEBJ").map(|v| v.id), Some("ice"));
+        assert_eq!(version_of_save("YEED").map(|v| v.id), Some("ie1"));
+        // The Japanese saves go with a Japanese version only.
+        assert!(version_of_save("BEBJ").is_none());
+        assert_eq!(version_of_save("YEEJ").map(|v| (v.id, v.saves)), Some(("ie1Jp", "ie1jp")));
         assert_eq!(version_of_save("YEEF").map(|v| (v.id, v.game)), Some(("ie1", "ie1")));
         assert!(version_of_save("BOEJ").is_none());
         assert!(version_of_save("").is_none());
+        // The European cartridges share their saves; IE1's Japanese one has its own.
+        let group = |c: &str| version_of(c).unwrap().saves;
+        assert!(["BEEF", "BEBF", "BEEP", "BEBP"].iter().all(|c| group(c) == "ie2"));
+        assert!(["YEEF", "YEEP", "YEEI"].iter().all(|c| group(c) == "ie1"));
+        assert_eq!(group("YEEJ"), "ie1jp");
+    }
+
+    /// Every cartridge the owner has: its code gives its version, region, engine game and files.
+    #[test]
+    fn regions() {
+        let rows: Vec<_> = BUILTIN.iter().map(|v| (v.code, v.region, v.config, v.stem)).collect();
+        assert_eq!(
+            rows,
+            [
+                ("BEEF", "FR", "ie2fr", "ie2firestorm"),
+                ("BEBF", "FR", "ie2fr", "ie2blizzard"),
+                ("BEEP", "EU", "ie2en", "ie2firestorm-eu"),
+                ("BEBP", "EU", "ie2en", "ie2blizzard-eu"),
+                ("YEEF", "FR", "ie1", "ie1"),
+                ("YEEP", "EU", "ie1en", "ie1-eu"),
+                ("YEEI", "IT", "ie1it", "ie1-it"),
+                ("YEEJ", "JP", "ie1jp", "ie1-jp"),
+            ]
+        );
+        for v in BUILTIN {
+            assert_eq!(region_of_code(v.code), v.region, "{}", v.code);
+            // Each code has exactly one recognised dump, and the editors only know the French ones.
+            assert_eq!(KNOWN.iter().filter(|k| k.code == v.code).count(), 1, "{}", v.code);
+            assert_eq!(v.editor, v.region == "FR", "{}", v.code);
+        }
+        // One canonical dump per engine game (the others need code_variants.tsv).
+        for c in ["ie2fr", "ie2en", "ie1", "ie1en", "ie1it", "ie1jp"] {
+            assert_eq!(BUILTIN.iter().filter(|v| v.config == c && v.canonical).count(), 1, "{c}");
+        }
+        assert_eq!(same_config(version_of("BEBP").unwrap()).map(|v| v.code).collect::<Vec<_>>(), ["BEEP", "BEBP"]);
+        assert_eq!(KNOWN.iter().find(|k| k.code == "YEEJ").map(|k| k.size), Some(134_217_728));
+    }
+
+    /// A kit's game.txt and dumps.json: renamed files, a new region, new dumps.
+    #[test]
+    fn kit_versions() {
+        let d = std::env::temp_dir().join(format!("ie-kit-versions-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("games/ie2en")).unwrap();
+        std::fs::create_dir_all(d.join("games/ie2fr")).unwrap();
+        std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2fs_en\ngames=ie2fr,ie2en\n").unwrap();
+        std::fs::write(d.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        std::fs::write(d.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2en\nversions=BEEP:ie2fs_en,BEBP:ie2bz_en,BEES:ie2fs_es\n").unwrap();
+        let dumps = r#"{"short_name": "ie2", "canonical": "retail", "title": "Inazuma Eleven 2", "dumps": [
+            {"variant": "retail", "game_code": "BEEP", "stem": "ie2fs_en", "sha1": "e4fc850fb5e574d5cce7b33ea333a4851eaea061", "size": 268435456},
+            {"variant": "blizzard", "game_code": "BEBP", "stem": "ie2bz_en", "sha1": "18f2efd017f9e17779dbbb2c6834fd5e46b7459c", "size": 268435456},
+            {"variant": "retail", "game_code": "BEES", "stem": "ie2fs_es", "title": "Inazuma Eleven 2: Tormenta de Fuego", "sha1": "00112233445566778899aabbccddeeff00112233", "size": 268435456}
+        ]}"#;
+        std::fs::write(d.join("games/ie2en/dumps.json"), dumps).unwrap();
+        let (v, k) = merge_kit(&d);
+        let get = |c: &str| v.iter().find(|x| x.code == c).unwrap();
+        // The French ones as they were; the European ones under the kit's names (the launcher's
+        // become the old names, renamed at startup).
+        assert_eq!(get("BEEF"), &BUILTIN[0]);
+        assert_eq!((get("BEEP").stem, get("BEEP").old_stem, get("BEEP").config), ("ie2fs_en", "ie2firestorm-eu", "ie2en"));
+        assert_eq!((get("BEBP").stem, get("BEBP").canonical), ("ie2bz_en", false));
+        // A region the launcher does not know: added, with its title and dump.
+        let es = get("BEES");
+        assert_eq!((es.stem, es.region, es.game, es.config, es.title, es.saves, es.editor), ("ie2fs_es", "ES", "ie2", "ie2en", "Inazuma Eleven 2: Tormenta de Fuego", "ie2", false));
+        assert!(k.iter().any(|x| x.code == "BEES" && x.supported));
+        assert_eq!(k.len(), KNOWN.len() + 1);
+        // A kit that says nothing new changes nothing.
+        std::fs::remove_dir_all(d.join("games")).unwrap();
+        std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
+        assert_eq!(merge_kit(&d), (BUILTIN.to_vec(), KNOWN.to_vec()));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     use super::*;
@@ -302,14 +576,15 @@ mod tests {
         assert!(version_of("BOEJ").is_none());
         // Every known dump belongs to a version; each version has its own files.
         assert!(KNOWN.iter().all(|k| version_of(k.code).is_some()));
-        let stems: std::collections::HashSet<_> = VERSIONS.iter().map(|v| v.stem).collect();
-        assert_eq!(stems.len(), VERSIONS.len());
-        assert_eq!(VERSIONS[0].code.as_bytes(), GAME_CODE);
+        let stems: std::collections::HashSet<_> = BUILTIN.iter().map(|v| v.stem).collect();
+        assert_eq!(stems.len(), BUILTIN.len());
+        assert_eq!(BUILTIN[0].code.as_bytes(), GAME_CODE);
         // IE1 is its own game: its own files, executable, and no IE2 version beside it.
         let ie1 = version_of(IE1_CODE).unwrap();
         assert_eq!((file(ie1).as_str(), ie1.game), ("ie1.nds", "ie1"));
-        assert_eq!(same_game(ie1).map(|v| v.code).collect::<Vec<_>>(), ["YEEF"]);
-        assert_eq!(same_game(&VERSIONS[1]).map(|v| v.code).collect::<Vec<_>>(), ["BEEF", "BEBF"]);
+        assert_eq!(same_game(ie1).map(|v| v.code).collect::<Vec<_>>(), ["YEEF", "YEEP", "YEEI", "YEEJ"]);
+        assert_eq!(same_game(&BUILTIN[1]).map(|v| v.code).collect::<Vec<_>>(), ["BEEF", "BEBF", "BEEP", "BEBP"]);
+        assert_eq!(same_config(&BUILTIN[1]).map(|v| v.code).collect::<Vec<_>>(), ["BEEF", "BEBF"]);
     }
 
     #[test]

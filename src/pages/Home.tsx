@@ -1,15 +1,17 @@
 import { useTranslation } from "react-i18next";
-import { Act, Chapters, Sk } from "../components/ui";
+import { Act, Chapters, Region, Sk } from "../components/ui";
 import { LineIcon } from "../icons/Icon";
 import { Art } from "../lib/art";
 import { ago, playTime, saveName } from "../lib/format";
-import type { Save } from "../data/types";
+import type { Game, Save } from "../data/types";
+import { gameName } from "../data/source";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
 
 /** Home: the large illustration, Continue, and only the chosen save. */
-export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
-  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
+export function Home({ game, save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
+  /** The version played: its name and region above the logo. */
+  game: Game; save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
   /** A new game in a new save file (the others are kept). */
   onNew: () => void; onImport: () => void;
 }) {
@@ -19,6 +21,7 @@ export function Home({ save, count, running, error, menuOpen, onChange, onPlay, 
   return (
     <>
       <div className="hero">
+        <div className="gname">{gameName(t, game)} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} /></div>
         <div className="label">{t("home.lastPlayed", { when: when })}</div>
         <div className="logo">IE <span>RECOMP</span></div>
         <p>{t("home.summary", { player: save.player, team: save.team, chapter: save.chapter })}</p>

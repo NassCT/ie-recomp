@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { Save } from "../data/types";
+import { gameName, gameOfCode, regionOfCode } from "../data/source";
 
 /** "2 h ago", "yesterday", or the short date (03/12) depending on the language. */
 export function ago(t: TFunction, iso: string, lang: string): string {
@@ -37,14 +38,14 @@ export function size(t: TFunction, bytes: number, lang: string): string {
   return t(`size.${unit}`, { n });
 }
 
-/** Region of a game code's last letter (BEEF → FR, BEBS → ES). */
-const regions: Record<string, string> = { F: "FR", S: "ES", P: "EU", D: "DE", I: "IT", E: "US", J: "JP", U: "AU", K: "KR" };
-
-/** Where a save comes from, when it is not the cartridge of the version shown: « Blizzard · ES »
- *  for a Spanish Blizzard save shown under Fire Storm; null for the version's own saves. */
+/** Where a save comes from, when it is not the cartridge of the version shown: « Firestorm · EU »
+ *  for a European save shown under Tempête de Feu, « Blizzard · ES » for a Spanish one; null for
+ *  the version's own saves. */
 export function saveOrigin(t: TFunction, code: string | undefined, current: string): string | null {
   if (!code || code === current || code.length !== 4) return null;
-  const version = code.startsWith("BEB") ? "ice" : code.startsWith("BEE") ? "fire" : null;
+  const known = gameOfCode(code);
+  if (known) return t("saves.origin", { version: gameName(t, known), region: known.region });
+  const version = code.startsWith("BEB") ? "ice" : code.startsWith("BEE") ? "fire" : code.startsWith("YEE") ? "ie1" : null;
   if (!version) return code;
-  return t("saves.origin", { version: t(`saves.versionShort.${version}`), region: regions[code[3]] ?? code[3] });
+  return t("saves.origin", { version: t(`saves.versionShort.${version}`), region: regionOfCode(code) });
 }

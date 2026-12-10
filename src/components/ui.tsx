@@ -55,3 +55,8 @@ export function Empty({ icon, title, text, action }: { icon: FilledName; title: 
     </div>
   );
 }
+
+/** A version's region, as a small slanted badge beside its name: FR, EU, IT, JP. */
+export function Region({ code, title }: { code: string; title?: string }) {
+  return code ? <i className="rg" title={title}>{code}</i> : null;
+}

@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, Sk } from "../components/ui";
+import { Bar, Region, Sk } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
-import type { Achievement, Save } from "../data/types";
+import type { Achievement, Game, Save } from "../data/types";
+import { gameName } from "../data/source";
 import { saveName } from "../lib/format";
 import { usePageKeys } from "../lib/nav";
 
@@ -21,7 +22,7 @@ function useLabel() {
 }
 
 /** `onSave` opens the list of saves (the achievements are those of the chosen save). */
-export function Achievements({ list, save, menuOpen, onSave }: { list: Achievement[]; save: Save; menuOpen: boolean; onSave: () => void }) {
+export function Achievements({ game, list, save, menuOpen, onSave }: { game?: Game; list: Achievement[]; save: Save; menuOpen: boolean; onSave: () => void }) {
   const { t } = useTranslation();
   const label = useLabel();
   const [filter, setFilter] = useState<Filter>("all");
@@ -34,7 +35,7 @@ export function Achievements({ list, save, menuOpen, onSave }: { list: Achieveme
     || (filter === "inProgress" && a.progress > 0 && a.progress < 1) || (filter === "locked" && a.progress === 0));
   return (
     <>
-      <div className="ttl"><h1>{t("achievements.title")}</h1><span>{t("achievements.save", { name: saveName(t, save) })}</span></div>
+      <div className="ttl"><h1>{t("achievements.title")}</h1><span>{game && <>{gameName(t, game)} <Region code={game.region} /> · </>}{t("achievements.save", { name: saveName(t, save) })}</span></div>
       <div className="tools"><Sk size="sm" icon="save" on={menuOpen} onClick={onSave}>{saveName(t, save)} <LineIcon name="down" /></Sk></div>
       <div className="vp summary">
         <div className="big">{got}<small>/ {list.length}</small></div>

@@ -8,7 +8,9 @@ import { UpdateProgress } from "./News";
 import type { Running } from "../lib/updates";
 import { inTauri } from "../lib/backend";
 import { errorText } from "../lib/errors";
-import { cancelPrepare, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
+import type { Game } from "../data/types";
+import { Region } from "./ui";
+import { cancelPrepare, gameName, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
 
 /** The four phases of the preparation, and the share of each in the bar. */
 const phases = [
@@ -41,13 +43,16 @@ type Props = {
    *  follows the work in progress (otherwise, on return, it would think it started nothing). */
   visible: boolean;
   state: Readiness; returning: boolean;
+  /** The version shown: the one whose cartridge is kept, or asked for when `asks` (another
+   *  version is installed: only this one's cartridge is taken). */
+  game?: Game; asks?: boolean;
   /** A cartridge chosen elsewhere (the game menu): the preparation starts with it. */
   startWith?: string | null; onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, startWith, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
+export function Preparation({ visible, state, game, asks, startWith, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
   const { t } = useTranslation();
   const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
   const [busy, setBusy] = useState(!!mockPrepStep);
@@ -128,12 +133,14 @@ export function Preparation({ visible, state, startWith, returning, onReady, onR
     );
   }
 
-  // Another game's cartridge than the kit's (IE1 with IE2's kit): kept for the editor, waits for its kit.
+  // A cartridge the kit does not build yet (a region, or IE1, the kit has no game for): kept,
+  // waits for a kit that builds it.
   if (state === "noGameKit" && !busy) {
+    const name = game ? gameName(t, game) : "";
     return (
       <div className="page prep" hidden={!visible}>
-        <h2 className="prep-h">{t("prep.gameKitTitle")}</h2>
-        <p className="prep-sub">{t("prep.gameKitText")}</p>
+        <h2 className="prep-h">{t("prep.gameKitTitle", { game: name })} {game && <Region code={game.region} />}</h2>
+        <p className="prep-sub">{t("prep.gameKitText", { game: name, region: game?.region ?? "" })}</p>
       </div>
     );
   }
@@ -171,6 +178,8 @@ export function Preparation({ visible, state, startWith, returning, onReady, onR
     <div className="page prep" hidden={!visible}>
       {/* Saves already exist: the cartridge copy is gone (local folder erased…). */}
       <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.title" : returning ? "prep.missingTitle" : "prep.welcome")}</h2>
+      {/* Once a version is installed, the cartridge asked for is the version shown's. */}
+      {state === "needsCartridge" && game && asks && <p className="prep-for">{t("prep.forVersion", { game: gameName(t, game) })} <Region code={game.region} /></p>}
       <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>
       {error && (
         <div className="prep-card err">

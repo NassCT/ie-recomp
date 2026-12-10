@@ -5,9 +5,14 @@
 //!
 //! ```text
 //! IE-Recomp --prepare --data <dir> [--ie2firestorm=<.nds|.zip>] [--ie2blizzard=…] [--ie1=…] [--dry-run]
-//! IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
+//! IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1|<version>]
 //! IE-Recomp [--data <dir>]          the launcher's window, on the same files
 //! ```
+//!
+//! `--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region the
+//! launcher knows (Fire Storm: French BEEF or European BEEP; Inazuma Eleven: YEEF, YEEP, YEEI,
+//! YEEJ): its header says which version it is. Each version also has its own option, named after
+//! its files (`--ie2firestorm-eu=`, `--ie1-jp=`...), for a player who keeps several regions.
 //!
 //! `--prepare` builds each version given (or, given none, the versions whose cartridge copy is
 //! kept) exactly like the window's first launch (prepare.rs), with the kit in the archive. It
@@ -25,7 +30,7 @@
 //! pipes, which it inherits; started by hand from a terminal, it attaches to that terminal's
 //! console (`attach_console`).
 
-use crate::cartridge::{self, Version, VERSIONS};
+use crate::cartridge::{self, versions, Version};
 use crate::paths::Paths;
 use crate::prepare::{self, Readiness, Sdk, Step};
 use crate::{backups, catalog, error, game, settings};
@@ -59,19 +64,73 @@ pub struct Args {
     pub errors: Vec<String>,
 }
 
-/// A version by the name catalogs use (`ie2firestorm`, `ie2blizzard`, `ie1`: its files' stem),
-/// or its game code.
+/// A version by the name catalogs use (`ie2firestorm`, `ie2blizzard`, `ie1`, `ie2firestorm-eu`:
+/// its files' stem), or its game code.
 pub fn version_named(name: &str) -> Option<&'static Version> {
-    VERSIONS.iter().find(|v| v.stem.eq_ignore_ascii_case(name) || v.code.eq_ignore_ascii_case(name))
+    versions().iter().find(|v| v.stem.eq_ignore_ascii_case(name) || v.code.eq_ignore_ascii_case(name))
 }
 
-/// The version's name for players.
-pub fn title(v: &Version) -> &'static str {
-    match v.code {
-        "BEEF" => "Inazuma Eleven 2: Fire Storm",
-        "BEBF" => "Inazuma Eleven 2: Blizzard",
-        "YEEF" => "Inazuma Eleven",
-        _ => "Inazuma Eleven",
+/// The versions an option or a `--game` name stands for: the first version of a game (its
+/// French one, `ie2firestorm`) stands for that game in every region (the same first three
+/// letters of the game code: BEE, BEB, YEE); any other version for itself.
+pub fn accepted_by(v: &'static Version) -> Vec<&'static Version> {
+    let family = &v.code[..3];
+    let first = versions().iter().find(|x| x.code.starts_with(family));
+    if first.is_some_and(|f| f.code == v.code) {
+        versions().iter().filter(|x| x.code.starts_with(family)).collect()
+    } else {
+        vec![v]
+    }
+}
+
+/// A region's name in the messages.
+fn region_name(region: &str) -> &str {
+    match region {
+        "FR" => "France",
+        "EU" => "Europe",
+        "IT" => "Italy",
+        "JP" => "Japan",
+        "ES" => "Spain",
+        "DE" => "Germany",
+        "US" => "North America",
+        other => other,
+    }
+}
+
+/// The version's game, in English (the command line speaks English).
+fn english(v: &Version) -> &'static str {
+    match &v.code[..3] {
+        "BEE" if v.region == "FR" => "Inazuma Eleven 2: Fire Storm",
+        "BEE" => "Inazuma Eleven 2: Firestorm",
+        "BEB" => "Inazuma Eleven 2: Blizzard",
+        "YEE" => "Inazuma Eleven",
+        _ => v.title,
+    }
+}
+
+/// The version's name for players, with its region: "Inazuma Eleven 2: Firestorm (Europe)".
+pub fn title(v: &Version) -> String {
+    format!("{} ({})", english(v), region_name(v.region))
+}
+
+/// What an option asks for: "Inazuma Eleven 2: Fire Storm (France or Europe)".
+fn wanted(accepted: &[&'static Version]) -> String {
+    match accepted {
+        [one] => title(one),
+        _ => {
+            let regions: Vec<&str> = accepted.iter().map(|v| region_name(v.region)).collect();
+            let (last, rest) = regions.split_last().unwrap();
+            format!("{} ({} or {last})", english(accepted[0]), rest.join(", "))
+        }
+    }
+}
+
+/// "BEEF or BEEP".
+fn codes_of(accepted: &[&'static Version]) -> String {
+    let codes: Vec<&str> = accepted.iter().map(|v| v.code).collect();
+    match codes.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+        _ => codes.join(""),
     }
 }
 
@@ -110,7 +169,7 @@ pub fn parse(raw: Vec<OsString>) -> Args {
                 if let Some(name) = value(&mut a) {
                     match version_named(&name.to_string_lossy()) {
                         Some(v) => a.game = Some(v),
-                        None => a.errors.push(format!("unknown game {}: ie2firestorm, ie2blizzard or ie1", name.display())),
+                        None => a.errors.push(format!("unknown game {}: {}", name.display(), versions().iter().map(|v| v.stem).collect::<Vec<_>>().join(", "))),
                     }
                 }
             }
@@ -133,7 +192,11 @@ const USAGE: &str = "Usage:
   IE-Recomp --prepare --data <folder> [--ie2firestorm=<cartridge>] [--ie2blizzard=<cartridge>] [--ie1=<cartridge>] [--dry-run]
   IE-Recomp --play --data <folder> [--game=ie2firestorm|ie2blizzard|ie1]
   IE-Recomp [--data <folder>]   (the launcher's window)
-A cartridge is your own dump of the French DS cartridge, .nds or zipped.";
+A cartridge is your own dump of the DS cartridge, .nds or zipped: Fire Storm and Blizzard from
+France (BEEF, BEBF) or Europe (BEEP, BEBP); Inazuma Eleven from France, Europe, Italy or Japan
+(YEEF, YEEP, YEEI, YEEJ). Its header says which one it is. To keep several regions side by side,
+each has its own option and --game name too: --ie2firestorm-eu, --ie2blizzard-eu, --ie1-eu,
+--ie1-it, --ie1-jp.";
 
 /// From `main`: `Some(exit code)` when the command line asked for `--prepare`, `--play` or
 /// `--help` (done, no window); `None` for the window (with the data folder given, if any).
@@ -155,6 +218,10 @@ pub fn main() -> Option<i32> {
         println!("{USAGE}");
         return Some(EXIT_OK);
     }
+    // The kit may know more versions than the launcher (a region added since): read again with them.
+    let paths = Paths::system();
+    let sdk = Sdk::open(prepare::sdk_dir(&paths));
+    let args = if sdk.is_some() { parse(std::env::args_os().skip(1).collect()) } else { args };
     if !args.errors.is_empty() || (args.prepare && args.play) {
         for e in &args.errors {
             eprintln!("{e}");
@@ -162,8 +229,6 @@ pub fn main() -> Option<i32> {
         eprintln!("{USAGE}");
         return Some(EXIT_USAGE);
     }
-    let paths = Paths::system();
-    let sdk = Sdk::open(prepare::sdk_dir(&paths));
     if args.prepare {
         let mut out = std::io::stdout();
         let mut err = std::io::stderr();
@@ -276,35 +341,44 @@ impl Drop for Cartridge {
     }
 }
 
-/// Opens the file given for version `v` and checks its header: a reason for the player when it
-/// is not that version's cartridge. The SHA-1 is checked by the preparation.
-fn open_input(v: &'static Version, path: &Path) -> Result<Cartridge, String> {
+/// Opens the file given for an option (the versions it accepts, `accepted_by`) and checks its
+/// header: the version it is, or a reason for the player when it is none of them. The SHA-1 is
+/// checked by the preparation (and by a dry run).
+fn open_input(accepted: &[&'static Version], path: &Path) -> Result<(&'static Version, Cartridge), String> {
+    let want = wanted(accepted);
+    let codes = codes_of(accepted);
     if !path.is_file() {
-        return Err(format!("This file cannot be found: {}. Choose your {} cartridge again.", path.display(), title(v)));
+        return Err(format!("This file cannot be found: {}. Choose your {want} cartridge again.", path.display()));
     }
     let mut head = [0u8; 4];
     let zipped = std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"PK\x03\x04";
-    let cart = if zipped { unzip_nds(path, v)? } else { Cartridge { path: path.to_path_buf(), temp: false } };
+    let cart = if zipped { unzip_nds(path, accepted)? } else { Cartridge { path: path.to_path_buf(), temp: false } };
     let mut header = [0u8; 0x10];
     let size = std::fs::metadata(&cart.path).map(|m| m.len()).unwrap_or(0);
     let read = std::fs::File::open(&cart.path).and_then(|mut f| f.read_exact(&mut header));
     if read.is_err() || size < 0x4000 {
-        return Err(format!("This file is not a DS cartridge (.nds). Choose your {} cartridge ({}).", title(v), v.code));
+        return Err(format!("This file is not a DS cartridge (.nds). Choose your {want} cartridge ({codes})."));
     }
     let code = String::from_utf8_lossy(&header[0x0C..0x10]).to_string();
-    if code == v.code {
-        return Ok(cart);
+    if let Some(v) = accepted.iter().find(|v| v.code == code) {
+        return Ok((v, cart));
     }
+    let family = &accepted[0].code[..3];
     Err(match cartridge::version_of(&code) {
-        Some(other) => format!("This is the {} cartridge ({code}). Choose your {} cartridge ({}).", title(other), title(v), v.code),
-        None if code.starts_with(&v.code[..3]) => format!("This cartridge is not the French one (code {code}). This recompilation plays the French {} ({}).", title(v), v.code),
-        None => format!("This is not {} (its game code is {}). Choose your French {} cartridge ({}).", title(v), code.trim_matches(char::from(0)), title(v), v.code),
+        Some(other) => format!("This is the {} cartridge ({code}). Choose your {want} cartridge ({codes}).", title(other)),
+        None if code.starts_with(family) => {
+            let region = region_name(cartridge::region_of_code(&code));
+            let region = if region.is_empty() { code.clone() } else { format!("{region}, {code}") };
+            format!("This cartridge's region ({region}) is not supported yet. This recompilation plays {want} ({codes}).")
+        }
+        None => format!("This is not {} (its game code is {}). Choose your {want} cartridge ({codes}).", english(accepted[0]), code.trim_matches(char::from(0))),
     })
 }
 
 /// The .nds a .zip holds, unpacked to the temp folder.
-fn unzip_nds(path: &Path, v: &'static Version) -> Result<Cartridge, String> {
-    let bad = || format!("This zip holds no DS cartridge (.nds). Choose your {} cartridge ({}).", title(v), v.code);
+fn unzip_nds(path: &Path, accepted: &[&'static Version]) -> Result<Cartridge, String> {
+    let v = accepted[0];
+    let bad = || format!("This zip holds no DS cartridge (.nds). Choose your {} cartridge ({}).", wanted(accepted), codes_of(accepted));
     let file = std::fs::File::open(path).map_err(|_| bad())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|_| bad())?;
     let index = (0..zip.len()).find(|&i| zip.by_index(i).is_ok_and(|f| f.is_file() && f.name().to_ascii_lowercase().ends_with(".nds"))).ok_or_else(bad)?;
@@ -343,27 +417,55 @@ pub fn run_prepare(paths: &Paths, sdk: Option<&Sdk>, inputs: &[(&'static Version
         let _ = writeln!(err, "The game kit is missing: the sdk folder beside the program. Download the release again.");
         return EXIT_FAILED;
     };
-    // Each cartridge is checked before anything is written.
+    // Each cartridge is checked before anything is written; its header says its version.
     let mut jobs: Vec<(&'static Version, Option<Cartridge>)> = Vec::new();
-    for (v, path) in inputs {
-        match open_input(v, path) {
-            Ok(c) => jobs.push((v, Some(c))),
+    for (named, path) in inputs {
+        match open_input(&accepted_by(named), path) {
+            Ok((v, c)) => {
+                if jobs.iter().any(|(x, _)| x.code == v.code) {
+                    lines.line(&format!("wrong-input {} This {} cartridge is given twice: give it once.", named.stem, title(v)));
+                    return EXIT_WRONG_INPUT;
+                }
+                jobs.push((v, Some(c)));
+            }
             Err(reason) => {
-                lines.line(&format!("wrong-input {} {reason}", v.stem));
+                lines.line(&format!("wrong-input {} {reason}", named.stem));
                 return EXIT_WRONG_INPUT;
             }
         }
     }
+    // The option each job came from, for its wrong-input lines.
+    let input_of = |v: &Version| inputs.iter().find(|(n, _)| accepted_by(n).iter().any(|x| x.code == v.code)).map_or(v.stem, |(n, _)| n.stem);
     // None given: the versions whose cartridge copy is kept are built again.
     if inputs.is_empty() {
-        jobs = VERSIONS.iter().filter(|v| prepare::cartridge_copy(paths, v).is_file()).map(|v| (v, None)).collect();
+        // (A copy that waits for a kit that builds its game stays as it is.)
+        jobs = versions().iter().filter(|v| sdk.supports(v) && prepare::cartridge_copy(paths, v).is_file()).map(|v| (v, None)).collect();
         if jobs.is_empty() {
             let _ = writeln!(err, "No cartridge was given: pass --ie2firestorm=, --ie2blizzard= or --ie1= with your own cartridge dump (.nds).");
             return EXIT_USAGE;
         }
     }
+    if dry_run {
+        // The dumps themselves (SHA-1), and what this kit builds.
+        for (v, c) in &jobs {
+            if let Some(c) = c {
+                let checked = std::fs::read(&c.path).map_err(|e| e.to_string()).and_then(|rom| cartridge::check(&rom, &mut |_| {}));
+                match checked {
+                    Ok(k) if k.code == v.code => lines.line(&format!("recognised {} ({}, {}): SHA-1 {}", title(v), v.code, v.stem, k.sha1)),
+                    Ok(k) => {
+                        lines.line(&format!("wrong-input {} This dump is the {} cartridge ({}).", input_of(v), cartridge::version_of(&k.code).map_or(k.code.clone(), title), k.code));
+                        return EXIT_WRONG_INPUT;
+                    }
+                    Err(e) => {
+                        lines.line(&format!("wrong-input {} {}", input_of(v), unrecognised(v, &e)));
+                        return EXIT_WRONG_INPUT;
+                    }
+                }
+            }
+        }
+    }
     if let Some((v, _)) = jobs.iter().find(|(v, _)| !sdk.supports(v)) {
-        let _ = writeln!(err, "This kit (version {}) does not build {} yet.", sdk.version, title(v));
+        let _ = writeln!(err, "This kit (version {}) does not build {} yet: its cartridge is recognised, its game will come with a later kit.", sdk.version, title(v));
         return EXIT_FAILED;
     }
     let done = paths.game().join(DONE);
@@ -374,7 +476,8 @@ pub fn run_prepare(paths: &Paths, sdk: Option<&Sdk>, inputs: &[(&'static Version
         .collect();
     if dry_run {
         for (v, c) in &todo {
-            lines.line(&format!("would build {} ({}) from {}", title(v), v.stem, c.as_ref().map_or("the kept copy".into(), |c| c.path.display().to_string())));
+            let game = sdk.for_version(v);
+            lines.line(&format!("would build {} ({}, {}) with the kit's {} from {}", title(v), v.code, v.stem, game.game, c.as_ref().map_or("the kept copy".into(), |c| c.path.display().to_string())));
         }
         lines.progress(1.0, "Dry run: nothing was built");
         return EXIT_OK;
@@ -402,11 +505,7 @@ pub fn run_prepare(paths: &Paths, sdk: Option<&Sdk>, inputs: &[(&'static Version
         };
         if let Err(e) = builder.build(paths, sdk, cart.as_ref().map(|c| c.path.as_path()), v, &report) {
             if error::code_of(&e).is_some_and(|c| c.starts_with("cartridge.")) {
-                let reason = match error::code_of(&e).as_deref() {
-                    Some("cartridge.unknown") => format!("This {} cartridge dump is not recognised: it may be modified or badly dumped. Dump it again from your French cartridge ({}).", title(v), v.code),
-                    _ => message(&e),
-                };
-                lines.line(&format!("wrong-input {} {reason}", v.stem));
+                lines.line(&format!("wrong-input {} {}", input_of(v), unrecognised(v, &e)));
                 return EXIT_WRONG_INPUT;
             }
             let _ = writeln!(err, "Full log: {}", paths.data.join("logs").join("preparation.log").display());
@@ -422,6 +521,14 @@ pub fn run_prepare(paths: &Paths, sdk: Option<&Sdk>, inputs: &[(&'static Version
     EXIT_OK
 }
 
+/// The reason given for a dump the preparation refuses.
+fn unrecognised(v: &Version, e: &str) -> String {
+    match error::code_of(e).as_deref() {
+        Some("cartridge.unknown") => format!("This {} cartridge dump is not recognised: it may be modified or badly dumped. Dump it again from your cartridge ({}).", title(v), v.code),
+        _ => message(e),
+    }
+}
+
 fn write_done(done: &Path, sdk: &Sdk) -> std::io::Result<()> {
     if let Some(dir) = done.parent() {
         std::fs::create_dir_all(dir)?;
@@ -432,9 +539,18 @@ fn write_done(done: &Path, sdk: &Sdk) -> std::io::Result<()> {
 // ---------- --play ----------
 
 /// `--play`: starts the version's game (the one played last without `--game`), waits for it,
-/// and returns its exit code.
+/// and returns its exit code. A game's name (`ie2firestorm`) plays its region that is built: the
+/// one played last, else the one named, else the first.
 pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Version>) -> i32 {
-    let v = game_version.unwrap_or_else(|| prepare::pick_version(paths));
+    let last = prepare::pick_version(paths);
+    let v = match game_version {
+        Some(named) => accepted_by(named)
+            .into_iter()
+            .filter(|x| prepare::readiness_of(paths, sdk, x) == Readiness::Ready)
+            .min_by_key(|x| (x.code != last.code, x.code != named.code))
+            .unwrap_or(named),
+        None => last,
+    };
     game::set_version(v);
     if prepare::readiness_of(paths, sdk, v) != Readiness::Ready {
         eprintln!("{} is not built yet: set it up again with your cartridge.", title(v));
@@ -466,7 +582,7 @@ pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Vers
         eprintln!("{}", message(&e));
         return EXIT_FAILED;
     }
-    let exe = game::exe_of(&paths.game(), v);
+    let exe = prepare::exe_of(paths, sdk, v);
     let mut cmd = std::process::Command::new(&exe);
     cmd.arg(prepare::pak(paths, v)).current_dir(paths.game()).env("NTR_DATA_DIR", root).env("NTR_SHOTS_DIR", &paths.shots);
     if sdk.is_some_and(|s| !s.version_files) {
@@ -535,6 +651,9 @@ mod tests {
         let a = parse(os(&["--play", "--data=/d", "--game=ie2blizzard"]));
         assert!(a.play && a.game.is_some_and(|v| v.code == "BEBF") && a.data == Some(PathBuf::from("/d")));
         assert_eq!(parse(os(&["--play", "--game", "ie1"])).game.map(|v| v.code), Some("YEEF"));
+        assert_eq!(parse(os(&["--play", "--game=ie1-jp"])).game.map(|v| v.code), Some("YEEJ"));
+        let a = parse(os(&["--prepare", "--ie2firestorm-eu=/r/eu.nds", "--ie1-it", "/r/it.nds", "--ie1="]));
+        assert_eq!(a.inputs.iter().map(|(v, _)| v.code).collect::<Vec<_>>(), ["BEEP", "YEEI"]);
         // Mistakes are kept for --prepare and --play to report; the window ignores other words.
         assert_eq!(parse(os(&["--play", "--game=ie3"])).errors.len(), 1);
         assert_eq!(parse(os(&["--data"])).errors.len(), 1);
@@ -640,13 +759,23 @@ mod tests {
         fake_cartridge(&blizzard, "BEBF");
         let (code, out, _) = run(&paths, Some(&sdk), &[(fire, blizzard.clone())], &b);
         assert_eq!(code, EXIT_WRONG_INPUT);
-        assert!(out.starts_with("wrong-input ie2firestorm This is the Inazuma Eleven 2: Blizzard cartridge (BEBF)."), "{out}");
-        // Another region, another game, not a cartridge at all.
+        assert!(out.starts_with("wrong-input ie2firestorm This is the Inazuma Eleven 2: Blizzard (France) cartridge (BEBF). Choose your Inazuma Eleven 2: Fire Storm (France or Europe) cartridge (BEEF or BEEP)."), "{out}");
+        // A region not supported yet, another game, not a cartridge at all.
         let other = d.join("other.nds");
-        fake_cartridge(&other, "BEEP");
-        assert!(run(&paths, Some(&sdk), &[(fire, other.clone())], &b).1.contains("not the French one"));
+        fake_cartridge(&other, "BEES");
+        let out = run(&paths, Some(&sdk), &[(fire, other.clone())], &b).1;
+        assert!(out.contains("This cartridge's region (Spain, BEES) is not supported yet"), "{out}");
         fake_cartridge(&other, "BOEJ");
         assert!(run(&paths, Some(&sdk), &[(fire, other.clone())], &b).1.contains("This is not Inazuma Eleven 2: Fire Storm"));
+        // A version's own option takes that version only.
+        let eu = version_named("ie2firestorm-eu").unwrap();
+        let out = run(&paths, Some(&sdk), &[(eu, rom.clone())], &b).1;
+        assert!(out.starts_with("wrong-input ie2firestorm-eu This is the Inazuma Eleven 2: Fire Storm (France) cartridge (BEEF). Choose your Inazuma Eleven 2: Firestorm (Europe) cartridge (BEEP)."), "{out}");
+        // The European cartridge for Fire Storm: recognised, but this kit plays the French ones only.
+        fake_cartridge(&other, "BEEP");
+        let (code, _, err) = run(&paths, Some(&sdk), &[(fire, other.clone())], &b);
+        assert_eq!(code, EXIT_FAILED);
+        assert!(err.contains("does not build Inazuma Eleven 2: Firestorm (Europe) yet"), "{err}");
         std::fs::write(&other, b"hello").unwrap();
         assert!(run(&paths, Some(&sdk), &[(fire, other.clone())], &b).1.contains("not a DS cartridge"));
         assert!(run(&paths, Some(&sdk), &[(fire, d.join("missing.nds"))], &b).1.starts_with("wrong-input ie2firestorm This file cannot be found"));
@@ -688,7 +817,7 @@ mod tests {
         let unknown = Fake { fail: Some(crate::error::fail("cartridge.unknown").with("sha1", "00").with("expected", "11").into()), ..Fake::default() };
         let (code, out, _) = run(&paths, Some(&sdk), &[(ice, zipped.clone())], &unknown);
         assert_eq!(code, EXIT_WRONG_INPUT);
-        assert!(out.lines().last().unwrap().starts_with("wrong-input ie2blizzard This Inazuma Eleven 2: Blizzard cartridge dump is not recognised"), "{out}");
+        assert!(out.lines().last().unwrap().starts_with("wrong-input ie2blizzard This Inazuma Eleven 2: Blizzard (France) cartridge dump is not recognised"), "{out}");
         let (code, out, _) = run(&paths, Some(&sdk), &[(ice, zipped.clone())], &b);
         assert_eq!(code, EXIT_OK, "{out}");
         assert!(paths.game().join(DONE).is_file() && prepare::cartridge_copy(&paths, ice).is_file());
@@ -700,14 +829,67 @@ mod tests {
         fake_cartridge(&ie1, "YEEF");
         let (code, _, err) = run(&paths, Some(&sdk), &[(version_named("ie1").unwrap(), ie1)], &b);
         assert_eq!(code, EXIT_FAILED);
-        assert!(err.contains("does not build Inazuma Eleven yet"));
+        assert!(err.contains("does not build Inazuma Eleven (France) yet"), "{err}");
 
         // A dry run checks and says what it would build, and writes nothing.
         let (mut out, mut err) = (Vec::new(), Vec::new());
         std::fs::remove_file(paths.game().join("ie2firestorm.built")).unwrap();
-        assert_eq!(run_prepare(&paths, Some(&sdk), &[(fire, rom.clone())], true, &b, &mut out, &mut err), EXIT_OK);
+        assert_eq!(run_prepare(&paths, Some(&sdk), &[(fire, rom.clone())], true, &b, &mut out, &mut err), EXIT_WRONG_INPUT);
         let out = String::from_utf8(out).unwrap();
-        assert!(out.starts_with("would build Inazuma Eleven 2: Fire Storm (ie2firestorm)") && out.ends_with("progress 1 Dry run: nothing was built\n"), "{out}");
+        // (The fake cartridge is no real dump: its SHA-1 is not recognised.)
+        assert!(out.starts_with("wrong-input ie2firestorm This Inazuma Eleven 2: Fire Storm (France) cartridge dump is not recognised"), "{out}");
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        assert_eq!(run_prepare(&paths, Some(&sdk), &[], true, &b, &mut out, &mut err), EXIT_OK);
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.starts_with("would build Inazuma Eleven 2: Fire Storm (France) (BEEF, ie2firestorm) with the kit's ie2fr from the kept copy") && out.ends_with("progress 1 Dry run: nothing was built\n"), "{out}");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// The European and Japanese cartridges, with a kit that plays them: each option takes its
+    /// game in every region, and each version is built on its own, beside the French one.
+    #[test]
+    fn prepare_regions() {
+        let (d, paths, _) = setup("regions");
+        // A kit of every game, as tools/release.py makes it (the launcher's own names: the
+        // versions it knows stay as they are).
+        let games = [("ie2fr", "ie2", "BEEF:ie2firestorm,BEBF:ie2blizzard"), ("ie2en", "ie2", "BEEP:ie2firestorm-eu,BEBP:ie2blizzard-eu"), ("ie1", "ie1", "YEEF:ie1"), ("ie1en", "ie1", "YEEP:ie1-eu"), ("ie1it", "ie1", "YEEI:ie1-it"), ("ie1jp", "ie1", "YEEJ:ie1-jp")];
+        let all: Vec<&str> = games.iter().map(|g| g.2).collect();
+        let ids: Vec<&str> = games.iter().map(|g| g.0).collect();
+        std::fs::write(d.join("sdk/game.txt"), format!("game=ie2fr\nstem=ie2\nversions={}\ngames={}\n", all.join(","), ids.join(","))).unwrap();
+        for (game, stem, versions) in games {
+            std::fs::create_dir_all(d.join("sdk/games").join(game)).unwrap();
+            std::fs::write(d.join("sdk/games").join(game).join("game.txt"), format!("game={game}\nstem={stem}\nversions={versions}\n")).unwrap();
+        }
+        let sdk = Sdk::open(d.join("sdk")).unwrap();
+        let b = Fake::default();
+        let cart = |name: &str, code: &str| {
+            let p = d.join(format!("{name}.nds"));
+            fake_cartridge(&p, code);
+            p
+        };
+        let (fire, ice, ie1) = (version_named("ie2firestorm").unwrap(), version_named("ie2blizzard").unwrap(), version_named("ie1").unwrap());
+        let inputs = [(fire, cart("fs-eu", "BEEP")), (ice, cart("bz-eu", "BEBP")), (ie1, cart("ie1-jp", "YEEJ")), (version_named("ie1-it").unwrap(), cart("ie1-it", "YEEI")), (version_named("ie2firestorm-eu").unwrap(), cart("fs-fr", "BEEF"))];
+        let out = run(&paths, Some(&sdk), &inputs, &b).1;
+        // The last one is refused (BEEF given for the European Fire Storm option) before anything is built.
+        assert!(out.starts_with("wrong-input ie2firestorm-eu This is the Inazuma Eleven 2: Fire Storm (France) cartridge (BEEF)."), "{out}");
+        assert!(b.built.borrow().is_empty());
+        let (code, out, err) = run(&paths, Some(&sdk), &inputs[..4], &b);
+        assert_eq!((code, err.as_str()), (EXIT_OK, ""), "{out}");
+        check_progress(&out);
+        assert!(out.contains("Inazuma Eleven (Japan): Compiling the game"), "{out}");
+        assert_eq!(*b.built.borrow(), ["BEEP", "BEBP", "YEEJ", "YEEI"]);
+        // Two cartridges of one version: refused.
+        let twice = [(fire, cart("a", "BEEP")), (version_named("ie2firestorm-eu").unwrap(), cart("b", "BEEP"))];
+        assert!(run(&paths, Some(&sdk), &twice, &b).1.contains("is given twice"));
+        // --play with a game's name plays its region that is built.
+        assert_eq!(accepted_by(fire).iter().map(|v| v.code).collect::<Vec<_>>(), ["BEEF", "BEEP"]);
+        assert_eq!(accepted_by(ie1).iter().map(|v| v.code).collect::<Vec<_>>(), ["YEEF", "YEEP", "YEEI", "YEEJ"]);
+        assert_eq!(accepted_by(version_named("YEEI").unwrap()).iter().map(|v| v.code).collect::<Vec<_>>(), ["YEEI"]);
+        // The kit changed none of the launcher's versions; the European IE2 and the IE1 of each
+        // region take their own executable (same stem as the French game's: the game's name).
+        assert_eq!(cartridge::versions(), cartridge::BUILTIN);
+        assert_eq!((sdk.for_version(fire).exe.as_str(), sdk.for_version(version_named("BEEP").unwrap()).exe.as_str()), ("ie2", "ie2en"));
+        assert_eq!(sdk.for_version(version_named("YEEJ").unwrap()).exe, "ie1jp");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -735,9 +917,12 @@ mod tests {
             assert_eq!(g["args"][0], format!("--game={}", v.stem));
             assert!(args.contains(&format!("--{id}={{input:{id}}}").as_str()));
             let input = m["inputs"].as_array().unwrap().iter().find(|i| i["id"] == id).unwrap();
-            assert_eq!(input["check"]["ids"][0], v.code);
-            let known = cartridge::KNOWN.iter().find(|k| k.code == v.code).unwrap();
-            assert_eq!(input["dumps"][0]["size"], known.size);
+            // The cartridges it checks are those the option takes, each with its dump.
+            let ids: Vec<&str> = input["check"]["ids"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
+            assert_eq!(ids, accepted_by(v).iter().map(|x| x.code).collect::<Vec<_>>());
+            let sizes: Vec<u64> = input["dumps"].as_array().unwrap().iter().map(|x| x["size"].as_u64().unwrap()).collect();
+            let known: Vec<u64> = ids.iter().map(|c| cartridge::KNOWN.iter().find(|k| k.code == *c).unwrap().size).collect();
+            assert_eq!(sizes, known, "{id}");
         }
     }
 }
