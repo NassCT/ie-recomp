@@ -462,7 +462,9 @@
         "fullscreen": "Fullscreen",
         "pause": "Pause",
         "swap_screens": "Swap the screens",
-        "debug_dump": "Report a problem"
+        "debug_dump": "Report a problem",
+        "touch": "Touch (hold)",
+        "touch_tap": "Touch (tap)"
       },
       "dpad": "D-pad",
       "help": {
@@ -474,7 +476,9 @@
         "save_state": "Keeps the game exactly as it is in the chosen slot; the game's own save is not touched.",
         "load_state": "Brings back the game kept in the chosen slot.",
         "pause": "Freezes the game without opening the menu.",
-        "debug_dump": "Writes a report of the game's state, to join to a bug report."
+        "debug_dump": "Writes a report of the game's state, to join to a bug report.",
+        "touch": "Holds the stylus down at the controller's cursor; moving the cursor meanwhile drags it.",
+        "touch_tap": "A short touch at the controller's cursor."
       }
     },
     "onPlay": {
@@ -610,6 +614,26 @@
     "upscaler": {
       "name": "Upscaling (FSR 1)",
       "desc": "AMD FSR 1: upscales a lower resolution to your window; faster, slightly softer."
+    },
+    "stylus": {
+      "title": "Touch screen with a controller",
+      "stick": {
+        "name": "Cursor stick",
+        "desc": "The stick that moves a cursor over the bottom screen, to play the touch screen without a mouse",
+        "choices": {
+          "right": "Right",
+          "left": "Left",
+          "off": "Off"
+        }
+      },
+      "speed": {
+        "name": "Cursor speed",
+        "desc": "How fast the cursor moves with the stick pushed all the way"
+      },
+      "acceleration": {
+        "name": "Acceleration",
+        "desc": "Slower near the middle of the stick for precise touches, faster when it stays pushed"
+      }
     }
   },
   "news": {

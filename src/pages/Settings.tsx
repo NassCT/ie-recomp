@@ -37,6 +37,23 @@ function Pick({ values, labels, value, onChange, disabled }: { values: string[];
 }
 
 const onWindows = typeof navigator !== "undefined" && navigator.userAgent.includes("Windows");
+/** The controller's stylus cursor (the pause menu's Controls page, "Touch screen"): the stick
+ *  that moves it over the bottom screen, its speed and its acceleration. */
+function StylusSection({ g, save }: { g: GameSettings; save: (c: GameSettings) => void }) {
+  const { t } = useTranslation();
+  const sticks = ["right", "left", "off"];
+  const off = g["gamepad.cursor_stick"] === "off";
+  return (
+    <>
+      <div className="vt binder-vt">{t("settings.stylus.title")}</div>
+      <Opt k="stylus.stick"><Pick values={sticks} labels={sticks.map((s) => t(`settings.stylus.stick.choices.${s}`))} value={g["gamepad.cursor_stick"]} onChange={(v) => save({ "gamepad.cursor_stick": v })} /></Opt>
+      <Opt k="stylus.speed" dim={off}><Pick values={["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]} labels={["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]} disabled={off}
+        value={g["gamepad.cursor_speed"]} onChange={(v) => save({ "gamepad.cursor_speed": v })} /></Opt>
+      <Opt k="stylus.acceleration" dim={off}><Toggle on={g["gamepad.cursor_acceleration"] === "true" && !off} onChange={off ? undefined : (v) => save({ "gamepad.cursor_acceleration": String(v) })} /></Opt>
+    </>
+  );
+}
+
 const layouts = ["stacked", "side-by-side", "single", "hybrid", "wide", "ultrawide"];
 
 /** Settings > Display: the pause menu's Display page, in the same order and words; read by the
@@ -290,6 +307,7 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
         onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
       <p className="opt-note">{t("settings.inGameNote")}</p>
       {g && <Binder settings={g} onChange={save} />}
+      {g && <StylusSection g={g} save={save} />}
     </>
   );
   else if (section === "about") body = (

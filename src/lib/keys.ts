@@ -14,8 +14,10 @@ export const shortcuts = [
   "menu", "fast_forward", "fast_forward_toggle", "turbo", "turbo_toggle", "rewind", "save_state", "load_state",
   "state_slot_prev", "state_slot_next", "screenshot", "fullscreen", "pause", "swap_screens", "debug_dump",
 ] as const;
-export type Action = (typeof dsButtons)[number] | (typeof shortcuts)[number];
-export const actions: Action[] = [...dsButtons, ...shortcuts];
+/** The stylus at the controller's cursor (the right stick moves it): held down, or a short tap. */
+export const stylus = ["touch", "touch_tap"] as const;
+export type Action = (typeof dsButtons)[number] | (typeof shortcuts)[number] | (typeof stylus)[number];
+export const actions: Action[] = [...dsButtons, ...shortcuts, ...stylus];
 export type Device = "keyboard" | "gamepad";
 
 /** The game's defaults (runtime/src/config.cpp of the engine, game_settings.rs). */
@@ -25,12 +27,14 @@ export const defaults: Record<Device, Record<Action, string>> = {
     UP: "W, Up", DOWN: "S, Down", LEFT: "A, Left", RIGHT: "D, Right", menu: "Escape", fast_forward: "Tab",
     fast_forward_toggle: "F2", turbo: "F", turbo_toggle: "F3", screenshot: "F12", debug_dump: "F8", fullscreen: "F11",
     save_state: "F5", load_state: "F9", state_slot_prev: "F6", state_slot_next: "F7", rewind: "R", pause: "P", swap_screens: "F4",
+    touch: "", touch_tap: "",
   },
   gamepad: {
     A: "east", B: "south", X: "north", Y: "west", L: "leftshoulder", R: "rightshoulder", START: "start", SELECT: "back",
     UP: "dpup, lefty-", DOWN: "dpdown, lefty+", LEFT: "dpleft, leftx-", RIGHT: "dpright, leftx+", menu: "guide",
     fast_forward: "righttrigger", fast_forward_toggle: "", turbo: "lefttrigger", turbo_toggle: "", screenshot: "", debug_dump: "",
     fullscreen: "", save_state: "", load_state: "", state_slot_prev: "", state_slot_next: "", rewind: "", pause: "", swap_screens: "",
+    touch: "leftstick", touch_tap: "rightstick",
   },
 };
 

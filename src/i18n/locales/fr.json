@@ -462,7 +462,9 @@
         "fullscreen": "Plein écran",
         "pause": "Pause",
         "swap_screens": "Inverser les écrans",
-        "debug_dump": "Signaler un problème"
+        "debug_dump": "Signaler un problème",
+        "touch": "Toucher (maintenir)",
+        "touch_tap": "Toucher (bref)"
       },
       "dpad": "Croix",
       "help": {
@@ -474,7 +476,9 @@
         "save_state": "Garde la partie exactement comme elle est dans l’emplacement choisi ; la sauvegarde du jeu n’est pas touchée.",
         "load_state": "Ramène la partie gardée dans l’emplacement choisi.",
         "pause": "Fige le jeu sans ouvrir le menu.",
-        "debug_dump": "Écrit un rapport de l’état du jeu, à joindre à un signalement de bug."
+        "debug_dump": "Écrit un rapport de l’état du jeu, à joindre à un signalement de bug.",
+        "touch": "Pose le stylet au curseur de la manette ; déplacer le curseur pendant ce temps fait glisser.",
+        "touch_tap": "Une touche brève au curseur de la manette."
       }
     },
     "onPlay": {
@@ -610,6 +614,26 @@
     "upscaler": {
       "name": "Mise à l’échelle (FSR 1)",
       "desc": "AMD FSR 1 : agrandit une résolution plus basse jusqu’à ta fenêtre ; plus rapide, un peu plus doux."
+    },
+    "stylus": {
+      "title": "Écran tactile à la manette",
+      "stick": {
+        "name": "Stick du curseur",
+        "desc": "Le stick qui déplace un curseur sur l'écran du bas, pour jouer l'écran tactile sans souris",
+        "choices": {
+          "right": "Droit",
+          "left": "Gauche",
+          "off": "Aucun"
+        }
+      },
+      "speed": {
+        "name": "Vitesse du curseur",
+        "desc": "La vitesse du curseur quand le stick est poussé à fond"
+      },
+      "acceleration": {
+        "name": "Accélération",
+        "desc": "Plus lent près du centre du stick pour viser juste, plus rapide quand il reste poussé"
+      }
     }
   },
   "news": {

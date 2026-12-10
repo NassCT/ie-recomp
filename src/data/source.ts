@@ -378,6 +378,7 @@ const mockGame: GameSettings = {
   "video.fullscreen": "false", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "false",
   "video.window_scale": "2", "video.integer_scale": "false", "video.resolution_3d": "2", "video.filter": "nearest", "video.interpolate_3d": "false",
   "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "video.upscaler": "off",
+  "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
   ...Object.fromEntries((["keyboard", "gamepad"] as const).flatMap((d) => Object.entries(keyDefaults[d]).map(([a, v]) => [`${d}.${a}`, v]))),
 };
 

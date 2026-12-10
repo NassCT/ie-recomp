@@ -462,7 +462,9 @@
         "fullscreen": "Schermo intero",
         "pause": "Pausa",
         "swap_screens": "Scambia gli schermi",
-        "debug_dump": "Segnala un problema"
+        "debug_dump": "Segnala un problema",
+        "touch": "Tocca (tieni premuto)",
+        "touch_tap": "Tocca (breve)"
       },
       "dpad": "Croce direzionale",
       "help": {
@@ -474,7 +476,9 @@
         "save_state": "Conserva la partita esattamente com’è nello slot scelto; il salvataggio del gioco non viene toccato.",
         "load_state": "Riporta la partita conservata nello slot scelto.",
         "pause": "Ferma il gioco senza aprire il menu.",
-        "debug_dump": "Scrive un rapporto sullo stato del gioco, da allegare a una segnalazione di bug."
+        "debug_dump": "Scrive un rapporto sullo stato del gioco, da allegare a una segnalazione di bug.",
+        "touch": "Appoggia lo stilo sul cursore del controller; muovendo il cursore intanto si trascina.",
+        "touch_tap": "Un tocco breve sul cursore del controller."
       }
     },
     "onPlay": {
@@ -610,6 +614,26 @@
     "upscaler": {
       "name": "Upscaling (FSR 1)",
       "desc": "AMD FSR 1: ingrandisce una risoluzione più bassa fino alla tua finestra; più veloce, un po’ più morbido."
+    },
+    "stylus": {
+      "title": "Touch screen con il controller",
+      "stick": {
+        "name": "Levetta del cursore",
+        "desc": "La levetta che muove un cursore sullo schermo inferiore, per usare il touch screen senza mouse",
+        "choices": {
+          "right": "Destra",
+          "left": "Sinistra",
+          "off": "Nessuna"
+        }
+      },
+      "speed": {
+        "name": "Velocità del cursore",
+        "desc": "Quanto è veloce il cursore con la levetta spinta fino in fondo"
+      },
+      "acceleration": {
+        "name": "Accelerazione",
+        "desc": "Più lento vicino al centro della levetta per tocchi precisi, più veloce se resta spinta"
+      }
     }
   },
   "news": {

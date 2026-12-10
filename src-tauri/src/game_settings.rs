@@ -57,6 +57,11 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "opengl"]), default: "auto" },
     Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "fxaa", "smaa"]), default: "off" },
     Setting { section: "video", key: "upscaler", kind: Kind::Choice(&["off", "fsr1"]), default: "off" },
+    // The controller's stylus cursor ([gamepad] of runtime/src/config.cpp): the stick that moves
+    // it over the bottom screen, its speed and its acceleration.
+    Setting { section: "gamepad", key: "cursor_stick", kind: Kind::Choice(&["right", "left", "off"]), default: "right" },
+    Setting { section: "gamepad", key: "cursor_speed", kind: Kind::Range(1, 10), default: "4" },
+    Setting { section: "gamepad", key: "cursor_acceleration", kind: BOOL, default: "true" },
 ];
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -106,6 +111,9 @@ const ACTIONS: &[Action] = &[
     Action { key: "rewind", keyboard: "R", gamepad: "", old_keyboard: "R" },
     Action { key: "pause", keyboard: "P", gamepad: "", old_keyboard: "P" },
     Action { key: "swap_screens", keyboard: "F4", gamepad: "", old_keyboard: "F4" },
+    // The stylus at the controller's cursor: held down, or a short tap.
+    Action { key: "touch", keyboard: "", gamepad: "leftstick", old_keyboard: "" },
+    Action { key: "touch_tap", keyboard: "", gamepad: "rightstick", old_keyboard: "" },
 ];
 
 fn action(key: &str) -> Option<&'static Action> {
@@ -216,7 +224,8 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
     let mut keys_written = false;
     for (id, value) in changes {
         let bad = || String::from(fail("settings.badValue").with("id", id).with("value", value.trim()));
-        if let Some((section @ ("keyboard" | "gamepad"), key)) = id.split_once('.') {
+        let setting = find(id);
+        if let (None, Some((section @ ("keyboard" | "gamepad"), key))) = (setting, id.split_once('.')) {
             if section == "keyboard" && key == "by_position" {
                 // Always true once the launcher writes keys (below); false is refused.
                 if value.trim() != "true" {
@@ -230,7 +239,7 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
             keys_written |= section == "keyboard";
             continue;
         }
-        let s = find(id).ok_or_else(|| String::from(fail("settings.unknown").with("id", id)))?;
+        let s = setting.ok_or_else(|| String::from(fail("settings.unknown").with("id", id)))?;
         let value = value.trim().to_lowercase();
         if !accepts(s, &value) {
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
@@ -293,8 +302,9 @@ mod tests {
         assert_eq!(got["ui.discord_presence"], "false");
         assert_eq!(read_text("")["ui.discord_presence"], "true");
         assert_eq!(got["ui.button_icons"], "auto");
-        // 3 settings, 14 display ones, 27 keyboard and 27 gamepad actions, keyboard.by_position.
-        assert_eq!(got.len(), 3 + 14 + 27 * 2 + 1);
+        // 3 settings, 14 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
+        // keyboard.by_position.
+        assert_eq!(got.len(), 3 + 14 + 3 + 29 * 2 + 1);
     }
 
     #[test]
@@ -339,6 +349,11 @@ mod tests {
         assert!(write_text("", &one("keyboard.START", "Enter")).is_err(), "not an SDL name");
         assert!(write_text("", &one("keyboard.jump", "A")).is_err(), "not an action");
         assert!(write_text("", &one("keyboard.by_position", "false")).is_err());
+        let out = write_text("", &one("gamepad.cursor_speed", "7")).unwrap();
+        assert_eq!(read_text(&out)["gamepad.cursor_speed"], "7");
+        assert_eq!(read_text("")["gamepad.cursor_stick"], "right");
+        assert_eq!(read_text("")["gamepad.touch"], "leftstick");
+        assert!(write_text("", &one("gamepad.cursor_speed", "11")).is_err(), "speed is 1 to 10");
         let out = write_text("", &one("gamepad.rewind", "leftstick, righty+")).unwrap();
         assert_eq!(read_text(&out)["gamepad.rewind"], "leftstick, righty+");
         assert!(write_text("", &one("gamepad.rewind", "lefty")).is_err(), "a stick needs its direction");

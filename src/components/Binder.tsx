@@ -12,7 +12,7 @@ import dsArt from "../assets/console/ds.svg";
 import { usePadStyle, type PadStyle } from "../lib/pad";
 import { pauseNavigation } from "../lib/nav";
 import {
-  actions, defaults, dsButtons, fromPrintedName, items, join, padInputs, same, sdlName, shortcuts, useKeyLabel,
+  actions, defaults, dsButtons, fromPrintedName, items, join, padInputs, same, sdlName, shortcuts, stylus, useKeyLabel,
   type Action, type Device,
 } from "../lib/keys";
 import type { GameSettings } from "../data/source";
@@ -284,7 +284,7 @@ export function Binder({ settings, onChange }: { settings: GameSettings; onChang
         {chips(chosen)}
       </div>
       <div className="vt binder-vt">{t("settings.binder.shortcuts")}</div>
-      {shortcuts.map((a) => (
+      {[...shortcuts, ...stylus].map((a) => (
         <div key={a} className="opt bind-row">
           {/* The port's own features say in a sentence what they do (as in the pause menu). */}
           <div className="tx"><b>{name(a)}</b>{t(`settings.binder.help.${a}`, { defaultValue: "" }) && <small>{t(`settings.binder.help.${a}`)}</small>}</div>
