@@ -16,7 +16,8 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Mode diagnostic et journaux du jeu** (Paramètres › Avancé) : chaque partie garde son journal (les 10 dernières par jeu), à lire, copier, enregistrer ou joindre à un rapport ; avec le mode diagnostic, le jeu écrit des journaux détaillés qui aident à trouver un bug.
 
 ### Changé
-- **Nouveaux réglages par défaut** : une nouvelle installation démarre en anglais, en plein écran et avec l'écran large sur Auto, et les copies de sécurité gardent jusqu'à 250 Mo, sauvegardes rapides comprises. Les réglages que tu as déjà choisis sont gardés.
+- **Nouveaux réglages par défaut** : une nouvelle installation démarre en anglais, en plein écran et avec l'écran large sur Auto, et les copies de sécurité gardent jusqu'à 250 Mo, sauvegardes rapides comprises. Les copies de sécurité encore à l'ancien défaut de 100 Mo passent une fois à 250 Mo ; les autres réglages que tu as déjà choisis sont gardés.
+- **Retour en arrière à la manette** : maintenir L2 revient en arrière, maintenir R2 accélère toujours (Paramètres › Commandes).
 - **Discord toujours actif** : ton profil Discord montre que tu joues dès que l'application Discord est ouverte ; l'interrupteur de Paramètres › À propos disparaît.
 - **Une entrée par jeu** : le menu des jeux revient à une entrée par jeu, Inazuma Eleven et Inazuma Eleven 2 (Tempête de Feu | Tempête de Glace), avec la région et la langue de la cartouche que tu as donnée. « Ajouter une cartouche » liste les régions compatibles, reconnaît le fichier et le range tout seul sous la bonne version ; un jeu que tu as dans deux régions a un petit sélecteur FR / EU·EN.
 - **La résolution 3D par sa taille** : les choix donnent maintenant la taille de chaque écran, de DS d'origine (256 × 192) à 2560 × 1920, avec le multiple en petit, au lieu de noms comme 720p qui veulent dire autre chose pour les vidéos.

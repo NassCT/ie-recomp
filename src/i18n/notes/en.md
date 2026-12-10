@@ -18,7 +18,8 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Diagnostic mode and game logs** (Settings › Advanced): each game you play keeps its log (the last 10 per game), to read, copy, save or attach to a report; with Diagnostic mode on, the game writes detailed logs that help find a bug.
 
 ### Changed
-- **New defaults**: a new install starts in English, in full screen and with widescreen on Auto, and backups keep up to 250 MB, quick saves included. Settings you already chose are kept.
+- **New defaults**: a new install starts in English, in full screen and with widescreen on Auto, and backups keep up to 250 MB, quick saves included. Backups still at the old 100 MB go to 250 MB once; other settings you already chose are kept.
+- **Rewind on the controller**: holding L2 now rewinds and holding R2 still fast-forwards (Settings › Controls).
 - **Discord always on**: your Discord profile shows that you are playing whenever the Discord app is open; the switch in Settings › About is gone.
 - **One entry per game**: the game menu is back to one entry per game, Inazuma Eleven and Inazuma Eleven 2 (Fire Storm | Blizzard), with the region and language of the cartridge you gave. « Add a cartridge » lists the compatible regions, recognises the file and files it under the right version by itself; a game you have in two regions gets a small FR / EU·EN switch.
 - **3D resolution by its size**: the choices now say the size each screen is drawn at, from DS original (256 × 192) to 2560 × 1920, with the multiple in small text, instead of names like 720p that meant something else for videos.

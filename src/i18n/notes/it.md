@@ -16,7 +16,8 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Modalità diagnostica e registri del gioco** (Impostazioni › Avanzate): ogni partita tiene il suo registro (gli ultimi 10 per gioco), da leggere, copiare, salvare o allegare a una segnalazione; con la modalità diagnostica il gioco scrive registri dettagliati che aiutano a trovare un bug.
 
 ### Modifiche
-- **Nuove impostazioni predefinite**: una nuova installazione parte in inglese, a schermo intero e con lo schermo panoramico su Auto, e le copie di sicurezza tengono fino a 250 MB, salvataggi rapidi compresi. Le impostazioni che hai già scelto restano.
+- **Nuove impostazioni predefinite**: una nuova installazione parte in inglese, a schermo intero e con lo schermo panoramico su Auto, e le copie di sicurezza tengono fino a 250 MB, salvataggi rapidi compresi. Le copie di sicurezza ancora ai vecchi 100 MB passano una volta a 250 MB; le altre impostazioni che hai già scelto restano.
+- **Riavvolgimento con il controller**: tenere premuto L2 riavvolge, tenere premuto R2 accelera ancora (Impostazioni › Comandi).
 - **Discord sempre attivo**: il tuo profilo Discord mostra che stai giocando quando l’app Discord è aperta; l’interruttore in Impostazioni › Informazioni non c’è più.
 - **Una voce per gioco**: il menu dei giochi torna a una voce per gioco, Inazuma Eleven e Inazuma Eleven 2 (Fire Storm | Blizzard), con la regione e la lingua della cartuccia che hai dato. «Aggiungi una cartuccia» elenca le regioni compatibili, riconosce il file e lo mette da solo sotto la versione giusta; un gioco che hai in due regioni ha un piccolo selettore FR / EU·EN.
 - **La risoluzione 3D per dimensione**: le scelte indicano ora la dimensione di ogni schermo, da DS originale (256 × 192) a 2560 × 1920, con il multiplo in piccolo, invece di nomi come 720p che per i video significano altro.
