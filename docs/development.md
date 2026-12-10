@@ -95,6 +95,7 @@ npm run tauri build   # full application and its installer (NSIS on Windows)
 | `src/data/` | The data types, access to the Rust side and the browser examples |
 | `src-tauri/` | The Rust side: folders, saves, game preparation (`prepare.rs`), updates (`updates.rs`) |
 | `scripts/check-i18n.mjs` | The translation check |
+| `scripts/licenses.mjs` | `npm run licenses`: rewrites `src/data/licenses.json` (Settings › Credits) from `cargo metadata` and `node_modules`; run it after changing a dependency |
 
 ## Translate the launcher
 

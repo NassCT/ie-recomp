@@ -289,7 +289,9 @@
       "updates": "Updates",
       "folders": "Folders",
       "about": "About",
-      "saves": "Saves"
+      "saves": "Saves",
+      "launcher": "Launcher",
+      "credits": "Credits"
     },
     "buttonIcons": {
       "name": "Button icons",
@@ -426,6 +428,48 @@
         "debug_dump": "Report a problem"
       },
       "dpad": "D-pad"
+    },
+    "onPlay": {
+      "name": "When the game starts",
+      "desc": "Minimised, the launcher comes back when the game closes. Closed, it stays closed until you open it again.",
+      "choices": {
+        "stay": "Stay open",
+        "minimize": "Minimise",
+        "close": "Close"
+      }
+    },
+    "checkUpdates": {
+      "name": "Look for updates",
+      "desc": "At startup and every 30 minutes, on the launcher's public GitHub page. Off: only when you ask (What's new, Settings › Updates)."
+    },
+    "rebuild": {
+      "name": "Prepare the game again",
+      "desc": "If the game does not start or behaves strangely: its data are read again from your cartridge copy and its code rebuilt. Saves, mods and settings are not touched.",
+      "button": "Prepare again",
+      "title": "Prepare the game again?",
+      "text": "The game is prepared again as the first time, which takes a few minutes; the home page shows its progress. Your saves, mods and settings stay as they are.",
+      "ok": "Prepare"
+    },
+    "logs": {
+      "name": "Logs",
+      "desc": "The game's and the preparation's logs: send the latest one with a bug report."
+    },
+    "licences": {
+      "name": "Credits and licences",
+      "desc": "The projects and open-source components IE Recomp is built on"
+    },
+    "credits": {
+      "project": "IE Recomp",
+      "projectText": "A fan project: Inazuma Eleven 2 and Inazuma Eleven recompiled for PC from your own cartridge. Source code:",
+      "base": "Where it started",
+      "baseText": "The recompilation started from ie3ogre-nds-recomp by matheus2x, under the MIT licence:",
+      "game": "In the game",
+      "gameText": "Their full licences are in the licenses folder of the game kit.",
+      "launcher": "In the launcher",
+      "font": "font",
+      "launcherText": "Made with Tauri and React: {{count}} open-source components in all, each under its own licence.",
+      "showAll": "See all ({{count}})",
+      "hideAll": "Hide the list"
     }
   },
   "news": {

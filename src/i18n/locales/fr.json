@@ -289,7 +289,9 @@
       "updates": "Mises à jour",
       "folders": "Dossiers",
       "about": "À propos",
-      "saves": "Sauvegardes"
+      "saves": "Sauvegardes",
+      "launcher": "Launcher",
+      "credits": "Crédits"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
@@ -426,6 +428,48 @@
         "debug_dump": "Signaler un problème"
       },
       "dpad": "Croix"
+    },
+    "onPlay": {
+      "name": "Quand le jeu démarre",
+      "desc": "Réduit, le launcher revient quand le jeu se ferme. Fermé, il le reste jusqu’à ce que tu le rouvres.",
+      "choices": {
+        "stay": "Rester ouvert",
+        "minimize": "Réduire",
+        "close": "Fermer"
+      }
+    },
+    "checkUpdates": {
+      "name": "Chercher les mises à jour",
+      "desc": "Au démarrage et toutes les 30 minutes, sur la page GitHub publique du launcher. Désactivé : seulement quand tu le demandes (Nouveautés, Paramètres › Mises à jour)."
+    },
+    "rebuild": {
+      "name": "Préparer le jeu à nouveau",
+      "desc": "Si le jeu ne démarre pas ou se comporte bizarrement : ses données sont relues depuis la copie de ta cartouche et son code reconstruit. Les sauvegardes, les mods et les réglages ne sont pas touchés.",
+      "button": "Préparer à nouveau",
+      "title": "Préparer le jeu à nouveau ?",
+      "text": "Le jeu est préparé à nouveau comme la première fois, ce qui prend quelques minutes ; l’accueil montre l’avancement. Tes sauvegardes, tes mods et tes réglages restent tels quels.",
+      "ok": "Préparer"
+    },
+    "logs": {
+      "name": "Journaux",
+      "desc": "Les journaux du jeu et de la préparation : envoie le dernier avec un signalement de bug."
+    },
+    "licences": {
+      "name": "Crédits et licences",
+      "desc": "Les projets et composants libres sur lesquels IE Recomp est construit"
+    },
+    "credits": {
+      "project": "IE Recomp",
+      "projectText": "Un projet de fans : Inazuma Eleven 2 et Inazuma Eleven recompilés pour PC à partir de ta propre cartouche. Code source :",
+      "base": "Le point de départ",
+      "baseText": "La recompilation est partie de ie3ogre-nds-recomp de matheus2x, sous licence MIT :",
+      "game": "Dans le jeu",
+      "gameText": "Leurs licences complètes sont dans le dossier licenses du kit du jeu.",
+      "launcher": "Dans le launcher",
+      "font": "police",
+      "launcherText": "Fait avec Tauri et React : {{count}} composants libres en tout, chacun sous sa licence.",
+      "showAll": "Tout voir ({{count}})",
+      "hideAll": "Masquer la liste"
     }
   },
   "news": {

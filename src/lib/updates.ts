@@ -2,7 +2,7 @@
 // progress and its steps. Rust side: src-tauri/src/updates.rs.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inTauri } from "./backend";
-import { newer, runUpdate, updateStatus, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
+import { launcherSettings, newer, runUpdate, updateStatus, type LauncherSettings, type UpdateDone, type UpdateStatus, type UpdateStep } from "../data/source";
 
 export type Target = "kit" | "launcher";
 export interface Running { target: Target; step: UpdateStep | null }
@@ -20,7 +20,18 @@ export function useUpdates() {
     setChecking(true);
     return updateStatus().then((s) => { setStatus(s); return s; }).finally(() => setChecking(false));
   }, []);
-  useEffect(() => { refresh().catch((e) => console.error("Update check failed", e)); }, [refresh]);
+  // The player may turn the automatic check off (Settings › Launcher): then it only runs when
+  // asked (What's new, Settings › Updates).
+  const auto = useRef<boolean | null>(null);
+  useEffect(() => {
+    launcherSettings().catch(() => null).then((s) => {
+      auto.current = s?.checkUpdates ?? true;
+      if (auto.current) refresh().catch((e) => console.error("Update check failed", e));
+    });
+    const onChange = (e: Event) => { auto.current = (e as CustomEvent<LauncherSettings>).detail.checkUpdates; };
+    window.addEventListener("launcher-settings", onChange);
+    return () => window.removeEventListener("launcher-settings", onChange);
+  }, [refresh]);
 
   // Checks again on its own: every 30 minutes, and when the window comes back to the front if the
   // last check is more than 10 minutes old. One small GitHub request each time (the public API
@@ -30,7 +41,7 @@ export function useUpdates() {
   busy.current = !!running;
   useEffect(() => {
     const check = (minAge: number) => {
-      if (busy.current || Date.now() - lastCheck.current < minAge) return;
+      if (!auto.current || busy.current || Date.now() - lastCheck.current < minAge) return;
       lastCheck.current = Date.now();
       refresh().catch((e) => console.error("Update check failed", e));
     };

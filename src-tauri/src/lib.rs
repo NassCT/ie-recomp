@@ -191,10 +191,30 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         }
     };
     discord::set_game_running(true); // the game shows its own presence
+    let on_play = settings::load(&d.data).launcher.on_play;
+    let window = app.get_webview_window("main");
+    match (on_play, &window) {
+        (settings::OnPlay::Minimize, Some(w)) => {
+            let _ = w.minimize();
+        }
+        (settings::OnPlay::Close, _) => {
+            // The game goes on alone; the answer reaches the interface first.
+            let quit = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                quit.exit(0);
+            });
+        }
+        _ => {}
+    }
     std::thread::spawn(move || {
         let code = child.wait().ok().and_then(|s| s.code());
         RUNNING.store(false, Ordering::SeqCst);
         discord::set_game_running(false);
+        if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {
+            let _ = w.unminimize();
+            let _ = w.set_focus();
+        }
         let _ = app.emit("game-exited", code);
     });
     Ok(name)
@@ -362,6 +382,42 @@ fn uninstall_mod(id: String) -> Result<(), String> {
         return Err(fail("mods.builtin").with("id", &id).into());
     }
     mods::uninstall(&root(), &id)
+}
+
+/// How the launcher behaves (Settings › Launcher).
+#[tauri::command]
+fn launcher_settings() -> settings::Launcher {
+    settings::load(&dirs().data).launcher
+}
+
+#[tauri::command]
+fn set_launcher_settings(conf: settings::Launcher) -> Result<(), String> {
+    let d = dirs();
+    let mut s = settings::load(&d.data);
+    s.launcher = conf;
+    settings::save(&d.data, &s)
+}
+
+/// Prepares the game again (Settings › Launcher): its data are read again from the cartridge
+/// copy when there is one, and its code rebuilt. Only marks it; the interface then shows the
+/// preparation, which starts on its own (`readiness` answers `needsBuild`).
+#[tauri::command]
+fn rebuild_game() -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err(fail("prepare.closeGame").into());
+    }
+    if PREPARING.load(Ordering::SeqCst) {
+        return Err(fail("prepare.alreadyRunning").into());
+    }
+    let d = dirs();
+    prepare::Sdk::open(prepare::sdk_dir(&d)).ok_or(fail("prepare.noKit"))?;
+    let v = game::version();
+    // The data pack is made again from the copy; without the copy, it is kept.
+    if prepare::cartridge_copy(&d, v).is_file() {
+        let _ = std::fs::remove_file(prepare::pak(&d, v));
+    }
+    prepare::forget_build(&d);
+    Ok(())
 }
 
 /// The safety copy settings and the space the copies take.
@@ -769,7 +825,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }
