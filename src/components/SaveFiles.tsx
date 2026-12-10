@@ -1,5 +1,6 @@
-// The save files beside the saves list: the deleted saves (saves/deleted/) to put back, and
-// the quick saves (savestates/) of the version played, by set of mods, to delete.
+// The files kept aside or beside the lists: the deleted saves (saves/deleted/) and the
+// uninstalled mods (mods/.deleted/) to put back, and the quick saves (savestates/) of the
+// version played, by set of mods, to delete.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
@@ -7,7 +8,8 @@ import { Confirm } from "./Dialogs";
 import { Art } from "../lib/art";
 import { ago, playTime, saveName, size } from "../lib/format";
 import type { QuickSave } from "../data/source";
-import type { Save } from "../data/types";
+import type { Mod, Save } from "../data/types";
+import { Icon } from "../icons/Icon";
 
 /** The deleted saves: each one can be put back in the list. */
 export function DeletedSaves({ list, onRestore, onClose }: { list: Save[] | null; onRestore: (s: Save) => void; onClose: () => void }) {
@@ -77,6 +79,31 @@ export function QuickSaves({ list, onDelete, onClose }: { list: QuickSave[] | nu
           </div>
         )}
         <p className="hint">{t("saves.states.hint")}</p>
+      </div>
+      <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
+    </div>
+  );
+}
+
+/** The uninstalled mods (mods/.deleted/): each one can be put back, turned off. */
+export function DeletedMods({ list, onRestore, onClose }: { list: Mod[] | null; onRestore: (m: Mod) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="vp modal confirm backups" role="dialog" aria-modal="true">
+      <div className="hd"><h2>{t("mods.deletedTitle")}</h2></div>
+      <div className="bd">
+        {list === null ? null : list.length === 0 ? <p>{t("mods.deletedNone")}</p> : (
+          <div className="blist">
+            {list.map((m) => (
+              <div key={m.id} className="brow">
+                <Icon name="mods" />
+                <div className="tx"><b>{m.name}</b><small>{[m.version && `v${m.version}`, m.author, m.id].filter(Boolean).join(" · ")}</small></div>
+                <Sk size="sm" icon="refresh" onClick={() => onRestore(m)}>{t("saves.restore")}</Sk>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="hint">{t("mods.deletedHint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
     </div>

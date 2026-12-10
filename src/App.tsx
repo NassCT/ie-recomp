@@ -17,9 +17,9 @@ import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
-import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, moveMod, loadDeletedMods, restoreMod, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
-import { DeletedSaves, QuickSaves } from "./components/SaveFiles";
+import { DeletedMods, DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
 import { Search, type SearchItem } from "./components/Search";
 import { searchableSettings } from "./pages/Settings";
@@ -110,7 +110,8 @@ export default function App() {
   useEffect(() => { if (page === "mods") loadMods().then(setMods).catch((e) => console.error("Could not read the mods", e)); }, [page]);
   const toggleMod = (id: string, on: boolean) => {
     setMods((list) => list.map((m) => (m.id === id ? { ...m, enabled: on } : m)));
-    setModEnabled(id, on).catch((e) => { console.error("Could not change the mod", e); loadMods().then(setMods); });
+    // Read again: an enabled mod goes last in the load order, and the conflicts change.
+    setModEnabled(id, on).catch((e) => console.error("Could not change the mod", e)).finally(() => loadMods().then(setMods));
   };
   // Managing saves: each action reads the list again, picks the new save, and says what happened.
   const [note, setNote] = useState<Note | null>(null);
@@ -144,6 +145,13 @@ export default function App() {
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
   };
   const reloadMods = () => loadMods().then(setMods);
+  // The uninstalled mods (mods/.deleted/), read when the Mods page opens and after each change.
+  const [deletedMods, setDeletedMods] = useState<Mod[] | null>(null);
+  const [modBin, setModBin] = useState(false);
+  const reloadDeletedMods = () => loadDeletedMods().then(setDeletedMods).catch(() => setDeletedMods([]));
+  useEffect(() => { if (page === "mods") void reloadDeletedMods(); }, [page]);
+  const onMoveMod = (id: string, step: 1 | -1) => moveMod(id, step).then(reloadMods).catch(fail);
+  const onRestoreMod = (m: Mod) => restoreMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.restored", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
   const onInstallMod = useCallback((path?: string) => {
     installMod(path).then((r) => {
       if (!r) return;
@@ -152,7 +160,7 @@ export default function App() {
   }, [t]);
   const doUninstall = (m: Mod) => {
     setUninstalling(null);
-    uninstallMod(m.id).then(reloadMods).then(() => setNote({ text: t("mods.uninstalled", { name: m.name }) })).catch(fail);
+    uninstallMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.uninstalled", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
   };
   const doDelete = (s: Save) => {
     setConfirmDelete(null);
@@ -268,7 +276,7 @@ export default function App() {
 
   // Esc (B) closes what is open, the keys at the places of Q / E (A / E on AZERTY; LB / RB)
   // change tab (lib/nav.ts); Ctrl K searches.
-  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); setFiles(null); }, []);
+  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); setFiles(null); setModBin(false); }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
     setPage((p) => pages[(pages.findIndex(([id]) => id === p) + step + pages.length) % pages.length][0]);
@@ -328,7 +336,8 @@ export default function App() {
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} deleted={deletedSaves?.length ?? 0} onNew={play} onImport={saveActions.onImport} onDeleted={() => setFiles("deleted")} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
-      {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
+      {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} onMove={onMoveMod}
+        deleted={deletedMods?.length ?? 0} onDeleted={() => setModBin(true)} />}
       {page === "editor" && <Editor onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}
 
@@ -357,6 +366,10 @@ export default function App() {
       {files === "states" && <>
         <div className="veil" onClick={() => setFiles(null)} />
         <QuickSaves list={states} onDelete={doDeleteStates} onClose={() => setFiles(null)} />
+      </>}
+      {modBin && <>
+        <div className="veil" onClick={() => setModBin(false)} />
+        <DeletedMods list={deletedMods} onRestore={onRestoreMod} onClose={() => setModBin(false)} />
       </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />
