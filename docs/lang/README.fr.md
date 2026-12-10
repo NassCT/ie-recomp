@@ -57,7 +57,7 @@
 </p>
 
 > [!NOTE]
-> **Limites.** La 3D est dessinée par le processeur : à partir de ×4, il faut plusieurs cœurs, alors baisse-la d'abord si le jeu ralentit. Le SMAA, le FXAA et le FSR 1 demandent Vulkan ou Direct3D 12 (l'API graphique « auto » les choisit quand elle peut). La 3D en écran large est expérimentale : seule la 3D s'élargit, la 2D (menus, texte, la carte) reste en 4:3, et ce que le jeu ne dessine pas hors de sa vue 4:3 (personnages, bouts de décor) manque sur les côtés. Détails : [guide du joueur](../player-guide.fr.md#limage).
+> **Limites.** La 3D est dessinée par le processeur : au-delà de 720p (×4), il faut plusieurs cœurs, alors baisse-la d'abord si le jeu ralentit. Le SMAA, le FXAA et le FSR 1 demandent Vulkan ou Direct3D 12 (le moteur de rendu Auto en prend un quand il peut). La 3D en écran large est expérimentale : seule la 3D s'élargit, la 2D (menus, texte, la carte) reste en 4:3, et ce que le jeu ne dessine pas hors de sa vue 4:3 (personnages, bouts de décor) manque sur les côtés. Détails : [guide du joueur](../player-guide.fr.md#limage).
 
 ## Comment jouer
 

@@ -29,13 +29,13 @@
 <p align="center">
   <img src="../media/compare-field-ds.png" width="200" alt="La via ovest di Ehime sul DS: la mappa sullo schermo superiore, la città in 3D su quello inferiore, alla risoluzione del DS">
   <img src="../media/compare-field-recomp.webp" width="533" alt="Lo stesso momento in IE Recomp: la città in 3D nitido su una finestra 16:9, la mappa in un angolo">
-  <br><sub><b>A sinistra:</b> il DS (×1, i due schermi come sulla console). <b>A destra:</b> IE Recomp nello stesso momento: 3D ×4, SMAA, testo HD, disposizione larga 16:9 con il 3D in widescreen.</sub>
+  <br><sub><b>A sinistra:</b> il DS (×1, i due schermi come sulla console). <b>A destra:</b> IE Recomp nello stesso momento: 3D ×4, SMAA, testo HD, disposizione larga 16:9 con il 3D panoramico.</sub>
 </p>
 
 **Gratis, senza account, nessun file del gioco da scaricare.** Dai al launcher la tua cartuccia e costruisce il gioco per il tuo PC, in pochi minuti. Poi è la tua base per il gioco: salvataggi, mod, editor, obiettivi, screenshot, comandi e musica, in italiano, inglese, francese o giapponese.
 
 - **Un’immagine più nitida**: 3D fino a ×10 la risoluzione del DS, texture morbide, SMAA, FXAA, AMD FSR 1 e testo HD.
-- **Il tuo schermo, la tua disposizione**: larga 16:9 o ultralarga 21:9 con l’altro schermo in un angolo, ibrida, impilati, affiancati o uno schermo solo; 3D in widescreen (sperimentale).
+- **Il tuo schermo, la tua disposizione**: larga 16:9 o ultralarga 21:9 con l’altro schermo in un angolo, ibrida, sovrapposti, affiancati o uno schermo solo; 3D panoramico (sperimentale).
 - **Gioca come vuoi**: tastiera, mouse sul touch screen o solo il controller; avanti veloce, riavvolgimento e savestate.
 - **Un launcher fatto per il gioco**: salvataggi con copie di sicurezza, editor dei salvataggi, mod, editor del gioco, obiettivi, galleria, la musica del gioco e Discord.
 
@@ -55,11 +55,11 @@
 
 <p align="center">
   <img src="../media/widescreen-21-9.webp" width="740" alt="Ehime nella disposizione ultralarga 21:9 di IE Recomp: il 3D allargato sui due lati, la mappa in un angolo">
-  <br><sub>Ultralarga 21:9 con il 3D in widescreen (sperimentale).</sub>
+  <br><sub>Ultralarga 21:9 con il 3D panoramico (sperimentale).</sub>
 </p>
 
 > [!NOTE]
-> **Limiti.** Il 3D è disegnato dal processore: da ×4 in su servono più core, quindi abbassalo per primo se il gioco rallenta. SMAA, FXAA e FSR 1 richiedono Vulkan o Direct3D 12 (l’API grafica «auto» li sceglie quando può). Il 3D in widescreen è sperimentale: si allarga solo il 3D, il 2D (menu, testo, la mappa) resta in 4:3, e ciò che il gioco non disegna fuori dalla sua vista 4:3 (personaggi, pezzi di scenario) manca ai lati. Dettagli: [guida del giocatore](../player-guide.it.md#limmagine).
+> **Limiti.** Il 3D è disegnato dal processore: oltre 720p (×4) servono più core, quindi abbassalo per primo se il gioco rallenta. SMAA, FXAA e FSR 1 richiedono Vulkan o Direct3D 12 (il renderer Auto ne sceglie uno quando può). Il 3D panoramico è sperimentale: si allarga solo il 3D, il 2D (menu, testo, la mappa) resta in 4:3, e ciò che il gioco non disegna fuori dalla sua vista 4:3 (personaggi, pezzi di scenario) manca ai lati. Dettagli: [guida del giocatore](../player-guide.it.md#limmagine).
 
 ## Come giocare
 
@@ -189,7 +189,7 @@ Il gioco DS è **ricompilato staticamente**: ognuna delle sue funzioni è tradot
 | --- | --- | --- | --- |
 | Come funziona | La console | Un programma imita tutto il DS, processore compreso | **Il codice del gioco stesso, tradotto per il tuo PC** |
 | Immagine | 256 × 192 per schermo | Dipende dall’emulatore | **3D fino a ×10, texture morbide, testo HD, SMAA, FSR 1** |
-| Schermi | Due, uno sopra l’altro | Di solito affiancati o impilati | **Larga 16:9 o 21:9, ibrida, impilati, affiancati; 3D in widescreen (sperimentale)** |
+| Schermi | Due, uno sopra l’altro | Di solito affiancati o sovrapposti | **Larga 16:9 o 21:9, ibrida, sovrapposti, affiancati; 3D panoramico (sperimentale)** |
 | Salvataggi | Nel gioco | Nel gioco, savestate | **Nel gioco, savestate, riavvolgimento, una copia di sicurezza prima di ogni partita, un editor dei salvataggi** |
 | Mod e traduzioni | — | File da modificare a mano | **Una scheda Mod, testo HD, texture HD, traduzioni del testo del gioco** |
 | Modificare il gioco | — | Strumenti di hacking | **Un editor integrato: giocatori, tecniche, squadre, partite, oggetti, negozi** |

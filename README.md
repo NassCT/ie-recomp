@@ -57,7 +57,7 @@
 </p>
 
 > [!NOTE]
-> **Limits.** The 3D is drawn by the processor: ×4 and above needs several cores, so lower it first if the game slows down. SMAA, FXAA and FSR 1 need Vulkan or Direct3D 12 (the « auto » graphics API picks them when it can). Widescreen 3D is experimental: only the 3D widens, the 2D (menus, text, the map) stays 4:3, and what the game does not draw outside its 4:3 view (characters, bits of scenery) is missing from the sides. Details: [player guide](docs/player-guide.md#picture).
+> **Limits.** The 3D is drawn by the processor: above 720p (×4) it needs several cores, so lower it first if the game slows down. SMAA, FXAA and FSR 1 need Vulkan or Direct3D 12 (the Auto renderer picks one when it can). Widescreen 3D is experimental: only the 3D widens, the 2D (menus, text, the map) stays 4:3, and what the game does not draw outside its 4:3 view (characters, bits of scenery) is missing from the sides. Details: [player guide](docs/player-guide.md#picture).
 
 ## How to play
 
