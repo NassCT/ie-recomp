@@ -14,6 +14,9 @@
 //!   is renamed, then erased at the next launch). Up to 0.1.27 they were `ie-recomp-setup.exe`
 //!   and `ie-recomp-<system>.exe`: both names are still recognised.
 //!
+//! The **portable** copies never update themselves (`portable`): the single file, and the game
+//! catalogs' archive run outside a catalog. Only the installed copy (the Windows installer) does.
+//!
 //! Each release also publishes its checksums (`IE-Recomp-Launcher-<version>-SHA256.txt`, or
 //! `sha256sums.txt` for the kit and older releases): every downloaded file is checked before use.
 
@@ -26,6 +29,8 @@ use std::path::{Path, PathBuf};
 
 /// The public releases repository.
 pub const RELEASES: &str = "NassCT/ie-recomp";
+/// Its releases page, where a portable copy's player downloads new versions.
+pub const RELEASES_PAGE: &str = "https://github.com/NassCT/ie-recomp/releases";
 const API: &str = "https://api.github.com";
 /// The checksums file of older releases and of the kit.
 const SUMS: &str = "sha256sums.txt";
@@ -44,6 +49,75 @@ pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "ma
 /// neither asks GitHub nor downloads anything.
 fn managed() -> Result<(), String> {
     if crate::catalog::managed() { Err(fail("updates.managed").into()) } else { Ok(()) }
+}
+
+// ---------- the portable launcher ----------
+//
+// A portable copy is not installed: nothing on the computer keeps track of it, it may sit on a
+// USB stick or in a read-only folder, and the player chose that exact file. It therefore never
+// updates itself and never asks GitHub on its own: Settings › Updates says to download the new
+// version from the releases page. Only the installer's copy updates itself.
+//
+// How a copy knows it is portable, from the most explicit sign to the least (`is_portable_exe`):
+//
+// 1. its file name says so: `IE-Recomp-Launcher-X.Y.Z-<System>-x64-Portable[.exe]`, as published
+//    (any case, so "…-portable.exe" too), or the single file's names up to 0.1.27,
+//    `ie-recomp-windows.exe` and `ie-recomp-linux`. An update swaps the file in place and keeps
+//    its name, so these names stay true for the copy's whole life;
+// 2. a marker file named `portable` (or `portable.txt`) beside the program: for a player who
+//    renamed the file, or a packager;
+// 3. the game catalogs' archive (`recomplauncher.json`, or the kit in `sdk/`, beside the program
+//    or at the root of the AppImage), when it is run outside its catalog (inside it, the copy is
+//    *managed*, catalog.rs, which wins);
+// 4. on Windows, in a release build: no `uninstall.exe` beside the program. The installer (NSIS)
+//    always writes its uninstaller there, next to the program it registers in "Add or remove
+//    programs"; a program without one was not installed. This is the same fact as the
+//    installer's registry entry, read without touching the registry.
+//
+// Anything else (the installer's copy, a development build, the macOS app) keeps its updates.
+
+/// The marker file names that make the program beside them portable.
+const PORTABLE_MARKERS: &[&str] = &["portable", "portable.txt"];
+/// The single file's names up to 0.1.27 (always portable).
+const OLD_SINGLE_FILES: &[&str] = &["ie-recomp-windows.exe", "ie-recomp-linux", "ie-recomp-macos"];
+/// What the Windows installer writes beside the program it installs.
+const UNINSTALLER: &str = "uninstall.exe";
+
+/// The program at `exe` is a portable copy (rules 1 to 4 above). `installer_rule`: apply rule 4
+/// (only on Windows, in a release build; a parameter so that the tests cover it everywhere).
+pub fn is_portable_exe(exe: &Path, installer_rule: bool) -> bool {
+    let name = exe.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    if name.contains("-portable") || OLD_SINGLE_FILES.contains(&name.as_str()) {
+        return true;
+    }
+    let Some(dir) = exe.parent() else { return false };
+    if PORTABLE_MARKERS.iter().any(|m| dir.join(m).is_file()) {
+        return true;
+    }
+    if dir.join("recomplauncher.json").is_file() || dir.join("sdk").join("version.txt").is_file() {
+        return true;
+    }
+    installer_rule && !dir.join(UNINSTALLER).is_file()
+}
+
+/// This copy of the launcher is portable: it never updates itself (read once, at the first ask).
+pub fn portable() -> bool {
+    static PORTABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PORTABLE.get_or_init(|| {
+        let installer_rule = cfg!(windows) && !cfg!(debug_assertions);
+        let exe = std::env::current_exe().ok();
+        let found = exe.as_deref().is_some_and(|e| is_portable_exe(e, installer_rule)) || crate::catalog::bundled_kit().is_some();
+        if found {
+            eprintln!("[updates] portable copy ({}): updates are off", exe.as_deref().map(|e| e.display().to_string()).unwrap_or_default());
+        }
+        found
+    })
+}
+
+/// No update for a portable copy; `first_kit`: the kit is not there yet, and a portable copy
+/// downloads it once to prepare the game (that installs the game, it is not an update).
+fn not_portable(first_kit: bool) -> Result<(), String> {
+    if portable() && !first_kit { Err(fail("updates.portable").into()) } else { Ok(()) }
 }
 
 // ---------- releases ----------
@@ -171,6 +245,7 @@ fn net_error(e: reqwest::Error) -> String {
 /// The published releases (no drafts or pre-releases), most recent first.
 pub fn releases() -> Result<Vec<Release>, String> {
     managed()?;
+    eprintln!("[updates] asking GitHub for the releases of {RELEASES}");
     let r = client()?
         .get(format!("{API}/repos/{RELEASES}/releases?per_page=100"))
         .header("Accept", "application/vnd.github+json")
@@ -446,6 +521,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     if dev_kit_source().is_some() {
         return Err(fail("updates.devKit").into());
     }
+    not_portable(crate::prepare::Sdk::open(crate::prepare::sdk_dir(paths)).is_none())?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Kit)?.ok_or(fail("updates.noGameRelease"))?;
     let asset = rel.kit_asset().ok_or_else(|| fail("updates.noKitForSystem").with("version", &rel.tag_name))?.clone();
@@ -476,6 +552,7 @@ pub enum Placed {
 /// renamed.
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
     managed()?;
+    not_portable(false)?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Launcher)?.ok_or(fail("updates.noLauncherRelease"))?;
     let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
@@ -611,6 +688,61 @@ mod tests {
     fn single_version_source() {
         let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert!(conf.get("version").is_none(), "the version is changed in Cargo.toml, not in tauri.conf.json");
+    }
+
+    /// Which copies are portable (no update of their own): the published names, the markers, the
+    /// catalogs' archive, and on Windows a program without the installer's uninstaller.
+    #[test]
+    fn portable_detection() {
+        let d = std::env::temp_dir().join(format!("ie-portable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let at = |name: &str| d.join(name);
+        // 1. The file name, whatever the rule 4 says.
+        for name in ["IE-Recomp-Launcher-0.1.31-Windows-x64-Portable.exe", "IE-Recomp-Launcher-0.1.31-Linux-x64-Portable", "ie-recomp-launcher-portable.exe", "ie-recomp-windows.exe", "ie-recomp-linux"] {
+            assert!(is_portable_exe(&at(name), false), "{name}");
+        }
+        for name in ["ie2-launcher", "ie2-launcher.exe", "Inazuma Eleven Recomp.exe", "IE-Recomp-Launcher-0.1.31-Windows-x64-Setup.exe", "Portable.exe"] {
+            assert!(!is_portable_exe(&at(name), false), "{name}");
+        }
+        // 4. Windows: the installer leaves its uninstaller beside the program; none means not installed.
+        let installed = at("Inazuma Eleven Recomp.exe");
+        assert!(is_portable_exe(&installed, true));
+        std::fs::write(at(UNINSTALLER), b"").unwrap();
+        assert!(!is_portable_exe(&installed, true));
+        // Even installed, the published portable name wins.
+        assert!(is_portable_exe(&at("IE-Recomp-Launcher-0.1.31-Windows-x64-Portable.exe"), true));
+        // 2. A marker file beside the program.
+        for marker in PORTABLE_MARKERS {
+            std::fs::write(at(marker), b"").unwrap();
+            assert!(is_portable_exe(&at("ie2-launcher"), false), "{marker}");
+            std::fs::remove_file(at(marker)).unwrap();
+        }
+        // A folder named "portable" is not the marker.
+        std::fs::create_dir_all(at("portable")).unwrap();
+        assert!(!is_portable_exe(&at("ie2-launcher"), false));
+        // 3. The catalogs' archive (IE-Recomp.exe, recomplauncher.json, sdk/) run by hand.
+        let zip = at("IE-Recomp-0.1.31-Windows-x64");
+        std::fs::create_dir_all(zip.join("sdk")).unwrap();
+        assert!(!is_portable_exe(&zip.join("IE-Recomp.exe"), false));
+        std::fs::write(zip.join("sdk/version.txt"), "0.1.60").unwrap();
+        assert!(is_portable_exe(&zip.join("IE-Recomp.exe"), false));
+        std::fs::remove_file(zip.join("sdk/version.txt")).unwrap();
+        std::fs::write(zip.join("recomplauncher.json"), "{}").unwrap();
+        assert!(is_portable_exe(&zip.join("IE-Recomp.exe"), false));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// The test program (`ie2_launcher_lib-<hash>`) is not portable (no marker beside it): its
+    /// launcher update is not refused for that reason, and the first kit is always allowed.
+    #[test]
+    fn portable_refuses_updates_only() {
+        if portable() {
+            assert!(not_portable(false).unwrap_err().contains("updates.portable"));
+        } else {
+            assert!(not_portable(false).is_ok());
+        }
+        assert!(not_portable(true).is_ok());
     }
 
     #[test]

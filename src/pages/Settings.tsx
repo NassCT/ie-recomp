@@ -8,7 +8,7 @@ import { size } from "../lib/format";
 import type { Note } from "../components/Dialogs";
 import { errorText } from "../lib/errors";
 import { languages, setLanguage } from "../i18n";
-import { newer, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
+import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders, gameSettings, setGameSettings, type GameSettings, loadMods, setTranslation } from "../data/source";
 import type { Mod } from "../data/types";
 import { Confirm } from "../components/Dialogs";
 import { Credits } from "../components/Credits";
@@ -115,6 +115,18 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
     <>
       <div className="opt"><div className="tx"><b>{st.managed ? t("settings.updates.managedBy", { name: st.managed }) : t("settings.updates.managed")}</b>
         <small>{t("settings.updates.managedHint")}</small></div></div>
+      {(["launcher", "kit"] as const).map((k) => (
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}</b>
+          <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
+      ))}
+    </>
+  );
+  // A portable copy: it never updates itself; new versions come from the releases page.
+  if (st.portable) return (
+    <>
+      <div className="opt"><div className="tx"><b>{t("settings.updates.portable")}</b>
+        <small>{t("settings.updates.portableHint")}</small></div>
+        <Sk size="sm" icon="globe" onClick={() => openLink("releases").catch(() => {})}>{t("settings.updates.releases")}</Sk></div>
       {(["launcher", "kit"] as const).map((k) => (
         <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}</b>
           <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>

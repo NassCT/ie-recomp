@@ -139,6 +139,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("updates.replaceFailed", "The launcher cannot be replaced: {detail}"),
     ("updates.placeFailed", "The new launcher could not be put in place: {detail}"),
     ("updates.managed", "This copy is kept up to date by the game launcher that installed it"),
+    ("updates.portable", "This portable copy does not update itself: download the new version from the releases page"),
     ("updates.devKit", "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off"),
     ("updates.devKitMissing", "The development kit cannot be found: {path}"),
     ("updates.devKitFailed", "The development kit could not be installed: {detail}"),
