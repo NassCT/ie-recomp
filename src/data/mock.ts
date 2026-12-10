@@ -45,7 +45,7 @@ export const shots: Shot[] = [
   { id: "ie2firestorm-20261210-093100.png", art: "a16", taken: hoursAgo(1.4) },
   { id: "ie2blizzard-20261209-171200.png", art: "a12", taken: hoursAgo(18) },
   { id: "ie2blizzard-20261209-160000.png", art: "a25", taken: hoursAgo(19) },
-  { id: "ie2firestorm-eu-20261208-210000.png", art: "a16", taken: hoursAgo(40) },
+  { id: "ie2firestorm-en-20261208-210000.png", art: "a16", taken: hoursAgo(40) },
   { id: "ie1-20261207-140000.png", art: "a13", taken: hoursAgo(68) },
   { id: "ie1-20261207-134500.png", art: "a04", taken: hoursAgo(68.3) },
   { id: "ie2firestorm-20261205-201000.png", art: "a05", taken: hoursAgo(110) },
@@ -62,12 +62,12 @@ export const games: Game[] = [
   // ?game=<code> shows another one as the version played (BEEP, YEEJ...).
   { id: "BEEF", nameKey: "games.fire", game: "ie2", region: "FR", stem: "ie2firestorm", editor: true, art: "a18", ready: true, current: true, icon: "/art/icon-BEEF.png" },
   { id: "BEBF", nameKey: "games.ice", game: "ie2", region: "FR", stem: "ie2blizzard", editor: true, art: "a05", ready: false, icon: "/art/icon-BEBF.png" },
-  { id: "BEEP", nameKey: "games.fireEu", game: "ie2", region: "EU", stem: "ie2firestorm-eu", editor: false, art: "a18", ready: true, icon: "/art/icon-BEEP.png" },
-  { id: "BEBP", nameKey: "games.iceEu", game: "ie2", region: "EU", stem: "ie2blizzard-eu", editor: false, art: "a05", ready: false, icon: "/art/icon-BEBP.png" },
+  { id: "BEEP", nameKey: "games.fireEu", game: "ie2", region: "EU", stem: "ie2firestorm-en", editor: false, art: "a18", ready: true, icon: "/art/icon-BEEP.png" },
+  { id: "BEBP", nameKey: "games.iceEu", game: "ie2", region: "EU", stem: "ie2blizzard-en", editor: false, art: "a05", ready: false, icon: "/art/icon-BEBP.png" },
   { id: "YEEF", nameKey: "games.ie1", game: "ie1", region: "FR", stem: "ie1", editor: true, art: "a12", ready: false, icon: "/art/icon-YEEF.png" },
-  { id: "YEEP", nameKey: "games.ie1Eu", game: "ie1", region: "EU", stem: "ie1-eu", editor: false, art: "a12", ready: false, icon: "/art/icon-YEEP.png" },
-  { id: "YEEI", nameKey: "games.ie1It", game: "ie1", region: "IT", stem: "ie1-it", editor: false, art: "a12", ready: false, icon: "/art/icon-YEEI.png" },
-  { id: "YEEJ", nameKey: "games.ie1Jp", game: "ie1", region: "JP", stem: "ie1-jp", editor: false, playable: false, art: "a12", ready: false, icon: "/art/icon-YEEJ.png" },
+  { id: "YEEP", nameKey: "games.ie1Eu", game: "ie1", region: "EU", stem: "ie1en", editor: false, art: "a12", ready: false, icon: "/art/icon-YEEP.png" },
+  { id: "YEEI", nameKey: "games.ie1It", game: "ie1", region: "IT", stem: "ie1it", editor: false, art: "a12", ready: false, icon: "/art/icon-YEEI.png" },
+  { id: "YEEJ", nameKey: "games.ie1Jp", game: "ie1", region: "JP", stem: "ie1jp", editor: false, playable: false, art: "a12", ready: false, icon: "/art/icon-YEEJ.png" },
 ];
 
 export const version = { current: "0.2.0", available: "0.3.0" };

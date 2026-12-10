@@ -382,7 +382,7 @@
     "language": {
       "name": "Langue",
       "desc": "Du launcher et du menu pause du jeu",
-      "note": "Le texte du jeu reste dans la langue de ta cartouche : les mods de traduction le changent. Le menu pause du jeu suit ce choix (anglais ou français)."
+      "note": "Le texte du jeu lui-même reste dans la langue de ta cartouche : les mods de traduction le changent. Le menu pause du jeu suit ce choix ; un kit du jeu qui n’a pas encore la langue l’affiche en anglais."
     },
     "gameText": {
       "name": "Texte du jeu",

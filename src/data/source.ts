@@ -68,7 +68,7 @@ export async function copyShot(id: string): Promise<void> {
 }
 
 /** The version a screenshot was taken with, from its name (ie2firestorm-…, ie2blizzard-…,
- *  ie2firestorm-eu-…, ie1-…, ie1-jp-…; the older ie2-… and ie2glace-…): the longest stem it
+ *  ie2firestorm-en-…, ie1-…, ie1jp-…; the older ie2-… and ie2glace-…): the longest stem it
  *  starts with; null: unknown (a picture put in the folder). */
 export function shotVersion(id: string): string | null {
   const name = id.replace(/^\d+-/, "").toLowerCase();

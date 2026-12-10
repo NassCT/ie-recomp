@@ -105,7 +105,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--ie2firestorm`, `--ie2blizzard` e `--ie1` accettano la cartuccia di quel gioco di qualsiasi regione (la sua intestazione dice quale); per tenere più regioni, ognuna ha anche la propria opzione (`--ie2firestorm-eu`, `--ie2blizzard-eu`, `--ie1-eu`, `--ie1-it`, `--ie1-jp`). `--prepare` costruisce il gioco senza finestra e stampa righe di avanzamento; `--play` avvia la versione scelta con il suo ultimo salvataggio e restituisce il codice di uscita del gioco. Dettagli: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (in inglese).
+`--ie2firestorm`, `--ie2blizzard` e `--ie1` accettano la cartuccia di quel gioco di qualsiasi regione (la sua intestazione dice quale); per tenere più regioni, ognuna ha anche la propria opzione (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`, `--ie1jp`). `--prepare` costruisce il gioco senza finestra e stampa righe di avanzamento; `--play` avvia la versione scelta con il suo ultimo salvataggio e restituisce il codice di uscita del gioco. Dettagli: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (in inglese).
 
 ## Perché IE Recomp
 
@@ -150,7 +150,7 @@ Il gioco DS è **ricompilato staticamente**: ognuna delle sue funzioni è tradot
 
 ## Lingue
 
-Il launcher è in **inglese**, **francese**, **italiano** e **giapponese**: ogni lingua di una cartuccia supportata è una lingua a tutti gli effetti del progetto. Al primo avvio prende la lingua del tuo sistema se è una di queste, altrimenti l’inglese; Impostazioni › Lingua la cambia (e il menu di pausa del gioco, per ora in inglese o francese). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le traduzioni italiana e giapponese sono nuove: le correzioni di chi parla queste lingue sono benvenute (un ticket o una pull request).
+Il launcher è in **inglese**, **francese**, **italiano** e **giapponese**: ogni lingua di una cartuccia supportata è una lingua a tutti gli effetti del progetto. Al primo avvio prende la lingua del tuo sistema se è una di queste, altrimenti l’inglese; Impostazioni › Lingua la cambia (e il menu di pausa del gioco; italiano e giapponese vi arrivano con il prossimo kit di gioco, i kit precedenti mostrano l’inglese). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le traduzioni italiana e giapponese sono nuove: le correzioni di chi parla queste lingue sono benvenute (un ticket o una pull request).
 
 Chiunque può aggiungere una lingua al launcher, senza programmare: copia `src/i18n/locales/en.json`, traducilo e controllalo con `npm run check-i18n` ([istruzioni](../adding-a-language.md), in inglese). Tedesco e spagnolo sono i prossimi candidati; non hanno ancora un catalogo.
 

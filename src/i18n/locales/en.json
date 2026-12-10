@@ -382,7 +382,7 @@
     "language": {
       "name": "Language",
       "desc": "Of the launcher and of the game's pause menu",
-      "note": "The game's own text stays in the language of your cartridge: translation mods change it. The game's pause menu follows this choice (English or French)."
+      "note": "The game's own text stays in the language of your cartridge: translation mods change it. The game's pause menu follows this choice; a game kit that does not have the language yet shows it in English."
     },
     "gameText": {
       "name": "Game text",

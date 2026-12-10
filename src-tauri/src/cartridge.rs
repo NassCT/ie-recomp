@@ -62,20 +62,21 @@ const fn version(code: &'static str, stem: &'static str, old_stem: &'static str,
 }
 
 /// The versions, Tempête de Feu first: the one an installation of an older launcher has. The
-/// French ones keep their names (`ie2firestorm`, `ie2blizzard`, `ie1`); every other region adds
-/// its own to the files' stem (`ie2firestorm-eu`), so a player can keep several side by side.
+/// French ones keep their names (`ie2firestorm`, `ie2blizzard`, `ie1`); every other region's
+/// files carry its language, as the engine names them (`ie2firestorm-en`, `ie1it`, `ie1jp`), so a
+/// player can keep several side by side.
 /// Inazuma Eleven 1 is another game: its own executable, built from its kit's files for that game
 /// (a kit of one game, or `games/ie1/` of a kit of several; prepare.rs, `Sdk::supports`,
 /// `Sdk::for_version`).
 pub const BUILTIN: &[Version] = &[
     version("BEEF", "ie2firestorm", "ie2", "fire", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Feu", "ie2", true, true),
     version("BEBF", "ie2blizzard", "ie2glace", "ice", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Glace", "ie2", true, false),
-    version("BEEP", "ie2firestorm-eu", "ie2firestorm-eu", "fireEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Firestorm", "ie2", false, true),
-    version("BEBP", "ie2blizzard-eu", "ie2blizzard-eu", "iceEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Blizzard", "ie2", false, false),
+    version("BEEP", "ie2firestorm-en", "ie2firestorm-en", "fireEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Firestorm", "ie2", false, true),
+    version("BEBP", "ie2blizzard-en", "ie2blizzard-en", "iceEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Blizzard", "ie2", false, false),
     version("YEEF", "ie1", "ie1", "ie1", "ie1", "ie1", "FR", "Inazuma Eleven", "ie1", true, true),
-    version("YEEP", "ie1-eu", "ie1-eu", "ie1Eu", "ie1", "ie1en", "EU", "Inazuma Eleven", "ie1", false, true),
-    version("YEEI", "ie1-it", "ie1-it", "ie1It", "ie1", "ie1it", "IT", "Inazuma Eleven", "ie1", false, true),
-    version("YEEJ", "ie1-jp", "ie1-jp", "ie1Jp", "ie1", "ie1jp", "JP", "イナズマイレブン", "ie1jp", false, true),
+    version("YEEP", "ie1en", "ie1en", "ie1Eu", "ie1", "ie1en", "EU", "Inazuma Eleven", "ie1", false, true),
+    version("YEEI", "ie1it", "ie1it", "ie1It", "ie1", "ie1it", "IT", "Inazuma Eleven", "ie1", false, true),
+    version("YEEJ", "ie1jp", "ie1jp", "ie1Jp", "ie1", "ie1jp", "JP", "イナズマイレブン", "ie1jp", false, true),
 ];
 
 /// The recognised cartridges (the `dumps` of the engine's `config/<game>/dumps.json`; keep in step).
@@ -95,13 +96,13 @@ const fn known(sha1: &'static str, size: u64, variant: &'static str, region: &'s
 }
 
 pub const KNOWN: &[Known] = &[
-    known("233487cc3526194a40cc0f83e6b69b771c48eb31", 268_435_456, "retail", "EUR-FR", "BEEF"),
-    known("8d14f2c396c52502f3c1b2386fb9b94648f1bd22", 268_435_456, "glace", "EUR-FR", "BEBF"),
+    known("233487cc3526194a40cc0f83e6b69b771c48eb31", 268_435_456, "retail", "FRA", "BEEF"),
+    known("8d14f2c396c52502f3c1b2386fb9b94648f1bd22", 268_435_456, "glace", "FRA", "BEBF"),
     known("e4fc850fb5e574d5cce7b33ea333a4851eaea061", 268_435_456, "retail", "EUR", "BEEP"),
     known("18f2efd017f9e17779dbbb2c6834fd5e46b7459c", 268_435_456, "blizzard", "EUR", "BEBP"),
-    known("7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", 268_435_456, "retail", "EUR-FR", "YEEF"),
+    known("7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", 268_435_456, "retail", "FRA", "YEEF"),
     known("d55169c0b93d26b4037379d3b81a61b5404945e5", 268_435_456, "retail", "EUR", "YEEP"),
-    known("c9208e3548a690bf74a481c4eaad61277fe862e5", 268_435_456, "retail", "EUR-IT", "YEEI"),
+    known("c9208e3548a690bf74a481c4eaad61277fe862e5", 268_435_456, "retail", "ITA", "YEEI"),
     known("e74f1ccb2e948dea1f094a89df6247ce4fd631da", 134_217_728, "retail", "JPN", "YEEJ"),
 ];
 
@@ -135,6 +136,23 @@ pub fn region_of_code(code: &str) -> &'static str {
         Some(b'K') => "KR",
         _ => "",
     }
+}
+
+/// A dumps.json region (`FRA`, `EUR`, `ITA`, `JPN`...; `EUR-FR` in older files) as the launcher
+/// shows it (`FR`, `EU`, `IT`, `JP`), or None for one it does not know.
+fn region_name(region: &str) -> Option<&'static str> {
+    let tail = region.rsplit('-').next().unwrap_or_default();
+    Some(match tail.to_ascii_uppercase().as_str() {
+        "FRA" | "FR" => "FR",
+        "EUR" | "EU" => "EU",
+        "ITA" | "IT" => "IT",
+        "JPN" | "JP" => "JP",
+        "ESP" | "SPA" | "ES" => "ES",
+        "DEU" | "GER" | "DE" => "DE",
+        "USA" | "US" => "US",
+        "KOR" | "KR" => "KR",
+        _ => return None,
+    })
 }
 
 /// The version a save belongs to, from its game code: its own version when the launcher knows
@@ -196,7 +214,6 @@ fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
         let text = read(&files.join("game.txt"));
         let config = kit_value(&text, "game").filter(|g| !g.is_empty()).map(str::to_string).unwrap_or(config);
         let catalog: serde_json::Value = serde_json::from_str(&read(&files.join("dumps.json"))).unwrap_or_default();
-        let series = catalog["short_name"].as_str().filter(|s| !s.is_empty()).map(str::to_string);
         let canonical = catalog["canonical"].as_str().unwrap_or("retail").to_string();
         // The versions of game.txt (code:stem), then those of dumps.json.
         let mut found: Vec<(String, String, Option<&serde_json::Value>)> = kit_value(&text, "versions")
@@ -237,8 +254,14 @@ fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
                 }
                 None => {
                     let e = entry.cloned().unwrap_or_default();
-                    let region = region_of_code(&code);
-                    let game = series.clone().unwrap_or_else(|| if code.starts_with('Y') { "ie1".into() } else { "ie2".into() });
+                    let region = region_name(e["region"].as_str().unwrap_or_default()).unwrap_or_else(|| region_of_code(&code));
+                    // The series of the versions with the same first three letters (BEE, YEE),
+                    // not the engine game's name (ie2en is IE2).
+                    let game = out
+                        .iter()
+                        .find(|v| v.code.get(..3) == code.get(..3))
+                        .map(|v| v.game.to_string())
+                        .unwrap_or_else(|| if code.starts_with('Y') { "ie1".into() } else { "ie2".into() });
                     let title = [e["title"].as_str(), catalog["title"].as_str()].into_iter().flatten().find(|t| !t.is_empty()).unwrap_or("Inazuma Eleven");
                     let saves = if region == "JP" { format!("{game}jp") } else { game.clone() };
                     let id = leak(&code.to_ascii_lowercase());
@@ -467,12 +490,12 @@ mod tests {
             [
                 ("BEEF", "FR", "ie2fr", "ie2firestorm"),
                 ("BEBF", "FR", "ie2fr", "ie2blizzard"),
-                ("BEEP", "EU", "ie2en", "ie2firestorm-eu"),
-                ("BEBP", "EU", "ie2en", "ie2blizzard-eu"),
+                ("BEEP", "EU", "ie2en", "ie2firestorm-en"),
+                ("BEBP", "EU", "ie2en", "ie2blizzard-en"),
                 ("YEEF", "FR", "ie1", "ie1"),
-                ("YEEP", "EU", "ie1en", "ie1-eu"),
-                ("YEEI", "IT", "ie1it", "ie1-it"),
-                ("YEEJ", "JP", "ie1jp", "ie1-jp"),
+                ("YEEP", "EU", "ie1en", "ie1en"),
+                ("YEEI", "IT", "ie1it", "ie1it"),
+                ("YEEJ", "JP", "ie1jp", "ie1jp"),
             ]
         );
         for v in BUILTIN {
@@ -499,10 +522,11 @@ mod tests {
         std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2fs_en\ngames=ie2fr,ie2en\n").unwrap();
         std::fs::write(d.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
         std::fs::write(d.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2en\nversions=BEEP:ie2fs_en,BEBP:ie2bz_en,BEES:ie2fs_es\n").unwrap();
-        let dumps = r#"{"short_name": "ie2", "canonical": "retail", "title": "Inazuma Eleven 2", "dumps": [
-            {"variant": "retail", "game_code": "BEEP", "stem": "ie2fs_en", "sha1": "e4fc850fb5e574d5cce7b33ea333a4851eaea061", "size": 268435456},
-            {"variant": "blizzard", "game_code": "BEBP", "stem": "ie2bz_en", "sha1": "18f2efd017f9e17779dbbb2c6834fd5e46b7459c", "size": 268435456},
-            {"variant": "retail", "game_code": "BEES", "stem": "ie2fs_es", "title": "Inazuma Eleven 2: Tormenta de Fuego", "sha1": "00112233445566778899aabbccddeeff00112233", "size": 268435456}
+        // The engine's format (config/ie2en/dumps.json): its short_name is the engine game's.
+        let dumps = r#"{"short_name": "ie2en", "canonical": "retail", "title": "Inazuma Eleven 2: Firestorm", "dumps": [
+            {"variant": "retail", "region": "EUR", "languages": ["en"], "game_code": "BEEP", "stem": "ie2fs_en", "sha1": "e4fc850fb5e574d5cce7b33ea333a4851eaea061", "size": 268435456},
+            {"variant": "blizzard", "region": "EUR", "languages": ["en"], "game_code": "BEBP", "stem": "ie2bz_en", "sha1": "18f2efd017f9e17779dbbb2c6834fd5e46b7459c", "size": 268435456},
+            {"variant": "retail", "region": "ESP", "languages": ["es"], "game_code": "BEES", "stem": "ie2fs_es", "title": "Inazuma Eleven 2: Tormenta de Fuego", "sha1": "00112233445566778899aabbccddeeff00112233", "size": 268435456}
         ]}"#;
         std::fs::write(d.join("games/ie2en/dumps.json"), dumps).unwrap();
         let (v, k) = merge_kit(&d);
@@ -510,13 +534,20 @@ mod tests {
         // The French ones as they were; the European ones under the kit's names (the launcher's
         // become the old names, renamed at startup).
         assert_eq!(get("BEEF"), &BUILTIN[0]);
-        assert_eq!((get("BEEP").stem, get("BEEP").old_stem, get("BEEP").config), ("ie2fs_en", "ie2firestorm-eu", "ie2en"));
+        assert_eq!((get("BEEP").stem, get("BEEP").old_stem, get("BEEP").config), ("ie2fs_en", "ie2firestorm-en", "ie2en"));
         assert_eq!((get("BEBP").stem, get("BEBP").canonical), ("ie2bz_en", false));
         // A region the launcher does not know: added, with its title and dump.
         let es = get("BEES");
         assert_eq!((es.stem, es.region, es.game, es.config, es.title, es.saves, es.editor), ("ie2fs_es", "ES", "ie2", "ie2en", "Inazuma Eleven 2: Tormenta de Fuego", "ie2", false));
         assert!(k.iter().any(|x| x.code == "BEES" && x.supported));
         assert_eq!(k.len(), KNOWN.len() + 1);
+        assert_eq!((region_name("EUR-FR"), region_name("JPN"), region_name("XYZ")), (Some("FR"), Some("JP"), None));
+        // The engine's own names and dumps change nothing either.
+        std::fs::write(d.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2en\nversions=BEEP:ie2firestorm-en,BEBP:ie2blizzard-en\n").unwrap();
+        std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2firestorm-en,BEBP:ie2blizzard-en\ngames=ie2fr,ie2en\n").unwrap();
+        std::fs::write(d.join("games/ie2en/dumps.json"), dumps.replace("ie2fs_en", "ie2firestorm-en").replace("ie2bz_en", "ie2blizzard-en")).unwrap();
+        let (v, _) = merge_kit(&d);
+        assert_eq!(v[..BUILTIN.len()], BUILTIN[..]);
         // A kit that says nothing new changes nothing.
         std::fs::remove_dir_all(d.join("games")).unwrap();
         std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();

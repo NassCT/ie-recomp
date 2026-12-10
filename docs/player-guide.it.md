@@ -73,7 +73,7 @@ Nel menu di pausa (Esc durante il gioco), pagina Schermo; ogni modifica si vede 
 
 ## Lo sfondo della home
 
-Le immagini del launcher vengono dalla tua cartuccia: il menu dei giochi mostra l’icona di ogni versione (quella del menu del DS), la home un’immagine del finale. Per mettere una tua immagine dietro la home, copiala nella cartella `backgrounds` della cartella dei dati del launcher (Impostazioni, Cartelle, Dati del giocatore; su Windows `%APPDATA%\IE Recomp\backgrounds`), con il nome della versione: `ie2firestorm` per Fire Storm, `ie2blizzard` per Blizzard (le altre regioni: `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), in `.png`, `.jpg` o `.webp` (per esempio `%APPDATA%\IE Recomp\backgrounds\ie1-it.webp`). Compare al prossimo avvio del launcher, o quando cambi versione. Elimina il file per riavere l’immagine del finale. L’immagine resta sul tuo PC.
+Le immagini del launcher vengono dalla tua cartuccia: il menu dei giochi mostra l’icona di ogni versione (quella del menu del DS), la home un’immagine del finale. Per mettere una tua immagine dietro la home, copiala nella cartella `backgrounds` della cartella dei dati del launcher (Impostazioni, Cartelle, Dati del giocatore; su Windows `%APPDATA%\IE Recomp\backgrounds`), con il nome della versione: `ie2firestorm` per Fire Storm, `ie2blizzard` per Blizzard (le altre regioni: `ie2firestorm-en`, `ie2blizzard-en`, `ie1`, `ie1en`, `ie1it`, `ie1jp`), in `.png`, `.jpg` o `.webp` (per esempio `%APPDATA%\IE Recomp\backgrounds\ie1it.webp`). Compare al prossimo avvio del launcher, o quando cambi versione. Elimina il file per riavere l’immagine del finale. L’immagine resta sul tuo PC.
 
 ## Discord
 

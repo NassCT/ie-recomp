@@ -827,11 +827,11 @@ mod tests {
         std::fs::create_dir_all(paths.cartridge()).unwrap();
         std::fs::write(cartridge_copy(&paths, fire_eu), b"x").unwrap();
         assert_eq!(readiness_of(&paths, Some(&fr), fire_eu), Readiness::NoGameKit);
-        assert_eq!(cartridge_copy(&paths, fire_eu), paths.cartridge().join("ie2firestorm-eu.nds"));
+        assert_eq!(cartridge_copy(&paths, fire_eu), paths.cartridge().join("ie2firestorm-en.nds"));
         // A kit of both.
-        std::fs::write(kit.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2firestorm-eu,BEBP:ie2blizzard-eu\ngames=ie2fr,ie2en\n").unwrap();
+        std::fs::write(kit.join("game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard,BEEP:ie2firestorm-en,BEBP:ie2blizzard-en\ngames=ie2fr,ie2en\n").unwrap();
         std::fs::write(kit.join("games/ie2fr/game.txt"), "game=ie2fr\nstem=ie2\nversions=BEEF:ie2firestorm,BEBF:ie2blizzard\n").unwrap();
-        std::fs::write(kit.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2\nversions=BEEP:ie2firestorm-eu,BEBP:ie2blizzard-eu\n").unwrap();
+        std::fs::write(kit.join("games/ie2en/game.txt"), "game=ie2en\nstem=ie2\nversions=BEEP:ie2firestorm-en,BEBP:ie2blizzard-en\n").unwrap();
         let sdk = Sdk::open(kit.clone()).unwrap();
         let (one, two) = (sdk.for_version(fire), sdk.for_version(ice_eu));
         assert_eq!((one.game.as_str(), one.exe.as_str(), two.game.as_str(), two.exe.as_str()), ("ie2fr", "ie2", "ie2en", "ie2en"));
@@ -839,7 +839,7 @@ mod tests {
         assert_eq!((two.stamp_file(&paths), two.achievements_name()), (paths.local.join("game-ie2en.version"), "achievements-ie2en".to_string()));
         assert_ne!(game_exe(&paths, &one), game_exe(&paths, &two));
         assert_eq!(exe_of(&paths, Some(&sdk), fire_eu), game_exe(&paths, &two));
-        assert_eq!((pak(&paths, fire), pak(&paths, fire_eu)), (paths.game().join("ie2firestorm.pak"), paths.game().join("ie2firestorm-eu.pak")));
+        assert_eq!((pak(&paths, fire), pak(&paths, fire_eu)), (paths.game().join("ie2firestorm.pak"), paths.game().join("ie2firestorm-en.pak")));
         assert_eq!(readiness_of(&paths, Some(&sdk), fire_eu), Readiness::NeedsBuild);
         assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsCartridge);
         // Blizzard needs the code variants of its engine game, Firestorm (canonical) does not.

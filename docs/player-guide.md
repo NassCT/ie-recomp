@@ -71,7 +71,7 @@ In the pause menu (Esc during the game), Display page; each change shows at once
 
 ## Home page background
 
-The launcher's pictures come from your own cartridge: the game menu shows each version's DS menu icon, and the home page an ending still. To put your own picture behind the home page, copy it into the `backgrounds` folder of the launcher's data folder (Settings, Folders, Player data; on Windows `%APPDATA%\IE Recomp\backgrounds`), named after the version: `ie2firestorm` for Fire Storm, `ie2blizzard` for Blizzard (the other regions: `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), in `.png`, `.jpg` or `.webp` (for example `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). It shows at the next start of the launcher, or when you switch version. Remove the file to get the still back. The picture stays on your PC.
+The launcher's pictures come from your own cartridge: the game menu shows each version's DS menu icon, and the home page an ending still. To put your own picture behind the home page, copy it into the `backgrounds` folder of the launcher's data folder (Settings, Folders, Player data; on Windows `%APPDATA%\IE Recomp\backgrounds`), named after the version: `ie2firestorm` for Fire Storm, `ie2blizzard` for Blizzard (the other regions: `ie2firestorm-en`, `ie2blizzard-en`, `ie1`, `ie1en`, `ie1it`, `ie1jp`), in `.png`, `.jpg` or `.webp` (for example `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). It shows at the next start of the launcher, or when you switch version. Remove the file to get the still back. The picture stays on your PC.
 
 ## Discord
 

@@ -60,8 +60,9 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
-/** The languages of the game's pause menu (`[ui] language` in ie2firestorm.ini). */
-export const gameLanguages = ["en", "fr"];
+/** The languages of the game's pause menu (`[ui] language` in ie2firestorm.ini): the full
+ *  languages. A game kit without one (before Italian and Japanese) shows its menu in English. */
+export const gameLanguages = ["en", "fr", "it", "ja"];
 
 /** Changes the launcher's language; the game's pause menu follows when it has it. */
 export function setLanguage(code: string) {

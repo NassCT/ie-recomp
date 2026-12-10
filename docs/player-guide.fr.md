@@ -71,7 +71,7 @@ Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changemen
 
 ## Le fond de l'accueil
 
-Les images du launcher viennent de ta propre cartouche : le menu des jeux montre l'icône de chaque version (celle du menu de la DS), l'accueil une image de fin. Pour mettre ta propre image derrière l'accueil, copie-la dans le dossier `backgrounds` du dossier de données du launcher (Réglages, Dossiers, Données du joueur ; sous Windows `%APPDATA%\IE Recomp\backgrounds`), nommée d'après la version : `ie2firestorm` pour Tempête de Feu, `ie2blizzard` pour Tempête de Glace (les autres régions : `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), en `.png`, `.jpg` ou `.webp` (par exemple `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). Elle s'affiche au prochain démarrage du launcher, ou quand tu changes de version. Supprime le fichier pour retrouver l'image de fin. L'image reste sur ton PC.
+Les images du launcher viennent de ta propre cartouche : le menu des jeux montre l'icône de chaque version (celle du menu de la DS), l'accueil une image de fin. Pour mettre ta propre image derrière l'accueil, copie-la dans le dossier `backgrounds` du dossier de données du launcher (Réglages, Dossiers, Données du joueur ; sous Windows `%APPDATA%\IE Recomp\backgrounds`), nommée d'après la version : `ie2firestorm` pour Tempête de Feu, `ie2blizzard` pour Tempête de Glace (les autres régions : `ie2firestorm-en`, `ie2blizzard-en`, `ie1`, `ie1en`, `ie1it`, `ie1jp`), en `.png`, `.jpg` ou `.webp` (par exemple `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). Elle s'affiche au prochain démarrage du launcher, ou quand tu changes de version. Supprime le fichier pour retrouver l'image de fin. L'image reste sur ton PC.
 
 ## Discord
 

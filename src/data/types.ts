@@ -87,7 +87,7 @@ export interface Game {
   region: string;
   /** Its title in the cartridge's own language ("Inazuma Eleven 2: Firestorm"). */
   title?: string;
-  /** The stem of its files (ie2firestorm, ie2firestorm-eu): its screenshots' names start with it. */
+  /** The stem of its files (ie2firestorm, ie2firestorm-en): its screenshots' names start with it. */
   stem?: string;
   /** Its save and tables are known to the editors (only the French cartridges for now). */
   editor?: boolean;

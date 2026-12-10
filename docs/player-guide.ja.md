@@ -73,7 +73,7 @@
 
 ## ホームの背景
 
-ランチャーの画像はあなた自身のカートリッジから読み込まれます。ゲームメニューには各バージョンのアイコン（DS のメニューのもの）、ホームにはエンディングの一枚絵が表示されます。ホームの背景に自分の画像を使うには、ランチャーのデータフォルダーの `backgrounds` フォルダー（設定、フォルダー、プレイヤーデータ。Windows では `%APPDATA%\IE Recomp\backgrounds`）に、バージョン名をつけてコピーします: Fire Storm は `ie2firestorm`、Blizzard は `ie2blizzard`（ほかの地域: `ie2firestorm-eu`、`ie2blizzard-eu`、`ie1`、`ie1-eu`、`ie1-it`、`ie1-jp`）、形式は `.png`、`.jpg`、`.webp`（例: `%APPDATA%\IE Recomp\backgrounds\ie1-jp.webp`）。次にランチャーを起動したとき、またはバージョンを切り替えたときに表示されます。ファイルを削除すると元の一枚絵に戻ります。画像はあなたの PC から出ません。
+ランチャーの画像はあなた自身のカートリッジから読み込まれます。ゲームメニューには各バージョンのアイコン（DS のメニューのもの）、ホームにはエンディングの一枚絵が表示されます。ホームの背景に自分の画像を使うには、ランチャーのデータフォルダーの `backgrounds` フォルダー（設定、フォルダー、プレイヤーデータ。Windows では `%APPDATA%\IE Recomp\backgrounds`）に、バージョン名をつけてコピーします: Fire Storm は `ie2firestorm`、Blizzard は `ie2blizzard`（ほかの地域: `ie2firestorm-en`、`ie2blizzard-en`、`ie1`、`ie1en`、`ie1it`、`ie1jp`）、形式は `.png`、`.jpg`、`.webp`（例: `%APPDATA%\IE Recomp\backgrounds\ie1jp.webp`）。次にランチャーを起動したとき、またはバージョンを切り替えたときに表示されます。ファイルを削除すると元の一枚絵に戻ります。画像はあなたの PC から出ません。
 
 ## Discord
 

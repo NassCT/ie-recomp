@@ -31,7 +31,7 @@ struct Setting {
 const BOOL: &[&str] = &["true", "false"];
 
 const SETTINGS: &[Setting] = &[
-    Setting { section: "ui", key: "language", values: &["en", "fr"], default: "fr" },
+    Setting { section: "ui", key: "language", values: &["en", "fr", "it", "ja"], default: "fr" },
     Setting { section: "ui", key: "discord_presence", values: BOOL, default: "true" },
     Setting { section: "ui", key: "button_icons", values: &["auto", "xbox", "playstation", "nintendo", "keyboard"], default: "auto" },
 ];

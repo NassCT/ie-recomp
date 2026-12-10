@@ -123,7 +123,7 @@ German and Spanish are the next candidates: *Inazuma Eleven* cartridges exist in
 4. **A full language**: add its code to `fullLanguages` in `src/i18n/index.ts` (the launcher then starts in it when it is the system's language) and its name to the Languages section of the READMEs.
 5. **Its cartridges**: a German or Spanish cartridge is a new region of the game (`cartridge::BUILTIN`, or the kit's `dumps.json`), with the engine's game config; the launcher's side is described in [development.md](development.md#player-file-names).
 
-The game's pause menu has its own languages (English and French today, `gameLanguages` in `src/i18n/index.ts` and `ui.language` in `src-tauri/src/game_settings.rs`): a launcher language without them leaves the pause menu as it is.
+The game's pause menu has its own languages, in the engine (English, French, Italian and Japanese from the game kit that adds the last two; `gameLanguages` in `src/i18n/index.ts` and `ui.language` in `src-tauri/src/game_settings.rs` list those the launcher writes). A new language goes there too once the engine has it; an engine without it shows its menu in English.
 
 ## For developers
 

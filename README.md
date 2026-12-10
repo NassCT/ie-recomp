@@ -115,7 +115,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region (its header says which); to keep several regions, each also has its own option (`--ie2firestorm-eu`, `--ie2blizzard-eu`, `--ie1-eu`, `--ie1-it`, `--ie1-jp`). `--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
+`--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region (its header says which); to keep several regions, each also has its own option (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`, `--ie1jp`). `--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
 
 ## Why IE Recomp
 
@@ -160,7 +160,7 @@ The DS game is **statically recompiled**: each of its functions is translated on
 
 ## Languages
 
-The launcher is in **English**, **French**, **Italian** and **Japanese**: every language of a supported cartridge is a full language of the project. At first start it takes your system's language when it is one of these, else English; Settings › Language changes it (and the game's pause menu, in English or French for now). The game's own text stays in your cartridge's language; translation mods change it. The Italian and Japanese translations are new: corrections from native speakers are welcome (an issue or a pull request).
+The launcher is in **English**, **French**, **Italian** and **Japanese**: every language of a supported cartridge is a full language of the project. At first start it takes your system's language when it is one of these, else English; Settings › Language changes it (and the game's pause menu; Italian and Japanese come to it with the next game kit, older kits show English). The game's own text stays in your cartridge's language; translation mods change it. The Italian and Japanese translations are new: corrections from native speakers are welcome (an issue or a pull request).
 
 Anyone can add a language to the launcher, without programming: copy `src/i18n/locales/en.json`, translate it and check it with `npm run check-i18n` ([how to](docs/adding-a-language.md)). German and Spanish are the next candidates; they have no catalog yet.
 
