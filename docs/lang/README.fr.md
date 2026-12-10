@@ -14,7 +14,7 @@
 <h1 align="center">Inazuma Eleven Recomp</h1>
 
 <h3 align="center">Inazuma Eleven, en natif sur PC.</h3>
-<p align="center">Le jeu DS reconstruit pour ton ordinateur depuis ta propre cartouche : plus net, plus fluide, modifiable.</p>
+<p align="center">Joue à <b>Inazuma Eleven 2 Tempête de Feu et Tempête de Glace</b> et à <b>Inazuma Eleven</b> en natif sur PC (Windows, Linux) : les jeux Nintendo DS reconstruits depuis ta propre cartouche, en HD, en écran large et en 60 fps, avec des mods. Un portage natif non officiel, gratuit et open source (une recompilation statique, pas un émulateur).</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>

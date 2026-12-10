@@ -1,0 +1,22 @@
+# IE Recomp
+
+> IE Recomp (also written ie-recomp or "Inazuma Eleven Recomp") is an unofficial, free and open-source native PC port of the Nintendo DS games Inazuma Eleven and Inazuma Eleven 2 (Firestorm / Blizzard, French: Tempête de Feu / Tempête de Glace) by LEVEL-5. It is made by NassCT and contributors and is not affiliated with LEVEL-5 or Nintendo. It contains no game data: a launcher for Windows and Linux rebuilds the game from the player's own cartridge dump (.nds).
+
+Current version: {{VERSION}}.
+
+Key facts:
+- Games: Inazuma Eleven 2 Firestorm and Blizzard (French and European English cartridges), playable to the end of the story; Inazuma Eleven 1 (French, English, Italian) in preview.
+- It is a static recompilation of the DS code to native C++, not an emulator.
+- Features: 3D resolution up to ×10, widescreen 16:9 and 21:9, 60 fps 3D, HD text, HD texture packs, anti-aliasing (SMAA, FXAA, FSR 1), savestates, rewind, fast-forward, controller support, mods, a save and data editor, Discord Rich Presence, achievements.
+- Interface languages: English, French, Italian, Japanese.
+- Not the same as Inazuma Eleven Re, LEVEL-5's official remake of the first game.
+
+## Links
+- [Download (latest release)](https://github.com/NassCT/ie-recomp/releases/latest): launcher for Windows 10/11 and Linux (AppImage)
+- [Launcher source and README](https://github.com/NassCT/ie-recomp)
+- [Engine source (recompiler and runtime, MIT)](https://github.com/NassCT/ie-recomp-engine)
+- [Player guide](https://github.com/NassCT/ie-recomp/blob/main/docs/player-guide.md)
+- [FAQ](https://github.com/NassCT/ie-recomp/blob/main/docs/faq.md)
+- [Decomp Buddy page](https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds)
+- [Discord server](https://discord.gg/wWQhqh8KJU)
+- [Website, English]({{SITE_URL}}) · [Site en français]({{SITE_URL}}fr/)

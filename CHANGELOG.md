@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Report a bug and diagnostic mode** (roadmap 2.3.h, decision record 0008): a « Report a bug » form, from a discreet button at the bottom right of every page and from Settings › Advanced, with a title, a description, up to 3 screenshots (PNG, JPEG or WebP, 8 MB each; dropped, pasted or browsed), the game, its version (code and kit), the launcher's version and the system filled in and editable, an optional Discord username and « Attach the logs » (the game's latest log, on by default). It is sent from Rust (`report.rs`, `send_report`) as a multipart POST to `{IE_REPORT_URL}/report` (fields `title`, `description`, `game`, `game_version`, `launcher_version`, `platform`, `discord_user`, `game_id`, `region`, `language`, `os`, `diagnostic`, `files[]`), for the project's Discord bot, with an `X-Install-Id` header (a random id kept in the launcher's settings) for its rate limit; the address is set at build time (`option_env!("IE_REPORT_URL")`). Without it, or when sending fails, « Save the report » writes a .zip (`report.json` and the files) and a button opens the Discord server. Every game started from the window now writes its stdout and stderr to `logs/game/<stem>-<YYYY-MM-DD_HH-MM-SS>.log` (UTC) in the data folder, after a header with the versions, the system and the mode, the last 10 kept per game. **Diagnostic mode** (Settings › Advanced, off by default, `launcher.diagnostic`) also starts the game with the engine's logging variables `NTR_PACING_LOG`, `NTR_LOG_3D` and `NTR_LOG_WM` (frame pacing and audio queue, 3D counters, wireless state: logs only). A « Logs » window (Settings › Advanced, and from the report) lists them, shows one (its end first, monospace), copies it to the clipboard, saves it as `ie-recomp-<stem>-<date>.log` or attaches it to the report. In the browser, `?logs`, `?bug`, `?bug=filled`, `?report=fail|off` and `?diag` show them with examples. Besides the texts, the bot gets `game_id` (`ie1`, `ie2-firestorm`, `ie2-blizzard`), `region` (the cartridge's game code), `language`, `os` and `diagnostic` to pick the forum tags. A Discord webhook in `IE_REPORT_URL` stops the build: reports go through the bot only, which limits them. The launcher allows 3 reports in 10 minutes and 10 a day per install (`reportsSent`). The player guide says so in the four languages.
 - **VirusTotal report of every release** (roadmap 2.7, decision 0008): once a release is published, the `virustotal` job of the release workflow sends each of its files to VirusTotal (API v3, `.github/scripts/virustotal.sh`: large files through an upload URL, the free key's 4 requests a minute respected, analyses awaited at most 20 minutes) and adds a « VirusTotal » section at the end of its notes, with each file's result and report link; the rewriting of the notes keeps it. Off without the `VIRUSTOTAL_API_KEY` secret, and never makes a release fail. A « VirusTotal » badge in the READMEs leads to the latest release.
 - **Code signing, ready for SignPath Foundation** (roadmap 2.7, decision 0008): a « Code signing policy » section in the README (attribution, roles, privacy statement; summaries in French, Italian and Japanese) and, in the release workflow, the signing of the Windows launcher and installer by SignPath before the portable file, the zip and the checksums are made, off until the `SIGNPATH_ORGANIZATION_ID` variable and `SIGNPATH_API_TOKEN` secret exist. What the owner has to do: [docs/signing.md](docs/signing.md).
@@ -64,6 +65,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.30] - 2026-12-09
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Keyboard and controller navigation**: the keys and buttons shown at the bottom of the screen now do what they say. The arrows (the D-pad or the left stick) move a yellow, slanted focus ring to the nearest button, Enter (A) presses it, Esc (B) closes what is open, Q / E (LB / RB) change tab. Each page has its own: Home and Saves, Enter (A) plays; Saves and Mods, up / down change the selected save or mod, Space (X) duplicates the save, Enter (A) turns the mod on or off; Achievements, up / down scroll, Space (X) changes the filter; Gallery, Enter (A) shows the screenshot large, Delete (Y) deletes it. Controllers are read with the browser's Gamepad API (`src/lib/nav.ts`). Hints for actions that did not exist (copy a screenshot, a mod's options) are gone; the keyboard's Y key is now Delete instead of Tab.
 - **Editor: the opponent's level**: the Matches tab shows and changes the level of the opposing team (1 to 99; `games.dat` 0x03, checked in the game: a friendly match at 60 instead of 6 brings the opponents to level 60).
 - **Editor: the field of a match**: the Matches tab changes the field a match is played on (`games.dat` 0x04, checked in the game: a friendly given another match's field is played on snow).
@@ -90,6 +92,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.29] - 2026-12-08
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **A background for each version**: the home page shows a fire artwork for Fire Storm and an ice one for Blizzard, made for the project. A picture of the player's own in `backgrounds/` still wins.
 - **Inazuma Eleven 2 Blizzard (Tempête de Glace)**: the French Blizzard cartridge (`BEBF`) is recognised by its SHA-1 and prepared like Fire Storm's, into the same game (a newer game kit is needed, with `code_variants.tsv`: an older kit says so). The game menu in the top bar lists both versions: choose one to play it, or « Add a cartridge… » to give another. Each version has its own title, pictures (read from its cartridge, `art-ie2blizzard/`), saves (`saves/ie2blizzard.sav`; a save shows only under the version that made it), settings (`ie2blizzard.ini`) and enabled mods. The launcher remembers the version (`version` in `launcher.json`), and the Discord presence names it. Mods may list several versions (`game = BEEF, BEBF`), and the Mods page shows which. The editor's mod is made for both.
 - **Music in the launcher**: the game's own music, read from your cartridge (nothing of the game ships with the launcher): the main theme, the opening and the ending credits. The Music button opens a player: play/pause, previous/next, shuffle, loop (whole queue, one track, none), volume, progress bar, and the queue: tick the tracks to play, select all or none, click one to play it. Everything is remembered; silent while the game runs. Field and match music (sequenced by the game) will come later.
@@ -130,11 +133,13 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.27]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Notes of earlier versions** (roadmap 2.3.c): `update_status` gives each series a `history` (every published version, most recent first, `updates::history_of`), and the What's new window has an "Earlier versions" section (Game or Launcher, a version list, its notes). Releases are read 100 at a time instead of 50. Test: `versions_and_files`.
 
 ## [0.1.26]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Nicknames** (roadmap 4.3.b, 4.1.e): `Player.nickname` (`usearch.dat` 0x00, 15 bytes), editable in the Players tab when the player has a search record.
 
 ### Fixed
@@ -143,57 +148,68 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.25]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **All as the game** (roadmap 4.3.b): `resetAll` in `Editor.tsx` puts the game's copy of every record of the mod in the unsaved changes (Save then empties and turns off the mod).
 - **Partners of the special techniques** (4.1.b): `Technique.partner_technique` / `partner_element` (`command.dat` 0x0B 0x0E or 0x0F, 0x0C), shown in the technique's details. Test: `real_cartridge` ("Tornade du dragon" needs "Tornade de feu"; "Feu glacé" an element).
 
 ## [0.1.24]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Formation on a field** (roadmap 4.1.c): `Data.formation_spots`, each formation's players read in `fmt.pkb` (11 blocks of 136 bytes: the role, 1 GK to 4 FW, then 16 points from 0 to 4 095; the first one is drawn); a `Pitch` (SVG) in the Teams tab. Test: `real_cartridge` ("4-4-2": 1, 4 × 2, 4 × 3, 2 × 4; the goalkeeper at 2 048, 3 985).
 
 ## [0.1.23]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Team kits in the editor** (roadmap 4.1.c): `Team.kit` (`team.pkb` 0x26, the first of the team's four records in `data_iz/logic/wearset.dat`; checked in the game by the engine's `test_kit_of_the_first_opponent`: the first match's opponent in Zeus's kits); `set_team` refuses a kit past `wearset.dat`. The Teams tab offers each team's kits by its name. Tests: `items_and_shops`, `real_cartridge` (Raimon 1, Zeus 37).
 
 ## [0.1.22]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Team equipment in the editor** (roadmap 4.1.c): `Team.equipment` (`team.pkb` 0x30, 0x32, 0x34: boots, boots and gloves, items of `item.dat`; `Option`, an `editor.json` of 0.1.21 keeps the game's), checked against the items; three selects in the Teams tab, the boots and the gloves of the game. Test: `real_cartridge` (Raimon: "Crampons Raimon" twice, "Gants Raimon").
 
 ## [0.1.21]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Items and shops in the editor** (roadmap 4.1.e, 4.3.b): `Item` (`data_iz/logic/fr/item.dat`, 48 bytes: kind 0x21, value 0x22, price 0x24; the name read only) and `Shop` (`shop.dat`, 32 item numbers a shop; names from the same line of `shopname.dat`), in `Data` and `Edits` (`serde(default)`). `set_shop` refuses an empty shop, more than 32 items or an item with no name. The mod writes `item.dat.bps` and `shop.dat.bps`. Items and Shops tabs in `Editor.tsx`. Tests: `items_and_shops`, `real_cartridge` (mineral water 25, Goal-Marché - Inazuma; every item and shop writes back unchanged; the mod read back by `tools/ie2_data.py export --mod`).
 
 ## [0.1.20]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Matches in the editor** (roadmap 4.1.d, 4.3.b): `Match` (`data_iz/logic/games.dat`, 48 bytes a match: the opponent's team number at 0x00, the match number at 0x2E), `Data.matches`/`game_matches`/`team_numbers` and `Edits.matches` (`serde(default)`: an `editor.json` of 0.1.19 reads); `set_match` accepts only a team number of `team.pkb` (0x20). The mod writes `files/data_iz/logic/games.dat.bps` (the table common to every language). A Matches tab in `Editor.tsx`. Tests: `matches`, `real_cartridge` (match 35 is number 37 against team 70, every match writes back unchanged, the mod read back by the engine's `tools/ie2_data.py export --mod` with Zeus).
 
 ## [0.1.19]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Formations in the editor** (roadmap 4.1.c, 4.3.b): `Team.formation` (`team.pkb` 0x22, `Option`: an `editor.json` of 0.1.18 keeps the game's) and `Data.formations`, the names of `data_iz/logic/fmt.pkb` (1 568 bytes each, full-width digits made plain: "4-4-2"); the Teams tab picks one among the real formations (the minigames' are hidden). `Technique.players` (`command.dat` 0x0A + 1) is shown for the techniques of two or three players. Tests: `read_tables`, `edit_and_keep_the_rest`, `real_cartridge` (42 formations, Raimon "4-4-2").
 
 ## [0.1.18]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Language of the game's text** (roadmap 4.2.b): a mod whose `mod.ini` says `type = translation` carries its `language` (`ModInfo.language`); Settings, Language lists them under "Game text" next to the cartridge's text (`gameText`, in the search too), and `set_translation` enables the one picked and turns the other translations off (`mods::set_translation`, test `one_translation_at_a_time`). The engine's `tools/ie2_text.py apply --language` writes these lines.
 
 ## [0.1.17]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Teams in the editor** (roadmap 4.3.b): `team.pkb` (name, captain, the 32 places: player uid and shirt number; the place byte and the byte not understood are kept) and `unitno.dat` (each player's uid, now in `Player`) read by `editor.rs`, written as `team.pkb.bps` in the editor mod; a Teams tab in `Editor.tsx`, the players picked by name from one shared list. Tests: `read_tables`, `edit_and_keep_the_rest`, `the_mod`; `real_cartridge` checks Royal Academy (Joseph King captain and in goal) and that every team writes back unchanged.
 
 ## [0.1.16]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Editor** (roadmap 4.3.b): a new tab, `src/pages/Editor.tsx`, over `src-tauri/src/editor.rs`. The players (`unitbase.dat`, `unitstat.dat`: names in the game's letters, position, element, sex, FP, TP, the 7 stats, the 4 special techniques and their levels) and the special techniques (`command.dat`: TP, power, element) are read from the copied cartridge (`cartridge/ie2.nds`, `art::rom_file`), with the formats of the engine's `docs/modding/IE2-DATA.md`. Saving writes the mod `mods/editor/`: BPS patches over the three tables (`files/data_iz/logic/fr/*.dat.bps`, a BPS encoder and reader in Rust), `editor.json` (the changed records, read back by the editor) and `mod.ini`; the mod is enabled, or turned off when no change is left. Records like the game's are dropped. Errors `editor.noCartridge`, `editor.notIe2`, `editor.badName`, `editor.badValue`. Tests: letters, reading, editing (the bytes not understood are kept), patches, the mod; `real_cartridge` (ignored, `IE_TEST_ROM`) reads Mark Evans, Axel Blaze and "Main céleste" and checks that every player writes back unchanged; its mod (`IE_TEST_EDITOR_OUT`) is read by the engine's `tools/ie2_data.py export --mod`.
 
 ## [0.1.15]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Smooth textures** (Settings, Display): the game's new `video.smooth_textures` (game 0.1.54), bilinear filtering of the 3D textures, off by default; in the reset list of the Display page and in the search.
 - **Player guide** (roadmap 6.3): `docs/player-guide.md` and its French translation, linked from the README: keyboard and gamepad controls, saves and savestates, picture settings, Discord, mods, troubleshooting, how to report a bug, credits.
 - **macOS preparation** (roadmap 2.7.c): the game is built with the system's compiler as on Linux, linked with `-Wl,-rpath,@executable_path` and without `-no-pie` (Apple silicon only makes position-independent programs), and the kit's `libSDL3*.dylib` are copied next to it. Without a C++ compiler (macOS without the Command Line Tools, Linux without g++), the preparation now says so (`prepare.compilerMissing`) instead of a failed compilation. `version.yml` builds and tests the launcher on a macOS runner (free: public repository) and keeps its disk image as an artifact; it joins the release only with the repository variable `MACOS_RELEASE`, once a macOS game kit exists. The macOS icon (`icon.icns`) is in the bundle's list.
@@ -202,21 +218,25 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.14]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Mods that come with the game** (owner request): the kit's `mods/` (TexteHD) are copied into the player's `mods/` at startup and before each launch (`mods::sync_builtin`), enabled the first time the launcher sees them (`builtinModsSeen` in `launcher.json`, so a mod the player turns off stays off), marked "Comes with the game" and without the Uninstall button; `uninstall_mod` refuses them (`mods.builtin`). Test: `builtin_mods_copied_and_enabled_once`.
 
 ## [0.1.13]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Discord "Join" button, placeholder** (owner request): the presence has a party (the player alone, out of `PARTY_MAX` = 4) and a join secret, so friends see "Join". The launcher registers itself under `discord-<app id>` (Windows, current user) so Discord can open it, subscribes to `ACTIVITY_JOIN` and answers with a message (`discord.join`, event `discord-join`): no multiplayer yet. Discord's answers and events are now read as they come (`pending`: `PeekNamedPipe` on Windows, `windows-sys`). Test: the fake Discord also checks the subscription and a friend's click.
 
 ## [0.1.12]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Discord presence from the launcher** (owner request): `src-tauri/src/discord.rs` talks to the Discord app over its local IPC (named pipe on Windows, socket elsewhere), with the same application as the game: "In the launcher" (`discord.inLauncher`, sent by the interface in the player's language, command `discord_text`) and the launcher's logo. When the game starts the launcher closes its connection, which clears its presence, and the game shows its own; it comes back when the game exits. Follows `ui.discord_presence`. Tests: frame format, activity, and a fake Discord on a socket.
 
 ## [0.1.11]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Discord presence pictures** (owner request): `assets/discord/logo.png` (the launcher's logo, the presence's big picture) and `assets/discord/ie2.png` (our own badge for IE2, the small picture), served from this public repository; the game sends their URLs.
 
 ### Changed
@@ -225,11 +245,13 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.10]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Illustrations read from the player's cartridge** (roadmap 2.3.e-4): the ending stills of the game (`data_iz/pic2d/ending/fr/eduNN.pac_`) become `art/aNN.png` in the local folder (256 × 192). `src-tauri/src/art.rs` reads the cartridge's file system (FNT, FAT), LZ10 and the game's 2D pictures (palette, map, 4/8 bpp tiles), and writes PNG (`png` crate); 3 tests, one with a real cartridge (`IE_TEST_ROM`). Read when the game is prepared, or at startup when an older launcher prepared it (event `art-ready`). The interface shows them through the asset protocol (command `art_dir`, `src/lib/art.tsx`); the gradients stay until then. Same pictures as the design mock-ups.
 
 ## [0.1.9]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Search, Ctrl K** (roadmap 2.3.e-5): `src/components/Search.tsx`, opened by the title bar's search box or Ctrl K (Esc or a click outside closes). Items: actions (play, updates, import a save, install a mod, open the screenshots or data folder), pages, every setting (`searchableSettings` in `Settings.tsx`; opens its page), saves, mods, languages. Every word must match, accents and capitals ignored; labels that start with the query come first. Settings takes an `open` page.
 
 ### Changed
@@ -238,6 +260,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.8]
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **The Settings pages change the game** (roadmap 2.3.e): a fixed list of `ie2.ini` keys with the values the game accepts and its defaults (`src-tauri/src/game_settings.rs`, 2 tests): `video.*` (full screen, wide layout and side, window scale, 3D resolution, interpolated frames, filter, anti-aliasing, FSR 1, graphics API, integer scale), `audio.volume`, `game.fast_forward_speed`, `game.rewind`, `game.rewind_seconds`, `ui.language`, `ui.achievement_popups`, `ui.discord_presence`, `ui.video_advanced`. Commands `game_settings`, `set_game_settings`, `game_settings_defaults`; errors `settings.unknown`, `settings.badValue`. Pages Display (with Advanced settings), Sound (a slider drawn like the bars), Controls, Language, About; Reset puts the page's keys back to the defaults.
 - Player notes in `src/i18n/notes/` for 0.1.8.
 
@@ -270,6 +293,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.5] - 2026-12-06
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **The launcher checks for updates on its own**: every 30 minutes, and when you come back to the window (at most once every 10 minutes). A single small request to GitHub each time.
 - **The installed version's notes stay readable**: the What's new window shows them even when everything is up to date.
 
@@ -287,6 +311,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.4] - 2026-12-06
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **Install and uninstall a mod from the launcher**: "Install a mod" button (a .zip), or a folder or .zip dragged onto the window; "Uninstall" asks for confirmation and keeps the mod in `mods/.deleted`. A message says what happened (installed, updated, uninstalled, or why it is not a mod).
 
 ### Changed
@@ -308,6 +333,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.1] - 2026-12-06
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - **A real Windows installer** (`ie-recomp-setup.exe`, NSIS, no administrator rights): a Start menu entry, a desktop shortcut, a line in Windows "Apps" to uninstall. The launcher installs in `%LOCALAPPDATA%\IE Recomp`. The launcher update downloads the installer and runs it without questions (`/P /UPDATE /R`), then it restarts. The single file `ie-recomp-windows.exe` is still published, for 0.1.0 launchers.
 - **The README for players**: install, play, update, uninstall, where the files are.
 
@@ -323,6 +349,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - Saves page: Rename, Copies, Export and Delete as icons (with a tooltip); the columns no longer overflow.
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - Safety copies (roadmap 2.3.g, owner's request): a copy of the save before each game, in `backups/<save>/`, only if it changed. Space from 50 MB to 1 GB (100 MB by default) or unlimited: the oldest go first, the last 3 of each save always stay. Option to also copy the quick saves. Settings > Saves with a "space used / space given" bar. Copies button (clock) in the Saves page: the list of copies, Restore with confirmation (the current save is copied first). Launcher settings in `launcher.json`. 4 tests (`backups.rs`, `settings.rs`).
 - Import an old installation (Settings > Folders): saves, mods, screenshots and settings copied from an old game folder, without erasing anything there or overwriting anything. 1 test (`migrate.rs`).
 - Settings > Folders: the three folders, each with "Open".
@@ -347,6 +374,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - The chosen item's notch (yellow, or white on orange) is a bar placed inside the edge, with space at the top and bottom; row content starts further in, to keep the same margin as an unchosen row.
 
 ### Added
+- **A website for search engines** (roadmap 6.3): `site/` builds an English and a French page with titles, descriptions, Open Graph cards, schema.org data (software, video game, FAQ), `robots.txt`, `sitemap.xml` and `llms.txt` (`site/build.py`); the Site workflow puts it on GitHub Pages after each launcher release and every week, and pings IndexNow. Off until the `SITE_URL` variable exists ([docs/site.md](docs/site.md)). The README says in its first lines what IE Recomp is, with the words players search for.
 - Save names (roadmap 2.3.e-4, owner's request): a copy is called "… (Copy)", then "(Copy 2)", "(Copy 3)"…; the copy of a copy takes the next number instead of stacking "(Copy) (Copy)". "Rename" button (pencil): a free name of at most 40 characters, empty to go back to "PLAYER · Chapter N". The name is kept next to the save in `<name>-<n>.label.json`, never in the .sav (the game overwrites it and its checksum must stay right); it follows the save when set aside. In the list, a long name is cut with "…" but the copy number stays visible; the date moves under the name. The Q and E keys no longer change tab while typing.
 - Install and uninstall a mod, Rust side (roadmap 2.3.e-4): same rules as the old launcher (folder or .zip with `mod.ini`, a mod for another game is refused, copy through a temporary folder, an older version of the same mod replaced and its place in the list kept); an uninstalled mod is set aside in `mods/.deleted/`. Buttons to come. 2 tests.
 - Manage saves (roadmap 2.3.e-4): Import (the system's "Open" window, refuses a file that is not an IE2 save), Duplicate, Export ("Save as"), Delete with confirmation; "<name>-<n>.sav" names and achievements that follow, like the old launcher; a deleted save is kept in `saves/deleted/`. Confirmation window and result message in the bottom bar (`src/components/Dialogs.tsx`). Tauri `dialog` module. 2 tests.

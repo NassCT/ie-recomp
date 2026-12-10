@@ -14,7 +14,7 @@
 <h1 align="center">Inazuma Eleven Recomp</h1>
 
 <h3 align="center">Inazuma Eleven, native on PC.</h3>
-<p align="center">The DS game rebuilt for your computer from your own cartridge: sharper, smoother, moddable.</p>
+<p align="center">Play <b>Inazuma Eleven 2 Firestorm and Blizzard</b> and <b>Inazuma Eleven</b> natively on PC (Windows, Linux): the Nintendo DS games rebuilt from your own cartridge, in HD, widescreen and 60 fps, with mods. An unofficial, free and open-source native port (a static recompilation, not an emulator).</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/download.svg" alt="Download IE Recomp"></a>
