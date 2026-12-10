@@ -375,7 +375,7 @@ export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "ui.language": "fr", "ui.discord_presence": "true", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
-  "video.fullscreen": "false", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "false",
+  "video.fullscreen": "false", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "off",
   "video.window_scale": "2", "video.integer_scale": "false", "video.resolution_3d": "2", "video.filter": "nearest", "video.interpolate_3d": "false",
   "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "video.upscaler": "off",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",

@@ -44,10 +44,11 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
     // Display (the engine's runtime/src/config.cpp, [video]).
     Setting { section: "video", key: "fullscreen", kind: BOOL, default: "false" },
-    Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid", "wide", "ultrawide"]), default: "hybrid" },
+    Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid"]), default: "hybrid" },
     Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
-    Setting { section: "video", key: "widescreen", kind: BOOL, default: "false" },
+    // One setting widens the window's layout and the 3D at once; layout is used when it is off.
+    Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["off", "16:9", "21:9"]), default: "off" },
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "resolution_3d", kind: Kind::Range(1, 10), default: "2" },
@@ -214,8 +215,23 @@ pub fn read_text(text: &str) -> BTreeMap<String, String> {
             out.insert("video.layout".into(), if wide.eq_ignore_ascii_case("false") { "stacked" } else { "hybrid" }.into());
         }
     }
+    // An older file's wide layouts, as the game moves them over: layout = wide is widescreen
+    // 16:9, ultrawide 21:9, both with the hybrid layout (an old widescreen = true or false is off).
+    if let Some(wide) = old_wide(text) {
+        out.insert("video.widescreen".into(), wide.into());
+        out.insert("video.layout".into(), "hybrid".into());
+    }
     read_controls(text, &mut out);
     out
+}
+
+/// The widescreen of an older file's layout = wide or ultrawide.
+fn old_wide(text: &str) -> Option<&'static str> {
+    match ini_get(text, "video", "layout")?.to_lowercase().as_str() {
+        "wide" => Some("16:9"),
+        "ultrawide" => Some("21:9"),
+        _ => None,
+    }
 }
 
 /// The text with these settings changed; refuses an unknown setting or a value it does not accept.
@@ -245,6 +261,15 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
         }
         out = ini_set(&out, s.section, s.key, &value);
+    }
+    // The game would read an older wide layout again as widescreen: the file says it the new way.
+    if let Some(wide) = old_wide(&out) {
+        if !changes.contains_key("video.widescreen") {
+            out = ini_set(&out, "video", "widescreen", wide);
+        }
+        if !changes.contains_key("video.layout") {
+            out = ini_set(&out, "video", "layout", "hybrid");
+        }
     }
     if keys_written {
         // Keys from the launcher are named by their place. An older file's other keys are
@@ -389,7 +414,13 @@ mod tests {
         let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
         assert_eq!(got["video.resolution_3d"], "6");
         assert_eq!(got["video.filter"], "nearest", "unknown: the default");
-        assert_eq!(got["video.layout"], "wide");
+        assert_eq!(got["video.layout"], "hybrid", "an old wide layout is the hybrid one");
+        assert_eq!(got["video.widescreen"], "16:9", "with widescreen 16:9");
+        assert_eq!(read_text("[video]\nlayout = ultrawide\nwidescreen = true\n")["video.widescreen"], "21:9");
+        assert_eq!(read_text("[video]\nwidescreen = true\n")["video.widescreen"], "off", "the old true/false");
+        let out = write_text("[video]\nlayout = wide\n", &one("video.widescreen", "off")).unwrap();
+        assert_eq!(read_text(&out)["video.widescreen"], "off", "not read as 16:9 again");
+        assert_eq!(read_text(&out)["video.layout"], "hybrid");
         assert_eq!(got["video.window_scale"], "2", "out of range: the default");
         let out = write_text("", &one("video.resolution_3d", "10")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "10");

@@ -65,8 +65,8 @@ In the launcher (Settings › Display, used at the next start) or in the pause m
 - **3D resolution**: named after the screen height it reaches: DS original (×1), 360p (×2, default), 480p, 720p (×4), 1080p (×6), 1440p (×8), Near 4K (×10). Pick your screen's height for the sharpest picture; above 720p it needs a processor with several cores. **If the game slows down, lower it first.**
 - **3D at 60 fps** (in-between frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame later. Only above DS original.
 - **Texture smoothing**: blends the pixels of the pictures on the 3D, which the DS did not do. Only above DS original.
-- **Screen layout**: Stacked as on the DS, Hybrid (the bottom screen large beside both small ones), Wide and Ultrawide (a small screen over a large one), Side by side, Single screen. Drag the small screen of Wide and Ultrawide with the right mouse button, resize it with the wheel; F4 swaps the two screens.
-- **Widescreen 3D** (Wide and Ultrawide only, experimental): the 3D fills the whole width instead of showing bars (see the limits below).
+- **Widescreen**: Off, 16:9 or 21:9. On, the window is wide: one screen large, the other small over it, and the 3D widened to fill it (experimental, see the limits below). Drag the small screen with the right mouse button, resize it with the wheel. The mouse touches the whole widened bottom screen.
+- **Screen layout** (when Widescreen is off): Hybrid (the bottom screen large beside both small ones), Stacked as on the DS, Side by side, Single screen. F4 swaps the two screens.
 - **Screen filter**: Pixels (hard square pixels), Soft, Sharp (crisp and even at any size) or LCD (the DS screen's grid).
 - **Renderer**: Auto is the right choice. Direct3D 12 and Vulkan add **Edge smoothing (anti-aliasing)**: SMAA is sharper, FXAA lighter on the GPU; and **Upscaling (FSR 1)**: upscales a lower resolution to your window, faster and slightly softer.
 

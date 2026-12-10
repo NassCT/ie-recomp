@@ -538,14 +538,12 @@
     },
     "layout": {
       "name": "Disposizione degli schermi",
-      "desc": "Come i due schermi del DS si dividono la finestra: Sovrapposti come sul DS, Ibrida con lo schermo inferiore grande accanto ai due piccoli, Largo e Ultralargo (21:9) con uno schermo piccolo sopra uno grande.",
+      "desc": "Come i due schermi del DS si dividono la finestra quando lo schermo panoramico è disattivato: Sovrapposti come sul DS, Ibrida con lo schermo inferiore grande accanto ai due piccoli.",
       "choices": {
         "stacked": "Sovrapposti (DS)",
         "side-by-side": "Affiancati",
         "single": "Schermo singolo",
-        "hybrid": "Ibrida",
-        "wide": "Largo",
-        "ultrawide": "Ultralargo"
+        "hybrid": "Ibrida"
       }
     },
     "swap": {
@@ -553,8 +551,8 @@
       "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
     },
     "widescreen": {
-      "name": "3D panoramico",
-      "desc": "Sperimentale: il 3D riempie la finestra larga e mostra di più ai lati; menu e testo restano in 4:3, e alcune cose possono mancare ai bordi."
+      "name": "Schermo panoramico",
+      "desc": "Una finestra 16:9 o 21:9 con uno schermo grande, l’altro piccolo sopra, e il 3D allargato per riempirla. Sperimentale: menu e testo restano in 4:3, e alcune cose possono mancare ai bordi."
     },
     "wideSide": {
       "name": "Lato degli schermi piccoli",

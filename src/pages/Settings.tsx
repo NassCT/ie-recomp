@@ -54,7 +54,8 @@ function StylusSection({ g, save }: { g: GameSettings; save: (c: GameSettings) =
   );
 }
 
-const layouts = ["stacked", "side-by-side", "single", "hybrid", "wide", "ultrawide"];
+const layouts = ["hybrid", "stacked", "side-by-side", "single"];
+const wides = ["off", "16:9", "21:9"];
 
 /** Settings > Display: the pause menu's Display page, in the same order and words; read by the
  *  game when it starts (the pause menu changes them during the game, at once). */
@@ -63,7 +64,9 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
   const set = (id: string) => (v: string) => save({ [id]: v });
   const on = (id: string) => g[id] === "true";
   const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
-  const layout = g["video.layout"];
+  // With widescreen on, the window is wide whatever the layout (which is then hidden).
+  const wide = (g["video.widescreen"] ?? "off") !== "off";
+  const layout = wide ? "" : g["video.layout"];
   const ds3d = +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"];
   // Anti-aliasing and FSR 1 are passes of Direct3D 12 and Vulkan (Auto picks one of them).
@@ -74,9 +77,9 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
     <>
       <div className="vt binder-vt">{t("settings.display.screens")}</div>
       <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
-      <Opt k="layout"><Pick values={layouts} labels={layouts.map((l) => t(`settings.layout.choices.${l}`))} value={layout} onChange={set("video.layout")} /></Opt>
+      <Opt k="widescreen"><Pick values={wides} labels={wides.map((w) => (w === "off" ? t("settings.off") : w))} value={g["video.widescreen"]} onChange={set("video.widescreen")} /></Opt>
+      {!wide && <Opt k="layout"><Pick values={layouts} labels={layouts.map((l) => t(`settings.layout.choices.${l}`))} value={layout} onChange={set("video.layout")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
-      {(layout === "wide" || layout === "ultrawide") && <Opt k="widescreen">{toggle("video.widescreen")}</Opt>}
       {layout === "hybrid" && <Opt k="wideSide"><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       {(layout === "stacked" || layout === "side-by-side") && <>
         <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>

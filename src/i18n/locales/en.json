@@ -538,14 +538,12 @@
     },
     "layout": {
       "name": "Screen layout",
-      "desc": "How the two DS screens share the window: Stacked as on the DS, Hybrid with the bottom screen large beside both small ones, Wide and Ultrawide (21:9) with a small screen over a large one.",
+      "desc": "How the two DS screens share the window when Widescreen is off: Stacked as on the DS, Hybrid with the bottom screen large beside both small ones.",
       "choices": {
         "stacked": "Stacked (DS)",
         "side-by-side": "Side by side",
         "single": "Single screen",
-        "hybrid": "Hybrid",
-        "wide": "Wide",
-        "ultrawide": "Ultrawide"
+        "hybrid": "Hybrid"
       }
     },
     "swap": {
@@ -553,8 +551,8 @@
       "desc": "The top and bottom screens trade places (F4 during the game)."
     },
     "widescreen": {
-      "name": "Widescreen 3D",
-      "desc": "Experimental: the 3D fills the wide window and shows more on the sides; menus and text stay 4:3, and some things may be missing at the edges."
+      "name": "Widescreen",
+      "desc": "A 16:9 or 21:9 window with one screen large, the other small over it, and the 3D widened to fill it. Experimental: menus and text stay 4:3, and some things may be missing at the edges."
     },
     "wideSide": {
       "name": "Side of the small screens",
