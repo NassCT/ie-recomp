@@ -42,6 +42,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- background ---------- */
 .art { background-size: cover; background-position: center; }
 .art-fallback { background-image: linear-gradient(135deg, #14306e, #2a7bd5); }
+/* The home page before any cartridge is given: no game's picture. */
+.art-neutral { background-image: radial-gradient(ellipse at 78% 18%, rgba(42, 107, 255, .32), transparent 55%),
+  radial-gradient(ellipse at 20% 100%, rgba(58, 208, 255, .14), transparent 50%), linear-gradient(160deg, #0b1838, #050b1e 70%); }
 .backdrop { position: absolute; inset: 0; }
 .backdrop::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(0deg, rgba(5, 11, 30, .95) 4%, rgba(5, 11, 30, .1) 45%),
@@ -109,6 +112,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .gsel { padding: 0 14px 0 6px; color: #fff; }
 .gsel .thumb { width: 22px; height: 22px; border-radius: 3px; transform: skewX(var(--skew)); }
 .gsel .thumb.dsicon { width: 24px; height: 24px; }
+.gsel .thumb.none { display: grid; place-items: center; background: rgba(120, 190, 255, .12); border: 1px solid rgba(120, 190, 255, .3); }
+.gsel .thumb.none .ic { width: 14px; height: 14px; color: #9fc4ec; --i2: var(--bg); transform: skewX(18deg); }
 .search { flex: 0 1 300px; min-width: 120px; margin: 0 auto; padding: 0 14px; color: #8fa3cb; }
 .search::before { background: rgba(255, 255, 255, .05); }
 .key { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px;
@@ -133,7 +138,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- footer ---------- */
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 22px; padding: 0 44px;
-  background: rgba(3, 7, 20, .72); z-index: 30; font-family: KS; font-size: 12.5px; color: #9fb4dc; }
+  background: rgba(3, 7, 20, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); z-index: 30; font-family: KS; font-size: 12.5px; color: #9fb4dc; }
 .foot::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 1px; background: rgba(120, 190, 255, .18); }
 .foot::after { content: ""; position: absolute; right: 0; top: 0; width: 300px; height: 2px; background: linear-gradient(90deg, var(--blue), var(--cyan));
   clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%); }
@@ -415,7 +420,11 @@ i.art { display: block; font-style: normal; }
 .modal.confirm .hint { margin-top: 12px; font-size: 12px; color: #9fb4dc; }
 
 /* ---------- first launch and game preparation (Preparation.tsx) ---------- */
-.prep { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 820px; }
+/* The first run and the preparation scroll inside the page (which ends above the help line):
+ * nothing runs under the footer. The side padding keeps the slanted frames from being clipped. */
+.prep { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 852px; overflow-x: hidden; overflow-y: auto;
+  margin-left: -16px; padding: 0 16px 8px; scrollbar-width: thin; }
+.prep > * { flex-shrink: 0; }
 .prep-h { margin: 0; font-family: KT; font-weight: 400; font-size: 34px; letter-spacing: -.6px; color: #fff; text-shadow: 0 3px 0 rgba(0, 10, 40, .6); }
 .prep-sub { margin: -6px 0 6px; font-family: KS; font-size: 14px; line-height: 1.5; color: #b8cbef; max-width: 640px; }
 /* The drop area: the dotted frame of .empty-card, larger, clickable. */
@@ -752,7 +761,6 @@ i.art { display: block; font-style: normal; }
 .fi-half:hover::after { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 1px solid rgba(159, 211, 255, .45); border-radius: 3px; }
 .fi-half.dim .mthumb { filter: grayscale(.8) brightness(.6); }
 .fi-half.dim b { color: #9fb4dc; }
-.fi-add .ic { width: 15px; height: 15px; --i2: #0a1a42; color: #7fd8ff; }
 .fi-sep { flex: none; width: 2px; margin: 10px 0; transform: skewX(var(--skew-row)); background: linear-gradient(180deg, var(--orange2), #7fe3ff); opacity: .6; }
 /* The glow under the version played: fire or ice, crossfaded while it slides to the other half. */
 .fi-glow { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: -1; transform: skewX(var(--skew-row)); border-radius: 3px; overflow: hidden;
@@ -786,7 +794,6 @@ i.art { display: block; font-style: normal; }
 .gm-add .ic { width: 14px; height: 14px; --i2: #0a1a42; }
 .gm-add:hover { color: #fff; }
 .gm-card .mi { margin-bottom: 0; }
-.fi-add { display: inline-flex; align-items: center; gap: 5px; font-family: KS; font-size: 12px; color: #7fd8ff; flex: none; }
 /* The regions given of one game: small badges side by side, the one played lit. */
 .rsw { display: inline-flex; gap: 3px; vertical-align: 1px; }
 .rsw button { padding: 0 6px; font-family: BR; font-weight: 700; font-size: 10.5px; line-height: 16px; letter-spacing: .6px; color: #9fc4ec;
@@ -827,6 +834,10 @@ i.art { display: block; font-style: normal; }
 /* The first run: the cartridges the launcher takes, with their region and language. */
 .prep-carts { margin: 2px 0 4px; padding-left: 12px; font-family: KS; font-size: 12.5px; color: #9fb4dc; }
 .prep-carts b { display: block; font-weight: 400; color: #cfe0ff; margin-bottom: 4px; }
+.prep-carts-b { display: inline-flex; align-items: center; gap: 6px; font-family: KS; font-size: 13px; color: #7fd8ff; padding: 2px 0; }
+.prep-carts-b:hover { color: #fff; }
+.prep-carts-b .ic { width: 14px; height: 14px; transform: none; }
+.prep-carts-b + div { margin-top: 8px; }
 .prep-carts ul { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 3px 26px; }
 .prep-carts li { list-style: none; white-space: nowrap; }
 .prep-carts li.off { opacity: .6; }

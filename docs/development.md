@@ -51,7 +51,7 @@ On Windows, `scripts/dev.ps1` sets `IE_RECOMP_DEV_KIT` (newest kit in `..\ie-rec
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
 ```
 
-In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit. `?logs` opens the game's logs, `?bug` the bug report (`?bug=filled` filled in with two pictures), `?report=fail` makes sending fail and `?report=off` is a build without `IE_REPORT_URL`; `?diag` turns the diagnostic mode on (`#settings/advanced`).
+In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data and no cartridge given (`?prep=cartridge&empty` is the first run), `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit. `?logs` opens the game's logs, `?bug` the bug report (`?bug=filled` filled in with two pictures), `?report=fail` makes sending fail and `?report=off` is a build without `IE_REPORT_URL`; `?diag` turns the diagnostic mode on (`#settings/advanced`).
 
 ### Bug reports: `IE_REPORT_URL`
 

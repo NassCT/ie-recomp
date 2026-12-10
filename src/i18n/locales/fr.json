@@ -55,6 +55,7 @@
     },
     "ready": "Cartouche prête",
     "toAdd": "Cartouche à ajouter",
+    "none": "Aucun jeu",
     "add": "Ajouter",
     "addCartridge": "Ajouter une cartouche…",
     "later": "D’autres jeux pourront s’ajouter ici plus tard.",
@@ -785,7 +786,8 @@
     "kitError": "Le téléchargement n’a pas abouti",
     "download": "Télécharger le jeu",
     "forVersion": "Cartouche demandée : {{game}}",
-    "accepted": "Cartouches acceptées par le launcher"
+    "hideAccepted": "Masquer les cartouches acceptées",
+    "showAccepted": "Voir les cartouches acceptées"
   },
   "update": {
     "checking": "Vérification…",

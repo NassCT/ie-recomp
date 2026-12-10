@@ -113,7 +113,7 @@ export function FireIce({ pair, current, status, onPick }: {
       <button className={`fi-half ${s}${shown === s ? " on" : ""}${g.ready ? "" : " dim"}`} aria-pressed={side === s} onClick={() => choose(s)}>
         <GameThumb game={g} className="mthumb" />
         <div className="tx"><b>{gameName(t, g)}</b><small>{status(g)}</small></div>
-        {side === s ? <Icon name="check" /> : !g.ready && <span className="fi-add"><Icon name="import" /> {t("games.add")}</span>}
+        {side === s && <Icon name="check" />}
       </button>
     );
   };

@@ -24,6 +24,7 @@ pub mod settings;
 pub mod shots;
 pub mod states;
 pub mod updates;
+pub mod window;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -940,7 +941,12 @@ pub fn run() {
             // The window (tauri.conf.json, "create": false): the development launcher's web view
             // keeps its data apart from the installed one's (paths.rs), and a catalog's in its
             // data folder (catalog.rs).
-            let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            let config = &app.config().app.windows[0];
+            let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
+            // Its size: a share of the screen (window.rs); Tauri centres it on the work area.
+            if let Some((w, h)) = window::initial_size(app.handle(), config) {
+                window = window.inner_size(w, h);
+            }
             if paths::dev_mode() || catalog::managed() {
                 window = window.data_directory(dirs().webview());
             } else if let Some(line) = dirs::data_local_dir().and_then(|l| paths::remove_old_webview(&l)) {

@@ -93,13 +93,16 @@ const versionBackgrounds: Record<string, string> = { BEEF: fireBackground, BEBF:
 
 /** The home page's background: the picture the player chose for the version, otherwise the
  *  launcher's own for that version, otherwise the still. */
-export function Backdrop({ className, version }: { className: string; version?: string }) {
+export function Backdrop({ className, version, neutral = false }: { className: string; version?: string;
+  /** No cartridge given yet: a plain gradient, no version's picture. */
+  neutral?: boolean }) {
   const [, refresh] = useState(0);
   useEffect(() => {
     const cb = () => refresh((n) => n + 1);
     mounted.add(cb);
     return () => { mounted.delete(cb); };
   }, []);
+  if (neutral) return <i className={`art art-neutral ${className}`} />;
   const own = version ? versionBackgrounds[version] : undefined;
   if (!background && own) return <i className={`art ${className}`} style={{ backgroundImage: `url("${own}")`, backgroundColor: "#0a1430" }} />;
   if (!background) return <Art id="a05" className={className} />;

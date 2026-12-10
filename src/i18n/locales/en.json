@@ -55,6 +55,7 @@
     },
     "ready": "Cartridge ready",
     "toAdd": "Cartridge to add",
+    "none": "No game yet",
     "add": "Add",
     "addCartridge": "Add a cartridge…",
     "later": "More games may be added here later.",
@@ -785,7 +786,8 @@
     "kitError": "The download did not finish",
     "download": "Download the game",
     "forVersion": "Cartridge asked for: {{game}}",
-    "accepted": "Cartridges the launcher takes"
+    "hideAccepted": "Hide the cartridges taken",
+    "showAccepted": "See the cartridges the launcher takes"
   },
   "update": {
     "checking": "Checking…",

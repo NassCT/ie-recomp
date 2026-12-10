@@ -112,6 +112,9 @@ export default function App() {
   }, []);
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
+  // No cartridge given yet (the first run): the game picker and the home page stay neutral
+  // instead of showing the version picked by default.
+  const noGame = !games.some((g) => g.ready);
   const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
   // The screenshots, read again each time the Gallery opens (the game may have taken some).
   const [shots, setShots] = useState<Shot[]>([]);
@@ -390,9 +393,9 @@ export default function App() {
   const home = page === "home";
   return (
     <div className="app">
-      <Backdrop className={`backdrop${home ? "" : " banner"}`} version={games.find((g) => g.current)?.id} />
+      <Backdrop className={`backdrop${home ? "" : " banner"}`} version={noGame ? undefined : games.find((g) => g.current)?.id} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
-      <TitleBar game={game} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
+      <TitleBar game={game} noGame={noGame} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
@@ -418,7 +421,7 @@ export default function App() {
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} at={page === "achievements" ? { right: 44, top: 176 } : undefined} onPick={(id) => { setSaveId(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={saveActions.onImport} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }} />}
       {menu === "music" && <MusicMenu />}
-      {menu === "game" && <GameMenu games={games} current={game.id} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={games} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
         <AddCartridge games={games} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />

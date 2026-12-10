@@ -428,7 +428,8 @@ let knownGames: Game[] = mock.games;
 /** The games and versions (IE2 Fire Storm and Blizzard, IE1; each in its regions): which
  *  cartridges were given, which is played. */
 export async function loadGames(): Promise<Game[]> {
-  if (!inTauri) return (knownGames = mock.games);
+  // "?empty": no cartridge given yet (the first run).
+  if (!inTauri) return (knownGames = none ? mock.games.map((g) => ({ ...g, ready: false })) : mock.games);
   knownGames = (await invoke<VersionInfo[]>("versions")).map((v) => ({
     id: v.code, nameKey: `games.${v.id}`, game: v.game, region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
     editor: v.editor ?? true, playable: v.playable ?? true, art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : "a18"),

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Bar, Sk } from "./ui";
-import { Icon } from "../icons/Icon";
+import { Icon, LineIcon } from "../icons/Icon";
 import { UpdateProgress } from "./News";
 import type { Running } from "../lib/updates";
 import { inTauri } from "../lib/backend";
@@ -68,6 +68,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
   const [busy, setBusy] = useState(!!mockPrepStep);
   const [error, setError] = useState<string | null>(mockPrepError);
   const [over, setOver] = useState(false);
+  // The list of the cartridges taken, on the first run: closed until the player opens it.
+  const [showAccepted, setShowAccepted] = useState(false);
   // The version the cartridge given was recognised as (the Rust side's "detected" step).
   const [detected, setDetected] = useState<string | null>(mockDetected);
 
@@ -229,9 +231,14 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
       )}
       {state === "needsCartridge" && !returning && cartridges.length > 0 && (
         <div className="prep-carts">
-          <b>{t("prep.accepted")}</b>
-          <Compatible games={cartridges} />
-          <p>{t("cartridges.detect")}</p>
+          {/* Closed at first: the essentials of the first run fit without scrolling. */}
+          <button className="prep-carts-b" aria-expanded={showAccepted} aria-controls="prep-accepted" onClick={() => setShowAccepted((v) => !v)}>
+            <LineIcon name={showAccepted ? "down" : "chev"} /> {t(showAccepted ? "prep.hideAccepted" : "prep.showAccepted")}
+          </button>
+          {showAccepted && <div id="prep-accepted">
+            <Compatible games={cartridges} />
+            <p>{t("cartridges.detect")}</p>
+          </div>}
         </div>
       )}
       {state === "needsCartridge" && !returning && (

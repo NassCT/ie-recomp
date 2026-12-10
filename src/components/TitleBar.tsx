@@ -8,7 +8,10 @@ import { cartridgeLanguages } from "../lib/format";
 import type { Game } from "../data/types";
 
 type Props = {
-  game: Game; langName: string; menu: string | null; hasUpdate: boolean; music: boolean;
+  game: Game;
+  /** No cartridge given yet: "No game yet" instead of the version picked by default. */
+  noGame?: boolean;
+  langName: string; menu: string | null; hasUpdate: boolean; music: boolean;
   onMenu: (m: "game" | "lang") => void; onUpdate: () => void; onMusic: () => void; onSearch: () => void;
 };
 
@@ -21,14 +24,15 @@ function dragWindow(e: React.MouseEvent) {
 }
 
 /** Top bar: name, game, search, update, Discord, music, language, window. */
-export function TitleBar({ game, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic, onSearch }: Props) {
+export function TitleBar({ game, noGame = false, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic, onSearch }: Props) {
   const { t } = useTranslation();
   return (
     <div className="tbar" onMouseDown={dragWindow}>
       <div className="brand">IE <span>RECOMP</span></div>
       <button className={`sk gsel${menu === "game" ? " on" : ""}`} onClick={() => onMenu("game")}>
-        <GameThumb game={game} className="thumb" /><small>{t("app.game").toUpperCase()}</small>
-        {gameName(t, game)} <Region code={game.region} title={`${t(`regions.${game.region}`, { defaultValue: game.region })} · ${cartridgeLanguages(game.languages)}`} /> <LineIcon name="down" />
+        {noGame ? <><i className="thumb none"><Icon name="cart" /></i><small>{t("app.game").toUpperCase()}</small>{t("games.none")} <LineIcon name="down" /></>
+          : <><GameThumb game={game} className="thumb" /><small>{t("app.game").toUpperCase()}</small>
+            {gameName(t, game)} <Region code={game.region} title={`${t(`regions.${game.region}`, { defaultValue: game.region })} · ${cartridgeLanguages(game.languages)}`} /> <LineIcon name="down" /></>}
       </button>
       <button className="sk search" onClick={onSearch}><LineIcon name="search" /> {t("app.search")}<i className="key">Ctrl K</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>

@@ -55,6 +55,7 @@
     },
     "ready": "Cartuccia pronta",
     "toAdd": "Cartuccia da aggiungere",
+    "none": "Nessun gioco",
     "add": "Aggiungi",
     "addCartridge": "Aggiungi una cartuccia…",
     "later": "Altri giochi potranno essere aggiunti qui in futuro.",
@@ -785,7 +786,8 @@
     "kitError": "Il download non è terminato",
     "download": "Scarica il gioco",
     "forVersion": "Cartuccia richiesta: {{game}}",
-    "accepted": "Cartucce accettate dal launcher"
+    "hideAccepted": "Nascondi le cartucce accettate",
+    "showAccepted": "Vedi le cartucce accettate"
   },
   "update": {
     "checking": "Verifica…",

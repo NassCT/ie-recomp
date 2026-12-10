@@ -83,7 +83,7 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
                 <button className={`mi${one.id === current ? " on" : ""}${one.ready ? "" : " dim"}`} onClick={() => pick(one)}>
                   <GameThumb game={one} className="mthumb" />
                   <div className="tx"><b>{gameName(t, one)}</b><small>{status(t, one)}</small></div>
-                  {one.id === current ? <Icon name="check" /> : !one.ready && <span className="sk sm"><Icon name="import" /> {t("games.add")}</span>}
+                  {one.id === current && <Icon name="check" />}
                 </button>
               )}
           </div>
