@@ -20,6 +20,7 @@
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/download.svg" alt="Download IE Recomp"></a>
   <img src="assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 and 11">
   <img src="assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, beta">
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/virustotal-checked-394eff.svg" alt="VirusTotal: every release checked (links in the release notes)"></a>
   <a href="https://discord.gg/f9UvJyygQt"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Install with Decomp Buddy"></a>
 </p>
@@ -132,7 +133,7 @@ In the game, the pause menu (Esc) sets the picture, the screen layout, the sound
 
 ## Downloads
 
-Every release on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) has a Windows installer (recommended: it **updates itself** in one click), portable Windows files and Linux builds. Every file the launcher downloads is checked against the release's SHA-256 checksums.
+Every release on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) has a Windows installer (recommended: it **updates itself** in one click), portable Windows files and Linux builds. Every file the launcher downloads is checked against the release's SHA-256 checksums. Each release's notes end with the VirusTotal report of every file; how the Windows files are signed: [Code signing policy](#code-signing-policy).
 
 <details>
 <summary><b>Which file</b></summary>
@@ -281,6 +282,16 @@ No money? A ⭐ on this repository, a bug report or a translation helps just as 
 
 - The recompilation started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence), with [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
 - [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence); the HD text mod uses Atkinson Hyperlegible and Rubik (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (once the project is accepted: until then the Windows files are not signed; [docs/signing.md](docs/signing.md)).
+
+- Only the Windows launcher and its installer built from this repository by [GitHub Actions](.github/workflows/version.yml) are signed, never files built elsewhere or by others.
+- Committers and reviewers: [NassCT](https://github.com/NassCT). Approvers: [NassCT](https://github.com/NassCT), who approves each signing request by hand, for each release.
+- Every release is also sent to [VirusTotal](https://www.virustotal.com); its notes link the reports.
+
+**Privacy:** the launcher sends no personal data and has no telemetry. It only connects to GitHub to look for updates and download the game kit (the automatic check can be turned off in Settings › Launcher), shows your game in Discord through the Discord app on your computer when that setting is on (Settings › Discord), and sends a bug report only when you send one yourself. See also GitHub's and Discord's privacy policies for those services.
 
 ## License
 

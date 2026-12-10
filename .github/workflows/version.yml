@@ -9,6 +9,9 @@
 # GitHub gives each run (no secret); the players need nothing. To publish: change the version
 # and push. On any other push, it only builds and tests. Started by hand (workflow_dispatch),
 # it only keeps the file in the run's artifacts.
+# Once a release is published, the virustotal job sends its files to VirusTotal and links the
+# reports in its text; the Windows files are signed by SignPath Foundation first when the project
+# is set up there (both need the owner's keys and stay off without them: docs/signing.md).
 name: Version
 
 on:
@@ -70,6 +73,59 @@ jobs:
       - name: Build the launcher and its installer
         run: npx tauri build --bundles nsis
 
+      # Code signing by SignPath Foundation (decision 0008, docs/signing.md), off until the
+      # repository variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN exist.
+      # Only for a release: the launcher and its installer are sent to SignPath, an approver
+      # accepts the request there, and the signed files replace the built ones before the
+      # single file, the portable archive and the checksums are made from them.
+      - name: The files to sign
+        id: tosign
+        if: steps.v.outputs.publish == 'true' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: bash
+        env:
+          TOKEN_SET: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          if [ "$TOKEN_SET" != true ]; then
+            echo "::notice title=SignPath::SIGNPATH_ORGANIZATION_ID is set but not the SIGNPATH_API_TOKEN secret: not signed"
+            exit 0
+          fi
+          mkdir unsigned
+          cp src-tauri/target/release/ie2-launcher.exe src-tauri/target/release/bundle/nsis/*-setup.exe unsigned/
+          ls -l unsigned
+          echo "sign=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the files to sign
+        id: unsigned
+        if: steps.tosign.outputs.sign == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IE-Recomp-Launcher-Windows-unsigned
+          path: unsigned/
+          if-no-files-found: error
+
+      - name: Sign them with SignPath
+        if: steps.tosign.outputs.sign == 'true'
+        # signpath/github-action-submit-signing-request v3.2, pinned
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600  # time for the approver to accept
+          output-artifact-directory: signed
+
+      - name: Put the signed files in place
+        if: steps.tosign.outputs.sign == 'true'
+        shell: bash
+        run: |
+          ls -l signed
+          cp signed/ie2-launcher.exe src-tauri/target/release/ie2-launcher.exe
+          for f in signed/*-setup.exe; do cp "$f" src-tauri/target/release/bundle/nsis/; done
+          echo "Signed by SignPath: $(cd signed && echo *)" >> "$GITHUB_STEP_SUMMARY"
+
       # The catalogs install a portable archive with the kit inside: the latest published one,
       # checked against its release's checksums.
       - name: The game kit for the portable archive
@@ -119,7 +175,8 @@ jobs:
             --repo NassCT/ie-recomp --title "Launcher v$V" --notes-file notes.md --latest
 
       # Every published version's text follows src/i18n/notes/ (a correction, a translation, notes
-      # that were missing): what changed is rewritten, the rest is left alone.
+      # that were missing): what changed is rewritten, the rest is left alone. The VirusTotal
+      # section the virustotal job adds at the end (from <!-- virustotal -->) is kept.
       - name: Bring the release texts up to date
         if: github.event_name == 'push'
         shell: bash
@@ -128,8 +185,12 @@ jobs:
         run: |
           for v in $(tr -d '\r' < src/i18n/notes/en.md | sed -n 's/^## \([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p'); do
             body=$(gh release view "launcher-v$v" --repo NassCT/ie-recomp --json body -q .body 2>/dev/null) || continue
+            vt=""
+            case $body in *'<!-- virustotal -->'*) vt="<!-- virustotal -->${body#*<!-- virustotal -->}" ;; esac
+            body=$(printf '%s' "${body%%<!-- virustotal -->*}")  # without the trailing blank lines
             node scripts/release-notes.mjs "$v" > "notes-$v.md" && test -s "notes-$v.md"
             if [ "$body" = "$(cat "notes-$v.md")" ]; then continue; fi
+            if [ -n "$vt" ]; then printf '\n\n%s\n' "$vt" >> "notes-$v.md"; fi
             gh release edit "launcher-v$v" --repo NassCT/ie-recomp --notes-file "notes-$v.md"
             echo "launcher-v$v: text updated" >> "$GITHUB_STEP_SUMMARY"
           done
@@ -267,3 +328,38 @@ jobs:
           gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern "$N-SHA256.txt"
           shasum -a 256 "$N-macOS.dmg" >> "$N-SHA256.txt"
           gh release upload "launcher-v$V" "$N-macOS.dmg" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
+
+  virustotal:
+    # Each published file is sent to VirusTotal and its report linked at the end of the release
+    # text (decision 0008, roadmap 2.7; .github/scripts/virustotal.sh). Needs the secret
+    # VIRUSTOTAL_API_KEY (docs/signing.md): without it, a notice and nothing else. Never fails
+    # the release: the job may fail on its own, and is bounded in time.
+    needs: [windows, linux, macos]
+    if: ${{ !cancelled() && needs.windows.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Send the release's files to VirusTotal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+          V: ${{ needs.windows.outputs.version }}
+        run: |
+          if [ -z "$VIRUSTOTAL_API_KEY" ]; then
+            echo "::notice title=VirusTotal::no VIRUSTOTAL_API_KEY secret: skipped (docs/signing.md)"
+            exit 0
+          fi
+          mkdir published
+          gh release download "launcher-v$V" --repo NassCT/ie-recomp --dir published
+          rm -f published/*.txt  # the checksums: nothing to scan
+          VT_POLL_SECONDS=1200 .github/scripts/virustotal.sh vt.md published/*
+          test -s vt.md || exit 0
+          # The section replaces the one a run before may have added (from <!-- virustotal -->).
+          body=$(gh release view "launcher-v$V" --repo NassCT/ie-recomp --json body -q .body)
+          main=$(printf '%s' "${body%%<!-- virustotal -->*}")  # without the trailing blank lines
+          { printf '%s\n\n' "$main"; cat vt.md; } > notes.md
+          gh release edit "launcher-v$V" --repo NassCT/ie-recomp --notes-file notes.md
+          cat vt.md >> "$GITHUB_STEP_SUMMARY"

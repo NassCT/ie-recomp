@@ -20,6 +20,7 @@
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="Scarica IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 e 11">
   <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, in beta">
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verificato-394eff.svg" alt="VirusTotal: ogni versione verificata (link nelle note di versione)"></a>
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Unisciti al server Discord"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installa con Decomp Buddy"></a>
 </p>
@@ -266,6 +267,12 @@ Niente soldi? Una ⭐ su questo repository, la segnalazione di un bug o una trad
 
 - La ricompilazione è partita da [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) di matheus2x (licenza MIT), con [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
 - [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) e React. Caratteri: Kanit e Barlow Semi Condensed (SIL Open Font Licence); la mod del testo HD usa Atkinson Hyperlegible e Rubik (SIL Open Font Licence). Licenze complete nella cartella `licenses/` del kit di gioco.
+
+## Politica di firma del codice (Code signing policy)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org): firma gratuita di SignPath.io, certificato della SignPath Foundation (una volta accettato il progetto; fino ad allora i file Windows non sono firmati). Sono firmati solo il launcher Windows e il suo installer compilati da questo repository con GitHub Actions. Autori, revisori e approvatori: [NassCT](https://github.com/NassCT), che approva a mano ogni firma. Ogni versione è anche inviata a [VirusTotal](https://www.virustotal.com); le sue note contengono i link ai rapporti.
+
+**Privacy:** il launcher non invia dati personali e non ha telemetria. Si collega solo a GitHub (aggiornamenti, kit del gioco), mostra la tua partita su Discord tramite l'app Discord del tuo computer se l'impostazione è attiva, e invia una segnalazione di bug solo quando la invii tu. Dettagli: [Code signing policy](../../README.md#code-signing-policy).
 
 ## Licenza
 
