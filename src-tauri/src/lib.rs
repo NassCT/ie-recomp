@@ -266,6 +266,24 @@ fn delete_state(id: String) -> Result<(), String> {
     states::delete(&root().join("savestates"), game::version(), &id)
 }
 
+/// The screenshots set aside in `.deleted/`, most recent first.
+#[tauri::command]
+fn list_deleted_shots() -> Vec<shots::ShotFile> {
+    shots::list_deleted(&dirs().shots)
+}
+
+/// Puts a set-aside screenshot back; returns its name.
+#[tauri::command]
+fn restore_shot(id: String) -> Result<String, String> {
+    shots::restore(&dirs().shots, &id)
+}
+
+/// Copies a screenshot to the clipboard, as a picture.
+#[tauri::command]
+async fn copy_shot(id: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || shots::copy(&dirs().shots, &id)).await.map_err(|e| e.to_string())?
+}
+
 /// The screenshots in the game's `screenshots/` folder, most recent first.
 #[tauri::command]
 fn list_shots() -> Vec<shots::ShotFile> {
@@ -697,6 +715,7 @@ pub fn run() {
             });
             // The interface may show the game's screenshots (and only them) through the asset: protocol.
             let _ = app.asset_protocol_scope().allow_directory(dirs().shots, false);
+            let _ = app.asset_protocol_scope().allow_directory(dirs().shots.join(".deleted"), false);
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
             // older launcher, without them: they are read now, in the background.
             for v in cartridge::VERSIONS {
@@ -732,7 +751,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

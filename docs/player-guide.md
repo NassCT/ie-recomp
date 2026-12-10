@@ -49,6 +49,10 @@ The buttons follow their **position**, as on a Nintendo controller: DS A = right
 - **In the Saves tab**: « Saves folder » opens the folder; « Deleted saves » lists the saves you deleted (they are kept in `saves/deleted/`) and puts one back with its name and achievements, never over another save; « Quick saves » lists the version's quick saves, grouped by set of mods (each set of mods that changes the game's files has its own slots), with their picture, date and place, and deletes them (for good, after a confirmation).
 - **Rewind** (R held) goes back up to 30 seconds (pause menu: General).
 
+## Gallery
+
+The Gallery tab shows your screenshots (F12 in the game). With several versions, filter them by version. A double click (or Enter, A) shows one large: the arrows, ← → or LB / RB go to the previous and next. « Copy » (Space, X) puts the picture on the clipboard, to paste it in a message; « Delete » sets it aside, and « Deleted » puts it back.
+
 ## Picture
 
 In the pause menu (Esc during the game), Display page; each change shows at once:

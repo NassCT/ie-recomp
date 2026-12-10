@@ -27,6 +27,9 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 semver = "1"
 # The illustrations read from the cartridge (art.rs).
 png = "0.17"
+# Gallery (shots.rs): a screenshot copied to the clipboard, decoded from its PNG or BMP.
+arboard = { version = "3", default-features = false, features = ["image-data"] }
+image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
 
 # Discord presence (discord.rs): is a message waiting on the pipe.
 [target.'cfg(windows)'.dependencies]

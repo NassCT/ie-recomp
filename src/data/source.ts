@@ -40,16 +40,44 @@ export async function play(save?: string): Promise<string | null> {
   return invoke<string>("play", { save: save ?? null });
 }
 
+type ShotFile = { id: string; path: string; modified: number };
+const toShot = (f: ShotFile): Shot => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() });
+
 /** The screenshots in the game's screenshots/ folder, most recent first. */
 export async function loadShots(): Promise<Shot[]> {
-  if (!inTauri) return none ? [] : mock.shots;
-  const files = await invoke<{ id: string; path: string; modified: number }[]>("list_shots");
-  return files.map((f) => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() }));
+  if (!inTauri) return none ? [] : [...mock.shots];
+  return (await invoke<ShotFile[]>("list_shots")).map(toShot);
+}
+
+/** The screenshots set aside in .deleted/, most recent first. */
+export async function loadDeletedShots(): Promise<Shot[]> {
+  if (!inTauri) return none ? [] : [...mock.deletedShots];
+  return (await invoke<ShotFile[]>("list_deleted_shots")).map(toShot);
+}
+
+/** Puts a deleted screenshot back; returns its name. */
+export async function restoreShot(id: string): Promise<string> {
+  if (!inTauri) { const i = mock.deletedShots.findIndex((s) => s.id === id); mock.shots.unshift(...mock.deletedShots.splice(i, 1)); return id; }
+  return invoke<string>("restore_shot", { id });
+}
+
+/** Copies a screenshot to the clipboard, as a picture. */
+export async function copyShot(id: string): Promise<void> {
+  if (!inTauri) { console.info("Browser: copy the screenshot", id); return; }
+  await invoke("copy_shot", { id });
+}
+
+/** The version a screenshot was taken with, from its name (ie2firestorm-…, ie2blizzard-…, ie1-…;
+ *  the older ie2-… and ie2glace-…); null: unknown (a picture put in the folder). */
+export function shotVersion(id: string): string | null {
+  const m = id.match(/^(?:\d+-)?(ie2firestorm|ie2blizzard|ie2glace|ie2|ie1)-/i);
+  if (!m) return null;
+  return ({ ie2firestorm: "BEEF", ie2: "BEEF", ie2blizzard: "BEBF", ie2glace: "BEBF", ie1: "YEEF" } as Record<string, string>)[m[1].toLowerCase()];
 }
 
 /** Sets a screenshot aside (screenshots/.deleted/, shots.rs). */
 export async function deleteShot(id: string): Promise<void> {
-  if (!inTauri) { console.info("Browser: delete the screenshot", id); return; }
+  if (!inTauri) { const i = mock.shots.findIndex((s) => s.id === id); mock.deletedShots.unshift(...mock.shots.splice(i, 1)); return; }
   await invoke("delete_shot", { id });
 }
 

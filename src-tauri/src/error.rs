@@ -62,6 +62,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Screenshots
     ("shots.notAShot", "“{id}” is not a screenshot from the screenshots folder"),
     ("shots.deleteFailed", "Could not delete {id}: {detail}"),
+    ("shots.notDeleted", "“{id}” is not a deleted screenshot"),
+    ("shots.restoreFailed", "Could not put {id} back: {detail}"),
+    ("shots.copyFailed", "Could not copy the picture: {detail}"),
     // Old installation
     ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini"),
     ("migrate.sameFolder", "This is already the data folder"),
