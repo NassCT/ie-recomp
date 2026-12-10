@@ -326,12 +326,16 @@ export async function pickCartridge(): Promise<string | null> {
 export interface PastVersion { version: string; notes?: string | null; date?: string | null }
 /** `dev`: the kit comes from IE_RECOMP_DEV_KIT (development); no kit update is offered. */
 export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null; history?: PastVersion[]; dev?: boolean }
-export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null }
+/** `managed`: installed by a game catalog (src-tauri/src/catalog.rs), which brings the updates: its
+ *  name, or "" when it does not say it. */
+export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null; managed?: string | null }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 
-// In the browser, "?update=1" shows updates, "?devkit=1" a development kit (screenshots).
+// In the browser, "?update=1" shows updates, "?devkit=1" a development kit, "?managed=1" a copy
+// installed by a game catalog (screenshots).
 const mockDevKit = typeof location !== "undefined" && new URLSearchParams(location.search).has("devkit");
+const mockManaged = typeof location !== "undefined" && new URLSearchParams(location.search).has("managed");
 const mockUpdate = typeof location !== "undefined" ? new URLSearchParams(location.search).get("update") : null;
 const mockNotes = "## Added\n- First launch screen: drop your cartridge, the game prepares itself.\n- New game when there is no save yet.\n## Fixed\n- Screenshots stay in your Pictures folder.";
 
@@ -339,6 +343,7 @@ export async function updateStatus(): Promise<UpdateStatus> {
   if (inTauri) return invoke<UpdateStatus>("update_status");
   const history = (vs: string[]): PastVersion[] => vs.map((version, i) => ({ version, notes: i ? `## Fixed\n- Changes of ${version}.` : mockNotes, date: `2026-12-0${7 - i}T10:00:00Z` }));
   if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) } };
+  if (mockManaged) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60" }, managed: "RecompLauncher" };
   if (mockDevKit) return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
   return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
 }

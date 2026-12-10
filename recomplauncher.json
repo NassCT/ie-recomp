@@ -1,0 +1,64 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Inazuma Eleven Recomp",
+  "repo": "NassCT/ie-recomp",
+  "inputs": [
+    {
+      "id": "ie2firestorm",
+      "label": "Your Inazuma Eleven 2: Fire Storm cartridge dump (.nds, or zipped), French release (BEEF).",
+      "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
+      "check": { "ids": ["BEEF"] },
+      "dumps": [{ "name": "France", "size": 268435456, "crc32": "b574d31b" }]
+    },
+    {
+      "id": "ie2blizzard",
+      "label": "Your Inazuma Eleven 2: Blizzard cartridge dump (.nds, or zipped), French release (BEBF).",
+      "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
+      "check": { "ids": ["BEBF"] },
+      "dumps": [{ "name": "France", "size": 268435456, "crc32": "73f7a01a" }]
+    },
+    {
+      "id": "ie1",
+      "label": "Your Inazuma Eleven cartridge dump (.nds, or zipped), French release (YEEF).",
+      "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
+      "check": { "ids": ["YEEF"] },
+      "dumps": [{ "name": "France", "size": 268435456, "crc32": "1ab39bca" }]
+    }
+  ],
+  "games": [
+    { "id": "ie2firestorm", "name": "Inazuma Eleven 2: Fire Storm", "args": ["--game=ie2firestorm"], "inputs": ["ie2firestorm"] },
+    { "id": "ie2blizzard", "name": "Inazuma Eleven 2: Blizzard", "args": ["--game=ie2blizzard"], "inputs": ["ie2blizzard"] },
+    { "id": "ie1", "name": "Inazuma Eleven", "args": ["--game=ie1"], "inputs": ["ie1"] }
+  ],
+  "start": {
+    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun"],
+    "args": ["--play", "--data", "{data}"]
+  },
+  "prepare": {
+    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun"],
+    "args": [
+      "--prepare",
+      "--data", "{data}",
+      "--ie2firestorm={input:ie2firestorm}",
+      "--ie2blizzard={input:ie2blizzard}",
+      "--ie1={input:ie1}"
+    ],
+    "label": "Building the game from your cartridge (a few minutes, first time only; on Windows it downloads the compiler once, about 190 MB)",
+    "done": ["{data}/game/prepared.txt"]
+  },
+  "saves": ["{data}/saves"],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "logs": [{ "path": "{data}/logs" }],
+    "mods": [{ "path": "{data}/mods" }]
+  },
+  "exit_codes": {
+    "0": "ok",
+    "4": "This game isn't built yet. Set it up again and pick its cartridge."
+  },
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" }
+  }
+}

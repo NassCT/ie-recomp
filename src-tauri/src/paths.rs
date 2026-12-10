@@ -15,6 +15,10 @@
 //!
 //! `IE_RECOMP_DIR` puts everything in a single folder (tests, or a throwaway development folder);
 //! it wins over the rest.
+//!
+//! Installed by a game catalog (catalog.rs: `--data`, `RECOMPLAUNCHER_DATA`), everything is in the
+//! catalog's data folder (`Paths::catalog`): settings, saves and logs at its root, `screenshots/`,
+//! `cartridge/`, `game/`, `webview/`.
 
 use std::path::{Path, PathBuf};
 
@@ -55,10 +59,19 @@ impl Paths {
         if let Some(dir) = std::env::var_os("IE_RECOMP_DIR") {
             return Paths::single(PathBuf::from(dir));
         }
+        if let Some(dir) = crate::catalog::data_dir() {
+            return Paths::catalog(dir);
+        }
         let home = dirs::home_dir().unwrap_or_default();
         let data = dirs::data_dir().unwrap_or_else(|| home.clone());
         let local = dirs::data_local_dir().unwrap_or(home);
         Paths::under(&data, &local, dirs::picture_dir().as_deref(), dev_mode())
+    }
+
+    /// Everything in the data folder a game catalog gives (catalog.rs), nothing elsewhere: the
+    /// same layout as the player's folders, with the local folder's content beside the data.
+    pub fn catalog(dir: PathBuf) -> Paths {
+        Paths { shots: dir.join("screenshots"), local: dir.clone(), data: dir, single: false }
     }
 
     /// The folders under the system's data, local data and pictures folders: the player's
@@ -200,6 +213,16 @@ mod tests {
         }
         // Without a pictures folder, the screenshots go with the data.
         assert_eq!(Paths::under(&data, &local, None, true).shots, data.join(DEV_NAME).join("screenshots"));
+    }
+
+    /// A catalog's data folder holds everything, and the game is not at its root.
+    #[test]
+    fn catalog_folder() {
+        let d = PathBuf::from("/games/IE/recompdata");
+        let p = Paths::catalog(d.clone());
+        assert_eq!((p.saves(), p.mods(), p.shots.clone()), (d.join("saves"), d.join("mods"), d.join("screenshots")));
+        assert_eq!((p.game(), p.cartridge(), p.webview(), p.downloads()), (d.join("game"), d.join("cartridge"), d.join("webview"), d.join("downloads")));
+        assert!(!p.single);
     }
 
     #[test]

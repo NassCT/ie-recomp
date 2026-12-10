@@ -47,11 +47,8 @@ pub fn sdk_dir(paths: &Paths) -> PathBuf {
     if crate::updates::dev_kit_source().is_some() {
         return crate::updates::kit_dir(paths);
     }
-    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("sdk")));
-    match beside {
-        Some(d) if d.join("version.txt").is_file() => d,
-        _ => crate::updates::kit_dir(paths),
-    }
+    // The kit in the archive (catalog.rs): beside the launcher, or at the AppImage's root.
+    crate::catalog::bundled_kit().unwrap_or_else(|| crate::updates::kit_dir(paths))
 }
 
 fn read(path: &Path) -> String {

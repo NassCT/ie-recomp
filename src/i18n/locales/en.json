@@ -353,7 +353,10 @@
       "checking": "Checking…",
       "checked": "Checked at {{time}}",
       "devKit": "Dev kit {{version}}",
-      "devKitHint": "Installed from IE_RECOMP_DEV_KIT: the kit is not updated from GitHub"
+      "devKitHint": "Installed from IE_RECOMP_DEV_KIT: the kit is not updated from GitHub",
+      "managed": "Managed by your game launcher",
+      "managedBy": "Managed by {{name}}",
+      "managedHint": "Installed from Quiver Launcher or RecompLauncher: updates come from there, and everything is kept in its data folder."
     },
     "language": {
       "name": "Language",
@@ -900,6 +903,7 @@
       "installerFailed": "The installer does not start: {{detail}}",
       "replaceFailed": "The launcher cannot be replaced: {{detail}}",
       "placeFailed": "The new launcher could not be put in place: {{detail}}",
+      "managed": "This copy is kept up to date by the game launcher that installed it",
       "devKit": "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off",
       "devKitMissing": "The development kit cannot be found: {{path}}",
       "devKitFailed": "The development kit could not be installed: {{detail}}"
