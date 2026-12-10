@@ -503,18 +503,27 @@ fn background() -> Option<String> {
     ["png", "jpg", "webp"].iter().map(|ext| dir.join(format!("{stem}.{ext}"))).find(|p| p.is_file()).map(|p| p.display().to_string())
 }
 
-/// The tracks of the launcher's music found on the cartridge (music.rs).
+/// The cartridge copy of a game (`ie2`, `ie1`) for the launcher's music: the version played when
+/// it is of that game (`cartridge_file`), else the first of its versions given.
+fn game_cartridge(d: &paths::Paths, game: &str) -> Option<PathBuf> {
+    if game::version().game == game {
+        return Some(cartridge_file(d)).filter(|p| p.is_file());
+    }
+    cartridge::VERSIONS.iter().filter(|v| v.game == game).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file())
+}
+
+/// The tracks of the launcher's music found on the cartridges, IE2's then IE1's (music.rs).
 #[tauri::command]
 async fn music_list() -> Result<Vec<music::Entry>, String> {
     let d = dirs();
-    tauri::async_runtime::spawn_blocking(move || music::list(&cartridge_file(&d))).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || music::list(&|g| game_cartridge(&d, g))).await.map_err(|e| e.to_string())
 }
 
-/// A track of the launcher's music, decoded from the cartridge (music.rs); `None` without one.
+/// A track of the launcher's music, decoded from its game's cartridge (music.rs); `None` without one.
 #[tauri::command]
 async fn music_track(id: String) -> Result<Option<String>, String> {
     let d = dirs();
-    tauri::async_runtime::spawn_blocking(move || music::track(&cartridge_file(&d), &d.music(), &id))
+    tauri::async_runtime::spawn_blocking(move || music::track(&|g| game_cartridge(&d, g), &d.music(), &id))
         .await
         .map_err(|e| e.to_string())?
 }
