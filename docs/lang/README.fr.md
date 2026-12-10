@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
-  <a href="#installer">Installer</a> · <a href="#fonctions">Fonctions</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
+  <a href="#comment-jouer">Comment jouer</a> · <a href="#fonctions">Fonctions</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
   <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> ·
   <a href="#soutenir-ie-recomp">Soutenir</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#crédits">Crédits</a>
@@ -41,18 +41,32 @@
   <br><sub>Reprends ta partie là où tu l'as laissée.</sub>
 </p>
 
-## Installer
+## Comment jouer
 
-**[Télécharger IE Recomp pour Windows →](https://github.com/NassCT/ie-recomp/releases/latest)**
+**Ce qu'il te faut** : ta propre copie de la cartouche DS française, en fichier `.nds` (zippé, ça marche aussi pour les archives ci-dessous). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé.
 
-1. **Lance l'installateur** (`IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` sur la page de la version). Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur.
-2. **Ouvre Inazuma Eleven Recomp** depuis le menu Démarrer. Au premier lancement, il télécharge le kit du jeu (quelques Mo).
-3. **Donne ta cartouche** : le fichier `.nds` d'*Inazuma Eleven 2* en version française. Glisse-le sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie et construit le jeu ; ton fichier ne bouge pas.
-4. **Joue** : « Nouvelle partie », ou importe ta sauvegarde (`.sav`).
+| Jeu | Cartouche (code du jeu) |
+| --- | --- |
+| *Inazuma Eleven 2 : Tempête de Feu* | française, `BEEF` |
+| *Inazuma Eleven 2 : Tempête de Glace* | française, `BEBF` |
+| *Inazuma Eleven* | française, `YEEF` |
 
-<sub>Fichiers : `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installateur) · `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (le launcher seul, sans installation) · `IE-Recomp-Launcher-<version>-SHA256.txt` (sommes de contrôle)</sub>
+**Où le trouver**
 
-Les mises à jour se font en un clic sur **Mettre à jour**, pour le launcher comme pour le jeu. Chaque fichier est vérifié (SHA-256) avant d'être installé.
+- **[Les versions sur GitHub](https://github.com/NassCT/ie-recomp/releases/latest)**, la page officielle :
+  - Windows : `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installateur, se met à jour tout seul), ou `IE-Recomp-<version>-Windows-x64.zip` (portable : dézippe où tu veux, lance `IE-Recomp.exe`) ;
+  - Linux : `IE-Recomp-<version>-Linux-x64.AppImage`, ou le même dossier en `IE-Recomp-<version>-Linux-x64.tar.xz` (lance `AppRun`).
+- **[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)**, des lanceurs qui installent les recompilations et les tiennent à jour (IE Recomp leur est proposé). Ils installent l'archive portable, demandent ta cartouche, construisent le jeu une fois et le lancent ; les mises à jour viennent d'eux.
+
+**Étapes** (installateur ou archive portable)
+
+1. **Lance Inazuma Eleven Recomp.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur. Le launcher de l'installateur télécharge le kit du jeu au premier lancement (quelques Mo) ; les archives l'ont déjà.
+2. **Donne ta cartouche** : glisse le fichier `.nds` sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie et construit le jeu pour ton PC, en quelques minutes la première fois ; ton fichier ne bouge pas. Sous Windows, il télécharge une fois le compilateur (environ 190 Mo) ; sous Linux, il utilise le compilateur C++ du système (`g++` ou `clang++`).
+3. **Joue** : « Nouvelle partie », ou importe ta sauvegarde (`.sav`).
+
+<sub>Autres fichiers d'une version : `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (le launcher seul) · `IE-Recomp-Launcher-<version>-SHA256.txt` (sommes de contrôle)</sub>
+
+Les mises à jour se font en un clic sur **Mettre à jour**, pour le launcher comme pour le jeu. Chaque fichier est vérifié (SHA-256) avant d'être installé. Installé par Quiver Launcher ou RecompLauncher, IE Recomp ne se met jamais à jour lui-même et range tout dans le dossier de données de ce lanceur (Paramètres › Mises à jour l'indique).
 
 ## Fonctions
 
@@ -100,8 +114,8 @@ Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
 
 | Système | État |
 | --- | --- |
-| **Windows 10 / 11** | ✅ Installateur |
-| **Linux** | 🔧 Kit du jeu prêt ; le launcher se construit depuis les sources ([développement](../development.md)) |
+| **Windows 10 / 11** | ✅ Installateur, archive portable |
+| **Linux** | 🧪 AppImage et archive à partir de la prochaine version (pas encore essayées par des joueurs) |
 | **macOS** | 🔜 Plus tard |
 
 Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le sur [Discord](https://discord.gg/f9UvJyygQt).
@@ -126,6 +140,8 @@ Tes données sont gardées à part du launcher : une réinstallation n'en perd a
 | réglages, `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | captures d'écran | `Images\IE Recomp` | `~/Pictures/IE Recomp` |
 | la cartouche copiée, le kit, le jeu préparé | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+
+Installé par Quiver Launcher ou RecompLauncher, tout (sauvegardes, réglages, mods, captures, journaux, la cartouche copiée et le jeu préparé) est dans le dossier de données de ce lanceur pour le jeu (`recompdata`), et le kit est celui de l'archive.
 
 Pour désinstaller : Paramètres de Windows, Applications, « Inazuma Eleven Recomp », Désinstaller. Tes sauvegardes, réglages et captures restent.
 

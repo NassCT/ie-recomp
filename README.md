@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Download</b></a> ·
-  <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#why-ie-recomp">Why IE Recomp</a> ·
+  <a href="#how-to-play">How to play</a> · <a href="#features">Features</a> · <a href="#why-ie-recomp">Why IE Recomp</a> ·
   <a href="docs/player-guide.md">Guide</a> · <a href="docs/faq.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Report a problem</a> ·
   <a href="#support-ie-recomp">Support</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#credits">Credits</a>
@@ -41,18 +41,32 @@
   <br><sub>Pick up your game where you left it.</sub>
 </p>
 
-## Install
+## How to play
 
-**[Download IE Recomp for Windows →](https://github.com/NassCT/ie-recomp/releases/latest)**
+**What you need**: your own dump of the French DS cartridge, as an `.nds` file (zipped is fine for the archives below). No game file comes with IE Recomp, and none is downloaded.
 
-1. **Run the installer** (`IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` on the release page). Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed.
-2. **Open Inazuma Eleven Recomp** from the Start menu. At first launch it downloads the game kit (a few MB).
-3. **Give your cartridge**: the `.nds` file of the French *Inazuma Eleven 2*. Drag it onto the window or click "Choose the cartridge". The launcher checks it and builds the game; your file does not move.
-4. **Play**: "New game", or import your save (`.sav`).
+| Game | Cartridge (game code) |
+| --- | --- |
+| *Inazuma Eleven 2: Tempête de Feu* (Fire Storm) | French, `BEEF` |
+| *Inazuma Eleven 2: Tempête de Glace* (Blizzard) | French, `BEBF` |
+| *Inazuma Eleven* | French, `YEEF` |
 
-<sub>Files: `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installer) · `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (launcher alone, no install) · `IE-Recomp-Launcher-<version>-SHA256.txt` (checksums)</sub>
+**Where to get it**
 
-Updates come with one click on **Update**, for the launcher and the game. Every file is checked (SHA-256) before it is installed.
+- **[GitHub releases](https://github.com/NassCT/ie-recomp/releases/latest)**, the official page:
+  - Windows: `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installer, updates itself), or `IE-Recomp-<version>-Windows-x64.zip` (portable: unzip anywhere, start `IE-Recomp.exe`);
+  - Linux: `IE-Recomp-<version>-Linux-x64.AppImage`, or the same folder as `IE-Recomp-<version>-Linux-x64.tar.xz` (start `AppRun`).
+- **[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)**, game launchers that install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, ask for your cartridge, build the game once and start it; updates come from them.
+
+**Steps** (installer or portable archive)
+
+1. **Start Inazuma Eleven Recomp.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed. The installer's launcher downloads the game kit at first launch (a few MB); the archives already have it.
+2. **Give your cartridge**: drag the `.nds` file onto the window or click "Choose the cartridge". The launcher checks it and builds the game for your PC, in a few minutes the first time; your file does not move. On Windows it downloads the compiler once (about 190 MB); on Linux it uses the system's C++ compiler (`g++` or `clang++`).
+3. **Play**: "New game", or import your save (`.sav`).
+
+<sub>Other files of a release: `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (the launcher alone) · `IE-Recomp-Launcher-<version>-SHA256.txt` (checksums)</sub>
+
+Updates come with one click on **Update**, for the launcher and the game. Every file is checked (SHA-256) before it is installed. Installed by Quiver Launcher or RecompLauncher, IE Recomp never updates itself and keeps everything in that launcher's data folder (Settings › Updates says so).
 
 ## Features
 
@@ -100,8 +114,8 @@ What you get compared with the game on a DS or in an emulator:
 
 | System | State |
 | --- | --- |
-| **Windows 10 / 11** | ✅ Installer |
-| **Linux** | 🔧 Game kit ready; build the launcher from source ([development](docs/development.md)) |
+| **Windows 10 / 11** | ✅ Installer, portable archive |
+| **Linux** | 🧪 AppImage and archive from the next release (not tried by players yet) |
 | **macOS** | 🔜 Later |
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/f9UvJyygQt).
@@ -126,6 +140,8 @@ Your data is kept apart from the launcher, so a reinstall loses none of it.
 | settings, `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | screenshots | `Pictures\IE Recomp` | `~/Pictures/IE Recomp` |
 | the copied cartridge, the kit, the prepared game | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+
+Installed by Quiver Launcher or RecompLauncher, everything (saves, settings, mods, screenshots, logs, the copied cartridge and the prepared game) is in that launcher's data folder for the game (`recompdata`), and its kit is the one in the archive.
 
 To uninstall: Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your saves, settings and screenshots stay.
 

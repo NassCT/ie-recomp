@@ -74,6 +74,49 @@ Each version of IE2 names the player's files after its English name; the executa
 
 Older launchers and games used `ie2.*` (and `art/`) and `ie2glace.*`. At each start, `src-tauri/src/rename.rs` renames what it finds under an old name, in the system folders or the `IE_RECOMP_DIR` folder: it never overwrites a file (an old file whose new name is taken stays as it is), never deletes one, makes `[game] save` follow a renamed save, and writes what it did to `logs/rename.log`. Old screenshots keep their names. The game itself, which can be started without the launcher, reads a file under its old name while the new one is missing. A kit whose game still reads `ie2.ini` (its `game.txt` has no `versions=` line) is given `NTR_CONFIG` pointing at the version's settings file.
 
+## Game catalogs (Quiver Launcher, RecompLauncher)
+
+Both catalogs install a **portable archive** from the public releases and read `recomplauncher.json` beside the program ([RecompLauncher's format](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md), which Quiver Launcher reads too). The repository's copy, at its root, is put in every archive by the release workflow; `cargo test --lib` (`cli::tests::manifest_matches`) checks it against the program, and it validates against the official schema:
+
+```bash
+python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.request.urlopen('https://recomplauncher.com/schema/recomplauncher.json')); jsonschema.validate(json.load(open('recomplauncher.json')), s); print('ok')"
+```
+
+**The archives** (`.github/workflows/version.yml`, `scripts/catalog-package.sh`), in each `launcher-vX.Y.Z` release beside the installer and the single file, which older launchers still update from:
+
+| File | Contents |
+|---|---|
+| `IE-Recomp-X.Y.Z-Windows-x64.zip` | `IE-Recomp.exe` (the launcher), `sdk/` (the Windows game kit of the latest `game-v*` release), `recomplauncher.json` |
+| `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, with `sdk/` (the Linux kit) and `recomplauncher.json` at its root |
+| `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` | The same AppImage, unpacked (`AppRun`, `usr/`, `sdk/`, `recomplauncher.json`) |
+
+The names never contain "Launcher" (the catalogs' pattern is `IE-Recomp-*-Windows-x64.zip`, which must not take `IE-Recomp-Launcher-…-Setup.exe`) and only the version changes. The kit inside is the one published when the launcher release is built: a new kit alone reaches catalog players with the next launcher release. To make an archive by hand: `scripts/catalog-package.sh kit windows build-kit`, then `scripts/catalog-package.sh windows 0.1.31 <ie2-launcher.exe> build-kit/sdk out`.
+
+**The command line** (`src-tauri/src/cli.rs`): one program, as the catalogs ask.
+
+```bash
+IE-Recomp --prepare --data <dir> --ie2firestorm=<.nds or .zip> [--ie2blizzard=…] [--ie1=…] [--dry-run]
+IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
+IE-Recomp --help
+```
+
+- `--prepare` builds the versions given (none: those whose cartridge copy is kept) exactly like the window's first launch (`prepare.rs`), without a window and with the kit in the archive. It prints `progress <0..1> <text>` lines (`progress 1 Already built` when the same cartridge is already built with this kit), `wrong-input <id> <reason>` for a cartridge that is not the one asked for (exit code 2: the catalog asks for that file again), and on any other failure the log's path then the reason on stderr (exit code 1; 3: a mistake on the command line). It removes `game/prepared.txt` before it builds and writes it at the end: the manifest's `done`. `--dry-run` checks the kit and the cartridges' headers and says what it would build.
+- `--play` starts the version's game with the save played last (or a new one), like the window's Play, waits for it and exits with its code (4: not built yet, explained by `exit_codes`).
+- Without `--prepare` or `--play`, the window opens (Quiver's "open the game's own launcher"), on the same data folder when `--data` is given.
+- On Windows the launcher is a GUI program: the catalogs read its output through the pipes it inherits; started from a terminal, it attaches to that terminal's console.
+
+**Managed mode** (`src-tauri/src/catalog.rs`): with `RECOMPLAUNCHER=1`, `RECOMPLAUNCHER_DATA` or `--data`, the launcher never asks GitHub for updates nor downloads a kit (`updates.managed`), takes the kit in the archive (`sdk/` beside the program or at the AppImage's root), writes everything in the data folder (`Paths::catalog`: settings, saves, mods, screenshots, logs, `cartridge/`, `game/`, the web view's `webview/`), and Settings › Updates says "Managed by RecompLauncher" (or "by your game launcher" for Quiver, which does not say its name). In the browser, `?managed=1` shows that page. The one download left is the Windows compiler (`toolchain.txt` of the kit, about 190 MB, once, into the data folder), with `progress` lines.
+
+**Try it as a catalog does** (Linux, with a kit and your cartridge):
+
+```bash
+mkdir -p /tmp/ie && cd /tmp/ie && cp <ie2-launcher> ie-recomp && cp -R <kit> sdk && cp <repo>/recomplauncher.json .
+RECOMPLAUNCHER=1 ./ie-recomp --prepare --data /tmp/ie/recompdata --ie2firestorm=<cartridge.nds>
+RECOMPLAUNCHER=1 ./ie-recomp --play --data /tmp/ie/recompdata --game=ie2firestorm
+```
+
+Then try the release in the catalogs themselves before submitting: RecompLauncher, Settings › Developers › Developer tools › "Add a build"; Quiver Launcher, "From a git repository". The catalog icon is `packaging/icon-512.png` (the launcher's own icon, 512×512).
+
 ## Check
 
 ```bash
@@ -93,7 +136,8 @@ npm run tauri build   # full application and its installer (NSIS on Windows)
 | `src/pages/` | One page per tab |
 | `src/i18n/` | The translations: one JSON file per language in `locales/` |
 | `src/data/` | The data types, access to the Rust side and the browser examples |
-| `src-tauri/` | The Rust side: folders, saves, game preparation (`prepare.rs`), updates (`updates.rs`) |
+| `src-tauri/` | The Rust side: folders, saves, game preparation (`prepare.rs`), updates (`updates.rs`), the catalogs' command line (`cli.rs`, `catalog.rs`) |
+| `recomplauncher.json`, `packaging/`, `scripts/catalog-package.sh` | What the game catalogs read, their icon, and their archives |
 | `scripts/check-i18n.mjs` | The translation check |
 | `scripts/licenses.mjs` | `npm run licenses`: rewrites `src/data/licenses.json` (Settings › Credits) from `cargo metadata` and `node_modules`; run it after changing a dependency |
 
