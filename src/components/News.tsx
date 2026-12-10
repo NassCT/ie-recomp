@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Act, Bar, Sk } from "./ui";
-import { newer, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
+import { newer, openLink, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
 import { notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
 
@@ -85,7 +85,12 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
             {status.error && <p className="msg-err">{errorText(status.error, t)}</p>}
             {kit && <Notes title={t("update.target.kit")} v={status.kit} />}
             {launcher && <Notes title={t("update.target.launcher")} v={status.launcher} />}
-            {!kit && !launcher && !status.error && (
+            {/* A portable copy never looks: no "up to date", only where new versions are. */}
+            {status.portable && (
+              <div className="upd-ok"><Icon name="info" /><div><b>{t("settings.updates.portable")}</b>
+                <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
+            )}
+            {!kit && !launcher && !status.error && !status.portable && (
               <>
                 <div className="upd-ok"><Icon name="check" /><div><b>{t("update.upToDate")}</b>
                   <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
@@ -100,7 +105,9 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
           </>}
       </div>
       <div className="ft">
-        {kit || launcher
+        {status?.portable
+          ? <Sk size="lg" icon="globe" onClick={() => openLink("releases").catch(() => {})}>{t("settings.updates.releases")}</Sk>
+          : kit || launcher
           ? <Act compact icon="refresh" busy={!!running} label={t(running ? "update.running" : "news.update")} onClick={onUpdate} />
           : <Sk size="lg" icon="refresh" onClick={onCheck}>{t(checking ? "update.checking" : "update.check")}</Sk>}
         <Sk size="lg" onClick={onClose}>{t(kit || launcher ? "news.later" : "app.close")}</Sk>

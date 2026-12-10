@@ -631,6 +631,8 @@ struct UpdateStatus {
     error: Option<String>,
     /// Installed by a game catalog (catalog.rs): its name, or "" when it does not say it.
     managed: Option<String>,
+    /// A portable copy (updates.rs, `portable`): it never updates itself nor asks GitHub.
+    portable: bool,
 }
 
 /// The installed versions and the latest published ones (a single request to GitHub, no account).
@@ -643,6 +645,11 @@ async fn update_status() -> UpdateStatus {
         st.kit.current = prepare::Sdk::open(prepare::sdk_dir(&d)).map(|s| s.version);
         if let Some(by) = catalog::managed_by() {
             st.managed = Some(by.to_string());
+            return st;
+        }
+        // A portable copy: no request at all, the player downloads new versions by hand.
+        if updates::portable() {
+            st.portable = true;
             return st;
         }
         match updates::releases() {
@@ -769,12 +776,14 @@ fn open_folder(name: String) -> Result<(), String> {
     }
 }
 
-/// Opens one of the project's pages in the browser: `discord` (the community server). Only known
-/// names, so the interface cannot open any address.
+/// Opens one of the project's pages in the browser: `discord` (the community server) or
+/// `releases` (the published versions, for the portable copies). Only known names, so the
+/// interface cannot open any address.
 #[tauri::command]
 fn open_link(name: String) -> Result<(), String> {
     let url = match name.as_str() {
         "discord" => discord::INVITE,
+        "releases" => updates::RELEASES_PAGE,
         _ => return Err(fail("links.unknown").with("name", name).into()),
     };
     let mut cmd = if cfg!(windows) {
@@ -805,6 +814,8 @@ pub fn run() {
             }
             window.build()?;
             updates::cleanup_old_exe(&dirs());
+            // A portable copy says so in the log at startup (it never updates itself).
+            let _ = updates::portable();
             // The files of older versions get their version's name (rename.rs), before anything
             // reads them.
             rename::at_startup(&dirs());

@@ -356,7 +356,10 @@
       "devKitHint": "Installé depuis IE_RECOMP_DEV_KIT : le kit n’est pas mis à jour depuis GitHub",
       "managed": "Géré par votre lanceur de jeux",
       "managedBy": "Géré par {{name}}",
-      "managedHint": "Installé depuis Quiver Launcher ou RecompLauncher : les mises à jour viennent de lui, et tout est rangé dans son dossier de données."
+      "managedHint": "Installé depuis Quiver Launcher ou RecompLauncher : les mises à jour viennent de lui, et tout est rangé dans son dossier de données.",
+      "portable": "Version portable : les mises à jour sont désactivées. Téléchargez la nouvelle version depuis la page des versions.",
+      "portableHint": "Cette copie n'est pas installée : elle ne se met jamais à jour et ne cherche pas de nouvelle version.",
+      "releases": "Page des versions"
     },
     "language": {
       "name": "Langue",
@@ -904,6 +907,7 @@
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
       "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}",
       "managed": "Cette copie est mise à jour par le lanceur de jeux qui l'a installée",
+      "portable": "Cette copie portable ne se met pas à jour : téléchargez la nouvelle version depuis la page des versions",
       "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
       "devKitMissing": "Le kit de développement est introuvable : {{path}}",
       "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}"

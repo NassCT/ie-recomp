@@ -85,7 +85,8 @@ jobs:
           N="IE-Recomp-Launcher-$V"
           mkdir version
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "version/$N-Windows-x64-Setup.exe"
-          # The single file: launchers without the installer update with it.
+          # The single file: a portable copy, which never updates itself (updates.rs, "portable");
+          # launchers up to 0.1.30 without the installer still update to it once.
           cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
           # The catalogs' archive: IE-Recomp.exe, sdk/, recomplauncher.json (no "Launcher" in the name).
           scripts/catalog-package.sh windows "$V" src-tauri/target/release/ie2-launcher.exe build-kit/sdk version
