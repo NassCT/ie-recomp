@@ -26,14 +26,13 @@
     },
     {
       "id": "ie1",
-      "label": "Your Inazuma Eleven cartridge dump (.nds, or zipped): French (YEEF), European (YEEP), Italian (YEEI) or Japanese (YEEJ) release.",
+      "label": "Your Inazuma Eleven cartridge dump (.nds, or zipped): French (YEEF), European (YEEP) or Italian (YEEI) release.",
       "formats": [{ "type": "file", "extensions": ["nds", "zip"] }],
-      "check": { "ids": ["YEEF", "YEEP", "YEEI", "YEEJ"] },
+      "check": { "ids": ["YEEF", "YEEP", "YEEI"] },
       "dumps": [
         { "name": "France", "size": 268435456, "crc32": "1ab39bca" },
         { "name": "Europe", "size": 268435456, "crc32": "c18c1468" },
-        { "name": "Italy", "size": 268435456, "crc32": "40734946" },
-        { "name": "Japan", "size": 134217728, "crc32": "edcfa217" }
+        { "name": "Italy", "size": 268435456, "crc32": "40734946" }
       ]
     }
   ],

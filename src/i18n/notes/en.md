@@ -7,7 +7,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 ## 0.1.31
 
 ### Added
-- **Every region of your cartridge**: the European Inazuma Eleven 2 Firestorm and Blizzard, and the European, Italian and Japanese Inazuma Eleven are now recognised and kept, each as its own version beside the French ones. They become playable as soon as the game kit builds their region; the game menu says when one is waiting.
+- **Every region of your cartridge**: the European Inazuma Eleven 2 Firestorm and Blizzard, and the European and Italian Inazuma Eleven are now recognised and kept, each as its own version beside the French ones. They become playable as soon as the game kit builds their region; the game menu says when one is waiting. The Japanese Inazuma Eleven is recognised but not supported yet.
 - **Region badges**: a small FR, EU, IT or JP badge next to the game's name says which cartridge you are playing, on the home page, in the saves, gallery, mods, music and search.
 - **Italian and Japanese**: the launcher now speaks Italian and Japanese too, and starts in your system's language when it is English, French, Italian or Japanese.
 

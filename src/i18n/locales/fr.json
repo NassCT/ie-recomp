@@ -528,7 +528,7 @@
   },
   "prep": {
     "welcome": "Bienvenue dans IE Recomp",
-    "intro": "Pour jouer, il faut ta propre cartouche d’Inazuma Eleven 2 (Tempête de Feu, Tempête de Glace) ou d’Inazuma Eleven : française, européenne, italienne ou japonaise. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
+    "intro": "Pour jouer, il faut ta propre cartouche d’Inazuma Eleven 2 (Tempête de Feu, Tempête de Glace) ou d’Inazuma Eleven : française, européenne ou italienne. Le launcher en fait une copie dans ton dossier, puis fabrique le jeu pour ton PC. Ton fichier d’origine ne bouge pas.",
     "missingTitle": "Cartouche introuvable",
     "missing": "La copie de ta cartouche n’est plus dans ton dossier. Redonne-la : tes sauvegardes, mods et captures n’ont pas bougé.",
     "drop": "Dépose ta cartouche ici",
@@ -870,6 +870,7 @@
       "notNds": "Ce fichier n’est pas une cartouche de DS (.nds)",
       "wrongGame": "Ce n’est ni Inazuma Eleven 2 (Tempête de Feu, Tempête de Glace), ni Inazuma Eleven (cartouche « {{name}} », code {{code}})",
       "otherVersion": "Cette cartouche est {{given}}, pas {{wanted}}. Donne ta cartouche {{wanted}}, ou choisis {{given}} dans le menu du jeu en haut.",
+      "notSupported": "C’est {{title}} ({{region}}, {{code}}) : le launcher la reconnaît, mais cette cartouche n’est pas encore prise en charge",
       "modified": "Cette cartouche est une version modifiée ({{variant}}) qui n’est pas encore prise en charge",
       "unknown": "Cette copie de cartouche n’est pas reconnue (elle a peut-être été modifiée, ou mal copiée). SHA-1 : {{sha1}}, attendu : {{expected}}",
       "badSha1": "SHA-1 invalide",

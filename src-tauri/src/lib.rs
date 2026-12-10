@@ -114,6 +114,8 @@ fn versions() -> Vec<VersionInfo> {
     let current = game::version().code;
     cartridge::versions()
         .iter()
+        // Only the versions whose cartridge the launcher takes (not YEEJ, recognised only).
+        .filter(|v| cartridge::supported(v))
         .map(|v| VersionInfo {
             code: v.code,
             id: v.id,

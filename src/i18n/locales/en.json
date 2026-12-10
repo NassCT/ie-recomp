@@ -528,7 +528,7 @@
   },
   "prep": {
     "welcome": "Welcome to IE Recomp",
-    "intro": "To play, you need your own Inazuma Eleven 2 (Fire Storm, Blizzard) or Inazuma Eleven cartridge: French, European, Italian or Japanese. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
+    "intro": "To play, you need your own Inazuma Eleven 2 (Fire Storm, Blizzard) or Inazuma Eleven cartridge: French, European or Italian. The launcher copies it into your folder, then builds the game for your PC. Your original file stays where it is.",
     "missingTitle": "Cartridge not found",
     "missing": "The copy of your cartridge is no longer in your folder. Give it again: your saves, mods and screenshots are untouched.",
     "drop": "Drop your cartridge here",
@@ -870,6 +870,7 @@
       "notNds": "This file is not a DS cartridge (.nds)",
       "wrongGame": "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{{name}}”, code {{code}})",
       "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
+      "notSupported": "This is {{title}} ({{region}}, {{code}}): the launcher recognises it, but this cartridge is not supported yet",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
       "unknown": "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",

@@ -103,7 +103,8 @@ pub const KNOWN: &[Known] = &[
     known("7fd6dfbd3821b17e0f8dbbf0bcea151c659d2b52", 268_435_456, "retail", "FRA", "YEEF"),
     known("d55169c0b93d26b4037379d3b81a61b5404945e5", 268_435_456, "retail", "EUR", "YEEP"),
     known("c9208e3548a690bf74a481c4eaad61277fe862e5", 268_435_456, "retail", "ITA", "YEEI"),
-    known("e74f1ccb2e948dea1f094a89df6247ce4fd631da", 134_217_728, "retail", "JPN", "YEEJ"),
+    // Recognised, not supported yet: no game of the engine plays the Japanese cartridge.
+    Known { sha1: "e74f1ccb2e948dea1f094a89df6247ce4fd631da", size: 134_217_728, variant: "retail", region: "JPN", supported: false, code: "YEEJ" },
 ];
 
 /// The versions and dumps in use: `BUILTIN` and `KNOWN`, with what the kit adds (`load_kit`).
@@ -117,6 +118,14 @@ pub fn versions() -> &'static [Version] {
 /// Every dump the launcher recognises.
 pub fn known_dumps() -> &'static [Known] {
     REGISTRY.read().ok().and_then(|r| r.map(|r| r.1)).unwrap_or(KNOWN)
+}
+
+/// The launcher takes this version's cartridge: one of its dumps is supported (a version the kit
+/// added without dumps is too). The Japanese Inazuma Eleven (YEEJ) is recognised but not
+/// supported until a kit's dumps.json lists its dump as supported: it is not offered.
+pub fn supported(v: &Version) -> bool {
+    let mut dumps = known_dumps().iter().filter(|k| k.code == v.code).peekable();
+    dumps.peek().is_none() || dumps.any(|k| k.supported)
 }
 
 pub fn version_of(code: &str) -> Option<&'static Version> {
@@ -230,7 +239,11 @@ fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
                 Some(f) => f.2 = Some(d),
                 None => found.push((code.to_string(), stem, Some(d))),
             }
-            if let (Some(sha1), false) = (d["sha1"].as_str(), dumps.iter().any(|k| d["sha1"].as_str() == Some(k.sha1))) {
+            // A dump the launcher knows takes the kit's word on its support (the kit that plays
+            // the Japanese cartridge lists it as supported).
+            if let Some(k) = dumps.iter_mut().find(|k| d["sha1"].as_str() == Some(k.sha1)) {
+                k.supported = d["supported"].as_bool().unwrap_or(true);
+            } else if let Some(sha1) = d["sha1"].as_str() {
                 let variant = leak(d["variant"].as_str().unwrap_or("retail"));
                 let region = leak(d["region"].as_str().unwrap_or_default());
                 dumps.push(Known { sha1: leak(sha1), size: d["size"].as_u64().unwrap_or(0), variant, region, supported: d["supported"].as_bool().unwrap_or(true), code: leak(code) });
@@ -340,6 +353,11 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
     let dumps = known_dumps();
     match dumps.iter().find(|k| k.sha1 == sha1) {
         Some(k) if k.supported => Ok(Checked { sha1, region: k.region.into(), code: k.code.into() }),
+        // A cartridge the launcher knows, of a region no game plays yet.
+        Some(k) if version_of(k.code).is_some_and(|v| !supported(v)) => {
+            let v = version_of(k.code).unwrap();
+            Err(fail("cartridge.notSupported").with("title", v.title).with("region", v.region).with("code", v.code).into())
+        }
         Some(k) => Err(fail("cartridge.modified").with("variant", k.variant).into()),
         None => {
             // The dump expected for this game code (another region's code: its own).
@@ -510,6 +528,23 @@ mod tests {
         }
         assert_eq!(same_config(version_of("BEBP").unwrap()).map(|v| v.code).collect::<Vec<_>>(), ["BEEP", "BEBP"]);
         assert_eq!(KNOWN.iter().find(|k| k.code == "YEEJ").map(|k| k.size), Some(134_217_728));
+    }
+
+    /// The Japanese cartridge is recognised, not supported, until a kit lists its dump as supported.
+    #[test]
+    fn japanese_not_supported() {
+        assert!(!supported(version_of("YEEJ").unwrap()));
+        assert!(["BEEF", "BEBF", "BEEP", "BEBP", "YEEF", "YEEP", "YEEI"].iter().all(|c| supported(version_of(c).unwrap())));
+        let d = std::env::temp_dir().join(format!("ie-kit-jp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("games/ie1jp")).unwrap();
+        std::fs::write(d.join("game.txt"), "game=ie2fr\nstem=ie2\ngames=ie1jp\n").unwrap();
+        std::fs::write(d.join("games/ie1jp/game.txt"), "game=ie1jp\nstem=ie1jp\nversions=YEEJ:ie1jp\n").unwrap();
+        std::fs::write(d.join("games/ie1jp/dumps.json"), r#"{"short_name": "ie1jp", "dumps": [{"variant": "retail", "region": "JPN", "game_code": "YEEJ", "stem": "ie1jp", "sha1": "e74f1ccb2e948dea1f094a89df6247ce4fd631da", "size": 134217728}]}"#).unwrap();
+        let (v, k) = merge_kit(&d);
+        assert_eq!(v, BUILTIN.to_vec());
+        assert!(k.iter().find(|x| x.code == "YEEJ").unwrap().supported);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     /// A kit's game.txt and dumps.json: renamed files, a new region, new dumps.

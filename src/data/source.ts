@@ -401,7 +401,7 @@ interface VersionInfo {
 }
 const versionArt: Record<string, Game["art"]> = { fire: "a18", ice: "a05", fireEu: "a18", iceEu: "a05", ie1: "a12", ie1Eu: "a12", ie1It: "a12", ie1Jp: "a12" };
 /** In the browser, `?game=ie1` shows Inazuma Eleven 1 as the game played (its editor's music);
- *  `?game=<code>` (BEEP, YEEJ...) any other version. */
+ *  `?game=<code>` (BEEP, YEEI...) any other version. */
 const mockGameParam = typeof location !== "undefined" ? new URLSearchParams(location.search).get("game") : null;
 const mockCode = mockGameParam === "ie1" ? "YEEF" : mockGameParam?.toUpperCase();
 const mockIe1 = mockCode?.startsWith("YEE") ?? false;

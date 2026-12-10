@@ -14,7 +14,7 @@ Gratis, senza account. Non viene inviato nulla da nessuna parte, a parte ciò ch
 Nella tua cartuccia: IE Recomp non fornisce alcun dato del gioco e non scarica mai il gioco. Ti serve il file `.nds` di una cartuccia supportata (vedi la domanda successiva), creato da una cartuccia che possiedi.
 
 ### Quali versioni funzionano?
-Giocabili oggi: *Inazuma Eleven 2* francese (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) e *Inazuma Eleven* francese (`YEEF`). Riconosciute e conservate, giocabili appena il kit di gioco costruisce la loro regione: *Inazuma Eleven 2: Firestorm* e *Blizzard* europee (`BEEP`, `BEBP`) e *Inazuma Eleven* europea, italiana e giapponese (`YEEP`, `YEEI`, `YEEJ`). Il launcher controlla il file e ti dice di quale gioco e regione si tratta. Gli altri giochi arriveranno più avanti.
+Giocabili oggi: *Inazuma Eleven 2* francese (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) e *Inazuma Eleven* francese (`YEEF`). Riconosciute e conservate, giocabili appena il kit di gioco costruisce la loro regione: *Inazuma Eleven 2: Firestorm* e *Blizzard* europee (`BEEP`, `BEBP`) e *Inazuma Eleven* europea e italiana (`YEEP`, `YEEI`). L’*Inazuma Eleven* giapponese (`YEEJ`) è riconosciuto ma non ancora supportato. Il launcher controlla il file e ti dice di quale gioco e regione si tratta. Gli altri giochi arriveranno più avanti.
 
 ### In quali lingue è il launcher?
 Inglese, francese, italiano e giapponese: al primo avvio prende la lingua del tuo sistema se è una di queste, altrimenti l’inglese (Impostazioni › Lingua la cambia). Le traduzioni italiana e giapponese accolgono volentieri le correzioni di chi parla queste lingue.

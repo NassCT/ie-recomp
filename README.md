@@ -51,7 +51,7 @@
 | --- | --- |
 | *Inazuma Eleven 2: Firestorm* | French *Tempête de Feu* `BEEF`, European `BEEP` |
 | *Inazuma Eleven 2: Blizzard* | French *Tempête de Glace* `BEBF`, European `BEBP` |
-| *Inazuma Eleven* | French `YEEF`, European `YEEP`, Italian `YEEI`, Japanese *イナズマイレブン* `YEEJ` |
+| *Inazuma Eleven* | French `YEEF`, European `YEEP`, Italian `YEEI` (the Japanese *イナズマイレブン* `YEEJ` is recognised, not supported yet) |
 
 The French cartridges are fully supported. The others are recognised and kept today; each one becomes playable as soon as the game kit builds its region (the launcher says so in the game menu ("waits for its game kit") and builds it by itself after the update). Their save editor and editor stay read only until their layout is checked.
 
@@ -60,7 +60,7 @@ The French cartridges are fully supported. The others are recognised and kept to
 3. **Give your cartridge**: drag the `.nds` file onto the window or click "Choose the cartridge". The launcher checks it (size and SHA-1), copies it into its own folder and builds the game for your PC; your file stays where it is. The first time takes a few minutes: on Windows the launcher downloads the compiler once (about 190 MB); on Linux it uses the system's C++ compiler (`g++` or `clang++`).
 4. **Play**: "New game", "Continue", or import a save (`.sav`) from your DS or an emulator.
 
-Each game, version and region has its own saves, settings, mods and screenshots: switch between them with the **Game** menu at the top. The European cartridges read each other's saves; the Japanese one has its own.
+Each game, version and region has its own saves, settings, mods and screenshots: switch between them with the **Game** menu at the top. The European and Italian cartridges of a game read each other's saves.
 
 ## The launcher
 
@@ -115,7 +115,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region (its header says which); to keep several regions, each also has its own option (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`, `--ie1jp`). `--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
+`--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region (its header says which); to keep several regions, each also has its own option (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`). `--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
 
 ## Why IE Recomp
 
@@ -141,7 +141,8 @@ What you get compared with the game on a DS or in an emulator:
 | **Inazuma Eleven 2: Blizzard** | French (`BEBF`) | ✅ Playable (same game code as Fire Storm). |
 | **Inazuma Eleven** | French (`YEEF`) | 🧪 Recognised and prepared like IE2, with its own saves, settings, mods and pictures; needs game kit 0.1.60 or later. The save editor does not edit IE1 saves yet. |
 | **Inazuma Eleven 2: Firestorm, Blizzard** | European (`BEEP`, `BEBP`) | 🧪 Recognised and kept; playable once the game kit builds the European version. Editors read only. |
-| **Inazuma Eleven** | European, Italian, Japanese (`YEEP`, `YEEI`, `YEEJ`) | 🧪 Recognised and kept; playable once the game kit builds each region. Editors read only. |
+| **Inazuma Eleven** | European, Italian (`YEEP`, `YEEI`) | 🧪 Recognised and kept; playable once the game kit builds each region. Editors read only. |
+| **Inazuma Eleven** | Japanese (`YEEJ`) | ⛔ Recognised, not supported yet: the launcher says so and does not keep it. |
 | Other *Inazuma Eleven* games | | 🔜 Later |
 
 | System | State |

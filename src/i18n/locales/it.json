@@ -528,7 +528,7 @@
   },
   "prep": {
     "welcome": "Benvenuto in IE Recomp",
-    "intro": "Per giocare ti serve la tua cartuccia di Inazuma Eleven 2 (Fire Storm, Blizzard) o di Inazuma Eleven: francese, europea, italiana o giapponese. Il launcher la copia nella tua cartella, poi costruisce il gioco per il tuo PC. Il tuo file originale resta dov’è.",
+    "intro": "Per giocare ti serve la tua cartuccia di Inazuma Eleven 2 (Fire Storm, Blizzard) o di Inazuma Eleven: francese, europea o italiana. Il launcher la copia nella tua cartella, poi costruisce il gioco per il tuo PC. Il tuo file originale resta dov’è.",
     "missingTitle": "Cartuccia non trovata",
     "missing": "La copia della tua cartuccia non è più nella tua cartella. Forniscila di nuovo: salvataggi, mod e screenshot restano intatti.",
     "drop": "Trascina qui la tua cartuccia",
@@ -870,6 +870,7 @@
       "notNds": "Questo file non è una cartuccia DS (.nds)",
       "wrongGame": "Non è né Inazuma Eleven 2 (Fire Storm, Blizzard) né Inazuma Eleven (cartuccia “{{name}}”, codice {{code}})",
       "otherVersion": "Questa cartuccia è {{given}}, non {{wanted}}. Fornisci la tua cartuccia di {{wanted}}, oppure scegli {{given}} nel menu dei giochi in alto.",
+      "notSupported": "È {{title}} ({{region}}, {{code}}): il launcher la riconosce, ma questa cartuccia non è ancora supportata",
       "modified": "Questa cartuccia è una versione modificata ({{variant}}) non ancora supportata",
       "unknown": "Questa copia della cartuccia non è riconosciuta (potrebbe essere stata modificata o copiata male). SHA-1: {{sha1}}, atteso: {{expected}}",
       "badSha1": "SHA-1 non valido",

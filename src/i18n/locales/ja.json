@@ -511,7 +511,7 @@
   },
   "prep": {
     "welcome": "IE Recomp へようこそ",
-    "intro": "プレイするには、自分で持っている Inazuma Eleven 2（Fire Storm、Blizzard）または Inazuma Eleven のカートリッジが必要です（フランス版、ヨーロッパ版、イタリア版、日本版）。ランチャーはそれをあなたのフォルダーにコピーし、PC 向けにゲームを構築します。元のファイルはそのまま残ります。",
+    "intro": "プレイするには、自分で持っている Inazuma Eleven 2（Fire Storm、Blizzard）または Inazuma Eleven のカートリッジが必要です（フランス版、ヨーロッパ版、イタリア版）。ランチャーはそれをあなたのフォルダーにコピーし、PC 向けにゲームを構築します。元のファイルはそのまま残ります。",
     "missingTitle": "カートリッジが見つかりません",
     "missing": "カートリッジのコピーがフォルダーにありません。もう一度指定してください。セーブ、MOD、スクリーンショットはそのままです。",
     "drop": "ここにカートリッジをドロップ",
@@ -848,6 +848,7 @@
       "notNds": "このファイルは DS のカートリッジ（.nds）ではありません",
       "wrongGame": "Inazuma Eleven 2（Fire Storm、Blizzard）でも Inazuma Eleven でもありません（カートリッジ「{{name}}」、コード {{code}}）",
       "otherVersion": "このカートリッジは {{given}} で、{{wanted}} ではありません。{{wanted}} のカートリッジを指定するか、上部のゲームメニューで {{given}} を選んでください。",
+      "notSupported": "これは {{title}}（{{region}}、{{code}}）です。ランチャーは認識していますが、このカートリッジにはまだ対応していません",
       "modified": "このカートリッジは改変されたバージョン（{{variant}}）で、まだ対応していません",
       "unknown": "このカートリッジのダンプは認識できません（改変されているか、正しくコピーされていない可能性があります）。SHA-1: {{sha1}}、期待値: {{expected}}",
       "badSha1": "無効な SHA-1",

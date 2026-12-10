@@ -75,7 +75,7 @@ export interface Shot {
 }
 
 /** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF, BEEP,
- *  BEBP; YEEF, YEEP, YEEI, YEEJ for IE1). */
+ *  BEBP; YEEF, YEEP, YEEI for IE1). */
 export interface Game {
   id: string;
   /** Its name in the interface (`games.<id>`); a version the launcher does not know yet (added by

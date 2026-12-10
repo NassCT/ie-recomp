@@ -43,7 +43,7 @@
 | --- | --- |
 | *Inazuma Eleven 2: Firestorm* | francese *Tempête de Feu* `BEEF`, europea `BEEP` |
 | *Inazuma Eleven 2: Blizzard* | francese *Tempête de Glace* `BEBF`, europea `BEBP` |
-| *Inazuma Eleven* | francese `YEEF`, europea `YEEP`, italiana `YEEI`, giapponese *イナズマイレブン* `YEEJ` |
+| *Inazuma Eleven* | francese `YEEF`, europea `YEEP`, italiana `YEEI` (quella giapponese *イナズマイレブン* `YEEJ` è riconosciuta, non ancora supportata) |
 
 Le cartucce francesi sono supportate del tutto. Le altre sono già riconosciute e conservate; ciascuna diventa giocabile appena il kit di gioco costruisce la sua regione (il menu dei giochi lo indica, «in attesa del suo kit di gioco», e il launcher la costruisce da solo dopo l’aggiornamento). L’editor dei salvataggi e l’editor restano in sola lettura finché il loro formato non è verificato.
 
@@ -52,7 +52,7 @@ Le cartucce francesi sono supportate del tutto. Le altre sono già riconosciute 
 3. **Dai la tua cartuccia**: trascina il file `.nds` sulla finestra o fai clic su «Scegli la cartuccia». Il launcher la controlla (dimensione e SHA-1), la copia nella sua cartella e costruisce il gioco per il tuo PC; il tuo file resta dov’è. La prima volta richiede qualche minuto: su Windows il launcher scarica una volta il compilatore (circa 190 MB); su Linux usa il compilatore C++ del sistema (`g++` o `clang++`).
 4. **Gioca**: «Nuova partita», «Continua», oppure importa un salvataggio (`.sav`) dal tuo DS o da un emulatore.
 
-Ogni gioco, versione e regione ha i propri salvataggi, impostazioni, mod e screenshot: passa dall’uno all’altro con il menu **Gioco** in alto. Le cartucce europee leggono i salvataggi l’una dell’altra; quella giapponese ha i suoi.
+Ogni gioco, versione e regione ha i propri salvataggi, impostazioni, mod e screenshot: passa dall’uno all’altro con il menu **Gioco** in alto. Le cartucce europee e italiana di un gioco leggono i salvataggi l’una dell’altra.
 
 ## Il launcher
 
@@ -107,7 +107,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--ie2firestorm`, `--ie2blizzard` e `--ie1` accettano la cartuccia di quel gioco di qualsiasi regione (la sua intestazione dice quale); per tenere più regioni, ognuna ha anche la propria opzione (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`, `--ie1jp`). `--prepare` costruisce il gioco senza finestra e stampa righe di avanzamento; `--play` avvia la versione scelta con il suo ultimo salvataggio e restituisce il codice di uscita del gioco. Dettagli: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (in inglese).
+`--ie2firestorm`, `--ie2blizzard` e `--ie1` accettano la cartuccia di quel gioco di qualsiasi regione (la sua intestazione dice quale); per tenere più regioni, ognuna ha anche la propria opzione (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie1en`, `--ie1it`). `--prepare` costruisce il gioco senza finestra e stampa righe di avanzamento; `--play` avvia la versione scelta con il suo ultimo salvataggio e restituisce il codice di uscita del gioco. Dettagli: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (in inglese).
 
 ## Perché IE Recomp
 
@@ -133,7 +133,8 @@ Cosa ottieni rispetto al gioco su DS o in un emulatore:
 | **Inazuma Eleven 2: Blizzard** | francese (`BEBF`) | ✅ Giocabile (stesso codice di gioco di Fire Storm). |
 | **Inazuma Eleven** | francese (`YEEF`) | 🧪 Riconosciuto e preparato come IE2, con i propri salvataggi, impostazioni, mod e immagini; richiede il kit di gioco 0.1.60 o successivo. L’editor dei salvataggi non modifica ancora i salvataggi di IE1. |
 | **Inazuma Eleven 2: Firestorm, Blizzard** | europee (`BEEP`, `BEBP`) | 🧪 Riconosciute e conservate; giocabili quando il kit di gioco costruirà la versione europea. Editor in sola lettura. |
-| **Inazuma Eleven** | europea, italiana, giapponese (`YEEP`, `YEEI`, `YEEJ`) | 🧪 Riconosciute e conservate; giocabili quando il kit di gioco costruirà ogni regione. Editor in sola lettura. |
+| **Inazuma Eleven** | europea, italiana (`YEEP`, `YEEI`) | 🧪 Riconosciute e conservate; giocabili quando il kit di gioco costruirà ogni regione. Editor in sola lettura. |
+| **Inazuma Eleven** | giapponese (`YEEJ`) | ⛔ Riconosciuta, non ancora supportata: il launcher lo dice e non la conserva. |
 | Altri giochi di *Inazuma Eleven* | | 🔜 Più avanti |
 
 | Sistema | Stato |

@@ -12,7 +12,7 @@ Free, with no account. Nothing is sent anywhere, apart from what Discord shows i
 From your own cartridge: IE Recomp provides no game data and never downloads the game. You need the `.nds` file of a supported cartridge (see the next question), made from a cartridge you own.
 
 ### Which versions work?
-Playable today: the French *Inazuma Eleven 2* (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) and the French *Inazuma Eleven* (`YEEF`). Recognised and kept, playable as soon as the game kit builds their region: the European *Inazuma Eleven 2: Firestorm* and *Blizzard* (`BEEP`, `BEBP`) and the European, Italian and Japanese *Inazuma Eleven* (`YEEP`, `YEEI`, `YEEJ`). The launcher checks the file and tells you which game and region it is. Other games come later.
+Playable today: the French *Inazuma Eleven 2* (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) and the French *Inazuma Eleven* (`YEEF`). Recognised and kept, playable as soon as the game kit builds their region: the European *Inazuma Eleven 2: Firestorm* and *Blizzard* (`BEEP`, `BEBP`) and the European and Italian *Inazuma Eleven* (`YEEP`, `YEEI`). The Japanese *Inazuma Eleven* (`YEEJ`) is recognised but not supported yet. The launcher checks the file and tells you which game and region it is. Other games come later.
 
 ### In which languages is the launcher?
 English, French, Italian and Japanese: at first start it takes your system's language when it is one of these, else English (Settings › Language changes it). The Italian and Japanese translations welcome corrections from native speakers.
