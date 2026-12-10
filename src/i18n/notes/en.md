@@ -14,6 +14,8 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Region badges**: a small FR, EU, IT or JP badge next to the game's name says which cartridge you are playing, on the home page, in the saves, gallery, mods, music and search.
 - **Italian and Japanese**: the launcher now speaks Italian and Japanese too, and starts in your system's language when it is English, French, Italian or Japanese.
 - **What differs between Fire Storm and Blizzard**: the (i) beside the game's name now lists each version's own players, special moves, opponents and kits, and keeps the story's differences behind a « Show spoilers » button.
+- **Report a bug from the launcher**: « Report a bug » (bottom right, or Settings › Advanced) sends a title, a description, up to 3 screenshots and the game's latest log to the bug forum of the Discord server, with the game, versions and system filled in. If it cannot be sent, save it as a .zip to post yourself.
+- **Diagnostic mode and game logs** (Settings › Advanced): each game you play keeps its log (the last 10 per game), to read, copy, save or attach to a report; with Diagnostic mode on, the game writes detailed logs that help find a bug.
 
 ### Changed
 - **One entry per game**: the game menu is back to one entry per game, Inazuma Eleven and Inazuma Eleven 2 (Fire Storm | Blizzard), with the region and language of the cartridge you gave. « Add a cartridge » lists the compatible regions, recognises the file and files it under the right version by itself; a game you have in two regions gets a small FR / EU·EN switch.

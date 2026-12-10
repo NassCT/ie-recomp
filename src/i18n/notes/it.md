@@ -12,6 +12,8 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Badge della regione**: un piccolo badge FR, EU, IT o JP accanto al nome del gioco indica la cartuccia con cui giochi, nella home, nei salvataggi, nella galleria, nelle mod, nella musica e nella ricerca.
 - **Italiano e giapponese**: il launcher parla ora anche italiano e giapponese, e si avvia nella lingua del tuo sistema quando è inglese, francese, italiano o giapponese.
 - **Cosa cambia tra Fire Storm e Blizzard**: la (i) accanto al nome del gioco ora elenca i giocatori, le tecniche speciali, gli avversari e le divise di ogni versione, e tiene le differenze della storia dietro un pulsante « Mostra gli spoiler ».
+- **Segnala un bug dal launcher**: «Segnala un bug» (in basso a destra, o Impostazioni › Avanzate) invia un titolo, una descrizione, fino a 3 screenshot e l'ultimo registro del gioco al forum dei bug del server Discord, con gioco, versioni e sistema già compilati. Se non si può inviare, salvala in .zip per pubblicarla tu.
+- **Modalità diagnostica e registri del gioco** (Impostazioni › Avanzate): ogni partita tiene il suo registro (gli ultimi 10 per gioco), da leggere, copiare, salvare o allegare a una segnalazione; con la modalità diagnostica il gioco scrive registri dettagliati che aiutano a trovare un bug.
 
 ### Modifiche
 - **Una voce per gioco**: il menu dei giochi torna a una voce per gioco, Inazuma Eleven e Inazuma Eleven 2 (Fire Storm | Blizzard), con la regione e la lingua della cartuccia che hai dato. «Aggiungi una cartuccia» elenca le regioni compatibili, riconosce il file e lo mette da solo sotto la versione giusta; un gioco che hai in due regioni ha un piccolo selettore FR / EU·EN.

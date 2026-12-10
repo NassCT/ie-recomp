@@ -12,6 +12,8 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Badges de région** : un petit badge FR, EU, IT ou JP à côté du nom du jeu indique la cartouche à laquelle vous jouez, sur l'accueil, dans les sauvegardes, la galerie, les mods, la musique et la recherche.
 - **Italien et japonais** : le launcher parle aussi italien et japonais, et démarre dans la langue de votre système quand c'est l'anglais, le français, l'italien ou le japonais.
 - **Ce qui change entre Tempête de Feu et Tempête de Glace** : le (i) à côté du nom du jeu liste maintenant les joueurs, supertechniques, adversaires et maillots propres à chaque version, et garde les différences de l'histoire derrière un bouton « Afficher les spoilers ».
+- **Signaler un bug depuis le launcher** : « Signaler un bug » (en bas à droite, ou Paramètres › Avancé) envoie un titre, une description, jusqu'à 3 captures et le dernier journal du jeu au forum des bugs du serveur Discord, avec le jeu, les versions et le système déjà remplis. S'il ne part pas, enregistre-le en .zip pour le poster toi-même.
+- **Mode diagnostic et journaux du jeu** (Paramètres › Avancé) : chaque partie garde son journal (les 10 dernières par jeu), à lire, copier, enregistrer ou joindre à un rapport ; avec le mode diagnostic, le jeu écrit des journaux détaillés qui aident à trouver un bug.
 
 ### Changé
 - **Une entrée par jeu** : le menu des jeux revient à une entrée par jeu, Inazuma Eleven et Inazuma Eleven 2 (Tempête de Feu | Tempête de Glace), avec la région et la langue de la cartouche que tu as donnée. « Ajouter une cartouche » liste les régions compatibles, reconnaît le fichier et le range tout seul sous la bonne version ; un jeu que tu as dans deux régions a un petit sélecteur FR / EU·EN.

@@ -120,7 +120,7 @@ Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: res
 | Un savestate non si carica dopo un aggiornamento | È normale: i savestate appartengono a una versione. Carica il salvataggio del gioco. |
 | Il gioco non parte proprio | Nel launcher, Impostazioni, Cartelle, Log apre la cartella dei log: c’è un file per sessione. Invia il più recente con la segnalazione. Se continua a non funzionare, prova Impostazioni, Launcher, «Prepara di nuovo il gioco». |
 
-**Segnalare un bug**: sulla pagina GitHub del launcher (Issues), con quello che stavi facendo, uno screenshot (F12) e, se puoi, il file di log. **Non inviare mai la tua cartuccia né una copia del gioco.**
+**Segnalare un bug**: «Segnala un bug», in basso a destra nel launcher (o Impostazioni › Avanzate), invia un titolo, cosa è successo, fino a 3 screenshot (trascinati, incollati o scelti) e l'ultimo registro del gioco al forum dei bug del server Discord; gioco, versioni e sistema sono già compilati. Se non si può inviare, «Salva la segnalazione» crea un .zip da pubblicare tu su Discord. Se te lo chiedono su Discord, attiva la **Modalità diagnostica** (Impostazioni › Avanzate) e gioca finché il bug non torna: il gioco scrive allora registri dettagliati. Impostazioni › Avanzate › Registri del gioco mostra i registri (gli ultimi 10 per gioco) da copiare, salvare o allegare a una segnalazione. **Non inviare mai la tua cartuccia né una copia del gioco.**
 
 ## Riconoscimenti
 

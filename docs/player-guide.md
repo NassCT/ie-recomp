@@ -118,7 +118,7 @@ Settings › Launcher chooses what the launcher does when the game starts: stay 
 | A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
 | The game does not start at all | In the launcher, Settings, Folders, Logs opens the logs folder: it has a file per session. Send the latest one with your report. If it keeps failing, try Settings, Launcher, "Prepare the game again". |
 
-**Report a bug**: on the launcher's GitHub page (Issues), with what you were doing, a screenshot (F12) and, if you can, the log file. **Never send your cartridge or a copy of the game.**
+**Report a bug**: « Report a bug » at the bottom right of the launcher (or Settings › Advanced) sends a title, what happened, up to 3 screenshots (drop, paste or browse) and the latest log of the game to the bug forum of the Discord server; the game, versions and system are filled in for you. If it cannot be sent, « Save the report » makes a .zip to post on Discord yourself. If someone asks you on Discord, turn on **Diagnostic mode** (Settings › Advanced) and play until the bug comes back: the game then writes detailed logs. Settings › Advanced › Game logs shows the logs (the last 10 per game) to copy, save or attach to a report. **Never send your cartridge or a copy of the game.**
 
 ## Credits
 

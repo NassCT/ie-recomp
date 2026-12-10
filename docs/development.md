@@ -51,7 +51,11 @@ On Windows, `scripts/dev.ps1` sets `IE_RECOMP_DEV_KIT` (newest kit in `..\ie-rec
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
 ```
 
-In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit.
+In the browser, the address picks the screen: `#saves`, `#achievements`, `#home/lang`, `#home/news`, `#settings/controls`…; `?empty` shows the screens without data, `?prep=cartridge|compile|error|kit` the preparation, `?update=1` updates, `?devkit=1` a development kit. `?logs` opens the game's logs, `?bug` the bug report (`?bug=filled` filled in with two pictures), `?report=fail` makes sending fail and `?report=off` is a build without `IE_REPORT_URL`; `?diag` turns the diagnostic mode on (`#settings/advanced`).
+
+### Bug reports: `IE_REPORT_URL`
+
+The « Report a bug » form sends to the project's Discord bot (`NassCT/ie-recomp-bot`): `POST {IE_REPORT_URL}/report`, multipart, with the fields `title`, `description`, `game`, `game_version`, `launcher_version`, `platform`, `discord_user` (optional) and `files[]` (screenshots, then the log), and an `X-Install-Id` header (a random id kept in `launcher.json`). The address is read at build time (`option_env!` in `src-tauri/src/report.rs`): `IE_REPORT_URL=https://bot.example.org npm run tauri build`. Without it the form only saves the report as a .zip.
 
 Illustrations: without an image, the launcher shows a neutral gradient. To see real illustrations in development, put your own images extracted from **your** cartridge in `public/art/` (`a05.png`, `a18.png`…). This folder is ignored by Git. The game menu's icons (each cartridge's DS menu icon, `icon.png` in `art-<stem>/`) are `public/art/icon-BEEF.png` and `icon-BEBF.png` there; without them, the stills stand in. The real-cartridge tests write them: `IE_TEST_ROM=…/your.nds IE_TEST_ICON_OUT=public/art/icon-BEEF.png cargo test --lib real_cartridge_icon -- --ignored` (from `src-tauri/`, with an absolute output path).
 

@@ -118,7 +118,7 @@ Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre :
 | Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
 | Le jeu ne démarre pas du tout | Dans le launcher, Paramètres, Dossiers, Journaux ouvre le dossier des journaux : il a un fichier par session. Envoie le dernier avec ton signalement. Si ça continue, essaie Paramètres, Launcher, « Préparer à nouveau ». |
 
-**Signaler un bug** : sur la page GitHub du launcher (Issues), avec ce que tu faisais, une capture (F12) et si possible le fichier du journal. **N'envoie jamais ta cartouche ni une copie du jeu.**
+**Signaler un bug** : « Signaler un bug », en bas à droite du launcher (ou Paramètres › Avancé), envoie un titre, ce qui s'est passé, jusqu'à 3 captures (glissées, collées ou choisies) et le dernier journal du jeu au forum des bugs du serveur Discord ; le jeu, les versions et le système sont remplis pour toi. S'il ne part pas, « Enregistrer le rapport » fait un .zip à poster toi-même sur Discord. Si on te le demande sur Discord, active le **Mode diagnostic** (Paramètres › Avancé) et joue jusqu'à ce que le bug revienne : le jeu écrit alors des journaux détaillés. Paramètres › Avancé › Journaux du jeu montre les journaux (les 10 derniers par jeu) pour les copier, les enregistrer ou les joindre à un rapport. **N'envoie jamais ta cartouche ni une copie du jeu.**
 
 ## Crédits
 
