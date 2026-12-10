@@ -7,8 +7,8 @@
 //! (a named pipe \\.\pipe\discord-ipc-N on Windows, a socket discord-ipc-N in the runtime
 //! directory elsewhere), the protocol of the engine's runtime/src/discord.cpp. A message is a
 //! little-endian header (opcode, length) and that many bytes of JSON: 0 HANDSHAKE, 1 FRAME.
-//! Without Discord open, it tries again now and then. Off with the game's setting
-//! `ui.discord_presence`.
+//! Without Discord open, it tries again now and then. Always on, like the game's: an older
+//! file's `ui.discord_presence` is no longer read.
 //!
 //! The presence has a party (the player alone, out of PARTY_MAX) and two buttons, labelled in the
 //! player's language: the community server and the latest release page. Discord refuses custom
@@ -52,7 +52,6 @@ pub struct Text {
 
 enum Msg {
     Text(Text),
-    Enabled(bool),
     GameRunning(bool),
 }
 
@@ -67,16 +66,13 @@ fn send(msg: Msg) {
 pub fn set_text(text: Text) {
     send(Msg::Text(text));
 }
-pub fn set_enabled(on: bool) {
-    send(Msg::Enabled(on));
-}
 pub fn set_game_running(on: bool) {
     send(Msg::GameRunning(on));
 }
 
-/// Starts the presence thread; `enabled` is the game's setting, `on_join` runs when a friend
-/// clicked "Join" on this player's presence.
-pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
+/// Starts the presence thread; `on_join` runs when a friend clicked "Join" on this player's
+/// presence.
+pub fn start(on_join: impl Fn() + Send + 'static) {
     let (tx, rx) = channel();
     if TX.set(Mutex::new(tx)).is_err() {
         return;
@@ -85,12 +81,12 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
     std::thread::spawn(move || {
         let started = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let party = format!("ier-{}-{started}-party", std::process::id());
-        let (mut text, mut on, mut game) = (Text::default(), enabled, false);
+        let (mut text, mut game) = (Text::default(), false);
         let mut conn: Option<Conn> = None;
         let mut sent = Text::default();
         let mut last_try: Option<Instant> = None;
         loop {
-            let wanted = on && !game && !text.details.is_empty();
+            let wanted = !game && !text.details.is_empty();
             if !wanted {
                 conn = None; // closing clears the presence
                 sent = Default::default();
@@ -127,7 +123,6 @@ pub fn start(enabled: bool, on_join: impl Fn() + Send + 'static) {
             }
             match rx.recv_timeout(TICK) {
                 Ok(Msg::Text(t)) => text = t,
-                Ok(Msg::Enabled(b)) => on = b,
                 Ok(Msg::GameRunning(b)) => game = b,
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => return,

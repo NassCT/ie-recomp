@@ -412,10 +412,6 @@
       "note": "A translation is a mod: picking one turns it on and the other translations off. Takes effect at the next start of the game.",
       "none": "No translation installed: a translation mod (made with the engine's tools/ie2_text.py) adds its language here once it is in the Mods page."
     },
-    "discord": {
-      "name": "Show on Discord",
-      "desc": "Shows on your Discord profile that you are playing: in the launcher, then in the game with the chapter. Only with the Discord app open on this PC"
-    },
     "about": {
       "versions": "Versions",
       "versionsValue": "Launcher {{launcher}} · game {{kit}}",
@@ -560,7 +556,8 @@
     },
     "widescreen": {
       "name": "Widescreen",
-      "desc": "A 16:9 or 21:9 window with one screen large, the other small over it, and the 3D widened to fill it. Experimental: menus and text stay 4:3, and some things may be missing at the edges."
+      "desc": "One screen large with the other small over it and the 3D widened to the screen's shape (experimental: menus stay 4:3); Auto picks 16:9, 21:9 or Off from your screen's shape.",
+      "auto": "Auto"
     },
     "wideSide": {
       "name": "Side of the small screens",

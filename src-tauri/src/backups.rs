@@ -23,7 +23,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { enabled: true, max_mb: 100, states: false }
+        Settings { enabled: true, max_mb: 250, states: true }
     }
 }
 

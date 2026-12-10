@@ -55,7 +55,7 @@ fn game_running() -> bool {
     GAME.running()
 }
 
-/// The game's settings kept by the launcher (`ie2firestorm.ini`: language, Discord), `"section.key" → value`.
+/// The game's settings kept by the launcher (`ie2firestorm.ini`: language, controls, display), `"section.key" → value`.
 #[tauri::command]
 fn game_settings() -> std::collections::BTreeMap<String, String> {
     game_settings::read(&root())
@@ -64,11 +64,7 @@ fn game_settings() -> std::collections::BTreeMap<String, String> {
 /// Changes some of the game's settings; returns them all.
 #[tauri::command]
 fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Result<std::collections::BTreeMap<String, String>, String> {
-    let out = game_settings::write(&root(), &changes)?;
-    if let Some(v) = out.get("ui.discord_presence").filter(|_| changes.contains_key("ui.discord_presence")) {
-        discord::set_enabled(v == "true");
-    }
-    Ok(out)
+    game_settings::write(&root(), &changes)
 }
 
 /// The launcher's Discord presence text, in the player's language (discord.rs), the name of the
@@ -1015,7 +1011,7 @@ pub fn run() {
             game::set_version(prepare::pick_version(&dirs()));
             sync_dev_kit();
             let join = app.handle().clone();
-            discord::start(game_settings::read(&root()).get("ui.discord_presence").map(|v| v == "true").unwrap_or(true), move || {
+            discord::start(move || {
                 let _ = join.emit("discord-join", ());
             });
             // The interface may show the game's screenshots (and only them) through the asset: protocol.

@@ -81,9 +81,11 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ie-settings-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(load(&d), Settings::default());
+        // The safety copies: 250 MB with the quick saves, by default.
+        assert_eq!(Settings::default().backups, backups::Settings { enabled: true, max_mb: 250, states: true });
         let mut s = Settings::default();
         s.backups.max_mb = 0;
-        s.backups.states = true;
+        s.backups.states = false;
         save(&d, &s).unwrap();
         assert_eq!(load(&d), s);
         std::fs::write(file(&d), "{\"backups\":{\"enabled\":false},\"unknown\":1}").unwrap();

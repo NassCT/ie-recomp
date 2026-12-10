@@ -3,12 +3,12 @@
 //! `runtime/src/config.cpp` of the engine). A missing or unknown value reads as the default; a
 //! value outside the list is refused. The game reads them when it starts.
 //!
-//! The settings here: the language (of the launcher and of the pause menu), Discord (the
-//! launcher's presence and the game's), the button icons (the launcher's hints and the pause
-//! menu's), the controls (`[keyboard]` and `[gamepad]`) and the display (`[video]`, Settings >
+//! The settings here: the language (of the launcher and of the pause menu), the button icons
+//! (the launcher's hints and the pause menu's), the controls (`[keyboard]` and `[gamepad]`) and the display (`[video]`, Settings >
 //! Display). The pause menu also sets the controls and the display: both read and write the
 //! same file, the pause menu applying them at once, the launcher at the next start. Sound and
-//! the port's features are set in the pause menu only.
+//! the port's features are set in the pause menu only. The Discord presence is not a setting:
+//! the launcher and the game always show it (an older file's `ui.discord_presence` is not read).
 //!
 //! The controls and the button icons are written to every version's file of the game played
 //! (`ie2firestorm.ini` and `ie2blizzard.ini`), the ones that exist besides the current one:
@@ -39,16 +39,16 @@ struct Setting {
 const BOOL: Kind = Kind::Choice(&["true", "false"]);
 
 const SETTINGS: &[Setting] = &[
-    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "it", "ja"]), default: "fr" },
-    Setting { section: "ui", key: "discord_presence", kind: BOOL, default: "true" },
+    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "it", "ja"]), default: "en" },
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
     // Display (the engine's runtime/src/config.cpp, [video]).
-    Setting { section: "video", key: "fullscreen", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "fullscreen", kind: BOOL, default: "true" },
     Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid"]), default: "hybrid" },
     Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
     // One setting widens the window's layout and the 3D at once; layout is used when it is off.
-    Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["off", "16:9", "21:9"]), default: "off" },
+    // Auto picks 16:9, 21:9 or off from the screen's shape (the game's rule).
+    Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["auto", "16:9", "21:9", "off"]), default: "auto" },
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
@@ -228,6 +228,10 @@ pub fn read_text(text: &str) -> BTreeMap<String, String> {
     if let Some(wide) = old_wide(text) {
         out.insert("video.widescreen".into(), wide.into());
         out.insert("video.layout".into(), "hybrid".into());
+    } else if ini_get(text, "video", "widescreen")
+        .is_some_and(|v| ["true", "false", "1", "0", "yes", "no"].contains(&v.to_lowercase().as_str()))
+    {
+        out.insert("video.widescreen".into(), "off".into());
     }
     read_controls(text, &mut out);
     out
@@ -345,13 +349,15 @@ mod tests {
     #[test]
     fn defaults_and_bad_values() {
         let got = read_text("[ui]\nlanguage = pt\ndiscord_presence = FALSE\n");
-        assert_eq!(got["ui.language"], "fr");
-        assert_eq!(got["ui.discord_presence"], "false");
-        assert_eq!(read_text("")["ui.discord_presence"], "true");
+        assert_eq!(got["ui.language"], "en");
+        assert!(!got.contains_key("ui.discord_presence"), "no longer a setting");
         assert_eq!(got["ui.button_icons"], "auto");
-        // 3 settings, 15 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
+        assert_eq!(got["video.fullscreen"], "true");
+        assert_eq!(got["video.widescreen"], "auto");
+        assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
+        // 2 settings, 15 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 3 + 15 + 3 + 29 * 2 + 1);
+        assert_eq!(got.len(), 2 + 15 + 3 + 29 * 2 + 1);
     }
 
     #[test]
@@ -442,6 +448,9 @@ mod tests {
         assert_eq!(read_text("[video]\nwidescreen = true\n")["video.widescreen"], "off", "the old true/false");
         let out = write_text("[video]\nlayout = wide\n", &one("video.widescreen", "off")).unwrap();
         assert_eq!(read_text(&out)["video.widescreen"], "off", "not read as 16:9 again");
+        assert_eq!(read_text("[video]\nwidescreen = auto\n")["video.widescreen"], "auto");
+        let out = write_text("", &one("video.widescreen", "auto")).unwrap();
+        assert_eq!(read_text(&out)["video.widescreen"], "auto");
         assert_eq!(read_text(&out)["video.layout"], "hybrid");
         assert_eq!(got["video.window_scale"], "2", "out of range: the default");
         let out = write_text("", &one("video.resolution_3d", "10")).unwrap();
@@ -461,7 +470,6 @@ mod tests {
         assert!(write_text(text, &one("mods.enabled", "x")).is_err());
         // The sound is set in the pause menu only.
         assert!(write_text(text, &one("audio.volume", "40")).is_err());
-        let out = write_text("", &one("ui.discord_presence", "false")).unwrap();
-        assert_eq!(read_text(&out)["ui.discord_presence"], "false");
+        assert!(write_text("", &one("ui.discord_presence", "false")).is_err(), "no longer a setting");
     }
 }

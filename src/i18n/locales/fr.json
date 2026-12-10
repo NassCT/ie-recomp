@@ -412,10 +412,6 @@
       "note": "Une traduction est un mod : en choisir une l'active et désactive les autres traductions. Pris en compte au prochain lancement du jeu.",
       "none": "Aucune traduction installée : un mod de traduction (fait avec tools/ie2_text.py du moteur) ajoute sa langue ici une fois dans la page Mods."
     },
-    "discord": {
-      "name": "Afficher sur Discord",
-      "desc": "Montre sur ton profil Discord que tu joues : dans le launcher, puis dans le jeu avec le chapitre. Seulement avec l’application Discord ouverte sur ce PC"
-    },
     "about": {
       "versions": "Versions",
       "versionsValue": "Launcher {{launcher}} · jeu {{kit}}",
@@ -560,7 +556,8 @@
     },
     "widescreen": {
       "name": "Écran large",
-      "desc": "Une fenêtre 16:9 ou 21:9 avec un écran en grand, l’autre en petit par-dessus, et la 3D élargie pour la remplir. Expérimental : les menus et le texte restent en 4:3, et certains éléments peuvent manquer sur les bords."
+      "desc": "Un écran en grand, l’autre en petit par-dessus, et la 3D élargie à la forme de l’écran (expérimental : les menus restent en 4:3) ; Auto choisit 16:9, 21:9 ou Désactivé d’après la forme de ton écran.",
+      "auto": "Auto"
     },
     "wideSide": {
       "name": "Côté des petits écrans",

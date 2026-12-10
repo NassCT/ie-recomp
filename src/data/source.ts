@@ -236,7 +236,7 @@ export interface Backup { id: string; save: string; taken: number; size: number 
 export interface Folders { data: string; shots: string; game: string }
 export interface ImportReport { saves: number; mods: number; shots: number; settings: boolean }
 
-const mockBackup: BackupSettings = { enabled: true, maxMb: 100, states: false };
+const mockBackup: BackupSettings = { enabled: true, maxMb: 250, states: true };
 
 export async function backupSettings(): Promise<[BackupSettings, BackupUsage]> {
   if (!inTauri) return [mockBackup, { bytes: 23_400_000, copies: 312, maxMb: mockBackup.maxMb }];
@@ -392,9 +392,9 @@ export function newer(v: Versions): boolean {
  *  ([keyboard] and [gamepad], "keyboard.A" → "V"). The others are in the game's pause menu. */
 export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
-  "ui.language": "fr", "ui.discord_presence": "true", "ui.button_icons": "auto", "keyboard.by_position": "true",
+  "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
-  "video.fullscreen": "false", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "off",
+  "video.fullscreen": "true", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "auto",
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.resolution_3d": "2", "video.filter": "nearest", "video.interpolate_3d": "false",
   "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "video.upscaler": "off",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",

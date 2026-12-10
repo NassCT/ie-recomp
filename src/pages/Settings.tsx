@@ -57,7 +57,14 @@ function StylusSection({ g, save }: { g: GameSettings; save: (c: GameSettings) =
 }
 
 const layouts = ["hybrid", "stacked", "side-by-side", "single"];
-const wides = ["off", "16:9", "21:9"];
+const wides = ["auto", "16:9", "21:9", "off"];
+
+/** What widescreen Auto picks, by the game's rule (the engine's config.cpp): the screen's width
+ *  over its height, 2.05 or more gives 21:9, 1.5 or more 16:9, narrower off. */
+export function autoWide(width: number, height: number): string {
+  const r = height > 0 ? width / height : 0;
+  return r >= 2.05 ? "21:9" : r >= 1.5 ? "16:9" : "off";
+}
 
 /** Settings > Display: the pause menu's Display page, in the same order and words; read by the
  *  game when it starts (the pause menu changes them during the game, at once). */
@@ -66,8 +73,11 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
   const set = (id: string) => (v: string) => save({ [id]: v });
   const on = (id: string) => g[id] === "true";
   const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
-  // With widescreen on, the window is wide whatever the layout (which is then hidden).
-  const wide = (g["video.widescreen"] ?? "off") !== "off";
+  // With widescreen on, the window is wide whatever the layout (which is then hidden); Auto
+  // follows the shape of this screen, as the game does with the display it opens on.
+  const picked = autoWide(window.screen.width, window.screen.height);
+  const widescreen = g["video.widescreen"] ?? "auto";
+  const wide = (widescreen === "auto" ? picked : widescreen) !== "off";
   const layout = wide ? "" : g["video.layout"];
   const ds3d = +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"];
@@ -79,7 +89,7 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
     <>
       <div className="vt binder-vt">{t("settings.display.screens")}</div>
       <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
-      <Opt k="widescreen"><Pick values={wides} labels={wides.map((w) => (w === "off" ? t("settings.off") : w))} value={g["video.widescreen"]} onChange={set("video.widescreen")} /></Opt>
+      <Opt k="widescreen"><Pick values={wides} labels={wides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? <>{t("settings.widescreen.auto")}<em className="times">{picked === "off" ? t("settings.off") : picked}</em></> : w))} value={g["video.widescreen"]} onChange={set("video.widescreen")} /></Opt>
       {!wide && <Opt k="layout"><Pick values={layouts} labels={layouts.map((l) => t(`settings.layout.choices.${l}`))} value={layout} onChange={set("video.layout")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
       {layout === "hybrid" && <Opt k="wideSide"><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
@@ -280,7 +290,6 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["onPlay", "checkUpdates", "rebuild"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ...["data", "shots", "game", "logs", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
   ...["diagnostic", "gameLogs", "report"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
-  ["about", "discord", "info"],
   ["credits", "licences", "medal"],
 ];
 
@@ -301,7 +310,6 @@ export function Settings({ game, open, onNote, onNews, onRebuild, onTool }: {
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   useEffect(() => { gameSettings().then((s) => { setG(s); takeGameChoice(s["ui.button_icons"]); setPad(getPadChoice()); }).catch(fail); updateStatus().then((s) => setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev })).catch(() => {}); }, [fail, game?.id]);
   const save = (changes: GameSettings) => { setG((old) => old && { ...old, ...changes }); setGameSettings(changes).then(setG).catch(fail); };
-  const toggle = (id: string) => <Toggle on={g?.[id] === "true"} onChange={(v) => save({ [id]: String(v) })} />;
   const langs = languages();
   // The translation mods (4.2.b): the game's text in one of them, or the cartridge's.
   const [mods, setMods] = useState<Mod[]>([]);
@@ -344,7 +352,6 @@ export function Settings({ game, open, onNote, onNews, onRebuild, onTool }: {
     <>
       <div className="opt"><div className="tx"><b>{t("settings.about.versions")}{ver.dev && <DevKitBadge version={ver.kit} />}</b><small>{t("settings.about.versionsValue", { launcher: ver.launcher ?? "—", kit: ver.kit ?? "—" })}</small></div></div>
       <div className="opt"><div className="tx"><b>{t("settings.about.source")}</b><small className="path">github.com/NassCT/ie-recomp</small></div></div>
-      {g && <Opt k="discord">{toggle("ui.discord_presence")}</Opt>}
       <p className="opt-note">{t("settings.about.legal")}</p>
     </>
   );
