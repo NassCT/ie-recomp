@@ -67,7 +67,7 @@ In the launcher (Settings › Display, used at the next start) or in the pause m
 - **3D resolution**: named by the size it draws each screen at: DS original (256 × 192, ×1), then 512 × 384 (×2, default), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) and 2560 × 1920 (×10). Higher is sharper; above 1024 × 768 it needs a processor with several cores. **If the game slows down, lower it first.**
 - **3D at 60 fps** (in-between frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame later. Only above DS original.
 - **Texture smoothing**: blends the pixels of the pictures on the 3D, which the DS did not do. Only above DS original.
-- **Widescreen**: Off, 16:9 or 21:9. On, the window is wide: one screen large, the other small over it, and the 3D widened to fill it (experimental, see the limits below). Drag the small screen with the right mouse button, resize it with the wheel. The mouse touches the whole widened bottom screen.
+- **Widescreen**: Auto (default), 16:9, 21:9 or Off. Auto picks from your screen's shape: 21:9 on an ultrawide screen, 16:9 on a 16:9 or 16:10 one, Off on a 4:3 one. On, the window is wide: one screen large, the other small over it, and the 3D widened to fill it (experimental, see the limits below). Drag the small screen with the right mouse button, resize it with the wheel, and double-click it with the right button to put it back at its default place and size. The mouse touches the whole widened bottom screen.
 - **Screen layout** (when Widescreen is off): Hybrid (the bottom screen large beside both small ones), Stacked as on the DS, Side by side, Single screen. F4 swaps the two screens.
 - **Screen filter**: Pixels (hard square pixels), Soft, Sharp (crisp and even at any size) or LCD (the DS screen's grid).
 - **Renderer**: Auto is the right choice. Direct3D 12 and Vulkan add **Edge smoothing (anti-aliasing)**: SMAA is sharper, FXAA lighter on the GPU; and **Upscaling (FSR 1)**: upscales a lower resolution to your window, faster and slightly softer.
@@ -87,7 +87,7 @@ The launcher's pictures come from your own cartridge: the game menu shows each v
 
 ## Discord
 
-With the Discord app open on the same PC, your profile can show that you are playing: the chapter, your team's level, where you are (the region, such as Tokyo, and the place), whether you are exploring, in a match (with the score) or watching a cutscene. Nothing goes on the Internet apart from what Discord itself shows. Turn it on or off in the launcher: Settings, About.
+With the Discord app open on the same PC, your profile can show that you are playing: the chapter, your team's level, where you are (the region, such as Tokyo, and the place), whether you are exploring, in a match (with the score) or watching a cutscene. Nothing goes on the Internet apart from what Discord itself shows. It is always on; without the Discord app open, nothing is shown.
 
 ## Mods
 

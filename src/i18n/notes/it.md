@@ -6,7 +6,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 
 ### Novità
 - **Scorrimento fluido**: la nuova impostazione Sincronia verticale (Impostazioni › Schermo, Auto di base) evita che l'immagine scatti o si strappi scorrendo a schermo intero.
-- **Lo schermo panoramico in un'unica impostazione**: Impostazioni › Schermo ha ora una sola scelta Schermo panoramico, Disattivato, 16:9 o 21:9, che allarga insieme la finestra e il 3D, come nel menu di pausa.
+- **Lo schermo panoramico in un'unica impostazione**: Impostazioni › Schermo ha ora una sola scelta Schermo panoramico, Auto, 16:9, 21:9 o No, che allarga insieme la finestra e il 3D, come nel menu di pausa; Auto sceglie in base alla forma del tuo schermo.
 - **Touch screen con il controller**: Impostazioni › Comandi regola il cursore dello stilo del controller: la levetta che lo muove, la velocità, l'accelerazione e i tasti che toccano.
 - **Tutte le regioni della tua cartuccia**: Inazuma Eleven 2 Firestorm e Blizzard europei, e Inazuma Eleven europeo e italiano sono ora riconosciuti e conservati, ciascuno come una versione a sé accanto a quelle francesi. Diventano giocabili appena il kit di gioco costruisce la loro regione; il menu dei giochi indica quando uno è in attesa. Inazuma Eleven giapponese è riconosciuto, ma non ancora supportato.
 - **Badge della regione**: un piccolo badge FR, EU, IT o JP accanto al nome del gioco indica la cartuccia con cui giochi, nella home, nei salvataggi, nella galleria, nelle mod, nella musica e nella ricerca.
@@ -16,6 +16,8 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Modalità diagnostica e registri del gioco** (Impostazioni › Avanzate): ogni partita tiene il suo registro (gli ultimi 10 per gioco), da leggere, copiare, salvare o allegare a una segnalazione; con la modalità diagnostica il gioco scrive registri dettagliati che aiutano a trovare un bug.
 
 ### Modifiche
+- **Nuove impostazioni predefinite**: una nuova installazione parte in inglese, a schermo intero e con lo schermo panoramico su Auto, e le copie di sicurezza tengono fino a 250 MB, salvataggi rapidi compresi. Le impostazioni che hai già scelto restano.
+- **Discord sempre attivo**: il tuo profilo Discord mostra che stai giocando quando l’app Discord è aperta; l’interruttore in Impostazioni › Informazioni non c’è più.
 - **Una voce per gioco**: il menu dei giochi torna a una voce per gioco, Inazuma Eleven e Inazuma Eleven 2 (Fire Storm | Blizzard), con la regione e la lingua della cartuccia che hai dato. «Aggiungi una cartuccia» elenca le regioni compatibili, riconosce il file e lo mette da solo sotto la versione giusta; un gioco che hai in due regioni ha un piccolo selettore FR / EU·EN.
 - **La risoluzione 3D per dimensione**: le scelte indicano ora la dimensione di ogni schermo, da DS originale (256 × 192) a 2560 × 1920, con il multiplo in piccolo, invece di nomi come 720p che per i video significano altro.
 - **Editor solo sulle cartucce verificate**: l’editor dei salvataggi e l’editor modificano le cartucce francesi; per le altre regioni mostrano i dati in sola lettura finché il loro formato non è verificato.

@@ -6,7 +6,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 
 ### Ajouts
 - **Défilement fluide** : le nouveau réglage Synchro verticale (Paramètres › Affichage, Auto par défaut) empêche l'image de saccader ou de se déchirer en défilant en plein écran.
-- **L'écran large en un seul réglage** : Paramètres › Affichage n'a plus qu'un choix Écran large, Désactivé, 16:9 ou 21:9, qui élargit la fenêtre et la 3D ensemble, comme dans le menu pause.
+- **L'écran large en un seul réglage** : Paramètres › Affichage n'a plus qu'un choix Écran large, Auto, 16:9, 21:9 ou Désactivé, qui élargit la fenêtre et la 3D ensemble, comme dans le menu pause ; Auto choisit d'après la forme de ton écran.
 - **L'écran tactile à la manette** : Paramètres › Commandes règle le curseur de stylet de la manette : le stick qui le déplace, sa vitesse, son accélération et les boutons qui touchent.
 - **Toutes les régions de votre cartouche** : Inazuma Eleven 2 Firestorm et Blizzard européens, et Inazuma Eleven européen et italien sont maintenant reconnus et gardés, chacun comme une version à part à côté des versions françaises. Ils deviennent jouables dès que le kit du jeu construit leur région ; le menu du jeu indique quand l'un d'eux attend. Inazuma Eleven japonais est reconnu, mais pas encore pris en charge.
 - **Badges de région** : un petit badge FR, EU, IT ou JP à côté du nom du jeu indique la cartouche à laquelle vous jouez, sur l'accueil, dans les sauvegardes, la galerie, les mods, la musique et la recherche.
@@ -16,6 +16,8 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Mode diagnostic et journaux du jeu** (Paramètres › Avancé) : chaque partie garde son journal (les 10 dernières par jeu), à lire, copier, enregistrer ou joindre à un rapport ; avec le mode diagnostic, le jeu écrit des journaux détaillés qui aident à trouver un bug.
 
 ### Changé
+- **Nouveaux réglages par défaut** : une nouvelle installation démarre en anglais, en plein écran et avec l'écran large sur Auto, et les copies de sécurité gardent jusqu'à 250 Mo, sauvegardes rapides comprises. Les réglages que tu as déjà choisis sont gardés.
+- **Discord toujours actif** : ton profil Discord montre que tu joues dès que l'application Discord est ouverte ; l'interrupteur de Paramètres › À propos disparaît.
 - **Une entrée par jeu** : le menu des jeux revient à une entrée par jeu, Inazuma Eleven et Inazuma Eleven 2 (Tempête de Feu | Tempête de Glace), avec la région et la langue de la cartouche que tu as donnée. « Ajouter une cartouche » liste les régions compatibles, reconnaît le fichier et le range tout seul sous la bonne version ; un jeu que tu as dans deux régions a un petit sélecteur FR / EU·EN.
 - **La résolution 3D par sa taille** : les choix donnent maintenant la taille de chaque écran, de DS d'origine (256 × 192) à 2560 × 1920, avec le multiple en petit, au lieu de noms comme 720p qui veulent dire autre chose pour les vidéos.
 - **Éditeurs sur les cartouches vérifiées seulement** : l'éditeur de sauvegarde et l'éditeur modifient les cartouches françaises ; pour les autres régions, ils montrent les données en lecture seule tant que leur format n'est pas vérifié.

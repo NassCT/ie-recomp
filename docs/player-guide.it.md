@@ -69,7 +69,7 @@ Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di p
 - **Risoluzione 3D**: prende il nome dalla dimensione di ogni schermo: DS originale (256 × 192, ×1), poi 512 × 384 (×2, predefinita), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) e 2560 × 1920 (×10). Più è alta, più è nitida; oltre 1024 × 768 serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
 - **3D a 60 fps** (fotogrammi intermedi, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo sopra DS originale.
 - **Texture levigate**: ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Solo sopra DS originale.
-- **Schermo panoramico**: Disattivato, 16:9 o 21:9. Attivo, la finestra è larga: uno schermo grande, l'altro piccolo sopra, e il 3D allargato per riempirla (sperimentale, vedi i limiti più sotto). Sposta lo schermo piccolo con il tasto destro del mouse e cambiane la dimensione con la rotellina. Il mouse tocca tutto lo schermo inferiore allargato.
+- **Schermo panoramico**: Auto (predefinito), 16:9, 21:9 o No. Auto sceglie in base alla forma del tuo schermo: 21:9 su uno schermo ultralargo, 16:9 su uno schermo 16:9 o 16:10, No su uno schermo 4:3. Attivo, la finestra è larga: uno schermo grande, l'altro piccolo sopra, e il 3D allargato per riempirla (sperimentale, vedi i limiti più sotto). Sposta lo schermo piccolo con il tasto destro del mouse, cambiane la dimensione con la rotellina e fai doppio clic con il tasto destro per riportarlo alla posizione e alla dimensione iniziali. Il mouse tocca tutto lo schermo inferiore allargato.
 - **Disposizione degli schermi** (quando lo schermo panoramico è disattivato): Ibrida (lo schermo inferiore grande accanto ai due piccoli), Sovrapposti come sul DS, Affiancati, Schermo singolo. F4 scambia i due schermi.
 - **Filtro dello schermo**: Pixel (pixel quadrati e netti), Morbido, Nitido (netto e regolare a ogni dimensione) o LCD (la griglia dello schermo del DS).
 - **Renderer**: Auto è la scelta giusta. Direct3D 12 e Vulkan aggiungono i **Bordi levigati (anti-aliasing)**: SMAA è più nitido, FXAA pesa meno sulla GPU; e l’**Upscaling (FSR 1)**: ingrandisce una risoluzione più bassa fino alla tua finestra, più veloce, un po’ più morbido.
@@ -89,7 +89,7 @@ Le immagini del launcher vengono dalla tua cartuccia: il menu dei giochi mostra 
 
 ## Discord
 
-Con l’app Discord aperta sullo stesso PC, il tuo profilo può mostrare che stai giocando: il capitolo, il livello della tua squadra, dove sei (la regione, come Tokyo, e il luogo), se stai esplorando, se sei in partita (con il punteggio) o se guardi una scena. Su Internet non va nulla oltre a ciò che Discord stesso mostra. Per attivarlo o disattivarlo: launcher, Impostazioni, Informazioni.
+Con l’app Discord aperta sullo stesso PC, il tuo profilo può mostrare che stai giocando: il capitolo, il livello della tua squadra, dove sei (la regione, come Tokyo, e il luogo), se stai esplorando, se sei in partita (con il punteggio) o se guardi una scena. Su Internet non va nulla oltre a ciò che Discord stesso mostra. È sempre attivo; senza l’app Discord aperta, non viene mostrato nulla.
 
 ## Le mod
 

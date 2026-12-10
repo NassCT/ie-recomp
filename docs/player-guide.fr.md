@@ -67,7 +67,7 @@ Dans le launcher (Réglages › Affichage, pris en compte au prochain lancement)
 - **Résolution 3D** : nommée par la taille de chaque écran : DS d'origine (256 × 192, ×1), puis 512 × 384 (×2, par défaut), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) et 2560 × 1920 (×10). Plus c'est haut, plus c'est net ; au-delà de 1024 × 768, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
 - **3D à 60 i/s** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement au-dessus de DS d'origine.
 - **Lissage des textures** : adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Seulement au-dessus de DS d'origine.
-- **Écran large** : Désactivé, 16:9 ou 21:9. Activé, la fenêtre est large : un écran en grand, l'autre en petit par-dessus, et la 3D élargie pour la remplir (expérimental, voir les limites plus bas). Déplace le petit écran avec le bouton droit de la souris et change sa taille avec la molette. La souris touche tout l'écran du bas élargi.
+- **Écran large** : Auto (par défaut), 16:9, 21:9 ou Désactivé. Auto choisit d'après la forme de ton écran : 21:9 sur un écran ultra-large, 16:9 sur un écran 16:9 ou 16:10, Désactivé sur un écran 4:3. Activé, la fenêtre est large : un écran en grand, l'autre en petit par-dessus, et la 3D élargie pour la remplir (expérimental, voir les limites plus bas). Déplace le petit écran avec le bouton droit de la souris, change sa taille avec la molette, et double-clique dessus avec le bouton droit pour le remettre à sa place et à sa taille de base. La souris touche tout l'écran du bas élargi.
 - **Disposition des écrans** (quand l'écran large est désactivé) : Hybride (l'écran du bas en grand à côté des deux petits), Superposés comme sur la DS, Côte à côte, Un seul écran. F4 échange les deux écrans.
 - **Filtre d'écran** : Pixels (pixels carrés et nets), Doux, Net (net et régulier à toute taille) ou LCD (la grille de l'écran de la DS).
 - **Moteur de rendu** : Auto est le bon choix. Direct3D 12 et Vulkan ajoutent le **Lissage des contours (anticrénelage)** : SMAA est plus net, FXAA plus léger pour la carte graphique ; et la **Mise à l'échelle (FSR 1)** : agrandit une résolution plus basse jusqu'à ta fenêtre, plus rapide, un peu plus doux.
@@ -87,7 +87,7 @@ Les images du launcher viennent de ta propre cartouche : le menu des jeux montre
 
 ## Discord
 
-Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que tu joues : le chapitre, le niveau de ton équipe, où tu es (la région, comme Tokyo, et le lieu), si tu explores, si tu es en match (avec le score) ou si tu regardes une cinématique. Rien ne part sur Internet en dehors de ce que Discord affiche. Pour l'activer ou le couper : launcher, Réglages, À propos.
+Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que tu joues : le chapitre, le niveau de ton équipe, où tu es (la région, comme Tokyo, et le lieu), si tu explores, si tu es en match (avec le score) ou si tu regardes une cinématique. Rien ne part sur Internet en dehors de ce que Discord affiche. C'est toujours actif ; sans l'application Discord ouverte, rien ne s'affiche.
 
 ## Les mods
 

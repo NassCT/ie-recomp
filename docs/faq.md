@@ -6,7 +6,7 @@
 No. The game's code is translated once into code for your PC (static recompilation), then built on your computer. Only the parts of the DS the game talks to (screens, sound, touch screen, saves) are rebuilt in the engine.
 
 ### Is it free? Do I need an account?
-Free, with no account. Nothing is sent anywhere, apart from what Discord shows if you turn the Discord status on.
+Free, with no account. Nothing is sent anywhere, apart from what Discord shows on your profile while its app is open.
 
 ### Where do I get the game?
 From your own cartridge: IE Recomp provides no game data and never downloads the game. You need the `.nds` file of a supported cartridge (see the next question), made from a cartridge you own.

@@ -6,7 +6,7 @@
 Non. Le code du jeu est traduit une fois en code pour ton PC (recompilation statique), puis construit sur ton ordinateur. Seules les parties de la DS auxquelles le jeu parle (écrans, son, écran tactile, sauvegardes) sont reconstruites dans le moteur.
 
 ### C'est gratuit ? Il faut un compte ?
-Gratuit, sans compte. Rien n'est envoyé nulle part, à part ce que Discord affiche si tu actives le statut Discord.
+Gratuit, sans compte. Rien n'est envoyé nulle part, à part ce que Discord affiche sur ton profil quand son application est ouverte.
 
 ### Où trouver le jeu ?
 Dans ta propre cartouche : IE Recomp ne fournit aucune donnée du jeu et ne télécharge jamais le jeu. Il te faut le fichier `.nds` d'une cartouche prise en charge (voir la question suivante), fait depuis une cartouche que tu possèdes.
