@@ -48,7 +48,13 @@ pub fn managed_by() -> Option<&'static str> {
     if !managed() {
         return None;
     }
-    Some(if env_set("RECOMPLAUNCHER_VERSION").is_some() { "RecompLauncher" } else { "" })
+    Some(if from_recomplauncher() { "RecompLauncher" } else { "" })
+}
+
+/// Started by RecompLauncher, which runs the setup step (`--prepare`) itself: it says its
+/// version. Quiver Launcher does not, and never runs that step.
+pub fn from_recomplauncher() -> bool {
+    env_set("RECOMPLAUNCHER_VERSION").is_some()
 }
 
 /// The kit in the archive: `sdk/` beside the program (the zip, the tarball), or at the root of

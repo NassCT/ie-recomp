@@ -235,6 +235,12 @@ pub fn main() -> Option<i32> {
         let mut err = std::io::stderr();
         return Some(run_prepare(&paths, sdk.as_ref(), &args.inputs, args.dry_run, &Real, &mut out, &mut err));
     }
+    // Quiver Launcher plays without the setup step: a game not built yet opens the window, whose
+    // first launch asks for the cartridge. RecompLauncher runs `--prepare` itself and gets the code.
+    if !catalog::from_recomplauncher() && prepare::readiness_of(&paths, sdk.as_ref(), to_play(&paths, sdk.as_ref(), args.game)) != Readiness::Ready {
+        eprintln!("The game is not built yet: opening the launcher to set it up.");
+        return None;
+    }
     Some(play(&paths, sdk.as_ref(), args.game))
 }
 
@@ -543,19 +549,25 @@ fn write_done(done: &Path, sdk: &Sdk) -> std::io::Result<()> {
 
 // ---------- --play ----------
 
-/// `--play`: starts the version's game (the one played last without `--game`), waits for it,
-/// and returns its exit code. A game's name (`ie2firestorm`) plays its region that is built: the
-/// one played last, else the one named, else the first.
-pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Version>) -> i32 {
+/// The version `--play` starts: the named game's region that is built (the one played last, else
+/// the one named), or the version played last.
+fn to_play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Version>) -> &'static Version {
     let last = prepare::pick_version(paths);
-    let v = match game_version {
+    match game_version {
         Some(named) => accepted_by(named)
             .into_iter()
             .filter(|x| prepare::readiness_of(paths, sdk, x) == Readiness::Ready)
             .min_by_key(|x| (x.code != last.code, x.code != named.code))
             .unwrap_or(named),
         None => last,
-    };
+    }
+}
+
+/// `--play`: starts the version's game (the one played last without `--game`), waits for it,
+/// and returns its exit code. A game's name (`ie2firestorm`) plays its region that is built: the
+/// one played last, else the one named, else the first.
+pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Version>) -> i32 {
+    let v = to_play(paths, sdk, game_version);
     game::set_version(v);
     if prepare::readiness_of(paths, sdk, v) != Readiness::Ready {
         eprintln!("{} is not built yet: set it up again with your cartridge.", title(v));

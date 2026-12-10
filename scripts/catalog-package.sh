@@ -59,7 +59,7 @@ kit)
   # tr: Python on Windows ends its line with \r, which would stay on the last URL.
   read -r tag url name sums < <("$PY" - "$dir/releases.json" "$new" "$old" <<'EOF' | tr -d '\r'
 import json, sys
-rels, new, old = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
+rels, new, old = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2], sys.argv[3]
 for r in rels:
     if not r["tag_name"].startswith("game-v") or r["draft"] or r["prerelease"]:
         continue
