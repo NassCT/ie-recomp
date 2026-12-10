@@ -82,7 +82,12 @@
     "count_one": "{{count}} sauvegarde",
     "count_other": "{{count}} sauvegardes",
     "playing": "En jeu",
-    "error": "Le jeu n’a pas pu démarrer. {{reason}}"
+    "error": "Le jeu n’a pas pu démarrer. {{reason}}",
+    "newFile": "Nouvelle partie",
+    "newFileTitle": "Commencer une nouvelle partie ?",
+    "newFileText_one": "Le jeu repart du début dans un nouveau fichier de sauvegarde. Ta sauvegarde reste telle quelle.",
+    "newFileText_other": "Le jeu repart du début dans un nouveau fichier de sauvegarde. Tes {{count}} sauvegardes restent telles quelles.",
+    "newFileOk": "Commencer"
   },
   "saves": {
     "title": "Sauvegardes",

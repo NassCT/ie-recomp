@@ -82,7 +82,12 @@
     "count_one": "{{count}} save",
     "count_other": "{{count}} saves",
     "playing": "Playing",
-    "error": "The game could not start. {{reason}}"
+    "error": "The game could not start. {{reason}}",
+    "newFile": "New game",
+    "newFileTitle": "Start a new game?",
+    "newFileText_one": "The game starts from the beginning in a new save file. Your save stays as it is.",
+    "newFileText_other": "The game starts from the beginning in a new save file. Your {{count}} saves stay as they are.",
+    "newFileOk": "Start"
   },
   "saves": {
     "title": "Saves",
