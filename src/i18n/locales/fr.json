@@ -35,7 +35,8 @@
     "enlarge": "Agrandir",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "versionReady": "v{{version}} prête · Voir les nouveautés"
+    "versionReady": "v{{version}} prête · Voir les nouveautés",
+    "copy": "Copier"
   },
   "time": {
     "now": "à l’instant",
@@ -245,8 +246,21 @@
     "folder": "Ouvrir le dossier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer cette capture ?",
-    "deleteText": "Elle est mise de côté dans le dossier .deleted du dossier des captures, au cas où.",
-    "deleted": "Capture supprimée"
+    "deleteText": "Elle est mise de côté dans le dossier .deleted du dossier des captures : tu pourras la remettre depuis cette page.",
+    "deleted": "Capture supprimée",
+    "copy": "Copier",
+    "copied": "Image copiée : colle-la où tu veux",
+    "all": "Toutes",
+    "other": "Autres images",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "keys": "← → ou LB / RB : précédente, suivante",
+    "deletedButton_one": "Supprimée ({{count}})",
+    "deletedButton_other": "Supprimées ({{count}})",
+    "deletedTitle": "Captures supprimées",
+    "deletedNone": "Aucune capture supprimée.",
+    "deletedHint": "Les captures supprimées restent dans le dossier .deleted du dossier des captures tant que tu ne les y effaces pas.",
+    "restored": "Capture remise"
   },
   "settings": {
     "title": "Paramètres",
@@ -717,7 +731,10 @@
     },
     "shots": {
       "notAShot": "« {{id}} » n’est pas une capture du dossier des captures",
-      "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}"
+      "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
+      "notDeleted": "« {{id}} » n’est pas une capture supprimée",
+      "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
+      "copyFailed": "Impossible de copier l’image : {{detail}}"
     },
     "migrate": {
       "notAnInstall": "Ce dossier n’est pas une installation du jeu : il n’a ni dossier saves ni ie2firestorm.ini",

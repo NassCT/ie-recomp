@@ -50,6 +50,51 @@ pub fn delete(dir: &Path, id: &str) -> Result<(), String> {
     std::fs::rename(&from, &to).map_err(|e| fail("shots.deleteFailed").with("id", id).detail(e).into())
 }
 
+/// The screenshots set aside in `.deleted/` of the folder, most recent first (their id is their
+/// name there).
+pub fn list_deleted(dir: &Path) -> Vec<ShotFile> {
+    list(&dir.join(".deleted"))
+}
+
+/// The name a set-aside screenshot had: `delete` adds "<n>-" when the name was taken.
+fn first_name(name: &str) -> &str {
+    match name.split_once('-') {
+        Some((n, rest)) if !n.is_empty() && !rest.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => rest,
+        _ => name,
+    }
+}
+
+/// Puts a set-aside screenshot back in the folder, under its first name when it is free, else
+/// "<n>-<name>" (never over another file); returns its name.
+pub fn restore(dir: &Path, id: &str) -> Result<String, String> {
+    let bin = dir.join(".deleted");
+    if id.contains(['/', '\\']) || id.starts_with('.') || !list(&bin).iter().any(|s| s.id == id) {
+        return Err(fail("shots.notDeleted").with("id", id).into());
+    }
+    let first = first_name(id);
+    let name = (0..).map(|n| if n == 0 { first.to_string() } else { format!("{n}-{first}") }).find(|n| !dir.join(n).exists()).unwrap();
+    std::fs::rename(bin.join(id), dir.join(&name)).map_err(|e| fail("shots.restoreFailed").with("id", id).detail(e))?;
+    Ok(name)
+}
+
+/// The clipboard, kept open: on Linux (X11), what was copied stays only while it is.
+static CLIPBOARD: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
+
+/// Copies a screenshot (PNG or BMP) to the system's clipboard, as a picture.
+pub fn copy(dir: &Path, id: &str) -> Result<(), String> {
+    if id.contains(['/', '\\']) || id.starts_with('.') || !list(dir).iter().any(|s| s.id == id) {
+        return Err(fail("shots.notAShot").with("id", id).into());
+    }
+    let picture = image::open(dir.join(id)).map_err(|e| fail("shots.copyFailed").detail(e))?.into_rgba8();
+    let (width, height) = (picture.width() as usize, picture.height() as usize);
+    let data = arboard::ImageData { width, height, bytes: picture.into_raw().into() };
+    let mut slot = CLIPBOARD.lock().map_err(|e| fail("shots.copyFailed").detail(e))?;
+    if slot.is_none() {
+        *slot = Some(arboard::Clipboard::new().map_err(|e| fail("shots.copyFailed").detail(e))?);
+    }
+    slot.as_mut().unwrap().set_image(data).map_err(|e| fail("shots.copyFailed").detail(e).into())
+}
+
 /// Opens a folder in the system's file explorer (created if it does not exist yet).
 pub fn open_folder(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
@@ -88,6 +133,27 @@ mod tests {
         assert!(delete(&dir, "a.png").is_err());
         assert!(list(&dir).is_empty());
         assert_eq!(std::fs::read_dir(dir.join(".deleted")).unwrap().count(), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn restore_deleted() {
+        let dir = std::env::temp_dir().join(format!("ie2-shots-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ie1-20261206-101500.png"), b"1").unwrap();
+        delete(&dir, "ie1-20261206-101500.png").unwrap();
+        std::fs::write(dir.join("ie1-20261206-101500.png"), b"2").unwrap();
+        delete(&dir, "ie1-20261206-101500.png").unwrap();
+        let mut ids: Vec<String> = list_deleted(&dir).into_iter().map(|s| s.id).collect();
+        ids.sort();
+        assert_eq!(ids, ["1-ie1-20261206-101500.png", "ie1-20261206-101500.png"]);
+        assert_eq!(restore(&dir, "1-ie1-20261206-101500.png").unwrap(), "ie1-20261206-101500.png");
+        assert_eq!(std::fs::read(dir.join("ie1-20261206-101500.png")).unwrap(), b"2");
+        // Its name is taken: it keeps the one it had aside.
+        assert_eq!(restore(&dir, "ie1-20261206-101500.png").unwrap(), "1-ie1-20261206-101500.png");
+        assert!(list_deleted(&dir).is_empty());
+        assert!(restore(&dir, "ie1-20261206-101500.png").is_err() && restore(&dir, "../x.png").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

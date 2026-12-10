@@ -16,7 +16,7 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
-import { navigationPaused, useNavigation, usePageKeys } from "./lib/nav";
+import { navigationPaused, pageSide, useNavigation, usePageKeys } from "./lib/nav";
 import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
 import { DeletedSaves, QuickSaves } from "./components/SaveFiles";
@@ -43,7 +43,7 @@ const hints: Record<PageId, [Hint, string][]> = {
   saves: [["A", "hints.play"], ["UD", "hints.select"], ["X", "hints.duplicate"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
-  gallery: [["A", "hints.enlarge"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   editor: [["B", "hints.back"], ["LR", "hints.tabs"]],
   settings: [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]],
 };
@@ -280,7 +280,7 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setMenu(null); setSearch((v) => !v); return; }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === "KeyQ" || e.code === "KeyE") tab(e.code === "KeyE" ? 1 : -1);
+      if (e.code === "KeyQ" || e.code === "KeyE") { const step = e.code === "KeyE" ? 1 : -1; if (!pageSide(step)) tab(step); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -327,7 +327,7 @@ export default function App() {
         {page === "achievements" && <Achievements list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} deleted={deletedSaves?.length ?? 0} onNew={play} onImport={saveActions.onImport} onDeleted={() => setFiles("deleted")} />}
-      {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
+      {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
       {page === "editor" && <Editor onNote={setNote} />}
       {page === "settings" && <Settings key={settingsAt?.n ?? 0} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)} />}

@@ -32,15 +32,21 @@ export const states: QuickSave[] = [
   { id: "mods-3f2a9c41d07be815/ie2firestorm-slot1.state", slot: 1, mods: "3f2a9c41d07be815", saved: savedAt(52), size: 6_291_456, damaged: false, art: "a12", place: "Hokkaido" },
 ];
 
+// Named as the game names them: the version, then the date.
 export const shots: Shot[] = [
-  { id: "s1", art: "a02", taken: hoursAgo(1) },
-  { id: "s2", art: "a16", taken: hoursAgo(1.4) },
-  { id: "s3", art: "a12", taken: hoursAgo(18) },
-  { id: "s4", art: "a25", taken: hoursAgo(19) },
-  { id: "s5", art: "a13", taken: hoursAgo(68) },
-  { id: "s6", art: "a04", taken: hoursAgo(68.3) },
-  { id: "s7", art: "a05", taken: hoursAgo(110) },
-  { id: "s8", art: "a18", taken: hoursAgo(110.2) },
+  { id: "ie2firestorm-20261210-101500.png", art: "a02", taken: hoursAgo(1) },
+  { id: "ie2firestorm-20261210-093100.png", art: "a16", taken: hoursAgo(1.4) },
+  { id: "ie2blizzard-20261209-171200.png", art: "a12", taken: hoursAgo(18) },
+  { id: "ie2blizzard-20261209-160000.png", art: "a25", taken: hoursAgo(19) },
+  { id: "ie1-20261207-140000.png", art: "a13", taken: hoursAgo(68) },
+  { id: "ie1-20261207-134500.png", art: "a04", taken: hoursAgo(68.3) },
+  { id: "ie2firestorm-20261205-201000.png", art: "a05", taken: hoursAgo(110) },
+  { id: "ie2firestorm-20261205-200000.png", art: "a18", taken: hoursAgo(110.2) },
+];
+
+// Screenshots set aside in .deleted/.
+export const deletedShots: Shot[] = [
+  { id: "ie2firestorm-20261201-120000.png", art: "a25", taken: hoursAgo(220) },
 ];
 
 export const games: Game[] = [

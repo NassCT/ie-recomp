@@ -35,7 +35,8 @@
     "enlarge": "Enlarge",
     "delete": "Delete",
     "edit": "Change",
-    "versionReady": "v{{version}} ready · See what's new"
+    "versionReady": "v{{version}} ready · See what's new",
+    "copy": "Copy"
   },
   "time": {
     "now": "just now",
@@ -245,8 +246,21 @@
     "folder": "Open folder",
     "delete": "Delete",
     "deleteTitle": "Delete this screenshot?",
-    "deleteText": "It is set aside in the screenshots folder's .deleted folder, just in case.",
-    "deleted": "Screenshot deleted"
+    "deleteText": "It is set aside in the screenshots folder's .deleted folder: you can put it back from this page.",
+    "deleted": "Screenshot deleted",
+    "copy": "Copy",
+    "copied": "Picture copied: paste it where you like",
+    "all": "All",
+    "other": "Other pictures",
+    "previous": "Previous",
+    "next": "Next",
+    "keys": "← → or LB / RB: previous, next",
+    "deletedButton_one": "Deleted ({{count}})",
+    "deletedButton_other": "Deleted ({{count}})",
+    "deletedTitle": "Deleted screenshots",
+    "deletedNone": "No deleted screenshot.",
+    "deletedHint": "Deleted screenshots stay in the .deleted folder of the screenshots folder until you remove them there.",
+    "restored": "Screenshot put back"
   },
   "settings": {
     "title": "Settings",
@@ -717,7 +731,10 @@
     },
     "shots": {
       "notAShot": "“{{id}}” is not a screenshot from the screenshots folder",
-      "deleteFailed": "Could not delete {{id}}: {{detail}}"
+      "deleteFailed": "Could not delete {{id}}: {{detail}}",
+      "notDeleted": "“{{id}}” is not a deleted screenshot",
+      "restoreFailed": "Could not put {{id}} back: {{detail}}",
+      "copyFailed": "Could not copy the picture: {{detail}}"
     },
     "migrate": {
       "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini",

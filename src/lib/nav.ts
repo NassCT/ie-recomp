@@ -14,10 +14,16 @@ export interface PageKeys {
   a?: () => void; x?: () => void; y?: () => void; up?: () => void; down?: () => void;
   /** Esc (B) inside the page (a picture shown large): true when it handled it. */
   back?: () => boolean;
+  /** Left / right, LB / RB and the tab keys inside the page (the previous or next picture
+   *  shown large): true when it handled them, else they move the focus or change tab. */
+  side?: (step: 1 | -1) => boolean;
 }
 
 let page: PageKeys = {};
 let paused = false;
+
+/** The page takes LB / RB (or the tab keys) for itself: true when it did. */
+export const pageSide = (step: 1 | -1) => !!page.side?.(step);
 
 /** The controls binder takes every key and button while it waits for one. */
 export function pauseNavigation(on: boolean) { paused = on; }
@@ -88,6 +94,7 @@ const nothingFocused = () => !(document.activeElement instanceof HTMLElement) ||
 const onItem = () => document.activeElement instanceof HTMLElement && document.activeElement.matches(".row, .shot");
 
 function arrow(dir: Dir) {
+  if ((dir === "left" || dir === "right") && pageSide(dir === "left" ? -1 : 1)) return;
   if ((dir === "up" || dir === "down") && page[dir] && !document.querySelector(".modal, .menu")) page[dir]!();
   else move(dir);
 }
@@ -148,8 +155,8 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void)
         } else if (name === "b") goBack();
         else if (name === "x") page.x?.();
         else if (name === "y") page.y?.();
-        else if (name === "lb") onTab(-1);
-        else if (name === "rb") onTab(1);
+        else if (name === "lb") { if (!pageSide(-1)) onTab(-1); }
+        else if (name === "rb") { if (!pageSide(1)) onTab(1); }
       }
     };
     frame = requestAnimationFrame(poll);

@@ -49,6 +49,10 @@ Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la 
 - **Dans l'onglet Sauvegardes** : « Dossier des sauvegardes » ouvre le dossier ; « Sauvegardes supprimées » liste les sauvegardes que tu as supprimées (elles sont gardées dans `saves/deleted/`) et en remet une avec son nom et ses succès, jamais à la place d'une autre ; « Sauvegardes rapides » liste les sauvegardes rapides de la version, regroupées par ensemble de mods (chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements), avec leur image, leur date et leur lieu, et les supprime (pour de bon, après confirmation).
 - **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (menu pause : Général).
 
+## La galerie
+
+L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions, filtre-les par version. Un double clic (ou Entrée, A) en montre une en grand : les flèches, ← → ou LB / RB passent à la précédente et à la suivante. « Copier » (Espace, X) met l'image dans le presse-papiers, pour la coller dans un message ; « Supprimer » la met de côté, et « Supprimées » la remet.
+
 ## L'image
 
 Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changement se voit tout de suite :
