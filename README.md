@@ -9,10 +9,10 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Download</b></a> ·
-  <a href="#how-to-play">How to play</a> · <a href="#features">Features</a> · <a href="#why-ie-recomp">Why IE Recomp</a> ·
+  <a href="#how-to-play">How to play</a> · <a href="#the-launcher">The launcher</a> · <a href="#downloads">Downloads</a> · <a href="#why-ie-recomp">Why IE Recomp</a> ·
   <a href="docs/player-guide.md">Guide</a> · <a href="docs/faq.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Report a problem</a> ·
-  <a href="#support-ie-recomp">Support</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#credits">Credits</a>
+  <a href="#building-from-source">Build</a> · <a href="#support-ie-recomp">Support</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> · <a href="#credits">Credits</a>
 </p>
 
 <p align="center">
@@ -34,16 +34,16 @@
 
 <p align="center"><sub><b>English</b> · <a href="docs/lang/README.fr.md">Français</a></sub></p>
 
-**Free, no account, nothing to download but the launcher.** Give it your cartridge and it builds the game for your PC, in a few minutes.
+**Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English or French.
 
 <p align="center">
   <img src="docs/media/launcher-home.webp" width="900" alt="The IE Recomp launcher: home screen with the Continue button and the selected save">
-  <br><sub>Pick up your game where you left it.</sub>
+  <br><sub>Pick up your game where you left it. (The launcher's sample data, no game images.)</sub>
 </p>
 
 ## How to play
 
-**What you need**: your own dump of the French DS cartridge, as an `.nds` file (zipped is fine for the archives below). No game file comes with IE Recomp, and none is downloaded.
+**What you need**: your own dump of a French DS cartridge, as an `.nds` file (zipped is fine). No game file comes with IE Recomp, and none is downloaded.
 
 | Game | Cartridge (game code) |
 | --- | --- |
@@ -51,36 +51,29 @@
 | *Inazuma Eleven 2: Tempête de Glace* (Blizzard) | French, `BEBF` |
 | *Inazuma Eleven* | French, `YEEF` |
 
-**Where to get it**
+1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) (which file: see [Downloads](#downloads)), or from a game catalog (see [Game catalogs](#game-catalogs)).
+2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed. Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it.
+3. **Give your cartridge**: drag the `.nds` file onto the window or click "Choose the cartridge". The launcher checks it (size and SHA-1), copies it into its own folder and builds the game for your PC; your file stays where it is. The first time takes a few minutes: on Windows the launcher downloads the compiler once (about 190 MB); on Linux it uses the system's C++ compiler (`g++` or `clang++`).
+4. **Play**: "New game", "Continue", or import a save (`.sav`) from your DS or an emulator.
 
-- **[GitHub releases](https://github.com/NassCT/ie-recomp/releases/latest)**, the official page:
-  - Windows: `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` (installer, updates itself), or `IE-Recomp-<version>-Windows-x64.zip` (portable: unzip anywhere, start `IE-Recomp.exe`);
-  - Linux: `IE-Recomp-<version>-Linux-x64.AppImage`, or the same folder as `IE-Recomp-<version>-Linux-x64.tar.xz` (start `AppRun`).
-- **[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)**, game launchers that install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, ask for your cartridge, build the game once and start it; updates come from them.
+Each game and version has its own saves, settings, mods and screenshots: switch between them with the **Game** menu at the top.
 
-**Steps** (installer or portable archive)
-
-1. **Start Inazuma Eleven Recomp.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed. The installer's launcher downloads the game kit at first launch (a few MB); the archives already have it.
-2. **Give your cartridge**: drag the `.nds` file onto the window or click "Choose the cartridge". The launcher checks it and builds the game for your PC, in a few minutes the first time; your file does not move. On Windows it downloads the compiler once (about 190 MB); on Linux it uses the system's C++ compiler (`g++` or `clang++`).
-3. **Play**: "New game", or import your save (`.sav`).
-
-<sub>Other files of a release: `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` (the launcher alone) · `IE-Recomp-Launcher-<version>-SHA256.txt` (checksums)</sub>
-
-Updates come with one click on **Update**, for the launcher and the game. Every file is checked (SHA-256) before it is installed. Installed by Quiver Launcher or RecompLauncher, IE Recomp never updates itself and keeps everything in that launcher's data folder (Settings › Updates says so).
-
-## Features
+## The launcher
 
 | | |
 | --- | --- |
-| 🖥️ **Native PC game** | No emulator: the game's code is translated for your processor. |
-| 🔍 **Sharper picture** | 3D up to ×8, smooth textures, 60 fps 3D (prototype), FSR 1 and SMAA, wide 16:9 or stacked screens. |
-| 🎮 **Keyboard and gamepad** | Ready to play, buttons placed as on a Nintendo controller, fast-forward and rewind. |
-| 💾 **Your saves, safe** | In-game saves, savestates, a backup before every game; import, duplicate and export. |
-| 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, set options. HD text and HD texture packs. |
-| ✏️ **Editor** | Players, special techniques, teams, kits, story matches, items and shops, saved as a mod you can share. |
-| 🏆 **Achievements and gallery** | Achievements, and your screenshots in one place. |
-| 💬 **Discord** | Your profile shows the chapter, the place and the score of your match. |
-| 🌍 **Your language** | Launcher in English and French; anyone can add a language. |
+| 🏠 **Home** | Continue the last save in one click, or start a new game in a new save file. The selected save shows its chapter, team, level and play time; the background is your own picture if you put one in `backgrounds/`. **Ctrl K** searches the whole launcher (pages, settings, saves, actions). |
+| 💾 **Saves** | Every save of the version with its level, roster, time, chapter and achievements; sort, import, duplicate, rename, export and delete (a deleted save can be put back). Your quick saves (savestates) with their picture and place. A safety copy of the save is made before every game. |
+| ✏️ **Save editor** | Changes an IE2 save's prestige and friendship points, item counts and players' levels, only with the fields that are known to be safe. Every value is checked, the save's checksums are computed again, and a safety copy is kept (« Restore previous version »). |
+| 🏆 **Achievements** | Per save: unlocked, in progress and locked, with their progress. |
+| 🖼️ **Gallery** | Your in-game screenshots (F12): large view, previous and next, filter by version, copy to the clipboard, delete and put back. |
+| 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, set options, choose the load order (conflicts are shown). HD text and HD textures come with the game; translations of the game's text are mods too. |
+| 🛠️ **Editor** | Players, special techniques, teams, kits, story matches, items and shops, read from your cartridge and saved as a mod you can share. |
+| ⚙️ **Settings** | Button icons (Xbox, PlayStation, Nintendo, keyboard), safety copies, launcher and game-text language, what the launcher does while you play, updates, folders, Discord, credits. |
+| 🎮 **Controls** | Settings › Controls draws an open DS console with the key or controller button of each of its buttons beside it: click one and press the new key. Also the port's shortcuts (fast-forward, rewind, quick save and load, screenshot, fullscreen…), for keyboard and controller. The game's pause menu reads the same settings. |
+| 🎵 **Music** | The music button plays the title theme, opening and ending credits of each game whose cartridge you gave (*Inazuma Eleven 2* and *Inazuma Eleven*, grouped by game), decoded from your own cartridge: queue, shuffle, loop and volume. Silent while the game runs. |
+| 💬 **Discord** | Your profile shows that you are playing, then the chapter, place and score of your match. |
+| ⌨️ **Keyboard and controller** | The whole launcher works with the arrows or the D-pad, Enter (A), Esc (B) and Q / E (LB / RB). |
 
 <p align="center">
   <img src="docs/media/launcher-saves.webp" width="440" alt="The Saves tab: the list of saves and the selected save with its level, roster, time and achievements">
@@ -88,6 +81,37 @@ Updates come with one click on **Update**, for the launcher and the game. Every 
   <img src="docs/media/launcher-editor.webp" width="440" alt="The Editor tab: a player with their name, position, element and stats">
   <br><sub>Saves and the editor, shown with the launcher's sample data and no game images.</sub>
 </p>
+
+In the game itself: 3D up to ×8, smoother textures, 60 fps 3D (prototype), FSR 1 and SMAA, wide 16:9 or stacked screens, keyboard and gamepad, fast-forward, rewind and savestates, all set in the game's pause menu (Esc).
+
+## Downloads
+
+Every launcher release on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) has these files. Every file the launcher downloads is checked against the release's SHA-256 checksums before it is used.
+
+| File | What it is | Updates |
+| --- | --- | --- |
+| `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installer** (Windows, recommended): Start menu entry, uninstaller | **Updates itself**: launcher and game kit, one click on **Update** |
+| `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** single file: the launcher alone, nothing installed | **No auto-update**: download the new version from the releases page |
+| `IE-Recomp-<version>-Windows-x64.zip` | Portable archive: `IE-Recomp.exe`, the game kit (`sdk/`) and `recomplauncher.json`; unzip anywhere | No auto-update (updated by the game catalogs) |
+| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | No auto-update (updated by the game catalogs) |
+| `IE-Recomp-<version>-Linux-x64.tar.xz` | The same as a folder: start `AppRun` | No auto-update |
+| `IE-Recomp-Launcher-<version>-SHA256.txt` | The checksums of the files above | |
+
+**Portable copies never update themselves.** They do not even look for new versions: Settings › Updates says "Portable version: updates are off" with a button to the releases page. A copy counts as portable when its file name contains `-Portable`, when a file named `portable` (or `portable.txt`) sits beside it, when it is one of the archives above (`recomplauncher.json` or `sdk/` beside it), or, on Windows, when it was not installed by the installer (no `uninstall.exe` beside it). Only the installer's copy updates itself; you can turn its automatic check off in Settings › Launcher.
+
+### Game catalogs
+
+**[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)** install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, read `recomplauncher.json` (the three games, their cartridges and the commands below), ask for your cartridge, build the game once and start it. Installed this way, IE Recomp never updates itself and keeps everything (settings, saves, mods, screenshots, logs, the copied cartridge, the built game) in the catalog's data folder; Settings › Updates says which catalog manages it.
+
+The same program does it from the command line:
+
+```bash
+IE-Recomp --prepare --data <dir> --ie2firestorm=<cartridge.nds or .zip> [--ie2blizzard=…] [--ie1=…] [--dry-run]
+IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
+IE-Recomp --help
+```
+
+`--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
 
 ## Why IE Recomp
 
@@ -98,37 +122,59 @@ What you get compared with the game on a DS or in an emulator:
 | How it runs | The console | A program imitates the whole DS, processor included | **The game's own code, translated for your PC** |
 | Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×8, smooth textures, 60 fps 3D (prototype), FSR 1, SMAA** |
 | Screens | Two, one above the other | Usually side by side or stacked | **Wide 16:9 or stacked, bottom screen enlarged** |
-| Saves | In the game | In the game, savestates | **In the game, savestates, rewind, a backup before every game** |
+| Saves | In the game | In the game, savestates | **In the game, savestates, rewind, a safety copy before every game, a save editor** |
 | Mods and translations | — | Patching files by hand | **A Mods tab, HD text, HD textures, game-text translations** |
 | Changing the game | — | Hacking tools | **A built-in editor: players, techniques, teams, matches, items, shops** |
 | Discord | — | "Playing" at best | **Chapter, place, match score** |
-| Updates | — | By hand | **One click, every file checked** |
+| Updates | — | By hand | **One click with the installer, every file checked** |
 | Getting the game | Your cartridge | A file you provide | **Your cartridge, built on your PC; nothing downloaded** |
 
 ## Status
 
 | Game | Version | State |
 | --- | --- | --- |
-| **Inazuma Eleven 2: Fire Storm** | French (`.nds`) | ✅ Playable. Automated tests play the story from the start to chapter 2 at every change. |
+| **Inazuma Eleven 2: Fire Storm** | French (`BEEF`) | ✅ Playable. Automated tests play the story from the start to chapter 2 at every change. |
+| **Inazuma Eleven 2: Blizzard** | French (`BEBF`) | ✅ Playable (same game code as Fire Storm). |
+| **Inazuma Eleven** | French (`YEEF`) | 🧪 Recognised and prepared like IE2, with its own saves, settings, mods and pictures; needs game kit 0.1.60 or later. The save editor does not edit IE1 saves yet. |
 | Other *Inazuma Eleven* games | | 🔜 Later |
 
 | System | State |
 | --- | --- |
-| **Windows 10 / 11** | ✅ Installer, portable archive |
-| **Linux** | 🧪 AppImage and archive from the next release (not tried by players yet) |
+| **Windows 10 / 11** | ✅ Installer, portable single file, portable archive |
+| **Linux** | 🧪 AppImage and archive (not tried by many players yet) |
 | **macOS** | 🔜 Later |
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/f9UvJyygQt).
 
 ## How it works
 
-The DS game is **statically recompiled**: each of its 14,633 functions is translated once from ARM code to C++, then compiled for your PC. The parts of the DS the game talks to (the screens, 2D and 3D, sound, touch screen, saves) are rebuilt in the engine, which adds what a DS cannot do: high resolution, filters, mods.
+The DS game is **statically recompiled**: each of its functions is translated once from ARM code to C++, then compiled on your PC by the launcher. The parts of the DS the game talks to (the screens, 2D and 3D, sound, touch screen, saves) are rebuilt in the engine, which adds what a DS cannot do: high resolution, filters, mods.
 
-**The game is never downloaded.** It is built on your PC, from your cartridge. This repository holds no ROM, no save and no game image; the pictures in the launcher are read from your own cartridge.
+**The game is never downloaded.** It is built on your PC, from your cartridge. This repository holds no ROM and no save; the game's stills, icons and music shown in the launcher are read from your own cartridge. The engine is a separate project; its compiled **game kit** (the translator, the runtime, no game data) is published in this repository's releases.
+
+## Languages
+
+The launcher is in **English** and **French** (Settings › Language, which also sets the game's pause menu). The game's own text stays in your cartridge's language; translation mods change it. Anyone can add a language to the launcher, without programming: copy `src/i18n/locales/en.json`, translate it and check it with `npm run check-i18n` ([how to](docs/adding-a-language.md)).
+
+## Building from source
+
+The launcher uses [Tauri 2](https://tauri.app) (Rust) with React and TypeScript. You need [Node.js](https://nodejs.org) 20 or later and [Rust](https://rustup.rs); on Linux, Tauri's libraries too (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
+
+```bash
+npm install
+npm run tauri dev                  # the launcher window, in development
+npm run dev                        # only the interface, in the browser, with sample data (http://localhost:1420)
+npm test                           # translations and TypeScript types
+cd src-tauri && cargo test --lib   # the Rust side (saves, preparation, updates, music…)
+npm run build                      # the production interface (dist/)
+npm run tauri build                # the full application (and its installer on Windows)
+```
+
+`IE_RECOMP_DIR=<folder>` keeps everything in one folder; `IE_RECOMP_DEV_KIT=<kit .zip or folder>` tests a game kit you built. The folders, the variables, the release workflow and the layout of the code: [docs/development.md](docs/development.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Help
 
-[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [FAQ](docs/faq.md) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [FAQ](docs/faq.md) ([en français](docs/faq.fr.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
 
 <details>
 <summary><b>Where your files are</b></summary>
@@ -137,13 +183,13 @@ Your data is kept apart from the launcher, so a reinstall loses none of it.
 
 | What | Windows | Linux |
 |---|---|---|
-| settings, `saves/`, `mods/`, `backups/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
+| settings, `saves/`, `mods/`, `backups/`, `logs/` | `%APPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 | screenshots | `Pictures\IE Recomp` | `~/Pictures/IE Recomp` |
 | the copied cartridge, the kit, the prepared game | `%LOCALAPPDATA%\IE Recomp` | `~/.local/share/ie-recomp` |
 
-Installed by Quiver Launcher or RecompLauncher, everything (saves, settings, mods, screenshots, logs, the copied cartridge and the prepared game) is in that launcher's data folder for the game (`recompdata`), and its kit is the one in the archive.
+Settings › Folders opens each of them. Installed by Quiver Launcher or RecompLauncher, everything is in that catalog's data folder for the game (`recompdata`), and its kit is the one in the archive.
 
-To uninstall: Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. Your saves, settings and screenshots stay.
+To uninstall (installer): Windows Settings, Apps, "Inazuma Eleven Recomp", Uninstall. A portable copy: delete its file. Your saves, settings and screenshots stay.
 
 </details>
 
@@ -174,5 +220,9 @@ No money? A ⭐ on this repository, a bug report or a translation helps just as 
 
 - The recompilation started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence), with [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
 - [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
+
+## License
+
+License: to be announced.
 
 <sub>*Inazuma Eleven* is a series by LEVEL-5. IE Recomp is an unofficial fan project, not affiliated with LEVEL-5 or Nintendo. It provides no game data: you need your own cartridge.</sub>
