@@ -12,8 +12,9 @@ import type { Game } from "../data/types";
 import { Region } from "./ui";
 import { cartridgeLanguages } from "../lib/format";
 import { Compatible } from "./Cartridges";
-import { otherThanAsked, type AddFor } from "../lib/cartridges";
-import { cancelPrepare, gameName, gameOfCode, mockDetected, mockPrepError, mockPrepStep, openFolder, pickCartridge, prepareGame, type PrepStep, type Readiness } from "../data/source";
+import { otherThanAsked } from "../lib/cartridges";
+import type { Prep, PrepActions } from "../lib/preparation";
+import { gameName, gameOfCode, openFolder, pickCartridge, type PrepStep, type Readiness } from "../data/source";
 
 /** The four phases of the preparation, and the share of each in the bar. */
 const phases = [
@@ -52,51 +53,23 @@ type Props = {
   /** Every version the launcher knows: the first run lists the cartridges it takes, with their
    *  region and language. */
   cartridges?: Game[];
-  /** A cartridge chosen elsewhere (the game menu): the preparation starts with it. */
-  startWith?: string | null;
-  /** What the cartridge being added was chosen for (the game menu's entry or half): the screen
-   *  says when the launcher recognised another version and filed it there. */
-  asked?: AddFor | null;
-  onReady: () => void; onRefresh: () => void; onImportInstall: () => void;
+  /** The preparation in progress, whatever started it (lib/preparation.ts): the drop zone here,
+   *  the « Add a cartridge » dialog, a rebuild. Its `asked` says what a cartridge was added for:
+   *  the screen says when the launcher recognised another version and filed it there. */
+  prep: Prep & PrepActions;
+  onImportInstall: () => void;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], startWith, asked = null, returning, onReady, onRefresh, onImportInstall, kit }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, kit }: Props) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<PrepStep | null>(mockPrepStep);
-  const [busy, setBusy] = useState(!!mockPrepStep);
-  const [error, setError] = useState<string | null>(mockPrepError);
+  const { busy, step, error, detected, asked, cancelling } = prep;
   const [over, setOver] = useState(false);
   // The list of the cartridges taken, on the first run: closed until the player opens it.
   const [showAccepted, setShowAccepted] = useState(false);
-  // The version the cartridge given was recognised as (the Rust side's "detected" step).
-  const [detected, setDetected] = useState<string | null>(mockDetected);
-
-  /** `any`: a cartridge added from the game menu, of any version; otherwise it must be the
-   *  version shown (once another one is installed). */
-  const start = (cartridge?: string, any = false) => {
-    setError(null);
-    setStep(null);
-    setDetected(null);
-    setBusy(true);
-    prepareGame(cartridge, any).catch((e) => { setBusy(false); setError(String(e)); });
-  };
-
-  // The steps and the end, sent by the Rust side.
-  useEffect(() => {
-    if (!inTauri) return;
-    let offs: (() => void)[] = [];
-    import("@tauri-apps/api/event").then(({ listen }) => Promise.all([
-      listen<PrepStep>("prepare-step", (e) => { if (e.payload.step === "detected") setDetected(e.payload.detail); else setStep(e.payload); }),
-      listen<{ ok: boolean; error: string | null }>("prepare-done", (e) => {
-        setBusy(false);
-        if (e.payload.ok) onReady();
-        else { setError(e.payload.error ?? "?"); onRefresh(); }
-      }),
-    ])).then((fs) => { offs = fs; });
-    return () => offs.forEach((f) => f());
-  }, [onReady, onRefresh]);
+  /** A cartridge given here is for the version shown (once another one is installed). */
+  const start = (cartridge?: string) => prep.start(cartridge);
 
   // The cartridge dropped on the window.
   useEffect(() => {
@@ -107,17 +80,11 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
       const p = e.payload;
       if (p.type === "over" || p.type === "enter") setOver(true);
       else if (p.type === "leave") setOver(false);
-      else if (p.type === "drop") { setOver(false); if (p.paths[0] && !busy) start(p.paths[0]); }
+      else if (p.type === "drop") { setOver(false); if (p.paths[0]) start(p.paths[0]); }
     })).then((f) => { off = f; });
     return () => off?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, busy, visible]);
-
-  // A cartridge chosen from the game menu.
-  useEffect(() => {
-    if (startWith && !busy) start(startWith, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startWith]);
 
   // The game must be rebuilt (kit update): start right away, the cartridge is already there.
   // Only once: after a failure, the player starts it again.
@@ -169,10 +136,10 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
   const [total, threads] = step?.step === "compile" ? step.detail.split("|").map(Number) : [0, 0];
   const done = Math.round(Math.max(0, step?.progress ?? 0) * total);
 
-  if (busy || (state === "needsBuild" && !error)) {
+  if (busy) {
     return (
       <div className="page prep" hidden={!visible}>
-        <h2 className="prep-h">{t(state === "needsBuild" && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
+        <h2 className="prep-h">{t(state === "needsBuild" && !prep.adding && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
         <p className="prep-sub">{t("prep.wait")}</p>
         {found && (
           <div className={`prep-found${otherThanAsked(asked, found) ? " other" : ""}`}>
@@ -197,7 +164,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
               </li>
             ))}
           </ol>
-          <div className="prep-ft"><Sk size="sm" onClick={() => cancelPrepare()}>{t("app.cancel")}</Sk></div>
+          <div className="prep-ft"><Sk size="sm" disabled={cancelling} onClick={prep.cancel}>{t(cancelling ? "prep.cancelling" : "app.cancel")}</Sk></div>
         </div>
       </div>
     );
@@ -218,7 +185,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], start
         </div>
       )}
       {state === "needsCartridge" ? (
-        <div className={`prep-drop${over ? " over" : ""}`} onClick={() => pickCartridge().then((p) => p && start(p)).catch((e) => setError(String(e)))}>
+        <div className={`prep-drop${over ? " over" : ""}`} onClick={() => pickCartridge().then((p) => { if (p) start(p); }).catch(() => {})}>
           <Icon name="cart" />
           <div className="tx">
             <b>{t("prep.drop")}</b>

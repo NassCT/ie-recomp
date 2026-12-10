@@ -56,8 +56,6 @@
     "ready": "Cartouche prête",
     "toAdd": "Cartouche à ajouter",
     "none": "Aucun jeu",
-    "add": "Ajouter",
-    "addCartridge": "Ajouter une cartouche…",
     "later": "D’autres jeux pourront s’ajouter ici plus tard.",
     "choose": "Choisir le jeu",
     "fireEu": "Firestorm",
@@ -787,7 +785,9 @@
     "download": "Télécharger le jeu",
     "forVersion": "Cartouche demandée : {{game}}",
     "hideAccepted": "Masquer les cartouches acceptées",
-    "showAccepted": "Voir les cartouches acceptées"
+    "showAccepted": "Voir les cartouches acceptées",
+    "cancelling": "Annulation…",
+    "cancelled": "Préparation annulée."
   },
   "update": {
     "checking": "Vérification…",
@@ -1106,7 +1106,7 @@
       "regionNotChecked": "L’éditeur ne connaît pas encore les tables de cette cartouche ({{region}}) : il modifie les cartouches françaises pour l’instant"
     },
     "prepare": {
-      "closeGame": "Ferme le jeu avant de le préparer",
+      "closeGame": "Le jeu tourne encore : ferme-le avant de le préparer",
       "noKit": "Le jeu n’est pas encore téléchargé",
       "alreadyRunning": "La préparation est déjà en cours",
       "cancelled": "Préparation annulée",
@@ -1124,11 +1124,12 @@
       "compilerDownloadFailed": "Le téléchargement du compilateur a échoué ({{detail}}). Vérifie la connexion, puis réessaie.",
       "compilerDamaged": "Le compilateur téléchargé est abîmé (SHA-256 différent) : réessaie",
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
-      "compilerIncomplete": "Le compilateur extrait est incomplet"
+      "compilerIncomplete": "Le compilateur extrait est incomplet",
+      "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
+      "crashed": "La préparation s’est arrêtée de façon inattendue : détails dans logs/preparation.log"
     },
     "updates": {
       "unknownTarget": "Mise à jour inconnue : {{target}}",
-      "busy": "Ferme le jeu et attends la fin de la préparation",
       "alreadyRunning": "Une mise à jour est déjà en cours",
       "rateLimited": "GitHub refuse pour l’instant (trop de demandes) : réessaie dans un moment",
       "repoNotFound": "Le dépôt des versions ({{repo}}) est introuvable",
@@ -1155,7 +1156,9 @@
       "portable": "Cette copie portable ne se met pas à jour : téléchargez la nouvelle version depuis la page des versions",
       "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
       "devKitMissing": "Le kit de développement est introuvable : {{path}}",
-      "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}"
+      "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}",
+      "closeGame": "Ferme le jeu avant de mettre à jour",
+      "preparing": "Attends la fin de la préparation avant de mettre à jour"
     },
     "links": {
       "unknown": "Lien inconnu : {{name}}",
@@ -1267,6 +1270,8 @@
     "ready": "{{game}} est prêt",
     "recognised": "Cartouche reconnue : {{game}}",
     "filedAs": "Ce n'est pas une cartouche {{asked}} : c'est {{game}}, elle est donc ajoutée en tant que {{game}}.",
-    "switchTo": "{{game}} : jouer la cartouche {{region}}"
+    "switchTo": "{{game}} : jouer la cartouche {{region}}",
+    "cancelled": "Annulé : la cartouche n’a pas été ajoutée.",
+    "busy": "Une cartouche est en cours de préparation : suis-la ici, ou annule-la."
   }
 }

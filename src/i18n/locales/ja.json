@@ -55,8 +55,6 @@
     "ready": "カートリッジ準備完了",
     "toAdd": "追加するカートリッジ",
     "none": "ゲームなし",
-    "add": "追加",
-    "addCartridge": "カートリッジを追加…",
     "later": "今後、ほかのゲームがここに追加される予定です。",
     "choose": "ゲームを選択",
     "fireEu": "Firestorm",
@@ -770,7 +768,9 @@
     "download": "ゲームをダウンロード",
     "forVersion": "必要なカートリッジ: {{game}}",
     "hideAccepted": "対応するカートリッジを隠す",
-    "showAccepted": "対応するカートリッジを見る"
+    "showAccepted": "対応するカートリッジを見る",
+    "cancelling": "取り消し中…",
+    "cancelled": "準備を取り消しました。"
   },
   "update": {
     "checking": "確認中…",
@@ -1084,7 +1084,7 @@
       "regionNotChecked": "エディターはこのカートリッジ（{{region}}）のテーブルにまだ対応していません。現在はフランス版のカートリッジのみ編集できます"
     },
     "prepare": {
-      "closeGame": "準備する前にゲームを閉じてください",
+      "closeGame": "ゲームがまだ動いています。準備する前に閉じてください",
       "noKit": "ゲームはまだダウンロードされていません",
       "alreadyRunning": "準備はすでに実行中です",
       "cancelled": "準備を取り消しました",
@@ -1102,11 +1102,12 @@
       "compilerDownloadFailed": "コンパイラーのダウンロードに失敗しました（{{detail}}）。接続を確認してから、もう一度試してください。",
       "compilerDamaged": "ダウンロードしたコンパイラーが破損しています（SHA-256 が一致しません）。もう一度試してください",
       "compilerExtractFailed": "コンパイラーを展開できませんでした: {{detail}}",
-      "compilerIncomplete": "展開したコンパイラーが不完全です"
+      "compilerIncomplete": "展開したコンパイラーが不完全です",
+      "wait": "カートリッジを準備中です。終わるまで待つか、ホームで取り消してください",
+      "crashed": "準備が予期せず止まりました。詳細は logs/preparation.log にあります"
     },
     "updates": {
       "unknownTarget": "不明なアップデート: {{target}}",
-      "busy": "ゲームを閉じて、準備が終わるまでお待ちください",
       "alreadyRunning": "アップデートはすでに実行中です",
       "rateLimited": "GitHub が一時的に拒否しています（リクエストが多すぎます）。しばらくしてから試してください",
       "repoNotFound": "リリースのリポジトリ（{{repo}}）が見つかりません",
@@ -1133,7 +1134,9 @@
       "portable": "このポータブル版は自動で更新されません。新しいバージョンはリリースページからダウンロードしてください",
       "devKit": "開発キット（IE_RECOMP_DEV_KIT）を使用中です。キットのアップデートはオフです",
       "devKitMissing": "開発キットが見つかりません: {{path}}",
-      "devKitFailed": "開発キットをインストールできませんでした: {{detail}}"
+      "devKitFailed": "開発キットをインストールできませんでした: {{detail}}",
+      "closeGame": "更新する前にゲームを閉じてください",
+      "preparing": "更新する前に準備が終わるまでお待ちください"
     },
     "links": {
       "unknown": "不明なリンク: {{name}}",
@@ -1245,6 +1248,8 @@
     "ready": "{{game}}の準備ができました",
     "recognised": "判別したカートリッジ：{{game}}",
     "filedAs": "{{asked}}のカートリッジではなく{{game}}です。{{game}}として追加します。",
-    "switchTo": "{{game}}：{{region}}のカートリッジをプレイ"
+    "switchTo": "{{game}}：{{region}}のカートリッジをプレイ",
+    "cancelled": "取り消しました。カートリッジは追加されていません。",
+    "busy": "カートリッジを準備中です。ここで進行を確認するか、取り消してください。"
   }
 }

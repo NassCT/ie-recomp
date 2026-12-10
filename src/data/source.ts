@@ -317,9 +317,23 @@ export async function prepareGame(cartridge?: string, any = false): Promise<void
   await invoke("prepare_game", { cartridge: cartridge ?? null, any });
 }
 
-export async function cancelPrepare(): Promise<void> {
-  if (inTauri) await invoke("cancel_prepare");
+/** Asks the preparation to stop; false when none runs. What follows arrives with `prepare-done`
+ *  (`cancelled`), once the work is undone. */
+export async function cancelPrepare(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("cancel_prepare") : false;
 }
+
+/** Where the preparation stands (Rust `prepare_status`): read when the interface opens, so it
+ *  follows a preparation started before (or elsewhere). */
+export interface PrepStatus { running: boolean; cancelling: boolean; step: PrepStep | null; detected: string | null }
+
+export async function prepareStatus(): Promise<PrepStatus> {
+  if (!inTauri) return { running: false, cancelling: false, step: null, detected: null };
+  return invoke<PrepStatus>("prepare_status");
+}
+
+/** The end of a preparation (`prepare-done`). */
+export interface PrepDone { ok: boolean; error: string | null; cancelled?: boolean }
 
 /** Asks the player for the cartridge (.nds); null if they cancelled. */
 export async function pickCartridge(): Promise<string | null> {

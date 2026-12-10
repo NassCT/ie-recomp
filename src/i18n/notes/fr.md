@@ -21,6 +21,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Éditeurs sur les cartouches vérifiées seulement** : l'éditeur de sauvegarde et l'éditeur modifient les cartouches françaises ; pour les autres régions, ils montrent les données en lecture seule tant que leur format n'est pas vérifié.
 
 ### Corrigé
+- **Ajouter une cartouche depuis le menu des jeux** : une fois le fichier choisi, la préparation du jeu s’affiche sur l’accueil avec sa progression, comme pour ta première cartouche, au lieu de tourner sans rien montrer derrière une erreur ; Annuler marche à chaque étape et ne laisse aucune copie à moitié faite ; le launcher ne demande plus de fermer un jeu déjà fermé ; et le menu des jeux n’a plus qu’un seul « Ajouter une cartouche ».
 - **Une fenêtre plus grande et un accueil plus clair** : le launcher s’ouvre en plus grand (environ les trois quarts de l’écran), la barre des raccourcis en bas ne laisse plus passer le texte, la page d’accueil tient sans défiler (la liste des cartouches acceptées s’ouvre sur demande), et avant ta première cartouche le menu des jeux affiche « Aucun jeu » au lieu de nommer un jeu.
 - **Sauvegardes rapides avec des mods** : la liste des sauvegardes rapides nomme maintenant les mods de chaque ensemble d'emplacements, et les mêmes mods retrouvent leurs sauvegardes rapides après un nouvel enregistrement dans l'éditeur ou un mod remis sous un autre nom.
 

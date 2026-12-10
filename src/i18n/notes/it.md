@@ -21,6 +21,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Editor solo sulle cartucce verificate**: l’editor dei salvataggi e l’editor modificano le cartucce francesi; per le altre regioni mostrano i dati in sola lettura finché il loro formato non è verificato.
 
 ### Correzioni
+- **Aggiungere una cartuccia dal menu dei giochi**: scelto il file, la preparazione del gioco ora appare nella home con il suo avanzamento, come per la tua prima cartuccia, invece di procedere senza mostrare nulla dietro un errore; Annulla funziona in ogni fase e non lascia copie a metà; il launcher non chiede più di chiudere un gioco già chiuso; e il menu dei giochi ha un solo «Aggiungi una cartuccia».
 - **Una finestra più grande e un benvenuto più chiaro**: il launcher si apre più grande (circa tre quarti dello schermo), la barra delle scorciatoie in basso non lascia più trasparire il testo, la pagina di benvenuto sta tutta senza scorrere (l’elenco delle cartucce accettate si apre su richiesta) e, prima della tua prima cartuccia, il menu dei giochi mostra « Nessun gioco » invece di nominare un gioco.
 - **Salvataggi rapidi con mod**: l'elenco dei salvataggi rapidi ora indica le mod di ogni gruppo di slot, e le stesse mod ritrovano i loro salvataggi rapidi dopo un nuovo salvataggio nell'editor o una mod rimessa con un altro nome.
 

@@ -94,7 +94,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("saveEdit.closeGame", "Close the game before editing a save"),
     ("saveEdit.regionNotChecked", "Saves of this cartridge cannot be edited yet: their layout is only checked on the French cartridges"),
     // Preparing the game
-    ("prepare.closeGame", "Close the game before preparing it"),
+    ("prepare.closeGame", "The game is still running: close it before preparing"),
+    ("prepare.wait", "A cartridge is being prepared: wait for the end, or cancel it on the home page"),
+    ("prepare.crashed", "The preparation stopped unexpectedly: details in logs/preparation.log"),
     ("prepare.noKit", "The game is not downloaded yet"),
     ("prepare.alreadyRunning", "The preparation is already running"),
     ("prepare.cancelled", "Preparation cancelled"),
@@ -118,7 +120,8 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("prepare.compilerIncomplete", "The extracted compiler is incomplete"),
     // Updates
     ("updates.unknownTarget", "Unknown update: {target}"),
-    ("updates.busy", "Close the game and wait for the preparation to finish"),
+    ("updates.closeGame", "Close the game before updating"),
+    ("updates.preparing", "Wait for the preparation to finish before updating"),
     ("updates.alreadyRunning", "An update is already running"),
     ("updates.rateLimited", "GitHub is refusing for now (too many requests): try again in a moment"),
     ("updates.repoNotFound", "The releases repository ({repo}) cannot be found"),

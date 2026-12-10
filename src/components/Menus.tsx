@@ -53,9 +53,10 @@ function status(t: (k: string) => string, g: Game) {
 /** The games, one entry each as before the regions: Inazuma Eleven, then Inazuma Eleven 2 with Fire
  *  Storm and Blizzard side by side (FireIce). Each entry shows the region and language of the
  *  cartridge the player gave (recognised from the dump); a game given in several regions has a
- *  small switch of its regions instead; a game without a cartridge offers to add one. Adding
- *  opens the dialog that lists the cartridges taken (AddCartridge), and the launcher files the
- *  file chosen under its own version. */
+ *  small switch of its regions instead; a game without a cartridge says so. One button adds a
+ *  cartridge (and a version without its cartridge, chosen, does the same): it opens the dialog
+ *  that lists the cartridges taken (AddCartridge), and the launcher files the file chosen under
+ *  its own version. */
 export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
   const { t } = useTranslation();
   return (
@@ -75,7 +76,6 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
             <div className="gm-head">
               <span className="gm-name">{t(`games.family.${f}`, { defaultValue: f })}</span>
               {region ? <RegionBadge regions={regions} current={region} onPick={switchRegion} /> : <span className="gm-none">{t("cartridges.none")}</span>}
-              <button className="gm-add" onClick={() => onAdd({ family: f })}><Icon name="import" /> {t(region ? "cartridges.add" : "games.add")}</button>
             </div>
             {f === "ie2" && fire && ice
               ? <FireIce pair={{ fire, ice }} current={current} status={(g) => status(t, g)} onPick={(id) => pick(games.find((g) => g.id === id)!)} />
@@ -89,7 +89,9 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
           </div>
         );
       })}
-      <div className="mfoot"><button onClick={() => onAdd({})}><Icon name="folder" /> {t("games.addCartridge")}</button></div>
+      {/* The one « Add a cartridge » of the menu (a version without its cartridge opens the same
+          dialog, for that game): every way leads to the same preparation, on the home page. */}
+      <div className="mfoot"><button className="gm-addone" onClick={() => onAdd({})}><Icon name="import" /> {t("cartridges.add")}</button></div>
       <p className="note">{t("games.later")}</p>
     </div>
   );

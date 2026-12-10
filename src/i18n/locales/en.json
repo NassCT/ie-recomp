@@ -56,8 +56,6 @@
     "ready": "Cartridge ready",
     "toAdd": "Cartridge to add",
     "none": "No game yet",
-    "add": "Add",
-    "addCartridge": "Add a cartridge…",
     "later": "More games may be added here later.",
     "choose": "Choose the game",
     "fireEu": "Firestorm",
@@ -787,7 +785,9 @@
     "download": "Download the game",
     "forVersion": "Cartridge asked for: {{game}}",
     "hideAccepted": "Hide the cartridges taken",
-    "showAccepted": "See the cartridges the launcher takes"
+    "showAccepted": "See the cartridges the launcher takes",
+    "cancelling": "Cancelling…",
+    "cancelled": "Preparation cancelled."
   },
   "update": {
     "checking": "Checking…",
@@ -1106,7 +1106,7 @@
       "regionNotChecked": "The editor does not know the tables of this cartridge ({{region}}) yet: it edits the French cartridges for now"
     },
     "prepare": {
-      "closeGame": "Close the game before preparing it",
+      "closeGame": "The game is still running: close it before preparing",
       "noKit": "The game is not downloaded yet",
       "alreadyRunning": "The preparation is already running",
       "cancelled": "Preparation cancelled",
@@ -1124,11 +1124,12 @@
       "compilerDownloadFailed": "Downloading the compiler failed ({{detail}}). Check the connection, then try again.",
       "compilerDamaged": "The downloaded compiler is damaged (different SHA-256): try again",
       "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
-      "compilerIncomplete": "The extracted compiler is incomplete"
+      "compilerIncomplete": "The extracted compiler is incomplete",
+      "wait": "A cartridge is being prepared: wait for the end, or cancel it on the home page",
+      "crashed": "The preparation stopped unexpectedly: details in logs/preparation.log"
     },
     "updates": {
       "unknownTarget": "Unknown update: {{target}}",
-      "busy": "Close the game and wait for the preparation to finish",
       "alreadyRunning": "An update is already running",
       "rateLimited": "GitHub is refusing for now (too many requests): try again in a moment",
       "repoNotFound": "The releases repository ({{repo}}) cannot be found",
@@ -1155,7 +1156,9 @@
       "portable": "This portable copy does not update itself: download the new version from the releases page",
       "devKit": "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off",
       "devKitMissing": "The development kit cannot be found: {{path}}",
-      "devKitFailed": "The development kit could not be installed: {{detail}}"
+      "devKitFailed": "The development kit could not be installed: {{detail}}",
+      "closeGame": "Close the game before updating",
+      "preparing": "Wait for the preparation to finish before updating"
     },
     "links": {
       "unknown": "Unknown link: {{name}}",
@@ -1267,6 +1270,8 @@
     "ready": "{{game}} is ready",
     "recognised": "Cartridge recognised: {{game}}",
     "filedAs": "It is not a {{asked}} cartridge: it is {{game}}, so it is added as {{game}}.",
-    "switchTo": "{{game}}: play the {{region}} cartridge"
+    "switchTo": "{{game}}: play the {{region}} cartridge",
+    "cancelled": "Cancelled: the cartridge was not added.",
+    "busy": "A cartridge is being prepared: follow it here, or cancel it."
   }
 }

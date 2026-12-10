@@ -16,6 +16,7 @@ pub mod mods;
 pub mod music;
 pub mod paths;
 pub mod prepare;
+pub mod process;
 pub mod rename;
 pub mod report;
 pub mod save_edit;
@@ -46,8 +47,13 @@ fn root() -> PathBuf {
     dirs().data
 }
 
+/// The game started by this launcher: running as long as its process lives (process.rs).
+static GAME: process::Game = process::Game::new();
+
 /// The game is running (started by this launcher).
-static RUNNING: AtomicBool = AtomicBool::new(false);
+fn game_running() -> bool {
+    GAME.running()
+}
 
 /// The game's settings kept by the launcher (`ie2firestorm.ini`: language, Discord), `"section.key" → value`.
 #[tauri::command]
@@ -141,8 +147,11 @@ fn versions() -> Vec<VersionInfo> {
 /// Plays another version (one whose cartridge was given): its saves, settings and mods list.
 #[tauri::command]
 fn set_version(code: String) -> Result<(), String> {
-    if RUNNING.load(Ordering::SeqCst) || PREPARING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("game.alreadyRunning").into());
+    }
+    if PREPARATION.busy() {
+        return Err(fail("prepare.wait").into());
     }
     let v = cartridge::version_of(&code).ok_or_else(|| fail("cartridge.wrongGame").with("name", "").with("code", &code))?;
     prepare::choose_version(&dirs(), v)
@@ -187,9 +196,13 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     if !exe.is_file() {
         return Err(fail("game.notFound").with("path", exe.display()).into());
     }
-    if RUNNING.swap(true, Ordering::SeqCst) {
-        return Err(fail("game.alreadyRunning").into());
+    if PREPARATION.busy() {
+        return Err(fail("prepare.wait").into());
     }
+    // Reserved until the game starts (or fails to): a second start is refused meanwhile.
+    let Some(reserved) = GAME.reserve() else {
+        return Err(fail("game.alreadyRunning").into());
+    };
     sync_builtin_mods(); // a kit update may bring new ones
     // A safety copy before playing (decision 0005); a failure does not prevent playing.
     let conf = settings::load(&d.data).backups;
@@ -233,13 +246,8 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         }
         cmd.spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
     });
-    let (mut child, name) = match started {
-        Ok(c) => c,
-        Err(e) => {
-            RUNNING.store(false, Ordering::SeqCst);
-            return Err(e);
-        }
-    };
+    let (child, name) = started?;
+    GAME.started(reserved, child);
     discord::set_game_running(true); // the game shows its own presence
     let on_play = settings::load(&d.data).launcher.on_play;
     let window = app.get_webview_window("main");
@@ -258,8 +266,7 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         _ => {}
     }
     std::thread::spawn(move || {
-        let code = child.wait().ok().and_then(|s| s.code());
-        RUNNING.store(false, Ordering::SeqCst);
+        let code = GAME.wait();
         discord::set_game_running(false);
         if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {
             let _ = w.unminimize();
@@ -303,7 +310,7 @@ fn delete_shot(id: String) -> Result<(), String> {
 /// Sets a save aside (saves/deleted/). Not while the game runs: it may be using it.
 #[tauri::command]
 fn delete_save(id: String) -> Result<(), String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("saves.closeGameToDelete").into());
     }
     saves::remove(&root().join("saves"), &id)
@@ -330,7 +337,7 @@ fn list_states() -> Vec<states::StateFile> {
 /// Deletes a quick save for good. Not while the game runs: it may be writing it.
 #[tauri::command]
 fn delete_state(id: String) -> Result<(), String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("states.closeGame").into());
     }
     states::delete(&root().join("savestates"), game::version(), &id)
@@ -453,10 +460,10 @@ fn set_launcher_settings(conf: settings::Launcher) -> Result<(), String> {
 /// preparation, which starts on its own (`readiness` answers `needsBuild`).
 #[tauri::command]
 fn rebuild_game() -> Result<(), String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("prepare.closeGame").into());
     }
-    if PREPARING.load(Ordering::SeqCst) {
+    if PREPARATION.busy() {
         return Err(fail("prepare.alreadyRunning").into());
     }
     let d = dirs();
@@ -522,7 +529,7 @@ fn save_checked(d: &paths::Paths, id: &str) -> bool {
 /// game runs: it would write the save again.
 #[tauri::command]
 fn save_edit_write(id: String, edit: save_edit::Edit) -> Result<Option<String>, String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("saveEdit.closeGame").into());
     }
     let d = dirs();
@@ -535,7 +542,7 @@ fn save_edit_write(id: String, edit: save_edit::Edit) -> Result<Option<String>, 
 /// Restores a safety copy (the current save is copied first).
 #[tauri::command]
 fn restore_backup(id: String) -> Result<String, String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("backups.closeGameToRestore").into());
     }
     let d = dirs();
@@ -622,9 +629,28 @@ fn import_install(path: String) -> Result<migrate::Report, String> {
 
 // ---------- preparing the game (prepare.rs) ----------
 
-/// A preparation is running; the request to stop it.
-static PREPARING: AtomicBool = AtomicBool::new(false);
-static CANCEL: AtomicBool = AtomicBool::new(false);
+/// The preparation (once at a time) and the request to stop it (process.rs).
+static PREPARATION: process::Job = process::Job::new();
+
+/// Where the preparation stands: the interface reads it when it opens or comes back, so it
+/// shows the work in progress whatever started it (no step is lost, no second start).
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct PrepStatus {
+    running: bool,
+    cancelling: bool,
+    /// The last step sent (`prepare-step`).
+    step: Option<prepare::Step>,
+    /// The game code the cartridge given was recognised as.
+    detected: Option<String>,
+}
+
+/// The last step and the version recognised, kept for `prepare_status`.
+static PREP_SEEN: std::sync::Mutex<(Option<prepare::Step>, Option<String>)> = std::sync::Mutex::new((None, None));
+
+fn prep_seen() -> std::sync::MutexGuard<'static, (Option<prepare::Step>, Option<String>)> {
+    PREP_SEEN.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Where the game stands: `noSdk`, `needsCartridge`, `needsBuild` or `ready`.
 #[tauri::command]
@@ -632,11 +658,21 @@ fn readiness() -> prepare::Readiness {
     prepare::readiness(&dirs(), prepare::Sdk::open(prepare::sdk_dir(&dirs())).as_ref())
 }
 
-/// The result of a preparation, sent with `prepare-done`.
+/// The preparation in progress, if any.
+#[tauri::command]
+fn prepare_status() -> PrepStatus {
+    let (step, detected) = prep_seen().clone();
+    let running = PREPARATION.busy();
+    PrepStatus { running, cancelling: PREPARATION.cancelling(), step: step.filter(|_| running), detected: detected.filter(|_| running) }
+}
+
+/// The result of a preparation, sent with `prepare-done`. `cancelled`: the player stopped it;
+/// nothing was left half done (prepare.rs `undo`).
 #[derive(serde::Serialize, Clone)]
 struct Done {
     ok: bool,
     error: Option<String>,
+    cancelled: bool,
 }
 
 /// Prepares the game (from the cartridge the player gave, or the copy already made). Sends
@@ -645,33 +681,46 @@ struct Done {
 /// version is installed, a cartridge of the wrong version is refused.
 #[tauri::command]
 fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<(), String> {
-    if RUNNING.load(Ordering::SeqCst) {
+    if game_running() {
         return Err(fail("prepare.closeGame").into());
     }
     let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or(fail("prepare.noKit"))?;
-    if PREPARING.swap(true, Ordering::SeqCst) {
+    let Some(job) = PREPARATION.start() else {
         return Err(fail("prepare.alreadyRunning").into());
-    }
-    CANCEL.store(false, Ordering::SeqCst);
+    };
+    *prep_seen() = (None, None);
     std::thread::spawn(move || {
+        // Held to the end of the thread, even if the preparation panics: it is then over.
+        let _job = job;
         let emitter = app.clone();
         let report = move |s: prepare::Step| {
+            {
+                let mut seen = prep_seen();
+                if s.step == "detected" {
+                    seen.1 = Some(s.detail.clone());
+                } else {
+                    seen.0 = Some(s.clone());
+                }
+            }
             let _ = emitter.emit("prepare-step", s);
         };
         let from = cartridge.map(PathBuf::from);
         let d = dirs();
         let expected = if any.unwrap_or(false) { None } else { prepare::expected_version(&d) };
-        let result = prepare::prepare(&d, &sdk, from.as_deref(), expected, &report, &CANCEL);
-        PREPARING.store(false, Ordering::SeqCst);
-        let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err() });
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| prepare::prepare(&d, &sdk, from.as_deref(), expected, &report, &PREPARATION.cancel)))
+            .unwrap_or_else(|_| Err(fail("prepare.crashed").into()));
+        let cancelled = result.as_ref().err().is_some_and(|e| prepare::is_cancelled(e));
+        drop(_job);
+        let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err(), cancelled });
     });
     Ok(())
 }
 
-/// Stops the preparation at the next file.
+/// Stops the preparation: at once for a running program, else at the next step. What was being
+/// added is taken away again (prepare.rs `undo`); `prepare-done` then says `cancelled`.
 #[tauri::command]
-fn cancel_prepare() {
-    CANCEL.store(true, Ordering::SeqCst);
+fn cancel_prepare() -> bool {
+    PREPARATION.request_cancel()
 }
 
 // ---------- updates (updates.rs) ----------
@@ -799,8 +848,11 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
         "launcher" => "launcher",
         _ => return Err(fail("updates.unknownTarget").with("target", target).into()),
     };
-    if RUNNING.load(Ordering::SeqCst) || PREPARING.load(Ordering::SeqCst) {
-        return Err(fail("updates.busy").into());
+    if game_running() {
+        return Err(fail("updates.closeGame").into());
+    }
+    if PREPARATION.busy() {
+        return Err(fail("updates.preparing").into());
     }
     if UPDATING.swap(true, Ordering::SeqCst) {
         return Err(fail("updates.alreadyRunning").into());
@@ -1004,7 +1056,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

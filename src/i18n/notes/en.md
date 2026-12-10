@@ -23,6 +23,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Editors on checked cartridges only**: the save editor and the editor change the French cartridges; for the other regions they show the data read only until their layout is checked.
 
 ### Fixed
+- **Adding a cartridge from the game menu**: after choosing the file, the game's preparation now shows on the home page with its progress, as for your first cartridge, instead of running unseen behind an error; Cancel works at every step and leaves nothing half copied; the launcher no longer asks you to close a game that is already closed; and the game menu has a single « Add a cartridge ».
 - **A bigger window and a clearer welcome**: the launcher opens larger (about three quarters of the screen), the bottom shortcut bar no longer lets text show through, the welcome page fits without scrolling (the list of accepted cartridges opens on request), and before your first cartridge the game menu says « No game yet » instead of naming a game.
 - **Quick saves with mods**: the quick saves list now names the mods each set of slots goes with, and the same mods find their quick saves again after the editor saves its mod again or a mod is put back under another name.
 

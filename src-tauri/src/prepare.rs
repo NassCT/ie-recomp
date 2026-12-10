@@ -318,21 +318,81 @@ fn step(report: Report, step: &'static str, progress: f64) {
     report(Step { step, progress, detail: String::new() });
 }
 
+/// Why a program did not finish well: it failed (its output), or the player cancelled.
+enum Stop {
+    Failed(String),
+    Cancelled,
+}
+
+/// Never set: for the programs that cannot be cancelled.
+static NEVER: AtomicBool = AtomicBool::new(false);
+
 /// Runs a program; its output (stdout and stderr) on failure.
 fn run(args: &[String]) -> Result<(), String> {
+    run_or_cancel(args, &NEVER).map_err(|e| match e {
+        Stop::Failed(out) => out,
+        Stop::Cancelled => String::new(),
+    })
+}
+
+/// Runs a program, and stops it as soon as `cancel` is set (checked every 100 ms): a long step
+/// (the code extraction, the translation, the compiler download) is not waited for.
+fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
+    use std::io::Read;
+    if cancel.load(Ordering::SeqCst) {
+        return Err(Stop::Cancelled);
+    }
     let mut cmd = std::process::Command::new(&args[0]);
-    cmd.args(&args[1..]);
+    cmd.args(&args[1..]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no flashing console
     }
-    let out = cmd.output().map_err(|e| format!("could not start {}: {e}", args[0]))?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        Err(format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+    let mut child = cmd.spawn().map_err(|e| Stop::Failed(format!("could not start {}: {e}", args[0])))?;
+    // The output is read while the program runs (a full pipe would block it).
+    fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut v = Vec::new();
+            if let Some(mut p) = pipe {
+                let _ = p.read_to_end(&mut v);
+            }
+            v
+        })
     }
+    let (out, err) = (drain(child.stdout.take()), drain(child.stderr.take()));
+    let status = loop {
+        if cancel.load(Ordering::SeqCst) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(Stop::Cancelled);
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            Err(e) => return Err(Stop::Failed(e.to_string())),
+        }
+    };
+    if status.success() {
+        return Ok(());
+    }
+    let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
+    Err(Stop::Failed(format!("{}{}", String::from_utf8_lossy(&out), String::from_utf8_lossy(&err))))
+}
+
+/// The error of a cancelled preparation.
+fn cancelled() -> String {
+    fail("prepare.cancelled").into()
+}
+
+/// The preparation stopped because the player cancelled it (not because of a failure).
+pub fn is_cancelled(error: &str) -> bool {
+    error.contains("\"prepare.cancelled\"")
+}
+
+/// Stops here when the player cancelled.
+fn go_on(cancel: &AtomicBool) -> Result<(), String> {
+    if cancel.load(Ordering::SeqCst) { Err(cancelled()) } else { Ok(()) }
 }
 
 fn s(p: &Path) -> String {
@@ -348,12 +408,23 @@ fn log(paths: &Paths, text: &str) {
     }
 }
 
+/// A cartridge being added: its version, and whether the player had not given it before (then
+/// a cancelled preparation takes it away again, `forget_cartridge`).
+#[derive(Clone, Copy)]
+struct Added {
+    version: &'static Version,
+    new: bool,
+}
+
 /// Cartridge → copy, data pack, code modules; the cartridge's version. `expected`: the version
-/// whose cartridge is asked for (another one is refused before anything is copied).
-fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Version>, report: Report) -> Result<&'static Version, String> {
+/// whose cartridge is asked for (another one is refused before anything is copied). Checks
+/// `cancel` between the steps; `added` says which version it touches as soon as it is known.
+fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Version>, report: Report, cancel: &AtomicBool, added: &mut Option<Added>) -> Result<&'static Version, String> {
     step(report, "read", -1.0);
     let rom = std::fs::read(from).map_err(|e| fail("prepare.cartridgeReadFailed").detail(e))?;
+    go_on(cancel)?;
     let checked = cartridge::check(&rom, &mut |p| step(report, "verify", p))?;
+    go_on(cancel)?;
     let version = cartridge::version_of(&checked.code).ok_or_else(|| fail("cartridge.unknown").with("sha1", &checked.sha1))?;
     if let Some(want) = expected.filter(|w| w.code != version.code) {
         return Err(fail("cartridge.otherVersion").with("given", version.id).with("wanted", want.id).into());
@@ -361,6 +432,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     // The version recognised from the dump (SHA-1, game code): the screen says which, before the
     // long steps, in particular when it is not the one the player added it for.
     report(Step { step: "detected", progress: 1.0, detail: version.code.to_string() });
+    *added = Some(Added { version, new: !cartridge_copy(paths, version).is_file() && !pak(paths, version).is_file() });
     // In a kit of several games, the files of this cartridge's game.
     let sdk = &sdk.for_version(version);
     // Another version's code is made the first one's by "ntr-recomp extract" with the kit's
@@ -370,9 +442,12 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     if supported && !version.canonical && !variants.is_file() {
         return Err(fail("prepare.kitTooOld").into());
     }
+    go_on(cancel)?;
     step(report, "copy", -1.0);
     let copy = cartridge::copy_in(&paths.cartridge(), from, &rom, version)?;
+    go_on(cancel)?;
     cartridge::write_pak(&rom, &checked.sha1, &pak(paths, version), &mut |p| step(report, "pack", p))?;
+    go_on(cancel)?;
     // The launcher's illustrations (art.rs), each version's own: a failure only leaves the gradients.
     if let Err(e) = crate::art::extract(&rom, &paths.art_of(version)) {
         log(paths, &format!("[art] {e}"));
@@ -401,10 +476,14 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
         let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
         ("dsd", vec![s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)])
     };
-    run(&command).map_err(|out| {
-        log(paths, &format!("[{tag}] {out}"));
-        String::from(fail("prepare.extractFailed"))
+    run_or_cancel(&command, cancel).map_err(|e| match e {
+        Stop::Cancelled => cancelled(),
+        Stop::Failed(out) => {
+            log(paths, &format!("[{tag}] {out}"));
+            String::from(fail("prepare.extractFailed"))
+        }
     })?;
+    go_on(cancel)?;
     let modules = sdk.modules(paths);
     let _ = std::fs::remove_dir_all(&modules);
     std::fs::create_dir_all(&modules).map_err(|e| e.to_string())?;
@@ -419,7 +498,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
 
 /// Windows: downloads once the compiler pinned in `toolchain.txt` and checks its SHA-256.
 #[cfg(windows)]
-fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), String> {
+fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
     if tc.cxx.is_file() {
         return Ok(());
@@ -453,19 +532,27 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report) -> Result<(), Stri
                     }
                 }
             });
-            let r = run(&["curl.exe".into(), "-L".into(), "--fail".into(), "--silent".into(), "--show-error".into(), "--retry".into(), "3".into(), "-o".into(), s(&zip), url.clone()]);
+            let r = run_or_cancel(&["curl.exe".into(), "-L".into(), "--fail".into(), "--silent".into(), "--show-error".into(), "--retry".into(), "3".into(), "-o".into(), s(&zip), url.clone()], cancel);
             done.store(true, Ordering::SeqCst);
             r
         });
-        result.map_err(|out| fail("prepare.compilerDownloadFailed").detail(out.trim()))?;
+        result.map_err(|e| match e {
+            Stop::Cancelled => {
+                let _ = std::fs::remove_file(&zip);
+                cancelled()
+            }
+            Stop::Failed(out) => fail("prepare.compilerDownloadFailed").detail(out.trim()).into(),
+        })?;
         step(report, "verifyDownload", -1.0);
         if sum(&zip) != sha256 {
             let _ = std::fs::remove_file(&zip);
             return Err(fail("prepare.compilerDamaged").into());
         }
     }
+    go_on(cancel)?;
     step(report, "installCompiler", -1.0);
-    // Only the x86-64 target: the other three (≈ 210 MB) are never used.
+    // Only the x86-64 target: the other three (≈ 210 MB) are never used. Not cancelled halfway:
+    // a half-unpacked compiler would look complete to the next preparation.
     run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&tools), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
         "--exclude".into(), "*/i686-w64-mingw32/*".into(), "--exclude".into(), "*/aarch64-w64-mingw32/*".into()])
         .map_err(|out| fail("prepare.compilerExtractFailed").detail(out.trim()))?;
@@ -514,11 +601,15 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let modules = s(&sdk.modules(paths)).replace('\\', "/");
     let manifest = std::fs::read_to_string(sdk.files.join("manifest.tsv")).map_err(|e| fail("prepare.kitIncomplete").detail(e))?;
     std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| e.to_string())?;
+    go_on(cancel)?;
     step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
-    run(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))]).map_err(|out| {
-        log(paths, &format!("[ntr-recomp] {out}"));
-        String::from(fail("prepare.recompileFailed"))
+    run_or_cancel(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))], cancel).map_err(|e| match e {
+        Stop::Cancelled => cancelled(),
+        Stop::Failed(out) => {
+            log(paths, &format!("[ntr-recomp] {out}"));
+            String::from(fail("prepare.recompileFailed"))
+        }
     })?;
 
     // Savestates restore stacks from another session: no canaries (they change at each launch)
@@ -571,18 +662,20 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
                 if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
                     return;
                 }
-                if let Err(out) = run(&jobs[i].0) {
-                    failure.lock().unwrap().get_or_insert(format!("{}:\n{out}", jobs[i].1.display()));
-                    return;
+                match run_or_cancel(&jobs[i].0, cancel) {
+                    Ok(()) => {}
+                    Err(Stop::Cancelled) => return,
+                    Err(Stop::Failed(out)) => {
+                        failure.lock().unwrap().get_or_insert(format!("{}:\n{out}", jobs[i].1.display()));
+                        return;
+                    }
                 }
                 let n = done.fetch_add(1, Ordering::SeqCst) + 1;
                 report(Step { step: "compile", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
             });
         }
     });
-    if cancel.load(Ordering::SeqCst) {
-        return Err(fail("prepare.cancelled").into());
-    }
+    go_on(cancel)?;
     if let Some(f) = failure.into_inner().unwrap() {
         log(paths, &format!("[compile] {f}"));
         return Err(fail("prepare.compileFailed").into());
@@ -627,9 +720,15 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
             link.push("-no-pie".into());
         }
     }
-    run(&link).map_err(|out| {
-        log(paths, &format!("[link] {out}"));
-        String::from(fail("prepare.linkFailed"))
+    run_or_cancel(&link, cancel).map_err(|e| match e {
+        Stop::Cancelled => {
+            let _ = std::fs::remove_file(&tmp);
+            cancelled()
+        }
+        Stop::Failed(out) => {
+            log(paths, &format!("[link] {out}"));
+            String::from(fail("prepare.linkFailed"))
+        }
     })?;
     let _ = std::fs::remove_file(&target);
     std::fs::rename(&tmp, &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
@@ -664,14 +763,57 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 /// (otherwise the copy already made, if the modules are missing). The cartridge given says
 /// which version is played from now on (Tempête de Feu or de Glace), unless `expected` names the
 /// version asked for: a cartridge of another version is then refused.
+///
+/// Cancelled (`cancel` set), it stops at the next step and leaves things as they were: a
+/// cartridge the player was adding is taken away again (no half-copied cartridge, nor a version
+/// that looks given), the version played goes back to the one before, and the work folder goes.
 pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Option<&Version>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let previous = game::version();
+    let mut added = None;
+    let result = prepare_steps(paths, sdk, cartridge, expected, report, cancel, &mut added);
+    if let Err(e) = &result {
+        if is_cancelled(e) {
+            undo(paths, previous, added);
+        }
+    }
+    result
+}
+
+/// After a cancel: the work in progress goes, and the cartridge being added if it was new.
+fn undo(paths: &Paths, previous: &'static Version, added: Option<Added>) {
+    let _ = std::fs::remove_dir_all(paths.local.join("build"));
+    if let Some(a) = added {
+        // The temporary files of a copy or a pack cut short.
+        let _ = std::fs::remove_file(cartridge_copy(paths, a.version).with_extension("nds.tmp"));
+        let _ = std::fs::remove_file(pak(paths, a.version).with_extension("pak.tmp"));
+        if a.new {
+            forget_cartridge(paths, a.version);
+        }
+    }
+    if game::version().code != previous.code {
+        if let Err(e) = choose_version(paths, previous) {
+            log(paths, &format!("[version] {e}"));
+        }
+    }
+    log(paths, "--- cancelled");
+}
+
+/// Takes a version's cartridge away (its copy, data pack and pictures): as if it was never given.
+fn forget_cartridge(paths: &Paths, v: &Version) {
+    let _ = std::fs::remove_file(cartridge_copy(paths, v));
+    let _ = std::fs::remove_file(pak(paths, v));
+    let _ = std::fs::remove_dir_all(paths.art_of(v));
+}
+
+fn prepare_steps(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Option<&Version>, report: Report, cancel: &AtomicBool, added: &mut Option<Added>) -> Result<(), String> {
     let started = std::time::Instant::now();
     log(paths, &format!("--- preparation, kit {}", sdk.version));
     let current = game::version();
     let copy = cartridge_copy(paths, current);
     let has_data = pak(paths, current).is_file() && sdk.for_version(current).has_modules(paths);
     if let Some(from) = cartridge {
-        let version = import_cartridge(paths, sdk, from, expected, report)?;
+        let version = import_cartridge(paths, sdk, from, expected, report, cancel, added)?;
+        go_on(cancel)?;
         if let Err(e) = choose_version(paths, version) {
             log(paths, &format!("[version] {e}"));
         }
@@ -685,10 +827,10 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
         if !copy.is_file() {
             return Err(fail("prepare.cartridgeMissing").into());
         }
-        import_cartridge(paths, sdk, &copy, None, report)?;
+        import_cartridge(paths, sdk, &copy, None, report, cancel, &mut None)?;
     }
     #[cfg(windows)]
-    ensure_toolchain(paths, sdk, report)?;
+    ensure_toolchain(paths, sdk, report, cancel)?;
     if readiness(paths, Some(sdk)) != Readiness::Ready {
         // The game of the version played (a kit of several games builds one at a time).
         build(paths, &sdk.for_version(game::version()), report, cancel)?;
@@ -916,5 +1058,81 @@ mod tests {
         assert_eq!(value("url=a\ndir=llvm\n", "dir"), "llvm");
         assert_eq!(value("url=a", "size"), "");
         assert!(workers() >= 1);
+    }
+
+    /// A long program is stopped as soon as the player cancels, without waiting for its end.
+    #[cfg(unix)]
+    #[test]
+    fn cancel_stops_a_running_program() {
+        let cancel = AtomicBool::new(false);
+        let t = std::time::Instant::now();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(150));
+                cancel.store(true, Ordering::SeqCst);
+            });
+            assert!(matches!(run_or_cancel(&["sleep".into(), "20".into()], &cancel), Err(Stop::Cancelled)));
+        });
+        assert!(t.elapsed() < std::time::Duration::from_secs(5));
+        // Already cancelled: nothing starts. Not cancelled: the program's own result.
+        assert!(matches!(run_or_cancel(&["true".into()], &cancel), Err(Stop::Cancelled)));
+        let go = AtomicBool::new(false);
+        assert!(run_or_cancel(&["true".into()], &go).is_ok());
+        assert!(matches!(run_or_cancel(&["sh".into(), "-c".into(), "echo oops >&2; exit 1".into()], &go), Err(Stop::Failed(out)) if out.contains("oops")));
+        assert!(is_cancelled(&cancelled()));
+        assert!(!is_cancelled(&String::from(fail("prepare.compileFailed"))));
+    }
+
+    /// Cancelled before anything was written: no cartridge copy, no data pack, an error that
+    /// says so (the interface then shows nothing as failed).
+    #[test]
+    fn cancel_before_the_copy_writes_nothing() {
+        let d = std::env::temp_dir().join(format!("ie-prep-cancel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        std::fs::create_dir_all(d.join("sdk")).unwrap();
+        std::fs::write(d.join("sdk/version.txt"), "0.2.0\n").unwrap();
+        let sdk = Sdk::open(d.join("sdk")).unwrap();
+        let rom = d.join("given.nds");
+        std::fs::write(&rom, vec![0u8; 4096]).unwrap();
+        let cancel = AtomicBool::new(true);
+        let steps = Mutex::new(Vec::new());
+        let report = |s: Step| steps.lock().unwrap().push(s.step);
+        let err = prepare(&paths, &sdk, Some(&rom), None, &report, &cancel).unwrap_err();
+        assert!(is_cancelled(&err), "{err}");
+        assert_eq!(*steps.lock().unwrap(), ["read"]);
+        assert!(!paths.cartridge().exists());
+        assert!(!paths.game().exists());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// After a cancel, a cartridge being added for the first time is taken away again (copy,
+    /// data pack, pictures, half-written files, work folder); one given before is kept.
+    #[test]
+    fn cancel_takes_a_new_cartridge_away() {
+        let d = std::env::temp_dir().join(format!("ie-prep-undo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let (new, kept) = (cartridge::version_of("BEBP").unwrap(), cartridge::version_of("BEEP").unwrap());
+        std::fs::create_dir_all(paths.cartridge()).unwrap();
+        std::fs::create_dir_all(paths.game()).unwrap();
+        std::fs::create_dir_all(paths.local.join("build/obj")).unwrap();
+        for v in [new, kept] {
+            std::fs::write(cartridge_copy(&paths, v), b"x").unwrap();
+            std::fs::write(cartridge_copy(&paths, v).with_extension("nds.tmp"), b"x").unwrap();
+            std::fs::write(pak(&paths, v), b"p").unwrap();
+            std::fs::write(pak(&paths, v).with_extension("pak.tmp"), b"p").unwrap();
+            std::fs::create_dir_all(paths.art_of(v)).unwrap();
+        }
+        let current = game::version();
+        undo(&paths, current, Some(Added { version: new, new: true }));
+        assert!(!cartridge_copy(&paths, new).exists() && !pak(&paths, new).exists() && !paths.art_of(new).exists());
+        assert!(!cartridge_copy(&paths, new).with_extension("nds.tmp").exists());
+        assert!(!paths.local.join("build").exists());
+        undo(&paths, current, Some(Added { version: kept, new: false }));
+        assert!(cartridge_copy(&paths, kept).is_file() && pak(&paths, kept).is_file() && paths.art_of(kept).is_dir());
+        assert!(!pak(&paths, kept).with_extension("pak.tmp").exists());
+        assert_eq!(game::version().code, current.code);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

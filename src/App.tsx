@@ -32,6 +32,7 @@ import type { Game, Mod, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
 import { cartridgeLanguages, saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
+import { usePreparation, type Prep } from "./lib/preparation";
 import { languages, setLanguage } from "./i18n";
 import { takeGameChoice } from "./lib/pad";
 import type { LogFile } from "./data/source";
@@ -203,18 +204,9 @@ export default function App() {
   const fullTitle = `${t(game.nameKey.replace("games.", "games.full."), { defaultValue: game.title ?? gameName(t, game) })} · ${game.region}`;
   useEffect(() => { discordText(t("discord.inLauncher"), fullTitle, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, fullTitle]);
   useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
-  const prepping = ready !== null && ready !== "ready";
-  // A cartridge chosen from the game menu: the preparation starts with it.
-  const [adding, setAdding] = useState<string | null>(null);
-  // The add-cartridge dialog (open: what it was opened for), and what the cartridge being
-  // prepared was added for: the launcher says when it is another version than the one chosen.
-  // In the browser, "?add" (or "?add=ie2") opens the dialog (screenshots).
+  // The add-cartridge dialog (open: what it was opened for). In the browser, "?add" (or
+  // "?add=ie2") opens it (screenshots).
   const [addFor, setAddFor] = useState<AddFor | null>(() => { const a = new URLSearchParams(location.search).get("add"); return a === null ? null : { family: a || undefined }; });
-  // "?prep=compile&detected=BEEP&asked=BEBF": a Firestorm cartridge added from Blizzard's half.
-  const [asked, setAsked] = useState<AddFor | null>(() => {
-    const a = new URLSearchParams(location.search).get("asked");
-    return a ? { family: a[0] === "Y" ? "ie1" : "ie2", side: a[0] === "Y" ? null : a[2] === "B" ? "ice" : "fire", from: a } : null;
-  });
   // Another version: its saves, mods, pictures and state (the preparation may have chosen it too).
   const versionChanged = useCallback(() => {
     void reloadGames();
@@ -226,18 +218,34 @@ export default function App() {
     loadMods().then(setMods).catch(() => {});
   }, [reloadGames]);
   // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
-  const onReady = useCallback(() => {
-    setAdding(null); setAsked(null); versionChanged();
+  const onReady = (p: Prep) => {
+    versionChanged();
     // A cartridge just added: the version it was recognised as (the Rust side chose it).
-    const added = asked !== null;
     Promise.all([readiness(), loadGames()]).then(([r]) => {
       setReady(r);
       const g = currentGame();
-      if (r === "ready") setNote({ text: added && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
+      if (r === "ready") setNote({ text: p.adding && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
     }).catch(() => setReady("ready"));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, versionChanged, asked]);
-  const onRefresh = useCallback(() => { setAdding(null); setAsked(null); readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  };
+  const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  // The preparation, whatever started it (the drop zone, the « Add a cartridge » dialog, a
+  // rebuild): one progress and one Cancel, on the home page.
+  const prep = usePreparation({
+    ready: onReady,
+    // A failure: the preparation page says it, unless the version shown is still ready (a
+    // cartridge added beside it): then a message says it and the home page stays.
+    failed: (error) => {
+      versionChanged();
+      readiness().then((r) => {
+        setReady(r);
+        if (r === "ready") { setNote({ text: errorText(error, t), error: true }); prep.clearError(); }
+      }).catch(() => {});
+    },
+    // Cancelled: the Rust side put everything back as before (a cartridge being added is gone).
+    cancelled: (p) => { onRefresh(); setNote({ text: t(p.adding ? "cartridges.cancelled" : "prep.cancelled") }); },
+  });
+  // The preparation page shows while the game is not ready, and during any preparation.
+  const prepping = ready !== null && (ready !== "ready" || prep.busy);
   /** "Firestorm · EU · English": a version's name, region and language. */
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   const pickGame = (id: string) => {
@@ -251,11 +259,18 @@ export default function App() {
   const pickRegion = (f: string, region: string) => { const v = switchTo(games, f, region); if (v) pickGame(v.id); };
   /** Opens the dialog that lists the cartridges taken; the file chosen is recognised and filed
    *  under its own version, whatever it was added for. */
-  const addCartridge = (what: AddFor = {}) => { setMenu(null); setAddFor(what); };
+  const addCartridge = (what: AddFor = {}) => {
+    setMenu(null);
+    // One preparation at a time: the home page shows the one running.
+    if (prep.busy) { setPage("home"); setNote({ text: t("cartridges.busy") }); return; }
+    setAddFor(what);
+  };
+  /** The file chosen in the dialog: the same preparation as a cartridge dropped on the home
+   *  page, which shows its progress; any version is welcome, filed under its own. */
   const chooseCartridge = () => {
     const what = addFor;
     setAddFor(null);
-    pickCartridge().then((p) => { if (!p) return; setAsked(what ?? {}); setAdding(p); setReady((r) => (r === "ready" ? "needsCartridge" : r)); setPage("home"); }).catch(fail);
+    pickCartridge().then((p) => { if (!p) return; setPage("home"); prep.start(p, { any: true, asked: what ?? {} }); }).catch(fail);
   };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
@@ -383,9 +398,10 @@ export default function App() {
           ...ownedRegions(games, f).filter((r) => r.region !== region).map((r): SearchItem => ({ id: `region:${f}:${r.region}`, group: g("games"),
             label: t("cartridges.switchTo", { game: name, region: [r.region, cartridgeLanguages(r.languages)].filter(Boolean).join(" · ") }),
             hint: t(`regions.${r.region}`, { defaultValue: r.region }), icon: "globe", run: () => pickRegion(f, r.region) })),
-          { id: `add:${f}`, group: g("games"), label: t("cartridges.titleFor", { game: name }), icon: "import", run: () => addCartridge({ family: f }) },
         ];
       }),
+      // One way to add a cartridge, the dialog of the game menu (any game, any region).
+      { id: "action:addCartridge", group: g("games"), label: t("cartridges.title"), icon: "import", run: () => addCartridge({}) },
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, saves, mods, langs, ready, running, games]);
@@ -399,7 +415,7 @@ export default function App() {
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} startWith={adding} asked={asked} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
         {home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
         {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions}
