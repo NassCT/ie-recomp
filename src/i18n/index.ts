@@ -33,12 +33,28 @@ export function languages(): Language[] {
   }).sort((a, b) => (a.code === "en" ? -1 : b.code === "en" ? 1 : a.name.localeCompare(b.name)));
 }
 
-// The chosen language.
+/** The languages of the project: those of the supported cartridges, complete and checked by
+ *  `npm run check-i18n`. A community catalog (es.json…) is offered in the menu but never picked
+ *  by itself. */
+export const fullLanguages = ["en", "fr", "it", "ja"];
+
+/** The first of the system's languages (`navigator.languages`, "it-IT" → "it") that is a full
+ *  language of the project, else English. */
+export function systemLanguage(wanted: readonly string[] = navigator.languages ?? [navigator.language]): string {
+  for (const tag of wanted) {
+    const code = tag.toLowerCase().split(/[-_]/)[0];
+    if (fullLanguages.includes(code) && resources[code]) return code;
+  }
+  return "en";
+}
+
+// The chosen language; at first launch, the system's.
 const saved = localStorage.getItem("language");
-document.documentElement.lang = saved && resources[saved] ? saved : "en";
+const start = saved && resources[saved] ? saved : systemLanguage();
+document.documentElement.lang = start;
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),
-  lng: saved && resources[saved] ? saved : "en", // first launch: English; the player picks another
+  lng: start,
   fallbackLng: "en",
   interpolation: { escapeValue: false }, // React already escapes the text
   returnNull: false,

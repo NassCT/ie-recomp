@@ -1,0 +1,31 @@
+# Note di versione per i giocatori
+
+Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tradotti). Le versioni precedenti alla 0.1.30 sono solo in inglese. Traduzione nuova: le correzioni di chi parla italiano sono benvenute.
+
+## 0.1.31
+
+### Novità
+- **Tutte le regioni della tua cartuccia**: Inazuma Eleven 2 Firestorm e Blizzard europei, e Inazuma Eleven europeo, italiano e giapponese sono ora riconosciuti e conservati, ciascuno come una versione a sé accanto a quelle francesi. Diventano giocabili appena il kit di gioco costruisce la loro regione; il menu dei giochi indica quando uno è in attesa.
+- **Badge della regione**: un piccolo badge FR, EU, IT o JP accanto al nome del gioco indica la cartuccia con cui giochi, nella home, nei salvataggi, nella galleria, nelle mod, nella musica e nella ricerca.
+- **Italiano e giapponese**: il launcher parla ora anche italiano e giapponese, e si avvia nella lingua del tuo sistema quando è inglese, francese, italiano o giapponese.
+
+### Modifiche
+- **Editor solo sulle cartucce verificate**: l’editor dei salvataggi e l’editor modificano le cartucce francesi; per le altre regioni mostrano i dati in sola lettura finché il loro formato non è verificato.
+
+## 0.1.30
+
+### Novità
+- **Inazuma Eleven 1**: la tua cartuccia francese di Inazuma Eleven è ora riconosciuta e preparata come IE2. Sceglila nel menu dei giochi in alto; ha i suoi salvataggi, impostazioni, mod, immagini e il suo editor. Richiede il kit di gioco 0.1.60, che il launcher scarica da solo.
+- **Navigazione con tastiera e controller**: le frecce o la croce direzionale passano da un pulsante all’altro, Invio (A) preme, Esc (B) chiude, Q / E (LB / RB) cambiano scheda, come indicano gli aiuti in fondo allo schermo.
+- **Galleria: vista grande ed eliminazione**: un doppio clic (o Invio, A) mostra uno screenshot in grande, e Canc (Y) lo mette da parte dopo una conferma.
+- **Editor: più dettagli sulle partite**: il livello dell’avversario, il campo, la regola, la musica, il tempo in cui inizia la partita, la schermata VS, e se l’avversario tiene i giocatori che hai reclutato.
+- **Editor: prezzi di reclutamento**: la pagina di un giocatore mostra e cambia il livello a cui arriva e il suo costo in punti amicizia.
+
+### Modifiche
+- **Ogni impostazione del gioco in un solo posto**: schermo, audio, avanti veloce, riavvolgimento e notifiche degli obiettivi si impostano ora solo nel menu di pausa del gioco, che li applica subito. Il launcher tiene la lingua, le icone dei pulsanti, le copie di sicurezza, gli aggiornamenti, le cartelle e Discord.
+- **Salvataggi e mod per gioco**: i salvataggi e le mod di IE1 compaiono solo sotto IE1, quelli di IE2 solo sotto IE2.
+
+### Correzioni
+- **Salvataggi di altre regioni**: un salvataggio fatto con una cartuccia spagnola, europea o di un’altra regione è ora elencato sotto entrambe le versioni di IE2, con una piccola etichetta che ne indica la cartuccia.
+- **Controller Xbox via Bluetooth**: ora mostra i pulsanti Xbox invece di quelli PlayStation.
+- **Pulsanti che non facevano nulla**: sono stati tolti, e il pulsante del salvataggio sopra gli obiettivi apre la lista dei salvataggi.

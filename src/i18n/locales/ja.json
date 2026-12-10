@@ -1,0 +1,994 @@
+{
+  "app": {
+    "game": "ゲーム",
+    "language": "言語",
+    "search": "検索…",
+    "update": "アップデート",
+    "music": "音楽",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "ok": "OK",
+    "open": "開く",
+    "discord": "Discordサーバー"
+  },
+  "tabs": {
+    "home": "ホーム",
+    "saves": "セーブ",
+    "mods": "MOD",
+    "achievements": "実績",
+    "gallery": "ギャラリー",
+    "editor": "エディター",
+    "settings": "設定"
+  },
+  "hints": {
+    "play": "プレイ",
+    "back": "戻る",
+    "tabs": "タブ",
+    "search": "検索",
+    "select": "選択",
+    "duplicate": "複製",
+    "toggle": "オン / オフ",
+    "browse": "参照",
+    "filter": "絞り込み",
+    "enlarge": "拡大",
+    "delete": "削除",
+    "edit": "変更",
+    "versionReady": "v{{version}} の準備完了 · 新機能を見る",
+    "copy": "コピー"
+  },
+  "time": {
+    "now": "たった今",
+    "hours_other": "{{count}}時間前",
+    "yesterday": "昨日",
+    "play": "{{h}}時間{{m}}分"
+  },
+  "games": {
+    "fire": "Fire Storm",
+    "ice": "Blizzard",
+    "ie1": "Inazuma Eleven",
+    "family": {
+      "ie2": "Inazuma Eleven 2",
+      "ie1": "Inazuma Eleven"
+    },
+    "ready": "カートリッジ準備完了",
+    "toAdd": "追加するカートリッジ",
+    "add": "追加",
+    "addCartridge": "カートリッジを追加…",
+    "later": "今後、ほかのゲームがここに追加される予定です。",
+    "choose": "ゲームを選択",
+    "fireEu": "Firestorm",
+    "iceEu": "Blizzard",
+    "ie1Eu": "Inazuma Eleven",
+    "ie1It": "Inazuma Eleven",
+    "ie1Jp": "イナズマイレブン",
+    "full": {
+      "fire": "Inazuma Eleven 2 - Fire Storm",
+      "ice": "Inazuma Eleven 2 - Blizzard",
+      "fireEu": "Inazuma Eleven 2: Firestorm",
+      "iceEu": "Inazuma Eleven 2: Blizzard",
+      "ie1": "Inazuma Eleven",
+      "ie1Eu": "Inazuma Eleven",
+      "ie1It": "Inazuma Eleven",
+      "ie1Jp": "イナズマイレブン"
+    },
+    "waitsKit": "カートリッジ保存済み · ゲームキット待ち"
+  },
+  "languages": {
+    "title": "ランチャーの言語",
+    "complete": "完全",
+    "community": "コミュニティ · {{pct}} %",
+    "note": "ゲーム本編のテキストはカートリッジの言語のままです。ポーズメニューはこの設定に従います。"
+  },
+  "home": {
+    "lastPlayed": "最終プレイ · {{when}}",
+    "summary": "{{player}} · {{team}} · 第{{chapter}}章",
+    "continue": "つづきから",
+    "newGame": "はじめから",
+    "selected": "選択中のセーブ",
+    "cardName": "{{player}} · 第{{chapter}}章",
+    "cardInfo": "{{team}} · {{members}}人 · {{time}} · {{when}}",
+    "level": "Lv.",
+    "change": "変更 ({{count}})",
+    "import": "インポート",
+    "changeTitle": "セーブを変更",
+    "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
+    "manage": "セーブを管理",
+    "count_other": "セーブ {{count}}件",
+    "playing": "プレイ中",
+    "error": "ゲームを起動できませんでした。{{reason}}",
+    "newFile": "はじめから",
+    "newFileTitle": "新しいゲームを始めますか？",
+    "newFileText_other": "新しいセーブファイルでゲームを最初から始めます。今ある{{count}}件のセーブはそのまま残ります。",
+    "newFileOk": "始める"
+  },
+  "saves": {
+    "title": "セーブ",
+    "count_other": "セーブ {{count}}件 · {{game}}",
+    "recent": "最近",
+    "chapter": "章",
+    "level": "レベル",
+    "import": "インポート",
+    "importSav": "セーブをインポート (.sav)",
+    "selected": "選択中のセーブ",
+    "members": "メンバー",
+    "time": "プレイ時間",
+    "achievements": "実績",
+    "team": "チーム {{team}} · 最終プレイ {{when}}",
+    "chapterOf": "第{{chapter}}章 / 10",
+    "play": "プレイ",
+    "duplicate": "複製",
+    "export": "エクスポート",
+    "delete": "削除",
+    "newGame": "はじめから",
+    "origin": "{{version}} · {{region}}",
+    "originTitle": "{{code}} カートリッジで作成。ヨーロッパ版のカートリッジは互いのセーブを読み込めます。",
+    "versionShort": {
+      "fire": "Fire Storm",
+      "ice": "Blizzard",
+      "ie1": "Inazuma Eleven"
+    },
+    "imported": "セーブをインポートしました",
+    "duplicated": "セーブを複製しました",
+    "exported": "セーブをエクスポートしました",
+    "deleted": "セーブを削除しました（元に戻せます）",
+    "deleteTitle": "このセーブを削除しますか？",
+    "deleteText": "「{{name}}」をリストから外します。ファイルは saves/deleted フォルダーに残り、このページから元に戻せます。",
+    "rename": "名前を変更",
+    "renameTitle": "このセーブの名前を変更",
+    "renameText": "空欄にすると標準の名前（プレイヤーと章）に戻ります。",
+    "renamed": "セーブの名前を変更しました",
+    "copy": "コピー",
+    "copyN": "コピー {{n}}",
+    "openFolder": "セーブフォルダー",
+    "deletedButton_other": "削除したセーブ ({{count}})",
+    "deletedTitle": "削除したセーブ",
+    "deletedNone": "削除したセーブはありません。",
+    "deletedInfo": "Lv. {{level}} · {{time}} · 最終プレイ {{when}}",
+    "deletedHint": "削除したセーブは、そこから消すまで saves/deleted フォルダーに残ります。元に戻すと名前と実績ごとリストに戻り、ほかのセーブを上書きすることはありません。",
+    "restore": "元に戻す",
+    "restored": "「{{name}}」をリストに戻しました",
+    "states": {
+      "button_other": "クイックセーブ ({{count}})",
+      "title": "クイックセーブ",
+      "none": "このバージョンのクイックセーブはまだありません。ゲーム中に F5（またはポーズメニュー）で作成できます。",
+      "noMods": "MODなし",
+      "withMods": "MODの組み合わせ ({{set}})",
+      "slot": "スロット {{n}}",
+      "damaged": "破損",
+      "deleteAll": "すべて削除",
+      "deleteTitle": "完全に削除しますか？",
+      "deleteText": "スロット {{n}}（{{set}}）を消去します。クイックセーブは元に戻せません。",
+      "deleteAllText_other": "「{{set}}」のクイックセーブ {{count}}件を消去します。元に戻せません。",
+      "deleted_other": "クイックセーブ {{count}}件を削除しました",
+      "hint": "プレイ中のバージョンのクイックセーブです（ゲーム中の F5 / F9）。ゲームのファイルを変える MOD の組み合わせごとに専用のスロットがあり、同じ MOD を再びオンにすると戻ってきます。1つあたり約 6 MB です。"
+    }
+  },
+  "mods": {
+    "title": "MOD",
+    "folder": "フォルダーを開く",
+    "install": "MODをインストール",
+    "drop": "ここにMODをドロップするか、クリックしてインストール",
+    "cartridge": "MODがカートリッジを書き換えることはありません。起動時に適用されます。",
+    "update": "アップデート",
+    "stateOn": "MOD オン",
+    "stateOff": "MOD オフ",
+    "author": "作者",
+    "version": "バージョン",
+    "compatible": "対応",
+    "enabled": "オン",
+    "disabled": "オフ",
+    "optionsInGame": "MODのオプションがある場合は、ゲームのポーズメニュー（設定 > MOD）にあります。",
+    "uninstall": "アンインストール",
+    "examples": {
+      "wide": {
+        "name": "ワイド画面",
+        "desc": "試合中にフィールドを広く表示",
+        "long": "試合中と探索中に両方の画面の視野を広げます。画像は引き伸ばしません。",
+        "warning": "一部のメニュー画面は元のサイズのままです。"
+      },
+      "fast": {
+        "name": "高速イベントシーン",
+        "desc": "一度見た会話を早送り",
+        "long": "すでに見た会話やシーンを速く進めます。",
+        "warning": ""
+      },
+      "hdfont": {
+        "name": "HDフォント",
+        "desc": "高解像度でゲームの文字をくっきり表示",
+        "long": "ゲームの文字を高解像度で描き直します。",
+        "warning": ""
+      }
+    },
+    "installed_other": "{{count}}個インストール済み",
+    "active_other": "{{count}}個オン",
+    "installDone": "「{{name}}」をインストールしました。使うにはオンにしてください。",
+    "replacedDone": "「{{name}}」をアップデートしました。",
+    "uninstallTitle": "このMODをアンインストールしますか？",
+    "uninstallText": "「{{name}}」をリストから外します。mods/.deleted に残るので、このページから元に戻せます。",
+    "uninstalled": "「{{name}}」をアンインストールしました。",
+    "builtin": "ゲームに付属",
+    "deletedButton_other": "アンインストール済み ({{count}})",
+    "deletedTitle": "アンインストールしたMOD",
+    "deletedNone": "アンインストールしたMODはありません。",
+    "deletedHint": "アンインストールしたMODと、アップデートで置き換えられた古いバージョンは、そこから消すまで mods/.deleted に残ります。元に戻したMODはオフになり、ほかのMODを上書きすることはありません。",
+    "restored": "「{{name}}」を元に戻しました。使うにはオンにしてください。",
+    "order": "読み込み順",
+    "orderValue": "{{count}}個中 {{n}}番目",
+    "orderTitle": "読み込み順での位置: 同じファイルを置き換える2つのMODでは、後のほうが使われます",
+    "moveUp": "前へ",
+    "moveDown": "後へ",
+    "conflict": "競合",
+    "conflictTitle": "使用中の別のMODが同じファイルの一部を置き換えています",
+    "conflictWins_other": "「{{name}}」もこれらのファイル（{{count}}個）を置き換えます。このMODのほうが後なので、こちらが使われます。",
+    "conflictLoses_other": "「{{name}}」もこれらのファイル（{{count}}個）を置き換え、後に読み込まれます。このMODではなく、あちらが使われます。",
+    "conflictMore_other": "ほか {{count}}個",
+    "everyIe2": "Inazuma Eleven 2 のすべてのバージョン"
+  },
+  "achievements": {
+    "title": "実績",
+    "save": "セーブ: {{name}}",
+    "progress": "進行状況",
+    "all": "すべて",
+    "unlocked": "解除済み",
+    "inProgress": "進行中",
+    "locked": "未解除",
+    "list": {
+      "first_save": {
+        "name": "キックオフ",
+        "desc": "はじめてのセーブ"
+      },
+      "chapter": {
+        "name": "第{{n}}章",
+        "desc": "第{{n}}章に到達する"
+      },
+      "story_finished": {
+        "name": "Fire Storm",
+        "desc": "ストーリーをクリアする"
+      },
+      "level": {
+        "name": "チームレベル {{n}}",
+        "desc": "チームレベル {{n}}"
+      },
+      "members": {
+        "name": "{{n}}人",
+        "desc": "メンバー {{n}}人"
+      },
+      "play": {
+        "name": "{{n}}時間プレイ",
+        "desc": "セーブのプレイ時間"
+      }
+    }
+  },
+  "gallery": {
+    "title": "ギャラリー",
+    "count_other": "スクリーンショット {{count}}枚 · ゲーム中に F12",
+    "folder": "フォルダーを開く",
+    "delete": "削除",
+    "deleteTitle": "このスクリーンショットを削除しますか？",
+    "deleteText": "スクリーンショットフォルダー内の .deleted フォルダーに移します。このページから元に戻せます。",
+    "deleted": "スクリーンショットを削除しました",
+    "copy": "コピー",
+    "copied": "画像をコピーしました。好きな場所に貼り付けてください",
+    "all": "すべて",
+    "other": "その他の画像",
+    "previous": "前へ",
+    "next": "次へ",
+    "keys": "← → または LB / RB: 前へ、次へ",
+    "deletedButton_other": "削除済み ({{count}})",
+    "deletedTitle": "削除したスクリーンショット",
+    "deletedNone": "削除したスクリーンショットはありません。",
+    "deletedHint": "削除したスクリーンショットは、そこから消すまでスクリーンショットフォルダーの .deleted フォルダーに残ります。",
+    "restored": "スクリーンショットを元に戻しました"
+  },
+  "settings": {
+    "title": "設定",
+    "subtitle": "ランチャーとゲームの設定",
+    "sections": {
+      "controls": "操作",
+      "language": "言語",
+      "updates": "アップデート",
+      "folders": "フォルダー",
+      "about": "情報",
+      "saves": "セーブ",
+      "launcher": "ランチャー",
+      "credits": "クレジット"
+    },
+    "buttonIcons": {
+      "name": "ボタンアイコン",
+      "desc": "画面下部とゲームのポーズメニューに表示されるボタン",
+      "choices": {
+        "auto": "自動",
+        "xbox": "Xbox",
+        "playstation": "PlayStation",
+        "nintendo": "Nintendo",
+        "keyboard": "キーボード"
+      }
+    },
+    "inGameNote": "画面、サウンド、早送り、巻き戻し、実績の通知はゲームのポーズメニュー（ゲーム中に Esc）で設定します。操作はここでもポーズメニューでも設定でき、ボタンアイコンと同じく、どちらも同じゲーム設定を読み書きします。",
+    "backups": {
+      "name": "バックアップ",
+      "desc": "プレイのたびにセーブのコピーを作成し、ワンクリックで戻せます。"
+    },
+    "space": {
+      "name": "バックアップの容量",
+      "desc": "古いものから削除されます。各セーブの最新3件は常に残ります。",
+      "unlimited": "無制限"
+    },
+    "used": {
+      "name": "使用容量",
+      "backups_other": "バックアップ {{count}}件",
+      "ofMax": "{{used}} / {{max}}",
+      "total": "{{used}} 使用中"
+    },
+    "states": {
+      "name": "クイックセーブもバックアップする",
+      "desc": "1つあたり約 6 MB のため、容量が早く埋まります。"
+    },
+    "backupsFolder": {
+      "name": "バックアップフォルダー",
+      "desc": "バックアップはセーブのページから復元します。"
+    },
+    "data": {
+      "name": "プレイヤーデータ"
+    },
+    "shots": {
+      "name": "スクリーンショット"
+    },
+    "game": {
+      "name": "カートリッジと準備済みのゲーム"
+    },
+    "importInstall": {
+      "name": "以前のインストールを取り込む",
+      "desc": "以前のゲームフォルダーからセーブ、MOD、スクリーンショット、設定をコピーします。元のフォルダーからは何も削除しません。",
+      "button": "フォルダーを選択…",
+      "done": "取り込み完了: セーブ {{saves}}件、MOD {{mods}}個、スクリーンショット {{shots}}枚"
+    },
+    "updates": {
+      "installed": "インストール済み: {{version}}",
+      "ready": "{{version}} の準備完了",
+      "latest": "最新",
+      "check": "新しいバージョン",
+      "source": "ランチャーの公開リポジトリから取得します。アカウントは不要です",
+      "checking": "確認中…",
+      "checked": "{{time}} に確認",
+      "devKit": "開発キット {{version}}",
+      "devKitHint": "IE_RECOMP_DEV_KIT からインストール: キットは GitHub から更新されません",
+      "managed": "ゲームランチャーが管理",
+      "managedBy": "{{name}} が管理",
+      "managedHint": "Quiver Launcher または RecompLauncher からインストールされています。アップデートはそちらから届き、すべてのデータはそのデータフォルダーに保存されます。",
+      "portable": "ポータブル版: アップデートはオフです。新しいバージョンはリリースページからダウンロードしてください。",
+      "portableHint": "このコピーはインストールされていないため、自動で更新したり新しいバージョンを確認したりしません。",
+      "releases": "リリースページ"
+    },
+    "language": {
+      "name": "言語",
+      "desc": "ランチャーとゲームのポーズメニューの言語",
+      "note": "ゲーム本編のテキストはカートリッジの言語のままです。翻訳MODで変更できます。ゲームのポーズメニューは、その言語があればこの設定に従い（英語またはフランス語）、なければ英語で表示されます。"
+    },
+    "gameText": {
+      "name": "ゲームのテキスト",
+      "desc": "ゲームの会話、メニュー、字幕",
+      "cartridge": "カートリッジ（{{region}}）",
+      "note": "翻訳はMODです。1つを選ぶとそれがオンになり、ほかの翻訳はオフになります。次にゲームを起動したときに反映されます。",
+      "none": "翻訳はインストールされていません。翻訳MOD（エンジンの tools/ie2_text.py で作成）がMODページに入ると、その言語がここに追加されます。"
+    },
+    "discord": {
+      "name": "Discord に表示",
+      "desc": "Discord のプロフィールにプレイ中であることを表示します。ランチャーにいるとき、そしてゲーム中は章とともに表示されます。この PC で Discord アプリを開いているときのみ"
+    },
+    "about": {
+      "versions": "バージョン",
+      "versionsValue": "ランチャー {{launcher}} · ゲーム {{kit}}",
+      "source": "ソースコード",
+      "legal": "Inazuma Eleven は各権利者の商標です。IE Recomp はファンプロジェクトであり、権利者とは一切関係ありません。ゲームのデータは一切含まず、ゲームはあなた自身のカートリッジから構築されます。"
+    },
+    "binder": {
+      "name": "ゲームの操作",
+      "desc": "ゲームのキーとコントローラーのボタン。ゲームのポーズメニューでも設定できます",
+      "devices": {
+        "keyboard": "キーボード",
+        "gamepad": "コントローラー"
+      },
+      "reset": "初期設定に戻す",
+      "layoutNote": "キーは位置で割り当てます。表示名はお使いのキーボードのものです",
+      "padNote": "ボタンは位置で割り当てます。コントローラーにかかわらず、A は右のボタンです",
+      "howTo": "DS のボタンを選んでから、割り当てるキーまたはボタンを押してください",
+      "pressKey": "キーを押してください…",
+      "pressButton": "ボタンを押すかスティックを動かしてください…",
+      "cancel": "キャンセル",
+      "chosenNote": "DS で選んだボタン: ほかの入力",
+      "shortcuts": "ショートカット",
+      "note": "入力を選ぶと変更、+ で追加、右クリックまたは Delete で削除します。Esc で待機を取り消します。1つの入力は1つの操作にしか割り当てられません。別の操作に割り当てると元の操作から外れ、元の操作には置き換えられた入力が割り当てられます。ゲームのすべてのバージョンに保存され、次回の起動時にポーズメニューに反映されます。",
+      "chipHint": "選択: 変更 · 右クリックまたは Delete: 削除",
+      "add": "入力を追加",
+      "swapped": "{{input}} は {{action}} に割り当てられていました。そちらには {{other}} を割り当てます。",
+      "moved": "{{input}} は {{action}} に割り当てられていました。そちらから外しました。",
+      "actions": {
+        "UP": "上",
+        "DOWN": "下",
+        "LEFT": "左",
+        "RIGHT": "右",
+        "A": "A",
+        "B": "B",
+        "X": "X",
+        "Y": "Y",
+        "L": "L",
+        "R": "R",
+        "START": "START",
+        "SELECT": "SELECT",
+        "menu": "ポーズメニュー",
+        "fast_forward": "早送り（長押し）",
+        "fast_forward_toggle": "早送り（切り替え）",
+        "turbo": "オートA（長押し）",
+        "turbo_toggle": "オートA（切り替え）",
+        "rewind": "巻き戻し（長押し）",
+        "save_state": "クイックセーブ",
+        "load_state": "クイックロード",
+        "state_slot_prev": "前のスロット",
+        "state_slot_next": "次のスロット",
+        "screenshot": "スクリーンショット",
+        "fullscreen": "フルスクリーン",
+        "pause": "一時停止",
+        "swap_screens": "画面を入れ替え",
+        "debug_dump": "問題を報告"
+      },
+      "dpad": "十字ボタン"
+    },
+    "onPlay": {
+      "name": "ゲーム起動時",
+      "desc": "最小化: ゲームを閉じるとランチャーが戻ります。閉じる: もう一度開くまで閉じたままです。",
+      "choices": {
+        "stay": "開いたまま",
+        "minimize": "最小化",
+        "close": "閉じる"
+      }
+    },
+    "checkUpdates": {
+      "name": "アップデートを確認",
+      "desc": "起動時と30分ごとに、ランチャーの公開 GitHub ページで確認します。オフ: 求めたときだけ確認します（新機能、設定 › アップデート）。"
+    },
+    "rebuild": {
+      "name": "ゲームを再準備",
+      "desc": "ゲームが起動しない、または動作がおかしい場合に: カートリッジのコピーからデータを読み直し、コードを再構築します。セーブ、MOD、設定はそのままです。",
+      "button": "再準備",
+      "title": "ゲームを再準備しますか？",
+      "text": "初回と同じようにゲームを再準備します。数分かかり、進行状況はホームに表示されます。セーブ、MOD、設定はそのまま残ります。",
+      "ok": "準備する"
+    },
+    "logs": {
+      "name": "ログ",
+      "desc": "ゲームと準備のログです。バグを報告するときは最新のものを添えてください。"
+    },
+    "licences": {
+      "name": "クレジットとライセンス",
+      "desc": "IE Recomp のもとになっているプロジェクトとオープンソースのコンポーネント"
+    },
+    "credits": {
+      "project": "IE Recomp",
+      "projectText": "ファンプロジェクト: Inazuma Eleven 2 と Inazuma Eleven を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
+      "base": "はじまり",
+      "baseText": "この再コンパイルは、matheus2x による ie3ogre-nds-recomp（MIT ライセンス）から始まりました:",
+      "game": "ゲーム内",
+      "gameText": "各ライセンスの全文はゲームキットの licenses フォルダーにあります。",
+      "launcher": "ランチャー内",
+      "font": "フォント",
+      "launcherText": "Tauri と React で作られています。合計 {{count}}個のオープンソースコンポーネントが、それぞれのライセンスのもとで使われています。",
+      "showAll": "すべて表示 ({{count}})",
+      "hideAll": "リストを隠す"
+    }
+  },
+  "news": {
+    "title": "新機能",
+    "ready": "バージョン {{version}} · インストール準備完了",
+    "update": "アップデート",
+    "later": "あとで"
+  },
+  "empty": {
+    "savesTitle": "セーブなし",
+    "saves": "まだセーブがありません。新しいゲームを始めるか、.sav のセーブをインポートするか、以前のインストールを取り込んでください（設定 > フォルダー）。",
+    "shotsTitle": "スクリーンショットなし",
+    "shots": "ゲーム中に F12 を押すとスクリーンショットを撮れます。ここと、ゲームの「screenshots」フォルダーに表示されます。",
+    "modsTitle": "MODなし",
+    "mods": "MOD（mod.ini を含むフォルダーまたは .zip）をゲームの「mods」フォルダーに入れると、ここに表示されます。"
+  },
+  "size": {
+    "kb": "{{n}} KB",
+    "mb": "{{n}} MB",
+    "gb": "{{n}} GB"
+  },
+  "backups": {
+    "title": "バックアップ",
+    "titleOf": "「{{name}}」のバックアップ",
+    "none": "まだバックアップはありません。プレイのたびに事前に作成されます。",
+    "latest": "最新",
+    "restore": "復元",
+    "restoreTitle": "このバックアップを復元しますか？",
+    "restoreText": "「{{name}}」をこのバックアップの状態に戻します。今のセーブは先にバックアップされるので、あとで戻せます。",
+    "restored": "バックアップを復元しました",
+    "explanation": "プレイのたびに事前にバックアップが作成されます（設定 > セーブ）。"
+  },
+  "prep": {
+    "welcome": "IE Recomp へようこそ",
+    "intro": "プレイするには、自分で持っている Inazuma Eleven 2（Fire Storm、Blizzard）または Inazuma Eleven のカートリッジが必要です（フランス版、ヨーロッパ版、イタリア版、日本版）。ランチャーはそれをあなたのフォルダーにコピーし、PC 向けにゲームを構築します。元のファイルはそのまま残ります。",
+    "missingTitle": "カートリッジが見つかりません",
+    "missing": "カートリッジのコピーがフォルダーにありません。もう一度指定してください。セーブ、MOD、スクリーンショットはそのままです。",
+    "drop": "ここにカートリッジをドロップ",
+    "dropText": "ウィンドウにドラッグした .nds ファイル。コピーの前にチェックされます。",
+    "choose": "カートリッジを選択",
+    "oldInstall": "以前のランチャーで遊んでいましたか？ セーブ、MOD、スクリーンショットを取り込めます。",
+    "title": "ゲームを準備中",
+    "rebuildTitle": "ゲームを更新中",
+    "gameKitTitle": "{{game}}: カートリッジを保存しました",
+    "gameKitText": "{{game}} のカートリッジ（{{region}}）を認識してコピーしました。プレイするには、このバージョンを構築できるゲームキットが必要ですが、まだ提供されていません。アップデートで届きしだい、ランチャーが構築します。それまでは、上部のゲームメニューからほかのバージョンを遊べます。",
+    "wait": "初回と一部のアップデート後のみ、数分かかります。ウィンドウは開いたままで大丈夫です。",
+    "files": "{{done}} / {{total}} ファイル · {{threads}} コア",
+    "phase": {
+      "cartridge": "カートリッジを読み込む",
+      "translate": "コードを変換",
+      "compile": "ゲームを構築",
+      "link": "組み立て"
+    },
+    "step": {
+      "start": "開始中…",
+      "read": "ファイルを読み込み中…",
+      "verify": "チェック中…",
+      "copy": "フォルダーにコピー中…",
+      "pack": "ゲームデータ…",
+      "extract": "コードを抽出中…",
+      "download": "コンパイラーをダウンロード中…",
+      "verifyDownload": "ダウンロードをチェック中…",
+      "installCompiler": "コンパイラーをインストール中…",
+      "recompile": "PC 向けに変換中…",
+      "compile": "コンパイル中…",
+      "link": "組み立て中…",
+      "done": "完了"
+    },
+    "retry": "もう一度",
+    "errorTitle": "準備が完了しませんでした",
+    "log": "ログ",
+    "ready": "ゲームの準備ができました",
+    "kitDownloading": "ランチャーがゲームをダウンロードしています（数 MB）。その後、カートリッジを求められます。",
+    "kitError": "ダウンロードが完了しませんでした",
+    "download": "ゲームをダウンロード",
+    "forVersion": "必要なカートリッジ: {{game}}"
+  },
+  "update": {
+    "checking": "確認中…",
+    "checkingLong": "新しいバージョンを確認しています…",
+    "check": "確認",
+    "upToDate": "すべて最新です",
+    "versions": "ランチャー {{launcher}} · ゲーム {{kit}}",
+    "noNotes": "このバージョンの詳細はありません。",
+    "running": "アップデート中…",
+    "target": {
+      "kit": "ゲーム",
+      "launcher": "ランチャー"
+    },
+    "step": {
+      "check": "バージョンを確認中…",
+      "download": "ダウンロード中…",
+      "install": "インストール中…"
+    },
+    "inThisVersion": "新機能 · {{what}}",
+    "noteSep": ": ",
+    "history": "以前のバージョン",
+    "historyVersion": "バージョン"
+  },
+  "keys": {
+    "enter": "Enter",
+    "escape": "Esc",
+    "space": "スペース",
+    "delete": "Delete",
+    "backspace": "BackSpace",
+    "tab": "Tab",
+    "shiftLeft": "左Shift",
+    "shiftRight": "右Shift",
+    "ctrlLeft": "左Ctrl",
+    "ctrlRight": "右Ctrl",
+    "numEnter": "テンキーEnter",
+    "capsLock": "Caps Lock",
+    "insert": "Insert",
+    "home": "Home",
+    "end": "End",
+    "pageUp": "Page Up",
+    "pageDown": "Page Down",
+    "num": "テンキー"
+  },
+  "dialogs": {
+    "saveFilter": "セーブ",
+    "cartridgeFilter": "ニンテンドーDS カートリッジ",
+    "modFilter": "MOD (.zip)"
+  },
+  "editor": {
+    "title": "エディター",
+    "loading": "カートリッジを読み込み中…",
+    "unavailable": "エディターは使用できません",
+    "players": "選手",
+    "techniques": "必殺技",
+    "search": "名前で検索",
+    "changed_other": "エディターMODの変更 {{count}}件",
+    "save_other": "変更 {{count}}件を保存",
+    "saveNone": "保存済み",
+    "saved_other": "エディターMODを保存してオンにしました: 変更 {{count}}件",
+    "savedNone": "変更が残っていません。エディターMODはオフになりました",
+    "edited": "変更あり",
+    "reset": "ゲームの値",
+    "more": "ほか {{count}}件: 検索を絞り込んでください",
+    "none": "見つかりません",
+    "tip": "「Editor」MOD として保存されます。カートリッジのテーブルへのパッチで、共有できます（MODページ）。次にゲームを起動したときに反映されます。",
+    "name": "名前",
+    "short": "短い名前",
+    "nickname": "愛称",
+    "recruit": "スカウト",
+    "recruitLevel": "加入レベル",
+    "recruitCost": "友情ポイント",
+    "transfer": "移籍",
+    "searchPlace": "場所で検索",
+    "recruitNote": "ゲームの価格テーブルの {{line}} 行目で、エディターの選手 {{count}}人が共有しています。変更すると、その選手たちの価格も変わります。移籍の価格はゲーム内で確認されます。",
+    "nicknameNote": "ゲームの選手検索に表示されます。多くの選手は \"???\" です。",
+    "position": "ポジション",
+    "element": "属性",
+    "female": "女子",
+    "level1": "レベル 1",
+    "level99": "レベル 99",
+    "curve": "成長",
+    "fp": "FP",
+    "tp": "TP",
+    "power": "威力",
+    "kind": "タイプ",
+    "moves": "必殺技",
+    "learnt": "習得レベル",
+    "learntNote": "レベル 100: レベルでは習得しません（秘伝書やイベント）。",
+    "nameNote": "必殺技の名前はテキストです。ここではなく翻訳で変わります。",
+    "positions": {
+      "GK": "ゴールキーパー",
+      "DF": "ディフェンダー",
+      "MF": "ミッドフィルダー",
+      "FW": "フォワード"
+    },
+    "elements": {
+      "wind": "風",
+      "wood": "林",
+      "fire": "火",
+      "earth": "山"
+    },
+    "stats": {
+      "kick": "キック",
+      "body": "ボディ",
+      "control": "コントロール",
+      "guard": "ガード",
+      "speed": "スピード",
+      "stamina": "スタミナ",
+      "guts": "ガッツ"
+    },
+    "kinds": {
+      "dribble": "ドリブル",
+      "block": "ブロック",
+      "shoot": "シュート",
+      "catch": "キャッチ",
+      "skill": "スキル"
+    },
+    "teams": "チーム",
+    "teamName": "チーム名",
+    "captain": "キャプテン",
+    "places": "選手",
+    "player": "選手（名前を入力）",
+    "shirt": "背番号",
+    "members_other": "{{count}}人",
+    "teamNote": "自分のチームはセーブに保存されています。この変更は対戦するチームと、新しいゲームでの自分のチームに反映されます。",
+    "matches": "試合",
+    "matchNumber": "試合 {{number}}",
+    "opponent": "対戦相手",
+    "opponentLevel": "対戦相手のレベル",
+    "field": "フィールド",
+    "fieldOf": "フィールド {{id}}（試合 {{matches}}）",
+    "rule": "ルール",
+    "ruleName": "ルール {{id}}",
+    "usedBy": "試合 {{matches}}",
+    "startHalf": "開始",
+    "firstHalf": "前半",
+    "secondHalf": "後半",
+    "music": "音楽",
+    "script": "試合前の会話",
+    "scriptOf": "試合 {{number}}（{{opponent}}）のもの",
+    "scriptOfMany": "試合 {{number}}（{{opponent}}）ほか {{count}}試合のもの",
+    "vsScreen": "「雷門 VS」画面",
+    "keepRecruited": "スカウトした選手を対戦相手に残す",
+    "keepRecruitedHint": "オフ（ストーリーの試合）: すでに自分のチームにいる相手選手とその別バージョンは、相手チームから外れます。オン（練習試合や遭遇戦）: 相手は全選手で戦います。",
+    "matchNote": "ここで選んだチームがゲームのチームの代わりに試合をします。場所と試合前後のストーリーはゲームのままです。ストーリーの一部の試合（最初の試合など）は4対4です。",
+    "matchMoreNote": "ルールは試合の長さと、4対4の試合ではその目的を決めます。音楽とキックオフ前の会話は、ゲームのいずれかの試合のものしか選べません。「雷門 VS」画面がない場合、会話のあとすぐフィールドに移ります。",
+    "musicSr": "2つ目のシーケンス",
+    "noMusicSr": "なし",
+    "musicSrNote": "Inazuma Eleven の試合では2つのシーケンスが同時に流れます: P<n> と、あれば2つ目の SR_<nnn>（ここでは {{music}}）。どちらもゲームのいずれかの試合のものしか選べません。",
+    "formation": "フォーメーション",
+    "formationName": "{{name}}（No. {{id}}）",
+    "together": "使用者",
+    "colon": ": ",
+    "items": "アイテム",
+    "shops": "ショップ",
+    "price": "価格",
+    "gives": "回復量",
+    "teaches": "覚えられる技",
+    "sells": "このショップの商品",
+    "remove": "外す",
+    "addItem": "アイテムを追加",
+    "itemCount_other": "アイテム {{count}}個",
+    "givesNote": "アイテムが選手の FP または TP をどれだけ回復するか。999 で全回復します。",
+    "itemNote": "アイテムの名前はテキストです。翻訳MODで変わります。",
+    "shopNote": "1つのショップで売れるアイテムは最大32個で、この順に並びます。",
+    "itemKinds": {
+      "drink": "ドリンク",
+      "food": "食べ物",
+      "meal": "料理",
+      "story": "ストーリー",
+      "key": "カギ",
+      "formation": "フォーメーション",
+      "manual": "秘伝書",
+      "tactic": "タクティクス",
+      "shirt": "ユニフォーム",
+      "boots": "スパイク",
+      "gloves": "グローブ",
+      "bracelet": "ブレスレット",
+      "pendant": "ペンダント",
+      "other": "その他"
+    },
+    "boots": "スパイク",
+    "boots2": "2つ目のスパイク",
+    "gloves": "グローブ",
+    "kit": "ユニフォーム",
+    "kitOf": "{{name}} のユニフォーム",
+    "resetAll": "すべてゲームどおりに",
+    "partner": "パートナー",
+    "partnerTechnique": "{{name}} を習得",
+    "partnerElement": "{{element}} 属性",
+    "regionTitle": "このカートリッジ（{{region}}）ではまだ使えません",
+    "regionText": "エディターが読み書きできるのは、これまでに確認済みのフランス版カートリッジのテーブルだけです。{{game}}（{{region}}）は通常どおりプレイできます。テーブルの確認が済みしだい、エディターも使えるようになります。"
+  },
+  "saveEdit": {
+    "button": "このセーブを編集",
+    "title": "セーブを編集",
+    "tabs": {
+      "money": "ポイント",
+      "items": "アイテム",
+      "team": "チーム"
+    },
+    "money": "イナズマポイント",
+    "moneyHint": "ショップで使うお金です。フランス版のメニューでは「Motivation」と表示されます。",
+    "friendship": "友情ポイント",
+    "friendshipHint": "2つ目の通貨で、メニューでは「Amitié」と表示されます。選手のスカウトに使います。",
+    "moneyMax": "0 から {{max}} まで。",
+    "itemN": "アイテム {{id}}",
+    "lockedItem": "そのまま（ストーリー）",
+    "addItem": "追加",
+    "pickItem": "アイテムを追加…",
+    "itemsHint": "それぞれ 0 から {{max}} まで。ストーリーのアイテムとカギは表示されますが変更されません。ストーリーで確認されるためです。",
+    "playerN": "選手 {{uid}}",
+    "xp": "{{xp}} EXP",
+    "notInTeam": "スタメン外",
+    "level": "Lv.",
+    "levelsHint": "1 から 99 まで。経験値は、その選手の成長曲線でのレベルの開始値に設定されます。リストに表示されるチームレベル: {{level}}。",
+    "noCartridge": "先にゲームを準備してください。名前とレベルはコピーしたカートリッジから読み込みます。それまではお金だけ変更できます。",
+    "closeGame": "セーブを編集する前にゲームを閉じてください。ゲームが変更を上書きしてしまいます。",
+    "ie1": "Inazuma Eleven 1 のセーブはまだ編集できません。わかっているのは IE2 のセーブ形式だけです。",
+    "apply": "変更を保存",
+    "saved": "変更を保存しました。先に以前のバージョンのコピーを作成しました。",
+    "restore": "以前のバージョンに戻す",
+    "restored": "以前のバージョンに戻しました",
+    "safety": "変更のたびに、ランチャーはセーブを backups フォルダーにコピーします。確実にわかっている項目だけを表示しています。",
+    "region": "このカートリッジのセーブはまだ編集できません。形式を確認済みなのはフランス版のカートリッジだけです。プレイは通常どおりできます。"
+  },
+  "errors": {
+    "fs": {
+      "createFailed": "{{path}} を作成できませんでした: {{detail}}",
+      "readFailed": "{{path}} を読み込めませんでした: {{detail}}",
+      "writeFailed": "{{path}} に書き込めませんでした: {{detail}}",
+      "writeDiskFull": "{{path}} に書き込めませんでした（ディスクがいっぱいではありませんか？）: {{detail}}"
+    },
+    "folders": {
+      "unknown": "不明なフォルダー: {{name}}",
+      "openFailed": "{{path}} を開けませんでした: {{detail}}"
+    },
+    "settings": {
+      "writeFailed": "設定を保存できませんでした: {{detail}}",
+      "unknown": "不明な設定: {{id}}",
+      "badValue": "設定 {{id}} に \"{{value}}\" は使えません"
+    },
+    "game": {
+      "notFound": "ゲームが見つかりません: {{path}}",
+      "alreadyRunning": "ゲームはすでに起動しています",
+      "launchFailed": "{{path}} を起動できませんでした: {{detail}}"
+    },
+    "saves": {
+      "notASave": "「{{id}}」は saves/ フォルダーのセーブではありません",
+      "notIe2": "このファイルは Inazuma Eleven 2 のセーブではありません",
+      "copyFailed": "セーブをコピーできませんでした: {{detail}}",
+      "exportFailed": "{{path}} にコピーできませんでした: {{detail}}",
+      "deleteFailed": "{{id}} を削除できませんでした: {{detail}}",
+      "labelFailed": "名前を保存できませんでした: {{detail}}",
+      "closeGameToDelete": "セーブを削除する前にゲームを閉じてください",
+      "notDeleted": "「{{id}}」は saves/deleted フォルダーのセーブではありません",
+      "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}"
+    },
+    "backups": {
+      "sizeRange": "バックアップの容量は 50 MB から 1 GB まで、または無制限です",
+      "copyFailed": "バックアップを作成できませんでした: {{detail}}",
+      "notACopy": "「{{id}}」はバックアップではありません",
+      "restoreFailed": "バックアップを復元できませんでした: {{detail}}",
+      "closeGameToRestore": "バックアップを復元する前にゲームを閉じてください"
+    },
+    "mods": {
+      "notInFolder": "「{{id}}」は mods/ フォルダーのMODではありません",
+      "builtin": "「{{id}}」はゲームに付属しています。オフにはできますが、アンインストールはできません",
+      "notAMod": "MODはフォルダーまたは .zip です",
+      "noModIni": "{{file}} はMODではありません: mod.ini がありません",
+      "otherGame": "このMODは別のゲーム（{{game}}）用です",
+      "alreadyThere": "{{id}} はすでに mods フォルダーにあります",
+      "copyFailed": "MODをコピーできませんでした: {{detail}}",
+      "unreadable": "コピーしたMODを読み込めません",
+      "removeFailed": "{{id}} を削除できませんでした: {{detail}}",
+      "notEnabled": "「{{id}}」はオンになっていません。読み込み順に入るのは使用中のMODだけです",
+      "notDeleted": "「{{id}}」はアンインストールしたMODではありません",
+      "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}"
+    },
+    "shots": {
+      "notAShot": "「{{id}}」は screenshots フォルダーのスクリーンショットではありません",
+      "deleteFailed": "{{id}} を削除できませんでした: {{detail}}",
+      "notDeleted": "「{{id}}」は削除したスクリーンショットではありません",
+      "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
+      "copyFailed": "画像をコピーできませんでした: {{detail}}"
+    },
+    "migrate": {
+      "notAnInstall": "このフォルダーはゲームのインストール先ではありません: saves フォルダーも ie2firestorm.ini もありません",
+      "sameFolder": "これはすでにデータフォルダーです",
+      "settingsFailed": "設定をコピーできませんでした: {{detail}}"
+    },
+    "cartridge": {
+      "notNds": "このファイルは DS のカートリッジ（.nds）ではありません",
+      "wrongGame": "Inazuma Eleven 2（Fire Storm、Blizzard）でも Inazuma Eleven でもありません（カートリッジ「{{name}}」、コード {{code}}）",
+      "otherVersion": "このカートリッジは {{given}} で、{{wanted}} ではありません。{{wanted}} のカートリッジを指定するか、上部のゲームメニューで {{given}} を選んでください。",
+      "modified": "このカートリッジは改変されたバージョン（{{variant}}）で、まだ対応していません",
+      "unknown": "このカートリッジのダンプは認識できません（改変されているか、正しくコピーされていない可能性があります）。SHA-1: {{sha1}}、期待値: {{expected}}",
+      "badSha1": "無効な SHA-1",
+      "copyDiskFull": "カートリッジをコピーできませんでした（ディスクがいっぱいではありませんか？）: {{detail}}",
+      "copyFailed": "カートリッジをコピーできませんでした: {{detail}}"
+    },
+    "editor": {
+      "noCartridge": "先にゲームを準備してください。エディターはコピーしたカートリッジを読み込みます",
+      "notIe2": "コピーしたカートリッジに Inazuma Eleven 2 のテーブルがありません",
+      "badName": "「{{name}}」は長すぎます。ゲームのフォントで最大31文字です",
+      "badValue": "無効な{{what}}: {{value}}",
+      "regionNotChecked": "エディターはこのカートリッジ（{{region}}）のテーブルにまだ対応していません。現在はフランス版のカートリッジのみ編集できます"
+    },
+    "prepare": {
+      "closeGame": "準備する前にゲームを閉じてください",
+      "noKit": "ゲームはまだダウンロードされていません",
+      "alreadyRunning": "準備はすでに実行中です",
+      "cancelled": "準備を取り消しました",
+      "cartridgeMissing": "カートリッジが見つかりません。もう一度ドロップしてください",
+      "cartridgeReadFailed": "カートリッジを読み込めませんでした: {{detail}}",
+      "extractFailed": "コードの抽出に失敗しました。詳細は logs/preparation.log にあります",
+      "kitIncomplete": "キットが不完全です（manifest.tsv）: {{detail}}",
+      "kitTooOld": "このバージョンのゲームには新しいキットが必要です。ゲームをアップデートしてから、もう一度試してください",
+      "noGameKit": "このゲームには専用のキットが必要ですが、まだ提供されていません",
+      "recompileFailed": "再コンパイルに失敗しました。詳細は logs/preparation.log にあります",
+      "compileFailed": "コンパイルに失敗しました。詳細は logs/preparation.log にあります",
+      "compilerMissing": "このコンピューターに C++ コンパイラーがありません。macOS では Apple の Command Line Tools をインストールしてください（開いたウィンドウから、またはターミナルで「xcode-select --install」）。Linux では g++ パッケージをインストールしてください。その後、もう一度試してください。",
+      "linkFailed": "リンクに失敗しました。詳細は logs/preparation.log にあります",
+      "replaceFailed": "ゲームを置き換えられませんでした（起動中ではありませんか？）: {{detail}}",
+      "compilerDownloadFailed": "コンパイラーのダウンロードに失敗しました（{{detail}}）。接続を確認してから、もう一度試してください。",
+      "compilerDamaged": "ダウンロードしたコンパイラーが破損しています（SHA-256 が一致しません）。もう一度試してください",
+      "compilerExtractFailed": "コンパイラーを展開できませんでした: {{detail}}",
+      "compilerIncomplete": "展開したコンパイラーが不完全です"
+    },
+    "updates": {
+      "unknownTarget": "不明なアップデート: {{target}}",
+      "busy": "ゲームを閉じて、準備が終わるまでお待ちください",
+      "alreadyRunning": "アップデートはすでに実行中です",
+      "rateLimited": "GitHub が一時的に拒否しています（リクエストが多すぎます）。しばらくしてから試してください",
+      "repoNotFound": "リリースのリポジトリ（{{repo}}）が見つかりません",
+      "httpStatus": "GitHub の応答: {{status}}",
+      "offline": "GitHub に接続できません。インターネット接続を確認してください",
+      "network": "GitHub と通信できませんでした: {{detail}}",
+      "badResponse": "GitHub の応答を読み取れません: {{detail}}",
+      "interrupted": "ダウンロードが中断されました: {{detail}}",
+      "incomplete": "ダウンロードが不完全です（{{size}} バイト中 {{got}} バイト）",
+      "noChecksums": "このリリースには sha256sums.txt がありません。不完全です",
+      "notInChecksums": "{{file}} は sha256sums.txt にありません",
+      "damaged": "{{file}} が破損しています（チェックサムが一致しません）。もう一度試してください",
+      "kitUnreadable": "キットを読み込めません: {{detail}}",
+      "kitIncomplete": "このキットには version.txt がありません。不完全です",
+      "oldKitInUse": "古いキットが使用中です: {{detail}}",
+      "noGameRelease": "ゲームのバージョンはまだ公開されていません",
+      "noKitForSystem": "バージョン {{version}} にはこのシステム用のキットがありません",
+      "noLauncherRelease": "ランチャーのバージョンはまだ公開されていません",
+      "noLauncherForSystem": "バージョン {{version}} にはこのシステム用のランチャーがありません",
+      "installerFailed": "インストーラーが起動しません: {{detail}}",
+      "replaceFailed": "ランチャーを置き換えられません: {{detail}}",
+      "placeFailed": "新しいランチャーを配置できませんでした: {{detail}}",
+      "managed": "このコピーは、インストールしたゲームランチャーが最新の状態に保ちます",
+      "portable": "このポータブル版は自動で更新されません。新しいバージョンはリリースページからダウンロードしてください",
+      "devKit": "開発キット（IE_RECOMP_DEV_KIT）を使用中です。キットのアップデートはオフです",
+      "devKitMissing": "開発キットが見つかりません: {{path}}",
+      "devKitFailed": "開発キットをインストールできませんでした: {{detail}}"
+    },
+    "links": {
+      "unknown": "不明なリンク: {{name}}",
+      "openFailed": "リンクを開けませんでした: {{detail}}"
+    },
+    "states": {
+      "notAState": "「{{id}}」はこのバージョンのクイックセーブではありません",
+      "deleteFailed": "{{id}} を削除できませんでした: {{detail}}",
+      "closeGame": "クイックセーブを削除する前にゲームを閉じてください"
+    },
+    "saveEdit": {
+      "badChecksum": "このセーブのチェックサムが正しくないため、編集しません",
+      "badValue": "無効な{{what}}: {{value}}",
+      "ie1": "Inazuma Eleven 1 のセーブはまだ編集できません",
+      "closeGame": "セーブを編集する前にゲームを閉じてください",
+      "regionNotChecked": "このカートリッジのセーブはまだ編集できません。形式を確認済みなのはフランス版のカートリッジだけです"
+    }
+  },
+  "search": {
+    "title": "検索",
+    "placeholder": "ページ、設定、セーブ、MOD…",
+    "none": "「{{query}}」に一致するものはありません",
+    "play": "プレイ",
+    "updates": "アップデートを確認",
+    "installMod": "MODをインストール…",
+    "openShots": "スクリーンショットフォルダーを開く",
+    "openData": "プレイヤーデータのフォルダーを開く",
+    "groups": {
+      "actions": "操作",
+      "pages": "ページ",
+      "settings": "設定",
+      "saves": "セーブ",
+      "mods": "MOD",
+      "languages": "言語",
+      "games": "ゲーム"
+    },
+    "importSave": "セーブをインポート…"
+  },
+  "discord": {
+    "inLauncher": "ランチャー内",
+    "buttonServer": "Discord",
+    "buttonGet": "IE Recomp を入手",
+    "join": "フレンドが Inazuma Eleven Recomp をプレイ中です。マルチプレイは近日対応予定です。今はそれぞれ自分の PC で遊びます。"
+  },
+  "music": {
+    "title": "音楽",
+    "sub": "あなたのカートリッジから読み込み",
+    "play": "再生",
+    "pause": "一時停止",
+    "previous": "前の曲",
+    "next": "次の曲",
+    "shuffle": "シャッフル",
+    "loop": {
+      "all": "リピート: キュー全体",
+      "one": "リピート: この曲",
+      "none": "リピートなし"
+    },
+    "volume": "音量",
+    "all": "すべて選択",
+    "none": "選択を解除",
+    "queued": "{{count}} / {{total}} 曲をキューに追加",
+    "empty": "まだ音楽がありません。カートリッジでゲームを準備してください。",
+    "names": {
+      "TITLE": "メインテーマ",
+      "op00": "オープニング",
+      "bg_end": "エンディング"
+    },
+    "later": "フィールドと試合の音楽は今後追加されます。",
+    "from": "あなたのカートリッジ（{{region}}）から読み込み"
+  },
+  "regions": {
+    "FR": "フランス",
+    "EU": "ヨーロッパ",
+    "IT": "イタリア",
+    "JP": "日本",
+    "ES": "スペイン",
+    "DE": "ドイツ",
+    "US": "北米"
+  }
+}
