@@ -180,6 +180,7 @@
       "none": "No quick save for this version yet. In the game, F5 (or the pause menu) makes one.",
       "noMods": "Without mods",
       "withMods": "With a set of mods ({{set}})",
+      "withNamedMods": "With mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Damaged",
       "deleteAll": "Delete all",

@@ -20,6 +20,9 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **La résolution 3D par sa taille** : les choix donnent maintenant la taille de chaque écran, de DS d'origine (256 × 192) à 2560 × 1920, avec le multiple en petit, au lieu de noms comme 720p qui veulent dire autre chose pour les vidéos.
 - **Éditeurs sur les cartouches vérifiées seulement** : l'éditeur de sauvegarde et l'éditeur modifient les cartouches françaises ; pour les autres régions, ils montrent les données en lecture seule tant que leur format n'est pas vérifié.
 
+### Corrigé
+- **Sauvegardes rapides avec des mods** : la liste des sauvegardes rapides nomme maintenant les mods de chaque ensemble d'emplacements, et les mêmes mods retrouvent leurs sauvegardes rapides après un nouvel enregistrement dans l'éditeur ou un mod remis sous un autre nom.
+
 ## 0.1.30
 
 ### Ajouts

@@ -46,7 +46,12 @@ export function QuickSaves({ list, onDelete, onClose }: { list: QuickSave[] | nu
     const d = new Date(ms);
     return `${ago(t, d.toISOString(), i18n.language)} · ${new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" }).format(d)}`;
   };
-  const setName = (mods: string | null) => (mods ? t("saves.states.withMods", { set: mods.slice(0, 8) }) : t("saves.states.noMods"));
+  // A set of mods by the names the game wrote down for it, else by its fingerprint.
+  const setName = (mods: string | null) => {
+    if (!mods) return t("saves.states.noMods");
+    const names = (list ?? []).find((s) => s.mods === mods && s.modNames?.length)?.modNames;
+    return names ? t("saves.states.withNamedMods", { names: names.join(", ") }) : t("saves.states.withMods", { set: mods.slice(0, 8) });
+  };
   if (asking) return (
     <Confirm danger title={t("saves.states.deleteTitle")} text={asking.text} ok={t("saves.delete")}
       onOk={() => { onDelete(asking.ids); setAsking(null); }} onCancel={() => setAsking(null)} />

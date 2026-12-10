@@ -51,6 +51,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Tab keys by place**: the tab keys are the places of Q and E on a US keyboard (A and E on AZERTY), and the hint shows them as the layout prints them (« A E Onglets » on AZERTY). They no longer act with Ctrl, Alt or the Windows key held.
 - **New default keys** (with engine 0.1.61): Z Q S D move (W A S D on QWERTY; the arrows too), A / E are L / R, W X C V are Y X B A, Enter is Start, Shift or Backspace is Select; auto A moves from C to F. The player guide gives both layouts.
 
+### Fixed
+- **Quick saves name their mods** (roadmap 1.7.c-19): the quick saves list showed a set of mods by the start of its fingerprint (« With a set of mods (3f2a9c41) »); the engine now writes the set's mods in `savestates/mods-<fingerprint>/mods.txt` and the list says « With mods: Elite Pack v1.2, Editor v1 » (`states.rs`: `modNames`, read from `mods.txt`; the fingerprint is shown when the file is missing, for sets made by older engines). Deleting the last state of a set removes its `mods.txt` too, so the folder goes. The engine's fingerprint no longer changes when a mod's files are written again with the same bytes (the editor saving its mod again) or a mod comes back under another folder name, so the same mods find their slots again.
+
 ## [0.1.30] - 2026-12-09
 
 ### Added

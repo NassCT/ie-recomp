@@ -22,6 +22,9 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **3D resolution by its size**: the choices now say the size each screen is drawn at, from DS original (256 × 192) to 2560 × 1920, with the multiple in small text, instead of names like 720p that meant something else for videos.
 - **Editors on checked cartridges only**: the save editor and the editor change the French cartridges; for the other regions they show the data read only until their layout is checked.
 
+### Fixed
+- **Quick saves with mods**: the quick saves list now names the mods each set of slots goes with, and the same mods find their quick saves again after the editor saves its mod again or a mod is put back under another name.
+
 ## 0.1.30
 
 ### Added

@@ -36,7 +36,7 @@ export const states: QuickSave[] = [
   { id: "ie2firestorm-slot1.state", slot: 1, mods: null, saved: savedAt(0.5), size: 6_291_456, damaged: false, art: "a16", place: "Inazuma Town · Riverside" },
   { id: "ie2firestorm-slot2.state", slot: 2, mods: null, saved: savedAt(30), size: 6_291_456, damaged: false, art: "a02", place: "Raimon Junior High" },
   { id: "ie2firestorm-slot5.state", slot: 5, mods: null, saved: savedAt(24 * 12), size: 6_029_312, damaged: false, art: "a25", place: null },
-  { id: "mods-3f2a9c41d07be815/ie2firestorm-slot1.state", slot: 1, mods: "3f2a9c41d07be815", saved: savedAt(52), size: 6_291_456, damaged: false, art: "a12", place: "Hokkaido" },
+  { id: "mods-3f2a9c41d07be815/ie2firestorm-slot1.state", slot: 1, mods: "3f2a9c41d07be815", modNames: ["Elite Pack v1.2"], saved: savedAt(52), size: 6_291_456, damaged: false, art: "a12", place: "Hokkaido" },
 ];
 
 // Named as the game names them: the version, then the date.

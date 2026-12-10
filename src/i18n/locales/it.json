@@ -180,6 +180,7 @@
       "none": "Ancora nessun salvataggio rapido per questa versione. In gioco, F5 (o il menu di pausa) ne crea uno.",
       "noMods": "Senza mod",
       "withMods": "Con un gruppo di mod ({{set}})",
+      "withNamedMods": "Con le mod: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Danneggiato",
       "deleteAll": "Elimina tutti",

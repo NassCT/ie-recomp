@@ -180,6 +180,7 @@
       "none": "Aucune sauvegarde rapide pour cette version. Dans le jeu, F5 (ou le menu pause) en fait une.",
       "noMods": "Sans mods",
       "withMods": "Avec un ensemble de mods ({{set}})",
+      "withNamedMods": "Avec les mods : {{names}}",
       "slot": "Emplacement {{n}}",
       "damaged": "Abîmée",
       "deleteAll": "Tout supprimer",

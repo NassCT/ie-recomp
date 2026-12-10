@@ -1,8 +1,9 @@
 //! The quick saves (savestates) of the game, as the engine writes them (`runtime/src/savestate.cpp`):
 //! `savestates/<stem>-slot<N>.state`, and `savestates/mods-<16 hex digits>/<stem>-slot<N>.state`
 //! for each set of mods that changes the game's files (the engine's mods fingerprint: turning
-//! mods on and off neither overwrites nor hides the states of another set). Beside each state,
-//! `.state.png` (the top screen when it was saved) and `.state.txt` (the place, as Discord shows it).
+//! mods on and off neither overwrites nor hides the states of another set; the same files give the
+//! same fingerprint again). Beside each state, `.state.png` (the top screen when it was saved) and
+//! `.state.txt` (the place, as Discord shows it); in a set's folder, `mods.txt` names its mods.
 //!
 //! The file starts with a 48-byte header: "IE3STATE", the format version (u32 at 8), the build
 //! fingerprint (u64 at 16), the time it was saved (u64 at 24, seconds since 1970), the size and the
@@ -25,6 +26,8 @@ pub struct StateFile {
     pub slot: u32,
     /// The set of mods it was made with (the 16 hex digits of `mods-…`); none: the game's own files.
     pub mods: Option<String>,
+    /// The mods of that set ("Name v1.0"), from its `mods.txt`; empty when the game did not write it.
+    pub mod_names: Vec<String>,
     /// When it was saved (the header's time), in milliseconds since 1970; the file's date if the
     /// header cannot be read.
     pub saved: u64,
@@ -61,7 +64,13 @@ fn slot_of(name: &str, v: &Version) -> Option<u32> {
     name.strip_prefix(v.stem)?.strip_prefix("-slot")?.strip_suffix(".state")?.parse().ok()
 }
 
-fn read_state(path: &Path, id: String, slot: u32, mods: Option<String>) -> Option<StateFile> {
+/// The mods a set's folder names (`mods.txt`, one per line).
+fn mod_names(dir: &Path) -> Vec<String> {
+    let text = std::fs::read(dir.join("mods.txt")).map(|b| String::from_utf8_lossy(&b[..b.len().min(4096)]).into_owned()).unwrap_or_default();
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect()
+}
+
+fn read_state(path: &Path, id: String, slot: u32, mods: Option<String>, mod_names: Vec<String>) -> Option<StateFile> {
     let meta = std::fs::metadata(path).ok()?;
     if !meta.is_file() {
         return None;
@@ -78,7 +87,7 @@ fn read_state(path: &Path, id: String, slot: u32, mods: Option<String>) -> Optio
     };
     let png = side(".png");
     let place = std::fs::read(side(".txt")).ok().map(|b| String::from_utf8_lossy(&b[..b.len().min(256)]).trim().to_string()).filter(|s| !s.is_empty());
-    Some(StateFile { id, slot, mods, saved, size: meta.len(), damaged, thumbnail: png.is_file().then(|| png.display().to_string()), place })
+    Some(StateFile { id, slot, mods, mod_names, saved, size: meta.len(), damaged, thumbnail: png.is_file().then(|| png.display().to_string()), place })
 }
 
 /// The quick saves of version `v` in `states` (`savestates/`): first those without mods, then
@@ -86,6 +95,7 @@ fn read_state(path: &Path, id: String, slot: u32, mods: Option<String>) -> Optio
 pub fn list(states: &Path, v: &Version) -> Vec<StateFile> {
     let mut out = Vec::new();
     for (dir, mods) in folders(states) {
+        let names = if mods.is_some() { mod_names(&dir) } else { Vec::new() };
         let mut found: Vec<StateFile> = std::fs::read_dir(&dir)
             .into_iter()
             .flatten()
@@ -97,7 +107,7 @@ pub fn list(states: &Path, v: &Version) -> Vec<StateFile> {
                     Some(hex) => format!("mods-{hex}/{name}"),
                     None => name,
                 };
-                read_state(&e.path(), id, slot, mods.clone())
+                read_state(&e.path(), id, slot, mods.clone(), names.clone())
             })
             .collect();
         found.sort_by_key(|s| s.slot);
@@ -120,6 +130,11 @@ pub fn delete(states: &Path, v: &Version, id: &str) -> Result<(), String> {
         let _ = std::fs::remove_file(PathBuf::from(p));
     }
     if let Some(parent) = path.parent().filter(|p| *p != states) {
+        // Its list of mods goes with the last state of the set (of any version).
+        let any_state = std::fs::read_dir(parent).into_iter().flatten().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".state"));
+        if !any_state {
+            let _ = std::fs::remove_file(parent.join("mods.txt"));
+        }
         let _ = std::fs::remove_dir(parent); // only if empty
     }
     Ok(())
@@ -150,6 +165,7 @@ mod tests {
         std::fs::write(s.join("ie2firestorm-slot1.state.txt"), b"Inazuma Town\n").unwrap();
         state(&s.join("ie2blizzard-slot1.state"), 1);
         state(&s.join("mods-0123456789abcdef/ie2firestorm-slot3.state"), 5);
+        std::fs::write(s.join("mods-0123456789abcdef/mods.txt"), b"Elite v1.2\nEditor v1\n").unwrap();
         std::fs::write(s.join("ie2firestorm-slot4.state"), b"short").unwrap();
         std::fs::write(s.join("ie2firestorm-slot1.state.tmp"), b"x").unwrap();
         std::fs::create_dir_all(s.join("mods-nothex")).unwrap();
@@ -162,6 +178,8 @@ mod tests {
         assert!(l[0].thumbnail.as_deref().is_some_and(|t| t.ends_with("ie2firestorm-slot1.state.png")));
         assert!(l[2].damaged && !l[0].damaged);
         assert_eq!(l[3].mods.as_deref(), Some("0123456789abcdef"));
+        assert_eq!(l[3].mod_names, ["Elite v1.2", "Editor v1"]);
+        assert!(l[0].mod_names.is_empty());
         assert_eq!(list(&s, ice).len(), 1);
 
         delete(&s, fire, "ie2firestorm-slot1.state").unwrap();

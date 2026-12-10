@@ -209,6 +209,8 @@ export interface QuickSave {
   id: string; slot: number;
   /** The set of mods it was made with (16 hex digits); null: the game's own files. */
   mods: string | null;
+  /** The mods of that set ("Name v1.0"), as the game wrote them; empty when unknown. */
+  modNames?: string[];
   /** When it was saved (ms since 1970). */
   saved: number; size: number; damaged: boolean;
   /** Its picture: a URL (real window), or an example illustration. */
