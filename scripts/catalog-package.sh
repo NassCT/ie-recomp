@@ -9,7 +9,7 @@
 #   scripts/catalog-package.sh windows <X.Y.Z> <launcher.exe> <sdk dir> <out dir>
 #       <out dir>/IE-Recomp-X.Y.Z-Windows-x64.zip: IE-Recomp.exe, sdk/, recomplauncher.json.
 #   scripts/catalog-package.sh linux <X.Y.Z> <AppImage> <out dir>
-#       The AppImage (built with sdk/ and recomplauncher.json at its root) as
+#       The AppImage (packed with sdk/ and recomplauncher.json at its root) as
 #       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.AppImage, and the same folder unpacked as
 #       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.tar.xz.
 #

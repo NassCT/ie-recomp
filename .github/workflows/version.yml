@@ -169,16 +169,25 @@ jobs:
           echo "Game kit in the Linux archives: $kit" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build the launcher and its AppImage
+        run: npx tauri build --bundles appimage
+
+      # Tauri's appimage files setting copies nothing (tauri-cli 2.13): sdk/ and
+      # recomplauncher.json are put at the root of its AppDir, which is packed again with the
+      # tool Tauri uses (catalog.rs finds the kit there; the catalogs read the file there).
+      - name: The kit and recomplauncher.json in the AppImage
         run: |
-          # sdk/ and recomplauncher.json at the AppImage's root (catalog.rs finds the kit there).
-          printf '{"bundle":{"linux":{"appimage":{"files":{"/recomplauncher.json":"%s","/sdk":"%s"}}}}}' \
-            "$PWD/recomplauncher.json" "$PWD/build-kit/sdk" > appimage.conf.json
-          npx tauri build --bundles appimage --config appimage.conf.json
+          appdir=$(ls -d src-tauri/target/release/bundle/appimage/*.AppDir | head -1)
+          cp recomplauncher.json "$appdir/"
+          rm -rf "$appdir/sdk" && cp -R build-kit/sdk "$appdir/sdk"
+          curl -fsSL --retry 3 -o appimage-plugin.AppImage \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage
+          chmod +x appimage-plugin.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 OUTPUT="$PWD/ie-recomp.AppImage" ./appimage-plugin.AppImage --appdir "$appdir"
 
       - name: The AppImage, the tarball and their checksums
         run: |
           V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
-          scripts/catalog-package.sh linux "$V" "$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -1)" version
+          scripts/catalog-package.sh linux "$V" ie-recomp.AppImage version
           cd version && sha256sum -- *
 
       - uses: actions/upload-artifact@v4

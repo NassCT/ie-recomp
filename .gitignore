@@ -18,4 +18,5 @@ captures/
 
 # The catalogs' archives made by hand (scripts/catalog-package.sh)
 build-kit/
-appimage.conf.json
+ie-recomp.AppImage
+appimage-plugin.AppImage
