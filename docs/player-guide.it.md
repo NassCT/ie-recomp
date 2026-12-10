@@ -1,0 +1,117 @@
+# Guida del giocatore
+
+Come giocare a **Inazuma Eleven Recomp** una volta installato (installazione: vedi il [README](lang/README.it.md#come-giocare)). Anche in [inglese](player-guide.md), [francese](player-guide.fr.md) e [giapponese](player-guide.ja.md).
+
+> Traduzione nuova, da rileggere: le correzioni di chi parla italiano sono benvenute. In caso di dubbio fa fede la [versione inglese](player-guide.md).
+
+## I comandi
+
+Ogni tasto e pulsante si può cambiare nel launcher (Impostazioni › Comandi: fai clic su un pulsante del DS disegnato, poi premi il tasto o il pulsante del controller da assegnargli) o nel menu di pausa del gioco (pagina Comandi). Entrambi leggono e scrivono lo stesso file, `ie2firestorm.ini` (`ie2blizzard.ini` per Blizzard); il launcher scrive il file di ogni versione del gioco. Esc annulla l’attesa; un tasto già usato da un’altra azione passa alla nuova (quell’azione riceve il tasto sostituito). La scelta **Icone dei pulsanti** (Auto, Xbox, PlayStation, Nintendo, Tastiera) imposta anche le icone del menu di pausa.
+
+### Tastiera
+
+I tasti sono assegnati per **posizione** sulla tastiera: la tabella indica le lettere di una tastiera francese AZERTY; su una tastiera QWERTY (anche quella italiana) le stesse posizioni sono W A S D, Q E e Z X C V. Il launcher e il menu di pausa mostrano i nomi della tua tastiera.
+
+| DS | Tasto (AZERTY) | Stessa posizione su QWERTY |
+|---|---|---|
+| Croce direzionale | Z Q S D, o le frecce | W A S D |
+| A | V | V |
+| B | C | C |
+| X | X | X |
+| Y | W | Z |
+| L | A | Q |
+| R | E | E |
+| Start | Invio | Invio |
+| Select | Maiusc (sinistro o destro) o Backspace | gli stessi |
+
+Il **tasto sinistro del mouse** tocca lo schermo inferiore (lo stilo).
+
+| Scorciatoia | Tasto |
+|---|---|
+| Menu di pausa (impostazioni, savestate, obiettivi) | Esc |
+| Pausa senza menu (premi due volte velocemente: blocca l’immagine) | P |
+| Avanti veloce (tenuto / on-off) | Tab / F2 |
+| A automatico, per scorrere i messaggi (tenuto / on-off) | F / F3 |
+| Riavvolgi (tenuto) | R |
+| Savestate: salva / carica | F5 / F9 |
+| Savestate: slot precedente / successivo (da 1 a 5) | F6 / F7 |
+| Screenshot | F12 |
+| Schermo intero | F11 |
+| Scambia gli schermi | F4 |
+
+### Gamepad
+
+I pulsanti seguono la loro **posizione**, come su un controller Nintendo: A del DS = pulsante destro, B = in basso, X = in alto, Y = a sinistra. L e R sono i dorsali, Start e Select i pulsanti Start e Back, la croce e la levetta sinistra muovono. Il **grilletto destro** fa avanzare veloce, il **grilletto sinistro** è l’A automatico, il pulsante Guide (Home) apre il menu di pausa.
+
+## Le regioni
+
+Ogni regione di un gioco è una versione a sé: la *Tempête de Feu* francese (`BEEF`) e la *Firestorm* europea (`BEEP`) possono stare una accanto all’altra, ciascuna con le proprie impostazioni, salvataggi, mod e immagini. Un piccolo badge (FR, EU, IT, JP) accanto al nome del gioco indica quella in uso, nella barra del titolo, nella home e nelle schede Salvataggi, Galleria, Mod e Musica. Le cartucce europee di un gioco leggono i salvataggi l’una dell’altra (la scheda Salvataggi li elenca con la loro regione); l’*Inazuma Eleven* giapponese ha i suoi. L’editor dei salvataggi e l’editor modificano solo le regioni il cui formato è verificato (oggi le cartucce francesi); le altre sono mostrate in sola lettura.
+
+## Salvataggi e savestate
+
+- **Il salvataggio del gioco** è quello che fai nel gioco, come su DS. È conservato nella tua cartella dei dati (`saves/`) e sopravvive agli aggiornamenti. Il launcher copia i tuoi salvataggi in `backups/` prima di ogni partita.
+- **Una nuova partita** senza perdere i salvataggi: «Nuova partita» nella home o nella scheda Salvataggi fa ripartire il gioco dall’inizio in un nuovo file di salvataggio; gli altri salvataggi restano come sono.
+- **I savestate** (F5 / F9, o il menu di pausa) congelano il gioco in qualsiasi momento. Funzionano solo con la versione del gioco che li ha creati: dopo un aggiornamento il gioco dice che uno slot viene «da un’altra build» e riparti dal salvataggio del gioco. Usali come comodità, non come unico salvataggio.
+- **Nella scheda Salvataggi**: «Cartella dei salvataggi» apre la cartella; «Salvataggi eliminati» elenca i salvataggi che hai eliminato (sono conservati in `saves/deleted/`) e ne ripristina uno con il suo nome e i suoi obiettivi, mai sopra un altro salvataggio; «Salvataggi rapidi» elenca i salvataggi rapidi della versione, raggruppati per gruppo di mod (ogni gruppo di mod che cambia i file del gioco ha i propri slot), con immagine, data e luogo, e li elimina (definitivamente, dopo una conferma).
+- **Modificare un salvataggio** (Inazuma Eleven 2): il pulsante con i cursori di un salvataggio, nella scheda Salvataggi, cambia i suoi punti prestigio («Motivation» nel menu della versione francese), i punti amicizia («Amitié»), il numero di ogni oggetto (da 0 a 99; gli oggetti della storia e le chiavi sono mostrati ma non modificati) e il livello di ogni giocatore (da 1 a 99, con l’esperienza all’inizio di quel livello). Prima chiudi il gioco. Prima di ogni modifica una copia del salvataggio va in `backups/`, e «Ripristina la versione precedente» la rimette. Nomi e livelli richiedono il gioco preparato (la cartuccia copiata). I salvataggi di Inazuma Eleven 1 non si possono ancora modificare, né quelli di una regione il cui formato non è ancora verificato (le cartucce europee, italiana e giapponese): l’editor li mostra in sola lettura, con una nota.
+- **Riavvolgi** (R tenuto) torna indietro fino a 30 secondi (menu di pausa: Generale).
+
+## La galleria
+
+La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, puoi filtrarli per versione. Un doppio clic (o Invio, A) ne mostra uno in grande: le frecce, ← → o LB / RB passano al precedente e al successivo. «Copia» (Spazio, X) mette l’immagine negli appunti, per incollarla in un messaggio; «Elimina» la mette da parte, ed «Eliminati» la ripristina.
+
+## L’immagine
+
+Nel menu di pausa (Esc durante il gioco), pagina Schermo; ogni modifica si vede subito:
+
+- **Risoluzione 3D**: ×1 è quella del DS, da ×2 (predefinita) a ×8 rendono il 3D più nitido. Da ×4 in su serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
+- **3D più fluido (60 fps)** (fotogrammi interpolati, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo con una risoluzione 3D superiore a 1.
+- **Texture morbide**: le immagini sul 3D vengono filtrate invece di mostrare i pixel (il DS non filtra). Solo con una risoluzione 3D superiore a 1; costa un po’ più di processore.
+- **Disposizione degli schermi**: 16:9 (i due schermi piccoli da un lato, lo schermo inferiore ingrandito) o i due schermi impilati.
+- **Filtro**: nearest (pixel netti), linear (morbido), sharp, o lcd (con la griglia dello schermo del DS).
+- **API grafica**: auto è la scelta giusta. Vulkan e Direct3D 12 (beta) aggiungono l’anti-aliasing (FXAA, SMAA) e l’upscaling AMD FSR 1.
+
+## Lo sfondo della home
+
+Le immagini del launcher vengono dalla tua cartuccia: il menu dei giochi mostra l’icona di ogni versione (quella del menu del DS), la home un’immagine del finale. Per mettere una tua immagine dietro la home, copiala nella cartella `backgrounds` della cartella dei dati del launcher (Impostazioni, Cartelle, Dati del giocatore; su Windows `%APPDATA%\IE Recomp\backgrounds`), con il nome della versione: `ie2firestorm` per Fire Storm, `ie2blizzard` per Blizzard (le altre regioni: `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), in `.png`, `.jpg` o `.webp` (per esempio `%APPDATA%\IE Recomp\backgrounds\ie1-it.webp`). Compare al prossimo avvio del launcher, o quando cambi versione. Elimina il file per riavere l’immagine del finale. L’immagine resta sul tuo PC.
+
+## Discord
+
+Con l’app Discord aperta sullo stesso PC, il tuo profilo può mostrare che stai giocando: il capitolo, il livello della tua squadra, dove sei (la regione, come Tokyo, e il luogo), se stai esplorando, se sei in partita (con il punteggio) o se guardi una scena. Su Internet non va nulla oltre a ciò che Discord stesso mostra. Per attivarlo o disattivarlo: launcher, Impostazioni, Informazioni.
+
+## Le mod
+
+La scheda Mod installa le mod (una cartella o un `.zip`), le attiva e disattiva e ne imposta le opzioni. Le mod incluse nel gioco (come il testo HD) sono indicate con «Inclusa nel gioco»: si possono disattivare, non disinstallare.
+
+Le mod attivate sono numerate nel loro ordine di caricamento: quando due mod sostituiscono lo stesso file, il gioco prende l’ultima. Entrambe mostrano allora «Conflitto», e la pagina della mod elenca i file e dice quale versione viene usata; «Prima» e «Dopo» cambiano l’ordine. «Disinstallate» ripristina una mod che hai disinstallato (o la versione precedente sostituita da un aggiornamento), disattivata.
+
+Anche una traduzione del testo del gioco è una mod: una volta installata, sceglila in Impostazioni, Lingua, «Testo del gioco» (una traduzione alla volta).
+
+## L’editor
+
+La scheda Editor cambia i giocatori (nomi, soprannome nella ricerca giocatori, ruolo, elemento, PF, PT, statistiche, tecniche speciali), le tecniche speciali (PT, potenza, elemento), le squadre (nome, capitano, modulo, divise, scarpe e guanti, giocatori e numeri di maglia), l’avversario di ogni partita della storia, gli oggetti (prezzo, cosa restituisce una bevanda o un cibo) e cosa vende ogni negozio, dalla tua cartuccia; prima prepara il gioco. «Salva» tiene le modifiche come mod «Editor» e la attiva: disattivala nella scheda Mod per giocare il gioco com’era. La mod contiene solo le tue modifiche, quindi puoi condividerla. Le modifiche si vedono al prossimo avvio del gioco. Per ora l’editor modifica le cartucce francesi; per le altre regioni indica che non conosce ancora le loro tabelle.
+
+## Le impostazioni del launcher
+
+Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Aggiornamenti). «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Riconoscimenti elenca i progetti su cui si basa IE Recomp e le loro licenze.
+
+## In caso di problemi
+
+| Problema | Cosa fare |
+|---|---|
+| Windows dice «PC protetto da Windows» | Il programma di installazione non è firmato. Fai clic su «Ulteriori informazioni», poi «Esegui comunque». |
+| La cartuccia è rifiutata | IE Recomp accetta le cartucce elencate nel [README](lang/README.it.md#come-giocare) (`.nds`): *Inazuma Eleven 2* francese o europea, *Inazuma Eleven* francese, europea, italiana o giapponese. Il launcher dice quale gioco e quale regione ha riconosciuto. Un file modificato o danneggiato è rifiutato. |
+| «In attesa del suo kit di gioco» | La cartuccia è riconosciuta e conservata, ma il kit di gioco non costruisce ancora la sua regione. Le altre versioni restano giocabili; il launcher costruirà questa da solo appena un aggiornamento la porterà. |
+| La preparazione non riesce | Fai clic su «Riprova». Il pulsante «Log» apre `logs/`: invia `preparation.log` con la segnalazione. |
+| Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D più fluido, chiudi gli altri programmi. |
+| Nessun suono | Controlla il volume (menu di pausa: Audio) e l’uscita audio di Windows. |
+| Un savestate non si carica dopo un aggiornamento | È normale: i savestate appartengono a una versione. Carica il salvataggio del gioco. |
+| Il gioco non parte proprio | Nel launcher, Impostazioni, Cartelle, Log apre la cartella dei log: c’è un file per sessione. Invia il più recente con la segnalazione. Se continua a non funzionare, prova Impostazioni, Launcher, «Prepara di nuovo il gioco». |
+
+**Segnalare un bug**: sulla pagina GitHub del launcher (Issues), con quello che stavi facendo, uno screenshot (F12) e, se puoi, il file di log. **Non inviare mai la tua cartuccia né una copia del gioco.**
+
+## Riconoscimenti
+
+- Il motore di ricompilazione è partito da [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) di matheus2x (licenza MIT).
+- [SDL 3](https://libsdl.org) (licenza zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, i caratteri Kanit e Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) e React per il launcher. Le licenze complete sono nella cartella `licenses/` del kit di gioco; il launcher elenca ogni libreria che include, con la sua licenza, in Impostazioni › Riconoscimenti.
+- *Inazuma Eleven* è una serie di LEVEL-5. IE Recomp è un progetto di fan non ufficiale, non affiliato a LEVEL-5 né a Nintendo. Non fornisce alcun dato del gioco: ti serve la tua cartuccia.

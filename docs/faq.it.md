@@ -1,0 +1,38 @@
+# FAQ
+
+<sub><a href="faq.md">English</a> · <a href="faq.fr.md">Français</a> · <b>Italiano</b> · <a href="faq.ja.md">日本語</a></sub>
+
+> Traduzione nuova: le correzioni di chi parla italiano sono benvenute.
+
+### È un emulatore?
+No. Il codice del gioco è tradotto una volta in codice per il tuo PC (ricompilazione statica), poi costruito sul tuo computer. Solo le parti del DS con cui il gioco comunica (schermi, audio, touch screen, salvataggi) sono ricostruite nel motore.
+
+### È gratis? Serve un account?
+Gratis, senza account. Non viene inviato nulla da nessuna parte, a parte ciò che Discord mostra se attivi lo stato Discord.
+
+### Dove trovo il gioco?
+Nella tua cartuccia: IE Recomp non fornisce alcun dato del gioco e non scarica mai il gioco. Ti serve il file `.nds` di una cartuccia supportata (vedi la domanda successiva), creato da una cartuccia che possiedi.
+
+### Quali versioni funzionano?
+Giocabili oggi: *Inazuma Eleven 2* francese (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) e *Inazuma Eleven* francese (`YEEF`). Riconosciute e conservate, giocabili appena il kit di gioco costruisce la loro regione: *Inazuma Eleven 2: Firestorm* e *Blizzard* europee (`BEEP`, `BEBP`) e *Inazuma Eleven* europea, italiana e giapponese (`YEEP`, `YEEI`, `YEEJ`). Il launcher controlla il file e ti dice di quale gioco e regione si tratta. Gli altri giochi arriveranno più avanti.
+
+### In quali lingue è il launcher?
+Inglese, francese, italiano e giapponese: al primo avvio prende la lingua del tuo sistema se è una di queste, altrimenti l’inglese (Impostazioni › Lingua la cambia). Le traduzioni italiana e giapponese accolgono volentieri le correzioni di chi parla queste lingue.
+
+### Posso tenere il salvataggio del DS o di un emulatore?
+Sì: importa il tuo `.sav` nella scheda Salvataggi (o nella home). Il launcher fa una copia di sicurezza dei salvataggi prima di ogni partita.
+
+### I miei savestate non funzionano più dopo un aggiornamento.
+I savestate funzionano solo con la versione del gioco che li ha creati. Il salvataggio del gioco non è mai toccato: caricalo e salva di nuovo nel gioco. Usa i savestate come comodità, non come unico salvataggio.
+
+### Windows dice «PC protetto da Windows».
+Il programma di installazione non è ancora firmato. Fai clic su «Ulteriori informazioni», poi «Esegui comunque».
+
+### Il gioco è lento.
+Abbassa prima la risoluzione 3D (menu di pausa del gioco, Schermo): ×2 è il valore predefinito; da ×4 in su serve un processore con più core.
+
+### Funziona su Linux o macOS?
+Linux: il kit di gioco è pronto, e il launcher si può compilare dai sorgenti. macOS: più avanti.
+
+### Come segnalo un bug?
+[Apri un ticket](https://github.com/NassCT/ie-recomp/issues/new) o chiedi su [Discord](https://discord.gg/f9UvJyygQt). Vedi [Contribuire](../CONTRIBUTING.md#report-a-bug) (in inglese) per cosa includere.

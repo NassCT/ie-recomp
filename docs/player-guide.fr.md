@@ -1,6 +1,6 @@
 # Guide du joueur
 
-Comment jouer à **Inazuma Eleven Recomp** une fois installé (l'installation : voir le [README](lang/README.fr.md#comment-jouer)). Traduction de [player-guide.md](player-guide.md).
+Comment jouer à **Inazuma Eleven Recomp** une fois installé (l'installation : voir le [README](lang/README.fr.md#comment-jouer)). Aussi en [anglais](player-guide.md), en [italien](player-guide.it.md) et en [japonais](player-guide.ja.md).
 
 ## Les commandes
 
@@ -41,13 +41,17 @@ Le **clic gauche** de la souris touche l'écran du bas (le stylet).
 
 Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la DS = bouton de droite, B = bas, X = haut, Y = gauche. L et R sont les gâchettes hautes, Start et Select les boutons Start et Back, la croix et le stick gauche déplacent. La **gâchette droite** fait l'avance rapide, la **gâchette gauche** le A automatique, le bouton Guide (Home) ouvre le menu pause.
 
+## Les régions
+
+Chaque région d'un jeu est une version à part : la *Tempête de Feu* française (`BEEF`) et la *Firestorm* européenne (`BEEP`) peuvent cohabiter, chacune avec ses réglages, ses sauvegardes, ses mods et ses images. Un petit badge (FR, EU, IT, JP) à côté du nom du jeu indique celle où tu es, dans la barre de titre, sur l'accueil et dans les onglets Sauvegardes, Galerie, Mods et Musique. Les cartouches européennes d'un jeu lisent les sauvegardes les unes des autres (l'onglet Sauvegardes les liste avec leur région) ; l'*Inazuma Eleven* japonais a les siennes. L'éditeur de sauvegarde et l'éditeur ne modifient que les régions dont le format est vérifié (les cartouches françaises aujourd'hui) ; les autres sont montrées en lecture seule.
+
 ## Sauvegardes et sauvegardes rapides
 
 - **La sauvegarde du jeu** est celle que tu fais dans le jeu, comme sur DS. Elle est dans ton dossier de données (`saves/`) et passe les mises à jour. Le launcher copie tes sauvegardes dans `backups/` avant chaque partie.
 - **Une nouvelle partie** sans perdre tes sauvegardes : « Nouvelle partie » sur l'accueil ou dans l'onglet Sauvegardes lance le jeu depuis le début dans un nouveau fichier de sauvegarde ; tes autres sauvegardes restent telles quelles.
 - **Les sauvegardes rapides** (F5 / F9, ou le menu pause) figent le jeu à n'importe quel moment. Elles ne marchent qu'avec la version du jeu qui les a faites : après une mise à jour, le jeu dit qu'un emplacement vient « d'une autre version » et tu repars de ta sauvegarde du jeu. C'est un confort, pas ta seule sauvegarde.
 - **Dans l'onglet Sauvegardes** : « Dossier des sauvegardes » ouvre le dossier ; « Sauvegardes supprimées » liste les sauvegardes que tu as supprimées (elles sont gardées dans `saves/deleted/`) et en remet une avec son nom et ses succès, jamais à la place d'une autre ; « Sauvegardes rapides » liste les sauvegardes rapides de la version, regroupées par ensemble de mods (chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements), avec leur image, leur date et leur lieu, et les supprime (pour de bon, après confirmation).
-- **Modifier une sauvegarde** (Inazuma Eleven 2) : le bouton à curseurs d'une sauvegarde, dans l'onglet Sauvegardes, change ses points de motivation (« Motivation » dans le menu du jeu), ses points d'amitié (« Amitié »), le nombre de chaque objet (0 à 99 ; les objets d'histoire et les clés sont montrés mais gardés) et le niveau de chaque joueur (1 à 99, l'expérience mise au début de ce niveau). Ferme d'abord le jeu. Une copie de la sauvegarde va dans `backups/` avant chaque modification, et « Restaurer la version précédente » la remet. Les noms et les niveaux demandent le jeu préparé (la cartouche copiée). Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore.
+- **Modifier une sauvegarde** (Inazuma Eleven 2) : le bouton à curseurs d'une sauvegarde, dans l'onglet Sauvegardes, change ses points de motivation (« Motivation » dans le menu du jeu), ses points d'amitié (« Amitié »), le nombre de chaque objet (0 à 99 ; les objets d'histoire et les clés sont montrés mais gardés) et le niveau de chaque joueur (1 à 99, l'expérience mise au début de ce niveau). Ferme d'abord le jeu. Une copie de la sauvegarde va dans `backups/` avant chaque modification, et « Restaurer la version précédente » la remet. Les noms et les niveaux demandent le jeu préparé (la cartouche copiée). Les sauvegardes d'Inazuma Eleven 1 ne se modifient pas encore, ni celles d'une région dont le format n'est pas encore vérifié (les cartouches européennes, italienne et japonaise) : l'éditeur les montre en lecture seule, avec une note.
 - **Le retour en arrière** (R maintenu) remonte jusqu'à 30 secondes (menu pause : Général).
 
 ## La galerie
@@ -67,7 +71,7 @@ Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changemen
 
 ## Le fond de l'accueil
 
-Les images du launcher viennent de ta propre cartouche : le menu des jeux montre l'icône de chaque version (celle du menu de la DS), l'accueil une image de fin. Pour mettre ta propre image derrière l'accueil, copie-la dans le dossier `backgrounds` du dossier de données du launcher (Réglages, Dossiers, Données du joueur ; sous Windows `%APPDATA%\IE Recomp\backgrounds`), nommée d'après la version : `ie2firestorm` pour Tempête de Feu, `ie2blizzard` pour Tempête de Glace, en `.png`, `.jpg` ou `.webp` (par exemple `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). Elle s'affiche au prochain démarrage du launcher, ou quand tu changes de version. Supprime le fichier pour retrouver l'image de fin. L'image reste sur ton PC.
+Les images du launcher viennent de ta propre cartouche : le menu des jeux montre l'icône de chaque version (celle du menu de la DS), l'accueil une image de fin. Pour mettre ta propre image derrière l'accueil, copie-la dans le dossier `backgrounds` du dossier de données du launcher (Réglages, Dossiers, Données du joueur ; sous Windows `%APPDATA%\IE Recomp\backgrounds`), nommée d'après la version : `ie2firestorm` pour Tempête de Feu, `ie2blizzard` pour Tempête de Glace (les autres régions : `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), en `.png`, `.jpg` ou `.webp` (par exemple `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). Elle s'affiche au prochain démarrage du launcher, ou quand tu changes de version. Supprime le fichier pour retrouver l'image de fin. L'image reste sur ton PC.
 
 ## Discord
 
@@ -83,7 +87,7 @@ Une traduction du texte du jeu est aussi un mod : une fois installée, choisisse
 
 ## L'éditeur
 
-L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs, poste, élément, PV, PT, statistiques, supertechniques), les supertechniques (PT, puissance, élément) les équipes (nom, capitaine, formation, tenues, crampons et gants, joueurs et numéros), l'adversaire de chaque match de l'histoire, les objets (prix, ce que rend une boisson ou un aliment) et ce que vend chaque boutique, à partir de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu.
+L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs, poste, élément, PV, PT, statistiques, supertechniques), les supertechniques (PT, puissance, élément) les équipes (nom, capitaine, formation, tenues, crampons et gants, joueurs et numéros), l'adversaire de chaque match de l'histoire, les objets (prix, ce que rend une boisson ou un aliment) et ce que vend chaque boutique, à partir de votre propre cartouche ; préparez d'abord le jeu. « Enregistrer » garde vos changements comme le mod « Editor » et l'active : désactivez-le dans l'onglet Mods pour retrouver le jeu d'origine. Le mod ne contient que vos changements, vous pouvez donc le partager. Les changements apparaissent au prochain lancement du jeu. Pour l'instant l'éditeur modifie les cartouches françaises ; pour les autres régions, il indique qu'il ne connaît pas encore leurs tables.
 
 ## Les réglages du launcher
 
@@ -94,7 +98,8 @@ Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre :
 | Problème | Que faire |
 |---|---|
 | Windows dit « Windows a protégé votre ordinateur » | L'installateur n'est pas signé. Clique sur « Informations complémentaires », puis « Exécuter quand même ». |
-| La cartouche est refusée | IE Recomp demande la cartouche française d'*Inazuma Eleven 2* (`.nds`). Le launcher dit quel jeu il a reconnu. Un fichier modifié ou abîmé est refusé. |
+| La cartouche est refusée | IE Recomp prend les cartouches listées dans le [README](lang/README.fr.md#comment-jouer) (`.nds`) : *Inazuma Eleven 2* française ou européenne, *Inazuma Eleven* française, européenne, italienne ou japonaise. Le launcher dit quel jeu et quelle région il a reconnus. Un fichier modifié ou abîmé est refusé. |
+| « Attend son kit du jeu » | La cartouche est reconnue et gardée, mais le kit du jeu ne construit pas encore sa région. Tes autres versions restent jouables ; le launcher construit celle-ci tout seul dès qu'une mise à jour l'apporte. |
 | La préparation échoue | Clique sur « Réessayer ». Le bouton « Journal » ouvre `logs/` : envoie `preparation.log` avec ton signalement. |
 | Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
 | Pas de son | Vérifie le volume (menu pause : Son) et la sortie son de Windows. |

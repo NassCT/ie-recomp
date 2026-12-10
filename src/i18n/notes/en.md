@@ -4,6 +4,16 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.31
+
+### Added
+- **Every region of your cartridge**: the European Inazuma Eleven 2 Firestorm and Blizzard, and the European, Italian and Japanese Inazuma Eleven are now recognised and kept, each as its own version beside the French ones. They become playable as soon as the game kit builds their region; the game menu says when one is waiting.
+- **Region badges**: a small FR, EU, IT or JP badge next to the game's name says which cartridge you are playing, on the home page, in the saves, gallery, mods, music and search.
+- **Italian and Japanese**: the launcher now speaks Italian and Japanese too, and starts in your system's language when it is English, French, Italian or Japanese.
+
+### Changed
+- **Editors on checked cartridges only**: the save editor and the editor change the French cartridges; for the other regions they show the data read only until their layout is checked.
+
 ## 0.1.30
 
 ### Added

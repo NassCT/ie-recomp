@@ -12,7 +12,11 @@ The translations are in `src/i18n/locales/`. There is one file per language:
 src/i18n/locales/
   en.json   ← English, the reference
   fr.json   ← French
+  it.json   ← Italian
+  ja.json   ← Japanese
 ```
+
+English, French, Italian and Japanese are the project's **full languages**: every language of a supported cartridge is one (the Italian and Japanese *Inazuma Eleven*), so their catalogs cover every sentence and `npm test` fails if one is missing. The Italian and Japanese translations are new: if you speak one of them natively, corrections are very welcome (an issue or a pull request that changes `it.json` or `ja.json`, or `docs/lang/README.it.md`, `README.ja.md` and the guides).
 
 Copy `en.json` and rename the copy with your **language code** (two lowercase letters):
 
@@ -20,7 +24,6 @@ Copy `en.json` and rename the copy with your **language code** (two lowercase le
 |---|---|
 | Spanish | `es.json` |
 | German | `de.json` |
-| Italian | `it.json` |
 | Portuguese (Brazil) | `pt-BR.json` |
 
 That is all it takes to register it: the launcher finds the file on its own, and your language appears in the **Language** menu with its name written in your language.
@@ -61,7 +64,7 @@ Some keys exist in two versions:
 - `_one`: for 1 ("1 save");
 - `_other`: for the other numbers ("3 saves").
 
-Some languages have other forms (`_few`, `_many` in Polish or Russian, for example). You may add them: the list of forms for each language is on [i18next's plurals page](https://www.i18next.com/translation-function/plurals).
+Some languages have other forms (`_few`, `_many` in Polish or Russian, for example). You may add them: the list of forms for each language is on [i18next's plurals page](https://www.i18next.com/translation-function/plurals). Others have fewer: Japanese uses `_other` only (`ja.json` has no `_one` keys).
 
 ### Error messages
 
@@ -110,11 +113,23 @@ Without Node.js, no problem: send your file, and the check will be done for you.
 
 Thank you for your translation!
 
+## German and Spanish: the next languages
+
+German and Spanish are the next candidates: *Inazuma Eleven* cartridges exist in both (`BEED`, `BEES`, `YEED`, `YEES`…), and the launcher already names their regions ("Germany", "Spain"). They have no catalog yet. To add one:
+
+1. **The launcher's text**: `de.json` or `es.json` as above. It shows in the Language menu with its percentage at once, and is offered by itself at first start once it is a full language (step 4).
+2. **The release notes**: `src/i18n/notes/de.md` (or `es.md`), with at least the section of the current version (`npm test` checks every file of that folder has it). Older versions may stay in English.
+3. **The docs**: `docs/lang/README.de.md`, `docs/player-guide.de.md` and `docs/faq.de.md`, linked from the language line at the top of `README.md` and of the other translations.
+4. **A full language**: add its code to `fullLanguages` in `src/i18n/index.ts` (the launcher then starts in it when it is the system's language) and its name to the Languages section of the READMEs.
+5. **Its cartridges**: a German or Spanish cartridge is a new region of the game (`cartridge::BUILTIN`, or the kit's `dumps.json`), with the engine's game config; the launcher's side is described in [development.md](development.md#player-file-names).
+
+The game's pause menu has its own languages (English and French today, `gameLanguages` in `src/i18n/index.ts` and `ui.language` in `src-tauri/src/game_settings.rs`): a launcher language without them leaves the pause menu as it is.
+
 ## For developers
 
 - Library: [i18next](https://www.i18next.com) with [react-i18next](https://react.i18next.com); configuration in `src/i18n/index.ts`.
-- Reference and fallback language: English (`fallbackLng: "en"`).
+- Reference and fallback language: English (`fallbackLng: "en"`). At first start the launcher takes the first of the system's languages (`navigator.languages`) that is a full language (`fullLanguages`, `systemLanguage`), else English; the player's choice is kept in `localStorage`.
 - The files in `locales/` are loaded automatically (`import.meta.glob`): nothing to declare in the code.
-- A new sentence: add the key to `en.json` **and** `fr.json`, then use `t("section.key")` in the component. The keys (and the names of the `{{ }}`) are in English, grouped by screen (`home.*`, `saves.*`…), and do not depend on the text.
-- Errors from the Rust side: `src-tauri/src/error.rs` lists each code with its English text (`fail("mods.notAMod")`); the interface shows `errors.<code>` through `errorText` (`src/lib/errors.ts`). A new code goes in `error.rs`, `en.json` and `fr.json` (a Rust test checks that `error.rs` and `en.json` agree).
+- A new sentence: add the key to `en.json` **and** every full language (`fr.json`, `it.json`, `ja.json`), then use `t("section.key")` in the component. The keys (and the names of the `{{ }}`) are in English, grouped by screen (`home.*`, `saves.*`…), and do not depend on the text.
+- Errors from the Rust side: `src-tauri/src/error.rs` lists each code with its English text (`fail("mods.notAMod")`); the interface shows `errors.<code>` through `errorText` (`src/lib/errors.ts`). A new code goes in `error.rs`, `en.json` and the full languages' files (a Rust test checks that `error.rs` and `en.json` agree).
 - `npm test` runs the translation check: an extra key or a different variable makes the tests fail.

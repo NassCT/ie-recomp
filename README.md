@@ -34,9 +34,9 @@
   <a href="#support-ie-recomp"><img src="assets/badges/stripe-635bff.svg" alt="Donate with Stripe"></a>
 </p>
 
-<p align="center"><sub><b>English</b> · <a href="docs/lang/README.fr.md">Français</a></sub></p>
+<p align="center"><sub><b>English</b> · <a href="docs/lang/README.fr.md">Français</a> · <a href="docs/lang/README.it.md">Italiano</a> · <a href="docs/lang/README.ja.md">日本語</a></sub></p>
 
-**Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English or French.
+**Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English, French, Italian or Japanese.
 
 <p align="center">
   <img src="docs/media/launcher-home.webp" width="900" alt="The IE Recomp launcher: home screen with the Continue button and the selected save">
@@ -45,20 +45,22 @@
 
 ## How to play
 
-**What you need**: your own dump of a French DS cartridge, as an `.nds` file (zipped is fine). No game file comes with IE Recomp, and none is downloaded.
+**What you need**: your own dump of a DS cartridge, as an `.nds` file (zipped is fine). No game file comes with IE Recomp, and none is downloaded. The launcher recognises these cartridges; each region is its own version, with its own files, so you can keep several side by side (a badge, FR, EU, IT or JP, says which one you are playing).
 
-| Game | Cartridge (game code) |
+| Game | Cartridges (game code) |
 | --- | --- |
-| *Inazuma Eleven 2: Tempête de Feu* (Fire Storm) | French, `BEEF` |
-| *Inazuma Eleven 2: Tempête de Glace* (Blizzard) | French, `BEBF` |
-| *Inazuma Eleven* | French, `YEEF` |
+| *Inazuma Eleven 2: Firestorm* | French *Tempête de Feu* `BEEF`, European `BEEP` |
+| *Inazuma Eleven 2: Blizzard* | French *Tempête de Glace* `BEBF`, European `BEBP` |
+| *Inazuma Eleven* | French `YEEF`, European `YEEP`, Italian `YEEI`, Japanese *イナズマイレブン* `YEEJ` |
+
+The French cartridges are fully supported. The others are recognised and kept today; each one becomes playable as soon as the game kit builds its region (the launcher says so in the game menu ("waits for its game kit") and builds it by itself after the update). Their save editor and editor stay read only until their layout is checked.
 
 1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) (which file: see [Downloads](#downloads)), or from a game catalog (see [Game catalogs](#game-catalogs)).
 2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway". No administrator rights needed. Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it.
 3. **Give your cartridge**: drag the `.nds` file onto the window or click "Choose the cartridge". The launcher checks it (size and SHA-1), copies it into its own folder and builds the game for your PC; your file stays where it is. The first time takes a few minutes: on Windows the launcher downloads the compiler once (about 190 MB); on Linux it uses the system's C++ compiler (`g++` or `clang++`).
 4. **Play**: "New game", "Continue", or import a save (`.sav`) from your DS or an emulator.
 
-Each game and version has its own saves, settings, mods and screenshots: switch between them with the **Game** menu at the top.
+Each game, version and region has its own saves, settings, mods and screenshots: switch between them with the **Game** menu at the top. The European cartridges read each other's saves; the Japanese one has its own.
 
 ## The launcher
 
@@ -103,7 +105,7 @@ Every launcher release on the [releases page](https://github.com/NassCT/ie-recom
 
 ### Game catalogs
 
-**[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)** install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, read `recomplauncher.json` (the three games, their cartridges and the commands below), ask for your cartridge, build the game once and start it. Installed this way, IE Recomp never updates itself and keeps everything (settings, saves, mods, screenshots, logs, the copied cartridge, the built game) in the catalog's data folder; Settings › Updates says which catalog manages it.
+**[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)** install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, read `recomplauncher.json` (the three games, the cartridges of every region and the commands below), ask for your cartridge, build the game once and start it. Installed this way, IE Recomp never updates itself and keeps everything (settings, saves, mods, screenshots, logs, the copied cartridge, the built game) in the catalog's data folder; Settings › Updates says which catalog manages it.
 
 The same program does it from the command line:
 
@@ -113,7 +115,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
+`--ie2firestorm`, `--ie2blizzard` and `--ie1` take that game's cartridge of any region (its header says which); to keep several regions, each also has its own option (`--ie2firestorm-eu`, `--ie2blizzard-eu`, `--ie1-eu`, `--ie1-it`, `--ie1-jp`). `--prepare` builds the game without a window and prints progress lines; `--play` starts the chosen version with its last save and returns the game's exit code. Details: [docs/development.md](docs/development.md#game-catalogs-quiver-launcher-recomplauncher).
 
 ## Why IE Recomp
 
@@ -138,6 +140,8 @@ What you get compared with the game on a DS or in an emulator:
 | **Inazuma Eleven 2: Fire Storm** | French (`BEEF`) | ✅ Playable. Automated tests play the story from the start to chapter 2 at every change. |
 | **Inazuma Eleven 2: Blizzard** | French (`BEBF`) | ✅ Playable (same game code as Fire Storm). |
 | **Inazuma Eleven** | French (`YEEF`) | 🧪 Recognised and prepared like IE2, with its own saves, settings, mods and pictures; needs game kit 0.1.60 or later. The save editor does not edit IE1 saves yet. |
+| **Inazuma Eleven 2: Firestorm, Blizzard** | European (`BEEP`, `BEBP`) | 🧪 Recognised and kept; playable once the game kit builds the European version. Editors read only. |
+| **Inazuma Eleven** | European, Italian, Japanese (`YEEP`, `YEEI`, `YEEJ`) | 🧪 Recognised and kept; playable once the game kit builds each region. Editors read only. |
 | Other *Inazuma Eleven* games | | 🔜 Later |
 
 | System | State |
@@ -156,7 +160,9 @@ The DS game is **statically recompiled**: each of its functions is translated on
 
 ## Languages
 
-The launcher is in **English** and **French** (Settings › Language, which also sets the game's pause menu). The game's own text stays in your cartridge's language; translation mods change it. Anyone can add a language to the launcher, without programming: copy `src/i18n/locales/en.json`, translate it and check it with `npm run check-i18n` ([how to](docs/adding-a-language.md)).
+The launcher is in **English**, **French**, **Italian** and **Japanese**: every language of a supported cartridge is a full language of the project. At first start it takes your system's language when it is one of these, else English; Settings › Language changes it (and the game's pause menu, in English or French for now). The game's own text stays in your cartridge's language; translation mods change it. The Italian and Japanese translations are new: corrections from native speakers are welcome (an issue or a pull request).
+
+Anyone can add a language to the launcher, without programming: copy `src/i18n/locales/en.json`, translate it and check it with `npm run check-i18n` ([how to](docs/adding-a-language.md)). German and Spanish are the next candidates; they have no catalog yet.
 
 ## Building from source
 
@@ -176,7 +182,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## Help
 
-[Player guide](docs/player-guide.md) ([en français](docs/player-guide.fr.md)) · [FAQ](docs/faq.md) ([en français](docs/faq.fr.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Player guide](docs/player-guide.md) ([français](docs/player-guide.fr.md), [italiano](docs/player-guide.it.md), [日本語](docs/player-guide.ja.md)) · [FAQ](docs/faq.md) ([français](docs/faq.fr.md), [italiano](docs/faq.it.md), [日本語](docs/faq.ja.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Add a language](docs/adding-a-language.md) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
 
 <details>
 <summary><b>Where your files are</b></summary>

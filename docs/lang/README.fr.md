@@ -34,9 +34,9 @@
   <a href="#soutenir-ie-recomp"><img src="../../assets/badges/stripe-635bff.svg" alt="Faire un don avec Stripe"></a>
 </p>
 
-<p align="center"><sub><a href="../../README.md">English</a> · <b>Français</b></sub></p>
+<p align="center"><sub><a href="../../README.md">English</a> · <b>Français</b> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a></sub></p>
 
-**Gratuit, sans compte, aucun fichier du jeu à télécharger.** Donne ta propre cartouche au launcher et il construit le jeu pour ton PC, en quelques minutes. Ensuite, c'est ta base pour le jeu : sauvegardes, mods, éditeur, succès, captures d'écran, commandes et musique, en français ou en anglais.
+**Gratuit, sans compte, aucun fichier du jeu à télécharger.** Donne ta propre cartouche au launcher et il construit le jeu pour ton PC, en quelques minutes. Ensuite, c'est ta base pour le jeu : sauvegardes, mods, éditeur, succès, captures d'écran, commandes et musique, en français, en anglais, en italien ou en japonais.
 
 <p align="center">
   <img src="../media/launcher-home.webp" width="900" alt="Le launcher IE Recomp : l'accueil avec le bouton Continuer et la sauvegarde choisie">
@@ -45,20 +45,22 @@
 
 ## Comment jouer
 
-**Ce qu'il te faut** : ta propre copie d'une cartouche DS française, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé.
+**Ce qu'il te faut** : ta propre copie d'une cartouche DS, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé. Le launcher reconnaît ces cartouches ; chaque région est une version à part, avec ses propres fichiers, donc tu peux en garder plusieurs côte à côte (un badge, FR, EU, IT ou JP, indique celle à laquelle tu joues).
 
-| Jeu | Cartouche (code du jeu) |
+| Jeu | Cartouches (code du jeu) |
 | --- | --- |
-| *Inazuma Eleven 2 : Tempête de Feu* | française, `BEEF` |
-| *Inazuma Eleven 2 : Tempête de Glace* | française, `BEBF` |
-| *Inazuma Eleven* | française, `YEEF` |
+| *Inazuma Eleven 2 : Tempête de Feu* | française `BEEF`, européenne *Firestorm* `BEEP` |
+| *Inazuma Eleven 2 : Tempête de Glace* | française `BEBF`, européenne *Blizzard* `BEBP` |
+| *Inazuma Eleven* | française `YEEF`, européenne `YEEP`, italienne `YEEI`, japonaise *イナズマイレブン* `YEEJ` |
+
+Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui ; chacune devient jouable dès que le kit du jeu construit sa région (le menu Jeu l'indique, « attend son kit du jeu » ; le launcher la construit tout seul après la mise à jour). Leur éditeur de sauvegarde et leur éditeur restent en lecture seule tant que leur format n'est pas vérifié.
 
 1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) (quel fichier : voir [Téléchargements](#téléchargements)), ou depuis un catalogue de jeux (voir [Catalogues de jeux](#catalogues-de-jeux)).
 2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ». Pas besoin d'être administrateur. S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques Mo) ; les archives l'ont déjà.
 3. **Donne ta cartouche** : glisse le fichier `.nds` sur la fenêtre ou clique sur « Choisir la cartouche ». Le launcher la vérifie (taille et SHA-1), la copie dans son propre dossier et construit le jeu pour ton PC ; ton fichier reste où il est. La première fois prend quelques minutes : sous Windows, le launcher télécharge une fois le compilateur (environ 190 Mo) ; sous Linux, il utilise le compilateur C++ du système (`g++` ou `clang++`).
 4. **Joue** : « Nouvelle partie », « Continuer », ou importe une sauvegarde (`.sav`) de ta DS ou d'un émulateur.
 
-Chaque jeu et chaque version a ses propres sauvegardes, réglages, mods et captures d'écran : passe de l'un à l'autre avec le menu **Jeu** en haut.
+Chaque jeu, chaque version et chaque région a ses propres sauvegardes, réglages, mods et captures d'écran : passe de l'un à l'autre avec le menu **Jeu** en haut. Les cartouches européennes lisent les sauvegardes les unes des autres ; la japonaise a les siennes.
 
 ## Le launcher
 
@@ -103,7 +105,7 @@ Chaque version du launcher sur la [page des versions](https://github.com/NassCT/
 
 ### Catalogues de jeux
 
-**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est en cours de soumission aux deux). Ils installent l'archive portable, lisent `recomplauncher.json` (les trois jeux, leurs cartouches et les commandes ci-dessous), demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout (réglages, sauvegardes, mods, captures d'écran, journaux, la cartouche copiée, le jeu construit) dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
+**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est en cours de soumission aux deux). Ils installent l'archive portable, lisent `recomplauncher.json` (les trois jeux, les cartouches de chaque région et les commandes ci-dessous), demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout (réglages, sauvegardes, mods, captures d'écran, journaux, la cartouche copiée, le jeu construit) dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
 
 Le même programme le fait en ligne de commande :
 
@@ -113,7 +115,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1]
 IE-Recomp --help
 ```
 
-`--prepare` construit le jeu sans fenêtre et affiche des lignes de progression ; `--play` lance la version choisie avec sa dernière sauvegarde et renvoie le code de sortie du jeu. Détails : [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (en anglais).
+`--ie2firestorm`, `--ie2blizzard` et `--ie1` prennent la cartouche de ce jeu dans n'importe quelle région (son en-tête dit laquelle) ; pour garder plusieurs régions, chacune a aussi sa propre option (`--ie2firestorm-eu`, `--ie2blizzard-eu`, `--ie1-eu`, `--ie1-it`, `--ie1-jp`). `--prepare` construit le jeu sans fenêtre et affiche des lignes de progression ; `--play` lance la version choisie avec sa dernière sauvegarde et renvoie le code de sortie du jeu. Détails : [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (en anglais).
 
 ## Pourquoi IE Recomp
 
@@ -138,6 +140,8 @@ Ce que tu gagnes par rapport au jeu sur DS ou dans un émulateur :
 | **Inazuma Eleven 2 : Tempête de Feu** | française (`BEEF`) | ✅ Jouable. Des tests automatiques jouent l'histoire du début jusqu'au chapitre 2 à chaque changement. |
 | **Inazuma Eleven 2 : Tempête de Glace** | française (`BEBF`) | ✅ Jouable (même code de jeu que Tempête de Feu). |
 | **Inazuma Eleven** | française (`YEEF`) | 🧪 Reconnu et préparé comme IE2, avec ses propres sauvegardes, réglages, mods et images ; demande le kit du jeu 0.1.60 ou plus récent. L'éditeur de sauvegarde ne modifie pas encore les sauvegardes d'IE1. |
+| **Inazuma Eleven 2 : Firestorm, Blizzard** | européennes (`BEEP`, `BEBP`) | 🧪 Reconnues et gardées ; jouables dès que le kit du jeu construit la version européenne. Éditeurs en lecture seule. |
+| **Inazuma Eleven** | européenne, italienne, japonaise (`YEEP`, `YEEI`, `YEEJ`) | 🧪 Reconnues et gardées ; jouables dès que le kit du jeu construit chaque région. Éditeurs en lecture seule. |
 | Les autres jeux *Inazuma Eleven* | | 🔜 Plus tard |
 
 | Système | État |
@@ -156,7 +160,9 @@ Le jeu DS est **recompilé statiquement** : chacune de ses fonctions est traduit
 
 ## Langues
 
-Le launcher est en **anglais** et en **français** (Paramètres › Langue, qui règle aussi le menu pause du jeu). Le texte du jeu lui-même reste dans la langue de ta cartouche ; les mods de traduction le changent. Tout le monde peut ajouter une langue au launcher, sans programmer : copie `src/i18n/locales/en.json`, traduis-le et vérifie-le avec `npm run check-i18n` ([mode d'emploi](../adding-a-language.md), en anglais).
+Le launcher est en **anglais**, en **français**, en **italien** et en **japonais** : chaque langue d'une cartouche prise en charge est une langue à part entière du projet. Au premier lancement, il prend la langue de ton système quand c'est l'une d'elles, sinon l'anglais ; Paramètres › Langue la change (ainsi que le menu pause du jeu, en anglais ou en français pour l'instant). Le texte du jeu lui-même reste dans la langue de ta cartouche ; les mods de traduction le changent. Les traductions italienne et japonaise sont nouvelles : les corrections de locuteurs natifs sont les bienvenues (un ticket ou une pull request).
+
+Tout le monde peut ajouter une langue au launcher, sans programmer : copie `src/i18n/locales/en.json`, traduis-le et vérifie-le avec `npm run check-i18n` ([mode d'emploi](../adding-a-language.md), en anglais). L'allemand et l'espagnol sont les prochains candidats ; ils n'ont pas encore de catalogue.
 
 ## Compiler depuis les sources
 
@@ -176,7 +182,7 @@ npm run tauri build                # l'application complète (et son installateu
 
 ## Aide
 
-[Guide du joueur](../player-guide.fr.md) ([in English](../player-guide.md)) · [FAQ](../faq.fr.md) ([in English](../faq.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Guide du joueur](../player-guide.fr.md) ([English](../player-guide.md), [italiano](../player-guide.it.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.fr.md) ([English](../faq.md), [italiano](../faq.it.md), [日本語](../faq.ja.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Ajouter une langue](../adding-a-language.md) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
 
 <details>
 <summary><b>Où sont tes fichiers</b></summary>

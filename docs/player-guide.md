@@ -1,6 +1,6 @@
 # Player guide
 
-How to play **Inazuma Eleven Recomp** once it is installed (installation: see the [README](../README.md#how-to-play)). French: [player-guide.fr.md](player-guide.fr.md).
+How to play **Inazuma Eleven Recomp** once it is installed (installation: see the [README](../README.md#how-to-play)). Also in [French](player-guide.fr.md), [Italian](player-guide.it.md) and [Japanese](player-guide.ja.md).
 
 ## Controls
 
@@ -41,13 +41,17 @@ The **left mouse button** touches the bottom screen (the stylus).
 
 The buttons follow their **position**, as on a Nintendo controller: DS A = right button, B = bottom, X = top, Y = left. L and R are the shoulder buttons, Start and Select the Start and Back buttons, the D-pad and the left stick move. The **right trigger** fast-forwards, the **left trigger** is auto A, the Guide (Home) button opens the pause menu.
 
+## Regions
+
+Each region of a game is its own version: the French *Tempête de Feu* (`BEEF`) and the European *Firestorm* (`BEEP`) can sit side by side, each with its own settings, saves, mods and pictures. A small badge (FR, EU, IT, JP) next to the game's name says which one you are on, in the title bar, on the home page and in the Saves, Gallery, Mods and Music tabs. The European cartridges of a game read one another's saves (the Saves tab lists them with their region); the Japanese *Inazuma Eleven* has its own. The save editor and the editor only change the regions whose layout is checked (the French cartridges today); the others are shown read only.
+
 ## Saves and savestates
 
 - **The game's save** is the one you make in the game, as on a DS. It is kept in your data folder (`saves/`) and survives updates. The launcher copies your saves to `backups/` before each game.
 - **A new game** without losing your saves: « New game » on the home page or in the Saves tab starts the game from the beginning in a new save file; your other saves stay as they are.
 - **Savestates** (F5 / F9, or the pause menu) freeze the game at any moment. They only work with the version of the game that made them: after an update, the game says a slot comes "from another build" and you start again from your in-game save. Use them as a convenience, not as your only save.
 - **In the Saves tab**: « Saves folder » opens the folder; « Deleted saves » lists the saves you deleted (they are kept in `saves/deleted/`) and puts one back with its name and achievements, never over another save; « Quick saves » lists the version's quick saves, grouped by set of mods (each set of mods that changes the game's files has its own slots), with their picture, date and place, and deletes them (for good, after a confirmation).
-- **Editing a save** (Inazuma Eleven 2): the sliders button of a save in the Saves tab changes its prestige points (« Motivation » in the game's menu), friendship points (« Amitié »), item counts (0 to 99; story items and keys are shown but kept) and the level of each player (1 to 99, the experience set to the start of that level). Close the game first. A copy of the save goes to `backups/` before each change, and « Restore previous version » puts it back. Names and levels need the prepared game (the copied cartridge). Inazuma Eleven 1 saves cannot be edited yet.
+- **Editing a save** (Inazuma Eleven 2): the sliders button of a save in the Saves tab changes its prestige points (« Motivation » in the game's menu), friendship points (« Amitié »), item counts (0 to 99; story items and keys are shown but kept) and the level of each player (1 to 99, the experience set to the start of that level). Close the game first. A copy of the save goes to `backups/` before each change, and « Restore previous version » puts it back. Names and levels need the prepared game (the copied cartridge). Inazuma Eleven 1 saves cannot be edited yet, nor the saves of a region whose layout is not checked yet (the European, Italian and Japanese cartridges): the editor shows them read only, with a note.
 - **Rewind** (R held) goes back up to 30 seconds (pause menu: General).
 
 ## Gallery
@@ -67,7 +71,7 @@ In the pause menu (Esc during the game), Display page; each change shows at once
 
 ## Home page background
 
-The launcher's pictures come from your own cartridge: the game menu shows each version's DS menu icon, and the home page an ending still. To put your own picture behind the home page, copy it into the `backgrounds` folder of the launcher's data folder (Settings, Folders, Player data; on Windows `%APPDATA%\IE Recomp\backgrounds`), named after the version: `ie2firestorm` for Fire Storm, `ie2blizzard` for Blizzard, in `.png`, `.jpg` or `.webp` (for example `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). It shows at the next start of the launcher, or when you switch version. Remove the file to get the still back. The picture stays on your PC.
+The launcher's pictures come from your own cartridge: the game menu shows each version's DS menu icon, and the home page an ending still. To put your own picture behind the home page, copy it into the `backgrounds` folder of the launcher's data folder (Settings, Folders, Player data; on Windows `%APPDATA%\IE Recomp\backgrounds`), named after the version: `ie2firestorm` for Fire Storm, `ie2blizzard` for Blizzard (the other regions: `ie2firestorm-eu`, `ie2blizzard-eu`, `ie1`, `ie1-eu`, `ie1-it`, `ie1-jp`), in `.png`, `.jpg` or `.webp` (for example `%APPDATA%\IE Recomp\backgrounds\ie2blizzard.webp`). It shows at the next start of the launcher, or when you switch version. Remove the file to get the still back. The picture stays on your PC.
 
 ## Discord
 
@@ -83,7 +87,7 @@ A translation of the game's text is a mod too: once installed, pick it in Settin
 
 ## Editor
 
-The Editor tab changes the players (names, nickname in the player search, position, element, FP, TP, stats, special techniques), the special techniques (TP, power, element) the teams (name, captain, formation, kits, boots and gloves, players and shirt numbers), the opponent of each match of the story, the items (price, what a drink or food gives back) and what each shop sells, from your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game.
+The Editor tab changes the players (names, nickname in the player search, position, element, FP, TP, stats, special techniques), the special techniques (TP, power, element) the teams (name, captain, formation, kits, boots and gloves, players and shirt numbers), the opponent of each match of the story, the items (price, what a drink or food gives back) and what each shop sells, from your own cartridge; prepare the game first. "Save" keeps your changes as the "Editor" mod and turns it on: turn it off in the Mods tab to play the game as it was. The mod holds only your changes, so you can share it. Changes show at the next start of the game. For now the editor changes the French cartridges; for the other regions it says it does not know their tables yet.
 
 ## Launcher settings
 
@@ -94,7 +98,8 @@ Settings › Launcher chooses what the launcher does when the game starts: stay 
 | Problem | What to do |
 |---|---|
 | Windows says "Windows protected your PC" | The installer is not signed. Click "More info", then "Run anyway". |
-| The cartridge is refused | IE Recomp needs the French *Inazuma Eleven 2* cartridge (`.nds`). The launcher says which game it recognised. A modified or damaged file is refused. |
+| The cartridge is refused | IE Recomp takes the cartridges listed in the [README](../README.md#how-to-play) (`.nds`): *Inazuma Eleven 2* French or European, *Inazuma Eleven* French, European, Italian or Japanese. The launcher says which game and region it recognised. A modified or damaged file is refused. |
+| "Waits for its game kit" | The cartridge is recognised and kept, but the game kit does not build its region yet. Your other versions stay playable; the launcher builds this one by itself once an update brings it. |
 | The preparation fails | Click "Try again". The "Log" button opens `logs/`: send `preparation.log` with your bug report. |
 | The game is slow | Lower the 3D resolution (pause menu, Display), turn off Smoother 3D, close other programs. |
 | No sound | Check the volume (pause menu: Sound) and the Windows sound output. |

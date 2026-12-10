@@ -1,6 +1,6 @@
 # FAQ
 
-<sub><b>English</b> · <a href="faq.fr.md">Français</a></sub>
+<sub><b>English</b> · <a href="faq.fr.md">Français</a> · <a href="faq.it.md">Italiano</a> · <a href="faq.ja.md">日本語</a></sub>
 
 ### Is it an emulator?
 No. The game's code is translated once into code for your PC (static recompilation), then built on your computer. Only the parts of the DS the game talks to (screens, sound, touch screen, saves) are rebuilt in the engine.
@@ -9,10 +9,13 @@ No. The game's code is translated once into code for your PC (static recompilati
 Free, with no account. Nothing is sent anywhere, apart from what Discord shows if you turn the Discord status on.
 
 ### Where do I get the game?
-From your own cartridge: IE Recomp provides no game data and never downloads the game. You need the `.nds` file of the French *Inazuma Eleven 2: Fire Storm*, made from a cartridge you own.
+From your own cartridge: IE Recomp provides no game data and never downloads the game. You need the `.nds` file of a supported cartridge (see the next question), made from a cartridge you own.
 
 ### Which versions work?
-The French *Inazuma Eleven 2: Fire Storm* for now. The launcher checks the file and tells you if it is not the right one. Other versions and games come later.
+Playable today: the French *Inazuma Eleven 2* (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) and the French *Inazuma Eleven* (`YEEF`). Recognised and kept, playable as soon as the game kit builds their region: the European *Inazuma Eleven 2: Firestorm* and *Blizzard* (`BEEP`, `BEBP`) and the European, Italian and Japanese *Inazuma Eleven* (`YEEP`, `YEEI`, `YEEJ`). The launcher checks the file and tells you which game and region it is. Other games come later.
+
+### In which languages is the launcher?
+English, French, Italian and Japanese: at first start it takes your system's language when it is one of these, else English (Settings › Language changes it). The Italian and Japanese translations welcome corrections from native speakers.
 
 ### Can I keep my save from the DS or an emulator?
 Yes: import your `.sav` in the Saves tab (or on the home screen). The launcher keeps a backup of your saves before each game.

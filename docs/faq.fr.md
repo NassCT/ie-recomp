@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-<sub><a href="faq.md">English</a> · <b>Français</b></sub>
+<sub><a href="faq.md">English</a> · <b>Français</b> · <a href="faq.it.md">Italiano</a> · <a href="faq.ja.md">日本語</a></sub>
 
 ### C'est un émulateur ?
 Non. Le code du jeu est traduit une fois en code pour ton PC (recompilation statique), puis construit sur ton ordinateur. Seules les parties de la DS auxquelles le jeu parle (écrans, son, écran tactile, sauvegardes) sont reconstruites dans le moteur.
@@ -9,10 +9,13 @@ Non. Le code du jeu est traduit une fois en code pour ton PC (recompilation stat
 Gratuit, sans compte. Rien n'est envoyé nulle part, à part ce que Discord affiche si tu actives le statut Discord.
 
 ### Où trouver le jeu ?
-Dans ta propre cartouche : IE Recomp ne fournit aucune donnée du jeu et ne télécharge jamais le jeu. Il te faut le fichier `.nds` d'*Inazuma Eleven 2 : Tempête de Feu* en version française, fait depuis une cartouche que tu possèdes.
+Dans ta propre cartouche : IE Recomp ne fournit aucune donnée du jeu et ne télécharge jamais le jeu. Il te faut le fichier `.nds` d'une cartouche prise en charge (voir la question suivante), fait depuis une cartouche que tu possèdes.
 
 ### Quelles versions marchent ?
-La version française d'*Inazuma Eleven 2 : Tempête de Feu* pour l'instant. Le launcher vérifie le fichier et te prévient si ce n'est pas le bon. Les autres versions et les autres jeux viendront plus tard.
+Jouables aujourd'hui : *Inazuma Eleven 2* en français (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) et *Inazuma Eleven* en français (`YEEF`). Reconnues et gardées, jouables dès que le kit du jeu construit leur région : *Inazuma Eleven 2 : Firestorm* et *Blizzard* européennes (`BEEP`, `BEBP`) et *Inazuma Eleven* européenne, italienne et japonaise (`YEEP`, `YEEI`, `YEEJ`). Le launcher vérifie le fichier et te dit de quel jeu et de quelle région il s'agit. Les autres jeux viendront plus tard.
+
+### En quelles langues est le launcher ?
+Anglais, français, italien et japonais : au premier lancement, il prend la langue de ton système quand c'est l'une d'elles, sinon l'anglais (Paramètres › Langue la change). Les traductions italienne et japonaise accueillent volontiers les corrections de locuteurs natifs.
 
 ### Je peux garder ma sauvegarde de la DS ou d'un émulateur ?
 Oui : importe ton `.sav` dans l'onglet Sauvegardes (ou depuis l'accueil). Le launcher garde une copie de tes sauvegardes avant chaque partie.
