@@ -46,6 +46,7 @@ The buttons follow their **position**, as on a Nintendo controller: DS A = right
 - **The game's save** is the one you make in the game, as on a DS. It is kept in your data folder (`saves/`) and survives updates. The launcher copies your saves to `backups/` before each game.
 - **A new game** without losing your saves: « New game » on the home page or in the Saves tab starts the game from the beginning in a new save file; your other saves stay as they are.
 - **Savestates** (F5 / F9, or the pause menu) freeze the game at any moment. They only work with the version of the game that made them: after an update, the game says a slot comes "from another build" and you start again from your in-game save. Use them as a convenience, not as your only save.
+- **In the Saves tab**: « Saves folder » opens the folder; « Deleted saves » lists the saves you deleted (they are kept in `saves/deleted/`) and puts one back with its name and achievements, never over another save; « Quick saves » lists the version's quick saves, grouped by set of mods (each set of mods that changes the game's files has its own slots), with their picture, date and place, and deletes them (for good, after a confirmation).
 - **Rewind** (R held) goes back up to 30 seconds (pause menu: General).
 
 ## Picture

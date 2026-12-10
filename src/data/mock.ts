@@ -2,6 +2,7 @@
 // (roadmap 2.3.e-4).
 // The names and numbers follow a real case: 3 saves, the first one at chapter 3.
 import type { EditorData, Game, Mod, Player, Save, Shot } from "./types";
+import type { QuickSave } from "./source";
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 
@@ -17,6 +18,19 @@ export const mods: Mod[] = [
   { id: "hdfont", name: "mods.examples.hdfont.name", description: "mods.examples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE Recomp" },
 ];
 
+// Saves set aside in saves/deleted/ (restorable from the Saves page).
+export const deletedSaves: Save[] = [
+  { id: "mark-4.sav", player: "Mark", name: "Before the final", team: "Raimon", chapter: 9, finished: false, level: 46, members: 28, playMinutes: 2210, lastPlayed: hoursAgo(24 * 9), art: "a04" },
+];
+
+// Quick saves (savestates/): two sets, without mods and with one set of mods.
+const savedAt = (h: number) => Date.now() - h * 3600_000;
+export const states: QuickSave[] = [
+  { id: "ie2firestorm-slot1.state", slot: 1, mods: null, saved: savedAt(0.5), size: 6_291_456, damaged: false, art: "a16", place: "Inazuma Town · Riverside" },
+  { id: "ie2firestorm-slot2.state", slot: 2, mods: null, saved: savedAt(30), size: 6_291_456, damaged: false, art: "a02", place: "Raimon Junior High" },
+  { id: "ie2firestorm-slot5.state", slot: 5, mods: null, saved: savedAt(24 * 12), size: 6_029_312, damaged: false, art: "a25", place: null },
+  { id: "mods-3f2a9c41d07be815/ie2firestorm-slot1.state", slot: 1, mods: "3f2a9c41d07be815", saved: savedAt(52), size: 6_291_456, damaged: false, art: "a12", place: "Hokkaido" },
+];
 
 export const shots: Shot[] = [
   { id: "s1", art: "a02", taken: hoursAgo(1) },

@@ -37,6 +37,12 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("saves.deleteFailed", "Could not delete {id}: {detail}"),
     ("saves.labelFailed", "Could not save the name: {detail}"),
     ("saves.closeGameToDelete", "Close the game before deleting a save"),
+    ("saves.notDeleted", "“{id}” is not a save from the saves/deleted folder"),
+    ("saves.restoreFailed", "Could not put {id} back: {detail}"),
+    // Quick saves
+    ("states.notAState", "“{id}” is not a quick save of this version"),
+    ("states.deleteFailed", "Could not delete {id}: {detail}"),
+    ("states.closeGame", "Close the game before deleting a quick save"),
     // Safety copies
     ("backups.sizeRange", "Safety copies can use from 50 MB to 1 GB, or be unlimited"),
     ("backups.copyFailed", "Could not make the safety copy: {detail}"),

@@ -17,8 +17,9 @@ import { Settings } from "./pages/Settings";
 import { Editor } from "./pages/Editor";
 import { useUpdates } from "./lib/updates";
 import { navigationPaused, useNavigation, usePageKeys } from "./lib/nav";
-import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
+import { gameSettings, currentSave, discordText, loadGames, setGame, pickCartridge, importInstall, readiness, type Readiness, deleteSave, duplicateSave, exportSave, renameSave, listBackups, restoreBackup, type Backup, importSave, loadDeletedSaves, restoreSave, loadStates, deleteState, type QuickSave, installMod, uninstallMod, loadMods, loadSaves, loadShots, openFolder, play as startGame, setModEnabled } from "./data/source";
 import { Backups, Confirm, Prompt, Toast, type Note } from "./components/Dialogs";
+import { DeletedSaves, QuickSaves } from "./components/SaveFiles";
 import { Preparation } from "./components/Preparation";
 import { Search, type SearchItem } from "./components/Search";
 import { searchableSettings } from "./pages/Settings";
@@ -54,8 +55,8 @@ function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
-/** No save: start a game, or import one. */
-function NoSave({ running, error, onNew, onImport }: { running: boolean; error: unknown; onNew: () => void; onImport: () => void }) {
+/** No save: start a game, or import one (or put back a deleted one). */
+function NoSave({ running, error, deleted, onNew, onImport, onDeleted }: { running: boolean; error: unknown; deleted: number; onNew: () => void; onImport: () => void; onDeleted: () => void }) {
   const { t } = useTranslation();
   usePageKeys({ a: onNew });
   return (
@@ -63,7 +64,10 @@ function NoSave({ running, error, onNew, onImport }: { running: boolean; error: 
       <Act label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onNew} />
       {error != null && <div className="play-error">{errorText(error, t)}</div>}
       <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves")}
-        action={<Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>} />
+        action={<div className="empty-actions">
+          <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
+          {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
+        </div>} />
     </div>
   );
 }
@@ -116,6 +120,15 @@ export default function App() {
   const [backups, setBackups] = useState<{ save: Save; list: Backup[] | null } | null>(null);
   const [restoring, setRestoring] = useState<Backup | null>(null);
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
+  // The deleted saves and the quick saves, read when the Saves page opens and after each change.
+  const [files, setFiles] = useState<"deleted" | "states" | null>(null);
+  const [deletedSaves, setDeletedSaves] = useState<Save[] | null>(null);
+  const [states, setStates] = useState<QuickSave[] | null>(null);
+  const reloadFiles = useCallback(() => {
+    loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
+    loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
+  }, []);
+  useEffect(() => { if (page === "saves" || page === "home") reloadFiles(); }, [page, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   const saveActions = {
     onImport: () => { setMenu(null); importSave().then((id) => { if (id) return reload(id).then(() => setNote({ text: t("saves.imported") })); }).catch(fail); },
@@ -143,7 +156,14 @@ export default function App() {
   };
   const doDelete = (s: Save) => {
     setConfirmDelete(null);
-    deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); })).catch(fail);
+    deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); reloadFiles(); })).catch(fail);
+  };
+  const doRestore = (s: Save) => {
+    restoreSave(s.id).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
+  };
+  const doDeleteStates = (ids: string[]) => {
+    ids.reduce((p, id) => p.then(() => deleteState(id)), Promise.resolve())
+      .then(() => setNote({ text: t("saves.states.deleted", { count: ids.length }) })).catch(fail).finally(reloadFiles);
   };
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
@@ -248,7 +268,7 @@ export default function App() {
 
   // Esc (B) closes what is open, the keys at the places of Q / E (A / E on AZERTY; LB / RB)
   // change tab (lib/nav.ts); Ctrl K searches.
-  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); }, []);
+  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); setFiles(null); }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
     setPage((p) => pages[(pages.findIndex(([id]) => id === p) + step + pages.length) % pages.length][0]);
@@ -302,10 +322,11 @@ export default function App() {
       {prepping && <Preparation visible={home} state={ready!} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
         {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
-        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions} />}
+        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions}
+          deleted={deletedSaves?.length ?? 0} states={states?.length ?? 0} onFiles={setFiles} />}
         {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
-        <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
+        <NoSave running={running} error={playError} deleted={deletedSaves?.length ?? 0} onNew={play} onImport={saveActions.onImport} onDeleted={() => setFiles("deleted")} />}
       {page === "gallery" && <Gallery key={shots.map((s) => s.id).join()} shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods} onToggle={toggleMod} onInstall={onInstallMod} onUninstall={setUninstalling} />}
       {page === "editor" && <Editor onNote={setNote} />}
@@ -328,6 +349,14 @@ export default function App() {
         <div className="veil" onClick={() => setConfirmNew(false)} />
         <Confirm title={t("home.newFileTitle")} ok={t("home.newFileOk")} onOk={newGame} onCancel={() => setConfirmNew(false)}
           text={t("home.newFileText", { count: saves?.length ?? 0 })} />
+      </>}
+      {files === "deleted" && <>
+        <div className="veil" onClick={() => setFiles(null)} />
+        <DeletedSaves list={deletedSaves} onRestore={doRestore} onClose={() => setFiles(null)} />
+      </>}
+      {files === "states" && <>
+        <div className="veil" onClick={() => setFiles(null)} />
+        <QuickSaves list={states} onDelete={doDeleteStates} onClose={() => setFiles(null)} />
       </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />

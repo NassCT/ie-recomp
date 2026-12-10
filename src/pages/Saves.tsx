@@ -7,6 +7,7 @@ import { ago, playTime, saveName, saveNameParts, saveOrigin } from "../lib/forma
 import { rules, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
+import { openFolder } from "../data/source";
 
 type Sort = "recent" | "chapter" | "level";
 const sorters: Record<Sort, (a: Save, b: Save) => number> = {
@@ -17,7 +18,11 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
 
 export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions }: { game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions }) {
+export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, deleted, states, onFiles }: {
+  game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
+  /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
+  deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
+}) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<Sort>("recent");
   const s = saves.find((x) => x.id === current) ?? saves[0];
@@ -49,7 +54,11 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
             </button>
           ))}
           <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("saves.importSav")}</button>
-          <div className="tip"><Icon name="folder" /> {t("saves.folder")}</div>
+          <div className="list-tools">
+            <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
+            <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>
+            {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
+          </div>
         </div>
         <div className="vp detail">
           <Art id={s.art} className="img">

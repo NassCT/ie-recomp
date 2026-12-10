@@ -18,6 +18,7 @@ pub mod rename;
 pub mod saves;
 pub mod settings;
 pub mod shots;
+pub mod states;
 pub mod updates;
 
 use std::path::PathBuf;
@@ -236,6 +237,33 @@ fn delete_save(id: String) -> Result<(), String> {
         return Err(fail("saves.closeGameToDelete").into());
     }
     saves::remove(&root().join("saves"), &id)
+}
+
+/// The saves set aside in `saves/deleted/` (the version's game), most recent first.
+#[tauri::command]
+fn list_deleted_saves() -> Vec<saves::SaveFile> {
+    saves::list_deleted(&root().join("saves"), game::version().code)
+}
+
+/// Puts a deleted save back in `saves/`; returns its name there.
+#[tauri::command]
+fn restore_save(id: String) -> Result<String, String> {
+    saves::restore(&root().join("saves"), &id)
+}
+
+/// The quick saves of the version played (`savestates/`, and per set of mods).
+#[tauri::command]
+fn list_states() -> Vec<states::StateFile> {
+    states::list(&root().join("savestates"), game::version())
+}
+
+/// Deletes a quick save for good. Not while the game runs: it may be writing it.
+#[tauri::command]
+fn delete_state(id: String) -> Result<(), String> {
+    if RUNNING.load(Ordering::SeqCst) {
+        return Err(fail("states.closeGame").into());
+    }
+    states::delete(&root().join("savestates"), game::version(), &id)
 }
 
 /// The screenshots in the game's `screenshots/` folder, most recent first.
@@ -674,6 +702,8 @@ pub fn run() {
             for v in cartridge::VERSIONS {
                 let _ = app.asset_protocol_scope().allow_directory(dirs().art_of(v), false);
             }
+            // And the quick saves' pictures (`.state.png`, in `savestates/` and its `mods-*/`).
+            let _ = app.asset_protocol_scope().allow_directory(dirs().data.join("savestates"), true);
             // And the track of music being played, decoded from the cartridge (music.rs).
             let _ = app.asset_protocol_scope().allow_directory(dirs().music(), false);
             // And the home page's pictures chosen by the player (`background`).
@@ -702,7 +732,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

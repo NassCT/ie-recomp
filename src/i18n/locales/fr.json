@@ -98,7 +98,6 @@
     "level": "Niveau",
     "import": "Importer",
     "importSav": "Importer une sauvegarde (.sav)",
-    "folder": "Les sauvegardes sont rangées dans tes données : Paramètres > Dossiers.",
     "selected": "Sauvegarde choisie",
     "members": "Effectif",
     "time": "Temps",
@@ -119,15 +118,42 @@
     "imported": "Sauvegarde importée",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
-    "deleted": "Sauvegarde supprimée (gardée dans saves/deleted)",
+    "deleted": "Sauvegarde supprimée (elle peut être remise)",
     "deleteTitle": "Supprimer la sauvegarde ?",
-    "deleteText": "« {{name}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/deleted : tu pourras la remettre à la main.",
+    "deleteText": "« {{name}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/deleted : tu pourras la remettre depuis cette page.",
     "rename": "Renommer",
     "renameTitle": "Renommer la sauvegarde",
     "renameText": "Laisse vide pour reprendre le nom de départ (joueur et chapitre).",
     "renamed": "Sauvegarde renommée",
     "copy": "Copie",
-    "copyN": "Copie {{n}}"
+    "copyN": "Copie {{n}}",
+    "openFolder": "Dossier des sauvegardes",
+    "deletedButton_one": "Sauvegarde supprimée ({{count}})",
+    "deletedButton_other": "Sauvegardes supprimées ({{count}})",
+    "deletedTitle": "Sauvegardes supprimées",
+    "deletedNone": "Aucune sauvegarde supprimée.",
+    "deletedInfo": "Niv. {{level}} · {{time}} · dernière partie {{when}}",
+    "deletedHint": "Une sauvegarde supprimée est gardée dans le dossier saves/deleted tant que tu ne l’y effaces pas. Remise, elle revient dans la liste avec son nom et ses succès ; elle ne remplace jamais une autre sauvegarde.",
+    "restore": "Remettre",
+    "restored": "« {{name}} » est de retour dans la liste",
+    "states": {
+      "button_one": "Sauvegarde rapide ({{count}})",
+      "button_other": "Sauvegardes rapides ({{count}})",
+      "title": "Sauvegardes rapides",
+      "none": "Aucune sauvegarde rapide pour cette version. Dans le jeu, F5 (ou le menu pause) en fait une.",
+      "noMods": "Sans mods",
+      "withMods": "Avec un ensemble de mods ({{set}})",
+      "slot": "Emplacement {{n}}",
+      "damaged": "Abîmée",
+      "deleteAll": "Tout supprimer",
+      "deleteTitle": "Supprimer pour de bon ?",
+      "deleteText": "L’emplacement {{n}} ({{set}}) sera effacé. Une sauvegarde rapide ne peut pas être remise.",
+      "deleteAllText_one": "La sauvegarde rapide de « {{set}} » sera effacée. Elle ne peut pas être remise.",
+      "deleteAllText_other": "Les {{count}} sauvegardes rapides de « {{set}} » seront effacées. Elles ne peuvent pas être remises.",
+      "deleted_one": "Sauvegarde rapide supprimée",
+      "deleted_other": "{{count}} sauvegardes rapides supprimées",
+      "hint": "Les sauvegardes rapides de la version jouée (F5 / F9 dans le jeu). Chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements : ils reviennent quand tu réactives les mêmes mods. Elles pèsent environ 6 Mo chacune."
+    }
   },
   "mods": {
     "title": "Mods",
@@ -667,7 +693,9 @@
       "exportFailed": "Copie vers {{path}} impossible : {{detail}}",
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "labelFailed": "Écriture du nom impossible : {{detail}}",
-      "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde"
+      "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde",
+      "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
+      "restoreFailed": "Impossible de remettre {{id}} : {{detail}}"
     },
     "backups": {
       "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",
@@ -765,6 +793,11 @@
     "links": {
       "unknown": "Lien inconnu : {{name}}",
       "openFailed": "Impossible d’ouvrir le lien : {{detail}}"
+    },
+    "states": {
+      "notAState": "« {{id}} » n’est pas une sauvegarde rapide de cette version",
+      "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
+      "closeGame": "Ferme le jeu avant de supprimer une sauvegarde rapide"
     }
   },
   "search": {
