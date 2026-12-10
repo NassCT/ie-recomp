@@ -8,8 +8,10 @@ import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
 
 /** Home: the large illustration, Continue, and only the chosen save. */
-export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onImport }: {
-  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void; onImport: () => void;
+export function Home({ save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
+  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
+  /** A new game in a new save file (the others are kept). */
+  onNew: () => void; onImport: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
@@ -37,6 +39,7 @@ export function Home({ save, count, running, error, menuOpen, onChange, onPlay, 
         <div className="side2">
           {count > 1 && <Sk icon="save" on={menuOpen} onClick={onChange}>{t("home.change", { count })} <LineIcon name="down" /></Sk>}
           <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
+          <Sk icon="ball" disabled={running} onClick={onNew}>{t("home.newFile")}</Sk>
         </div>
       </div>
     </>

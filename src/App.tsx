@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMusicPause, useMusicState } from "./lib/music";
 import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
@@ -194,12 +194,18 @@ export default function App() {
   // The game's music in the launcher, silent while the game runs.
   useMusicPause(running);
   const [playError, setPlayError] = useState<unknown>(null);
-  const play = () => {
+  // A new game asked while saves exist: the game gets a new save file (Rust `game::new_save`),
+  // which is chosen once the game closes.
+  const [confirmNew, setConfirmNew] = useState(false);
+  const newGameFile = useRef<string | null>(null);
+  const start = (id?: string) => {
     if (prepping) { setPage("home"); return; }
     if (running) return;
     setPlayError(null);
-    startGame(save?.id).then(() => setRunning(inTauri)).catch((e) => setPlayError(e ?? "?"));
+    startGame(id).then((used) => { if (!id) newGameFile.current = used; setRunning(inTauri); }).catch((e) => setPlayError(e ?? "?"));
   };
+  const play = () => start(save?.id);
+  const newGame = () => { setConfirmNew(false); setMenu(null); setPage("home"); start(); };
   // Game closed: the button comes back, and the saves are read again (the game just wrote).
   useEffect(() => {
     if (!inTauri) return;
@@ -208,7 +214,9 @@ export default function App() {
       setRunning(false);
       Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
         setSaves(list);
-        setSaveId((id) => (list.some((s) => s.id === id) ? id : list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));
+        const fresh = newGameFile.current;
+        newGameFile.current = null;
+        setSaveId((id) => (fresh && list.some((s) => s.id === fresh) ? fresh : list.some((s) => s.id === id) ? id : list.some((s) => s.id === cur) ? cur! : list[0]?.id ?? ""));
       });
     });
     return () => { off.then((f) => f()); };
@@ -240,7 +248,7 @@ export default function App() {
 
   // Esc (B) closes what is open, the keys at the places of Q / E (A / E on AZERTY; LB / RB)
   // change tab (lib/nav.ts); Ctrl K searches.
-  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); }, []);
+  const back = useCallback(() => { setSearch(false); setMenu(null); setNews(false); setConfirmDelete(null); setUninstalling(null); setRenaming(null); setRestoring(null); setBackups(null); setConfirmNew(false); }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
     setPage((p) => pages[(pages.findIndex(([id]) => id === p) + step + pages.length) % pages.length][0]);
@@ -264,6 +272,7 @@ export default function App() {
     const goSettings = (section: string) => { setPage("settings"); setSettingsAt((a) => ({ section, n: (a?.n ?? 0) + 1 })); };
     return [
       { id: "action:play", group: g("actions"), label: t("search.play"), icon: "ball", run: () => { setPage("home"); play(); } },
+      ...(saves?.length ? [{ id: "action:newGame", group: g("actions"), label: t("home.newFile"), icon: "ball", run: () => setConfirmNew(true) } as SearchItem] : []),
       { id: "action:updates", group: g("actions"), label: t("search.updates"), icon: "refresh", run: () => setNews(true) },
       { id: "action:importSave", group: g("actions"), label: t("search.importSave"), icon: "import", run: saveActions.onImport },
       { id: "action:installMod", group: g("actions"), label: t("search.installMod"), icon: "mods", run: () => { setPage("mods"); onInstallMod(); } },
@@ -292,8 +301,8 @@ export default function App() {
 
       {prepping && <Preparation visible={home} state={ready!} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
-        {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onImport={saveActions.onImport} />}
-        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} actions={saveActions} />}
+        {home && !prepping && <Home save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
+        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions} />}
         {page === "achievements" && <Achievements list={achievementsFor(save)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave running={running} error={playError} onNew={play} onImport={saveActions.onImport} />}
@@ -314,6 +323,11 @@ export default function App() {
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
           text={t("saves.deleteText", { name: saveName(t, confirmDelete) })} />
+      </>}
+      {confirmNew && <>
+        <div className="veil" onClick={() => setConfirmNew(false)} />
+        <Confirm title={t("home.newFileTitle")} ok={t("home.newFileOk")} onOk={newGame} onCancel={() => setConfirmNew(false)}
+          text={t("home.newFileText", { count: saves?.length ?? 0 })} />
       </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />

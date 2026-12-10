@@ -175,6 +175,26 @@ mod tests {
         std::fs::remove_dir_all(&d).unwrap();
     }
 
+    /// A new game while saves exist: a new file, and the saves already there stay as they are.
+    #[test]
+    fn new_game_keeps_the_saves() {
+        let d = std::env::temp_dir().join(format!("ie-new-game-keep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("saves")).unwrap();
+        let real = crate::saves::tests_save();
+        for f in ["ie2firestorm.sav", "ie2firestorm-1.sav", "mark-1.sav"] {
+            std::fs::write(d.join("saves").join(f), &real).unwrap();
+        }
+        choose_save(&d, "mark-1.sav").unwrap();
+        assert_eq!(new_save(&d).unwrap(), "ie2firestorm-2.sav");
+        assert_eq!(current_save(&d).as_deref(), Some("ie2firestorm-2.sav"));
+        assert!(!d.join("saves/ie2firestorm-2.sav").exists(), "the game writes the file, not the launcher");
+        for f in ["ie2firestorm.sav", "ie2firestorm-1.sav", "mark-1.sav"] {
+            assert_eq!(std::fs::read(d.join("saves").join(f)).unwrap(), real);
+        }
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     /// Tempête de Glace has its own settings and saves: a new game never takes Tempête de Feu's.
     #[test]
     fn new_game_per_version() {

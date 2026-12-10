@@ -17,7 +17,7 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
 
 export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ game, saves, current, running, onPick, onPlay, actions }: { game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; actions: SaveActions }) {
+export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions }: { game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions }) {
   const { t, i18n } = useTranslation();
   const [sort, setSort] = useState<Sort>("recent");
   const s = saves.find((x) => x.id === current) ?? saves[0];
@@ -36,6 +36,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, actions }
           <Sk key={k} size="sm" icon={k === "recent" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`saves.${k}`)}</Sk>
         ))}
         <Sk size="sm" icon="import" onClick={actions.onImport}>{t("saves.import")}</Sk>
+        <Sk size="sm" icon="ball" disabled={running} onClick={onNew}>{t("home.newFile")}</Sk>
       </div>
       <div className="page split">
         <div className="list">

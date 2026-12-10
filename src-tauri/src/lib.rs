@@ -138,7 +138,8 @@ fn current_save() -> Option<String> {
     game::current_save(&root())
 }
 
-/// Starts the game with the chosen save (none: a new game); returns the save used. Sends
+/// Starts the game with the chosen save; none: a new game in a new save file (`game::new_save`,
+/// a free name: the existing saves are never touched). Returns the save used. Sends
 /// `game-exited` to the interface when it closes.
 #[tauri::command]
 fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
