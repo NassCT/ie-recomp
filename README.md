@@ -47,11 +47,16 @@
 
 **What you need**: your own dump of a DS cartridge, as an `.nds` file (zipped is fine). No game file comes with IE Recomp, and none is downloaded. The launcher recognises these cartridges; each region is its own version, with its own files, so you can keep several side by side (a badge, FR, EU, IT or JP, says which one you are playing).
 
-| Game | Cartridges (game code) |
-| --- | --- |
-| *Inazuma Eleven 2: Firestorm* | French *Tempête de Feu* `BEEF`, European `BEEP` |
-| *Inazuma Eleven 2: Blizzard* | French *Tempête de Glace* `BEBF`, European `BEBP` |
-| *Inazuma Eleven* | French `YEEF`, European `YEEP`, Italian `YEEI` (the Japanese *イナズマイレブン* `YEEJ` is recognised, not supported yet) |
+| Game | Cartridge | Region | Language | Code |
+| --- | --- | --- | --- | --- |
+| *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
+| *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
+| *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` (recognised, not supported yet) |
+| *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
+| *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
+| *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
+| *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
 The French cartridges are fully supported. The others are recognised and kept today; each one becomes playable as soon as the game kit builds its region (the launcher says so in the game menu ("waits for its game kit") and builds it by itself after the update). Their save editor and editor stay read only until their layout is checked.
 

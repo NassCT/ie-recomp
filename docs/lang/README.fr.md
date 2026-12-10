@@ -47,11 +47,16 @@
 
 **Ce qu'il te faut** : ta propre copie d'une cartouche DS, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé. Le launcher reconnaît ces cartouches ; chaque région est une version à part, avec ses propres fichiers, donc tu peux en garder plusieurs côte à côte (un badge, FR, EU, IT ou JP, indique celle à laquelle tu joues).
 
-| Jeu | Cartouches (code du jeu) |
-| --- | --- |
-| *Inazuma Eleven 2 : Tempête de Feu* | française `BEEF`, européenne *Firestorm* `BEEP` |
-| *Inazuma Eleven 2 : Tempête de Glace* | française `BEBF`, européenne *Blizzard* `BEBP` |
-| *Inazuma Eleven* | française `YEEF`, européenne `YEEP`, italienne `YEEI` (la japonaise *イナズマイレブン* `YEEJ` est reconnue, pas encore prise en charge) |
+| Jeu | Cartouche | Région | Langue | Code |
+| --- | --- | --- | --- | --- |
+| *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
+| *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
+| *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` (reconnue, pas encore prise en charge) |
+| *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
+| *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
+| *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
+| *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
 Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui ; chacune devient jouable dès que le kit du jeu construit sa région (le menu Jeu l'indique, « attend son kit du jeu » ; le launcher la construit tout seul après la mise à jour). Leur éditeur de sauvegarde et leur éditeur restent en lecture seule tant que leur format n'est pas vérifié.
 

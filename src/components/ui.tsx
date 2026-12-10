@@ -56,7 +56,10 @@ export function Empty({ icon, title, text, action }: { icon: FilledName; title: 
   );
 }
 
-/** A version's region, as a small slanted badge beside its name: FR, EU, IT, JP. */
-export function Region({ code, title }: { code: string; title?: string }) {
-  return code ? <i className="rg" title={title}>{code}</i> : null;
+/** A version's region, as a small slanted badge beside its name: FR, EU, IT, JP; with `lang`,
+ *  the language of its cartridge after it, in that language ("EU · English"). */
+export function Region({ code, title, lang }: { code: string; title?: string; lang?: string }) {
+  if (!code) return null;
+  const badge = <i className="rg" title={title}>{code}</i>;
+  return lang ? <span className="rgl">{badge}<span className="rl">{lang}</span></span> : badge;
 }

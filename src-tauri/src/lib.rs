@@ -105,6 +105,10 @@ struct VersionInfo {
     current: bool,
     /// Its cartridge's icon (the DS menu's), once read from the cartridge (art.rs).
     icon: Option<String>,
+    /// The languages of the cartridge's text (en, fr, it, ja).
+    languages: &'static [&'static str],
+    /// The launcher takes its cartridge (YEEJ is recognised only: the game menu shows it, greyed).
+    supported: bool,
 }
 
 #[tauri::command]
@@ -114,8 +118,6 @@ fn versions() -> Vec<VersionInfo> {
     let current = game::version().code;
     cartridge::versions()
         .iter()
-        // Only the versions whose cartridge the launcher takes (not YEEJ, recognised only).
-        .filter(|v| cartridge::supported(v))
         .map(|v| VersionInfo {
             code: v.code,
             id: v.id,
@@ -128,6 +130,8 @@ fn versions() -> Vec<VersionInfo> {
             ready: prepare::pak(&d, v).is_file() || prepare::cartridge_copy(&d, v).is_file(),
             current: v.code == current,
             icon: art::icon(&d.art_of(v)).map(|p| p.display().to_string()),
+            languages: v.languages,
+            supported: cartridge::supported(v),
         })
         .collect()
 }

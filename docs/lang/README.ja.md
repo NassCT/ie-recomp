@@ -39,11 +39,16 @@
 
 **必要なもの**: 自分で吸い出した DS カートリッジの `.nds` ファイル（zip でも可）。IE Recomp にはゲームのファイルは含まれず、ダウンロードもされません。ランチャーは次のカートリッジを認識します。地域ごとに別のバージョンとして専用のファイルを持つので、複数を並べて保存できます（FR、EU、IT、JP のバッジで、遊んでいるものがわかります）。
 
-| ゲーム | カートリッジ（ゲームコード） |
-| --- | --- |
-| *Inazuma Eleven 2: Firestorm* | フランス版 *Tempête de Feu* `BEEF`、ヨーロッパ版 `BEEP` |
-| *Inazuma Eleven 2: Blizzard* | フランス版 *Tempête de Glace* `BEBF`、ヨーロッパ版 `BEBP` |
-| *Inazuma Eleven*（イナズマイレブン） | フランス版 `YEEF`、ヨーロッパ版 `YEEP`、イタリア版 `YEEI`（日本版 *イナズマイレブン* `YEEJ` は認識しますが、まだ対応していません） |
+| ゲーム | カートリッジ | 地域 | 言語 | コード |
+| --- | --- | --- | --- | --- |
+| *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
+| *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
+| *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ`（認識しますが、まだ対応していません） |
+| *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
+| *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
+| *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
+| *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
 フランス版のカートリッジは完全に対応しています。ほかのカートリッジはすでに認識・保存でき、ゲームキットがその地域を構築できるようになりしだいプレイできます（ゲームメニューに「ゲームキット待ち」と表示され、アップデート後にランチャーが自動で構築します）。セーブエディターとエディターは、形式の確認が済むまで読み取り専用です。
 

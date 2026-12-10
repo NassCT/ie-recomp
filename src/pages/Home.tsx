@@ -1,12 +1,40 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Region, Sk } from "../components/ui";
-import { LineIcon } from "../icons/Icon";
+import { Icon, LineIcon } from "../icons/Icon";
 import { Art } from "../lib/art";
-import { ago, playTime, saveName } from "../lib/format";
+import { ago, cartridgeLanguages, playTime, saveName } from "../lib/format";
 import type { Game, Save } from "../data/types";
 import { gameName } from "../data/source";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
+
+/** What the game played is, in a few lines: Inazuma Eleven 1 or 2, and for 2 what differs
+ *  between Fire Storm and Blizzard (the names of the region played). */
+export function GameInfo({ game, onClose }: { game: Game; onClose: () => void }) {
+  const { t } = useTranslation();
+  const ie2 = (game.game ?? "ie2") === "ie2";
+  const eu = game.nameKey.endsWith("Eu");
+  const names = { fire: t(eu ? "games.fireEu" : "games.fire"), ice: t(eu ? "games.iceEu" : "games.ice") };
+  return (
+    <>
+      <div className="veil clear" onClick={onClose} />
+      <div className="game-info" role="dialog" aria-label={t("games.about.title")}>
+        <div className="vt">{t(`games.family.${ie2 ? "ie2" : "ie1"}`)}</div>
+        <p>{t(ie2 ? "games.about.ie2" : "games.about.ie1")}</p>
+        <p className="other">{t(ie2 ? "games.about.ie2Short" : "games.about.ie1Short")}</p>
+        {ie2 && <>
+          <b>{t("games.about.versions", names)}</b>
+          <ul>
+            <li>{t("games.about.exclusive")}</li>
+            <li>{t("games.about.rivals", names)}</li>
+            <li>{t("games.about.trade")}</li>
+          </ul>
+        </>}
+      </div>
+    </>
+  );
+}
 
 /** Home: the large illustration, Continue, and only the chosen save. */
 export function Home({ game, save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
@@ -18,10 +46,13 @@ export function Home({ game, save, count, running, error, menuOpen, onChange, on
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
   usePageKeys({ a: onPlay });
+  const [info, setInfo] = useState(false);
   return (
     <>
-      <div className="hero">
-        <div className="gname">{gameName(t, game)} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} /></div>
+      <div className={`hero${info ? " raised" : ""}`}>
+        <div className="gname">{gameName(t, game)} <Region code={game.region} title={t(`regions.${game.region}`, { defaultValue: game.region })} lang={cartridgeLanguages(game.languages)} />
+          <button className="info-b" title={t("games.about.title")} aria-expanded={info} onClick={() => setInfo((v) => !v)}><Icon name="info" /></button></div>
+        {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
         <div className="label">{t("home.lastPlayed", { when: when })}</div>
         <div className="logo">IE <span>RECOMP</span></div>
         <p>{t("home.summary", { player: save.player, team: save.team, chapter: save.chapter })}</p>

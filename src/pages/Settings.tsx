@@ -12,21 +12,75 @@ import { newer, openLink, updateStatus, type UpdateStatus, backupSettings, folde
 import type { Mod } from "../data/types";
 import { Confirm } from "../components/Dialogs";
 import { Credits } from "../components/Credits";
+import { scales } from "../lib/scale";
 import { launcherSettings, setLauncherSettings, type LauncherSettings, type OnPlay } from "../data/source";
 
-// The game's own settings (display, sound, fast-forward, rewind, notifications) are in its pause
-// menu, where they apply right away. The controls are in both: the binder below and the pause
-// menu read and write the same [keyboard] and [gamepad] of the game's settings file.
+// The game's sound, fast-forward, rewind and notifications are set in its pause menu, where they
+// apply right away. The display and the controls are in both: this page and the pause menu read
+// and write the same [video], [keyboard] and [gamepad] of the game's settings file, with the same
+// names and the same one-sentence explanations.
 const sections: [string, FilledName][] = [
-  ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"], ["credits", "medal"],
+  ["display", "monitor"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["about", "info"], ["credits", "medal"],
 ];
 
-function Opt({ k, children }: { k: string; children: ReactNode }) {
+/** A setting: its name, one plain sentence (`desc` replaces settings.<k>.desc), its control. */
+function Opt({ k, desc, dim, children }: { k: string; desc?: string; dim?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  return <div className="opt"><div className="tx"><b>{t(`settings.${k}.name`)}</b><small>{t(`settings.${k}.desc`)}</small></div>{children}</div>;
+  return <div className={`opt${dim ? " dim" : ""}`}><div className="tx"><b>{t(`settings.${k}.name`)}</b><small>{desc ?? t(`settings.${k}.desc`)}</small></div>{children}</div>;
 }
-function Seg({ items, value, onChange }: { items: string[]; value: number; onChange: (i: number) => void }) {
-  return <div className="seg">{items.map((label, i) => <Sk key={label} size="sm" on={i === value} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
+function Seg({ items, value, onChange, disabled }: { items: ReactNode[]; value: number; onChange: (i: number) => void; disabled?: boolean }) {
+  return <div className="seg">{items.map((label, i) => <Sk key={i} size="sm" on={i === value} disabled={disabled} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
+}
+/** A choice among values of the game's settings, shown with these labels. */
+function Pick({ values, labels, value, onChange, disabled }: { values: string[]; labels: ReactNode[]; value: string | undefined; onChange: (v: string) => void; disabled?: boolean }) {
+  return <Seg items={labels} value={disabled ? -1 : values.indexOf(value ?? "")} disabled={disabled} onChange={(i) => onChange(values[i])} />;
+}
+
+const onWindows = typeof navigator !== "undefined" && navigator.userAgent.includes("Windows");
+const layouts = ["stacked", "side-by-side", "single", "hybrid", "wide", "ultrawide"];
+
+/** Settings > Display: the pause menu's Display page, in the same order and words; read by the
+ *  game when it starts (the pause menu changes them during the game, at once). */
+function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) => void }) {
+  const { t } = useTranslation();
+  const set = (id: string) => (v: string) => save({ [id]: v });
+  const on = (id: string) => g[id] === "true";
+  const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
+  const layout = g["video.layout"];
+  const ds3d = +(g["video.resolution_3d"] ?? 2) <= 1;
+  const apis = onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"];
+  // Anti-aliasing and FSR 1 are passes of Direct3D 12 and Vulkan (Auto picks one of them).
+  const gpu = ["auto", "d3d12", "vulkan"].includes(g["video.api"]);
+  const fsr = gpu && g["video.upscaler"] === "fsr1";
+  const needs = t("settings.antialiasing.needs");
+  return (
+    <>
+      <div className="vt binder-vt">{t("settings.display.screens")}</div>
+      <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
+      <Opt k="layout"><Pick values={layouts} labels={layouts.map((l) => t(`settings.layout.choices.${l}`))} value={layout} onChange={set("video.layout")} /></Opt>
+      <Opt k="swap">{toggle("video.swap_screens")}</Opt>
+      {(layout === "wide" || layout === "ultrawide") && <Opt k="widescreen">{toggle("video.widescreen")}</Opt>}
+      {layout === "hybrid" && <Opt k="wideSide"><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
+      {(layout === "stacked" || layout === "side-by-side") && <>
+        <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>
+        <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>
+      </>}
+      <div className="vt binder-vt">{t("settings.display.picture")}</div>
+      <Opt k="resolution3d"><Pick values={scales.map((s) => String(s.n))} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")}
+        labels={scales.map((s) => <>{s.key ? t(s.name) : s.name}<em className="times">×{s.n}</em></>)} /></Opt>
+      <Opt k="filter" dim={fsr} desc={fsr ? t("settings.filter.fsr") : undefined}><Pick values={["nearest", "linear", "sharp", "lcd"]} disabled={fsr}
+        labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.filter.choices.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
+      <Opt k="interpolate" dim={ds3d}>{toggle("video.interpolate_3d", ds3d)}</Opt>
+      <Opt k="textures" dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
+      <div className="vt binder-vt">{t("settings.display.gpu")}</div>
+      <Opt k="renderer"><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={g["video.api"]} onChange={set("video.api")} /></Opt>
+      <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : needs}><Pick values={["off", "fxaa", "smaa"]} labels={[t("settings.off"), "FXAA", "SMAA"]} disabled={!gpu}
+        value={g["video.post_aa"]} onChange={set("video.post_aa")} /></Opt>
+      <Opt k="upscaler" dim={!gpu} desc={gpu ? undefined : needs}><Pick values={["off", "fsr1"]} labels={[t("settings.off"), "FSR 1"]} disabled={!gpu}
+        value={g["video.upscaler"]} onChange={set("video.upscaler")} /></Opt>
+      <p className="opt-note">{t("settings.display.note")}</p>
+    </>
+  );
 }
 
 /** The possible spaces for safety copies, in MB; 0 = unlimited (decision 0005). */
@@ -177,6 +231,7 @@ function FoldersSection({ onNote }: { onNote: (n: Note) => void }) {
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
+  ...["mode", "layout", "swap", "resolution3d", "filter", "interpolate", "textures", "renderer", "antialiasing", "upscaler"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
   ...["backups", "space", "states", "backupsFolder"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
@@ -193,7 +248,7 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
   onRebuild: () => Promise<void> }) {
   const { t, i18n } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
-  const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "controls"; });
+  const [section, setSection] = useState(() => { const h = open ?? location.hash.split("/")[1]; return sections.some(([id]) => id === h) ? h : "display"; });
   const [pad, setPad] = useState(getPadChoice);
   const [g, setG] = useState<GameSettings | null>(null);
   const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
@@ -214,7 +269,8 @@ export function Settings({ open, onNote, onNews, onRebuild }: { open?: string; o
   };
 
   let body: ReactNode = null;
-  if (section === "saves") body = <BackupsSection onNote={onNote} />;
+  if (section === "display") body = g && <DisplaySection g={g} save={save} />;
+  else if (section === "saves") body = <BackupsSection onNote={onNote} />;
   else if (section === "folders") body = <FoldersSection onNote={onNote} />;
   else if (section === "updates") body = <UpdatesSection onNews={onNews} />;
   else if (section === "launcher") body = <LauncherSection onNote={onNote} onRebuild={onRebuild} />;

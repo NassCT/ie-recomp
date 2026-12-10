@@ -62,14 +62,14 @@ La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, 
 
 ## L’immagine
 
-Nel menu di pausa (Esc durante il gioco), pagina Schermo; ogni modifica si vede subito:
+Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di pausa (Esc durante il gioco, pagina Schermo, applicate subito): entrambi mostrano le stesse impostazioni, ognuna con una frase che dice cosa fa.
 
-- **Risoluzione 3D**: ×1 è quella del DS, da ×2 (predefinita) a ×8 rendono il 3D più nitido. Da ×4 in su serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
-- **3D più fluido (60 fps)** (fotogrammi interpolati, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo con una risoluzione 3D superiore a 1.
-- **Texture morbide**: le immagini sul 3D vengono filtrate invece di mostrare i pixel (il DS non filtra). Solo con una risoluzione 3D superiore a 1; costa un po’ più di processore.
-- **Disposizione degli schermi**: 16:9 (i due schermi piccoli da un lato, lo schermo inferiore ingrandito) o i due schermi impilati.
-- **Filtro**: nearest (pixel netti), linear (morbido), sharp, o lcd (con la griglia dello schermo del DS).
-- **API grafica**: auto è la scelta giusta. Vulkan e Direct3D 12 (beta) aggiungono l’anti-aliasing (FXAA, SMAA) e l’upscaling AMD FSR 1.
+- **Risoluzione 3D**: prende il nome dall’altezza di schermo che raggiunge: DS originale (×1), 360p (×2, predefinita), 480p, 720p (×4), 1080p (×6), 1440p (×8), Quasi 4K (×10). Scegli l’altezza del tuo schermo per l’immagine più nitida; oltre 720p serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
+- **3D a 60 fps** (fotogrammi intermedi, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo sopra DS originale.
+- **Texture levigate**: ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Solo sopra DS originale.
+- **Disposizione degli schermi**: Impilati come sul DS, Ibrida (lo schermo inferiore grande accanto ai due piccoli), Larga e Ultralarga (uno schermo piccolo sopra uno grande), Affiancati, Schermo singolo.
+- **Filtro dello schermo**: Pixel (pixel quadrati e netti), Morbido, Nitido (netto e regolare a ogni dimensione) o LCD (la griglia dello schermo del DS).
+- **Renderer**: Auto è la scelta giusta. Direct3D 12 e Vulkan aggiungono i **Bordi levigati (anti-aliasing)**: SMAA è più nitido, FXAA pesa meno sulla GPU; e l’**Upscaling (FSR 1)**: ingrandisce una risoluzione più bassa fino alla tua finestra, più veloce, un po’ più morbido.
 
 ## Lo sfondo della home
 
@@ -103,7 +103,7 @@ Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: res
 | La cartuccia è rifiutata | IE Recomp accetta le cartucce elencate nel [README](lang/README.it.md#come-giocare) (`.nds`): *Inazuma Eleven 2* francese o europea, *Inazuma Eleven* francese, europea o italiana (quella giapponese è riconosciuta, non ancora supportata). Il launcher dice quale gioco e quale regione ha riconosciuto. Un file modificato o danneggiato è rifiutato. |
 | «In attesa del suo kit di gioco» | La cartuccia è riconosciuta e conservata, ma il kit di gioco non costruisce ancora la sua regione. Le altre versioni restano giocabili; il launcher costruirà questa da solo appena un aggiornamento la porterà. |
 | La preparazione non riesce | Fai clic su «Riprova». Il pulsante «Log» apre `logs/`: invia `preparation.log` con la segnalazione. |
-| Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D più fluido, chiudi gli altri programmi. |
+| Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D a 60 fps, chiudi gli altri programmi. |
 | Nessun suono | Controlla il volume (menu di pausa: Audio) e l’uscita audio di Windows. |
 | Un savestate non si carica dopo un aggiornamento | È normale: i savestate appartengono a una versione. Carica il salvataggio del gioco. |
 | Il gioco non parte proprio | Nel launcher, Impostazioni, Cartelle, Log apre la cartella dei log: c’è un file per sessione. Invia il più recente con la segnalazione. Se continua a non funzionare, prova Impostazioni, Launcher, «Prepara di nuovo il gioco». |

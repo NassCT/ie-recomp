@@ -74,7 +74,19 @@
       "ie1It": "Inazuma Eleven",
       "ie1Jp": "イナズマイレブン"
     },
-    "waitsKit": "Cartridge kept · waits for its game kit"
+    "waitsKit": "Cartridge kept · waits for its game kit",
+    "notSupported": "Not supported yet",
+    "about": {
+      "title": "About this game",
+      "ie1": "Inazuma Eleven is the first game: Mark Evans brings Raimon's football club back to life and leads it to the national tournament, the Football Frontier.",
+      "ie2": "Inazuma Eleven 2 is the sequel: Raimon travels across Japan to stop the aliens of Alius Academy, who attack schools through football.",
+      "ie1Short": "Inazuma Eleven 2, the sequel, is the story of the aliens of Alius Academy.",
+      "ie2Short": "The first game, Inazuma Eleven, is Raimon's first season, up to the national tournament.",
+      "versions": "{{fire}} and {{ice}}: the same story, a few differences",
+      "exclusive": "Some players and teams can only be recruited in one of the two versions, and some special moves are exclusive too.",
+      "rivals": "Each version has its own Alius Academy team to beat: Prominence in {{fire}}, Diamond Dust in {{ice}}.",
+      "trade": "On the DS, many of the other version's players could be obtained by trading with a friend who had it."
+    }
   },
   "languages": {
     "title": "Launcher language",
@@ -309,7 +321,8 @@
       "about": "About",
       "saves": "Saves",
       "launcher": "Launcher",
-      "credits": "Credits"
+      "credits": "Credits",
+      "display": "Display"
     },
     "buttonIcons": {
       "name": "Button icons",
@@ -322,7 +335,7 @@
         "keyboard": "Keyboard"
       }
     },
-    "inGameNote": "Display, sound, fast-forward, rewind and achievement notifications are set in the game's pause menu (Esc during the game). The controls are set here or in the pause menu: both read and write the same game settings, like the button icons.",
+    "inGameNote": "Sound, fast-forward speed, rewind and achievement notifications are set in the game's pause menu (Esc during the game). The display and the controls are set here or in the pause menu: both read and write the same game settings, like the button icons.",
     "backups": {
       "name": "Backups",
       "desc": "A copy of the save before each session, to go back in one click."
@@ -451,7 +464,18 @@
         "swap_screens": "Swap the screens",
         "debug_dump": "Report a problem"
       },
-      "dpad": "D-pad"
+      "dpad": "D-pad",
+      "help": {
+        "fast_forward": "Runs the game several times faster while held (the speed is in the pause menu, General).",
+        "fast_forward_toggle": "Switches fast-forward on or off.",
+        "turbo": "Presses A over and over while held, to go through dialogue quickly.",
+        "turbo_toggle": "Switches Auto-A on or off.",
+        "rewind": "Goes back in time while held, a few seconds at most.",
+        "save_state": "Keeps the game exactly as it is in the chosen slot; the game's own save is not touched.",
+        "load_state": "Brings back the game kept in the chosen slot.",
+        "pause": "Freezes the game without opening the menu.",
+        "debug_dump": "Writes a report of the game's state, to join to a bug report."
+      }
     },
     "onPlay": {
       "name": "When the game starts",
@@ -494,6 +518,98 @@
       "launcherText": "Made with Tauri and React: {{count}} open-source components in all, each under its own licence.",
       "showAll": "See all ({{count}})",
       "hideAll": "Hide the list"
+    },
+    "display": {
+      "screens": "Screens",
+      "picture": "Picture",
+      "gpu": "Graphics card",
+      "note": "Used the next time the game starts. During the game, the pause menu (Esc) changes them at once; both use the same settings."
+    },
+    "off": "Off",
+    "mode": {
+      "name": "Display mode",
+      "desc": "Play in a window or on the whole screen (F11 switches during the game).",
+      "window": "Window",
+      "fullscreen": "Full screen"
+    },
+    "layout": {
+      "name": "Screen layout",
+      "desc": "How the two DS screens share the window: Stacked as on the DS, Hybrid with the bottom screen large beside both small ones, Wide and Ultrawide (21:9) with a small screen over a large one.",
+      "choices": {
+        "stacked": "Stacked (DS)",
+        "side-by-side": "Side by side",
+        "single": "Single screen",
+        "hybrid": "Hybrid",
+        "wide": "Wide",
+        "ultrawide": "Ultrawide"
+      }
+    },
+    "swap": {
+      "name": "Swap the screens",
+      "desc": "The top and bottom screens trade places (F4 during the game)."
+    },
+    "widescreen": {
+      "name": "Widescreen 3D",
+      "desc": "Experimental: the 3D fills the wide window and shows more on the sides; menus and text stay 4:3, and some things may be missing at the edges."
+    },
+    "wideSide": {
+      "name": "Side of the small screens",
+      "desc": "In Hybrid, the side of the window where the two small screens go.",
+      "left": "Left",
+      "right": "Right"
+    },
+    "windowScale": {
+      "name": "Window size",
+      "desc": "The window's size in multiples of the DS screens: ×2 is twice their size."
+    },
+    "integerScale": {
+      "name": "Pixel-perfect scaling",
+      "desc": "Enlarges only by whole multiples so every pixel has the same size; black bands fill the rest."
+    },
+    "resolution3d": {
+      "name": "3D resolution",
+      "desc": "How detailed the 3D is: pick your screen's height for the sharpest picture. Above 720p it needs a processor with several cores.",
+      "ds": "DS original",
+      "near4k": "Near 4K"
+    },
+    "filter": {
+      "name": "Screen filter",
+      "desc": "How the picture is enlarged: Pixels keeps hard square pixels, Soft blurs them slightly, Sharp keeps them crisp and even at any size, LCD adds the DS screen's grid.",
+      "fsr": "Not used while Upscaling (FSR 1) is on.",
+      "choices": {
+        "nearest": "Pixels",
+        "linear": "Soft",
+        "sharp": "Sharp",
+        "lcd": "LCD"
+      }
+    },
+    "interpolate": {
+      "name": "3D at 60 fps",
+      "desc": "Adds in-between frames so the 3D moves at 60 frames per second instead of 30, one frame later. Needs a 3D resolution above DS original."
+    },
+    "textures": {
+      "name": "Texture smoothing",
+      "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original."
+    },
+    "renderer": {
+      "name": "Renderer",
+      "desc": "How the game shows its picture through your graphics card; Auto picks Direct3D 12 or Vulkan when it can. Used when the game starts.",
+      "choices": {
+        "auto": "Auto",
+        "d3d11": "Direct3D 11",
+        "d3d12": "Direct3D 12",
+        "vulkan": "Vulkan",
+        "opengl": "OpenGL"
+      }
+    },
+    "antialiasing": {
+      "name": "Edge smoothing (anti-aliasing)",
+      "desc": "Removes jagged edges. SMAA is sharper, FXAA is lighter on the GPU.",
+      "needs": "Needs Direct3D 12 or Vulkan: choose one in Renderer, then start the game again."
+    },
+    "upscaler": {
+      "name": "Upscaling (FSR 1)",
+      "desc": "AMD FSR 1: upscales a lower resolution to your window; faster, slightly softer."
     }
   },
   "news": {
@@ -569,7 +685,8 @@
     "kitDownloading": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
     "kitError": "The download did not finish",
     "download": "Download the game",
-    "forVersion": "Cartridge asked for: {{game}}"
+    "forVersion": "Cartridge asked for: {{game}}",
+    "accepted": "Cartridges the launcher takes"
   },
   "update": {
     "checking": "Checking…",
@@ -870,7 +987,7 @@
       "notNds": "This file is not a DS cartridge (.nds)",
       "wrongGame": "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{{name}}”, code {{code}})",
       "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
-      "notSupported": "This is {{title}} ({{region}}, {{code}}): the launcher recognises it, but this cartridge is not supported yet",
+      "notSupported": "This is {{title}} ({{region}}, {{language}}, {{code}}): the launcher recognises it, but this cartridge is not supported yet",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
       "unknown": "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",

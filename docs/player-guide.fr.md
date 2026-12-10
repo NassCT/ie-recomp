@@ -60,14 +60,14 @@ L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions,
 
 ## L'image
 
-Dans le menu pause (Échap pendant la partie), page Affichage ; chaque changement se voit tout de suite :
+Dans le launcher (Réglages › Affichage, pris en compte au prochain lancement) ou dans le menu pause (Échap pendant la partie, page Affichage, appliqué tout de suite) : les deux montrent les mêmes réglages, chacun avec une phrase qui dit ce qu'il fait.
 
-- **Résolution de la 3D** : ×1 est celle de la DS, ×2 (par défaut) à ×8 affinent la 3D. À partir de ×4, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
-- **3D plus fluide (60 i/s)** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement avec une résolution de la 3D au-dessus de ×1.
-- **Textures lissées** : les images de la 3D sont filtrées au lieu de montrer leurs pixels (la DS ne filtre pas). Seulement avec une résolution de la 3D au-dessus de ×1 ; demande un peu plus au processeur.
-- **Disposition des écrans** : écran large 16:9 (les deux petits écrans d'un côté, l'écran du bas agrandi) ou les deux écrans l'un sur l'autre.
-- **Filtre** : nearest (pixels nets), linear (lissé), sharp, ou lcd (avec la grille de l'écran DS).
-- **API graphique** : auto est le bon choix. Vulkan et Direct3D 12 (bêta) ajoutent l'anticrénelage (FXAA, SMAA) et l'agrandissement AMD FSR 1.
+- **Résolution 3D** : nommée d'après la hauteur d'écran qu'elle atteint : DS d'origine (×1), 360p (×2, par défaut), 480p, 720p (×4), 1080p (×6), 1440p (×8), Presque 4K (×10). Choisis la hauteur de ton écran pour l'image la plus nette ; au-delà de 720p, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
+- **3D à 60 i/s** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement au-dessus de DS d'origine.
+- **Lissage des textures** : adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Seulement au-dessus de DS d'origine.
+- **Disposition des écrans** : Empilés comme sur la DS, Hybride (l'écran du bas en grand à côté des deux petits), Large et Ultralarge (un petit écran par-dessus un grand), Côte à côte, Un seul écran.
+- **Filtre d'écran** : Pixels (pixels carrés et nets), Doux, Net (net et régulier à toute taille) ou LCD (la grille de l'écran de la DS).
+- **Moteur de rendu** : Auto est le bon choix. Direct3D 12 et Vulkan ajoutent le **Lissage des contours (anticrénelage)** : SMAA est plus net, FXAA plus léger pour la carte graphique ; et la **Mise à l'échelle (FSR 1)** : agrandit une résolution plus basse jusqu'à ta fenêtre, plus rapide, un peu plus doux.
 
 ## Le fond de l'accueil
 
@@ -101,7 +101,7 @@ Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre :
 | La cartouche est refusée | IE Recomp prend les cartouches listées dans le [README](lang/README.fr.md#comment-jouer) (`.nds`) : *Inazuma Eleven 2* française ou européenne, *Inazuma Eleven* française, européenne ou italienne (la japonaise est reconnue, pas encore prise en charge). Le launcher dit quel jeu et quelle région il a reconnus. Un fichier modifié ou abîmé est refusé. |
 | « Attend son kit du jeu » | La cartouche est reconnue et gardée, mais le kit du jeu ne construit pas encore sa région. Tes autres versions restent jouables ; le launcher construit celle-ci tout seul dès qu'une mise à jour l'apporte. |
 | La préparation échoue | Clique sur « Réessayer ». Le bouton « Journal » ouvre `logs/` : envoie `preparation.log` avec ton signalement. |
-| Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D plus fluide, ferme les autres programmes. |
+| Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D à 60 i/s, ferme les autres programmes. |
 | Pas de son | Vérifie le volume (menu pause : Son) et la sortie son de Windows. |
 | Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
 | Le jeu ne démarre pas du tout | Dans le launcher, Paramètres, Dossiers, Journaux ouvre le dossier des journaux : il a un fichier par session. Envoie le dernier avec ton signalement. Si ça continue, essaie Paramètres, Launcher, « Préparer à nouveau ». |

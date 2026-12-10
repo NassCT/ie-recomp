@@ -60,14 +60,14 @@ The Gallery tab shows your screenshots (F12 in the game). With several versions,
 
 ## Picture
 
-In the pause menu (Esc during the game), Display page; each change shows at once:
+In the launcher (Settings › Display, used at the next start) or in the pause menu (Esc during the game, Display page, applied at once): both show the same settings, each with one sentence that says what it does.
 
-- **3D resolution**: ×1 is the DS's, ×2 (default) to ×8 sharpen the 3D. ×4 and above need a processor with several cores. **If the game slows down, lower it first.**
-- **Smoother 3D (60 fps)** (interpolated frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame late. Only with a 3D resolution above 1.
-- **Smooth textures**: the pictures on the 3D are filtered instead of showing their pixels (the DS does not filter). Only with a 3D resolution above 1; it costs a little more processor.
-- **Screen layout**: wide 16:9 (both small screens on one side, the bottom screen enlarged) or the two screens stacked.
-- **Filter**: nearest (sharp pixels), linear (smooth), sharp, or lcd (with the DS screen's grid).
-- **Graphics API**: auto is the right choice. Vulkan and Direct3D 12 (beta) add anti-aliasing (FXAA, SMAA) and AMD FSR 1 upscaling.
+- **3D resolution**: named after the screen height it reaches: DS original (×1), 360p (×2, default), 480p, 720p (×4), 1080p (×6), 1440p (×8), Near 4K (×10). Pick your screen's height for the sharpest picture; above 720p it needs a processor with several cores. **If the game slows down, lower it first.**
+- **3D at 60 fps** (in-between frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame later. Only above DS original.
+- **Texture smoothing**: blends the pixels of the pictures on the 3D, which the DS did not do. Only above DS original.
+- **Screen layout**: Stacked as on the DS, Hybrid (the bottom screen large beside both small ones), Wide and Ultrawide (a small screen over a large one), Side by side, Single screen.
+- **Screen filter**: Pixels (hard square pixels), Soft, Sharp (crisp and even at any size) or LCD (the DS screen's grid).
+- **Renderer**: Auto is the right choice. Direct3D 12 and Vulkan add **Edge smoothing (anti-aliasing)**: SMAA is sharper, FXAA lighter on the GPU; and **Upscaling (FSR 1)**: upscales a lower resolution to your window, faster and slightly softer.
 
 ## Home page background
 
@@ -101,7 +101,7 @@ Settings › Launcher chooses what the launcher does when the game starts: stay 
 | The cartridge is refused | IE Recomp takes the cartridges listed in the [README](../README.md#how-to-play) (`.nds`): *Inazuma Eleven 2* French or European, *Inazuma Eleven* French, European or Italian (the Japanese one is recognised, not supported yet). The launcher says which game and region it recognised. A modified or damaged file is refused. |
 | "Waits for its game kit" | The cartridge is recognised and kept, but the game kit does not build its region yet. Your other versions stay playable; the launcher builds this one by itself once an update brings it. |
 | The preparation fails | Click "Try again". The "Log" button opens `logs/`: send `preparation.log` with your bug report. |
-| The game is slow | Lower the 3D resolution (pause menu, Display), turn off Smoother 3D, close other programs. |
+| The game is slow | Lower the 3D resolution (pause menu, Display), turn off 3D at 60 fps, close other programs. |
 | No sound | Check the volume (pause menu: Sound) and the Windows sound output. |
 | A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
 | The game does not start at all | In the launcher, Settings, Folders, Logs opens the logs folder: it has a file per session. Send the latest one with your report. If it keeps failing, try Settings, Launcher, "Prepare the game again". |

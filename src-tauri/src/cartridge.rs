@@ -54,11 +54,14 @@ pub struct Version {
     /// The dump its game's code is made from (the other versions of the same engine game need
     /// the kit's `code_variants.tsv`).
     pub canonical: bool,
+    /// The languages of the cartridge's text, ISO 639-1 codes (`languages` of the kit's
+    /// dumps.json; these built-in ones otherwise).
+    pub languages: &'static [&'static str],
 }
 
 #[allow(clippy::too_many_arguments)]
-const fn version(code: &'static str, stem: &'static str, old_stem: &'static str, id: &'static str, game: &'static str, config: &'static str, region: &'static str, title: &'static str, saves: &'static str, editor: bool, canonical: bool) -> Version {
-    Version { code, stem, old_stem, id, game, config, region, title, saves, editor, canonical }
+const fn version(code: &'static str, stem: &'static str, old_stem: &'static str, id: &'static str, game: &'static str, config: &'static str, region: &'static str, title: &'static str, saves: &'static str, editor: bool, canonical: bool, languages: &'static [&'static str]) -> Version {
+    Version { code, stem, old_stem, id, game, config, region, title, saves, editor, canonical, languages }
 }
 
 /// The versions, Tempête de Feu first: the one an installation of an older launcher has. The
@@ -69,14 +72,14 @@ const fn version(code: &'static str, stem: &'static str, old_stem: &'static str,
 /// (a kit of one game, or `games/ie1/` of a kit of several; prepare.rs, `Sdk::supports`,
 /// `Sdk::for_version`).
 pub const BUILTIN: &[Version] = &[
-    version("BEEF", "ie2firestorm", "ie2", "fire", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Feu", "ie2", true, true),
-    version("BEBF", "ie2blizzard", "ie2glace", "ice", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Glace", "ie2", true, false),
-    version("BEEP", "ie2firestorm-en", "ie2firestorm-en", "fireEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Firestorm", "ie2", false, true),
-    version("BEBP", "ie2blizzard-en", "ie2blizzard-en", "iceEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Blizzard", "ie2", false, false),
-    version("YEEF", "ie1", "ie1", "ie1", "ie1", "ie1", "FR", "Inazuma Eleven", "ie1", true, true),
-    version("YEEP", "ie1en", "ie1en", "ie1Eu", "ie1", "ie1en", "EU", "Inazuma Eleven", "ie1", false, true),
-    version("YEEI", "ie1it", "ie1it", "ie1It", "ie1", "ie1it", "IT", "Inazuma Eleven", "ie1", false, true),
-    version("YEEJ", "ie1jp", "ie1jp", "ie1Jp", "ie1", "ie1jp", "JP", "イナズマイレブン", "ie1jp", false, true),
+    version("BEEF", "ie2firestorm", "ie2", "fire", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Feu", "ie2", true, true, &["fr"]),
+    version("BEBF", "ie2blizzard", "ie2glace", "ice", "ie2", "ie2fr", "FR", "Inazuma Eleven 2 - Tempête de Glace", "ie2", true, false, &["fr"]),
+    version("BEEP", "ie2firestorm-en", "ie2firestorm-en", "fireEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Firestorm", "ie2", false, true, &["en"]),
+    version("BEBP", "ie2blizzard-en", "ie2blizzard-en", "iceEu", "ie2", "ie2en", "EU", "Inazuma Eleven 2: Blizzard", "ie2", false, false, &["en"]),
+    version("YEEF", "ie1", "ie1", "ie1", "ie1", "ie1", "FR", "Inazuma Eleven", "ie1", true, true, &["fr"]),
+    version("YEEP", "ie1en", "ie1en", "ie1Eu", "ie1", "ie1en", "EU", "Inazuma Eleven", "ie1", false, true, &["en"]),
+    version("YEEI", "ie1it", "ie1it", "ie1It", "ie1", "ie1it", "IT", "Inazuma Eleven", "ie1", false, true, &["it"]),
+    version("YEEJ", "ie1jp", "ie1jp", "ie1Jp", "ie1", "ie1jp", "JP", "イナズマイレブン", "ie1jp", false, true, &["ja"]),
 ];
 
 /// The recognised cartridges (the `dumps` of the engine's `config/<game>/dumps.json`; keep in step).
@@ -186,6 +189,32 @@ fn leak(s: &str) -> &'static str {
     Box::leak(s.to_string().into_boxed_str())
 }
 
+/// A language's name in that language (the launcher's own table: src/lib/format.ts, languageName).
+pub fn language_name(code: &str) -> &str {
+    match code {
+        "en" => "English",
+        "fr" => "Français",
+        "it" => "Italiano",
+        "ja" => "日本語",
+        "es" => "Español",
+        "de" => "Deutsch",
+        "nl" => "Nederlands",
+        "ko" => "한국어",
+        other => other,
+    }
+}
+
+/// The languages of a version's cartridge, by their names ("English", "Français, Deutsch").
+pub fn languages_text(v: &Version) -> String {
+    v.languages.iter().map(|l| language_name(l)).collect::<Vec<_>>().join(", ")
+}
+
+/// The `languages` of a dumps.json entry (["en"]), if it has some.
+fn languages_of(entry: &serde_json::Value) -> Option<&'static [&'static str]> {
+    let list: Vec<&'static str> = entry["languages"].as_array()?.iter().filter_map(|l| l.as_str()).filter(|l| !l.is_empty()).map(leak).collect();
+    (!list.is_empty()).then(|| &*Box::leak(list.into_boxed_slice()))
+}
+
 /// What a kit says of the versions: its games' `game.txt` (`versions=BEEP:<stem>,...`) and, when
 /// the kit carries them, their `dumps.json` (the engine's `config/<game>/dumps.json`: each dump's
 /// `game_code`, `stem`, `old_stem`, `region`, `title`, `subtitle`, `sha1`, `size`, `supported`).
@@ -264,6 +293,9 @@ fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
                     if let Some(variant) = entry.and_then(|e| e["variant"].as_str()) {
                         v.canonical = variant == canonical;
                     }
+                    if let Some(languages) = entry.and_then(languages_of) {
+                        v.languages = languages;
+                    }
                 }
                 None => {
                     let e = entry.cloned().unwrap_or_default();
@@ -292,6 +324,7 @@ fn merge_kit(dir: &Path) -> (Vec<Version>, Vec<Known>) {
                         saves: leak(&saves),
                         editor: false,
                         canonical: e["variant"].as_str().is_none_or(|v| v == canonical),
+                        languages: languages_of(&e).unwrap_or(&[]),
                     });
                 }
             }
@@ -356,7 +389,7 @@ pub fn check(rom: &[u8], progress: &mut dyn FnMut(f64)) -> Result<Checked, Strin
         // A cartridge the launcher knows, of a region no game plays yet.
         Some(k) if version_of(k.code).is_some_and(|v| !supported(v)) => {
             let v = version_of(k.code).unwrap();
-            Err(fail("cartridge.notSupported").with("title", v.title).with("region", v.region).with("code", v.code).into())
+            Err(fail("cartridge.notSupported").with("title", v.title).with("region", v.region).with("language", languages_text(v)).with("code", v.code).into())
         }
         Some(k) => Err(fail("cartridge.modified").with("variant", k.variant).into()),
         None => {
