@@ -20,6 +20,7 @@
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp をダウンロード"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
   <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux：AppImage（ベータ）">
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-ja-394eff.svg" alt="VirusTotal：リリースごとに検査済み（リンクはリリースノートに）"></a>
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Decomp Buddy でインストール"></a>
 </p>
@@ -266,6 +267,12 @@ npm run tauri build                # the full application (and its installer on 
 
 - 再コンパイルは matheus2x による [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp)（MIT ライセンス）から始まり、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）を使っています。
 - [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、AMD FidelityFX FSR 1、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
+
+## コード署名ポリシー（Code signing policy）
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)：SignPath.io による無償のコード署名、証明書は SignPath Foundation（プロジェクトの承認後。それまで Windows 版のファイルは署名されていません）。署名されるのは、このリポジトリから GitHub Actions でビルドされた Windows 版ランチャーとそのインストーラーだけです。コミッター・レビュアー・承認者：[NassCT](https://github.com/NassCT)（署名はリリースごとに手動で承認）。各リリースは [VirusTotal](https://www.virustotal.com) にも送信され、リリースノートにレポートへのリンクがあります。
+
+**プライバシー：** ランチャーは個人データを送信せず、テレメトリもありません。接続するのは GitHub（アップデートの確認とゲームキットのダウンロード）だけで、設定が有効なときは PC の Discord アプリを通じてプレイ中のゲームを表示し、バグ報告はあなたが自分で送ったときにだけ送信します。詳細：[Code signing policy](../../README.md#code-signing-policy)。
 
 ## ライセンス
 

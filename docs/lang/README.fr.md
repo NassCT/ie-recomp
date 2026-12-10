@@ -20,6 +20,7 @@
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
   <img src="../../assets/badges/linux-appimage-beta-fr.svg" alt="Linux : AppImage, en bêta">
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verifie-394eff.svg" alt="VirusTotal : chaque version vérifiée (liens dans les notes de version)"></a>
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installer avec Decomp Buddy"></a>
 </p>
@@ -281,6 +282,12 @@ Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident 
 
 - La recompilation est partie d'[ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licence MIT), avec [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
 - [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) et React. Polices : Kanit et Barlow Semi Condensed (SIL Open Font Licence) ; le mod de texte HD utilise Atkinson Hyperlegible et Rubik (SIL Open Font Licence). Licences complètes dans le dossier `licenses/` du kit du jeu.
+
+## Politique de signature du code (Code signing policy)
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) : signature gratuite par SignPath.io, certificat de la SignPath Foundation (une fois le projet accepté ; d'ici là, les fichiers Windows ne sont pas signés). Seuls le launcher Windows et son installateur construits depuis ce dépôt par GitHub Actions sont signés. Auteurs, relecteurs et approbateurs : [NassCT](https://github.com/NassCT), qui approuve chaque signature à la main. Chaque version est aussi envoyée à [VirusTotal](https://www.virustotal.com) ; ses notes donnent les liens des rapports.
+
+**Confidentialité :** le launcher n'envoie aucune donnée personnelle et n'a pas de télémétrie. Il ne se connecte qu'à GitHub (recherche de mises à jour, kit du jeu), affiche ta partie dans Discord par l'application Discord de ton ordinateur si le réglage est activé, et n'envoie un rapport de bug que quand tu l'envoies toi-même. Détails : [Code signing policy](../../README.md#code-signing-policy).
 
 ## Licence
 
