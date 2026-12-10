@@ -7,7 +7,7 @@ use crate::error::fail;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub backups: backups::Settings,
@@ -25,6 +25,24 @@ pub struct Settings {
     /// When the last reports were sent (seconds since 1970, the last day): report.rs limits them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reports_sent: Vec<u64>,
+    /// The safety copies were moved to the 250 MB default once (`migrate`); an older file
+    /// lacks it (false), a new one starts with it.
+    #[serde(default)]
+    pub backups_250: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            backups: backups::Settings::default(),
+            builtin_mods_seen: Vec::new(),
+            version: None,
+            launcher: Launcher::default(),
+            install_id: None,
+            reports_sent: Vec::new(),
+            backups_250: true,
+        }
+    }
 }
 
 /// What the launcher does when the game starts.
@@ -62,7 +80,23 @@ fn file(data: &Path) -> std::path::PathBuf {
 }
 
 pub fn load(data: &Path) -> Settings {
-    std::fs::read_to_string(file(data)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    let mut s: Settings =
+        std::fs::read_to_string(file(data)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    migrate(&mut s);
+    s
+}
+
+/// Once: a player still on the old 100 MB default moves to 250 MB with the quick saves; any
+/// other choice stays, and so does a later choice of 100 MB.
+fn migrate(s: &mut Settings) {
+    if s.backups_250 {
+        return;
+    }
+    s.backups_250 = true;
+    if s.backups.max_mb == 100 {
+        s.backups = backups::Settings { states: true, ..s.backups };
+        s.backups.max_mb = 250;
+    }
 }
 
 pub fn save(data: &Path, s: &Settings) -> Result<(), String> {
@@ -75,6 +109,23 @@ pub fn save(data: &Path, s: &Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_default_moves_to_250_once() {
+        let dir = std::env::temp_dir().join(format!("ie-settings-mig-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(file(&dir), r#"{"backups":{"enabled":true,"maxMb":100,"states":false}}"#).unwrap();
+        let mut s = load(&dir);
+        assert_eq!(s.backups, backups::Settings { enabled: true, max_mb: 250, states: true });
+        // A later choice of 100 MB is kept.
+        s.backups.max_mb = 100;
+        save(&dir, &s).unwrap();
+        assert_eq!(load(&dir).backups.max_mb, 100);
+        // Another value is never touched.
+        std::fs::write(file(&dir), r#"{"backups":{"enabled":true,"maxMb":500,"states":false}}"#).unwrap();
+        assert_eq!(load(&dir).backups, backups::Settings { enabled: true, max_mb: 500, states: false });
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn load_save() {
