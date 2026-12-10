@@ -513,6 +513,8 @@ export interface ReportShot { name: string; data: string }
 export interface Report {
   title: string; description: string; game: string; gameVersion: string; launcherVersion: string; platform: string;
   discordUser?: string; shots: ReportShot[]; log?: string;
+  /** The game code of the version reported (BEEF, BEBP…): the bot's tags come from it. */
+  gameCode?: string;
 }
 
 /** In the browser, "?report=fail" makes sending fail, "?report=off" a build that cannot send. */

@@ -238,7 +238,7 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
 
   const report = (): Report => ({
     title: title.trim(), description: description.trim(), game: gameText, gameVersion, launcherVersion, platform,
-    discordUser: discordUser.trim() || undefined, shots, log: withLog && log ? log.name : undefined,
+    discordUser: discordUser.trim() || undefined, shots, log: withLog && log ? log.name : undefined, gameCode: game.id,
   });
   const save = () => saveReport(report()).then((done) => { if (done) { onNote({ text: t("report.savedZip") }); onClose(); } }).catch(fail);
   const send = () => {

@@ -17,20 +17,42 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// Where reports go, set by the CI (`IE_REPORT_URL`): a Discord webhook of the Bugs forum channel
-/// (`https://discord.com/api/webhooks/...`), or the bot's address (`{url}/report`); none: reports
-/// are saved only.
+/// The project's bot, set by the CI (`IE_REPORT_URL`, its public base address): reports go to
+/// `{url}/report`, where the bot limits them and picks the forum tags; none: reports are saved
+/// only. Never a Discord webhook: its address would be readable in the launcher, and anyone could
+/// post through it (the build stops, below).
 pub const REPORT_URL: Option<&str> = option_env!("IE_REPORT_URL");
-/// The forum tags given to a report posted through a webhook (`IE_REPORT_TAGS`: ids, comma
-/// separated); none or empty: no tag.
-pub const REPORT_TAGS: Option<&str> = option_env!("IE_REPORT_TAGS");
-/// Reports sent from one install: at most 3 in 10 minutes and 10 in a day (a webhook has no limit
-/// of its own).
+
+/// `needle` is in `hay` (a `const fn`, for the build-time check).
+const fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    let mut i = 0;
+    while i + needle.len() <= hay.len() {
+        let mut j = 0;
+        while j < needle.len() && hay[i + j] == needle[j] {
+            j += 1;
+        }
+        if j == needle.len() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// A Discord webhook address (`discord.com/api/webhooks/…`, `discordapp.com`, `canary.`, `ptb.`).
+const fn is_webhook(url: &str) -> bool {
+    let u = url.as_bytes();
+    (contains(u, b"discord.com") || contains(u, b"discordapp.com")) && contains(u, b"/webhooks")
+}
+
+// The build refuses a webhook in IE_REPORT_URL: reports go through the bot only.
+const _: () = if let Some(url) = REPORT_URL {
+    assert!(!is_webhook(url), "IE_REPORT_URL must be the bot's address, never a Discord webhook");
+};
+
+/// Reports sent from one install: at most 3 in 10 minutes and 10 in a day (the bot has its own
+/// limits too).
 const RATE_LIMITS: &[(u64, usize)] = &[(600, 3), (86_400, 10)];
-/// What a webhook takes at most in files (Discord's limit is 10 MB for the whole message).
-const WEBHOOK_FILES_BYTES: usize = 9 * 1024 * 1024 + 512 * 1024;
-/// A log sent through a webhook: its end, at most.
-const WEBHOOK_LOG_BYTES: usize = 2 * 1024 * 1024;
 /// Screenshots in a report: how many, and the size of each.
 pub const MAX_SHOTS: usize = 3;
 pub const MAX_SHOT_BYTES: usize = 8 * 1024 * 1024;
@@ -275,6 +297,9 @@ pub struct Report {
     pub platform: String,
     #[serde(default)]
     pub discord_user: Option<String>,
+    /// The game code of the version the report is about (BEEF, BEBP…); none: the version played.
+    #[serde(default)]
+    pub game_code: Option<String>,
     #[serde(default)]
     pub shots: Vec<Shot>,
     /// The log joined (its name in `logs/game/`).
@@ -384,8 +409,40 @@ pub fn files(r: &Report, logs: &Path) -> Result<Vec<File>, String> {
     Ok(out)
 }
 
+/// What the bot reads to pick the forum tags, beside the texts the player can change.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Machine {
+    /// `ie1`, `ie2-firestorm` or `ie2-blizzard`.
+    pub game_id: &'static str,
+    /// The cartridge's game code (BEEF, BEBP, YEEI…).
+    pub region: &'static str,
+    /// The language of the cartridge's text (fr, en, it, ja).
+    pub language: &'static str,
+    /// `windows`, `linux` or `macos`.
+    pub os: &'static str,
+    pub diagnostic: bool,
+}
+
+/// The machine fields of a version.
+pub fn machine_of(v: &crate::cartridge::Version, diagnostic: bool) -> Machine {
+    let game_id = if v.game == "ie1" {
+        "ie1"
+    } else if v.stem.starts_with("ie2blizzard") {
+        "ie2-blizzard"
+    } else {
+        "ie2-firestorm"
+    };
+    Machine { game_id, region: v.code, language: v.languages.first().copied().unwrap_or(""), os: std::env::consts::OS, diagnostic }
+}
+
+/// The machine fields of a report: its version (else the one played), the diagnostic mode.
+fn machine(r: &Report, data: &Path) -> Machine {
+    let v = r.game_code.as_deref().and_then(crate::cartridge::version_of).unwrap_or_else(crate::game::version);
+    machine_of(v, crate::settings::load(data).launcher.diagnostic)
+}
+
 /// The text fields, in the bot's names; long texts are cut (Discord's limits).
-fn fields(r: &Report) -> Vec<(&'static str, String)> {
+fn fields(r: &Report, m: &Machine) -> Vec<(&'static str, String)> {
     let cut = |s: &str, n: usize| s.trim().chars().take(n).collect::<String>();
     let mut out = vec![
         ("title", cut(&r.title, 100)),
@@ -397,6 +454,10 @@ fn fields(r: &Report) -> Vec<(&'static str, String)> {
     ];
     if let Some(u) = r.discord_user.as_deref().map(|u| cut(u, 40)).filter(|u| !u.is_empty()) {
         out.push(("discord_user", u));
+    }
+    out.extend([("game_id", m.game_id.to_string()), ("region", m.region.to_string()), ("language", m.language.to_string()), ("os", m.os.to_string())]);
+    if m.diagnostic {
+        out.push(("diagnostic", "1".into()));
     }
     out
 }
@@ -410,104 +471,6 @@ fn multipart(fields: &[(&str, String)], files: &[File]) -> (Vec<u8>, String) {
     }
     for f in files {
         let _ = write!(body, "--{boundary}\r\nContent-Disposition: form-data; name=\"files[]\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n", f.name, f.mime);
-        body.extend_from_slice(&f.bytes);
-        body.extend_from_slice(b"\r\n");
-    }
-    let _ = write!(body, "--{boundary}--\r\n");
-    (body, boundary)
-}
-
-// ---------- a Discord webhook (the Bugs forum channel) ----------
-
-/// The address is a Discord webhook (otherwise the bot's address).
-pub fn is_webhook(url: &str) -> bool {
-    ["https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/", "https://canary.discord.com/api/webhooks/", "https://ptb.discord.com/api/webhooks/"]
-        .iter()
-        .any(|p| url.starts_with(p))
-}
-
-/// The text with no mention that pings: @everyone, @here and `<@…>` get a zero-width space.
-pub fn no_mentions(text: &str) -> String {
-    text.replace("@everyone", "@\u{200B}everyone").replace("@here", "@\u{200B}here").replace("<@", "<\u{200B}@")
-}
-
-/// The forum tags' ids of `IE_REPORT_TAGS` (digits only, others ignored).
-fn tags(list: Option<&str>) -> Vec<String> {
-    list.unwrap_or("").split(',').map(str::trim).filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit())).map(String::from).take(5).collect()
-}
-
-/// The first 8 hex digits of the install id's SHA-256: the reports of one install can be told
-/// apart without the id itself.
-fn install_tag(id: &str) -> String {
-    use sha2::{Digest, Sha256};
-    Sha256::digest(id.as_bytes()).iter().take(4).map(|b| format!("{b:02x}")).collect()
-}
-
-/// The files that fit in one webhook message: the log cut to its last 2 MB, then the largest
-/// screenshots left out until the whole fits. Returns how many screenshots were left out.
-fn fit_webhook(mut files: Vec<File>) -> (Vec<File>, usize) {
-    for f in files.iter_mut().filter(|f| f.mime == "text/plain") {
-        let (end, cut) = tail(&f.bytes, WEBHOOK_LOG_BYTES);
-        if cut {
-            f.bytes = end.to_vec();
-        }
-    }
-    let mut dropped = 0;
-    while files.iter().map(|f| f.bytes.len()).sum::<usize>() > WEBHOOK_FILES_BYTES {
-        let Some(i) = files.iter().enumerate().filter(|(_, f)| f.mime != "text/plain").max_by_key(|(_, f)| f.bytes.len()).map(|(i, _)| i) else { break };
-        files.remove(i);
-        dropped += 1;
-    }
-    (files, dropped)
-}
-
-/// The webhook's `payload_json`: a new post of the forum named `[game] title`, one embed with the
-/// report, no mention allowed, the forum tags of `IE_REPORT_TAGS`.
-pub fn webhook_payload(r: &Report, install: &str, dropped: usize, tag_list: Option<&str>) -> serde_json::Value {
-    let cut = |s: &str, n: usize| no_mentions(&s.trim().chars().take(n).collect::<String>());
-    let or_dash = |s: String| if s.is_empty() { "-".to_string() } else { s };
-    let mut thread = format!("[{}] {}", r.game.trim(), r.title.trim());
-    if thread.chars().count() > 100 {
-        thread = thread.chars().take(99).collect::<String>() + "…";
-    }
-    let mut description = cut(&r.description, 3800);
-    if dropped > 0 {
-        description.push_str(&format!("\n\n*{dropped} screenshot(s) left out: the message was over 10 MB.*"));
-    }
-    let field = |name: &str, value: String, inline: bool| serde_json::json!({ "name": name, "value": or_dash(value), "inline": inline });
-    let discord = r.discord_user.as_deref().map(|u| cut(u, 40)).filter(|u| !u.is_empty()).map(|u| format!("{u} (not verified)")).unwrap_or_default();
-    let mut payload = serde_json::json!({
-        "thread_name": no_mentions(&thread),
-        "embeds": [{
-            "title": cut(&r.title, 250),
-            "description": or_dash(description),
-            "color": 0x3ad0ff,
-            "fields": [
-                field("Game", cut(&r.game, 200), true),
-                field("Game version", cut(&r.game_version, 200), true),
-                field("Launcher", cut(&r.launcher_version, 40), true),
-                field("Platform", cut(&r.platform, 200), true),
-                field("Discord", discord, true),
-                field("Install", install_tag(install), true),
-            ],
-            "footer": { "text": "Sent from the IE Recomp launcher" },
-        }],
-        "allowed_mentions": { "parse": [] },
-    });
-    let tags = tags(tag_list);
-    if !tags.is_empty() {
-        payload["applied_tags"] = tags.into();
-    }
-    payload
-}
-
-/// A multipart body for a webhook: `payload_json`, then the files as `files[0]`, `files[1]`…
-fn webhook_body(payload: &serde_json::Value, files: &[File]) -> (Vec<u8>, String) {
-    let boundary = format!("----ie-recomp-{}", random_id());
-    let mut body = Vec::new();
-    let _ = write!(body, "--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n{payload}\r\n");
-    for (i, f) in files.iter().enumerate() {
-        let _ = write!(body, "--{boundary}\r\nContent-Disposition: form-data; name=\"files[{i}]\"; filename=\"{}\"\r\nContent-Type: {}\r\n\r\n", f.name, f.mime);
         body.extend_from_slice(&f.bytes);
         body.extend_from_slice(b"\r\n");
     }
@@ -531,15 +494,15 @@ fn now_secs() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()
 }
 
-/// Sends the report: to the Discord webhook of the Bugs forum, or to the bot (`{url}/report`).
-/// At most 3 reports in 10 minutes and 10 a day from one install.
+/// Sends the report to the bot (`{url}/report`). At most 3 reports in 10 minutes and 10 a day
+/// from one install; a Discord webhook is refused.
 pub fn send(r: &Report, data: &Path, url: Option<&str>) -> Result<(), String> {
-    let url = url.map(|u| u.trim().trim_end_matches('/')).filter(|u| !u.is_empty()).ok_or_else(|| fail("report.notConfigured"))?;
+    let url = url.map(|u| u.trim().trim_end_matches('/')).filter(|u| !u.is_empty() && !is_webhook(u)).ok_or_else(|| fail("report.notConfigured"))?;
     let now = now_secs();
     let mut conf = crate::settings::load(data);
     conf.reports_sent.retain(|&t| t + 86_400 > now && t <= now);
     check_rate(&conf.reports_sent, now)?;
-    let result = if is_webhook(url) { send_webhook(r, data, url) } else { send_bot(r, data, url) };
+    let result = send_bot(r, data, url);
     if result.is_ok() {
         let mut conf = crate::settings::load(data);
         conf.reports_sent.retain(|&t| t + 86_400 > now && t <= now);
@@ -569,33 +532,11 @@ fn status_error(status: reqwest::StatusCode) -> Result<(), String> {
     }
 }
 
-/// A new post in the Bugs forum, through its webhook (`?wait=true`: Discord answers with the
-/// message, whose `channel_id` is the new post's).
-fn send_webhook(r: &Report, data: &Path, url: &str) -> Result<(), String> {
-    let (files, dropped) = fit_webhook(files(r, &logs_dir(data))?);
-    let payload = webhook_payload(r, &install_id(data), dropped, REPORT_TAGS);
-    let (body, boundary) = webhook_body(&payload, &files);
-    let sep = if url.contains('?') { '&' } else { '?' };
-    let answer = client()?
-        .post(format!("{url}{sep}wait=true"))
-        .header("Content-Type", format!("multipart/form-data; boundary={boundary}"))
-        .body(body)
-        .send()
-        .map_err(|e| fail("report.network").detail(e))?;
-    status_error(answer.status())
-}
-
 /// The project's bot (`{url}/report`).
 fn send_bot(r: &Report, data: &Path, url: &str) -> Result<(), String> {
     let files = files(r, &logs_dir(data))?;
-    let (body, boundary) = multipart(&fields(r), &files);
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(concat!("IE-Recomp-launcher/", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(120))
-        .build()
-        .map_err(|e| fail("report.network").detail(e))?;
-    let answer = client
+    let (body, boundary) = multipart(&fields(r, &machine(r, data)), &files);
+    let answer = client()?
         .post(format!("{url}/report"))
         .header("Content-Type", format!("multipart/form-data; boundary={boundary}"))
         .header("X-Install-Id", install_id(data))
@@ -609,7 +550,7 @@ fn send_bot(r: &Report, data: &Path, url: &str) -> Result<(), String> {
 pub fn save_zip(r: &Report, data: &Path, to: &Path) -> Result<(), String> {
     let files = files(r, &logs_dir(data))?;
     let mut json = serde_json::Map::new();
-    for (k, v) in fields(r) {
+    for (k, v) in fields(r, &machine(r, data)) {
         json.insert(k.into(), v.into());
     }
     json.insert("files".into(), files.iter().map(|f| f.name.clone()).collect::<Vec<_>>().into());
@@ -646,6 +587,7 @@ mod tests {
             launcher_version: "0.1.31".into(),
             platform: "Linux x86_64".into(),
             discord_user: Some(" mark ".into()),
+            game_code: None,
             shots: vec![],
             log: None,
         }
@@ -733,52 +675,32 @@ mod tests {
 
     #[test]
     fn form_body() {
-        let (body, boundary) = multipart(&fields(&report()), &[File { name: "a.png".into(), mime: "image/png", bytes: vec![1, 2] }]);
+        let m = Machine { game_id: "ie2-blizzard", region: "BEBP", language: "en", os: "windows", diagnostic: true };
+        let (body, boundary) = multipart(&fields(&report(), &m), &[File { name: "a.png".into(), mime: "image/png", bytes: vec![1, 2] }]);
         let text = String::from_utf8_lossy(&body);
         assert!(text.contains("name=\"discord_user\"\r\n\r\nmark\r\n"));
         assert!(text.contains("name=\"files[]\"; filename=\"a.png\"\r\nContent-Type: image/png\r\n\r\n\u{1}\u{2}\r\n"));
         assert!(text.ends_with(&format!("--{boundary}--\r\n")));
+        for (k, v) in [("game_id", "ie2-blizzard"), ("region", "BEBP"), ("language", "en"), ("os", "windows"), ("diagnostic", "1")] {
+            assert!(text.contains(&format!("name=\"{k}\"\r\n\r\n{v}\r\n")), "{k}");
+        }
+        assert!(!String::from_utf8_lossy(&multipart(&fields(&report(), &Machine { diagnostic: false, ..m }), &[]).0).contains("diagnostic"));
         assert!(send(&report(), &temp("unset"), None).unwrap_err().contains("report.notConfigured"));
+        // A Discord webhook is refused, whatever its form.
+        for url in ["https://discord.com/api/webhooks/1/abc", "https://discordapp.com/api/webhooks/1/abc", "https://ptb.discord.com/api/v10/webhooks/1/x"] {
+            assert!(is_webhook(url), "{url}");
+            assert!(send(&report(), &temp("hook"), Some(url)).unwrap_err().contains("report.notConfigured"));
+        }
+        assert!(!is_webhook("https://bot.example.org"));
     }
 
     #[test]
-    fn webhook() {
-        assert!(is_webhook("https://discord.com/api/webhooks/1/abc") && is_webhook("https://discordapp.com/api/webhooks/1/abc"));
-        assert!(!is_webhook("https://bot.example.org") && !is_webhook("http://discord.com/api/webhooks/1/abc"));
-        let mut r = report();
-        r.title = "Freeze @everyone <@123> @here".into();
-        r.description = "x".repeat(5000);
-        let p = webhook_payload(&r, "0123456789abcdef0123456789abcdef", 1, Some(" 111, abc, 222 ,"));
-        let thread = p["thread_name"].as_str().unwrap();
-        assert!(thread.starts_with("[IE2 Fire] Freeze @\u{200B}everyone <\u{200B}@123> @\u{200B}here"), "{thread}");
-        assert!(thread.chars().count() <= 100);
-        assert_eq!(p["allowed_mentions"]["parse"], serde_json::json!([]));
-        assert_eq!(p["applied_tags"], serde_json::json!(["111", "222"]));
-        let e = &p["embeds"][0];
-        let desc = e["description"].as_str().unwrap();
-        assert!(desc.chars().count() <= 4096 && desc.contains("1 screenshot(s) left out"));
-        let field = |n: &str| e["fields"].as_array().unwrap().iter().find(|f| f["name"] == n).unwrap()["value"].as_str().unwrap().to_string();
-        assert_eq!(field("Discord"), "mark (not verified)");
-        assert_eq!(field("Install"), install_tag("0123456789abcdef0123456789abcdef"));
-        assert_eq!(field("Install").len(), 8);
-        assert!(webhook_payload(&report(), "id", 0, Some("")).get("applied_tags").is_none());
-        let long = Report { title: "t".repeat(300), ..report() };
-        assert_eq!(webhook_payload(&long, "id", 0, None)["thread_name"].as_str().unwrap().chars().count(), 100);
-        // The files: `files[0]`, `files[1]`…, after payload_json.
-        let (body, _) = webhook_body(&p, &[File { name: "a.png".into(), mime: "image/png", bytes: vec![1] }, File { name: "b.log".into(), mime: "text/plain", bytes: vec![2] }]);
-        let text = String::from_utf8_lossy(&body);
-        assert!(text.contains("name=\"payload_json\"") && text.contains("name=\"files[0]\"; filename=\"a.png\"") && text.contains("name=\"files[1]\"; filename=\"b.log\""));
-    }
-
-    #[test]
-    fn webhook_size() {
-        let shot = |n: usize| File { name: format!("{n}.png"), mime: "image/png", bytes: vec![0; n * 1024 * 1024] };
-        let log = File { name: "x.log".into(), mime: "text/plain", bytes: b"line\n".repeat(1024 * 1024) };
-        let (files, dropped) = fit_webhook(vec![shot(4), shot(3), shot(2), log]);
-        assert_eq!(dropped, 1);
-        assert_eq!(files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["3.png", "2.png", "x.log"]);
-        assert!(files[2].bytes.len() <= WEBHOOK_LOG_BYTES);
-        assert!(files.iter().map(|f| f.bytes.len()).sum::<usize>() <= WEBHOOK_FILES_BYTES);
+    fn machine_fields() {
+        let v = |code| machine_of(crate::cartridge::version_of(code).unwrap(), false);
+        assert_eq!((v("BEEF").game_id, v("BEEF").region, v("BEEF").language), ("ie2-firestorm", "BEEF", "fr"));
+        assert_eq!((v("BEBP").game_id, v("BEBP").language), ("ie2-blizzard", "en"));
+        assert_eq!((v("YEEI").game_id, v("YEEI").language), ("ie1", "it"));
+        assert!(["windows", "linux", "macos"].contains(&v("BEEF").os));
     }
 
     #[test]

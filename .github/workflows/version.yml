@@ -22,13 +22,11 @@ on:
 permissions:
   contents: write
 
-# Where the « Report a bug » form sends (src-tauri/src/report.rs, read at build time): the
-# webhook of the Discord Bugs forum channel (the repository secret IE_REPORT_URL), else the bot's
-# address (the variable IE_REPORT_URL); IE_REPORT_TAGS: the forum tags' ids, comma separated.
-# Unset, the launcher only saves reports as a .zip.
+# The project's bot for the « Report a bug » form (src-tauri/src/report.rs, read at build time):
+# its public base address, the repository variable IE_REPORT_URL (not a secret; a Discord
+# webhook is refused by the build). Unset, the launcher only saves reports as a .zip.
 env:
-  IE_REPORT_URL: ${{ secrets.IE_REPORT_URL || vars.IE_REPORT_URL }}
-  IE_REPORT_TAGS: ${{ vars.IE_REPORT_TAGS }}
+  IE_REPORT_URL: ${{ vars.IE_REPORT_URL }}
 
 jobs:
   windows:
