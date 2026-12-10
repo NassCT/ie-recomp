@@ -59,7 +59,7 @@
 </p>
 
 > [!NOTE]
-> **Limiti.** Il 3D è disegnato dal processore: oltre 720p (×4) servono più core, quindi abbassalo per primo se il gioco rallenta. SMAA, FXAA e FSR 1 richiedono Vulkan o Direct3D 12 (il renderer Auto ne sceglie uno quando può). Il 3D panoramico è sperimentale: si allarga solo il 3D, il 2D (menu, testo, la mappa) resta in 4:3, e ciò che il gioco non disegna fuori dalla sua vista 4:3 (personaggi, pezzi di scenario) manca ai lati. Dettagli: [guida del giocatore](../player-guide.it.md#limmagine).
+> **Limiti.** Il 3D è disegnato dal processore: oltre 1024 × 768 (×4) servono più core, quindi abbassalo per primo se il gioco rallenta. SMAA, FXAA e FSR 1 richiedono Vulkan o Direct3D 12 (il renderer Auto ne sceglie uno quando può). Il 3D panoramico è sperimentale: si allarga solo il 3D, il 2D (menu, testo, la mappa) resta in 4:3, e ciò che il gioco non disegna fuori dalla sua vista 4:3 (personaggi, pezzi di scenario) manca ai lati. Dettagli: [guida del giocatore](../player-guide.it.md#limmagine).
 
 ## Come giocare
 

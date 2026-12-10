@@ -13,6 +13,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Italiano e giapponese**: il launcher parla ora anche italiano e giapponese, e si avvia nella lingua del tuo sistema quando è inglese, francese, italiano o giapponese.
 
 ### Modifiche
+- **La risoluzione 3D per dimensione**: le scelte indicano ora la dimensione di ogni schermo, da DS originale (256 × 192) a 2560 × 1920, con il multiplo in piccolo, invece di nomi come 720p che per i video significano altro.
 - **Editor solo sulle cartucce verificate**: l’editor dei salvataggi e l’editor modificano le cartucce francesi; per le altre regioni mostrano i dati in sola lettura finché il loro formato non è verificato.
 
 ## 0.1.30

@@ -62,7 +62,7 @@ L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions,
 
 Dans le launcher (Réglages › Affichage, pris en compte au prochain lancement) ou dans le menu pause (Échap pendant la partie, page Affichage, appliqué tout de suite) : les deux montrent les mêmes réglages, chacun avec une phrase qui dit ce qu'il fait.
 
-- **Résolution 3D** : nommée d'après la hauteur d'écran qu'elle atteint : DS d'origine (×1), 360p (×2, par défaut), 480p, 720p (×4), 1080p (×6), 1440p (×8), Presque 4K (×10). Choisis la hauteur de ton écran pour l'image la plus nette ; au-delà de 720p, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
+- **Résolution 3D** : nommée par la taille de chaque écran : DS d'origine (256 × 192, ×1), puis 512 × 384 (×2, par défaut), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) et 2560 × 1920 (×10). Plus c'est haut, plus c'est net ; au-delà de 1024 × 768, il faut un processeur à plusieurs cœurs. **Si le jeu ralentit, baisse-la d'abord.**
 - **3D à 60 i/s** (images intermédiaires, prototype) : la 3D bouge à 60 images par seconde au lieu de 30, avec une image de retard. Seulement au-dessus de DS d'origine.
 - **Lissage des textures** : adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Seulement au-dessus de DS d'origine.
 - **Écran large** : Désactivé, 16:9 ou 21:9. Activé, la fenêtre est large : un écran en grand, l'autre en petit par-dessus, et la 3D élargie pour la remplir (expérimental, voir les limites plus bas). Déplace le petit écran avec le bouton droit de la souris et change sa taille avec la molette. La souris touche tout l'écran du bas élargi.

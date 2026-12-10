@@ -62,7 +62,7 @@ The Gallery tab shows your screenshots (F12 in the game). With several versions,
 
 In the launcher (Settings › Display, used at the next start) or in the pause menu (Esc during the game, Display page, applied at once): both show the same settings, each with one sentence that says what it does.
 
-- **3D resolution**: named after the screen height it reaches: DS original (×1), 360p (×2, default), 480p, 720p (×4), 1080p (×6), 1440p (×8), Near 4K (×10). Pick your screen's height for the sharpest picture; above 720p it needs a processor with several cores. **If the game slows down, lower it first.**
+- **3D resolution**: named by the size it draws each screen at: DS original (256 × 192, ×1), then 512 × 384 (×2, default), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) and 2560 × 1920 (×10). Higher is sharper; above 1024 × 768 it needs a processor with several cores. **If the game slows down, lower it first.**
 - **3D at 60 fps** (in-between frames, prototype): the 3D moves at 60 frames per second instead of 30, one frame later. Only above DS original.
 - **Texture smoothing**: blends the pixels of the pictures on the 3D, which the DS did not do. Only above DS original.
 - **Widescreen**: Off, 16:9 or 21:9. On, the window is wide: one screen large, the other small over it, and the 3D widened to fill it (experimental, see the limits below). Drag the small screen with the right mouse button, resize it with the wheel. The mouse touches the whole widened bottom screen.

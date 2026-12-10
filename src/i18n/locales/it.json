@@ -570,9 +570,8 @@
     },
     "resolution3d": {
       "name": "Risoluzione 3D",
-      "desc": "Quanto è dettagliato il 3D: scegli l’altezza del tuo schermo per l’immagine più nitida. Oltre 720p serve un processore con più core.",
-      "ds": "DS originale",
-      "near4k": "Quasi 4K"
+      "desc": "Quanto è dettagliato il 3D. «DS originale» lo disegna alla dimensione del DS, 256 × 192 per schermo; le altre scelte moltiplicano questa dimensione per il numero piccolo. Oltre 1024 × 768 serve un processore con più core.",
+      "ds": "DS originale"
     },
     "filter": {
       "name": "Filtro dello schermo",

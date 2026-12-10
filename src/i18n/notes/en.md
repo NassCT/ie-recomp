@@ -15,6 +15,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Italian and Japanese**: the launcher now speaks Italian and Japanese too, and starts in your system's language when it is English, French, Italian or Japanese.
 
 ### Changed
+- **3D resolution by its size**: the choices now say the size each screen is drawn at, from DS original (256 × 192) to 2560 × 1920, with the multiple in small text, instead of names like 720p that meant something else for videos.
 - **Editors on checked cartridges only**: the save editor and the editor change the French cartridges; for the other regions they show the data read only until their layout is checked.
 
 ## 0.1.30

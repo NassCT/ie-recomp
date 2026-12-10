@@ -801,5 +801,6 @@ i.art { display: block; font-style: normal; }
 .game-info li { margin: 2px 0; }
 /* Settings > Display: a setting without effect now, and the multiple beside a 3D resolution. */
 .opt.dim .tx { opacity: .55; }
+.opt.wide { flex-direction: column; align-items: stretch; gap: 8px; } .opt.wide .seg { justify-content: flex-start; flex-wrap: wrap; }
 .sk em.times { font-style: normal; font-size: 10px; opacity: .65; margin-left: 4px; letter-spacing: .2px; }
 .opts .seg { flex-wrap: wrap; justify-content: flex-end; }

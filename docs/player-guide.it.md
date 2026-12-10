@@ -64,7 +64,7 @@ La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, 
 
 Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di pausa (Esc durante il gioco, pagina Schermo, applicate subito): entrambi mostrano le stesse impostazioni, ognuna con una frase che dice cosa fa.
 
-- **Risoluzione 3D**: prende il nome dall’altezza di schermo che raggiunge: DS originale (×1), 360p (×2, predefinita), 480p, 720p (×4), 1080p (×6), 1440p (×8), Quasi 4K (×10). Scegli l’altezza del tuo schermo per l’immagine più nitida; oltre 720p serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
+- **Risoluzione 3D**: prende il nome dalla dimensione di ogni schermo: DS originale (256 × 192, ×1), poi 512 × 384 (×2, predefinita), 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) e 2560 × 1920 (×10). Più è alta, più è nitida; oltre 1024 × 768 serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
 - **3D a 60 fps** (fotogrammi intermedi, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo sopra DS originale.
 - **Texture levigate**: ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Solo sopra DS originale.
 - **Schermo panoramico**: Disattivato, 16:9 o 21:9. Attivo, la finestra è larga: uno schermo grande, l'altro piccolo sopra, e il 3D allargato per riempirla (sperimentale, vedi i limiti più sotto). Sposta lo schermo piccolo con il tasto destro del mouse e cambiane la dimensione con la rotellina. Il mouse tocca tutto lo schermo inferiore allargato.

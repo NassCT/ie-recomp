@@ -570,9 +570,8 @@
     },
     "resolution3d": {
       "name": "3D resolution",
-      "desc": "How detailed the 3D is: pick your screen's height for the sharpest picture. Above 720p it needs a processor with several cores.",
-      "ds": "DS original",
-      "near4k": "Near 4K"
+      "desc": "How detailed the 3D is. DS original draws it at the DS's own size, 256 × 192 per screen; every other choice is that size times the small number. Above 1024 × 768 it needs a processor with several cores.",
+      "ds": "DS original"
     },
     "filter": {
       "name": "Screen filter",

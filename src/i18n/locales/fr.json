@@ -570,9 +570,8 @@
     },
     "resolution3d": {
       "name": "Résolution 3D",
-      "desc": "Le niveau de détail de la 3D : choisis la hauteur de ton écran pour l’image la plus nette. Au-delà de 720p, il faut un processeur à plusieurs cœurs.",
-      "ds": "DS d’origine",
-      "near4k": "Presque 4K"
+      "desc": "Le niveau de détail de la 3D. « DS d’origine » la dessine à la taille de la DS, 256 × 192 par écran ; les autres choix multiplient cette taille par le petit nombre. Au-delà de 1024 × 768, il faut un processeur à plusieurs cœurs.",
+      "ds": "DS d’origine"
     },
     "filter": {
       "name": "Filtre d’écran",

@@ -24,9 +24,11 @@ const sections: [string, FilledName][] = [
 ];
 
 /** A setting: its name, one plain sentence (`desc` replaces settings.<k>.desc), its control. */
-function Opt({ k, desc, dim, children }: { k: string; desc?: string; dim?: boolean; children: ReactNode }) {
+/** A setting: its name and help sentence, then its control beside them, or under them when `wide`
+ *  (a row of many choices, as the 3D resolution's sizes). */
+function Opt({ k, desc, dim, wide, children }: { k: string; desc?: string; dim?: boolean; wide?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
-  return <div className={`opt${dim ? " dim" : ""}`}><div className="tx"><b>{t(`settings.${k}.name`)}</b><small>{desc ?? t(`settings.${k}.desc`)}</small></div>{children}</div>;
+  return <div className={`opt${dim ? " dim" : ""}${wide ? " wide" : ""}`}><div className="tx"><b>{t(`settings.${k}.name`)}</b><small>{desc ?? t(`settings.${k}.desc`)}</small></div>{children}</div>;
 }
 function Seg({ items, value, onChange, disabled }: { items: ReactNode[]; value: number; onChange: (i: number) => void; disabled?: boolean }) {
   return <div className="seg">{items.map((label, i) => <Sk key={i} size="sm" on={i === value} disabled={disabled} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
@@ -86,7 +88,7 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
         <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>
       </>}
       <div className="vt binder-vt">{t("settings.display.picture")}</div>
-      <Opt k="resolution3d"><Pick values={scales.map((s) => String(s.n))} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")}
+      <Opt k="resolution3d" wide><Pick values={scales.map((s) => String(s.n))} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")}
         labels={scales.map((s) => <>{s.key ? t(s.name) : s.name}<em className="times">×{s.n}</em></>)} /></Opt>
       <Opt k="filter" dim={fsr} desc={fsr ? t("settings.filter.fsr") : undefined}><Pick values={["nearest", "linear", "sharp", "lcd"]} disabled={fsr}
         labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.filter.choices.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
