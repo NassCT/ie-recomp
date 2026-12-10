@@ -110,6 +110,17 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
     });
   };
   if (!st) return null;
+  // Installed by a game catalog: it brings the updates, the launcher checks nothing.
+  if (st.managed != null) return (
+    <>
+      <div className="opt"><div className="tx"><b>{st.managed ? t("settings.updates.managedBy", { name: st.managed }) : t("settings.updates.managed")}</b>
+        <small>{t("settings.updates.managedHint")}</small></div></div>
+      {(["launcher", "kit"] as const).map((k) => (
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}</b>
+          <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
+      ))}
+    </>
+  );
   const line = (k: "launcher" | "kit") => {
     const v = st[k];
     return (

@@ -4,6 +4,8 @@
 pub mod art;
 pub mod backups;
 pub mod cartridge;
+pub mod catalog;
+pub mod cli;
 pub mod editor;
 pub mod error;
 pub mod game;
@@ -328,7 +330,7 @@ fn kit_mods() -> PathBuf {
 }
 
 /// Puts the kit's mods in mods/ (enabled the first time); a failure does not stop the launcher.
-fn sync_builtin_mods() {
+pub(crate) fn sync_builtin_mods() {
     let d = dirs();
     let mut conf = settings::load(&d.data);
     match mods::sync_builtin(&d.data, &kit_mods(), &mut conf.builtin_mods_seen) {
@@ -627,6 +629,8 @@ struct UpdateStatus {
     launcher: Versions,
     kit: Versions,
     error: Option<String>,
+    /// Installed by a game catalog (catalog.rs): its name, or "" when it does not say it.
+    managed: Option<String>,
 }
 
 /// The installed versions and the latest published ones (a single request to GitHub, no account).
@@ -637,6 +641,10 @@ async fn update_status() -> UpdateStatus {
         let mut st = UpdateStatus::default();
         st.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
         st.kit.current = prepare::Sdk::open(prepare::sdk_dir(&d)).map(|s| s.version);
+        if let Some(by) = catalog::managed_by() {
+            st.managed = Some(by.to_string());
+            return st;
+        }
         match updates::releases() {
             Ok(list) => {
                 for (v, kind) in [(&mut st.kit, updates::Kind::Kit), (&mut st.launcher, updates::Kind::Launcher)] {
@@ -787,9 +795,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // The window (tauri.conf.json, "create": false): the development launcher's web view
-            // keeps its data apart from the installed one's (paths.rs).
+            // keeps its data apart from the installed one's (paths.rs), and a catalog's in its
+            // data folder (catalog.rs).
             let mut window = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
-            if paths::dev_mode() {
+            if paths::dev_mode() || catalog::managed() {
                 window = window.data_directory(dirs().webview());
             } else if let Some(line) = dirs::data_local_dir().and_then(|l| paths::remove_old_webview(&l)) {
                 paths::startup_log(&dirs(), &line);

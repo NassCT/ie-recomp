@@ -353,7 +353,10 @@
       "checking": "Vérification…",
       "checked": "Vérifié à {{time}}",
       "devKit": "Kit de dev {{version}}",
-      "devKitHint": "Installé depuis IE_RECOMP_DEV_KIT : le kit n’est pas mis à jour depuis GitHub"
+      "devKitHint": "Installé depuis IE_RECOMP_DEV_KIT : le kit n’est pas mis à jour depuis GitHub",
+      "managed": "Géré par votre lanceur de jeux",
+      "managedBy": "Géré par {{name}}",
+      "managedHint": "Installé depuis Quiver Launcher ou RecompLauncher : les mises à jour viennent de lui, et tout est rangé dans son dossier de données."
     },
     "language": {
       "name": "Langue",
@@ -900,6 +903,7 @@
       "installerFailed": "L’installateur ne démarre pas : {{detail}}",
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
       "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}",
+      "managed": "Cette copie est mise à jour par le lanceur de jeux qui l'a installée",
       "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
       "devKitMissing": "Le kit de développement est introuvable : {{path}}",
       "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}"

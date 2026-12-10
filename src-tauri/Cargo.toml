@@ -31,6 +31,7 @@ png = "0.17"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
 
-# Discord presence (discord.rs): is a message waiting on the pipe.
+# Discord presence (discord.rs): is a message waiting on the pipe. The console of `--prepare`
+# started from a terminal (cli.rs).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Pipes", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_Security"] }

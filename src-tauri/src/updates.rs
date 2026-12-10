@@ -40,6 +40,12 @@ const KIT_PREFIX: &str = "IE-Recomp-Game-Kit-";
 const OS_NAME: &str = if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" };
 pub const OS: &str = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" };
 
+/// Installed by a game catalog (catalog.rs): it brings every release itself, so the launcher
+/// neither asks GitHub nor downloads anything.
+fn managed() -> Result<(), String> {
+    if crate::catalog::managed() { Err(fail("updates.managed").into()) } else { Ok(()) }
+}
+
 // ---------- releases ----------
 
 #[derive(Debug, Deserialize, Clone)]
@@ -164,6 +170,7 @@ fn net_error(e: reqwest::Error) -> String {
 
 /// The published releases (no drafts or pre-releases), most recent first.
 pub fn releases() -> Result<Vec<Release>, String> {
+    managed()?;
     let r = client()?
         .get(format!("{API}/repos/{RELEASES}/releases?per_page=100"))
         .header("Accept", "application/vnd.github+json")
@@ -435,6 +442,7 @@ pub struct Step {
 
 /// Downloads and installs the latest kit; returns its version.
 pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String> {
+    managed()?;
     if dev_kit_source().is_some() {
         return Err(fail("updates.devKit").into());
     }
@@ -467,6 +475,7 @@ pub enum Placed {
 /// otherwise the file replaces the old one: an open .exe cannot be written to, but it can be
 /// renamed.
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
+    managed()?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Launcher)?.ok_or(fail("updates.noLauncherRelease"))?;
     let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
