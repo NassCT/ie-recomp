@@ -35,4 +35,4 @@ Abbassa prima la risoluzione 3D (menu di pausa del gioco, Schermo): ×2 è il va
 Linux: il kit di gioco è pronto, e il launcher si può compilare dai sorgenti. macOS: più avanti.
 
 ### Come segnalo un bug?
-[Apri un ticket](https://github.com/NassCT/ie-recomp/issues/new) o chiedi su [Discord](https://discord.gg/f9UvJyygQt). Vedi [Contribuire](../CONTRIBUTING.md#report-a-bug) (in inglese) per cosa includere.
+[Apri un ticket](https://github.com/NassCT/ie-recomp/issues/new) o chiedi su [Discord](https://discord.gg/wWQhqh8KJU). Vedi [Contribuire](../CONTRIBUTING.md#report-a-bug) (in inglese) per cosa includere.

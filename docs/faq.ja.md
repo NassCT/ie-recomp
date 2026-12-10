@@ -35,4 +35,4 @@
 Linux: ゲームキットは対応済みで、ランチャーはソースからビルドできます。macOS: 今後対応予定です。
 
 ### バグはどう報告すればいいですか？
-[Issue を作成](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/f9UvJyygQt) で質問してください。含める内容は[貢献ガイド](../CONTRIBUTING.md#report-a-bug)（英語）を参照してください。
+[Issue を作成](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で質問してください。含める内容は[貢献ガイド](../CONTRIBUTING.md#report-a-bug)（英語）を参照してください。

@@ -21,14 +21,14 @@
   <img src="assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 and 11">
   <img src="assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, beta">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/virustotal-checked-394eff.svg" alt="VirusTotal: every release checked (links in the release notes)"></a>
-  <a href="https://discord.gg/f9UvJyygQt"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
+  <a href="https://discord.gg/wWQhqh8KJU"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Install with Decomp Buddy"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Download</b></a> ·
   <a href="#how-to-play">How to play</a> · <a href="docs/player-guide.md">Player guide</a> · <a href="docs/faq.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp/issues/new">Report a problem</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">Report a problem</a> · <a href="https://discord.gg/wWQhqh8KJU">Discord</a> ·
   <a href="https://github.com/NassCT/ie-recomp-engine">Engine source</a>
 </p>
 
@@ -221,7 +221,7 @@ IE-Recomp --help
 
 **Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet). **macOS**: 🔜 later.
 
-Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/f9UvJyygQt).
+Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/wWQhqh8KJU).
 
 ## How it works
 
@@ -275,7 +275,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## Help
 
-[Player guide](docs/player-guide.md) ([français](docs/player-guide.fr.md), [italiano](docs/player-guide.it.md), [日本語](docs/player-guide.ja.md)) · [FAQ](docs/faq.md) ([français](docs/faq.fr.md), [italiano](docs/faq.it.md), [日本語](docs/faq.ja.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Player guide](docs/player-guide.md) ([français](docs/player-guide.fr.md), [italiano](docs/player-guide.it.md), [日本語](docs/player-guide.ja.md)) · [FAQ](docs/faq.md) ([français](docs/faq.fr.md), [italiano](docs/faq.it.md), [日本語](docs/faq.ja.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>Where your files are</b></summary>
@@ -315,7 +315,7 @@ To uninstall (installer): Windows Settings, Apps, "Inazuma Eleven Recomp", Unins
   <a href="#support-ie-recomp"><img src="assets/badges/stripe-635bff.svg" alt="Donate with Stripe" height="40"></a>
 </p>
 
-No money? A ⭐ on this repository, a bug report or a translation helps just as much. Come and talk on **[Discord](https://discord.gg/f9UvJyygQt)**.
+No money? A ⭐ on this repository, a bug report or a translation helps just as much. Come and talk on **[Discord](https://discord.gg/wWQhqh8KJU)**.
 
 ## Credits
 

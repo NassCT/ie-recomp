@@ -91,7 +91,7 @@ export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | 
 
 /** Opens one of the project's pages in the browser (only known names). */
 export async function openLink(name: "discord" | "releases"): Promise<void> {
-  if (!inTauri) { window.open(name === "releases" ? "https://github.com/NassCT/ie-recomp/releases" : "https://discord.gg/f9UvJyygQt", "_blank"); return; }
+  if (!inTauri) { window.open(name === "releases" ? "https://github.com/NassCT/ie-recomp/releases" : "https://discord.gg/wWQhqh8KJU", "_blank"); return; }
   await invoke("open_link", { name });
 }
 

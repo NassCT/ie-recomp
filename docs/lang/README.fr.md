@@ -21,14 +21,14 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
   <img src="../../assets/badges/linux-appimage-beta-fr.svg" alt="Linux : AppImage, en bêta">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verifie-394eff.svg" alt="VirusTotal : chaque version vérifiée (liens dans les notes de version)"></a>
-  <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
+  <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installer avec Decomp Buddy"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
   <a href="#comment-jouer">Comment jouer</a> · <a href="../player-guide.fr.md">Guide du joueur</a> · <a href="../faq.fr.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> · <a href="https://discord.gg/wWQhqh8KJU">Discord</a> ·
   <a href="https://github.com/NassCT/ie-recomp-engine">Code du moteur</a>
 </p>
 
@@ -221,7 +221,7 @@ IE-Recomp --help
 
 **Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs). **macOS** : 🔜 plus tard.
 
-Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/f9UvJyygQt).
+Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/wWQhqh8KJU).
 
 ## Comment ça marche
 
@@ -275,7 +275,7 @@ npm run tauri build                # l'application complète (et son installateu
 
 ## Aide
 
-[Guide du joueur](../player-guide.fr.md) ([English](../player-guide.md), [italiano](../player-guide.it.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.fr.md) ([English](../faq.md), [italiano](../faq.it.md), [日本語](../faq.ja.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[Guide du joueur](../player-guide.fr.md) ([English](../player-guide.md), [italiano](../player-guide.it.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.fr.md) ([English](../faq.md), [italiano](../faq.it.md), [日本語](../faq.ja.md)) · [Commandes](../player-guide.fr.md#les-commandes) · [En cas de problème](../player-guide.fr.md#en-cas-de-problème) · [Développement](../development.md) · [Signaler un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>Où sont tes fichiers</b></summary>
@@ -315,7 +315,7 @@ Pour désinstaller (installateur) : Paramètres de Windows, Applications, « Ina
   <a href="#soutenir-ie-recomp"><img src="../../assets/badges/stripe-635bff.svg" alt="Faire un don avec Stripe" height="40"></a>
 </p>
 
-Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident tout autant. Viens discuter sur **[Discord](https://discord.gg/f9UvJyygQt)**.
+Pas d'argent ? Une ⭐ sur ce dépôt, un bug signalé ou une traduction aident tout autant. Viens discuter sur **[Discord](https://discord.gg/wWQhqh8KJU)**.
 
 ## Crédits
 

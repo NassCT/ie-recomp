@@ -29,7 +29,7 @@ use serde_json::{json, Value};
 const APP_ID: &str = "1579259552942260304";
 /// The big picture: the launcher's logo, from this public repository.
 /// The community server: the presence's first button, also opened from the launcher (`open_link`).
-pub const INVITE: &str = "https://discord.gg/f9UvJyygQt";
+pub const INVITE: &str = "https://discord.gg/wWQhqh8KJU";
 /// The latest release page, the presence's second button (not the .exe itself: Discord flags a
 /// direct download as dangerous).
 pub const DOWNLOAD: &str = "https://github.com/NassCT/ie-recomp/releases/latest";

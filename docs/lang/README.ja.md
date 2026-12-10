@@ -21,14 +21,14 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
   <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux：AppImage（ベータ）">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-ja-394eff.svg" alt="VirusTotal：リリースごとに検査済み（リンクはリリースノートに）"></a>
-  <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
+  <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Decomp Buddy でインストール"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>ダウンロード</b></a> ·
   <a href="#遊び方">遊び方</a> · <a href="../player-guide.ja.md">プレイヤーガイド</a> · <a href="../faq.ja.md">FAQ</a> ·
-  <a href="https://github.com/NassCT/ie-recomp/issues/new">問題を報告</a> · <a href="https://discord.gg/f9UvJyygQt">Discord</a> ·
+  <a href="https://github.com/NassCT/ie-recomp/issues/new">問題を報告</a> · <a href="https://discord.gg/wWQhqh8KJU">Discord</a> ·
   <a href="https://github.com/NassCT/ie-recomp-engine">エンジンのソースコード</a>
 </p>
 
@@ -223,7 +223,7 @@ IE-Recomp --help
 
 **Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません）。**macOS**: 🔜 今後。
 
-バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/f9UvJyygQt) で教えてください。
+バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 
 ## しくみ
 
@@ -277,7 +277,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## ヘルプ
 
-[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [困ったときは](../player-guide.ja.md#困ったときは) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/f9UvJyygQt)
+[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [困ったときは](../player-guide.ja.md#困ったときは) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>ファイルの保存場所</b></summary>
@@ -300,7 +300,7 @@ npm run tauri build                # the full application (and its installer on 
 
 **IE Recomp は無料で、空き時間に作られています。** 寄付はプロジェクトの継続と、シリーズのほかの作品を PC に届ける助けになります。リンクは[英語版](../../README.md#support-ie-recomp)にあります。
 
-お金をかけなくても、このリポジトリへの ⭐、バグ報告、翻訳も同じくらい助けになります。**[Discord](https://discord.gg/f9UvJyygQt)** にも気軽にどうぞ。
+お金をかけなくても、このリポジトリへの ⭐、バグ報告、翻訳も同じくらい助けになります。**[Discord](https://discord.gg/wWQhqh8KJU)** にも気軽にどうぞ。
 
 ## クレジット
 
