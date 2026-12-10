@@ -32,8 +32,8 @@ export const defaults: Record<Device, Record<Action, string>> = {
   gamepad: {
     A: "east", B: "south", X: "north", Y: "west", L: "leftshoulder", R: "rightshoulder", START: "start", SELECT: "back",
     UP: "dpup, lefty-", DOWN: "dpdown, lefty+", LEFT: "dpleft, leftx-", RIGHT: "dpright, leftx+", menu: "guide",
-    fast_forward: "righttrigger", fast_forward_toggle: "", turbo: "lefttrigger", turbo_toggle: "", screenshot: "", debug_dump: "",
-    fullscreen: "", save_state: "", load_state: "", state_slot_prev: "", state_slot_next: "", rewind: "", pause: "", swap_screens: "",
+    fast_forward: "righttrigger", fast_forward_toggle: "", turbo: "", turbo_toggle: "", screenshot: "", debug_dump: "",
+    fullscreen: "", save_state: "", load_state: "", state_slot_prev: "", state_slot_next: "", rewind: "lefttrigger", pause: "", swap_screens: "",
     touch: "leftstick", touch_tap: "rightstick",
   },
 };

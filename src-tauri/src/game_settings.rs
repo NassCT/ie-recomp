@@ -101,7 +101,7 @@ const ACTIONS: &[Action] = &[
     Action { key: "menu", keyboard: "Escape", gamepad: "guide", old_keyboard: "Escape" },
     Action { key: "fast_forward", keyboard: "Tab", gamepad: "righttrigger", old_keyboard: "Tab" },
     Action { key: "fast_forward_toggle", keyboard: "F2", gamepad: "", old_keyboard: "F2" },
-    Action { key: "turbo", keyboard: "F", gamepad: "lefttrigger", old_keyboard: "C" },
+    Action { key: "turbo", keyboard: "F", gamepad: "", old_keyboard: "C" },
     Action { key: "turbo_toggle", keyboard: "F3", gamepad: "", old_keyboard: "F3" },
     Action { key: "screenshot", keyboard: "F12", gamepad: "", old_keyboard: "F12" },
     Action { key: "debug_dump", keyboard: "F8", gamepad: "", old_keyboard: "F8" },
@@ -110,7 +110,7 @@ const ACTIONS: &[Action] = &[
     Action { key: "load_state", keyboard: "F9", gamepad: "", old_keyboard: "F9" },
     Action { key: "state_slot_prev", keyboard: "F6", gamepad: "", old_keyboard: "F6" },
     Action { key: "state_slot_next", keyboard: "F7", gamepad: "", old_keyboard: "F7" },
-    Action { key: "rewind", keyboard: "R", gamepad: "", old_keyboard: "R" },
+    Action { key: "rewind", keyboard: "R", gamepad: "lefttrigger", old_keyboard: "R" },
     Action { key: "pause", keyboard: "P", gamepad: "", old_keyboard: "P" },
     Action { key: "swap_screens", keyboard: "F4", gamepad: "", old_keyboard: "F4" },
     // The stylus at the controller's cursor: held down, or a short tap.
@@ -182,13 +182,20 @@ fn read_controls(text: &str, out: &mut BTreeMap<String, String>) {
         Some(_) => true,
         None => !old_file,
     };
+    // Engine 0.1.61: the left trigger moved from turbo to rewind; a file with the old pair shows
+    // the new one (the game rewrites it at its next start).
+    let old_pad = ini_get(text, "gamepad", "turbo").is_some_and(|v| v.trim().eq_ignore_ascii_case("lefttrigger"))
+        && ini_get(text, "gamepad", "rewind").map_or(true, |v| v.trim().is_empty());
     for a in ACTIONS {
         let mut key = ini_get(text, "keyboard", a.key).and_then(|v| binding_value("keyboard", &v)).unwrap_or_else(|| a.keyboard.to_string());
         if old_file && same_items(&key, a.old_keyboard) {
             key = a.keyboard.to_string();
         }
         out.insert(format!("keyboard.{}", a.key), key);
-        let pad = ini_get(text, "gamepad", a.key).and_then(|v| binding_value("gamepad", &v)).unwrap_or_else(|| a.gamepad.to_string());
+        let mut pad = ini_get(text, "gamepad", a.key).and_then(|v| binding_value("gamepad", &v)).unwrap_or_else(|| a.gamepad.to_string());
+        if old_pad && (a.key == "turbo" || a.key == "rewind") {
+            pad = a.gamepad.to_string();
+        }
         out.insert(format!("gamepad.{}", a.key), pad);
     }
     out.insert("keyboard.by_position".into(), by_position.to_string());
@@ -319,6 +326,20 @@ mod tests {
 
     fn one(id: &str, v: &str) -> BTreeMap<String, String> {
         BTreeMap::from([(id.to_string(), v.to_string())])
+    }
+
+    #[test]
+    fn left_trigger_moves_to_rewind() {
+        let fresh = read_text("");
+        assert_eq!(fresh["gamepad.turbo"], "");
+        assert_eq!(fresh["gamepad.rewind"], "lefttrigger");
+        assert_eq!(fresh["gamepad.fast_forward"], "righttrigger");
+        let old = read_text("[gamepad]\nturbo = lefttrigger\nrewind =\n");
+        assert_eq!(old["gamepad.turbo"], "");
+        assert_eq!(old["gamepad.rewind"], "lefttrigger");
+        let chosen = read_text("[gamepad]\nturbo = lefttrigger\nrewind = rightshoulder\n");
+        assert_eq!(chosen["gamepad.turbo"], "lefttrigger");
+        assert_eq!(chosen["gamepad.rewind"], "rightshoulder");
     }
 
     #[test]
