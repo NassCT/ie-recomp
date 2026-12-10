@@ -1,4 +1,13 @@
 <p align="center">
+  <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="対応ゲーム：イナズマイレブン2 ファイア / ブリザード（Firestorm / Blizzard、Tempête de Feu / Tempête de Glace）">
+  <img src="../../assets/badges/game-inazuma-eleven-preview.svg" alt="対応ゲーム（プレビュー）：イナズマイレブン">
+</p>
+<p align="center">
+  <img src="../../assets/badges/game-languages.svg" alt="カートリッジの言語：フランス語、英語、イタリア語">
+  <img src="../../assets/badges/interface-languages.svg" alt="インターフェースの言語：英語、フランス語、イタリア語、日本語">
+</p>
+
+<p align="center">
   <img src="../media/logo.png" alt="IE Recomp" width="140">
 </p>
 
@@ -10,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp をダウンロード"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
-  <img src="../../assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2 フランス版">
+  <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux：AppImage（ベータ）">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Decomp Buddy でインストール"></a>
 </p>

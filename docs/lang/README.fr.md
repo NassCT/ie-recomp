@@ -1,4 +1,13 @@
 <p align="center">
+  <img src="../../assets/badges/jeu-inazuma-eleven-2.svg" alt="Jeu pris en charge : Inazuma Eleven 2 Tempête de Feu et Tempête de Glace (Firestorm et Blizzard)">
+  <img src="../../assets/badges/jeu-inazuma-eleven-apercu.svg" alt="Jeu pris en charge, en aperçu : Inazuma Eleven">
+</p>
+<p align="center">
+  <img src="../../assets/badges/langues-du-jeu.svg" alt="Langues des cartouches : français, anglais, italien">
+  <img src="../../assets/badges/interface-languages.svg" alt="Langues de l'interface : anglais, français, italien, japonais">
+</p>
+
+<p align="center">
   <img src="../media/logo.png" alt="IE Recomp" width="140">
 </p>
 
@@ -10,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
-  <img src="../../assets/badges/jeu-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, version française">
+  <img src="../../assets/badges/linux-appimage-beta-fr.svg" alt="Linux : AppImage, en bêta">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installer avec Decomp Buddy"></a>
 </p>

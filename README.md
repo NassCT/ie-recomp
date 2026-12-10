@@ -1,4 +1,13 @@
 <p align="center">
+  <img src="assets/badges/game-inazuma-eleven-2.svg" alt="Supported game: Inazuma Eleven 2: Firestorm and Blizzard (Tempête de Feu and Tempête de Glace)">
+  <img src="assets/badges/game-inazuma-eleven-preview.svg" alt="Supported game, preview: Inazuma Eleven">
+</p>
+<p align="center">
+  <img src="assets/badges/game-languages.svg" alt="Cartridge languages: French, English, Italian">
+  <img src="assets/badges/interface-languages.svg" alt="Interface languages: English, French, Italian, Japanese">
+</p>
+
+<p align="center">
   <img src="docs/media/logo.png" alt="IE Recomp" width="140">
 </p>
 
@@ -10,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/download.svg" alt="Download IE Recomp"></a>
   <img src="assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 and 11">
-  <img src="assets/badges/game-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, French version">
+  <img src="assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, beta">
   <a href="https://discord.gg/f9UvJyygQt"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Install with Decomp Buddy"></a>
 </p>
