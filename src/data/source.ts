@@ -95,12 +95,37 @@ export async function openLink(name: "discord"): Promise<void> {
 
 /** The mods in the game's mods/ folder, enabled ones first. */
 export async function loadMods(): Promise<Mod[]> {
-  return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods;
+  return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods.map((m) => ({ ...m }));
+}
+
+/** Moves an enabled mod one place earlier (-1) or later (1) in the load order: of two mods that
+ *  replace the same file, the game takes the later one. */
+export async function moveMod(id: string, step: 1 | -1): Promise<void> {
+  if (inTauri) { await invoke("move_mod", { id, step }); return; }
+  const on = mock.mods.filter((m) => m.enabled), i = on.findIndex((m) => m.id === id), j = i + step;
+  if (i < 0 || j < 0 || j >= on.length) return;
+  const [a, b] = [mock.mods.indexOf(on[i]), mock.mods.indexOf(on[j])];
+  [mock.mods[a], mock.mods[b]] = [mock.mods[b], mock.mods[a]];
+  for (const m of [mock.mods[a], mock.mods[b]]) m.conflicts = m.conflicts?.map((c) => ({ ...c, wins: !c.wins }));
+}
+
+/** The uninstalled mods (mods/.deleted/) of the game played. */
+export async function loadDeletedMods(): Promise<Mod[]> {
+  return inTauri ? invoke<Mod[]>("list_deleted_mods") : none ? [] : [...mock.deletedMods];
+}
+
+/** Puts an uninstalled mod back, turned off; returns its id. */
+export async function restoreMod(id: string): Promise<string> {
+  if (inTauri) return invoke<string>("restore_mod", { id });
+  const [m] = mock.deletedMods.splice(mock.deletedMods.findIndex((x) => x.id === id), 1);
+  mock.mods.push({ ...m, id: "elite-pack" });
+  return "elite-pack";
 }
 
 /** Enables or disables a mod (the [mods] enabled list in ie2firestorm.ini). */
 export async function setModEnabled(id: string, on: boolean): Promise<void> {
   if (inTauri) await invoke("set_mod_enabled", { id, on });
+  else mock.mods.forEach((m) => { if (m.id === id) m.enabled = on; });
 }
 
 const browserOnly = (what: string) => { throw new Error(`${what}: only in the real window`); };

@@ -13,9 +13,16 @@ export const saves: Save[] = [
 ];
 
 export const mods: Mod[] = [
-  { id: "wide", name: "mods.examples.wide.name", description: "mods.examples.wide.desc", example: true, version: "1.2", enabled: true, author: "IE Recomp community" },
-  { id: "fast", name: "mods.examples.fast.name", description: "mods.examples.fast.desc", example: true, version: "0.9", enabled: true, author: "IE Recomp community" },
-  { id: "hdfont", name: "mods.examples.hdfont.name", description: "mods.examples.hdfont.desc", example: true, version: "0.4", enabled: false, hasUpdate: true, author: "IE Recomp" },
+  { id: "wide", name: "mods.examples.wide.name", description: "mods.examples.wide.desc", example: true, version: "1.2", enabled: true, author: "IE Recomp community",
+    conflicts: [{ id: "fast", name: "", files: ["data_iz/logic/gamerule.dat", "overlays/ov012.bin"], count: 2, wins: false }] },
+  { id: "fast", name: "mods.examples.fast.name", description: "mods.examples.fast.desc", example: true, version: "0.9", enabled: true, author: "IE Recomp community",
+    conflicts: [{ id: "wide", name: "", files: ["data_iz/logic/gamerule.dat", "overlays/ov012.bin"], count: 2, wins: true }] },
+  { id: "hdfont", name: "mods.examples.hdfont.name", description: "mods.examples.hdfont.desc", example: true, version: "0.4", enabled: false, author: "IE Recomp" },
+];
+
+// Mods set aside in mods/.deleted/ (uninstalled, or replaced by a newer version).
+export const deletedMods: Mod[] = [
+  { id: "1-elite-pack", name: "Elite pack", description: "Stronger opponents in the story matches.", version: "1.0", enabled: false, author: "Community" },
 ];
 
 // Saves set aside in saves/deleted/ (restorable from the Saves page).

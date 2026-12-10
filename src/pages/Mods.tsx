@@ -11,9 +11,13 @@ type Props = {
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
+  /** Moves an enabled mod in the load order. */
+  onMove: (id: string, step: 1 | -1) => void;
+  /** How many mods are uninstalled (kept aside), and opens their list. */
+  deleted: number; onDeleted: () => void;
 };
 
-export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
+export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, onDeleted }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
@@ -34,13 +38,21 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
   usePageKeys(m ? { a: () => onToggle(m.id, !m.enabled), up: () => step(-1), down: () => step(1) } : {});
   // An example carries translation keys; a real mod, the text of its mod.ini.
   const txt = (x: Mod, v: string) => (x.example ? t(v) : v);
+  const nameOf = (id: string, fallback: string) => { const x = mods.find((o) => o.id === id); return x ? txt(x, x.name) : fallback; };
   const base = m?.example ? m.name.replace(/\.name$/, "") : "";
   const warn = base ? t(`${base}.warning`) : "";
   const long = m && (base ? t(`${base}.long`) : m.description);
+  // The load order: the enabled mods, in the list's order (the Rust side lists them first, in order).
+  const order = mods.filter((x) => x.enabled);
+  const place = m ? order.findIndex((x) => x.id === m.id) : -1;
   return (
     <>
-      <div className="ttl"><h1>{t("mods.title")}</h1><span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: mods.filter((x) => x.enabled).length })}</span></div>
-      <div className="tools"><Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk><Sk size="sm" icon="import" onClick={() => onInstall()}>{t("mods.install")}</Sk></div>
+      <div className="ttl"><h1>{t("mods.title")}</h1><span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</span></div>
+      <div className="tools">
+        {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
+        <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
+        <Sk size="sm" icon="import" onClick={() => onInstall()}>{t("mods.install")}</Sk>
+      </div>
       {!m ? (
         <div className="page">
           <Empty icon="mods" title={t("empty.modsTitle")} text={t("empty.mods")} />
@@ -51,8 +63,9 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
         <div className="list">
           {mods.map((x) => (
             <button key={x.id} className={`row mod-row${x.id === m.id ? " selected" : ""}`} onClick={() => setSel(x.id)}>
-              <i className="mod-ic"><Icon name="mods" /></i>
-              <div><b>{txt(x, x.name)}{x.hasUpdate && <i className="badge">{t("mods.update").toUpperCase()}</i>}{x.builtin && <i className="badge">{t("mods.builtin").toUpperCase()}</i>}</b><small>{txt(x, x.description)}</small></div>
+              <i className="mod-ic">{x.enabled && order.length > 1 ? <em className="mod-order" title={t("mods.orderTitle")}>{order.indexOf(x) + 1}</em> : <Icon name="mods" />}</i>
+              <div><b>{txt(x, x.name)}{x.hasUpdate && <i className="badge">{t("mods.update").toUpperCase()}</i>}{x.builtin && <i className="badge">{t("mods.builtin").toUpperCase()}</i>}
+                {!!x.conflicts?.length && <i className="badge conflict" title={t("mods.conflictTitle")}>{t("mods.conflict").toUpperCase()}</i>}</b><small>{txt(x, x.description)}</small></div>
               <span className="ver">{x.version && `v${x.version}`}</span>
               <Toggle on={x.enabled} onChange={(v) => onToggle(x.id, v)} />
             </button>
@@ -67,10 +80,21 @@ export function Mods({ mods, onToggle, onInstall, onUninstall }: Props) {
           {long && <p>{long}</p>}
           <div className="kv">
             {m.author && <><span>{t("mods.author")}</span><b>{m.author}</b></>}
-            {m.version && <><span>{t("mods.version")}</span><b>{m.hasUpdate === false || m.example ? t("mods.upToDate", { version: m.version }) : m.version}</b></>}
-            <span>{t("mods.compatible")}</span><b>{(m.games?.length ? m.games : ["BEEF", "BEBF"]).map((c) => (gameKey(c) ? t(gameKey(c)) : c)).join(", ")} · FR</b>
+            {m.version && <><span>{t("mods.version")}</span><b>{m.version}</b></>}
+            <span>{t("mods.compatible")}</span><b>{(m.games?.length ? m.games : ["BEEF", "BEBF"]).map((c) => (gameKey(c) ? t(gameKey(c)) : c)).join(", ")}</b>
+            {place >= 0 && order.length > 1 && <><span>{t("mods.order")}</span>
+              <b className="order-line">{t("mods.orderValue", { n: place + 1, count: order.length })}
+                <Sk size="sm" disabled={place === 0} onClick={() => onMove(m.id, -1)}>{t("mods.moveUp")}</Sk>
+                <Sk size="sm" disabled={place === order.length - 1} onClick={() => onMove(m.id, 1)}>{t("mods.moveDown")}</Sk></b></>}
           </div>
           {warn && <div className="warn"><Icon name="bolt" /> {warn}</div>}
+          {m.conflicts?.map((c) => (
+            <div key={c.id} className="warn conflict">
+              <Icon name="bolt" />
+              <div><b>{t(c.wins ? "mods.conflictWins" : "mods.conflictLoses", { name: nameOf(c.id, c.name), count: c.count })}</b>
+                <ul className="conflict-files">{c.files.map((f) => <li key={f}>{f}</li>)}{c.count > c.files.length && <li>{t("mods.conflictMore", { count: c.count - c.files.length })}</li>}</ul></div>
+            </div>
+          ))}
           <div className="actions">
             <Sk size="lg" on={m.enabled} onClick={() => onToggle(m.id, !m.enabled)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
             {!m.example && !m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}

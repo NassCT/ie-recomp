@@ -76,6 +76,8 @@ Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que 
 
 L'onglet Mods installe des mods (un dossier ou un `.zip`), les active, les coupe et règle leurs options. Les mods fournis avec le jeu (comme le texte HD) sont marqués « Fourni avec le jeu » : on peut les couper, pas les désinstaller.
 
+Les mods activés sont numérotés dans leur ordre de chargement : quand deux mods remplacent le même fichier, le jeu prend le dernier. Les deux affichent alors « Conflit », et la page du mod liste les fichiers et dit de quel mod la version est utilisée ; « Avant » et « Après » changent l'ordre. « Désinstallés » remet un mod que tu as désinstallé (ou l'ancienne version remplacée par une mise à jour), désactivé.
+
 Une traduction du texte du jeu est aussi un mod : une fois installée, choisissez-la dans Paramètres, Langue, « Texte du jeu » (une traduction à la fois).
 
 ## L'éditeur

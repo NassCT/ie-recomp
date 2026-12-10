@@ -325,6 +325,24 @@ fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
     mods::set_enabled(&root(), &id, on)
 }
 
+/// Moves an enabled mod one place earlier (-1) or later (1) in the load order.
+#[tauri::command]
+fn move_mod(id: String, step: i32) -> Result<(), String> {
+    mods::move_enabled(&root(), &id, step)
+}
+
+/// The uninstalled mods (`mods/.deleted/`) of the game played.
+#[tauri::command]
+fn list_deleted_mods() -> Vec<mods::ModInfo> {
+    mods::list_deleted(&root())
+}
+
+/// Puts an uninstalled mod back (turned off); returns its id.
+#[tauri::command]
+fn restore_mod(id: String) -> Result<String, String> {
+    mods::restore(&root(), &id)
+}
+
 /// The language of the game's text: enables this translation mod and turns the others off (None: the cartridge's).
 #[tauri::command]
 fn set_translation(id: Option<String>) -> Result<(), String> {
@@ -751,7 +769,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, list_backups, restore_backup, import_install, folders, readiness, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, set_translation, versions, set_version])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

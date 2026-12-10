@@ -25,6 +25,89 @@ pub struct ModInfo {
     pub language: String,
     /// The versions it is made for (`game` in mod.ini: "BEEF", "BEBF", "YEEF"); empty: every version of IE2.
     pub games: Vec<String>,
+    /// Enabled, and another enabled mod replaces some of the same files (`conflicts`).
+    pub conflicts: Vec<Conflict>,
+}
+
+/// Two enabled mods replace the same files: the game takes the one later in the list
+/// (`[mods] enabled`, the engine's `resolve` in runtime/src/mods.cpp).
+#[derive(Debug, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Conflict {
+    /// The other mod.
+    pub id: String,
+    pub name: String,
+    /// What both replace, as in the mod ("data_iz/logic/x.bin", "overlays/ov012.bin",
+    /// "hd/textures/x.png", "music/x.wav"), in lower case; at most `MAX_FILES`.
+    pub files: Vec<String>,
+    /// How many there are in all.
+    pub count: usize,
+    /// This mod's files are the ones the game uses (it comes later in the list).
+    pub wins: bool,
+}
+
+/// The files listed for a conflict; the others are only counted.
+const MAX_FILES: usize = 30;
+
+/// What a mod replaces in the game, as the engine reads it: `files/<path>` and `overlays/ovNNN.bin`
+/// (or their `.bps` patch), HD textures and music; the path from the mod's root, in lower case,
+/// without `.bps`. A `.zip`'s root is where its mod.ini is.
+pub fn replaced(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
+    let mut entries: Vec<String> = Vec::new();
+    if zip {
+        let Some(mut archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return Default::default() };
+        let names: Vec<String> = archive.file_names().map(String::from).collect();
+        let root = names.iter().filter(|n| *n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1)).min_by_key(|n| n.len()).map(|n| n[..n.len() - "mod.ini".len()].to_string()).unwrap_or_default();
+        for i in 0..archive.len() {
+            if let Ok(f) = archive.by_index(i) {
+                if f.is_file() {
+                    if let Some(rel) = f.name().strip_prefix(root.as_str()) {
+                        entries.push(rel.to_string());
+                    }
+                }
+            }
+        }
+    } else {
+        fn walk(dir: &Path, rel: &str, out: &mut Vec<String>) {
+            for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let name = format!("{rel}{}", e.file_name().to_string_lossy());
+                if e.file_type().is_ok_and(|t| t.is_dir()) {
+                    walk(&e.path(), &format!("{name}/"), out);
+                } else {
+                    out.push(name);
+                }
+            }
+        }
+        walk(path, "", &mut entries);
+    }
+    entries
+        .into_iter()
+        .map(|e| e.replace('\\', "/").to_lowercase())
+        .filter(|e| ["files/", "overlays/", "hd/textures/", "music/"].iter().any(|p| e.starts_with(p)))
+        .map(|e| {
+            let e = e.strip_suffix(".bps").map(String::from).unwrap_or(e);
+            e.strip_prefix("files/").map(String::from).unwrap_or(e)
+        })
+        .collect()
+}
+
+/// Fills `conflicts` of the enabled mods of `list` (in `enabled` order).
+fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
+    let order: Vec<usize> = enabled.iter().filter_map(|id| list.iter().position(|m| m.id == *id)).collect();
+    let sets: Vec<std::collections::BTreeSet<String>> = order.iter().map(|&i| replaced(&root.join("mods").join(&list[i].id), is_zip(&list[i].id))).collect();
+    for (a, &i) in order.iter().enumerate() {
+        let mut found = Vec::new();
+        for (b, &j) in order.iter().enumerate() {
+            if a == b {
+                continue;
+            }
+            let both: Vec<String> = sets[a].intersection(&sets[b]).cloned().collect();
+            if !both.is_empty() {
+                found.push(Conflict { id: list[j].id.clone(), name: list[j].name.clone(), count: both.len(), files: both.into_iter().take(MAX_FILES).collect(), wins: a > b });
+            }
+        }
+        list[i].conflicts = found;
+    }
 }
 
 /// Sort key without capitals or accents ("Écho" before "Zulu").
@@ -78,7 +161,22 @@ pub fn enabled_list(root: &Path) -> Vec<String> {
 /// in their order, then the others by name.
 pub fn list(root: &Path) -> Vec<ModInfo> {
     let v = game::version();
-    list_all(root).into_iter().filter(|m| fits_game(&m.games, v)).collect()
+    let mut out: Vec<ModInfo> = list_all(root).into_iter().filter(|m| fits_game(&m.games, v)).collect();
+    find_conflicts(root, &mut out, &enabled_list(root));
+    out
+}
+
+/// Moves an enabled mod one place earlier (`step` -1) or later (1) in the load order: of two
+/// mods that replace the same file, the game takes the later one.
+pub fn move_enabled(root: &Path, id: &str, step: i32) -> Result<(), String> {
+    let mut enabled = enabled_list(root);
+    let Some(at) = enabled.iter().position(|e| e == id) else { return Err(fail("mods.notEnabled").with("id", id).into()) };
+    let to = at as i64 + step.signum() as i64;
+    if to < 0 || to >= enabled.len() as i64 {
+        return Ok(());
+    }
+    enabled.swap(at, to as usize);
+    write_enabled(root, &enabled)
 }
 
 /// Every mod in `mods/`, whatever its game.
@@ -99,7 +197,7 @@ pub fn list_all(root: &Path) -> Vec<ModInfo> {
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
             let language = if get("type") == "translation" { get("language") } else { String::new() };
             let games = codes(&get("game")).into_iter().map(String::from).collect();
-            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games })
+            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games, conflicts: Vec::new() })
         })
         .collect();
     out.sort_by_key(|m| (enabled.iter().position(|e| *e == m.id).unwrap_or(usize::MAX), sort_key(&m.name)));
@@ -347,6 +445,55 @@ pub fn sync_builtin(root: &Path, kit_mods: &Path, seen: &mut Vec<String>) -> Res
     Ok(changed)
 }
 
+/// The mods set aside in `mods/.deleted/` (uninstalled, or replaced by a newer version) made for
+/// the game played, by name. Their id is their name there.
+pub fn list_deleted(root: &Path) -> Vec<ModInfo> {
+    let bin = root.join("mods").join(".deleted");
+    let v = game::version();
+    let mut out: Vec<ModInfo> = std::fs::read_dir(&bin)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let id = e.file_name().to_string_lossy().into_owned();
+            let zip = is_zip(&id);
+            if (!zip && !e.file_type().ok()?.is_dir()) || id.starts_with('.') {
+                return None;
+            }
+            let text = read_mod_ini(&e.path(), zip)?;
+            let get = |k: &str| game::ini_get(&text, "mod", k).unwrap_or_default();
+            let games: Vec<String> = codes(&get("game")).into_iter().map(String::from).collect();
+            let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| first_name(&id).to_string());
+            Some(ModInfo { name, version: get("version"), author: get("author"), description: get("description"), id, games, ..Default::default() })
+        })
+        .filter(|m| fits_game(&m.games, v))
+        .collect();
+    out.sort_by_key(|m| (sort_key(&m.name), m.id.clone()));
+    out
+}
+
+/// The name a mod had before `set_aside` ("2-elite-pack" → "elite-pack").
+fn first_name(id: &str) -> &str {
+    match id.split_once('-') {
+        Some((n, rest)) if !n.is_empty() && !rest.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => rest,
+        _ => id,
+    }
+}
+
+/// Puts a set-aside mod back in `mods/`, turned off, under its first name, or "<name>-2"…
+/// ("<name>-2.zip") when it is taken: never over another mod. Returns its id.
+pub fn restore(root: &Path, id: &str) -> Result<String, String> {
+    let mods = root.join("mods");
+    if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") || id.starts_with('.') || !list_deleted(root).iter().any(|m| m.id == id) {
+        return Err(fail("mods.notDeleted").with("id", id).into());
+    }
+    let first = first_name(id);
+    let (stem, ext) = if is_zip(first) { (&first[..first.len() - 4], &first[first.len() - 4..]) } else { (first, "") };
+    let name = (1..).map(|n| if n == 1 { first.to_string() } else { format!("{stem}-{n}{ext}") }).find(|n| !mods.join(n).exists()).unwrap();
+    std::fs::rename(mods.join(".deleted").join(id), mods.join(&name)).map_err(|e| fail("mods.restoreFailed").with("id", id).detail(e))?;
+    Ok(name)
+}
+
 pub fn uninstall(root: &Path, id: &str) -> Result<(), String> {
     if id.is_empty() || id.contains(['/', '\\']) || id.contains("..") || id.starts_with('.') || !root.join("mods").join(id).exists() {
         return Err(fail("mods.notInFolder").with("id", id).into());
@@ -451,6 +598,63 @@ mod tests {
         let ini = std::fs::read_to_string(r.join("ie2firestorm.ini")).unwrap();
         std::fs::remove_dir_all(&r).unwrap();
         assert!(ini.contains("save = x.sav"));
+    }
+
+    /// Two enabled mods replacing the same file: each says so, and the later one wins; the order
+    /// can be changed.
+    #[test]
+    fn conflicts_and_order() {
+        let r = root("conflicts");
+        folder_mod(&r, "a", "[mod]\nname = A\n");
+        std::fs::create_dir_all(r.join("mods/a/files/data_iz/logic")).unwrap();
+        std::fs::write(r.join("mods/a/files/data_iz/logic/Unit.dat"), b"x").unwrap();
+        std::fs::write(r.join("mods/a/files/data_iz/logic/only-a.dat"), b"x").unwrap();
+        std::fs::create_dir_all(r.join("mods/a/overlays")).unwrap();
+        std::fs::write(r.join("mods/a/overlays/ov012.bin"), b"x").unwrap();
+        std::fs::write(r.join("mods/a/readme.txt"), b"x").unwrap();
+        let mut z = zip::ZipWriter::new(std::fs::File::create(r.join("mods/b.zip")).unwrap());
+        for (name, data) in [("b/mod.ini", "[mod]\nname = B\n"), ("b/files/data_iz/logic/unit.dat.bps", "p"), ("b/overlays/ov012.bin.bps", "p"), ("b/readme.txt", "x")] {
+            z.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(data.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+        folder_mod(&r, "c", "[mod]\nname = C\n");
+        std::fs::create_dir_all(r.join("mods/c/files/data_iz/logic")).unwrap();
+        std::fs::write(r.join("mods/c/files/data_iz/logic/unit.dat"), b"x").unwrap();
+        assert_eq!(replaced(&r.join("mods/b.zip"), true).into_iter().collect::<Vec<_>>(), ["data_iz/logic/unit.dat", "overlays/ov012.bin"]);
+        std::fs::write(r.join("ie2firestorm.ini"), "[mods]\nenabled = a,b.zip\n").unwrap();
+        let l = list(&r);
+        let get = |id: &str| l.iter().find(|m| m.id == id).unwrap();
+        assert_eq!(get("a").conflicts, [Conflict { id: "b.zip".into(), name: "B".into(), files: vec!["data_iz/logic/unit.dat".into(), "overlays/ov012.bin".into()], count: 2, wins: false }]);
+        assert!(get("b.zip").conflicts[0].wins);
+        assert!(get("c").conflicts.is_empty(), "a mod turned off is not in conflict");
+        move_enabled(&r, "b.zip", -1).unwrap();
+        assert_eq!(enabled_list(&r), ["b.zip", "a"]);
+        move_enabled(&r, "b.zip", -1).unwrap();
+        assert_eq!(enabled_list(&r), ["b.zip", "a"]);
+        assert!(list(&r).iter().find(|m| m.id == "a").unwrap().conflicts[0].wins);
+        assert_eq!(code_of(&move_enabled(&r, "c", 1).unwrap_err()).as_deref(), Some("mods.notEnabled"));
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn restore_uninstalled() {
+        let r = root("restore");
+        folder_mod(&r, "hd", "[mod]\nname = HD\nversion = 1\n");
+        folder_mod(&r, "ie1-only", "[mod]\nname = IE1\ngame = YEEF\n");
+        uninstall(&r, "hd").unwrap();
+        uninstall(&r, "ie1-only").unwrap();
+        folder_mod(&r, "hd", "[mod]\nname = HD\nversion = 2\n");
+        uninstall(&r, "hd").unwrap();
+        let ids: Vec<String> = list_deleted(&r).into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, ["1-hd", "hd"], "IE1's mod is not listed under IE2");
+        assert_eq!(restore(&r, "1-hd").unwrap(), "hd");
+        assert_eq!(list(&r)[0].version, "2");
+        assert!(!list(&r)[0].enabled);
+        assert_eq!(restore(&r, "hd").unwrap(), "hd-2");
+        assert_eq!(list(&r).len(), 2);
+        assert_eq!(code_of(&restore(&r, "ie1-only").unwrap_err()).as_deref(), Some("mods.notDeleted"));
+        std::fs::remove_dir_all(&r).unwrap();
     }
 
     #[test]

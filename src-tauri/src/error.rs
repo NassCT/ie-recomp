@@ -59,6 +59,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.copyFailed", "Could not copy the mod: {detail}"),
     ("mods.unreadable", "The copied mod cannot be read"),
     ("mods.removeFailed", "Could not remove {id}: {detail}"),
+    ("mods.notEnabled", "“{id}” is not turned on: only mods in use have a place in the order"),
+    ("mods.notDeleted", "“{id}” is not an uninstalled mod"),
+    ("mods.restoreFailed", "Could not put {id} back: {detail}"),
     // Screenshots
     ("shots.notAShot", "“{id}” is not a screenshot from the screenshots folder"),
     ("shots.deleteFailed", "Could not delete {id}: {detail}"),

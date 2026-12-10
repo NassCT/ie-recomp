@@ -76,6 +76,8 @@ With the Discord app open on the same PC, your profile can show that you are pla
 
 The Mods tab installs mods (a folder or a `.zip`), turns them on and off and sets their options. Mods that come with the game (such as HD text) are marked "Comes with the game": they can be turned off, not uninstalled.
 
+The enabled mods are numbered in their load order: when two mods replace the same file, the game takes the later one. Both then show « Conflict », and the mod's page lists the files and says which mod's version is used; « Earlier » and « Later » change the order. « Uninstalled » puts back a mod you uninstalled (or the older version an update replaced), turned off.
+
 A translation of the game's text is a mod too: once installed, pick it in Settings, Language, "Game text" (one translation at a time).
 
 ## Editor

@@ -33,6 +33,8 @@ export interface Mod {
   description: string;
   version: string;
   enabled: boolean;
+  /** A newer version is published. Nothing fills it yet (no mod catalogue): the badge only
+   *  shows when it is true. */
   hasUpdate?: boolean;
   author: string;
   /** Example (mock.ts): name and description are translation keys, with a long text and a warning. */
@@ -43,6 +45,18 @@ export interface Mod {
   language?: string;
   /** The versions it is made for (game in mod.ini: "BEEF", "BEBF"); empty or absent: all of them. */
   games?: string[];
+  /** Enabled, and other enabled mods replace some of the same files (Rust mods.rs). */
+  conflicts?: ModConflict[];
+}
+
+/** Two enabled mods replace the same files: the game takes the one later in the load order. */
+export interface ModConflict {
+  /** The other mod. */
+  id: string; name: string;
+  /** What both replace (at most 30), and how many in all. */
+  files: string[]; count: number;
+  /** This mod's files are the ones the game uses. */
+  wins: boolean;
 }
 
 export interface Achievement {
