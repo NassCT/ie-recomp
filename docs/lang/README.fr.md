@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><b>Télécharger</b></a> ·
+  <a href="https://github.com/NassCT/ie-recomp-engine"><b>Code du moteur</b></a> ·
   <a href="#comment-jouer">Comment jouer</a> · <a href="#le-launcher">Le launcher</a> · <a href="#téléchargements">Téléchargements</a> · <a href="#pourquoi-ie-recomp">Pourquoi IE Recomp</a> ·
   <a href="../player-guide.fr.md">Guide</a> · <a href="../faq.fr.md">FAQ</a> ·
   <a href="https://github.com/NassCT/ie-recomp/issues/new">Signaler un problème</a> ·
@@ -20,6 +21,7 @@
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
   <img src="../../assets/badges/jeu-inazuma-eleven-2-fr-ff8a00.svg" alt="Inazuma Eleven 2, version française">
   <a href="https://discord.gg/f9UvJyygQt"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
+  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/badge.svg" alt="Listed on Decomp Buddy"></a>
 </p>
 
 <!-- Badges de dons : remplacer chaque #soutenir-ie-recomp par ta page (liens dans la partie Soutenir). -->
