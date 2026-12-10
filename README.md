@@ -32,7 +32,7 @@
 
 **Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English, French, Italian or Japanese.
 
-- **A sharper picture**: 3D up to ×8 the DS's resolution, smooth textures, SMAA, FXAA, AMD FSR 1 and HD text.
+- **A sharper picture**: 3D up to ×10 the DS's resolution (near 4K), smooth textures, SMAA, FXAA, AMD FSR 1 and HD text.
 - **Your screen, your layout**: wide 16:9 or ultrawide 21:9 with the other screen in a corner, hybrid, stacked, side by side or a single screen; widescreen 3D (experimental).
 - **Play your way**: keyboard, mouse on the touch screen or a controller alone; fast-forward, rewind and savestates.
 - **A launcher made for the game**: saves with safety copies, a save editor, mods, a game editor, achievements, a gallery, the game's music and Discord.
@@ -63,13 +63,18 @@
 
 **What you need**: your own dump of a DS cartridge, as an `.nds` file (zipped is fine). No game file comes with IE Recomp, and none is downloaded.
 
-| Game | Cartridges (game code) |
-| --- | --- |
-| *Inazuma Eleven 2: Firestorm* | French *Tempête de Feu* `BEEF`, European `BEEP` |
-| *Inazuma Eleven 2: Blizzard* | French *Tempête de Glace* `BEBF`, European `BEBP` |
-| *Inazuma Eleven* | French `YEEF`, European `YEEP`, Italian `YEEI` |
+| Game | Cartridge | Region | Language | Code |
+| --- | --- | --- | --- | --- |
+| *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
+| *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
+| *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` (recognised, not supported yet) |
+| *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
+| *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
+| *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
+| *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
-The French cartridges are fully supported. The others are recognised and kept today, and become playable as soon as the game kit builds their region (the launcher then builds them by itself). The Japanese *イナズマイレブン* (`YEEJ`) is recognised, not supported yet. Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
+The French cartridges are fully supported. The others are recognised and kept today, and become playable as soon as the game kit builds their region (the launcher then builds them by itself). Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
 
 1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads)).
 2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway".
@@ -90,8 +95,8 @@ The French cartridges are fully supported. The others are recognised and kept to
 </p>
 <p align="center">
   <img src="docs/media/launcher-music.webp" width="400" alt="The music player: title theme, opening and ending credits of each game">
-  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Saves: safety copies and the space they take">
-  <br><sub>The game's music, read from your cartridge, and the settings. (The launcher's sample saves.)</sub>
+  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display: screen layout, 3D resolution from DS original to near 4K, screen filter">
+  <br><sub>The game's music, read from your cartridge, and the display settings, also in the game's pause menu. (The launcher's sample saves.)</sub>
 </p>
 
 <details>
@@ -181,7 +186,7 @@ The DS game is **statically recompiled**: each of its functions is translated on
 | | Nintendo DS | Emulator | **IE Recomp** |
 | --- | --- | --- | --- |
 | How it runs | The console | A program imitates the whole DS, processor included | **The game's own code, translated for your PC** |
-| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×8, smooth textures, HD text, SMAA, FSR 1** |
+| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×10, smooth textures, HD text, SMAA, FSR 1** |
 | Screens | Two, one above the other | Usually side by side or stacked | **Wide 16:9 or 21:9, hybrid, stacked, side by side; widescreen 3D (experimental)** |
 | Saves | In the game | In the game, savestates | **In the game, savestates, rewind, a safety copy before every game, a save editor** |
 | Mods and translations | — | Patching files by hand | **A Mods tab, HD text, HD textures, game-text translations** |

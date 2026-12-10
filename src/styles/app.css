@@ -729,3 +729,77 @@ i.art { display: block; font-style: normal; }
   background: rgba(255, 122, 20, .08); border-radius: 3px; color: #ffe2b8; }
 .region-note .ic { --i2: var(--bg); color: var(--orange2); margin-top: 2px; }
 .prep-for { margin: -6px 0 14px; font-family: KS; font-size: 14px; color: #cfe0ff; }
+/* The language of a version's cartridge, after its region badge, in that language. */
+.rgl { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.rgl .rl { font-family: KS; font-size: 12px; color: #9fc4ec; letter-spacing: .2px; }
+.mi:disabled { cursor: default; }
+.mi:disabled:hover::before { border-color: rgba(120, 190, 255, .12); }
+
+/* ---------- game menu: Fire Storm | Blizzard (FireIce.tsx) ---------- */
+.fi-card { margin: 2px 0 8px; }
+.fi-head { margin: 0 8px 4px; font-size: 12px; color: #9fb3d9; }
+.fi-head .rg { margin-left: 0; }
+.fi-row { position: relative; display: flex; align-items: stretch; isolation: isolate; }
+.fi-row::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(120, 190, 255, .14); border-radius: 3px; z-index: -2; }
+.fi-half { position: relative; flex: 1 1 50%; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 6px 12px 6px 14px;
+  color: #cfe0ff; text-align: left; }
+.fi-half .tx { flex: 1; min-width: 0; }
+.fi-half b { display: block; font-family: KT; font-weight: 400; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fi-half small { display: block; font-size: 11.5px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fi-half > .ic { width: 16px; height: 16px; flex: none; --i2: var(--orange); }
+.fi-half.ice > .ic { --i2: #1b6fd1; }
+.fi-half:hover::after { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 1px solid rgba(159, 211, 255, .45); border-radius: 3px; }
+.fi-half.dim .mthumb { filter: grayscale(.8) brightness(.6); }
+.fi-half.dim b { color: #9fb4dc; }
+.fi-add .ic { width: 15px; height: 15px; --i2: #0a1a42; color: #7fd8ff; }
+.fi-sep { flex: none; width: 2px; margin: 10px 0; transform: skewX(var(--skew-row)); background: linear-gradient(180deg, var(--orange2), #7fe3ff); opacity: .6; }
+/* The glow under the version played: fire or ice, crossfaded while it slides to the other half. */
+.fi-glow { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: -1; transform: skewX(var(--skew-row)); border-radius: 3px; overflow: hidden;
+  transition: left .6s cubic-bezier(.65, 0, .35, 1), opacity .25s; }
+.fi-glow.ice { left: 50%; }
+.fi-glow.none { opacity: 0; }
+.fi-glow i { position: absolute; inset: 0; transition: opacity .6s cubic-bezier(.65, 0, .35, 1); }
+.fi-glow .f { background: radial-gradient(120% 140% at 20% 120%, rgba(255, 201, 77, .55), transparent 60%), linear-gradient(90deg, #d94a00, var(--orange) 55%, #ff9a3c);
+  box-shadow: inset 0 0 0 1px #ffe9a8; }
+.fi-glow .i { opacity: 0; background: radial-gradient(120% 140% at 80% -20%, rgba(230, 250, 255, .55), transparent 60%), linear-gradient(90deg, #1c64d8, #2aa6f0 55%, #7fe3ff);
+  box-shadow: inset 0 0 0 1px #d9f6ff; }
+.fi-glow.ice .f { opacity: 0; } .fi-glow.ice .i { opacity: 1; }
+/* No grey halfway: the colour arriving fades in over the one leaving, which goes after it. */
+.fi-glow.ice .f, .fi-glow.fire .i { transition-delay: .3s; transition-duration: .3s; }
+.fi-glow.ice .i, .fi-glow.fire .f { transition-duration: .3s; z-index: 1; }
+.fi-half.on { color: #fff; }
+.fi-half.on small { opacity: .95; }
+.fi-fx { position: absolute; inset: -14px 0; width: 100%; height: calc(100% + 28px); pointer-events: none; z-index: 2; }
+.fi-card.busy .fi-half { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fi-glow, .fi-glow i { transition: none; }
+  .fi-fx { display: none; }
+}
+/* The first run: the cartridges the launcher takes, with their region and language. */
+.prep-carts { margin: 2px 0 4px; padding-left: 12px; font-family: KS; font-size: 12.5px; color: #9fb4dc; }
+.prep-carts b { display: block; font-weight: 400; color: #cfe0ff; margin-bottom: 4px; }
+.prep-carts ul { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 3px 26px; }
+.prep-carts li { list-style: none; white-space: nowrap; }
+.prep-carts li.off { opacity: .6; }
+.prep-carts em { font-style: normal; margin-left: 6px; color: #ffcf8a; }
+/* Home: what the game is, from the (i) beside its name. */
+.veil.clear { position: fixed; inset: 0; background: transparent; backdrop-filter: none; }
+.hero.raised { z-index: 40; }
+.hero .gname { display: flex; align-items: center; gap: 4px; }
+.info-b { display: inline-grid; place-items: center; width: 22px; height: 20px; margin-left: 6px; border: 1px solid rgba(127, 216, 255, .45); border-radius: 3px;
+  transform: skewX(var(--skew-icon)); color: #9fd3ff; background: rgba(58, 208, 255, .06); }
+.info-b:hover, .info-b[aria-expanded="true"] { border-color: #ffe9a8; color: #fff; background: rgba(255, 255, 255, .1); }
+.info-b .ic { width: 13px; height: 13px; transform: none; --i2: #0a1a42; }
+.game-info { position: absolute; left: 0; top: 26px; z-index: 40; width: 460px; padding: 12px 16px 12px; font-family: KS; font-size: 13px; line-height: 1.45; color: #dbe6ff;
+  background: linear-gradient(180deg, rgba(10, 24, 62, .97), rgba(6, 14, 40, .98)); border: 1px solid rgba(120, 190, 255, .3); border-radius: 4px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
+.game-info .vt { margin: 0 0 6px; }
+.game-info p { margin: 0 0 6px; font-size: 13px; color: #dbe6ff; }
+.game-info p.other { color: #9fb4dc; font-size: 12.5px; }
+.game-info b { display: block; font-weight: 400; color: var(--yellow); margin: 8px 0 3px; }
+.game-info ul { margin: 0; padding-left: 18px; }
+.game-info li { margin: 2px 0; }
+/* Settings > Display: a setting without effect now, and the multiple beside a 3D resolution. */
+.opt.dim .tx { opacity: .55; }
+.sk em.times { font-style: normal; font-size: 10px; opacity: .65; margin-left: 4px; letter-spacing: .2px; }
+.opts .seg { flex-wrap: wrap; justify-content: flex-end; }

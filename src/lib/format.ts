@@ -49,3 +49,11 @@ export function saveOrigin(t: TFunction, code: string | undefined, current: stri
   if (!version) return code;
   return t("saves.origin", { version: t(`saves.versionShort.${version}`), region: regionOfCode(code) });
 }
+
+/** A language's name in that language (Rust: cartridge.rs, language_name): the languages of a
+ *  cartridge's text are shown so, whatever the launcher's language. */
+const languageNames: Record<string, string> = { en: "English", fr: "Français", it: "Italiano", ja: "日本語", es: "Español", de: "Deutsch", nl: "Nederlands", ko: "한국어" };
+export const languageName = (code: string) => languageNames[code] ?? code;
+
+/** The languages of a version's cartridge, by their names: "English", "Français, Deutsch". */
+export const cartridgeLanguages = (languages?: string[]) => (languages ?? []).map(languageName).join(", ");

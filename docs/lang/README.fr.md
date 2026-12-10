@@ -32,7 +32,7 @@
 
 **Gratuit, sans compte, aucun fichier du jeu à télécharger.** Donne ta propre cartouche au launcher et il construit le jeu pour ton PC, en quelques minutes. Ensuite, c'est ta base pour le jeu : sauvegardes, mods, éditeur, succès, captures d'écran, commandes et musique, en français, en anglais, en italien ou en japonais.
 
-- **Une image plus nette** : 3D jusqu'à ×8 la résolution de la DS, textures lissées, SMAA, FXAA, AMD FSR 1 et texte HD.
+- **Une image plus nette** : 3D jusqu'à ×10 la résolution de la DS, textures lissées, SMAA, FXAA, AMD FSR 1 et texte HD.
 - **Ton écran, ta disposition** : large 16:9 ou ultra-large 21:9 avec l'autre écran dans un coin, hybride, superposés, côte à côte ou un seul écran ; 3D en écran large (expérimentale).
 - **Joue comme tu veux** : clavier, souris sur l'écran tactile ou manette seule ; avance rapide, retour en arrière et états sauvegardés.
 - **Un launcher fait pour le jeu** : sauvegardes avec copies de sécurité, éditeur de sauvegarde, mods, éditeur du jeu, succès, galerie, musique du jeu et Discord.
@@ -63,13 +63,18 @@
 
 **Ce qu'il te faut** : ta propre copie d'une cartouche DS, en fichier `.nds` (zippé, ça marche aussi). Aucun fichier du jeu n'est fourni avec IE Recomp, et aucun n'est téléchargé.
 
-| Jeu | Cartouches (code du jeu) |
-| --- | --- |
-| *Inazuma Eleven 2 : Tempête de Feu* | française `BEEF`, européenne *Firestorm* `BEEP` |
-| *Inazuma Eleven 2 : Tempête de Glace* | française `BEBF`, européenne *Blizzard* `BEBP` |
-| *Inazuma Eleven* | française `YEEF`, européenne `YEEP`, italienne `YEEI` |
+| Jeu | Cartouche | Région | Langue | Code |
+| --- | --- | --- | --- | --- |
+| *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
+| *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
+| *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` (reconnue, pas encore prise en charge) |
+| *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
+| *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
+| *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
+| *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
-Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui, et deviennent jouables dès que le kit du jeu construit leur région (le launcher les construit alors tout seul). La japonaise *イナズマイレブン* (`YEEJ`) est reconnue, pas encore prise en charge. Chaque région est une version à part, avec ses propres sauvegardes, réglages et mods : le menu **Jeu** en haut passe de l'une à l'autre.
+Les cartouches françaises sont entièrement prises en charge. Les autres sont reconnues et gardées dès aujourd'hui, et deviennent jouables dès que le kit du jeu construit leur région (le launcher les construit alors tout seul). Chaque région est une version à part, avec ses propres sauvegardes, réglages et mods : le menu **Jeu** en haut passe de l'une à l'autre.
 
 1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) : la plupart des joueurs prennent l'installateur, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([les autres fichiers](#téléchargements)).
 2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ».
@@ -90,8 +95,8 @@ Les cartouches françaises sont entièrement prises en charge. Les autres sont r
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Le lecteur de musique : thème du titre, génériques de début et de fin de chaque jeu">
-  <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Sauvegardes : les copies de sécurité et la place qu'elles prennent">
-  <br><sub>La musique du jeu, lue dans ta cartouche, et les paramètres. (Sauvegardes d'exemple du launcher, interface en anglais.)</sub>
+  <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Affichage : disposition des écrans, résolution 3D de DS d'origine à presque 4K, filtre d'écran">
+  <br><sub>La musique du jeu, lue dans ta cartouche, et les réglages d'affichage, aussi dans le menu pause du jeu. (Sauvegardes d'exemple du launcher, interface en anglais.)</sub>
 </p>
 
 <details>
@@ -181,7 +186,7 @@ Le jeu DS est **recompilé statiquement** : chacune de ses fonctions est traduit
 | | Nintendo DS | Émulateur | **IE Recomp** |
 | --- | --- | --- | --- |
 | Comment ça tourne | La console | Un programme imite toute la DS, processeur compris | **Le code du jeu lui-même, traduit pour ton PC** |
-| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×8, textures lissées, texte HD, SMAA, FSR 1** |
+| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×10, textures lissées, texte HD, SMAA, FSR 1** |
 | Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou superposés | **Large 16:9 ou 21:9, hybride, superposés, côte à côte ; 3D en écran large (expérimentale)** |
 | Sauvegardes | Dans le jeu | Dans le jeu, états sauvegardés | **Dans le jeu, états sauvegardés, retour en arrière, une copie de sécurité avant chaque partie, un éditeur de sauvegarde** |
 | Mods et traductions | — | Patcher des fichiers à la main | **Un onglet Mods, texte HD, textures HD, traductions du texte du jeu** |

@@ -74,7 +74,19 @@
       "ie1It": "Inazuma Eleven",
       "ie1Jp": "イナズマイレブン"
     },
-    "waitsKit": "Cartuccia conservata · in attesa del suo kit di gioco"
+    "waitsKit": "Cartuccia conservata · in attesa del suo kit di gioco",
+    "notSupported": "Non ancora supportata",
+    "about": {
+      "title": "Informazioni sul gioco",
+      "ie1": "Inazuma Eleven è il primo gioco: Mark Evans fa rinascere il club di calcio della Raimon e lo porta fino al torneo nazionale, il Football Frontier.",
+      "ie2": "Inazuma Eleven 2 è il seguito: la Raimon attraversa il Giappone per fermare gli alieni dell’Accademia Alius, che attaccano le scuole con il calcio.",
+      "ie1Short": "Il seguito, Inazuma Eleven 2, racconta la storia degli alieni dell’Accademia Alius.",
+      "ie2Short": "Il primo gioco, Inazuma Eleven, racconta la prima stagione della Raimon, fino al torneo nazionale.",
+      "versions": "{{fire}} e {{ice}}: la stessa storia, qualche differenza",
+      "exclusive": "Alcuni giocatori e alcune squadre si reclutano solo in una delle due versioni, e anche alcune tecniche speciali sono esclusive.",
+      "rivals": "Ogni versione ha la sua squadra dell’Accademia Alius da battere: Prominence in {{fire}}, Diamond Dust in {{ice}}.",
+      "trade": "Su DS, molti giocatori dell’altra versione si ottenevano con uno scambio con un amico che l’aveva."
+    }
   },
   "languages": {
     "title": "Lingua del launcher",
@@ -309,7 +321,8 @@
       "about": "Informazioni",
       "saves": "Salvataggi",
       "launcher": "Launcher",
-      "credits": "Riconoscimenti"
+      "credits": "Riconoscimenti",
+      "display": "Schermo"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",
@@ -322,7 +335,7 @@
         "keyboard": "Tastiera"
       }
     },
-    "inGameNote": "Schermo, audio, avanzamento rapido, riavvolgimento e notifiche degli obiettivi si impostano nel menu di pausa del gioco (Esc durante il gioco). I comandi si impostano qui o nel menu di pausa: entrambi leggono e scrivono le stesse impostazioni del gioco, come le icone dei pulsanti.",
+    "inGameNote": "Audio, velocità dell’avanti veloce, riavvolgimento e notifiche degli obiettivi si impostano nel menu di pausa del gioco (Esc durante la partita). Lo schermo e i comandi si impostano qui o nel menu di pausa: entrambi leggono e scrivono le stesse impostazioni del gioco, come le icone dei pulsanti.",
     "backups": {
       "name": "Copie di sicurezza",
       "desc": "Una copia del salvataggio prima di ogni sessione, per tornare indietro con un clic."
@@ -451,7 +464,18 @@
         "swap_screens": "Scambia gli schermi",
         "debug_dump": "Segnala un problema"
       },
-      "dpad": "Croce direzionale"
+      "dpad": "Croce direzionale",
+      "help": {
+        "fast_forward": "Fa andare il gioco più volte più veloce finché lo tieni premuto (la velocità è nel menu di pausa, Generale).",
+        "fast_forward_toggle": "Attiva o disattiva l’avanti veloce.",
+        "turbo": "Preme A di continuo finché lo tieni premuto, per far scorrere i dialoghi in fretta.",
+        "turbo_toggle": "Attiva o disattiva la A automatica.",
+        "rewind": "Torna indietro nel tempo finché lo tieni premuto, al massimo di qualche secondo.",
+        "save_state": "Conserva la partita esattamente com’è nello slot scelto; il salvataggio del gioco non viene toccato.",
+        "load_state": "Riporta la partita conservata nello slot scelto.",
+        "pause": "Ferma il gioco senza aprire il menu.",
+        "debug_dump": "Scrive un rapporto sullo stato del gioco, da allegare a una segnalazione di bug."
+      }
     },
     "onPlay": {
       "name": "All’avvio del gioco",
@@ -494,6 +518,98 @@
       "launcherText": "Realizzato con Tauri e React: {{count}} componenti open source in tutto, ciascuno con la propria licenza.",
       "showAll": "Mostra tutti ({{count}})",
       "hideAll": "Nascondi la lista"
+    },
+    "display": {
+      "screens": "Schermi",
+      "picture": "Immagine",
+      "gpu": "Scheda grafica",
+      "note": "Usate al prossimo avvio del gioco. Durante la partita, il menu di pausa (Esc) le cambia subito: entrambi usano le stesse impostazioni."
+    },
+    "off": "No",
+    "mode": {
+      "name": "Modalità di visualizzazione",
+      "desc": "Gioca in una finestra o a schermo intero (F11 cambia durante la partita).",
+      "window": "Finestra",
+      "fullscreen": "Schermo intero"
+    },
+    "layout": {
+      "name": "Disposizione degli schermi",
+      "desc": "Come i due schermi del DS si dividono la finestra: Impilati come sul DS, Ibrida con lo schermo inferiore grande accanto ai due piccoli, Larga e Ultralarga (21:9) con uno schermo piccolo sopra uno grande.",
+      "choices": {
+        "stacked": "Impilati (DS)",
+        "side-by-side": "Affiancati",
+        "single": "Schermo singolo",
+        "hybrid": "Ibrida",
+        "wide": "Larga",
+        "ultrawide": "Ultralarga"
+      }
+    },
+    "swap": {
+      "name": "Scambia gli schermi",
+      "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
+    },
+    "widescreen": {
+      "name": "3D panoramico",
+      "desc": "Sperimentale: il 3D riempie la finestra larga e mostra di più ai lati; menu e testo restano in 4:3, e alcune cose possono mancare ai bordi."
+    },
+    "wideSide": {
+      "name": "Lato degli schermi piccoli",
+      "desc": "In Ibrida, il lato della finestra dove vanno i due schermi piccoli.",
+      "left": "Sinistra",
+      "right": "Destra"
+    },
+    "windowScale": {
+      "name": "Dimensione della finestra",
+      "desc": "La dimensione della finestra in multipli degli schermi del DS: ×2 è il doppio."
+    },
+    "integerScale": {
+      "name": "Ingrandimento al pixel",
+      "desc": "Ingrandisce solo per multipli interi, così ogni pixel ha la stessa dimensione; bande nere riempiono il resto."
+    },
+    "resolution3d": {
+      "name": "Risoluzione 3D",
+      "desc": "Quanto è dettagliato il 3D: scegli l’altezza del tuo schermo per l’immagine più nitida. Oltre 720p serve un processore con più core.",
+      "ds": "DS originale",
+      "near4k": "Quasi 4K"
+    },
+    "filter": {
+      "name": "Filtro dello schermo",
+      "desc": "Come viene ingrandita l’immagine: Pixel mantiene pixel quadrati e netti, Morbido li ammorbidisce un po’, Nitido li tiene netti e regolari a ogni dimensione, LCD aggiunge la griglia dello schermo del DS.",
+      "fsr": "Non usato mentre l’upscaling (FSR 1) è attivo.",
+      "choices": {
+        "nearest": "Pixel",
+        "linear": "Morbido",
+        "sharp": "Nitido",
+        "lcd": "LCD"
+      }
+    },
+    "interpolate": {
+      "name": "3D a 60 fps",
+      "desc": "Aggiunge fotogrammi intermedi perché il 3D si muova a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Serve una risoluzione 3D sopra DS originale."
+    },
+    "textures": {
+      "name": "Texture levigate",
+      "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale."
+    },
+    "renderer": {
+      "name": "Renderer",
+      "desc": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Direct3D 12 o Vulkan quando può. Usato all’avvio del gioco.",
+      "choices": {
+        "auto": "Auto",
+        "d3d11": "Direct3D 11",
+        "d3d12": "Direct3D 12",
+        "vulkan": "Vulkan",
+        "opengl": "OpenGL"
+      }
+    },
+    "antialiasing": {
+      "name": "Bordi levigati (anti-aliasing)",
+      "desc": "Elimina i bordi seghettati. SMAA è più nitido, FXAA pesa meno sulla GPU.",
+      "needs": "Serve Direct3D 12 o Vulkan: scegline uno in Renderer, poi riavvia il gioco."
+    },
+    "upscaler": {
+      "name": "Upscaling (FSR 1)",
+      "desc": "AMD FSR 1: ingrandisce una risoluzione più bassa fino alla tua finestra; più veloce, un po’ più morbido."
     }
   },
   "news": {
@@ -569,7 +685,8 @@
     "kitDownloading": "Il launcher sta scaricando il gioco (qualche MB). Poi ti chiederà la cartuccia.",
     "kitError": "Il download non è terminato",
     "download": "Scarica il gioco",
-    "forVersion": "Cartuccia richiesta: {{game}}"
+    "forVersion": "Cartuccia richiesta: {{game}}",
+    "accepted": "Cartucce accettate dal launcher"
   },
   "update": {
     "checking": "Verifica…",
@@ -870,7 +987,7 @@
       "notNds": "Questo file non è una cartuccia DS (.nds)",
       "wrongGame": "Non è né Inazuma Eleven 2 (Fire Storm, Blizzard) né Inazuma Eleven (cartuccia “{{name}}”, codice {{code}})",
       "otherVersion": "Questa cartuccia è {{given}}, non {{wanted}}. Fornisci la tua cartuccia di {{wanted}}, oppure scegli {{given}} nel menu dei giochi in alto.",
-      "notSupported": "È {{title}} ({{region}}, {{code}}): il launcher la riconosce, ma questa cartuccia non è ancora supportata",
+      "notSupported": "È {{title}} ({{region}}, {{language}}, {{code}}): il launcher la riconosce, ma questa cartuccia non è ancora supportata",
       "modified": "Questa cartuccia è una versione modificata ({{variant}}) non ancora supportata",
       "unknown": "Questa copia della cartuccia non è riconosciuta (potrebbe essere stata modificata o copiata male). SHA-1: {{sha1}}, atteso: {{expected}}",
       "badSha1": "SHA-1 non valido",

@@ -286,7 +286,8 @@ export function Binder({ settings, onChange }: { settings: GameSettings; onChang
       <div className="vt binder-vt">{t("settings.binder.shortcuts")}</div>
       {shortcuts.map((a) => (
         <div key={a} className="opt bind-row">
-          <div className="tx"><b>{name(a)}</b></div>
+          {/* The port's own features say in a sentence what they do (as in the pause menu). */}
+          <div className="tx"><b>{name(a)}</b>{t(`settings.binder.help.${a}`, { defaultValue: "" }) && <small>{t(`settings.binder.help.${a}`)}</small>}</div>
           {chips(a)}
         </div>
       ))}

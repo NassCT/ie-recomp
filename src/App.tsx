@@ -28,7 +28,7 @@ import { inTauri } from "./lib/backend";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Mod, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
-import { saveName } from "./lib/format";
+import { cartridgeLanguages, saveName } from "./lib/format";
 import { errorText } from "./lib/errors";
 import { languages, setLanguage } from "./i18n";
 import { takeGameChoice } from "./lib/pad";
@@ -326,7 +326,7 @@ export default function App() {
         hint: m.example ? t(m.description) : m.description, icon: "mods", run: () => setPage("mods") })),
       ...langs.map((l): SearchItem => ({ id: `lang:${l.code}`, group: g("languages"), label: l.name, icon: "globe", run: () => setLanguage(l.code) })),
       // Every version, found by its name, its full title, its region (EU, Europe) or its code.
-      ...games.map((v): SearchItem => ({ id: `game:${v.id}`, group: g("games"), label: `${gameName(t, v)} · ${v.region}`,
+      ...games.filter((v) => v.supported !== false).map((v): SearchItem => ({ id: `game:${v.id}`, group: g("games"), label: `${gameName(t, v)} · ${v.region}${v.languages?.length ? ` · ${cartridgeLanguages(v.languages)}` : ""}`,
         hint: [t(v.nameKey.replace("games.", "games.full."), { defaultValue: v.title ?? "" }), t(`regions.${v.region}`, { defaultValue: v.region }), v.id, t(v.ready ? "games.ready" : "games.toAdd")].filter(Boolean).join(" · "),
         icon: "cart", run: () => pickGame(v.id) })),
     ];
@@ -342,7 +342,7 @@ export default function App() {
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} />
       <Nav page={page} onPage={(p) => { setPage(p); setMenu(null); }} />
 
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} startWith={adding} returning={!!saves?.length} onReady={onReady} onRefresh={onRefresh} onImportInstall={onImportInstall} kit={kitSetup} />}
       {save ? (<>
         {home && !prepping && <Home game={game} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={saveActions.onImport} />}
         {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={setSaveId} onPlay={play} onNew={() => setConfirmNew(true)} actions={saveActions}

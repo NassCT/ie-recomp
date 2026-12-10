@@ -62,23 +62,23 @@ La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, 
 
 ## L’immagine
 
-Nel menu di pausa (Esc durante il gioco), pagina Schermo; ogni modifica si vede subito:
+Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di pausa (Esc durante il gioco, pagina Schermo, applicate subito): entrambi mostrano le stesse impostazioni, ognuna con una frase che dice cosa fa.
 
-- **Disposizione degli schermi**: ibrida (16:9, i due schermi piccoli da un lato e lo schermo inferiore ingrandito; predefinita), impilati (come sul DS), affiancati, uno schermo solo, larga (16:9) o ultralarga (21:9). In larga e ultralarga l’altro schermo è piccolo, in un angolo: spostalo con il tasto destro del mouse e cambiane la dimensione con la rotellina. F4 scambia i due schermi.
-- **3D in widescreen** (solo larga e ultralarga, sperimentale): il 3D riempie tutta la larghezza invece di mostrare delle bande (vedi i limiti più sotto).
-- **Risoluzione 3D**: ×1 è quella del DS, da ×2 (predefinita) a ×8 rendono il 3D più nitido. Da ×4 in su serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
-- **3D più fluido (60 fps)** (fotogrammi interpolati, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo con una risoluzione 3D superiore a 1.
-- **Texture morbide**: le immagini sul 3D vengono filtrate invece di mostrare i pixel (il DS non filtra). Solo con una risoluzione 3D superiore a 1; costa un po’ più di processore.
-- **Filtro**: nearest (pixel netti), linear (morbido), sharp, o lcd (con la griglia dello schermo del DS).
-- **API grafica**: auto è la scelta giusta. Vulkan e Direct3D 12 (beta) aggiungono l’anti-aliasing (FXAA, SMAA) e l’upscaling AMD FSR 1.
+- **Risoluzione 3D**: prende il nome dall’altezza di schermo che raggiunge: DS originale (×1), 360p (×2, predefinita), 480p, 720p (×4), 1080p (×6), 1440p (×8), Quasi 4K (×10). Scegli l’altezza del tuo schermo per l’immagine più nitida; oltre 720p serve un processore con più core. **Se il gioco rallenta, abbassala per prima.**
+- **3D a 60 fps** (fotogrammi intermedi, prototipo): il 3D si muove a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Solo sopra DS originale.
+- **Texture levigate**: ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Solo sopra DS originale.
+- **Disposizione degli schermi**: Impilati come sul DS, Ibrida (lo schermo inferiore grande accanto ai due piccoli), Larga e Ultralarga (uno schermo piccolo sopra uno grande), Affiancati, Schermo singolo. In Larga e Ultralarga sposta lo schermo piccolo con il tasto destro del mouse e cambiane la dimensione con la rotellina; F4 scambia i due schermi.
+- **3D in widescreen** (solo Larga e Ultralarga, sperimentale): il 3D riempie tutta la larghezza invece di mostrare delle bande (vedi i limiti più sotto).
+- **Filtro dello schermo**: Pixel (pixel quadrati e netti), Morbido, Nitido (netto e regolare a ogni dimensione) o LCD (la griglia dello schermo del DS).
+- **Renderer**: Auto è la scelta giusta. Direct3D 12 e Vulkan aggiungono i **Bordi levigati (anti-aliasing)**: SMAA è più nitido, FXAA pesa meno sulla GPU; e l’**Upscaling (FSR 1)**: ingrandisce una risoluzione più bassa fino alla tua finestra, più veloce, un po’ più morbido.
 
 Il **testo HD** è un mod incluso nel gioco: scegli il suo font nelle sue opzioni (scheda Mod del launcher o pagina Mod del menu di pausa), Atkinson Hyperlegible o Rubik invece di «Le lettere del gioco». Ridisegna allora le lettere del gioco alla risoluzione della finestra, con una risoluzione 3D superiore a 1. Le lettere che il suo font non ha (kana, kanji) restano come le disegna il gioco.
 
 ### I limiti
 
-- **Il 3D è disegnato dal processore**, non dalla scheda grafica, qualunque sia l’API. Il suo costo cresce con il quadrato della risoluzione: ×4 disegna 16 volte i pixel di ×1, ×8 64 volte. Sul PC dello sviluppatore un fotogramma richiedeva circa 4 ms a ×1 e 11 ms a ×4 (un fotogramma ha 16,7 ms). Il file delle impostazioni (`resolution_3d` in `[video]` del file `.ini` del gioco) arriva fino a ×10; il menu si ferma a ×8.
+- **Il 3D è disegnato dal processore**, non dalla scheda grafica, qualunque sia l’API. Il suo costo cresce con il quadrato della risoluzione: ×4 disegna 16 volte i pixel di ×1, ×8 64 volte. Sul PC dello sviluppatore un fotogramma richiedeva circa 4 ms a ×1 e 11 ms a ×4 (un fotogramma ha 16,7 ms). Quasi 4K (×10) ne disegna 100 volte tanti.
 - **Sulla scheda grafica**: SMAA, FXAA e FSR 1 girano lì e costano poco, ma solo con Vulkan o Direct3D 12 («auto» ne sceglie uno quando il PC lo ha; con Direct3D 11 o OpenGL restano spenti). Ammorbidiscono solo il 3D: l’interfaccia e il testo non cambiano. FXAA e FSR 1 ammorbidiscono anche le texture in pixel art (volti, divise); SMAA le tocca meno. FSR 1 sostituisce il filtro.
-- **Solo sopra ×1**: texture morbide, 3D più fluido, testo HD e texture HD non fanno nulla a ×1, la risoluzione del DS.
+- **Solo sopra ×1**: texture levigate, 3D a 60 fps, testo HD e texture HD non fanno nulla a ×1, la risoluzione del DS.
 - **Il 3D in widescreen è sperimentale.** Si allarga solo il 3D; il 2D (menu, riquadri dei dialoghi, interfaccia, la mappa dello schermo superiore) resta in 4:3 al centro, con i suoi sfondi prolungati ai lati, e il 2D vicino ai bordi può risultare tagliato o stirato. Il gioco non disegna ciò che crede fuori dallo schermo: personaggi e oggetti oltre la sua vista 4:3 mancano ai lati e compaiono quando vi entrano, e lo scenario può interrompersi (un angolo nero in una strada a 21:9). Gli schermi senza 3D restano in 4:3. Le partite non sono state controllate da vicino: i giocatori fuori dalla vista 4:3 non vengono disegnati. L’immagine più larga costa anche più processore (un terzo di 3D in più a 16:9, tre quarti in più a 21:9).
 
 ## Lo sfondo della home
@@ -113,7 +113,7 @@ Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: res
 | La cartuccia è rifiutata | IE Recomp accetta le cartucce elencate nel [README](lang/README.it.md#come-giocare) (`.nds`): *Inazuma Eleven 2* francese o europea, *Inazuma Eleven* francese, europea o italiana (quella giapponese è riconosciuta, non ancora supportata). Il launcher dice quale gioco e quale regione ha riconosciuto. Un file modificato o danneggiato è rifiutato. |
 | «In attesa del suo kit di gioco» | La cartuccia è riconosciuta e conservata, ma il kit di gioco non costruisce ancora la sua regione. Le altre versioni restano giocabili; il launcher costruirà questa da solo appena un aggiornamento la porterà. |
 | La preparazione non riesce | Fai clic su «Riprova». Il pulsante «Log» apre `logs/`: invia `preparation.log` con la segnalazione. |
-| Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D più fluido, chiudi gli altri programmi. |
+| Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D a 60 fps, chiudi gli altri programmi. |
 | Nessun suono | Controlla il volume (menu di pausa: Audio) e l’uscita audio di Windows. |
 | Un savestate non si carica dopo un aggiornamento | È normale: i savestate appartengono a una versione. Carica il salvataggio del gioco. |
 | Il gioco non parte proprio | Nel launcher, Impostazioni, Cartelle, Log apre la cartella dei log: c’è un file per sessione. Invia il più recente con la segnalazione. Se continua a non funzionare, prova Impostazioni, Launcher, «Prepara di nuovo il gioco». |

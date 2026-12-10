@@ -75,7 +75,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Cartridge
     ("cartridge.notNds", "This file is not a DS cartridge (.nds)"),
     ("cartridge.wrongGame", "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{name}”, code {code})"),
-    ("cartridge.notSupported", "This is {title} ({region}, {code}): the launcher recognises it, but this cartridge is not supported yet"),
+    ("cartridge.notSupported", "This is {title} ({region}, {language}, {code}): the launcher recognises it, but this cartridge is not supported yet"),
     ("cartridge.modified", "This cartridge is a modified version ({variant}) that is not supported yet"),
     ("cartridge.unknown", "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {sha1}, expected: {expected}"),
     ("cartridge.badSha1", "Invalid SHA-1"),

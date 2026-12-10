@@ -3,11 +3,12 @@
 //! `runtime/src/config.cpp` of the engine). A missing or unknown value reads as the default; a
 //! value outside the list is refused. The game reads them when it starts.
 //!
-//! Only the settings that are the launcher's own business are here: the language (of the
-//! launcher and of the pause menu), Discord (the launcher's presence and the game's), the button
-//! icons (the launcher's hints and the pause menu's) and the controls (`[keyboard]` and
-//! `[gamepad]`, also set in the pause menu: both read and write the same file). Display, sound
-//! and the port's features are set in the game's pause menu, where they apply right away.
+//! The settings here: the language (of the launcher and of the pause menu), Discord (the
+//! launcher's presence and the game's), the button icons (the launcher's hints and the pause
+//! menu's), the controls (`[keyboard]` and `[gamepad]`) and the display (`[video]`, Settings >
+//! Display). The pause menu also sets the controls and the display: both read and write the
+//! same file, the pause menu applying them at once, the launcher at the next start. Sound and
+//! the port's features are set in the pause menu only.
 //!
 //! The controls and the button icons are written to every version's file of the game played
 //! (`ie2firestorm.ini` and `ie2blizzard.ini`), the ones that exist besides the current one:
@@ -20,20 +21,42 @@ use crate::game::{ini, ini_get, ini_of, ini_set, version};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+/// What a setting accepts.
+enum Kind {
+    /// One of these words.
+    Choice(&'static [&'static str]),
+    /// A whole number in this range.
+    Range(i64, i64),
+}
+
 struct Setting {
     section: &'static str,
     key: &'static str,
-    /// The words it accepts.
-    values: &'static [&'static str],
+    kind: Kind,
     default: &'static str,
 }
 
-const BOOL: &[&str] = &["true", "false"];
+const BOOL: Kind = Kind::Choice(&["true", "false"]);
 
 const SETTINGS: &[Setting] = &[
-    Setting { section: "ui", key: "language", values: &["en", "fr", "it", "ja"], default: "fr" },
-    Setting { section: "ui", key: "discord_presence", values: BOOL, default: "true" },
-    Setting { section: "ui", key: "button_icons", values: &["auto", "xbox", "playstation", "nintendo", "keyboard"], default: "auto" },
+    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "it", "ja"]), default: "fr" },
+    Setting { section: "ui", key: "discord_presence", kind: BOOL, default: "true" },
+    Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
+    // Display (the engine's runtime/src/config.cpp, [video]).
+    Setting { section: "video", key: "fullscreen", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid", "wide", "ultrawide"]), default: "hybrid" },
+    Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
+    Setting { section: "video", key: "widescreen", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
+    Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "resolution_3d", kind: Kind::Range(1, 10), default: "2" },
+    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "linear", "sharp", "lcd"]), default: "nearest" },
+    Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "opengl"]), default: "auto" },
+    Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "fxaa", "smaa"]), default: "off" },
+    Setting { section: "video", key: "upscaler", kind: Kind::Choice(&["off", "fsr1"]), default: "off" },
 ];
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -162,7 +185,10 @@ fn read_controls(text: &str, out: &mut BTreeMap<String, String>) {
 }
 
 fn accepts(s: &Setting, value: &str) -> bool {
-    s.values.contains(&value)
+    match s.kind {
+        Kind::Choice(list) => list.contains(&value),
+        Kind::Range(lo, hi) => value.parse::<i64>().is_ok_and(|n| (lo..=hi).contains(&n)),
+    }
 }
 
 /// Every setting, `"section.key" → value`, from the game's text (`ie2firestorm.ini`).
@@ -174,6 +200,12 @@ pub fn read_text(text: &str) -> BTreeMap<String, String> {
             (format!("{}.{}", s.section, s.key), v.unwrap_or_else(|| s.default.to_string()))
         })
         .collect();
+    // An older file's wide_layout, as the game reads it: true is hybrid, false stacked.
+    if ini_get(text, "video", "layout").is_none() {
+        if let Some(wide) = ini_get(text, "video", "wide_layout") {
+            out.insert("video.layout".into(), if wide.eq_ignore_ascii_case("false") { "stacked" } else { "hybrid" }.into());
+        }
+    }
     read_controls(text, &mut out);
     out
 }
@@ -261,8 +293,8 @@ mod tests {
         assert_eq!(got["ui.discord_presence"], "false");
         assert_eq!(read_text("")["ui.discord_presence"], "true");
         assert_eq!(got["ui.button_icons"], "auto");
-        // 3 settings, 27 keyboard and 27 gamepad actions, keyboard.by_position.
-        assert_eq!(got.len(), 3 + 27 * 2 + 1);
+        // 3 settings, 14 display ones, 27 keyboard and 27 gamepad actions, keyboard.by_position.
+        assert_eq!(got.len(), 3 + 14 + 27 * 2 + 1);
     }
 
     #[test]
@@ -338,13 +370,28 @@ mod tests {
     }
 
     #[test]
+    fn display_settings() {
+        let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
+        assert_eq!(got["video.resolution_3d"], "6");
+        assert_eq!(got["video.filter"], "nearest", "unknown: the default");
+        assert_eq!(got["video.layout"], "wide");
+        assert_eq!(got["video.window_scale"], "2", "out of range: the default");
+        let out = write_text("", &one("video.resolution_3d", "10")).unwrap();
+        assert_eq!(read_text(&out)["video.resolution_3d"], "10");
+        assert!(write_text("", &one("video.resolution_3d", "11")).is_err());
+        assert!(write_text("", &one("video.api", "metal")).is_err());
+        assert_eq!(read_text("[video]\nwide_layout = false\n")["video.layout"], "stacked");
+        assert_eq!(read_text("[video]\nwide_layout = true\n")["video.layout"], "hybrid");
+    }
+
+    #[test]
     fn write_keeps_the_rest() {
         let text = "; mine\n[ui]\n; comment\nlanguage = fr\n\n[mods]\nenabled = a\n";
         let out = write_text(text, &one("ui.language", "EN")).unwrap();
         assert_eq!(out, "; mine\n[ui]\n; comment\nlanguage = en\n\n[mods]\nenabled = a\n");
         assert!(write_text(text, &one("ui.language", "pt")).is_err());
         assert!(write_text(text, &one("mods.enabled", "x")).is_err());
-        // The pause menu's settings are not the launcher's.
+        // The sound is set in the pause menu only.
         assert!(write_text(text, &one("audio.volume", "40")).is_err());
         let out = write_text("", &one("ui.discord_presence", "false")).unwrap();
         assert_eq!(read_text(&out)["ui.discord_presence"], "false");
