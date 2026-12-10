@@ -1,6 +1,9 @@
-# A launcher release (roadmap 2.3.c and 2.3.h): when the version in src-tauri/Cargo.toml is not
-# published yet (a push to main that changes it), builds the Windows launcher, its installer and
-# the single file, and publishes them with their checksums in the PUBLIC repository
+# A launcher release (roadmap 2.3.c, 2.3.h, 2.7.b and 6.1): when the version in src-tauri/Cargo.toml
+# is not published yet (a push to main that changes it), builds the Windows launcher, its installer
+# and the single file, the portable archives for the game catalogs (Quiver Launcher,
+# RecompLauncher: IE-Recomp-X.Y.Z-Windows-x64.zip, IE-Recomp-X.Y.Z-Linux-x64.tar.xz and .AppImage,
+# each with the latest game kit and recomplauncher.json; scripts/catalog-package.sh), and
+# publishes them with their checksums in the PUBLIC repository
 # NassCT/ie-recomp, tag launcher-vX.Y.Z: what the launcher update looks for
 # (src-tauri/src/updates.rs). This repository publishes to its own releases, with the token
 # GitHub gives each run (no secret); the players need nothing. To publish: change the version
@@ -62,8 +65,21 @@ jobs:
       - name: Build the launcher and its installer
         run: npx tauri build --bundles nsis
 
-      - name: The installer, the single file and their checksums
+      # The catalogs install a portable archive with the kit inside: the latest published one,
+      # checked against its release's checksums.
+      - name: The game kit for the portable archive
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHON: python
+        run: |
+          kit=$(scripts/catalog-package.sh kit windows build-kit)
+          echo "Game kit in the Windows archive: $kit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The installer, the single file, the portable archive and their checksums
+        shell: bash
+        env:
+          PYTHON: python
         run: |
           V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
           N="IE-Recomp-Launcher-$V"
@@ -71,8 +87,10 @@ jobs:
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "version/$N-Windows-x64-Setup.exe"
           # The single file: launchers without the installer update with it.
           cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
+          # The catalogs' archive: IE-Recomp.exe, sdk/, recomplauncher.json (no "Launcher" in the name).
+          scripts/catalog-package.sh windows "$V" src-tauri/target/release/ie2-launcher.exe build-kit/sdk version
           cd version
-          sha256sum -- *.exe > "$N-SHA256.txt"
+          sha256sum -- *.exe *.zip > "$N-SHA256.txt"
           cat "$N-SHA256.txt"
 
       - uses: actions/upload-artifact@v4
@@ -110,11 +128,82 @@ jobs:
             echo "launcher-v$v: text updated" >> "$GITHUB_STEP_SUMMARY"
           done
 
+  linux:
+    # The Linux launcher (roadmap 2.7.b), for the game catalogs and the players: an AppImage built
+    # on Ubuntu 22.04 (glibc 2.35, so it runs on older systems and the Steam Deck) with the
+    # latest game kit (sdk/) and recomplauncher.json at its root, and the same folder as a
+    # tarball. Built and tested at each push; added to the release with the Windows files.
+    needs: windows
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tauri's system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Tests (Rust)
+        run: cd src-tauri && cargo test --lib
+
+      - name: The game kit for the archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kit=$(scripts/catalog-package.sh kit linux build-kit)
+          echo "Game kit in the Linux archives: $kit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the launcher and its AppImage
+        run: |
+          # sdk/ and recomplauncher.json at the AppImage's root (catalog.rs finds the kit there).
+          printf '{"bundle":{"linux":{"appimage":{"files":{"/recomplauncher.json":"%s","/sdk":"%s"}}}}}' \
+            "$PWD/recomplauncher.json" "$PWD/build-kit/sdk" > appimage.conf.json
+          npx tauri build --bundles appimage --config appimage.conf.json
+
+      - name: The AppImage, the tarball and their checksums
+        run: |
+          V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          scripts/catalog-package.sh linux "$V" "$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -1)" version
+          cd version && sha256sum -- *
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IE-Recomp-Linux
+          path: version/
+
+      - name: Add them to the release
+        if: needs.windows.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.windows.outputs.version }}
+        run: |
+          cd version
+          N="IE-Recomp-Launcher-$V"
+          gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern "$N-SHA256.txt"
+          sha256sum -- IE-Recomp-*-Linux-x64.* >> "$N-SHA256.txt"
+          gh release upload "launcher-v$V" IE-Recomp-*-Linux-x64.* "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
+
   macos:
     # The launcher for Apple silicon (roadmap 2.7.c): built and tested at each push,
     # kept as an artifact. It joins the release only when the repository variable
     # MACOS_RELEASE is "true", once the game kit for macOS is published too.
-    needs: windows
+    # After the Linux job: both add their lines to the same checksums file.
+    needs: [windows, linux]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
