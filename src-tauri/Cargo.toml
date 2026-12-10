@@ -1,6 +1,7 @@
 [package]
 name = "ie2-launcher"
 version = "0.1.30"
+license = "MIT"
 description = "Launcher d'IE2 Recomp"
 edition = "2021"
 

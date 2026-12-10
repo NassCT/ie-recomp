@@ -223,6 +223,6 @@ No money? A ⭐ on this repository, a bug report or a translation helps just as 
 
 ## License
 
-License: to be announced.
+The launcher's code is under the [MIT License](LICENSE). *Inazuma Eleven* belongs to LEVEL-5 Inc.; the game's pictures, icons and music shown by the launcher are read from the player's own cartridge, and the fire and ice backgrounds in `src/assets/backgrounds/` show LEVEL-5's characters and logo: none of these are covered by this licence.
 
 <sub>*Inazuma Eleven* is a series by LEVEL-5. IE Recomp is an unofficial fan project, not affiliated with LEVEL-5 or Nintendo. It provides no game data: you need your own cartridge.</sub>
