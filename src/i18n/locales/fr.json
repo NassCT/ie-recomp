@@ -632,6 +632,12 @@
         "name": "Accélération",
         "desc": "Plus lent près du centre du stick pour viser juste, plus rapide quand il reste poussé"
       }
+    },
+    "vsync": {
+      "name": "Synchro verticale",
+      "desc": "Chaque image s'affiche en rythme avec l'écran : l'image ne saccade plus et ne se déchire plus en défilant. Auto : sur les écrans à environ 60 Hz ; Activée : sur tous les écrans ; Désactivée : le rythme propre de la DS.",
+      "auto": "Auto",
+      "on": "Activée"
     }
   },
   "news": {

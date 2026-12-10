@@ -7,6 +7,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 ## 0.1.31
 
 ### Added
+- **Smooth scrolling**: the new Vsync setting (Settings › Display, Auto by default) stops the picture from juddering or tearing while it scrolls in full screen.
 - **Widescreen in one setting**: Settings › Display now has one Widescreen choice, Off, 16:9 or 21:9, which widens the window and the 3D together, as in the pause menu.
 - **Touch screen with a controller**: Settings › Controls sets the controller's stylus cursor: which stick moves it, its speed and its acceleration, and the buttons that touch.
 - **Every region of your cartridge**: the European Inazuma Eleven 2 Firestorm and Blizzard, and the European and Italian Inazuma Eleven are now recognised and kept, each as its own version beside the French ones. They become playable as soon as the game kit builds their region; the game menu says when one is waiting. The Japanese Inazuma Eleven is recognised but not supported yet.

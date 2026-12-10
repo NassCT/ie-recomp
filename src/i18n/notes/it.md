@@ -5,6 +5,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 ## 0.1.31
 
 ### Novità
+- **Scorrimento fluido**: la nuova impostazione Sincronia verticale (Impostazioni › Schermo, Auto di base) evita che l'immagine scatti o si strappi scorrendo a schermo intero.
 - **Lo schermo panoramico in un'unica impostazione**: Impostazioni › Schermo ha ora una sola scelta Schermo panoramico, Disattivato, 16:9 o 21:9, che allarga insieme la finestra e il 3D, come nel menu di pausa.
 - **Touch screen con il controller**: Impostazioni › Comandi regola il cursore dello stilo del controller: la levetta che lo muove, la velocità, l'accelerazione e i tasti che toccano.
 - **Tutte le regioni della tua cartuccia**: Inazuma Eleven 2 Firestorm e Blizzard europei, e Inazuma Eleven europeo e italiano sono ora riconosciuti e conservati, ciascuno come una versione a sé accanto a quelle francesi. Diventano giocabili appena il kit di gioco costruisce la loro regione; il menu dei giochi indica quando uno è in attesa. Inazuma Eleven giapponese è riconosciuto, ma non ancora supportato.

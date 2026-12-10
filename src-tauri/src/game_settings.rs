@@ -51,6 +51,7 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["off", "16:9", "21:9"]), default: "off" },
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
     Setting { section: "video", key: "resolution_3d", kind: Kind::Range(1, 10), default: "2" },
     Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "linear", "sharp", "lcd"]), default: "nearest" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
@@ -327,9 +328,9 @@ mod tests {
         assert_eq!(got["ui.discord_presence"], "false");
         assert_eq!(read_text("")["ui.discord_presence"], "true");
         assert_eq!(got["ui.button_icons"], "auto");
-        // 3 settings, 14 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
+        // 3 settings, 15 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 3 + 14 + 3 + 29 * 2 + 1);
+        assert_eq!(got.len(), 3 + 15 + 3 + 29 * 2 + 1);
     }
 
     #[test]

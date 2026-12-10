@@ -93,6 +93,7 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
       <Opt k="interpolate" dim={ds3d}>{toggle("video.interpolate_3d", ds3d)}</Opt>
       <Opt k="textures" dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
       <div className="vt binder-vt">{t("settings.display.gpu")}</div>
+      <Opt k="vsync"><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
       <Opt k="renderer"><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={g["video.api"]} onChange={set("video.api")} /></Opt>
       <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : needs}><Pick values={["off", "fxaa", "smaa"]} labels={[t("settings.off"), "FXAA", "SMAA"]} disabled={!gpu}
         value={g["video.post_aa"]} onChange={set("video.post_aa")} /></Opt>

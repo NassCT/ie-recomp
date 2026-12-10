@@ -632,6 +632,12 @@
         "name": "Acceleration",
         "desc": "Slower near the middle of the stick for precise touches, faster when it stays pushed"
       }
+    },
+    "vsync": {
+      "name": "Vsync",
+      "desc": "Each frame is shown in step with the screen, so the picture no longer judders or tears when it scrolls. Auto: on screens at about 60 Hz; On: on every screen; Off: the DS's own pace.",
+      "auto": "Auto",
+      "on": "On"
     }
   },
   "news": {

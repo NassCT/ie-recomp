@@ -5,6 +5,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 ## 0.1.31
 
 ### Ajouts
+- **Défilement fluide** : le nouveau réglage Synchro verticale (Paramètres › Affichage, Auto par défaut) empêche l'image de saccader ou de se déchirer en défilant en plein écran.
 - **L'écran large en un seul réglage** : Paramètres › Affichage n'a plus qu'un choix Écran large, Désactivé, 16:9 ou 21:9, qui élargit la fenêtre et la 3D ensemble, comme dans le menu pause.
 - **L'écran tactile à la manette** : Paramètres › Commandes règle le curseur de stylet de la manette : le stick qui le déplace, sa vitesse, son accélération et les boutons qui touchent.
 - **Toutes les régions de votre cartouche** : Inazuma Eleven 2 Firestorm et Blizzard européens, et Inazuma Eleven européen et italien sont maintenant reconnus et gardés, chacun comme une version à part à côté des versions françaises. Ils deviennent jouables dès que le kit du jeu construit leur région ; le menu du jeu indique quand l'un d'eux attend. Inazuma Eleven japonais est reconnu, mais pas encore pris en charge.

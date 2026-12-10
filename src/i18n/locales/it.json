@@ -632,6 +632,12 @@
         "name": "Accelerazione",
         "desc": "Più lento vicino al centro della levetta per tocchi precisi, più veloce se resta spinta"
       }
+    },
+    "vsync": {
+      "name": "Sincronia verticale",
+      "desc": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del DS.",
+      "auto": "Auto",
+      "on": "Attiva"
     }
   },
   "news": {
