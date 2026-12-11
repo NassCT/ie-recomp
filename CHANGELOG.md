@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **Website titles and descriptions** (roadmap 6.3): shorter, so search engines show them whole (titles under 60 characters, descriptions under 160), and led by « Inazuma Eleven Recomp », the name players search for.
+
 ## [0.1.31] - 2026-12-11
 
 ### Added

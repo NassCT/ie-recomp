@@ -36,8 +36,8 @@ TEXTS = {
     "en": {
         "path": "",
         "locale": "en_US",
-        "title": "IE Recomp: Inazuma Eleven and Inazuma Eleven 2 on PC (native, HD, widescreen)",
-        "description": "Play Inazuma Eleven 2 Firestorm and Blizzard, and Inazuma Eleven, natively on PC (Windows and Linux): HD 3D, widescreen, 60 fps, mods, savestates. Free and open source, from your own DS cartridge.",
+        "title": "Inazuma Eleven Recomp: Inazuma Eleven 2 on PC (IE Recomp)",
+        "description": "Play Inazuma Eleven 2 Firestorm and Blizzard natively on PC (Windows, Linux): HD 3D, widescreen, 60 fps, mods. Free and open source, from your own DS cartridge.",
         "nav": ["Download", "How it works", "FAQ", "Discord"],
         "h1": "Inazuma Eleven 2 and Inazuma Eleven, native on PC",
         "lead": "IE Recomp rebuilds the Nintendo DS games for Windows and Linux from your own cartridge: sharper 3D up to 4K, widescreen, 60 fps, a controller, mods and savestates. Free, open source and unofficial.",
@@ -74,8 +74,8 @@ TEXTS = {
     "fr": {
         "path": "fr/",
         "locale": "fr_FR",
-        "title": "IE Recomp : Inazuma Eleven et Inazuma Eleven 2 sur PC (natif, HD, écran large)",
-        "description": "Joue à Inazuma Eleven 2 Tempête de Feu et Tempête de Glace, et à Inazuma Eleven, en natif sur PC (Windows et Linux) : 3D HD, écran large, 60 fps, mods, sauvegardes rapides. Gratuit et open source, depuis ta propre cartouche DS.",
+        "title": "Inazuma Eleven Recomp : Inazuma Eleven 2 sur PC (IE Recomp)",
+        "description": "Joue à Inazuma Eleven 2 Tempête de Feu et de Glace en natif sur PC (Windows, Linux) : 3D HD, écran large, 60 fps, mods. Gratuit, depuis ta cartouche DS.",
         "nav": ["Télécharger", "Comment ça marche", "Questions", "Discord"],
         "h1": "Inazuma Eleven 2 et Inazuma Eleven, en natif sur PC",
         "lead": "IE Recomp reconstruit les jeux Nintendo DS pour Windows et Linux depuis ta propre cartouche : 3D nette jusqu'en 4K, écran large, 60 fps, manette, mods et sauvegardes rapides. Gratuit, open source et non officiel.",
