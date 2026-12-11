@@ -17,6 +17,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Un gioco più leggero**: con le lettere del gioco (l'impostazione di base), il gioco chiede un po' meno al processore.
 - **Un nome più chiaro per la mod del testo HD**: « HD text (choose a font) » (« Texte HD (police au choix) » sulle cartucce francesi). Di base non cambia nulla; scegli un font nelle sue opzioni per ridisegnare il testo.
 - **Ogni versione ha le sue mod integrate**: anche Inazuma Eleven 2 europeo riceve la sua mod del testo HD.
+- **Schede dei salvataggi rapidi** del menu di pausa con gli angoli leggermente arrotondati.
 
 ### Correzioni
 - **Rallentamenti ad alta risoluzione 3D**: quando il PC non riesce a stare al passo (3D ×4 e oltre), alcuni fotogrammi non vengono mostrati perché il gioco e il suono mantengano la loro velocità.
@@ -35,6 +36,9 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Schermo largo: camminare con il pennino** non fa più tornare indietro quando il pennino esce dall'immagine 4:3.
 - **Contorni sottili inclinati** tratteggiati nel menu di pausa e nel launcher su alcuni schermi (soprattutto su Linux).
 - **Linux: errori della tastiera nel log del gioco**: il gioco ora parte con le librerie del tuo sistema, non quelle del launcher.
+- **Riavviare dal menu di pausa**: la musica del launcher non riparte più mentre giochi, e il log del gioco continua dopo il riavvio.
+- **Menu di pausa con il controller**: destra dall'elenco delle pagine torna sempre nella pagina, e l'evidenziazione gialla è disegnata senza interruzioni.
+- **Linux: la scheda selezionata** ha di nuovo il suo contorno chiaro tutto intorno.
 
 ## 0.1.31
 

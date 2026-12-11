@@ -232,25 +232,32 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     // (Settings › Advanced), the game writes its detailed logs too.
     let diagnostic = settings::load(&d.data).launcher.diagnostic;
     let header = report::header(env!("CARGO_PKG_VERSION"), sdk.as_ref().map(|s| s.version.as_str()), game::version(), diagnostic);
+    let exe_shown = exe.clone();
     let log = report::create(&report::logs_dir(&d.data), game::version().stem, &header).map_err(|e| eprintln!("[logs] {e}")).ok();
-    let started = chosen.and_then(|name| {
+    // Builds and starts the game's process; used again when the game asks to be restarted
+    // from its pause menu (process::RESTART_ENV), so the session goes on with the same log.
+    let game_dir = d.game();
+    let (data_dir, shots_dir) = (d.data.clone(), d.shots.clone());
+    let mut spawn = move || {
         let mut cmd = std::process::Command::new(&exe);
         // The player's environment, not the AppImage's (host_env.rs).
         host_env::apply(&mut cmd);
-        cmd.arg(&pak).current_dir(d.game()).env("NTR_DATA_DIR", &d.data).env("NTR_SHOTS_DIR", &d.shots);
+        cmd.arg(&pak).current_dir(&game_dir).env("NTR_DATA_DIR", &data_dir).env("NTR_SHOTS_DIR", &shots_dir);
+        cmd.env(process::RESTART_ENV, process::RESTART_CODE.to_string());
         if old_kit {
-            cmd.env("NTR_CONFIG", game::ini(&d.data));
+            cmd.env("NTR_CONFIG", game::ini(&data_dir));
         }
         if diagnostic {
             cmd.envs(report::DIAGNOSTIC_ENV.iter().copied());
         }
-        if let Some((file, _)) = log {
-            if let Ok(err) = file.try_clone() {
-                cmd.stdout(file).stderr(err);
+        if let Some((file, _)) = &log {
+            if let (Ok(out), Ok(err)) = (file.try_clone(), file.try_clone()) {
+                cmd.stdout(out).stderr(err);
             }
         }
-        cmd.spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe.display()).detail(e).into())
-    });
+        cmd.spawn()
+    };
+    let started = chosen.and_then(|name| spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe_shown.display()).detail(e).into()));
     let (child, name) = started?;
     GAME.started(reserved, child);
     discord::set_game_running(true); // the game shows its own presence
@@ -271,7 +278,7 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
         _ => {}
     }
     std::thread::spawn(move || {
-        let code = GAME.wait();
+        let code = GAME.follow(spawn);
         discord::set_game_running(false);
         if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {
             let _ = w.unminimize();

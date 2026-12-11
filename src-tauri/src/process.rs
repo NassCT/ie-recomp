@@ -8,6 +8,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+/// Given to the game: when set, "Restart" in its pause menu exits with this code instead of
+/// starting a new process itself, and the launcher starts it again ([`Game::follow`]). A process
+/// started by the game itself was a stranger to the launcher: the launcher thought the game had
+/// quit (its music came back) and the new process wrote no log.
+pub const RESTART_ENV: &str = "NTR_RESTART_EXIT_CODE";
+pub const RESTART_CODE: i32 = 75;
+
 /// The game started by the launcher.
 pub struct Game {
     /// Between the check and the start (the safety copy, the log): a second start is refused.
@@ -62,6 +69,27 @@ impl Game {
     pub fn started(&self, reserved: Starting<'_>, child: Child) {
         *self.slot() = Some(child);
         drop(reserved);
+    }
+
+    /// Follows the game until it really ends: when it exits with [`RESTART_CODE`] ("Restart"
+    /// in its pause menu, see [`RESTART_ENV`]), it is started again with `spawn` and the same
+    /// session goes on (music off, same log). Returns the final exit code.
+    pub fn follow(&self, mut spawn: impl FnMut() -> std::io::Result<Child>) -> Option<i32> {
+        loop {
+            let code = self.wait();
+            if code != Some(RESTART_CODE) {
+                return code;
+            }
+            // Another start cannot slip in between: it is reserved until the new process runs.
+            let Some(reserved) = self.reserve() else { return code };
+            match spawn() {
+                Ok(child) => self.started(reserved, child),
+                Err(e) => {
+                    eprintln!("[game] restart failed: {e}");
+                    return code;
+                }
+            }
+        }
     }
 
     /// Waits until the game ends; its exit code (none if it was killed or already forgotten).
@@ -178,6 +206,28 @@ mod tests {
         let r = game.reserve().unwrap();
         game.started(r, std::process::Command::new("sh").args(["-c", "exit 3"]).spawn().unwrap());
         assert_eq!(game.wait(), Some(3));
+        assert!(!game.running());
+    }
+
+    #[test]
+    fn follow_starts_the_game_again_on_restart() {
+        let game = Game::new();
+        let r = game.reserve().unwrap();
+        let restart = format!("exit {RESTART_CODE}");
+        game.started(r, std::process::Command::new("sh").args(["-c", &restart]).spawn().unwrap());
+        let mut starts = 0;
+        let code = game.follow(|| {
+            starts += 1;
+            let script = if starts < 2 { restart.clone() } else { "exit 4".into() };
+            std::process::Command::new("sh").args(["-c", &script]).spawn()
+        });
+        assert_eq!(starts, 2, "started again after each restart");
+        assert_eq!(code, Some(4), "the real end is reported once");
+        assert!(!game.running());
+        // A restart that cannot start reports the end.
+        let r = game.reserve().unwrap();
+        game.started(r, std::process::Command::new("sh").args(["-c", &restart]).spawn().unwrap());
+        assert_eq!(game.follow(|| Err(std::io::Error::other("gone"))), Some(RESTART_CODE));
         assert!(!game.running());
     }
 

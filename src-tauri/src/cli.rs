@@ -613,7 +613,14 @@ pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Vers
     if sdk.is_some_and(|s| !s.version_files) {
         cmd.env("NTR_CONFIG", &ini);
     }
-    match cmd.status() {
+    // "Restart" in the game's menu: the game exits with this code and is started again here,
+    // so the catalog keeps seeing one game until it really ends.
+    cmd.env(crate::process::RESTART_ENV, crate::process::RESTART_CODE.to_string());
+    let mut status = cmd.status();
+    while matches!(&status, Ok(s) if s.code() == Some(crate::process::RESTART_CODE)) {
+        status = cmd.status();
+    }
+    match status {
         Ok(s) => {
             if let Err(e) = crate::catalog::settings_from_game(root, &ini) {
                 eprintln!("[settings] {e}");

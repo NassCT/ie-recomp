@@ -19,6 +19,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **A lighter game**: with the game's own letters (the default), the game asks a little less of the processor.
 - **A clearer name for the HD text mod**: « HD text (choose a font) ». By default it changes nothing; pick a font in its options to redraw the text.
 - **Each version gets its own built-in mods**: the European Inazuma Eleven 2 now gets its HD text mod too.
+- **Savestate cards** in the pause menu have slightly rounded corners.
 
 ### Fixed
 - **Slowdowns at a high 3D resolution**: when the PC cannot keep up (3D ×4 and above), a few frames are skipped on screen so the game and its sound keep their speed.
@@ -37,6 +38,9 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Widescreen: walking with the stylus** no longer turns the other way when the stylus goes past the 4:3 picture.
 - **Thin slanted outlines** looked dashed in the pause menu and the launcher on some screens (Linux especially).
 - **Linux: keyboard errors in the game log**: the game now starts with your system's libraries, not the launcher's.
+- **Restart from the pause menu**: the launcher's music no longer starts again while you play, and the game log goes on after the restart.
+- **Pause menu with a gamepad**: right from the list of pages always goes back into the page, and the yellow highlight is drawn without a break.
+- **Linux: the selected tab** shows its light outline all around again.
 
 ## 0.1.31
 

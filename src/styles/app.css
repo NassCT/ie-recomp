@@ -928,14 +928,15 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
 .ds-label.chosen::before { border-color: rgba(58, 208, 255, .6); }
 .ds-label.waiting::before { border-color: rgba(255, 211, 77, .6); }
 
-/* The filled highlights (selected tab, picked row, current menu item): WebKitGTK anti-aliases the
-   fill's slanted edge and the border's inner edge separately, and the page shows through between
-   them as a dark seam along the slanted sides. Their border is painted instead as an opaque layer
-   under the fill (the .6 colour as it looked over the fill), with a transparent border: the only
-   slanted edge left is the outer one, and the inner one shows the border colour, not the page. */
-.sk.on::before { border-color: transparent;
-  background: linear-gradient(90deg, var(--yellow) 0 5px, #0d3fae 5px 6px, transparent 6px) padding-box,
-    linear-gradient(90deg, #1f5fe8, #2a8bff) padding-box, linear-gradient(#6eadfb, #6eadfb) border-box; }
-.row.picked::before, .mi.on::before { border-color: transparent;
-  background: linear-gradient(90deg, #fff 0 7px, #b84a00 7px 8px, transparent 8px) padding-box,
-    linear-gradient(90deg, var(--orange), var(--orange2)) padding-box, linear-gradient(#ffc772, #ffc772) border-box; }
+/* The filled highlights (selected tab, picked row, current menu item). Their outline is an inset
+   box-shadow, painted over the fill in the shape's own (skewed) space, with no border: WebKitGTK
+   anti-aliases a fill's slanted edge and a border's inner edge separately (a dark seam), and with
+   GPU rendering it let the padding-box fill cover a border-box layer along the slanted sides (the
+   outline only showed on top and bottom, Fedora test of 0.1.32). The notch moves 2 px right to
+   stay inside the outline, as it was inside the border. */
+.sk.on::before { border-width: 0;
+  background: linear-gradient(90deg, var(--yellow) 0 7px, #0d3fae 7px 8px, transparent 8px), linear-gradient(90deg, #1f5fe8, #2a8bff);
+  box-shadow: inset 0 0 0 2px #6eadfb, inset 0 4px 0 rgba(255, 255, 255, .35); }
+.row.picked::before, .mi.on::before { border-width: 0;
+  background: linear-gradient(90deg, #fff 0 9px, #b84a00 9px 10px, transparent 10px), linear-gradient(90deg, var(--orange), var(--orange2));
+  box-shadow: inset 0 0 0 2px #ffc772; }
