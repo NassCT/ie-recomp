@@ -330,7 +330,8 @@
       "launcher": "Launcher",
       "credits": "Credits",
       "display": "Display",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "android": "Android"
     },
     "buttonIcons": {
       "name": "Button icons",
@@ -658,7 +659,35 @@
       "desc": "Sends a description, screenshots and the latest log to the bug forum of the Discord server.",
       "button": "Report a bug"
     },
-    "advancedNote": "The logs never hold your saves or your cartridge: only what the game prints while it runs."
+    "advancedNote": "The logs never hold your saves or your cartridge: only what the game prints while it runs.",
+    "android": {
+      "name": "Android app",
+      "preview": "Preview",
+      "desc": "Makes the game into an app for an Android phone (Android 7 or later, 64-bit), on this PC, from the game you prepared: nothing of the game is downloaded. You then copy the app to your phone.",
+      "make": "Make the Android app",
+      "remake": "Make it again",
+      "cancel": "Cancel",
+      "notReady": "Prepare the game on this PC first (home page): the Android app is made from it.",
+      "licenceTitle": "Android NDK licence",
+      "licenceIntro": "To compile the game for phones, the launcher downloads Google's Android NDK (about {{size}}) once. Only you can accept its licence: read it, then choose.",
+      "accept": "I accept",
+      "decline": "I decline",
+      "ndkInstalled": "Android's NDK is on this PC.",
+      "done": "The app is ready: {{path}}",
+      "openFolder": "Open the folder",
+      "howTo": "Copy the .apk file to your phone (cable, cloud…), open it there and allow installing apps from that source. Your saves stay on the phone, in Android/data/io.github.nassct.ierecomp/files. Make later versions on this PC: they install over the app only when signed with its key (kept in the android folder of your data).",
+      "steps": {
+        "addon": "Downloading the Android part of the game",
+        "ndkDownload": "Downloading Android's NDK",
+        "ndkVerify": "Checking the NDK",
+        "ndkExtract": "Unpacking the NDK",
+        "recompile": "Translating the game",
+        "compile": "Compiling for Android",
+        "link": "Linking",
+        "package": "Writing the app",
+        "sign": "Signing the app"
+      }
+    }
   },
   "logs": {
     "title": "Logs",
@@ -805,7 +834,8 @@
     "step": {
       "check": "Looking for the version…",
       "download": "Downloading…",
-      "install": "Installing…"
+      "install": "Installing…",
+      "open": "Opening the new version: drag Inazuma Eleven Recomp onto Applications…"
     },
     "inThisVersion": "What’s new · {{what}}",
     "noteSep": ": ",
@@ -1151,6 +1181,7 @@
       "noLauncherRelease": "No version of the launcher is published yet",
       "noLauncherForSystem": "Version {{version}} has no launcher for this system",
       "installerFailed": "The installer does not start: {{detail}}",
+      "openImageFailed": "The new version’s disk image does not open: {{detail}}",
       "replaceFailed": "The launcher cannot be replaced: {{detail}}",
       "placeFailed": "The new launcher could not be put in place: {{detail}}",
       "managed": "This copy is kept up to date by the game launcher that installed it",
@@ -1193,6 +1224,19 @@
       "tooManyToday": "Too many reports from this computer today: try again tomorrow, or post on Discord",
       "refused": "The report was refused (error {{status}})",
       "zipFailed": "Could not write {{path}}: {{detail}}"
+    },
+    "android": {
+      "noAddon": "The Android part of game version {{version}} is not published: update the game, then try again",
+      "addonUnreadable": "The Android part of the game is damaged ({{detail}}): try again",
+      "licenceNotAccepted": "Read and accept the Android NDK licence first",
+      "ndkDownloadFailed": "Downloading Android's NDK failed ({{detail}}). Check the connection, then try again.",
+      "ndkDamaged": "The downloaded NDK is damaged (different SHA-1): try again",
+      "ndkExtractFailed": "Could not unpack Android's NDK: {{detail}}",
+      "badKey": "The Android signing key cannot be read: {{detail}}",
+      "gameNotReady": "Prepare the game on this PC first: the Android app is made from it",
+      "packageFailed": "Could not write the Android app: {{detail}}",
+      "alreadyRunning": "The Android app is already being made",
+      "wait": "The Android app is being made: wait for the end, or cancel it"
     }
   },
   "search": {

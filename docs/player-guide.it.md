@@ -107,6 +107,14 @@ La scheda Editor cambia i giocatori (nomi, soprannome nella ricerca giocatori, r
 
 Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Aggiornamenti). «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Riconoscimenti elenca i progetti su cui si basa IE Recomp e le loro licenze.
 
+## Su Android (anteprima)
+
+Il gioco può girare su un telefono o un tablet Android (Android 7 o successivo, 64 bit). L'app si crea sul tuo PC dal gioco che hai preparato: Impostazioni › Android › « Crea l'app Android ». La prima volta il launcher mostra la licenza dell'NDK Android di Google (il compilatore per telefoni, circa 830 MB, scaricato una sola volta): leggila e accettala tu stesso se sei d'accordo. Poi copia il file `.apk` sul telefono, aprilo lì e consenti l'installazione di app da quella fonte.
+
+- **Comandi**: i pulsanti disegnati sullo schermo (nascosti quando è collegato un controller); tocca lo schermo inferiore per usare lo stilo. Il pulsante con tre barre, o Indietro, apre il menu; quello con due quadrati mette gli schermi uno sopra l'altro o affiancati.
+- **Salvataggi**: sul telefono, in `Android/data/io.github.nassct.ierecomp/files/saves/` (raggiungibile da un PC via USB per copiarli). Esci dall'app quando vuoi: riprende da dove eri.
+- **Aggiornamenti**: crea la nuova app sullo stesso PC, si installa sopra la vecchia e mantiene i salvataggi.
+
 ## In caso di problemi
 
 | Problema | Cosa fare |

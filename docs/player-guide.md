@@ -105,6 +105,29 @@ The Editor tab changes the players (names, nickname in the player search, positi
 
 Settings › Launcher chooses what the launcher does when the game starts: stay open, minimise (it comes back when the game closes) or close. It also turns off the automatic look for updates (the launcher then only looks when you ask, in News or Settings › Updates). "Prepare the game again" rebuilds the prepared game from your cartridge copy, as the first time, if the game misbehaves: saves, mods and settings stay as they are. Settings › Credits lists the projects IE Recomp is built on and their licences.
 
+## On a Mac
+
+> The macOS version is being prepared: what follows applies once it is published.
+
+The launcher runs on Apple silicon (M1 and later) and Intel Macs, with macOS 11 (Big Sur) or later.
+
+1. **Install**: open `IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg` (releases page), then drag **Inazuma Eleven Recomp** onto the **Applications** folder.
+2. **First launch**: the app is not signed by Apple, so macOS blocks it the first time (« Apple could not verify… »). Click **Done**, open **System Settings › Privacy & Security**, scroll to the message about Inazuma Eleven Recomp and click **Open Anyway**, then confirm with your password. On macOS 14 and earlier, right-clicking the app, then **Open**, also works. After that it opens normally.
+3. **Apple's compiler**: the game is prepared on your Mac with Apple's « Command Line Tools » (free, about 1 GB). If they are missing, macOS opens a window to install them: click **Install**, wait until it ends, then « Try again » in the launcher. You can also install them beforehand: in Terminal, type `xcode-select --install`.
+4. **Updates**: the game updates as everywhere else. For the launcher, « Update » downloads the new disk image and opens it: drag the app onto Applications and replace the old one.
+
+If macOS says the app « is damaged », it is the same block: in Terminal, `xattr -dr com.apple.quarantine "/Applications/Inazuma Eleven Recomp.app"`, then open it again.
+
+Your saves and settings are in `~/Library/Application Support/IE Recomp`, the screenshots in `Pictures/IE Recomp`. On a Mac, a savestate only lasts while the game runs: save in the game before quitting.
+
+## On Android (preview)
+
+The game can run on an Android phone or tablet (Android 7 or later, 64-bit). The app is made on your PC from the game you prepared: Settings › Android › « Make the Android app ». The first time, the launcher shows the licence of Google's Android NDK (the compiler for phones, about 830 MB, downloaded once): read it and accept it yourself if you agree. Then copy the `.apk` file to your phone, open it there and allow installing apps from that source.
+
+- **Controls**: the buttons drawn on the screen (hidden while a controller is connected); touch the bottom screen to use the stylus. The button with three bars, or Back, opens the menu; the one with two squares puts the screens one above the other or side by side.
+- **Saves**: on the phone, in `Android/data/io.github.nassct.ierecomp/files/saves/` (reachable from a PC over USB, to copy them in or out). Leave the app at any moment: it comes back where you were.
+- **Updates**: make the new app on the same PC, it installs over the old one and keeps your saves.
+
 ## Troubleshooting
 
 | Problem | What to do |

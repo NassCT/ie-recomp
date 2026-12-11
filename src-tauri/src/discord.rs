@@ -195,6 +195,23 @@ pub fn frame(op: u32, body: &Value) -> Vec<u8> {
     out
 }
 
+/// The folders where Discord's socket may be, in order, without repeats (`/tmp` last).
+#[cfg(unix)]
+fn socket_dirs(var: impl Fn(&str) -> Option<String>) -> Vec<String> {
+    let mut dirs: Vec<String> = Vec::new();
+    for v in ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"] {
+        let Some(d) = var(v).filter(|s| !s.is_empty()) else { continue };
+        let d = if d.len() > 1 { d.trim_end_matches('/').to_string() } else { d };
+        if !dirs.contains(&d) {
+            dirs.push(d);
+        }
+    }
+    if !dirs.iter().any(|d| d == "/tmp") {
+        dirs.push("/tmp".into());
+    }
+    dirs
+}
+
 #[cfg(windows)]
 type Stream = std::fs::File;
 #[cfg(unix)]
@@ -213,16 +230,17 @@ impl Conn {
         (0..10).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok())
     }
 
+    /// Discord's socket: in the runtime folder (`XDG_RUNTIME_DIR` on Linux, the per-user
+    /// `TMPDIR` on macOS) or a Flatpak/Snap subfolder of it. Every candidate folder is tried, so
+    /// a Mac with `XDG_RUNTIME_DIR` set by some tool still finds it in `TMPDIR`.
     #[cfg(unix)]
     fn connect() -> Option<Stream> {
-        let base = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
-            .iter()
-            .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
-            .unwrap_or_else(|| "/tmp".into());
-        for sub in ["", "app/com.discordapp.Discord/", "snap.discord/", ".flatpak/com.discordapp.Discord/xdg-run/"] {
-            for i in 0..10 {
-                if let Ok(s) = Stream::connect(format!("{base}/{sub}discord-ipc-{i}")) {
-                    return Some(s);
+        for base in socket_dirs(|v| std::env::var(v).ok()) {
+            for sub in ["", "app/com.discordapp.Discord/", "snap.discord/", ".flatpak/com.discordapp.Discord/xdg-run/"] {
+                for i in 0..10 {
+                    if let Ok(s) = Stream::connect(format!("{base}/{sub}discord-ipc-{i}")) {
+                        return Some(s);
+                    }
                 }
             }
         }
@@ -320,6 +338,18 @@ mod tests {
         assert_eq!(&f[0..4], &1u32.to_le_bytes());
         assert_eq!(u32::from_le_bytes(f[4..8].try_into().unwrap()) as usize, f.len() - 8);
         assert_eq!(&f[8..], br#"{"a":1}"#);
+    }
+
+    /// Every folder is a candidate: macOS's per-user TMPDIR is still tried when XDG_RUNTIME_DIR
+    /// is set; no repeats, /tmp last.
+    #[cfg(unix)]
+    #[test]
+    fn socket_dirs_in_order() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |v: &str| pairs.iter().find(|p| p.0 == v).map(|p| p.1.to_string());
+        assert_eq!(socket_dirs(env(&[("XDG_RUNTIME_DIR", "/run/user/1000")])), ["/run/user/1000", "/tmp"]);
+        assert_eq!(socket_dirs(env(&[("XDG_RUNTIME_DIR", "/run/user/501"), ("TMPDIR", "/var/folders/ab/T/")])), ["/run/user/501", "/var/folders/ab/T", "/tmp"]);
+        assert_eq!(socket_dirs(env(&[("TMPDIR", "/tmp/"), ("TMP", "")])), ["/tmp"]);
+        assert_eq!(socket_dirs(env(&[])), ["/tmp"]);
     }
 
     /// A fake Discord on a socket: the handshake with our application, the subscription to

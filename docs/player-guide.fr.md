@@ -105,6 +105,29 @@ L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs
 
 Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre : rester ouvert, se réduire (il revient quand le jeu se ferme) ou se fermer. On y coupe aussi la recherche automatique des mises à jour (le launcher ne cherche alors que quand tu le demandes, dans Nouveautés ou Paramètres › Mises à jour). « Préparer à nouveau » reconstruit le jeu préparé depuis la copie de ta cartouche, comme la première fois, si le jeu se comporte bizarrement : sauvegardes, mods et réglages restent tels quels. Paramètres › Crédits liste les projets sur lesquels IE Recomp repose et leurs licences.
 
+## Sur Mac
+
+> La version macOS est en préparation : ce qui suit vaudra dès sa publication.
+
+Le launcher marche sur les Mac Apple silicon (M1 et suivants) et Intel, avec macOS 11 (Big Sur) ou plus récent.
+
+1. **Installer** : ouvre `IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg` (page des versions), puis glisse **Inazuma Eleven Recomp** sur le dossier **Applications**.
+2. **Premier lancement** : l'appli n'est pas signée par Apple, donc macOS la bloque la première fois (« Apple n'a pas pu vérifier… »). Clique sur **Terminé**, ouvre **Réglages Système › Confidentialité et sécurité**, descends jusqu'au message sur Inazuma Eleven Recomp et clique sur **Ouvrir quand même**, puis confirme avec ton mot de passe. Sur macOS 14 et avant, un clic droit sur l'appli, puis **Ouvrir**, suffit aussi. Ensuite, elle s'ouvre normalement.
+3. **Le compilateur d'Apple** : le jeu se prépare sur ton Mac avec les « outils de ligne de commande » d'Apple (gratuits, environ 1 Go). S'ils manquent, macOS ouvre lui-même une fenêtre pour les installer : clique sur **Installer**, attends la fin, puis « Réessayer » dans le launcher. Tu peux aussi les installer d'avance : dans Terminal, tape `xcode-select --install`.
+4. **Mises à jour** : le jeu se met à jour comme ailleurs. Pour le launcher, « Mettre à jour » télécharge la nouvelle image disque et l'ouvre : glisse l'appli sur Applications et remplace l'ancienne.
+
+Si macOS dit que l'appli « est endommagée », c'est le même blocage : dans Terminal, `xattr -dr com.apple.quarantine "/Applications/Inazuma Eleven Recomp.app"`, puis rouvre-la.
+
+Tes sauvegardes et tes réglages sont dans `~/Library/Application Support/IE Recomp`, les captures dans `Images/IE Recomp`. Sur un Mac, une sauvegarde rapide ne sert que pendant la partie en cours : sauvegarde dans le jeu avant de quitter.
+
+## Sur Android (aperçu)
+
+Le jeu peut tourner sur un téléphone ou une tablette Android (Android 7 ou plus récent, 64 bits). L'application se fait sur ton PC, à partir du jeu que tu as préparé : Paramètres › Android › « Créer l'application Android ». La première fois, le launcher affiche la licence du NDK Android de Google (le compilateur pour téléphones, environ 830 Mo, téléchargé une seule fois) : lis-la et accepte-la toi-même si tu es d'accord. Copie ensuite le fichier `.apk` sur ton téléphone, ouvre-le là-bas et autorise l'installation d'applications depuis cette source.
+
+- **Commandes** : les boutons dessinés à l'écran (cachés quand une manette est branchée) ; touche l'écran du bas pour te servir du stylet. Le bouton aux trois barres, ou Retour, ouvre le menu ; celui aux deux carrés met les écrans l'un au-dessus de l'autre ou côte à côte.
+- **Sauvegardes** : sur le téléphone, dans `Android/data/io.github.nassct.ierecomp/files/saves/` (accessible depuis un PC en USB, pour les copier dans un sens ou dans l'autre). Quitte l'application quand tu veux : elle reprend là où tu en étais.
+- **Mises à jour** : crée la nouvelle application sur le même PC, elle s'installe par-dessus l'ancienne et garde tes sauvegardes.
+
 ## En cas de problème
 
 | Problème | Que faire |

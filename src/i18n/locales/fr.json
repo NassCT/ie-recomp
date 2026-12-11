@@ -330,7 +330,8 @@
       "launcher": "Launcher",
       "credits": "Crédits",
       "display": "Affichage",
-      "advanced": "Avancé"
+      "advanced": "Avancé",
+      "android": "Android"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
@@ -658,7 +659,35 @@
       "desc": "Envoie une description, des captures et le dernier journal au forum des bugs du serveur Discord.",
       "button": "Signaler un bug"
     },
-    "advancedNote": "Les journaux ne contiennent jamais tes sauvegardes ni ta cartouche : seulement ce que le jeu affiche pendant qu’il tourne."
+    "advancedNote": "Les journaux ne contiennent jamais tes sauvegardes ni ta cartouche : seulement ce que le jeu affiche pendant qu’il tourne.",
+    "android": {
+      "name": "Application Android",
+      "preview": "Aperçu",
+      "desc": "Fait du jeu une application pour téléphone Android (Android 7 ou plus récent, 64 bits), sur ce PC, à partir du jeu que vous avez préparé : rien du jeu n'est téléchargé. Vous copiez ensuite l'application sur votre téléphone.",
+      "make": "Créer l'application Android",
+      "remake": "La recréer",
+      "cancel": "Annuler",
+      "notReady": "Préparez d'abord le jeu sur ce PC (page d'accueil) : l'application Android est faite à partir de lui.",
+      "licenceTitle": "Licence du NDK Android",
+      "licenceIntro": "Pour compiler le jeu pour les téléphones, le launcher télécharge une fois le NDK Android de Google (environ {{size}}). Vous seul pouvez accepter sa licence : lisez-la, puis choisissez.",
+      "accept": "J'accepte",
+      "decline": "Je refuse",
+      "ndkInstalled": "Le NDK Android est sur ce PC.",
+      "done": "L'application est prête : {{path}}",
+      "openFolder": "Ouvrir le dossier",
+      "howTo": "Copiez le fichier .apk sur votre téléphone (câble, cloud…), ouvrez-le là-bas et autorisez l'installation d'applications depuis cette source. Vos sauvegardes restent sur le téléphone, dans Android/data/io.github.nassct.ierecomp/files. Créez les versions suivantes sur ce PC : elles ne s'installent par-dessus l'application que si elles sont signées avec sa clé (gardée dans le dossier android de vos données).",
+      "steps": {
+        "addon": "Téléchargement de la partie Android du jeu",
+        "ndkDownload": "Téléchargement du NDK Android",
+        "ndkVerify": "Vérification du NDK",
+        "ndkExtract": "Décompression du NDK",
+        "recompile": "Traduction du jeu",
+        "compile": "Compilation pour Android",
+        "link": "Assemblage",
+        "package": "Écriture de l'application",
+        "sign": "Signature de l'application"
+      }
+    }
   },
   "logs": {
     "title": "Journaux",
@@ -805,7 +834,8 @@
     "step": {
       "check": "Recherche de la version…",
       "download": "Téléchargement…",
-      "install": "Installation…"
+      "install": "Installation…",
+      "open": "Ouverture de la nouvelle version : glissez Inazuma Eleven Recomp sur Applications…"
     },
     "inThisVersion": "Nouveautés · {{what}}",
     "noteSep": " : ",
@@ -1151,6 +1181,7 @@
       "noLauncherRelease": "Aucune version du launcher n’est encore publiée",
       "noLauncherForSystem": "La version {{version}} n’a pas de launcher pour ce système",
       "installerFailed": "L’installateur ne démarre pas : {{detail}}",
+      "openImageFailed": "L’image disque de la nouvelle version ne s’ouvre pas : {{detail}}",
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
       "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}",
       "managed": "Cette copie est mise à jour par le lanceur de jeux qui l'a installée",
@@ -1193,6 +1224,19 @@
       "tooManyToday": "Trop de rapports depuis cet ordinateur aujourd’hui : réessaie demain, ou poste sur Discord",
       "refused": "Le rapport a été refusé (erreur {{status}})",
       "zipFailed": "Impossible d’écrire {{path}} : {{detail}}"
+    },
+    "android": {
+      "noAddon": "La partie Android de la version {{version}} du jeu n'est pas publiée : mettez le jeu à jour, puis réessayez",
+      "addonUnreadable": "La partie Android du jeu est abîmée ({{detail}}) : réessayez",
+      "licenceNotAccepted": "Lisez et acceptez d'abord la licence du NDK Android",
+      "ndkDownloadFailed": "Le téléchargement du NDK Android a échoué ({{detail}}). Vérifiez la connexion, puis réessayez.",
+      "ndkDamaged": "Le NDK téléchargé est abîmé (SHA-1 différent) : réessayez",
+      "ndkExtractFailed": "Impossible de décompresser le NDK Android : {{detail}}",
+      "badKey": "La clé de signature Android est illisible : {{detail}}",
+      "gameNotReady": "Préparez d'abord le jeu sur ce PC : l'application Android est faite à partir de lui",
+      "packageFailed": "Impossible d'écrire l'application Android : {{detail}}",
+      "alreadyRunning": "L'application Android est déjà en cours de création",
+      "wait": "L'application Android est en cours de création : attendez la fin, ou annulez-la"
     }
   },
   "search": {

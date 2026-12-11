@@ -51,12 +51,12 @@ pub fn sdk_dir(paths: &Paths) -> PathBuf {
     crate::catalog::bundled_kit().unwrap_or_else(|| crate::updates::kit_dir(paths))
 }
 
-fn read(path: &Path) -> String {
+pub(crate) fn read(path: &Path) -> String {
     std::fs::read_to_string(path).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
 /// "key=value" from a kit file (`toolchain.txt`, `game.txt`).
-fn value(text: &str, key: &str) -> String {
+pub(crate) fn value(text: &str, key: &str) -> String {
     text.lines().find_map(|l| l.strip_prefix(&format!("{key}="))).map(|v| v.trim().to_string()).unwrap_or_default()
 }
 
@@ -138,14 +138,14 @@ impl Sdk {
 
     /// The modules are there, and they are this game's ("ok" holds the kit version, then the
     /// game since kits of several games; older ones only the version).
-    fn has_modules(&self, paths: &Paths) -> bool {
+    pub(crate) fn has_modules(&self, paths: &Paths) -> bool {
         let ok = read(&self.modules(paths).join("ok"));
         self.modules(paths).join("ok").is_file() && ok.split_whitespace().nth(1).is_none_or(|g| g == self.game)
     }
 
     /// The achievements' folder next to the executable: `achievements`, `achievements-ie1` for
     /// a game that is not the kit's main one (the game reads its own first).
-    fn achievements_name(&self) -> String {
+    pub(crate) fn achievements_name(&self) -> String {
         if self.is_main() { "achievements".into() } else { format!("achievements-{}", self.exe) }
     }
 
@@ -314,12 +314,12 @@ pub struct Step {
 
 pub type Report<'a> = &'a (dyn Fn(Step) + Sync);
 
-fn step(report: Report, step: &'static str, progress: f64) {
+pub(crate) fn step(report: Report, step: &'static str, progress: f64) {
     report(Step { step, progress, detail: String::new() });
 }
 
 /// Why a program did not finish well: it failed (its output), or the player cancelled.
-enum Stop {
+pub(crate) enum Stop {
     Failed(String),
     Cancelled,
 }
@@ -328,7 +328,7 @@ enum Stop {
 static NEVER: AtomicBool = AtomicBool::new(false);
 
 /// Runs a program; its output (stdout and stderr) on failure.
-fn run(args: &[String]) -> Result<(), String> {
+pub(crate) fn run(args: &[String]) -> Result<(), String> {
     run_or_cancel(args, &NEVER).map_err(|e| match e {
         Stop::Failed(out) => out,
         Stop::Cancelled => String::new(),
@@ -337,7 +337,7 @@ fn run(args: &[String]) -> Result<(), String> {
 
 /// Runs a program, and stops it as soon as `cancel` is set (checked every 100 ms): a long step
 /// (the code extraction, the translation, the compiler download) is not waited for.
-fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
+pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
     use std::io::Read;
     if cancel.load(Ordering::SeqCst) {
         return Err(Stop::Cancelled);
@@ -381,7 +381,7 @@ fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
 }
 
 /// The error of a cancelled preparation.
-fn cancelled() -> String {
+pub(crate) fn cancelled() -> String {
     fail("prepare.cancelled").into()
 }
 
@@ -391,15 +391,15 @@ pub fn is_cancelled(error: &str) -> bool {
 }
 
 /// Stops here when the player cancelled.
-fn go_on(cancel: &AtomicBool) -> Result<(), String> {
+pub(crate) fn go_on(cancel: &AtomicBool) -> Result<(), String> {
     if cancel.load(Ordering::SeqCst) { Err(cancelled()) } else { Ok(()) }
 }
 
-fn s(p: &Path) -> String {
+pub(crate) fn s(p: &Path) -> String {
     p.display().to_string()
 }
 
-fn log(paths: &Paths, text: &str) {
+pub(crate) fn log(paths: &Paths, text: &str) {
     let dir = paths.data.join("logs");
     let _ = std::fs::create_dir_all(&dir);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("preparation.log")) {
@@ -565,7 +565,7 @@ pub fn workers() -> usize {
     (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2) * 4 / 5).max(1)
 }
 
-fn cpp_files(dir: &Path) -> Vec<PathBuf> {
+pub(crate) fn cpp_files(dir: &Path) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "cpp")).collect();
     v.sort();
     v
@@ -580,6 +580,43 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
         } else {
             std::fs::copy(e.path(), to.join(e.file_name()))?;
         }
+    }
+    Ok(())
+}
+
+/// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
+/// reporting the `compile` step; the first failure stops the others (in logs/preparation.log).
+pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let total = jobs.len();
+    let threads = workers();
+    report(Step { step: "compile", progress: 0.0, detail: format!("{total}|{threads}") });
+    let next = AtomicUsize::new(0);
+    let done = AtomicUsize::new(0);
+    let failure: Mutex<Option<String>> = Mutex::new(None);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| loop {
+                let i = next.fetch_add(1, Ordering::SeqCst);
+                if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
+                    return;
+                }
+                match run_or_cancel(&jobs[i].0, cancel) {
+                    Ok(()) => {}
+                    Err(Stop::Cancelled) => return,
+                    Err(Stop::Failed(out)) => {
+                        failure.lock().unwrap().get_or_insert(format!("{}:\n{out}", jobs[i].1.display()));
+                        return;
+                    }
+                }
+                let n = done.fetch_add(1, Ordering::SeqCst) + 1;
+                report(Step { step: "compile", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
+            });
+        }
+    });
+    go_on(cancel)?;
+    if let Some(f) = failure.into_inner().unwrap() {
+        log(paths, &format!("[compile] {f}"));
+        return Err(fail("prepare.compileFailed").into());
     }
     Ok(())
 }
@@ -649,37 +686,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     add(sdk.dir.join("game").join("main.cpp"), "main".into(), &opt);
 
-    let total = jobs.len();
-    let threads = workers();
-    report(Step { step: "compile", progress: 0.0, detail: format!("{total}|{threads}") });
-    let next = AtomicUsize::new(0);
-    let done = AtomicUsize::new(0);
-    let failure: Mutex<Option<String>> = Mutex::new(None);
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
-                    return;
-                }
-                match run_or_cancel(&jobs[i].0, cancel) {
-                    Ok(()) => {}
-                    Err(Stop::Cancelled) => return,
-                    Err(Stop::Failed(out)) => {
-                        failure.lock().unwrap().get_or_insert(format!("{}:\n{out}", jobs[i].1.display()));
-                        return;
-                    }
-                }
-                let n = done.fetch_add(1, Ordering::SeqCst) + 1;
-                report(Step { step: "compile", progress: n as f64 / total as f64, detail: format!("{total}|{threads}") });
-            });
-        }
-    });
-    go_on(cancel)?;
-    if let Some(f) = failure.into_inner().unwrap() {
-        log(paths, &format!("[compile] {f}"));
-        return Err(fail("prepare.compileFailed").into());
-    }
+    compile_jobs(paths, &jobs, report, cancel)?;
 
     step(report, "link", -1.0);
     let game = paths.game();

@@ -84,7 +84,7 @@ export async function deleteShot(id: string): Promise<void> {
 }
 
 /** Opens a game folder in the file explorer. */
-export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game"): Promise<void> {
+export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game" | "android"): Promise<void> {
   if (!inTauri) { console.info("Browser: open the folder", name); return; }
   await invoke("open_folder", { name });
 }
@@ -609,4 +609,46 @@ export async function pickPictures(): Promise<ReportShot[] | null> {
   const paths = await open({ multiple: true, directory: false, filters: [{ name: i18n.t("dialogs.pictureFilter"), extensions: shotTypes }] });
   if (!paths) return [];
   return Promise.all((Array.isArray(paths) ? paths : [paths]).map(loadPicture));
+}
+
+// ---------- the Android app (preview; src-tauri/src/android.rs) ----------
+
+export type AndroidStatus = { gameReady: boolean; addon: boolean; accepted: boolean; ndkInstalled: boolean; ndkSize: number; apk: string | null; running: boolean };
+export type AndroidStep = { step: string; progress: number; detail: string };
+export type AndroidDone = { ok: boolean; error: string | null; cancelled: boolean; apk: string | null };
+
+export async function androidStatus(): Promise<AndroidStatus> {
+  if (inTauri) return invoke<AndroidStatus>("android_status");
+  return { gameReady: true, addon: false, accepted: false, ndkInstalled: false, ndkSize: 833850862, apk: null, running: false };
+}
+
+/** The NDK's licence text (the kit's Android add-on is downloaded first if needed). */
+export async function androidLicence(): Promise<string> {
+  return inTauri ? invoke<string>("android_licence") : "Terms and Conditions\n\nThis is the Android Software Development Kit License Agreement…";
+}
+
+export async function androidAcceptLicence(): Promise<void> {
+  if (inTauri) await invoke("android_accept_licence");
+}
+
+/** Starts making the APK; what follows arrives through `onAndroidEvents`. */
+export async function androidBuild(): Promise<void> {
+  if (inTauri) await invoke("android_build");
+}
+
+export async function androidCancel(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("android_cancel") : false;
+}
+
+/** Listens to the steps and the end of the making; returns the function that stops listening. */
+export function onAndroidEvents(onStep: (s: AndroidStep) => void, onDone: (d: AndroidDone) => void): () => void {
+  if (!inTauri) return () => {};
+  const stops: (() => void)[] = [];
+  let stopped = false;
+  void import("@tauri-apps/api/event").then(async ({ listen }) => {
+    const a = await listen<AndroidStep>("android-step", (e) => onStep(e.payload));
+    const b = await listen<AndroidDone>("android-done", (e) => onDone(e.payload));
+    if (stopped) { a(); b(); } else stops.push(a, b);
+  });
+  return () => { stopped = true; stops.forEach((f) => f()); };
 }

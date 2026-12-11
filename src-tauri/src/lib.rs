@@ -1,6 +1,8 @@
 //! The Rust side of the launcher (roadmap 2.3.e-4): reads the installed game's files
 //! (saves, screenshots, mods, then the cartridge) and starts the game.
 
+pub mod android;
+pub mod apk;
 pub mod art;
 pub mod backups;
 pub mod cartridge;
@@ -749,6 +751,9 @@ fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bo
     if game_running() {
         return Err(fail("prepare.closeGame").into());
     }
+    if ANDROID.busy() {
+        return Err(fail("android.wait").into());
+    }
     let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or(fail("prepare.noKit"))?;
     let Some(job) = PREPARATION.start() else {
         return Err(fail("prepare.alreadyRunning").into());
@@ -786,6 +791,80 @@ fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bo
 #[tauri::command]
 fn cancel_prepare() -> bool {
     PREPARATION.request_cancel()
+}
+
+// ---------- the Android app (android.rs, preview) ----------
+
+/// Making the Android app (once at a time; not during a preparation).
+static ANDROID: process::Job = process::Job::new();
+
+#[tauri::command]
+fn android_status() -> android::Status {
+    let d = dirs();
+    android::status(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref(), ANDROID.busy())
+}
+
+/// The NDK's licence, to show to the player before anything of the NDK is downloaded (the kit's
+/// Android add-on is downloaded first if needed: it holds the text).
+#[tauri::command]
+async fn android_licence() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let d = dirs();
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d)).ok_or(fail("prepare.noKit"))?;
+        android::licence(&d, &sdk)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The player pressed "I accept" under the licence's text.
+#[tauri::command]
+fn android_accept_licence() -> Result<(), String> {
+    android::accept_licence(&dirs())
+}
+
+/// The end of the making, sent with `android-done`: the APK's path when it worked.
+#[derive(serde::Serialize, Clone)]
+struct AndroidDone {
+    ok: bool,
+    error: Option<String>,
+    cancelled: bool,
+    apk: Option<String>,
+}
+
+/// Makes the APK of the version played. Sends `android-step` at each step, then `android-done`.
+#[tauri::command]
+fn android_build(app: tauri::AppHandle) -> Result<(), String> {
+    if PREPARATION.busy() {
+        return Err(fail("prepare.wait").into());
+    }
+    let sdk = prepare::Sdk::open(prepare::sdk_dir(&dirs())).ok_or(fail("prepare.noKit"))?;
+    let Some(job) = ANDROID.start() else {
+        return Err(fail("android.alreadyRunning").into());
+    };
+    std::thread::spawn(move || {
+        let _job = job;
+        let emitter = app.clone();
+        let report = move |s: prepare::Step| {
+            let _ = emitter.emit("android-step", s);
+        };
+        let d = dirs();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| android::build(&d, &sdk, &report, &ANDROID.cancel)))
+            .unwrap_or_else(|_| Err(fail("prepare.crashed").into()));
+        let cancelled = result.as_ref().err().is_some_and(|e| prepare::is_cancelled(e));
+        drop(_job);
+        let (apk, error) = match result {
+            Ok(p) => (Some(p.display().to_string()), None),
+            Err(e) => (None, Some(e)),
+        };
+        let _ = app.emit("android-done", AndroidDone { ok: apk.is_some(), error, cancelled, apk });
+    });
+    Ok(())
+}
+
+#[tauri::command]
+fn android_cancel() -> bool {
+    ANDROID.request_cancel()
 }
 
 // ---------- updates (updates.rs) ----------
@@ -949,6 +1028,11 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
             match placed {
                 // The installer waits for the launcher to close, then restarts it.
                 Some(updates::Placed::Installer) => app.exit(0),
+                // macOS: the new disk image is open; the player puts the new app in place.
+                Some(updates::Placed::DiskImage) => {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    app.exit(0)
+                }
                 _ => app.restart(),
             }
         }
@@ -965,6 +1049,11 @@ fn open_folder(name: String) -> Result<(), String> {
         "saves" | "mods" | "backups" | "logs" => shots::open_folder(&root().join(name)),
         "data" => shots::open_folder(&dirs().data),
         "game" => shots::open_folder(&dirs().local),
+        "android" => {
+            let dir = android::output_dir(&dirs());
+            let _ = std::fs::create_dir_all(&dir);
+            shots::open_folder(&dir)
+        }
         _ => Err(fail("folders.unknown").with("name", name).into()),
     }
 }
@@ -1124,7 +1213,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, music_native, player_load, player_set, player_seek, player_status, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, music_native, player_load, player_set, player_seek, player_status, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report, android_status, android_licence, android_accept_licence, android_build, android_cancel])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

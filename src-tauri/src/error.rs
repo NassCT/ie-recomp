@@ -72,6 +72,18 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini"),
     ("migrate.sameFolder", "This is already the data folder"),
     ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
+    // The Android app (android.rs)
+    ("android.noAddon", "The Android part of game version {version} is not published: update the game, then try again"),
+    ("android.addonUnreadable", "The Android part of the game is damaged ({detail}): try again"),
+    ("android.licenceNotAccepted", "Read and accept the Android NDK licence first"),
+    ("android.ndkDownloadFailed", "Downloading Android's NDK failed ({detail}). Check the connection, then try again."),
+    ("android.ndkDamaged", "The downloaded NDK is damaged (different SHA-1): try again"),
+    ("android.ndkExtractFailed", "Could not unpack Android's NDK: {detail}"),
+    ("android.badKey", "The Android signing key cannot be read: {detail}"),
+    ("android.gameNotReady", "Prepare the game on this PC first: the Android app is made from it"),
+    ("android.packageFailed", "Could not write the Android app: {detail}"),
+    ("android.alreadyRunning", "The Android app is already being made"),
+    ("android.wait", "The Android app is being made: wait for the end, or cancel it"),
     // Cartridge
     ("cartridge.notNds", "This file is not a DS cartridge (.nds)"),
     ("cartridge.wrongGame", "This is neither Inazuma Eleven 2 (Fire Storm, Blizzard) nor Inazuma Eleven (cartridge “{name}”, code {code})"),
