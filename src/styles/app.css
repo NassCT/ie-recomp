@@ -954,3 +954,7 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
   background: linear-gradient(90deg, #fff 0 7px, #b84a00 7px 8px, transparent 8px), linear-gradient(90deg, var(--orange), var(--orange2)); }
 .row.picked::after, .mi.on::after { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px solid #ffc772;
   border-radius: 3px; background: transparent; pointer-events: none; }
+/* The selected tab's fill is opaque: no backdrop blur under it. With GPU compositing, WebKitGTK
+   gives a backdrop-filtered shape a layer of its own, which can be painted over the outline. */
+.sk.on::before { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sk.on::after { z-index: 0; }
