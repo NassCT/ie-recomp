@@ -14,7 +14,7 @@ To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only 
 
 ## Run in development
 
-You need [Node.js](https://nodejs.org) 20 or later and [Rust](https://rustup.rs). On Linux, you also need Tauri's libraries (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`).
+You need [Node.js](https://nodejs.org) 20 or later and [Rust](https://rustup.rs). On Linux, you also need Tauri's libraries (`libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `librsvg2-dev`), ALSA's (`libasound2-dev`, for the launcher's music) and, to build the AppImage, `patchelf` and GStreamer's plugins (`gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good`, `gstreamer1.0-pulseaudio`, `gstreamer1.0-alsa`; see [Linux AppImage: the media framework](#linux-appimage-the-media-framework)).
 
 ```bash
 npm install
@@ -125,6 +125,26 @@ The format has one list of settings per release, but each version reads its own 
 | `IE-Recomp-X.Y.Z-Windows-x64.zip` | `IE-Recomp.exe` (the launcher), `sdk/` (the Windows game kit of the latest `game-v*` release), `recomplauncher.json` |
 | `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, packed again with `sdk/` (the Linux kit) and `recomplauncher.json` at its root (Tauri's `appimage.files` setting copied nothing with tauri-cli 2.13) |
 | `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` | The same AppImage, unpacked (`AppRun`, `usr/`, `sdk/`, `recomplauncher.json`) |
+
+### Linux AppImage: the media framework
+
+WebKitGTK, the Linux web view, plays audio and video with GStreamer. Up to 0.1.31 the AppImage carried GStreamer's libraries but none of its plugins and no environment to find them: the bundled GStreamer then looked for its plugins in Ubuntu's folder (`/usr/lib/x86_64-linux-gnu/gstreamer-1.0`). On Debian and Ubuntu it found the host's, by luck; on Fedora (`/usr/lib64`), Arch and SteamOS it found nothing, and as soon as the interface played the launcher's music, `autoaudiosink` was missing and the web process aborted (`GStreamer element autoaudiosink not found`, then `g_signal_connect_data: assertion 'G_TYPE_CHECK_INSTANCE (instance)' failed`, SIGABRT in `libwebkit2gtk-4.1.so.0`): a grey window that no longer answered, 1 to 4 seconds after the start. Three things now prevent it:
+
+1. **The plugins are in the AppImage.** `tauri.conf.json` sets `bundle.linux.appimage.bundleMediaFramework`: Tauri's bundler runs linuxdeploy's GStreamer plugin, which copies every plugin of the build machine (`usr/lib/gstreamer-1.0/`, with Tauri's `libgsttauriasset.so` for `asset://`), the plugin scanner (`usr/lib/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner`) and an AppRun hook (`apprun-hooks/linuxdeploy-plugin-gstreamer.sh`) that sets `GST_PLUGIN_SYSTEM_PATH_1_0`, `GST_PLUGIN_PATH_1_0`, `GST_PLUGIN_SCANNER_1_0` and `GST_PTP_HELPER_1_0` inside the AppImage, never on the host. The Linux job installs `gstreamer1.0-plugins-base`, `-good`, `-pulseaudio` and `-alsa` first (`playbin`, `typefind`, `autoaudiosink`, `pulsesink` and `alsasink`, `wavparse`, `audioconvert`, `audioresample`, `volume`, `appsink`). The hook runs before GTK's, which is the one that sets `APPDIR` for an unpacked AppImage (the tarball, the catalogs): the job adds the same fallback at the top of GStreamer's hook when it packs the AppDir again, else GStreamer would look in `/usr/lib/gstreamer-1.0` on the host. The PipeWire plugin is not bundled: PipeWire answers through `pulsesink` (`pipewire-pulse`) and its own plugin needs the host's SPA modules.
+2. **The job checks it.** `scripts/check-media-framework.sh` refuses an AppDir, an AppImage (unpacked by `scripts/catalog-package.sh linux`) or a tarball without `coreelements`, `typefindfunctions`, `playback`, `autodetect`, `app`, `audioconvert`, `audioresample`, `volume`, `wavparse` and `pulseaudio`, the plugin scanner, the hook (with its `APPDIR` fallback, pointing inside the AppImage) or AppRun's line that runs it.
+3. **The web view does not play audio on Linux.** The launcher plays its music itself (`src-tauri/src/player.rs`: rodio, through ALSA, so PulseAudio and PipeWire through their ALSA plugins; `libasound.so.2` is the host's, linuxdeploy never bundles it). `music_native` tells the interface (`src/lib/music.ts`), which keeps the queue, the loop, the volume (35 by default) and the `music` setting as before and asks for the position twice a second (`player_load`, `player_set`, `player_seek`, `player_status`). Without an audio output, the music is silent and `logs/startup.log` says so once. On Windows the interface still plays it.
+
+And if the web process still ends on its own (a crash, the system taking its memory back), `src-tauri/src/webview_guard.rs` listens to WebKitGTK's `web-process-terminated`: the page is loaded again twice at most, then a plain page says what happened and where the log is; each time is written in `logs/startup.log` (`web view: its process crashed (1); page loaded again`).
+
+**Try it** on a system that has GStreamer's plugins where the bundled GStreamer would look (Debian, Ubuntu), by hiding them:
+
+```bash
+./IE-Recomp-X.Y.Z-Linux-x64.AppImage --appimage-extract >/dev/null
+bwrap --dev-bind / / --tmpfs /usr/lib/x86_64-linux-gnu/gstreamer-1.0 --tmpfs /usr/lib/x86_64-linux-gnu/gstreamer1.0 \
+  env GST_DEBUG=GST_PLUGIN_LOADING:4 squashfs-root/AppRun 2>&1 | grep -o 'squashfs-root/usr/lib/gstreamer-1.0/[a-z0-9]*\.so' | sort -u
+```
+
+The window must stay alive (no `autoaudiosink not found`), and the plugins loaded must all come from `squashfs-root/`. On Fedora: `coredumpctl list WebKitWebProcess` shows nothing new after a few minutes with the music on.
 
 The names never contain "Launcher" (the catalogs' pattern is `IE-Recomp-*-Windows-x64.zip`, which must not take `IE-Recomp-Launcher-…-Setup.exe`) and only the version changes. The kit inside is the one published when the launcher release is built: a new kit alone reaches catalog players with the next launcher release. To make an archive by hand: `scripts/catalog-package.sh kit windows build-kit`, then `scripts/catalog-package.sh windows 0.1.31 <ie2-launcher.exe> build-kit/sdk out`.
 

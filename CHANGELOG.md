@@ -10,6 +10,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Changed
 - **Website titles and descriptions** (roadmap 6.3): shorter, so search engines show them whole (titles under 60 characters, descriptions under 160), and led by « Inazuma Eleven Recomp », the name players search for.
 
+### Fixed
+- **Linux: grey window a few seconds after the start** (roadmap 2.7): on Fedora, Arch and SteamOS the AppImage's web view aborted 1 to 4 seconds after the launcher opened (`GStreamer element autoaudiosink not found`, SIGABRT in `WebKitWebProcess`), as soon as the launcher's music started: the AppImage carried GStreamer's libraries but none of its plugins, and found the host's only on Debian and Ubuntu. Now: the AppImage bundles GStreamer's plugins and its AppRun hook points GStreamer inside the AppImage, even unpacked (`bundle.linux.appimage.bundleMediaFramework`, the Linux job of `version.yml`); `scripts/check-media-framework.sh` makes the job fail when a plugin, the plugin scanner or the hook is missing from the AppImage or the tarball; on Linux the launcher plays its music itself (`player.rs`, rodio through ALSA, so PulseAudio and PipeWire too), never through the web view, with the same queue, volume and setting; and a web process that ends on its own reloads the page (twice at most, then a plain error page), logged in `logs/startup.log` (`webview_guard.rs`). See [docs/development.md](docs/development.md#linux-appimage-the-media-framework).
+
 ## [0.1.31] - 2026-12-11
 
 ### Added
