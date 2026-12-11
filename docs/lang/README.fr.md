@@ -219,13 +219,13 @@ IE-Recomp --help
 | --- | --- | --- | --- |
 | **Inazuma Eleven 2 : Tempête de Feu** et **Tempête de Glace** | françaises (`BEEF`, `BEBF`) | **100 %** | ✅ Jouables de A à Z : toute l'histoire jusqu'au générique, puis l'après-jeu. Des tests automatiques rejouent des scènes de l'histoire à chaque changement. |
 | **Inazuma Eleven** | française (`YEEF`) | **100 %** | ✅ Jouable de A à Z : toute l'histoire jusqu'au générique, puis l'après-jeu. L'éditeur de sauvegarde ne modifie pas encore les sauvegardes d'IE1. |
-| **Inazuma Eleven 2 : Firestorm** et **Blizzard** | européennes, en anglais (`BEEP`, `BEBP`) | **~10 %** testé | ✅ Jouables avec le prochain kit du jeu : le même programme que la version française. Testé pour l'instant : du début de l'histoire au premier match. |
-| **Inazuma Eleven** | européenne, en anglais (`YEEP`), italienne (`YEEI`) | **~5 %** testé | ✅ Jouables avec le prochain kit du jeu : le même programme que la version française. Testé pour l'instant : début de l'histoire, premier match, sauvegarde et chargement. |
+| **Inazuma Eleven 2 : Firestorm** et **Blizzard** | européennes, en anglais (`BEEP`, `BEBP`) | **Testé** | ✅ Jouables avec le prochain kit du jeu (le même programme que la version française). Testé avec une sauvegarde française : chargement, balade sur la carte, menus, sauvegarde et un match. |
+| **Inazuma Eleven** | européenne, en anglais (`YEEP`), italienne (`YEEI`) | **Testé** | ✅ Jouables avec le prochain kit du jeu (le même programme que la version française). Testé avec une sauvegarde française : chargement, balade, menus, sauvegarde, l'histoire qui avance. |
 | **Inazuma Eleven** | japonaise (`YEEJ`) | 0 % | ⛔ Reconnue, pas encore prise en charge : une version plus ancienne du jeu. Le launcher le dit et ne la garde pas. |
 | **Inazuma Eleven 3 : Les Ogres attaquent !** | 3DS, Europe | 🛠️ commencé | 🔜 Travail commencé sur la version 3DS. Pas encore jouable. |
 | Autres jeux *Inazuma Eleven* | | — | 🔜 Plus tard |
 
-*Avancement* : la part du jeu déjà jouée sur cette version (histoire et après-jeu). « Testé » : le reste est le même programme qu'une version à 100 % et devrait marcher ; dites-nous si ce n'est pas le cas.
+*Avancement* : la part du jeu déjà jouée sur cette version (histoire et après-jeu). « Testé » : vérifié avec une sauvegarde d'une autre région (balade, menus, sauvegarde, match) ; le reste est le même programme qu'une version à 100 %. Avec une sauvegarde d'une autre région, l'objectif en cours reste dans la langue de la sauvegarde jusqu'au suivant.
 
 **Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs). **macOS** et **Android** : 🛠️ en préparation, pas encore publiés.
 

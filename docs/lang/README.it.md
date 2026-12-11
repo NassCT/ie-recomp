@@ -221,13 +221,13 @@ IE-Recomp --help
 | --- | --- | --- | --- |
 | **Inazuma Eleven 2: Fire Storm** e **Blizzard** | francesi (`BEEF`, `BEBF`) | **100 %** | ✅ Giocabili dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. Test automatici rigiocano scene della storia a ogni modifica. |
 | **Inazuma Eleven** | francese (`YEEF`) | **100 %** | ✅ Giocabile dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. L’editor dei salvataggi non modifica ancora i salvataggi di IE1. |
-| **Inazuma Eleven 2: Firestorm** e **Blizzard** | europee, in inglese (`BEEP`, `BEBP`) | **~10 %** testato | ✅ Giocabili con il prossimo kit di gioco: lo stesso programma della versione francese. Testato finora: dall’inizio della storia alla prima partita. |
-| **Inazuma Eleven** | europea, in inglese (`YEEP`), italiana (`YEEI`) | **~5 %** testato | ✅ Giocabili con il prossimo kit di gioco: lo stesso programma della versione francese. Testato finora: inizio della storia, prima partita, salvataggio e caricamento. |
+| **Inazuma Eleven 2: Firestorm** e **Blizzard** | europee, in inglese (`BEEP`, `BEBP`) | **Testato** | ✅ Giocabili con il prossimo kit di gioco (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro sulla mappa, menu, salvataggio e una partita. |
+| **Inazuma Eleven** | europea, in inglese (`YEEP`), italiana (`YEEI`) | **Testato** | ✅ Giocabili con il prossimo kit di gioco (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro, menu, salvataggio, la storia che prosegue. |
 | **Inazuma Eleven** | giapponese (`YEEJ`) | 0 % | ⛔ Riconosciuta, non ancora supportata: una versione più vecchia del gioco. Il launcher lo dice e non la conserva. |
 | **Inazuma Eleven 3: Team Ogre all’attacco!** | 3DS, Europa | 🛠️ iniziato | 🔜 Lavoro iniziato sulla versione 3DS. Non ancora giocabile. |
 | Altri giochi *Inazuma Eleven* | | — | 🔜 Più avanti |
 
-*Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: il resto è lo stesso programma di una versione al 100 % e dovrebbe funzionare; diteci se non è così.
+*Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: verificato con un salvataggio di un’altra regione (giro, menu, salvataggio, partita); il resto è lo stesso programma di una versione al 100 %. Con un salvataggio di un’altra regione, l’obiettivo in corso resta nella lingua del salvataggio fino al successivo.
 
 **Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori). **macOS** e **Android**: 🛠️ in preparazione, non ancora pubblicati.
 
