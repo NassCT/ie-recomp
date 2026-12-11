@@ -927,3 +927,15 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
 .ds-label:hover::before, .ds-label.hover::before { border-color: rgba(159, 211, 255, .38); }
 .ds-label.chosen::before { border-color: rgba(58, 208, 255, .6); }
 .ds-label.waiting::before { border-color: rgba(255, 211, 77, .6); }
+
+/* The filled highlights (selected tab, picked row, current menu item): WebKitGTK anti-aliases the
+   fill's slanted edge and the border's inner edge separately, and the page shows through between
+   them as a dark seam along the slanted sides. Their border is painted instead as an opaque layer
+   under the fill (the .6 colour as it looked over the fill), with a transparent border: the only
+   slanted edge left is the outer one, and the inner one shows the border colour, not the page. */
+.sk.on::before { border-color: transparent;
+  background: linear-gradient(90deg, var(--yellow) 0 5px, #0d3fae 5px 6px, transparent 6px) padding-box,
+    linear-gradient(90deg, #1f5fe8, #2a8bff) padding-box, linear-gradient(#6eadfb, #6eadfb) border-box; }
+.row.picked::before, .mi.on::before { border-color: transparent;
+  background: linear-gradient(90deg, #fff 0 7px, #b84a00 7px 8px, transparent 8px) padding-box,
+    linear-gradient(90deg, var(--orange), var(--orange2)) padding-box, linear-gradient(#ffc772, #ffc772) border-box; }
