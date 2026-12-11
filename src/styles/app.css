@@ -904,3 +904,26 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
 /* The Android NDK licence (Settings › Android): its whole text, to scroll through. */
 .modal.licence .bd p { margin: 14px 24px 8px; }
 .licence-text { max-height: 46vh; overflow: auto; margin: 0 24px 16px; padding: 10px 12px; white-space: pre-wrap; font-size: 11.5px; line-height: 1.45; background: rgba(0, 0, 0, .3); border: 1px solid rgba(120, 190, 255, .18); }
+
+/* Thin slanted outlines. WebKitGTK (the web view on Linux) draws a 1 px border of a skewX shape
+   broken, as dashes (Home, Saves, the game's button on Fedora). The skewed shapes' outlines are
+   2 px wide at about half the opacity instead, which looks the same and stays whole (the engine's
+   slanted outlines, 50ac712). Same states and order as above; opaque highlights keep .6. */
+.sk::before { border: 2px solid rgba(120, 190, 255, .14); }
+.sk:hover::before { border-color: rgba(159, 211, 255, .3); }
+.sk.on::before { border-color: rgba(159, 211, 255, .6); }
+.sk.red::before { border-color: rgba(255, 120, 120, .23); }
+.row::before { border: 2px solid rgba(120, 190, 255, .08); }
+.row:hover::before { border-color: rgba(159, 211, 255, .23); }
+.row.picked::before { border-color: rgba(255, 233, 168, .6); }
+.mi::before { border: 2px solid rgba(120, 190, 255, .06); }
+.mi:hover::before { border-color: rgba(159, 211, 255, .23); }
+.mi.on::before { border-color: rgba(255, 233, 168, .6); }
+.mi:disabled:hover::before { border-color: rgba(120, 190, 255, .06); }
+.toast::before { border: 2px solid rgba(111, 158, 230, .6); }
+.toast.error::before { border-color: rgba(255, 154, 154, .6); }
+.prep-run::before { border: 2px solid rgba(120, 190, 255, .14); }
+.ds-label::before { border: 2px solid rgba(120, 190, 255, .15); }
+.ds-label:hover::before, .ds-label.hover::before { border-color: rgba(159, 211, 255, .38); }
+.ds-label.chosen::before { border-color: rgba(58, 208, 255, .6); }
+.ds-label.waiting::before { border-color: rgba(255, 211, 77, .6); }

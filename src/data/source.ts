@@ -367,7 +367,7 @@ export async function updateStatus(): Promise<UpdateStatus> {
   const history = (vs: string[]): PastVersion[] => vs.map((version, i) => ({ version, notes: i ? `## Fixed\n- Changes of ${version}.` : mockNotes, date: `2026-12-0${7 - i}T10:00:00Z` }));
   if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) } };
   if (mockManaged) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60" }, managed: "RecompLauncher" };
-  if (mockPortable) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60" }, portable: true };
+  if (mockPortable) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60", dev: mockDevKit }, portable: true };
   if (mockDevKit) return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
   return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.41", latest: "0.1.41" } };
 }

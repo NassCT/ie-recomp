@@ -11,6 +11,7 @@ pub mod cli;
 pub mod editor;
 pub mod error;
 pub mod game;
+pub mod host_env;
 mod discord;
 mod game_settings;
 pub mod migrate;
@@ -234,6 +235,8 @@ fn play(app: tauri::AppHandle, save: Option<String>) -> Result<String, String> {
     let log = report::create(&report::logs_dir(&d.data), game::version().stem, &header).map_err(|e| eprintln!("[logs] {e}")).ok();
     let started = chosen.and_then(|name| {
         let mut cmd = std::process::Command::new(&exe);
+        // The player's environment, not the AppImage's (host_env.rs).
+        host_env::apply(&mut cmd);
         cmd.arg(&pak).current_dir(d.game()).env("NTR_DATA_DIR", &d.data).env("NTR_SHOTS_DIR", &d.shots);
         if old_kit {
             cmd.env("NTR_CONFIG", game::ini(&d.data));
@@ -909,49 +912,90 @@ struct UpdateStatus {
 #[tauri::command]
 async fn update_status() -> UpdateStatus {
     tauri::async_runtime::spawn_blocking(|| {
-        let d = dirs();
-        let mut st = UpdateStatus::default();
-        st.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
-        st.kit.current = prepare::Sdk::open(prepare::sdk_dir(&d)).map(|s| s.version);
-        if let Some(by) = catalog::managed_by() {
-            st.managed = Some(by.to_string());
-            return st;
-        }
-        // A portable copy: no request at all, the player downloads new versions by hand.
-        if updates::portable() {
-            st.portable = true;
-            return st;
-        }
-        match updates::releases() {
-            Ok(list) => {
-                for (v, kind) in [(&mut st.kit, updates::Kind::Kit), (&mut st.launcher, updates::Kind::Launcher)] {
-                    if let Some(r) = updates::latest_of(&list, kind) {
-                        v.latest = r.version().map(|x| x.to_string());
-                        v.notes = r.body.clone();
-                        v.date = r.published_at.clone();
-                    }
-                    v.history = updates::history_of(&list, kind)
-                        .into_iter()
-                        .map(|r| PastVersion { version: r.version().map(|x| x.to_string()).unwrap_or_default(), notes: r.body.clone(), date: r.published_at.clone() })
-                        .collect();
-                }
-            }
-            Err(e) => st.error = Some(e),
-        }
-        // A development kit: shown as such, and never replaced by a published one.
-        if updates::dev_kit_source().is_some() {
-            st.kit.dev = true;
-            st.kit.latest = None;
-            st.kit.notes = None;
-            st.kit.date = None;
-            if let Some(e) = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone()) {
-                st.error = Some(e);
-            }
-        }
-        st
+        let kit = prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version);
+        let dev_error = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone());
+        status_of(kit, catalog::managed_by(), updates::portable(), updates::dev_kit_source().is_some(), dev_error, updates::releases)
     })
     .await
     .unwrap_or_default()
+}
+
+/// `update_status` without the system: the installed kit, who installed the launcher, a portable
+/// copy, a development kit (`IE_RECOMP_DEV_KIT`) and why it failed, and the published versions.
+fn status_of(
+    kit: Option<String>,
+    managed: Option<&str>,
+    portable: bool,
+    dev: bool,
+    dev_error: Option<String>,
+    releases: impl FnOnce() -> Result<Vec<updates::Release>, String>,
+) -> UpdateStatus {
+    let mut st = UpdateStatus::default();
+    st.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
+    st.kit.current = kit;
+    // A development kit is shown as such in every case, the portable copies and the catalogs'
+    // included (the AppImage is a portable copy: 0.1.31's badge never showed there).
+    st.kit.dev = dev;
+    if dev {
+        st.error = dev_error.clone();
+    }
+    if let Some(by) = managed {
+        st.managed = Some(by.to_string());
+        return st;
+    }
+    // A portable copy: no request at all, the player downloads new versions by hand.
+    if portable {
+        st.portable = true;
+        return st;
+    }
+    match releases() {
+        Ok(list) => {
+            for (v, kind) in [(&mut st.kit, updates::Kind::Kit), (&mut st.launcher, updates::Kind::Launcher)] {
+                if let Some(r) = updates::latest_of(&list, kind) {
+                    v.latest = r.version().map(|x| x.to_string());
+                    v.notes = r.body.clone();
+                    v.date = r.published_at.clone();
+                }
+                v.history = updates::history_of(&list, kind)
+                    .into_iter()
+                    .map(|r| PastVersion { version: r.version().map(|x| x.to_string()).unwrap_or_default(), notes: r.body.clone(), date: r.published_at.clone() })
+                    .collect();
+            }
+        }
+        Err(e) => st.error = Some(e),
+    }
+    // A development kit is never replaced by a published one.
+    if dev {
+        st.kit.latest = None;
+        st.kit.notes = None;
+        st.kit.date = None;
+        if dev_error.is_some() {
+            st.error = dev_error;
+        }
+    }
+    st
+}
+
+#[cfg(test)]
+mod status_tests {
+    use super::*;
+
+    /// The "Dev kit" badge (Settings › Updates and › About) shows in a portable copy (the
+    /// AppImage, the tarball) and a catalog's copy too, without any request to GitHub.
+    #[test]
+    fn dev_kit_shows_everywhere() {
+        let asked = |_: &str| -> Result<Vec<updates::Release>, String> { panic!("no request expected") };
+        for (managed, portable) in [(None, true), (Some("RecompLauncher"), false)] {
+            let st = status_of(Some("0.1.61".into()), managed, portable, true, None, || asked(""));
+            assert!(st.kit.dev && st.kit.current.as_deref() == Some("0.1.61"));
+        }
+        let st = status_of(Some("0.1.61".into()), None, true, false, None, || asked(""));
+        assert!(!st.kit.dev && st.portable);
+        // Installed normally: the published kit is not offered over the development kit.
+        let st = status_of(Some("0.1.61".into()), None, false, true, Some("updates.devKitMissing".into()), || Ok(Vec::new()));
+        assert!(st.kit.dev && st.kit.latest.is_none());
+        assert_eq!(st.error.as_deref(), Some("updates.devKitMissing"));
+    }
 }
 
 /// An update is running.
@@ -1137,6 +1181,7 @@ fn open_link(name: String) -> Result<(), String> {
     } else {
         std::process::Command::new("xdg-open")
     };
+    host_env::apply(&mut cmd);
     cmd.arg(url).spawn().map(|_| ()).map_err(|e| fail("links.openFailed").detail(e).into())
 }
 

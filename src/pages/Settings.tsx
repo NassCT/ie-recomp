@@ -225,7 +225,7 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
       <div className="opt"><div className="tx"><b>{st.managed ? t("settings.updates.managedBy", { name: st.managed }) : t("settings.updates.managed")}</b>
         <small>{t("settings.updates.managedHint")}</small></div></div>
       {(["launcher", "kit"] as const).map((k) => (
-        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}</b>
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k].dev && <DevKitBadge version={st[k].current} />}</b>
           <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
       ))}
     </>
@@ -237,7 +237,7 @@ function UpdatesSection({ onNews }: { onNews: () => void }) {
         <small>{t("settings.updates.portableHint")}</small></div>
         <Sk size="sm" icon="globe" onClick={() => openLink("releases").catch(() => {})}>{t("settings.updates.releases")}</Sk></div>
       {(["launcher", "kit"] as const).map((k) => (
-        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}</b>
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k].dev && <DevKitBadge version={st[k].current} />}</b>
           <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
       ))}
     </>

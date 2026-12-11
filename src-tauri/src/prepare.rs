@@ -343,6 +343,7 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
         return Err(Stop::Cancelled);
     }
     let mut cmd = std::process::Command::new(&args[0]);
+    crate::host_env::apply(&mut cmd);
     cmd.args(&args[1..]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     #[cfg(windows)]
     {
