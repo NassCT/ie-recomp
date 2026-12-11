@@ -1,6 +1,6 @@
 <p align="center">
   <img src="assets/badges/game-inazuma-eleven-2.svg" alt="Supported game: Inazuma Eleven 2: Firestorm and Blizzard (Tempête de Feu and Tempête de Glace)">
-  <img src="assets/badges/game-inazuma-eleven-preview.svg" alt="Supported game, preview: Inazuma Eleven">
+  <img src="assets/badges/game-inazuma-eleven.svg" alt="Supported game: Inazuma Eleven">
 </p>
 <p align="center">
   <img src="assets/badges/game-languages.svg" alt="Cartridge languages: French, English, Italian">

@@ -1,6 +1,6 @@
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="対応ゲーム：イナズマイレブン2 ファイア / ブリザード（Firestorm / Blizzard、Tempête de Feu / Tempête de Glace）">
-  <img src="../../assets/badges/game-inazuma-eleven-preview.svg" alt="対応ゲーム（プレビュー）：イナズマイレブン">
+  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="対応ゲーム：イナズマイレブン">
 </p>
 <p align="center">
   <img src="../../assets/badges/game-languages.svg" alt="カートリッジの言語：フランス語、英語、イタリア語">

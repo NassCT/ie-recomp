@@ -1,6 +1,6 @@
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="Gioco supportato: Inazuma Eleven 2 Firestorm e Blizzard (Tempête de Feu e Tempête de Glace)">
-  <img src="../../assets/badges/game-inazuma-eleven-preview.svg" alt="Gioco supportato, in anteprima: Inazuma Eleven">
+  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Gioco supportato: Inazuma Eleven">
 </p>
 <p align="center">
   <img src="../../assets/badges/game-languages.svg" alt="Lingue delle cartucce: francese, inglese, italiano">

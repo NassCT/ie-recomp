@@ -1,6 +1,6 @@
 <p align="center">
   <img src="../../assets/badges/jeu-inazuma-eleven-2.svg" alt="Jeu pris en charge : Inazuma Eleven 2 Tempête de Feu et Tempête de Glace (Firestorm et Blizzard)">
-  <img src="../../assets/badges/jeu-inazuma-eleven-apercu.svg" alt="Jeu pris en charge, en aperçu : Inazuma Eleven">
+  <img src="../../assets/badges/jeu-inazuma-eleven.svg" alt="Jeu pris en charge : Inazuma Eleven">
 </p>
 <p align="center">
   <img src="../../assets/badges/langues-du-jeu.svg" alt="Langues des cartouches : français, anglais, italien">

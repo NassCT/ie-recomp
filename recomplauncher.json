@@ -39,7 +39,7 @@
   "games": [
     { "id": "ie2firestorm", "name": "Inazuma Eleven 2: Fire Storm", "args": ["--game=ie2firestorm"], "inputs": ["ie2firestorm"] },
     { "id": "ie2blizzard", "name": "Inazuma Eleven 2: Blizzard", "args": ["--game=ie2blizzard"], "inputs": ["ie2blizzard"] },
-    { "id": "ie1", "name": "Inazuma Eleven (Preview)", "args": ["--game=ie1"], "inputs": ["ie1"] }
+    { "id": "ie1", "name": "Inazuma Eleven", "args": ["--game=ie1"], "inputs": ["ie1"] }
   ],
   "start": {
     "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun"],
