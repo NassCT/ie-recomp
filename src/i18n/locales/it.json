@@ -330,7 +330,8 @@
       "launcher": "Launcher",
       "credits": "Riconoscimenti",
       "display": "Schermo",
-      "advanced": "Avanzate"
+      "advanced": "Avanzate",
+      "android": "Android"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",
@@ -658,7 +659,35 @@
       "desc": "Invia una descrizione, degli screenshot e l'ultimo registro al forum dei bug del server Discord.",
       "button": "Segnala un bug"
     },
-    "advancedNote": "I registri non contengono mai i tuoi salvataggi né la tua cartuccia: solo ciò che il gioco stampa mentre gira."
+    "advancedNote": "I registri non contengono mai i tuoi salvataggi né la tua cartuccia: solo ciò che il gioco stampa mentre gira.",
+    "android": {
+      "name": "App Android",
+      "preview": "Anteprima",
+      "desc": "Trasforma il gioco in un'app per telefono Android (Android 7 o successivo, 64 bit), su questo PC, dal gioco che hai preparato: niente del gioco viene scaricato. Poi copi l'app sul telefono.",
+      "make": "Crea l'app Android",
+      "remake": "Creala di nuovo",
+      "cancel": "Annulla",
+      "notReady": "Prepara prima il gioco su questo PC (pagina iniziale): l'app Android si crea a partire da esso.",
+      "licenceTitle": "Licenza dell'NDK Android",
+      "licenceIntro": "Per compilare il gioco per i telefoni, il launcher scarica una volta l'NDK Android di Google (circa {{size}}). Solo tu puoi accettarne la licenza: leggila, poi scegli.",
+      "accept": "Accetto",
+      "decline": "Rifiuto",
+      "ndkInstalled": "L'NDK Android è su questo PC.",
+      "done": "L'app è pronta: {{path}}",
+      "openFolder": "Apri la cartella",
+      "howTo": "Copia il file .apk sul telefono (cavo, cloud…), aprilo lì e consenti l'installazione di app da quella fonte. I salvataggi restano sul telefono, in Android/data/io.github.nassct.ierecomp/files. Crea le versioni successive su questo PC: si installano sopra l'app solo se firmate con la sua chiave (conservata nella cartella android dei tuoi dati).",
+      "steps": {
+        "addon": "Download della parte Android del gioco",
+        "ndkDownload": "Download dell'NDK Android",
+        "ndkVerify": "Verifica dell'NDK",
+        "ndkExtract": "Estrazione dell'NDK",
+        "recompile": "Traduzione del gioco",
+        "compile": "Compilazione per Android",
+        "link": "Collegamento",
+        "package": "Scrittura dell'app",
+        "sign": "Firma dell'app"
+      }
+    }
   },
   "logs": {
     "title": "Registri",
@@ -1195,6 +1224,19 @@
       "tooManyToday": "Troppe segnalazioni da questo computer oggi: riprova domani, o pubblica su Discord",
       "refused": "La segnalazione è stata rifiutata (errore {{status}})",
       "zipFailed": "Impossibile scrivere {{path}}: {{detail}}"
+    },
+    "android": {
+      "noAddon": "La parte Android della versione {{version}} del gioco non è pubblicata: aggiorna il gioco, poi riprova",
+      "addonUnreadable": "La parte Android del gioco è danneggiata ({{detail}}): riprova",
+      "licenceNotAccepted": "Leggi e accetta prima la licenza dell'NDK Android",
+      "ndkDownloadFailed": "Il download dell'NDK Android non è riuscito ({{detail}}). Controlla la connessione, poi riprova.",
+      "ndkDamaged": "L'NDK scaricato è danneggiato (SHA-1 diverso): riprova",
+      "ndkExtractFailed": "Impossibile estrarre l'NDK Android: {{detail}}",
+      "badKey": "La chiave di firma Android non è leggibile: {{detail}}",
+      "gameNotReady": "Prepara prima il gioco su questo PC: l'app Android si crea a partire da esso",
+      "packageFailed": "Impossibile scrivere l'app Android: {{detail}}",
+      "alreadyRunning": "L'app Android è già in creazione",
+      "wait": "L'app Android è in creazione: attendi la fine, o annullala"
     }
   },
   "search": {

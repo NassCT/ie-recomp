@@ -31,6 +31,10 @@ png = "0.17"
 # Gallery (shots.rs): a screenshot copied to the clipboard, decoded from its PNG or BMP.
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
+# The Android app (android.rs, apk.rs): the APK written, aligned and signed (ECDSA P-256) here.
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+rand_core06 = { version = "0.6", package = "rand_core", features = ["getrandom"] }
+crc32fast = "1"
 
 # Discord presence (discord.rs): is a message waiting on the pipe. The console of `--prepare`
 # started from a terminal (cli.rs).

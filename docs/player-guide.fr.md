@@ -120,6 +120,14 @@ Si macOS dit que l'appli « est endommagée », c'est le même blocage : dans Te
 
 Tes sauvegardes et tes réglages sont dans `~/Library/Application Support/IE Recomp`, les captures dans `Images/IE Recomp`. Sur un Mac, une sauvegarde rapide ne sert que pendant la partie en cours : sauvegarde dans le jeu avant de quitter.
 
+## Sur Android (aperçu)
+
+Le jeu peut tourner sur un téléphone ou une tablette Android (Android 7 ou plus récent, 64 bits). L'application se fait sur ton PC, à partir du jeu que tu as préparé : Paramètres › Android › « Créer l'application Android ». La première fois, le launcher affiche la licence du NDK Android de Google (le compilateur pour téléphones, environ 830 Mo, téléchargé une seule fois) : lis-la et accepte-la toi-même si tu es d'accord. Copie ensuite le fichier `.apk` sur ton téléphone, ouvre-le là-bas et autorise l'installation d'applications depuis cette source.
+
+- **Commandes** : les boutons dessinés à l'écran (cachés quand une manette est branchée) ; touche l'écran du bas pour te servir du stylet. Le bouton aux trois barres, ou Retour, ouvre le menu ; celui aux deux carrés met les écrans l'un au-dessus de l'autre ou côte à côte.
+- **Sauvegardes** : sur le téléphone, dans `Android/data/io.github.nassct.ierecomp/files/saves/` (accessible depuis un PC en USB, pour les copier dans un sens ou dans l'autre). Quitte l'application quand tu veux : elle reprend là où tu en étais.
+- **Mises à jour** : crée la nouvelle application sur le même PC, elle s'installe par-dessus l'ancienne et garde tes sauvegardes.
+
 ## En cas de problème
 
 | Problème | Que faire |

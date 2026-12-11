@@ -120,6 +120,14 @@ If macOS says the app « is damaged », it is the same block: in Terminal, `xatt
 
 Your saves and settings are in `~/Library/Application Support/IE Recomp`, the screenshots in `Pictures/IE Recomp`. On a Mac, a savestate only lasts while the game runs: save in the game before quitting.
 
+## On Android (preview)
+
+The game can run on an Android phone or tablet (Android 7 or later, 64-bit). The app is made on your PC from the game you prepared: Settings › Android › « Make the Android app ». The first time, the launcher shows the licence of Google's Android NDK (the compiler for phones, about 830 MB, downloaded once): read it and accept it yourself if you agree. Then copy the `.apk` file to your phone, open it there and allow installing apps from that source.
+
+- **Controls**: the buttons drawn on the screen (hidden while a controller is connected); touch the bottom screen to use the stylus. The button with three bars, or Back, opens the menu; the one with two squares puts the screens one above the other or side by side.
+- **Saves**: on the phone, in `Android/data/io.github.nassct.ierecomp/files/saves/` (reachable from a PC over USB, to copy them in or out). Leave the app at any moment: it comes back where you were.
+- **Updates**: make the new app on the same PC, it installs over the old one and keeps your saves.
+
 ## Troubleshooting
 
 | Problem | What to do |

@@ -182,6 +182,11 @@ impl Release {
         self.assets.iter().find(|a| pred(&a.name))
     }
 
+    /// The kit's Android add-on (android.rs): `ie-recomp-kit-<version>-android.zip`.
+    pub fn android_asset(&self) -> Option<&Asset> {
+        self.asset(|n| (n.starts_with(KIT_PREFIX) || n.starts_with("ie-recomp-kit-")) && n.to_ascii_lowercase().ends_with("-android.zip"))
+    }
+
     pub fn kit_asset(&self) -> Option<&Asset> {
         let new = format!("-{OS_NAME}-x64.zip");
         // A macOS kit is universal (Apple silicon and Intel).
@@ -232,7 +237,7 @@ pub fn parse_version(s: &str) -> Option<semver::Version> {
     semver::Version::parse(s.trim().trim_start_matches('v')).ok()
 }
 
-fn client() -> Result<reqwest::blocking::Client, String> {
+pub(crate) fn client() -> Result<reqwest::blocking::Client, String> {
     reqwest::blocking::Client::builder()
         .user_agent(concat!("IE-Recomp-launcher/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(15))
@@ -241,7 +246,7 @@ fn client() -> Result<reqwest::blocking::Client, String> {
 }
 
 /// The error to show for a GitHub answer that is not a success.
-fn http_error(status: reqwest::StatusCode) -> String {
+pub(crate) fn http_error(status: reqwest::StatusCode) -> String {
     match status.as_u16() {
         403 | 429 => fail("updates.rateLimited"),
         404 => fail("updates.repoNotFound").with("repo", RELEASES),
@@ -250,7 +255,7 @@ fn http_error(status: reqwest::StatusCode) -> String {
     .into()
 }
 
-fn net_error(e: reqwest::Error) -> String {
+pub(crate) fn net_error(e: reqwest::Error) -> String {
     if e.is_timeout() || e.is_connect() {
         fail("updates.offline").into()
     } else {
@@ -349,7 +354,7 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
 }
 
 /// Downloads a release file and checks it against the same release's `sha256sums.txt`.
-fn fetch_checked(rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+pub(crate) fn fetch_checked(rel: &Release, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
     let sums_asset = rel.sums_asset().ok_or(fail("updates.noChecksums"))?;
     let sums_path = dest.with_file_name(&sums_asset.name);
     download(sums_asset, &sums_path, &mut |_| {})?;

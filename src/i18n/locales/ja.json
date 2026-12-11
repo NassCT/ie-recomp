@@ -314,7 +314,8 @@
       "launcher": "ランチャー",
       "credits": "クレジット",
       "display": "表示",
-      "advanced": "詳細"
+      "advanced": "詳細",
+      "android": "Android"
     },
     "buttonIcons": {
       "name": "ボタンアイコン",
@@ -641,7 +642,35 @@
       "desc": "説明、スクリーンショット、最新のログを Discord サーバーのバグフォーラムに送ります。",
       "button": "バグを報告"
     },
-    "advancedNote": "ログにセーブデータやカートリッジは含まれません。ゲームの実行中に出力された内容だけです。"
+    "advancedNote": "ログにセーブデータやカートリッジは含まれません。ゲームの実行中に出力された内容だけです。",
+    "android": {
+      "name": "Android アプリ",
+      "preview": "プレビュー",
+      "desc": "準備したゲームから、この PC で Android スマホ用のアプリ（Android 7 以降、64 ビット）を作ります。ゲームのデータは何もダウンロードしません。できたアプリをスマホにコピーしてください。",
+      "make": "Android アプリを作る",
+      "remake": "もう一度作る",
+      "cancel": "キャンセル",
+      "notReady": "まずこの PC でゲームを準備してください（ホーム画面）。Android アプリはそこから作られます。",
+      "licenceTitle": "Android NDK のライセンス",
+      "licenceIntro": "スマホ用にゲームをコンパイルするため、ランチャーは Google の Android NDK（約 {{size}}）を一度だけダウンロードします。ライセンスに同意できるのはあなただけです。読んでから選んでください。",
+      "accept": "同意する",
+      "decline": "同意しない",
+      "ndkInstalled": "Android NDK はこの PC にあります。",
+      "done": "アプリができました：{{path}}",
+      "openFolder": "フォルダーを開く",
+      "howTo": ".apk ファイルをスマホにコピーし（ケーブル、クラウドなど）、スマホで開いて、その提供元からのアプリのインストールを許可してください。セーブはスマホの Android/data/io.github.nassct.ierecomp/files に残ります。次のバージョンもこの PC で作ってください。同じ鍵（データの android フォルダーに保存）で署名されたものだけが、アプリの上にインストールできます。",
+      "steps": {
+        "addon": "ゲームの Android 用部分をダウンロード中",
+        "ndkDownload": "Android NDK をダウンロード中",
+        "ndkVerify": "NDK を確認中",
+        "ndkExtract": "NDK を展開中",
+        "recompile": "ゲームを変換中",
+        "compile": "Android 用にコンパイル中",
+        "link": "リンク中",
+        "package": "アプリを書き出し中",
+        "sign": "アプリに署名中"
+      }
+    }
   },
   "logs": {
     "title": "ログ",
@@ -1173,6 +1202,19 @@
       "tooManyToday": "今日はこのパソコンからのレポートが多すぎます。明日もう一度試すか、Discord に投稿してください",
       "refused": "レポートが拒否されました (エラー {{status}})",
       "zipFailed": "{{path}} に書き込めませんでした: {{detail}}"
+    },
+    "android": {
+      "noAddon": "ゲームのバージョン {{version}} の Android 用部分は公開されていません。ゲームを更新してから、もう一度お試しください",
+      "addonUnreadable": "ゲームの Android 用部分が壊れています（{{detail}}）。もう一度お試しください",
+      "licenceNotAccepted": "まず Android NDK のライセンスを読んで同意してください",
+      "ndkDownloadFailed": "Android NDK のダウンロードに失敗しました（{{detail}}）。接続を確認してから、もう一度お試しください。",
+      "ndkDamaged": "ダウンロードした NDK が壊れています（SHA-1 が違います）。もう一度お試しください",
+      "ndkExtractFailed": "Android NDK を展開できません：{{detail}}",
+      "badKey": "Android の署名鍵を読み込めません：{{detail}}",
+      "gameNotReady": "まずこの PC でゲームを準備してください。Android アプリはそこから作られます",
+      "packageFailed": "Android アプリを書き出せません：{{detail}}",
+      "alreadyRunning": "Android アプリはすでに作成中です",
+      "wait": "Android アプリを作成中です。終わるまで待つか、キャンセルしてください"
     }
   },
   "search": {

@@ -176,6 +176,18 @@ The macOS launcher is built at each push by the `macos` job of `.github/workflow
 
 To check the macOS code from Linux without a Mac: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, then `cargo check --target aarch64-apple-darwin --all-targets` in `src-tauri` (a crate compiles a small Objective-C file in its build script: point `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` at a stand-in that writes empty files, as only the Rust code is checked).
 
+## Android (roadmap 2.7.e, preview)
+
+Settings › Android makes the Android app of the version played, on the player's PC, from the game they prepared (`src-tauri/src/android.rs`, `apk.rs`; the engine's `docs/development/ANDROID.md`). Nothing of the game is downloaded:
+
+1. **The kit's Android add-on**, `ie-recomp-kit-X.Y.Z-android.zip` of the same `game-vX.Y.Z` release (`Release::android_asset`, checked against `sha256sums.txt`), unpacked into `<local>/android/kit/`: `android/runtime.apk` (the app without the game), `android/sdl3/` (headers, `libSDL3.so`), `android/ndk.txt` (the pinned NDK: revision, folder, API level, then `<host>=<url> <size> <sha1>`), `android/ndk-license.txt`. `IE_RECOMP_ANDROID_KIT` names an unpacked add-on to use in place (development).
+2. **The NDK's licence**: the page shows its whole text; only the player's « I accept » writes `<local>/android/accepted` (the NDK revision and the SHA-256 of the text). Nothing of the NDK is downloaded before; a new text asks again.
+3. **The NDK** (r29, about 830 MB) is downloaded from Google, checked by size and SHA-1, and only the compiler of this PC and the ARM64 sysroot are unpacked into `<local>/android/ndk/` (`keep_ndk_entry`; links made again on Linux and macOS).
+4. **The game**: `ntr-recomp` again from the code modules, then every source compiled by the NDK's `clang++ --target=aarch64-linux-android24 -fPIC` (same flags as the PC build otherwise, `prepare::compile_jobs`), linked into `libmain.so` (`-shared -lSDL3 -landroid -llog -static-libstdc++ -Wl,-z,max-page-size=16384`).
+5. **The APK**: `runtime.apk`'s entries, then `lib/arm64-v8a/libmain.so`, `assets/game/<stem>.pak` and `assets/game/achievements/`, written by `apk::ApkWriter` (stored entries aligned: libraries on 16 KiB, the rest on 4 bytes; compressed entries copied as they are), then signed with APK Signature Scheme v2 (`apk::sign`, ECDSA P-256, a self-signed certificate written by `apk::certificate`). The key is made the first time and kept in `<data>/android/signing-key.txt` with `signing.crt`: later APKs must be signed by the same key to install over the app. The APK is `<data>/android/<stem>.apk`.
+
+Check the signature with Google's verifier (apksig, Apache 2.0, on Google's Maven repository; no licence to accept): build a small program around `com.android.apksig.ApkVerifier` that exits 0 when `isVerifiedUsingV2Scheme()`, and give it to the tests: `APKSIG_CHECK=/path/to/verify.sh cargo test --lib -- apk android`.
+
 ## Check
 
 ```bash

@@ -6,6 +6,7 @@ export const filled = {
   "copy": "<path fill=\"currentColor\" d=\"M8 2h12v14H8z\"/><path fill=\"var(--i2)\" d=\"M10 4h8v10h-8z\"/><path fill=\"currentColor\" d=\"M4 7h2.5v12.5H16V22H4z\"/>",
   "pen": "<path fill=\"currentColor\" d=\"M15.5 2.5l6 6L9 21H3v-6z\"/><path fill=\"var(--i2)\" d=\"M15.5 6l2.5 2.5L7.8 18.7H5.3v-2.5z\"/>",
   "trash": "<path fill=\"currentColor\" d=\"M8.5 1.5h7l1 2H21v3H3v-3h4.5z\"/><path fill=\"currentColor\" d=\"M5 8h14l-1.2 14H6.2z\"/><path fill=\"var(--i2)\" d=\"M9 10.5h2v9H9zM13 10.5h2v9h-2z\"/>",
+  "phone": "<path fill=\"currentColor\" d=\"M6 1h12v22H6z\"/><path fill=\"var(--i2)\" d=\"M8 3.5h8V18H8z\"/><path fill=\"var(--i2)\" d=\"M10.5 19.5h3v1.5h-3z\"/>",
   "monitor": "<path fill=\"currentColor\" d=\"M2 3h20v14H2z\"/><path fill=\"var(--i2)\" d=\"M4 5h16v10H4z\"/><path fill=\"currentColor\" d=\"M10 17h4v3h3v2H7v-2h3z\"/>",
   "pad": "<path fill=\"currentColor\" d=\"M7 6h10a5.5 5.5 0 0 1 5.2 7.3l-1.3 3.6a2.8 2.8 0 0 1-4.8.8L14.6 16H9.4l-1.5 1.7a2.8 2.8 0 0 1-4.8-.8l-1.3-3.6A5.5 5.5 0 0 1 7 6z\"/><path fill=\"var(--i2)\" d=\"M6.7 9h1.8v1.8h1.8v1.8H8.5v1.8H6.7v-1.8H4.9v-1.8h1.8z\"/><circle fill=\"var(--i2)\" cx=\"16\" cy=\"10.2\" r=\"1.2\"/><circle fill=\"var(--i2)\" cx=\"18.2\" cy=\"12.6\" r=\"1.2\"/>",
   "info": "<circle fill=\"currentColor\" cx=\"12\" cy=\"12\" r=\"10\"/><path fill=\"var(--i2)\" d=\"M10.6 10h2.8v8h-2.8zM10.6 5.6h2.8v2.8h-2.8z\"/>",
