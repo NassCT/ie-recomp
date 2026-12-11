@@ -28,7 +28,7 @@ IE_RECOMP_DEV=1 npm run tauri dev                 # the development launcher's f
 
 ### A kit you built: `IE_RECOMP_DEV_KIT`
 
-To test a game kit before publishing it, build it with the game's `tools/release.py` and point `IE_RECOMP_DEV_KIT` at the `.zip` (or at an unpacked kit folder). At startup the launcher installs it into its `kit/` folder when it differs from the one installed (size and date of the `.zip`, or of every file of the folder, kept in `kit.dev` next to `kit/`), then rebuilds the game as after a kit update, even if the version number did not change. While the variable is set, it never downloads a kit from GitHub, and Settings › Updates and Settings › About show a **Dev kit** badge. The launcher's own updates are unchanged. Restart the launcher after rebuilding the kit.
+To test a game kit before publishing it, build it with the game's `tools/release.py` and point `IE_RECOMP_DEV_KIT` at the `.zip` (or at an unpacked kit folder). At startup the launcher installs it into its `kit/` folder when it differs from the one installed (size and date of the `.zip`, or of every file of the folder, kept in `kit.dev` next to `kit/`), then rebuilds the game as after a kit update, even if the version number did not change. While the variable is set, it never downloads a kit from GitHub, and Settings › Updates and Settings › About show a **Dev kit** badge, in the portable copies (AppImage, tarball, zip) and the catalogs' copies too. The launcher's own updates are unchanged. Restart the launcher after rebuilding the kit.
 
 `IE_SDK_DIR` is older and simpler: it reads a kit folder where it is, does not take a `.zip`, still offers the published kit updates, and only rebuilds the game when the version number changes. If both are set, `IE_SDK_DIR` wins.
 

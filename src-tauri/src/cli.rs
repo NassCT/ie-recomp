@@ -608,6 +608,7 @@ pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Vers
     }
     let exe = prepare::exe_of(paths, sdk, v);
     let mut cmd = std::process::Command::new(&exe);
+    crate::host_env::apply(&mut cmd);
     cmd.arg(prepare::pak(paths, v)).current_dir(paths.game()).env("NTR_DATA_DIR", root).env("NTR_SHOTS_DIR", &paths.shots);
     if sdk.is_some_and(|s| !s.version_files) {
         cmd.env("NTR_CONFIG", &ini);

@@ -99,7 +99,7 @@ pub fn copy(dir: &Path, id: &str) -> Result<(), String> {
 pub fn open_folder(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    std::process::Command::new(program).arg(dir).spawn().map(|_| ()).map_err(|e| fail("folders.openFailed").with("path", dir.display()).detail(e).into())
+    crate::host_env::apply(&mut std::process::Command::new(program)).arg(dir).spawn().map(|_| ()).map_err(|e| fail("folders.openFailed").with("path", dir.display()).detail(e).into())
 }
 
 #[cfg(test)]
