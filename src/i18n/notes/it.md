@@ -2,6 +2,32 @@
 
 Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tradotti). Le versioni precedenti alla 0.1.30 sono solo in inglese. Traduzione nuova: le correzioni di chi parla italiano sono benvenute.
 
+## 0.1.32
+
+### Aggiunte
+- **Nomi delle tecniche in HD**: con un font HD scelto nella mod del testo HD, il nome mostrato sopra l'animazione 3D di una tecnica in partita è disegnato nitido alla risoluzione della 3D, come il resto del testo.
+- **Impostazioni del gioco su RecompLauncher e Quiver**: la pagina del gioco in questi cataloghi mostra ora le sue impostazioni più utili.
+- **macOS, in prova**: un primo launcher per Mac (Apple silicon e Intel, macOS 11 o successivo). Pochi giocatori l'hanno provato; la guida del giocatore spiega il primo avvio.
+- **Guida Linux**: la guida del giocatore ha una parte Linux: quale file scaricare, come avviarlo e il compilatore da installare.
+
+### Modifiche
+- **Inazuma Eleven non è più un'anteprima**: tutta la sua storia è stata giocata fino ai titoli di coda.
+- **Versioni europee e italiana testate**: Inazuma Eleven 2 Firestorm e Blizzard (Europa) e Inazuma Eleven (Europa, Italia) sono stati verificati: caricamento di un salvataggio, passeggiata, menu, salvataggio.
+- **Un gioco più leggero**: con le lettere del gioco (l'impostazione di base), il gioco chiede un po' meno al processore.
+- **Un nome più chiaro per la mod del testo HD**: « HD text (choose a font) » (« Texte HD (police au choix) » sulle cartucce francesi). Di base non cambia nulla; scegli un font nelle sue opzioni per ridisegnare il testo.
+- **Ogni versione ha le sue mod integrate**: anche Inazuma Eleven 2 europeo riceve la sua mod del testo HD.
+
+### Correzioni
+- **Rallentamenti ad alta risoluzione 3D**: quando il PC non riesce a stare al passo (3D ×4 e oltre), alcuni fotogrammi non vengono mostrati perché il gioco e il suono mantengano la loro velocità.
+- **Piccoli salti nel suono**: dopo una minima mancanza venivano aggiunti fino a 55 ms di silenzio; ora si riempie solo la mancanza reale.
+- **Schermo panoramico**: lo stilo funziona nelle bande laterali (cartucce francesi ed europee); la borsa posata a destra torna visibile quando lo schermo panoramico è disattivato; un tocco fuori dall'immagine non tocca più nulla.
+- **Arresto anomalo caricando un salvataggio rapido con la 3D ×2 o più**.
+- **Il gioco poteva bloccarsi dopo un arresto anomalo** invece di chiudersi con il suo rapporto.
+- **Dati del gioco illeggibili**: ora il gioco lo dice invece di chiudersi in silenzio.
+- **File delle impostazioni salvato con il Blocco note**: un segno invisibile all'inizio del file faceva saltare la sua prima riga.
+- **Linux: finestra grigia** pochi secondi dopo l'avvio del launcher (Fedora, Arch, SteamOS).
+- **La tua scelta del font HD è conservata** nonostante il nuovo nome della mod.
+
 ## 0.1.31
 
 ### Novità

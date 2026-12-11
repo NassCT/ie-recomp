@@ -4,6 +4,32 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.32
+
+### Added
+- **Technique names in HD**: with an HD font chosen in the « HD text » mod, the name shown over a technique's 3D animation in a match is drawn sharp at the 3D resolution, like the rest of the text.
+- **Game settings on RecompLauncher and Quiver**: the game's page in these catalogs now shows its most useful settings.
+- **macOS, to try**: a first launcher for Mac (Apple silicon and Intel, macOS 11 or later). It has not been tried by many players yet; the player guide explains the first launch.
+- **Linux guide**: the player guide has a Linux part: which file to download, how to start it and the compiler to install.
+
+### Changed
+- **Inazuma Eleven is no longer a preview**: its whole story was played to the end credits.
+- **European and Italian versions tested**: Inazuma Eleven 2 Firestorm and Blizzard (Europe) and Inazuma Eleven (Europe, Italy) were checked: loading a save, walking, menus, saving.
+- **A lighter game**: with the game's own letters (the default), the game asks a little less of the processor.
+- **A clearer name for the HD text mod**: « HD text (choose a font) ». By default it changes nothing; pick a font in its options to redraw the text.
+- **Each version gets its own built-in mods**: the European Inazuma Eleven 2 now gets its HD text mod too.
+
+### Fixed
+- **Slowdowns at a high 3D resolution**: when the PC cannot keep up (3D ×4 and above), a few frames are skipped on screen so the game and its sound keep their speed.
+- **Small skips in the sound**: after a tiny gap, up to 55 ms of silence was added; only the real gap is filled now.
+- **Widescreen**: the stylus works in the side bands (French and European cartridges); the bag placed on the right comes back into view when widescreen is turned off; taps outside the picture no longer touch anything.
+- **Crash when loading a quick save at 3D ×2 or more**.
+- **The game could hang after a crash** instead of closing with its report.
+- **Unreadable game data**: the game now says so instead of closing silently.
+- **Settings file saved by Notepad**: an invisible mark at the start of the file made the game skip its first line.
+- **Linux: grey window** a few seconds after the launcher started (Fedora, Arch, SteamOS).
+- **Your HD font choice is kept** after the mod's new name.
+
 ## 0.1.31
 
 ### Added

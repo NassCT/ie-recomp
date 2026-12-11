@@ -2,6 +2,32 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.32
+
+### Ajouts
+- **Noms des techniques en HD** : avec une police HD choisie dans le mod « Texte HD », le nom affiché au-dessus de l'animation 3D d'une technique en match est dessiné net, à la résolution de la 3D, comme le reste du texte.
+- **Réglages du jeu sur RecompLauncher et Quiver** : la page du jeu dans ces catalogues montre maintenant ses réglages les plus utiles.
+- **macOS, à l'essai** : un premier launcher pour Mac (Apple silicon et Intel, macOS 11 ou plus récent). Peu de joueurs l'ont essayé ; le guide du joueur explique le premier lancement.
+- **Guide Linux** : le guide du joueur a une partie Linux : quel fichier télécharger, comment le lancer et le compilateur à installer.
+
+### Changé
+- **Inazuma Eleven n'est plus en aperçu** : toute son histoire a été jouée jusqu'au générique.
+- **Versions européennes et italienne testées** : Inazuma Eleven 2 Tempête de Feu et Tempête de Glace (Europe) et Inazuma Eleven (Europe, Italie) ont été vérifiés : chargement d'une sauvegarde, balade, menus, sauvegarde.
+- **Un jeu plus léger** : avec les lettres du jeu (le réglage de base), le jeu demande un peu moins au processeur.
+- **Un nom plus clair pour le mod de texte HD** : « Texte HD (police au choix) ». Par défaut il ne change rien ; choisis une police dans ses options pour redessiner le texte.
+- **Chaque version a ses mods intégrés** : Inazuma Eleven 2 européen reçoit lui aussi son mod de texte HD.
+
+### Corrigé
+- **Ralentissements en haute résolution 3D** : quand le PC ne suit plus (3D ×4 et au-delà), quelques images ne sont pas affichées pour que le jeu et le son gardent leur vitesse.
+- **Petits sauts dans le son** : après un tout petit manque, jusqu'à 55 ms de silence étaient ajoutées ; seul le vrai manque est comblé maintenant.
+- **Écran large** : le stylet marche dans les bandes de côté (cartouches françaises et européennes) ; le sac posé à droite revient dans l'image quand l'écran large est coupé ; un appui en dehors de l'image ne touche plus rien.
+- **Plantage en chargeant une sauvegarde rapide en 3D ×2 ou plus**.
+- **Le jeu pouvait se bloquer après un plantage** au lieu de se fermer avec son rapport.
+- **Données du jeu illisibles** : le jeu le dit maintenant au lieu de se fermer sans rien dire.
+- **Fichier de réglages enregistré avec le Bloc-notes** : une marque invisible au début du fichier faisait sauter sa première ligne.
+- **Linux : fenêtre grise** quelques secondes après le démarrage du launcher (Fedora, Arch, SteamOS).
+- **Ton choix de police HD est gardé** malgré le nouveau nom du mod.
+
 ## 0.1.31
 
 ### Ajouts
