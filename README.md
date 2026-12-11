@@ -62,7 +62,7 @@
 <p align="center">
   <img src="docs/media/compare-dialogue-ds.png" width="200" alt="A dialogue in Ehime on the DS, in the game's small letters">
   <img src="docs/media/compare-dialogue-recomp.webp" width="533" alt="The same dialogue in IE Recomp: the letters drawn again at high resolution">
-  <br><sub>A dialogue: the HD text mod draws the game's letters again at your screen's resolution.</sub>
+  <br><sub>A dialogue: with a font picked in its options (here Atkinson Hyperlegible), the HD text mod draws the game's text again at your screen's resolution. By default it changes nothing.</sub>
 </p>
 
 <p align="center">
@@ -129,7 +129,7 @@
 
 The French, European and Italian cartridges are playable; the Japanese one is recognised, not supported yet. Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
 
-1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads)).
+1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads); on Linux, the AppImage: see [On Linux](docs/player-guide.md#on-linux)).
 2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway".
 3. **Give your cartridge**: drag the `.nds` file onto the window. The launcher checks it, copies it into its own folder and builds the game for your PC. The first time takes a few minutes (on Windows it downloads the compiler once, about 190 MB).
 4. **Play**: "New game", "Continue", or import a save (`.sav`) from your DS or an emulator.
@@ -162,7 +162,7 @@ The French, European and Italian cartridges are playable; the Japanese one is re
 | ✏️ **Save editor** | Changes an IE2 save's prestige and friendship points, item counts and players' levels, only with the fields that are known to be safe. Every value is checked, the save's checksums are computed again, and a safety copy is kept (« Restore previous version »). |
 | 🏆 **Achievements** | Per save: unlocked, in progress and locked, with their progress. |
 | 🖼️ **Gallery** | Your in-game screenshots (F12): large view, previous and next, filter by version, copy to the clipboard, delete and put back. |
-| 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, set options, choose the load order (conflicts are shown). HD text and HD textures come with the game; translations of the game's text are mods too. |
+| 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, choose the load order (conflicts are shown); a mod's options are in the game's pause menu. HD text comes with *Inazuma Eleven 2* (off until you pick a font); HD texture packs and translations of the game's text are mods too. [Your first mod in 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
 | 🛠️ **Editor** | Players, special techniques, teams, kits, story matches, items and shops, read from your cartridge and saved as a mod you can share. |
 | ⚙️ **Settings** | Button icons (Xbox, PlayStation, Nintendo, keyboard), safety copies, launcher and game-text language, what the launcher does while you play, updates, folders, Discord, credits. |
 | 🎮 **Controls** | Settings › Controls draws an open DS console with the key or controller button of each of its buttons beside it: click one and press the new key. Also the port's shortcuts (fast-forward, rewind, quick save and load, screenshot, fullscreen…), for keyboard and controller. The game's pause menu reads the same settings. |
@@ -192,7 +192,7 @@ Every release on the [releases page](https://github.com/NassCT/ie-recomp/release
 
 **Portable copies never update themselves** and do not even look for new versions (Settings › Updates says so, with a button to the releases page). A copy counts as portable when its file name contains `-Portable`, when a file named `portable` (or `portable.txt`) sits beside it, when it is one of the archives above (`recomplauncher.json` or `sdk/` beside it), or, on Windows, when it was not installed by the installer (no `uninstall.exe` beside it). The installer's automatic check can be turned off in Settings › Launcher.
 
-Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it. On Linux the launcher builds the game with the system's C++ compiler (`g++` or `clang++`).
+Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it. On Linux the launcher builds the game with the system's C++ compiler, `c++` (g++ on most systems; the `CXX` variable chooses another one): [On Linux](docs/player-guide.md#on-linux) says how to install it.
 
 </details>
 
@@ -227,7 +227,7 @@ IE-Recomp --help
 
 *Progress*: how much of the game has been played on that version (story and post-game). « Tested »: checked with a save from another region (walk, menus, save, match); the rest is the same program as a 100 % version. With a save from another region, the current objective stays in the save's language until the next one.
 
-**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet). **macOS** and **Android**: 🛠️ in preparation, not released yet.
+**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet; [On Linux](docs/player-guide.md#on-linux)). **macOS**: 🛠️ in preparation, not released yet. **Android**: no public version for now.
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/wWQhqh8KJU).
 
@@ -283,7 +283,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## Help
 
-[Player guide](docs/player-guide.md) ([français](docs/player-guide.fr.md), [italiano](docs/player-guide.it.md), [日本語](docs/player-guide.ja.md)) · [FAQ](docs/faq.md) ([français](docs/faq.fr.md), [italiano](docs/faq.it.md), [日本語](docs/faq.ja.md)) · [Controls](docs/player-guide.md#controls) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
+[Player guide](docs/player-guide.md) ([français](docs/player-guide.fr.md), [italiano](docs/player-guide.it.md), [日本語](docs/player-guide.ja.md)) · [FAQ](docs/faq.md) ([français](docs/faq.fr.md), [italiano](docs/faq.it.md), [日本語](docs/faq.ja.md)) · [Controls](docs/player-guide.md#controls) · [On Linux](docs/player-guide.md#on-linux) · [Troubleshooting](docs/player-guide.md#troubleshooting) · [Development](docs/development.md) · [Report a bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>Where your files are</b></summary>
@@ -338,7 +338,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - Committers and reviewers: [NassCT](https://github.com/NassCT). Approvers: [NassCT](https://github.com/NassCT), who approves each signing request by hand, for each release.
 - Every release is also sent to [VirusTotal](https://www.virustotal.com); its notes link the reports.
 
-**Privacy:** the launcher sends no personal data and has no telemetry. It only connects to GitHub to look for updates and download the game kit (the automatic check can be turned off in Settings › Launcher), shows your game in Discord through the Discord app on your computer when that setting is on (Settings › Discord), and sends a bug report only when you send one yourself. See also GitHub's and Discord's privacy policies for those services.
+**Privacy:** the launcher sends no personal data and has no telemetry. It only connects to GitHub to look for updates and download the game kit (the automatic check can be turned off in Settings › Launcher), shows your game in Discord through the Discord app on your computer while that app is open, and sends a bug report only when you send one yourself. See also GitHub's and Discord's privacy policies for those services.
 
 ## License
 

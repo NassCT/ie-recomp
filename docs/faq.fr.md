@@ -13,7 +13,7 @@ Dans ta propre cartouche : IE Recomp ne fournit aucune donnée du jeu et ne tél
 
 ### Quelles versions marchent ?
 Jouables aujourd'hui : *Inazuma Eleven 2* en français (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) et *Inazuma Eleven* en français (`YEEF`). Reconnues et gardées, jouables dès que le kit du jeu construit leur région : *Inazuma Eleven 2 : Firestorm* et *Blizzard* européennes (`BEEP`, `BEBP`) et *Inazuma Eleven* européenne et italienne (`YEEP`, `YEEI`). L'*Inazuma Eleven* japonais (`YEEJ`) est reconnu mais pas encore pris en charge. Le launcher vérifie le fichier et te dit de quel jeu et de quelle région il s'agit. Les autres jeux viendront plus tard.
-
+Jouables du début à la fin : *Inazuma Eleven 2* en français (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) et *Inazuma Eleven* en français (`YEEF`), histoire et après-jeu. Jouables et testées (le même programme, vérifié avec une sauvegarde : chargement, balade, menus, sauvegarde) : *Inazuma Eleven 2 : Firestorm* et *Blizzard* européennes (`BEEP`, `BEBP`) et *Inazuma Eleven* européenne et italienne (`YEEP`, `YEEI`). L'*Inazuma Eleven* japonais (`YEEJ`) est reconnu mais pas encore pris en charge. Le launcher vérifie le fichier et te dit de quel jeu et de quelle région il s'agit. L'avancement de chaque version : [Où en est le projet](lang/README.fr.md#où-en-est-le-projet). *Inazuma Eleven 3* (3DS) est commencé ; les autres jeux viendront plus tard.
 ### En quelles langues est le launcher ?
 Anglais, français, italien et japonais : au premier lancement, il prend la langue de ton système quand c'est l'une d'elles, sinon l'anglais (Paramètres › Langue la change). Les traductions italienne et japonaise accueillent volontiers les corrections de locuteurs natifs.
 
@@ -31,6 +31,6 @@ Baisse d'abord la résolution 3D (menu pause du jeu, Affichage) : ×2 par défau
 
 ### Ça marche sur Linux ou macOS ?
 Linux : le kit du jeu est prêt, et le launcher se construit depuis les sources. macOS : plus tard.
-
+Linux : oui, en bêta (AppImage ou tar.xz sur la page des versions, avec le compilateur C++ du système) : voir [Sur Linux](player-guide.fr.md#sur-linux). macOS : en préparation, pas encore publié. Android : pas de version publique pour l'instant.
 ### Comment signaler un bug ?
 [Ouvre un ticket](https://github.com/NassCT/ie-recomp/issues/new) ou demande sur [Discord](https://discord.gg/wWQhqh8KJU). Voir [Contribuer](../CONTRIBUTING.md#report-a-bug) pour ce qu'il faut indiquer.

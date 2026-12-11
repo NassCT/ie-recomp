@@ -74,7 +74,7 @@ Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di p
 - **Filtro dello schermo**: Pixel (pixel quadrati e netti), Morbido, Nitido (netto e regolare a ogni dimensione) o LCD (la griglia dello schermo del DS).
 - **Renderer**: Auto è la scelta giusta. Direct3D 12 e Vulkan aggiungono i **Bordi levigati (anti-aliasing)**: SMAA è più nitido, FXAA pesa meno sulla GPU; e l’**Upscaling (FSR 1)**: ingrandisce una risoluzione più bassa fino alla tua finestra, più veloce, un po’ più morbido.
 
-Il **testo HD** è un mod incluso nel gioco: scegli il suo font nelle sue opzioni (scheda Mod del launcher o pagina Mod del menu di pausa), Atkinson Hyperlegible o Rubik invece di «Le lettere del gioco». Ridisegna allora le lettere del gioco alla risoluzione della finestra, con una risoluzione 3D superiore a 1. Le lettere che il suo font non ha (kana, kanji) restano come le disegna il gioco.
+Il **testo HD** (« HD text (choose a font) » o « Texte HD (police au choix) » nella scheda Mod, secondo la cartuccia) è un mod incluso con *Inazuma Eleven 2*. Di base non sostituisce niente: la sua opzione resta su «Le lettere del gioco (invariate)», il testo del DS così com’è. Per un testo nitido, scegli un carattere nelle sue opzioni (menu di pausa, Impostazioni › Mod), Atkinson Hyperlegible o Rubik: il testo del gioco viene allora ridisegnato con quel carattere alla risoluzione della finestra, allo stesso posto, con una risoluzione 3D superiore a 1. Le lettere che il carattere non ha (kana, kanji) restano come le disegna il gioco.
 
 ### I limiti
 
@@ -93,7 +93,7 @@ Con l’app Discord aperta sullo stesso PC, il tuo profilo può mostrare che sta
 
 ## Le mod
 
-La scheda Mod installa le mod (una cartella o un `.zip`), le attiva e disattiva e ne imposta le opzioni. Le mod incluse nel gioco (come il testo HD) sono indicate con «Inclusa nel gioco»: si possono disattivare, non disinstallare.
+La scheda Mod installa le mod («Installa una mod», oppure trascina una cartella o un `.zip` sulla finestra), le attiva e disattiva e ne cambia l’ordine; una mod installata parte disattivata. Le opzioni di una mod, se ne ha, sono nel menu di pausa del gioco (Impostazioni › Mod). Le mod incluse nel gioco (come il testo HD) sono indicate con «Inclusa nel gioco»: si possono disattivare, non disinstallare, e il launcher rimette la loro cartella se viene cancellata. Per crearne una, [la tua prima mod in 5 minuti](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes) (in inglese) va da una cartella vuota a una mod installata e verificata.
 
 Le mod attivate sono numerate nel loro ordine di caricamento: quando due mod sostituiscono lo stesso file, il gioco prende l’ultima. Entrambe mostrano allora «Conflitto», e la pagina della mod elenca i file e dice quale versione viene usata; «Prima» e «Dopo» cambiano l’ordine. «Disinstallate» ripristina una mod che hai disinstallato (o la versione precedente sostituita da un aggiornamento), disattivata.
 
@@ -121,6 +121,21 @@ Il launcher funziona sui PC a 64 bit (x86-64). È costruito su Ubuntu 22.04, qui
 Se l'AppImage non si apre e dice «No suitable fusermount binary found», installa FUSE 3 (il pacchetto `fuse3` della tua distribuzione), oppure prendi il tar.xz, che non ha bisogno di FUSE.
 
 Salvataggi, impostazioni, mod e log, la copia della cartuccia e il gioco preparato sono in `~/.local/share/ie-recomp`, gli screenshot nella cartella `IE Recomp` della tua cartella Immagini (`~/Immagini/IE Recomp`). La presenza Discord funziona con l'app Discord, anche nelle versioni Flatpak e Snap.
+
+## Su Mac
+
+> La versione macOS è in preparazione: quanto segue varrà dalla sua pubblicazione.
+
+Il launcher funziona sui Mac Apple silicon (M1 e successivi) e Intel, con macOS 11 (Big Sur) o più recente.
+
+1. **Installare**: apri `IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg` (pagina delle versioni), poi trascina **Inazuma Eleven Recomp** nella cartella **Applicazioni**.
+2. **Primo avvio**: l’app non è firmata da Apple, quindi macOS la blocca la prima volta («Apple non è riuscita a verificare…»). Fai clic su **Fine**, apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri fino al messaggio su Inazuma Eleven Recomp e fai clic su **Apri comunque**, poi conferma con la tua password. Su macOS 14 e precedenti basta anche un clic destro sull’app, poi **Apri**. Dopo, si apre normalmente.
+3. **Il compilatore di Apple**: il gioco si prepara sul tuo Mac con gli «strumenti da riga di comando» di Apple (gratuiti, circa 1 GB). Se mancano, macOS apre da solo una finestra per installarli: fai clic su **Installa**, aspetta la fine, poi «Riprova» nel launcher. Puoi anche installarli prima: nel Terminale, scrivi `xcode-select --install`.
+4. **Aggiornamenti**: il gioco si aggiorna come altrove. Per il launcher, «Aggiorna» scarica la nuova immagine disco e la apre: trascina l’app in Applicazioni e sostituisci quella vecchia.
+
+Se macOS dice che l’app «è danneggiata», è lo stesso blocco: nel Terminale, `xattr -dr com.apple.quarantine "/Applications/Inazuma Eleven Recomp.app"`, poi riaprila.
+
+Salvataggi e impostazioni sono in `~/Library/Application Support/IE Recomp`, gli screenshot in `Immagini/IE Recomp`. Su un Mac, un savestate vale solo finché il gioco è aperto: salva nel gioco prima di uscire.
 
 ## In caso di problemi
 

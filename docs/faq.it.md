@@ -15,7 +15,7 @@ Nella tua cartuccia: IE Recomp non fornisce alcun dato del gioco e non scarica m
 
 ### Quali versioni funzionano?
 Giocabili oggi: *Inazuma Eleven 2* francese (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) e *Inazuma Eleven* francese (`YEEF`). Riconosciute e conservate, giocabili appena il kit di gioco costruisce la loro regione: *Inazuma Eleven 2: Firestorm* e *Blizzard* europee (`BEEP`, `BEBP`) e *Inazuma Eleven* europea e italiana (`YEEP`, `YEEI`). L’*Inazuma Eleven* giapponese (`YEEJ`) è riconosciuto ma non ancora supportato. Il launcher controlla il file e ti dice di quale gioco e regione si tratta. Gli altri giochi arriveranno più avanti.
-
+Giocabili dall’inizio alla fine: *Inazuma Eleven 2* francese (*Tempête de Feu* `BEEF`, *Tempête de Glace* `BEBF`) e *Inazuma Eleven* francese (`YEEF`), storia e post-partita. Giocabili e testate (lo stesso programma, verificato con un salvataggio: caricamento, giro sulla mappa, menu, salvataggio): *Inazuma Eleven 2: Firestorm* e *Blizzard* europee (`BEEP`, `BEBP`) e *Inazuma Eleven* europea e italiana (`YEEP`, `YEEI`). L’*Inazuma Eleven* giapponese (`YEEJ`) è riconosciuto ma non ancora supportato. Il launcher controlla il file e ti dice di quale gioco e regione si tratta. Lo stato di ogni versione: [Stato del progetto](lang/README.it.md#stato-del-progetto). *Inazuma Eleven 3* (3DS) è iniziato; gli altri giochi arriveranno più avanti.
 ### In quali lingue è il launcher?
 Inglese, francese, italiano e giapponese: al primo avvio prende la lingua del tuo sistema se è una di queste, altrimenti l’inglese (Impostazioni › Lingua la cambia). Le traduzioni italiana e giapponese accolgono volentieri le correzioni di chi parla queste lingue.
 
@@ -33,6 +33,6 @@ Abbassa prima la risoluzione 3D (menu di pausa del gioco, Schermo): ×2 è il va
 
 ### Funziona su Linux o macOS?
 Linux: il kit di gioco è pronto, e il launcher si può compilare dai sorgenti. macOS: più avanti.
-
+Linux: sì, in beta (AppImage o tar.xz nella pagina delle versioni, con il compilatore C++ del sistema): vedi [Su Linux](player-guide.it.md#su-linux). macOS: in preparazione, non ancora pubblicato. Android: nessuna versione pubblica per ora.
 ### Come segnalo un bug?
 [Apri un ticket](https://github.com/NassCT/ie-recomp/issues/new) o chiedi su [Discord](https://discord.gg/wWQhqh8KJU). Vedi [Contribuire](../CONTRIBUTING.md#report-a-bug) (in inglese) per cosa includere.

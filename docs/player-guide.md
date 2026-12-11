@@ -72,7 +72,7 @@ In the launcher (Settings › Display, used at the next start) or in the pause m
 - **Screen filter**: Pixels (hard square pixels), Soft, Sharp (crisp and even at any size) or LCD (the DS screen's grid).
 - **Renderer**: Auto is the right choice. Direct3D 12 and Vulkan add **Edge smoothing (anti-aliasing)**: SMAA is sharper, FXAA lighter on the GPU; and **Upscaling (FSR 1)**: upscales a lower resolution to your window, faster and slightly softer.
 
-**HD text** is a mod that comes with the game: pick its font in its options (the launcher's Mods tab or the pause menu's Mods page), Atkinson Hyperlegible or Rubik instead of « The game's letters ». It then draws the game's letters again at the window's resolution, with a 3D resolution above 1. Letters its font does not have (kana, kanji) stay as the game draws them.
+**HD text** (« HD text (choose a font) » in the Mods tab) is a mod that comes with *Inazuma Eleven 2*. By default it replaces nothing: its option stays on « The game's letters (unchanged) », the DS's text as it is. To have sharp text, pick a font in its options (the pause menu, Settings › Mods), Atkinson Hyperlegible or Rubik: the game's text is then drawn again with that font at the window's resolution, in the same place, with a 3D resolution above 1. Letters the font does not have (kana, kanji) stay as the game draws them.
 
 ### Limits
 
@@ -91,7 +91,7 @@ With the Discord app open on the same PC, your profile can show that you are pla
 
 ## Mods
 
-The Mods tab installs mods (a folder or a `.zip`), turns them on and off and sets their options. Mods that come with the game (such as HD text) are marked "Comes with the game": they can be turned off, not uninstalled.
+The Mods tab installs mods (« Install a mod », or drag a folder or a `.zip` onto the window), turns them on and off and orders them; a mod you install starts turned off. A mod's options, when it has some, are in the game's pause menu (Settings › Mods). Mods that come with the game (such as HD text) are marked "Comes with the game": they can be turned off, not uninstalled, and the launcher puts their folder back if it is deleted. To make one, [your first mod in 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes) (in English) goes from an empty folder to a mod installed and checked.
 
 The enabled mods are numbered in their load order: when two mods replace the same file, the game takes the later one. Both then show « Conflict », and the mod's page lists the files and says which mod's version is used; « Earlier » and « Later » change the order. « Uninstalled » puts back a mod you uninstalled (or the older version an update replaced), turned off.
 

@@ -196,9 +196,9 @@ The macOS launcher is built at each push by the `macos` job of `.github/workflow
 
 To check the macOS code from Linux without a Mac: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, then `cargo check --target aarch64-apple-darwin --all-targets` in `src-tauri` (a crate compiles a small Objective-C file in its build script: point `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` at a stand-in that writes empty files, as only the Rust code is checked).
 
-## Android (roadmap 2.7.e, preview)
+## Android (roadmap 2.7.e, private)
 
-Settings › Android makes the Android app of the version played, on the player's PC, from the game they prepared (`src-tauri/src/android.rs`, `apk.rs`; the engine's `docs/development/ANDROID.md`). Nothing of the game is downloaded:
+The Android app is private for now (the owner's choice, 2026-12-11): the page is hidden (`ANDROID_PAGE = false` in `src/pages/Settings.tsx`), and the player docs and release notes do not offer it. The code stays and is tested. When shown, Settings › Android makes the Android app of the version played, on the player's PC, from the game they prepared (`src-tauri/src/android.rs`, `apk.rs`; the engine's `docs/development/ANDROID.md`). Nothing of the game is downloaded:
 
 1. **The kit's Android add-on**, `ie-recomp-kit-X.Y.Z-android.zip` of the same `game-vX.Y.Z` release (`Release::android_asset`, checked against `sha256sums.txt`), unpacked into `<local>/android/kit/`: `android/runtime.apk` (the app without the game), `android/sdl3/` (headers, `libSDL3.so`), `android/ndk.txt` (the pinned NDK: revision, folder, API level, then `<host>=<url> <size> <sha1>`), `android/ndk-license.txt`. `IE_RECOMP_ANDROID_KIT` names an unpacked add-on to use in place (development).
 2. **The NDK's licence**: the page shows its whole text; only the player's « I accept » writes `<local>/android/accepted` (the NDK revision and the SHA-256 of the text). Nothing of the NDK is downloaded before; a new text asks again.

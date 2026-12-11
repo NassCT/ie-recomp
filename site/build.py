@@ -53,7 +53,7 @@ TEXTS = {
             ("A real launcher", "Saves with automatic backups, achievements, gallery, music player, updates, Discord Rich Presence."),
         ],
         "games_h": "Supported games",
-        "games": "<b>Inazuma Eleven 2: Firestorm and Blizzard</b> (French « Tempête de Feu / Tempête de Glace » and European English cartridges): the whole story is playable. <b>Inazuma Eleven</b> (French, English and Italian cartridges): the whole story is playable, then the post-game. Interface in English, French, Italian and Japanese.",
+        "games": "<b>Inazuma Eleven 2: Firestorm and Blizzard</b> (French « Tempête de Feu / Tempête de Glace » and European English cartridges) and <b>Inazuma Eleven</b> (French, English and Italian cartridges): the French versions are played to the end credits, then the post-game; the European and Italian ones run the same program and are tested. Interface in English, French, Italian and Japanese.",
         "how_h": "How it works",
         "how": [
             "Download the launcher for Windows 10/11 or Linux.",
@@ -68,6 +68,7 @@ TEXTS = {
             ("Does it include the game or a ROM?", "No. IE Recomp contains no game files. You dump your own cartridge and the launcher builds the game from it."),
             ("Is it Inazuma Eleven Re?", "No. Inazuma Eleven Re is LEVEL-5's official remake. IE Recomp is an unofficial fan port of the original DS games."),
             ("Is it free?", "Yes, free and open source (MIT), with no ads and no account."),
+            ("Does it run on Linux or Mac?", "Linux: yes, in beta (AppImage or tar.xz, with the system's C++ compiler); the player guide has a Linux section. macOS: in preparation, not released yet."),
         ],
         "footer": "IE Recomp, an unofficial fan project by NassCT and contributors. Inazuma Eleven is a trademark of LEVEL-5. Not affiliated with LEVEL-5 or Nintendo.",
         "other": ("fr/", "Français"),
@@ -91,7 +92,7 @@ TEXTS = {
             ("Un vrai launcher", "Sauvegardes avec copies de sécurité, succès, galerie, lecteur de musique, mises à jour, présence Discord."),
         ],
         "games_h": "Jeux pris en charge",
-        "games": "<b>Inazuma Eleven 2 : Tempête de Feu et Tempête de Glace</b> (cartouches françaises et européennes anglaises « Firestorm / Blizzard ») : toute l'histoire est jouable. <b>Inazuma Eleven</b> (cartouches française, anglaise et italienne) : toute l'histoire est jouable, puis l'après-jeu. Interface en français, anglais, italien et japonais.",
+        "games": "<b>Inazuma Eleven 2 : Tempête de Feu et Tempête de Glace</b> (cartouches françaises et européennes anglaises « Firestorm / Blizzard ») et <b>Inazuma Eleven</b> (cartouches française, anglaise et italienne) : les versions françaises sont jouées jusqu'au générique, puis l'après-jeu ; les européennes et l'italienne font tourner le même programme et sont testées. Interface en français, anglais, italien et japonais.",
         "how_h": "Comment ça marche",
         "how": [
             "Télécharge le launcher pour Windows 10/11 ou Linux.",
@@ -106,6 +107,7 @@ TEXTS = {
             ("Le jeu ou une ROM est-il fourni ?", "Non. IE Recomp ne contient aucun fichier du jeu. Tu copies ta propre cartouche et le launcher prépare le jeu à partir d'elle."),
             ("C'est Inazuma Eleven Re ?", "Non. Inazuma Eleven Re est le remake officiel de LEVEL-5. IE Recomp est un portage non officiel, par des fans, des jeux DS d'origine."),
             ("C'est gratuit ?", "Oui, gratuit et open source (MIT), sans publicité ni compte."),
+            ("Ça marche sous Linux ou sur Mac ?", "Linux : oui, en bêta (AppImage ou tar.xz, avec le compilateur C++ du système) ; le guide du joueur a une partie Linux. macOS : en préparation, pas encore publié."),
         ],
         "footer": "IE Recomp, projet de fans non officiel de NassCT et ses contributeurs. Inazuma Eleven est une marque de LEVEL-5. Sans lien avec LEVEL-5 ni Nintendo.",
         "other": ("../", "English"),

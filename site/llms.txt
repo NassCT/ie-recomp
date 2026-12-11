@@ -5,7 +5,8 @@
 Current version: {{VERSION}}.
 
 Key facts:
-- Games: Inazuma Eleven 2 Firestorm and Blizzard (French and European English cartridges), playable to the end of the story; Inazuma Eleven 1 (French, English, Italian), playable to the end of the story.
+- Games: Inazuma Eleven 2 Firestorm and Blizzard (French and European English cartridges) and Inazuma Eleven 1 (French, English, Italian). The French versions are played to the end credits and the post-game; the European and Italian ones run the same program and are tested.
+- Platforms: Windows 10/11; Linux in beta (AppImage, tar.xz); macOS in preparation, not released. No public Android version.
 - It is a static recompilation of the DS code to native C++, not an emulator.
 - Features: 3D resolution up to ×10, widescreen 16:9 and 21:9, 60 fps 3D, HD text, HD texture packs, anti-aliasing (SMAA, FXAA, FSR 1), savestates, rewind, fast-forward, controller support, mods, a save and data editor, Discord Rich Presence, achievements.
 - Interface languages: English, French, Italian, Japanese.
@@ -17,6 +18,8 @@ Key facts:
 - [Engine source (recompiler and runtime, MIT)](https://github.com/NassCT/ie-recomp-engine)
 - [Player guide](https://github.com/NassCT/ie-recomp/blob/main/docs/player-guide.md)
 - [FAQ](https://github.com/NassCT/ie-recomp/blob/main/docs/faq.md)
+- [Playing on Linux](https://github.com/NassCT/ie-recomp/blob/main/docs/player-guide.md#on-linux)
+- [RecompLauncher page](https://recomplauncher.com/game/ie-recomp)
 - [Decomp Buddy page](https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds)
 - [Discord server](https://discord.gg/wWQhqh8KJU)
 - [Website, English]({{SITE_URL}}) · [Site en français]({{SITE_URL}}fr/)

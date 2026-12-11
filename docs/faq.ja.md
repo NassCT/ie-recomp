@@ -15,7 +15,7 @@
 
 ### どのバージョンで遊べますか？
 現在プレイ可能: フランス版 *Inazuma Eleven 2*（*Tempête de Feu* `BEEF`、*Tempête de Glace* `BEBF`）とフランス版 *Inazuma Eleven*（`YEEF`）。認識・保存済みで、ゲームキットがその地域を構築できるようになればプレイ可能: ヨーロッパ版 *Inazuma Eleven 2: Firestorm* と *Blizzard*（`BEEP`、`BEBP`）、ヨーロッパ版・イタリア版の *Inazuma Eleven*（`YEEP`、`YEEI`）。日本版の *イナズマイレブン*（`YEEJ`）は認識しますが、まだ対応していません。ランチャーがファイルをチェックし、どのゲームのどの地域かを表示します。ほかのゲームは今後対応予定です。
-
+最初から最後までプレイ可能（ストーリーとクリア後）: フランス版 *Inazuma Eleven 2*（*Tempête de Feu* `BEEF`、*Tempête de Glace* `BEBF`）とフランス版 *Inazuma Eleven*（`YEEF`）。プレイ可能・テスト済み（同じプログラムで、セーブを使ってロード、マップの移動、メニュー、セーブを確認済み）: ヨーロッパ版 *Inazuma Eleven 2: Firestorm* と *Blizzard*（`BEEP`、`BEBP`）、ヨーロッパ版・イタリア版の *Inazuma Eleven*（`YEEP`、`YEEI`）。日本版の *イナズマイレブン*（`YEEJ`）は認識しますが、まだ対応していません。ランチャーがファイルをチェックし、どのゲームのどの地域かを表示します。各バージョンの進み具合は[開発状況](lang/README.ja.md#開発状況)を参照してください。*Inazuma Eleven 3*（3DS）は作業を開始しました。ほかのゲームは今後対応予定です。
 ### ランチャーは何語に対応していますか？
 英語、フランス語、イタリア語、日本語です。初回起動時、システムの言語がこれらのいずれかならその言語を、そうでなければ英語を使います（設定 › 言語で変更できます）。イタリア語と日本語の翻訳は、ネイティブスピーカーの方からの修正を歓迎しています。
 
@@ -33,6 +33,6 @@
 
 ### Linux や macOS で動きますか？
 Linux: ゲームキットは対応済みで、ランチャーはソースからビルドできます。macOS: 今後対応予定です。
-
+Linux: はい、ベータ版です（リリースページの AppImage または tar.xz。システムの C++ コンパイラーを使います）。[Linux 版](player-guide.ja.md#linux-版)を参照してください。macOS: 準備中（まだ公開していません）。Android: 今のところ公開版はありません。
 ### バグはどう報告すればいいですか？
 [Issue を作成](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で質問してください。含める内容は[貢献ガイド](../CONTRIBUTING.md#report-a-bug)（英語）を参照してください。

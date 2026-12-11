@@ -64,7 +64,7 @@
 <p align="center">
   <img src="../media/compare-dialogue-ds.png" width="200" alt="DS の愛媛での会話、ゲームの小さな文字">
   <img src="../media/compare-dialogue-recomp.webp" width="533" alt="IE Recomp の同じ会話: 高解像度で描き直した文字">
-  <br><sub>会話: HD テキストの MOD が、ゲームの文字を画面の解像度で描き直します。</sub>
+  <br><sub>会話: オプションでフォント（ここでは Atkinson Hyperlegible）を選ぶと、HD テキストの MOD がゲームの文字を画面の解像度で描き直します。標準では何も変わりません。</sub>
 </p>
 
 <p align="center">
@@ -131,7 +131,7 @@
 
 フランス版、ヨーロッパ版、イタリア版のカートリッジがプレイ可能です。日本版は認識しますが、まだ対応していません。地域ごとに別のバージョンとなり、それぞれ専用のセーブ、設定、MOD があります。上部の **ゲーム** メニューで切り替えます。
 
-1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)）。
+1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)。Linux では AppImage：[Linux 版](../player-guide.ja.md#linux-版)を参照）。
 2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。
 3. **カートリッジを渡す**: `.nds` ファイルをウィンドウにドラッグします。ランチャーはファイルをチェックし、自分のフォルダーにコピーして、PC 用のゲームを構築します。初回は数分かかります（Windows ではコンパイラーを一度だけダウンロードします。約 190 MB）。
 4. **遊ぶ**: 「はじめから」「つづきから」、または DS やエミュレーターのセーブ（`.sav`）をインポートします。
@@ -164,7 +164,7 @@
 | ✏️ **セーブエディター** | IE2 のセーブのイナズマポイントと友情ポイント、アイテムの個数、選手のレベルを、安全とわかっている項目だけで変更します。すべての値をチェックし、セーブのチェックサムを再計算し、バックアップを残します（「以前のバージョンに戻す」）。 |
 | 🏆 **実績** | セーブごとに、解除済み、進行中、未解除を進行状況とともに表示。 |
 | 🖼️ **ギャラリー** | ゲーム中のスクリーンショット（F12）: 拡大表示、前へ・次へ、バージョンで絞り込み、クリップボードへのコピー、削除と復元。 |
-| 🧩 **MOD** | フォルダーまたは `.zip` からインストール、オン・オフ、オプションの設定、読み込み順の指定（競合も表示）。HD テキストと HD テクスチャはゲームに付属し、ゲームのテキストの翻訳も MOD です。 |
+| 🧩 **MOD** | フォルダーまたは `.zip` からインストール、オン・オフ、読み込み順の指定（競合も表示）。MOD のオプションはゲームのポーズメニューにあります。HD テキストは *Inazuma Eleven 2* に付属します（フォントを選ぶまでは効果なし）。HD テクスチャのパックやゲームのテキストの翻訳も MOD です。[5 分で初めての MOD](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes)（英語）。 |
 | 🛠️ **エディター** | 選手、必殺技、チーム、ユニフォーム、ストーリーの試合、アイテム、ショップを、あなたのカートリッジから読み込み、共有できる MOD として保存します。 |
 | ⚙️ **設定** | ボタンアイコン（Xbox、PlayStation、Nintendo、キーボード）、バックアップ、ランチャーとゲームのテキストの言語、プレイ中のランチャーの動作、アップデート、フォルダー、Discord、クレジット。 |
 | 🎮 **操作** | 設定 › 操作では、開いた DS の各ボタンの横に、割り当てられたキーやコントローラーのボタンを表示します。クリックして新しいキーを押すだけです。早送り、巻き戻し、クイックセーブとクイックロード、スクリーンショット、フルスクリーンなどのショートカットも、キーボードとコントローラーの両方で設定できます。ゲームのポーズメニューも同じ設定を読み込みます。 |
@@ -194,7 +194,7 @@
 
 **ポータブル版は自動で更新されず**、新しいバージョンの確認もしません（設定 › アップデートにその旨と、リリースページへのボタンが表示されます）。ファイル名に `-Portable` を含むとき、横に `portable`（または `portable.txt`）というファイルがあるとき、上記のアーカイブのいずれか（横に `recomplauncher.json` か `sdk/` がある）のとき、または Windows でインストーラーからインストールされていないとき（横に `uninstall.exe` がない）、そのコピーはポータブル版として扱われます。インストーラー版の自動確認は設定 › ランチャーでオフにできます。
 
-ゲームキットがまだない場合、ランチャーが先にダウンロードします（数 MB）。アーカイブ版にはすでに入っています。Linux では、ランチャーはシステムの C++ コンパイラー（`g++` または `clang++`）でゲームを構築します。
+ゲームキットがまだない場合、ランチャーが先にダウンロードします（数 MB）。アーカイブ版にはすでに入っています。Linux では、ランチャーはシステムの C++ コンパイラー `c++`（多くのシステムでは g++。環境変数 `CXX` で別のものを選べます）でゲームを構築します。インストール方法は [Linux 版](../player-guide.ja.md#linux-版)を参照してください。
 
 </details>
 
@@ -229,7 +229,7 @@ IE-Recomp --help
 
 *進み具合*：そのバージョンですでにプレイした割合（ストーリーとクリア後）。「テスト済み」：別の地域のセーブで確認済み（移動、メニュー、セーブ、試合）。残りは 100 % のバージョンと同じプログラムです。別の地域のセーブでは、現在の目的は次の目的までセーブの言語のままです。
 
-**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません）。**macOS** と **Android**: 🛠️ 準備中（まだ公開していません）。
+**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**: 🛠️ 準備中（まだ公開していません）。**Android**: 今のところ公開版はありません。
 
 バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 
@@ -285,7 +285,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## ヘルプ
 
-[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [困ったときは](../player-guide.ja.md#困ったときは) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
+[プレイヤーガイド](../player-guide.ja.md)（[English](../player-guide.md)、[français](../player-guide.fr.md)、[italiano](../player-guide.it.md)） · [FAQ](../faq.ja.md)（[English](../faq.md)、[français](../faq.fr.md)、[italiano](../faq.it.md)） · [操作](../player-guide.ja.md#操作) · [Linux 版](../player-guide.ja.md#linux-版) · [困ったときは](../player-guide.ja.md#困ったときは) · [開発](../development.md) · [バグを報告](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>ファイルの保存場所</b></summary>
@@ -319,7 +319,7 @@ npm run tauri build                # the full application (and its installer on 
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)：SignPath.io による無償のコード署名、証明書は SignPath Foundation（プロジェクトの承認後。それまで Windows 版のファイルは署名されていません）。署名されるのは、このリポジトリから GitHub Actions でビルドされた Windows 版ランチャーとそのインストーラーだけです。コミッター・レビュアー・承認者：[NassCT](https://github.com/NassCT)（署名はリリースごとに手動で承認）。各リリースは [VirusTotal](https://www.virustotal.com) にも送信され、リリースノートにレポートへのリンクがあります。
 
-**プライバシー：** ランチャーは個人データを送信せず、テレメトリもありません。接続するのは GitHub（アップデートの確認とゲームキットのダウンロード）だけで、設定が有効なときは PC の Discord アプリを通じてプレイ中のゲームを表示し、バグ報告はあなたが自分で送ったときにだけ送信します。詳細：[Code signing policy](../../README.md#code-signing-policy)。
+**プライバシー：** ランチャーは個人データを送信せず、テレメトリもありません。接続するのは GitHub（アップデートの確認とゲームキットのダウンロード）だけで、PC の Discord アプリが開いているときはそのアプリを通じてプレイ中のゲームを表示し、バグ報告はあなたが自分で送ったときにだけ送信します。詳細：[Code signing policy](../../README.md#code-signing-policy)。
 
 ## ライセンス
 

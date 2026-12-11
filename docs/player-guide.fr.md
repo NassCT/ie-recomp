@@ -72,7 +72,7 @@ Dans le launcher (Réglages › Affichage, pris en compte au prochain lancement)
 - **Filtre d'écran** : Pixels (pixels carrés et nets), Doux, Net (net et régulier à toute taille) ou LCD (la grille de l'écran de la DS).
 - **Moteur de rendu** : Auto est le bon choix. Direct3D 12 et Vulkan ajoutent le **Lissage des contours (anticrénelage)** : SMAA est plus net, FXAA plus léger pour la carte graphique ; et la **Mise à l'échelle (FSR 1)** : agrandit une résolution plus basse jusqu'à ta fenêtre, plus rapide, un peu plus doux.
 
-Le **texte HD** est un mod livré avec le jeu : choisis sa police dans ses options (onglet Mods du launcher ou page Mods du menu pause), Atkinson Hyperlegible ou Rubik au lieu de « Les lettres du jeu ». Il redessine alors les lettres du jeu à la résolution de la fenêtre, avec une résolution de la 3D au-dessus de ×1. Les lettres que sa police n'a pas (kana, kanji) restent comme le jeu les dessine.
+Le **texte HD** (« Texte HD (police au choix) » dans l'onglet Mods) est un mod livré avec *Inazuma Eleven 2*. Par défaut, il ne remplace rien : son option reste sur « Les lettres du jeu (inchangées) », le texte de la DS tel quel. Pour un texte net, choisis une police dans ses options (menu pause, Réglages › Mods), Atkinson Hyperlegible ou Rubik : le texte du jeu est alors redessiné avec cette police à la résolution de la fenêtre, à la même place, avec une résolution de la 3D au-dessus de ×1. Les lettres que la police n'a pas (kana, kanji) restent comme le jeu les dessine.
 
 ### Les limites
 
@@ -91,7 +91,7 @@ Avec l'application Discord ouverte sur le même PC, ton profil peut montrer que 
 
 ## Les mods
 
-L'onglet Mods installe des mods (un dossier ou un `.zip`), les active, les coupe et règle leurs options. Les mods fournis avec le jeu (comme le texte HD) sont marqués « Fourni avec le jeu » : on peut les couper, pas les désinstaller.
+L'onglet Mods installe des mods (« Installer un mod », ou glisse un dossier ou un `.zip` sur la fenêtre), les active, les coupe et les range ; un mod installé commence désactivé. Les options d'un mod, quand il en a, sont dans le menu pause du jeu (Réglages › Mods). Les mods fournis avec le jeu (comme le texte HD) sont marqués « Fourni avec le jeu » : on peut les couper, pas les désinstaller, et le launcher remet leur dossier s'il est supprimé. Pour en faire un, [ton premier mod en 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes) (en anglais) va d'un dossier vide à un mod installé et vérifié.
 
 Les mods activés sont numérotés dans leur ordre de chargement : quand deux mods remplacent le même fichier, le jeu prend le dernier. Les deux affichent alors « Conflit », et la page du mod liste les fichiers et dit de quel mod la version est utilisée ; « Avant » et « Après » changent l'ordre. « Désinstallés » remet un mod que tu as désinstallé (ou l'ancienne version remplacée par une mise à jour), désactivé.
 

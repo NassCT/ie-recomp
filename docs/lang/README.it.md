@@ -64,7 +64,7 @@
 <p align="center">
   <img src="../media/compare-dialogue-ds.png" width="200" alt="Un dialogo a Ehime sul DS, con le piccole lettere del gioco">
   <img src="../media/compare-dialogue-recomp.webp" width="533" alt="Lo stesso dialogo in IE Recomp: le lettere ridisegnate in alta risoluzione">
-  <br><sub>Un dialogo: la mod del testo HD ridisegna le lettere del gioco alla risoluzione del tuo schermo.</sub>
+  <br><sub>Un dialogo: con un carattere scelto nelle sue opzioni (qui Atkinson Hyperlegible), la mod del testo HD ridisegna il testo del gioco alla risoluzione del tuo schermo. Di base non cambia niente.</sub>
 </p>
 
 <p align="center">
@@ -131,7 +131,7 @@
 
 Le cartucce francesi, europee e italiana sono giocabili; quella giapponese è riconosciuta, non ancora supportata. Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall'una all'altra.
 
-1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download)).
+1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download); su Linux, l’AppImage: vedi [Su Linux](../player-guide.it.md#su-linux)).
 2. **Avvialo.** Windows può dire «PC protetto da Windows», perché il file non è firmato: fai clic su «Ulteriori informazioni», poi «Esegui comunque».
 3. **Dai la tua cartuccia**: trascina il file `.nds` sulla finestra. Il launcher la controlla, la copia nella sua cartella e costruisce il gioco per il tuo PC. La prima volta richiede qualche minuto (su Windows scarica una volta il compilatore, circa 190 MB).
 4. **Gioca**: «Nuova partita», «Continua», oppure importa un salvataggio (`.sav`) dal tuo DS o da un emulatore.
@@ -164,7 +164,7 @@ Le cartucce francesi, europee e italiana sono giocabili; quella giapponese è ri
 | ✏️ **Editor dei salvataggi** | Cambia i punti prestigio e amicizia, il numero di oggetti e i livelli dei giocatori di un salvataggio di IE2, solo con i campi noti come sicuri. Ogni valore è controllato, i checksum del salvataggio sono ricalcolati e viene tenuta una copia di sicurezza («Ripristina la versione precedente»). |
 | 🏆 **Obiettivi** | Per salvataggio: sbloccati, in corso e bloccati, con i progressi. |
 | 🖼️ **Galleria** | I tuoi screenshot in gioco (F12): vista grande, precedente e successivo, filtro per versione, copia negli appunti, eliminazione e ripristino. |
-| 🧩 **Mod** | Installa da una cartella o da un `.zip`, attiva e disattiva, imposta le opzioni, scegli l’ordine di caricamento (i conflitti sono indicati). Testo HD e texture HD sono inclusi nel gioco; anche le traduzioni del testo del gioco sono mod. |
+| 🧩 **Mod** | Installa da una cartella o da un `.zip`, attiva e disattiva, scegli l’ordine di caricamento (i conflitti sono indicati); le opzioni di una mod sono nel menu di pausa del gioco. Il testo HD è incluso con *Inazuma Eleven 2* (senza effetto finché non scegli un carattere); anche i pacchetti di texture HD e le traduzioni del testo del gioco sono mod. [La tua prima mod in 5 minuti](https://github.com/NassCT/ie-recomp-engine/blob/dev/docs/modding/MODS.md#your-first-mod-in-5-minutes) (in inglese). |
 | 🛠️ **Editor** | Giocatori, tecniche speciali, squadre, divise, partite della storia, oggetti e negozi, letti dalla tua cartuccia e salvati come una mod da condividere. |
 | ⚙️ **Impostazioni** | Icone dei pulsanti (Xbox, PlayStation, Nintendo, tastiera), copie di sicurezza, lingua del launcher e del testo del gioco, cosa fa il launcher mentre giochi, aggiornamenti, cartelle, Discord, riconoscimenti. |
 | 🎮 **Comandi** | Impostazioni › Comandi disegna un DS aperto con accanto a ogni pulsante il suo tasto o pulsante del controller: fai clic su uno e premi il nuovo tasto. Anche le scorciatoie (avanti veloce, riavvolgimento, salvataggio e caricamento rapidi, screenshot, schermo intero…), per tastiera e controller. Il menu di pausa del gioco legge le stesse impostazioni. |
@@ -194,7 +194,7 @@ Ogni versione nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/
 
 **Le copie portatili non si aggiornano mai da sole** e non cercano nemmeno nuove versioni (Impostazioni › Aggiornamenti lo indica, con un pulsante verso la pagina delle versioni). Una copia è portatile quando il suo nome contiene `-Portable`, quando accanto c’è un file chiamato `portable` (o `portable.txt`), quando è uno degli archivi qui sopra (`recomplauncher.json` o `sdk/` accanto), oppure, su Windows, quando non è stata installata dal programma di installazione (nessun `uninstall.exe` accanto). La verifica automatica del programma di installazione si disattiva in Impostazioni › Launcher.
 
-Senza un kit di gioco, il launcher lo scarica prima (qualche MB); gli archivi lo contengono già. Su Linux il launcher costruisce il gioco con il compilatore C++ del sistema (`g++` o `clang++`).
+Senza un kit di gioco, il launcher lo scarica prima (qualche MB); gli archivi lo contengono già. Su Linux il launcher costruisce il gioco con il compilatore C++ del sistema, `c++` (g++ sulla maggior parte dei sistemi; la variabile `CXX` ne sceglie un altro): [Su Linux](../player-guide.it.md#su-linux) spiega come installarlo.
 
 </details>
 
@@ -229,7 +229,7 @@ IE-Recomp --help
 
 *Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: verificato con un salvataggio di un’altra regione (giro, menu, salvataggio, partita); il resto è lo stesso programma di una versione al 100 %. Con un salvataggio di un’altra regione, l’obiettivo in corso resta nella lingua del salvataggio fino al successivo.
 
-**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori). **macOS** e **Android**: 🛠️ in preparazione, non ancora pubblicati.
+**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori; [Su Linux](../player-guide.it.md#su-linux)). **macOS**: 🛠️ in preparazione, non ancora pubblicato. **Android**: nessuna versione pubblica per ora.
 
 Hai trovato un bug? [Segnalalo](https://github.com/NassCT/ie-recomp/issues/new) con quello che stavi facendo e, se puoi, uno screenshot, oppure parlane su [Discord](https://discord.gg/wWQhqh8KJU).
 
@@ -285,7 +285,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## Aiuto
 
-[Guida del giocatore](../player-guide.it.md) ([English](../player-guide.md), [français](../player-guide.fr.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.it.md) ([English](../faq.md), [français](../faq.fr.md), [日本語](../faq.ja.md)) · [Comandi](../player-guide.it.md#i-comandi) · [In caso di problemi](../player-guide.it.md#in-caso-di-problemi) · [Sviluppo](../development.md) · [Segnala un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
+[Guida del giocatore](../player-guide.it.md) ([English](../player-guide.md), [français](../player-guide.fr.md), [日本語](../player-guide.ja.md)) · [FAQ](../faq.it.md) ([English](../faq.md), [français](../faq.fr.md), [日本語](../faq.ja.md)) · [Comandi](../player-guide.it.md#i-comandi) · [Su Linux](../player-guide.it.md#su-linux) · [In caso di problemi](../player-guide.it.md#in-caso-di-problemi) · [Sviluppo](../development.md) · [Segnala un bug](https://github.com/NassCT/ie-recomp/issues/new) · [Discord](https://discord.gg/wWQhqh8KJU)
 
 <details>
 <summary><b>Dove sono i tuoi file</b></summary>
@@ -319,7 +319,7 @@ Niente soldi? Una ⭐ su questo repository, la segnalazione di un bug o una trad
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org): firma gratuita di SignPath.io, certificato della SignPath Foundation (una volta accettato il progetto; fino ad allora i file Windows non sono firmati). Sono firmati solo il launcher Windows e il suo installer compilati da questo repository con GitHub Actions. Autori, revisori e approvatori: [NassCT](https://github.com/NassCT), che approva a mano ogni firma. Ogni versione è anche inviata a [VirusTotal](https://www.virustotal.com); le sue note contengono i link ai rapporti.
 
-**Privacy:** il launcher non invia dati personali e non ha telemetria. Si collega solo a GitHub (aggiornamenti, kit del gioco), mostra la tua partita su Discord tramite l'app Discord del tuo computer se l'impostazione è attiva, e invia una segnalazione di bug solo quando la invii tu. Dettagli: [Code signing policy](../../README.md#code-signing-policy).
+**Privacy:** il launcher non invia dati personali e non ha telemetria. Si collega solo a GitHub (aggiornamenti, kit del gioco), mostra la tua partita su Discord tramite l'app Discord del tuo computer quando è aperta, e invia una segnalazione di bug solo quando la invii tu. Dettagli: [Code signing policy](../../README.md#code-signing-policy).
 
 ## Licenza
 
