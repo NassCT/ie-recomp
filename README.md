@@ -127,7 +127,7 @@
 | *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
 | *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
-The French, European and Italian cartridges are playable (European and Italian ones with the next game kit); the Japanese one is recognised, not supported yet. Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
+The French, European and Italian cartridges are playable; the Japanese one is recognised, not supported yet. Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
 
 1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads)).
 2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway".
@@ -219,8 +219,8 @@ IE-Recomp --help
 | --- | --- | --- | --- |
 | **Inazuma Eleven 2: Fire Storm** and **Blizzard** | French (`BEEF`, `BEBF`) | **100 %** | ✅ Playable from A to Z: the whole story to the end credits, then the post-game. Automated tests replay scenes of the story at every change. |
 | **Inazuma Eleven** | French (`YEEF`) | **100 %** | ✅ Playable from A to Z: the whole story to the end credits, then the post-game. The save editor does not edit IE1 saves yet. |
-| **Inazuma Eleven 2: Firestorm** and **Blizzard** | European, English (`BEEP`, `BEBP`) | **Tested** | ✅ Playable with the next game kit (the same program as the French one). Tested with a French save: loading, walking around the map, menus, saving and a match. |
-| **Inazuma Eleven** | European, English (`YEEP`), Italian (`YEEI`) | **Tested** | ✅ Playable with the next game kit (the same program as the French one). Tested with a French save: loading, walking around, menus, saving, the story going on. |
+| **Inazuma Eleven 2: Firestorm** and **Blizzard** | European, English (`BEEP`, `BEBP`) | **Tested** | ✅ Playable (the same program as the French one). Tested with a French save: loading, walking around the map, menus, saving and a match. |
+| **Inazuma Eleven** | European, English (`YEEP`), Italian (`YEEI`) | **Tested** | ✅ Playable (the same program as the French one). Tested with a French save: loading, walking around, menus, saving, the story going on. |
 | **Inazuma Eleven** | Japanese (`YEEJ`) | 0 % | ⛔ Recognised, not supported yet: an older version of the game. The launcher says so and does not keep it. |
 | **Inazuma Eleven 3: Team Ogre Attacks!** | 3DS, Europe | 🛠️ started | 🔜 Work started on the 3DS version. Not playable yet. |
 | Other *Inazuma Eleven* games | | — | 🔜 Later |

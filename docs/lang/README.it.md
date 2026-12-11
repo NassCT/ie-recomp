@@ -129,7 +129,7 @@
 | *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
 | *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
-Le cartucce francesi, europee e italiana sono giocabili (europee e italiana con il prossimo kit di gioco); quella giapponese è riconosciuta, non ancora supportata. Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall'una all'altra.
+Le cartucce francesi, europee e italiana sono giocabili; quella giapponese è riconosciuta, non ancora supportata. Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall'una all'altra.
 
 1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download)).
 2. **Avvialo.** Windows può dire «PC protetto da Windows», perché il file non è firmato: fai clic su «Ulteriori informazioni», poi «Esegui comunque».
@@ -221,8 +221,8 @@ IE-Recomp --help
 | --- | --- | --- | --- |
 | **Inazuma Eleven 2: Fire Storm** e **Blizzard** | francesi (`BEEF`, `BEBF`) | **100 %** | ✅ Giocabili dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. Test automatici rigiocano scene della storia a ogni modifica. |
 | **Inazuma Eleven** | francese (`YEEF`) | **100 %** | ✅ Giocabile dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. L’editor dei salvataggi non modifica ancora i salvataggi di IE1. |
-| **Inazuma Eleven 2: Firestorm** e **Blizzard** | europee, in inglese (`BEEP`, `BEBP`) | **Testato** | ✅ Giocabili con il prossimo kit di gioco (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro sulla mappa, menu, salvataggio e una partita. |
-| **Inazuma Eleven** | europea, in inglese (`YEEP`), italiana (`YEEI`) | **Testato** | ✅ Giocabili con il prossimo kit di gioco (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro, menu, salvataggio, la storia che prosegue. |
+| **Inazuma Eleven 2: Firestorm** e **Blizzard** | europee, in inglese (`BEEP`, `BEBP`) | **Testato** | ✅ Giocabili (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro sulla mappa, menu, salvataggio e una partita. |
+| **Inazuma Eleven** | europea, in inglese (`YEEP`), italiana (`YEEI`) | **Testato** | ✅ Giocabili (lo stesso programma della versione francese). Testato con un salvataggio francese: caricamento, giro, menu, salvataggio, la storia che prosegue. |
 | **Inazuma Eleven** | giapponese (`YEEJ`) | 0 % | ⛔ Riconosciuta, non ancora supportata: una versione più vecchia del gioco. Il launcher lo dice e non la conserva. |
 | **Inazuma Eleven 3: Team Ogre all’attacco!** | 3DS, Europa | 🛠️ iniziato | 🔜 Lavoro iniziato sulla versione 3DS. Non ancora giocabile. |
 | Altri giochi *Inazuma Eleven* | | — | 🔜 Più avanti |
