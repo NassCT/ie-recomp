@@ -105,6 +105,21 @@ L'onglet Éditeur modifie les joueurs (noms, surnom dans la recherche de joueurs
 
 Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre : rester ouvert, se réduire (il revient quand le jeu se ferme) ou se fermer. On y coupe aussi la recherche automatique des mises à jour (le launcher ne cherche alors que quand tu le demandes, dans Nouveautés ou Paramètres › Mises à jour). « Préparer à nouveau » reconstruit le jeu préparé depuis la copie de ta cartouche, comme la première fois, si le jeu se comporte bizarrement : sauvegardes, mods et réglages restent tels quels. Paramètres › Crédits liste les projets sur lesquels IE Recomp repose et leurs licences.
 
+## Sur Linux
+
+> Les versions Linux sont en bêta : peu de joueurs les ont encore essayées.
+
+Le launcher marche sur les PC 64 bits (x86-64). Il est construit sur Ubuntu 22.04, donc il marche aussi sur des systèmes plus anciens et sur le Steam Deck (SteamOS).
+
+1. **Télécharger** : sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest), prends `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un seul fichier) ou `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (la même chose en dossier). Les deux contiennent le kit du jeu.
+2. **Lancer** : rends l'AppImage exécutable (gestionnaire de fichiers : Propriétés › Permissions › « Autoriser l'exécution du fichier comme un programme », ou `chmod +x IE-Recomp-*.AppImage` dans un terminal), puis ouvre-la. Le tar.xz : décompresse-le où tu veux et lance `AppRun`.
+3. **Le compilateur C++** : le jeu se prépare sur ton ordinateur avec le compilateur C++ du système (`c++`, installé avec g++) ; SDL3 est dans le kit du jeu, rien d'autre n'est nécessaire. S'il manque, le launcher le dit : installe-le, puis « Réessayer ». Fedora : `sudo dnf install gcc-c++` ; Debian, Ubuntu, Mint : `sudo apt install g++` ; Arch : `sudo pacman -S gcc`.
+4. **Mises à jour** : les fichiers Linux sont portables, ils ne se mettent donc jamais à jour tout seuls (Paramètres › Mises à jour a un bouton vers la page des versions). Télécharge la nouvelle version et lance-la à la place de l'ancienne : tes sauvegardes et tes réglages restent.
+
+Si l'AppImage ne s'ouvre pas et dit « No suitable fusermount binary found », installe FUSE 3 (le paquet `fuse3` de ta distribution), ou prends le tar.xz, qui n'a pas besoin de FUSE.
+
+Tes sauvegardes, réglages, mods et journaux, la copie de la cartouche et le jeu préparé sont dans `~/.local/share/ie-recomp`, les captures dans le dossier `IE Recomp` de ton dossier Images (`~/Images/IE Recomp`). La présence Discord marche avec l'appli Discord, aussi dans ses versions Flatpak et Snap.
+
 ## Sur Mac
 
 > La version macOS est en préparation : ce qui suit vaudra dès sa publication.
@@ -120,14 +135,6 @@ Si macOS dit que l'appli « est endommagée », c'est le même blocage : dans Te
 
 Tes sauvegardes et tes réglages sont dans `~/Library/Application Support/IE Recomp`, les captures dans `Images/IE Recomp`. Sur un Mac, une sauvegarde rapide ne sert que pendant la partie en cours : sauvegarde dans le jeu avant de quitter.
 
-## Sur Android (aperçu)
-
-Le jeu peut tourner sur un téléphone ou une tablette Android (Android 7 ou plus récent, 64 bits). L'application se fait sur ton PC, à partir du jeu que tu as préparé : Paramètres › Android › « Créer l'application Android ». La première fois, le launcher affiche la licence du NDK Android de Google (le compilateur pour téléphones, environ 830 Mo, téléchargé une seule fois) : lis-la et accepte-la toi-même si tu es d'accord. Copie ensuite le fichier `.apk` sur ton téléphone, ouvre-le là-bas et autorise l'installation d'applications depuis cette source.
-
-- **Commandes** : les boutons dessinés à l'écran (cachés quand une manette est branchée) ; touche l'écran du bas pour te servir du stylet. Le bouton aux trois barres, ou Retour, ouvre le menu ; celui aux deux carrés met les écrans l'un au-dessus de l'autre ou côte à côte.
-- **Sauvegardes** : sur le téléphone, dans `Android/data/io.github.nassct.ierecomp/files/saves/` (accessible depuis un PC en USB, pour les copier dans un sens ou dans l'autre). Quitte l'application quand tu veux : elle reprend là où tu en étais.
-- **Mises à jour** : crée la nouvelle application sur le même PC, elle s'installe par-dessus l'ancienne et garde tes sauvegardes.
-
 ## En cas de problème
 
 | Problème | Que faire |
@@ -139,6 +146,8 @@ Le jeu peut tourner sur un téléphone ou une tablette Android (Android 7 ou plu
 | Le jeu est lent | Baisse la résolution de la 3D (menu pause, Affichage), coupe la 3D à 60 i/s, ferme les autres programmes. |
 | Pas de son | Vérifie le volume (menu pause : Son) et la sortie son de Windows. |
 | Une sauvegarde rapide ne se charge plus après une mise à jour | Normal : elle appartient à une version. Charge ta sauvegarde du jeu. |
+| Linux : l'AppImage ne s'ouvre pas | Rends-la exécutable (« Autoriser l'exécution du fichier comme un programme », ou `chmod +x`). Si elle dit « No suitable fusermount binary found », installe le paquet `fuse3` ou prends le tar.xz. |
+| Linux : pas de compilateur C++ | Installe g++ ([Sur Linux](#sur-linux), étape 3), puis « Réessayer ». |
 | Le jeu ne démarre pas du tout | Dans le launcher, Paramètres, Dossiers, Journaux ouvre le dossier des journaux : il a un fichier par session. Envoie le dernier avec ton signalement. Si ça continue, essaie Paramètres, Launcher, « Préparer à nouveau ». |
 
 **Signaler un bug** : « Signaler un bug », en bas à droite du launcher (ou Paramètres › Avancé), envoie un titre, ce qui s'est passé, jusqu'à 3 captures (glissées, collées ou choisies) et le dernier journal du jeu au forum des bugs du serveur Discord ; le jeu, les versions et le système sont remplis pour toi. S'il ne part pas, « Enregistrer le rapport » fait un .zip à poster toi-même sur Discord. Si on te le demande sur Discord, active le **Mode diagnostic** (Paramètres › Avancé) et joue jusqu'à ce que le bug revienne : le jeu écrit alors des journaux détaillés. Paramètres › Avancé › Journaux du jeu montre les journaux (les 10 derniers par jeu) pour les copier, les enregistrer ou les joindre à un rapport. **N'envoie jamais ta cartouche ni une copie du jeu.**

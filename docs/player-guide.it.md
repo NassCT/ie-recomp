@@ -107,13 +107,20 @@ La scheda Editor cambia i giocatori (nomi, soprannome nella ricerca giocatori, r
 
 Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Aggiornamenti). «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Riconoscimenti elenca i progetti su cui si basa IE Recomp e le loro licenze.
 
-## Su Android (anteprima)
+## Su Linux
 
-Il gioco può girare su un telefono o un tablet Android (Android 7 o successivo, 64 bit). L'app si crea sul tuo PC dal gioco che hai preparato: Impostazioni › Android › « Crea l'app Android ». La prima volta il launcher mostra la licenza dell'NDK Android di Google (il compilatore per telefoni, circa 830 MB, scaricato una sola volta): leggila e accettala tu stesso se sei d'accordo. Poi copia il file `.apk` sul telefono, aprilo lì e consenti l'installazione di app da quella fonte.
+> Le versioni Linux sono in beta: pochi giocatori le hanno già provate.
 
-- **Comandi**: i pulsanti disegnati sullo schermo (nascosti quando è collegato un controller); tocca lo schermo inferiore per usare lo stilo. Il pulsante con tre barre, o Indietro, apre il menu; quello con due quadrati mette gli schermi uno sopra l'altro o affiancati.
-- **Salvataggi**: sul telefono, in `Android/data/io.github.nassct.ierecomp/files/saves/` (raggiungibile da un PC via USB per copiarli). Esci dall'app quando vuoi: riprende da dove eri.
-- **Aggiornamenti**: crea la nuova app sullo stesso PC, si installa sopra la vecchia e mantiene i salvataggi.
+Il launcher funziona sui PC a 64 bit (x86-64). È costruito su Ubuntu 22.04, quindi funziona anche su sistemi più vecchi e sullo Steam Deck (SteamOS).
+
+1. **Scaricare**: nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest), prendi `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo file) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (la stessa cosa in una cartella). Entrambi contengono il kit di gioco.
+2. **Avviare**: rendi eseguibile l'AppImage (gestore di file: Proprietà › Permessi › «Consenti l'esecuzione del file come programma», oppure `chmod +x IE-Recomp-*.AppImage` in un terminale), poi aprila. Il tar.xz: estrailo dove vuoi e avvia `AppRun`.
+3. **Il compilatore C++**: il gioco si prepara sul tuo computer con il compilatore C++ del sistema (`c++`, installato con g++); SDL3 è nel kit di gioco, non serve altro. Se manca, il launcher lo dice: installalo, poi «Riprova». Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
+4. **Aggiornamenti**: i file Linux sono portatili, quindi non si aggiornano mai da soli (Impostazioni › Aggiornamenti ha un pulsante verso la pagina delle versioni). Scarica la nuova versione e avviala al posto della vecchia: salvataggi e impostazioni restano.
+
+Se l'AppImage non si apre e dice «No suitable fusermount binary found», installa FUSE 3 (il pacchetto `fuse3` della tua distribuzione), oppure prendi il tar.xz, che non ha bisogno di FUSE.
+
+Salvataggi, impostazioni, mod e log, la copia della cartuccia e il gioco preparato sono in `~/.local/share/ie-recomp`, gli screenshot nella cartella `IE Recomp` della tua cartella Immagini (`~/Immagini/IE Recomp`). La presenza Discord funziona con l'app Discord, anche nelle versioni Flatpak e Snap.
 
 ## In caso di problemi
 
@@ -126,6 +133,8 @@ Il gioco può girare su un telefono o un tablet Android (Android 7 o successivo,
 | Il gioco è lento | Abbassa la risoluzione 3D (menu di pausa, Schermo), disattiva il 3D a 60 fps, chiudi gli altri programmi. |
 | Nessun suono | Controlla il volume (menu di pausa: Audio) e l’uscita audio di Windows. |
 | Un savestate non si carica dopo un aggiornamento | È normale: i savestate appartengono a una versione. Carica il salvataggio del gioco. |
+| Linux: l'AppImage non si apre | Rendila eseguibile («Consenti l'esecuzione del file come programma», oppure `chmod +x`). Se dice «No suitable fusermount binary found», installa il pacchetto `fuse3` o prendi il tar.xz. |
+| Linux: nessun compilatore C++ | Installa g++ ([Su Linux](#su-linux), passo 3), poi «Riprova». |
 | Il gioco non parte proprio | Nel launcher, Impostazioni, Cartelle, Log apre la cartella dei log: c’è un file per sessione. Invia il più recente con la segnalazione. Se continua a non funzionare, prova Impostazioni, Launcher, «Prepara di nuovo il gioco». |
 
 **Segnalare un bug**: «Segnala un bug», in basso a destra nel launcher (o Impostazioni › Avanzate), invia un titolo, cosa è successo, fino a 3 screenshot (trascinati, incollati o scelti) e l'ultimo registro del gioco al forum dei bug del server Discord; gioco, versioni e sistema sono già compilati. Se non si può inviare, «Salva la segnalazione» crea un .zip da pubblicare tu su Discord. Se te lo chiedono su Discord, attiva la **Modalità diagnostica** (Impostazioni › Avanzate) e gioca finché il bug non torna: il gioco scrive allora registri dettagliati. Impostazioni › Avanzate › Registri del gioco mostra i registri (gli ultimi 10 per gioco) da copiare, salvare o allegare a una segnalazione. **Non inviare mai la tua cartuccia né una copia del gioco.**

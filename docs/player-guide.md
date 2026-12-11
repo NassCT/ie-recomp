@@ -105,6 +105,21 @@ The Editor tab changes the players (names, nickname in the player search, positi
 
 Settings › Launcher chooses what the launcher does when the game starts: stay open, minimise (it comes back when the game closes) or close. It also turns off the automatic look for updates (the launcher then only looks when you ask, in News or Settings › Updates). "Prepare the game again" rebuilds the prepared game from your cartridge copy, as the first time, if the game misbehaves: saves, mods and settings stay as they are. Settings › Credits lists the projects IE Recomp is built on and their licences.
 
+## On Linux
+
+> Linux builds are a beta: few players have tried them yet.
+
+The launcher runs on 64-bit PCs (x86-64). It is built on Ubuntu 22.04, so it also runs on older systems and on the Steam Deck (SteamOS).
+
+1. **Download**: on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest), take `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (one file) or `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (the same as a folder). Both have the game kit inside.
+2. **Start**: make the AppImage executable (file manager: Properties › Permissions › « Allow executing file as program », or `chmod +x IE-Recomp-*.AppImage` in a terminal), then open it. The tar.xz: unpack it anywhere and start `AppRun`.
+3. **The C++ compiler**: the game is prepared on your computer with the system's C++ compiler (`c++`, which comes with g++); SDL3 comes with the game kit, nothing else is needed. If it is missing, the launcher says so: install it, then « Try again ». Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
+4. **Updates**: the Linux files are portable, so they never update themselves (Settings › Updates has a button to the releases page). Download the new version and start it instead of the old one: your saves and settings stay.
+
+If the AppImage does not open and says « No suitable fusermount binary found », install FUSE 3 (the `fuse3` package of your distribution), or take the tar.xz, which needs no FUSE.
+
+Your saves, settings, mods and logs, the cartridge copy and the prepared game are in `~/.local/share/ie-recomp`, the screenshots in the `IE Recomp` folder of your pictures folder (`~/Pictures/IE Recomp`). The Discord presence works with the Discord app, also in its Flatpak and Snap versions.
+
 ## On a Mac
 
 > The macOS version is being prepared: what follows applies once it is published.
@@ -120,14 +135,6 @@ If macOS says the app « is damaged », it is the same block: in Terminal, `xatt
 
 Your saves and settings are in `~/Library/Application Support/IE Recomp`, the screenshots in `Pictures/IE Recomp`. On a Mac, a savestate only lasts while the game runs: save in the game before quitting.
 
-## On Android (preview)
-
-The game can run on an Android phone or tablet (Android 7 or later, 64-bit). The app is made on your PC from the game you prepared: Settings › Android › « Make the Android app ». The first time, the launcher shows the licence of Google's Android NDK (the compiler for phones, about 830 MB, downloaded once): read it and accept it yourself if you agree. Then copy the `.apk` file to your phone, open it there and allow installing apps from that source.
-
-- **Controls**: the buttons drawn on the screen (hidden while a controller is connected); touch the bottom screen to use the stylus. The button with three bars, or Back, opens the menu; the one with two squares puts the screens one above the other or side by side.
-- **Saves**: on the phone, in `Android/data/io.github.nassct.ierecomp/files/saves/` (reachable from a PC over USB, to copy them in or out). Leave the app at any moment: it comes back where you were.
-- **Updates**: make the new app on the same PC, it installs over the old one and keeps your saves.
-
 ## Troubleshooting
 
 | Problem | What to do |
@@ -139,6 +146,8 @@ The game can run on an Android phone or tablet (Android 7 or later, 64-bit). The
 | The game is slow | Lower the 3D resolution (pause menu, Display), turn off 3D at 60 fps, close other programs. |
 | No sound | Check the volume (pause menu: Sound) and the Windows sound output. |
 | A savestate does not load after an update | Normal: savestates belong to one version. Load your in-game save. |
+| Linux: the AppImage does not open | Make it executable (« Allow executing file as program », or `chmod +x`). If it says « No suitable fusermount binary found », install the `fuse3` package or take the tar.xz. |
+| Linux: « No C++ compiler on this computer » | Install g++ ([On Linux](#on-linux), step 3), then « Try again ». |
 | The game does not start at all | In the launcher, Settings, Folders, Logs opens the logs folder: it has a file per session. Send the latest one with your report. If it keeps failing, try Settings, Launcher, "Prepare the game again". |
 
 **Report a bug**: « Report a bug » at the bottom right of the launcher (or Settings › Advanced) sends a title, what happened, up to 3 screenshots (drop, paste or browse) and the latest log of the game to the bug forum of the Discord server; the game, versions and system are filled in for you. If it cannot be sent, « Save the report » makes a .zip to post on Discord yourself. If someone asks you on Discord, turn on **Diagnostic mode** (Settings › Advanced) and play until the bug comes back: the game then writes detailed logs. Settings › Advanced › Game logs shows the logs (the last 10 per game) to copy, save or attach to a report. **Never send your cartridge or a copy of the game.**
