@@ -958,3 +958,8 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
    gives a backdrop-filtered shape a layer of its own, which can be painted over the outline. */
 .sk.on::before { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .sk.on::after { z-index: 0; }
+/* The tab bar's glow under the selected tab was a CSS filter on the tab itself: with GPU
+   compositing WebKitGTK clips a filtered element to its own (unskewed) box, which cut the skewed
+   outline's slanted sides (Fedora, 0.1.32 tests). The glow is the fill's own shadow instead. */
+.nav .sk.on { filter: none; }
+.nav .sk.on::before { box-shadow: inset 0 4px 0 rgba(255, 255, 255, .35), 0 6px 16px rgba(42, 107, 255, .55); }
