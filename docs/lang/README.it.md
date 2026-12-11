@@ -125,7 +125,7 @@
 | *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
 | *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
 
-Le cartucce francesi sono supportate del tutto. Le altre sono già riconosciute e conservate, e diventano giocabili appena il kit di gioco costruisce la loro regione (il launcher le costruisce allora da solo). Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall’una all’altra.
+Le cartucce francesi, europee e italiana sono giocabili (europee e italiana con il prossimo kit di gioco); quella giapponese è riconosciuta, non ancora supportata. Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall'una all'altra.
 
 1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download)).
 2. **Avvialo.** Windows può dire «PC protetto da Windows», perché il file non è firmato: fai clic su «Ulteriori informazioni», poi «Esegui comunque».
@@ -213,13 +213,17 @@ IE-Recomp --help
 
 ## Stato del progetto
 
-| Gioco | Versione | Stato |
-| --- | --- | --- |
-| **Inazuma Eleven 2: Fire Storm** e **Blizzard** | francesi (`BEEF`, `BEBF`) | ✅ Giocabili. Test automatici giocano la storia dall’inizio al capitolo 2 a ogni modifica. |
-| **Inazuma Eleven** | francese (`YEEF`) | 🧪 Preparato come IE2, con i propri salvataggi, impostazioni, mod e immagini (kit di gioco 0.1.60 o successivo). L’editor dei salvataggi non modifica ancora i salvataggi di IE1. |
-| **Inazuma Eleven 2**, **Inazuma Eleven** | europee (`BEEP`, `BEBP`, `YEEP`), italiana (`YEEI`) | 🧪 Riconosciute e conservate; giocabili quando il kit di gioco costruirà ogni regione. Editor in sola lettura. |
-| **Inazuma Eleven** | giapponese (`YEEJ`) | ⛔ Riconosciuta, non ancora supportata: il launcher lo dice e non la conserva. |
-| Altri giochi di *Inazuma Eleven* | | 🔜 Più avanti |
+| Gioco | Versione | Avanzamento | Stato |
+| --- | --- | --- | --- |
+| **Inazuma Eleven 2: Fire Storm** e **Blizzard** | francesi (`BEEF`, `BEBF`) | **100 %** | ✅ Giocabili dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. Test automatici rigiocano scene della storia a ogni modifica. |
+| **Inazuma Eleven** | francese (`YEEF`) | **100 %** | ✅ Giocabile dalla A alla Z: tutta la storia fino ai titoli di coda, poi il post-gioco. L’editor dei salvataggi non modifica ancora i salvataggi di IE1. |
+| **Inazuma Eleven 2: Firestorm** e **Blizzard** | europee, in inglese (`BEEP`, `BEBP`) | **~10 %** testato | ✅ Giocabili con il prossimo kit di gioco: lo stesso programma della versione francese. Testato finora: dall’inizio della storia alla prima partita. |
+| **Inazuma Eleven** | europea, in inglese (`YEEP`), italiana (`YEEI`) | **~5 %** testato | ✅ Giocabili con il prossimo kit di gioco: lo stesso programma della versione francese. Testato finora: inizio della storia, prima partita, salvataggio e caricamento. |
+| **Inazuma Eleven** | giapponese (`YEEJ`) | 0 % | ⛔ Riconosciuta, non ancora supportata: una versione più vecchia del gioco. Il launcher lo dice e non la conserva. |
+| **Inazuma Eleven 3: Team Ogre all’attacco!** | 3DS, Europa | 🛠️ iniziato | 🔜 Lavoro iniziato sulla versione 3DS. Non ancora giocabile. |
+| Altri giochi *Inazuma Eleven* | | — | 🔜 Più avanti |
+
+*Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: il resto è lo stesso programma di una versione al 100 % e dovrebbe funzionare; diteci se non è così.
 
 **Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori). **macOS**: 🔜 più avanti.
 

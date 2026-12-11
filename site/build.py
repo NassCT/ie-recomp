@@ -52,7 +52,7 @@ TEXTS = {
             ("A real launcher", "Saves with automatic backups, achievements, gallery, music player, updates, Discord Rich Presence."),
         ],
         "games_h": "Supported games",
-        "games": "<b>Inazuma Eleven 2: Firestorm and Blizzard</b> (French « Tempête de Feu / Tempête de Glace » and European English cartridges): the whole story is playable. <b>Inazuma Eleven</b> (French, English and Italian cartridges): the whole story is playable. Interface in English, French, Italian and Japanese.",
+        "games": "<b>Inazuma Eleven 2: Firestorm and Blizzard</b> (French « Tempête de Feu / Tempête de Glace » and European English cartridges): the whole story is playable. <b>Inazuma Eleven</b> (French, English and Italian cartridges): the whole story is playable, then the post-game. Interface in English, French, Italian and Japanese.",
         "how_h": "How it works",
         "how": [
             "Download the launcher for Windows 10/11 or Linux.",
@@ -90,7 +90,7 @@ TEXTS = {
             ("Un vrai launcher", "Sauvegardes avec copies de sécurité, succès, galerie, lecteur de musique, mises à jour, présence Discord."),
         ],
         "games_h": "Jeux pris en charge",
-        "games": "<b>Inazuma Eleven 2 : Tempête de Feu et Tempête de Glace</b> (cartouches françaises et européennes anglaises « Firestorm / Blizzard ») : toute l'histoire est jouable. <b>Inazuma Eleven</b> (cartouches française, anglaise et italienne) : toute l'histoire est jouable. Interface en français, anglais, italien et japonais.",
+        "games": "<b>Inazuma Eleven 2 : Tempête de Feu et Tempête de Glace</b> (cartouches françaises et européennes anglaises « Firestorm / Blizzard ») : toute l'histoire est jouable. <b>Inazuma Eleven</b> (cartouches française, anglaise et italienne) : toute l'histoire est jouable, puis l'après-jeu. Interface en français, anglais, italien et japonais.",
         "how_h": "Comment ça marche",
         "how": [
             "Télécharge le launcher pour Windows 10/11 ou Linux.",
