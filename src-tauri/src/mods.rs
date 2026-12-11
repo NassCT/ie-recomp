@@ -7,7 +7,7 @@ use crate::error::fail;
 use crate::game;
 use serde::Serialize;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -148,7 +148,12 @@ fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
 
 /// The enabled mods, in their order (`[mods] enabled` in `ie2firestorm.ini`).
 pub fn enabled_list(root: &Path) -> Vec<String> {
-    let text = std::fs::read_to_string(game::ini(root)).unwrap_or_default();
+    enabled_in(&game::ini(root))
+}
+
+/// The `[mods] enabled` list of one version's settings file.
+fn enabled_in(ini: &Path) -> Vec<String> {
+    let text = std::fs::read_to_string(ini).unwrap_or_default();
     game::ini_get(&text, "mods", "enabled")
         .unwrap_or_default()
         .split(',')
@@ -322,9 +327,12 @@ fn set_aside(mods: &Path, id: &str) -> Result<(), String> {
 }
 
 fn write_enabled(root: &Path, list: &[String]) -> Result<(), String> {
-    let path = game::ini(root);
+    write_enabled_in(&game::ini(root), list)
+}
+
+fn write_enabled_in(path: &Path, list: &[String]) -> Result<(), String> {
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    std::fs::write(&path, game::ini_set(&text, "mods", "enabled", &list.join(","))).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
+    std::fs::write(path, game::ini_set(&text, "mods", "enabled", &list.join(","))).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
 /// What the installation did, for the message on screen.
@@ -397,52 +405,91 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
 }
 
 // ---------- the mods that come with the game ----------
-// The kit brings some mods (mods/<name>/ in it, such as TexteHD). They are copied into the
-// player's mods/ at each kit (a newer kit replaces them), enabled the first time the launcher
-// sees them (`seen`, in launcher.json: a player who turns one off keeps it off), and they
-// cannot be uninstalled.
+// The kit brings some mods: each game's in games/<config>/mods/<name>/ (the European IE2's
+// TexteHD-en beside the French IE2's TexteHD), the main game's also in mods/ at the kit's top
+// (older kits have only that one). They are all copied into the player's mods/ (one folder for
+// every version, each mod saying its games in mod.ini) at each kit (a newer kit replaces them),
+// enabled the first time the launcher plays a version they are made for (`seen`, in
+// launcher.json: "<id>@<stem>"; a player who turns one off keeps it off), and they cannot be
+// uninstalled. A bare "<id>" in `seen` was written by launchers up to 0.1.31, which enabled the
+// mod in one version only: it counts as seen for every version.
 
-/// The names of the mods in the kit's mods/ folder.
-pub fn builtin_ids(kit_mods: &Path) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(kit_mods) else { return Vec::new() };
-    let mut ids: Vec<String> = entries
-        .flatten()
-        .filter(|e| e.path().join("mod.ini").is_file())
-        .map(|e| e.file_name().to_string_lossy().into_owned())
-        .filter(|id| !id.contains(',') && !id.starts_with('.'))
-        .collect();
-    ids.sort();
-    ids
+/// The folders of the kit holding the mods of its games: `mods/` at its top, then
+/// `games/<config>/mods/` of each game.
+pub fn kit_mod_dirs(sdk: &Path) -> Vec<PathBuf> {
+    let mut dirs = vec![sdk.join("mods")];
+    let mut games: Vec<PathBuf> = std::fs::read_dir(sdk.join("games")).into_iter().flatten().flatten().map(|e| e.path().join("mods")).filter(|p| p.is_dir()).collect();
+    games.sort();
+    dirs.extend(games);
+    dirs
 }
 
-/// Copies the kit's mods into mods/ and enables the new ones; returns whether `seen` changed.
-pub fn sync_builtin(root: &Path, kit_mods: &Path, seen: &mut Vec<String>) -> Result<bool, String> {
-    let ids = builtin_ids(kit_mods);
-    if ids.is_empty() {
+/// The mods of the kit, by name, with their folder in the kit. The first folder giving a name
+/// wins (the engine's tools/release.py refuses two games with a mod of the same name).
+pub fn builtin_mods(kit_dirs: &[PathBuf]) -> Vec<(String, PathBuf)> {
+    let mut out: Vec<(String, PathBuf)> = Vec::new();
+    for dir in kit_dirs {
+        let Ok(entries) = std::fs::read_dir(dir) else { continue };
+        let mut found: Vec<(String, PathBuf)> = entries
+            .flatten()
+            .filter(|e| e.path().join("mod.ini").is_file())
+            .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
+            .filter(|(id, _)| !id.contains(',') && !id.starts_with('.'))
+            .collect();
+        found.sort();
+        for (id, path) in found {
+            if !out.iter().any(|(o, _)| o.eq_ignore_ascii_case(&id)) {
+                out.push((id, path));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+/// The names of the kit's mods.
+pub fn builtin_ids(kit_dirs: &[PathBuf]) -> Vec<String> {
+    builtin_mods(kit_dirs).into_iter().map(|(id, _)| id).collect()
+}
+
+/// Copies the kit's mods into mods/ and enables, for the version `v`, the ones made for it that
+/// it never had; returns whether `seen` changed.
+pub fn sync_builtin(root: &Path, kit_dirs: &[PathBuf], v: &crate::cartridge::Version, seen: &mut Vec<String>) -> Result<bool, String> {
+    let builtin = builtin_mods(kit_dirs);
+    if builtin.is_empty() {
         return Ok(false);
     }
     let mods = root.join("mods");
     std::fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
-    for id in &ids {
+    for (id, from) in &builtin {
         let target = mods.join(id);
         let tmp = mods.join(format!(".copy-{id}"));
         let _ = std::fs::remove_dir_all(&tmp);
-        copy_dir(&kit_mods.join(id), &tmp).map_err(|e| fail("mods.copyFailed").detail(e))?;
+        copy_dir(from, &tmp).map_err(|e| fail("mods.copyFailed").detail(e))?;
         let _ = std::fs::remove_dir_all(&target);
         std::fs::rename(&tmp, &target).map_err(|e| fail("mods.copyFailed").detail(e))?;
     }
-    let mut enabled = enabled_list(root);
+    let ini = game::ini_of(root, v);
+    let mut enabled = enabled_in(&ini);
     let mut changed = false;
-    let new: Vec<&String> = ids.iter().filter(|id| !seen.contains(id)).collect();
-    for id in new {
+    for (id, from) in &builtin {
+        let key = format!("{id}@{}", v.stem);
+        if seen.contains(id) || seen.contains(&key) {
+            continue;
+        }
+        let text = read_mod_ini(from, false).unwrap_or_default();
+        let games: Vec<String> = codes(&game::ini_get(&text, "mod", "game").unwrap_or_default()).into_iter().map(String::from).collect();
+        if !fits_game(&games, v) {
+            continue;
+        }
         if !enabled.contains(id) {
             enabled.push(id.clone());
         }
-        seen.push(id.clone());
+        seen.push(key);
         changed = true;
     }
     if changed {
-        write_enabled(root, &enabled)?;
+        write_enabled_in(&ini, &enabled)?;
     }
     Ok(changed)
 }
@@ -512,22 +559,84 @@ mod tests {
     use crate::error::code_of;
     use std::io::Write;
 
+    /// A kit as tools/release.py lays it out: the main game's mods at the top and in
+    /// games/ie2fr/mods, the European IE2's in games/ie2en/mods.
+    fn kit_with_two_games(r: &Path) -> std::path::PathBuf {
+        let kit = r.join("sdk");
+        for dir in [kit.join("mods/TexteHD"), kit.join("games/ie2fr/mods/TexteHD")] {
+            std::fs::create_dir_all(dir.join("hd")).unwrap();
+            std::fs::write(dir.join("mod.ini"), "[mod]\nname = Texte HD (police au choix)\nversion = 1.1\ngame = BEEF, BEBF\n").unwrap();
+            std::fs::write(dir.join("hd/fonts.json"), "{}").unwrap();
+        }
+        let en = kit.join("games/ie2en/mods/TexteHD-en");
+        std::fs::create_dir_all(en.join("hd")).unwrap();
+        std::fs::write(en.join("mod.ini"), "[mod]\nname = HD text (choose a font)\nversion = 1.1\ngame = BEEP, BEBP\n").unwrap();
+        std::fs::write(en.join("hd/fonts.json"), "{}").unwrap();
+        std::fs::create_dir_all(kit.join("games/ie1")).unwrap();  // a game without mods
+        kit
+    }
+
+    fn version(code: &str) -> &'static crate::cartridge::Version {
+        crate::cartridge::version_of(code).unwrap()
+    }
+
+    fn enabled_of(r: &Path, code: &str) -> Vec<String> {
+        enabled_in(&game::ini_of(r, version(code)))
+    }
+
     #[test]
     fn builtin_mods_copied_and_enabled_once() {
         let r = root("builtin");
-        let kit = r.join("kit-mods");
-        std::fs::create_dir_all(kit.join("TexteHD/hd")).unwrap();
-        std::fs::write(kit.join("TexteHD/mod.ini"), "[mod]\nname = Texte HD\nversion = 1.0\n").unwrap();
-        std::fs::write(kit.join("TexteHD/hd/fonts.json"), "{}").unwrap();
+        let kit = kit_with_two_games(&r);
+        let dirs = kit_mod_dirs(&kit);
+        assert_eq!(builtin_ids(&dirs), vec!["TexteHD".to_string(), "TexteHD-en".to_string()]);
         let mut seen = Vec::new();
-        assert!(sync_builtin(&r, &kit, &mut seen).unwrap());
+        assert!(sync_builtin(&r, &dirs, version("BEEF"), &mut seen).unwrap());
+        // Every game's mods are copied, each enabled only for the versions it is made for.
         assert!(r.join("mods/TexteHD/hd/fonts.json").is_file());
-        assert_eq!(enabled_list(&r), vec!["TexteHD".to_string()]);
+        assert!(r.join("mods/TexteHD-en/hd/fonts.json").is_file());
+        assert_eq!(enabled_of(&r, "BEEF"), vec!["TexteHD".to_string()]);
+        assert!(sync_builtin(&r, &dirs, version("BEEP"), &mut seen).unwrap());
+        assert_eq!(enabled_of(&r, "BEEP"), vec!["TexteHD-en".to_string()]);
+        assert!(sync_builtin(&r, &dirs, version("BEBF"), &mut seen).unwrap());
+        assert_eq!(enabled_of(&r, "BEBF"), vec!["TexteHD".to_string()]);
+        // IE1 has no built-in mod: nothing enabled there.
+        assert!(!sync_builtin(&r, &dirs, version("YEEF"), &mut seen).unwrap());
+        assert!(enabled_of(&r, "YEEF").is_empty());
+        assert_eq!(seen, vec!["TexteHD@ie2firestorm", "TexteHD-en@ie2firestorm-en", "TexteHD@ie2blizzard"]);
         // Turned off by the player: it stays off at the next kit.
-        set_enabled(&r, "TexteHD", false).unwrap();
-        assert!(!sync_builtin(&r, &kit, &mut seen).unwrap());
-        assert!(enabled_list(&r).is_empty());
-        assert_eq!(builtin_ids(&kit), vec!["TexteHD".to_string()]);
+        std::fs::write(game::ini_of(&r, version("BEEP")), "[mods]\nenabled =\n").unwrap();
+        assert!(!sync_builtin(&r, &dirs, version("BEEP"), &mut seen).unwrap());
+        assert!(enabled_of(&r, "BEEP").is_empty());
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn builtin_mods_seen_by_older_launchers_stay_as_they_are() {
+        let r = root("builtin-old");
+        let kit = kit_with_two_games(&r);
+        let dirs = kit_mod_dirs(&kit);
+        // Launcher 0.1.31 enabled TexteHD once, in one version, and the player turned it off.
+        let mut seen = vec!["TexteHD".to_string()];
+        assert!(sync_builtin(&r, &dirs, version("BEBF"), &mut seen).is_ok());
+        assert!(enabled_of(&r, "BEBF").is_empty());
+        // The European mod is new to it: enabled.
+        assert!(sync_builtin(&r, &dirs, version("BEBP"), &mut seen).unwrap());
+        assert_eq!(enabled_of(&r, "BEBP"), vec!["TexteHD-en".to_string()]);
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn older_kit_with_only_the_top_mods() {
+        let r = root("builtin-top");
+        let kit = r.join("sdk");
+        std::fs::create_dir_all(kit.join("mods/TexteHD")).unwrap();
+        std::fs::write(kit.join("mods/TexteHD/mod.ini"), "[mod]\nname = Texte HD\ngame = BEEF, BEBF\n").unwrap();
+        let dirs = kit_mod_dirs(&kit);
+        assert_eq!(builtin_ids(&dirs), vec!["TexteHD".to_string()]);
+        let mut seen = Vec::new();
+        assert!(sync_builtin(&r, &dirs, version("BEEF"), &mut seen).unwrap());
+        assert_eq!(enabled_of(&r, "BEEF"), vec!["TexteHD".to_string()]);
         std::fs::remove_dir_all(&r).unwrap();
     }
 

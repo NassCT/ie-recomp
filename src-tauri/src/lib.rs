@@ -380,16 +380,17 @@ fn list_mods() -> Vec<mods::ModInfo> {
     list
 }
 
-/// The mods that come with the game, in the kit.
-fn kit_mods() -> PathBuf {
-    prepare::sdk_dir(&dirs()).join("mods")
+/// The folders of the kit holding the mods that come with its games.
+fn kit_mods() -> Vec<PathBuf> {
+    mods::kit_mod_dirs(&prepare::sdk_dir(&dirs()))
 }
 
-/// Puts the kit's mods in mods/ (enabled the first time); a failure does not stop the launcher.
+/// Puts the kit's mods in mods/ (enabled the first time the version played gets them); a
+/// failure does not stop the launcher.
 pub(crate) fn sync_builtin_mods() {
     let d = dirs();
     let mut conf = settings::load(&d.data);
-    match mods::sync_builtin(&d.data, &kit_mods(), &mut conf.builtin_mods_seen) {
+    match mods::sync_builtin(&d.data, &kit_mods(), game::version(), &mut conf.builtin_mods_seen) {
         Ok(true) => {
             let _ = settings::save(&d.data, &conf);
         }

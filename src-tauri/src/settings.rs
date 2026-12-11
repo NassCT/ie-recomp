@@ -11,7 +11,8 @@ use std::path::Path;
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub backups: backups::Settings,
-    /// The mods that came with the game and were enabled once (mods.rs, `sync_builtin`).
+    /// The mods that came with the game and were enabled once, "<id>@<version stem>" (mods.rs,
+    /// `sync_builtin`; a bare "<id>" from launchers up to 0.1.31 counts for every version).
     pub builtin_mods_seen: Vec<String>,
     /// The version of IE2 played last (its game code, cartridge.rs `versions()`); none: the first.
     #[serde(skip_serializing_if = "Option::is_none")]
