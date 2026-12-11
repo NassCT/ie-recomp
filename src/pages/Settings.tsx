@@ -20,9 +20,13 @@ import { launcherSettings, setLauncherSettings, type LauncherSettings, type OnPl
 // apply right away. The display and the controls are in both: this page and the pause menu read
 // and write the same [video], [keyboard] and [gamepad] of the game's settings file, with the same
 // names and the same one-sentence explanations.
-const sections: [string, FilledName][] = [
+// The Android page stays hidden while the Android app is private (the owner's choice, 2026-12-11):
+// set to true to show it again.
+const ANDROID_PAGE = false;
+
+const sections: [string, FilledName][] = ([
   ["display", "monitor"], ["controls", "pad"], ["saves", "save"], ["language", "globe"], ["launcher", "sliders"], ["updates", "refresh"], ["folders", "folder"], ["android", "phone"], ["advanced", "bolt"], ["about", "info"], ["credits", "medal"],
-];
+] as [string, FilledName][]).filter(([id]) => ANDROID_PAGE || id !== "android");
 
 /** A setting: its name, one plain sentence (`desc` replaces settings.<k>.desc), its control. */
 /** A setting: its name and help sentence, then its control beside them, or under them when `wide`
@@ -290,7 +294,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["language", "gameText", "globe"],
   ...["onPlay", "checkUpdates", "rebuild"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ...["data", "shots", "game", "logs", "importInstall"].map((k): [string, string, FilledName] => ["folders", k, "folder"]),
-  ["android", "android", "phone"],
+  ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["diagnostic", "gameLogs", "report"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["credits", "licences", "medal"],
 ];
