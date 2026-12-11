@@ -37,6 +37,7 @@ image = { version = "0.25", default-features = false, features = ["png", "bmp"] 
 # framework (GStreamer) a distribution may lack.
 [target.'cfg(target_os = "linux")'.dependencies]
 rodio = { version = "0.20", default-features = false, features = ["wav"] }
+webkit2gtk = { version = "3", features = ["v2_20"] }
 
 # Discord presence (discord.rs): is a message waiting on the pipe. The console of `--prepare`
 # started from a terminal (cli.rs).

@@ -27,6 +27,8 @@ pub mod settings;
 pub mod shots;
 pub mod states;
 pub mod updates;
+#[cfg(target_os = "linux")]
+mod webview_guard;
 pub mod window;
 
 use std::path::PathBuf;
@@ -1067,7 +1069,10 @@ pub fn run() {
             } else if let Some(line) = dirs::data_local_dir().and_then(|l| paths::remove_old_webview(&l)) {
                 paths::startup_log(&dirs(), &line);
             }
-            window.build()?;
+            let _window = window.build()?;
+            // Linux: a web process that ends on its own reloads the page (webview_guard.rs).
+            #[cfg(target_os = "linux")]
+            let _ = _window.with_webview(|w| webview_guard::watch(&w.inner()));
             updates::cleanup_old_exe(&dirs());
             // A portable copy says so in the log at startup (it never updates itself).
             let _ = updates::portable();
