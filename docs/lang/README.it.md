@@ -22,6 +22,10 @@
   <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, in beta">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verificato-394eff.svg" alt="VirusTotal: ogni versione verificata (link nelle note di versione)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Unisciti al server Discord"></a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installa con Decomp Buddy"></a>
 </p>
 
@@ -196,7 +200,7 @@ Senza un kit di gioco, il launcher lo scarica prima (qualche MB); gli archivi lo
 
 ### Cataloghi di giochi
 
-**[Quiver Launcher](https://quiverlauncher.com)** e **[RecompLauncher](https://recomplauncher.com)** installano ricompilazioni e le tengono aggiornate (IE Recomp è in fase di proposta a entrambi). Installano l’archivio portatile, leggono `recomplauncher.json`, chiedono la tua cartuccia, costruiscono il gioco una volta e lo avviano. Installato così, IE Recomp non si aggiorna mai da solo e tiene tutto nella cartella dei dati del catalogo; Impostazioni › Aggiornamenti indica quale catalogo lo gestisce.
+**[Quiver Launcher](https://quiverlauncher.com)** e **[RecompLauncher](https://recomplauncher.com)** installano ricompilazioni e le tengono aggiornate (IE Recomp è [su RecompLauncher](https://recomplauncher.com/game/ie-recomp); Quiver Launcher lo sta esaminando). Installano l’archivio portatile, leggono `recomplauncher.json`, chiedono la tua cartuccia, costruiscono il gioco una volta e lo avviano. Installato così, IE Recomp non si aggiorna mai da solo e tiene tutto nella cartella dei dati del catalogo; Impostazioni › Aggiornamenti indica quale catalogo lo gestisce.
 
 <details>
 <summary><b>La riga di comando dei cataloghi</b></summary>
@@ -225,7 +229,7 @@ IE-Recomp --help
 
 *Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: il resto è lo stesso programma di una versione al 100 % e dovrebbe funzionare; diteci se non è così.
 
-**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori). **macOS**: 🔜 più avanti.
+**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori). **macOS** e **Android**: 🛠️ in preparazione, non ancora pubblicati.
 
 Hai trovato un bug? [Segnalalo](https://github.com/NassCT/ie-recomp/issues/new) con quello che stavi facendo e, se puoi, uno screenshot, oppure parlane su [Discord](https://discord.gg/wWQhqh8KJU).
 

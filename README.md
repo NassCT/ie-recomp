@@ -22,6 +22,10 @@
   <img src="assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, beta">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/virustotal-checked-394eff.svg" alt="VirusTotal: every release checked (links in the release notes)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Install with Decomp Buddy"></a>
 </p>
 
@@ -194,7 +198,7 @@ Without a game kit yet, the launcher downloads it first (a few MB); the archives
 
 ### Game catalogs
 
-**[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)** install recompilations and keep them up to date (IE Recomp is being submitted to both). They install the portable archive, read `recomplauncher.json`, ask for your cartridge, build the game once and start it. Installed this way, IE Recomp never updates itself and keeps everything in the catalog's data folder; Settings › Updates says which catalog manages it.
+**[Quiver Launcher](https://quiverlauncher.com)** and **[RecompLauncher](https://recomplauncher.com)** install recompilations and keep them up to date (IE Recomp is [on RecompLauncher](https://recomplauncher.com/game/ie-recomp); Quiver Launcher is reviewing it). They install the portable archive, read `recomplauncher.json`, ask for your cartridge, build the game once and start it. Installed this way, IE Recomp never updates itself and keeps everything in the catalog's data folder; Settings › Updates says which catalog manages it.
 
 <details>
 <summary><b>The command line the catalogs use</b></summary>
@@ -223,7 +227,7 @@ IE-Recomp --help
 
 *Progress*: how much of the game has been played on that version (story and post-game). « Tested » means the rest is the same program as a 100 % version and should work; tell us if it does not.
 
-**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet). **macOS**: 🔜 later.
+**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet). **macOS** and **Android**: 🛠️ in preparation, not released yet.
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/wWQhqh8KJU).
 

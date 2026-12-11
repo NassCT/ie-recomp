@@ -22,6 +22,10 @@
   <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux：AppImage（ベータ）">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-ja-394eff.svg" alt="VirusTotal：リリースごとに検査済み（リンクはリリースノートに）"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Decomp Buddy でインストール"></a>
 </p>
 
@@ -196,7 +200,7 @@
 
 ### ゲームカタログ
 
-**[Quiver Launcher](https://quiverlauncher.com)** と **[RecompLauncher](https://recomplauncher.com)** は再コンパイル作品をインストールし、最新の状態に保ちます（IE Recomp は両方に申請中です）。ポータブルアーカイブをインストールし、`recomplauncher.json` を読み込み、カートリッジを求め、ゲームを一度構築してから起動します。この方法でインストールした IE Recomp は自分で更新することはなく、すべてをカタログのデータフォルダーに保存します。どのカタログが管理しているかは設定 › アップデートに表示されます。
+**[Quiver Launcher](https://quiverlauncher.com)** と **[RecompLauncher](https://recomplauncher.com)** は再コンパイル作品をインストールし、最新の状態に保ちます（IE Recomp は[RecompLauncher に掲載](https://recomplauncher.com/game/ie-recomp)されています。Quiver Launcher は審査中です）。ポータブルアーカイブをインストールし、`recomplauncher.json` を読み込み、カートリッジを求め、ゲームを一度構築してから起動します。この方法でインストールした IE Recomp は自分で更新することはなく、すべてをカタログのデータフォルダーに保存します。どのカタログが管理しているかは設定 › アップデートに表示されます。
 
 <details>
 <summary><b>カタログが使うコマンドライン</b></summary>
@@ -225,7 +229,7 @@ IE-Recomp --help
 
 *進み具合*：そのバージョンですでにプレイした割合（ストーリーとクリア後）。「テスト済み」は、残りが 100 % のバージョンと同じプログラムで、動くはずという意味です。動かない場合はお知らせください。
 
-**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません）。**macOS**: 🔜 今後。
+**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません）。**macOS** と **Android**: 🛠️ 準備中（まだ公開していません）。
 
 バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 

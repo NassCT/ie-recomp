@@ -22,6 +22,10 @@
   <img src="../../assets/badges/linux-appimage-beta-fr.svg" alt="Linux : AppImage, en bêta">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verifie-394eff.svg" alt="VirusTotal : chaque version vérifiée (liens dans les notes de version)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
+</p>
+
+<p align="center">
+  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
   <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Installer avec Decomp Buddy"></a>
 </p>
 
@@ -194,7 +198,7 @@ S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques
 
 ### Catalogues de jeux
 
-**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est en cours de soumission aux deux). Ils installent l'archive portable, lisent `recomplauncher.json`, demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
+**[Quiver Launcher](https://quiverlauncher.com)** et **[RecompLauncher](https://recomplauncher.com)** installent des recompilations et les tiennent à jour (IE Recomp est [sur RecompLauncher](https://recomplauncher.com/game/ie-recomp) ; Quiver Launcher l'examine). Ils installent l'archive portable, lisent `recomplauncher.json`, demandent ta cartouche, construisent le jeu une fois et le lancent. Installé de cette façon, IE Recomp ne se met jamais à jour lui-même et garde tout dans le dossier de données du catalogue ; Paramètres › Mises à jour indique quel catalogue le gère.
 
 <details>
 <summary><b>La ligne de commande des catalogues</b></summary>
@@ -223,7 +227,7 @@ IE-Recomp --help
 
 *Avancement* : la part du jeu déjà jouée sur cette version (histoire et après-jeu). « Testé » : le reste est le même programme qu'une version à 100 % et devrait marcher ; dites-nous si ce n'est pas le cas.
 
-**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs). **macOS** : 🔜 plus tard.
+**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs). **macOS** et **Android** : 🛠️ en préparation, pas encore publiés.
 
 Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/wWQhqh8KJU).
 

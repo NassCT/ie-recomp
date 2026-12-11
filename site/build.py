@@ -29,6 +29,7 @@ DOWNLOAD = REPO + "/releases/latest"
 ENGINE = "https://github.com/NassCT/ie-recomp-engine"
 DISCORD = "https://discord.gg/wWQhqh8KJU"
 DECOMPBUDDY = "https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"
+RECOMPLAUNCHER = "https://recomplauncher.com/game/ie-recomp"
 # Pictures already shown in the README (before/after comparisons and the launcher).
 PICTURES = ["logo.png", "compare-field-recomp.webp", "compare-match-recomp.webp", "launcher-home.webp"]
 
@@ -129,7 +130,7 @@ def structured_data(lang: str, t: dict, url: str, version: str) -> str:
             "name": "IE Recomp",
             "url": url,
             "logo": url + "media/logo.png",
-            "sameAs": [REPO, ENGINE, DISCORD, DECOMPBUDDY],
+            "sameAs": [REPO, ENGINE, DISCORD, DECOMPBUDDY, RECOMPLAUNCHER],
         },
         {
             "@type": ["SoftwareApplication", "VideoGame"],
@@ -232,7 +233,7 @@ def page(lang: str, url: str, version: str, google: str, bing: str) -> str:
 <img class="shot" src="{root}media/launcher-home.webp" width="1280" height="800" alt="IE Recomp launcher" loading="lazy"></section>
 <section id="how"><h2>{e(t['how_h'])}</h2><ol>{how}</ol><p class="note">{e(t['legal'])}</p>
 <a class="btn" href="{DOWNLOAD}">{e(t['download'])}</a>
-<a class="btn alt" href="{DECOMPBUDDY}">Decomp Buddy</a></section>
+<a class="btn alt" href="{RECOMPLAUNCHER}">RecompLauncher</a> <a class="btn alt" href="{DECOMPBUDDY}">Decomp Buddy</a></section>
 <section id="faq"><h2>{e(t['faq_h'])}</h2>{faq}</section>
 </main>
 <footer>{e(t['footer'])} · <a href="{REPO}">GitHub</a> · <a href="{ENGINE}">Engine</a> · <a href="{DISCORD}">Discord</a></footer>
