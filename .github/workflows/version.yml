@@ -276,9 +276,12 @@ jobs:
           gh release upload "launcher-v$V" IE-Recomp-*-Linux-x64.* "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
 
   macos:
-    # The launcher for Apple silicon (roadmap 2.7.c): built and tested at each push,
-    # kept as an artifact. It joins the release only when the repository variable
-    # MACOS_RELEASE is "true", once the game kit for macOS is published too.
+    # The launcher for macOS (roadmap 2.7.c): one universal app (Apple silicon and Intel, macOS 11
+    # or later) in a disk image, IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg, ad-hoc signed
+    # (src-tauri/tauri.macos.conf.json: no Apple Developer ID, so Gatekeeper asks once, docs/macos.md).
+    # Built and tested at each push and kept as an artifact (macOS runners are free on a public
+    # repository). It joins the release only when the repository variable MACOS_RELEASE is
+    # "true", once the game kit for macOS is published too (the engine's MACOS_KIT).
     # After the Linux job: both add their lines to the same checksums file.
     needs: [windows, linux]
     runs-on: macos-latest
@@ -293,6 +296,8 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -303,14 +308,21 @@ jobs:
       - name: Tests (Rust)
         run: cd src-tauri && cargo test --lib
 
-      - name: Build the launcher and its disk image
-        run: npx tauri build --bundles dmg
+      - name: Build the launcher and its disk image (universal)
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
 
       - name: The disk image
         run: |
           mkdir version
           V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
-          cp src-tauri/target/release/bundle/dmg/*.dmg "version/IE-Recomp-Launcher-$V-macOS.dmg"
+          N="IE-Recomp-Launcher-$V-macOS-universal.dmg"
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "version/$N"
+          # Both architectures, signed (ad hoc), opened by macOS 11.
+          app=$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)
+          exe="$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info" CFBundleExecutable)"
+          lipo "$exe" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict --verbose=2 "$app"
+          echo "$(lipo -archs "$exe"), minimum macOS $(defaults read "$PWD/$app/Contents/Info" LSMinimumSystemVersion)" >> "$GITHUB_STEP_SUMMARY"
           cd version && shasum -a 256 -- *.dmg
 
       - uses: actions/upload-artifact@v4
@@ -327,8 +339,8 @@ jobs:
           cd version
           N="IE-Recomp-Launcher-$V"
           gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern "$N-SHA256.txt"
-          shasum -a 256 "$N-macOS.dmg" >> "$N-SHA256.txt"
-          gh release upload "launcher-v$V" "$N-macOS.dmg" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
+          shasum -a 256 "$N-macOS-universal.dmg" >> "$N-SHA256.txt"
+          gh release upload "launcher-v$V" "$N-macOS-universal.dmg" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
 
   virustotal:
     # Each published file is sent to VirusTotal and its report linked at the end of the release

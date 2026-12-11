@@ -805,7 +805,8 @@
     "step": {
       "check": "Ricerca della versione…",
       "download": "Download…",
-      "install": "Installazione…"
+      "install": "Installazione…",
+      "open": "Apertura della nuova versione: trascina Inazuma Eleven Recomp su Applicazioni…"
     },
     "inThisVersion": "Novità · {{what}}",
     "noteSep": ": ",
@@ -1151,6 +1152,7 @@
       "noLauncherRelease": "Nessuna versione del launcher è ancora pubblicata",
       "noLauncherForSystem": "La versione {{version}} non ha un launcher per questo sistema",
       "installerFailed": "Il programma di installazione non si avvia: {{detail}}",
+      "openImageFailed": "L’immagine disco della nuova versione non si apre: {{detail}}",
       "replaceFailed": "Impossibile sostituire il launcher: {{detail}}",
       "placeFailed": "Impossibile mettere al suo posto il nuovo launcher: {{detail}}",
       "managed": "Questa copia è tenuta aggiornata dal launcher di giochi che l’ha installata",

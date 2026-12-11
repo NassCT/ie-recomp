@@ -8,7 +8,7 @@ The launcher uses [Tauri 2](https://tauri.app) (Rust) and React + TypeScript. Th
 
 The releases of this repository:
 - `launcher-vX.Y.Z`: `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Setup.exe` (the installer), `IE-Recomp-Launcher-X.Y.Z-Windows-x64-Portable.exe` (the launcher alone) and `IE-Recomp-Launcher-X.Y.Z-SHA256.txt`; launchers up to 0.1.27 looked for older names (`ie-recomp-setup.exe`, `ie-recomp-windows.exe`, `sha256sums.txt`) and must be downloaded again;
-- `game-vX.Y.Z`: the game kit for Windows and Linux, and `sha256sums.txt`.
+- `game-vX.Y.Z`: the game kit for Windows and Linux (and macOS once `MACOS_KIT` is on, see below), and `sha256sums.txt`.
 
 To publish the launcher, change the version in `src-tauri/Cargo.toml` (the only source of the number) and push to `main`: `.github/workflows/version.yml` builds the installer on GitHub and publishes it if that version does not exist yet.
 
@@ -163,13 +163,26 @@ RECOMPLAUNCHER=1 ./ie-recomp --play --data /tmp/ie/recompdata --game=ie2firestor
 
 Then try the release in the catalogs themselves before submitting: RecompLauncher, Settings › Developers › Developer tools › "Add a build"; Quiver Launcher, "From a git repository". The catalog icon is `packaging/icon-512.png` (the launcher's own icon, 512×512).
 
+## macOS (roadmap 2.7.c, not published yet)
+
+The macOS launcher is built at each push by the `macos` job of `.github/workflows/version.yml` (free: this repository is public) and kept in the run's artifacts as `IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg`. It joins a release only when the repository variable `MACOS_RELEASE` is `true`, which waits for the engine's macOS kit (`ie-recomp-kit-X.Y.Z-macos.zip`, variable `MACOS_KIT` of the engine's public repository) and a first try on a real Mac.
+
+- **One universal app** (Apple silicon and Intel, macOS 11 or later): `npx tauri build --target universal-apple-darwin --bundles app,dmg`, with both Rust targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`). `src-tauri/tauri.macos.conf.json` adds the macOS settings to `tauri.conf.json` (Tauri merges it on macOS only): the `app` and `dmg` bundles, `minimumSystemVersion` 11.0 and an **ad hoc** signature (`signingIdentity: "-"`). Without an Apple Developer ID (99 $ a year) the app is not notarized: Gatekeeper asks once, at the first launch (player guide, « On a Mac »). Without any signature, Apple silicon would call the app « damaged ».
+- **The game is compiled on the player's Mac** with Apple's `c++` from the Command Line Tools (prepare.rs: `c++ --version` first; without the tools, macOS opens its install window by itself and the launcher shows `prepare.compilerMissing`, which names `xcode-select --install`). The kit's SDL3 (`libSDL3.0.dylib`) is copied next to the game, found through `-rpath @executable_path`; no `-no-pie` (Apple silicon only runs position-independent programs, so a savestate lasts as long as the game runs).
+- **Updates**: the kit updates as elsewhere. The launcher cannot replace a running app: the update downloads the new `.dmg` (checked against the release's SHA-256), opens it in the Finder (`open`), and closes; the player drags the app onto Applications (updates.rs, `Placed::DiskImage`).
+- **Folders**: `~/Library/Application Support/IE Recomp` (data and local folder), `~/Pictures/IE Recomp` (screenshots). WKWebView has no per-window data folder: the development launcher shares the web view's local storage (language, music, gamepad) with an installed one on the same Mac.
+- **Music**: the launcher's music is WAV played by WKWebView through Tauri's asset protocol (no GStreamer, unlike the Linux AppImage). **Discord**: the socket `discord-ipc-N` is looked for in every candidate folder, `TMPDIR` (macOS's per-user folder) included.
+- **What only a Mac can check**: Gatekeeper's first launch, the music, the gamepad in the web view, the compile with the Command Line Tools, the game's window, sound and controllers (SDL3), Discord's presence.
+
+To check the macOS code from Linux without a Mac: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, then `cargo check --target aarch64-apple-darwin --all-targets` in `src-tauri` (a crate compiles a small Objective-C file in its build script: point `CC_aarch64_apple_darwin` and `AR_aarch64_apple_darwin` at a stand-in that writes empty files, as only the Rust code is checked).
+
 ## Check
 
 ```bash
 npm test              # translations + TypeScript types
 cd src-tauri && cargo test --lib   # saves, preparation, updates (files made by the tests)
 npm run build         # production interface (dist/)
-npm run tauri build   # full application and its installer (NSIS on Windows)
+npm run tauri build   # full application and its installer (NSIS on Windows, .app and .dmg on macOS)
 ```
 
 ## Layout

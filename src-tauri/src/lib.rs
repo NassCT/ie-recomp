@@ -880,6 +880,11 @@ fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
             match placed {
                 // The installer waits for the launcher to close, then restarts it.
                 Some(updates::Placed::Installer) => app.exit(0),
+                // macOS: the new disk image is open; the player puts the new app in place.
+                Some(updates::Placed::DiskImage) => {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    app.exit(0)
+                }
                 _ => app.restart(),
             }
         }

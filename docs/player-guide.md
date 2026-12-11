@@ -105,6 +105,21 @@ The Editor tab changes the players (names, nickname in the player search, positi
 
 Settings › Launcher chooses what the launcher does when the game starts: stay open, minimise (it comes back when the game closes) or close. It also turns off the automatic look for updates (the launcher then only looks when you ask, in News or Settings › Updates). "Prepare the game again" rebuilds the prepared game from your cartridge copy, as the first time, if the game misbehaves: saves, mods and settings stay as they are. Settings › Credits lists the projects IE Recomp is built on and their licences.
 
+## On a Mac
+
+> The macOS version is being prepared: what follows applies once it is published.
+
+The launcher runs on Apple silicon (M1 and later) and Intel Macs, with macOS 11 (Big Sur) or later.
+
+1. **Install**: open `IE-Recomp-Launcher-X.Y.Z-macOS-universal.dmg` (releases page), then drag **Inazuma Eleven Recomp** onto the **Applications** folder.
+2. **First launch**: the app is not signed by Apple, so macOS blocks it the first time (« Apple could not verify… »). Click **Done**, open **System Settings › Privacy & Security**, scroll to the message about Inazuma Eleven Recomp and click **Open Anyway**, then confirm with your password. On macOS 14 and earlier, right-clicking the app, then **Open**, also works. After that it opens normally.
+3. **Apple's compiler**: the game is prepared on your Mac with Apple's « Command Line Tools » (free, about 1 GB). If they are missing, macOS opens a window to install them: click **Install**, wait until it ends, then « Try again » in the launcher. You can also install them beforehand: in Terminal, type `xcode-select --install`.
+4. **Updates**: the game updates as everywhere else. For the launcher, « Update » downloads the new disk image and opens it: drag the app onto Applications and replace the old one.
+
+If macOS says the app « is damaged », it is the same block: in Terminal, `xattr -dr com.apple.quarantine "/Applications/Inazuma Eleven Recomp.app"`, then open it again.
+
+Your saves and settings are in `~/Library/Application Support/IE Recomp`, the screenshots in `Pictures/IE Recomp`. On a Mac, a savestate only lasts while the game runs: save in the game before quitting.
+
 ## Troubleshooting
 
 | Problem | What to do |

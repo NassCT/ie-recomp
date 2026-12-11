@@ -788,7 +788,8 @@
     "step": {
       "check": "バージョンを確認中…",
       "download": "ダウンロード中…",
-      "install": "インストール中…"
+      "install": "インストール中…",
+      "open": "新しいバージョンを開いています: Inazuma Eleven Recomp を「アプリケーション」にドラッグしてください…"
     },
     "inThisVersion": "新機能 · {{what}}",
     "noteSep": ": ",
@@ -1129,6 +1130,7 @@
       "noLauncherRelease": "ランチャーのバージョンはまだ公開されていません",
       "noLauncherForSystem": "バージョン {{version}} にはこのシステム用のランチャーがありません",
       "installerFailed": "インストーラーが起動しません: {{detail}}",
+      "openImageFailed": "新しいバージョンのディスクイメージを開けません: {{detail}}",
       "replaceFailed": "ランチャーを置き換えられません: {{detail}}",
       "placeFailed": "新しいランチャーを配置できませんでした: {{detail}}",
       "managed": "このコピーは、インストールしたゲームランチャーが最新の状態に保ちます",

@@ -14,8 +14,14 @@
 //!   is renamed, then erased at the next launch). Up to 0.1.27 they were `ie-recomp-setup.exe`
 //!   and `ie-recomp-<system>.exe`: both names are still recognised.
 //!
+//! - On macOS, the launcher is an app in a disk image, `IE-Recomp-Launcher-<version>-macOS-universal.dmg`
+//!   (Apple silicon and Intel): a running app cannot replace itself in place, so the update
+//!   downloads the new disk image, checks it, opens it in the Finder and closes the launcher; the
+//!   player drags the new app onto the Applications folder, as at the first install.
+//!
 //! The **portable** copies never update themselves (`portable`): the single file, and the game
-//! catalogs' archive run outside a catalog. Only the installed copy (the Windows installer) does.
+//! catalogs' archive run outside a catalog. Only the installed copy (the Windows installer, the
+//! macOS app) does.
 //!
 //! Each release also publishes its checksums (`IE-Recomp-Launcher-<version>-SHA256.txt`, or
 //! `sha256sums.txt` for the kit and older releases): every downloaded file is checked before use.
@@ -178,19 +184,29 @@ impl Release {
 
     pub fn kit_asset(&self) -> Option<&Asset> {
         let new = format!("-{OS_NAME}-x64.zip");
-        self.asset(|n| n.starts_with(KIT_PREFIX) && n.ends_with(&new))
+        // A macOS kit is universal (Apple silicon and Intel).
+        let universal = cfg!(target_os = "macos").then(|| self.asset(|n| n.starts_with(KIT_PREFIX) && n.ends_with("-macOS-universal.zip"))).flatten();
+        universal
+            .or_else(|| self.asset(|n| n.starts_with(KIT_PREFIX) && n.ends_with(&new)))
             .or_else(|| self.asset(|n| n.starts_with("ie-recomp-kit-") && n.ends_with(&format!("-{OS}.zip"))))
     }
 
-    /// None on macOS: the launcher there is an app bundle, updated by downloading the new disk image.
+    /// The file that replaces this launcher: on macOS, the disk image (`…-macOS-universal.dmg`,
+    /// or any `…-macOS…dmg`), opened for the player (`update_launcher`).
     pub fn launcher_asset(&self) -> Option<&Asset> {
         if cfg!(target_os = "macos") {
-            return None;
+            return self.disk_image();
         }
         let ext = if cfg!(windows) { ".exe" } else { "" };
         let new = format!("-{OS_NAME}-x64-Portable{ext}");
         self.asset(|n| n.starts_with(LAUNCHER_PREFIX) && n.ends_with(&new))
             .or_else(|| self.asset(|n| n == format!("ie-recomp-{OS}{ext}")))
+    }
+
+    /// The macOS disk image of a launcher release.
+    fn disk_image(&self) -> Option<&Asset> {
+        self.asset(|n| n.starts_with(LAUNCHER_PREFIX) && n.ends_with("-macOS-universal.dmg"))
+            .or_else(|| self.asset(|n| n.starts_with(LAUNCHER_PREFIX) && n.contains("-macOS") && n.ends_with(".dmg")))
     }
 
     /// The Windows installer (NSIS), published next to the single file since 0.1.1.
@@ -544,6 +560,9 @@ pub enum Placed {
     /// The installer is running (progress bar, no questions): the launcher must close, the
     /// installer restarts it at the end.
     Installer,
+    /// macOS: the new disk image is open in the Finder; the launcher must close so that the
+    /// player can drag the new app onto the Applications folder, over the old one.
+    DiskImage,
 }
 
 /// Updates the launcher to the latest version; returns its version and how it was put in place.
@@ -569,6 +588,13 @@ pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, 
         return Ok((version, Placed::Installer));
     }
     let asset = rel.launcher_asset().ok_or_else(|| fail("updates.noLauncherForSystem").with("version", &rel.tag_name))?.clone();
+    if cfg!(target_os = "macos") {
+        let image = downloads.join(&asset.name);
+        fetch_checked(&rel, &asset, &image, &mut |p| report(Step { step: "download", progress: p }))?;
+        report(Step { step: "open", progress: -1.0 });
+        std::process::Command::new("open").arg(&image).status().map_err(|e| fail("updates.openImageFailed").detail(e))?;
+        return Ok((version, Placed::DiskImage));
+    }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = downloads.join(&asset.name);
     fetch_checked(&rel, &asset, &new, &mut |p| report(Step { step: "download", progress: p }))?;
@@ -663,7 +689,7 @@ mod tests {
             "sha256sums.txt", "ie-recomp-windows.exe", SETUP,
         ]);
         assert_eq!(new.sums_asset().unwrap().name, "IE-Recomp-Launcher-0.1.28-SHA256.txt");
-        let want = if cfg!(windows) { Some("IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe") } else if cfg!(target_os = "macos") { None } else { Some("IE-Recomp-Launcher-0.1.28-Linux-x64-Portable") };
+        let want = if cfg!(windows) { Some("IE-Recomp-Launcher-0.1.28-Windows-x64-Portable.exe") } else if cfg!(target_os = "macos") { Some("IE-Recomp-Launcher-0.1.28-macOS.dmg") } else { Some("IE-Recomp-Launcher-0.1.28-Linux-x64-Portable") };
         assert_eq!(new.launcher_asset().map(|a| a.name.as_str()), want);
         if cfg!(windows) {
             assert_eq!(new.setup_asset().unwrap().name, "IE-Recomp-Launcher-0.1.28-Windows-x64-Setup.exe");
@@ -674,6 +700,13 @@ mod tests {
         let kit2 = release("game-v0.3.0", &["IE-Recomp-Game-Kit-0.3.0-SHA256.txt", "IE-Recomp-Game-Kit-0.3.0-Windows-x64.zip", "IE-Recomp-Game-Kit-0.3.0-Linux-x64.zip", "IE-Recomp-Game-Kit-0.3.0-macOS-x64.zip"]);
         assert_eq!(kit2.kit_asset().unwrap().name, format!("IE-Recomp-Game-Kit-0.3.0-{OS_NAME}-x64.zip"));
         assert_eq!(kit2.sums_asset().unwrap().name, "IE-Recomp-Game-Kit-0.3.0-SHA256.txt");
+        // macOS: the universal disk image and kit (any system can read the names).
+        let mac = release("launcher-v0.1.40", &["IE-Recomp-Launcher-0.1.40-macOS.dmg", "IE-Recomp-Launcher-0.1.40-macOS-universal.dmg"]);
+        assert_eq!(mac.disk_image().unwrap().name, "IE-Recomp-Launcher-0.1.40-macOS-universal.dmg");
+        assert!(release("launcher-v0.1.40", &["IE-Recomp-Launcher-0.1.40-Linux-x64.AppImage"]).disk_image().is_none());
+        let kit3 = release("game-v0.4.0", &["IE-Recomp-Game-Kit-0.4.0-macOS-universal.zip", "IE-Recomp-Game-Kit-0.4.0-Linux-x64.zip"]);
+        let want = if cfg!(windows) { None } else if cfg!(target_os = "macos") { Some("IE-Recomp-Game-Kit-0.4.0-macOS-universal.zip") } else { Some("IE-Recomp-Game-Kit-0.4.0-Linux-x64.zip") };
+        assert_eq!(kit3.kit_asset().map(|a| a.name.as_str()), want);
         // Every version of a series, most recent first, for the notes of past versions.
         let tags: Vec<String> = history_of(&list, Kind::Launcher).into_iter().map(|r| r.tag_name).collect();
         assert_eq!(tags, ["launcher-v0.1.10", "launcher-v0.1.9"]);
