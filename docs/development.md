@@ -96,6 +96,8 @@ Both catalogs install a **portable archive** from the public releases and read `
 python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.request.urlopen('https://recomplauncher.com/schema/recomplauncher.json')); jsonschema.validate(json.load(open('recomplauncher.json')), s); print('ok')"
 ```
 
+**Catalog art**: the cover (600×900), header (920×430) and background (1920×620) images are in `packaging/catalog/`, made from the launcher's own icon and Fire/Ice backgrounds only.
+
 **The archives** (`.github/workflows/version.yml`, `scripts/catalog-package.sh`), in each `launcher-vX.Y.Z` release beside the installer and the single file, which older launchers still update from:
 
 | File | Contents |
