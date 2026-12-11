@@ -32,7 +32,6 @@
 まず 3D 解像度を下げてください（ゲームのポーズメニュー、画面）。標準は ×2 で、×4 以上はマルチコアのプロセッサーが必要です。
 
 ### Linux や macOS で動きますか？
-Linux: ゲームキットは対応済みで、ランチャーはソースからビルドできます。macOS: 今後対応予定です。
-Linux: はい、ベータ版です（リリースページの AppImage または tar.xz。システムの C++ コンパイラーを使います）。[Linux 版](player-guide.ja.md#linux-版)を参照してください。macOS: 準備中（まだ公開していません）。Android: 今のところ公開版はありません。
+はい、どちらもテスト済みです。Linux: リリースページの AppImage または tar.xz（システムの C++ コンパイラーを使います。Fedora でテスト済み）。[Linux 版](player-guide.ja.md#linux-版)を参照してください。macOS: リリースページの .dmg（macOS 11 以降）。Apple シリコンでテスト済みで、Intel の Mac でも動くはずです。[Mac 版](player-guide.ja.md#mac-版)を参照してください。Android: 今のところ公開版はありません。
 ### バグはどう報告すればいいですか？
 [Issue を作成](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で質問してください。含める内容は[貢献ガイド](../CONTRIBUTING.md#report-a-bug)（英語）を参照してください。

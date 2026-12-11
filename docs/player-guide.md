@@ -107,7 +107,7 @@ Settings › Launcher chooses what the launcher does when the game starts: stay 
 
 ## On Linux
 
-> Linux builds are a beta: few players have tried them yet.
+> Tested on Fedora (KDE).
 
 The launcher runs on 64-bit PCs (x86-64). It is built on Ubuntu 22.04, so it also runs on older systems and on the Steam Deck (SteamOS).
 
@@ -122,7 +122,7 @@ Your saves, settings, mods and logs, the cartridge copy and the prepared game ar
 
 ## On a Mac
 
-> The macOS version is being prepared: what follows applies once it is published.
+> Tested on a MacBook Air M1 (Apple silicon). Intel Macs have not been tried yet, but should work.
 
 The launcher runs on Apple silicon (M1 and later) and Intel Macs, with macOS 11 (Big Sur) or later.
 

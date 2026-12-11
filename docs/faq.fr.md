@@ -30,7 +30,6 @@ L'installateur n'est pas encore signé. Clique sur « Informations complémentai
 Baisse d'abord la résolution 3D (menu pause du jeu, Affichage) : ×2 par défaut ; ×4 et plus demandent un processeur à plusieurs cœurs.
 
 ### Ça marche sur Linux ou macOS ?
-Linux : le kit du jeu est prêt, et le launcher se construit depuis les sources. macOS : plus tard.
-Linux : oui, en bêta (AppImage ou tar.xz sur la page des versions, avec le compilateur C++ du système) : voir [Sur Linux](player-guide.fr.md#sur-linux). macOS : en préparation, pas encore publié. Android : pas de version publique pour l'instant.
+Oui, les deux sont testés. Linux : AppImage ou tar.xz sur la page des versions, avec le compilateur C++ du système (testé sur Fedora) : voir [Sur Linux](player-guide.fr.md#sur-linux). macOS : le .dmg sur la page des versions (macOS 11 ou plus récent), testé sur Apple silicon ; les Mac Intel devraient marcher aussi : voir [Sur Mac](player-guide.fr.md#sur-mac). Android : pas de version publique pour l'instant.
 ### Comment signaler un bug ?
 [Ouvre un ticket](https://github.com/NassCT/ie-recomp/issues/new) ou demande sur [Discord](https://discord.gg/wWQhqh8KJU). Voir [Contribuer](../CONTRIBUTING.md#report-a-bug) pour ce qu'il faut indiquer.

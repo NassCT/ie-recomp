@@ -107,7 +107,7 @@ Paramètres › Launcher choisit ce que fait le launcher quand le jeu démarre :
 
 ## Sur Linux
 
-> Les versions Linux sont en bêta : peu de joueurs les ont encore essayées.
+> Testé sur Fedora (KDE).
 
 Le launcher marche sur les PC 64 bits (x86-64). Il est construit sur Ubuntu 22.04, donc il marche aussi sur des systèmes plus anciens et sur le Steam Deck (SteamOS).
 
@@ -122,7 +122,7 @@ Tes sauvegardes, réglages, mods et journaux, la copie de la cartouche et le jeu
 
 ## Sur Mac
 
-> La version macOS est en préparation : ce qui suit vaudra dès sa publication.
+> Testé sur un MacBook Air M1 (Apple silicon). Les Mac Intel n'ont pas encore été essayés, mais devraient marcher.
 
 Le launcher marche sur les Mac Apple silicon (M1 et suivants) et Intel, avec macOS 11 (Big Sur) ou plus récent.
 

@@ -14,12 +14,13 @@
 <h1 align="center">Inazuma Eleven Recomp</h1>
 
 <h3 align="center">Inazuma Eleven, native on PC.</h3>
-<p align="center">Play <b>Inazuma Eleven 2 Firestorm and Blizzard</b> and <b>Inazuma Eleven</b> natively on PC (Windows, Linux): the Nintendo DS games rebuilt from your own cartridge, in HD, widescreen and 60 fps, with mods. An unofficial, free and open-source native port (a static recompilation, not an emulator).</p>
+<p align="center">Play <b>Inazuma Eleven 2 Firestorm and Blizzard</b> and <b>Inazuma Eleven</b> natively on PC (Windows, Linux, macOS): the Nintendo DS games rebuilt from your own cartridge, in HD, widescreen and 60 fps, with mods. An unofficial, free and open-source native port (a static recompilation, not an emulator).</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/download.svg" alt="Download IE Recomp"></a>
   <img src="assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 and 11">
-  <img src="assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, beta">
+  <img src="assets/badges/linux-tested.svg" alt="Linux: AppImage, tested">
+  <img src="assets/badges/macos-tested.svg" alt="macOS: tested on Apple silicon">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="assets/badges/virustotal-checked-394eff.svg" alt="VirusTotal: every release checked (links in the release notes)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="assets/badges/discord-join-5865f2.svg" alt="Join the Discord server"></a>
 </p>
@@ -129,7 +130,7 @@
 
 The French, European and Italian cartridges are playable; the Japanese one is recognised, not supported yet. Each region is its own version, with its own saves, settings and mods: the **Game** menu at the top switches between them.
 
-1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads); on Linux, the AppImage: see [On Linux](docs/player-guide.md#on-linux)).
+1. **Get the launcher** from the [releases page](https://github.com/NassCT/ie-recomp/releases/latest): most players want the installer, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([other files](#downloads); on Linux, the AppImage: see [On Linux](docs/player-guide.md#on-linux); on a Mac, the .dmg: see [On Mac](docs/player-guide.md#on-a-mac)).
 2. **Start it.** Windows may say "Windows protected your PC", because the file is not signed: click "More info", then "Run anyway".
 3. **Give your cartridge**: drag the `.nds` file onto the window. The launcher checks it, copies it into its own folder and builds the game for your PC. The first time takes a few minutes (on Windows it downloads the compiler once, about 190 MB).
 4. **Play**: "New game", "Continue", or import a save (`.sav`) from your DS or an emulator.
@@ -176,7 +177,7 @@ In the game, the pause menu (Esc) sets the picture, the screen layout, the sound
 
 ## Downloads
 
-Every release on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) has a Windows installer (recommended: it **updates itself** in one click), portable Windows files and Linux builds. Every file the launcher downloads is checked against the release's SHA-256 checksums. Each release's notes end with the VirusTotal report of every file; how the Windows files are signed: [Code signing policy](#code-signing-policy).
+Every release on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest) has a Windows installer (recommended: it **updates itself** in one click), portable Windows files, Linux builds and a macOS app. Every file the launcher downloads is checked against the release's SHA-256 checksums. Each release's notes end with the VirusTotal report of every file; how the Windows files are signed: [Code signing policy](#code-signing-policy).
 
 <details>
 <summary><b>Which file</b></summary>
@@ -188,6 +189,7 @@ Every release on the [releases page](https://github.com/NassCT/ie-recomp/release
 | `IE-Recomp-<version>-Windows-x64.zip` | Portable archive: `IE-Recomp.exe`, the game kit (`sdk/`) and `recomplauncher.json`; unzip anywhere | No auto-update (updated by the game catalogs) |
 | `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | No auto-update (updated by the game catalogs) |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | The same as a folder: start `AppRun` | No auto-update |
+| `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon and Intel, macOS 11 or later): drag the app into Applications | No auto-update: download the new version from the releases page |
 | `IE-Recomp-Launcher-<version>-SHA256.txt` | The checksums of the files above | |
 
 **Portable copies never update themselves** and do not even look for new versions (Settings › Updates says so, with a button to the releases page). A copy counts as portable when its file name contains `-Portable`, when a file named `portable` (or `portable.txt`) sits beside it, when it is one of the archives above (`recomplauncher.json` or `sdk/` beside it), or, on Windows, when it was not installed by the installer (no `uninstall.exe` beside it). The installer's automatic check can be turned off in Settings › Launcher.
@@ -227,7 +229,7 @@ IE-Recomp --help
 
 *Progress*: how much of the game has been played on that version (story and post-game). « Tested »: checked with a save from another region (walk, menus, save, match); the rest is the same program as a 100 % version. With a save from another region, the current objective stays in the save's language until the next one.
 
-**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: 🧪 AppImage and archive (not tried by many players yet; [On Linux](docs/player-guide.md#on-linux)). **macOS**: 🛠️ in preparation, not released yet. **Android**: no public version for now.
+**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: ✅ AppImage and archive, tested (Fedora; [On Linux](docs/player-guide.md#on-linux)). **macOS**: ✅ universal app (macOS 11 or later), tested on Apple silicon; Intel Macs should work ([On Mac](docs/player-guide.md#on-a-mac)). **Android**: no public version for now.
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/wWQhqh8KJU).
 

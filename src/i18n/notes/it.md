@@ -7,7 +7,8 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 ### Aggiunte
 - **Nomi delle tecniche in HD**: con un font HD scelto nella mod del testo HD, il nome mostrato sopra l'animazione 3D di una tecnica in partita è disegnato nitido alla risoluzione della 3D, come il resto del testo.
 - **Impostazioni del gioco su RecompLauncher e Quiver**: la pagina del gioco in questi cataloghi mostra ora le sue impostazioni più utili.
-- **macOS, in prova**: un primo launcher per Mac (Apple silicon e Intel, macOS 11 o successivo). Pochi giocatori l'hanno provato; la guida del giocatore spiega il primo avvio.
+- **macOS**: un launcher per Mac (macOS 11 o successivo), testato su Apple silicon; anche i Mac Intel dovrebbero funzionare. La guida del giocatore spiega il primo avvio.
+- **Linux testato**: i file Linux non sono più in beta: testati su Fedora.
 - **Guida Linux**: la guida del giocatore ha una parte Linux: quale file scaricare, come avviarlo e il compilatore da installare.
 - **Risoluzione 3D automatica**: una nuova scelta « Auto » alza o abbassa la risoluzione della 3D in base a quello che il tuo PC regge senza rallentare. ×2 resta l'impostazione predefinita.
 

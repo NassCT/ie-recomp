@@ -9,7 +9,8 @@ Translations: one file per language next to this one (fr.md…), same versions a
 ### Added
 - **Technique names in HD**: with an HD font chosen in the « HD text » mod, the name shown over a technique's 3D animation in a match is drawn sharp at the 3D resolution, like the rest of the text.
 - **Game settings on RecompLauncher and Quiver**: the game's page in these catalogs now shows its most useful settings.
-- **macOS, to try**: a first launcher for Mac (Apple silicon and Intel, macOS 11 or later). It has not been tried by many players yet; the player guide explains the first launch.
+- **macOS**: a launcher for Mac (macOS 11 or later), tested on Apple silicon; Intel Macs should work too. The player guide explains the first launch.
+- **Linux tested**: the Linux files are no longer a beta: tested on Fedora.
 - **Linux guide**: the player guide has a Linux part: which file to download, how to start it and the compiler to install.
 - **Automatic 3D resolution**: a new « Auto » choice raises or lowers the 3D resolution to what your PC can keep smooth. ×2 stays the default.
 

@@ -19,7 +19,8 @@
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="Scarica IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 e 11">
-  <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux: AppImage, in beta">
+  <img src="../../assets/badges/linux-tested.svg" alt="Linux: AppImage, testato">
+  <img src="../../assets/badges/macos-tested.svg" alt="macOS: testato su Apple silicon">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verificato-394eff.svg" alt="VirusTotal: ogni versione verificata (link nelle note di versione)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Unisciti al server Discord"></a>
 </p>
@@ -131,7 +132,7 @@
 
 Le cartucce francesi, europee e italiana sono giocabili; quella giapponese è riconosciuta, non ancora supportata. Ogni regione è una versione a sé, con i propri salvataggi, impostazioni e mod: il menu **Gioco** in alto passa dall'una all'altra.
 
-1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download); su Linux, l’AppImage: vedi [Su Linux](../player-guide.it.md#su-linux)).
+1. **Scarica il launcher** dalla [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest): alla maggior parte dei giocatori serve il programma di installazione, `IE-Recomp-Launcher-<versione>-Windows-x64-Setup.exe` ([gli altri file](#download); su Linux, l’AppImage: vedi [Su Linux](../player-guide.it.md#su-linux); su Mac, il .dmg: vedi [Su Mac](../player-guide.it.md#su-mac)).
 2. **Avvialo.** Windows può dire «PC protetto da Windows», perché il file non è firmato: fai clic su «Ulteriori informazioni», poi «Esegui comunque».
 3. **Dai la tua cartuccia**: trascina il file `.nds` sulla finestra. Il launcher la controlla, la copia nella sua cartella e costruisce il gioco per il tuo PC. La prima volta richiede qualche minuto (su Windows scarica una volta il compilatore, circa 190 MB).
 4. **Gioca**: «Nuova partita», «Continua», oppure importa un salvataggio (`.sav`) dal tuo DS o da un emulatore.
@@ -178,7 +179,7 @@ Nel gioco, il menu di pausa (Esc) imposta l’immagine, la disposizione degli sc
 
 ## Download
 
-Ogni versione nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest) ha un programma di installazione per Windows (consigliato: **si aggiorna da solo** con un clic), file portatili per Windows e versioni per Linux. Ogni file che il launcher scarica è controllato con i checksum SHA-256 della versione.
+Ogni versione nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest) ha un programma di installazione per Windows (consigliato: **si aggiorna da solo** con un clic), file portatili per Windows, versioni per Linux e un’app per macOS. Ogni file che il launcher scarica è controllato con i checksum SHA-256 della versione.
 
 <details>
 <summary><b>Quale file</b></summary>
@@ -190,6 +191,7 @@ Ogni versione nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/
 | `IE-Recomp-<versione>-Windows-x64.zip` | Archivio portatile: `IE-Recomp.exe`, il kit di gioco (`sdk/`) e `recomplauncher.json`; da estrarre dove vuoi | Nessun aggiornamento automatico (aggiornato dai cataloghi di giochi) |
 | `IE-Recomp-<versione>-Linux-x64.AppImage` | Linux, portatile, con il kit di gioco dentro | Nessun aggiornamento automatico (aggiornato dai cataloghi di giochi) |
 | `IE-Recomp-<versione>-Linux-x64.tar.xz` | Lo stesso, come cartella: avvia `AppRun` | Nessun aggiornamento automatico |
+| `IE-Recomp-Launcher-<versione>-macOS-universal.dmg` | macOS (Apple silicon e Intel, macOS 11 o successivo): trascina l’app in Applicazioni | Nessun aggiornamento automatico: scarica la nuova versione dalla pagina delle versioni |
 | `IE-Recomp-Launcher-<versione>-SHA256.txt` | I checksum dei file qui sopra | |
 
 **Le copie portatili non si aggiornano mai da sole** e non cercano nemmeno nuove versioni (Impostazioni › Aggiornamenti lo indica, con un pulsante verso la pagina delle versioni). Una copia è portatile quando il suo nome contiene `-Portable`, quando accanto c’è un file chiamato `portable` (o `portable.txt`), quando è uno degli archivi qui sopra (`recomplauncher.json` o `sdk/` accanto), oppure, su Windows, quando non è stata installata dal programma di installazione (nessun `uninstall.exe` accanto). La verifica automatica del programma di installazione si disattiva in Impostazioni › Launcher.
@@ -229,7 +231,7 @@ IE-Recomp --help
 
 *Avanzamento*: la parte del gioco già giocata su quella versione (storia e post-gioco). « Testato »: verificato con un salvataggio di un’altra regione (giro, menu, salvataggio, partita); il resto è lo stesso programma di una versione al 100 %. Con un salvataggio di un’altra regione, l’obiettivo in corso resta nella lingua del salvataggio fino al successivo.
 
-**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: 🧪 AppImage e archivio (ancora poco provati dai giocatori; [Su Linux](../player-guide.it.md#su-linux)). **macOS**: 🛠️ in preparazione, non ancora pubblicato. **Android**: nessuna versione pubblica per ora.
+**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: ✅ AppImage e archivio, testati (Fedora; [Su Linux](../player-guide.it.md#su-linux)). **macOS**: ✅ app universale (macOS 11 o successivo), testata su Apple silicon; i Mac Intel dovrebbero funzionare ([Su Mac](../player-guide.it.md#su-mac)). **Android**: nessuna versione pubblica per ora.
 
 Hai trovato un bug? [Segnalalo](https://github.com/NassCT/ie-recomp/issues/new) con quello che stavi facendo e, se puoi, uno screenshot, oppure parlane su [Discord](https://discord.gg/wWQhqh8KJU).
 

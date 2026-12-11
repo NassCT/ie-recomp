@@ -109,7 +109,7 @@ Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: res
 
 ## Su Linux
 
-> Le versioni Linux sono in beta: pochi giocatori le hanno già provate.
+> Testato su Fedora (KDE).
 
 Il launcher funziona sui PC a 64 bit (x86-64). È costruito su Ubuntu 22.04, quindi funziona anche su sistemi più vecchi e sullo Steam Deck (SteamOS).
 
@@ -124,7 +124,7 @@ Salvataggi, impostazioni, mod e log, la copia della cartuccia e il gioco prepara
 
 ## Su Mac
 
-> La versione macOS è in preparazione: quanto segue varrà dalla sua pubblicazione.
+> Testato su un MacBook Air M1 (Apple silicon). I Mac Intel non sono ancora stati provati, ma dovrebbero funzionare.
 
 Il launcher funziona sui Mac Apple silicon (M1 e successivi) e Intel, con macOS 11 (Big Sur) o più recente.
 

@@ -14,12 +14,13 @@
 <h1 align="center">Inazuma Eleven Recomp</h1>
 
 <h3 align="center">Inazuma Eleven, en natif sur PC.</h3>
-<p align="center">Joue à <b>Inazuma Eleven 2 Tempête de Feu et Tempête de Glace</b> et à <b>Inazuma Eleven</b> en natif sur PC (Windows, Linux) : les jeux Nintendo DS reconstruits depuis ta propre cartouche, en HD, en écran large et en 60 fps, avec des mods. Un portage natif non officiel, gratuit et open source (une recompilation statique, pas un émulateur).</p>
+<p align="center">Joue à <b>Inazuma Eleven 2 Tempête de Feu et Tempête de Glace</b> et à <b>Inazuma Eleven</b> en natif sur PC (Windows, Linux, macOS) : les jeux Nintendo DS reconstruits depuis ta propre cartouche, en HD, en écran large et en 60 fps, avec des mods. Un portage natif non officiel, gratuit et open source (une recompilation statique, pas un émulateur).</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/telecharger.svg" alt="Télécharger IE Recomp"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 et 11">
-  <img src="../../assets/badges/linux-appimage-beta-fr.svg" alt="Linux : AppImage, en bêta">
+  <img src="../../assets/badges/linux-teste-fr.svg" alt="Linux : AppImage, testé">
+  <img src="../../assets/badges/macos-teste-fr.svg" alt="macOS : testé sur Apple silicon">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-verifie-394eff.svg" alt="VirusTotal : chaque version vérifiée (liens dans les notes de version)"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-rejoindre-5865f2.svg" alt="Rejoindre le serveur Discord"></a>
 </p>
@@ -129,7 +130,7 @@
 
 Les cartouches françaises, européennes et italienne sont jouables ; la japonaise est reconnue, pas encore prise en charge. Chaque région est une version à part, avec ses propres sauvegardes, réglages et mods : le menu **Jeu** en haut passe de l'une à l'autre.
 
-1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) : la plupart des joueurs prennent l'installateur, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([les autres fichiers](#téléchargements) ; sous Linux, l'AppImage : voir [Sur Linux](../player-guide.fr.md#sur-linux)).
+1. **Récupère le launcher** sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) : la plupart des joueurs prennent l'installateur, `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` ([les autres fichiers](#téléchargements) ; sous Linux, l'AppImage : voir [Sur Linux](../player-guide.fr.md#sur-linux) ; sur Mac, le .dmg : voir [Sur Mac](../player-guide.fr.md#sur-mac)).
 2. **Lance-le.** Windows peut afficher « Windows a protégé votre ordinateur », parce que le fichier n'est pas signé : clique sur « Informations complémentaires », puis « Exécuter quand même ».
 3. **Donne ta cartouche** : glisse le fichier `.nds` sur la fenêtre. Le launcher la vérifie, la copie dans son propre dossier et construit le jeu pour ton PC. La première fois prend quelques minutes (sous Windows, il télécharge une fois le compilateur, environ 190 Mo).
 4. **Joue** : « Nouvelle partie », « Continuer », ou importe une sauvegarde (`.sav`) de ta DS ou d'un émulateur.
@@ -176,7 +177,7 @@ Dans le jeu, le menu pause (Échap) règle l'image, la disposition des écrans, 
 
 ## Téléchargements
 
-Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) contient un installateur Windows (conseillé : il **se met à jour tout seul** en un clic), des fichiers portables pour Windows et des versions Linux. Chaque fichier que le launcher télécharge est vérifié avec les sommes de contrôle SHA-256 de la version.
+Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/releases/latest) contient un installateur Windows (conseillé : il **se met à jour tout seul** en un clic), des fichiers portables pour Windows, des versions Linux et une appli macOS. Chaque fichier que le launcher télécharge est vérifié avec les sommes de contrôle SHA-256 de la version.
 
 <details>
 <summary><b>Quel fichier</b></summary>
@@ -188,6 +189,7 @@ Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/re
 | `IE-Recomp-<version>-Windows-x64.zip` | Archive portable : `IE-Recomp.exe`, le kit du jeu (`sdk/`) et `recomplauncher.json` ; à dézipper où tu veux | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
 | `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | La même chose en dossier : lance `AppRun` | Pas de mise à jour automatique |
+| `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon et Intel, macOS 11 ou plus récent) : glisse l'appli dans Applications | Pas de mise à jour automatique : télécharge la nouvelle version sur la page des versions |
 | `IE-Recomp-Launcher-<version>-SHA256.txt` | Les sommes de contrôle des fichiers ci-dessus | |
 
 **Les copies portables ne se mettent jamais à jour toutes seules** et ne cherchent même pas de nouvelle version (Paramètres › Mises à jour l'indique, avec un bouton vers la page des versions). Une copie compte comme portable quand son nom de fichier contient `-Portable`, quand un fichier nommé `portable` (ou `portable.txt`) se trouve à côté, quand c'est l'une des archives ci-dessus (`recomplauncher.json` ou `sdk/` à côté), ou, sous Windows, quand elle n'a pas été installée par l'installateur (pas de `uninstall.exe` à côté). La vérification automatique de l'installateur se désactive dans Paramètres › Launcher.
@@ -227,7 +229,7 @@ IE-Recomp --help
 
 *Avancement* : la part du jeu déjà jouée sur cette version (histoire et après-jeu). « Testé » : vérifié avec une sauvegarde d'une autre région (balade, menus, sauvegarde, match) ; le reste est le même programme qu'une version à 100 %. Avec une sauvegarde d'une autre région, l'objectif en cours reste dans la langue de la sauvegarde jusqu'au suivant.
 
-**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : 🧪 AppImage et archive (encore peu essayées par les joueurs ; [Sur Linux](../player-guide.fr.md#sur-linux)). **macOS** : 🛠️ en préparation, pas encore publié. **Android** : pas de version publique pour l'instant.
+**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : ✅ AppImage et archive, testées (Fedora ; [Sur Linux](../player-guide.fr.md#sur-linux)). **macOS** : ✅ appli universelle (macOS 11 ou plus récent), testée sur Apple silicon ; les Mac Intel devraient marcher ([Sur Mac](../player-guide.fr.md#sur-mac)). **Android** : pas de version publique pour l'instant.
 
 Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/wWQhqh8KJU).
 

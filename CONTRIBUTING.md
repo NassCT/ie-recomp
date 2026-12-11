@@ -8,7 +8,7 @@ Thank you for helping. There are several ways to take part, and most need no pro
 
 - what you were doing, and where in the game (chapter, place, match);
 - what you expected, and what happened instead;
-- your system (Windows 10 or 11, Linux) and the launcher and game versions (Settings, About);
+- your system (Windows 10 or 11, Linux, macOS) and the launcher and game versions (Settings, About);
 - if you can, a screenshot, and the log of the game (Settings, Folders, `logs/`).
 
 Look first at the [troubleshooting](docs/player-guide.md#troubleshooting): many problems have a quick fix.

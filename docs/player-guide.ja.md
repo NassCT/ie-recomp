@@ -109,7 +109,7 @@ MOD タブでは MOD のインストール（「MODをインストール」、�
 
 ## Linux 版
 
-> Linux 版はベータです。まだ試したプレイヤーは多くありません。
+> Fedora（KDE）でテスト済みです。
 
 ランチャーは 64 ビットの PC（x86-64）で動きます。Ubuntu 22.04 でビルドしているので、古いシステムや Steam Deck（SteamOS）でも動きます。
 
@@ -124,7 +124,7 @@ AppImage が開かず「No suitable fusermount binary found」と表示される
 
 ## Mac 版
 
-> macOS 版は準備中です。以下は公開後の内容です。
+> MacBook Air M1（Apple シリコン）でテスト済みです。Intel の Mac はまだ試していませんが、動くはずです。
 
 ランチャーは Apple シリコン（M1 以降）と Intel の Mac で、macOS 11（Big Sur）以降で動きます。
 

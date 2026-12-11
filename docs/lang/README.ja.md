@@ -19,7 +19,8 @@
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp をダウンロード"></a>
   <img src="../../assets/badges/windows-10-11-0078d4.svg" alt="Windows 10 と 11">
-  <img src="../../assets/badges/linux-appimage-beta.svg" alt="Linux：AppImage（ベータ）">
+  <img src="../../assets/badges/linux-tested.svg" alt="Linux：AppImage（テスト済み）">
+  <img src="../../assets/badges/macos-tested.svg" alt="macOS：Apple シリコンでテスト済み">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/virustotal-ja-394eff.svg" alt="VirusTotal：リリースごとに検査済み（リンクはリリースノートに）"></a>
   <a href="https://discord.gg/wWQhqh8KJU"><img src="../../assets/badges/discord-join-5865f2.svg" alt="Discord サーバーに参加"></a>
 </p>
@@ -131,7 +132,7 @@
 
 フランス版、ヨーロッパ版、イタリア版のカートリッジがプレイ可能です。日本版は認識しますが、まだ対応していません。地域ごとに別のバージョンとなり、それぞれ専用のセーブ、設定、MOD があります。上部の **ゲーム** メニューで切り替えます。
 
-1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)。Linux では AppImage：[Linux 版](../player-guide.ja.md#linux-版)を参照）。
+1. **ランチャーを入手**: [リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)。Linux では AppImage：[Linux 版](../player-guide.ja.md#linux-版)、Mac では .dmg：[Mac 版](../player-guide.ja.md#mac-版)を参照）。
 2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。
 3. **カートリッジを渡す**: `.nds` ファイルをウィンドウにドラッグします。ランチャーはファイルをチェックし、自分のフォルダーにコピーして、PC 用のゲームを構築します。初回は数分かかります（Windows ではコンパイラーを一度だけダウンロードします。約 190 MB）。
 4. **遊ぶ**: 「はじめから」「つづきから」、または DS やエミュレーターのセーブ（`.sav`）をインポートします。
@@ -178,7 +179,7 @@
 
 ## ダウンロード
 
-[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)の各リリースには、Windows のインストーラー（推奨。ワンクリックで**自動更新**）、Windows のポータブル版、Linux 版があります。ランチャーがダウンロードするファイルはすべて、リリースの SHA-256 チェックサムで確認されます。
+[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)の各リリースには、Windows のインストーラー（推奨。ワンクリックで**自動更新**）、Windows のポータブル版、Linux 版、macOS 版のアプリがあります。ランチャーがダウンロードするファイルはすべて、リリースの SHA-256 チェックサムで確認されます。
 
 <details>
 <summary><b>どのファイルを選ぶか</b></summary>
@@ -190,6 +191,7 @@
 | `IE-Recomp-<バージョン>-Windows-x64.zip` | ポータブルアーカイブ: `IE-Recomp.exe`、ゲームキット（`sdk/`）、`recomplauncher.json`。好きな場所に展開 | 自動更新なし（ゲームカタログが更新） |
 | `IE-Recomp-<バージョン>-Linux-x64.AppImage` | Linux 用、ポータブル、ゲームキット入り | 自動更新なし（ゲームカタログが更新） |
 | `IE-Recomp-<バージョン>-Linux-x64.tar.xz` | 同じものをフォルダーで: `AppRun` を起動 | 自動更新なし |
+| `IE-Recomp-Launcher-<バージョン>-macOS-universal.dmg` | macOS 用（Apple シリコンと Intel、macOS 11 以降）: アプリを「アプリケーション」にドラッグ | 自動更新なし: リリースページから新しいバージョンをダウンロード |
 | `IE-Recomp-Launcher-<バージョン>-SHA256.txt` | 上記ファイルのチェックサム | |
 
 **ポータブル版は自動で更新されず**、新しいバージョンの確認もしません（設定 › アップデートにその旨と、リリースページへのボタンが表示されます）。ファイル名に `-Portable` を含むとき、横に `portable`（または `portable.txt`）というファイルがあるとき、上記のアーカイブのいずれか（横に `recomplauncher.json` か `sdk/` がある）のとき、または Windows でインストーラーからインストールされていないとき（横に `uninstall.exe` がない）、そのコピーはポータブル版として扱われます。インストーラー版の自動確認は設定 › ランチャーでオフにできます。
@@ -229,7 +231,7 @@ IE-Recomp --help
 
 *進み具合*：そのバージョンですでにプレイした割合（ストーリーとクリア後）。「テスト済み」：別の地域のセーブで確認済み（移動、メニュー、セーブ、試合）。残りは 100 % のバージョンと同じプログラムです。別の地域のセーブでは、現在の目的は次の目的までセーブの言語のままです。
 
-**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: 🧪 AppImage とアーカイブ（まだ試したプレイヤーは多くありません。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**: 🛠️ 準備中（まだ公開していません）。**Android**: 今のところ公開版はありません。
+**Windows 10 / 11**: ✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**: ✅ AppImage とアーカイブ、テスト済み（Fedora。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**: ✅ ユニバーサルアプリ（macOS 11 以降）、Apple シリコンでテスト済み。Intel の Mac でも動くはずです（[Mac 版](../player-guide.ja.md#mac-版)）。**Android**: 今のところ公開版はありません。
 
 バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 
