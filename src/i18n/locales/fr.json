@@ -576,8 +576,9 @@
     },
     "resolution3d": {
       "name": "Résolution 3D",
-      "desc": "Le niveau de détail de la 3D. « DS d’origine » la dessine à la taille de la DS, 256 × 192 par écran ; les autres choix multiplient cette taille par le petit nombre. Au-delà de 1024 × 768, il faut un processeur à plusieurs cœurs.",
-      "ds": "DS d’origine"
+      "desc": "Le niveau de détail de la 3D. « DS d’origine » la dessine à la taille de la DS, 256 × 192 par écran ; les autres choix multiplient cette taille par le petit nombre. « Auto » choisit pendant la partie la plus haute que votre processeur tient à pleine vitesse (jusqu’à ×8). Au-delà de 1024 × 768, il faut un processeur à plusieurs cœurs.",
+      "ds": "DS d’origine",
+      "auto": "Auto"
     },
     "filter": {
       "name": "Filtre d’écran",

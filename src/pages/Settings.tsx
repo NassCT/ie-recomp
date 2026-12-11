@@ -84,7 +84,7 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
   const widescreen = g["video.widescreen"] ?? "auto";
   const wide = (widescreen === "auto" ? picked : widescreen) !== "off";
   const layout = wide ? "" : g["video.layout"];
-  const ds3d = +(g["video.resolution_3d"] ?? 2) <= 1;
+  const ds3d = g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = onWindows ? ["auto", "d3d11", "d3d12", "vulkan", "opengl"] : ["auto", "vulkan", "opengl"];
   // Anti-aliasing and FSR 1 are passes of Direct3D 12 and Vulkan (Auto picks one of them).
   const gpu = ["auto", "d3d12", "vulkan"].includes(g["video.api"]);
@@ -103,8 +103,8 @@ function DisplaySection({ g, save }: { g: GameSettings; save: (c: GameSettings) 
         <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>
       </>}
       <div className="vt binder-vt">{t("settings.display.picture")}</div>
-      <Opt k="resolution3d" wide><Pick values={scales.map((s) => String(s.n))} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")}
-        labels={scales.map((s) => <>{s.key ? t(s.name) : s.name}<em className="times">×{s.n}</em></>)} /></Opt>
+      <Opt k="resolution3d" wide><Pick values={scales.map((s) => s.value)} value={g["video.resolution_3d"]} onChange={set("video.resolution_3d")}
+        labels={scales.map((s) => <>{s.key ? t(s.name) : s.name}{s.n && <em className="times">×{s.n}</em>}</>)} /></Opt>
       <Opt k="filter" dim={fsr} desc={fsr ? t("settings.filter.fsr") : undefined}><Pick values={["nearest", "linear", "sharp", "lcd"]} disabled={fsr}
         labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.filter.choices.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
       <Opt k="interpolate" dim={ds3d}>{toggle("video.interpolate_3d", ds3d)}</Opt>

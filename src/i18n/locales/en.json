@@ -576,8 +576,9 @@
     },
     "resolution3d": {
       "name": "3D resolution",
-      "desc": "How detailed the 3D is. DS original draws it at the DS's own size, 256 × 192 per screen; every other choice is that size times the small number. Above 1024 × 768 it needs a processor with several cores.",
-      "ds": "DS original"
+      "desc": "How detailed the 3D is. DS original draws it at the DS's own size, 256 × 192 per screen; every other choice is that size times the small number. Auto picks, while you play, the highest one your processor keeps at full speed (up to ×8). Above 1024 × 768 it needs a processor with several cores.",
+      "ds": "DS original",
+      "auto": "Auto"
     },
     "filter": {
       "name": "Screen filter",

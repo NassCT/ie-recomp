@@ -28,6 +28,8 @@ enum Kind {
     Choice(&'static [&'static str]),
     /// A whole number in this range.
     Range(i64, i64),
+    /// A whole number in this range, or this word (`resolution_3d = auto`).
+    RangeOr(i64, i64, &'static str),
 }
 
 struct Setting {
@@ -53,7 +55,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
-    Setting { section: "video", key: "resolution_3d", kind: Kind::Range(1, 10), default: "2" },
+    // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
+    // (up to 8); the default stays 2.
+    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
     Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "linear", "sharp", "lcd"]), default: "nearest" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
@@ -211,6 +215,7 @@ fn accepts(s: &Setting, value: &str) -> bool {
     match s.kind {
         Kind::Choice(list) => list.contains(&value),
         Kind::Range(lo, hi) => value.parse::<i64>().is_ok_and(|n| (lo..=hi).contains(&n)),
+        Kind::RangeOr(lo, hi, word) => value == word || value.parse::<i64>().is_ok_and(|n| (lo..=hi).contains(&n)),
     }
 }
 
@@ -462,6 +467,11 @@ mod tests {
         let out = write_text("", &one("video.resolution_3d", "10")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "10");
         assert!(write_text("", &one("video.resolution_3d", "11")).is_err());
+        // Auto, besides the numbers; the default stays 2.
+        let out = write_text("", &one("video.resolution_3d", "auto")).unwrap();
+        assert_eq!(read_text(&out)["video.resolution_3d"], "auto");
+        assert!(write_text("", &one("video.resolution_3d", "automatic")).is_err());
+        assert_eq!(read_text("")["video.resolution_3d"], "2");
         assert!(write_text("", &one("video.api", "metal")).is_err());
         assert_eq!(read_text("[video]\nwide_layout = false\n")["video.layout"], "stacked");
         assert_eq!(read_text("[video]\nwide_layout = true\n")["video.layout"], "hybrid");

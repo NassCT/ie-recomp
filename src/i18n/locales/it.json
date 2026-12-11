@@ -576,8 +576,9 @@
     },
     "resolution3d": {
       "name": "Risoluzione 3D",
-      "desc": "Quanto è dettagliato il 3D. «DS originale» lo disegna alla dimensione del DS, 256 × 192 per schermo; le altre scelte moltiplicano questa dimensione per il numero piccolo. Oltre 1024 × 768 serve un processore con più core.",
-      "ds": "DS originale"
+      "desc": "Quanto è dettagliato il 3D. «DS originale» lo disegna alla dimensione del DS, 256 × 192 per schermo; le altre scelte moltiplicano questa dimensione per il numero piccolo. «Auto» sceglie durante il gioco la più alta che il processore regge a piena velocità (fino a ×8). Oltre 1024 × 768 serve un processore con più core.",
+      "ds": "DS originale",
+      "auto": "Auto"
     },
     "filter": {
       "name": "Filtro dello schermo",

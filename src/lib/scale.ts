@@ -4,6 +4,14 @@
 // so; the multiple follows in small text. The game's pause menu uses the same names
 // (runtime/ui/ui.cpp of the engine, resolution_names).
 
-/** The choices offered: the multiple, and its name (a translation key for the DS's own size). */
-export const scales: { n: number; name: string; key?: boolean }[] = [1, 2, 3, 4, 6, 8, 10].map((n) =>
-  n === 1 ? { n, name: "settings.resolution3d.ds", key: true } : { n, name: `${256 * n} × ${192 * n}` });
+// Auto (`resolution_3d = auto`, first) lets the game pick, while it runs, the highest multiple the
+// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); the default
+// stays ×2.
+
+/** The choices offered: the value written, its name (a translation key for Auto and the DS's own
+ *  size) and the multiple shown in small (none for Auto, which the game picks). */
+export const scales: { value: string; n?: number; name: string; key?: boolean }[] = [
+  { value: "auto", name: "settings.resolution3d.auto", key: true },
+  ...[1, 2, 3, 4, 6, 8, 10].map((n) =>
+    n === 1 ? { value: "1", n, name: "settings.resolution3d.ds", key: true } : { value: String(n), n, name: `${256 * n} × ${192 * n}` }),
+];
