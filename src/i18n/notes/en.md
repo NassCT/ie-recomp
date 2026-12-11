@@ -11,6 +11,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Game settings on RecompLauncher and Quiver**: the game's page in these catalogs now shows its most useful settings.
 - **macOS, to try**: a first launcher for Mac (Apple silicon and Intel, macOS 11 or later). It has not been tried by many players yet; the player guide explains the first launch.
 - **Linux guide**: the player guide has a Linux part: which file to download, how to start it and the compiler to install.
+- **Automatic 3D resolution**: a new « Auto » choice raises or lowers the 3D resolution to what your PC can keep smooth. ×2 stays the default.
 
 ### Changed
 - **Inazuma Eleven is no longer a preview**: its whole story was played to the end credits.
@@ -29,6 +30,13 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Settings file saved by Notepad**: an invisible mark at the start of the file made the game skip its first line.
 - **Linux: grey window** a few seconds after the launcher started (Fedora, Arch, SteamOS).
 - **Your HD font choice is kept** after the mod's new name.
+- **Pause menu with a gamepad**: the D-pad now moves through the settings, left and right change them, and the confirm and back buttons work.
+- **3D that flickered between sharp and blocky** at 3D ×2 and above when the PC was busy.
+- **In-between frames** (smoother 3D) pause by themselves when the PC cannot keep up, instead of slowing the game.
+- **Thin dark lines on the ground** along the edges of the 3D floor at a high resolution (river pitch and other places).
+- **Widescreen: walking with the stylus** no longer turns the other way when the stylus goes past the 4:3 picture.
+- **Thin slanted outlines** looked dashed in the pause menu and the launcher on some screens (Linux especially).
+- **Linux: keyboard errors in the game log**: the game now starts with your system's libraries, not the launcher's.
 
 ## 0.1.31
 

@@ -9,6 +9,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Réglages du jeu sur RecompLauncher et Quiver** : la page du jeu dans ces catalogues montre maintenant ses réglages les plus utiles.
 - **macOS, à l'essai** : un premier launcher pour Mac (Apple silicon et Intel, macOS 11 ou plus récent). Peu de joueurs l'ont essayé ; le guide du joueur explique le premier lancement.
 - **Guide Linux** : le guide du joueur a une partie Linux : quel fichier télécharger, comment le lancer et le compilateur à installer.
+- **Résolution 3D automatique** : un nouveau choix « Auto » monte ou baisse la résolution de la 3D selon ce que ton PC tient sans ralentir. ×2 reste le réglage par défaut.
 
 ### Changé
 - **Inazuma Eleven n'est plus en aperçu** : toute son histoire a été jouée jusqu'au générique.
@@ -27,6 +28,13 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Fichier de réglages enregistré avec le Bloc-notes** : une marque invisible au début du fichier faisait sauter sa première ligne.
 - **Linux : fenêtre grise** quelques secondes après le démarrage du launcher (Fedora, Arch, SteamOS).
 - **Ton choix de police HD est gardé** malgré le nouveau nom du mod.
+- **Menu pause à la manette** : la croix parcourt maintenant les réglages, gauche et droite les changent, et les boutons de validation et de retour marchent.
+- **3D qui alternait entre nette et pixelisée** en 3D ×2 et plus quand le PC était chargé.
+- **Images intermédiaires** (3D plus fluide) : elles se mettent en pause d'elles-mêmes quand le PC n'arrive pas à suivre, au lieu de ralentir le jeu.
+- **Fins traits sombres au sol** le long des bords du sol en 3D à haute résolution (terrain de la rivière et ailleurs).
+- **Écran large : marcher au stylet** ne fait plus repartir dans l'autre sens quand le stylet dépasse l'image 4:3.
+- **Contours fins inclinés** en pointillés dans le menu pause et le launcher sur certains écrans (surtout sous Linux).
+- **Linux : erreurs de clavier dans le journal du jeu** : le jeu démarre maintenant avec les bibliothèques de ton système, pas celles du launcher.
 
 ## 0.1.31
 

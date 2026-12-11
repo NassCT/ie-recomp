@@ -9,6 +9,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Impostazioni del gioco su RecompLauncher e Quiver**: la pagina del gioco in questi cataloghi mostra ora le sue impostazioni più utili.
 - **macOS, in prova**: un primo launcher per Mac (Apple silicon e Intel, macOS 11 o successivo). Pochi giocatori l'hanno provato; la guida del giocatore spiega il primo avvio.
 - **Guida Linux**: la guida del giocatore ha una parte Linux: quale file scaricare, come avviarlo e il compilatore da installare.
+- **Risoluzione 3D automatica**: una nuova scelta « Auto » alza o abbassa la risoluzione della 3D in base a quello che il tuo PC regge senza rallentare. ×2 resta l'impostazione predefinita.
 
 ### Modifiche
 - **Inazuma Eleven non è più un'anteprima**: tutta la sua storia è stata giocata fino ai titoli di coda.
@@ -27,6 +28,13 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **File delle impostazioni salvato con il Blocco note**: un segno invisibile all'inizio del file faceva saltare la sua prima riga.
 - **Linux: finestra grigia** pochi secondi dopo l'avvio del launcher (Fedora, Arch, SteamOS).
 - **La tua scelta del font HD è conservata** nonostante il nuovo nome della mod.
+- **Menu di pausa con il controller**: la croce ora scorre le impostazioni, sinistra e destra le cambiano, e i tasti di conferma e indietro funzionano.
+- **3D che passava da nitida a sgranata** a 3D ×2 e oltre quando il PC era carico.
+- **Fotogrammi intermedi** (3D più fluida): si mettono in pausa da soli quando il PC non regge, invece di rallentare il gioco.
+- **Sottili linee scure sul terreno** lungo i bordi del suolo 3D ad alta risoluzione (campo del fiume e altrove).
+- **Schermo largo: camminare con il pennino** non fa più tornare indietro quando il pennino esce dall'immagine 4:3.
+- **Contorni sottili inclinati** tratteggiati nel menu di pausa e nel launcher su alcuni schermi (soprattutto su Linux).
+- **Linux: errori della tastiera nel log del gioco**: il gioco ora parte con le librerie del tuo sistema, non quelle del launcher.
 
 ## 0.1.31
 
