@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **Game settings on the catalogs' page** (roadmap 6.1): `recomplauncher.json` declares `config` and `settings`, so RecompLauncher ("Settings in the launcher") and Quiver Launcher show the most useful game settings on the game's page, with the game's defaults and the launcher's English wording: display mode, widescreen (Auto, 16:9, 21:9, Off), 3D resolution (DS original to 2560 × 1920), screen filter, 3D at 60 fps, texture smoothing, vsync, renderer, anti-aliasing, FSR 1, volume, fast-forward speed and rewind length. They are kept in `{data}/catalog-settings.ini`; `--play` copies them into the played version's own file before the game starts and copies the game's values back once it closes, so changes made in the pause menu show on the page and every version of both games gets them (`catalog.rs`, `settings_to_game`, `settings_from_game`). `game_settings.rs` now also checks `[audio] volume` (0 to 100), `[game] fast_forward_speed` (2 to 10) and `rewind_seconds` (5 to 120). `cli::tests::manifest_matches` checks the declared keys, values and defaults against the program.
+
 ### Changed
 - **Website titles and descriptions** (roadmap 6.3): shorter, so search engines show them whole (titles under 60 characters, descriptions under 160), and led by « Inazuma Eleven Recomp », the name players search for.
 

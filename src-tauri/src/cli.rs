@@ -25,7 +25,9 @@
 //!
 //! It leaves `game/prepared.txt` in the data folder once everything it was given is built
 //! (`prepare.done`), and removes it before it starts. `--play` starts the version's game, waits
-//! for it and exits with its exit code (4: that version is not built yet).
+//! for it and exits with its exit code (4: that version is not built yet). Around the game, it
+//! carries the settings of the catalog's page between `catalog-settings.ini` and the version's
+//! own file (catalog.rs).
 //!
 //! On Windows the launcher is a program without a console: the catalogs read its output through
 //! pipes, which it inherits; started by hand from a terminal, it attaches to that terminal's
@@ -599,14 +601,24 @@ pub fn play(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Vers
         eprintln!("{}", message(&e));
         return EXIT_FAILED;
     }
+    // The settings of the catalog's page (catalog.rs): to this version's file, and back after.
+    let ini = game::ini_of(root, v);
+    if let Err(e) = crate::catalog::settings_to_game(root, &ini) {
+        eprintln!("[settings] {e}");
+    }
     let exe = prepare::exe_of(paths, sdk, v);
     let mut cmd = std::process::Command::new(&exe);
     cmd.arg(prepare::pak(paths, v)).current_dir(paths.game()).env("NTR_DATA_DIR", root).env("NTR_SHOTS_DIR", &paths.shots);
     if sdk.is_some_and(|s| !s.version_files) {
-        cmd.env("NTR_CONFIG", game::ini_of(root, v));
+        cmd.env("NTR_CONFIG", &ini);
     }
     match cmd.status() {
-        Ok(s) => s.code().unwrap_or(EXIT_FAILED),
+        Ok(s) => {
+            if let Err(e) = crate::catalog::settings_from_game(root, &ini) {
+                eprintln!("[settings] {e}");
+            }
+            s.code().unwrap_or(EXIT_FAILED)
+        }
         Err(e) => {
             eprintln!("Could not start {}: {e}", exe.display());
             EXIT_FAILED
@@ -945,5 +957,35 @@ mod tests {
             let known: Vec<u64> = ids.iter().map(|c| cartridge::KNOWN.iter().find(|k| k.code == *c).unwrap().size).collect();
             assert_eq!(sizes, known, "{id}");
         }
+        // The settings of the catalog's page (catalog.rs): one INI file, the keys `--play`
+        // carries over, values the game accepts, and the game's own defaults.
+        assert_eq!(m["config"].as_array().unwrap().len(), 1);
+        assert_eq!(m["config"][0]["format"], "ini");
+        assert_eq!(m["config"][0]["file"][0]["path"], format!("{{data}}/{}", crate::catalog::SETTINGS_FILE));
+        let dotted = |k: &str| k.replacen('/', ".", 1);
+        let accepted = |k: &str, v: &str| crate::game_settings::write_text("", &[(dotted(k), v.to_string())].into()).is_ok();
+        let defaults = crate::game_settings::read_text("");
+        let mut keys = std::collections::BTreeSet::new();
+        for s in m["settings"].as_array().unwrap() {
+            let id = s["id"].as_str().unwrap();
+            if let Some(slider) = s["slider"].as_object() {
+                let k = slider["key"].as_str().unwrap();
+                for end in ["min", "max"] {
+                    assert!(accepted(k, &slider[end].to_string()), "{id} {end}");
+                }
+                assert_eq!(slider["format"], "%d", "{id}");
+                keys.insert(dotted(k));
+            }
+            for c in s["choices"].as_array().into_iter().flatten() {
+                for (k, v) in c["set"].as_object().unwrap() {
+                    assert!(accepted(k, v.as_str().unwrap()), "{id}: {k}={v}");
+                    keys.insert(dotted(k));
+                }
+            }
+            for (k, v) in s["defaults"].as_object().unwrap() {
+                assert_eq!(defaults[&dotted(k)], v.as_str().unwrap(), "{id}: {k}");
+            }
+        }
+        assert_eq!(keys, crate::catalog::SETTINGS_KEYS.iter().map(|k| k.to_string()).collect());
     }
 }

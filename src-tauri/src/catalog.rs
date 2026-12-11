@@ -15,8 +15,19 @@
 //!
 //! Quiver's "open the game's own launcher" removes `RECOMPLAUNCHER` and `--play` but keeps the
 //! data folder: the window then opens on the same files.
+//!
+//! **The settings on the catalog's page.** `recomplauncher.json` lists the most useful game
+//! settings (`settings`), which both catalogs show on the game's page and write to one file,
+//! `{data}/catalog-settings.ini` (`config`). The format has one list of settings per release,
+//! while each version of each game reads its own file (`ie2firestorm.ini`, `ie2blizzard-en.ini`,
+//! `ie1it.ini`...: `game::ini_of`). So `--play` carries them over: before the game starts, the
+//! keys of [`SETTINGS_KEYS`] found in the catalog's file go to the played version's file
+//! ([`settings_to_game`]); once it closes, that file's values, as the game reads them (changed
+//! in its pause menu, say), go back to the catalog's file ([`settings_from_game`]), so the page
+//! shows them and the next version played gets them too.
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The data folder given on the command line (`--data`), which wins over `RECOMPLAUNCHER_DATA`.
@@ -74,9 +85,114 @@ pub fn bundled_kit() -> Option<PathBuf> {
     places.into_iter().find(|p| p.join("version.txt").is_file())
 }
 
+/// The catalog's settings file, in the data folder (`config` of `recomplauncher.json`).
+pub const SETTINGS_FILE: &str = "catalog-settings.ini";
+
+/// The game settings on the catalog's page, `section.key` of the game's .ini (game_settings.rs
+/// says the values each accepts); `recomplauncher.json` writes them as `section/key`.
+pub const SETTINGS_KEYS: &[&str] = &[
+    "video.fullscreen",
+    "video.widescreen",
+    "video.resolution_3d",
+    "video.filter",
+    "video.interpolate_3d",
+    "video.smooth_textures",
+    "video.vsync",
+    "video.api",
+    "video.post_aa",
+    "video.upscaler",
+    "audio.volume",
+    "game.fast_forward_speed",
+    "game.rewind_seconds",
+];
+
+fn split(id: &str) -> (&str, &str) {
+    id.split_once('.').expect("section.key")
+}
+
+fn write(path: &Path, text: &str) -> Result<(), String> {
+    std::fs::write(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
+}
+
+/// Before the game starts: the settings the catalog's file has go to the version's file
+/// (`game_ini`); a value the game would not accept is left out. True when the file changed.
+pub fn settings_to_game(data: &Path, game_ini: &Path) -> Result<bool, String> {
+    let Ok(picked) = std::fs::read_to_string(data.join(SETTINGS_FILE)) else { return Ok(false) };
+    let before = std::fs::read_to_string(game_ini).unwrap_or_default();
+    let mut text = before.clone();
+    for id in SETTINGS_KEYS {
+        let (section, key) = split(id);
+        let Some(value) = crate::game::ini_get(&picked, section, key) else { continue };
+        let value = value.trim_matches('"').to_string();
+        if let Ok(out) = crate::game_settings::write_text(&text, &BTreeMap::from([(id.to_string(), value)])) {
+            text = out;
+        }
+    }
+    if text == before {
+        return Ok(false);
+    }
+    write(game_ini, &text).map(|_| true)
+}
+
+/// Once the game has closed: the version's settings, as the game reads them, go back to the
+/// catalog's file (made if needed), for the catalog's page and the next version played.
+pub fn settings_from_game(data: &Path, game_ini: &Path) -> Result<(), String> {
+    let Ok(game) = std::fs::read_to_string(game_ini) else { return Ok(()) };
+    let now = crate::game_settings::read_text(&game);
+    let path = data.join(SETTINGS_FILE);
+    let before = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut text = before.clone();
+    for id in SETTINGS_KEYS {
+        let (section, key) = split(id);
+        if let Some(value) = now.get(*id) {
+            if crate::game::ini_get(&text, section, key).as_deref() != Some(value.as_str()) {
+                text = crate::game::ini_set(&text, section, key, value);
+            }
+        }
+    }
+    if text == before {
+        return Ok(());
+    }
+    write(&path, &text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The catalog's picks reach the played version's file, a bad value is left out, and the
+    /// game's own changes come back to the catalog's file.
+    #[test]
+    fn settings_round_trip() {
+        let d = std::env::temp_dir().join(format!("ie-catalog-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let game = d.join("ie2blizzard-en.ini");
+        // No catalog file yet: the game's file is not touched (nor made).
+        assert!(!settings_to_game(&d, &game).unwrap());
+        assert!(!game.exists());
+        std::fs::write(d.join(SETTINGS_FILE), "[video]\nwidescreen=21:9\nresolution_3d=99\n[audio]\nvolume=50\n").unwrap();
+        std::fs::write(&game, "; mine\n[video]\nwidescreen = off\nresolution_3d = 3\nlayout = stacked\n").unwrap();
+        assert!(settings_to_game(&d, &game).unwrap());
+        let text = std::fs::read_to_string(&game).unwrap();
+        let read = crate::game_settings::read_text(&text);
+        assert_eq!((read["video.widescreen"].as_str(), read["video.resolution_3d"].as_str(), read["audio.volume"].as_str()), ("21:9", "3", "50"));
+        assert!(text.starts_with("; mine\n") && text.contains("layout = stacked"));
+        // Nothing new: nothing written.
+        assert!(!settings_to_game(&d, &game).unwrap());
+        // The pause menu changed the vsync: it comes back, with every other setting of the page.
+        std::fs::write(&game, text.replace("[video]\n", "[video]\nvsync = off\n")).unwrap();
+        settings_from_game(&d, &game).unwrap();
+        let back = std::fs::read_to_string(d.join(SETTINGS_FILE)).unwrap();
+        for id in SETTINGS_KEYS {
+            let (section, key) = split(id);
+            assert!(crate::game::ini_get(&back, section, key).is_some(), "{id}");
+        }
+        assert_eq!(crate::game::ini_get(&back, "video", "vsync").as_deref(), Some("off"));
+        assert_eq!(crate::game::ini_get(&back, "video", "resolution_3d").as_deref(), Some("3"));
+        assert_eq!(crate::game::ini_get(&back, "game", "rewind_seconds").as_deref(), Some("30"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// The test process is not started by a catalog (unless the developer runs the tests from
     /// one): nothing is managed, and the folders are the usual ones.

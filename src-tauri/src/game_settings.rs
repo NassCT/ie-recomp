@@ -7,7 +7,8 @@
 //! (the launcher's hints and the pause menu's), the controls (`[keyboard]` and `[gamepad]`) and the display (`[video]`, Settings >
 //! Display). The pause menu also sets the controls and the display: both read and write the
 //! same file, the pause menu applying them at once, the launcher at the next start. Sound and
-//! the port's features are set in the pause menu only. The Discord presence is not a setting:
+//! the port's features are set in the pause menu only; the volume, the fast-forward speed and
+//! the rewind's length are listed too, for the game catalogs' page (catalog.rs). The Discord presence is not a setting:
 //! the launcher and the game always show it (an older file's `ui.discord_presence` is not read).
 //!
 //! The controls and the button icons are written to every version's file of the game played
@@ -59,6 +60,11 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "opengl"]), default: "auto" },
     Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "fxaa", "smaa"]), default: "off" },
     Setting { section: "video", key: "upscaler", kind: Kind::Choice(&["off", "fsr1"]), default: "off" },
+    // Sound and speed ([audio] and [game]): set in the pause menu, and on a game catalog's page
+    // (catalog.rs, the catalog's settings).
+    Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
+    Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "4" },
+    Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
     // The controller's stylus cursor ([gamepad] of runtime/src/config.cpp): the stick that moves
     // it over the bottom screen, its speed and its acceleration.
     Setting { section: "gamepad", key: "cursor_stick", kind: Kind::Choice(&["right", "left", "off"]), default: "right" },
@@ -357,7 +363,7 @@ mod tests {
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
         // 2 settings, 15 display ones, 3 of the stylus cursor, 29 keyboard and 29 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 15 + 3 + 29 * 2 + 1);
+        assert_eq!(got.len(), 2 + 15 + 3 + 3 + 29 * 2 + 1);
     }
 
     #[test]
@@ -468,8 +474,10 @@ mod tests {
         assert_eq!(out, "; mine\n[ui]\n; comment\nlanguage = en\n\n[mods]\nenabled = a\n");
         assert!(write_text(text, &one("ui.language", "pt")).is_err());
         assert!(write_text(text, &one("mods.enabled", "x")).is_err());
-        // The sound is set in the pause menu only.
-        assert!(write_text(text, &one("audio.volume", "40")).is_err());
+        // The sound is set in the pause menu, the volume also on a catalog's page (0 to 100).
+        assert!(write_text(text, &one("audio.interpolation", "cubic")).is_err());
+        assert!(write_text(text, &one("audio.volume", "40")).is_ok());
+        assert!(write_text(text, &one("audio.volume", "101")).is_err());
         assert!(write_text("", &one("ui.discord_presence", "false")).is_err(), "no longer a setting");
     }
 }

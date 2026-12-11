@@ -96,6 +96,26 @@ Both catalogs install a **portable archive** from the public releases and read `
 python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.request.urlopen('https://recomplauncher.com/schema/recomplauncher.json')); jsonschema.validate(json.load(open('recomplauncher.json')), s); print('ok')"
 ```
 
+**Settings on the catalog's page**: `recomplauncher.json` declares the game's most useful settings (`settings`, RecompLauncher's "Settings in the launcher", which Quiver Launcher shows too), with the engine's defaults, in plain words matching Settings › Display:
+
+| Group | Setting | Key | Choices (default first in bold) |
+|---|---|---|---|
+| Screens | Display mode | `video/fullscreen` | **Full screen**, Window |
+| Screens | Widescreen | `video/widescreen` | **Auto**, 16:9, 21:9, Off |
+| Picture | 3D resolution | `video/resolution_3d` | DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8), 2560 × 1920 (×10) |
+| Picture | Screen filter | `video/filter` | **Pixels**, Soft, Sharp, LCD |
+| Picture | 3D at 60 fps | `video/interpolate_3d` | **Off**, On |
+| Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |
+| Graphics card | Vsync | `video/vsync` | **Auto**, On, Off |
+| Graphics card | Renderer | `video/api` | **Auto**, Vulkan, Direct3D 12, Direct3D 11, OpenGL |
+| Graphics card | Edge smoothing (anti-aliasing) | `video/post_aa` | **Off**, FXAA, SMAA |
+| Graphics card | Upscaling (FSR 1) | `video/upscaler` | **Off**, FSR 1 |
+| Sound | Volume | `audio/volume` | slider 0 to 100, step 5, **35** |
+| Fast-forward and rewind | Fast-forward speed | `game/fast_forward_speed` | ×2, ×3, **×4**, ×6, ×8, ×10 |
+| Fast-forward and rewind | Rewind length | `game/rewind_seconds` | 10, 15, **30**, 60, 90, 120 seconds |
+
+The format has one list of settings per release, but each version reads its own file (`ie2firestorm.ini`, `ie2blizzard.ini`, `ie2firestorm-en.ini`, `ie2blizzard-en.ini`, `ie1.ini`, `ie1en.ini`, `ie1it.ini` in `{data}`). So the catalogs write one file, `{data}/catalog-settings.ini` (`config`), and `--play` carries it over (`catalog.rs`): before the game starts, the keys it holds go to the played version's file (`settings_to_game`; a value the game would not accept is skipped); once the game closes, that file's values as the game reads them, pause-menu changes included, go back to `catalog-settings.ini` (`settings_from_game`), so the page shows them after the game and the next version played, of either game, gets them too. Until the player changes a setting on the page or plays once, the file does not exist and nothing is written. The controls, the layout and the other display settings stay in the window and the pause menu. `cli::tests::manifest_matches` checks that the declared keys are exactly `catalog::SETTINGS_KEYS`, that every choice is a value `game_settings.rs` accepts and that every default is the engine's.
+
 **Catalog art**: the cover (600×900), header (920×430) and background (1920×620) images are in `packaging/catalog/`, made from the launcher's own icon and Fire/Ice backgrounds only.
 
 **The archives** (`.github/workflows/version.yml`, `scripts/catalog-package.sh`), in each `launcher-vX.Y.Z` release beside the installer and the single file, which older launchers still update from:
