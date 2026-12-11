@@ -44,6 +44,11 @@
     ],
     "publisher": "IE Recomp",
     "shortDescription": "Inazuma Eleven Recomp launcher",
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",

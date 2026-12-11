@@ -11,7 +11,8 @@
 #   scripts/catalog-package.sh linux <X.Y.Z> <AppImage> <out dir>
 #       The AppImage (packed with sdk/ and recomplauncher.json at its root) as
 #       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.AppImage, and the same folder unpacked as
-#       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.tar.xz.
+#       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.tar.xz. Both are refused without GStreamer's plugins
+#       and their AppRun hook (scripts/check-media-framework.sh).
 #
 # The names never contain "Launcher" (the catalogs' file pattern is IE-Recomp-*-Windows-x64.zip,
 # and must not take the installer) and only the version changes from one release to the next.
@@ -125,8 +126,11 @@ linux)
   [ -f "$root/recomplauncher.json" ] || die "the AppImage has no recomplauncher.json at its root"
   [ -f "$root/sdk/version.txt" ] || die "the AppImage has no sdk/ at its root"
   [ -x "$root/AppRun" ] || die "the AppImage has no AppRun"
+  # GStreamer's plugins and their AppRun hook (WebKitGTK's audio; scripts/check-media-framework.sh).
+  "$ROOT/scripts/check-media-framework.sh" dir "$root"
   cp "$work/app.AppImage" "$out/IE-Recomp-$v-Linux-x64.AppImage"
   tar -C "$root" --owner=0 --group=0 --numeric-owner -cJf "$out/IE-Recomp-$v-Linux-x64.tar.xz" .
+  "$ROOT/scripts/check-media-framework.sh" tar "$out/IE-Recomp-$v-Linux-x64.tar.xz"
   rm -rf "$work"
   ls -1 "$out"/IE-Recomp-"$v"-Linux-x64.*
   ;;
