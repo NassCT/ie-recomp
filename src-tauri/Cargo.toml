@@ -32,6 +32,12 @@ png = "0.17"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 image = { version = "0.25", default-features = false, features = ["png", "bmp"] }
 
+# The launcher's music on Linux (music.rs, `player`): played by the launcher itself through ALSA
+# (PulseAudio and PipeWire through their ALSA plugins), never by the web view, whose media
+# framework (GStreamer) a distribution may lack.
+[target.'cfg(target_os = "linux")'.dependencies]
+rodio = { version = "0.20", default-features = false, features = ["wav"] }
+
 # Discord presence (discord.rs): is a message waiting on the pipe. The console of `--prepare`
 # started from a terminal (cli.rs).
 [target.'cfg(windows)'.dependencies]

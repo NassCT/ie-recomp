@@ -9,6 +9,11 @@ import { inTauri } from "./backend";
 // the queue (all by default), the loop (the queue, one track, or none), shuffle and the volume;
 // all of it is remembered. Silent while the game runs. In the browser (development), a sample
 // list shows and nothing plays.
+//
+// On Linux the launcher plays the track itself (src-tauri/src/player.rs, `music_native`): the
+// web view never plays audio there. WebKitGTK plays it with GStreamer, and a system without
+// GStreamer's audio plugins made the web view's process abort (a grey window). This file keeps
+// the queue, the loop and the volume either way.
 
 /** A track: `id` is the file's name for IE2 (`TITLE`) and `<game>:<name>` for IE1 (`ie1:TITLE`);
  *  `game` is `ie2` or `ie1`, `name` the file's name (older lists have neither: IE2). */
@@ -51,6 +56,14 @@ function set(patch: Partial<MusicState>) {
   listeners.forEach((f) => f());
 }
 
+/** Linux: the launcher plays the music (null until asked). */
+let native: boolean | null = null;
+async function isNative(): Promise<boolean> {
+  if (native === null) native = inTauri ? await invoke<boolean>("music_native").catch(() => false) : false;
+  return native;
+}
+let poll: ReturnType<typeof setInterval> | undefined;
+
 let audio: HTMLAudioElement | null = null;
 let loaded: string | null = null;   // the track whose file is in the audio element
 let loading = false;
@@ -70,8 +83,44 @@ function queue(): Track[] {
   return (state.tracks ?? []).filter((t) => !state.off.includes(t.id));
 }
 
+/** Linux: where the launcher's player is, twice a second while it plays; the next track at the end. */
+function watch(on: boolean) {
+  if (!on) { clearInterval(poll); poll = undefined; return; }
+  if (poll) return;
+  poll = setInterval(() => {
+    void invoke<{ time: number; ended: boolean }>("player_status").then((st) => {
+      if (st.ended) { watch(false); loaded = null; void advance(true); return; }
+      if (Math.abs(st.time - state.time) >= 0.5) set({ time: st.time });
+    }).catch(() => watch(false));
+  }, 500);
+}
+
+/** Linux: `sync` with the launcher's player. */
+async function syncNative() {
+  const want = state.playing && !suspended && state.current;
+  if (!want) { watch(false); await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {}); return; }
+  if (loaded !== state.current) {
+    if (loading) return;
+    loading = true;
+    const id = state.current!;
+    try {
+      if (!await invoke<boolean>("player_load", { id, volume: state.volume })) return;
+      loaded = id;
+      set({ time: 0 });
+    } catch {
+      return; // no audio output or unreadable cartridge: silent (said in the startup log)
+    } finally {
+      loading = false;
+    }
+    if (state.current !== id) { void sync(); return; }
+  }
+  await invoke("player_set", { playing: true, volume: state.volume }).catch(() => {});
+  watch(true);
+}
+
 /** Plays (or keeps paused) according to the state; loads `state.current` if needed. */
 async function sync() {
+  if (await isNative()) return syncNative();
   const a = element();
   a.volume = state.volume;
   const want = state.playing && !suspended && state.current;
@@ -106,7 +155,8 @@ async function advance(ended: boolean, back = false) {
   const q = queue();
   if (!q.length) { set({ playing: false }); void sync(); return; }
   if (ended && state.loop === "one" && state.current) {
-    element().currentTime = 0;
+    if (native) loaded = null; // loaded again from the start
+    else element().currentTime = 0;
     void sync();
     return;
   }
@@ -153,11 +203,22 @@ export const music = {
   play(id: string) { set({ current: id, playing: true, off: state.off.filter((x) => x !== id) }); void sync(); },
   next() { void advance(false); },
   previous() {
+    if (native && state.time > 3) { music.seek(0); return; }
     if (audio && audio.currentTime > 3) { audio.currentTime = 0; return; }
     void advance(false, true);
   },
-  seek(seconds: number) { if (audio && loaded === state.current) { audio.currentTime = seconds; set({ time: seconds }); } },
-  setVolume(v: number) { set({ volume: Math.min(1, Math.max(0, v)) }); element().volume = state.volume; },
+  seek(seconds: number) {
+    if (loaded !== state.current) return;
+    if (native) void invoke("player_seek", { seconds });
+    else if (audio) audio.currentTime = seconds;
+    else return;
+    set({ time: seconds });
+  },
+  setVolume(v: number) {
+    set({ volume: Math.min(1, Math.max(0, v)) });
+    if (native) void invoke("player_set", { volume: state.volume });
+    else element().volume = state.volume;
+  },
   cycleLoop() { set({ loop: state.loop === "all" ? "one" : state.loop === "one" ? "none" : "all" }); },
   setShuffle(on: boolean) { set({ shuffle: on }); },
   check(id: string, on: boolean) { set({ off: on ? state.off.filter((x) => x !== id) : [...state.off, id] }); },

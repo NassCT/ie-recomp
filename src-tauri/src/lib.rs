@@ -15,6 +15,8 @@ pub mod migrate;
 pub mod mods;
 pub mod music;
 pub mod paths;
+#[cfg(target_os = "linux")]
+mod player;
 pub mod prepare;
 pub mod process;
 pub mod rename;
@@ -596,6 +598,71 @@ async fn music_track(id: String) -> Result<Option<String>, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Whether the launcher plays its music itself (player.rs: Linux) rather than the interface.
+#[tauri::command]
+fn music_native() -> bool {
+    cfg!(target_os = "linux")
+}
+
+/// Linux (player.rs): loads the track `id` (decoded from its cartridge, music.rs), paused, at
+/// `volume`. `false` without that track.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+async fn player_load(id: String, volume: f32) -> Result<bool, String> {
+    let d = dirs();
+    tauri::async_runtime::spawn_blocking(move || {
+        if player::loaded().as_deref() == Some(id.as_str()) && !player::status().ended {
+            return Ok(true);
+        }
+        let Some(path) = music::track(&|g| game_cartridge(&d, g), &d.music(), &id)? else { return Ok(false) };
+        player::load(&id, std::path::Path::new(&path), volume).map(|_| true)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Linux (player.rs): plays or pauses, the volume, the position; where the track is.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn player_set(playing: Option<bool>, volume: Option<f32>) {
+    if let Some(v) = volume {
+        player::set_volume(v);
+    }
+    if let Some(on) = playing {
+        player::set_playing(on);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+async fn player_seek(seconds: f64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || player::seek(seconds)).await;
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn player_status() -> player::Status {
+    player::status()
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn player_load() -> Result<bool, String> {
+    Err("not on this system".into())
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn player_set() {}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn player_seek() {}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn player_status() {}
+
 /// The editor's players and special techniques (editor.rs): the game's, with the editor mod's changes.
 #[tauri::command]
 fn editor_data() -> Result<editor::Data, String> {
@@ -1052,7 +1119,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_states, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, import_install, folders, readiness, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, background, music_list, music_track, music_native, player_load, player_set, player_seek, player_status, discord_text, editor_data, editor_save, save_edit_read, save_edit_write, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }
