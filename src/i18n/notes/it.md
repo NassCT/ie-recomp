@@ -40,6 +40,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 - **Riavviare dal menu di pausa**: la musica del launcher non riparte più mentre giochi, e il log del gioco continua dopo il riavvio.
 - **Menu di pausa con il controller**: destra dall'elenco delle pagine torna sempre nella pagina, e l'evidenziazione gialla è disegnata senza interruzioni.
 - **Linux: la scheda selezionata** ha di nuovo il suo contorno chiaro tutto intorno.
+- **I messaggi in basso nel launcher** (« … è pronto ») scompaiono di nuovo dopo qualche secondo invece di restare sopra la barra delle scorciatoie.
 
 ## 0.1.31
 

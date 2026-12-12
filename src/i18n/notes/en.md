@@ -42,6 +42,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 - **Restart from the pause menu**: the launcher's music no longer starts again while you play, and the game log goes on after the restart.
 - **Pause menu with a gamepad**: right from the list of pages always goes back into the page, and the yellow highlight is drawn without a break.
 - **Linux: the selected tab** shows its light outline all around again.
+- **Messages at the bottom of the launcher** (« … is ready ») disappear again after a few seconds instead of staying over the shortcut bar.
 
 ## 0.1.31
 

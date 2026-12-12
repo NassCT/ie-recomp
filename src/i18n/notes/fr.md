@@ -40,6 +40,7 @@ Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section
 - **Redémarrer depuis le menu pause** : la musique du launcher ne repart plus pendant la partie, et le journal du jeu continue après le redémarrage.
 - **Menu pause à la manette** : la flèche droite depuis la liste des pages revient toujours dans la page, et la surbrillance jaune est tracée sans coupure.
 - **Linux : l'onglet sélectionné** a de nouveau son contour clair tout autour.
+- **Les messages en bas du launcher** (« … est prêt ») disparaissent de nouveau après quelques secondes au lieu de rester sur la barre des raccourcis.
 
 ## 0.1.31
 
