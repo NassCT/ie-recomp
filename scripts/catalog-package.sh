@@ -3,7 +3,7 @@
 # (docs/development.md, "Game catalogs"; roadmap 2.7.b and 6.1). Used by
 # .github/workflows/version.yml, and by hand to try an archive before a release.
 #
-#   scripts/catalog-package.sh kit <windows|linux> <dir>
+#   scripts/catalog-package.sh kit <windows|linux|macos> <dir>
 #       The game kit of the latest game-v* release of NassCT/ie-recomp, checked against the
 #       release's checksums, unpacked into <dir>/sdk. Prints the kit's version.
 #   scripts/catalog-package.sh windows <X.Y.Z> <launcher.exe> <sdk dir> <out dir>
@@ -13,6 +13,10 @@
 #       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.AppImage, and the same folder unpacked as
 #       <out dir>/IE-Recomp-X.Y.Z-Linux-x64.tar.xz. Both are refused without GStreamer's plugins
 #       and their AppRun hook (scripts/check-media-framework.sh).
+#   scripts/catalog-package.sh macos <X.Y.Z> <app> <sdk dir> <out dir>
+#       <out dir>/IE-Recomp-X.Y.Z-macOS-universal.zip: IE-Recomp.app, sdk/ and recomplauncher.json
+#       beside it (the kit stays outside the app, whose ad-hoc signature covers its content).
+#       On a Mac (ditto keeps the app's links, modes and signature).
 #
 # The names never contain "Launcher" (the catalogs' file pattern is IE-Recomp-*-Windows-x64.zip,
 # and must not take the installer) and only the version changes from one release to the next.
@@ -53,7 +57,7 @@ sha256() { "$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"
 case "${1:-}" in
 kit)
   os=${2:?windows or linux}; dir=${3:?folder}
-  case "$os" in windows) new="-Windows-x64.zip"; old="-windows.zip";; linux) new="-Linux-x64.zip"; old="-linux.zip";; *) die "unknown system $os";; esac
+  case "$os" in windows) new="-Windows-x64.zip"; old="-windows.zip";; linux) new="-Linux-x64.zip"; old="-linux.zip";; macos) new="-macOS-universal.zip"; old="-macos.zip";; *) die "unknown system $os";; esac
   mkdir -p "$dir"
   # The latest published kit (no draft, no pre-release): what the launcher's own update takes.
   gh api "repos/$REPO/releases?per_page=100" > "$dir/releases.json"
@@ -135,8 +139,27 @@ linux)
   ls -1 "$out"/IE-Recomp-"$v"-Linux-x64.*
   ;;
 
+macos)
+  v=${2:?version}; app=${3:?app}; sdk=${4:?sdk folder}; out=${5:?out folder}
+  [ -f "$sdk/version.txt" ] || die "$sdk is not a kit"
+  [ -d "$app/Contents/MacOS" ] || die "$app is not a Mac app"
+  mkdir -p "$out"
+  out=$(cd "$out" && pwd)
+  name="IE-Recomp-$v-macOS-universal.zip"
+  stage=$(mktemp -d)
+  ditto "$app" "$stage/IE-Recomp.app"
+  codesign --verify --deep --strict "$stage/IE-Recomp.app" || die "the app's signature does not hold"
+  ditto "$sdk" "$stage/sdk"
+  cp "$ROOT/recomplauncher.json" "$stage/"
+  rm -f "$out/$name"
+  # The folder's content at the top of the zip, recomplauncher.json beside the app.
+  (cd "$stage" && ditto -c -k --norsrc . "$out/$name")
+  rm -rf "$stage"
+  echo "$out/$name"
+  ;;
+
 *)
-  sed -n '2,20p' "$0" >&2
+  sed -n '2,24p' "$0" >&2
   exit 2
   ;;
 esac

@@ -42,11 +42,11 @@
     { "id": "ie1", "name": "Inazuma Eleven", "args": ["--game=ie1"], "inputs": ["ie1"] }
   ],
   "start": {
-    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun"],
+    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun", "IE-Recomp.app"],
     "args": ["--play", "--data", "{data}"]
   },
   "prepare": {
-    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun"],
+    "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun", "IE-Recomp.app"],
     "args": [
       "--prepare",
       "--data", "{data}",
@@ -85,6 +85,7 @@
   },
   "system": {
     "windows": { "version": "10" },
-    "linux": { "glibc": "2.35" }
+    "linux": { "glibc": "2.35" },
+    "macos": { "version": "11" }
   }
 }

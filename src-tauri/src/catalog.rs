@@ -68,14 +68,20 @@ pub fn from_recomplauncher() -> bool {
     env_set("RECOMPLAUNCHER_VERSION").is_some()
 }
 
-/// The kit in the archive: `sdk/` beside the program (the zip, the tarball), or at the root of
-/// the AppImage when the program is `usr/bin/<name>` inside it.
+/// The kit in the archive: `sdk/` beside the program (the zip, the tarball), at the root of
+/// the AppImage when the program is `usr/bin/<name>` inside it, or beside the Mac app when the
+/// program is `<name>.app/Contents/MacOS/<name>` (outside the app, whose signature covers it).
 pub fn bundled_kit() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     let mut places = vec![dir.join("sdk")];
     if let Some(appdir) = env_set("APPDIR") {
         places.push(PathBuf::from(appdir).join("sdk"));
+    }
+    if dir.ends_with("Contents/MacOS") {
+        if let Some(beside) = dir.parent().and_then(|p| p.parent()).and_then(|p| p.parent()) {
+            places.push(beside.join("sdk"));
+        }
     }
     if dir.ends_with("usr/bin") {
         if let Some(root) = dir.parent().and_then(|p| p.parent()) {

@@ -4,6 +4,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- **macOS in the game catalogs** (RecompLauncher, Quiver): a new archive, `IE-Recomp-X.Y.Z-macOS-universal.zip` (the app, the macOS game kit beside it and `recomplauncher.json`), built by the macOS job; `recomplauncher.json` names `IE-Recomp.app` and macOS 11; the launcher finds the kit beside its app. The catalogs skip a disk image.
+
 ## [0.1.32] - 2026-12-12
 
 ### Added

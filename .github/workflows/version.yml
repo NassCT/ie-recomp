@@ -340,6 +340,16 @@ jobs:
           echo "$(lipo -archs "$exe"), minimum macOS $(defaults read "$PWD/$app/Contents/Info" LSMinimumSystemVersion)" >> "$GITHUB_STEP_SUMMARY"
           cd version && shasum -a 256 -- *.dmg
 
+      - name: The archive for the game catalogs (RecompLauncher, Quiver)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          app=$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)
+          scripts/catalog-package.sh kit macos "$RUNNER_TEMP/kit"
+          scripts/catalog-package.sh macos "$V" "$app" "$RUNNER_TEMP/kit/sdk" version
+          cd version && shasum -a 256 -- IE-Recomp-*-macOS-universal.zip
+
       - uses: actions/upload-artifact@v4
         with:
           name: IE-Recomp-Launcher-macOS
@@ -354,8 +364,8 @@ jobs:
           cd version
           N="IE-Recomp-Launcher-$V"
           gh release download "launcher-v$V" --repo NassCT/ie-recomp --pattern "$N-SHA256.txt"
-          shasum -a 256 "$N-macOS-universal.dmg" >> "$N-SHA256.txt"
-          gh release upload "launcher-v$V" "$N-macOS-universal.dmg" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
+          shasum -a 256 "$N-macOS-universal.dmg" "IE-Recomp-$V-macOS-universal.zip" >> "$N-SHA256.txt"
+          gh release upload "launcher-v$V" "$N-macOS-universal.dmg" "IE-Recomp-$V-macOS-universal.zip" "$N-SHA256.txt" --clobber --repo NassCT/ie-recomp
 
   virustotal:
     # Each published file is sent to VirusTotal and its report linked at the end of the release
