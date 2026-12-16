@@ -42,7 +42,7 @@ struct Setting {
 const BOOL: Kind = Kind::Choice(&["true", "false"]);
 
 const SETTINGS: &[Setting] = &[
-    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "it", "ja"]), default: "en" },
+    Setting { section: "ui", key: "language", kind: Kind::Choice(&["en", "fr", "it", "ja", "pt"]), default: "en" },
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
     // Display (the engine's runtime/src/config.cpp, [video]).
     Setting { section: "video", key: "fullscreen", kind: BOOL, default: "true" },
@@ -419,7 +419,7 @@ mod tests {
 
     #[test]
     fn defaults_and_bad_values() {
-        let got = read_text("[ui]\nlanguage = pt\ndiscord_presence = FALSE\n");
+        let got = read_text("[ui]\nlanguage = de\ndiscord_presence = FALSE\n");
         assert_eq!(got["ui.language"], "en");
         assert!(!got.contains_key("ui.discord_presence"), "no longer a setting");
         assert_eq!(got["ui.button_icons"], "auto");
@@ -581,7 +581,7 @@ mod tests {
         let text = "; mine\n[ui]\n; comment\nlanguage = fr\n\n[mods]\nenabled = a\n";
         let out = write_text(text, &one("ui.language", "EN")).unwrap();
         assert_eq!(out, "; mine\n[ui]\n; comment\nlanguage = en\n\n[mods]\nenabled = a\n");
-        assert!(write_text(text, &one("ui.language", "pt")).is_err());
+        assert!(write_text(text, &one("ui.language", "de")).is_err());
         assert!(write_text(text, &one("mods.enabled", "x")).is_err());
         // The sound is set in the pause menu, the volume also on a catalog's page (0 to 100).
         assert!(write_text(text, &one("audio.interpolation", "cubic")).is_err());
