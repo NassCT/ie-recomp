@@ -171,10 +171,10 @@ pub(crate) async fn online_character_me() -> Result<Option<account::OnlineCharac
 }
 
 #[tauri::command]
-pub(crate) async fn online_create_character(cartridge: String, name: String, team_name: String, look: Option<u16>, avatar: Option<avatar::Avatar>) -> Result<account::OnlineCharacter, String> {
+pub(crate) async fn online_create_character(cartridge: String, name: String, team_name: String, look: Option<u16>, avatar: Option<avatar::Avatar>, slot: Option<i16>) -> Result<account::OnlineCharacter, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let base = account::require_server_url()?;
-        account::online_create_character(&root(), &base, &cartridge, &name, &team_name, look, avatar)
+        account::online_create_character(&root(), &base, &cartridge, &name, &team_name, look, avatar, slot)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -315,4 +315,90 @@ pub(crate) async fn online_submit_report(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Chooses one of the account's characters of `game`: the calls that follow are about it.
+#[tauri::command]
+pub(crate) fn online_choose_character(game: String, id: Option<String>) -> Result<(), String> {
+    account::choose_online_character(&game, id.as_deref())
+}
+
+/// Every character of the account; `null` when the server only knows one per game.
+#[tauri::command]
+pub(crate) async fn online_characters() -> Result<Option<account::OnlineCharacters>, String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_characters(&root(), &base)
+    })
+    .await
+}
+
+/// Puts a character aside (erased by the server a few days later).
+#[tauri::command]
+pub(crate) async fn online_delete_character(id: String, name: String) -> Result<(), String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_delete_character(&root(), &base, &id, &name)
+    })
+    .await
+}
+
+/// Takes a deleted character back.
+#[tauri::command]
+pub(crate) async fn online_restore_character(id: String) -> Result<(), String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_restore_character(&root(), &base, &id)
+    })
+    .await
+}
+
+/// Clubs to join, by name or tag.
+#[tauri::command]
+pub(crate) async fn online_find_clubs(search: String) -> Result<account::OnlineClubsFound, String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_find_clubs(&root(), &base, &search)
+    })
+    .await
+}
+
+/// Changes a club member's role.
+#[tauri::command]
+pub(crate) async fn online_set_club_role(character_id: String, role: String) -> Result<(), String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_set_club_role(&root(), &base, &character_id, &role)
+    })
+    .await
+}
+
+/// Puts a member out of the club.
+#[tauri::command]
+pub(crate) async fn online_kick_club_member(character_id: String) -> Result<(), String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_kick_club_member(&root(), &base, &character_id)
+    })
+    .await
+}
+
+/// The players the account blocked.
+#[tauri::command]
+pub(crate) async fn online_blocks() -> Result<Vec<account::OnlineBlock>, String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_blocks(&root(), &base)
+    })
+    .await
+}
+
+/// Unblocks a player.
+#[tauri::command]
+pub(crate) async fn online_unblock(account_id: String) -> Result<(), String> {
+    blocking(move || {
+        let base = account::require_server_url()?;
+        account::online_unblock(&root(), &base, &account_id)
+    })
+    .await
 }

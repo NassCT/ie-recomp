@@ -127,12 +127,32 @@
 .mp-page[hidden] { display: none; }
 .mp-page > .card, .mp-page > .more { max-width: 980px; }
 .mp-hub, .mp-signin { display: flex; flex-direction: column; gap: var(--s-4); max-width: 980px; }
-.mp-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); padding: 22px 24px; flex-wrap: wrap;
+.mp-hub { max-width: 1480px; }
+/* The home and the club: what the page is about, then the people beside it. */
+.mp-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: var(--s-4); align-items: start; }
+.mp-col { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.mp-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5) var(--s-6); padding: 22px 24px; flex-wrap: wrap;
   background: linear-gradient(110deg, var(--tint-ok), var(--lift) 55%, var(--glass)); }
 .mp-hero-who { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .mp-hero-name { font-family: KT; font-size: var(--t-3xl); line-height: 1.1; color: var(--white); overflow-wrap: anywhere; }
 .mp-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-lg); color: var(--mute); }
-.mp-hero-social { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.mp-hero-who { flex: 1 1 240px; }
+.mp-hero-where { display: flex; flex-direction: column; gap: 2px; font-family: KS; font-size: var(--t-lg); color: var(--ink); }
+.mp-hero-where small { font-family: BR; font-size: var(--t-sm); color: var(--mute); }
+.mp-face { width: 96px; height: 96px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-1); border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 70%, var(--tint-ok), var(--glass) 70%); color: var(--multi); }
+.mp-face .ic { width: 52px; height: 52px; }
+.mp-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s-3); }
+.mp-place { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 92px; padding: 10px 12px; text-align: left; font: inherit; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--r-1); background: var(--lift); color: var(--soft); min-width: 0; }
+.mp-place b { font-family: KS; font-size: var(--t-lg); font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+.mp-place small { font-size: var(--t-sm); color: var(--mute); }
+.mp-place:not(:disabled):hover, .mp-place:focus-visible { border-color: var(--multi-edge); outline: none; }
+.mp-place.on { border-color: var(--multi-edge); box-shadow: inset 3px 0 0 var(--multi); background: var(--tint-ok); }
+.mp-place:disabled { cursor: default; opacity: .6; }
+.mp-place.is-free { align-items: center; justify-content: center; border-style: dashed; }
+.mp-place.is-gone { cursor: default; }
+.mp-club-new { display: flex; flex-direction: column; gap: var(--s-3); }
 .mp-hero-play { flex-shrink: 0; }
 .mp-line { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); padding: 0 4px; }
 .mp-dot { display: inline-flex; align-items: center; gap: var(--s-3); }
@@ -142,7 +162,8 @@
 .mp-character-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-5); flex-wrap: wrap; }
 .mp-look { display: flex; flex-direction: column; gap: var(--s-3); margin-top: 14px; }
 .mp-look-head { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); flex-wrap: wrap; }
-.mp-look-actions { display: flex; gap: var(--s-3); }
+.mp-look-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.items + .mp-look-actions { margin-top: var(--s-4); }
 .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2) var(--s-3); }
 .look-grid .sk { justify-content: flex-start; }
 .mp-create .mp-look { margin: 12px 0; }
@@ -178,6 +199,7 @@
 .mp-page > .empty-card { max-width: 980px; }
 
 @media (max-width: 1080px) {
+  .mp-cols { grid-template-columns: minmax(0, 1fr); }
   .mode-multi .tbar::after { left: calc(100% - 220px); }
   .mode-multi .foot::after { right: calc(100% - 180px); }
   .mp-hero-name { font-size: var(--t-3xl); }

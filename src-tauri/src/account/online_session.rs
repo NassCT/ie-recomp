@@ -16,16 +16,16 @@ pub enum TicketRefresh {
 /// Asks the server for a fresh one-time ticket for the running game, with the account's token
 /// (refreshed first when needed, through the same single-flight refresh as every request).
 pub fn online_ticket_refresh(data_dir: &Path, base_url: &str) -> TicketRefresh {
-    online_ticket_refresh_in(data_dir, base_url, online_game(), None)
+    online_ticket_refresh_in(data_dir, base_url, &online_scope_of(online_game()), None)
 }
 
 /// [`online_ticket_refresh`] for one game and the cartridge being played (see [`ticket_body`]).
-pub fn online_ticket_refresh_in(data_dir: &Path, base_url: &str, game: &str, cartridge: Option<&str>) -> TicketRefresh {
+pub fn online_ticket_refresh_in(data_dir: &Path, base_url: &str, scope: &OnlineScope, cartridge: Option<&str>) -> TicketRefresh {
     if load_session(data_dir, base_url).is_none() {
         return TicketRefresh::SignedOut;
     }
-    let url = online_url_in(base_url, "/v1/online/ticket", game);
-    let body = ticket_body(game, cartridge);
+    let url = scope.url(base_url, "/v1/online/ticket");
+    let body = ticket_body(scope.game, cartridge);
     match authed_send(data_dir, base_url, |c| with_ticket_body(c.post(&url), &body)) {
         Ok((status, _, body)) => TicketRefresh::Server { status: status.as_u16(), body },
         // A refresh refused by the server clears the session: the device was revoked.
@@ -93,13 +93,13 @@ pub(super) fn with_ticket_body(req: RequestBuilder, body: &Option<serde_json::Va
 
 /// Requests a one-time WebSocket ticket (`POST /v1/online/ticket`) for the chosen game.
 pub fn online_request_ticket(data_dir: &Path, base_url: &str) -> Result<OnlineTicketResult, String> {
-    online_request_ticket_in(data_dir, base_url, online_game(), None)
+    online_request_ticket_in(data_dir, base_url, &online_scope_of(online_game()), None)
 }
 
 /// [`online_request_ticket`] for one game and the cartridge being played (see [`ticket_body`]).
-pub fn online_request_ticket_in(data_dir: &Path, base_url: &str, game: &str, cartridge: Option<&str>) -> Result<OnlineTicketResult, String> {
-    let url = online_url_in(base_url, "/v1/online/ticket", game);
-    let body = ticket_body(game, cartridge);
+pub fn online_request_ticket_in(data_dir: &Path, base_url: &str, scope: &OnlineScope, cartridge: Option<&str>) -> Result<OnlineTicketResult, String> {
+    let url = scope.url(base_url, "/v1/online/ticket");
+    let body = ticket_body(scope.game, cartridge);
     let (status, headers, bytes) = authed_send(data_dir, base_url, |c| with_ticket_body(c.post(&url), &body))?;
     let body = String::from_utf8_lossy(&bytes);
     if status != StatusCode::OK && status != StatusCode::ACCEPTED {
@@ -134,12 +134,12 @@ pub struct OnlineSaveCopy {
 
 /// Downloads the online save the server keeps for the character; `None` before the first one.
 pub fn online_save_download(data_dir: &Path, base_url: &str) -> Result<Option<OnlineSaveCopy>, String> {
-    online_save_download_in(data_dir, base_url, online_game())
+    online_save_download_in(data_dir, base_url, &online_scope_of(online_game()))
 }
 
-/// [`online_save_download`] for one game (`?game=`).
-pub fn online_save_download_in(data_dir: &Path, base_url: &str, game: &str) -> Result<Option<OnlineSaveCopy>, String> {
-    let url = online_url_in(base_url, "/v1/online/saves/current", game);
+/// [`online_save_download`] for one game and character.
+pub fn online_save_download_in(data_dir: &Path, base_url: &str, scope: &OnlineScope) -> Result<Option<OnlineSaveCopy>, String> {
+    let url = scope.url(base_url, "/v1/online/saves/current");
     let (status, headers, bytes) = authed_send(data_dir, base_url, |c| c.get(&url))?;
     if status == StatusCode::NOT_FOUND {
         return Ok(None);
@@ -159,12 +159,12 @@ pub fn online_save_download_in(data_dir: &Path, base_url: &str, game: &str) -> R
 /// Sends the online save after a session (`PUT /v1/online/saves/current`); the server checks it
 /// (same cartridge, no solo import, progression limits) and returns its new version.
 pub fn online_save_upload(data_dir: &Path, base_url: &str, base_version: i32, data: &[u8]) -> Result<i32, String> {
-    online_save_upload_in(data_dir, base_url, online_game(), base_version, data)
+    online_save_upload_in(data_dir, base_url, &online_scope_of(online_game()), base_version, data)
 }
 
-/// [`online_save_upload`] for one game (`?game=`).
-pub fn online_save_upload_in(data_dir: &Path, base_url: &str, game: &str, base_version: i32, data: &[u8]) -> Result<i32, String> {
-    let url = online_url_in(base_url, "/v1/online/saves/current", game);
+/// [`online_save_upload`] for one game and character.
+pub fn online_save_upload_in(data_dir: &Path, base_url: &str, scope: &OnlineScope, base_version: i32, data: &[u8]) -> Result<i32, String> {
+    let url = scope.url(base_url, "/v1/online/saves/current");
     let sha = sha256_hex(data);
     let body = data.to_vec();
     let (status, headers, bytes) = authed_send(data_dir, base_url, |c| {

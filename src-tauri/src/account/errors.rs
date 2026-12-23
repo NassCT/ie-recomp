@@ -112,6 +112,15 @@ pub(crate) fn map_http_error(status: StatusCode, retry_after: Option<&str>, body
         (StatusCode::CONFLICT, Some("character_already_exists")) => {
             api_err("online.errors.characterExists", "You already have an online character for Inazuma Eleven")
         }
+        (StatusCode::CONFLICT, Some("character_limit")) => {
+            api_err("online.errors.characterLimit", "You already have the maximum number of characters for this game")
+        }
+        (StatusCode::BAD_REQUEST, Some("name_mismatch")) => {
+            api_err("online.errors.nameMismatch", "Type the character's exact name")
+        }
+        (StatusCode::FORBIDDEN, Some("leader_only" | "insufficient_club_role")) => {
+            api_err("online.errors.clubRole", "Your role in the club does not allow that")
+        }
         (StatusCode::CONFLICT, Some("friend_limit")) => {
             api_err("online.errors.friendLimit", "You have reached the maximum number of friends (100)")
         }

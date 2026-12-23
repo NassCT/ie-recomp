@@ -2077,24 +2077,14 @@
       "friendsEmpty": "No friends or pending requests yet.",
       "clubTitle": "Club",
       "clubMembersCount": "{{count}} / 50 members",
-      "clubCopyId": "Copy club ID",
-      "clubIdCopied": "Club ID copied to clipboard.",
       "clubLeave": "Leave club",
       "clubLeaveConfirm": "Confirm leave",
-      "clubLeftNotice": "You left the club.",
-      "clubDisbandedNotice": "Club disbanded as the last member left.",
-      "clubCreatedNotice": "Club {{name}} [{{tag}}] created.",
-      "clubJoinedNotice": "Joined club {{name}} [{{tag}}].",
-      "clubEmptyHint": "You are not in a club yet. Create one or join with a club ID.",
       "clubCreateTitle": "Create a club",
       "clubNameLabel": "Club name (3–20 characters)",
       "clubTagLabel": "Tag (2–5 letters/digits)",
       "clubCreateButton": "Create club",
       "clubJoinTitle": "Join a club",
-      "clubIdLabel": "Club ID",
-      "clubIdPlaceholder": "Paste club ID…",
       "clubJoinButton": "Join club",
-      "clubMembersTitle": "Members",
       "roles": {
         "leader": "Leader",
         "officer": "Officer",
@@ -2163,7 +2153,12 @@
       "ie1OnlineOnly": "This online character takes Inazuma Eleven saves only.",
       "cartridgeMismatch": "This cartridge cannot play this online character (another game or another language).",
       "avatarUnsupported": "Made-to-measure characters are not available for this game yet.",
-      "termsNotAccepted": "Accept the terms before playing online: they are on your account page."
+      "termsNotAccepted": "Accept the terms before playing online: they are on your account page.",
+      "characterLimit": "You already have as many characters as this game allows.",
+      "nameMismatch": "The name typed is not this character’s.",
+      "clubRole": "Your role in the club does not allow this.",
+      "characterNotFound": "This character no longer exists.",
+      "memberNotFound": "This player is no longer in the club."
     },
     "play": {
       "title": "Play online",
@@ -2265,13 +2260,15 @@
       "online": "Home",
       "character": "Character",
       "friends": "Friends",
-      "account": "Account"
+      "account": "Account",
+      "club": "Club"
     },
     "titles": {
       "online": "Play online",
       "character": "Character",
       "friends": "Friends",
-      "account": "Account & sanctions"
+      "account": "Account & sanctions",
+      "club": "Club"
     },
     "subtitles": {
       "online": "Inazuma Eleven · Europe",
@@ -2347,12 +2344,59 @@
       "unreachable": "Server unreachable",
       "connecting": "Connecting…",
       "playing": "In game",
-      "queued": "Server full: you're number {{position}} of {{total}} in the queue. The game starts by itself."
+      "queued": "Server full: you're number {{position}} of {{total}} in the queue. The game starts by itself.",
+      "savedAt": "Saved {{when}}",
+      "friends": "Friends online",
+      "seeAll": "See all",
+      "samePlace": "In the same place as you",
+      "noFriendOnline": "None of your friends is online right now.",
+      "noFriend": "Add players you meet: in the game, click a player to see what you can do.",
+      "findClub": "Find a club",
+      "noClub": "A club brings players together under one name, with its own chat.",
+      "noClubOnline": "No other member is online right now."
     },
     "games": {
       "label": "Online game",
       "ie1": "Inazuma Eleven",
       "ie2": "Inazuma Eleven 2"
+    },
+    "characters": {
+      "title": "Your characters",
+      "count": "{{count}} of {{max}}",
+      "new": "New character",
+      "fresh": "Adventure not started yet",
+      "chapter": "Chapter {{chapter}}",
+      "level": "Level {{level}}",
+      "inGame": "In the game",
+      "played": "Played {{when}}",
+      "neverPlayed": "Never played",
+      "goneOn": "Erased for good on {{date}}",
+      "restore": "Take back",
+      "delete": "Delete this character",
+      "deleteText": "{{name}} leaves the game with their online save. You can take them back for {{count}} days, then everything is erased.",
+      "deleteName": "Type “{{name}}” to confirm"
+    },
+    "club": {
+      "online": "{{count}} online",
+      "chatHint": "In the game, the club has its own chat tab.",
+      "toOfficer": "Make officer",
+      "toMember": "Back to member",
+      "toLeader": "Hand over the club",
+      "leaderConfirm": "{{name}} becomes captain",
+      "kick": "Remove",
+      "kickConfirm": "Remove {{name}} from the club",
+      "searchLabel": "Name or tag",
+      "search": "Search",
+      "foundBy": "Captain: {{name}}",
+      "size": "Players: {{count}} / {{max}}",
+      "full": "Full",
+      "nothing": "No club found. You can create yours."
+    },
+    "blocked": {
+      "title": "Blocked players",
+      "desc": "You no longer see each other in the game, and they cannot write to you.",
+      "unknown": "Player",
+      "unblock": "Unblock"
     }
   },
   "randomizer": {

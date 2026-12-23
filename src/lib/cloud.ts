@@ -590,6 +590,37 @@ export interface OnlineFriendAcceptResult {
   friendCharacterId: string;
 }
 
+/** One of the account's characters, in the list (up to `maxPerGame` per game). */
+export interface OnlineCharacterSlot {
+  id: string;
+  game: string;
+  slot: number;
+  cartridge: string;
+  name: string;
+  teamName: string;
+  look: number;
+  avatar?: OnlineAvatar | null;
+  lastPlayedAt: string | null;
+  /** Being deleted: the day the server erases it. */
+  deleteAfter: string | null;
+  /** In the game now. */
+  connected: boolean;
+  save: { chapter: number | null; level: number | null; playFrames: number | null; savedAt: string | null } | null;
+}
+
+export interface OnlineCharacters {
+  characters: OnlineCharacterSlot[];
+  maxPerGame: number;
+  deletionDays: number;
+}
+
+/** A club found by its name or its tag. */
+export interface OnlineClubFound { id: string; name: string; tag: string; leaderName: string; members: number }
+export interface OnlineClubsFound { maxMembers: number; clubs: OnlineClubFound[] }
+
+/** A player the account blocked (`name`: known when blocked from the game). */
+export interface OnlineBlock { accountId: string; characterId: string | null; name: string | null; createdAt: string }
+
 export type ClubRole = "leader" | "officer" | "member";
 
 export interface OnlineClubMember {
@@ -1261,6 +1292,54 @@ export async function onlineLeaveClub(): Promise<OnlineClubLeaveResult> {
   return invoke<OnlineClubLeaveResult>("online_leave_club");
 }
 
+/** Clubs to join, by a part of their name or tag; an empty search gives those with room. */
+export async function onlineFindClubs(search: string): Promise<OnlineClubsFound> {
+  if (!inTauri) return preview.previewFindClubs(search);
+  return invoke<OnlineClubsFound>("online_find_clubs", { search });
+}
+
+export async function onlineSetClubRole(characterId: string, role: ClubRole): Promise<void> {
+  if (!inTauri) throw new Error("Online clubs are only available in the desktop launcher");
+  await invoke("online_set_club_role", { characterId, role });
+}
+
+export async function onlineKickClubMember(characterId: string): Promise<void> {
+  if (!inTauri) throw new Error("Online clubs are only available in the desktop launcher");
+  await invoke("online_kick_club_member", { characterId });
+}
+
+export async function onlineBlocks(): Promise<OnlineBlock[]> {
+  if (!inTauri) return preview.previewBlocks;
+  return invoke<OnlineBlock[]>("online_blocks");
+}
+
+export async function onlineUnblock(accountId: string): Promise<void> {
+  if (!inTauri) throw new Error("Blocked players are only available in the desktop launcher");
+  await invoke("online_unblock", { accountId });
+}
+
+/** Every character of the account; null when the server only knows one per game. */
+export async function onlineCharacters(): Promise<OnlineCharacters | null> {
+  if (!inTauri) return preview.previewCharacters();
+  return invoke<OnlineCharacters | null>("online_characters");
+}
+
+/** The account calls that follow are about this character of `game` (null: the server's first). */
+export async function onlineChooseCharacter(game: OnlineGame, id: string | null): Promise<void> {
+  if (!inTauri) return;
+  await invoke("online_choose_character", { game, id });
+}
+
+export async function onlineDeleteCharacter(id: string, name: string): Promise<void> {
+  if (!inTauri) throw new Error("Online characters are only available in the desktop launcher");
+  await invoke("online_delete_character", { id, name });
+}
+
+export async function onlineRestoreCharacter(id: string): Promise<void> {
+  if (!inTauri) throw new Error("Online characters are only available in the desktop launcher");
+  await invoke("online_restore_character", { id });
+}
+
 export async function onlineMyTrades(): Promise<OnlineTradeReceipt[]> {
   if (!inTauri) return [];
   return invoke<OnlineTradeReceipt[]>("online_my_trades");
@@ -1299,12 +1378,12 @@ export async function onlineSetAvatar(avatar: OnlineAvatar | null): Promise<Onli
   return invoke<OnlineAvatar | null>("online_set_avatar", { avatar });
 }
 
-export async function onlineCreateCharacter(cartridge: string, name: string, teamName: string, look: number = DEFAULT_LOOK): Promise<OnlineCharacter> {
+export async function onlineCreateCharacter(cartridge: string, name: string, teamName: string, look: number = DEFAULT_LOOK, slot = 1): Promise<OnlineCharacter> {
   if (!inTauri) {
     if (preview.previewOnline !== null) return preview.previewCreate(cartridge, name, teamName, look);
     throw new Error("Online character creation is only available in the desktop launcher");
   }
-  return invoke<OnlineCharacter>("online_create_character", { cartridge, name, teamName, look });
+  return invoke<OnlineCharacter>("online_create_character", { cartridge, name, teamName, look, slot });
 }
 
 /** Changes the character's look; other players see it from the next connection. */

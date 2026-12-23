@@ -149,18 +149,18 @@ fn online_ie1_status_character_queue_and_ticket_flow() {
 
     // Unsupported cartridges (JP IE1, IE2 other than French, 3DS) are rejected client-side
     // before any HTTP call; IE2 looks other than the default too.
-    assert!(online_create_character(&dir, &base_url, "YEEJ", "Endou", "Raimon", None, None).is_err());
-    assert!(online_create_character(&dir, &base_url, "BEEP", "Mark", "Raimon", None, None).is_err());
-    assert!(online_create_character(&dir, &base_url, "BEEF", "Mark", "Raimon", Some(10), None).is_err());
-    assert!(online_create_character(&dir, &base_url, "BEES", "Mark", "Raimon", None, None).is_err());
+    assert!(online_create_character(&dir, &base_url, "YEEJ", "Endou", "Raimon", None, None, None).is_err());
+    assert!(online_create_character(&dir, &base_url, "BEEP", "Mark", "Raimon", None, None, None).is_err());
+    assert!(online_create_character(&dir, &base_url, "BEEF", "Mark", "Raimon", Some(10), None, None).is_err());
+    assert!(online_create_character(&dir, &base_url, "BEES", "Mark", "Raimon", None, None, None).is_err());
 
     assert!(online_character_me(&dir, &base_url).unwrap().is_none());
-    let ch = online_create_character(&dir, &base_url, "YEEF", "Mark", "Raimon", None, None).unwrap();
+    let ch = online_create_character(&dir, &base_url, "YEEF", "Mark", "Raimon", None, None, None).unwrap();
     assert_eq!(ch.id, "char-1");
     assert_eq!(ch.cartridge, "YEEF");
 
     // Spanish IE1 cartridge (YEES) is accepted and normalized to uppercase.
-    let ch_es = online_create_character(&dir, &base_url, "yees", "Mark", "Raimon", None, None).unwrap();
+    let ch_es = online_create_character(&dir, &base_url, "yees", "Mark", "Raimon", None, None, None).unwrap();
     assert_eq!(ch_es.id, "char-es");
     assert_eq!(ch_es.cartridge, "YEES");
 
@@ -211,9 +211,9 @@ fn online_character_look_is_sent_read_and_changed() {
         expires_at: now_secs() + 600, device_id: "dev-1".into(), cached_profile: None,
     }).unwrap();
     // A look outside the list is refused before any request.
-    assert!(online_create_character(&dir, &base_url, "YEEF", "Nelly", "Raimon", Some(16), None).unwrap_err().contains("online.errors.badLook"));
+    assert!(online_create_character(&dir, &base_url, "YEEF", "Nelly", "Raimon", Some(16), None, None).unwrap_err().contains("online.errors.badLook"));
     assert!(online_set_look(&dir, &base_url, 0).unwrap_err().contains("online.errors.badLook"));
-    let ch = online_create_character(&dir, &base_url, "YEEF", "Nelly", "Raimon", Some(13), None).unwrap();
+    let ch = online_create_character(&dir, &base_url, "YEEF", "Nelly", "Raimon", Some(13), None, None).unwrap();
     assert_eq!(ch.look, 13);
     assert_eq!(ch.looks, ONLINE_IE1_LOOKS.to_vec());
     let me = online_character_me(&dir, &base_url).unwrap().unwrap();

@@ -58,9 +58,9 @@ pub fn online_url_in(base_url: &str, path: &str, game: &str) -> String {
     format!("{base}{path}{sep}game={game}")
 }
 
-/// [`online_url_in`] for the game chosen on the Multiplayer side.
+/// [`online_url_in`] for the game and the character chosen on the Multiplayer side.
 pub(super) fn online_url(base_url: &str, path: &str) -> String {
-    online_url_in(base_url, path, online_game())
+    online_scope_of(online_game()).url(base_url, path)
 }
 
 /// The looks a character of `game` may take, as the launcher knows them.

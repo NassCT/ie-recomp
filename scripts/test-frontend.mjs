@@ -2226,8 +2226,8 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
 
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
     assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn\)\s*return null;/);
-    // The live matches, the leaderboard and the club have no page yet: nothing is fetched for them.
-    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard(", "onlineMyClub("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
+    // The live matches and the leaderboard have no page yet: nothing is fetched for them.
+    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
     assert.ok(modalSrc.includes("onlineMyMatches()"), "OnlineHub must fetch personal matches");
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
@@ -2437,7 +2437,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
     assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn\)\s*return null;/);
     // Friends is a page of the Multiplayer side: shown only once a character exists.
-    assert.match(modalSrc, /character === null \? <CreateCharacter[\s\S]*section === "friends" \? <OnlineFriendsPage/);
+    assert.match(modalSrc, /character === null \|\| [\s\S]*<CreateCharacter[\s\S]*section === "friends" \? <OnlineFriendsPage[\s\S]*section === "club" \? <OnlineClubPage/);
     for (const fn of [
       "onlineFriends()",
       "onlineSendFriendRequest(",
@@ -2445,16 +2445,29 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
       "onlineRemoveFriend(",
       "onlineMyTrades()",
       "onlineMyCoopMilestones()",
+      "onlineCharacters()",
+      "onlineChooseCharacter(",
+      "onlineDeleteCharacter(",
+      "onlineRestoreCharacter(",
+      "onlineFindClubs(",
+      "onlineCreateClub(",
+      "onlineJoinClub(",
+      "onlineLeaveClub()",
+      "onlineSetClubRole(",
+      "onlineKickClubMember(",
+      "onlineBlocks()",
+      "onlineUnblock(",
     ]) {
       assert.ok(modalSrc.includes(fn), `OnlineHub must wire ${fn}`);
     }
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
-    assert.ok(!modalSrc.includes("accountId"), "OnlineHub must never render account IDs");
+    // A blocked player's account id only names who to unblock: never a text of the page.
+    assert.ok(!/>\s*\{[^}]*accountId[^}]*\}\s*</.test(modalSrc), "OnlineHub must never render account IDs");
 
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
-      for (const tab of ["online", "character", "friends", "account"]) {
+      for (const tab of ["online", "character", "friends", "club", "account"]) {
         assert.equal(typeof cat.multi?.tabs?.[tab], "string", `${loc}.json missing multi.tabs.${tab}`);
       }
       for (const role of ["leader", "officer", "member"]) {
@@ -3127,7 +3140,7 @@ describe("Online character look", () => {
     const list = cloud.match(/ONLINE_LOOKS = \[([^\]]+)\]/)?.[1].split(",").map((x) => Number(x.trim())) ?? [];
     assert.deepEqual(list, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 30]);
     assert.match(cloud, /invoke<number>\("online_set_look", \{ look \}\)/);
-    assert.match(cloud, /invoke<OnlineCharacter>\("online_create_character", \{ cartridge, name, teamName, look \}\)/);
+    assert.match(cloud, /invoke<OnlineCharacter>\("online_create_character", \{ cartridge, name, teamName, look, slot \}\)/);
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       for (const id of list) assert.equal(typeof cat.online?.looks?.[id], "string", `${loc}.json missing online.looks.${id}`);
@@ -3135,7 +3148,7 @@ describe("Online character look", () => {
       assert.equal(typeof cat.online?.errors?.badLook, "string");
     }
     const hub = sources("components/account", "components/online");
-    assert.match(hub, /onlineCreateCharacter\(game\.id, name, team, oneLook \? DEFAULT_LOOK : look\)/);
+    assert.match(hub, /onlineCreateCharacter\(game\.id, name, team, oneLook \? DEFAULT_LOOK : look, slot\)/);
     assert.match(hub, /onlineSetLook\(draft\)/);
     // Names only: no picture of a character in the launcher.
     const look = readFileSync(join(srcDir, "components", "online", "OnlineLook.tsx"), "utf8");
@@ -3156,10 +3169,10 @@ describe("Solo and Multiplayer sides", () => {
   test("the Multiplayer side has no solo page, hides the offline shortcuts and solo settings, and is remembered", () => {
     const nav = readFileSync(join(srcDir, "components", "Nav.tsx"), "utf8");
     const multi = nav.match(/export const multiPages[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? "";
-    for (const id of ["online", "character", "friends", "account", "settings"]) assert.ok(multi.includes(`"${id}"`), `multiPages must list ${id}`);
-    // No solo page, and no page for what is not playable online yet (Club, Matches) nor a
+    for (const id of ["online", "character", "friends", "club", "account", "settings"]) assert.ok(multi.includes(`"${id}"`), `multiPages must list ${id}`);
+    // No solo page, and no page for what is not playable online yet (Matches) nor a
     // separate Online save page (it is on Character).
-    for (const id of ["saves", "mods", "gallery", "editor", "achievements", "onlineSave", "club", "matches"]) assert.ok(!multi.includes(`"${id}"`), `multiPages must not list ${id}`);
+    for (const id of ["saves", "mods", "gallery", "editor", "achievements", "onlineSave", "matches"]) assert.ok(!multi.includes(`"${id}"`), `multiPages must not list ${id}`);
     const binder = readFileSync(join(srcDir, "components", "Binder.tsx"), "utf8");
     for (const a of ["fast_forward", "rewind", "save_state", "load_state", "turbo"]) assert.ok(binder.includes(`"${a}"`), `offlineShortcuts must hide ${a}`);
     const settings = sources("pages/Settings.tsx", "pages/settings");
@@ -3283,7 +3296,7 @@ describe("IE2 online (roadmap 5.8)", () => {
     assert.match(hub, /warnOtherVersion: false/);
     const lib = sources("../src-tauri/src/lib.rs", "../src-tauri/src/commands");
     assert.match(lib, /cmd\.env\("NTR_ONLINE_IE2", "1"\)/);
-    assert.match(lib, /online_request_ticket_in\(&root, &base, online_game, Some\(&cartridge_code\)\)/);
+    assert.match(lib, /online_request_ticket_in\(&root, &base, &scope, Some\(&cartridge_code\)\)/);
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       for (const k of ["gameNotEnabled", "unsupportedGame", "wrongGame", "pvpUnavailable", "ie2OnlineOnly", "ie1OnlineOnly", "cartridgeMismatch", "avatarUnsupported"]) {

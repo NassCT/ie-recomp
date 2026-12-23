@@ -22,7 +22,7 @@ import type { MultiPageId } from "../components/Nav";
 export const ONLINE_CARTRIDGES = ONLINE_GAME_CARTRIDGES.ie1;
 
 const sections: Partial<Record<MultiPageId, OnlineSection>> = {
-  online: "play", character: "profile", friends: "friends",
+  online: "play", character: "profile", friends: "friends", club: "club",
 };
 
 /** Not the right cartridge: which ones play online, and a way to switch to one (or add one). */
@@ -108,7 +108,7 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
     return () => { alive = false; };
   }, [onlineGame]);
   const eligible = isOnlineGame(game, onlineGame);
-  const ready = !!status?.configured && status.signedIn && eligible && gameSet === onlineGame;
+  const ready = !!status?.configured && status.signedIn && gameSet === onlineGame;
 
   let body: React.ReactNode = null;
   if (!status) body = <div className="card"><p className="cloud-muted">{t("multi.loading")}</p></div>;
@@ -123,7 +123,9 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
       <AccountPanel status={status} onRefresh={onRefresh} />
     </div>
   );
-  else if (!eligible) body = <Eligible online={onlineGame} games={games} onPick={onPick} onAdd={onAdd} />;
+
+  // Only playing and making a character need the cartridge; friends, club and character do not.
+  const needCartridge = eligible ? null : <Eligible online={onlineGame} games={games} onPick={onPick} onAdd={onAdd} />;
 
   return (
     <>
@@ -140,7 +142,7 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
       {ready && (
         <div className="page mp-page" hidden={!shown || !section}>
           <OnlineHub key={onlineGame} game={game} onlineGame={onlineGame} details={onlineGameDetails(server, onlineGame)}
-            status={status!} section={section ?? "play"} onAccount={() => onPage("account")} />
+            status={status!} section={section ?? "play"} needCartridge={needCartridge} onAccount={() => onPage("account")} onSocial={onPage} />
         </div>
       )}
     </>

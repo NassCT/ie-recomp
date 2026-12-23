@@ -2,10 +2,12 @@
 
 use super::*;
 
-/// Where online play keeps the character's save: `<data>/online/<code>.sav`, apart from the solo
-/// saves (never listed, imported or synced as a solo save; the server holds the reference copy).
-pub(crate) fn online_save_path(data: &std::path::Path, v: &cartridge::Version) -> PathBuf {
-    data.join("online").join(format!("{}.sav", v.code))
+/// Where online play keeps a character's save: `<data>/online/<code>-<character>.sav`, apart from
+/// the solo saves (never listed, imported or synced as a solo save; the server holds the reference
+/// copy). One file per character: a new character never starts from another one's save.
+pub(crate) fn online_save_path(data: &std::path::Path, code: &str, character_id: &str) -> PathBuf {
+    let id: String = character_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
+    data.join("online").join(format!("{code}-{id}.sav"))
 }
 
 /// What « Play online » did: the game started, or the server is full and the player waits.
@@ -58,10 +60,10 @@ pub(crate) fn online_save_final(
     auto: std::sync::Arc<std::sync::Mutex<online_autosave::Autosave>>,
     root: PathBuf,
     base: String,
-    game: &'static str,
+    scope: account::OnlineScope,
 ) {
     use online_autosave::Final;
-    let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, game, b, d);
+    let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, &scope, b, d);
     let mut tries = 0;
     loop {
         let (result, progress) = {
@@ -128,8 +130,11 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         if ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(account::api_err("online.errors.savePending", "The last online save is still waiting for the server"));
         }
-        let character = account::online_character_me_in(&root, &base, online_game)?
+        let mut scope = account::online_scope_of(online_game);
+        let character = account::online_character_me_in(&root, &base, &scope)?
             .ok_or_else(|| account::api_err("online.errors.noCharacter", "Create your online character first"))?;
+        // The whole session is about this character, whatever is chosen in the launcher meanwhile.
+        scope.character = Some(character.id.clone());
         // Feu and Glace are one game: an IE2 character plays on either (the launcher warns first).
         if !character.cartridge.eq_ignore_ascii_case(v.code) && !ie2 {
             return Err(account::api_err_with(
@@ -144,11 +149,11 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             return Err(fail("game.notFound").with("path", exe.display()).into());
         }
         // The server's copy is the reference: it replaces the local file (kept once as .previous).
-        let save_path = online_save_path(&root, v);
+        let save_path = online_save_path(&root, v.code, &character.id);
         if let Some(dir) = save_path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
         }
-        let base_version = match account::online_save_download_in(&root, &base, online_game)? {
+        let base_version = match account::online_save_download_in(&root, &base, &scope)? {
             Some(copy) => {
                 if std::fs::read(&save_path).ok().as_deref() != Some(copy.data.as_slice()) {
                     if save_path.is_file() {
@@ -169,7 +174,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         online_autosave::clear_files(&signal);
         // The ticket last: it is valid 60 s and spent by the game's first connection.
         let cartridge_code = v.code.to_string();
-        let first = account::online_request_ticket_in(&root, &base, online_game, Some(&cartridge_code))?;
+        let first = account::online_request_ticket_in(&root, &base, &scope, Some(&cartridge_code))?;
         if first.status != "admitted" {
             return Ok(OnlinePlayState {
                 status: "queued".into(),
@@ -189,27 +194,33 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         // The game's reconnection (engine docs/online/IE1-RECONNECT.md): after a drop it asks the
         // tunnel for a new ticket with this per-launch key; the launcher gets it with the account.
         let refresher = {
-            let (root, base, code) = (root.clone(), base.clone(), cartridge_code.clone());
-            online_tunnel::TicketRefresher::new(move || account::online_ticket_refresh_in(&root, &base, online_game, Some(&code)))
+            let (root, base, code, scope) = (root.clone(), base.clone(), cartridge_code.clone(), scope.clone());
+            online_tunnel::TicketRefresher::new(move || account::online_ticket_refresh_in(&root, &base, &scope, Some(&code)))
+        };
+        // Friends, blocks and reports asked from the game (engine docs/online/IE1-SOCIAL.md).
+        let refresher = {
+            let (root, base, scope) = (root.clone(), base.clone(), scope.clone());
+            refresher.with_social(move |ask| account::online_game_social(&root, &base, &scope, ask))
         };
         let ticket_key = refresher.key().to_string();
         let tunnel = online_tunnel::start(upstream, &ws_path, Some(refresher)).map_err(|e| account::api_err_with("online.errors.tunnelFailed", &[("detail", e.to_string())], "Could not open the local online connection"))?;
         let server_ws = tunnel.ws_url(&ws_path);
         let ticket_url = tunnel.ticket_refresh_url();
+        let social_url = tunnel.social_url();
         // The player's preferences for the game (names, chat, friend notices): the defaults if the
         // server cannot be read now; playing is never blocked for them.
         let prefs_env = account::online_preferences(&root, &base).unwrap_or_default().engine_env();
         let reserved = OPS.reserve_game().map_err(fail)?;
         let app_settings = settings::load(&d.data);
         let mut pending_ticket = Some(ticket);
-        let (env_root, env_base, env_save, env_signal, character_id, env_code) =
-            (root.clone(), base.clone(), save_path.clone(), signal.clone(), character.id.clone(), cartridge_code.clone());
+        let (env_scope, env_root, env_base, env_save, env_signal, character_id, env_code) =
+            (scope.clone(), root.clone(), base.clone(), save_path.clone(), signal.clone(), character.id.clone(), cartridge_code.clone());
         let (mut spawn, exe_shown) = ds_spawner(&d, v, sdk.as_ref(), &app_settings, exe, move |cmd| {
             let ticket = match pending_ticket.take() {
                 Some(t) => t,
                 // A restart from the pause menu: the first ticket is spent, ask for another.
                 None => {
-                    let next = account::online_request_ticket_in(&env_root, &env_base, online_game, Some(&env_code)).map_err(std::io::Error::other)?;
+                    let next = account::online_request_ticket_in(&env_root, &env_base, &env_scope, Some(&env_code)).map_err(std::io::Error::other)?;
                     next.ticket.filter(|_| next.status == "admitted").ok_or_else(|| std::io::Error::other("server full: waiting queue"))?
                 }
             };
@@ -220,6 +231,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
                 .env("NTR_ONLINE_CHARACTER_ID", &character_id)
                 .env("NTR_ONLINE_TICKET_URL", &ticket_url)
                 .env("NTR_ONLINE_TICKET_KEY", &ticket_key)
+                .env("NTR_ONLINE_SOCIAL_URL", &social_url)
                 .env_remove("NTR_ONLINE_RECONNECT_MATCH_ID");
             // IE2 online (engine docs/online/IE2-HOOKS.md): the engine turns its IE2 hooks on.
             if ie2 {
@@ -239,9 +251,9 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         publish_online_save(&app, auto.lock().unwrap_or_else(|e| e.into_inner()).progress());
         let watcher = {
-            let (auto, stop, app, root, base) = (auto.clone(), stop.clone(), app.clone(), root.clone(), base.clone());
+            let (auto, stop, app, root, base, scope) = (auto.clone(), stop.clone(), app.clone(), root.clone(), base.clone(), scope.clone());
             std::thread::spawn(move || {
-                let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, online_game, b, d);
+                let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, &scope, b, d);
                 while !stop.load(std::sync::atomic::Ordering::SeqCst) {
                     let changed = {
                         let mut a = auto.lock().unwrap_or_else(|e| e.into_inner());
@@ -265,7 +277,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             // The last save at once, only if it changed since the last one sent.
             let app = app.clone();
             ONLINE_SAVE_RETRYING.store(true, std::sync::atomic::Ordering::SeqCst);
-            std::thread::spawn(move || online_save_final(app, auto, root, base, online_game));
+            std::thread::spawn(move || online_save_final(app, auto, root, base, scope));
         });
         finish_play(app, on_play, reserved, child, spawn, Some(on_exit));
         Ok(OnlinePlayState {

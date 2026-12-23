@@ -2077,24 +2077,14 @@
       "friendsEmpty": "Nessun amico o richiesta in sospeso al momento.",
       "clubTitle": "Club",
       "clubMembersCount": "{{count}} / 50 membri",
-      "clubCopyId": "Copia ID club",
-      "clubIdCopied": "ID del club copiato negli appunti.",
       "clubLeave": "Lascia il club",
       "clubLeaveConfirm": "Conferma uscita",
-      "clubLeftNotice": "Hai lasciato il club.",
-      "clubDisbandedNotice": "Il club è stato sciolto dopo l’uscita dell’ultimo membro.",
-      "clubCreatedNotice": "Club {{name}} [{{tag}}] creato.",
-      "clubJoinedNotice": "Sei entrato nel club {{name}} [{{tag}}].",
-      "clubEmptyHint": "Non fai ancora parte di alcun club. Creane uno o unisciti con un ID club.",
       "clubCreateTitle": "Crea un club",
       "clubNameLabel": "Nome del club (3–20 caratteri)",
       "clubTagLabel": "Tag (2–5 lettere/cifre)",
       "clubCreateButton": "Crea club",
       "clubJoinTitle": "Unisciti a un club",
-      "clubIdLabel": "ID club",
-      "clubIdPlaceholder": "Incolla l’ID del club…",
       "clubJoinButton": "Unisciti",
-      "clubMembersTitle": "Membri",
       "roles": {
         "leader": "Capitano",
         "officer": "Ufficiale",
@@ -2163,7 +2153,12 @@
       "ie1OnlineOnly": "Questo personaggio online accetta solo salvataggi di Inazuma Eleven.",
       "cartridgeMismatch": "Questa cartuccia non può giocare questo personaggio online (altro gioco o altra lingua).",
       "avatarUnsupported": "Il personaggio su misura non è ancora disponibile per questo gioco.",
-      "termsNotAccepted": "Accetta i termini prima di giocare online: sono nella pagina del tuo account."
+      "termsNotAccepted": "Accetta i termini prima di giocare online: sono nella pagina del tuo account.",
+      "characterLimit": "Hai già tutti i personaggi consentiti per questo gioco.",
+      "nameMismatch": "Il nome scritto non è quello di questo personaggio.",
+      "clubRole": "Il tuo ruolo nel club non lo permette.",
+      "characterNotFound": "Questo personaggio non esiste più.",
+      "memberNotFound": "Questo giocatore non è più nel club."
     },
     "play": {
       "title": "Gioca online",
@@ -2265,13 +2260,15 @@
       "online": "Home",
       "character": "Personaggio",
       "friends": "Amici",
-      "account": "Account"
+      "account": "Account",
+      "club": "Club"
     },
     "titles": {
       "online": "Gioca online",
       "character": "Personaggio",
       "friends": "Amici",
-      "account": "Account e sanzioni"
+      "account": "Account e sanzioni",
+      "club": "Club"
     },
     "subtitles": {
       "online": "Inazuma Eleven · Europa",
@@ -2347,12 +2344,59 @@
       "unreachable": "Server non raggiungibile",
       "connecting": "Connessione…",
       "playing": "In gioco",
-      "queued": "Server pieno: sei il numero {{position}} su {{total}} in coda. Il gioco parte da solo."
+      "queued": "Server pieno: sei il numero {{position}} su {{total}} in coda. Il gioco parte da solo.",
+      "savedAt": "Salvato {{when}}",
+      "friends": "Amici online",
+      "seeAll": "Vedi tutto",
+      "samePlace": "Nel tuo stesso posto",
+      "noFriendOnline": "Nessuno dei tuoi amici è online adesso.",
+      "noFriend": "Aggiungi i giocatori che incontri: nel gioco, fai clic su un giocatore per vedere cosa puoi fare.",
+      "findClub": "Trova un club",
+      "noClub": "Un club riunisce i giocatori sotto un unico nome, con una propria chat.",
+      "noClubOnline": "Nessun altro membro è online adesso."
     },
     "games": {
       "label": "Gioco online",
       "ie1": "Inazuma Eleven",
       "ie2": "Inazuma Eleven 2"
+    },
+    "characters": {
+      "title": "I tuoi personaggi",
+      "count": "{{count}} di {{max}}",
+      "new": "Nuovo personaggio",
+      "fresh": "Avventura non ancora iniziata",
+      "chapter": "Capitolo {{chapter}}",
+      "level": "Livello {{level}}",
+      "inGame": "In gioco",
+      "played": "Giocato {{when}}",
+      "neverPlayed": "Mai giocato",
+      "goneOn": "Eliminato definitivamente il {{date}}",
+      "restore": "Recupera",
+      "delete": "Elimina questo personaggio",
+      "deleteText": "{{name}} lascia il gioco con il suo salvataggio online. Puoi recuperarlo per {{count}} giorni, poi tutto viene eliminato.",
+      "deleteName": "Scrivi «{{name}}» per confermare"
+    },
+    "club": {
+      "online": "{{count}} online",
+      "chatHint": "Nel gioco, il club ha la sua scheda della chat.",
+      "toOfficer": "Nomina ufficiale",
+      "toMember": "Torna membro",
+      "toLeader": "Affida il club",
+      "leaderConfirm": "{{name}} diventa capitano",
+      "kick": "Escludi",
+      "kickConfirm": "Escludi {{name}} dal club",
+      "searchLabel": "Nome o tag",
+      "search": "Cerca",
+      "foundBy": "Capitano: {{name}}",
+      "size": "Giocatori: {{count}} / {{max}}",
+      "full": "Pieno",
+      "nothing": "Nessun club trovato. Puoi creare il tuo."
+    },
+    "blocked": {
+      "title": "Giocatori bloccati",
+      "desc": "Non vi vedete più nel gioco e non possono scriverti.",
+      "unknown": "Giocatore",
+      "unblock": "Sblocca"
     }
   },
   "randomizer": {

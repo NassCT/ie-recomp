@@ -2050,24 +2050,14 @@
       "friendsEmpty": "フレンドや保留中の申請はまだありません。",
       "clubTitle": "クラブ",
       "clubMembersCount": "{{count}} / 50人",
-      "clubCopyId": "クラブIDをコピー",
-      "clubIdCopied": "クラブIDをクリップボードにコピーしました。",
       "clubLeave": "クラブを脱退",
       "clubLeaveConfirm": "脱退を確定",
-      "clubLeftNotice": "クラブを脱退しました。",
-      "clubDisbandedNotice": "最後のメンバーが脱退したためクラブは解散しました。",
-      "clubCreatedNotice": "クラブ「{{name}}」[{{tag}}]を作成しました。",
-      "clubJoinedNotice": "クラブ「{{name}}」[{{tag}}]に参加しました。",
-      "clubEmptyHint": "まだクラブに所属していません。新しく作成するか、クラブIDで参加できます。",
       "clubCreateTitle": "クラブを作成",
       "clubNameLabel": "クラブ名（3〜20文字）",
       "clubTagLabel": "タグ（英数字2〜5文字）",
       "clubCreateButton": "クラブを作成",
       "clubJoinTitle": "クラブに参加",
-      "clubIdLabel": "クラブID",
-      "clubIdPlaceholder": "クラブIDを貼り付け…",
       "clubJoinButton": "参加",
-      "clubMembersTitle": "メンバー",
       "roles": {
         "leader": "リーダー",
         "officer": "サブリーダー",
@@ -2134,7 +2124,12 @@
       "ie1OnlineOnly": "このオンラインキャラクターはイナズマイレブンのセーブデータのみ使えます。",
       "cartridgeMismatch": "このカートリッジではこのオンラインキャラクターをプレイできません（別のゲームまたは別の言語）。",
       "avatarUnsupported": "このゲームではまだオーダーメイドのキャラクターを使えません。",
-      "termsNotAccepted": "オンラインで遊ぶ前に、アカウントページで規約に同意してください。"
+      "termsNotAccepted": "オンラインで遊ぶ前に、アカウントページで規約に同意してください。",
+      "characterLimit": "このゲームで作れるキャラクターの上限に達しています。",
+      "nameMismatch": "入力した名前がキャラクターの名前と違います。",
+      "clubRole": "クラブでの役割ではこの操作はできません。",
+      "characterNotFound": "このキャラクターはもう存在しません。",
+      "memberNotFound": "このプレイヤーはもうクラブにいません。"
     },
     "play": {
       "title": "オンラインでプレイ",
@@ -2236,13 +2231,15 @@
       "online": "ホーム",
       "character": "キャラクター",
       "friends": "フレンド",
-      "account": "アカウント"
+      "account": "アカウント",
+      "club": "クラブ"
     },
     "titles": {
       "online": "オンラインでプレイ",
       "character": "キャラクター",
       "friends": "フレンド",
-      "account": "アカウントと制裁"
+      "account": "アカウントと制裁",
+      "club": "クラブ"
     },
     "subtitles": {
       "online": "イナズマイレブン · ヨーロッパ版",
@@ -2318,12 +2315,59 @@
       "unreachable": "サーバーに接続できません",
       "connecting": "接続中…",
       "playing": "プレイ中",
-      "queued": "サーバーが満員です。待ち列で {{total}} 人中 {{position}} 番目です。順番が来るとゲームが自動で始まります。"
+      "queued": "サーバーが満員です。待ち列で {{total}} 人中 {{position}} 番目です。順番が来るとゲームが自動で始まります。",
+      "savedAt": "セーブ：{{when}}",
+      "friends": "オンラインのフレンド",
+      "seeAll": "すべて見る",
+      "samePlace": "同じ場所にいます",
+      "noFriendOnline": "今オンラインのフレンドはいません。",
+      "noFriend": "出会ったプレイヤーを追加しよう。ゲーム内でプレイヤーをクリックすると、できることが表示されます。",
+      "findClub": "クラブを探す",
+      "noClub": "クラブは同じ名前のもとに集まる仲間です。専用のチャットもあります。",
+      "noClubOnline": "今オンラインのメンバーは他にいません。"
     },
     "games": {
       "label": "オンラインのゲーム",
       "ie1": "Inazuma Eleven",
       "ie2": "Inazuma Eleven 2"
+    },
+    "characters": {
+      "title": "キャラクター",
+      "count": "{{count}} / {{max}}",
+      "new": "新しいキャラクター",
+      "fresh": "冒険はまだ始まっていません",
+      "chapter": "第{{chapter}}章",
+      "level": "レベル{{level}}",
+      "inGame": "プレイ中",
+      "played": "プレイ：{{when}}",
+      "neverPlayed": "未プレイ",
+      "goneOn": "{{date}}に完全に消えます",
+      "restore": "元に戻す",
+      "delete": "このキャラクターを削除",
+      "deleteText": "{{name}}はオンラインのセーブデータとともにゲームから消えます。{{count}}日以内なら元に戻せますが、その後はすべて消えます。",
+      "deleteName": "確認のため「{{name}}」と入力"
+    },
+    "club": {
+      "online": "{{count}}人オンライン",
+      "chatHint": "ゲーム内のチャットにはクラブ専用のタブがあります。",
+      "toOfficer": "サブリーダーにする",
+      "toMember": "メンバーに戻す",
+      "toLeader": "リーダーを譲る",
+      "leaderConfirm": "{{name}}をリーダーにする",
+      "kick": "外す",
+      "kickConfirm": "{{name}}をクラブから外す",
+      "searchLabel": "名前またはタグ",
+      "search": "検索",
+      "foundBy": "リーダー：{{name}}",
+      "size": "{{count}} / {{max}}人",
+      "full": "満員",
+      "nothing": "クラブが見つかりません。自分で作ることもできます。"
+    },
+    "blocked": {
+      "title": "ブロック中のプレイヤー",
+      "desc": "ゲーム内でお互いに見えなくなり、相手はメッセージを送れません。",
+      "unknown": "プレイヤー",
+      "unblock": "ブロック解除"
     }
   },
   "randomizer": {

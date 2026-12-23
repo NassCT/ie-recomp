@@ -1,11 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { CartLabel } from "./OnlineLook";
 import { formatDate, formatRelativeDate } from "../../lib/format";
-import { onlineAcceptFriendRequest, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, type OnlineFriends } from "../../lib/cloud";
+import { onlineAcceptFriendRequest, onlineBlocks, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, onlineUnblock, type OnlineBlock, type OnlineFriends } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
-import { useRequest } from "../account/useRequest";
+import { useMounted, useRequest } from "../account/useRequest";
 
 /** A player in one of the lists: the name, the cartridge, and what can be done. */
 function Player({ name, cartridge, online, since, children }: { name: string; cartridge?: string | null; online?: boolean; since?: string; children: ReactNode }) {
@@ -20,6 +20,27 @@ function Player({ name, cartridge, online, since, children }: { name: string; ca
       </div>
       <div className="actions">{children}</div>
     </div>
+  );
+}
+
+/** The players blocked, from the game most of the time; nothing at all when there is none. */
+function Blocked() {
+  const { t } = useTranslation();
+  const req = useRequest();
+  const mounted = useMounted();
+  const [blocks, setBlocks] = useState<OnlineBlock[]>([]);
+  useEffect(() => { onlineBlocks().then((b) => { if (mounted.current) setBlocks(b); }).catch(() => {}); }, [mounted]);
+  if (!blocks.length && !req.error) return null;
+  return (
+    <Card title={t("multi.blocked.title")} side={<Tag count>{blocks.length}</Tag>}>
+      <Said req={req} />
+      <p className="cloud-muted">{t("multi.blocked.desc")}</p>
+      <div className="items">{blocks.map((b) => (
+        <Player key={b.accountId} name={b.name ?? t("multi.blocked.unknown")} since={b.createdAt}>
+          <Sk size="sm" disabled={req.busy} onClick={() => void req.run(async () => { await onlineUnblock(b.accountId); setBlocks(await onlineBlocks()); })}>{t("multi.blocked.unblock")}</Sk>
+        </Player>
+      ))}</div>
+    </Card>
   );
 }
 
@@ -80,6 +101,7 @@ export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFrien
         ))}</div>}
         {!list.length && !incoming.length && !outgoing.length && <p className="cloud-muted">{t("online.social.friendsEmpty")}</p>}
       </Card>
+      <Blocked />
     </>
   );
 }

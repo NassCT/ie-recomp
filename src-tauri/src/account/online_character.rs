@@ -5,12 +5,12 @@ use super::*;
 /// Fetches the signed-in player's online character of the chosen game (`GET /v1/online/characters/me`);
 /// `None` if not created yet.
 pub fn online_character_me(data_dir: &Path, base_url: &str) -> Result<Option<OnlineCharacter>, String> {
-    online_character_me_in(data_dir, base_url, online_game())
+    online_character_me_in(data_dir, base_url, &online_scope_of(online_game()))
 }
 
-/// [`online_character_me`] for one game (`?game=`).
-pub fn online_character_me_in(data_dir: &Path, base_url: &str, game: &str) -> Result<Option<OnlineCharacter>, String> {
-    let url = online_url_in(base_url, "/v1/online/characters/me", game);
+/// [`online_character_me`] for one game and character.
+pub fn online_character_me_in(data_dir: &Path, base_url: &str, scope: &OnlineScope) -> Result<Option<OnlineCharacter>, String> {
+    let url = scope.url(base_url, "/v1/online/characters/me");
     let (status, headers, bytes) = authed_send(data_dir, base_url, |c| c.get(&url))?;
     if status == StatusCode::NOT_FOUND {
         return Ok(None);
@@ -53,6 +53,7 @@ pub fn online_create_character(
     team_name: &str,
     look: Option<u16>,
     avatar: Option<crate::avatar::Avatar>,
+    slot: Option<i16>,
 ) -> Result<OnlineCharacter, String> {
     let code = cartridge.trim().to_ascii_uppercase();
     let Some(game) = online_game_of(&code) else {
@@ -73,6 +74,10 @@ pub fn online_create_character(
         "name": name.trim(),
         "team_name": team_name.trim(),
     });
+    // The first place goes without saying: older servers know no other.
+    if let Some(s) = slot.filter(|s| *s > 1) {
+        payload["slot"] = s.into();
+    }
     if let Some(l) = look {
         payload["look"] = l.into();
     }

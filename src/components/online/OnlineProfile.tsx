@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { AvatarBadge, AvatarEditor } from "./OnlineAvatar";
+import { DeleteCharacter } from "./OnlineCharacters";
 import { CartLabel, LookPicker, useLookName } from "./OnlineLook";
 import { formatDate, formatRelativeDate, playTime } from "../../lib/format";
 import { cloudErrorText, DEFAULT_LOOK, onlineSetAvatar, onlineSetLook, summarizeTradeOffer, type OnlineAvatar, type OnlineCharacter, type OnlineCoopMilestone, type OnlineMyMatches, type OnlineTradeReceipt } from "../../lib/cloud";
@@ -18,9 +19,11 @@ function tradeOffer(offer: unknown, t: TFunction): string {
 }
 
 /** The character: its look, its online save, its season, its trades and its chapters played together. */
-export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades, coopMilestones, play, onCharacter }: {
+export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades, coopMilestones, play, deletionDays, onCharacter, onDeleted }: {
   character: OnlineCharacter; oneLook: boolean; hasAvatar: boolean; myMatches: OnlineMyMatches | null;
   trades: OnlineTradeReceipt[] | null; coopMilestones: OnlineCoopMilestone[] | null; play: OnlinePlay; onCharacter: Setter;
+  /** How long a deleted character can be taken back; null: the server cannot delete one. */
+  deletionDays: number | null; onDeleted: () => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
   const lookName = useLookName();
@@ -168,6 +171,8 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
           </div>
         </Card>
       )}
+
+      {deletionDays !== null && <DeleteCharacter key={character.id} character={character} days={deletionDays} locked={play.phase !== "idle"} onDeleted={onDeleted} />}
     </>
   );
 }

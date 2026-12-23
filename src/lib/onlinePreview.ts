@@ -3,7 +3,7 @@
 // sign-in page. "&ie2" adds Inazuma Eleven 2 to the server (roadmap 5.8): its character is on the
 // French Tempête de Feu, "&ie2=new" without an IE2 character yet. Never used in the desktop launcher.
 import type {
-  AccountStatus, OnlineCharacter, OnlineClub, OnlineFriends, OnlineLeaderboard, OnlineLiveMatches,
+  AccountStatus, OnlineBlock, OnlineCharacter, OnlineCharacters, OnlineClub, OnlineClubsFound, OnlineFriends, OnlineLeaderboard, OnlineLiveMatches,
   OnlineMyMatches, OnlinePreferences, OnlinePreferencesPatch, OnlineServerStatus,
 } from "./cloud";
 import { inTauri } from "./backend";
@@ -74,6 +74,27 @@ export function previewCreate(cartridge: string, name: string, teamName: string,
     id: "c-me", game: previewGame, cartridge, name, teamName, mapId: 0, createdAt: new Date().toISOString(), save: null,
     look, looks: previewGame === "ie2" ? [1] : IE1_LOOKS,
   };
+}
+
+export function previewCharacters(): OnlineCharacters | null {
+  const c = previewCharacter();
+  if (!c) return null;
+  const slot = (id: string, n: number, name: string, teamName: string, chapter: number, level: number, hours: number) => ({
+    id, game: c.game, slot: n, cartridge: c.cartridge, name, teamName, look: 1, lastPlayedAt: hoursAgo(hours), deleteAfter: null, connected: false,
+    save: { chapter, level, playFrames: 3600 * 60 * chapter * 2, savedAt: hoursAgo(hours) },
+  });
+  return { characters: [slot(c.id, 1, c.name, c.teamName, 4, 23, 3), slot("c-me2", 2, "Nelly", "Occult", 2, 9, 70)], maxPerGame: 3, deletionDays: 7 };
+}
+
+export const previewBlocks: OnlineBlock[] = [{ accountId: "b1", characterId: "c9", name: "Spammer", createdAt: hoursAgo(50) }];
+
+export function previewFindClubs(search: string): OnlineClubsFound {
+  const clubs = [
+    { id: "club-2", name: "Royal Eleven", tag: "ROY", leaderName: "Jude", members: 31 },
+    { id: "club-3", name: "Zeus", tag: "ZEUS", leaderName: "Byron", members: 50 },
+  ];
+  const q = search.trim().toLowerCase();
+  return { maxMembers: 50, clubs: clubs.filter((c) => c.name.toLowerCase().includes(q) || c.tag.toLowerCase().startsWith(q)) };
 }
 
 export const previewFriends: OnlineFriends = {

@@ -7,14 +7,14 @@ import type { LauncherMode } from "../data/source";
 /** The Solo side's pages. */
 export type SoloPageId = "home" | "saves" | "mods" | "achievements" | "gallery" | "editor" | "settings";
 /** The Multiplayer side's pages (IE1 online); Settings is shared, with only what applies online. */
-export type MultiPageId = "online" | "character" | "friends" | "account" | "settings";
+export type MultiPageId = "online" | "character" | "friends" | "club" | "account" | "settings";
 export type PageId = SoloPageId | MultiPageId;
 
 export const pages: [SoloPageId, FilledName][] = [
   ["home", "home"], ["saves", "save"], ["mods", "mods"], ["achievements", "trophy"], ["gallery", "image"], ["editor", "pen"], ["settings", "sliders"],
 ];
 export const multiPages: [MultiPageId, FilledName][] = [
-  ["online", "home"], ["character", "jersey"], ["friends", "ball"], ["account", "lock"], ["settings", "sliders"],
+  ["online", "home"], ["character", "jersey"], ["friends", "ball"], ["club", "trophy"], ["account", "lock"], ["settings", "sliders"],
 ];
 
 export function pagesOf(mode: LauncherMode): [PageId, FilledName][] {

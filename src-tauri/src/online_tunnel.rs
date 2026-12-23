@@ -11,7 +11,9 @@
 //! It also answers the game's ticket refresh itself (`GET /v1/online/ticket-refresh`, engine
 //! `docs/online/IE1-RECONNECT.md`): after a drop, the game asks for a new one-time ticket with the
 //! per-launch key it was given (`NTR_ONLINE_TICKET_KEY`), and the launcher, which holds the
-//! account, gets it from the server. Neither the key nor a ticket is ever logged.
+//! account, gets it from the server. Neither the key nor a ticket is ever logged. With the same key
+//! the game asks for the friends list and a few actions (`/v1/online/social`, engine
+//! `docs/online/IE1-SOCIAL.md`), answered by `account::online_game_social`.
 
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
@@ -25,6 +27,10 @@ const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The path the game asks a new ticket on; never forwarded to the server.
 pub const TICKET_REFRESH_PATH: &str = "/v1/online/ticket-refresh";
+/// The path of the game's friends, blocks and reports; never forwarded to the server.
+pub const SOCIAL_PATH: &str = "/v1/online/social";
+/// The game's questions are a few hundred bytes.
+const MAX_SOCIAL_BODY: usize = 8 * 1024;
 /// At most one ticket refresh per this interval (the game asks far less often).
 const TICKET_REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 
@@ -32,12 +38,15 @@ const TICKET_REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 /// or that the account is gone (`401`), or that the server cannot be reached (`503`).
 pub use crate::account::TicketRefresh;
 
+type Social = dyn Fn(Option<&[u8]>) -> (u16, Vec<u8>) + Send + Sync;
+
 /// The game's ticket refresh: the per-launch key and how to get a ticket from the server.
 #[derive(Clone)]
 pub struct TicketRefresher {
     key: Arc<str>,
     fetch: Arc<dyn Fn() -> TicketRefresh + Send + Sync>,
     last: Arc<Mutex<Option<Instant>>>,
+    social: Option<Arc<Social>>,
 }
 
 impl TicketRefresher {
@@ -52,7 +61,17 @@ impl TicketRefresher {
     }
 
     fn with_key(key: String, fetch: impl Fn() -> TicketRefresh + Send + Sync + 'static) -> Self {
-        Self { key: key.into(), fetch: Arc::new(fetch), last: Arc::new(Mutex::new(None)) }
+        Self { key: key.into(), fetch: Arc::new(fetch), last: Arc::new(Mutex::new(None)), social: None }
+    }
+
+    /// Also answers the game's friends, blocks and reports (`None`: the lists, else one action).
+    pub fn with_social(mut self, answer: impl Fn(Option<&[u8]>) -> (u16, Vec<u8>) + Send + Sync + 'static) -> Self {
+        self.social = Some(Arc::new(answer));
+        self
+    }
+
+    fn knows(&self, head: &str) -> bool {
+        bearer_of(head).is_some_and(|k| same_secret(k.as_bytes(), self.key.as_bytes()))
     }
 
     /// The key given to the game (`NTR_ONLINE_TICKET_KEY`).
@@ -92,10 +111,13 @@ fn reason_of(status: u16) -> &'static str {
     match status {
         200 => "OK",
         202 => "Accepted",
+        400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        409 => "Conflict",
+        413 => "Content Too Large",
         429 => "Too Many Requests",
         503 => "Service Unavailable",
         _ => "Status",
@@ -121,8 +143,7 @@ pub fn answer_ticket_refresh(head: &[u8], refresher: &TicketRefresher) -> Vec<u8
     if !text.starts_with("GET ") {
         return http_answer(405, b"", "Allow: GET\r\n");
     }
-    let authorized = bearer_of(text).is_some_and(|k| same_secret(k.as_bytes(), refresher.key.as_bytes()));
-    if !authorized {
+    if !refresher.knows(text) {
         return http_answer(401, b"", "");
     }
     {
@@ -138,6 +159,41 @@ pub fn answer_ticket_refresh(head: &[u8], refresher: &TicketRefresher) -> Vec<u8
         TicketRefresh::SignedOut => http_answer(401, b"", ""),
         TicketRefresh::Unavailable => http_answer(503, b"", ""),
     }
+}
+
+/// The length of a request's body, from its head.
+fn content_length(head: &str) -> Option<usize> {
+    head.split("\r\n").skip(1).find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.trim().eq_ignore_ascii_case("content-length").then(|| value.trim().parse().ok())?
+    })
+}
+
+/// The answer to a request on [`SOCIAL_PATH`]; the body is read from `more` after what came with
+/// the head (`rest`), only once the key is right.
+pub fn answer_social(head: &[u8], rest: Vec<u8>, more: &mut impl Read, refresher: &TicketRefresher) -> io::Result<Vec<u8>> {
+    let text = std::str::from_utf8(head).unwrap_or("");
+    let Some(social) = &refresher.social else { return Ok(http_answer(404, b"", "")) };
+    if !refresher.knows(text) {
+        return Ok(http_answer(401, b"", ""));
+    }
+    let (status, body) = if text.starts_with("GET ") {
+        social(None)
+    } else if text.starts_with("POST ") {
+        let len = content_length(text).unwrap_or(0);
+        if len > MAX_SOCIAL_BODY {
+            return Ok(http_answer(413, b"", ""));
+        }
+        let mut ask = rest;
+        ask.truncate(len);
+        let have = ask.len();
+        ask.resize(len, 0);
+        more.read_exact(&mut ask[have..])?;
+        social(Some(&ask))
+    } else {
+        return Ok(http_answer(405, b"", "Allow: GET, POST\r\n"));
+    };
+    Ok(http_answer(status, &body, ""))
 }
 
 /// The path of a request head (without its query), if the request line is well formed.
@@ -193,6 +249,11 @@ impl Tunnel {
     /// The address the game asks a new ticket on (`NTR_ONLINE_TICKET_URL`).
     pub fn ticket_refresh_url(&self) -> String {
         format!("http://127.0.0.1:{}{}", self.port, TICKET_REFRESH_PATH)
+    }
+
+    /// The address of the game's friends, blocks and reports (`NTR_ONLINE_SOCIAL_URL`).
+    pub fn social_url(&self) -> String {
+        format!("http://127.0.0.1:{}{}", self.port, SOCIAL_PATH)
     }
 
     pub fn stop(&self) {
@@ -318,6 +379,16 @@ fn handle(mut game: TcpStream, upstream: &Upstream, ws_path: &str, refresher: Op
     if path_of(&head) == Some(TICKET_REFRESH_PATH) {
         let answer = match refresher {
             Some(r) => answer_ticket_refresh(&head, r),
+            None => http_answer(404, b"", ""),
+        };
+        game.write_all(&answer)?;
+        let _ = game.flush();
+        let _ = game.shutdown(std::net::Shutdown::Both);
+        return Ok(());
+    }
+    if path_of(&head) == Some(SOCIAL_PATH) {
+        let answer = match refresher {
+            Some(r) => answer_social(&head, rest, &mut game, r)?,
             None => http_answer(404, b"", ""),
         };
         game.write_all(&answer)?;
@@ -627,6 +698,29 @@ mod tests {
         assert!(String::from_utf8(answer_ticket_refresh(get, &out)).unwrap().starts_with("HTTP/1.1 401 "));
         let down = TicketRefresher::with_key("k".into(), || TicketRefresh::Unavailable);
         assert!(String::from_utf8(answer_ticket_refresh(get, &down)).unwrap().starts_with("HTTP/1.1 503 "));
+    }
+
+    #[test]
+    fn social_needs_the_key_and_passes_one_small_body() {
+        let r = TicketRefresher::with_key("k3y".into(), || TicketRefresh::Unavailable);
+        let get = "GET /v1/online/social HTTP/1.1\r\nAuthorization: Bearer k3y\r\n\r\n";
+        let ask = |head: &str, rest: &str, more: &str, r: &TicketRefresher| {
+            String::from_utf8(answer_social(head.as_bytes(), rest.as_bytes().to_vec(), &mut more.as_bytes(), r).unwrap()).unwrap()
+        };
+        assert!(ask(get, "", "", &r).starts_with("HTTP/1.1 404 "));
+        let r = r.with_social(|a| match a {
+            None => (200, b"lists".to_vec()),
+            Some(b) => (409, b.to_vec()),
+        });
+        assert!(ask(get, "", "", &r).ends_with("\r\n\r\nlists"));
+        assert!(ask(&get.replace("k3y", "key"), "", "", &r).starts_with("HTTP/1.1 401 "));
+        assert!(ask(&get.replace("GET", "PUT"), "", "", &r).starts_with("HTTP/1.1 405 "));
+        // The body in two pieces, and nothing after its length.
+        let post = "POST /v1/online/social HTTP/1.1\r\nauthorization: bearer k3y\r\ncontent-length: 6\r\n\r\n";
+        let a = ask(post, "abc", "defgh", &r);
+        assert!(a.starts_with("HTTP/1.1 409 Conflict\r\n") && a.ends_with("\r\n\r\nabcdef"), "{a}");
+        assert!(ask(&post.replace(": 6", ": 99999"), "", "", &r).starts_with("HTTP/1.1 413 "));
+        assert!(answer_social(post.as_bytes(), vec![], &mut &b"abc"[..], &r).is_err());
     }
 
     #[test]

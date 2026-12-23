@@ -58,7 +58,7 @@ const defaultGame: Game = { id: "BEEF", nameKey: "games.fire", region: "FR", art
 const multiHints: [Hint, string][] = [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]];
 const hints: Record<PageId, [Hint, string][]> = {
   online: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
-  character: multiHints, friends: multiHints, account: multiHints,
+  character: multiHints, friends: multiHints, club: multiHints, account: multiHints,
   home: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
   saves: [["A", "hints.play"], ["UD", "hints.select"], ["X", "hints.duplicate"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],

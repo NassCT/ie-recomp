@@ -437,7 +437,7 @@ fn live_server_cross_repo_e2e() {
 
     let char_name_a = format!("MarkES{}", &run_tag[..4]);
     let char_name_b = format!("AxelFR{}", &run_tag[..4]);
-    let char_a = online_create_character(&dir_a.0, &base_url, "YEES", &char_name_a, "Raimon ES", Some(10), None)
+    let char_a = online_create_character(&dir_a.0, &base_url, "YEES", &char_name_a, "Raimon ES", Some(10), None, None)
         .expect("create YEES character");
     assert_eq!(char_a.game, "ie1");
     assert_eq!(char_a.cartridge, "YEES");
@@ -445,7 +445,7 @@ fn live_server_cross_repo_e2e() {
     assert_eq!(char_a.team_name, "Raimon ES");
     assert_eq!(char_a.look, 10);
 
-    let char_b = online_create_character(&dir_b.0, &base_url, "YEEF", &char_name_b, "Raimon FR", None, None)
+    let char_b = online_create_character(&dir_b.0, &base_url, "YEEF", &char_name_b, "Raimon FR", None, None, None)
         .expect("create YEEF character");
     assert_eq!(char_b.cartridge, "YEEF");
 
@@ -469,7 +469,7 @@ fn live_server_cross_repo_e2e() {
     assert_eq!(online_request_ticket(&dir_b.0, &base_url).expect("ticket B").status, "admitted");
     online_queue_leave(&dir_b.0, &base_url).expect("leave queue B");
 
-    assert!(online_create_character(&dir_a.0, &base_url, "YEES", "SecondOne", "Raimon", None, None)
+    assert!(online_create_character(&dir_a.0, &base_url, "YEES", "SecondOne", "Raimon", None, None, None)
         .unwrap_err()
         .contains("online.errors.characterExists"));
 

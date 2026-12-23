@@ -7,8 +7,8 @@ import { DEFAULT_LOOK, onlineCreateCharacter, type OnlineCharacter } from "../..
 import { Said } from "../account/parts";
 import { useRequest } from "../account/useRequest";
 
-/** The first step online: a name, a team and a look. */
-export function CreateCharacter({ game, looks, oneLook, onCreated }: { game: Game; looks?: number[]; oneLook: boolean; onCreated: (c: OnlineCharacter) => void }) {
+/** A new character: a name, a team and a look (the first step online, or another place). */
+export function CreateCharacter({ game, looks, oneLook, slot = 1, onCreated, onCancel }: { game: Game; looks?: number[]; oneLook: boolean; slot?: number; onCreated: (c: OnlineCharacter) => void; onCancel?: () => void }) {
   const { t } = useTranslation();
   const req = useRequest();
   const [name, setName] = useState("");
@@ -16,7 +16,7 @@ export function CreateCharacter({ game, looks, oneLook, onCreated }: { game: Gam
   const [look, setLook] = useState<number>(DEFAULT_LOOK);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    return req.run(async () => onCreated(await onlineCreateCharacter(game.id, name, team, oneLook ? DEFAULT_LOOK : look)));
+    return req.run(async () => onCreated(await onlineCreateCharacter(game.id, name, team, oneLook ? DEFAULT_LOOK : look, slot)));
   };
   return (
     <form className="card mp-create" onSubmit={(e) => void submit(e)}>
@@ -42,10 +42,11 @@ export function CreateCharacter({ game, looks, oneLook, onCreated }: { game: Gam
           <p className="cloud-muted">{t("online.look.hint")}</p>
         </div>
       )}
-      <div>
+      <div className="mp-look-actions">
         <Sk size="lg" on icon="jersey" type="submit" disabled={req.busy || !name.trim() || !team.trim()}>
           {t("online.createCharacterButton")}
         </Sk>
+        {onCancel && <Sk size="lg" disabled={req.busy} onClick={onCancel}>{t("online.look.cancel")}</Sk>}
       </div>
     </form>
   );
