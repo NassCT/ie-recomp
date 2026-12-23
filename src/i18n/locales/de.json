@@ -1780,9 +1780,8 @@
     "title": "IE-Recomp-Konto",
     "signInShort": "Anmelden",
     "signedInShort": "Konto",
-    "openAccount": "Konto verwalten",
-    "signInTitle": "Über deinen Browser anmelden",
-    "signInDesc": "Ein einziges IE-Recomp-Konto gilt sowohl für Solo-Cloud-Spielstände als auch für den Online-Mehrspieler von Inazuma Eleven. Die Anmeldung öffnet deinen Systembrowser mit PKCE-Sicherheit.",
+    "signInTitle": "Anmelden",
+    "signInDesc": "Dein Browser öffnet sich: Melde dich an oder erstelle dein Konto und komm dann hierher zurück.",
     "signInDiscord": "Mit Discord anmelden",
     "signInGoogle": "Mit Google anmelden",
     "signInEmail": "Mit E-Mail anmelden",
@@ -1814,7 +1813,9 @@
       "enabled": "Die Zwei-Faktor-Authentifizierung ist eingeschaltet.",
       "recovery": "Bewahre diese Wiederherstellungscodes sicher auf. Jeder meldet dich einmal an, wenn du dein Handy verlierst. Sie werden nicht noch einmal angezeigt.",
       "copy": "Kopieren",
-      "done": "Ich habe sie gespeichert"
+      "done": "Ich habe sie gespeichert",
+      "password": "Dein Kontopasswort",
+      "next": "Weiter"
     },
     "offlineCached": "Server nicht erreichbar: Zwischengespeicherte Kontodaten werden angezeigt.",
     "pendingDeletionBanner": "Die Kontolöschung ist für den {{date}} angesetzt. Cloud-Spielstände und Online-Spiel pausieren, bis du sie abbrichst.",
@@ -1913,7 +1914,7 @@
       "storageFailed": "Deine lokale Sitzung konnte nicht gespeichert werden: {{detail}}",
       "notSignedIn": "Melde dich zuerst bei deinem IE-Recomp-Konto an.",
       "sessionExpired": "Deine Sitzung ist abgelaufen: Melde dich erneut an.",
-      "network": "Der IE-Recomp-Server konnte nicht erreicht werden: {{detail}}",
+      "network": "Der IE-Recomp-Server antwortet nicht. Prüfe deine Internetverbindung und versuche es dann erneut.",
       "badResponse": "Unlesbare Antwort vom Server: {{detail}}",
       "httpStatus": "Der Server meldete Fehler {{status}} ({{detail}}).",
       "rateLimited": "Zu viele Anfragen: Versuche es in {{seconds}} s erneut.",
@@ -1930,6 +1931,12 @@
       "noDeletionPending": "Für dieses Konto ist derzeit keine Löschung geplant.",
       "badBirthYear": "Gib ein gültiges Geburtsjahr ein.",
       "badId": "Ungültige Konto- oder Gerätekennung."
+    },
+    "browserPage": {
+      "doneTitle": "Du bist angemeldet",
+      "doneText": "Du kannst diesen Tab schließen und zum Launcher zurückkehren.",
+      "failedTitle": "Anmeldung nicht abgeschlossen",
+      "failedText": "Schließe diesen Tab, geh zurück zum Launcher und versuche es noch einmal."
     }
   },
   "cloud": {
@@ -1995,63 +2002,24 @@
     }
   },
   "online": {
-    "separateTitle": "Solo vs. Online (getrennte Spielstände)",
-    "separateDesc": "Der Online-Mehrspieler startet ein neues, vom Server verwaltetes Abenteuer für europäische Module von Inazuma Eleven (FR, EN, IT, ES gemischt). Solo-Spielstände sowie bearbeitete oder importierte Spielstände werden niemals in den Online-Modus übernommen.",
-    "capacity": "Spieler online",
-    "queueLength": "Warteschlange",
-    "cartridges": "Unterstützte Module",
-    "signInNeededTitle": "Anmelden für den Online-Modus",
-    "signInNeededDesc": "Für das Online-Spiel wird ein IE-Recomp-Konto mit bestätigter E-Mail-Adresse und angegebenem Geburtsjahr (ab 13) benötigt.",
     "createCharacterTitle": "Erstelle deinen Online-Charakter",
-    "createCharacterDesc": "Wähle einen Namen, ein Team und ein Aussehen. Namen werden vom Server geprüft.",
+    "createCharacterDesc": "Andere Spieler sehen diese beiden Namen.",
     "characterName": "Spielername",
     "teamName": "Teamname",
     "createCharacterButton": "Charakter erstellen",
-    "characterTitle": "Dein Online-Charakter",
-    "saveVersion": "Online-Spielstand",
-    "freshSave": "Neues Abenteuer (noch kein Spielstand)",
     "pvp": {
-      "ratingTitle": "Saisonale PvP-Wertung",
-      "season": "Saison",
-      "seasonBadge": "Saison {{season}}",
-      "elo": "Elo",
-      "record": "Bilanz",
       "wdlRecord": "{{wins}}S - {{draws}}U - {{losses}}N",
-      "liveTitle": "Laufende Spiele",
-      "liveSummary": "Aktiv: {{active}} · Zuschauer: {{spectators}}",
-      "liveToggleShow": "Anzeigen",
-      "liveToggleHide": "Ausblenden",
-      "liveEmpty": "Derzeit laufen keine PvP-Spiele.",
-      "liveSpectators": "Zuschauer: {{count}}/{{max}}",
-      "vs": "vs",
-      "leaderboardTitle": "Saison-Rangliste",
-      "leaderboardEmpty": "In dieser Saison gibt es noch keine gelisteten Spieler.",
-      "colRank": "#",
-      "colPlayer": "Spieler",
-      "colElo": "Elo",
-      "colRecord": "Bilanz",
-      "youBadge": "Du",
-      "recentTitle": "Letzte Spiele",
-      "recentEmpty": "Du hast noch keine Online-PvP-Spiele absolviert.",
-      "refresh": "Aktualisieren",
-      "modes": {
-        "ranked": "Rangliste",
-        "friendly": "Freundschaft"
-      },
-      "phases": {
-        "warmup": "Aufwärmen",
-        "first_half": "1. Halbzeit",
-        "half_time": "Halbzeit",
-        "second_half": "2. Halbzeit",
-        "extra_time": "Verlängerung",
-        "penalties": "Elfmeterschießen",
-        "finished": "Beendet"
-      },
+      "recentTitle": "Deine Spiele",
       "statuses": {
         "active": "Läuft",
         "completed": "Beendet",
         "disputed": "Strittig",
         "cancelled": "Abgebrochen"
+      },
+      "outcomes": {
+        "win": "Sieg",
+        "draw": "Remis",
+        "loss": "Niederlage"
       }
     },
     "social": {
@@ -2091,14 +2059,12 @@
         "member": "Mitglied"
       },
       "tradesTitle": "Letzte Tauschvorgänge",
-      "tradesEmpty": "Noch keine abgeschlossenen Online-Tauschvorgänge.",
       "tradeWith": "Mit {{name}}",
       "tradeSummary": "Abgegeben: {{given}} · Erhalten: {{received}}",
       "tradeOfferNone": "Keine",
       "tradeItems_one": "{{count}} Gegenstand ({{qty}}×)",
       "tradeItems_other": "{{count}} Gegenstände ({{qty}}×)",
       "coopTitle": "Koop-Story-Meilensteine",
-      "coopEmpty": "Noch keine Koop-Story-Meilensteine erfasst.",
       "coopChapter": "Kapitel {{chapter}}",
       "coopMilestone": "Meilenstein #{{id}}",
       "coopParticipants_one": "{{count}} Spieler",
@@ -2161,20 +2127,13 @@
       "memberNotFound": "Dieser Spieler ist nicht mehr im Club."
     },
     "play": {
-      "title": "Online spielen",
-      "desc": "Ein Klick: Der Launcher prüft dein Konto, reiht dich in die Warteschlange ein, wenn der Server voll ist, und startet dann das Spiel mit dem Server verbunden. Dein Online-Abenteuer hat einen eigenen Spielstand, getrennt von deinen Solo-Spielständen.",
       "button": "Online spielen",
       "retry": "Erneut versuchen",
-      "checking": "Dein Konto wird geprüft und dein Online-Spielstand geladen …",
-      "queued": "Der Server ist voll: Du bist Nummer {{position}} von {{total}} in der Warteschlange. Das Spiel startet von selbst, sobald ein Platz frei wird; lass dieses Fenster offen.",
       "queuedWait": "Etwa {{minutes}} Min. Wartezeit.",
       "cancel": "Warteschlange verlassen",
       "leftQueue": "Du hast die Warteschlange verlassen.",
-      "started": "Das Spiel läuft online. Wenn du es schließt, wird dein Online-Spielstand an den Server gesendet.",
       "saved": "Fortschritt auf dem Server gespeichert.",
       "saveFailed": "Dein Online-Spielstand konnte nicht an den Server gesendet werden: {{error}}",
-      "needAge": "Gib zuerst dein Geburtsjahr in deinem Konto an: Es wird zum Online-Spielen benötigt.",
-      "needEmail": "Bestätige zuerst deine E-Mail-Adresse in deinem Konto: Sie wird zum Online-Spielen benötigt.",
       "wrongGame": "Deine Online-Figur nutzt das Modul {{character}}, und dieses Spiel ist {{current}}. Wähle die Edition {{character}} im Launcher, um online zu spielen.",
       "saveRetry": "Der Server ist ausgelastet: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher geöffnet."
     },
@@ -2243,8 +2202,7 @@
     },
     "ie2": {
       "editionTitle": "Andere Edition von Inazuma Eleven 2",
-      "editionText": "Deine Online-Figur wurde mit {{character}} erstellt. Du startest {{game}}. Beide Editionen teilen dieselbe Welt und denselben Online-Spielstand: Du kannst trotzdem spielen.",
-      "oneLook": "In Inazuma Eleven 2 sieht deine Figur wie der Kapitän deines Teams aus (vorerst nur ein Aussehen)."
+      "editionText": "Deine Online-Figur wurde mit {{character}} erstellt. Du startest {{game}}. Beide Editionen teilen dieselbe Welt und denselben Online-Spielstand: Du kannst trotzdem spielen."
     }
   },
   "multi": {
@@ -2267,19 +2225,15 @@
       "online": "Online spielen",
       "character": "Figur",
       "friends": "Freunde",
-      "account": "Konto und Sanktionen",
+      "account": "Konto",
       "club": "Club"
-    },
-    "subtitles": {
-      "online": "Inazuma Eleven · Europa",
-      "onlineIe2": "Inazuma Eleven 2 · Frankreich"
     },
     "loading": "Wird geladen…",
     "unavailableTitle": "Mehrspieler nicht verfügbar",
     "unavailable": "Dieser Launcher ist nicht mit dem Online-Server verbunden.",
     "signIn": {
       "title": "Melde dich an, um online zu spielen",
-      "desc": "Für den Mehrspielermodus brauchst du ein IE-Recomp-Konto mit bestätigter E-Mail-Adresse und angegebenem Geburtsjahr. Deine Einzelspieler-Spielstände gehen nie online."
+      "desc": "Dein Browser öffnet sich: Melde dich an oder erstelle dein Konto und komm dann hierher zurück. Deine Einzelspieler-Spielstände gehen nie online."
     },
     "eligible": {
       "title": "Wähle ein Online-Modul",
@@ -2289,15 +2243,7 @@
       "add": "Modul hinzufügen",
       "descIe2": "Inazuma Eleven 2 wird online mit den französischen Modulen Tempête de Feu oder Tempête de Glace gespielt: Beide teilen dieselbe Welt und denselben Online-Spielstand."
     },
-    "server": {
-      "title": "Server",
-      "open": "Offen",
-      "closed": "Geschlossen",
-      "unknown": "Nicht erreichbar"
-    },
     "play": {
-      "friendsOnline_one": "{{count}} Freund online",
-      "friendsOnline_other": "{{count}} Freunde online",
       "requests_one": "{{count}} Freundschaftsanfrage",
       "requests_other": "{{count}} Freundschaftsanfragen",
       "search": "Online spielen"
@@ -2308,8 +2254,6 @@
     "save": {
       "title": "Dein Online-Spielstand",
       "stored": "Version {{version}}",
-      "none": "Noch nicht gespeichert",
-      "noneDesc": "Dein Online-Abenteuer wurde noch nicht gespeichert: Jedes Mal, wenn du im Spiel speicherst, wird es an den Server gesendet.",
       "lastUpload": "Zuletzt gespeichert",
       "playTime": "Spielzeit",
       "chapter": "Kapitel",
@@ -2354,7 +2298,9 @@
       "noFriend": "Füge Spieler hinzu, die du triffst: Klicke im Spiel auf einen Spieler, um zu sehen, was du tun kannst.",
       "findClub": "Club finden",
       "noClub": "Ein Club vereint Spieler unter einem Namen, mit eigenem Chat.",
-      "noClubOnline": "Gerade ist kein anderes Mitglied online."
+      "noClubOnline": "Gerade ist kein anderes Mitglied online.",
+      "open": "Server offen",
+      "ownCartridge": "Zu {{cartridge}} wechseln"
     },
     "games": {
       "label": "Online-Spiel",
@@ -2398,6 +2344,15 @@
       "desc": "Ihr seht euch im Spiel nicht mehr, und sie können dir nicht schreiben.",
       "unknown": "Spieler",
       "unblock": "Freigeben"
+    },
+    "before": {
+      "emailTitle": "Bestätige deine E-Mail-Adresse",
+      "emailText": "Öffne den Link, der an {{email}} geschickt wurde. Danach geht es auf dieser Seite von selbst weiter. Nichts angekommen? Sieh im Spam-Ordner nach.",
+      "emailAgain": "E-Mail erneut senden",
+      "emailSent": "E-Mail gesendet.",
+      "noEmail": "Dein Konto hat keine E-Mail-Adresse: Zum Online-Spielen brauchst du eine bestätigte. Melde dich ab und mit einem Konto an, das eine hat.",
+      "ageTitle": "Letzter Schritt: dein Geburtsjahr",
+      "why": "Grund ansehen und Einspruch einlegen"
     }
   },
   "randomizer": {

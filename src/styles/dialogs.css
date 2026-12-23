@@ -10,7 +10,7 @@
 .modal h3 { font-family: KT; font-weight: 400; font-size: var(--t-md); color: var(--yellow); letter-spacing: .5px; margin: 10px 0 6px; text-transform: uppercase; }
 .modal ul { margin: 0; padding: 0; }
 .modal li { list-style: none; font-size: var(--t-lg); color: var(--soft); padding: 4px 0 4px 18px; position: relative; }
-.modal li::before { content: ""; position: absolute; left: 0; top: 10px; width: 9px; height: 3px; transform: skewX(-30deg); background: var(--cyan); }
+.modal li::before { content: ""; position: absolute; left: 0; top: 10px; width: 9px; height: 3px; transform: skewX(-30deg); background: var(--accent-icon); }
 .modal .ft { display: flex; gap: var(--s-3); align-items: center; padding: 14px 24px 20px; }
 .modal .ft .push { margin-left: auto; }
 i.art { display: block; font-style: normal; }

@@ -11,10 +11,12 @@ import type { Request } from "./useRequest";
 function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: boolean; req: Request; onRefresh: () => void }) {
   const { t } = useTranslation();
   const [setup, setSetup] = useState<TotpSetup | null>(null);
+  /** Turning it on asks for the password first (accounts that have one). */
+  const [asking, setAsking] = useState(false);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
   const [recovery, setRecovery] = useState<string[] | null>(null);
-  const start = () => req.run(async () => { setSetup(await accountTotpSetup(pw)); setPw(""); });
+  const start = () => req.run(async () => { setSetup(await accountTotpSetup(pw)); setPw(""); setAsking(false); });
   const confirm = (e: FormEvent) => {
     e.preventDefault();
     return req.run(async () => {
@@ -27,15 +29,21 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
   };
   return (
     <>
-      {!on && !setup && (
+      {!on && !setup && !asking && (
         <div className="cloud-totp">
           <div className="cloud-muted">{t("account.twoFactorHint")}</div>
-          {password && (
-            <input type="password" className="field sm" autoComplete="current-password" placeholder={t("account.deletePassword")}
-              value={pw} onChange={(e) => setPw(e.target.value)} />
-          )}
-          <Sk size="sm" disabled={req.busy} onClick={() => void start()}>{t("account.twoFactor.start")}</Sk>
+          <Sk size="sm" disabled={req.busy} onClick={() => (password ? setAsking(true) : void start())}>{t("account.twoFactor.start")}</Sk>
         </div>
+      )}
+      {asking && !setup && (
+        <form className="cloud-totp" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+          <label className="cloud-field-label"><span>{t("account.twoFactor.password")}</span>
+            <input type="password" className="field sm" autoComplete="current-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+          <div className="card-actions">
+            <Sk size="sm" on disabled={req.busy || !pw} type="submit">{t("account.twoFactor.next")}</Sk>
+            <Sk size="sm" disabled={req.busy} onClick={() => { setAsking(false); setPw(""); }}>{t("account.twoFactor.cancel")}</Sk>
+          </div>
+        </form>
       )}
       {setup && (
         <form className="cloud-totp" onSubmit={(e) => void confirm(e)}>
@@ -63,7 +71,7 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
 }
 
 /** The year of birth, asked once (the chat of the youngest players is limited). */
-function BirthYear({ req, onRefresh }: { req: Request; onRefresh: () => void }) {
+export function BirthYear({ req, onRefresh }: { req: Request; onRefresh: () => void }) {
   const { t } = useTranslation();
   const [year, setYear] = useState("");
   const submit = async (e: FormEvent) => {

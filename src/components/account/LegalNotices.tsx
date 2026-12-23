@@ -66,7 +66,7 @@ export function PrivacyNotice({ status }: { status: AccountStatus }) {
   const notice = notices.find((n) => n.docKind === "privacy");
   if (!notice) return null;
   return (
-    <Card title={t("account.legal.docs.privacy")} className="cloud-legal-banner">
+    <Card title={t("account.legal.docs.privacy")}>
       <Said req={req} />
       <p>{t(introKey(notice))}</p>
       <Summary notice={notice} />

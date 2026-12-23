@@ -8,6 +8,7 @@ import type { Game, Language, Mod, Save } from "../data/types";
 import { setLanguage } from "../i18n";
 import { cartridgeSearchText, cartridgeSubtitle, cartridgeTitle, families, family, is3ds, isPreview, regionInUse, regionKey, sideOf, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages, saveName } from "../lib/format";
+import { onlineGameOf } from "../lib/cloud";
 import { multiOnlySettings, searchableSettings, soloOnlySettings } from "../pages/settings/sections";
 
 export interface SearchContext {
@@ -59,7 +60,7 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       // searchable by BOTH original cartridge title and UI-translated edition name, region, or code.
       ...families(games).flatMap((f): SearchItem[] => {
         const region = regionInUse(games, f);
-        const shown = games.filter((v) => family(v) === f && v.supported !== false && (v.ready || regionKey(v) === region));
+        const shown = games.filter((v) => family(v) === f && v.supported !== false && (v.ready || regionKey(v) === region) && (solo || !!onlineGameOf(v.id)));
         return shown.map((v): SearchItem => ({
           id: `game:${v.id}`,
           group: g("games"),

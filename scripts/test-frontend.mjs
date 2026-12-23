@@ -2106,6 +2106,15 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
 // ---------- 15. Roadmap 5.3 Online PvP Hub (Live Matches, Seasonal Leaderboard & Personal History) ----------
 
 describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () => {
+  test("matchRecord counts wins, draws and losses, and leaves out the matches without a result", async () => {
+    const cloud = await import("../src/lib/cloud.ts");
+    const m = (status, myScore, opponentScore) => ({ status, myScore, opponentScore });
+    assert.deepEqual(
+      cloud.matchRecord([m("completed", 3, 1), m("completed", 0, 2), m("completed", 2, 2), m("active", null, null), m("cancelled", 1, 0)]),
+      { wins: 1, draws: 1, losses: 1 },
+    );
+  });
+
   test("formatEloDelta, eloDeltaTone, formatMatchScore, matchOutcome, and matchStatusTone handle all edge cases", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 
@@ -2225,7 +2234,7 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
     const modalSrc = sources("components/online");
 
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
-    assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn\)\s*return null;/);
+    assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn \|\| !section\)\s*return null;/);
     // The live matches and the leaderboard have no page yet: nothing is fetched for them.
     for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
     assert.ok(modalSrc.includes("onlineMyMatches()"), "OnlineHub must fetch personal matches");
@@ -2236,12 +2245,7 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       const pvp = cat.online?.pvp;
       assert.ok(pvp, `${loc}.json missing online.pvp`);
-      for (const mode of ["ranked", "friendly"]) {
-        assert.equal(typeof pvp.modes?.[mode], "string", `${loc}.json missing online.pvp.modes.${mode}`);
-      }
-      for (const phase of ["warmup", "first_half", "half_time", "second_half", "extra_time", "penalties", "finished"]) {
-        assert.equal(typeof pvp.phases?.[phase], "string", `${loc}.json missing online.pvp.phases.${phase}`);
-      }
+      for (const o of ["win", "draw", "loss"]) assert.equal(typeof pvp.outcomes?.[o], "string", `${loc}.json missing online.pvp.outcomes.${o}`);
       for (const st of ["active", "completed", "disputed", "cancelled"]) {
         assert.equal(typeof pvp.statuses?.[st], "string", `${loc}.json missing online.pvp.statuses.${st}`);
       }
@@ -2435,7 +2439,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
     const modalSrc = sources("components/online");
 
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
-    assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn\)\s*return null;/);
+    assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn \|\| !section\)\s*return null;/);
     // Friends is a page of the Multiplayer side: shown only once a character exists.
     assert.match(modalSrc, /character === null \|\| [\s\S]*<CreateCharacter[\s\S]*section === "friends" \? <OnlineFriendsPage[\s\S]*section === "club" \? <OnlineClubPage/);
     for (const fn of [
@@ -3288,9 +3292,9 @@ describe("IE2 online (roadmap 5.8)", () => {
     assert.match(multi, /gameSet === onlineGame/);
     const hub = sources("components/account", "components/online");
     // No PvP, look picker or avatar editor where the server does not offer them.
-    assert.match(hub, /pvp \? onlineMyMatches\(\)/);
+    assert.match(hub, /if \(pvp && [^\n]*onlineMyMatches\(\)/);
     assert.match(hub, /\{hasAvatar && \(/);
-    assert.match(hub, /oneLook \? \(/);
+    assert.match(hub, /\{!oneLook && \(/);
     // Feu ↔ Glace warns with « Don't show this message again », never blocks.
     assert.match(hub, /isOtherIe2Edition\(game\.id, character\.cartridge\)/);
     assert.match(hub, /warnOtherVersion: false/);
@@ -3302,7 +3306,7 @@ describe("IE2 online (roadmap 5.8)", () => {
       for (const k of ["gameNotEnabled", "unsupportedGame", "wrongGame", "pvpUnavailable", "ie2OnlineOnly", "ie1OnlineOnly", "cartridgeMismatch", "avatarUnsupported"]) {
         assert.equal(typeof cat.online?.errors?.[k], "string", `${loc}: online.errors.${k}`);
       }
-      for (const k of ["editionTitle", "editionText", "oneLook"]) assert.equal(typeof cat.online?.ie2?.[k], "string", `${loc}: online.ie2.${k}`);
+      for (const k of ["editionTitle", "editionText"]) assert.equal(typeof cat.online?.ie2?.[k], "string", `${loc}: online.ie2.${k}`);
       for (const k of ["label", "ie1", "ie2"]) assert.equal(typeof cat.multi?.games?.[k], "string", `${loc}: multi.games.${k}`);
     }
   });

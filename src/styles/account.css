@@ -126,7 +126,7 @@
 .mp-page { overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-4); padding-right: 6px; }
 .mp-page[hidden] { display: none; }
 .mp-page > .card, .mp-page > .more { max-width: 980px; }
-.mp-hub, .mp-signin { display: flex; flex-direction: column; gap: var(--s-4); max-width: 980px; }
+.mp-hub { display: flex; flex-direction: column; gap: var(--s-4); max-width: 980px; }
 .mp-hub { max-width: 1480px; }
 /* The home and the club: what the page is about, then the people beside it. */
 .mp-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: var(--s-4); align-items: start; }
@@ -154,12 +154,15 @@
 .mp-place.is-gone { cursor: default; }
 .mp-club-new { display: flex; flex-direction: column; gap: var(--s-3); }
 .mp-hero-play { flex-shrink: 0; }
+.mp-match { flex-wrap: nowrap; }
+.mp-match .tag { min-width: 74px; }
+.mp-match .mp-score { font-family: KT; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mp-line { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); padding: 0 4px; }
 .mp-dot { display: inline-flex; align-items: center; gap: var(--s-3); }
 .mp-dot::before { content: ""; width: 8px; height: 8px; border-radius: var(--round); background: var(--faint); }
 .mp-dot.ok::before { background: var(--ok); box-shadow: 0 0 0 3px var(--accent-glow); }
 .mp-dot.off::before { background: var(--danger); }
-.mp-character-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-5); flex-wrap: wrap; }
+.mp-character-head { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
 .mp-look { display: flex; flex-direction: column; gap: var(--s-3); margin-top: 14px; }
 .mp-look-head { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); flex-wrap: wrap; }
 .mp-look-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
@@ -195,7 +198,7 @@
 .avatar-swatch-free { position: relative; overflow: hidden; background: conic-gradient(#f44, #fd4, #4f8, #4cf, #84f, #f4c, #f44); }
 .avatar-swatch-free input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .mp-carts { display: flex; gap: var(--s-2); margin: 4px 0 10px; }
-.mp-eligible, .mp-signin-intro { max-width: 980px; }
+.mp-eligible { max-width: 980px; }
 .mp-page > .empty-card { max-width: 980px; }
 
 @media (max-width: 1080px) {
@@ -207,8 +210,3 @@
 
 /* The online game (IE1 / IE2), shown only when the server opens more than one (roadmap 5.8). */
 .mp-games { display: flex; align-items: center; gap: var(--s-2); }
-.mp-games > small { color: var(--multi); font-weight: 700; margin-right: 4px; }
-/* Feu ↔ Glace before an IE2 online session: a warning, never a block (owner's rule of 2026-12-20). */
-.mp-edition { border-left: 3px solid var(--yellow); display: grid; gap: var(--s-2); }
-.mp-edition p { margin: 0; }
-.mp-edition .dont-ask { margin-top: 2px; }

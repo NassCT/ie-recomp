@@ -94,10 +94,15 @@ impl LoopbackListener {
         format!("http://127.0.0.1:{}/callback", self.port)
     }
 
-    /// Waits up to `timeout` for `GET /callback?code=...&state=...` with matching CSRF `state`.
-    pub fn wait_for_code(self, expected_state: &str, timeout: Duration) -> Result<String, String> {
+    /// Waits up to `timeout` for `GET /callback?code=...&state=...` with matching CSRF `state`;
+    /// the browser then shows `page`. `given_up`: the player cancelled, or started again.
+    pub fn wait_for_code(self, expected_state: &str, timeout: Duration, page: &SignInPage, given_up: &dyn Fn() -> bool) -> Result<String, String> {
         let deadline = Instant::now() + timeout;
+        let failed = || callback_html(&page.lang, &page.failed_title, &page.failed_text, true);
         loop {
+            if given_up() {
+                return Err(api_err("account.errors.accessDenied", "Sign-in was cancelled"));
+            }
             match self.listener.accept() {
                 Ok((mut stream, _)) => {
                     let _ = stream.set_nonblocking(false);
@@ -123,7 +128,7 @@ impl LoopbackListener {
                             &mut stream,
                             "400 Bad Request",
                             "text/html; charset=utf-8",
-                            &callback_html("Sign-in cancelled", "Unexpected callback request. You can close this tab.", true),
+                            &failed(),
                         );
                         return Err(api_err_with(
                             "account.errors.oauthFailed",
@@ -137,7 +142,7 @@ impl LoopbackListener {
                             &mut stream,
                             "200 OK",
                             "text/html; charset=utf-8",
-                            &callback_html("Sign-in cancelled", "Sign-in was not completed. You can close this tab and try again in the launcher.", true),
+                            &failed(),
                         );
                         if err_code == "access_denied" {
                             return Err(api_err("account.errors.accessDenied", "Sign-in was cancelled"));
@@ -154,7 +159,7 @@ impl LoopbackListener {
                             &mut stream,
                             "400 Bad Request",
                             "text/html; charset=utf-8",
-                            &callback_html("Security check rejected", "The sign-in state did not match. Return to the launcher and try again.", true),
+                            &failed(),
                         );
                         return Err(api_err("account.errors.stateMismatch", "OAuth state check did not match"));
                     }
@@ -164,7 +169,7 @@ impl LoopbackListener {
                             &mut stream,
                             "400 Bad Request",
                             "text/html; charset=utf-8",
-                            &callback_html("Sign-in incomplete", "No authorization code was received. Try again from the launcher.", true),
+                            &failed(),
                         );
                         return Err(api_err_with(
                             "account.errors.oauthFailed",
@@ -176,7 +181,7 @@ impl LoopbackListener {
                         &mut stream,
                         "200 OK",
                         "text/html; charset=utf-8",
-                        &callback_html("Signed in to IE Recomp", "You are signed in. You can close this tab and return to the IE Recomp launcher.", false),
+                        &callback_html(&page.lang, &page.done_title, &page.done_text, false),
                     );
                     return Ok(code.to_string());
                 }
@@ -214,10 +219,27 @@ pub(super) fn write_http_response(stream: &mut impl Write, status: &str, content
     stream.flush()
 }
 
-pub(super) fn callback_html(title: &str, body: &str, is_err: bool) -> String {
+/// What the browser shows once the player signed in, in the launcher's language (its catalogs hold
+/// the texts: `account.browserPage`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignInPage {
+    pub lang: String,
+    pub done_title: String,
+    pub done_text: String,
+    pub failed_title: String,
+    pub failed_text: String,
+}
+
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+pub(super) fn callback_html(lang: &str, title: &str, body: &str, is_err: bool) -> String {
+    let (lang, title, body) = (escape_html(lang), escape_html(title), escape_html(body));
     let accent = if is_err { "#ff7a7a" } else { "#3ad0ff" };
     format!(
-        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">\
+        "<!DOCTYPE html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\">\
          <title>{title}</title>\
          <style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#050b1e;color:#eaf1ff;font-family:system-ui,sans-serif}}\
          main{{max-width:420px;padding:28px 32px;background:#0c1838;border:1px solid {accent};border-radius:8px;box-shadow:0 16px 40px rgba(0,0,0,.5)}}\

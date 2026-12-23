@@ -1,12 +1,12 @@
 // The IE Recomp account: sign-in, legal documents, profile, sanctions, devices, deletion. Nothing is
 // asked of the network unless a server is configured (IE_SERVER_URL).
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { More, Sk, Tag } from "../ui";
 import type { Game } from "../../data/types";
 import { formatDate } from "../../lib/format";
-import { accountDelete, accountDevices, accountRemoveDevice, accountSanctions, accountSignIn, cloudErrorText, cloudGroupForGame, cloudOverview, cloudPull, type AccountSanction, type AccountStatus, type CloudGroup, type CloudOverview, type DeviceInfo, type SignInProvider } from "../../lib/cloud";
+import { accountCancelSignIn, accountDelete, accountDevices, accountRemoveDevice, accountSanctions, accountSignIn, cloudErrorText, cloudGroupForGame, cloudOverview, cloudPull, type AccountSanction, type AccountStatus, type CloudGroup, type CloudOverview, type DeviceInfo, type SignInProvider } from "../../lib/cloud";
 import { LegalDocuments } from "./LegalNotices";
 import { Card, Said } from "./parts";
 import { Profile } from "./Profile";
@@ -14,22 +14,33 @@ import { Sanctions } from "./Sanctions";
 import { useMounted, useRequest, type Request } from "./useRequest";
 
 /** The way in: the browser opens on Discord, Google or the e-mail form. */
-function SignIn({ req, onRefresh }: { req: Request; onRefresh: () => void }) {
-  const { t } = useTranslation();
+function SignIn({ online, req, onRefresh }: { online?: boolean; req: Request; onRefresh: () => void }) {
+  const { t, i18n } = useTranslation();
+  const cancelled = useRef(false);
   const signIn = (provider: SignInProvider) => req.run(async () => {
-    req.setNotice(t("account.browserWaiting"));
-    await accountSignIn(provider);
+    cancelled.current = false;
+    const said = (k: string) => t(`account.browserPage.${k}`);
+    const page = { lang: i18n.language, doneTitle: said("doneTitle"), doneText: said("doneText"), failedTitle: said("failedTitle"), failedText: said("failedText") };
+    try { await accountSignIn(provider, page); } catch (e) { if (cancelled.current) return; throw e; }
     onRefresh();
     return t("account.signedInNotice");
   });
   return (
-    <Card title={t("account.signInTitle")}>
-      <p>{t("account.signInDesc")}</p>
-      <div className="card-actions">
-        <Sk size="sm" icon="discord" disabled={req.busy} onClick={() => void signIn("discord")}>{t("account.signInDiscord")}</Sk>
-        <Sk size="sm" icon="globe" disabled={req.busy} onClick={() => void signIn("google")}>{t("account.signInGoogle")}</Sk>
-        <Sk size="sm" icon="lock" disabled={req.busy} onClick={() => void signIn("password")}>{t("account.signInEmail")}</Sk>
-      </div>
+    <Card title={t(online ? "multi.signIn.title" : "account.signInTitle")}>
+      <p>{t(online ? "multi.signIn.desc" : "account.signInDesc")}</p>
+      {/* While the browser is open: one thing to know, one way out. */}
+      {req.busy ? (
+        <div className="card-actions" role="status">
+          <span>{t("account.browserWaiting")}</span>
+          <Sk size="sm" onClick={() => { cancelled.current = true; void accountCancelSignIn(); }}>{t("app.cancel")}</Sk>
+        </div>
+      ) : (
+        <div className="card-actions">
+          <Sk size="sm" icon="discord" onClick={() => void signIn("discord")}>{t("account.signInDiscord")}</Sk>
+          <Sk size="sm" icon="globe" onClick={() => void signIn("google")}>{t("account.signInGoogle")}</Sk>
+          <Sk size="sm" icon="lock" onClick={() => void signIn("password")}>{t("account.signInEmail")}</Sk>
+        </div>
+      )}
     </Card>
   );
 }
@@ -152,7 +163,11 @@ function DeleteAccount({ req, onRefresh }: { req: Request; onRefresh: () => void
 }
 
 /** The whole account, in its window on the Solo side and on its page on the Multiplayer one. */
-export function AccountPanel({ status, game, onRefresh }: { status: AccountStatus; game?: Game; onRefresh: () => void }) {
+export function AccountPanel({ status, game, online, onRefresh }: {
+  status: AccountStatus; game?: Game; onRefresh: () => void;
+  /** Asked before playing online: the way in says so. */
+  online?: boolean;
+}) {
   const { t } = useTranslation();
   const req = useRequest();
   const mounted = useMounted();
@@ -167,11 +182,12 @@ export function AccountPanel({ status, game, onRefresh }: { status: AccountStatu
   return (
     <>
       <Said req={req} />
-      {!status.signedIn ? <SignIn req={req} onRefresh={onRefresh} /> : (
+      {!status.signedIn ? <SignIn online={online} req={req} onRefresh={onRefresh} /> : (
         <>
-          <LegalDocuments status={status} req={req} onRefresh={onRefresh} />
+          {/* Nothing about sanctions for the players who have none; the others see them first. */}
+          {(sanctionsError || !!sanctions?.length) && <Sanctions list={sanctions} error={sanctionsError} req={req} onChange={(list) => { setSanctions(list); onRefresh(); }} />}
           <Profile status={status} req={req} onRefresh={onRefresh} />
-          <Sanctions list={sanctions} error={sanctionsError} req={req} onChange={(list) => { setSanctions(list); onRefresh(); }} />
+          <LegalDocuments status={status} req={req} onRefresh={onRefresh} />
           {group && <CloudOnly group={group} req={req} />}
           <Devices req={req} />
           <DeleteAccount req={req} onRefresh={onRefresh} />

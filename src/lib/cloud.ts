@@ -544,6 +544,13 @@ export function matchOutcome(
   return "draw";
 }
 
+/** Matches won, drawn and lost, those without a result left out. */
+export function matchRecord(matches: readonly Pick<OnlineMatchHistoryEntry, "status" | "myScore" | "opponentScore">[]) {
+  const outcomes = matches.map(matchOutcome);
+  const count = (o: MatchOutcome) => outcomes.filter((x) => x === o).length;
+  return { wins: count("win"), draws: count("draw"), losses: count("loss") };
+}
+
 /** Maps a match status string to a cloud-pill tone ("ok" active, "warn" disputed, "err" cancelled, "" completed). */
 export function matchStatusTone(status: string): "ok" | "warn" | "err" | "" {
   if (status === "active") return "ok";
@@ -1017,11 +1024,24 @@ export async function accountStatus(): Promise<AccountStatus> {
   return invoke<AccountStatus>("account_status");
 }
 
-export async function accountSignIn(provider: SignInProvider): Promise<AccountProfile> {
+/** What the browser shows at the end of the sign-in, in the launcher's language. */
+export interface SignInPage { lang: string; doneTitle: string; doneText: string; failedTitle: string; failedText: string }
+
+export async function accountSignIn(provider: SignInProvider, page: SignInPage): Promise<AccountProfile> {
   if (!inTauri) throw new Error("Sign-in is only available in the desktop launcher");
-  const profile = await invoke<AccountProfile>("account_sign_in", { provider });
+  const profile = await invoke<AccountProfile>("account_sign_in", { provider, page });
   notifyCloudChanged();
   return profile;
+}
+
+/** Stops waiting for the browser. */
+export async function accountCancelSignIn(): Promise<void> {
+  if (inTauri) await invoke("account_cancel_sign_in");
+}
+
+/** Sends the e-mail that confirms the account's address again. */
+export async function accountResendVerification(): Promise<void> {
+  if (inTauri) await invoke("account_resend_verification");
 }
 
 export async function accountLogout(): Promise<void> {

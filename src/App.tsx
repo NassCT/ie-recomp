@@ -28,7 +28,7 @@ import { cartridgeTitle, family, is3ds, isComingSoon, ownedRegions, rememberRegi
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
-import { CLOUD_CHANGED, GAME_STARTED, accountStatus, type AccountStatus } from "./lib/cloud";
+import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineGameOf, type AccountStatus } from "./lib/cloud";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
@@ -133,6 +133,9 @@ export default function App() {
   const [news, setNews] = useState(init.news);
   // The versions of the game (Tempête de Feu, Tempête de Glace) and the one played (cartridge.rs).
   const [games, setGames] = useState<Game[]>([]);
+  /** Solo's cartridge, while the Multiplayer side launches another one (it only plays some). */
+  const soloGame = useRef<string | null>(null);
+  const [hub, setHub] = useState({ requests: 0, ready: false });
   // Choosing a version shows it at once; a slow read of the versions started before a later
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
   const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames }));
@@ -213,17 +216,30 @@ export default function App() {
   const prepping = ready !== null && (ready !== "ready" || prep.busy);
   /** "Firestorm · EU · English": a version's name, region and language. */
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
-  const pickGame = (id: string) => {
+  const pickGame = (id: string, stay = false) => {
     setMenu(null);
+    if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
     const chosen = picker.choose(id);
     if (!chosen) return;
     chosen.then((latest) => {
       versionChanged();
-      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); setPage(modeRef.current === "multi" ? "online" : "home"); } });
+      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } });
     }).catch(fail);
   };
-  const pickOnline = pickGame;
+  const pickGameRef = useRef(pickGame);
+  pickGameRef.current = pickGame;
+  /** The Multiplayer side needed another cartridge by itself: Solo takes its own back. */
+  const pickForOnline = useCallback((id: string) => {
+    soloGame.current ??= picker.shown() ?? null;
+    pickGameRef.current(id, true);
+  }, [picker]);
+  useEffect(() => {
+    const id = soloGame.current;
+    if (mode !== "solo" || !id) return;
+    soloGame.current = null;
+    pickGameRef.current(id, true);
+  }, [mode]);
   // The region in use of each game is the one played last.
   useEffect(() => { if (game.ready && games.length) rememberRegion(game); }, [game, games.length]);
   /** Another region of the game played (the compact switch): that region's cartridge. */
@@ -430,12 +446,12 @@ export default function App() {
       <TitleBar game={game} noGame={noGame} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
         hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }}
         mode={mode} onMode={online ? setMode : undefined} />
-      <Nav page={page} mode={mode} onPage={(p) => { setPage(p); setMenu(null); }} />
+      <Nav page={page} mode={mode} requests={hub.requests} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
-        onPick={pickOnline} onAdd={addCartridge} onRefresh={refreshAccount} />}
+        onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {!solo ? null : ctr ? (<>
         {home && !prepping && <Home3ds game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
         {page === "saves" && <Saves3ds game={game} save={save} running={running} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups}
@@ -463,7 +479,8 @@ export default function App() {
         : ctr && page === "saves" ? hints3dsSaves
         : page === "saves" && saves?.length === 0 ? hints3dsSaves
           : (page === "gallery" && shots.length === 0) || (page === "mods" && mods.mods.length === 0) ? hintsEmpty
-            : hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />
+            : page === "online" && !hub.ready ? multiHints
+              : hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
@@ -471,7 +488,7 @@ export default function App() {
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
       {menu === "music" && <MusicMenu />}
-      {menu === "game" && <GameMenu games={games} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={solo ? games : games.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
         <AddCartridge games={games} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />

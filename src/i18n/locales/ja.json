@@ -1753,9 +1753,8 @@
     "title": "IE Recompアカウント",
     "signInShort": "サインイン",
     "signedInShort": "アカウント",
-    "openAccount": "アカウント管理",
-    "signInTitle": "ブラウザーでサインイン",
-    "signInDesc": "1つのIE Recompアカウントでソロのクラウドセーブとイナズマイレブンのマルチプレイの両方を利用できます。PKCE方式でシステムのブラウザーから安全にサインインします。",
+    "signInTitle": "ログイン",
+    "signInDesc": "ブラウザーが開きます。ログインするかアカウントを作成して、ここに戻ってきてください。",
     "signInDiscord": "Discordでサインイン",
     "signInGoogle": "Googleでサインイン",
     "signInEmail": "メールでサインイン",
@@ -1787,7 +1786,9 @@
       "enabled": "二段階認証がオンになりました。",
       "recovery": "これらの復旧コードを安全な場所に保管してください。スマホをなくしたとき、それぞれ1回だけログインに使えます。もう一度表示されることはありません。",
       "copy": "コピー",
-      "done": "保存しました"
+      "done": "保存しました",
+      "password": "アカウントのパスワード",
+      "next": "次へ"
     },
     "offlineCached": "サーバーに接続できないため、キャッシュされたアカウント情報を表示しています。",
     "pendingDeletionBanner": "アカウント削除が{{date}}に予定されています。取り消すまでクラウドセーブとオンライン機能は停止されます。",
@@ -1886,7 +1887,7 @@
       "storageFailed": "ローカルセッションを保存できませんでした：{{detail}}",
       "notSignedIn": "先にIE Recompアカウントにサインインしてください。",
       "sessionExpired": "セッションの有効期限が切れました。もう一度サインインしてください。",
-      "network": "IE Recompサーバーに接続できませんでした：{{detail}}",
+      "network": "IE Recompサーバーが応答しません。インターネット接続を確認して、もう一度お試しください。",
       "badResponse": "サーバーからの応答を読み取れませんでした：{{detail}}",
       "httpStatus": "サーバーがエラー{{status}}を返しました（{{detail}}）。",
       "rateLimited": "リクエストが多すぎます。{{seconds}}秒後に再試行してください。",
@@ -1903,6 +1904,12 @@
       "noDeletionPending": "予定されているアカウント削除はありません。",
       "badBirthYear": "正しい生まれ年を入力してください。",
       "badId": "アカウントまたは端末のIDが正しくありません。"
+    },
+    "browserPage": {
+      "doneTitle": "ログインしました",
+      "doneText": "このタブを閉じて、ランチャーに戻ってください。",
+      "failedTitle": "ログインできませんでした",
+      "failedText": "このタブを閉じ、ランチャーに戻ってもう一度お試しください。"
     }
   },
   "cloud": {
@@ -1968,63 +1975,24 @@
     }
   },
   "online": {
-    "separateTitle": "ソロとオンラインは完全分離",
-    "separateDesc": "マルチプレイは欧州版イナズマイレブン（FR・EN・IT・ES混在）向けにサーバー管理の新しい冒険から開始します。ソロのセーブデータや編集済み・インポート済みのデータはオンラインに持ち込めません。",
-    "capacity": "オンライン人数",
-    "queueLength": "待機列",
-    "cartridges": "対応カートリッジ",
-    "signInNeededTitle": "オンラインモードにはサインインが必要です",
-    "signInNeededDesc": "オンラインプレイにはメールアドレス確認済み・生まれ年登録済み（13歳以上）のIE Recompアカウントが必要です。",
     "createCharacterTitle": "オンラインキャラクターを作成",
-    "createCharacterDesc": "名前、チーム、見た目を選んでください。名前はサーバーで確認されます。",
+    "createCharacterDesc": "この2つの名前は、ほかのプレイヤーにも表示されます。",
     "characterName": "プレイヤー名",
     "teamName": "チーム名",
     "createCharacterButton": "キャラクターを作成",
-    "characterTitle": "オンラインキャラクター",
-    "saveVersion": "オンラインセーブ",
-    "freshSave": "新規プレイ（未保存）",
     "pvp": {
-      "ratingTitle": "シーズンPvPレート",
-      "season": "シーズン",
-      "seasonBadge": "シーズン{{season}}",
-      "elo": "Elo",
-      "record": "戦績",
       "wdlRecord": "{{wins}}勝{{draws}}分{{losses}}敗",
-      "liveTitle": "対戦中の試合",
-      "liveSummary": "対戦中：{{active}}・観戦：{{spectators}}",
-      "liveToggleShow": "表示",
-      "liveToggleHide": "非表示",
-      "liveEmpty": "現在進行中のPvP試合はありません。",
-      "liveSpectators": "観戦：{{count}}/{{max}}",
-      "vs": "VS",
-      "leaderboardTitle": "シーズンランキング",
-      "leaderboardEmpty": "今シーズンのランキング登録者はまだいません。",
-      "colRank": "順位",
-      "colPlayer": "プレイヤー",
-      "colElo": "Elo",
-      "colRecord": "戦績",
-      "youBadge": "あなた",
-      "recentTitle": "最近の試合",
-      "recentEmpty": "オンラインPvPの試合履歴はまだありません。",
-      "refresh": "更新",
-      "modes": {
-        "ranked": "ランク戦",
-        "friendly": "フレンドリー戦"
-      },
-      "phases": {
-        "warmup": "準備中",
-        "first_half": "前半",
-        "half_time": "ハーフタイム",
-        "second_half": "後半",
-        "extra_time": "延長戦",
-        "penalties": "PK戦",
-        "finished": "試合終了"
-      },
+      "recentTitle": "対戦の記録",
       "statuses": {
         "active": "進行中",
         "completed": "終了",
         "disputed": "異議あり",
         "cancelled": "中止"
+      },
+      "outcomes": {
+        "win": "勝ち",
+        "draw": "引き分け",
+        "loss": "負け"
       }
     },
     "social": {
@@ -2064,13 +2032,11 @@
         "member": "メンバー"
       },
       "tradesTitle": "最近の交換履歴",
-      "tradesEmpty": "完了したオンライン交換はまだありません。",
       "tradeWith": "相手：{{name}}",
       "tradeSummary": "渡した：{{given}}・受け取った：{{received}}",
       "tradeOfferNone": "なし",
       "tradeItems_other": "{{count}}種（計{{qty}}個）",
       "coopTitle": "協力ストーリー実績",
-      "coopEmpty": "記録された協力ストーリーのマイルストーンはまだありません。",
       "coopChapter": "第{{chapter}}章",
       "coopMilestone": "マイルストーン#{{id}}",
       "coopParticipants_other": "{{count}}人",
@@ -2132,20 +2098,13 @@
       "memberNotFound": "このプレイヤーはもうクラブにいません。"
     },
     "play": {
-      "title": "オンラインでプレイ",
-      "desc": "ワンクリックで、ランチャーがアカウントを確認し、サーバーが満員なら待機列に並び、サーバーにつないだ状態でゲームを起動します。オンラインの冒険には、ソロのセーブとは別の専用セーブがあります。",
       "button": "オンラインでプレイ",
       "retry": "もう一度試す",
-      "checking": "アカウントを確認し、オンラインのセーブを取得しています…",
-      "queued": "サーバーが満員です。待機列の {{total}} 人中 {{position}} 番目です。空きができしだいゲームが自動で起動します。このウィンドウは開いたままにしてください。",
       "queuedWait": "待ち時間はおよそ {{minutes}} 分です。",
       "cancel": "待機列から抜ける",
       "leftQueue": "待機列から抜けました。",
-      "started": "ゲームはオンラインで起動中です。終了すると、オンラインのセーブがサーバーに送信されます。",
       "saved": "進行状況をサーバーに保存しました。",
       "saveFailed": "オンラインのセーブをサーバーに送信できませんでした：{{error}}",
-      "needAge": "先にアカウントで生まれた年を登録してください。オンラインプレイに必要です。",
-      "needEmail": "先にアカウントでメールアドレスを確認してください。オンラインプレイに必要です。",
       "wrongGame": "オンラインのキャラクターは {{character}} のカートリッジを使っていますが、このゲームは {{current}} です。オンラインでプレイするには、ランチャーで {{character}} 版を選んでください。",
       "saveRetry": "サーバーが混み合っています。オンラインのセーブは{{seconds}}秒後にもう一度送信されます。ランチャーを開いたままにしてください。"
     },
@@ -2214,8 +2173,7 @@
     },
     "ie2": {
       "editionTitle": "イナズマイレブン2の別エディション",
-      "editionText": "オンラインキャラクターは {{character}} で作成されました。いま起動するのは {{game}} です。2つのエディションは同じ世界と同じオンラインセーブを共有しているので、このままプレイできます。",
-      "oneLook": "イナズマイレブン2では、キャラクターはチームのキャプテンの姿になります（今のところ見た目は1種類です）。"
+      "editionText": "オンラインキャラクターは {{character}} で作成されました。いま起動するのは {{game}} です。2つのエディションは同じ世界と同じオンラインセーブを共有しているので、このままプレイできます。"
     }
   },
   "multi": {
@@ -2238,19 +2196,15 @@
       "online": "オンラインでプレイ",
       "character": "キャラクター",
       "friends": "フレンド",
-      "account": "アカウントと制裁",
+      "account": "アカウント",
       "club": "クラブ"
-    },
-    "subtitles": {
-      "online": "イナズマイレブン · ヨーロッパ版",
-      "onlineIe2": "Inazuma Eleven 2 · フランス"
     },
     "loading": "読み込み中…",
     "unavailableTitle": "マルチプレイは利用できません",
     "unavailable": "このランチャーはオンラインサーバーに接続されていません。",
     "signIn": {
       "title": "オンラインで遊ぶにはログイン",
-      "desc": "マルチプレイには、確認済みのメールアドレスと生まれた年を登録した IE Recomp アカウントが必要です。ソロのセーブがオンラインに送られることはありません。"
+      "desc": "ブラウザーが開きます。ログインするかアカウントを作成して、ここに戻ってきてください。ソロのセーブがオンラインに送られることはありません。"
     },
     "eligible": {
       "title": "オンライン用のカートリッジを選択",
@@ -2260,15 +2214,7 @@
       "add": "カートリッジを追加",
       "descIe2": "イナズマイレブン2はフランス版カートリッジ（Tempête de Feu または Tempête de Glace）でオンラインプレイできます。どちらも同じ世界と同じオンラインセーブを共有します。"
     },
-    "server": {
-      "title": "サーバー",
-      "open": "稼働中",
-      "closed": "停止中",
-      "unknown": "接続できません"
-    },
     "play": {
-      "friendsOnline_one": "オンラインのフレンド {{count}} 人",
-      "friendsOnline_other": "オンラインのフレンド {{count}} 人",
       "requests_one": "フレンド申請 {{count}} 件",
       "requests_other": "フレンド申請 {{count}} 件",
       "search": "オンラインでプレイ"
@@ -2279,8 +2225,6 @@
     "save": {
       "title": "オンラインセーブ",
       "stored": "バージョン {{version}}",
-      "none": "まだセーブされていません",
-      "noneDesc": "オンラインの冒険はまだセーブされていません。ゲーム内でセーブするたびにサーバーへ送信されます。",
       "lastUpload": "最終セーブ",
       "playTime": "プレイ時間",
       "chapter": "章",
@@ -2325,7 +2269,9 @@
       "noFriend": "出会ったプレイヤーを追加しよう。ゲーム内でプレイヤーをクリックすると、できることが表示されます。",
       "findClub": "クラブを探す",
       "noClub": "クラブは同じ名前のもとに集まる仲間です。専用のチャットもあります。",
-      "noClubOnline": "今オンラインのメンバーは他にいません。"
+      "noClubOnline": "今オンラインのメンバーは他にいません。",
+      "open": "サーバー稼働中",
+      "ownCartridge": "{{cartridge}} に切り替える"
     },
     "games": {
       "label": "オンラインのゲーム",
@@ -2369,6 +2315,15 @@
       "desc": "ゲーム内でお互いに見えなくなり、相手はメッセージを送れません。",
       "unknown": "プレイヤー",
       "unblock": "ブロック解除"
+    },
+    "before": {
+      "emailTitle": "メールアドレスを確認してください",
+      "emailText": "{{email}} に送ったリンクを開いてください。確認が済むと、このページは自動で進みます。届かないときは迷惑メールも見てください。",
+      "emailAgain": "メールをもう一度送る",
+      "emailSent": "メールを送りました。",
+      "noEmail": "このアカウントにはメールアドレスがありません。オンラインで遊ぶには確認済みのアドレスが必要です。ログアウトして、アドレスのあるアカウントでログインしてください。",
+      "ageTitle": "最後に、生まれた年を教えてください",
+      "why": "理由を見て異議を申し立てる"
     }
   },
   "randomizer": {

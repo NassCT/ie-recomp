@@ -26,7 +26,7 @@ export function OnlinePrefsSection({ onNote }: { onNote: (n: Note) => void }) {
     onlineSetPreferences(patch).then(setP).catch((e) => { setP(before); onNote({ text: errorText(e, t), error: true }); });
   };
   if (failed) return <p className="opt-note">{t("settings.online.unavailable")}</p>;
-  if (!p) return null;
+  if (!p) return <p className="opt-note">{t("multi.loading")}</p>;
   const channels = CHAT_CHANNEL_CHOICES.filter((c) => c !== "global" || !p.chatRestrictedByAge);
   return (
     <>

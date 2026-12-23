@@ -68,8 +68,7 @@ export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFrien
     <>
       <Said req={req} />
       <Card title={t("online.social.friendsTitle")}
-        side={<>{friends && <Tag tone={list.some((f) => f.online) ? "ok" : "neutral"}>{t("online.social.friendsCount", { online: list.filter((f) => f.online).length, total: list.length })}</Tag>}
-          <Sk size="sm" icon="refresh" disabled={req.busy} onClick={() => void req.run(async () => onFriends(await onlineFriends()))}>{t("online.pvp.refresh")}</Sk></>}>
+        side={list.length > 0 && <Tag tone={list.some((f) => f.online) ? "ok" : "neutral"}>{t("online.social.friendsCount", { online: list.filter((f) => f.online).length, total: list.length })}</Tag>}>
         <form className="social-inline-form" onSubmit={(e) => void add(e)}>
           <label className="cloud-field-label social-grow">
             <span>{t("online.social.addFriendLabel")}</span>
@@ -84,7 +83,7 @@ export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFrien
             <Sk size="sm" disabled={req.busy} onClick={() => void remove(r.id)}>{t("online.social.decline")}</Sk>
           </Player>
         ))}</div>}
-        {list.length > 0 && <h3>{t("online.social.acceptedTitle", { count: list.length })}</h3>}
+        {list.length > 0 && (incoming.length > 0 || outgoing.length > 0) && <h3>{t("online.social.acceptedTitle", { count: list.length })}</h3>}
         {list.length > 0 && <div className="items">{list.map((f) => (
           <Player key={f.id} name={f.name} cartridge={f.cartridge} online={f.online}>
             {confirmRemove === f.id ? <>

@@ -3,7 +3,8 @@
 // no game art.
 import { useTranslation } from "react-i18next";
 import { Sk, Region } from "../ui";
-import { ONLINE_LOOKS } from "../../lib/cloud";
+import { ONLINE_LOOKS, onlineGameOf } from "../../lib/cloud";
+import { cartridgeTitle } from "../../lib/cartridges";
 import { gameOfCode, regionOfCode } from "../../data/source";
 import { cartridgeLanguages } from "../../lib/format";
 
@@ -31,9 +32,12 @@ export function LookPicker({ value, looks, disabled, onPick }: {
   );
 }
 
-/** A cartridge by its region and language (« FR Français »), never by its raw code. */
+/** A cartridge by its region and language (« FR Français »), never by its raw code. The IE2 ones
+ *  that play online are all French: their edition's name says more. */
 export function CartLabel({ code }: { code: string }) {
+  const { t } = useTranslation();
   if (!code) return null;
   const g = gameOfCode(code);
+  if (g && onlineGameOf(code) === "ie2") return <span className="mp-edition-name">{cartridgeTitle(g, "short", t)}</span>;
   return <Region code={g?.region ?? regionOfCode(code)} lang={cartridgeLanguages(g?.languages) || undefined} />;
 }

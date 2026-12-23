@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk } from "./ui";
+import { Sk, Tag } from "./ui";
 import type { FilledName } from "../icons/Icon";
 import type { LauncherMode } from "../data/source";
 
@@ -26,11 +26,16 @@ export function pageLabel(id: PageId, mode: LauncherMode): string {
   return mode === "multi" && id !== "settings" ? `multi.tabs.${id}` : `tabs.${id}`;
 }
 
-export function Nav({ page, mode, onPage }: { page: PageId; mode: LauncherMode; onPage: (p: PageId) => void }) {
+export function Nav({ page, mode, requests = 0, onPage }: {
+  page: PageId; mode: LauncherMode; onPage: (p: PageId) => void;
+  /** Friend requests waiting for an answer: their number on the Friends tab. */
+  requests?: number;
+}) {
   const { t } = useTranslation();
   return (
     <nav className="nav">
-      {pagesOf(mode).map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}</Sk>)}
+      {pagesOf(mode).map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}
+        {id === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</Sk>)}
     </nav>
   );
 }

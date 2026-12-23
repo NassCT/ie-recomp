@@ -2,13 +2,14 @@ import { Fragment, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
-import { AvatarBadge, AvatarEditor } from "./OnlineAvatar";
-import { DeleteCharacter } from "./OnlineCharacters";
+import { AvatarEditor } from "./OnlineAvatar";
+import { CharacterPicture, DeleteCharacter } from "./OnlineCharacters";
 import { CartLabel, LookPicker, useLookName } from "./OnlineLook";
 import { formatDate, formatRelativeDate, playTime } from "../../lib/format";
 import { cloudErrorText, DEFAULT_LOOK, onlineSetAvatar, onlineSetLook, summarizeTradeOffer, type OnlineAvatar, type OnlineCharacter, type OnlineCoopMilestone, type OnlineMyMatches, type OnlineTradeReceipt } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
 import { useRequest } from "../account/useRequest";
+import { OnlineMatches } from "./OnlineMatches";
 import type { OnlinePlay } from "./useOnlinePlay";
 
 type Setter = (c: OnlineCharacter) => void;
@@ -48,12 +49,12 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
   const summary = (character.save?.summary ?? {}) as Record<string, unknown>;
   const num = (k: string) => (typeof summary[k] === "number" ? (summary[k] as number) : null);
   const frames = num("play_frames");
-  const played = myMatches ? myMatches.rating.wins + myMatches.rating.draws + myMatches.rating.losses : 0;
   return (
     <>
       <div className="card mp-character">
         <div className="mp-character-head">
-          <div>
+          <CharacterPicture cartridge={character.cartridge} avatar={character.avatar} />
+          <div className="mp-hero-who">
             <b className="mp-hero-name">{character.name}</b>
             <div className="mp-hero-meta">
               <span>{character.teamName}</span>
@@ -62,10 +63,7 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
           </div>
           {character.createdAt && <small className="cloud-muted">{t("multi.profile.since")} {formatDate(character.createdAt, i18n.language)}</small>}
         </div>
-        {oneLook ? (
-          <p className="cloud-muted">{t("online.ie2.oneLook")}</p>
-        ) : (
-          <>
+        {!oneLook && (
         <div className="mp-look">
           <div className="mp-look-head">
             <span>{t("online.look.title")}</span>
@@ -88,10 +86,8 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
           )}
           <Said req={req} />
         </div>
-          </>
         )}
         {hasAvatar && (
-          <>
         <div className="mp-look mp-avatar">
           <div className="mp-look-head">
             <span>{t("online.avatar.title")}</span>
@@ -106,38 +102,27 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
             <AvatarEditor cartridge={character.cartridge} look={character.look} value={character.avatar} busy={req.busy}
               onSave={(a) => void saveAvatar(a)} onRemove={() => void saveAvatar(null)} onCancel={() => setBuilding(false)} />
           ) : (
-            <div className="mp-avatar-summary">
-              {character.avatar && <AvatarBadge cartridge={character.cartridge} avatar={character.avatar} />}
-              <p className="cloud-muted">{t("online.avatar.intro")}</p>
-            </div>
+            <p className="cloud-muted">{t("online.avatar.intro")}</p>
           )}
         </div>
-          </>
         )}
       </div>
 
-      <Card title={t("multi.save.title")} side={saveFailing ? <Tag tone="warn">{t("multi.save.session.stopped")}</Tag> : save?.running && <Tag tone="ok">{t("multi.save.live")}</Tag>}>
-        {character.save ? (
+      {/* Before the first save there is nothing to say about it. */}
+      {(character.save || saveFailing) && <Card title={t("multi.save.title")} side={saveFailing ? <Tag tone="warn">{t("multi.save.session.stopped")}</Tag> : save?.running && <Tag tone="ok">{t("multi.save.live")}</Tag>}>
+        {character.save && (
           <dl className="cloud-kv">
             <dt>{t("multi.save.lastUpload")}</dt>
             <dd title={formatDate(character.save.savedAt, i18n.language)}>{formatRelativeDate(character.save.savedAt, t, i18n.language)}</dd>
             {frames !== null && <><dt>{t("multi.save.playTime")}</dt><dd>{playTime(t, Math.floor(frames / 3600))}</dd></>}
             {(["chapter", "level", "members"] as const).map((k) => num(k) !== null && <Fragment key={k}><dt>{t(`multi.save.${k}`)}</dt><dd>{num(k)}</dd></Fragment>)}
           </dl>
-        ) : <p>{t("multi.save.noneDesc")}</p>}
+        )}
         {saveFailing && save?.error && <div className="cloud-bar-err">{cloudErrorText(save.error, t)}</div>}
         <p className="opt-note">{t("multi.save.rules")}</p>
-      </Card>
+      </Card>}
 
-      {myMatches && played > 0 && (
-        <Card title={t("online.pvp.ratingTitle")} side={<Tag>{t("online.pvp.seasonBadge", { season: myMatches.rating.season })}</Tag>}>
-          <dl className="cloud-kv">
-            <dt>{t("online.pvp.elo")}</dt><dd>{myMatches.rating.elo}</dd>
-            <dt>{t("online.pvp.record")}</dt>
-            <dd>{t("online.pvp.wdlRecord", { wins: myMatches.rating.wins, draws: myMatches.rating.draws, losses: myMatches.rating.losses })}</dd>
-          </dl>
-        </Card>
-      )}
+      <OnlineMatches matches={myMatches?.matches ?? []} />
 
       {!!trades?.length && (
         <Card title={t("online.social.tradesTitle")} side={<Tag count>{trades.length}</Tag>}>

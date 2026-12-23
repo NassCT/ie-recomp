@@ -61,6 +61,11 @@ fn pkce_challenge_and_authorize_url_match_server_contract() {
     assert!(authorize_url("https://api.example.org", "http://127.0.0.1:49152/callback", &pkce, "other").is_err());
 }
 
+fn page() -> SignInPage {
+    let text = |s: &str| s.to_string();
+    SignInPage { lang: text("fr"), done_title: text("Signed in <IE Recomp>"), done_text: text("Go back"), failed_title: text("Not signed in"), failed_text: text("Try again") }
+}
+
 #[test]
 fn pkce_loopback_sign_in_and_state_mismatch_rejection() {
     // 1. State mismatch must be rejected cleanly.
@@ -71,7 +76,7 @@ fn pkce_loopback_sign_in_and_state_mismatch_rejection() {
         let resp = client.get(format!("{redirect}?code=abc&state=wrong-state")).send().unwrap();
         assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
     });
-    let err = listener.wait_for_code("expected-state", Duration::from_secs(2)).unwrap_err();
+    let err = listener.wait_for_code("expected-state", Duration::from_secs(2), &page(), &|| false).unwrap_err();
     client_thread.join().unwrap();
     assert!(err.contains("account.errors.stateMismatch"));
 
@@ -121,7 +126,7 @@ fn pkce_loopback_sign_in_and_state_mismatch_rejection() {
     });
 
     let cc_open = captured_challenge.clone();
-    let profile = sign_in_with(&dir, &base_url, "password", Duration::from_secs(3), move |url| {
+    let profile = sign_in_with(&dir, &base_url, "password", Duration::from_secs(3), &page(), &|| false, move |url| {
         let (_, query) = url.split_once('?').unwrap();
         let params = parse_query(query);
         *cc_open.lock().unwrap() = params.get("code_challenge").unwrap().clone();
@@ -134,7 +139,8 @@ fn pkce_loopback_sign_in_and_state_mismatch_rejection() {
             let _ = c.get(format!("{base_cb}/favicon.ico")).send();
             let resp = c.get(format!("{redirect_uri}?code=auth-code-42&state={state}")).send().unwrap();
             assert_eq!(resp.status(), StatusCode::OK);
-            assert!(resp.text().unwrap().contains("Signed in to IE Recomp"));
+            let shown = resp.text().unwrap();
+            assert!(shown.contains("Signed in &lt;IE Recomp&gt;") && shown.contains("lang=\"fr\""));
         });
         Ok(())
     })
@@ -162,8 +168,13 @@ fn pkce_loopback_sign_in_and_state_mismatch_rejection() {
 #[test]
 fn loopback_timeout_and_access_denied() {
     let listener = LoopbackListener::bind().unwrap();
-    let err = listener.wait_for_code("state-1", Duration::from_millis(60)).unwrap_err();
+    let err = listener.wait_for_code("state-1", Duration::from_millis(60), &page(), &|| false).unwrap_err();
     assert!(err.contains("account.errors.signInTimeout"));
+
+    // Cancelled in the launcher: no wait until the timeout.
+    let started = Instant::now();
+    let err = LoopbackListener::bind().unwrap().wait_for_code("state-1", Duration::from_secs(30), &page(), &|| true).unwrap_err();
+    assert!(err.contains("account.errors.accessDenied") && started.elapsed() < Duration::from_secs(5));
 
     let listener2 = LoopbackListener::bind().unwrap();
     let redirect = listener2.redirect_uri();
@@ -171,7 +182,7 @@ fn loopback_timeout_and_access_denied() {
         let c = http_client().unwrap();
         let _ = c.get(format!("{redirect}?error=access_denied&state=state-2")).send();
     });
-    let err2 = listener2.wait_for_code("state-2", Duration::from_secs(2)).unwrap_err();
+    let err2 = listener2.wait_for_code("state-2", Duration::from_secs(2), &page(), &|| false).unwrap_err();
     handle.join().unwrap();
     assert!(err2.contains("account.errors.accessDenied"));
 }

@@ -124,6 +124,22 @@ pub fn set_age(data_dir: &Path, base_url: &str, birth_year: i32) -> Result<(), S
     Ok(())
 }
 
+/// Asks for the confirmation e-mail again (`POST /v1/auth/verify-email/resend`), to the account's
+/// own address.
+pub fn resend_verification(data_dir: &Path, base_url: &str) -> Result<(), String> {
+    let email = fetch_me(data_dir, base_url)?
+        .email
+        .ok_or_else(|| api_err("account.errors.badResponse", "This account has no e-mail address"))?;
+    let url = format!("{}/v1/auth/verify-email/resend", base_url.trim_end_matches('/'));
+    let payload = serde_json::json!({ "email": email });
+    let (status, headers, bytes) = authed_send(data_dir, base_url, |c| c.post(&url).json(&payload))?;
+    if !status.is_success() {
+        let retry = headers.get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok());
+        return Err(map_http_error(status, retry, &String::from_utf8_lossy(&bytes)));
+    }
+    Ok(())
+}
+
 /// Lists recorded versioned legal consents and current document versions (`GET /v1/account/consents`).
 pub fn list_consents(data_dir: &Path, base_url: &str) -> Result<AccountConsents, String> {
     let url = format!("{}/v1/account/consents", base_url.trim_end_matches('/'));

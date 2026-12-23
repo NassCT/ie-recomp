@@ -29,10 +29,33 @@ pub(crate) async fn account_status() -> account::AccountStatus {
 }
 
 #[tauri::command]
-pub(crate) async fn account_sign_in(provider: String) -> Result<account::AccountProfile, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+pub(crate) async fn account_sign_in(app: tauri::AppHandle, provider: String, page: account::SignInPage) -> Result<account::AccountProfile, String> {
+    let profile = tauri::async_runtime::spawn_blocking(move || {
         let base = account::require_server_url()?;
-        account::sign_in_browser(&root(), &base, &provider)
+        account::sign_in_browser(&root(), &base, &provider, &page)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    // The player is in the browser: the launcher comes back in front.
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+    Ok(profile)
+}
+
+/// Stops waiting for the browser.
+#[tauri::command]
+pub(crate) fn account_cancel_sign_in() {
+    account::cancel_sign_in();
+}
+
+/// Sends the confirmation e-mail again.
+#[tauri::command]
+pub(crate) async fn account_resend_verification() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let base = account::require_server_url()?;
+        account::resend_verification(&root(), &base)
     })
     .await
     .map_err(|e| e.to_string())?

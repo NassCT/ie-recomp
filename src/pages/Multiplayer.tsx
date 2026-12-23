@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountPanel } from "../components/account/AccountPanel";
-import { OnlineHub, type OnlineSection } from "../components/online/OnlineHub";
+import { OnlineHub, type OnlineSection, type OnlineStateSetter } from "../components/online/OnlineHub";
 import { PageTitle, Empty, Sk } from "../components/ui";
 import { CartLabel } from "../components/online/OnlineLook";
 import {
@@ -69,7 +69,6 @@ function GamePick({ games, value, onChange }: { games: OnlineGame[]; value: Onli
   const { t } = useTranslation();
   return (
     <div className="mp-games seg" role="group" aria-label={t("multi.games.label")}>
-      <small>{t("multi.games.label")}</small>
       {games.map((g) => (
         <Sk key={g} size="sm" on={g === value} icon="cart" onClick={() => onChange(g)}>{t(`multi.games.${g}`)}</Sk>
       ))}
@@ -77,11 +76,15 @@ function GamePick({ games, value, onChange }: { games: OnlineGame[]; value: Onli
   );
 }
 
-export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, onRefresh }: {
+export function Multiplayer({ page, game, games, status, onPage, onPick, onAuto, onAdd, onRefresh, onState }: {
   page: MultiPageId; game: Game; games: Game[];
   /** The account (null: not read yet). */
   status: AccountStatus | null;
-  onPage: (p: MultiPageId) => void; onPick: (id: string) => void; onAdd: (what: AddFor) => void; onRefresh: () => void;
+  onPage: (p: MultiPageId) => void; onAdd: (what: AddFor) => void; onRefresh: () => void;
+  /** Launches another cartridge, the page staying as it is; `onAuto`: without the player asking
+   *  (the Solo side takes its own back). */
+  onPick: (id: string) => void; onAuto: (id: string) => void;
+  onState: OnlineStateSetter;
 }) {
   const { t } = useTranslation();
   const section = sections[page];
@@ -95,11 +98,23 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
     return () => { alive = false; };
   }, [status?.configured]);
   const openGames = onlineGamesOf(server);
-  // The player's choice, else the launched cartridge's game, else IE1.
+  // The game asked for while the player has no cartridge of it yet, else the launched cartridge's.
   const [chosen, setChosen] = useState<OnlineGame | null>(null);
   const ownGame = onlineGameOf(game.id);
   const onlineGame: OnlineGame = chosen && openGames.includes(chosen) ? chosen
     : ownGame && openGames.includes(ownGame) ? ownGame : "ie1";
+  useEffect(() => { setChosen(null); }, [game.id]);
+  const owned = games.filter((g) => g.ready && isOnlineGame(g, onlineGame));
+  /** IE1 or IE2: the cartridge launched follows, when there is one. */
+  const pickOnlineGame = (g: OnlineGame) => {
+    setChosen(g);
+    const cart = games.find((c) => c.ready && isOnlineGame(c, g));
+    if (g !== ownGame && cart) onPick(cart.id);
+  };
+  // The cartridge of the Solo side does not play online (Inazuma Eleven 3, Japan): one that does.
+  const auto = server && !(ownGame && openGames.includes(ownGame))
+    ? games.find((c) => c.ready && openGames.some((g) => isOnlineGame(c, g)))?.id : undefined;
+  useEffect(() => { if (auto) onAuto(auto); }, [auto, onAuto]);
   // The launcher's account calls follow the chosen game; the hub is shown once it is set.
   const [gameSet, setGameSet] = useState<OnlineGame | null>(null);
   useEffect(() => {
@@ -115,13 +130,7 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
   else if (!status.configured) body = <Empty icon="lock" title={t("multi.unavailableTitle")} text={t("multi.unavailable")} />;
   else if (page === "account") body = <AccountPanel status={status} onRefresh={onRefresh} />;
   else if (!status.signedIn) body = (
-    <div className="mp-signin">
-      <div className="card mp-signin-intro">
-        <h2>{t("multi.signIn.title")}</h2>
-        <p>{t("multi.signIn.desc")}</p>
-      </div>
-      <AccountPanel status={status} onRefresh={onRefresh} />
-    </div>
+    <AccountPanel online status={status} onRefresh={onRefresh} />
   );
 
   // Only playing and making a character need the cartridge; friends, club and character do not.
@@ -130,11 +139,11 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
   return (
     <>
       {shown && (
-        <PageTitle title={t(`multi.titles.${page}`)} className="mp-ttl">{page === "online" && t(onlineGame === "ie2" ? "multi.subtitles.onlineIe2" : "multi.subtitles.online")}</PageTitle>
+        <PageTitle title={t(`multi.titles.${page}`)} className="mp-ttl" />
       )}
       {shown && (
         <div className="tools">
-          {openGames.length > 1 && !!status?.signedIn && <GamePick games={openGames} value={onlineGame} onChange={setChosen} />}
+          {openGames.length > 1 && !!status?.signedIn && !!section && <GamePick games={openGames} value={onlineGame} onChange={pickOnlineGame} />}
         </div>
       )}
       {shown && body && <div className="page mp-page">{body}</div>}
@@ -142,7 +151,8 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAdd, 
       {ready && (
         <div className="page mp-page" hidden={!shown || !section}>
           <OnlineHub key={onlineGame} game={game} onlineGame={onlineGame} details={onlineGameDetails(server, onlineGame)}
-            status={status!} section={section ?? "play"} needCartridge={needCartridge} onAccount={() => onPage("account")} onSocial={onPage} />
+            status={status!} section={section ?? null} needCartridge={needCartridge} owned={owned} onCartridge={onAuto}
+            onAccount={onRefresh} onSection={onPage} onState={onState} />
         </div>
       )}
     </>

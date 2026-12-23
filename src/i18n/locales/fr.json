@@ -1780,9 +1780,8 @@
     "title": "Compte IE Recomp",
     "signInShort": "Connexion",
     "signedInShort": "Compte",
-    "openAccount": "Gérer le compte",
-    "signInTitle": "Se connecter via le navigateur",
-    "signInDesc": "Un seul Compte IE Recomp sert pour les sauvegardes cloud solo et le multijoueur d’Inazuma Eleven. La connexion s’ouvre dans ton navigateur avec la sécurité PKCE.",
+    "signInTitle": "Connexion",
+    "signInDesc": "Ton navigateur s’ouvre : connecte-toi ou crée ton compte, puis reviens ici.",
     "signInDiscord": "Se connecter avec Discord",
     "signInGoogle": "Se connecter avec Google",
     "signInEmail": "Se connecter par e-mail",
@@ -1814,7 +1813,9 @@
       "enabled": "La double authentification est activée.",
       "recovery": "Garde ces codes de secours en lieu sûr. Chacun te connecte une fois si tu perds ton téléphone. Ils ne seront plus affichés.",
       "copy": "Copier",
-      "done": "Je les ai gardés"
+      "done": "Je les ai gardés",
+      "password": "Le mot de passe de ton compte",
+      "next": "Continuer"
     },
     "offlineCached": "Serveur inaccessible : affichage des informations en cache.",
     "pendingDeletionBanner": "La suppression du compte est prévue le {{date}}. Les sauvegardes cloud et le jeu en ligne sont suspendus tant que tu ne l’annules pas.",
@@ -1913,7 +1914,7 @@
       "storageFailed": "Impossible d’enregistrer ta session locale : {{detail}}",
       "notSignedIn": "Connecte-toi d’abord à ton Compte IE Recomp.",
       "sessionExpired": "Ta session a expiré : reconnecte-toi.",
-      "network": "Impossible de joindre le serveur IE Recomp : {{detail}}",
+      "network": "Le serveur IE Recomp ne répond pas. Vérifie ta connexion internet, puis réessaie.",
       "badResponse": "Réponse illisible du serveur : {{detail}}",
       "httpStatus": "Le serveur a répondu avec l’erreur {{status}} ({{detail}}).",
       "rateLimited": "Trop de requêtes : réessaie dans {{seconds}} s.",
@@ -1930,6 +1931,12 @@
       "noDeletionPending": "Aucune suppression de compte n’est en cours.",
       "badBirthYear": "Saisis une année de naissance valide.",
       "badId": "Identifiant de compte ou d’appareil invalide."
+    },
+    "browserPage": {
+      "doneTitle": "Connexion réussie",
+      "doneText": "Tu peux fermer cet onglet et revenir au launcher.",
+      "failedTitle": "La connexion n’a pas abouti",
+      "failedText": "Ferme cet onglet, reviens au launcher et réessaie."
     }
   },
   "cloud": {
@@ -1995,63 +2002,24 @@
     }
   },
   "online": {
-    "separateTitle": "Solo et Multijoueur séparés",
-    "separateDesc": "Le multijoueur démarre une nouvelle aventure gérée par le serveur pour les cartouches européennes d’Inazuma Eleven (FR, EN, IT, ES mélangées). Les sauvegardes solo, modifiées ou importées n’entrent jamais en ligne.",
-    "capacity": "Joueurs en ligne",
-    "queueLength": "File d’attente",
-    "cartridges": "Cartouches prises en charge",
-    "signInNeededTitle": "Connecte-toi pour accéder au mode en ligne",
-    "signInNeededDesc": "Un Compte IE Recomp avec e-mail vérifié et année de naissance déclarée (13 ans minimum) est nécessaire pour jouer en ligne.",
     "createCharacterTitle": "Créer ton personnage en ligne",
-    "createCharacterDesc": "Choisis un nom, une équipe et une apparence. Les noms sont vérifiés par le serveur.",
+    "createCharacterDesc": "Les autres joueurs voient ces deux noms.",
     "characterName": "Nom du joueur",
     "teamName": "Nom de l’équipe",
     "createCharacterButton": "Créer le personnage",
-    "characterTitle": "Ton personnage en ligne",
-    "saveVersion": "Sauvegarde en ligne",
-    "freshSave": "Nouvelle aventure (pas encore sauvegardée)",
     "pvp": {
-      "ratingTitle": "Classement JcJ de la saison",
-      "season": "Saison",
-      "seasonBadge": "Saison {{season}}",
-      "elo": "Elo",
-      "record": "Bilan",
       "wdlRecord": "{{wins}}V - {{draws}}N - {{losses}}D",
-      "liveTitle": "Matchs en direct",
-      "liveSummary": "En cours : {{active}} · Spectateurs : {{spectators}}",
-      "liveToggleShow": "Afficher",
-      "liveToggleHide": "Masquer",
-      "liveEmpty": "Aucun match JcJ en cours pour le moment.",
-      "liveSpectators": "Spectateurs : {{count}}/{{max}}",
-      "vs": "vs",
-      "leaderboardTitle": "Classement de la saison",
-      "leaderboardEmpty": "Aucun joueur classé pour cette saison pour le moment.",
-      "colRank": "#",
-      "colPlayer": "Joueur",
-      "colElo": "Elo",
-      "colRecord": "Bilan",
-      "youBadge": "Toi",
-      "recentTitle": "Matchs récents",
-      "recentEmpty": "Tu n’as encore joué aucun match JcJ en ligne.",
-      "refresh": "Actualiser",
-      "modes": {
-        "ranked": "Classé",
-        "friendly": "Amical"
-      },
-      "phases": {
-        "warmup": "Échauffement",
-        "first_half": "1re mi-temps",
-        "half_time": "Mi-temps",
-        "second_half": "2e mi-temps",
-        "extra_time": "Prolongations",
-        "penalties": "Tirs au but",
-        "finished": "Terminé"
-      },
+      "recentTitle": "Tes matchs",
       "statuses": {
         "active": "En cours",
         "completed": "Terminé",
         "disputed": "Contesté",
         "cancelled": "Annulé"
+      },
+      "outcomes": {
+        "win": "Victoire",
+        "draw": "Nul",
+        "loss": "Défaite"
       }
     },
     "social": {
@@ -2091,14 +2059,12 @@
         "member": "Membre"
       },
       "tradesTitle": "Échanges récents",
-      "tradesEmpty": "Aucun échange en ligne terminé pour le moment.",
       "tradeWith": "Avec {{name}}",
       "tradeSummary": "Donné : {{given}} · Reçu : {{received}}",
       "tradeOfferNone": "Aucun",
       "tradeItems_one": "{{count}} objet ({{qty}}×)",
       "tradeItems_other": "{{count}} objets ({{qty}}×)",
       "coopTitle": "Étapes d’histoire en coop",
-      "coopEmpty": "Aucune étape d’histoire en coop enregistrée pour le moment.",
       "coopChapter": "Chapitre {{chapter}}",
       "coopMilestone": "Étape n°{{id}}",
       "coopParticipants_one": "{{count}} joueur",
@@ -2161,20 +2127,13 @@
       "memberNotFound": "Ce joueur n’est plus dans le club."
     },
     "play": {
-      "title": "Jouer en ligne",
-      "desc": "Un seul clic : le launcher vérifie ton compte, te place dans la file d’attente si le serveur est plein, puis lance le jeu connecté au serveur. Ton aventure en ligne a sa propre sauvegarde, à part de tes sauvegardes solo.",
       "button": "Jouer en ligne",
       "retry": "Réessayer",
-      "checking": "Vérification de ton compte et récupération de ta sauvegarde en ligne…",
-      "queued": "Le serveur est plein : tu es n° {{position}} sur {{total}} dans la file d’attente. Le jeu se lance tout seul dès qu’une place se libère ; laisse cette fenêtre ouverte.",
       "queuedWait": "Environ {{minutes}} min d’attente.",
       "cancel": "Quitter la file d’attente",
       "leftQueue": "Tu as quitté la file d’attente.",
-      "started": "Le jeu est lancé en ligne. Quand tu le fermes, ta sauvegarde en ligne est envoyée au serveur.",
       "saved": "Progression enregistrée sur le serveur.",
       "saveFailed": "Ta sauvegarde en ligne n’a pas pu être envoyée au serveur : {{error}}",
-      "needAge": "Indique d’abord ton année de naissance sur ton compte : c’est nécessaire pour jouer en ligne.",
-      "needEmail": "Confirme d’abord ton adresse e-mail sur ton compte : c’est nécessaire pour jouer en ligne.",
       "wrongGame": "Ton personnage en ligne utilise la cartouche {{character}}, et ce jeu est {{current}}. Choisis l’édition {{character}} dans le launcher pour jouer en ligne.",
       "saveRetry": "Le serveur est occupé : ta sauvegarde en ligne sera renvoyée dans {{seconds}} s. Laisse le launcher ouvert."
     },
@@ -2243,8 +2202,7 @@
     },
     "ie2": {
       "editionTitle": "Autre édition d’Inazuma Eleven 2",
-      "editionText": "Ton personnage en ligne a été créé avec {{character}}. Tu lances {{game}}. Les deux éditions partagent le même monde et la même sauvegarde en ligne : tu peux jouer quand même.",
-      "oneLook": "Dans Inazuma Eleven 2, ton personnage prend l’apparence du capitaine de ton équipe (une seule apparence pour l’instant)."
+      "editionText": "Ton personnage en ligne a été créé avec {{character}}. Tu lances {{game}}. Les deux éditions partagent le même monde et la même sauvegarde en ligne : tu peux jouer quand même."
     }
   },
   "multi": {
@@ -2267,19 +2225,15 @@
       "online": "Jouer en ligne",
       "character": "Personnage",
       "friends": "Amis",
-      "account": "Compte et sanctions",
+      "account": "Compte",
       "club": "Club"
-    },
-    "subtitles": {
-      "online": "Inazuma Eleven · Europe",
-      "onlineIe2": "Inazuma Eleven 2 · France"
     },
     "loading": "Chargement…",
     "unavailableTitle": "Multijoueur indisponible",
     "unavailable": "Ce launcher n’est pas relié au serveur en ligne.",
     "signIn": {
       "title": "Connecte-toi pour jouer en ligne",
-      "desc": "Le multijoueur demande un compte IE Recomp avec une adresse e-mail vérifiée et une année de naissance déclarée. Tes sauvegardes solo ne vont jamais en ligne."
+      "desc": "Ton navigateur s’ouvre : connecte-toi ou crée ton compte, puis reviens ici. Tes sauvegardes solo ne vont jamais en ligne."
     },
     "eligible": {
       "title": "Choisis une cartouche en ligne",
@@ -2289,15 +2243,7 @@
       "add": "Ajouter une cartouche",
       "descIe2": "Inazuma Eleven 2 se joue en ligne avec les cartouches françaises Tempête de Feu ou Tempête de Glace : les deux partagent le même monde et la même sauvegarde en ligne."
     },
-    "server": {
-      "title": "Serveur",
-      "open": "Ouvert",
-      "closed": "Fermé",
-      "unknown": "Injoignable"
-    },
     "play": {
-      "friendsOnline_one": "{{count}} ami en ligne",
-      "friendsOnline_other": "{{count}} amis en ligne",
       "requests_one": "{{count}} demande d’ami",
       "requests_other": "{{count}} demandes d’ami",
       "search": "Jouer en ligne"
@@ -2308,8 +2254,6 @@
     "save": {
       "title": "Ta sauvegarde en ligne",
       "stored": "Version {{version}}",
-      "none": "Pas encore sauvegardée",
-      "noneDesc": "Ton aventure en ligne n’a pas encore été sauvegardée : chaque fois que tu sauvegardes dans le jeu, elle est envoyée au serveur.",
       "lastUpload": "Dernière sauvegarde",
       "playTime": "Temps de jeu",
       "chapter": "Chapitre",
@@ -2354,7 +2298,9 @@
       "noFriend": "Ajoute les joueurs que tu croises : dans le jeu, clique sur un joueur pour voir ce que tu peux faire.",
       "findClub": "Trouver un club",
       "noClub": "Un club réunit des joueurs sous un même nom, avec son propre chat.",
-      "noClubOnline": "Aucun autre membre n’est en ligne pour l’instant."
+      "noClubOnline": "Aucun autre membre n’est en ligne pour l’instant.",
+      "open": "Serveur ouvert",
+      "ownCartridge": "Passer à {{cartridge}}"
     },
     "games": {
       "label": "Jeu en ligne",
@@ -2398,6 +2344,15 @@
       "desc": "Vous ne vous voyez plus dans le jeu et ces joueurs ne peuvent plus t’écrire.",
       "unknown": "Joueur",
       "unblock": "Débloquer"
+    },
+    "before": {
+      "emailTitle": "Confirme ton adresse e-mail",
+      "emailText": "Ouvre le lien envoyé à {{email}}. Cette page avance toute seule ensuite. Rien reçu ? Regarde dans tes courriers indésirables.",
+      "emailAgain": "Renvoyer l’e-mail",
+      "emailSent": "E-mail envoyé.",
+      "noEmail": "Ton compte n’a pas d’adresse e-mail : il en faut une confirmée pour jouer en ligne. Déconnecte-toi, puis connecte-toi avec un compte qui en a une.",
+      "ageTitle": "Dernière étape : ton année de naissance",
+      "why": "Voir pourquoi et déposer un recours"
     }
   },
   "randomizer": {

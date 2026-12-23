@@ -27,6 +27,8 @@ pub fn sign_in_with(
     base_url: &str,
     provider: &str,
     timeout: Duration,
+    page: &SignInPage,
+    given_up: &dyn Fn() -> bool,
     open_url: impl FnOnce(&str) -> Result<(), String>,
 ) -> Result<AccountProfile, String> {
     let lang = launcher_language(data_dir);
@@ -35,7 +37,7 @@ pub fn sign_in_with(
     let redirect_uri = listener.redirect_uri();
     let auth_url = authorize_url_with_lang(base_url, &redirect_uri, &pkce, provider, Some(lang))?;
     open_url(&auth_url)?;
-    let code = listener.wait_for_code(&pkce.state, timeout)?;
+    let code = listener.wait_for_code(&pkce.state, timeout, page, given_up)?;
     let client = http_client_for_lang(lang)?;
     let device_name = default_device_name();
     let tokens = exchange_token_form(
@@ -65,15 +67,26 @@ pub fn sign_in_with(
     fetch_me(data_dir, base_url)
 }
 
+/// The sign-in waiting for the browser: starting another one, or cancelling, ends it.
+static SIGN_IN_TURN: AtomicU64 = AtomicU64::new(0);
+
 /// Interactive browser OAuth 2.0 + PKCE sign-in flow.
-pub fn sign_in_browser(data_dir: &Path, base_url: &str, provider: &str) -> Result<AccountProfile, String> {
+pub fn sign_in_browser(data_dir: &Path, base_url: &str, provider: &str, page: &SignInPage) -> Result<AccountProfile, String> {
+    let turn = SIGN_IN_TURN.fetch_add(1, Ordering::SeqCst) + 1;
     sign_in_with(
         data_dir,
         base_url,
         provider,
         Duration::from_secs(DEFAULT_OAUTH_TIMEOUT_SECS),
+        page,
+        &|| SIGN_IN_TURN.load(Ordering::SeqCst) != turn,
         open_system_browser,
     )
+}
+
+/// Stops waiting for the browser.
+pub fn cancel_sign_in() {
+    SIGN_IN_TURN.fetch_add(1, Ordering::SeqCst);
 }
 
 /// What made a refresh necessary.

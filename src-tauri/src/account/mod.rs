@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -61,7 +62,8 @@ const ACCOUNT_FILE: &str = "account.json";
 const ACCOUNT_LOCK_FILE: &str = "account.lock";
 const MAX_CALLBACK_REQUEST_BYTES: usize = 8 * 1024;
 const TOKEN_REFRESH_SKEW_SECS: u64 = 60;
-const DEFAULT_OAUTH_TIMEOUT_SECS: u64 = 180;
+/// Long enough to make an account and confirm its address on the way; the player can cancel.
+const DEFAULT_OAUTH_TIMEOUT_SECS: u64 = 900;
 const HTTP_CONNECT_TIMEOUT_SECS: u64 = 10;
 const HTTP_TOTAL_TIMEOUT_SECS: u64 = 25;
 const APPEAL_TEXT_MAX_CHARS: usize = 2000;
