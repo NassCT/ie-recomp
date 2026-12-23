@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Sk, Tag } from "../ui";
 import { CartLabel } from "./OnlineLook";
 import { CharacterPicture, CharacterPlaces, useProgress } from "./OnlineCharacters";
 import { Card } from "../account/parts";
+import { loadMods } from "../../data/source";
 import type { Game } from "../../data/types";
 import { TermsDialog } from "../account/LegalNotices";
 import { formatRelativeDate, versionText } from "../../lib/format";
@@ -23,6 +25,13 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
   const clubOnline = club?.members.filter((m) => m.online && m.characterId !== character.id) ?? [];
   const incomingCount = friends?.incomingRequests.length ?? 0;
   const blocker = onlinePlayBlocker(status.profile, game.id, character.cartridge);
+  // The enabled mods the game leaves out online, named before playing (the game says it again).
+  const [modsOff, setModsOff] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadMods().then((all) => { if (alive) setModsOff(all.filter((m) => m.enabled && m.offOnline).map((m) => m.name)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [game.id]);
   const waitMinutes = play.queue?.estimatedWaitSecs ? Math.max(1, Math.round(play.queue.estimatedWaitSecs / 60)) : null;
   const editionName = (code: string) => {
     const v = versionText(t, code);
@@ -69,6 +78,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
           <span className="mp-dot off">{t("multi.home.unreachable")}</span>
         )}
       </div>
+      {modsOff.length > 0 && <div className="cloud-bar-note">{t("multi.home.modsOff", { mods: modsOff.join(", ") })}</div>}
       {blocker === "age" && <div className="cloud-bar-err">{t("online.play.needAge")} <Sk size="sm" icon="lock" onClick={onAccount}>{t("account.openAccount")}</Sk></div>}
       {blocker === "email" && <div className="cloud-bar-err">{t("online.play.needEmail")} <Sk size="sm" icon="lock" onClick={onAccount}>{t("account.openAccount")}</Sk></div>}
       {play.terms.notice && <TermsDialog notice={play.terms.notice} status={status} onAccepted={play.terms.accepted} onLater={play.terms.later} />}

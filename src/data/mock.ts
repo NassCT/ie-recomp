@@ -44,9 +44,9 @@ export const ie3Save: Save = {
 // that comes with the game, and the engine's own native example (examples/native-mods). Nothing invented.
 export const mods: Mod[] = [
   { id: "editor-ie2fr", name: "Editor", description: "3 players, special techniques, teams, formations, matches, match rules, items and shops changed in the launcher's editor.",
-    version: "1", enabled: true, author: "", games: ["BEEF", "BEBF"], conflicts: [{ id: "randomizer-ie2fr-hello", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: false }] },
+    version: "1", enabled: true, author: "", games: ["BEEF", "BEBF"], offOnline: true, conflicts: [{ id: "randomizer-ie2fr-hello", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: false }] },
   { id: "randomizer-ie2fr-hello", name: "Randomizer hello", description: "Randomizer: seed hello, default options.", version: "1.0", enabled: true, author: "ie_randomizer",
-    randomizer: "hello", games: ["BEEF", "BEBF"], conflicts: [{ id: "editor-ie2fr", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: true }] },
+    randomizer: "hello", offOnline: true, games: ["BEEF", "BEBF"], conflicts: [{ id: "editor-ie2fr", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: true }] },
   { id: "TexteHD-en", name: "HD text (choose a font)", description: "Draws the game's text again at high resolution, in the same place, with the font chosen in the mod's options (Atkinson Hyperlegible or Rubik). By default, “The game's letters”: nothing is replaced, the text stays the DS's. Visible with the 3D resolution above ×1.",
     version: "1.1", enabled: true, author: "ie2-recomp", builtin: true, games: ["BEEP", "BEBP"] },
   { id: "debug-overlay", name: "Debug overlay", description: "A panel with the files and overlays the game loads, for modders.", version: "1.0.0", enabled: false, author: "IE Recomp",

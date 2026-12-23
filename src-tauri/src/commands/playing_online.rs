@@ -10,6 +10,19 @@ pub(crate) fn online_save_path(data: &std::path::Path, code: &str, character_id:
     data.join("online").join(format!("{code}-{id}.sav"))
 }
 
+/// The engine's developer inputs that would play, speed up or change the game: whatever started
+/// the launcher does not hand them to an online game. A local test server (plain HTTP) keeps them.
+const DEV_INPUTS: &[&str] = &[
+    "NTR_INPUT", "NTR_BOT_TO", "NTR_BOT_FROM", "NTR_REPLAY", "NTR_FAST", "NTR_FAST_FORWARD", "NTR_REWIND", "NTR_STALL", "NTR_POKE",
+    "NTR_BENCHMARK", "NTR_BUTTON_PLAY", "NTR_RESET_PARAMETER", "NTR_GAME_FILES", "NTR_MODS", "NTR_STATE_SAVE", "NTR_STATE_LOAD",
+];
+
+fn without_dev_inputs(cmd: &mut std::process::Command) {
+    for name in DEV_INPUTS {
+        cmd.env_remove(name);
+    }
+}
+
 /// What « Play online » did: the game started, or the server is full and the player waits.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -224,6 +237,9 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
                     next.ticket.filter(|_| next.status == "admitted").ok_or_else(|| std::io::Error::other("server full: waiting queue"))?
                 }
             };
+            if !env_base.starts_with("http://") {
+                without_dev_inputs(cmd);
+            }
             cmd.env("NTR_SAVE", &env_save)
                 .env("NTR_ONLINE_SAVE_SIGNAL", &env_signal)
                 .env("NTR_ONLINE_SERVER", &server_ws)
@@ -290,4 +306,18 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         })
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_online_game_gets_no_developer_input() {
+        let mut cmd = std::process::Command::new("game");
+        cmd.env("NTR_INPUT", "0-9:A").env("NTR_FAST", "1").env("NTR_SAVE", "x.sav");
+        super::without_dev_inputs(&mut cmd);
+        let set: Vec<_> = cmd.get_envs().filter(|(_, v)| v.is_some()).map(|(k, _)| k.to_owned()).collect();
+        assert_eq!(set, ["NTR_SAVE"]);
+        // Removed even when the launcher itself was started with it.
+        assert!(cmd.get_envs().any(|(k, v)| k == "NTR_POKE" && v.is_none()));
+    }
 }

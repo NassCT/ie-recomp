@@ -62,6 +62,8 @@ export interface Mod {
   randomizer?: string;
   /** A native mod: code the game loads (mod.json and a library, Rust native_mods.rs). */
   native?: NativeMod;
+  /** Enabled, but left out of an online session: it changes the game itself (Rust mods.rs). */
+  offOnline?: boolean;
 }
 
 /** Why a native mod cannot run here (Rust native_mods.rs `problem`). */

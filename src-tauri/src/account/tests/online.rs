@@ -260,9 +260,9 @@ fn online_character_avatar_is_sent_read_and_changed() {
     }).unwrap();
     // Out of range: refused before any request.
     let bad = Avatar { head: 0, ..jude };
-    assert!(online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(bad)).unwrap_err().contains("online.errors.badAvatar"));
-    assert!(online_set_avatar(&dir, &base_url, Some(bad)).unwrap_err().contains("online.errors.badAvatar"));
-    let ch = online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(jude)).unwrap();
+    assert!(online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(bad), None).unwrap_err().contains("online.errors.badAvatar"));
+    assert!(online_set_avatar(&dir, &base_url, Some(bad), None).unwrap_err().contains("online.errors.badAvatar"));
+    let ch = online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(jude), None).unwrap();
     assert_eq!(ch.avatar, Some(jude));
     assert_eq!(online_character_me(&dir, &base_url).unwrap().unwrap().avatar, None);
     let red = Avatar { kit1: Some(0x1F), hair: Some(0), ..jude };

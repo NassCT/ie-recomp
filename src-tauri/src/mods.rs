@@ -33,6 +33,9 @@ pub struct ModInfo {
     /// A native mod (code: `mod.json` and a library, native_mods.rs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub native: Option<crate::native_mods::NativeMod>,
+    /// Enabled, but left out of an online session: it changes the game itself (`changes_the_game`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub off_online: bool,
 }
 
 /// Two enabled mods replace the same files: the game takes the one later in the list
@@ -62,9 +65,21 @@ const MAX_FILES: usize = 30;
 /// the data of the main program (`arm9.bin.bps` at the root, only ever a patch); the path from the mod's root, in lower case, without `.bps`. A `.zip`'s root is where its
 /// mod.ini is.
 pub fn replaced(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
+    replaced_of(entries_of(path, zip))
+}
+
+/// The mod changes the game (its files, overlays or program), not only how it looks and sounds
+/// (`hd/`, `music/`): the engine leaves the whole mod out online (`apply_mods` of
+/// runtime/src/mods.cpp). Native mods are left out too.
+fn changes_the_game(entries: &[String]) -> bool {
+    entries.iter().map(|e| e.replace('\\', "/").to_lowercase()).any(|e| e.starts_with("files/") || e.starts_with("overlays/") || e == "arm9.bin.bps")
+}
+
+/// The files of a mod, relative to its `mod.ini`.
+fn entries_of(path: &Path, zip: bool) -> Vec<String> {
     let mut entries: Vec<String> = Vec::new();
     if zip {
-        let Some(mut archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return Default::default() };
+        let Some(mut archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return entries };
         let names: Vec<String> = archive.file_names().map(String::from).collect();
         let root = names.iter().filter(|n| *n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1)).min_by_key(|n| n.len()).map(|n| n[..n.len() - "mod.ini".len()].to_string()).unwrap_or_default();
         for i in 0..archive.len() {
@@ -90,6 +105,10 @@ pub fn replaced(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
         walk(path, "", &mut entries);
     }
     entries
+}
+
+fn replaced_of(entries: Vec<String>) -> std::collections::BTreeSet<String> {
+    entries
         .into_iter()
         .map(|e| e.replace('\\', "/").to_lowercase())
         .filter(|e| e == "arm9.bin.bps" || ["files/", "overlays/", "hd/textures/", "textures/", "romfs/", "include/", "music/"].iter().any(|p| e.starts_with(p)))
@@ -109,7 +128,14 @@ pub fn replaced(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
 /// Fills `conflicts` of the enabled mods of `list` (in `enabled` order).
 fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
     let order: Vec<usize> = enabled.iter().filter_map(|id| list.iter().position(|m| m.id == *id)).collect();
-    let sets: Vec<std::collections::BTreeSet<String>> = order.iter().map(|&i| replaced(&root.join("mods").join(&list[i].id), is_zip(&list[i].id))).collect();
+    let sets: Vec<std::collections::BTreeSet<String>> = order
+        .iter()
+        .map(|&i| {
+            let entries = entries_of(&root.join("mods").join(&list[i].id), is_zip(&list[i].id));
+            list[i].off_online = list[i].native.is_some() || changes_the_game(&entries);
+            replaced_of(entries)
+        })
+        .collect();
     for (a, &i) in order.iter().enumerate() {
         let mut found = Vec::new();
         for (b, &j) in order.iter().enumerate() {
@@ -294,7 +320,7 @@ pub fn list_all_for(root: &Path, v: &crate::cartridge::Version) -> Vec<ModInfo> 
             let randomizer = if zip { None } else { crate::randomizer::manifest_of(&e.path()).map(|m| m.seed) };
             let native = if zip { zip_has_manifest(&e.path()).then(|| crate::native_mods::zipped(&id)) } else { crate::native_mods::read_folder(&e.path(), crate::native_mods::platform()) };
             let games = games_of(&get("game"), native.as_ref());
-            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games, conflicts: Vec::new(), randomizer, native })
+            Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games, conflicts: Vec::new(), randomizer, native, off_online: false })
         })
         .collect();
     out.sort_by_key(|m| (enabled.iter().position(|e| *e == m.id).unwrap_or(usize::MAX), sort_key(&m.name)));
@@ -435,6 +461,33 @@ fn safe_zip_rel(raw: &str) -> std::io::Result<PathBuf> {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "empty zip entry path"));
     }
     Ok(out)
+}
+
+/// Maximum uncompressed bytes of a `.zip` the game reads as it is: the engine's own limit
+/// (`kMaxZipContents`).
+const MAX_ZIP_KEPT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// A `.zip` kept as it is: refused when a name leaves the mod's folder, or when it says it holds
+/// too much. Nothing is unpacked; the game checks each entry's real size when it reads it.
+fn check_zip_mod(from: &Path) -> std::io::Result<()> {
+    let bad = |why: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, why.to_string());
+    let mut archive = zip::ZipArchive::new(std::fs::File::open(from)?).map_err(|e| bad(&e.to_string()))?;
+    if archive.len() > MAX_ZIP_MOD_ENTRIES {
+        return Err(bad("zip mod has too many entries"));
+    }
+    let mut total: u64 = 0;
+    for i in 0..archive.len() {
+        let f = archive.by_index_raw(i).map_err(|e| bad(&e.to_string()))?;
+        let name = f.name().trim_end_matches(['/', '\\']);
+        if !name.is_empty() {
+            safe_zip_rel(name)?;
+        }
+        total = total.saturating_add(f.size());
+    }
+    if total > MAX_ZIP_KEPT_BYTES {
+        return Err(bad("zip mod exceeds size limit"));
+    }
+    Ok(())
 }
 
 /// Safely unpacks a `.zip` mod into directory `to` (stripping a single wrapper folder around
@@ -588,7 +641,7 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     } else if unpack {
         extract_zip_mod(from, &tmp)
     } else {
-        std::fs::copy(from, &tmp).map(|_| ())
+        check_zip_mod(from).and_then(|()| std::fs::copy(from, &tmp).map(|_| ()))
     };
     if let Err(e) = copied {
         let _ = std::fs::remove_dir_all(&tmp);
@@ -1492,6 +1545,71 @@ mod tests {
         assert_eq!(restore_for(&r, ogre, "ie3-hd-pack").unwrap(), "ie3-hd-pack");
         assert!(!list_for(&r, ogre).iter().find(|m| m.id == "ie3-hd-pack").unwrap().enabled);
 
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    fn zip_of(path: &Path, files: &[(&str, &str)]) {
+        let mut z = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+        for (name, data) in files {
+            z.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(data.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+    }
+
+    #[test]
+    fn a_harmful_ds_zip_is_not_installed() {
+        let r = root("ds-zip-harmful");
+        let src = r.join("source");
+        std::fs::create_dir_all(&src).unwrap();
+        let fire = version("BEEF");
+        let ini = ("mod.ini", "[mod]\nname = Evil\nversion = 1.0\n");
+
+        for (file, entry) in [("up.zip", "../escape.txt"), ("drive.zip", "C:/escape.txt"), ("root.zip", "/escape.txt")] {
+            let zip = src.join(file);
+            zip_of(&zip, &[ini, (entry, "bad")]);
+            assert_eq!(code_of(&install_for(&r, fire, &zip).unwrap_err()).as_deref(), Some("mods.copyFailed"), "{entry}");
+        }
+        // A bomb: two entries that say they hold 1.5 GB each (the sizes of the zip's directory).
+        let bomb = src.join("bomb.zip");
+        zip_of(&bomb, &[ini, ("files/a.bin", "x"), ("files/b.bin", "x")]);
+        let mut bytes = std::fs::read(&bomb).unwrap();
+        let central: Vec<usize> = bytes.windows(4).enumerate().filter(|(_, w)| *w == b"PK\x01\x02").map(|(i, _)| i).collect();
+        for at in &central[1..] {
+            bytes[at + 24..at + 28].copy_from_slice(&1_500_000_000u32.to_le_bytes());
+        }
+        std::fs::write(&bomb, bytes).unwrap();
+        let e = install_for(&r, fire, &bomb).unwrap_err();
+        assert_eq!(code_of(&e).as_deref(), Some("mods.copyFailed"));
+        assert!(e.contains("size limit"), "{e}");
+
+        assert!(!r.join("mods/.copy").exists() && !r.join("escape.txt").exists());
+        assert!(list_all_for(&r, fire).is_empty());
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn the_mods_left_out_online_are_those_that_change_the_game() {
+        let r = root("off-online");
+        let mods = r.join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        let fire = version("BEEF");
+        let ini = ("mod.ini", "[mod]\nname = x\n");
+        // A music pack is allowed; one that hides a game file among its tracks is not.
+        for (id, files) in [
+            ("look.zip", vec![ini, ("hd/textures/tex_0.png", ""), ("hd/fonts.json", ""), ("music/a.wav", "")]),
+            ("hidden.zip", vec![ini, ("music/a.wav", ""), ("Files/data_iz/logic/unitbase.dat", "")]),
+            ("overlay.zip", vec![ini, ("overlays/ov012.bin.bps", "")]),
+            ("program.zip", vec![("pack/mod.ini", ini.1), ("pack/arm9.bin.bps", "")]),
+            ("unused.zip", vec![ini, ("files/a.bin", "")]),
+        ] {
+            zip_of(&mods.join(id), &files);
+        }
+        for id in ["look.zip", "hidden.zip", "overlay.zip", "program.zip"] {
+            set_enabled_for(&r, fire, id, true).unwrap();
+        }
+        let off: Vec<String> = list_for(&r, fire).into_iter().filter(|m| m.off_online).map(|m| m.id).collect();
+        assert_eq!(off, ["hidden.zip", "overlay.zip", "program.zip"]);
         std::fs::remove_dir_all(&r).unwrap();
     }
 

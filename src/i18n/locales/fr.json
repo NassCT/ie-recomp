@@ -2340,6 +2340,7 @@
       "players_other": "{{count}} joueurs en ligne",
       "waiting_one": "{{count}} en attente",
       "waiting_other": "{{count}} en attente",
+      "modsOff": "Désactivés en ligne : {{mods}}. Tout le monde joue au même jeu. Les mods de texte HD, de textures et de musique restent actifs.",
       "closed": "Serveur fermé pour l’instant",
       "unreachable": "Serveur injoignable",
       "connecting": "Connexion…",
