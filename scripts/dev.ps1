@@ -10,6 +10,8 @@
 # %APPDATA%\IE Recomp Dev (settings, saves, mods, savestates, logs, backups),
 # %LOCALAPPDATA%\IE Recomp Dev (cartridge copy, prepared game, kit, web view data) and
 # Pictures\IE Recomp Dev (screenshots); never the player's real folders.
+# The game opens with the pages that are still tests ([video] native_screens of the DS engine, off for the
+# players); $env:NTR_NATIVE_SCREENS = "0" before the script turns them off.
 # -Dir: everything in this single folder instead (IE_RECOMP_DIR), for a throwaway test.
 param(
     [string]$Kit = "",
@@ -31,6 +33,7 @@ if (-not $Kit) {
 if (-not (Test-Path -LiteralPath $Kit)) { throw "Kit not found: $Kit" }
 $env:IE_RECOMP_DEV_KIT = (Resolve-Path -LiteralPath $Kit).ProviderPath
 $env:IE_RECOMP_DEV = "1"
+if (-not $env:NTR_NATIVE_SCREENS) { $env:NTR_NATIVE_SCREENS = "1" }
 # To test « Report a bug » against your bot locally, set $env:IE_REPORT_URL before running this script.
 Write-Host "Kit:     $env:IE_RECOMP_DEV_KIT"
 if ($Dir) {
