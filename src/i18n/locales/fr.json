@@ -725,8 +725,8 @@
       "fps30": "30 i/s"
     },
     "interpolate": {
-      "name": "3D à 60 i/s",
-      "desc": "Ajoute des images intermédiaires pour que la 3D tourne à 60 images par seconde au lieu de 30, avec une image de retard. Il faut une résolution 3D au-dessus de DS d’origine.",
+      "name": "3D fluide",
+      "desc": "Ajoute des images intermédiaires pour que la 3D bouge à la fréquence de ton écran (60, 120, 144 Hz) au lieu de 30 fois par seconde, avec un très léger retard. Il faut une résolution 3D au-dessus de DS d’origine.",
       "cap30": "Inutilisé tant que Images par seconde est sur 30 i/s.",
       "desc3ds": "Ajoute des images intermédiaires pour que la 3D tourne à 60 images par seconde au lieu de 30, avec une image de retard. Il faut le rendu par la carte graphique (Vulkan ou Metal)."
     },

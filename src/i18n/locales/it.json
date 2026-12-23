@@ -725,8 +725,8 @@
       "fps30": "30 fps"
     },
     "interpolate": {
-      "name": "3D a 60 fps",
-      "desc": "Aggiunge fotogrammi intermedi perché il 3D si muova a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Serve una risoluzione 3D sopra DS originale.",
+      "name": "3D fluida",
+      "desc": "Aggiunge immagini intermedie perché il 3D si muova alla frequenza del tuo schermo (60, 120, 144 Hz) invece di 30 volte al secondo, con un lievissimo ritardo. Serve una risoluzione 3D sopra DS originale.",
       "cap30": "Non usato mentre Frequenza dei fotogrammi è su 30 fps.",
       "desc3ds": "Aggiunge fotogrammi intermedi perché il 3D si muova a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Serve il rendering della scheda grafica (Vulkan o Metal)."
     },

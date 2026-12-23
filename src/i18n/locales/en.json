@@ -725,8 +725,8 @@
       "fps30": "30 fps"
     },
     "interpolate": {
-      "name": "3D at 60 fps",
-      "desc": "Adds in-between frames so the 3D moves at 60 frames per second instead of 30, one frame later. Needs a 3D resolution above DS original.",
+      "name": "Smooth 3D",
+      "desc": "Adds in-between pictures so the 3D moves at your screen's refresh rate (60, 120, 144 Hz) instead of 30 times a second, a moment later. Needs a 3D resolution above DS original.",
       "cap30": "Not used while Frame rate is set to 30 fps.",
       "desc3ds": "Adds in-between frames so the 3D moves at 60 frames per second instead of 30, one frame later. Needs the graphics card renderer (Vulkan or Metal)."
     },

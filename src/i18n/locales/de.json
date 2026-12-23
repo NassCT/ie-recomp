@@ -725,8 +725,8 @@
       "fps30": "30 fps"
     },
     "interpolate": {
-      "name": "3D mit 60 fps",
-      "desc": "Fügt Zwischenbilder hinzu, damit sich 3D mit 60 statt 30 Bildern pro Sekunde bewegt (mit einem Bild Verzögerung). Erfordert eine 3D-Auflösung über Original-DS.",
+      "name": "Flüssiges 3D",
+      "desc": "Fügt Zwischenbilder ein, damit sich das 3D mit der Bildrate deines Bildschirms (60, 120, 144 Hz) statt 30-mal pro Sekunde bewegt, minimal verzögert. Erfordert eine 3D-Auflösung über Original-DS.",
       "cap30": "Nicht aktiv, solange die Bildrate auf 30 fps steht.",
       "desc3ds": "Fügt Zwischenbilder ein, damit 3D mit 60 statt 30 Bildern pro Sekunde läuft, um ein Bild verzögert. Erfordert den Grafikkarten-Renderer (Vulkan oder Metal)."
     },

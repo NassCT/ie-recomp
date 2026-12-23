@@ -119,7 +119,7 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 | Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8), 2560 × 1920 (×10) |
 | Picture | Screen filter | `video/filter` | **Pixels**, Soft, Sharp, LCD |
 | Picture | Frame rate | `video/fps_cap` | **60 fps**, 30 fps |
-| Picture | 3D at 60 fps | `video/interpolate_3d` | **Off**, On |
+| Picture | Smooth 3D | `video/interpolate_3d` | **Off**, On |
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |
 | Graphics card | Vsync | `video/vsync` | **Auto**, On, Off |
 | Graphics card | Renderer | `video/api` | **Auto**, Vulkan, Metal, Direct3D 12 *(DS on Windows)*, Direct3D 11, OpenGL |
