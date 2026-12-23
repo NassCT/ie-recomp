@@ -2139,7 +2139,6 @@
     },
     "look": {
       "title": "Aspecto",
-      "change": "Cambiar aspecto",
       "save": "Guardar",
       "cancel": "Cancelar",
       "saved": "Aspecto guardado. Los demás jugadores lo verán desde tu próxima conexión.",
@@ -2291,14 +2290,11 @@
       "playing": "En juego",
       "queued": "Servidor lleno: eres el número {{position}} de {{total}} en la cola. El juego se inicia solo.",
       "savedAt": "Guardado {{when}}",
-      "friends": "Amigos en línea",
       "seeAll": "Ver todo",
       "samePlace": "En el mismo sitio que tú",
-      "noFriendOnline": "Ninguno de tus amigos está en línea ahora.",
       "noFriend": "Añade a los jugadores que te encuentres: en el juego, haz clic en un jugador para ver qué puedes hacer.",
       "findClub": "Buscar un club",
       "noClub": "Un club reúne a jugadores bajo un mismo nombre, con su propio chat.",
-      "noClubOnline": "Ningún otro miembro está en línea ahora.",
       "open": "Servidor abierto",
       "ownCartridge": "Cambiar a {{cartridge}}"
     },

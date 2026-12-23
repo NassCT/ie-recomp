@@ -2139,7 +2139,6 @@
     },
     "look": {
       "title": "Apparence",
-      "change": "Changer d’apparence",
       "save": "Enregistrer",
       "cancel": "Annuler",
       "saved": "Apparence enregistrée. Les autres joueurs la verront à ta prochaine connexion.",
@@ -2291,14 +2290,11 @@
       "playing": "En jeu",
       "queued": "Serveur plein : tu es {{position}} sur {{total}} dans la file. Le jeu se lance tout seul.",
       "savedAt": "Sauvegardé {{when}}",
-      "friends": "Amis en ligne",
       "seeAll": "Tout voir",
       "samePlace": "Au même endroit que toi",
-      "noFriendOnline": "Aucun de tes amis n’est en ligne pour l’instant.",
       "noFriend": "Ajoute les joueurs que tu croises : dans le jeu, clique sur un joueur pour voir ce que tu peux faire.",
       "findClub": "Trouver un club",
       "noClub": "Un club réunit des joueurs sous un même nom, avec son propre chat.",
-      "noClubOnline": "Aucun autre membre n’est en ligne pour l’instant.",
       "open": "Serveur ouvert",
       "ownCartridge": "Passer à {{cartridge}}"
     },

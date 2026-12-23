@@ -172,8 +172,8 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
           : section === "play" ? needCartridge ?? <OnlineHome game={game} onlineGame={onlineGame} character={character} characters={characters} friends={friends} club={club} server={server} status={status}
               myMatches={myMatches}
               play={play} onOwnCartridge={own ? () => onCartridge(own) : undefined} onSection={onSection} onChoose={(id) => void loadCharacter(id)} onNew={setNewSlot} onChanged={() => loadCharacter(character.id)} />
-            : section === "friends" ? <OnlineFriendsPage friends={friends} onFriends={setFriends} />
-            : section === "club" ? <OnlineClubPage club={club} me={character.id} onClub={setClub} />
+            : section === "friends" ? <OnlineFriendsPage cartridge={character.cartridge} friends={friends} onFriends={setFriends} />
+            : section === "club" ? <OnlineClubPage cartridge={character.cartridge} club={club} me={character.id} onClub={setClub} />
               : <OnlineProfile key={character.id} deletionDays={characters ? characters.deletionDays : null} onDeleted={() => loadCharacter(null)} character={character} oneLook={oneLook} hasAvatar={hasAvatar} myMatches={myMatches} trades={trades} coopMilestones={coopMilestones} play={play} onCharacter={setCharacter} />}
       {section === "play" && <PrivacyNotice status={status} />}
     </div>

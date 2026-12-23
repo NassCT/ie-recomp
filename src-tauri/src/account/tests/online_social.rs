@@ -24,6 +24,8 @@ fn online_friends_flow_validation_and_error_mapping() {
                     "friends": [
                         {
                             "id": "fr-1",
+                            "look": 10,
+                            "avatar": { "head": 30, "head_palette": 30, "outfit": 431 },
                             "character_id": "char-es",
                             "name": "Axel",
                             "cartridge": "YEES",
@@ -142,6 +144,9 @@ fn online_friends_flow_validation_and_error_mapping() {
     let ser = serde_json::to_value(&list).unwrap();
     assert_eq!(ser["friends"][0]["characterId"], "char-es");
     assert_eq!(ser["friends"][0]["mapId"], 12);
+    // How each one looks; an older server does not say.
+    assert_eq!((&ser["friends"][0]["look"], &ser["friends"][0]["avatar"]["outfit"]), (&serde_json::json!(10), &serde_json::json!(431)));
+    assert_eq!((list.friends[1].look, list.friends[1].avatar), (None, None));
     assert_eq!(ser["friends"][0]["channelId"], 2);
     assert_eq!(ser["incomingRequests"][0]["createdAt"], "2026-12-17T08:00:00Z");
     assert_eq!(ser["outgoingRequests"][0]["characterId"], "char-fr");

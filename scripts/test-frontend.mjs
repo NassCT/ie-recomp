@@ -3148,15 +3148,24 @@ describe("Online character look", () => {
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       for (const id of list) assert.equal(typeof cat.online?.looks?.[id], "string", `${loc}.json missing online.looks.${id}`);
-      for (const k of ["title", "change", "save", "cancel", "saved", "hint"]) assert.equal(typeof cat.online?.look?.[k], "string", `${loc}.json missing online.look.${k}`);
+      for (const k of ["title", "save", "cancel", "saved", "hint"]) assert.equal(typeof cat.online?.look?.[k], "string", `${loc}.json missing online.look.${k}`);
       assert.equal(typeof cat.online?.errors?.badLook, "string");
     }
     const hub = sources("components/account", "components/online");
     assert.match(hub, /onlineCreateCharacter\(game\.id, name, team, oneLook \? DEFAULT_LOOK : look, slot\)/);
     assert.match(hub, /onlineSetLook\(draft\)/);
-    // Names only: no picture of a character in the launcher.
-    const look = readFileSync(join(srcDir, "components", "online", "OnlineLook.tsx"), "utf8");
-    assert.ok(!/<img|background-image|\.png/.test(look));
+    // A new character has a face from the start, not the same one for everybody.
+    assert.match(hub, /Math\.random\(\) \* list\.length/);
+  });
+
+  test("a character has its picture wherever it is named, drawn from the player's cartridge", () => {
+    const read = (f) => readFileSync(join(srcDir, "components", "online", f), "utf8");
+    for (const f of ["CreateCharacter", "OnlineCharacters", "OnlineClubPage", "OnlineFriendsPage", "OnlineHome", "OnlineMatches", "OnlineProfile"]) assert.match(read(`${f}.tsx`), /<Face /, f);
+    const face = read("OnlineFace.tsx");
+    // Never a file of the launcher: what the cartridge gives, else the first letter of the name.
+    assert.ok(!/\.png|url\(|import .*assets/.test(face + read("OnlineLook.tsx")));
+    assert.match(face, /src \? <img src=\{src\} alt="" \/> : \[\.\.\.name\.trim\(\)\]\[0\]/);
+    assert.match(readFileSync(join(srcDir, "lib", "cloud.ts"), "utf8"), /invoke<LookFace\[\]>\("look_faces", \{ cartridge \}\)/);
   });
 
   test("the Multiplayer pages name cartridges by region and language, never by their raw code", () => {

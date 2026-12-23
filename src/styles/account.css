@@ -131,7 +131,7 @@
 /* The home and the club: what the page is about, then the people beside it. */
 .mp-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: var(--s-4); align-items: start; }
 .mp-col { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.mp-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5) var(--s-6); padding: 22px 24px; flex-wrap: wrap;
+.mp-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--s-5) var(--s-6); padding: 18px 24px; flex-wrap: wrap;
   background: linear-gradient(110deg, var(--tint-ok), var(--lift) 55%, var(--glass)); }
 .mp-hero-who { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .mp-hero-name { font-family: KT; font-size: var(--t-3xl); line-height: 1.1; color: var(--white); overflow-wrap: anywhere; }
@@ -139,13 +139,20 @@
 .mp-hero-who { flex: 1 1 240px; }
 .mp-hero-where { display: flex; flex-direction: column; gap: 2px; font-family: KS; font-size: var(--t-lg); color: var(--ink); }
 .mp-hero-where small { font-family: BR; font-size: var(--t-sm); color: var(--mute); }
-.mp-face { width: 96px; height: 96px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-1); border: 1px solid var(--line);
-  background: radial-gradient(circle at 50% 70%, var(--tint-ok), var(--glass) 70%); color: var(--multi); }
-.mp-face .ic { width: 52px; height: 52px; }
+/* The picture of a character (OnlineFace.tsx), drawn from the player's cartridge, or a letter. */
+.mp-face { width: 38px; height: 38px; margin: -3px 0; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border-radius: var(--r-1); border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 70%, var(--tint-ok), var(--glass) 70%); color: var(--multi); font-family: KT; font-size: var(--t-lg); }
+.mp-face img { display: block; width: 100%; height: 100%; }
+.mp-face.lg { width: 146px; height: 146px; margin: 0; font-size: var(--t-3xl); }
+.mp-face.lg img { width: 128px; height: 128px; image-rendering: pixelated; }
+/* A made-to-measure character is drawn whole: a list shows its head. */
+.mp-face.sm.is-made img { transform: scale(1.9); transform-origin: 50% 22%; image-rendering: pixelated; }
 .mp-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s-3); }
 .mp-place { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 92px; padding: 10px 12px; text-align: left; font: inherit; cursor: pointer;
   border: 1px solid var(--line); border-radius: var(--r-1); background: var(--lift); color: var(--soft); min-width: 0; }
 .mp-place b { font-family: KS; font-size: var(--t-lg); font-weight: 400; color: var(--ink); overflow-wrap: anywhere; }
+.mp-place-who { display: flex; align-items: center; gap: var(--s-3); min-width: 0; margin: 4px 0; }
+.mp-place-who b { display: block; }
 .mp-place small { font-size: var(--t-sm); color: var(--mute); }
 .mp-place:not(:disabled):hover, .mp-place:focus-visible { border-color: var(--multi-edge); outline: none; }
 .mp-place.on { border-color: var(--multi-edge); box-shadow: inset 3px 0 0 var(--multi); background: var(--tint-ok); }
@@ -154,8 +161,9 @@
 .mp-place.is-gone { cursor: default; }
 .mp-club-new { display: flex; flex-direction: column; gap: var(--s-3); }
 .mp-hero-play { flex-shrink: 0; }
+.mp-hero-main { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4) var(--s-6); flex-wrap: wrap; }
 .mp-match { flex-wrap: nowrap; }
-.mp-match .tag { min-width: 74px; }
+.mp-match > .tag:first-child { min-width: 74px; }
 .mp-match .mp-score { font-family: KT; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mp-line { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); padding: 0 4px; }
 .mp-dot { display: inline-flex; align-items: center; gap: var(--s-3); }
@@ -167,8 +175,16 @@
 .mp-look-head { display: flex; align-items: center; gap: var(--s-3); font-family: KS; font-size: var(--t-md); color: var(--mute); flex-wrap: wrap; }
 .mp-look-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .items + .mp-look-actions { margin-top: var(--s-4); }
-.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-2) var(--s-3); }
-.look-grid .sk { justify-content: flex-start; }
+.look-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s-2); }
+.look-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 40px; padding: 6px 4px; font: inherit; font-size: var(--t-sm); text-align: center;
+  color: var(--soft); border: 1px solid var(--line); border-radius: var(--r-1); background: var(--lift); cursor: pointer; }
+.look-face img { width: 64px; height: 64px; }
+.look-face span { max-width: 100%; overflow-wrap: anywhere; }
+.look-face:not(:disabled):hover, .look-face:focus-visible { border-color: var(--multi-edge); outline: none; }
+.look-face.on { border-color: var(--multi-edge); box-shadow: 0 0 0 2px var(--accent-glow); background: var(--tint-ok); color: var(--ink); }
+.look-face:disabled { cursor: default; opacity: .6; }
+.mp-create-who { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
+.mp-create-who > .cloud-form-row { flex: 1 1 320px; }
 .mp-create .mp-look { margin: 12px 0; }
 /* The made-to-measure character (OnlineAvatar.tsx): pictures drawn from the player's cartridge. */
 .mp-avatar-summary { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
@@ -206,6 +222,9 @@
   .mode-multi .tbar::after { left: calc(100% - 220px); }
   .mode-multi .foot::after { right: calc(100% - 180px); }
   .mp-hero-name { font-size: var(--t-3xl); }
+}
+@media (max-width: 720px) {
+  .look-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* The online game (IE1 / IE2), shown only when the server opens more than one (roadmap 5.8). */

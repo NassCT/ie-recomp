@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Tag } from "../ui";
 import { Card } from "../account/parts";
+import { Face } from "./OnlineFace";
 import { CartLabel } from "./OnlineLook";
 import { formatDate, formatRelativeDate } from "../../lib/format";
 import { matchOutcome, matchRecord, type OnlineMatchHistoryEntry } from "../../lib/cloud";
@@ -10,7 +11,7 @@ const TONES = { win: "ok", loss: "danger", draw: "neutral", pending: "muted" } a
 
 /** The matches played online, the newest first: the result, the score, against whom, when.
  *  `limit`: only the last ones (the home). */
-export function OnlineMatches({ matches, limit, side }: { matches: OnlineMatchHistoryEntry[]; limit?: number; side?: ReactNode }) {
+export function OnlineMatches({ cartridge, matches, limit, side }: { cartridge: string; matches: OnlineMatchHistoryEntry[]; limit?: number; side?: ReactNode }) {
   const { t, i18n } = useTranslation();
   if (!matches.length) return null;
   const record = matchRecord(matches);
@@ -24,6 +25,7 @@ export function OnlineMatches({ matches, limit, side }: { matches: OnlineMatchHi
               <div className="item-tx item-line mp-match">
                 <Tag tone={TONES[outcome]}>{t(outcome === "pending" ? `online.pvp.statuses.${m.status}` : `online.pvp.outcomes.${outcome}`)}</Tag>
                 {m.myScore != null && m.opponentScore != null && <b className="mp-score">{m.myScore} – {m.opponentScore}</b>}
+                <Face cartridge={cartridge} name={m.opponentName} look={m.opponentLook} avatar={m.opponentAvatar} />
                 <span>{m.opponentName}</span>
                 <CartLabel code={m.opponentCartridge} />
               </div>

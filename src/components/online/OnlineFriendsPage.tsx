@@ -1,17 +1,21 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
+import { Face } from "./OnlineFace";
 import { CartLabel } from "./OnlineLook";
 import { formatDate, formatRelativeDate } from "../../lib/format";
-import { onlineAcceptFriendRequest, onlineBlocks, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, onlineUnblock, type OnlineBlock, type OnlineFriends } from "../../lib/cloud";
+import { onlineAcceptFriendRequest, onlineBlocks, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, onlineUnblock, type OnlineAvatar, type OnlineBlock, type OnlineFriends } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
 import { useMounted, useRequest } from "../account/useRequest";
 
-/** A player in one of the lists: the name, the cartridge, and what can be done. */
-function Player({ name, cartridge, online, since, children }: { name: string; cartridge?: string | null; online?: boolean; since?: string; children: ReactNode }) {
+/** A player in one of the lists: the face, the name, the cartridge, and what can be done. */
+function Player({ mine, name, cartridge, look, avatar, online, since, children }: {
+  /** The cartridge the face is drawn from; none: a player known by name only. */
+  mine?: string; look?: number | null; avatar?: OnlineAvatar | null; name: string; cartridge?: string | null; online?: boolean; since?: string; children: ReactNode }) {
   const { t, i18n } = useTranslation();
   return (
     <div className={`item${online ? " is-ok" : ""}`}>
+      {mine && <Face cartridge={mine} name={name} look={look} avatar={avatar} />}
       <div className="item-tx item-line">
         {online !== undefined && <Tag tone={online ? "ok" : "neutral"}>{t(online ? "online.social.statusOnline" : "online.social.statusOffline")}</Tag>}
         <b>{name}</b>
@@ -45,7 +49,7 @@ function Blocked() {
 }
 
 /** Friends: add one by name, answer the requests, remove one. */
-export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFriends | null; onFriends: (f: OnlineFriends | null) => void }) {
+export function OnlineFriendsPage({ cartridge, friends, onFriends }: { cartridge: string; friends: OnlineFriends | null; onFriends: (f: OnlineFriends | null) => void }) {
   const { t } = useTranslation();
   const req = useRequest();
   const [input, setInput] = useState("");
@@ -78,14 +82,14 @@ export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFrien
         </form>
         {incoming.length > 0 && <h3>{t("online.social.incomingTitle", { count: incoming.length })}</h3>}
         {incoming.length > 0 && <div className="items">{incoming.map((r) => (
-          <Player key={r.id} name={r.name} cartridge={r.cartridge} since={r.createdAt}>
+          <Player key={r.id} mine={cartridge} look={r.look} avatar={r.avatar} name={r.name} cartridge={r.cartridge} since={r.createdAt}>
             <Sk size="sm" on icon="check" disabled={req.busy} onClick={() => void accept(r.id)}>{t("online.social.accept")}</Sk>
             <Sk size="sm" disabled={req.busy} onClick={() => void remove(r.id)}>{t("online.social.decline")}</Sk>
           </Player>
         ))}</div>}
         {list.length > 0 && (incoming.length > 0 || outgoing.length > 0) && <h3>{t("online.social.acceptedTitle", { count: list.length })}</h3>}
         {list.length > 0 && <div className="items">{list.map((f) => (
-          <Player key={f.id} name={f.name} cartridge={f.cartridge} online={f.online}>
+          <Player key={f.id} mine={cartridge} look={f.look} avatar={f.avatar} name={f.name} cartridge={f.cartridge} online={f.online}>
             {confirmRemove === f.id ? <>
               <Sk size="sm" red disabled={req.busy} onClick={() => void remove(f.id)}>{t("online.social.removeConfirm")}</Sk>
               <Sk size="sm" disabled={req.busy} onClick={() => setConfirmRemove(null)}>{t("online.look.cancel")}</Sk>
@@ -94,7 +98,7 @@ export function OnlineFriendsPage({ friends, onFriends }: { friends: OnlineFrien
         ))}</div>}
         {outgoing.length > 0 && <h3>{t("online.social.outgoingTitle", { count: outgoing.length })}</h3>}
         {outgoing.length > 0 && <div className="items">{outgoing.map((r) => (
-          <Player key={r.id} name={r.name} cartridge={r.cartridge} since={r.createdAt}>
+          <Player key={r.id} mine={cartridge} look={r.look} avatar={r.avatar} name={r.name} cartridge={r.cartridge} since={r.createdAt}>
             <Sk size="sm" disabled={req.busy} onClick={() => void remove(r.id)}>{t("online.social.cancelRequest")}</Sk>
           </Player>
         ))}</div>}

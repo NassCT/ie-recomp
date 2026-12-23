@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
+import { Face } from "./OnlineFace";
 import { CartLabel } from "./OnlineLook";
 import {
   clubRoleTone, onlineCreateClub, onlineFindClubs, onlineJoinClub, onlineKickClubMember, onlineLeaveClub, onlineMyClub, onlineSetClubRole,
@@ -18,8 +19,8 @@ export function sortClubMembers(members: readonly OnlineClubMember[]): OnlineClu
 
 type Asking = { id: string; what: "kick" | "leader" } | null;
 
-function Member({ m, me, myRole, req, asking, onAsk, act }: {
-  m: OnlineClubMember; me: string; myRole: string; req: Request; asking: Asking; onAsk: (a: Asking) => void; act: (f: () => Promise<void>) => void;
+function Member({ cartridge, m, me, myRole, req, asking, onAsk, act }: {
+  cartridge: string; m: OnlineClubMember; me: string; myRole: string; req: Request; asking: Asking; onAsk: (a: Asking) => void; act: (f: () => Promise<void>) => void;
 }) {
   const { t } = useTranslation();
   const captain = myRole === "leader" && m.characterId !== me;
@@ -27,6 +28,7 @@ function Member({ m, me, myRole, req, asking, onAsk, act }: {
   const ask = asking?.id === m.characterId ? asking.what : null;
   return (
     <div className={`item${m.online ? " is-ok" : ""}`}>
+      <Face cartridge={cartridge} name={m.name} look={m.look} avatar={m.avatar} />
       <div className="item-tx item-line">
         <b>{m.name}</b>
         <Tag tone={clubRoleTone(m.role) || "neutral"}>{t(`online.social.roles.${RANK[m.role] === undefined ? "member" : m.role}`)}</Tag>
@@ -51,7 +53,7 @@ function Member({ m, me, myRole, req, asking, onAsk, act }: {
   );
 }
 
-function MyClub({ club, me, onClub }: { club: OnlineClub; me: string; onClub: (c: OnlineClub | null) => void }) {
+function MyClub({ cartridge, club, me, onClub }: { cartridge: string; club: OnlineClub; me: string; onClub: (c: OnlineClub | null) => void }) {
   const { t } = useTranslation();
   const req = useRequest();
   const [asking, setAsking] = useState<Asking>(null);
@@ -64,7 +66,7 @@ function MyClub({ club, me, onClub }: { club: OnlineClub; me: string; onClub: (c
       <Said req={req} />
       <p className="cloud-muted">{t("multi.club.chatHint")}</p>
       <div className="items">
-        {sortClubMembers(club.members).map((m) => <Member key={m.characterId} m={m} me={me} myRole={club.myRole} req={req} asking={asking} onAsk={setAsking} act={act} />)}
+        {sortClubMembers(club.members).map((m) => <Member key={m.characterId} cartridge={cartridge} m={m} me={me} myRole={club.myRole} req={req} asking={asking} onAsk={setAsking} act={act} />)}
       </div>
       <div className="mp-look-actions">
         {leaving ? <>
@@ -137,8 +139,8 @@ function FindClub({ onClub }: { onClub: (c: OnlineClub | null) => void }) {
 }
 
 /** The club: its players and their roles, or how to get one. `club` undefined: not read yet. */
-export function OnlineClubPage({ club, me, onClub }: { club: OnlineClub | null | undefined; me: string; onClub: (c: OnlineClub | null) => void }) {
+export function OnlineClubPage({ cartridge, club, me, onClub }: { cartridge: string; club: OnlineClub | null | undefined; me: string; onClub: (c: OnlineClub | null) => void }) {
   const { t } = useTranslation();
   if (club === undefined) return <Card><p className="cloud-muted">{t("multi.loading")}</p></Card>;
-  return club ? <MyClub club={club} me={me} onClub={onClub} /> : <FindClub onClub={onClub} />;
+  return club ? <MyClub cartridge={cartridge} club={club} me={me} onClub={onClub} /> : <FindClub onClub={onClub} />;
 }

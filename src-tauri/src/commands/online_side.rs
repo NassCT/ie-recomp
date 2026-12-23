@@ -225,27 +225,32 @@ pub(crate) async fn online_set_avatar(avatar: Option<avatar::Avatar>) -> Result<
     .map_err(|e| e.to_string())?
 }
 
-/// The prepared copy of a European IE1 cartridge (`YEEF`, `YEEP`, `YEEI`, `YEES`): `code`'s own
-/// first, else any other (the sprites are the same in every European cartridge).
-pub(crate) fn ie1_cartridge_copy(code: &str) -> Option<PathBuf> {
+/// The prepared copy of a European IE1 or IE2 cartridge, to draw the characters from: `code`'s own
+/// first, else IE1, else IE2 (they hold the same sprites and portraits).
+pub(crate) fn drawing_cartridge(code: &str) -> Option<PathBuf> {
     let d = dirs();
-    let eu = ["YEEF", "YEEP", "YEEI", "YEES"];
     let wanted = code.trim().to_ascii_uppercase();
-    let mut found: Vec<(bool, PathBuf)> = cartridge::versions()
+    cartridge::versions()
         .iter()
-        .filter(|v| eu.contains(&v.code))
-        .map(|v| (v.code != wanted, prepare::cartridge_copy(&d, v)))
+        .filter(|v| (v.game == "ie1" || v.game == "ie2") && !v.code.ends_with('J'))
+        .map(|v| ((v.code != wanted, v.game != "ie1"), prepare::cartridge_copy(&d, v)))
         .filter(|(_, p)| p.is_file())
-        .collect();
-    found.sort_by_key(|(other, _)| *other);
-    found.into_iter().next().map(|(_, p)| p)
+        .min_by_key(|(order, _)| *order)
+        .map(|(_, p)| p)
+}
+
+/// The portraits of the looks a character can have, drawn from the player's own cartridge; empty
+/// without a prepared European cartridge.
+#[tauri::command]
+pub(crate) async fn look_faces(cartridge: String) -> Result<Vec<avatar::LookFace>, String> {
+    blocking(move || Ok(drawing_cartridge(&cartridge).map(|rom| avatar::faces(&rom)).unwrap_or_default())).await
 }
 
 /// The avatar editor's choices, drawn from the player's own cartridge (avatar.rs); `null`
-/// without a prepared European IE1 cartridge (the editor shows a silhouette).
+/// without a prepared European cartridge (the editor shows a silhouette).
 #[tauri::command]
 pub(crate) async fn avatar_catalog(cartridge: String) -> Result<Option<avatar::Catalog>, String> {
-    blocking(move || match ie1_cartridge_copy(&cartridge) {
+    blocking(move || match drawing_cartridge(&cartridge) {
         Some(rom) => avatar::catalog(&rom, &cartridge),
         None => Ok(None),
     })
@@ -255,7 +260,7 @@ pub(crate) async fn avatar_catalog(cartridge: String) -> Result<Option<avatar::C
 /// An avatar drawn from the player's own cartridge; `null` when it cannot be drawn.
 #[tauri::command]
 pub(crate) async fn avatar_preview(cartridge: String, avatar: avatar::Avatar) -> Result<Option<avatar::Preview>, String> {
-    blocking(move || match ie1_cartridge_copy(&cartridge) {
+    blocking(move || match drawing_cartridge(&cartridge) {
         Some(rom) => avatar::preview(&rom, &avatar),
         None => Ok(None),
     })

@@ -1,8 +1,9 @@
 // The online character's look (roadmap 5.2): which IE1 character other players see walking on the
-// map. Names only: the game draws the sprite from each player's own cartridge, the launcher holds
-// no game art.
+// map. Its portrait is drawn from the player's own cartridge (OnlineFace.tsx); without one, names
+// only: the launcher holds no game art.
 import { useTranslation } from "react-i18next";
-import { Sk, Region } from "../ui";
+import { Region } from "../ui";
+import { useLookFaces } from "./OnlineFace";
 import { ONLINE_LOOKS, onlineGameOf } from "../../lib/cloud";
 import { cartridgeTitle } from "../../lib/cartridges";
 import { gameOfCode, regionOfCode } from "../../data/source";
@@ -14,19 +15,25 @@ export function useLookName() {
   return (id: number) => t(`online.looks.${id}`, { defaultValue: t("online.looks.1") });
 }
 
-/** The looks, as slanted buttons; the chosen one is `on`. Arrow keys move between them. */
-export function LookPicker({ value, looks, disabled, onPick }: {
-  value: number; looks?: number[]; disabled?: boolean; onPick: (id: number) => void;
+/** The looks a character can have, of those the server lists. */
+export function looksOf(looks: number[] | undefined): number[] {
+  return (looks && looks.length ? looks : [...ONLINE_LOOKS]).filter((id) => (ONLINE_LOOKS as readonly number[]).includes(id));
+}
+
+/** The looks, by portrait and name; the chosen one is `on`. Arrow keys move between them. */
+export function LookPicker({ cartridge, value, looks, disabled, onPick }: {
+  cartridge: string; value: number; looks?: number[]; disabled?: boolean; onPick: (id: number) => void;
 }) {
   const { t } = useTranslation();
   const name = useLookName();
-  const list = (looks && looks.length ? looks : [...ONLINE_LOOKS]).filter((id) => (ONLINE_LOOKS as readonly number[]).includes(id));
+  const faces = useLookFaces(cartridge);
   return (
     <div className="look-grid" role="group" aria-label={t("online.look.title")}>
-      {list.map((id) => (
-        <Sk key={id} size="sm" on={id === value} disabled={disabled} onClick={() => onPick(id)}>
-          {name(id)}
-        </Sk>
+      {looksOf(looks).map((id) => (
+        <button key={id} type="button" className={`look-face${id === value ? " on" : ""}`} aria-pressed={id === value} disabled={disabled} onClick={() => onPick(id)}>
+          {faces.has(id) && <img src={faces.get(id)} alt="" />}
+          <span>{name(id)}</span>
+        </button>
       ))}
     </div>
   );
