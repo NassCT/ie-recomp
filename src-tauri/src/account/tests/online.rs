@@ -261,7 +261,7 @@ fn online_character_avatar_is_sent_read_and_changed() {
     // Out of range: refused before any request.
     let bad = Avatar { head: 0, ..jude };
     assert!(online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(bad), None).unwrap_err().contains("online.errors.badAvatar"));
-    assert!(online_set_avatar(&dir, &base_url, Some(bad), None).unwrap_err().contains("online.errors.badAvatar"));
+    assert!(online_set_avatar(&dir, &base_url, Some(bad)).unwrap_err().contains("online.errors.badAvatar"));
     let ch = online_create_character(&dir, &base_url, "YEEF", "Jude", "Raimon", Some(30), Some(jude), None).unwrap();
     assert_eq!(ch.avatar, Some(jude));
     assert_eq!(online_character_me(&dir, &base_url).unwrap().unwrap().avatar, None);
@@ -404,5 +404,49 @@ fn online_save_download_and_upload_follow_the_server_contract() {
     update_session(&dir, &base_url, |s| s.access_token = "iea_other".into());
     assert!(online_save_download(&dir, &base_url).is_err());
     join.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_game_acts_on_the_other_players_with_the_chosen_character() {
+    let dir = tmp_dir("online-social");
+    let (base_url, server_join) = spawn_mock(5, move |req| match (req.method.as_str(), req.target.as_str()) {
+        ("GET", "/v1/online/friends?character=me-2") => MockResp::json("200 OK", serde_json::json!({
+            "friends": [{ "id": "f1", "name": "Axel" }], "incoming_requests": [], "outgoing_requests": []
+        })),
+        // No club: the lists still come.
+        ("GET", "/v1/online/clubs/me?character=me-2") => MockResp::empty("404 Not Found"),
+        ("GET", "/v1/online/blocks") => MockResp::json("200 OK", serde_json::json!({
+            "blocked": [{ "account_id": "a9", "character_id": "c9", "name": "Spam", "created_at": "2026-12-23T00:00:00Z" }]
+        })),
+        ("POST", "/v1/reports?character=me-2") => {
+            let b: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+            assert_eq!(b["target_character_id"], "c1");
+            assert_eq!(b["category"], "harassment");
+            assert_eq!(b["message_excerpt"], "hey");
+            assert!(b.get("channel").is_none());
+            MockResp::json("201 Created", serde_json::json!({}))
+        }
+        // The server's refusal reaches the game as it is.
+        ("POST", "/v1/online/friends/requests?character=me-2") => MockResp::json("409 Conflict", serde_json::json!({ "error": "friendship_exists" })),
+        (m, t) => panic!("unexpected {m} {t}"),
+    });
+    let scope = OnlineScope { game: ONLINE_GAME_IE1, character: Some("me-2".into()) };
+    assert_eq!(online_game_social(&dir, &base_url, &scope, None).0, 401, "signed out: nothing is sent");
+    save_valid_session(&dir, &base_url);
+    let (status, body) = online_game_social(&dir, &base_url, &scope, None);
+    let lists: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(status, 200);
+    assert_eq!(lists["friends"][0]["name"], "Axel");
+    assert_eq!(lists["blocked"], serde_json::json!(["c9"]));
+    assert!(lists["club"].is_null());
+    let ask = |body: &str| online_game_social(&dir, &base_url, &scope, Some(body.as_bytes())).0;
+    assert_eq!(ask(r#"{"action":"report","character_id":"c1","category":"harassment","excerpt":"hey"}"#), 200);
+    assert_eq!(ask(r#"{"action":"friend","character_id":"c1"}"#), 409);
+    // Not one of the six actions, or an id that would change the path: never sent.
+    assert_eq!(ask(r#"{"action":"delete_account","character_id":"c1"}"#), 400);
+    assert_eq!(ask(r#"{"action":"remove","id":"../clubs/me"}"#), 400);
+    assert_eq!(ask("nonsense"), 400);
+    server_join.join().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
