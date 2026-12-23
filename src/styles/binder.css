@@ -68,10 +68,6 @@
 
 /* ---------- Settings & 3DS / DS Controls Diagrams ---------- */
 .opts { scroll-padding-block: 18px; outline: none; }
-.opts:focus-visible { box-shadow: inset 0 0 0 1px var(--line-yellow); }
+.key-nav .opts:focus { box-shadow: inset 0 0 0 1px var(--line-yellow); }
 .side-menu { scroll-padding-block: 12px; }
 .ds-label:focus-visible, .bind-chip:focus-visible { outline: 0; }
-.ds-label:focus-visible::after, .bind-chip:focus-visible::after {
-  content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew));
-  border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none;
-}

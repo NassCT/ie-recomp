@@ -30,7 +30,7 @@
 /* ---------- Gallery & Lightbox ---------- */
 .shot { transition: transform var(--fast) ease, box-shadow var(--fast) ease, border-color var(--fast) ease; }
 .shot:hover { border-color: var(--line-hover); }
-.shot:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.key-nav .shot:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .shot-ver {
   position: absolute; left: 8px; top: 8px; z-index: 2;
   padding: 2px 8px; border-radius: var(--r-1);
@@ -69,13 +69,6 @@
   will-change: transform;
 }
 .shot-big.zoomed { transition: transform var(--fast) ease-out; }
-.shot-stage .shot-prev:focus-visible,
-.shot-stage .shot-next:focus-visible { outline: 0; }
-.shot-stage .shot-prev:focus-visible::after,
-.shot-stage .shot-next:focus-visible::after {
-  content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew));
-  border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none;
-}
 
 .modal.shot-view .ft.shot-ft { flex: none; gap: var(--s-3); }
 .shot-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; max-width: 48%; }

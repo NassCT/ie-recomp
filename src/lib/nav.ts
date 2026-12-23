@@ -124,7 +124,8 @@ function visible(el: Element): boolean {
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
 }
 
-/** Shows the focus ring until the mouse is used again. */
+/** Shows the focus ring until the mouse is used again. Only moving the focus (arrows, Tab, a controller) shows it: the
+ *  browser's own :focus-visible also lit it after Esc or any other key, so the styles do not use it (base.css). */
 function focus(el: HTMLElement) {
   document.documentElement.classList.add("key-nav");
   el.focus();
@@ -183,6 +184,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
     const goBack = () => dispatchBack(onBack);
     const onKey = (e: KeyboardEvent) => {
       if (paused) return;
+      if (e.key === "Tab") document.documentElement.classList.add("key-nav");
       if (e.key === "Escape") {
         if (goBack()) e.preventDefault();
         return;
@@ -212,8 +214,10 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
       }
     };
     const onMouse = () => document.documentElement.classList.remove("key-nav");
+    const onMove = (e: MouseEvent) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) onMouse(); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onMouse);
+    window.addEventListener("mousemove", onMove);
 
     // Controllers: read on each frame only while a gamepad is connected and the window is visible.
     const held = new Map<string, number>();
@@ -277,6 +281,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
       document.removeEventListener("visibilitychange", syncLoop);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mousedown", onMouse);
+      window.removeEventListener("mousemove", onMove);
     };
   }, [onBack, onTab, onMode]);
 }

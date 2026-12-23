@@ -70,7 +70,7 @@
 .fm-pt.on { width: 24px; height: 24px; line-height: 20px; background: var(--white); color: var(--bg); z-index: 3; }
 .fm-pt.whole { border-style: dashed; }
 .fm-pt.held { outline: 3px solid var(--yellow); outline-offset: 2px; cursor: grabbing; }
-.fm-pt:focus-visible, .fm-other:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.key-nav .fm-pt:focus, .key-nav .fm-other:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .fm-other { width: 14px; height: 14px; border: 2px solid var(--line); cursor: pointer; z-index: 1; }
 .fm-side { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
 .fm-side .ed-grid { width: 100%; }

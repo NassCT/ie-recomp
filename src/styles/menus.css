@@ -84,7 +84,7 @@
 .qi .box i .ic { width: 13px; height: 13px; color: var(--bg); stroke-width: 3; opacity: 0; }
 .qi .box input:checked + i { background: var(--cyan); border-color: var(--cyan); }
 .qi .box input:checked + i .ic { opacity: 1; }
-.qi .box input:focus-visible + i { outline: 1px solid var(--yellow); outline-offset: 2px; }
+.key-nav .qi .box input:focus + i { outline: 1px solid var(--yellow); outline-offset: 2px; }
 .eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 13px; height: 12px; }
 .eq i { flex: 1; background: var(--cyan); animation: eq 0.9s ease-in-out infinite; }
 .eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; }

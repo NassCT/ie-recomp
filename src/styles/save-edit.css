@@ -84,7 +84,7 @@
 }
 .save-edit .se-tech-btn .ic { width: 12px; height: 12px; color: var(--cyan); --i2: var(--bg); }
 .save-edit .se-tech-btn:hover { border-color: var(--line-hover); color: var(--white); background: var(--picked); }
-.save-edit .se-tech-btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.key-nav .save-edit .se-tech-btn:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .save-edit .se-tech-btn.dirty { border-color: var(--line-yellow); color: var(--warn-ink); }
 .save-edit .se-tech-btn.dirty .ic { color: var(--yellow); }
 .save-edit .se-tech-btn.on {
@@ -130,7 +130,7 @@
   background: var(--panel-1); color: var(--soft); cursor: pointer;
 }
 .save-edit .se-tech-close:hover { border-color: var(--line-hover); color: var(--white); }
-.save-edit .se-tech-close:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.key-nav .save-edit .se-tech-close:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .save-edit .se-tech-close .lic { width: 14px; height: 14px; }
 
 .save-edit .se-tech-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); min-width: 0; }
@@ -151,7 +151,7 @@
   flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-2); padding: 6px 7px;
   text-align: left; color: var(--white); cursor: pointer;
 }
-.save-edit .se-slot-btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; border-radius: var(--r-1); }
+.key-nav .save-edit .se-slot-btn:focus { outline: 2px solid var(--yellow); outline-offset: -2px; border-radius: var(--r-1); }
 .save-edit .se-slot-n {
   width: 18px; height: 18px; flex: none; display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--r-1); background: var(--line); font-family: KT; font-size: var(--t-xs); color: var(--cyan);
@@ -168,7 +168,7 @@
   color: var(--mute); border-left: 1px solid var(--line); cursor: pointer;
 }
 .save-edit .se-slot-clear:hover { color: var(--danger); background: var(--tint-danger); }
-.save-edit .se-slot-clear:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.key-nav .save-edit .se-slot-clear:focus { outline: 2px solid var(--yellow); outline-offset: -2px; }
 .save-edit .se-slot-clear .lic { width: 12px; height: 12px; }
 /* IE3 (3DS): the use counter of a technique, beside its slot. */
 .save-edit .se-slot-uses {
@@ -210,7 +210,7 @@
   border-radius: var(--r-1); color: var(--mute); cursor: pointer;
 }
 .save-edit .se-search-clear:hover { color: var(--white); }
-.save-edit .se-search-clear:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.key-nav .save-edit .se-search-clear:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 
 .save-edit .se-kind-filters { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .save-edit .se-kf {
@@ -219,7 +219,7 @@
   transition: border-color var(--fast) ease, background var(--fast) ease, color var(--fast) ease;
 }
 .save-edit .se-kf:hover { border-color: var(--line-hover); color: var(--white); }
-.save-edit .se-kf:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.key-nav .save-edit .se-kf:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .save-edit .se-kf.on { border-color: var(--cyan); background: var(--line); color: var(--white); }
 
 .save-edit .se-tech-list { max-height: 176px; overflow-y: auto; padding-right: 4px; }
@@ -232,7 +232,7 @@
   text-align: left; cursor: pointer;
 }
 .save-edit .se-tech-opt:hover { border-color: var(--line-hover); background: var(--picked); }
-.save-edit .se-tech-opt:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.key-nav .save-edit .se-tech-opt:focus { outline: 2px solid var(--yellow); outline-offset: -2px; }
 .save-edit .se-tech-opt.selected {
   border-color: var(--yellow);
   background: linear-gradient(90deg, var(--tint-yellow), var(--picked));

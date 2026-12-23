@@ -65,7 +65,7 @@
 /* ---------- slanted switch ---------- */
 .toggle { display: inline-block; flex: none; width: 48px; height: 24px; position: relative; transform: skewX(var(--skew));
   background: var(--lift-2); border: 1px solid var(--line-2); border-radius: var(--r-1); }
-.toggle:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.key-nav .toggle:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .toggle:disabled { cursor: default; }
 .toggle i { position: absolute; left: 3px; top: 3px; width: 18px; height: 16px; background: var(--faint); border-radius: var(--r-1); transition: left var(--fast); }
 .toggle.on { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border-color: var(--accent-line); }
@@ -135,7 +135,7 @@
 .more summary:hover { color: var(--white); }
 .more summary .ic { width: 14px; height: 14px; color: var(--accent-icon); transition: transform var(--fast); }
 .more[open] summary .ic { transform: rotate(90deg); }
-.more summary:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.key-nav .more summary:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .more-warn summary, .more-warn summary .ic { color: var(--warn-ink); }
 
 /* ---------- nothing to show: dotted frame, like the drop area ---------- */
@@ -198,11 +198,7 @@ b > .tag { margin-left: 8px; }
 .modal:focus { outline: none; }
 .menu.music:focus { outline: none; }
 .sk:focus-visible { outline: 0; }
-.sk:focus-visible::after {
-  content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew));
-  border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none;
-}
-.menu.music .qi .name:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; border-radius: var(--r-1); }
+.key-nav .menu.music .qi .name:focus { outline: 2px solid var(--yellow); outline-offset: 2px; border-radius: var(--r-1); }
 .menu.music .seek:focus-within .bar { outline: 1px solid var(--yellow); outline-offset: 3px; }
-.logs-body button.brow:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
-.drop.shot-drop:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.key-nav .logs-body button.brow:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.key-nav .drop.shot-drop:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }

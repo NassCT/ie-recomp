@@ -85,9 +85,11 @@ html.high-contrast .row, html.high-contrast .foot, html.high-contrast .tbar {
 }
 html.high-contrast small, html.high-contrast .opt small, html.high-contrast em { color: var(--mute); }
 html.high-contrast .sk { text-shadow: none; }
-html.high-contrast .key-nav .sk:focus::after, html.high-contrast .key-nav .row:focus::after,
-html.high-contrast .key-nav .mi:focus::after { border-width: 3px; }
-html.high-contrast :focus-visible { outline-width: 3px !important; }
+html.high-contrast.key-nav .sk:focus::after, html.high-contrast.key-nav .row:focus::after,
+html.high-contrast.key-nav .mi:focus::after { border-width: 3px; }
+html.high-contrast.key-nav :focus { outline-width: 3px; }
+/* The browser lights :focus-visible after any key, Esc too: the ring comes with .key-nav only (lib/nav.ts). */
+html:not(.key-nav) :focus-visible { outline: none; }
 
 /* Text for screen readers only. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

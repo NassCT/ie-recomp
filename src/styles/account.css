@@ -91,7 +91,7 @@
   transition: color var(--slow); }
 .mode-switch .sk.on::before { background: transparent; border-color: transparent; }
 .mode-switch .sk:not(.on) { color: var(--mute); }
-.mode-switch .sk:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.key-nav .mode-switch .sk:focus { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .mode-pill { position: absolute; left: 0; top: 0; height: 100%; z-index: 0; pointer-events: none;
   transition: transform var(--slow) var(--ease), width var(--slow) var(--ease); }
 .mode-pill::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); border-radius: var(--r-1); border: 2px solid var(--solo-line);

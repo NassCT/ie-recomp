@@ -68,7 +68,7 @@
   scroll-padding-block: 14px;
   outline: none;
 }
-.agrid:focus-visible { box-shadow: inset 0 0 0 1px var(--line-yellow); border-radius: var(--r-1); }
+.key-nav .agrid:focus { box-shadow: inset 0 0 0 1px var(--line-yellow); border-radius: var(--r-1); }
 .agrid.is-empty { display: block; }
 
 .ach {
