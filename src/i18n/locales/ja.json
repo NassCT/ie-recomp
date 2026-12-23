@@ -2314,6 +2314,7 @@
       "players_other": "オンライン {{count}} 人",
       "waiting_one": "待機中 {{count}} 人",
       "waiting_other": "待機中 {{count}} 人",
+      "modsOff": "オンラインではオフ: {{mods}}。全員が同じゲームで遊びます。HDテキスト、テクスチャ、音楽のMODはそのまま使えます。",
       "closed": "サーバーは現在閉じています",
       "unreachable": "サーバーに接続できません",
       "connecting": "接続中…",

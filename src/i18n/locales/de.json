@@ -2343,6 +2343,7 @@
       "players_other": "{{count}} Spieler online",
       "waiting_one": "{{count}} wartet",
       "waiting_other": "{{count}} warten",
+      "modsOff": "Online aus: {{mods}}. Alle spielen dasselbe Spiel. Mods für HD-Text, Texturen und Musik bleiben an.",
       "closed": "Server zurzeit geschlossen",
       "unreachable": "Server nicht erreichbar",
       "connecting": "Verbinden…",
