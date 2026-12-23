@@ -16,7 +16,8 @@
     "cancel": "Anuluj",
     "ok": "OK",
     "open": "Otwórz",
-    "discord": "Serwer Discord"
+    "discord": "Serwer Discord",
+    "preview": "Podgląd w przeglądarce · przykładowe dane"
   },
   "tabs": {
     "home": "Strona główna",
@@ -56,7 +57,8 @@
     "ie1": "Inazuma Eleven",
     "family": {
       "ie2": "Inazuma Eleven 2",
-      "ie1": "Inazuma Eleven"
+      "ie1": "Inazuma Eleven",
+      "ie3": "Inazuma Eleven 3"
     },
     "ready": "Kartridż gotowy",
     "toAdd": "Kartridż do dodania",
@@ -65,20 +67,36 @@
     "choose": "Wybierz grę",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
+    "fireEs": "Tormenta de Fuego",
+    "iceEs": "Ventisca Eterna",
+    "fireIt": "Tempesta di Fuoco",
+    "iceIt": "Bufera di Neve",
     "ie1Eu": "Inazuma Eleven",
     "ie1It": "Inazuma Eleven",
+    "ie1Es": "Inazuma Eleven",
     "ie1Jp": "イナズマイレブン",
     "full": {
       "fire": "Inazuma Eleven 2: Firestorm",
       "ice": "Inazuma Eleven 2 - Blizzard",
       "fireEu": "Inazuma Eleven 2: Firestorm",
       "iceEu": "Inazuma Eleven 2: Blizzard",
+      "fireEs": "Inazuma Eleven 2: Tormenta de Fuego",
+      "iceEs": "Inazuma Eleven 2: Ventisca Eterna",
+      "fireIt": "Inazuma Eleven 2: Tempesta di Fuoco",
+      "iceIt": "Inazuma Eleven 2: Bufera di Neve",
       "ie1": "Inazuma Eleven",
       "ie1Eu": "Inazuma Eleven",
       "ie1It": "Inazuma Eleven",
-      "ie1Jp": "イナズマイレブン"
+      "ie1Es": "Inazuma Eleven",
+      "ie1Jp": "イナズマイレブン",
+      "ogre": "Inazuma Eleven 3: Team Ogre Attacks!",
+      "bomb": "Inazuma Eleven 3: Bomb Blast",
+      "spark": "Inazuma Eleven 3: Lightning Bolt"
     },
     "waitsKit": "Kartridż zachowany · czeka na swój zestaw do gry",
+    "comingSoon": "Wkrótce",
+    "comingSoonHint": "Inazuma Eleven 3 wkrótce pojawi się w osobnej wersji.",
+    "comingSoonReady": "Kartridż rozpoznany · wkrótce",
     "notSupported": "Jeszcze nie wspierane",
     "about": {
       "title": "Na temat tej gry",
@@ -87,7 +105,7 @@
       "ie1Short": "Inazuma Eleven 2, kontynuacja, opowiada o kosmitach z Akademii Aliusa.",
       "ie2Short": "Pierwsza gra, Inazuma Eleven, obejmuje pierwszy sezon drużyny Raimona, aż do turnieju krajowego.",
       "versions": "{{fire}} i {{ice}}: ta sama fabuła, kilka różnic",
-      "players": "Gracze: członków Prominence można rekrutować wyłącznie w wersji {{fire}}, a Diamond Dust tylko w {{ice}}, podobnie jak kilku innych wyjątkowych graczy.",
+      "players": "Gracze: Członków Prominence można rekrutować wyłącznie w wersji {{fire}}, a Diamond Dust tylko w {{ice}}, podobnie jak kilku innych wyjątkowych graczy.",
       "moves": "Specjalne ruchy: każda wersja oferuje dwa własne, takie jak strzał Podwójna Szybkość O w {{fire}} i Podwójne Tornado w {{ice}}.",
       "rivals": "Przeciwnicy: Prominence w {{fire}}, Diamond Dust w {{ice}}. Po pokonaniu każdej z nich połączenie obu wersji odblokowuje pojedynek z Chaosem - połączonymi siłami obu drużyn.",
       "trade": "Każda wersja ma też kilka własnych strojów. Na DS-ie postacie z drugiej wersji można było zdobyć, wymieniając się z przyjacielem, który ją posiadał.",
@@ -95,9 +113,28 @@
       "spoilShow": "Pokaż spoilery",
       "spoilHide": "Ukryj spoilery",
       "spoilStory": "Mark zbliża się do Nelly w {{fire}}, gdzie ma ona więcej scen; w {{ice}} jest to Silvia.",
-      "spoilJoin": "Menedżerka może dołączyć do drużyny jako zawodniczka: Nelly wyłącznie w {{fire}}, Silvia tylko w {{ice}}.",
-      "spoilGuest": "Dwóch niespodziewanych graczy: Canon Evans w {{fire}}, Syon Blaze w {{ice}}."
-    }
+      "spoilJoin": "Menadżerka może dołączyć do drużyny jako zawodniczka: Nelly wyłącznie w {{fire}}, Silvia tylko w {{ice}}.",
+      "spoilGuest": "Dwóch niespodziewanych graczy: Canon Evans w {{fire}}, Syon Blaze w {{ice}}.",
+      "ie3": "W Inazuma Eleven 3 śledzimy losy drużyny Inazumy National, której członkami są Mark Evans i jego koledzy z drużyny, reprezentujący Japonię w międzynarodowym turnieju Międzynarodowej Strefy Futbolu.",
+      "ie3Short": "W europejskich wydaniach konsoli Nintendo 3DS dostępne są wszystkie trzy wersje: w języku angielskim, francuskim i niemieckim lub w języku angielskim, hiszpańskim i włoskim.",
+      "ie3Versions": "Trzy edycje: Team Ogre Attacks!, Bomb Blast i Lightning Bolt",
+      "ie3Ogre": "Team Ogre Attacks! zawiera wątek fabularny poświęcony Ogre oraz dodatkową zawartość dostępną po ukończeniu gry.",
+      "ie3BombSpark": "W Bomb Blast i Lightning Bolt pojawiają się wyłącznie w nich dostępne postacie, drużyny i historie poboczne.",
+      "ie3Lang": "Wybierz język konsoli w sekcji Ustawienia › Launcher (opcja Auto dostosowuje się do języka launchera)."
+    },
+    "ogre": "Team Ogre Attacks!",
+    "bomb": "Bomb Blast",
+    "spark": "Lightning Bolt",
+    "edition": {
+      "ie1": "Inazuma Eleven",
+      "fire": "Firestorm",
+      "ice": "Blizzard",
+      "ogre": "Team Ogre Attacks!",
+      "bomb": "Bomb Blast",
+      "spark": "Lightning Bolt"
+    },
+    "preview": "Podgląd",
+    "previewHint": "Wersja podglądowa z możliwością gry: nie została jeszcze ręcznie przetestowana w całym przebiegu fabuły."
   },
   "languages": {
     "title": "Język launchera",
@@ -129,7 +166,13 @@
     "newFileText_few": "Gra rozpoczyna się od początku w nowym pliku zapisu. Twoje {{count}} zapisy pozostaną bez zmian.",
     "newFileText_many": "Gra rozpoczyna się od początku w nowym pliku zapisu. Twoje {{count}} zapisów pozostanie bez zmian.",
     "newFileText_other": "Gra rozpoczyna się od początku w nowym pliku zapisu. Twoje {{count}} zapisów pozostanie bez zmian.",
-    "newFileOk": "Start"
+    "newFileOk": "Start",
+    "ie3Ready": "Nintendo 3DS · Gotowe do gry",
+    "ie3Subtitle": "{{game}} · Nintendo 3DS",
+    "ie3SaveFolder": "Folder zapisu",
+    "ie3HasSave": "Dane zapisu: {{game}}",
+    "ie3NoSave": "Jeszcze nie zapisano",
+    "ie3SaveHint": "Gra automatycznie tworzy plik zapisu w folderze saves."
   },
   "saves": {
     "title": "Zapisy",
@@ -155,11 +198,24 @@
     "newGame": "Nowa gra",
     "origin": "{{version}} · {{region}}",
     "originTitle": "Utworzono z kartridżem {{code}}, inną wersją niż wybrana: launcher zapyta przed uruchomieniem.",
+    "otherVersions": "Inne wersje",
+    "otherVersionsHint": "Zapisy utworzone przy użyciu innego kartridża (z innego regionu lub w innej wersji). Można na nich grać dopiero po wyświetleniu ostrzeżenia.",
+    "otherVersionTitle": "Zapis z innej wersji",
+    "otherVersionText": "Ten zapis został utworzony przy użyciu {{save}}. Grasz w {{game}}. Zapis z innej wersji może nie działać poprawnie (nieprawidłowy tekst, błędy lub awaria). Wybierz odpowiednią wersję w menu gry u góry lub po prostu zagraj mimo wszystko.",
+    "playAnyway": "Zagraj mimo wszystko",
+    "otherImportTitle": "Zaimportować stan gry z innej wersji?",
+    "otherImportText": "Ten zapis został utworzony przy użyciu {{save}}. Grasz w {{game}}. Zapis z innej wersji może nie działać poprawnie (nieprawidłowy tekst, błędy lub awaria). Znajdzie się on w sekcji „Inne wersje”.",
+    "importAnyway": "Importuj mimo to",
+    "dontAskAgain": "Nie pokazuj więcej tego komunikatu",
     "versionShort": {
       "fire": "Firestorm",
       "ice": "Blizzard",
       "ie1": "Inazuma Eleven"
     },
+    "markModified": "Zmodyfikowany",
+    "markModifiedTitle": "Ten zapis został zmodyfikowany w edytorze zapisów. Ten znacznik pozostaje na stałe i jest przenoszony na kopie.",
+    "markImported": "Zaimportowany",
+    "markImportedTitle": "Ten zapis został zaimportowany z pliku zewnętrznego. Ten znacznik pozostaje na stałe i jest przenoszony do kopii.",
     "imported": "Zapis zaimportowany",
     "duplicated": "Zapis zduplikowany",
     "exported": "Zapis wyeksportowany",
@@ -201,7 +257,8 @@
       "deleted_many": "{{count}} szybkich zapisów usuniętych",
       "deleted_other": "{{count}} szybkich zapisów usuniętych",
       "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje około 6 MB."
-    }
+    },
+    "ie3FolderNote": "Zapisy z 3DS są przechowywane w {{folder}}, a ich kopia zapasowa jest tworzona automatycznie przed każdą sesją."
   },
   "mods": {
     "title": "Mody",
@@ -284,6 +341,52 @@
       "play": {
         "name": "{{n}} godzin gry",
         "desc": "Czas gry w tym zapisie"
+      }
+    },
+    "ie3": {
+      "first_launch": {
+        "name": "Pierwszy gwizdek",
+        "desc": "Uruchom Inazuma Eleven 3 bezpośrednio na komputerze PC."
+      },
+      "kickoff_story": {
+        "name": "Początek przygody",
+        "desc": "Wejdź w rozgrywkę Inazumy Eleven 3."
+      },
+      "first_save": {
+        "name": "Pierwszy zapis",
+        "desc": "Zapisz swoją przygodę po raz pierwszy."
+      },
+      "first_4v4_win": {
+        "name": "Uliczny pojedynkowicz",
+        "desc": "Wygraj swoją pierwszą bitwę 4 na 4."
+      },
+      "first_11v11_win": {
+        "name": "Pierwszy pełny mecz",
+        "desc": "Wygraj swój pierwszy mecz 11 na 11."
+      },
+      "story_finished": {
+        "name": "Mistrzowie świata",
+        "desc": "Zakończ fabułę gry Inazuma Eleven 3."
+      },
+      "widescreen_match": {
+        "name": "Szerokie boisko",
+        "desc": "Rozegraj scenę 3D w trybie panoramicznym."
+      },
+      "second_window_pro": {
+        "name": "Dual-Screen Pro",
+        "desc": "Otwórz dolny ekran w trybie Drugie okno."
+      },
+      "speed_runner": {
+        "name": "Pełna prędkość",
+        "desc": "Podczas rozgrywki użyj funkcji przewijania do przodu."
+      },
+      "photographer": {
+        "name": "Fotograf meczowy",
+        "desc": "Zrób zrzut ekranu w formacie PNG w grze za pomocą klawisza F12."
+      },
+      "benchmarker": {
+        "name": "Test wydajności 3D",
+        "desc": "Przeprowadź wbudowany test wydajności grafiki 3D."
       }
     }
   },
@@ -396,10 +499,12 @@
       "layoutNote": "Klawisze według położenia: nazwy odpowiadają nazwom klawiszy na klawiaturze",
       "padNote": "Przyciski według położenia: A to ten po prawej stronie, niezależnie od typu kontrolera",
       "howTo": "Wybierz przycisk na konsoli DS, a następnie naciśnij klawisz lub przycisk, aby go przypisać",
+      "howTo3ds": "Wybierz przycisk na konsoli 3DS, a następnie naciśnij klawisz lub przycisk, aby go przypisać",
       "pressKey": "Naciśnij klawisz…",
       "pressButton": "Naciśnij przycisk lub porusz drążkiem…",
       "cancel": "Anuluj",
       "chosenNote": "Przycisk wybrany na konsoli DS: jego pozostałe przypisania",
+      "chosenNote3ds": "Wybrany przycisk konsoli 3DS: jego pozostałe przypisania",
       "shortcuts": "Skróty klawiszowe",
       "note": "Wybierz przypisanie, aby je zmienić, + aby dodać nowe; kliknięcie prawym przyciskiem myszy lub klawisz Delete usuwa je. Klawisz Esc przerywa oczekiwanie. Każdy klawisz lub przycisk działa tylko w jednej akcji: przypisany do innej, znika z pierwszej (która otrzymuje ten zastąpiony). Zapisywane w każdej wersji gry i widoczne w menu pauzy przy następnym uruchomieniu.",
       "chipHint": "Wybierz: zmień · Kliknij prawym przyciskiem myszy lub naciśnij klawisz Delete: usuń",
@@ -435,7 +540,13 @@
         "swap_screens": "Zamień ekrany",
         "debug_dump": "Zgłoś problem",
         "touch": "Dotyk (przytrzymaj)",
-        "touch_tap": "Dotyk (dotknij)"
+        "touch_tap": "Dotyk (dotknij)",
+        "ZL": "ZL",
+        "ZR": "ZR",
+        "CIRCLE_UP": "Gałka analogowa góra",
+        "CIRCLE_DOWN": "Gałka analogowa dół",
+        "CIRCLE_LEFT": "Gałka analogowa lewo",
+        "CIRCLE_RIGHT": "Gałka analogowa prawo"
       },
       "dpad": "D-pad",
       "help": {
@@ -450,7 +561,8 @@
         "debug_dump": "Tworzy raport dotyczący stanu gry, który można dołączyć do zgłoszenia błędu.",
         "touch": "Przytrzymuje rysik w miejscu kursora kontrolera; przesuwanie kursora powoduje wówczas przeciągnięcie rysika.",
         "touch_tap": "Krótkie dotknięcie w miejscu kursora kontrolera."
-      }
+      },
+      "controls3ds": "Nintendo 3DS"
     },
     "onPlay": {
       "name": "Po uruchomieniu gry",
@@ -521,6 +633,10 @@
       "desc": "Jeden duży ekran z drugim, mniejszym, nałożonym na niego, a obraz 3D poszerzony do twojego ekranu (funkcja eksperymentalna: menu pozostają w formacie 4:3). Auto dopasowuje się do kształtu ekranu.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Drugie okno",
+      "desc": "Otwiera dolny ekran w osobnym oknie, które można przenieść na inny monitor; zamknięcie tego okna powoduje powrót do trybu jednego okna."
+    },
     "wideSide": {
       "name": "Strona małych ekranów",
       "desc": "W układzie hybrydowym: strona okna, po której znajdują się dwa małe ekrany.",
@@ -535,7 +651,8 @@
       "name": "Rozdzielczość 3D",
       "desc": "Jak szczegółowa jest grafika 3D: Oryginał DS wyświetla ją w rozdzielczości 256 × 192 na ekran, każda inna opcja zwielokrotnia ten rozmiar. Auto wybiera podczas gry najwyższą, przy której komputer zachowuje pełną prędkość.",
       "ds": "Oryginał DS",
-      "auto": "Auto"
+      "auto": "Auto",
+      "ctr": "Oryginał 3DS"
     },
     "filter": {
       "name": "Filtr ekranu",
@@ -548,9 +665,16 @@
         "lcd": "LCD"
       }
     },
+    "fpsCap": {
+      "name": "Liczba klatek na sekundę",
+      "desc": "Ile klatek na sekundę wyświetla okno. Ustawienie 30 klatek na sekundę powoduje wyświetlanie co drugiej klatki, podczas gdy gra, dźwięk i sterowanie działają z pełną prędkością: przydatne w połączeniu z narzędziami do generowania klatek (takimi jak Lossless Scaling) w celu podwojenia liczby klatek z 30 do 60 na sekundę.",
+      "fps60": "60 fps",
+      "fps30": "30 fps"
+    },
     "interpolate": {
-      "name": "3D przy 60 fps",
-      "desc": "Dodaje klatki pośrednie, dzięki czemu obraz 3D wyświetla się z prędkością 60 klatek na sekundę zamiast 30, z opóźnieniem o jedną klatkę. Wymaga rozdzielczości 3D wyższej niż w oryginalnej wersji na DS."
+      "name": "Płynne 3D",
+      "desc": "Dodaje klatki pośrednie, dzięki czemu obraz 3D porusza się z częstotliwością odświeżania ekranu (60, 120, 144 Hz) zamiast 30 razy na sekundę, z niewielkim opóźnieniem. Wymaga rozdzielczości 3D wyższej niż w oryginale DS.",
+      "cap30": "Nie jest używana, gdy „Liczba klatek na sekundę” jest ustawiona na 30."
     },
     "textures": {
       "name": "Wygładzanie tekstur",
@@ -559,11 +683,13 @@
     "renderer": {
       "name": "Renderer",
       "desc": "Sposób, w jaki gra wyświetla obraz za pośrednictwem karty graficznej; Auto wybiera w miarę możliwości Direct3D 12, Vulkan lub Metal. Używane podczas uruchamiania gry.",
+      "desc3ds": "Sposób, w jaki gra wyświetla obraz za pośrednictwem karty graficznej; Auto wybiera Vulkan lub Metal, jeśli to możliwe. Zmiana działa od następnego uruchomienia gry.",
       "choices": {
         "auto": "Auto",
         "d3d11": "Direct3D 11",
         "d3d12": "Direct3D 12",
         "vulkan": "Vulkan",
+        "metal": "Metal",
         "opengl": "OpenGL"
       }
     },
@@ -600,7 +726,15 @@
       "name": "Vsync",
       "desc": "Każda klatka jest wyświetlana synchronicznie z ekranem, dzięki czemu obraz nie drga ani nie rozrywa się podczas przewijania. Auto: na ekranach o częstotliwości około 60 Hz; Włączone: na każdym ekranie; Wyłączone: zgodnie z własnym tempem konsoli DS.",
       "auto": "Auto",
-      "on": "Włączone"
+      "on": "Włączone",
+      "off": "Wyłączone"
+    },
+    "forGame": "Ustawienia dla wszystkich gier oraz dla {{game}}",
+    "scopeAll": "Wszystkie gry",
+    "scopeGame": "{{game}} · wszystkie wersje",
+    "warnOtherVersion": {
+      "name": "Pytaj przed użyciem zapisu z innej wersji",
+      "desc": "Przed zaimportowaniem lub uruchomieniem zapisu utworzonego na innym kartridżu (z innego regionu lub między wersjami Firestorm ↔ Blizzard) launcher najpierw wyświetla pytanie. Jeśli zaznaczono opcję „Nie pokazuj więcej tego komunikatu”, możesz tutaj ponownie włączyć to pytanie."
     },
     "diagnostic": {
       "name": "Tryb diagnostyczny",
@@ -639,6 +773,15 @@
         "package": "Tworzenie modułu (.iemod)",
         "sign": "Podpisywanie modułu"
       }
+    },
+    "gameLanguage": {
+      "name": "Język konsoli",
+      "auto": "Auto",
+      "note": "Auto ustawia język automatycznie na podstawie języka launchera. Kartridże europejskie zawierają języki: angielski, francuski i niemiecki (AXGP, AXBP, AXSP) lub angielski, hiszpański i włoski (AXGZ, AXBZ, AXSZ)."
+    },
+    "pip": {
+      "name": "Obraz w obrazie",
+      "desc": "Wyświetla drugi ekran konsoli 3DS jako niewielką nakładkę na ekranie głównym."
     }
   },
   "logs": {
@@ -690,6 +833,7 @@
     "failedText": "{{error}}. Zapisz raport i opublikuj plik .zip na forum poświęconym błędom na Discordzie.",
     "offline": "Ta wersja nie umożliwia wysyłania raportów. Zapisz raport jako plik .zip i opublikuj go na forum poświęconym błędom na Discordzie.",
     "savedZip": "Raport zapisany",
+    "publicNotice": "Przesłane zgłoszenia są publikowane publicznie na kanale #bugs na Discordzie. Ścieżki do profili użytkowników w logach są automatycznie maskowane — unikaj umieszczania danych osobowych w opisie lub na zrzutach ekranu.",
     "privacy": "Wysyłane są: dane z tego formularza, obrazy, log oraz losowa liczba służąca do ograniczenia spamu. Nic więcej o twoim komputerze."
   },
   "news": {
@@ -704,7 +848,8 @@
     "shotsTitle": "Brak zrzutów ekranu",
     "shots": "Aby wykonać zrzut ekranu w grze, naciśnij klawisz F12: zrzut pojawi się tutaj oraz w folderze screenshots w grze.",
     "modsTitle": "Brak modów",
-    "mods": "Przeciągnij tutaj mod (folder lub plik .zip) lub kliknij, aby go wybrać."
+    "mods": "Przeciągnij tutaj mod (folder lub plik .zip) lub kliknij, aby go wybrać.",
+    "saves3ds": "Nie ma jeszcze zapisu. Uruchom grę i zapisz stan gry: dane zapisu zostaną zapisane w folderze saves i automatycznie zarchiwizowane."
   },
   "size": {
     "kb": "{{n}} KB",
@@ -735,6 +880,7 @@
     "rebuildTitle": "Aktualizowanie gry",
     "gameKitTitle": "{{game}}: kartridż zachowany",
     "gameKitText": "Twój kartridż {{game}} ({{region}}) został rozpoznany i skopiowany. Do uruchomienia tej wersji potrzebny jest zestaw do gry, który ją kompiluje, a który nie jest jeszcze dostępny: launcher skompiluje ją, gdy tylko pojawi się odpowiednia aktualizacja. W międzyczasie pozostałe wersje pozostają dostępne w menu gry u góry ekranu.",
+    "comingSoonText": "Inazuma Eleven 3 wkrótce pojawi się w osobnej wersji. Twój kartridż został rozpoznany.",
     "wait": "Tylko za pierwszym razem i po niektórych aktualizacjach: kilka minut. Możesz pozostawić okno otwarte.",
     "files": "pliki: {{done}} / {{total}} · rdzenie: {{threads}}",
     "phase": {
@@ -812,7 +958,8 @@
     "end": "End",
     "pageUp": "Page Up",
     "pageDown": "Page Down",
-    "num": "Num"
+    "num": "Num",
+    "ctrlK": "Ctrl K"
   },
   "dialogs": {
     "saveFilter": "Zapis",
@@ -827,7 +974,7 @@
     "loading": "Odczytywanie kartridża…",
     "unavailable": "Edytor jest niedostępny",
     "players": "Gracze",
-    "techniques": "Specjalne techniki",
+    "techniques": "Specjalne ruchy",
     "search": "Szukaj według nazwy",
     "changed_one": "{{count}} zmiana w modzie edytora",
     "changed_few": "{{count}} zmiany w modzie edytora",
@@ -846,7 +993,11 @@
     "edited": "zmieniono",
     "reset": "Wartości gry",
     "none": "Nie znaleziono",
-    "tip": "Zapisywane jako mod „Editor” (strona Mody), od następnego uruchomienia. Wyuczone już specjalne techniki i twoja własna drużyna pozostają takie, jakie są w każdym zapisie: aby zmienić tylko jeden zapis, użyj „Edytuj ten zapis” na stronie Zapisy.",
+    "tip": "Zapisywane jako mod „Editor” (strona Mody), od następnego uruchomienia. Wyuczone już specjalne ruchy i twoja własna drużyna pozostają takie, jakie są w każdym zapisie: aby zmienić tylko jeden zapis, użyj „Edytuj ten zapis” na stronie Zapisy.",
+    "scope": "Zmienia samą grę, dla wszystkich zapisów z tego kartridża — a nie jeden zapis.",
+    "knownNote": "To cztery ruchy, których {{name}} uczy się, zdobywając kolejne poziomy (nowe gry, nowi rekruci, kolejne awanse). Ruchy, które {{name}} już zna, są przechowywane w każdym zapisie: zmień je w edytorze zapisów.",
+    "knownEdit": "Zmień ruchy, które {{name}} zna w tym zapisie",
+    "knownNoSave": "Nie ma jeszcze zapisu: zaimportuj go lub rozpocznij grę, aby zmienić ruchy, które gracz już zna.",
     "name": "Imię",
     "short": "Krótka nazwa",
     "nickname": "Przezwisko",
@@ -867,10 +1018,10 @@
     "tp": "PT",
     "power": "Moc",
     "kind": "Typ",
-    "moves": "Specjalne techniki",
+    "moves": "Specjalne ruchy",
     "learnt": "Zdobywana na poziomie",
-    "learntNote": "Poziom 100: technika nie jest zdobywana wraz z poziomem (podręcznik lub wydarzenie). Istniejące zapisy zachowują wyuczone już techniki: zmiany dotyczą nowych gier, nowych graczy i przyszłych awansów na wyższy poziom.",
-    "nameNote": "Nazwy technik to tekst: zmieniają się wraz z tłumaczeniami, ale nie tutaj.",
+    "learntNote": "Poziom 100: ruch nie jest zdobywany wraz z poziomem (podręcznik lub wydarzenie). Istniejące zapisy zachowują wyuczone już ruchy: zmiany dotyczą nowych gier, nowych rekrutów i przyszłych awansów na wyższy poziom.",
+    "nameNote": "Nazwy ruchów to tekst: zmieniają się wraz z tłumaczeniami, ale nie tutaj.",
     "positions": {
       "GK": "Bramkarz",
       "DF": "Obrońca",
@@ -987,7 +1138,8 @@
     "tabs": {
       "money": "Punkty",
       "items": "Przedmioty",
-      "team": "Drużyna"
+      "team": "Drużyna",
+      "system": "System"
     },
     "money": "Punkty prestiżu",
     "moneyHint": "Pieniądze do wydania w sklepach, wyświetlane w menu francuskiej wersji jako „Motivation”.",
@@ -1004,14 +1156,68 @@
     "notInTeam": "nie figuruje w składzie",
     "level": "Pz.",
     "levelsHint": "Od 1 do 99. Doświadczenie jest ustawiane na początek poziomu, zgodnie z indywidualną krzywą gracza. Poziom drużyny widoczny na liście: {{level}}.",
+    "techniquesTitle": "Wyuczone ruchy",
+    "editTechniques": "Edytuj wyuczone ruchy ({{count}}/{{max}})",
+    "techSlot": "Slot {{n}}",
+    "techNone": "Brak (pusty slot)",
+    "techEmpty": "Pusty",
+    "techClear": "Wyczyść slot {{n}}",
+    "techSearch": "Szukaj ruchu…",
+    "techAllKinds": "Wszystkie",
+    "techPicking": "Wybór dla slotu {{n}}",
+    "techNoMatch": "Żaden ruch nie odpowiada temu filtrowi.",
+    "techReset": "Resetuj",
+    "techHint": "Zmienia 6 ruchów wyuczonych już w tym zapisie. Wybierz dowolny slot powyżej, aby go zastąpić lub wyczyścić.",
+    "techUnknown": "Ruch #{{id}}",
     "noCartridge": "Najpierw przygotuj grę: nazwy i poziomy są odczytywane ze skopiowanego kartridża. Do tego momentu można zmienić jedynie kwotę pieniędzy.",
     "closeGame": "Przed edycją pliku zapisu zamknij grę: w przeciwnym razie zmiany zostaną nadpisane.",
+    "ie1Summary": {
+      "player": "Gracz",
+      "team": "Drużyna",
+      "chapter": "Rozdział",
+      "finished": "Fabuła ukończona"
+    },
+    "ie1Sound": "Wyjście dźwięku w grze",
+    "ie1SoundHint": "Ustawienie menu systemowego zapisane w pliku: głośniki lub słuchawki.",
+    "ie1SoundSpeakers": "Głośniki",
+    "ie1SoundHeadphones": "Słuchawki",
+    "ie1BButton": "Przycisk B w grze",
+    "ie1BButtonHint": "Ustawienie menu systemowego zapisane w pliku: przytrzymaj przycisk B, aby biec, lub przytrzymaj przycisk B, aby iść.",
+    "ie1BButtonRun": "Bieg",
+    "ie1BButtonWalk": "Chód",
+    "ie1SettingsUnavailable": "Nie udało się zweryfikować ustawień systemowych w tym zapisie, dlatego są one wyświetlane jako tylko do odczytu.",
+    "markedModified": "Ten zapis został trwale oznaczony jako Zmodyfikowany.",
     "apply": "Zapisz zmiany",
     "saved": "Zmiany zostały zapisane. Najpierw utworzono kopię poprzedniej wersji.",
     "restore": "Przywróć poprzednią wersję",
     "restored": "Przywrócono poprzednią wersję",
     "safety": "Przed każdą zmianą launcher kopiuje zapis do folderu kopii zapasowych i na stałe oznacza go jako zmodyfikowany. Wyświetlane są tylko te pola, co do których istnieje pewność.",
-    "region": "Zapisy z tego kartridża nie mogą być jeszcze edytowane: ich układ nie został sprawdzony dla tego regionu. W grze działają normalnie."
+    "scope": "Te zmiany są zapisywane wyłącznie w tym zapisie. Zakładka Edytor zmienia samą grę, dla wszystkich zapisów.",
+    "region": "Zapisy z tego kartridża nie mogą być jeszcze edytowane: ich układ nie został sprawdzony dla tego regionu. W grze działają normalnie.",
+    "ie3": {
+      "location": "Obszar",
+      "noCartridge": "Nie znaleziono twojego zrzutu IE3: gracze są wyświetlani jako numery, a poziomy i ruchy pozostają tylko do odczytu. Punkty, nazwy, przedmioty i trening nadal można zmieniać.",
+      "playerName": "Nazwa gracza",
+      "playerNameHint": "Wyświetlana na ekranie Kontynuuj oraz w grze. Maksymalnie {{max}} znaków.",
+      "teamName": "Nazwa drużyny",
+      "teamNameHint": "Maksymalnie {{max}} znaków.",
+      "moneyHint": "Waluta sklepu, zdobywana w meczach.",
+      "friendshipHint": "Druga waluta, służąca do rekrutacji graczy.",
+      "itemsHint": "Od 1 do {{max}} sztuk każdego posiadanego przedmiotu. Przedmioty nigdy nie są dodawane ani usuwane: przedmiotów fabularnych i kluczy nie da się jeszcze rozpoznać.",
+      "statsTitle": "Bonusy treningowe",
+      "statsHint": "Punkty dodawane w wyniku treningu, które zwiększają podstawowe statystyki gracza. PS i PT: od 0 do 999; pozostałe statystyki: od 0 do 255.",
+      "stats": {
+        "fpBonus": "PS",
+        "tpBonus": "PT",
+        "kick": "Kopnięcie",
+        "body": "Ciało",
+        "guard": "Obrona",
+        "control": "Kontrola",
+        "speed": "Szybkość",
+        "guts": "Odwaga",
+        "stamina": "Kondycja"
+      }
+    }
   },
   "errors": {
     "fs": {
@@ -1037,10 +1243,15 @@
     "saves": {
       "notASave": "„{{id}}” nie jest zapisem z folderu saves/",
       "notIe2": "Ten plik nie jest rozpoznanym zapisem gry Inazuma Eleven",
+      "empty": "Ten plik zapisu jest pusty (gra nie została jeszcze zapisana)",
+      "corrupt": "Ten plik zapisu jest uszkodzony (nieprawidłowa suma kontrolna)",
+      "otherGame": "Ten zapis jest przeznaczony dla {{game}} — {{region}} ({{code}}): przełącz się na tę wersję przed jego zaimportowaniem",
+      "otherVersion": "Ten zapis został utworzony przy użyciu {{game}} — {{region}} ({{code}}), a nie wersji, w którą grasz ({{current}})",
       "copyFailed": "Nie udało się skopiować zapisu: {{detail}}",
       "exportFailed": "Nie udało się skopiować do {{path}}: {{detail}}",
       "deleteFailed": "Nie udało się usunąć {{id}}: {{detail}}",
       "labelFailed": "Nie udało się zapisać nazwy: {{detail}}",
+      "marksFailed": "Nie udało się zapisać oznaczeń zapisu: {{detail}}",
       "closeGameToDelete": "Przed usunięciem zapisu gry należy zamknąć grę",
       "notDeleted": "„{{id}}” nie jest zapisem z folderu saves/deleted",
       "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}"
@@ -1087,7 +1298,11 @@
       "unknown": "Ten zrzut zawartości kartridża nie został rozpoznany (być może został zmodyfikowany lub źle skopiowany). SHA-1: {{sha1}}, oczekiwane: {{expected}}",
       "badSha1": "Nieprawidłowe SHA-1",
       "copyDiskFull": "Nie udało się skopiować kartridża (czy dysk jest pełny?): {{detail}}",
-      "copyFailed": "Nie udało się skopiować kartridża: {{detail}}"
+      "copyFailed": "Nie udało się skopiować kartridża: {{detail}}",
+      "not3ds": "Ten plik nie jest zrzutem kartridża 3DS.",
+      "encrypted3ds": "Ten plik jest zaszyfrowany. Odszyfruj go za pomocą programu GodMode9 (Odszyfruj plik).",
+      "ie3NotSupported": "Ta wersja gry Inazuma Eleven 3 nie jest jeszcze obsługiwana.",
+      "truncated3ds": "Zrzut jest niekompletny. Zrzuć kartridż ponownie."
     },
     "editor": {
       "noCartridge": "Najpierw przygotuj grę: edytor odczytuje skopiowany kartridż",
@@ -1177,6 +1392,7 @@
       "noTitle": "Zgłoszenie wymaga tytułu",
       "tooManyShots": "Maksymalna liczba zrzutów ekranu: {{max}}",
       "badShot": "{{name}} nie jest obrazem w formacie PNG, JPEG ani WebP",
+      "pathNotAllowed": "Ten plik znajduje się poza dozwolonymi folderami: {{path}}",
       "shotTooBig": "{{name}} ma ponad {{max}} MB",
       "notConfigured": "Ta wersja nie umożliwia wysyłania zgłoszeń: zapisz zgłoszenie i opublikuj je na Discordzie",
       "network": "Nie udało się wysłać zgłoszenia: {{detail}}",
@@ -1197,6 +1413,26 @@
       "packageFailed": "Nie udało się zapisać modułu na Androida: {{detail}}",
       "alreadyRunning": "Moduł na Androida jest już tworzony",
       "wait": "Moduł na Androida jest tworzony: poczekaj, aż będzie gotowy, albo anuluj"
+    },
+    "player": {
+      "audioTimeout": "Wyjście audio nie zareagowało",
+      "audioOpenFailed": "Nie udało się otworzyć wyjścia audio: {{detail}}",
+      "decodeFailed": "Nie udało się odczytać utworu muzycznego: {{detail}}"
+    },
+    "apk": {
+      "invalidArchive": "Nieprawidłowy plik APK/ZIP",
+      "tooLarge": "Plik APK przekracza limit 4 GiB"
+    },
+    "account": {
+      "badDocKind": "Nieznany typ dokumentu prawnego",
+      "badDocVersion": "Nieprawidłowa wersja dokumentu prawnego",
+      "badAppealText": "Napisz uzasadnienie o długości od 1 do 2 000 znaków, aby złożyć odwołanie",
+      "appealAlreadySubmitted": "W sprawie tej sankcji złożono już odwołanie",
+      "sanctionRevoked": "Sankcja ta została już zniesiona",
+      "badReportCategory": "Nieznana kategoria raportu",
+      "badReportReason": "Wpisz prawidłowy powód zgłoszenia (od 1 do 500 znaków)",
+      "badReportContext": "Nieprawidłowy kontekst raportu",
+      "cannotReportSelf": "Nie można zgłosić własnego konta"
     }
   },
   "search": {
@@ -1277,6 +1513,586 @@
     "filedAs": "To nie jest kartridż {{asked}}, tylko {{game}}, więc został dodany jako {{game}}.",
     "switchTo": "{{game}}: graj z kartridżem {{region}}",
     "cancelled": "Anulowano: nie dodano kartridża.",
-    "busy": "Trwa przygotowywanie kartridża: śledź ten proces tutaj lub anuluj go."
+    "busy": "Trwa przygotowywanie kartridża: śledź ten proces tutaj lub anuluj go.",
+    "browse": "Przeglądaj kartridże według regionu",
+    "editionMissing": "{{edition}} ({{region}}) — kartridż nie został jeszcze dodany",
+    "notGiven": "Do dodania",
+    "addedProgress": "Dodano: {{have}}/{{total}}"
+  },
+  "account": {
+    "title": "Konto IE Recomp",
+    "signInShort": "Zaloguj się",
+    "signedInShort": "Konto",
+    "signInTitle": "Zaloguj się",
+    "signInDesc": "Otworzy się przeglądarka: zaloguj się w niej lub utwórz konto, a potem wróć tutaj.",
+    "signInDiscord": "Zaloguj się przez Discord",
+    "signInGoogle": "Zaloguj się przez Google",
+    "signInEmail": "Zaloguj się przez e-mail",
+    "browserWaiting": "Zakończ logowanie w przeglądarce…",
+    "signedInNotice": "Zalogowałeś się na swoje konto IE Recomp.",
+    "signedOutNotice": "Wylogowano się z tego urządzenia.",
+    "profileTitle": "Zalogowane konto",
+    "emailLabel": "E-mail",
+    "verified": "Zweryfikowane",
+    "unverified": "Nie zweryfikowane",
+    "methodsLabel": "Metody logowania",
+    "methods": {
+      "password": "E-mail i hasło",
+      "discord": "Discord",
+      "google": "Google"
+    },
+    "twoFactorLabel": "Uwierzytelnianie dwuskładnikowe",
+    "twoFactorOn": "Włączone",
+    "twoFactorOff": "Wyłączone",
+    "offlineCached": "Nie można połączyć się z serwerem: wyświetlane są dane konta z pamięci podręcznej.",
+    "pendingDeletionBanner": "Usunięcie konta jest zaplanowane na {{date}}. Zapisy w chmurze i gra online są wstrzymane, dopóki go nie anulujesz.",
+    "cancelDeletion": "Anuluj usunięcie konta",
+    "deletionCancelled": "Usunięcie konta zostało anulowane.",
+    "birthYearLabel": "Rok urodzenia (podany przez użytkownika, wymagany do gry online)",
+    "saveBirthYear": "Zapisz rok",
+    "ageSaved": "Rok urodzenia został zapisany.",
+    "signOut": "Wyloguj się",
+    "devicesTitle": "Podłączone urządzenia",
+    "currentDevice": "To urządzenie",
+    "revokeDevice": "Wyloguj urządzenie",
+    "privacySummary": "Prywatność i usunięcie konta…",
+    "deleteWarning": "Usunięcie konta powoduje natychmiastowe wylogowanie ze wszystkich urządzeń oraz zaplanowanie trwałego usunięcia konta i zapisów w chmurze po upływie 30-dniowego okresu karencji. W ciągu tych 30 dni możesz anulować tę operację, logując się ponownie.",
+    "deletePassword": "Hasło konta (jeśli zostało ustawione)",
+    "deleteTotp": "Kod uwierzytelniania dwuskładnikowego lub kod odzyskiwania (jeśli jest włączone)",
+    "deleteConfirmCheck": "Rozumiem, że moje konto oraz zapisy w chmurze zostaną trwale usunięte po upływie 30 dni.",
+    "deleteButton": "Zaplanuj usunięcie konta",
+    "deletionScheduledNotice": "Usunięcie konta zaplanowano na {{date}}. Wszystkie urządzenia zostały wylogowane.",
+    "legal": {
+      "accept": "Akceptuj",
+      "acceptedNotice": "Zgoda odnotowana w odniesieniu do {{doc}} ({{version}}).",
+      "docs": {
+        "terms": "Warunki korzystania z serwisu",
+        "privacy": "Polityka prywatności"
+      }
+    },
+    "sanctions": {
+      "title": "Moderacja i sankcje",
+      "issuedAt": "Wydano: {{date}}",
+      "expiresAt": "Wygasa: {{date}}",
+      "permanent": "Bez terminu wygaśnięcia",
+      "revokedAt": "Zniesiono: {{date}}",
+      "appealLabel": "Odwołanie",
+      "appealOpen": "Złóż odwołanie",
+      "appealPlaceholder": "Wyjaśnij, dlaczego uważasz, że ta decyzja moderacyjna powinna zostać ponownie rozpatrzona…",
+      "appealSubmit": "Wyślij odwołanie",
+      "appealSent": "Odwołanie przekazano do rozpatrzenia przez człowieka.",
+      "yourAppeal": "Twoje odwołanie",
+      "decisionNote": "Uwaga dotycząca odwołania",
+      "kinds": {
+        "warn": "Ostrzeżenie",
+        "mute": "Wyciszenie czatu",
+        "trade_ban": "Zakaz wymiany",
+        "suspend": "Zawieszenie",
+        "ban": "Trwały ban"
+      },
+      "state": {
+        "active": "Aktywne",
+        "expired": "Wygasło",
+        "revoked": "Zniesione"
+      },
+      "appealState": {
+        "none": "Brak odwołania",
+        "pending": "Odwołanie w toku",
+        "upheld": "Decyzja została utrzymana w mocy",
+        "overturned": "Decyzja uchylona"
+      }
+    },
+    "errors": {
+      "notConfigured": "W tej wersji nie skonfigurowano usług związanych z kontami internetowymi.",
+      "badServerUrl": "Nieprawidłowa konfiguracja adresu URL serwera.",
+      "insecureServerUrl": "Adres URL serwera musi wykorzystywać protokół HTTPS (protokół HTTP jest dozwolony wyłącznie w przypadku localhost).",
+      "unknownProvider": "Nieznany dostawca usług logowania.",
+      "loopbackFailed": "Nie udało się uruchomić lokalnego modułu obsługi wywołań zwrotnych logowania: {{detail}}",
+      "oauthFailed": "Nie udało się zakończyć logowania ({{detail}}).",
+      "accessDenied": "Logowanie zostało anulowane.",
+      "stateMismatch": "Kontrola bezpieczeństwa nie powiodła się: stan logowania nie był zgodny. Spróbuj ponownie.",
+      "signInTimeout": "Upłynął limit czasu, zanim logowanie w przeglądarce zostało zakończone.",
+      "browserFailed": "Nie udało się otworzyć przeglądarki systemowej: {{detail}}",
+      "storageFailed": "Nie udało się zapisać lokalnej sesji: {{detail}}",
+      "notSignedIn": "Najpierw zaloguj się na swoje konto IE Recomp.",
+      "sessionExpired": "Twoja sesja wygasła: zaloguj się ponownie.",
+      "network": "Serwer IE Recomp nie odpowiada. Sprawdź połączenie z internetem i spróbuj ponownie.",
+      "badResponse": "Nieczytelna odpowiedź z serwera: {{detail}}",
+      "httpStatus": "Serwer zwrócił błąd {{status}} ({{detail}}).",
+      "rateLimited": "Zbyt wiele żądań: spróbuj ponownie za {{seconds}} s.",
+      "providerUnavailable": "Ten dostawca usług logowania nie jest skonfigurowany na serwerze.",
+      "waitingList": "Nowe konta są obecnie umieszczane na liście oczekujących, ponieważ pojemność serwera jest wyczerpana.",
+      "emailNotVerified": "Przed rozpoczęciem korzystania z funkcji zapisywania w chmurze lub gry online należy potwierdzić swój adres e-mail.",
+      "pendingDeletion": "To konto ma zostać usunięte. Najpierw anuluj usunięcie.",
+      "tooYoung": "Aby korzystać z usług internetowych, musisz mieć co najmniej 13 lat.",
+      "passwordRequired": "Wprowadź hasło do konta, aby potwierdzić.",
+      "totpRequired": "Wprowadź kod uwierzytelniania dwuskładnikowego.",
+      "badTotp": "Nieprawidłowy kod do uwierzytelniania dwuskładnikowego.",
+      "recentSignInRequired": "Zaloguj się ponownie, aby potwierdzić tę wrażliwą czynność.",
+      "ageAlreadyDeclared": "W tym koncie rok urodzenia jest już ustawiony.",
+      "noDeletionPending": "Usunięcie konta nie jest obecnie zaplanowane.",
+      "badBirthYear": "Wprowadź prawidłowy rok urodzenia.",
+      "badId": "Nieprawidłowy identyfikator konta lub urządzenia."
+    }
+  },
+  "cloud": {
+    "title": "Zapisy w chmurze",
+    "slotsUsage": "Sloty: {{used}} / {{max}} · {{size}} / {{quota}}",
+    "unsupportedGame": "Funkcja zapisywania w chmurze jest dostępna dla europejskich wersji gier Inazuma Eleven 1, 2 i 3.",
+    "signedOutHint": "Zaloguj się, aby zsynchronizować do 3 zapisów gry solo na grę na różnych urządzeniach.",
+    "syncNow": "Zsynchronizuj teraz",
+    "uploadSelected": "Prześlij wybrany plik zapisu",
+    "uploadUpdate": "Zaktualizuj w chmurze",
+    "upload": "Prześlij",
+    "download": "Pobierz",
+    "availableToDownload": "Zapisy w chmurze gotowe do pobrania",
+    "resolveConflict": "Rozwiąż konflikt",
+    "removeSlot": "Usuń z chmury",
+    "removeSlotTitle": "Usunąć z zapisów w chmurze?",
+    "removeSlotText": "Spowoduje to zwolnienie miejsca w chmurze i przeniesienie zdalnej kopii do kosza serwera na 30 dni. Twój lokalny plik zapisu na tym komputerze nie zostanie usunięty.",
+    "removedRemote": "Usunięto z zapisów w chmurze (zapis lokalny zachowano).",
+    "playingElsewhere": "Aktywna sesja na {{device}}",
+    "markModified": "Zmodyfikowany",
+    "markImported": "Zaimportowany",
+    "syncDone": "Synchronizacja z chmurą zakończona (przesłano: {{pushed}}, pobrano: {{pulled}}).",
+    "alreadyUpToDate": "Na bieżąco z chmurą.",
+    "pushed": "Zapis przesłany do chmury.",
+    "pulled": "Plik zapisu w chmurze został pobrany jako {{file}}.",
+    "resolved": "Konflikt został rozwiązany.",
+    "resolvedBoth": "Konflikt rozwiązany: wersja z chmury została pobrana, a kopia lokalna zachowana jako {{copy}}.",
+    "conflictTitle": "Konflikt zapisu w chmurze",
+    "conflictDesc": "Zarówno lokalny zapis ({{file}}), jak i kopia w chmurze zmieniły się od ostatniej synchronizacji. Wybierz wersję, którą chcesz zachować — nic nie zostanie nadpisane bez utworzenia lokalnej kopii zapasowej.",
+    "conflictLocal": "Ten PC (lokalny)",
+    "conflictRemote": "Wersja w chmurze",
+    "conflictNoSummary": "Podsumowanie zapisu niedostępne",
+    "conflictProgress": "Rozdział {{chapter}} · Pz. {{level}} · {{time}}",
+    "conflictModifiedAt": "Aktualizacja: {{date}}",
+    "conflictBackupNote": "Przed nadpisaniem tworzona jest lokalna kopia zapasowa, a druga wersja pozostaje w historii w chmurze.",
+    "keepLocal": "Zachowaj lokalny",
+    "keepRemote": "Zachowaj z chmury",
+    "keepBoth": "Zachowaj oba (zalecane)",
+    "status": {
+      "synced": "Zsynchronizowane",
+      "local_ahead": "Zmiany lokalne",
+      "remote_ahead": "Aktualizacja w chmurze",
+      "conflict": "Konflikt",
+      "remote_only": "Tylko w chmurze"
+    },
+    "errors": {
+      "paused": "Serwer tymczasowo wstrzymał zapisywanie danych w chmurze.",
+      "closeGame": "Przed synchronizacją zapisów w chmurze zamknij grę.",
+      "saveLimit": "Ta gra wykorzystuje już wszystkie 3 miejsca na zapisy w chmurze. Najpierw usuń jedno z nich z chmury.",
+      "tooLarge": "Plik zapisu przekracza limit rozmiaru pliku do przesłania na serwer.",
+      "quotaFull": "Twój limit przestrzeni dyskowej w chmurze wynoszący 25 MB został wyczerpany.",
+      "invalidFile": "Serwer odrzucił ten plik zapisu ({{detail}}).",
+      "invalidLocalSave": "Nieprawidłowa nazwa lokalnego pliku zapisu.",
+      "readFailed": "Nie udało się odczytać lokalnego pliku zapisu: {{detail}}",
+      "storageFailed": "Nie udało się zapisać lokalnych danych synchronizacji z chmurą: {{detail}}",
+      "unsupportedGame": "Funkcja zapisywania w chmurze jest dostępna dla europejskich wersji gier Inazuma Eleven 1, 2 i 3.",
+      "wrongGroup": "Ten zapis należy do innej gry.",
+      "badSaveId": "Nieprawidłowy identyfikator zapisu w chmurze.",
+      "badChecksum": "Serwer zwrócił nieprawidłową sumę kontrolną.",
+      "checksumMismatch": "Suma kontrolna pliku pobranego z chmury nie zgadza się; twój lokalny zapis pozostał nienaruszony.",
+      "emptyRemote": "Ten zapis w chmurze nie ma jeszcze przesłanej wersji.",
+      "conflict": "Zapis w chmurze został zmieniony na innym urządzeniu. Aby rozwiązać konflikt, należy ponownie przeprowadzić synchronizację."
+    }
+  },
+  "online": {
+    "createCharacterTitle": "Stwórz swoją postać online",
+    "createCharacterDesc": "Inni gracze widzą te dwie nazwy.",
+    "characterName": "Nazwa gracza",
+    "teamName": "Nazwa drużyny",
+    "createCharacterButton": "Stwórz postać",
+    "pvp": {
+      "wdlRecord": "{{wins}}W - {{draws}}R - {{losses}}P",
+      "recentTitle": "Twoje mecze",
+      "statuses": {
+        "active": "W trakcie",
+        "completed": "Zakończono",
+        "disputed": "Zakwestionowany",
+        "cancelled": "Anulowano"
+      }
+    },
+    "social": {
+      "friendsTitle": "Znajomi",
+      "friendsCount": "{{online}} online · {{total}} razem",
+      "addFriendLabel": "Dodaj znajomego według nazwy gracza",
+      "addFriendPlaceholder": "Nazwa gracza…",
+      "addFriendButton": "Dodaj",
+      "requestSentNotice": "Wysłano zaproszenie do znajomych do {{name}}.",
+      "requestAcceptedNotice": "Zaproszenie do znajomych zostało zaakceptowane.",
+      "friendRemovedNotice": "Zaktualizowano listę znajomych.",
+      "incomingTitle": "Otrzymane zaproszenia ({{count}})",
+      "outgoingTitle": "Wysłane zaproszenia ({{count}})",
+      "acceptedTitle": "Znajomi ({{count}})",
+      "accept": "Akceptuj",
+      "decline": "Odmów",
+      "cancelRequest": "Anuluj",
+      "removeFriend": "Usuń",
+      "statusOnline": "Online",
+      "statusOffline": "Offline",
+      "channelBadge": "Kan. {{channel}}",
+      "mapBadge": "Mapa {{map}}",
+      "friendsEmpty": "Nie masz jeszcze żadnych znajomych ani oczekujących zaproszeń.",
+      "clubTitle": "Klub",
+      "clubMembersCount": "{{count}} / 50 członków",
+      "clubLeave": "Opuść klub",
+      "clubLeaveConfirm": "Potwierdź opuszczenie",
+      "clubCreateTitle": "Załóż klub",
+      "clubNameLabel": "Nazwa klubu (3–20 znaków)",
+      "clubTagLabel": "Tag (2–5 liter/cyfr)",
+      "clubCreateButton": "Załóż klub",
+      "clubJoinTitle": "Dołącz do klubu",
+      "clubJoinButton": "Dołącz do klubu",
+      "roles": {
+        "leader": "Lider",
+        "officer": "Oficer",
+        "member": "Członek"
+      },
+      "tradesTitle": "Ostatnie wymiany",
+      "tradeWith": "Wymiana z {{name}}",
+      "tradeSummary": "Dano: {{given}} · Otrzymano: {{received}}",
+      "tradeOfferNone": "Brak",
+      "tradeItems_one": "{{count}} przedmiot ({{qty}}×)",
+      "tradeItems_few": "{{count}} przedmioty ({{qty}}×)",
+      "tradeItems_many": "{{count}} przedmiotów ({{qty}}×)",
+      "tradeItems_other": "{{count}} przedmiotów ({{qty}}×)",
+      "coopTitle": "Kamienie milowe fabuły w kooperacji",
+      "coopChapter": "Rozdział {{chapter}}",
+      "coopMilestone": "Kamień milowy #{{id}}",
+      "coopParticipants_one": "{{count}} gracz",
+      "coopParticipants_few": "{{count}} gracze",
+      "coopParticipants_other": "{{count}} graczy",
+      "coopLeaderBadge": "Lider grupy"
+    },
+    "errors": {
+      "disabled": "Tryb wieloosobowy online jest obecnie wyłączony na tym serwerze.",
+      "ageRequired": "Przed rozpoczęciem gry online podaj rok urodzenia w danych swojego konta.",
+      "banned": "To konto ma obecnie ograniczony dostęp do gry online.",
+      "nameTaken": "Ta nazwa postaci w grze online jest już zajęta.",
+      "characterExists": "Masz już swoją postać w grze Inazuma Eleven online.",
+      "badName": "Ta nazwa jest niedozwolona przez filtr serwera. Wybierz inną nazwę.",
+      "unsupportedCartridge": "Tryb online obsługuje wyłącznie europejskie kartridże z grą Inazuma Eleven (FR, EN, IT, ES).",
+      "badId": "Nieprawidłowy identyfikator online.",
+      "missingTarget": "Najpierw wpisz nazwę gracza.",
+      "playerNotFound": "Nie ma żadnego gracza online o tej nazwie.",
+      "cannotFriendSelf": "Nie możesz dodać siebie do listy znajomych.",
+      "blocked": "Ta operacja jest zablokowana między tymi kontami.",
+      "friendLimit": "Osiągnąłeś maksymalną liczbę znajomych (100).",
+      "friendshipExists": "Ten gracz jest już twoim znajomym lub zaproszenie oczekuje na odpowiedź.",
+      "friendNotFound": "Ten znajomy lub to zaproszenie już nie istnieje.",
+      "badClubName": "Nazwa klubu musi składać się z 3 do 20 dozwolonych znaków.",
+      "badClubTag": "Tag klubu musi składać się z 2 do 5 liter lub cyfr.",
+      "alreadyInClub": "Jesteś już członkiem klubu.",
+      "clubNameTaken": "Ta nazwa klubu jest już zajęta.",
+      "clubTagTaken": "Ten tag klubu jest już zajęty.",
+      "clubFull": "Ten klub jest już pełny (50 członków).",
+      "clubNotFound": "Żaden klub nie pasuje do tego identyfikatora.",
+      "notInClub": "Obecnie nie należysz do żadnego klubu.",
+      "muted": "Twój czat jest obecnie wyciszony. Informacje o sankcji i sposobie odwołania się od niej znajdziesz na stronie Konto.",
+      "profanityBlocked": "Filtr czatu zablokował ten tekst.",
+      "linksNotAllowed": "Nie wolno zamieszczać linków ani zaproszeń do innych aplikacji.",
+      "noCharacter": "Najpierw stwórz swoją postać w grze online.",
+      "wrongCartridge": "Twoja postać online korzysta z kartridża {{character}}, a nie {{current}}. Wybierz tę wersję, aby grać online.",
+      "tunnelFailed": "Launcher nie mógł otworzyć połączenia online dla gry ({{detail}}).",
+      "saveConflict": "Twoje dane zapisu online uległy zmianie na serwerze w międzyczasie: uruchom ponownie grę online, aby pobrać najnowszą wersję.",
+      "saveRefused": "Serwer odrzucił ten zapis online ({{reason}}).",
+      "savePending": "Twój ostatni zapis online wciąż czeka na serwer. Spróbuj ponownie za chwilę.",
+      "badLook": "Tego wyglądu nie można wybrać.",
+      "badAvatar": "Tej postaci na miarę nie można wybrać.",
+      "friendRequestsClosed": "Ten gracz nie przyjmuje zaproszeń do grona znajomych.",
+      "friendRequestsFriendsOfFriends": "Ten gracz akceptuje wyłącznie zaproszenia od znajomych swoich znajomych.",
+      "globalChatAge": "Czat globalny jest dostępny od 16. roku życia.",
+      "badPreference": "Ta opcja nie jest dostępna.",
+      "gameNotEnabled": "Ta gra nie jest jeszcze dostępna online na tym serwerze.",
+      "unsupportedGame": "W tę grę nie można grać online.",
+      "wrongGame": "Ten gracz gra w inną grę: możesz spotykać się wyłącznie z graczami tej samej gry.",
+      "pvpUnavailable": "Mecze online nie są jeszcze dostępne dla tej gry.",
+      "ie2OnlineOnly": "Ta postać online obsługuje wyłącznie zapisy z gry Inazuma Eleven 2.",
+      "ie1OnlineOnly": "Ta postać online obsługuje wyłącznie zapisy z gry Inazuma Eleven.",
+      "cartridgeMismatch": "Na tym kartridżu nie można grać tą postacią online (inna gra lub inny język).",
+      "avatarUnsupported": "Postacie na miarę nie są jeszcze dostępne dla tej gry.",
+      "termsNotAccepted": "Przed rozpoczęciem gry online zaakceptuj warunki: znajdziesz je na stronie swojego konta."
+    },
+    "play": {
+      "button": "Graj online",
+      "retry": "Spróbuj ponownie",
+      "queuedWait": "Około {{minutes}} min oczekiwania.",
+      "cancel": "Wyjdź z kolejki",
+      "leftQueue": "Wyszedłeś z kolejki.",
+      "saved": "Postęp został zapisany na serwerze.",
+      "saveFailed": "Nie udało się wysłać twoich danych zapisu online na serwer: {{error}}",
+      "wrongGame": "Twoja postać online korzysta z kartridża {{character}}, a ta gra to {{current}}. Wybierz wersję {{character}} w launcherze, aby grać online.",
+      "saveRetry": "Serwer jest zajęty: twoje dane zapisu online zostaną wysłane ponownie za {{seconds}} s. Pozostaw launcher otwarty."
+    },
+    "look": {
+      "title": "Wygląd",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "saved": "Wygląd został zapisany. Inni gracze zobaczą go, gdy ponownie się połączysz.",
+      "hint": "Inni gracze zobaczą to na mapie, gdy ponownie się połączysz."
+    },
+    "avatar": {
+      "title": "Postać na miarę",
+      "on": "Na miarę",
+      "intro": "Stwórz swoją postać element po elemencie: głowa, strój i kolory. Inni gracze widzą ją na mapie zamiast wyglądu wybranego powyżej.",
+      "edit": "Zbuduj moją postać",
+      "editAgain": "Edytuj moją postać",
+      "tabs": {
+        "head": "Głowa",
+        "outfit": "Strój",
+        "colours": "Kolory"
+      },
+      "search": "Wyszukaj postać",
+      "more": "Pokaż więcej",
+      "headVariant": "Wariant",
+      "bodyType": "Budowa",
+      "bodyTypeN": "Budowa {{n}}",
+      "outfitVariant": "Wariant kolorystyczny",
+      "hair": "Włosy",
+      "skin": "Skóra",
+      "kit1": "Główny kolor",
+      "kit2": "Drugi kolor",
+      "original": "Oryginał",
+      "custom": "Inny kolor",
+      "turnLeft": "Obróć w lewo",
+      "turnRight": "Obróć w prawo",
+      "walk": "Idź",
+      "stand": "Stój",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "remove": "Wróć do wyglądu z gry",
+      "saved": "Postać została zapisana. Inni gracze będą ją widzieć od momentu twojego następnego połączenia.",
+      "removed": "Od następnego połączenia znów będziesz mieć wygląd wybrany powyżej.",
+      "noCartridge": "Najpierw przygotuj europejski kartridż z grą Inazuma Eleven: podgląd i elementy są odczytywane z twojego własnego kartridża.",
+      "unavailable": "Twój kartridż nie może wyświetlić tej postaci: inni gracze zobaczą twój wygląd wybrany powyżej.",
+      "loading": "Odczytywanie danych z kartridża…",
+      "hint": "Wszystko pochodzi z twojego kartridża. Inni gracze widzą to od momentu twojego kolejnego połączenia."
+    },
+    "looks": {
+      "1": "Mark Evans",
+      "2": "Nathan Swift",
+      "3": "Jack Wallside",
+      "4": "Jim Wraith",
+      "5": "Tod Ironside",
+      "6": "Steve Grim",
+      "7": "Tim Saunders",
+      "8": "Sam Kincaid",
+      "9": "Max Carson",
+      "10": "Axel Blaze",
+      "11": "Kevin Dragonfly",
+      "12": "Willy Glass",
+      "13": "Nelly Raimon",
+      "14": "Celia Hills",
+      "15": "Silvia Woods",
+      "30": "Jude Sharp"
+    },
+    "ie2": {
+      "editionTitle": "Inna edycja Inazuma Eleven 2",
+      "editionText": "Twoja postać online została utworzona przy użyciu {{character}}. Uruchamiasz {{game}}. Obie edycje mają ten sam świat i ten sam zapis online, więc mimo to możesz grać."
+    }
+  },
+  "multi": {
+    "switch": {
+      "label": "Strona launchera",
+      "hint": "Tryb jednoosobowy lub wieloosobowy (klawisz M na klawiaturze, przycisk View na kontrolerze)",
+      "solo": "Tryb jednoosobowy",
+      "multi": "Tryb wieloosobowy",
+      "toMulti": "Zmień do trybu wieloosobowego",
+      "toSolo": "Zmień do trybu jednoosobowego"
+    },
+    "tabs": {
+      "online": "Strona główna",
+      "character": "Postać",
+      "friends": "Znajomi",
+      "account": "Konto"
+    },
+    "titles": {
+      "online": "Graj online",
+      "character": "Postać",
+      "friends": "Znajomi",
+      "account": "Konto"
+    },
+    "loading": "Wczytywanie…",
+    "unavailableTitle": "Tryb wieloosobowy niedostępny",
+    "unavailable": "Ten launcher nie jest połączony z serwerem online.",
+    "signIn": {
+      "title": "Zaloguj się, aby grać online",
+      "desc": "Otworzy się przeglądarka: zaloguj się w niej lub utwórz konto, a potem wróć tutaj. Twoje zapisy z trybu jednoosobowego nigdy nie trafiają online."
+    },
+    "eligible": {
+      "title": "Wybierz kartridż online",
+      "desc": "Tryb wieloosobowy działa z europejskim kartridżem gry Inazuma Eleven (francuskim, angielskim, włoskim lub hiszpańskim; online regiony są wymieszane):",
+      "switch": "Masz taki: przełącz się na niego.",
+      "none": "Nie masz jeszcze żadnego z nich: dodaj własny kartridż.",
+      "add": "Dodaj kartridż",
+      "descIe2": "W Inazuma Eleven 2 gra się online przy użyciu francuskich kartridżów Firestorm (Tempête de Feu) lub Blizzard (Tempête de Glace): oba mają ten sam świat i jeden zapis online."
+    },
+    "play": {
+      "requests_one": "{{count}} zaproszenie do znajomych",
+      "requests_few": "{{count}} zaproszenia do znajomych",
+      "requests_many": "{{count}} zaproszeń do znajomych",
+      "requests_other": "{{count}} zaproszeń do znajomych",
+      "search": "Graj online"
+    },
+    "profile": {
+      "since": "Utworzono"
+    },
+    "save": {
+      "title": "Twój zapis online",
+      "stored": "Wersja {{version}}",
+      "lastUpload": "Ostatni zapis",
+      "playTime": "Czas gry",
+      "chapter": "Rozdział",
+      "level": "Poziom",
+      "members": "Gracze",
+      "rules": "Twój zapis online jest przechowywany na serwerze: nie można go edytować, importować ani eksportować.",
+      "session": {
+        "titleRunning": "W trakcie tej sesji",
+        "titleLast": "Ostatnia sesja",
+        "state": {
+          "idle": "Oczekiwanie na zapisanie stanu gry",
+          "pending": "Oczekuje na wysłanie",
+          "uploading": "Wysyłanie…",
+          "uploaded": "Wysłano na serwer",
+          "error": "Jeszcze nie wysłano: ponawianie próby"
+        },
+        "stopped": "Wysyłanie zatrzymane",
+        "stoppedDesc": "W trakcie tej sesji nie są wysyłane żadne dalsze dane, więc kopia na serwerze nigdy nie zostaje nadpisana.",
+        "lastSent": "Ostatnio wysłano",
+        "notYet": "Jeszcze nie",
+        "sent": "Zapisy wysłane",
+        "nextTry": "Następna próba"
+      },
+      "live": "Zapisywanie podczas gry"
+    },
+    "home": {
+      "players_one": "{{count}} gracz online",
+      "players_few": "{{count}} gracze online",
+      "players_many": "{{count}} graczy online",
+      "players_other": "{{count}} graczy online",
+      "waiting_one": "Oczekuje: {{count}}",
+      "waiting_other": "Oczekuje: {{count}}",
+      "closed": "Serwer jest obecnie zamknięty",
+      "unreachable": "Nie można połączyć się z serwerem",
+      "connecting": "Łączenie…",
+      "playing": "W grze",
+      "queued": "Serwer jest pełny: jesteś numer {{position}} z {{total}} w kolejce. Gra uruchamia się sama."
+    },
+    "games": {
+      "label": "Gra online",
+      "ie1": "Inazuma Eleven",
+      "ie2": "Inazuma Eleven 2"
+    }
+  },
+  "randomizer": {
+    "tab": "Randomizer",
+    "tabMods": "Zainstalowane mody",
+    "title": "Randomizer",
+    "intro": "Ziarno i kilka opcji mieszają grę: specjalne ruchy, przeciwnicy, stroje, sklepy… Fabułę nadal można ukończyć. Udostępnij ziarno: twoi znajomi otrzymają tę samą grę ze swojego własnego kartridża.",
+    "seed": "Ziarno",
+    "seedHelp": "Dowolny tekst o długości do {{max}} znaków. Ziarno znajomego daje tę samą grę.",
+    "dice": "Nowe losowe ziarno",
+    "copy": "Skopiuj ziarno",
+    "copied": "Ziarno skopiowane",
+    "badSeed": "Od 1 do {{max}} znaków, w jednym wierszu",
+    "options": "Opcje",
+    "chaos": "Chaos",
+    "chaosWarn": "Opcje chaosu mogą znacznie utrudnić rozgrywkę, a niektóre mecze mogą stać się bardzo nierówne.",
+    "generate": "Wygeneruj i włącz",
+    "generating": "Generowanie…",
+    "done": "Mod „{{name}}” jest zainstalowany i włączony. Rozpocznij nową grę, aby go wypróbować.",
+    "changed": "Zmieniono: gracze: {{players}}, drużyny: {{teams}}, sklepy: {{shops}}",
+    "othersOff": "W danym momencie aktywny jest tylko jeden Randomizer: dwa randomizery wprowadzałyby zmiany w tych samych tabelach.",
+    "newGame": "Przeznaczone dla nowej gry: rozpoczęty zapis zachowuje to, co już ma (drużynę, wyuczone ruchy).",
+    "spoiler": "Spoiler",
+    "spoilerShow": "Pokaż spoiler",
+    "spoilerHide": "Ukryj spoiler",
+    "spoilerWarn": "Ujawnia wszystkie zmiany tego ziarna. Pozostaje na tym komputerze, nigdy nie trafia do moda.",
+    "current": "Obecnie włączone: ziarno {{seed}}",
+    "seedTag": "Ziarno {{seed}}",
+    "unavailable": "Randomizer wymaga kartridża Inazuma Eleven lub Inazuma Eleven 2, którego tabele zna edytor.",
+    "opt": {
+      "techniques": {
+        "name": "Specjalne ruchy",
+        "help": "Gracze uczą się innych specjalnych ruchów tego samego rodzaju i o tej samej sile, na tym samym poziomie."
+      },
+      "same_element": {
+        "name": "Ten sam żywioł",
+        "help": "Ruch zostaje zastąpiony innym ruchem tego samego żywiołu (wiatr, drewno, ogień, ziemia)."
+      },
+      "raimon_techniques": {
+        "name": "Raimon też",
+        "help": "Gracze Raimona również otrzymują losowo dobrane ruchy, z wyjątkiem tych, które znają już na początku."
+      },
+      "opponents": {
+        "name": "Przeciwnicy",
+        "help": "Drużyny przeciwników mają w składzie innych zawodników grających na tej samej pozycji i o mniej więcej takiej samej sile."
+      },
+      "keep_captains": {
+        "name": "Zachowaj kapitanów",
+        "help": "Kapitanowie drużyn przeciwnych pozostają w swoich zespołach: rozmowy przed meczem wymieniają ich z imienia."
+      },
+      "formations": {
+        "name": "Formacje",
+        "help": "Przeciwnicy grają w innej formacji 11-osobowej z gry."
+      },
+      "kits": {
+        "name": "Stroje",
+        "help": "Przeciwnicy noszą stroje innej drużyny."
+      },
+      "shops": {
+        "name": "Sklepy",
+        "help": "Przedmioty zmieniają sklepy, każdy zastępuje inny tego samego rodzaju; ceny pozostają bez zmian."
+      },
+      "recruits": {
+        "name": "Rekruci",
+        "help": "Zawodnicy, których można zrekrutować, zamieniają się statystykami z innym zawodnikiem grającym na tej samej pozycji."
+      },
+      "recruit_costs": {
+        "name": "Koszty rekrutacji",
+        "help": "Koszty rekrutacji wynoszą od 0,5 do 1,5 kosztu z gry."
+      },
+      "chaos_techniques": {
+        "name": "Dowolny ruch",
+        "help": "Dowolny specjalny ruch w dowolnym miejscu (bramkarze nadal dostają chwyty)."
+      },
+      "chaos_opponents": {
+        "name": "Przeciwnicy o dowolnej sile",
+        "help": "Przeciwnicy o dowolnej sile, od najsłabszych po najsilniejszych."
+      },
+      "chaos_elements": {
+        "name": "Losowe żywioły",
+        "help": "Każdy gracz, z wyjątkiem graczy z drużyny Raimona, otrzymuje losowy żywioł."
+      },
+      "chaos_levels": {
+        "name": "Poziomy meczów",
+        "help": "Poziom przeciwnika w każdym meczu wynosi od 0,7 do 1,3 poziomu z gry."
+      },
+      "chaos_kits": {
+        "name": "Strój Raimona",
+        "help": "Raimon nosi również strój innej drużyny."
+      }
+    },
+    "intro3ds": "Ziarno i kilka opcji mieszają grę Inazuma Eleven 3: specjalne ruchy, żywioły, statystyki i moc. Udostępnij ziarno: twoi znajomi otrzymają tę samą grę ze swojego własnego kartridża.",
+    "changed3ds": "Zmieniono: gracze: {{players}}, specjalne ruchy: {{techniques}}",
+    "opt3ds": {
+      "elements": {
+        "name": "Żywioły",
+        "help": "Gracze i specjalne ruchy otrzymują losowy żywioł (wiatr, drewno, ogień, ziemia)."
+      },
+      "techniques": {
+        "name": "Specjalne ruchy",
+        "help": "Każdy specjalny ruch dla jednego gracza zmienia się w inny tego samego rodzaju (bramkarz zachowuje chwyty), wyuczony na tym samym poziomie."
+      },
+      "stats": {
+        "name": "Statystyki",
+        "help": "PS, PT oraz siedem statystyk zmieniają się w zakresie od −20 % do +25 % (poziom 1 i poziom 99 łącznie)."
+      },
+      "power": {
+        "name": "Moc",
+        "help": "Siła specjalnych ruchów zmienia się w zakresie od −15 % do +20 %."
+      }
+    }
   }
 }
