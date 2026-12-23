@@ -182,6 +182,33 @@
   .gmenu { max-height: calc(100vh - 58px); }
 }
 
+/* A small window with a bigger interface (960 px at 125 or 150 %): the title bar keeps every
+   button on screen, with less text around them. */
+@media (max-width: 960px) {
+  .brand span, .gsel .rgl, .gsel-sub, .langsel .ic-line { display: none; }
+  .gsel.has-sub { height: 30px; }
+  .gsel-tx { max-width: 104px; }
+  .search { flex: 0 0 32px; min-width: 0; width: 32px; padding: 0; gap: 0; justify-content: center; margin: 0 0 0 auto; }
+  .search span { display: none; }
+  .nav .sk > .ic { display: none; }
+  .nav .sk, .nav .sk.on { padding: 0 10px; }
+  .foot .foot-preview { display: none; }
+}
+@media (max-width: 720px) {
+  .brand { display: none; }
+  .tbar { gap: var(--s-1); padding-left: 14px; }
+  .tbar .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
+  .gsel-tx { max-width: 74px; }
+  .icb { width: 26px; }
+  .langsel .ic { display: none; }
+  .wc button { width: 26px; }
+  .nav .sk, .nav .sk.on { padding: 0 7px; font-size: var(--t-sm); }
+  .tbar-account span { display: none; }
+  .side-menu .sk > .ic { display: none; }
+  .opt:not(.wide) { flex-wrap: wrap; }
+  .opt:not(.wide) .tx { flex: 1 1 240px; }
+}
+
 /* ---------- Compact / Handheld responsiveness (<= 1080px / <= 660px) ---------- */
 @media (max-width: 1080px) {
   .ttl.settings-ttl { flex-wrap: nowrap; align-items: baseline; overflow: hidden; }

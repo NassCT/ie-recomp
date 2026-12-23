@@ -52,7 +52,7 @@ export function TitleBar({ game, noGame = false, langName, menu, hasUpdate, musi
             {preview && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
             <LineIcon name="down" /></>}
       </button>
-      <button className="sk search" onClick={onSearch}><LineIcon name="search" /> {t("app.search")}<i className="key">{t("keys.ctrlK")}</i></button>
+      <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
       <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
       <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>

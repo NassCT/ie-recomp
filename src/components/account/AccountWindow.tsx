@@ -64,7 +64,7 @@ export function AccountBadge({ game }: { game: Game }) {
         onClick={() => setOpenAccount(true)}
       >
         <Icon name="lock" />
-        {status.signedIn ? (status.profile?.email?.split("@")[0] || t("account.signedInShort")) : t("account.signInShort")}
+        <span>{status.signedIn ? (status.profile?.email?.split("@")[0] || t("account.signedInShort")) : t("account.signInShort")}</span>
       </button>
       {openAccount && (
         <AccountModal status={status} game={game} onClose={() => setOpenAccount(false)} onRefresh={refresh} />

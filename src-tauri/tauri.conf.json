@@ -14,8 +14,8 @@
         "title": "Inazuma Eleven Recomp",
         "width": 1100,
         "height": 680,
-        "minWidth": 1100,
-        "minHeight": 680,
+        "minWidth": 960,
+        "minHeight": 600,
         "decorations": false,
         "center": true,
         "create": false
