@@ -36,6 +36,7 @@ $env:IE_RECOMP_DEV = "1"
 if (-not $env:NTR_NATIVE_SCREENS) { $env:NTR_NATIVE_SCREENS = "1" }
 # To test « Report a bug » against your bot locally, set $env:IE_REPORT_URL before running this script.
 Write-Host "Kit:     $env:IE_RECOMP_DEV_KIT"
+Write-Host "Screens: new game screens $(if ($env:NTR_NATIVE_SCREENS -eq '0') { 'OFF' } else { 'ON' }) (IE2, French cartridges, solo: Menu > Joueurs)"
 if ($Dir) {
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     $env:IE_RECOMP_DIR = (Resolve-Path -LiteralPath $Dir).ProviderPath
