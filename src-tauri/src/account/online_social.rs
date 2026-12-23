@@ -14,6 +14,9 @@ pub struct OnlineFriend {
     pub map_id: Option<u32>,
     pub channel_id: Option<u16>,
     pub since: String,
+    /// How the character looks to the others; absent from older servers.
+    pub look: Option<u16>,
+    pub avatar: Option<crate::avatar::Avatar>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -31,6 +34,10 @@ pub(super) struct WireOnlineFriend {
     pub(super) channel_id: Option<u16>,
     #[serde(default)]
     pub(super) since: String,
+    #[serde(default)]
+    pub(super) look: Option<u16>,
+    #[serde(default, deserialize_with = "lenient_avatar")]
+    pub(super) avatar: Option<crate::avatar::Avatar>,
 }
 
 /// One pending incoming or outgoing friend request returned by `GET /v1/online/friends`.
@@ -42,6 +49,9 @@ pub struct OnlineFriendRequest {
     pub name: String,
     pub cartridge: String,
     pub created_at: String,
+    /// How the character looks to the others; absent from older servers.
+    pub look: Option<u16>,
+    pub avatar: Option<crate::avatar::Avatar>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -53,6 +63,10 @@ pub(super) struct WireOnlineFriendRequest {
     pub(super) cartridge: String,
     #[serde(default)]
     pub(super) created_at: String,
+    #[serde(default)]
+    pub(super) look: Option<u16>,
+    #[serde(default, deserialize_with = "lenient_avatar")]
+    pub(super) avatar: Option<crate::avatar::Avatar>,
 }
 
 /// Complete friends list and pending requests (`GET /v1/online/friends`).
@@ -120,6 +134,9 @@ pub struct OnlineClubMember {
     pub role: String,
     pub online: bool,
     pub joined_at: Option<String>,
+    /// How the character looks to the others; absent from older servers.
+    pub look: Option<u16>,
+    pub avatar: Option<crate::avatar::Avatar>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,6 +151,10 @@ pub(super) struct WireOnlineClubMember {
     pub(super) online: bool,
     #[serde(default)]
     pub(super) joined_at: Option<String>,
+    #[serde(default)]
+    pub(super) look: Option<u16>,
+    #[serde(default, deserialize_with = "lenient_avatar")]
+    pub(super) avatar: Option<crate::avatar::Avatar>,
 }
 
 /// Current player club details and roster (`GET /v1/online/clubs/me` and `POST /v1/online/clubs`).
@@ -182,6 +203,8 @@ impl From<WireOnlineClub> for OnlineClub {
                     role: if m.role.is_empty() { "member".into() } else { m.role },
                     online: m.online,
                     joined_at: m.joined_at,
+                    look: m.look,
+                    avatar: m.avatar,
                 })
                 .collect(),
         }
@@ -311,6 +334,8 @@ pub fn online_friends(data_dir: &Path, base_url: &str) -> Result<OnlineFriends, 
                 map_id: f.map_id,
                 channel_id: f.channel_id,
                 since: f.since,
+                look: f.look,
+                avatar: f.avatar,
             })
             .collect(),
         incoming_requests: w
@@ -322,6 +347,8 @@ pub fn online_friends(data_dir: &Path, base_url: &str) -> Result<OnlineFriends, 
                 name: r.name,
                 cartridge: r.cartridge,
                 created_at: r.created_at,
+                look: r.look,
+                avatar: r.avatar,
             })
             .collect(),
         outgoing_requests: w
@@ -333,6 +360,8 @@ pub fn online_friends(data_dir: &Path, base_url: &str) -> Result<OnlineFriends, 
                 name: r.name,
                 cartridge: r.cartridge,
                 created_at: r.created_at,
+                look: r.look,
+                avatar: r.avatar,
             })
             .collect(),
     })

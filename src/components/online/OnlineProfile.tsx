@@ -3,10 +3,11 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { AvatarEditor } from "./OnlineAvatar";
-import { CharacterPicture, DeleteCharacter } from "./OnlineCharacters";
-import { CartLabel, LookPicker, useLookName } from "./OnlineLook";
+import { DeleteCharacter } from "./OnlineCharacters";
+import { Face } from "./OnlineFace";
+import { CartLabel, LookPicker } from "./OnlineLook";
 import { formatDate, formatRelativeDate, playTime } from "../../lib/format";
-import { cloudErrorText, DEFAULT_LOOK, onlineSetAvatar, onlineSetLook, summarizeTradeOffer, type OnlineAvatar, type OnlineCharacter, type OnlineCoopMilestone, type OnlineMyMatches, type OnlineTradeReceipt } from "../../lib/cloud";
+import { cloudErrorText, onlineSetAvatar, onlineSetLook, summarizeTradeOffer, type OnlineAvatar, type OnlineCharacter, type OnlineCoopMilestone, type OnlineMyMatches, type OnlineTradeReceipt } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
 import { useRequest } from "../account/useRequest";
 import { OnlineMatches } from "./OnlineMatches";
@@ -27,16 +28,14 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
   deletionDays: number | null; onDeleted: () => Promise<void>;
 }) {
   const { t, i18n } = useTranslation();
-  const lookName = useLookName();
   const req = useRequest();
-  const [picking, setPicking] = useState(false);
-  const [draft, setDraft] = useState<number>(DEFAULT_LOOK);
+  /** The look chosen in the list, before it is saved. */
+  const [draft, setDraft] = useState<number>(character.look);
   const [building, setBuilding] = useState(false);
   const { save, saveFailing } = play;
   const saveLook = () => req.run(async () => {
     const look = await onlineSetLook(draft);
     onCharacter({ ...character, look });
-    setPicking(false);
     return t("online.look.saved");
   });
   // The made-to-measure character (null removes it: the look is drawn again).
@@ -49,44 +48,37 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
   const summary = (character.save?.summary ?? {}) as Record<string, unknown>;
   const num = (k: string) => (typeof summary[k] === "number" ? (summary[k] as number) : null);
   const frames = num("play_frames");
+  const beside = !!character.save || saveFailing || !!myMatches?.matches.length || !!trades?.length || !!coopMilestones?.length;
   return (
-    <>
+    <div className={beside ? "mp-cols" : undefined}>
+      <div className="mp-col">
       <div className="card mp-character">
         <div className="mp-character-head">
-          <CharacterPicture cartridge={character.cartridge} avatar={character.avatar} />
+          <Face size="lg" cartridge={character.cartridge} name={character.name} look={draft} avatar={character.avatar} />
           <div className="mp-hero-who">
             <b className="mp-hero-name">{character.name}</b>
             <div className="mp-hero-meta">
               <span>{character.teamName}</span>
               <CartLabel code={character.cartridge} />
             </div>
+            {character.createdAt && <small className="cloud-muted">{t("multi.profile.since")} {formatDate(character.createdAt, i18n.language)}</small>}
           </div>
-          {character.createdAt && <small className="cloud-muted">{t("multi.profile.since")} {formatDate(character.createdAt, i18n.language)}</small>}
         </div>
-        {!oneLook && (
+        {/* A made-to-measure character is seen instead of the look. */}
+        {!oneLook && !character.avatar && !building && (
         <div className="mp-look">
-          <div className="mp-look-head">
-            <span>{t("online.look.title")}</span>
-            <Tag tone="info" size="lg">{lookName(picking ? draft : character.look)}</Tag>
-            {!picking && (
-              <Sk size="sm" icon="jersey" onClick={() => { setDraft(character.look); req.setNotice(null); setPicking(true); }}>
-                {t("online.look.change")}
-              </Sk>
-            )}
-          </div>
-          {picking && (
-            <>
-              <LookPicker value={draft} looks={character.looks} disabled={req.busy} onPick={setDraft} />
-              <div className="mp-look-actions">
-                <Sk size="sm" on icon="check" disabled={req.busy || draft === character.look} onClick={() => void saveLook()}>{t("online.look.save")}</Sk>
-                <Sk size="sm" disabled={req.busy} onClick={() => setPicking(false)}>{t("online.look.cancel")}</Sk>
-              </div>
-              <p className="cloud-muted">{t("online.look.hint")}</p>
-            </>
+          <div className="mp-look-head"><span>{t("online.look.title")}</span></div>
+          <LookPicker cartridge={character.cartridge} value={draft} looks={character.looks} disabled={req.busy} onPick={(id) => { req.setNotice(null); setDraft(id); }} />
+          {draft !== character.look && (
+            <div className="mp-look-actions">
+              <Sk size="sm" on icon="check" disabled={req.busy} onClick={() => void saveLook()}>{t("online.look.save")}</Sk>
+              <Sk size="sm" disabled={req.busy} onClick={() => setDraft(character.look)}>{t("online.look.cancel")}</Sk>
+            </div>
           )}
-          <Said req={req} />
+          <p className="cloud-muted">{t("online.look.hint")}</p>
         </div>
         )}
+        <Said req={req} />
         {hasAvatar && (
         <div className="mp-look mp-avatar">
           <div className="mp-look-head">
@@ -108,6 +100,9 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
         )}
       </div>
 
+      {deletionDays !== null && <DeleteCharacter key={character.id} character={character} days={deletionDays} locked={play.phase !== "idle"} onDeleted={onDeleted} />}
+      </div>
+      {beside && <div className="mp-col">
       {/* Before the first save there is nothing to say about it. */}
       {(character.save || saveFailing) && <Card title={t("multi.save.title")} side={saveFailing ? <Tag tone="warn">{t("multi.save.session.stopped")}</Tag> : save?.running && <Tag tone="ok">{t("multi.save.live")}</Tag>}>
         {character.save && (
@@ -122,7 +117,7 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
         <p className="opt-note">{t("multi.save.rules")}</p>
       </Card>}
 
-      <OnlineMatches matches={myMatches?.matches ?? []} />
+      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} />
 
       {!!trades?.length && (
         <Card title={t("online.social.tradesTitle")} side={<Tag count>{trades.length}</Tag>}>
@@ -156,8 +151,7 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
           </div>
         </Card>
       )}
-
-      {deletionDays !== null && <DeleteCharacter key={character.id} character={character} days={deletionDays} locked={play.phase !== "idle"} onDeleted={onDeleted} />}
-    </>
+      </div>}
+    </div>
   );
 }

@@ -174,6 +174,9 @@ pub struct OnlineMatchHistoryEntry {
     pub elo_delta: i32,
     pub created_at: String,
     pub finished_at: Option<String>,
+    /// How the character looks to the others; absent from older servers.
+    pub opponent_look: Option<u16>,
+    pub opponent_avatar: Option<crate::avatar::Avatar>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -199,6 +202,10 @@ pub(super) struct WireOnlineMatchHistoryEntry {
     pub(super) created_at: String,
     #[serde(default)]
     pub(super) finished_at: Option<String>,
+    #[serde(default)]
+    pub(super) opponent_look: Option<u16>,
+    #[serde(default, deserialize_with = "lenient_avatar")]
+    pub(super) opponent_avatar: Option<crate::avatar::Avatar>,
 }
 
 /// Personal seasonal rating and recent match history (`GET /v1/online/matches/me`).
@@ -352,6 +359,8 @@ pub(super) fn parse_online_my_matches(
                 elo_delta: m.elo_delta,
                 created_at: m.created_at,
                 finished_at: m.finished_at,
+                opponent_look: m.opponent_look,
+                opponent_avatar: m.opponent_avatar,
             })
             .collect(),
     })

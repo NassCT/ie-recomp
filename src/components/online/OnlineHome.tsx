@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Sk, Tag } from "../ui";
 import { CartLabel } from "./OnlineLook";
-import { CharacterPicture, CharacterPlaces, charactersOf, freeSlot, useProgress } from "./OnlineCharacters";
+import { Face } from "./OnlineFace";
+import { CharacterPlaces, charactersOf, freeSlot, useProgress } from "./OnlineCharacters";
+import { sortClubMembers } from "./OnlineClubPage";
 import { OnlineMatches } from "./OnlineMatches";
 import { Card, Portal } from "../account/parts";
 import { Confirm } from "../Dialogs";
@@ -14,6 +16,9 @@ import { TermsDialog } from "../account/LegalNotices";
 import { formatRelativeDate, versionText } from "../../lib/format";
 import { cloudErrorText, onlinePlayBlocker, sortOnlineFriends, type AccountStatus, type OnlineCharacter, type OnlineCharacters, type OnlineClub, type OnlineFriends, type OnlineGame, type OnlineMyMatches, type OnlineServerStatus } from "../../lib/cloud";
 import type { OnlinePlay } from "./useOnlinePlay";
+
+/** The rows of each list of the home; its page has the rest. */
+const HOME_ROWS = 5;
 
 /** The Multiplayer side's home: who plays and where they are, « Play online », the friends. */
 export function OnlineHome({ game, onlineGame, character, characters, friends, club, server, status, myMatches, play, onOwnCartridge, onSection, onChoose, onNew, onChanged }: {
@@ -27,8 +32,9 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
   const progress = useProgress();
   const summary = (character.save?.summary ?? {}) as Record<string, unknown>;
   const num = (k: string) => (typeof summary[k] === "number" ? (summary[k] as number) : null);
-  const friendsOnline = sortOnlineFriends(friends?.friends ?? []).filter((f) => f.online);
-  const clubOnline = club?.members.filter((m) => m.online && m.characterId !== character.id) ?? [];
+  // Who is online first; the others after them, as far as the page has room.
+  const friendList = sortOnlineFriends(friends?.friends ?? []);
+  const clubList = sortClubMembers(club?.members ?? []).filter((m) => m.characterId !== character.id).sort((a, b) => Number(b.online) - Number(a.online));
   const incomingCount = friends?.incomingRequests.length ?? 0;
   const blocker = onlinePlayBlocker(status.profile, game.id, character.cartridge);
   // The enabled mods the game leaves out online, named before playing (the game says it again).
@@ -49,7 +55,8 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
     <div className="mp-cols">
       <div className="mp-col">
       <div className="card mp-hero">
-        <CharacterPicture cartridge={character.cartridge} avatar={character.avatar} />
+        <Face size="lg" cartridge={character.cartridge} name={character.name} look={character.look} avatar={character.avatar} />
+        <div className="mp-hero-main">
         <div className="mp-hero-who">
           <b className="mp-hero-name">{character.name}</b>
           <div className="mp-hero-meta">
@@ -73,6 +80,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
               onClick={() => void play.start()}
             />
           )}
+        </div>
         </div>
       </div>
       <div className="mp-line" role="status">
@@ -109,26 +117,31 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
       {play.saveFailing && play.save?.error && <div className="cloud-bar-err">{cloudErrorText(play.save.error, t)}</div>}
       {play.note && play.phase === "idle" && <div className="cloud-bar-note">{play.note}</div>}
       {characters && mine.length > 1 && <CharacterPlaces list={characters} game={onlineGame} current={character.id} locked={play.phase !== "idle"} onChoose={onChoose} onNew={onNew} onChanged={onChanged} />}
-      <OnlineMatches matches={myMatches?.matches ?? []} limit={3} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
+      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
       </div>
       <div className="mp-col">
-        <Card title={t("multi.home.friends")} side={incomingCount > 0
+        <Card title={<>{t("online.social.friendsTitle")} {friendList.length > 0 && <Tag tone={friendList[0].online ? "ok" : "neutral"}>{t("multi.club.online", { count: friendList.filter((f) => f.online).length })}</Tag>}</>} side={incomingCount > 0
           ? <Sk size="sm" on icon="ball" onClick={() => onSection("friends")}>{t("multi.play.requests", { count: incomingCount })}</Sk>
           : <Sk size="sm" onClick={() => onSection("friends")}>{t("multi.home.seeAll")}</Sk>}>
-          {friendsOnline.length ? (
-            <div className="items">{friendsOnline.map((f) => (
-              <div key={f.id} className="item is-ok"><div className="item-tx item-line">
+          {friendList.length ? (
+            <div className="items">{friendList.slice(0, HOME_ROWS).map((f) => (
+              <div key={f.id} className={`item${f.online ? " is-ok" : ""}`}><Face cartridge={character.cartridge} name={f.name} look={f.look} avatar={f.avatar} /><div className="item-tx item-line">
                 <b>{f.name}</b>
-                <small>{f.mapId !== null && f.mapId === character.mapId ? t("multi.home.samePlace") : f.channelId !== null ? t("online.social.channelBadge", { channel: f.channelId }) : t("online.social.statusOnline")}</small>
+                <small>{!f.online ? t("online.social.statusOffline") : f.mapId !== null && f.mapId === character.mapId ? t("multi.home.samePlace") : f.channelId !== null ? t("online.social.channelBadge", { channel: f.channelId }) : t("online.social.statusOnline")}</small>
               </div></div>
             ))}</div>
-          ) : <p className="cloud-muted">{t(friends?.friends.length ? "multi.home.noFriendOnline" : "multi.home.noFriend")}</p>}
+          ) : <p className="cloud-muted">{t("multi.home.noFriend")}</p>}
         </Card>
         <Card title={club ? <>{club.name} <Tag tone="ok">{club.tag}</Tag></> : t("online.social.clubTitle")}
           side={<Sk size="sm" onClick={() => onSection("club")}>{t(club ? "multi.home.seeAll" : "multi.home.findClub")}</Sk>}>
-          {clubOnline.length ? (
-            <div className="items">{clubOnline.map((m) => <div key={m.characterId} className="item is-ok"><div className="item-tx item-line"><b>{m.name}</b></div></div>)}</div>
-          ) : <p className="cloud-muted">{t(club ? "multi.home.noClubOnline" : "multi.home.noClub")}</p>}
+          {clubList.length ? (
+            <div className="items">{clubList.slice(0, HOME_ROWS).map((m) => (
+              <div key={m.characterId} className={`item${m.online ? " is-ok" : ""}`}><Face cartridge={character.cartridge} name={m.name} look={m.look} avatar={m.avatar} /><div className="item-tx item-line">
+                <b>{m.name}</b>
+                <small>{t(m.online ? "online.social.statusOnline" : "online.social.statusOffline")}</small>
+              </div></div>
+            ))}</div>
+          ) : <p className="cloud-muted">{club ? t("online.social.clubMembersCount", { count: club.members.length }) : t("multi.home.noClub")}</p>}
         </Card>
       </div>
     </div>

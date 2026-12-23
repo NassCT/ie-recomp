@@ -9,7 +9,11 @@
 //! (+0x4A), the body type (+0x54) and the outfit (+0x50); the outfit's 12-byte entry of
 //! `data_iz/logic/wearset.dat` gives the body sprite (+4, key `type * 10000 + body * 100 + 50`) and
 //! its palette (+6). Sprites are in `data_iz/spr/char/pch` (heads) and `pcb` (bodies), palettes in
-//! `pph` and `ppb` (`.pkh` index, `.pkb` data).
+//! `pph` and `ppb` (`.pkh` index, `.pkb` data). IE1 and IE2 cartridges hold the same packs.
+//!
+//! A character that keeps the look of one of the game's characters is shown with that character's
+//! portrait ([`faces`]): the record's face (+0x44) in `data_iz/face2d/fac`, key `face * 100`, a
+//! 64x64 picture that brings its own palette.
 
 use std::collections::BTreeMap;
 use std::io::{Read, Seek};
@@ -684,6 +688,63 @@ impl Files {
     }
 }
 
+// --- The portraits of the looks -----------------------------------------------------------------
+
+/// The portrait of a look of the server's list, as the game's menus show it.
+#[derive(Debug, Clone, Serialize)]
+pub struct LookFace {
+    pub look: u16,
+    pub picture: String,
+}
+
+const FACE: usize = 64;
+
+/// A portrait (`data_iz/face2d/fac`) as 64x64 RGBA: +0x04 palette (16 colours, the first one
+/// transparent), +0x0C tile order (0..63), +0x14 pixels in 8x8 tiles of 4 bits. `None` for another shape of file.
+fn portrait(d: &[u8]) -> Option<Vec<u8>> {
+    let (pal, px, size) = (rd32(d, 0x04) as usize, rd32(d, 0x14) as usize, rd32(d, 0x18) as usize);
+    if rd32(d, 0) != 4 || size != FACE * FACE / 2 || pal.checked_add(32)? > d.len() || px.checked_add(size)? > d.len() {
+        return None;
+    }
+    let mut rgba = vec![0u8; FACE * FACE * 4];
+    for i in 0..FACE * FACE {
+        let (tile, in_tile) = (i / 64, i % 64);
+        let (x, y) = (tile % 8 * 8 + in_tile % 8, tile / 8 * 8 + in_tile / 8);
+        let b = d[px + i / 2];
+        let c = usize::from(if i & 1 == 1 { b >> 4 } else { b & 15 });
+        if c != 0 {
+            let col = rd16(d, pal + 2 * c);
+            rgba[(y * FACE + x) * 4..][..4].copy_from_slice(&[expand5(col), expand5(col >> 5), expand5(col >> 10), 255]);
+        }
+    }
+    Some(rgba)
+}
+
+/// The portrait of each look of the list, read from the player's cartridge `rom`; empty without a
+/// readable cartridge (the interface then shows the first letter of the name).
+pub fn faces(rom: &Path) -> Vec<LookFace> {
+    let picture = |p: &[u8]| crate::art::png(FACE, FACE, p, 4, 2).ok().map(data_url);
+    portraits(rom).into_iter().filter_map(|(look, p)| Some(LookFace { look, picture: picture(&p)? })).collect()
+}
+
+/// The portraits as pixels, by look.
+fn portraits(rom: &Path) -> Vec<(u16, Vec<u8>)> {
+    let read = || -> Option<(Pack, Vec<u8>)> {
+        let mut nds = NdsFile::open(rom).ok()?;
+        let pkh = nds.read_file("data_iz/face2d/fac.pkh").ok()??;
+        let pkb = nds.read_file("data_iz/face2d/fac.pkb").ok()??;
+        let unitbase = nds.read_lang_file("data_iz/logic", "unitbase.dat").ok()??;
+        Some((Pack::parse(&pkh, pkb, false)?, unitbase))
+    };
+    let Some((pack, unitbase)) = read() else { return Vec::new() };
+    let face = |look: u16| -> Option<(u16, Vec<u8>)> {
+        let rec = unitbase.chunks_exact(0x60).find(|r| rd16(r, 0x42) & 0xFFF == look)?;
+        let &(off, size) = pack.entries.get(&(u32::from(rd16(rec, 0x44)) * 100))?;
+        Some((look, portrait(&crate::art::lz10(&pack.data[off..off + size])?)?))
+    };
+    LOOKS.iter().filter_map(|&l| face(l)).collect()
+}
+
 /// The last cartridge read (the editor asks many times for the same one).
 static CACHE: Mutex<Option<(PathBuf, Arc<Files>)>> = Mutex::new(None);
 
@@ -767,6 +828,25 @@ mod tests {
     }
 
     #[test]
+    fn a_portrait_is_drawn_from_its_tiles_and_its_own_palette() {
+        let mut d = vec![0u8; 0x60 + 0x800];
+        for (at, v) in [(0, 4u32), (0x04, 0x40), (0x14, 0x60), (0x18, 0x800)] {
+            d[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        d[0x40 + 2] = 31; // colour 1: red
+        d[0x60] = 0x10; // tile 0, pixel (1, 0)
+        d[0x60 + 32 * 9 + 4] = 0x01; // tile 9 (second row, second column), pixel (0, 1)
+        let p = portrait(&d).expect("a portrait");
+        let at = |x: usize, y: usize| p[(y * 64 + x) * 4..][..4].to_vec();
+        assert_eq!((at(0, 0), at(1, 0), at(8, 9)), (vec![0; 4], vec![255, 0, 0, 255], vec![255, 0, 0, 255]));
+        assert_eq!(p.chunks_exact(4).filter(|c| c[3] != 0).count(), 2);
+        // Cut short, or of another size: nothing is drawn.
+        assert!(portrait(&d[..0x100]).is_none());
+        d[0x18] = 1;
+        assert!(portrait(&d).is_none());
+    }
+
+    #[test]
     fn packs_and_names() {
         let mut h = vec![0u8; 0x30 + 8];
         h[..16].copy_from_slice(b"PackNum 20080626");
@@ -802,5 +882,10 @@ mod tests {
         assert_eq!(p.standing.len(), 8);
         assert!(!p.walking.is_empty());
         assert_eq!(p.colours.hair, Some(0x7C1F));
+        let f = faces(Path::new(&rom));
+        assert_eq!(f.iter().map(|f| f.look).collect::<Vec<_>>(), LOOKS, "every look has its portrait");
+        assert!(f.iter().all(|a| f.iter().filter(|b| b.picture == a.picture).count() == 1), "no two looks share a portrait");
+        // The right palette: every face has bright skin or hair, with green and blue in it.
+        assert!(portraits(Path::new(&rom)).iter().all(|(_, p)| p.chunks_exact(4).any(|c| c[0] > 180 && c[1] > 120 && c[2] > 60)));
     }
 }

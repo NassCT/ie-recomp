@@ -2139,7 +2139,6 @@
     },
     "look": {
       "title": "Aussehen",
-      "change": "Aussehen ändern",
       "save": "Speichern",
       "cancel": "Abbrechen",
       "saved": "Aussehen gespeichert. Andere Spieler sehen es ab deiner nächsten Verbindung.",
@@ -2291,14 +2290,11 @@
       "playing": "Im Spiel",
       "queued": "Server voll: Du bist Nummer {{position}} von {{total}} in der Warteschlange. Das Spiel startet von selbst.",
       "savedAt": "Gespeichert: {{when}}",
-      "friends": "Freunde online",
       "seeAll": "Alle anzeigen",
       "samePlace": "Am selben Ort wie du",
-      "noFriendOnline": "Gerade ist keiner deiner Freunde online.",
       "noFriend": "Füge Spieler hinzu, die du triffst: Klicke im Spiel auf einen Spieler, um zu sehen, was du tun kannst.",
       "findClub": "Club finden",
       "noClub": "Ein Club vereint Spieler unter einem Namen, mit eigenem Chat.",
-      "noClubOnline": "Gerade ist kein anderes Mitglied online.",
       "open": "Server offen",
       "ownCartridge": "Zu {{cartridge}} wechseln"
     },

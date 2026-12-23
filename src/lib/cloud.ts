@@ -486,6 +486,9 @@ export interface OnlineMatchHistoryEntry {
   eloDelta: number;
   createdAt: string;
   finishedAt: string | null;
+  /** How the character looks to the others; absent from older servers. */
+  opponentLook?: number | null;
+  opponentAvatar?: OnlineAvatar | null;
 }
 
 export interface OnlineMyMatches {
@@ -568,6 +571,9 @@ export interface OnlineFriend {
   mapId: number | null;
   channelId: number | null;
   since: string;
+  /** How the character looks to the others; absent from older servers. */
+  look?: number | null;
+  avatar?: OnlineAvatar | null;
 }
 
 export interface OnlineFriendRequest {
@@ -576,6 +582,9 @@ export interface OnlineFriendRequest {
   name: string;
   cartridge: string;
   createdAt: string;
+  /** How the character looks to the others; absent from older servers. */
+  look?: number | null;
+  avatar?: OnlineAvatar | null;
 }
 
 export interface OnlineFriends {
@@ -637,6 +646,9 @@ export interface OnlineClubMember {
   role: ClubRole | string;
   online: boolean;
   joinedAt: string | null;
+  /** How the character looks to the others; absent from older servers. */
+  look?: number | null;
+  avatar?: OnlineAvatar | null;
 }
 
 export interface OnlineClub {
@@ -1375,7 +1387,20 @@ export async function onlineCharacterMe(): Promise<OnlineCharacter | null> {
   return invoke<OnlineCharacter | null>("online_character_me");
 }
 
-/** The avatar editor's choices, drawn from the player's prepared European IE1 cartridge; null
+/** The portrait of a look, a picture drawn from the player's cartridge. */
+export interface LookFace {
+  look: number;
+  picture: string;
+}
+
+/** The portraits of the looks, drawn from the player's prepared cartridge (`cartridge` first, else
+ *  another European IE1 or IE2); empty without one. */
+export async function lookFaces(cartridge: string): Promise<LookFace[]> {
+  if (!inTauri) return [];
+  return invoke<LookFace[]>("look_faces", { cartridge });
+}
+
+/** The avatar editor's choices, drawn from the player's prepared European cartridge; null
  *  without one (the editor shows a silhouette). */
 export async function avatarCatalog(cartridge: string): Promise<AvatarCatalog | null> {
   if (!inTauri) return null;

@@ -122,12 +122,6 @@ function AvatarStage({ preview, onTurn }: { preview: AvatarPreview | null | unde
   );
 }
 
-/** The character as others see it: the avatar when there is one, else a silhouette. */
-export function AvatarBadge({ cartridge, avatar }: { cartridge: string; avatar: OnlineAvatar | null | undefined }) {
-  const preview = useAvatarPreview(cartridge, avatar ?? null, Boolean(avatar));
-  return <AvatarStage preview={preview} onTurn={Boolean(avatar)} />;
-}
-
 /** The editor. `value`: the saved avatar (null: none yet, it starts from the look's character). */
 export function AvatarEditor({ cartridge, look, value, busy, onSave, onRemove, onCancel }: {
   cartridge: string;

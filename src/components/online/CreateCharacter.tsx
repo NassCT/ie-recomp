@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "../ui";
-import { LookPicker } from "./OnlineLook";
+import { Face } from "./OnlineFace";
+import { LookPicker, looksOf } from "./OnlineLook";
 import type { Game } from "../../data/types";
 import { DEFAULT_LOOK, onlineCreateCharacter, type OnlineCharacter } from "../../lib/cloud";
 import { Said } from "../account/parts";
@@ -14,7 +15,11 @@ export function CreateCharacter({ game, looks, oneLook, slot = 1, onCreated, onC
   const req = useRequest();
   const [name, setName] = useState("");
   const [team, setTeam] = useState("");
-  const [look, setLook] = useState<number>(DEFAULT_LOOK);
+  // A face from the start, not the same for everyone; another one is a click away.
+  const [look, setLook] = useState<number>(() => {
+    const list = oneLook ? [DEFAULT_LOOK] : looksOf(looks);
+    return list[Math.floor(Math.random() * list.length)] ?? DEFAULT_LOOK;
+  });
   // Esc (B) leaves a text field first, then the form.
   usePageKeys({ back: () => { if (!onCancel || document.activeElement instanceof HTMLInputElement) return false; onCancel(); return true; } });
   const submit = (e: FormEvent) => {
@@ -25,6 +30,8 @@ export function CreateCharacter({ game, looks, oneLook, slot = 1, onCreated, onC
     <form className="card mp-create" onSubmit={(e) => void submit(e)}>
       <h2>{t("online.createCharacterTitle")}</h2>
       <p>{t("online.createCharacterDesc")}</p>
+      <div className="mp-create-who">
+      <Face size="lg" cartridge={game.id} name={name} look={look} />
       <div className="cloud-form-row">
         <label className="cloud-field-label">
           <span>{t("online.characterName")}</span>
@@ -35,10 +42,11 @@ export function CreateCharacter({ game, looks, oneLook, slot = 1, onCreated, onC
           <input className="field sm" required maxLength={24} value={team} onChange={(e) => setTeam(e.target.value)} />
         </label>
       </div>
+      </div>
       {!oneLook && (
         <div className="mp-look">
           <span className="cloud-field-label"><span>{t("online.look.title")}</span></span>
-          <LookPicker value={look} looks={looks} disabled={req.busy} onPick={setLook} />
+          <LookPicker cartridge={game.id} value={look} looks={looks} disabled={req.busy} onPick={setLook} />
           <p className="cloud-muted">{t("online.look.hint")}</p>
         </div>
       )}

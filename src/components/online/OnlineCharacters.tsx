@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { Icon } from "../../icons/Icon";
-import { AvatarBadge } from "./OnlineAvatar";
+import { Face } from "./OnlineFace";
 import { formatDate, formatRelativeDate, playTime } from "../../lib/format";
 import { onlineDeleteCharacter, onlineRestoreCharacter, type OnlineCharacter, type OnlineCharacters, type OnlineCharacterSlot, type OnlineGame } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
@@ -18,11 +18,6 @@ export function freeSlot(list: OnlineCharacters | null, game: OnlineGame): numbe
   const taken = new Set(charactersOf(list, game).map((c) => c.slot));
   for (let s = 1; s <= (list?.maxPerGame ?? 1); s++) if (!taken.has(s)) return s;
   return null;
-}
-
-/** A character's picture: the made-to-measure one, else a jersey. */
-export function CharacterPicture({ cartridge, avatar }: Pick<OnlineCharacter, "cartridge" | "avatar">) {
-  return avatar ? <AvatarBadge cartridge={cartridge} avatar={avatar} /> : <span className="mp-face"><Icon name="jersey" /></span>;
 }
 
 /** Where a character is in its adventure: « Chapter 4 · Level 23 · 11 h 42 ». */
@@ -64,8 +59,7 @@ export function CharacterPlaces({ list, game, current, locked, onChoose, onNew, 
         ) : (
           <button key={c.id} type="button" className={`mp-place${c.id === current ? " on" : ""}`} aria-pressed={c.id === current}
             disabled={locked && c.id !== current} onClick={() => { if (c.id !== current) onChoose(c.id); }}>
-            <b>{c.name}</b>
-            <span>{c.teamName}</span>
+            <span className="mp-place-who"><Face cartridge={c.cartridge} name={c.name} look={c.look} avatar={c.avatar} /><span><b>{c.name}</b>{c.teamName}</span></span>
             <small>{progress(c.save)}</small>
             <small>{c.connected ? t("multi.characters.inGame") : c.lastPlayedAt ? t("multi.characters.played", { when: formatRelativeDate(c.lastPlayedAt, t, i18n.language) }) : t("multi.characters.neverPlayed")}</small>
           </button>
