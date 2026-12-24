@@ -1167,6 +1167,7 @@
     "learnt": "Nivel {{level}}",
     "notByLevel": "No por nivel",
     "playerHere": "Busca a este jugador con la búsqueda de jugadores del juego y luego ven aquí.",
+    "playerRelations": "Desbloquea a este jugador con la red de contactos del juego y luego ven aquí.",
     "playerOneOf": "Busca a este jugador con la búsqueda de jugadores del juego y luego ven aquí: está en uno de estos puntos.",
     "playerNowhere": "La búsqueda de jugadores del juego no da ningún lugar para este jugador. Puede unirse de otra forma, por ejemplo en la historia.",
     "inChests": "En cofres",

@@ -179,6 +179,10 @@ export function Wiki({ game }: { game: Game }) {
   const playerDetail = () => {
     if (!player) return null;
     const places = [...new Set(player.spots.map((s) => s.place))];
+    // A level without points: IE3's Connection System, whose price is not known, not the player search.
+    const hint = places.length === 0 ? "wiki.playerNowhere"
+      : player.search?.[1] === 0 ? "wiki.playerRelations"
+      : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
     return (
       <>
         <div className={places.some((id) => index.places.get(id)?.map) ? "wk-place" : undefined}>
@@ -198,7 +202,7 @@ export function Wiki({ game }: { game: Game }) {
               {player.search && <><span>{t("editor.recruitLevel")}</span><b>{player.search[0]}</b></>}
               {player.search && player.search[1] > 0 && <><span>{t("editor.recruitCost")}</span><b>{player.search[1]}</b></>}
             </div>
-            <div className="ed-note">{t(player.spots.length === 0 ? "wiki.playerNowhere" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere")}</div>
+            <div className="ed-note">{t(hint)}</div>
             {player.techniques.length > 0 && <>
               <div className="ed-sub">{t("editor.moves")}</div>
               <div className="wk-moves">{player.techniques.map(([id, level], i) => <div key={i}><b>{index.techniques.get(id) ?? `#${id}`}</b><small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></div>)}</div>

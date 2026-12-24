@@ -1167,6 +1167,7 @@
     "learnt": "Livello {{level}}",
     "notByLevel": "Non per livello",
     "playerHere": "Cerca questo giocatore con la ricerca giocatori del gioco, poi vieni qui.",
+    "playerRelations": "Sblocca questo giocatore con la rete di conoscenze del gioco, poi vieni qui.",
     "playerOneOf": "Cerca questo giocatore con la ricerca giocatori del gioco, poi vieni qui: è in uno di questi punti.",
     "playerNowhere": "La ricerca giocatori del gioco non dà nessun luogo per questo giocatore. Può unirsi in un altro modo, per esempio nella storia.",
     "inChests": "Nei forzieri",

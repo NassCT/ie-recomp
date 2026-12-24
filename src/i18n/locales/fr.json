@@ -1167,6 +1167,7 @@
     "learnt": "Niveau {{level}}",
     "notByLevel": "Pas par niveau",
     "playerHere": "Cherche ce joueur avec la recherche de joueurs du jeu, puis viens ici.",
+    "playerRelations": "Débloque ce joueur avec le système de relations du jeu, puis viens ici.",
     "playerOneOf": "Cherche ce joueur avec la recherche de joueurs du jeu, puis viens ici : il est à l'un de ces endroits.",
     "playerNowhere": "La recherche de joueurs du jeu ne donne aucun lieu pour ce joueur. Il peut rejoindre l'équipe autrement, par exemple dans l'histoire.",
     "inChests": "Dans les coffres",

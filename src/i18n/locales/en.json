@@ -1167,6 +1167,7 @@
     "learnt": "Level {{level}}",
     "notByLevel": "Not by level",
     "playerHere": "Look for this player with the game's player search, then come here.",
+    "playerRelations": "Unlock this player in the game's Connection System, then come here.",
     "playerOneOf": "Look for this player with the game's player search, then come here: they are at one of these spots.",
     "playerNowhere": "The game's player search gives no place for this player. They may join another way, through the story for example.",
     "inChests": "In chests",

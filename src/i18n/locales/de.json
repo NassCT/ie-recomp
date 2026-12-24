@@ -1167,6 +1167,7 @@
     "learnt": "Level {{level}}",
     "notByLevel": "Nicht per Level",
     "playerHere": "Suche diesen Spieler mit der Spielersuche des Spiels und komm dann hierher.",
+    "playerRelations": "Schalte diesen Spieler mit der „Suche über Bekannte“ des Spiels frei und komm dann hierher.",
     "playerOneOf": "Suche diesen Spieler mit der Spielersuche des Spiels und komm dann hierher: Er ist an einer dieser Stellen.",
     "playerNowhere": "Die Spielersuche des Spiels nennt keinen Ort für diesen Spieler. Er kann auf anderem Weg dazukommen, zum Beispiel in der Geschichte.",
     "inChests": "In Truhen",
