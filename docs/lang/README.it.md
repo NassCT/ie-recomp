@@ -281,7 +281,7 @@ Il gioco DS (e, nella prossima versione, *Inazuma Eleven 3* europeo per 3DS) è 
 
 ## Lingue
 
-Il launcher, il menu pausa del gioco, la documentazione e il sito web sono disponibili in **6 lingue complete**: **inglese**, **francese**, **italiano**, **giapponese**, **spagnolo** e **tedesco**. Il launcher si avvia in inglese per impostazione predefinita, e Impostazioni › Lingua la cambia (anche nel menu pausa del gioco). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le correzioni di chi parla queste lingue sono benvenute, e chiunque può [aggiungere una lingua](../adding-a-language.md) (in inglese) senza programmare.
+Il launcher, il menu pausa del gioco, la documentazione e il sito web sono disponibili in **6 lingue complete**: **inglese**, **francese**, **italiano**, **giapponese**, **spagnolo** e **tedesco**. La prima volta, il launcher si apre nella lingua del tuo PC se è in questo elenco, altrimenti in inglese; Impostazioni › Lingua la cambia (anche nel menu pausa del gioco). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le correzioni di chi parla queste lingue sono benvenute, e chiunque può [aggiungere una lingua](../adding-a-language.md) (in inglese) senza programmare.
 
 **Lingue della comunità** (solo il launcher; un testo non ancora tradotto appare in inglese): **polacco** di [KeRio435](https://github.com/KeRio435) e **portoghese brasiliano** di [Alonsojrr14](https://github.com/Alonsojrr14).
 
