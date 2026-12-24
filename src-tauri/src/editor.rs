@@ -1977,8 +1977,9 @@ pub(crate) mod tests {
             return;
         };
         let t = Tables::from_nds(&mut nds).unwrap();
-        let lightning = t.techniques().into_iter().find(|x| x.name == "Eclair pulvérisant").unwrap();
-        assert_eq!((lightning.power, lightning.tp), (99, 62));
+        // Two techniques have this name; the second has a 51 in the byte after its power.
+        let lightning: Vec<_> = t.techniques().into_iter().filter(|x| x.name == "Eclair pulvérisant").map(|x| (x.power, x.tp)).collect();
+        assert_eq!(lightning, [(91, 46), (99, 62)]);
         if t.layout == Layout::Ie1 {
             return real_ie1(&t);
         }
