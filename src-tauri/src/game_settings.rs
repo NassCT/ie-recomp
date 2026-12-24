@@ -532,7 +532,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
         let kept: BTreeMap<String, String>;
         let to_apply = if !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
-            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter").map(|(id, value)| (id.clone(), value.clone())).collect();
+            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter" && *id != "video.hd_textures").map(|(id, value)| (id.clone(), value.clone())).collect();
             &kept
         } else {
             to_apply
@@ -810,10 +810,11 @@ mod tests {
             let text = std::fs::read_to_string(ini_of(&root, v)).unwrap();
             std::fs::write(ini_of(&root, v), ini_set(&text, "video", "filter", "redrawn")).unwrap();
         }
-        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\n[audio]\nvolume = 20\n").unwrap();
+        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\nhd_textures = false\n[audio]\nvolume = 20\n").unwrap();
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
             assert_eq!(get(v, "video", "filter").as_deref(), Some("redrawn"));
+            assert_eq!(get(v, "video", "hd_textures"), None, "the game reads its own Redrawn");
             assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
         }
         write_for(&root, ogre, &one("video.filter", "lcd")).unwrap();
