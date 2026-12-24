@@ -73,6 +73,9 @@ const SETTINGS: &[Setting] = &[
     // (up to 8); the default stays 2.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
     Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
+    // The game's pictures redrawn and the font of its text: chosen in the pause menu, common to every game.
+    Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "game_hd", "sharp"]), default: "sharp" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
@@ -145,7 +148,8 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the screen filter, the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the screen filter, HD textures, the game's font,
+/// the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -162,6 +166,8 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.filter"
+                | "video.hd_textures"
+                | "video.text_font"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -525,7 +531,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
         let kept: BTreeMap<String, String>;
-        let to_apply = if current.is_3ds() && !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
+        let to_apply = if !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
             kept = to_apply.iter().filter(|(id, _)| *id != "video.filter").map(|(id, value)| (id.clone(), value.clone())).collect();
             &kept
         } else {
@@ -539,7 +545,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     Ok(())
 }
 
-/// Whether a value that comes from a 3DS game leaves `text`'s own: a DS file from before `hd_textures`
+/// Whether a value that comes from another game leaves `text`'s own: a DS file from before `hd_textures`
 /// still says `filter = redrawn`, which the game moves over when it next starts.
 pub fn keeps_redrawn(text: &str, id: &str, value: &str) -> bool {
     id == "video.filter" && value == "nearest" && ini_get(text, "video", "filter").is_some_and(|v| v.eq_ignore_ascii_case("redrawn"))
@@ -708,11 +714,11 @@ mod tests {
         assert_eq!(got["video.fps_cap"], "60");
         assert_eq!(got["video.second_window"], "false");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 18 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 18 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
