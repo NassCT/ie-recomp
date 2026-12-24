@@ -263,9 +263,6 @@ export default function App() {
   };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
-  // Inazuma Eleven 3 without its kit: "Coming soon" until that kit is published (cartridges.ts).
-  const kit3dsOut = kit3dsPublished(upd.status);
-  const listed = useMemo(() => (kit3dsOut ? games.map((g) => (isComingSoon(g) ? { ...g, kitPublished: true } : g)) : games), [games, kit3dsOut]);
   const updateAll = () => upd.runAll(() => { onRefresh(); void upd.refresh(true); });
   // What's new opened before any check (the automatic check may be off): it checks now.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -277,6 +274,10 @@ export default function App() {
   // Inazuma Eleven 3 without its kit: is the 3DS kit published? Asked when that page shows; its
   // download is offered, never started on its own (updates.rs, update_kit_3ds).
   const [kit3ds, setKit3ds] = useState<Kit3dsStatus | null>(null);
+  // Without its kit, "Coming soon" in the game list until that kit is published (cartridges.ts); a
+  // portable copy only learns it from the game's page.
+  const kit3dsOut = kit3dsPublished(upd.status) || !!kit3ds?.offer;
+  const listed = useMemo(() => (kit3dsOut ? games.map((g) => (isComingSoon(g) ? { ...g, kitPublished: true } : g)) : games), [games, kit3dsOut]);
   const k3Page = ready === "noGameKit" && isComingSoon(game);
   useEffect(() => {
     if (!k3Page) return;

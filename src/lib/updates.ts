@@ -180,16 +180,25 @@ export function useUpdates() {
   const runAll = useCallback(async (onKit?: () => void) => {
     const s = status;
     if (!s || !canSelfUpdate(s)) return;
+    // The game is prepared again (`onKit`) once nothing else is being updated: started between two
+    // updates, the preparation and the next update would refuse each other.
+    let kits = false;
+    const install = async (target: Target) => {
+      if (await run(target)) return true;
+      if (kits) onKit?.();
+      return false;
+    };
     if (newer(s.kit)) {
-      if (!(await run("kit"))) return;
-      onKit?.();
+      if (!(await install("kit"))) return;
+      kits = true;
     }
     if (kit3dsUpdate(s)) {
-      if (!(await run("kit3ds"))) return;
-      onKit?.();
+      if (!(await install("kit3ds"))) return;
+      kits = true;
     }
-    if (newer(s.launcher)) await run("launcher");
-    else await refresh(true);
+    if (newer(s.launcher)) { await install("launcher"); return; }
+    if (kits) onKit?.();
+    await refresh(true);
   }, [status, run, refresh]);
 
   const available = availableUpdate(status);
