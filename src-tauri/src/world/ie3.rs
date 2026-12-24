@@ -21,7 +21,7 @@ const PLAYERS: u32 = 33_000_000;
 /// The second argument of a counter that opens the shop 0.
 const SHOPS: i32 = 400;
 
-const SHOP: usize = 64; // shop.dat: 32 items
+const SHOP: usize = 70; // shop.dat: 35 items (64 bytes and 32 items on DS)
 const AREA_LINE: usize = 44; // BinderData_AREA.dat: group, number, name (32 bytes)…
 
 // What a damaged cartridge can make the reading take, far above what the game has.
@@ -275,9 +275,10 @@ mod tests {
             unitbase[n * 104..n * 104 + name.len()].copy_from_slice(name);
         }
         let items = [item(b"", &[]), item(b"Juice", &[(32, 1), (35, 45)]), item(b"Shot", &[(32, 15), (31, 72), (34, 1), (35, 64), (30, 6)]), item(b"Plan", &[(32, 18)])].concat();
-        let mut shops = vec![0u8; 3 * SHOP];
-        shops[SHOP..SHOP + 4].copy_from_slice(&u16s(&[1, 2]));
-        shops[2 * SHOP] = 1;
+        // 70 bytes a shop, as in the game: the first shop with something to sell is at 70, not at 64.
+        let mut shops = vec![0u8; 3 * 70];
+        shops[70..74].copy_from_slice(&u16s(&[1, 2]));
+        shops[138..142].copy_from_slice(&u16s(&[3, 1])); // the 35th item of the shop 1, then the first of the shop 2
         let mut areas = u16s(&[1, 3]);
         areas.extend(b"Nara");
         areas.resize(AREA_LINE, 0);
@@ -318,7 +319,7 @@ mod tests {
             assert_eq!(w.places, [street, shop], "the shop has no picture");
             assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
-            assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2] }, place: Some("mr09i01".into()) }]);
+            assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()) }]);
             assert!(picture(&mut romfs, "mr09b01").unwrap().starts_with(b"\x89PNG"));
             assert_eq!(picture(&mut romfs, "mr09b02"), None, "not a picture");
             assert_eq!(picture(&mut romfs, "../mr09b01"), None);
