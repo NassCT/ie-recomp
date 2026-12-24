@@ -25,6 +25,8 @@ const TALKS: u32 = 36_000_000;
 /// Opens the list of a shop, with `BUY` first, then the shop.
 const SHOP_LIST: u16 = 0x307E;
 const BUY: i32 = 10;
+/// The kind of an argument that is a number as it stands.
+const NUMBER: u8 = 1;
 /// The second argument of a counter that opens the shop 0.
 const SHOPS: i32 = 400;
 
@@ -126,24 +128,21 @@ fn shops_of(table: &[u8], names: &[u8]) -> Vec<Shop> {
     table.chunks_exact(SHOP).take(MOST_LINES).enumerate().map(one).filter(|s| !s.items.is_empty() && s.name != "0").collect()
 }
 
-/// The scripts of the characters a script places, once each.
+/// The scripts of the characters a script places.
 fn talks(script: &[u8]) -> Vec<u32> {
-    let mut out: Vec<u32> = Vec::new();
-    for r in records(script).0.iter().filter(|r| r.op == CHARACTER) {
-        let (Some(model @ 0..=9_999), Some(number @ 0..=99)) = (r.int(0), r.int(1)) else { continue };
-        let talk = TALKS + model as u32 * 100 + number as u32;
-        if !out.contains(&talk) {
-            out.push(talk);
-        }
-    }
-    out
+    let one = |r: &Record| match r.args[..] {
+        [(NUMBER, model @ 0..=9_999), (NUMBER, number @ 0..=99), ..] => Some(TALKS + model as u32 * 100 + number as u32),
+        _ => None,
+    };
+    records(script).0.iter().filter(|r| r.op == CHARACTER).take(MOST_SPOTS).filter_map(one).collect()
 }
 
 /// The shop a character opens.
 fn sold_by(script: &[u8]) -> Option<u16> {
-    let rows = records(script).0;
-    let list = rows.iter().find(|r| r.op == SHOP_LIST && r.int(0) == Some(BUY))?;
-    u16::try_from(list.int(1)?).ok()
+    records(script).0.iter().filter(|r| r.op == SHOP_LIST).find_map(|r| match r.args[..] {
+        [(NUMBER, BUY), (NUMBER, shop), ..] => u16::try_from(shop).ok(),
+        _ => None,
+    })
 }
 
 /// The world of an IE3 cartridge, in the language `lang` when it has it.
@@ -160,17 +159,13 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     let mut labels = Labels::new();
     let mut numbers: Vec<u32> = scripts.index.keys().copied().filter(|k| k / 10_000 == LABELS).collect();
     numbers.sort_unstable();
-    let mut merchants: HashMap<u16, String> = HashMap::new();
+    let mut placed: Vec<(u32, String)> = Vec::new(); // the map each script 3502xxxx is of
     for number in numbers {
         let Some(script) = files.numbered(&scripts, number) else { continue };
         let words = strings(&script[records(&script).1..], Header::Short);
         label(&mut labels, &script, &words, from_eu_text);
-        let Some(map) = words.iter().map(|w| w.2).filter(|s| s.ends_with(b"_mn")).find_map(map_id) else { continue };
-        let Some(placed) = files.numbered(&scripts, PLACED * 10_000 + number % 10_000) else { continue };
-        for talk in talks(&placed) {
-            let Some(shop) = files.numbered(&scripts, talk).and_then(|d| sold_by(&d)) else { continue };
-            merchants.entry(shop).or_insert_with(|| map.to_string());
-        }
+        let map = words.iter().map(|w| w.2).filter(|s| s.ends_with(b"_mn")).find_map(map_id);
+        placed.extend(map.map(|map| (PLACED * 10_000 + number % 10_000, map.to_string())));
     }
 
     let (mut maps, mut chests_of, mut shop_maps) = (BTreeMap::new(), HashMap::new(), HashMap::new());
@@ -192,9 +187,13 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     if maps.is_empty() || labels.is_empty() {
         return Err(unreadable());
     }
-    for (shop, map) in merchants {
-        if maps.contains_key(&map) {
-            shop_maps.entry(shop).or_insert(map);
+    let mut sellers: HashMap<u32, Option<u16>> = HashMap::new(); // a character can be in several maps
+    for (number, map) in placed.into_iter().filter(|(_, map)| maps.contains_key(map) && labels.contains_key(map)).take(MOST_MAPS) {
+        for talk in files.numbered(&scripts, number).map(|d| talks(&d)).unwrap_or_default() {
+            let shop = *sellers.entry(talk).or_insert_with(|| files.numbered(&scripts, talk).and_then(|d| sold_by(&d)));
+            if let Some(shop) = shop {
+                shop_maps.entry(shop).or_insert_with(|| map.clone());
+            }
         }
     }
     let pictures = files.pictures().map(|p| maps.keys().filter(|m| p.index.contains_key(&crc32fast::hash(picture_name(m).as_bytes()))).cloned().collect()).unwrap_or_default();
@@ -304,11 +303,12 @@ mod tests {
         let shop = script(&[record(1, MAP_NAME, &[(3, 0)]), area(2, 1.0), record(3, AREA_USE, &[(1, COUNTER), (1, SHOPS + 1)])], &[string(1, 5, b"mr09i01")]);
         let label = |map: &[u8], name: &[u8]| script(&[record(9, LABEL, &[(1, 1), (3, 0), (3, 0), fixed(100.0), fixed(50.0), fixed(2.0), fixed(2.0)])], &[string(9, 2, map), string(9, 3, name)]);
         let waits = script(&[record(5, CHARACTER, &[(VARIABLE, 7), (1, 0), fixed(3.0), fixed(0.0), fixed(-5.0)])], &[string(2, 0, b"mr09b01")]);
-        // Two characters of the street: a merchant (the shop 2) and one who sells nothing.
+        // Two characters of the street: a merchant (the shop 2) and one who sells what the shop 1 does, whose counter counts.
         let places = script(&[26, 27].map(|n| record(n as u16, CHARACTER, &[(1, 1732), (1, n), fixed(1.0), fixed(0.0), fixed(1.0)])), &[]);
-        let sells = script(&[record(1, SHOP_LIST, &[(1, 1)]), record(2, SHOP_LIST, &[(1, BUY), (1, 2)])], &[]);
-        let other = script(&[record(1, SHOP_LIST, &[(1, 7), (1, BUY)])], &[]);
-        let eve = pack(true, &[(35_040_001, label(b"mr09b01_mn", b"Street")), (35_040_002, label(b"mr09i01_mn", b"Shop")), (33_000_007, waits), (35_020_001, places), (36_173_226, sells), (36_173_227, other)]);
+        // The merchant is also in a map the cartridge does not have, before, and in the shop, after.
+        let sells = script(&[record(1, SHOP_LIST, &[(1, 1)]), record(2, SHOP_LIST, &[(VARIABLE, BUY), (1, 1)]), record(3, SHOP_LIST, &[(1, BUY), (VARIABLE, 1)]), record(4, SHOP_LIST, &[(1, BUY), (1, 2)])], &[]);
+        let other = script(&[record(1, SHOP_LIST, &[(1, 7), (1, BUY)]), record(2, SHOP_LIST, &[(1, BUY), (1, 1)])], &[]);
+        let eve = pack(true, &[(35_040_001, label(b"mr09b01_mn", b"Street")), (35_040_002, label(b"mr09i01_mn", b"Shop")), (33_000_007, waits), (35_040_000, label(b"mr09b03_mn", b"Gone")), (35_020_000, places.clone()), (35_020_001, places.clone()), (35_020_002, places), (36_173_226, sells), (36_173_227, other)]);
         let mr = pack(false, &[(crc("mr09b01.mbld"), street), (crc("mr09i01.mbld"), shop)]);
         let mut chest = vec![0u8; OBJECT];
         (chest[0], chest[1], chest[40]) = (1, 3, 1);
