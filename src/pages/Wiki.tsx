@@ -35,7 +35,7 @@ function PlaceMap({ id, name, pins }: { id: string; name: string; pins: Pin[] })
     let alive = true;
     const known = pictures.get(id) ?? null;
     setSrc(known);
-    if (!known) worldMap(id).then((s) => { pictures.set(id, s); if (alive) setSrc(s); }).catch((e) => console.error("Could not read the map", e));
+    if (!known) worldMap(id).then((s) => { if (alive) { pictures.set(id, s); setSrc(s); } }).catch((e) => console.error("Could not read the map", e));
     return () => { alive = false; };
   }, [id]);
   // Exits are on the very edge of some maps: the pins stay whole.
@@ -44,7 +44,7 @@ function PlaceMap({ id, name, pins }: { id: string; name: string; pins: Pin[] })
     <div className="wk-map" role="group" aria-label={name}>
       {src && <img src={src} alt="" draggable={false} />}
       {pins.map((p) => p.at && (
-        <button key={p.key} type="button" className={`wk-pin wk-${p.kind}${p.on ? " on" : ""}`} title={p.title} aria-label={p.title} aria-pressed={p.on}
+        <button key={p.key} type="button" className={`wk-pin wk-${p.kind}${p.on ? " on" : ""}`} title={p.title} aria-label={p.title} aria-pressed={p.count ? p.on : undefined}
           style={{ left: spot(p.at[0]), top: spot(p.at[1]) }} onClick={p.act}>{p.count ? <b>{p.count}</b> : <Icon name={pinIcons[p.kind]} />}</button>
       ))}
     </div>
@@ -64,6 +64,8 @@ export function Wiki({ game }: { game: Game }) {
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<Partial<Record<Tab, string | number>>>({});
   const [trail, setTrail] = useState<Target[]>([]);
+  // A new object at each link followed or step back: the list then shows the record it led to.
+  const [jump, setJump] = useState<object | null>(null);
   // Many players wait at the very same point: its pin lists only them ("place@x,y").
   const [near, setNear] = useState<string | null>(null);
   const ctr = is3ds(game);
@@ -104,6 +106,7 @@ export function Wiki({ game }: { game: Game }) {
     setQuery("");
     setTab(to.tab);
     setChosen((c) => ({ ...c, [to.tab]: to.id }));
+    setJump({});
   }, [current, tab]);
   const back = () => {
     const to = trail[trail.length - 1];
@@ -112,9 +115,19 @@ export function Wiki({ game }: { game: Game }) {
     setQuery("");
     setTab(to.tab);
     setChosen((c) => ({ ...c, [to.tab]: to.id }));
+    setJump({});
     return true;
   };
   usePageKeys({ back });
+  // Only when a link was followed: a row clicked is already in sight.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const reveal = useMemo(() => jump && { index: shown.findIndex((r) => r.id === current) }, [jump]);
+  useEffect(() => {
+    if (!jump) return;
+    // The link that had the keyboard's focus is gone with its panel: the record's row takes it.
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>(".wk .ed-row.selected")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [jump]);
 
   if (ctr || error != null) return (
     <>
@@ -224,14 +237,14 @@ export function Wiki({ game }: { game: Game }) {
   const title = place ? nameOf(place.id) : player?.name ?? (item && itemName(item.id)) ?? (shop && (shop.name || `#${shop.id}`));
   return (
     <>
-      <PageTitle title={t("tabs.wiki")}>{t("wiki.about")}</PageTitle>
+      <PageTitle title={t("tabs.wiki")} className="ed-ttl">{t("wiki.about")}</PageTitle>
       <div className="tools" role="tablist" aria-label={t("tabs.wiki")}>
-        {tabs.map(([k, icon]) => <Sk key={k} role="tab" size="sm" icon={icon} on={tab === k} onClick={() => { setTab(k); setQuery(""); setTrail([]); }}>{t(k === "places" ? "wiki.places" : `editor.${k}`)}</Sk>)}
+        {tabs.map(([k, icon]) => <Sk key={k} role="tab" size="sm" icon={icon} on={tab === k} onClick={() => { setTab(k); setQuery(""); setTrail([]); setJump(null); }}>{t(k === "places" ? "wiki.places" : `editor.${k}`)}</Sk>)}
       </div>
       <div className="page split ed wk">
         <div className="list ed-list">
-          <label className="ed-search"><LineIcon name="search" /><input value={query} placeholder={t("editor.search")} aria-label={t("editor.search")} onChange={(e) => setQuery(e.target.value)} /></label>
-          <VirtualList items={shown} itemHeight={ROW_HEIGHT} gap={ROW_GAP} className="ed-rows" innerClassName="ed-rows-inner" resetKey={`${tab}:${query}`}
+          <label className="ed-search"><LineIcon name="search" /><input value={query} placeholder={t("editor.search")} aria-label={t("editor.search")} onChange={(e) => { setQuery(e.target.value); setJump(null); }} /></label>
+          <VirtualList items={shown} itemHeight={ROW_HEIGHT} gap={ROW_GAP} className="ed-rows" innerClassName="ed-rows-inner" resetKey={`${tab}:${query}`} reveal={reveal}
             empty={<div className="tip">{t("editor.none")}</div>} getKey={(r) => r.id} renderItem={(r) => (
               <button className={`row ed-row${r.label ? "" : " wk-plain"}${r.id === current ? " selected" : ""}`} onClick={() => setChosen((c) => ({ ...c, [tab]: r.id }))}>
                 {r.label && <span className="ed-pos">{r.label}</span>}

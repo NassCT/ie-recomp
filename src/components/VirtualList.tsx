@@ -10,6 +10,8 @@ export interface VirtualListProps<T> {
   innerClassName?: string;
   /** Changing this key scrolls back to the top (e.g. tab switch or search change). */
   resetKey?: string | number;
+  /** A new object scrolls to this row instead (a link that leads to it); null: back to the top. */
+  reveal?: { index: number } | null;
   /** Initial fallback height (px) used before layout measurement completes. */
   fallbackHeight?: number;
   getKey: (item: T, index: number) => string | number;
@@ -30,6 +32,7 @@ export function VirtualList<T>({
   className,
   innerClassName,
   resetKey,
+  reveal,
   fallbackHeight = 480,
   getKey,
   renderItem,
@@ -59,9 +62,11 @@ export function VirtualList<T>({
 
   useEffect(() => {
     const el = containerRef.current;
-    if (el) el.scrollTop = 0;
-    setFirstRow(0);
-  }, [resetKey]);
+    // The row in the middle of the list, as far as the ends allow.
+    const top = reveal ? Math.max(0, reveal.index * stride - ((el?.clientHeight ?? 0) - itemHeight) / 2) : 0;
+    if (el) el.scrollTop = top;
+    setFirstRow(Math.floor((el?.scrollTop ?? 0) / stride));
+  }, [resetKey, reveal]);
 
   const onScroll = useCallback(
     (e: UIEvent<HTMLDivElement>) => {

@@ -16,7 +16,7 @@ use crate::editor::{self, decode, Item, Layout, Shop, Tables};
 use crate::error::fail;
 use crate::nds::NdsFile;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Seek};
 use std::path::Path;
 
@@ -44,6 +44,11 @@ const MONEY: u16 = 513;
 
 const OBJECT: usize = 56; // <map>obj.dat, after a 16-byte header
 const SEARCH: usize = 56; // usearch.dat
+
+// What a damaged cartridge can make the reading take, far above what the games have.
+const MOST_MAPS: usize = 4096;
+const MOST_LINES: usize = 16384;
+const MOST_SPOTS: usize = 1024;
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
 pub struct World {
@@ -256,31 +261,33 @@ impl<R: Read + Seek> Files<'_, R> {
         langs.into_iter().chain([""]).find_map(|lang| self.pack(&art::join_lang_path(folder, lang, name)))
     }
 
-    /// The maps' scripts.
-    fn map_scripts(&mut self) -> Vec<Vec<u8>> {
+    /// The maps, by name, from their scripts. Read one at a time: a damaged pack with many entries on
+    /// the same bytes never keeps them all in memory.
+    fn maps(&mut self) -> BTreeMap<String, RawMap> {
         match self.layout {
             Layout::Ie1 => {
                 let langs = self.nds.langs();
                 let found = langs.into_iter().chain([""]).find_map(|lang| {
                     let folder = art::join_lang_path("data_iz/script", lang, "").trim_end_matches('/').to_string();
-                    let names: Vec<String> = self.nds.names_in(&folder).into_iter().filter(|n| map_id(n.as_bytes()).is_some() && n.ends_with(".mbld")).collect();
+                    let names: BTreeSet<String> = self.nds.names_in(&folder).into_iter().filter(|n| map_id(n.as_bytes()).is_some() && n.ends_with(".mbld")).collect();
                     (!names.is_empty()).then_some((folder, names))
                 });
                 let (folder, names) = found.unwrap_or_default();
-                names.iter().filter_map(|n| self.file(&format!("{folder}/{n}"))).map(unpacked).collect()
+                names.iter().take(MOST_MAPS).filter_map(|n| self.file(&format!("{folder}/{n}"))).filter_map(|d| raw_map(&unpacked(d))).collect()
             }
-            Layout::Ie2 => self.text_pack("data_iz/script", "mr_mbld").map(|p| p.numbers().into_iter().filter_map(|k| p.get(k)).collect()).unwrap_or_default(),
+            Layout::Ie2 => self.text_pack("data_iz/script", "mr_mbld").map(|p| p.numbers().into_iter().take(MOST_MAPS).filter_map(|k| raw_map(&p.get(k)?)).collect()).unwrap_or_default(),
         }
     }
 
-    /// The things of each map: the chests are among them.
-    fn objects(&mut self) -> HashMap<String, Vec<u8>> {
+    /// The chests of each map, among its things (`chests`).
+    fn chests(&mut self, table: &[u8]) -> HashMap<String, Vec<Held>> {
         match self.layout {
             Layout::Ie1 => {
                 let names = self.nds.names_in("data_iz/script");
-                names.iter().filter(|n| n.ends_with("obj.dat")).filter_map(|n| Some((map_id(n.as_bytes())?.to_string(), self.file(&format!("data_iz/script/{n}"))?))).collect()
+                let names: BTreeSet<&String> = names.iter().filter(|n| n.ends_with("obj.dat")).collect();
+                names.into_iter().take(MOST_MAPS).filter_map(|n| Some((map_id(n.as_bytes())?.to_string(), chests(&self.file(&format!("data_iz/script/{n}"))?, table)))).collect()
             }
-            Layout::Ie2 => self.pack("data_iz/script/mrobj").map(|p| p.numbers().into_iter().filter_map(|k| Some((map_of_number(k)?, p.get(k)?))).collect()).unwrap_or_default(),
+            Layout::Ie2 => self.pack("data_iz/script/mrobj").map(|p| p.numbers().into_iter().filter_map(|k| Some((map_of_number(k)?, chests(&p.get(k)?, table)))).collect()).unwrap_or_default(),
         }
     }
 
@@ -331,9 +338,9 @@ fn translations(code: &[u8], base: u32) -> HashMap<Vec<u8>, String> {
     let holding = |value: u32| (0..code.len() / 4).map(|i| i * 4).find(|&at| word(at) == Some(value));
     let read = || {
         let first = code.windows(FIRST.len()).position(|w| w == FIRST)?;
-        let keys = holding(base + first as u32)?;
+        let keys = holding(base.checked_add(first as u32)?)?;
         let count = (0..4096).take_while(|i| word(keys + 4 * i).is_some_and(|v| v != 0)).count();
-        let numbers = offset(word(holding(base + keys as u32)?.checked_sub(4)?)?)?;
+        let numbers = offset(word(holding(base.checked_add(keys as u32)?)?.checked_sub(4)?)?)?;
         let names = keys + 4 * (count + 1);
         let pairs = (0..count).filter_map(|i| {
             let number = word(numbers + 4 * i)? as usize;
@@ -370,8 +377,13 @@ struct RawMap {
 
 fn raw_map(d: &[u8]) -> Option<(String, RawMap)> {
     let (rows, end) = records(d);
-    let names = strings(d.get(end..)?);
-    let map_at = |index: u16| names.iter().filter(|(i, ..)| *i == index).find_map(|(.., s)| map_id(s)).map(String::from);
+    let mut names: HashMap<u16, &str> = HashMap::new();
+    for (index, _, s) in strings(d.get(end..)?) {
+        if let Some(map) = map_id(s) {
+            names.entry(index).or_insert(map);
+        }
+    }
+    let map_at = |index: u16| names.get(&index).map(|m| m.to_string());
     let (mut id, mut map, mut area) = (None, RawMap::default(), None);
     for r in &rows {
         match r.op {
@@ -392,8 +404,11 @@ fn raw_map(d: &[u8]) -> Option<(String, RawMap)> {
     id.map(|id| (id, map))
 }
 
-/// The chests of a map that hold something: (number in the map, in `treasurebox.dat`, item, count).
-fn chests(objects: &[u8], table: &[u8]) -> Vec<(i32, u32, u16, u16)> {
+/// A chest that holds something: (number in the map, in `treasurebox.dat`, item, count).
+type Held = (i32, u32, u16, u16);
+
+/// The chests of a map that hold something.
+fn chests(objects: &[u8], table: &[u8]) -> Vec<Held> {
     let count = u32_at(objects, 0).unwrap_or(0) as usize;
     let all = objects.get(16..).unwrap_or_default().chunks_exact(OBJECT).take(count);
     all.filter(|o| o[1] == 3)
@@ -431,7 +446,7 @@ fn labels(scripts: &Pack, texts: &Pack, layout: Layout, names: &HashMap<Vec<u8>,
 fn spots(script: &[u8], text: &[u8]) -> Vec<(String, [f32; 2])> {
     let maps: Vec<(u16, &str)> = strings(script_text(text)).into_iter().filter(|(.., s)| s.len() == 7).filter_map(|(i, _, s)| Some((i, map_id(s)?))).collect();
     let mut out: Vec<(String, [f32; 2])> = Vec::new();
-    for r in records(script).0.iter().filter(|r| r.op == CHARACTER && r.args.first().is_some_and(|a| a.0 == VARIABLE)) {
+    for r in records(script).0.iter().filter(|r| r.op == CHARACTER && r.args.first().is_some_and(|a| a.0 == VARIABLE)).take(MOST_SPOTS) {
         // The map is the last one named before.
         let Some((map, at)) = maps.iter().rfind(|(i, _)| *i < r.index).zip(r.point(2)).map(|((_, m), at)| (m.to_string(), at)) else { continue };
         if !out.contains(&(map.clone(), at)) {
@@ -487,13 +502,13 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let (Some(scripts), Some(texts)) = (files.scripts(), files.text_pack("data_iz/script", "evet")) else {
         return Err(fail("world.unreadable").into());
     };
-    let maps: BTreeMap<String, RawMap> = files.map_scripts().iter().filter_map(|d| raw_map(d)).collect();
+    let maps: BTreeMap<String, RawMap> = files.maps();
     let labels = labels(&scripts, &texts, layout, &names);
     if maps.is_empty() || labels.is_empty() {
         return Err(fail("world.unreadable").into());
     }
-    let objects = files.objects();
     let table = files.file("data_iz/script/treasurebox.dat").unwrap_or_default();
+    let mut chests = files.chests(&table);
     let pictures = files.pictured(maps.keys());
     let areas = files.file(&format!("{}/binderdata_area.dat", tables.logic_dir())).unwrap_or_default();
     let region = |map: &str| match (layout, region_of(map)) {
@@ -506,7 +521,8 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let mut players: Vec<Scouted> = Vec::new();
     let mut raw_spots: Vec<Vec<(String, [f32; 2])>> = Vec::new();
     let mut seen: HashMap<u16, usize> = HashMap::new();
-    for r in tables.usearch.chunks_exact(SEARCH) {
+    let mut read_scripts: HashMap<u32, Vec<(String, [f32; 2])>> = HashMap::new();
+    for r in tables.usearch.chunks_exact(SEARCH).take(MOST_LINES) {
         let uid = u16_at(r, 0x2A).unwrap_or(0);
         let name = decode(&r[16..40]);
         if uid == 0 || name.is_empty() {
@@ -530,11 +546,10 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         });
         let number = u32_at(r, 0x34).unwrap_or(0);
         if number != 0 {
-            if let (Some(script), Some(text)) = (scripts.get(number), texts.get(number)) {
-                for s in spots(&script, &text) {
-                    if !raw_spots[n].contains(&s) {
-                        raw_spots[n].push(s);
-                    }
+            let found = read_scripts.entry(number).or_insert_with(|| scripts.get(number).zip(texts.get(number)).map(|(script, text)| spots(&script, &text)).unwrap_or_default());
+            for s in found {
+                if !raw_spots[n].contains(s) {
+                    raw_spots[n].push(s.clone());
                 }
             }
         }
@@ -547,7 +562,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let reached: HashSet<&String> = maps.iter().filter(|(id, _)| labels.contains_key(*id)).flat_map(|(_, m)| m.exits.iter().map(|(to, _)| to)).collect();
     let mut places: Vec<Place> = Vec::new();
     for (id, map) in &maps {
-        let held = objects.get(id).map(|d| chests(d, &table)).unwrap_or_default();
+        let held = chests.remove(id).unwrap_or_default();
         let label = labels.get(id);
         // A map the game never names is shown only for what it holds, when a known place leads to it.
         if label.is_none() && (held.is_empty() || !reached.contains(id)) {
@@ -598,18 +613,19 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         }
     }
     players.retain(|p| !p.spots.is_empty() || !left_over(&tables.code, &p.name));
-    // A map with nothing in it and no way in is a scene of the story.
-    let used: HashSet<String> = places.iter().flat_map(|p| p.exits.iter().map(|e| e.to.clone())).chain(players.iter().flat_map(|p| p.spots.iter().map(|s| s.place.clone()))).collect();
-    places.retain(|p| !p.exits.is_empty() || !p.chests.is_empty() || used.contains(&p.id));
-
     let ie1_shops = if layout == Layout::Ie1 { ie1_shop_places(&scripts, &texts) } else { HashMap::new() };
-    let shops = tables.shops().into_iter().map(|shop| {
+    let shops: Vec<Counter> = tables.shops().into_iter().map(|shop| {
         let map = ie1_shops.get(&shop.id).cloned().or_else(|| ie2_shop_place(shop.id).filter(|_| layout == Layout::Ie2));
         Counter { place: map.and_then(|m| place_of.get(&m).cloned()), shop }
-    });
+    }).collect();
+
+    // A map with nothing in it, no shop and no way in is a scene of the story.
+    let used: HashSet<String> = places.iter().flat_map(|p| p.exits.iter().map(|e| e.to.clone())).chain(players.iter().flat_map(|p| p.spots.iter().map(|s| s.place.clone()))).chain(shops.iter().filter_map(|s| s.place.clone())).collect();
+    places.retain(|p| !p.exits.is_empty() || !p.chests.is_empty() || used.contains(&p.id));
+
     Ok(World {
         game: layout.game(),
-        shops: shops.collect(),
+        shops,
         items: known_items(&tables),
         techniques: tables.techniques().into_iter().filter(|t| !t.name.is_empty()).map(|t| (t.id, t.name)).collect(),
         places,

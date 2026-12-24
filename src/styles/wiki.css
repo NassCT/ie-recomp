@@ -20,7 +20,7 @@
 .wk-player.on { width: 32px; height: 32px; z-index: 3; border-color: var(--yellow); color: var(--yellow); }
 .wk-player.on .ic { width: 18px; height: 18px; }
 .wk-player.on b { font-size: var(--t-md); }
-.wk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-1) var(--s-3); }
+.wk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--s-1) var(--s-3); }
 .wk-link { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: 5px 8px; border: 0; background: var(--lift); border-radius: var(--r-1); color: var(--soft); font: inherit; font-size: var(--t-md); text-align: left; cursor: pointer; }
 .wk-link:hover { background: var(--lift-2); color: var(--white); }
 .wk-link .ic { flex: none; width: 14px; height: 14px; color: var(--accent-icon); }
@@ -29,7 +29,7 @@
 .wk-people { display: flex; align-items: center; justify-content: space-between; }
 .wk-spot { display: flex; flex-direction: column; gap: var(--s-2); }
 .wk-side .kv { grid-template-columns: auto 1fr; }
-.wk-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-1) var(--s-3); }
+.wk-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--s-1) var(--s-3); }
 .wk-moves div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 5px 8px; background: var(--lift); border-radius: var(--r-1); font-size: var(--t-md); }
 .wk-moves b { font-weight: 400; color: var(--soft); }
 .wk-moves small { color: var(--mute); font-size: var(--t-sm); white-space: nowrap; }
