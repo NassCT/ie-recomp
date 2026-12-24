@@ -72,7 +72,7 @@ const SETTINGS: &[Setting] = &[
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
     // (up to 8); the default stays 2.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
-    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd", "redrawn"]), default: "nearest" },
+    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
@@ -539,8 +539,8 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     Ok(())
 }
 
-/// Whether a value that comes from a 3DS game leaves `text`'s own: IE3 has no Redrawn filter, reads
-/// it as Pixels and writes that back, which says nothing about the DS games.
+/// Whether a value that comes from a 3DS game leaves `text`'s own: a DS file from before `hd_textures`
+/// still says `filter = redrawn`, which the game moves over when it next starts.
 pub fn keeps_redrawn(text: &str, id: &str, value: &str) -> bool {
     id == "video.filter" && value == "nearest" && ini_get(text, "video", "filter").is_some_and(|v| v.eq_ignore_ascii_case("redrawn"))
 }
@@ -798,9 +798,12 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
-        // Redrawn is the DS games' only: IE3 writes Pixels in its place, which does not undo it. Its
-        // DS grid is a choice, and goes to every game.
-        write_for(&root, ie2, &one("video.filter", "redrawn")).unwrap();
+        // An older DS file's Redrawn stays until its game moves it over: IE3's Pixels does not undo it.
+        // The grid is a choice, and goes to every game.
+        for v in [ie1, ie2] {
+            let text = std::fs::read_to_string(ini_of(&root, v)).unwrap();
+            std::fs::write(ini_of(&root, v), ini_set(&text, "video", "filter", "redrawn")).unwrap();
+        }
         std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\n[audio]\nvolume = 20\n").unwrap();
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
@@ -955,7 +958,7 @@ mod tests {
         let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
         assert_eq!(got["video.resolution_3d"], "6");
         assert_eq!(got["video.filter"], "nearest", "unknown: the default");
-        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "redrawn");
+        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "nearest", "the games' HD textures now");
         // An older file's choices the games no longer have: read as the games read them.
         let old = read_text("[video]\nfilter = sharp\npost_aa = FXAA\nupscaler = fsr1\n");
         assert_eq!(old["video.filter"], "nearest");

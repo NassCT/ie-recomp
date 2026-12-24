@@ -31,8 +31,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const apiValue = effectiveRendererApi(g["video.api"], ctr);
   // Edge smoothing is a pass of Direct3D 12, Vulkan and Metal (Auto picks one of them).
   const gpu = hasGpuShaders(g["video.api"]);
-  // The 3DS games have no redrawn 2D: a choice shared with the DS ones shows there as Pixels, as the game reads it.
-  const filters = ctr ? ["nearest", "lcd"] : ["nearest", "lcd", "redrawn"];
+  // The font of the game's text and its HD textures are in the pause menu only, beside their preview.
+  const filters = ["nearest", "lcd"];
   const filter = filters.includes(g["video.filter"]) ? g["video.filter"] : "nearest";
   const activeScales = ctr ? scales3ds : scales;
   const resValue = ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) > 4 ? "2" : g["video.resolution_3d"];

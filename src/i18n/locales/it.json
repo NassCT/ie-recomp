@@ -709,13 +709,12 @@
     },
     "filter": {
       "name": "Filtro dello schermo",
-      "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo, Ridisegnato rifà i menu e le lettere con contorni lisci.",
+      "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo.",
       "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
       "choices": {
         "nearest": "Pixel",
         "lcd": "Griglia DS",
-        "lcd3ds": "Griglia 3DS",
-        "redrawn": "Ridisegnato"
+        "lcd3ds": "Griglia 3DS"
       }
     },
     "fpsCap": {

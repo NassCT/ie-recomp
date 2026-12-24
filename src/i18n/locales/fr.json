@@ -709,13 +709,12 @@
     },
     "filter": {
       "name": "Filtre d’écran",
-      "desc": "L’aspect des pixels de l’image : Pixels montre ceux de la DS, Grille DS ajoute les lignes de son écran, Redessiné refait les menus et les lettres avec des contours lisses.",
+      "desc": "L’aspect des pixels de l’image : Pixels montre ceux de la DS, Grille DS ajoute les lignes de son écran.",
       "desc3ds": "L’aspect des pixels de l’image : Pixels montre ceux de la 3DS, Grille 3DS ajoute les lignes de son écran.",
       "choices": {
         "nearest": "Pixels",
         "lcd": "Grille DS",
-        "lcd3ds": "Grille 3DS",
-        "redrawn": "Redessiné"
+        "lcd3ds": "Grille 3DS"
       }
     },
     "fpsCap": {

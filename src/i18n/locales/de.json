@@ -709,13 +709,12 @@
     },
     "filter": {
       "name": "Bildschirmfilter",
-      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu, Neu gezeichnet zeichnet Menüs und Buchstaben mit glatten Konturen neu.",
+      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu.",
       "desc3ds": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des 3DS, 3DS-Raster fügt die Linien seines Bildschirms hinzu.",
       "choices": {
         "nearest": "Pixel",
         "lcd": "DS-Raster",
-        "lcd3ds": "3DS-Raster",
-        "redrawn": "Neu gezeichnet"
+        "lcd3ds": "3DS-Raster"
       }
     },
     "fpsCap": {
