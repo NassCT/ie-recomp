@@ -1154,7 +1154,10 @@
   },
   "wiki": {
     "places": "Lieux",
-    "about": "Lieux, joueurs, objets et boutiques, lus dans ta cartouche",
+    "people": "Personnages",
+    "personHere": "Ce personnage se tient ici à un moment de l'histoire.",
+    "personOneOf": "Ce personnage se tient à l'un de ces endroits, selon l'avancée de l'histoire.",
+    "about": "Tout le jeu, lieu par lieu, lu dans ta cartouche",
     "beside": "Lieu sans nom à côté de « {{place}} »",
     "chestCount_one": "{{count}} coffre",
     "chestCount_other": "{{count}} coffres",

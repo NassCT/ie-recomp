@@ -1154,7 +1154,10 @@
   },
   "wiki": {
     "places": "Luoghi",
-    "about": "Luoghi, giocatori, oggetti e negozi, letti dalla tua cartuccia",
+    "people": "Personaggi",
+    "personHere": "Questo personaggio si trova qui in un certo momento della storia.",
+    "personOneOf": "Questo personaggio si trova in uno di questi punti, a seconda di quanto è avanzata la storia.",
+    "about": "Tutto il gioco, luogo per luogo, letto dalla tua cartuccia",
     "beside": "Luogo senza nome accanto a “{{place}}”",
     "chestCount_one": "{{count}} forziere",
     "chestCount_other": "{{count}} forzieri",

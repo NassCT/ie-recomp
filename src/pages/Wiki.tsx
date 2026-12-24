@@ -11,15 +11,15 @@ import { foldQuery } from "../lib/virtualList";
 import { indexWorld, listedItems, listedPlayers, placeName, shopRegion, spotsOf } from "../lib/wiki";
 
 // The wiki (roadmap 4.10): the game's places with their maps, and where every player who can be
-// scouted, item and shop is. Everything is read from the player's own cartridge (Rust world.rs).
+// scouted, character of the story, item and shop is. Everything is read from the player's own cartridge (Rust world.rs).
 
-type Tab = "places" | "players" | "items" | "shops";
+type Tab = "places" | "players" | "people" | "items" | "shops";
 type Target = { tab: Tab; id: string | number };
 type Row = { id: string | number; label: string; name: string; sub: string; search: string };
-type Pin = { key: string; kind: "exit" | "chest" | "player"; at: MapPoint; title: string; count?: number; on?: boolean; act: () => void };
+type Pin = { key: string; kind: "exit" | "chest" | "player" | "person"; at: MapPoint; title: string; count?: number; on?: boolean; act: () => void };
 
-const tabs: [Tab, FilledName][] = [["places", "map"], ["players", "jersey"], ["items", "chest"], ["shops", "cart"]];
-const pinIcons: Record<Pin["kind"], FilledName> = { exit: "exit", chest: "chest", player: "jersey" };
+const tabs: [Tab, FilledName][] = [["places", "map"], ["players", "jersey"], ["people", "person"], ["items", "chest"], ["shops", "cart"]];
+const pinIcons: Record<Pin["kind"], FilledName> = { exit: "exit", chest: "chest", player: "jersey", person: "person" };
 const ROW_HEIGHT = 48;
 const ROW_GAP = 5;
 const MAP_SIZE = 256;
@@ -87,6 +87,7 @@ export function Wiki({ game }: { game: Game }) {
       return row(p.id, p.region, nameOf(p.id), has, p.region);
     });
     if (tab === "players") return listedPlayers(world).map((p) => row(p.uid, p.position, p.name, [...new Set(p.spots.map((s) => nameOf(s.place)))].join(" · ") || t("wiki.noPlace"), p.nickname));
+    if (tab === "people") return [...world.people].sort((a, b) => a.name.localeCompare(b.name)).map((p) => row(String(p.uid), "", p.name, [...new Set(p.spots.map((s) => nameOf(s.place)))].join(" · ")));
     if (tab === "items") return listedItems(world, index).map((i) => {
       const places = (index.chests.get(i.id) ?? []).map((c) => nameOf(c.place)), shops = (index.sellers.get(i.id) ?? []).map((s) => s.name);
       return row(i.id, kindOf(i.kind), index.items.get(i.id) ?? "", [...new Set([...places, ...shops])].join(" · ") || t("wiki.noPlace"));
@@ -139,6 +140,7 @@ export function Wiki({ game }: { game: Game }) {
 
   const place = tab === "places" ? index.places.get(String(current)) : undefined;
   const player = tab === "players" ? index.players.get(Number(current)) : undefined;
+  const person = tab === "people" ? world.people.find((p) => String(p.uid) === current) : undefined;
   const item = tab === "items" ? world.items.find((i) => i.id === current) : undefined;
   const shop = tab === "shops" ? world.shops.find((s) => s.id === current) : undefined;
   const itemName = (id: number) => index.items.get(id) ?? `#${id}`;
@@ -150,10 +152,12 @@ export function Wiki({ game }: { game: Game }) {
     if (!place) return null;
     const waiting = [...(index.waiting.get(place.id) ?? [])].sort((a, b) => byName(a.name, b.name));
     const spots = spotsOf(place.id, waiting);
+    const people = index.people.get(place.id) ?? [];
     const pins: Pin[] = [
       ...spots.map(({ key, at, players }): Pin => (players.length === 1
         ? { key, kind: "player", at, title: players[0].name, act: () => go({ tab: "players", id: players[0].uid }) }
         : { key, kind: "player", at, count: players.length, title: t("editor.members", { count: players.length }), on: near === key, act: () => setNear(near === key ? null : key) })),
+      ...people.flatMap((p) => p.spots.filter((s) => s.place === place.id).map((s, i): Pin => ({ key: `p${i}-${p.uid}`, kind: "person", at: s.at, title: p.name, act: () => go({ tab: "people", id: String(p.uid) }) }))),
       ...place.exits.map((e, i): Pin => ({ key: `e${i}`, kind: "exit", at: e.at, title: nameOf(e.to), act: () => go({ tab: "places", id: e.to }) })),
       ...place.chests.map((c, i): Pin => ({ key: `c${i}`, kind: "chest", at: c.at, title: `${itemName(c.item)} ${times(c.count)}`.trim(), act: () => go({ tab: "items", id: c.item }) })),
     ];
@@ -165,6 +169,7 @@ export function Wiki({ game }: { game: Game }) {
         {place.map ? <PlaceMap id={place.id} name={nameOf(place.id)} pins={pins} /> : <div className="ed-note">{t("wiki.noMap")}</div>}
         <div className="wk-side">
         {exits.length > 0 && <><div className="ed-sub">{t("wiki.exits")}</div><div className="wk-links">{exits.map((id) => <Link key={id} icon="exit" note={regionOf(id) !== place.region && regionOf(id)} onClick={() => go({ tab: "places", id })}>{nameOf(id)}</Link>)}</div></>}
+        {people.length > 0 && <><div className="ed-sub">{t("wiki.people")}</div><div className="wk-links">{people.map((p) => <Link key={p.uid} icon="person" onClick={() => go({ tab: "people", id: String(p.uid) })}>{p.name}</Link>)}</div></>}
         {(index.counters.get(place.id) ?? []).length > 0 && <><div className="ed-sub">{t("editor.shops")}</div><div className="wk-links">{index.counters.get(place.id)!.map((s) => <Link key={s.id} icon="cart" onClick={() => go({ tab: "shops", id: s.id })}>{s.name}</Link>)}</div></>}
         {place.chests.length > 0 && <><div className="ed-sub">{t("wiki.chests")}</div><div className="wk-links">{place.chests.map((c, i) => <Link key={i} icon="chest" note={times(c.count)} onClick={() => go({ tab: "items", id: c.item })}>{itemName(c.item)}</Link>)}</div></>}
         </div>
@@ -176,6 +181,26 @@ export function Wiki({ game }: { game: Game }) {
     );
   };
 
+  /** The places where somebody may be, each with its map. */
+  const spotList = (name: string, all: World["people"][number]["spots"], kind: Pin["kind"]) => (
+    <div className="wk-side">
+      {[...new Set(all.map((s) => s.place))].map((id) => (
+        <div key={id} className="wk-spot">
+          <Link icon="map" note={regionOf(id)} onClick={() => go({ tab: "places", id })}>{nameOf(id)}</Link>
+          {index.places.get(id)?.map && <PlaceMap id={id} name={nameOf(id)}
+            pins={all.filter((s) => s.place === id).map((s, i) => ({ key: `${i}`, kind, at: s.at, title: name, on: true, act: () => go({ tab: "places", id }) }))} />}
+        </div>
+      ))}
+    </div>
+  );
+
+  const personDetail = () => person && (
+    <div className={person.spots.some((s) => index.places.get(s.place)?.map) ? "wk-place" : undefined}>
+      {spotList(person.name, person.spots, "person")}
+      <div className="wk-side"><div className="ed-note">{t(person.spots.length > 1 ? "wiki.personOneOf" : "wiki.personHere")}</div></div>
+    </div>
+  );
+
   const playerDetail = () => {
     if (!player) return null;
     const places = [...new Set(player.spots.map((s) => s.place))];
@@ -186,15 +211,7 @@ export function Wiki({ game }: { game: Game }) {
     return (
       <>
         <div className={places.some((id) => index.places.get(id)?.map) ? "wk-place" : undefined}>
-          {places.length > 0 && <div className="wk-side">
-            {places.map((id) => (
-              <div key={id} className="wk-spot">
-                <Link icon="map" note={regionOf(id)} onClick={() => go({ tab: "places", id })}>{nameOf(id)}</Link>
-                {index.places.get(id)?.map && <PlaceMap id={id} name={nameOf(id)}
-                  pins={player.spots.filter((s) => s.place === id).map((s, i) => ({ key: `${i}`, kind: "player", at: s.at, title: player.name, on: true, act: () => go({ tab: "places", id }) }))} />}
-              </div>
-            ))}
-          </div>}
+          {places.length > 0 && spotList(player.name, player.spots, "player")}
           <div className="wk-side">
             <div className="kv">
               {player.position && <><span>{t("editor.position")}</span><b>{t(`editor.positions.${player.position}`)}</b></>}
@@ -239,12 +256,12 @@ export function Wiki({ game }: { game: Game }) {
     </>
   );
 
-  const title = place ? nameOf(place.id) : player?.name ?? (item && itemName(item.id)) ?? (shop && (shop.name || `#${shop.id}`));
+  const title = place ? nameOf(place.id) : player?.name ?? person?.name ?? (item && itemName(item.id)) ?? (shop && (shop.name || `#${shop.id}`));
   return (
     <>
       <PageTitle title={t("tabs.wiki")} className="ed-ttl">{t("wiki.about")}</PageTitle>
       <div className="tools" role="tablist" aria-label={t("tabs.wiki")}>
-        {tabs.map(([k, icon]) => <Sk key={k} role="tab" size="sm" icon={icon} on={tab === k} onClick={() => { setTab(k); setQuery(""); setTrail([]); setJump(null); }}>{t(k === "places" ? "wiki.places" : `editor.${k}`)}</Sk>)}
+        {tabs.map(([k, icon]) => <Sk key={k} role="tab" size="sm" icon={icon} on={tab === k} onClick={() => { setTab(k); setQuery(""); setTrail([]); setJump(null); }}>{t(k === "places" ? "wiki.places" : k === "people" ? "wiki.people" : `editor.${k}`)}</Sk>)}
       </div>
       <div className="page split ed wk">
         <div className="list ed-list">
@@ -261,7 +278,7 @@ export function Wiki({ game }: { game: Game }) {
           <div className="vp ed-detail" key={`${tab}:${current}`}>
             <div className="ed-head"><h2>{title}</h2>{place?.region && <Tag tone="region">{place.region}</Tag>}
               {trail.length > 0 && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</div>
-            {placeDetail()}{playerDetail()}{itemDetail()}{shopDetail()}
+            {placeDetail()}{playerDetail()}{personDetail()}{itemDetail()}{shopDetail()}
           </div>
         )}
       </div>

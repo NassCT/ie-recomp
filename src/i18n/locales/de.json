@@ -1154,7 +1154,10 @@
   },
   "wiki": {
     "places": "Orte",
-    "about": "Orte, Spieler, Items und Läden, aus deinem Modul gelesen",
+    "people": "Figuren",
+    "personHere": "Diese Figur steht zu einem bestimmten Zeitpunkt der Geschichte hier.",
+    "personOneOf": "Diese Figur steht an einer dieser Stellen, je nachdem, wie weit die Geschichte ist.",
+    "about": "Das ganze Spiel, Ort für Ort, aus deinem Modul gelesen",
     "beside": "Ort ohne Namen neben „{{place}}“",
     "chestCount_one": "{{count}} Truhe",
     "chestCount_other": "{{count}} Truhen",

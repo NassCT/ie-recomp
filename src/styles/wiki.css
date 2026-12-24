@@ -18,9 +18,10 @@
 .wk-pin:hover, .wk-pin:focus-visible { z-index: 4; border-color: var(--yellow); }
 .wk-exit { color: var(--cyan); }
 .wk-chest { color: var(--yellow); }
+.wk-person { color: var(--orange-2); }
 .wk-pin b { font-family: KS; font-weight: 400; font-size: var(--t-xs); }
-.wk-player.on { width: 32px; height: 32px; z-index: 3; border-color: var(--yellow); color: var(--yellow); }
-.wk-player.on .ic { width: 18px; height: 18px; }
+.wk-player.on, .wk-person.on { width: 32px; height: 32px; z-index: 3; border-color: var(--yellow); color: var(--yellow); }
+.wk-player.on .ic, .wk-person.on .ic { width: 18px; height: 18px; }
 .wk-player.on b { font-size: var(--t-md); }
 .wk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: var(--s-1) var(--s-3); }
 .wk-link { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: 5px 8px; border: 0; background: var(--lift); border-radius: var(--r-1); color: var(--soft); font: inherit; font-size: var(--t-md); text-align: left; cursor: pointer; }

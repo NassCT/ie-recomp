@@ -19,7 +19,7 @@ use std::path::Path;
 
 pub const MOD_ID: &str = "editor";
 const LOGIC: &str = "data_iz/logic/fr";
-const UNIT: usize = 96;
+pub(crate) const UNIT: usize = 96;
 const STAT: usize = 80;
 const COMMAND: usize = 28;
 const TEAM: usize = 320;
@@ -48,7 +48,7 @@ const SHOP: usize = 64; // shop.dat: 32 item numbers
 const SHOP_ITEMS: usize = 32;
 const COMMON: &str = "data_iz/logic"; // fmt.pkb, games.dat: the tables of every language
 const PLACES: usize = 32; // team.pkb 0x40: 8 bytes each (uid, shirt number, place, ?)
-const NAME_SIZE: usize = 32;
+pub(crate) const NAME_SIZE: usize = 32;
 /// `usearch.dat`: 56 bytes a record, a 16-byte nickname and a 24-byte name.
 const SEARCH: usize = 56;
 const NICK_SIZE: usize = 16;

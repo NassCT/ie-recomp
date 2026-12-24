@@ -3455,6 +3455,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     game: "ie2",
     places: [place("a", "Path", "North", [[1, 1], [1, 2], [513, 9]], ["b"]), place("b", "Path", "North"), place("c", "Path", "South"), place("d", "", "South", [], ["x", "b"]), place("e", "", "South")],
     players: [player(1, "Zed", [["a", [5, 5]], ["a", [6, 6]], ["b", null]]), player(2, "Abe"), player(3, "Bob", [["a", [5, 5]]])],
+    people: [{ uid: 5, name: "Coach", spots: [{ place: "a", at: [1, 2] }, { place: "a", at: [3, 4] }, { place: "c", at: null }] }],
     items: [item(1, "Bread"), item(2, "Bread"), item(3, "Boots"), item(513, "", "money")],
     shops: [{ id: 7, name: "Shop", items: [3, 3], place: "b" }, { id: 8, name: "Stall", items: [3], place: null }],
     techniques: [[4, "Wall"]],
@@ -3466,6 +3467,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(ix.chests.get(1), [{ place: "a", count: 3 }]);
     assert.deepEqual(ix.sellers.get(3).map((s) => s.id), [7, 8], "a shop is listed once");
     assert.deepEqual(ix.waiting.get("a").map((p) => p.uid), [1, 3], "a player with two points of a place is there once");
+    assert.deepEqual([ix.people.get("a"), ix.people.get("b"), ix.people.get("c")].map((l) => l?.map((p) => p.name)), [["Coach"], undefined, ["Coach"]], "a character with two spots of a place is there once");
     assert.deepEqual(ix.counters.get("b").map((s) => s.id), [7]);
     assert.equal(ix.items.get(513), "Prestige");
   });

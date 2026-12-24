@@ -192,6 +192,7 @@ export const world: World = {
     { uid: 11, name: "Léo Martin", nickname: "Léo", position: "GK", element: "earth", female: false, search: [4, 20], techniques: [[1, 1], [2, 18]], spots: [{ place: "mr02b01", at: [110, 130] }] },
     { uid: 12, name: "Hugo Petit", nickname: "Hugo", position: "DF", element: "wood", female: false, search: [12, 50], techniques: [[1, 22]], spots: [{ place: "mr02b01", at: [150, 170] }, { place: "mr02b02", at: [90, 90] }] },
     { uid: 13, name: "Noé Garnier", nickname: "Noé", position: "FW", element: "fire", female: false, search: null, techniques: [[2, 100]], spots: [] }],
+  people: [{ uid: 501, name: "Coach Vasseur", spots: [{ place: "mr02b01", at: [70, 150] }, { place: "mr09i01", at: [150, 120] }] }, { uid: 502, name: "Madame Roche", spots: [{ place: "mr02i01", at: [128, 90] }] }],
   items: editor.items ?? [],
   shops: [{ id: 3, name: "Corner Shop - Harbour", items: [1, 2, 11], place: "mr02i01" }, { id: 4, name: "Night Market", items: [151, 201], place: null }],
   techniques: editor.techniques.map((x): [number, string] => [x.id, x.name]),

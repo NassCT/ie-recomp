@@ -1,5 +1,5 @@
 // The wiki's index (roadmap 4.10): what each place, player, item and shop leads to.
-import type { World, WorldPlace, WorldPlayer, WorldShop } from "../data/types";
+import type { World, WorldPerson, WorldPlace, WorldPlayer, WorldShop } from "../data/types";
 
 export interface WikiIndex {
   places: Map<string, WorldPlace>;
@@ -8,6 +8,8 @@ export interface WikiIndex {
   players: Map<number, WorldPlayer>;
   /** Who may wait in each place. */
   waiting: Map<string, WorldPlayer[]>;
+  /** The characters of the story who stand in each place. */
+  people: Map<string, WorldPerson[]>;
   /** The shops of each place. */
   counters: Map<string, WorldShop[]>;
   /** Where each item is: the places whose chests hold it (how many there) and the shops that sell it. */
@@ -23,6 +25,8 @@ const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const l = m.get(k); if (l) 
 export function indexWorld(w: World, points: { money: string; friendship: string }): WikiIndex {
   const waiting = new Map<string, WorldPlayer[]>();
   for (const p of w.players) for (const place of new Set(p.spots.map((s) => s.place))) push(waiting, place, p);
+  const people = new Map<string, WorldPerson[]>();
+  for (const p of w.people) for (const place of new Set(p.spots.map((s) => s.place))) push(people, place, p);
   const counters = new Map<string, WorldShop[]>();
   const sellers = new Map<number, WorldShop[]>();
   for (const s of w.shops) {
@@ -46,7 +50,7 @@ export function indexWorld(w: World, points: { money: string; friendship: string
     items: new Map(w.items.map((i) => [i.id, i.kind === "money" || i.kind === "friendship" ? points[i.kind] : i.name])),
     techniques: new Map(w.techniques),
     players: new Map(w.players.map((p) => [p.uid, p])),
-    waiting, counters, chests, sellers, numbers,
+    waiting, people, counters, chests, sellers, numbers,
   };
 }
 

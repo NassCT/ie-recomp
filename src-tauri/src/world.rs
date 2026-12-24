@@ -10,7 +10,10 @@
 //!   A point of the map is at `origin + position × scale` on the picture;
 //! - **IE1's names** are Japanese keys, translated by tables of the main program (`Names`);
 //! - **where a player waits**: `usearch.dat` 0x34 is the number of a script, whose `CHARACTER`
-//!   records placing a character known only when it runs (`VARIABLE`) give the spots.
+//!   records placing a character known only when it runs (`VARIABLE`) give the spots;
+//! - **the characters of the story**: a map's own scripts, numbered as the one that names it (IE1: 80xxxxxx; IE2:
+//!   2502xxxx, and 2504xxxx itself), place who stands there, by number (`CHARACTER`). In `unitbase.dat` a character has
+//!   a portrait (`PORTRAIT`), of somebody of the same name; the passers-by have none, or the one of somebody else.
 
 use crate::art;
 use crate::editor::{self, decode, Item, Layout, Shop, Tables};
@@ -39,6 +42,7 @@ const CHEST: i32 = 4;
 const DOOR: i32 = 6;
 const COUNTER: i32 = 8;
 /// Kinds of arguments.
+const NUMBER: u8 = 1;
 const FIXED: u8 = 2;
 const VARIABLE: u8 = 5;
 
@@ -48,6 +52,7 @@ const MONEY: u16 = 513;
 
 const OBJECT: usize = 56; // <map>obj.dat, after a 16-byte header
 const SEARCH: usize = 56; // usearch.dat
+const PORTRAIT: usize = 0x44; // unitbase.dat: the number of the character whose portrait it is
 
 // What a damaged cartridge can make the reading take, far above what the games have.
 const MOST_MAPS: usize = 4096;
@@ -59,6 +64,8 @@ pub struct World {
     pub game: &'static str,
     pub places: Vec<Place>,
     pub players: Vec<Scouted>,
+    /// The characters of the story who stand somewhere.
+    pub people: Vec<Person>,
     pub items: Vec<Item>,
     pub shops: Vec<Counter>,
     /// The special techniques' names, by number.
@@ -115,6 +122,14 @@ pub struct Scouted {
 pub struct Spot {
     pub place: String,
     pub at: Option<[f32; 2]>,
+}
+
+/// A character of the story, and where the scripts of the maps place them: which spot, and when, depends on the story.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Person {
+    pub uid: u16,
+    pub name: String,
+    pub spots: Vec<Spot>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -466,14 +481,18 @@ fn label(out: &mut Labels, script: &[u8], words: &[Word], name: impl Fn(&[u8]) -
     }
 }
 
+/// Whether an IE1 or IE2 script is one of those that name a map.
+fn names_a_map(number: u32, layout: Layout) -> bool {
+    match layout {
+        Layout::Ie1 => number / 1_000_000 == 83,
+        Layout::Ie2 => number / 10_000 == 2504,
+    }
+}
+
 /// The names and views of the maps of IE1 and IE2.
 fn labels(scripts: &Pack, texts: &Pack, layout: Layout, names: &HashMap<Vec<u8>, String>) -> Labels {
-    let of_maps = |k: u32| match layout {
-        Layout::Ie1 => k / 1_000_000 == 83,
-        Layout::Ie2 => k / 10_000 == 2504,
-    };
     let mut out = HashMap::new();
-    for k in texts.numbers().into_iter().filter(|&k| of_maps(k)) {
+    for k in texts.numbers().into_iter().filter(|&k| names_a_map(k, layout)) {
         let (Some(text), Some(script)) = (texts.get(k), scripts.get(k)) else { continue };
         label(&mut out, &script, &strings(script_text(&text), Header::Long), |key| names.get(key).cloned().unwrap_or_else(|| decode(key)));
     }
@@ -495,6 +514,31 @@ fn spots(script: &[u8], words: &[Word]) -> Vec<RawSpot> {
         }
     }
     out
+}
+
+/// The characters a map's script places by their number, and where.
+fn people(script: &[u8]) -> Vec<(u16, [f32; 2])> {
+    let one = |r: &Record| match r.args.first() {
+        Some(&(NUMBER, who)) => Some((u16::try_from(who).ok()?, r.point(2)?)),
+        _ => None,
+    };
+    records(script).0.iter().filter(|r| r.op == CHARACTER).filter_map(one).take(MOST_SPOTS).collect()
+}
+
+/// The names of the characters whose portrait is theirs, by number.
+fn with_a_face(units: &[u8], uids: &[u8]) -> HashMap<u16, String> {
+    let mut all: HashMap<u16, (String, u16)> = HashMap::new();
+    for (u, uid) in units.chunks_exact(editor::UNIT).zip(uids.chunks_exact(2)) {
+        all.entry(u16::from_le_bytes([uid[0], uid[1]])).or_insert_with(|| (decode(&u[..editor::NAME_SIZE]), u16_at(u, PORTRAIT).unwrap_or(0)));
+    }
+    let own = |(name, face): &(String, u16)| !name.is_empty() && *face != 0 && all.get(face).is_some_and(|f| f.0 == *name);
+    all.iter().filter(|(_, u)| own(u)).map(|(&uid, u)| (uid, u.0.clone())).collect()
+}
+
+/// The map each script that names one is of, by the script's number.
+fn maps_named(texts: &Pack, layout: Layout) -> Vec<(u32, String)> {
+    let map = |k: u32| strings(script_text(&texts.get(k)?), Header::Long).iter().filter(|(.., s)| s.ends_with(b"_mn")).find_map(|(.., s)| map_id(s).map(String::from));
+    texts.numbers().into_iter().filter(|&k| names_a_map(k, layout)).filter_map(|k| Some((k, map(k)?))).collect()
 }
 
 /// The part of the country of an IE2 map, as a line of `binderdata_area.dat`.
@@ -543,6 +587,8 @@ struct Source {
     pictures: HashSet<String>,
     /// The players (without their spots), and where each may wait.
     players: Vec<(Scouted, Vec<RawSpot>)>,
+    /// The characters of the story, a number, a name and a spot at a time.
+    people: Vec<(u16, String, RawSpot)>,
     /// The shops, and the map each is in.
     shops: Vec<(Shop, Option<String>)>,
     items: Vec<Item>,
@@ -615,6 +661,19 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         }
     }
 
+    // The characters of the story who have a portrait of their own.
+    let known = with_a_face(&tables.unit, &tables.uids);
+    let mut standing: Vec<(u16, String, RawSpot)> = Vec::new();
+    for (number, map) in maps_named(&texts, layout) {
+        let numbers = match layout {
+            Layout::Ie1 => vec![number - 3_000_000],
+            Layout::Ie2 => vec![number - 20_000, number],
+        };
+        for script in numbers.into_iter().filter_map(|n| scripts.get(n)) {
+            standing.extend(people(&script).into_iter().filter_map(|(uid, at)| Some((uid, known.get(&uid)?.clone(), (map.clone(), at)))));
+        }
+    }
+
     let ie1_shops = if layout == Layout::Ie1 { ie1_shop_places(&scripts, &texts) } else { HashMap::new() };
     let shops = tables.shops().into_iter().map(|shop| {
         let map = ie1_shops.get(&shop.id).cloned().or_else(|| ie2_shop_place(shop.id).filter(|_| layout == Layout::Ie2));
@@ -628,6 +687,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         chests,
         pictures,
         players,
+        people: standing,
         shops: shops.collect(),
         items: tables.items(),
         techniques: tables.techniques().into_iter().map(|t| (t.id, t.name)).collect(),
@@ -637,7 +697,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
 
 /// Puts a world together; `region` names the part of the country a map is in.
 fn build(source: Source, region: impl Fn(&str) -> String) -> World {
-    let Source { game, japanese, maps, labels, mut chests, pictures, players, shops, items, mut techniques } = source;
+    let Source { game, japanese, maps, labels, mut chests, pictures, players, people, shops, items, mut techniques } = source;
 
     // The game has several maps of some places, one for each part of the story: the same name, scale
     // and chests (the numbers in the game's table) make one place, with the first one's picture.
@@ -683,10 +743,12 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
         }
         p.exits = exits;
     }
+    let spot = |(map, at): RawSpot| {
+        let place = place_of.get(&map)?.clone();
+        Some(Spot { place, at: labels.get(&map).filter(|_| pictures.contains(&map)).map(|l| l.1.at(at)) })
+    };
     let players = players.into_iter().map(|(mut player, raw)| {
-        for (map, at) in raw {
-            let Some(place) = place_of.get(&map) else { continue };
-            let spot = Spot { place: place.clone(), at: labels.get(&map).filter(|_| pictures.contains(&map)).map(|l| l.1.at(at)) };
+        for spot in raw.into_iter().filter_map(spot) {
             if !player.spots.contains(&spot) {
                 player.spots.push(spot);
             }
@@ -704,8 +766,19 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
     let used: HashSet<String> = places.iter().flat_map(|p| p.exits.iter().map(|e| e.to.clone())).chain(players.iter().flat_map(|p| p.spots.iter().map(|s| s.place.clone()))).chain(shops.iter().filter_map(|s| s.place.clone())).collect();
     places.retain(|p| !p.exits.is_empty() || !p.chests.is_empty() || used.contains(&p.id));
 
+    let kept: HashSet<&String> = places.iter().map(|p| &p.id).collect();
+    let mut by_name: BTreeMap<(String, u16), Vec<Spot>> = BTreeMap::new();
+    for (uid, name, raw) in people.into_iter().filter(|(_, name, _)| !left_over(japanese, name)) {
+        let Some(spot) = spot(raw).filter(|s| kept.contains(&s.place)) else { continue };
+        let spots = by_name.entry((name, uid)).or_default();
+        if !spots.contains(&spot) {
+            spots.push(spot);
+        }
+    }
+    let people = by_name.into_iter().map(|((name, uid), spots)| Person { uid, name, spots }).collect();
+
     techniques.retain(|t| !t.1.is_empty());
-    World { game, shops, items: known_items(items, japanese), techniques, places, players }
+    World { game, shops, items: known_items(items, japanese), techniques, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -872,6 +945,26 @@ mod tests {
     }
 
     #[test]
+    fn who_stands_on_a_map() {
+        let place = |kind, who, x: f32| record(1, CHARACTER, &[(kind, who), (1, 0), fixed(x), fixed(0.0), fixed(3.0)]);
+        let s = script(&[place(NUMBER, 7, 1.0), place(VARIABLE, 7, 2.0), place(NUMBER, 70_000, 4.0), place(NUMBER, 8, 5.0), record(2, CHARACTER, &[(NUMBER, 9)])], &[]);
+        assert_eq!(people(&s), [(7, [1.0, 3.0]), (8, [5.0, 3.0])], "known when it is written, with a place");
+        let unit = |name: &[u8], face: u16| {
+            let mut u = vec![0u8; editor::UNIT];
+            u[..name.len()].copy_from_slice(name);
+            u[PORTRAIT..PORTRAIT + 2].copy_from_slice(&face.to_le_bytes());
+            u
+        };
+        // Their own portrait, their own under another number, none, somebody else's, no name, one that is not there.
+        let units = [unit(b"Ann", 1), unit(b"Ann", 1), unit(b"Boy", 0), unit(b"Girl", 1), unit(b"", 5), unit(b"Lost", 99), unit(b"Boy", 0)].concat();
+        let known: BTreeMap<_, _> = with_a_face(&units, &u16s(&[1, 2, 3, 4, 5, 6, 0])).into_iter().collect();
+        assert_eq!(known, BTreeMap::from([(1, "Ann".to_string()), (2, "Ann".to_string())]));
+        let text = |s: Vec<u8>| [(s.len() as u32).to_le_bytes().to_vec(), s].concat();
+        let texts = pack(&[(83_000_100, text(string(1, 0, b"x_mn"))), (83_000_101, text(string(1, 0, b"mr02b02_mn"))), (25_040_001, text(string(1, 0, b"mr02b03_mn")))]);
+        assert_eq!(maps_named(&texts, Layout::Ie1), [(83_000_101, "mr02b02".to_string())]);
+    }
+
+    #[test]
     fn chests_that_hold_something() {
         let object = |n: u8, kind: u8, number: u32| {
             let mut o = vec![0u8; OBJECT];
@@ -937,7 +1030,8 @@ mod tests {
         let w = read(&mut nds).unwrap();
         let spots: usize = w.players.iter().map(|p| p.spots.len()).sum();
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
-        println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests", w.game, start.elapsed(), w.places.len(), w.players.len());
+        println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
+        assert!(w.people.len() > 20, "the characters of the story");
         for p in w.places.iter().filter(|p| p.map) {
             assert!(picture(&mut nds, &p.id).is_some(), "{}", p.id);
         }

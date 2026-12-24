@@ -1154,7 +1154,10 @@
   },
   "wiki": {
     "places": "Places",
-    "about": "Places, players, items and shops, read from your cartridge",
+    "people": "Characters",
+    "personHere": "This character stands here at some point of the story.",
+    "personOneOf": "This character stands at one of these spots, depending on how far the story has gone.",
+    "about": "The whole game, place by place, read from your cartridge",
     "beside": "Unnamed place beside “{{place}}”",
     "chestCount_one": "{{count}} chest",
     "chestCount_other": "{{count}} chests",

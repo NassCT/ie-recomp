@@ -253,8 +253,10 @@ export interface WorldPlayer {
   /** Where the player may wait: one of these. */
   spots: { place: string; at: MapPoint }[];
 }
+/** A character of the story: where the scripts of the maps place them, one spot or another as the story goes. */
+export interface WorldPerson { uid: number; name: string; spots: { place: string; at: MapPoint }[] }
 export interface WorldShop extends Shop { place: string | null }
-export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; items: Item[]; shops: WorldShop[]; techniques: [number, string][] }
+export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: [number, string][] }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
