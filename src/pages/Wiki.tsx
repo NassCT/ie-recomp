@@ -6,7 +6,6 @@ import { Icon, LineIcon, type FilledName } from "../icons/Icon";
 import { worldData, worldMap } from "../data/source";
 import type { Game, MapPoint, World } from "../data/types";
 import { errorText } from "../lib/errors";
-import { is3ds } from "../lib/cartridges";
 import { usePageKeys } from "../lib/nav";
 import { foldQuery } from "../lib/virtualList";
 import { indexWorld, listedItems, listedPlayers, placeName, spotsOf } from "../lib/wiki";
@@ -68,15 +67,13 @@ export function Wiki({ game }: { game: Game }) {
   const [jump, setJump] = useState<object | null>(null);
   // Many players wait at the very same point: its pin lists only them ("place@x,y").
   const [near, setNear] = useState<string | null>(null);
-  const ctr = is3ds(game);
 
   useEffect(() => {
-    if (ctr) return;
     let alive = true;
     pictures.clear();
-    worldData().then((w) => { if (alive) setWorld(w); }).catch((e) => { if (alive) setError(e ?? "?"); });
+    worldData(i18n.language).then((w) => { if (alive) { setWorld(w); setError(null); } }).catch((e) => { if (alive) setError(e ?? "?"); });
     return () => { alive = false; };
-  }, [ctr, game.id]);
+  }, [game.id, i18n.language]);
 
   const index = useMemo(() => world && indexWorld(world, { money: t("saveEdit.money"), friendship: t("saveEdit.friendship") }), [world, t]);
   const nameOf = useCallback((id: string) => (index ? placeName(index, id, (place) => t("wiki.beside", { place })) : ""), [index, t]);
@@ -129,10 +126,10 @@ export function Wiki({ game }: { game: Game }) {
     return () => cancelAnimationFrame(frame);
   }, [jump]);
 
-  if (ctr || error != null) return (
+  if (error != null) return (
     <>
       <PageTitle title={t("tabs.wiki")} />
-      <div className="page"><Empty icon="map" title={t(ctr ? "wiki.no3dsTitle" : "wiki.unavailable")} text={ctr ? t("wiki.no3dsText") : errorText(error, t)} /></div>
+      <div className="page"><Empty icon="map" title={t("wiki.unavailable")} text={errorText(error, t)} /></div>
     </>
   );
   if (!world || !index) return <PageTitle title={t("tabs.wiki")}>{t("editor.loading")}</PageTitle>;

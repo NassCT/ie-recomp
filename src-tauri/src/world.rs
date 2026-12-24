@@ -1,6 +1,7 @@
-//! The wiki's data (roadmap 4.10): the places of Inazuma Eleven 1 and 2 with their maps, exits and
-//! chests, where each player who can be scouted waits, and what the shops sell. All of it is read from
-//! the player's copied cartridge when the page opens: nothing of the game ships with the launcher.
+//! The wiki's data (roadmap 4.10): the places of each game with their maps, exits and chests, where
+//! each player who can be scouted waits, and what the shops sell. All of it is read from the player's
+//! copied cartridge when the page opens: nothing of the game ships with the launcher. This file reads
+//! Inazuma Eleven 1 and 2 and puts together the world of the three; `world/ie3.rs` reads the third.
 //!
 //! The formats are those of the engine's `docs/modding/WORLD.md` (tools/ie_world.py), plus:
 //! - **maps**: `data_iz/map2d`, one 256 × 256 picture a place (`art::picture`);
@@ -20,6 +21,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Seek};
 use std::path::Path;
 
+pub mod ie3;
+
 /// The side of a map's picture, in pixels.
 pub const MAP_SIZE: f32 = 256.0;
 
@@ -34,6 +37,7 @@ const OPEN_SHOP: u16 = 0x4089;
 /// First argument of `AREA_USE`.
 const CHEST: i32 = 4;
 const DOOR: i32 = 6;
+const COUNTER: i32 = 8;
 /// Kinds of arguments.
 const FIXED: u8 = 2;
 const VARIABLE: u8 = 5;
@@ -177,12 +181,27 @@ fn records(d: &[u8]) -> (Vec<Record>, usize) {
     (out, end)
 }
 
-/// Strings of records: (the record's number, the argument, the bytes of the text).
-fn strings(d: &[u8]) -> Vec<(u16, u16, &[u8])> {
+/// A string of a record: (the record's number, the argument, the bytes of the text).
+type Word<'a> = (u16, u16, &'a [u8]);
+
+/// What is before each string: the record's number, the argument and the size of the whole.
+#[derive(Clone, Copy, PartialEq)]
+enum Header {
+    /// IE1 and IE2: 16 bits each, then 16 bits unused.
+    Long,
+    /// IE3: 16 bits, then 8 bits each.
+    Short,
+}
+
+fn strings(d: &[u8], header: Header) -> Vec<Word<'_>> {
     let mut out = Vec::new();
     let mut at = 0;
-    while let (Some(index), Some(arg), Some(size)) = (u16_at(d, at), u16_at(d, at + 2), u16_at(d, at + 4)) {
-        let Some(text) = d.get(at + 8..at + size as usize) else { break };
+    while let (Some(index), Some(next)) = (u16_at(d, at), u16_at(d, at + 2)) {
+        let (length, arg, size) = match header {
+            Header::Long => (8, next, u16_at(d, at + 4).unwrap_or(0)),
+            Header::Short => (4, next & 255, next >> 8),
+        };
+        let Some(text) = d.get(at + length..at + size as usize) else { break };
         out.push((index, arg, &text[..text.iter().position(|&c| c == 0).unwrap_or(text.len())]));
         at += size as usize;
     }
@@ -273,9 +292,9 @@ impl<R: Read + Seek> Files<'_, R> {
                     (!names.is_empty()).then_some((folder, names))
                 });
                 let (folder, names) = found.unwrap_or_default();
-                names.iter().take(MOST_MAPS).filter_map(|n| self.file(&format!("{folder}/{n}"))).filter_map(|d| raw_map(&unpacked(d))).collect()
+                names.iter().take(MOST_MAPS).filter_map(|n| self.file(&format!("{folder}/{n}"))).filter_map(|d| raw_map(&unpacked(d), Header::Long)).collect()
             }
-            Layout::Ie2 => self.text_pack("data_iz/script", "mr_mbld").map(|p| p.numbers().into_iter().take(MOST_MAPS).filter_map(|k| raw_map(&p.get(k)?)).collect()).unwrap_or_default(),
+            Layout::Ie2 => self.text_pack("data_iz/script", "mr_mbld").map(|p| p.numbers().into_iter().take(MOST_MAPS).filter_map(|k| raw_map(&p.get(k)?, Header::Long)).collect()).unwrap_or_default(),
         }
     }
 
@@ -373,12 +392,14 @@ struct RawMap {
     exits: Vec<(String, [f32; 2])>,
     /// The chests' numbers in the map.
     chests: Vec<(i32, [f32; 2])>,
+    /// The scripts opened by a counter, the way IE3 opens its shops.
+    counters: Vec<i32>,
 }
 
-fn raw_map(d: &[u8]) -> Option<(String, RawMap)> {
+fn raw_map(d: &[u8], header: Header) -> Option<(String, RawMap)> {
     let (rows, end) = records(d);
     let mut names: HashMap<u16, &str> = HashMap::new();
-    for (index, _, s) in strings(d.get(end..)?) {
+    for (index, _, s) in strings(d.get(end..)?, header) {
         if let Some(map) = map_id(s) {
             names.entry(index).or_insert(map);
         }
@@ -395,6 +416,7 @@ fn raw_map(d: &[u8]) -> Option<(String, RawMap)> {
                 match r.int(0) {
                     Some(DOOR) => map.exits.extend(map_at(r.index).map(|to| (to, at))),
                     Some(CHEST) => map.chests.extend(r.int(1).map(|n| (n, at))),
+                    Some(COUNTER) => map.counters.extend(r.int(1)),
                     _ => {}
                 }
             }
@@ -420,8 +442,23 @@ fn chests(objects: &[u8], table: &[u8]) -> Vec<Held> {
         .collect()
 }
 
-/// The names and views the map scripts give.
-fn labels(scripts: &Pack, texts: &Pack, layout: Layout, names: &HashMap<Vec<u8>, String>) -> HashMap<String, (String, View)> {
+/// The names of the places and their views, by map.
+type Labels = HashMap<String, (String, View)>;
+
+/// Adds the names and views a map script gives; `name` reads the text of a name.
+fn label(out: &mut Labels, script: &[u8], words: &[Word], name: impl Fn(&[u8]) -> String) {
+    let word = |index: u16, arg: u16| words.iter().find(|(i, a, _)| (*i, *a) == (index, arg)).map(|&(.., s)| s);
+    for r in records(script).0.iter().filter(|r| r.op == LABEL) {
+        let Some(id) = word(r.index, 2).filter(|s| s.ends_with(b"_mn")).and_then(map_id) else { continue };
+        let numbers: Option<Vec<f32>> = (3..7).map(|i| r.number(i)).collect();
+        let Some(v) = numbers.filter(|v| v[2] != 0.0 && v[3] != 0.0) else { continue };
+        let view = View { origin: [v[0], v[1]], scale: [v[2], v[3]] };
+        out.entry(id.to_string()).or_insert_with(|| (word(r.index, 3).map(&name).unwrap_or_default(), view));
+    }
+}
+
+/// The names and views of the maps of IE1 and IE2.
+fn labels(scripts: &Pack, texts: &Pack, layout: Layout, names: &HashMap<Vec<u8>, String>) -> Labels {
     let of_maps = |k: u32| match layout {
         Layout::Ie1 => k / 1_000_000 == 83,
         Layout::Ie2 => k / 10_000 == 2504,
@@ -429,23 +466,18 @@ fn labels(scripts: &Pack, texts: &Pack, layout: Layout, names: &HashMap<Vec<u8>,
     let mut out = HashMap::new();
     for k in texts.numbers().into_iter().filter(|&k| of_maps(k)) {
         let (Some(text), Some(script)) = (texts.get(k), scripts.get(k)) else { continue };
-        let words = strings(script_text(&text));
-        let word = |index: u16, arg: u16| words.iter().find(|(i, a, _)| (*i, *a) == (index, arg)).map(|&(.., s)| s);
-        for r in records(&script).0.iter().filter(|r| r.op == LABEL) {
-            let Some(id) = word(r.index, 2).filter(|s| s.ends_with(b"_mn")).and_then(map_id) else { continue };
-            let numbers: Option<Vec<f32>> = (3..7).map(|i| r.number(i)).collect();
-            let Some(v) = numbers.filter(|v| v[2] != 0.0 && v[3] != 0.0) else { continue };
-            let name = word(r.index, 3).map(|key| names.get(key).cloned().unwrap_or_else(|| decode(key))).unwrap_or_default();
-            out.entry(id.to_string()).or_insert((name, View { origin: [v[0], v[1]], scale: [v[2], v[3]] }));
-        }
+        label(&mut out, &script, &strings(script_text(&text), Header::Long), |key| names.get(key).cloned().unwrap_or_else(|| decode(key)));
     }
     out
 }
 
-/// The spots a player's script gives: (map, position).
-fn spots(script: &[u8], text: &[u8]) -> Vec<(String, [f32; 2])> {
-    let maps: Vec<(u16, &str)> = strings(script_text(text)).into_iter().filter(|(.., s)| s.len() == 7).filter_map(|(i, _, s)| Some((i, map_id(s)?))).collect();
-    let mut out: Vec<(String, [f32; 2])> = Vec::new();
+/// A spot in a map's own positions: (map, position).
+type RawSpot = (String, [f32; 2]);
+
+/// The spots a player's script gives.
+fn spots(script: &[u8], words: &[Word]) -> Vec<RawSpot> {
+    let maps: Vec<(u16, &str)> = words.iter().filter(|(.., s)| s.len() == 7).filter_map(|&(i, _, s)| Some((i, map_id(s)?))).collect();
+    let mut out: Vec<RawSpot> = Vec::new();
     for r in records(script).0.iter().filter(|r| r.op == CHARACTER && r.args.first().is_some_and(|a| a.0 == VARIABLE)).take(MOST_SPOTS) {
         // The map is the last one named before.
         let Some((map, at)) = maps.iter().rfind(|(i, _)| *i < r.index).zip(r.point(2)).map(|((_, m), at)| (m.to_string(), at)) else { continue };
@@ -483,14 +515,32 @@ fn ie1_shop_places(scripts: &Pack, texts: &Pack) -> HashMap<u16, String> {
     for k in scripts.numbers().into_iter().filter(|k| matches!(k / 1_000_000, 62 | 81)) {
         let Some(shop) = scripts.get(k).and_then(|d| records(&d).0.iter().find(|r| r.op == OPEN_SHOP)?.int(1)) else { continue };
         let Some(text) = texts.get(83_000_000 + k % 1_000_000) else { continue };
-        if let Some(map) = strings(script_text(&text)).iter().filter(|(.., s)| s.ends_with(b"_mn")).find_map(|(.., s)| map_id(s)) {
+        if let Some(map) = strings(script_text(&text), Header::Long).iter().filter(|(.., s)| s.ends_with(b"_mn")).find_map(|(.., s)| map_id(s)) {
             out.entry(shop as u16).or_insert_with(|| map.to_string());
         }
     }
     out
 }
 
-/// The world of a cartridge.
+/// What a cartridge says of its world, before it is put together.
+struct Source {
+    game: &'static str,
+    /// The cartridge is Japanese.
+    japanese: bool,
+    maps: BTreeMap<String, RawMap>,
+    labels: Labels,
+    chests: HashMap<String, Vec<Held>>,
+    /// The maps that have a picture.
+    pictures: HashSet<String>,
+    /// The players (without their spots), and where each may wait.
+    players: Vec<(Scouted, Vec<RawSpot>)>,
+    /// The shops, and the map each is in.
+    shops: Vec<(Shop, Option<String>)>,
+    items: Vec<Item>,
+    techniques: Vec<(u16, String)>,
+}
+
+/// The world of an IE1 or IE2 cartridge.
 pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let layout = Layout::of_code(&nds.code());
     let tables = Tables::from_nds(nds).ok_or_else(|| fail("editor.notIe2"))?;
@@ -508,7 +558,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         return Err(fail("world.unreadable").into());
     }
     let table = files.file("data_iz/script/treasurebox.dat").unwrap_or_default();
-    let mut chests = files.chests(&table);
+    let chests = files.chests(&table);
     let pictures = files.pictured(maps.keys());
     let areas = files.file(&format!("{}/binderdata_area.dat", tables.logic_dir())).unwrap_or_default();
     let region = |map: &str| match (layout, region_of(map)) {
@@ -518,10 +568,9 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
 
     // The players: a line of usearch.dat each, or two.
     let by_uid: HashMap<u16, editor::Player> = tables.players().into_iter().rev().map(|p| (p.uid, p)).collect();
-    let mut players: Vec<Scouted> = Vec::new();
-    let mut raw_spots: Vec<Vec<(String, [f32; 2])>> = Vec::new();
+    let mut players: Vec<(Scouted, Vec<RawSpot>)> = Vec::new();
     let mut seen: HashMap<u16, usize> = HashMap::new();
-    let mut read_scripts: HashMap<u32, Vec<(String, [f32; 2])>> = HashMap::new();
+    let mut read_scripts: HashMap<u32, Vec<RawSpot>> = HashMap::new();
     for r in tables.usearch.chunks_exact(SEARCH).take(MOST_LINES) {
         let uid = u16_at(r, 0x2A).unwrap_or(0);
         let name = decode(&r[16..40]);
@@ -530,30 +579,56 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         }
         let n = *seen.entry(uid).or_insert_with(|| {
             let p = by_uid.get(&uid);
-            players.push(Scouted {
+            let player = Scouted {
                 uid,
                 name,
                 nickname: decode(&r[..16]),
                 position: p.map(|p| p.position.clone()).unwrap_or_default(),
                 element: p.map(|p| p.element.clone()).unwrap_or_default(),
                 female: p.is_some_and(|p| p.female),
-                search: None,
+                search: p.and_then(|p| p.search),
                 techniques: p.map(|p| p.techniques.iter().copied().filter(|t| t[0] != 0).collect()).unwrap_or_default(),
                 spots: Vec::new(),
-            });
-            raw_spots.push(Vec::new());
+            };
+            players.push((player, Vec::new()));
             players.len() - 1
         });
         let number = u32_at(r, 0x34).unwrap_or(0);
         if number != 0 {
-            let found = read_scripts.entry(number).or_insert_with(|| scripts.get(number).zip(texts.get(number)).map(|(script, text)| spots(&script, &text)).unwrap_or_default());
+            let found = read_scripts.entry(number).or_insert_with(|| {
+                scripts.get(number).zip(texts.get(number)).map(|(script, text)| spots(&script, &strings(script_text(&text), Header::Long))).unwrap_or_default()
+            });
             for s in found {
-                if !raw_spots[n].contains(s) {
-                    raw_spots[n].push(s.clone());
+                if !players[n].1.contains(s) {
+                    players[n].1.push(s.clone());
                 }
             }
         }
     }
+
+    let ie1_shops = if layout == Layout::Ie1 { ie1_shop_places(&scripts, &texts) } else { HashMap::new() };
+    let shops = tables.shops().into_iter().map(|shop| {
+        let map = ie1_shops.get(&shop.id).cloned().or_else(|| ie2_shop_place(shop.id).filter(|_| layout == Layout::Ie2));
+        (shop, map)
+    });
+    let source = Source {
+        game: layout.game(),
+        japanese: tables.code.get(3) == Some(&b'J'),
+        maps,
+        labels,
+        chests,
+        pictures,
+        players,
+        shops: shops.collect(),
+        items: tables.items(),
+        techniques: tables.techniques().into_iter().map(|t| (t.id, t.name)).collect(),
+    };
+    Ok(build(source, region))
+}
+
+/// Puts a world together; `region` names the part of the country a map is in.
+fn build(source: Source, region: impl Fn(&str) -> String) -> World {
+    let Source { game, japanese, maps, labels, mut chests, pictures, players, shops, items, mut techniques } = source;
 
     // The game has several maps of some places, one for each part of the story: the same name, scale
     // and chests (the numbers in the game's table) make one place, with the first one's picture.
@@ -599,7 +674,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         }
         p.exits = exits;
     }
-    for (player, raw) in players.iter_mut().zip(raw_spots) {
+    let players = players.into_iter().map(|(mut player, raw)| {
         for (map, at) in raw {
             let Some(place) = place_of.get(&map) else { continue };
             let spot = Spot { place: place.clone(), at: labels.get(&map).filter(|_| pictures.contains(&map)).map(|l| l.1.at(at)) };
@@ -608,52 +683,50 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
             }
         }
         // The price table has a line for everybody: it counts only for those who can be found.
-        if !player.spots.is_empty() {
-            player.search = by_uid.get(&player.uid).and_then(|p| p.search);
+        if player.spots.is_empty() {
+            player.search = None;
         }
-    }
-    players.retain(|p| !p.spots.is_empty() || !left_over(&tables.code, &p.name));
-    let ie1_shops = if layout == Layout::Ie1 { ie1_shop_places(&scripts, &texts) } else { HashMap::new() };
-    let shops: Vec<Counter> = tables.shops().into_iter().map(|shop| {
-        let map = ie1_shops.get(&shop.id).cloned().or_else(|| ie2_shop_place(shop.id).filter(|_| layout == Layout::Ie2));
-        Counter { place: map.and_then(|m| place_of.get(&m).cloned()), shop }
-    }).collect();
+        player
+    });
+    let players: Vec<Scouted> = players.filter(|p| !p.spots.is_empty() || !left_over(japanese, &p.name)).collect();
+    let shops: Vec<Counter> = shops.into_iter().map(|(shop, map)| Counter { place: map.and_then(|m| place_of.get(&m).cloned()), shop }).collect();
 
     // A map with nothing in it, no shop and no way in is a scene of the story.
     let used: HashSet<String> = places.iter().flat_map(|p| p.exits.iter().map(|e| e.to.clone())).chain(players.iter().flat_map(|p| p.spots.iter().map(|s| s.place.clone()))).chain(shops.iter().filter_map(|s| s.place.clone())).collect();
     places.retain(|p| !p.exits.is_empty() || !p.chests.is_empty() || used.contains(&p.id));
 
-    Ok(World {
-        game: layout.game(),
-        shops,
-        items: known_items(&tables),
-        techniques: tables.techniques().into_iter().filter(|t| !t.name.is_empty()).map(|t| (t.id, t.name)).collect(),
-        places,
-        players,
-    })
+    techniques.retain(|t| !t.1.is_empty());
+    World { game, shops, items: known_items(items, japanese), techniques, places, players }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
-fn left_over(code: &[u8], name: &str) -> bool {
-    code.get(3) != Some(&b'J') && name.chars().any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}'))
+fn left_over(japanese: bool, name: &str) -> bool {
+    !japanese && name.chars().any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}'))
 }
 
 /// The items a player can know: the points found in chests, which the game keeps as nameless items,
 /// get a kind of their own (`friendship`, `money`), and the reserved lines are left out.
-fn known_items(tables: &Tables) -> Vec<Item> {
-    let named = tables.items().into_iter().filter_map(|mut i| {
+fn known_items(items: Vec<Item>, japanese: bool) -> Vec<Item> {
+    let named = items.into_iter().filter_map(|mut i| {
         match i.id {
             0 => return None,
             FRIENDSHIP | MONEY => {
                 i.kind = if i.id == MONEY { "money" } else { "friendship" }.into();
                 i.name = String::new();
             }
-            _ if left_over(&tables.code, &i.name) => return None,
+            _ if left_over(japanese, &i.name) => return None,
             _ => {}
         }
         Some(i)
     });
     named.collect()
+}
+
+/// A map's picture (art.rs `picture`) as a PNG.
+fn png(pac: &[u8]) -> Option<Vec<u8>> {
+    let (w, h, rgb) = art::picture(pac, 32)?;
+    let h = h.min(MAP_SIZE as usize);
+    art::png(w, h, &rgb[..w * h * 3], 3, 1).ok()
 }
 
 fn open(cartridge: &Path) -> Result<NdsFile, String> {
@@ -668,8 +741,7 @@ pub fn data(cartridge: &Path) -> Result<World, String> {
 pub fn picture<R: Read + Seek>(nds: &mut NdsFile<R>, map: &str) -> Option<Vec<u8>> {
     let map = map_id(map.as_bytes()).filter(|id| id.len() == map.len())?;
     let layout = Layout::of_code(&nds.code());
-    let (w, h, rgb) = art::picture(&Files { nds, layout }.picture(map)?, 32)?;
-    art::png(w, h.min(MAP_SIZE as usize), &rgb[..w * h.min(MAP_SIZE as usize) * 3], 3, 1).ok()
+    png(&Files { nds, layout }.picture(map)?)
 }
 
 pub fn picture_of(cartridge: &Path, map: &str) -> Result<Vec<u8>, String> {
@@ -680,19 +752,19 @@ pub fn picture_of(cartridge: &Path, map: &str) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
 
-    fn u16s(v: &[u16]) -> Vec<u8> {
+    pub(super) fn u16s(v: &[u16]) -> Vec<u8> {
         v.iter().flat_map(|x| x.to_le_bytes()).collect()
     }
 
-    fn u32s(v: &[u32]) -> Vec<u8> {
+    pub(super) fn u32s(v: &[u32]) -> Vec<u8> {
         v.iter().flat_map(|x| x.to_le_bytes()).collect()
     }
 
-    fn fixed(v: f32) -> (u8, i32) {
+    pub(super) fn fixed(v: f32) -> (u8, i32) {
         (FIXED, (v * 4096.0) as i32)
     }
 
-    fn record(index: u16, op: u16, args: &[(u8, i32)]) -> Vec<u8> {
+    pub(super) fn record(index: u16, op: u16, args: &[(u8, i32)]) -> Vec<u8> {
         let mut kinds = vec![0u8; args.len().div_ceil(2).next_multiple_of(4)];
         for (i, a) in args.iter().enumerate() {
             kinds[i / 2] |= a.0 << (4 * (i % 2));
@@ -712,7 +784,7 @@ mod tests {
     }
 
     /// A script: its records, then its strings.
-    fn script(rows: &[Vec<u8>], texts: &[Vec<u8>]) -> Vec<u8> {
+    pub(super) fn script(rows: &[Vec<u8>], texts: &[Vec<u8>]) -> Vec<u8> {
         let mut d = b"SSD\0".to_vec();
         d.resize(0x20, 0);
         d[0x10..0x14].copy_from_slice(&(rows.concat().len() as u32).to_le_bytes());
@@ -752,13 +824,14 @@ mod tests {
             &[record(1, MAP_NAME, &[(3, 0)]), record(2, EXIT, &exit), record(3, AREA, &area(7.0)), record(4, AREA_USE, &door(DOOR)), record(5, AREA, &area(9.0)), record(6, AREA_USE, &door(CHEST)), record(7, AREA_USE, &door(CHEST))],
             &[string(1, 0, b"mr02b02"), string(2, 3, b"mr02b03"), string(4, 1, b"mr02i11")],
         );
-        let (id, map) = raw_map(&d).unwrap();
+        let (id, map) = raw_map(&d, Header::Long).unwrap();
         assert_eq!(id, "mr02b02");
         assert_eq!(map.exits, [("mr02b03".to_string(), [1.5, -2.0]), ("mr02i11".to_string(), [7.0, 4.0])]);
         assert_eq!(map.chests, [(2, [9.0, 4.0])], "a use without an area is not a chest");
         // Cut anywhere, a script is never read past its end.
         for n in 0..d.len() {
-            let _ = raw_map(&d[..n]);
+            let _ = raw_map(&d[..n], Header::Long);
+            let _ = raw_map(&d[..n], Header::Short);
         }
     }
 
@@ -786,7 +859,7 @@ mod tests {
         let place = |i, kind, x: f32| record(i, CHARACTER, &[(kind, 7), (1, 0), fixed(x), fixed(0.0), fixed(3.0)]);
         let s = script(&[place(5, VARIABLE, 1.0), place(12, VARIABLE, 2.0), place(13, 1, 9.0), place(14, VARIABLE, 2.0)], &[]);
         let text = [string(2, 0, b"mr02b03"), string(10, 0, b"mr02b04"), string(11, 0, b"mr02b05_mn"), string(20, 0, b"mr02b08")].concat();
-        assert_eq!(spots(&s, &text), [("mr02b03".to_string(), [1.0, 3.0]), ("mr02b04".to_string(), [2.0, 3.0])]);
+        assert_eq!(spots(&s, &strings(&text, Header::Long)), [("mr02b03".to_string(), [1.0, 3.0]), ("mr02b04".to_string(), [2.0, 3.0])]);
     }
 
     #[test]
@@ -829,7 +902,7 @@ mod tests {
         assert_eq!(ie2_shop_place(5).as_deref(), Some("mr09i01"));
         assert_eq!(ie2_shop_place(25).as_deref(), Some("mr15i03"));
         assert_eq!(ie2_shop_place(26), None);
-        assert!(left_over(b"BEEF", "\u{7194}\u{8840}") && !left_over(b"YEEJ", "\u{7194}\u{8840}") && !left_over(b"BEEF", "Épée"));
+        assert!(left_over(false, "\u{7194}\u{8840}") && !left_over(true, "\u{7194}\u{8840}") && !left_over(false, "Épée"));
     }
 
     #[test]

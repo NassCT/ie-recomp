@@ -1173,9 +1173,7 @@
     "soldAt": "A la venta en",
     "itemNowhere": "En ningún cofre ni tienda: se consigue de otra forma, por ejemplo en la historia o tras un partido.",
     "shopNowhere": "Aún no se conoce el lugar de esta tienda.",
-    "unavailable": "La wiki no está disponible",
-    "no3dsTitle": "Todavía no para Inazuma Eleven 3",
-    "no3dsText": "Por ahora la wiki cubre Inazuma Eleven e Inazuma Eleven 2."
+    "unavailable": "La wiki no está disponible"
   },
   "editor": {
     "title": "Editor",

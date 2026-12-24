@@ -669,8 +669,8 @@ export async function editorData(): Promise<EditorData> {
 }
 
 /** The wiki's places, players, items and shops (Rust world.rs), read from the copied cartridge. */
-export async function worldData(): Promise<World> {
-  return inTauri ? invoke<World>("world_data") : structuredClone(mock.world);
+export async function worldData(lang: string): Promise<World> {
+  return inTauri ? invoke<World>("world_data", { lang }) : structuredClone(mock.world);
 }
 
 /** The map of a place of the wiki, as a picture's address. */

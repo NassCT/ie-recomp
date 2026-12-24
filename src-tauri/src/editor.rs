@@ -307,7 +307,7 @@ pub struct Shop {
     pub items: Vec<u16>,
 }
 
-fn item_kind(k: u8) -> &'static str {
+pub(crate) fn item_kind(k: u8) -> &'static str {
     match k {
         1 => "drink",
         2 => "food",

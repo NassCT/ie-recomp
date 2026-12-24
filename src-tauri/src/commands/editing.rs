@@ -24,12 +24,10 @@ pub(crate) async fn editor_data() -> Result<editor::Data, String> {
 
 /// The wiki's places, players, items and shops, from the cartridge of the version played (world.rs).
 #[tauri::command]
-pub(crate) async fn world_data() -> Result<world::World, String> {
-    blocking(|| {
-        if game::version().is_3ds() {
-            return Err(fail("world.unreadable").into());
-        }
-        world::data(&cartridge_file(&dirs()))
+pub(crate) async fn world_data(lang: Option<String>) -> Result<world::World, String> {
+    blocking(move || match game::version() {
+        v if v.is_3ds() => world::ie3::read(&mut open_3ds_dump(v)?, lang.as_deref()),
+        _ => world::data(&cartridge_file(&dirs())),
     })
     .await
 }
@@ -37,7 +35,14 @@ pub(crate) async fn world_data() -> Result<world::World, String> {
 /// The map of a place of the wiki, as a `data:` address.
 #[tauri::command]
 pub(crate) async fn world_map(id: String) -> Result<String, String> {
-    blocking(move || world::picture_of(&cartridge_file(&dirs()), &id).map(avatar::data_url)).await
+    blocking(move || {
+        let picture = match game::version() {
+            v if v.is_3ds() => world::ie3::picture(&mut open_3ds_dump(v)?, &id).ok_or_else(|| fail("world.unreadable"))?,
+            _ => world::picture_of(&cartridge_file(&dirs()), &id)?,
+        };
+        Ok(avatar::data_url(picture))
+    })
+    .await
 }
 
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor

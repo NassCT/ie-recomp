@@ -1,0 +1,366 @@
+//! The wiki's data of Inazuma Eleven 3, from the archive of a European 3DS cartridge
+//! (`archive_op.fa`). The game keeps the DS games' formats (`super`), with these differences:
+//! - **the maps' packs** (`script/mr`, `script/mrobj`, `map2d/map2d`) number their files by the CRC-32
+//!   of their name (`mr02b02.mbld`, `mr02b02obj.dat`, `mr02b02_mn.pac_`), without the `PackNum` header.
+//!   Lightning Bolt and Bomb Blast call the first two `mr_sb` and `mrobj_sb`;
+//! - **the strings of the scripts** follow the script itself, after a shorter header (`Header::Short`);
+//! - **a place's name and scale**: the scripts 3504xxxx of the pack `eve`;
+//! - **where a player waits**: the script 33000000 + the player's number;
+//! - **shops**: a counter of a map (`COUNTER`) opens the script 350704NN of the shop NN;
+//! - **items**: every byte of `item.dat` is hidden the way the names are (`ie3_item_name`).
+
+use super::*;
+use crate::cartridge_3ds::{B123Index, RomFs3ds};
+use crate::editor_3ds::{self, table_path, Edits};
+use crate::save_edit::{ie3_item_name, ie3_lang_order, ie3_tree_order, read_b123_table, IE3_ITEM_RECORD};
+use crate::saves::from_eu_text;
+
+/// The scripts of the pack `eve`.
+const LABELS: u32 = 3504;
+const PLAYERS: u32 = 33_000_000;
+/// The second argument of a counter that opens the shop 0.
+const SHOPS: i32 = 400;
+
+const SHOP: usize = 64; // shop.dat: 32 items
+const AREA_LINE: usize = 44; // BinderData_AREA.dat: group, number, name (32 bytes)…
+
+// What a damaged cartridge can make the reading take, far above what the game has.
+const MOST_FILES: usize = 65536;
+const LARGEST_FILE: u32 = 1 << 20;
+
+/// An opened cartridge.
+struct Cartridge<'a, R> {
+    romfs: &'a mut RomFs3ds<R>,
+    archive: B123Index,
+}
+
+/// `<name>.pkh` (the entries: number, start, size) and where `<name>.pkb` is: its files are read one at
+/// a time, the scripts being larger than what is worth keeping.
+struct Pack3ds {
+    index: HashMap<u32, (u32, u32)>,
+    body: (u64, u32),
+}
+
+/// The entries of a `.pkh`, numbered (after a header) or by the names' CRC-32 (without, one more word each).
+fn entries(pkh: &[u8]) -> HashMap<u32, (u32, u32)> {
+    let (rows, size) = if pkh.starts_with(b"PackNum") { (pkh.get(0x30..).unwrap_or_default(), 12) } else { (pkh, 16) };
+    rows.chunks_exact(size).take(MOST_FILES).filter_map(|e| Some((u32_at(e, 0)?, (u32_at(e, 4)?, u32_at(e, 8)?)))).collect()
+}
+
+impl<R: Read + Seek> Cartridge<'_, R> {
+    fn file(&mut self, path: &str) -> Option<Vec<u8>> {
+        read_b123_table(&self.archive, self.romfs, path)
+    }
+
+    fn pack(&mut self, path: &str) -> Option<Pack3ds> {
+        let index = entries(&self.file(&format!("{path}.pkh"))?);
+        Some(Pack3ds { index, body: self.archive.locate(&format!("{path}.pkb"))? })
+    }
+
+    fn numbered(&mut self, pack: &Pack3ds, number: u32) -> Option<Vec<u8>> {
+        let &(start, size) = pack.index.get(&number)?;
+        let within = size <= LARGEST_FILE && start.checked_add(size)? <= pack.body.1;
+        self.romfs.read_range(pack.body.0 + start as u64, size as usize).ok().filter(|_| within).map(unpacked)
+    }
+
+    fn named(&mut self, pack: &Pack3ds, name: &str) -> Option<Vec<u8>> {
+        self.numbered(pack, crc32fast::hash(name.as_bytes()))
+    }
+
+    /// The maps' pictures.
+    fn pictures(&mut self) -> Option<Pack3ds> {
+        ie3_tree_order(self.romfs.product_code()).into_iter().find_map(|tree| self.pack(&format!("{tree}/data_iz/map2d/map2d")))
+    }
+}
+
+fn picture_name(map: &str) -> String {
+    format!("{map}_mn.pac_")
+}
+
+/// Every name a map can have.
+fn map_names() -> impl Iterator<Item = String> {
+    (0..100).flat_map(|region| ['b', 'd', 'i'].into_iter().flat_map(move |kind| (0..100).map(move |n| format!("mr{region:02}{kind}{n:02}"))))
+}
+
+/// The number, in `BinderData_AREA.dat`, of the part of the world a map is in: the players who can be
+/// scouted have both. 0: not known, or a place of its own (the caravan, the future, the academies).
+fn area_of(map: &str) -> u16 {
+    match map.get(2..4).and_then(|n| n.parse::<u16>().ok()) {
+        Some(1 | 2 | 7 | 19) => 1,
+        Some(20) => 2,
+        Some(n @ 9..=15) => n - 6,
+        Some(16) => 27,
+        Some(n @ 21..=23) => n - 10,
+        Some(24) => 16,
+        Some(n @ 25..=26) => n - 11,
+        Some(n @ 27..=28) => n - 10,
+        Some(n @ 29..=33) => n - 8,
+        Some(34) => 28,
+        _ => 0,
+    }
+}
+
+/// A byte of an item that is not of its name.
+fn shown(item: &[u8], at: usize) -> u8 {
+    (item[at] ^ 0xAD).rotate_left(6)
+}
+
+/// The items: what each is, its value (the technique of a manual) and its price.
+fn items_of(table: &[u8]) -> Vec<Item> {
+    let one = |(id, r): (usize, &[u8])| {
+        let kind = match shown(r, 32) {
+            18 => 17, // the tactics that are special techniques
+            k => k,
+        };
+        Item { id: id as u16, name: ie3_item_name(r), kind: editor::item_kind(kind).into(), value: u16::from_le_bytes([shown(r, 31), shown(r, 34)]), price: u16::from_le_bytes([shown(r, 35), shown(r, 30)]) }
+    };
+    table.chunks_exact(IE3_ITEM_RECORD).take(MOST_LINES).enumerate().map(one).filter(|i| !i.name.trim().is_empty()).collect()
+}
+
+/// The shops that sell something, named by the lines of `ShopName.dat` ("0": a line without a shop).
+fn shops_of(table: &[u8], names: &[u8]) -> Vec<Shop> {
+    let names: Vec<String> = names.split(|&c| c == b'\n').map(|l| from_eu_text(l.strip_suffix(b"\r").unwrap_or(l))).collect();
+    let one = |(id, r): (usize, &[u8])| Shop { id: id as u16, name: names.get(id).cloned().unwrap_or_default(), items: r.chunks_exact(2).filter_map(|i| u16_at(i, 0)).filter(|&i| i != 0).collect() };
+    table.chunks_exact(SHOP).take(MOST_LINES).enumerate().map(one).filter(|s| !s.items.is_empty() && s.name != "0").collect()
+}
+
+/// The world of an IE3 cartridge, in the language `lang` when it has it.
+pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Result<World, String> {
+    let unreadable = || String::from(fail("world.unreadable"));
+    let tables = editor_3ds::read(romfs, lang, &Edits::default())?.ok_or_else(unreadable)?;
+    let archive = B123Index::open(romfs).ok().flatten().ok_or_else(unreadable)?;
+    let trees = ie3_tree_order(romfs.product_code());
+    let mut files = Cartridge { romfs, archive };
+    let places = trees.into_iter().flat_map(|tree| ie3_lang_order(Some(&tables.lang)).into_iter().map(move |lang| (tree, lang)));
+    let (tree, lang, scripts) = places.into_iter().find_map(|(tree, lang)| Some((tree, lang, files.pack(&format!("{lang}/{tree}/data_iz/script/eve"))?))).ok_or_else(unreadable)?;
+    let folder = format!("{tree}/data_iz/script");
+
+    let mut labels = Labels::new();
+    let mut numbers: Vec<u32> = scripts.index.keys().copied().filter(|k| k / 10_000 == LABELS).collect();
+    numbers.sort_unstable();
+    for number in numbers {
+        let Some(script) = files.numbered(&scripts, number) else { continue };
+        label(&mut labels, &script, &strings(&script[records(&script).1..], Header::Short), from_eu_text);
+    }
+
+    let (mut maps, mut chests_of, mut shop_maps) = (BTreeMap::new(), HashMap::new(), HashMap::new());
+    let of_maps = files.pack(&format!("{folder}/mr")).or_else(|| files.pack(&format!("{folder}/mr_sb"))).ok_or_else(unreadable)?;
+    let things = files.pack(&format!("{folder}/mrobj")).or_else(|| files.pack(&format!("{folder}/mrobj_sb")));
+    let table = files.file(&format!("{folder}/treasurebox.dat")).unwrap_or_default();
+    for name in map_names() {
+        let Some((id, map)) = files.named(&of_maps, &format!("{name}.mbld")).and_then(|d| raw_map(&d, Header::Short)) else { continue };
+        if let Some(d) = things.as_ref().and_then(|p| files.named(p, &format!("{name}obj.dat"))) {
+            chests_of.insert(id.clone(), chests(&d, &table));
+        }
+        for shop in map.counters.iter().filter_map(|n| u16::try_from(n - SHOPS).ok()) {
+            shop_maps.entry(shop).or_insert_with(|| id.clone());
+        }
+        maps.insert(id, map);
+    }
+    if maps.is_empty() || labels.is_empty() {
+        return Err(unreadable());
+    }
+    let pictures = files.pictures().map(|p| maps.keys().filter(|m| p.index.contains_key(&crc32fast::hash(picture_name(m).as_bytes()))).cloned().collect()).unwrap_or_default();
+
+    let mut players = Vec::new();
+    for p in tables.players {
+        let script = files.numbered(&scripts, PLAYERS + p.uid as u32);
+        let raw = script.map(|d| spots(&d, &strings(&d[records(&d).1..], Header::Short))).unwrap_or_default();
+        // The records kept for later are named "???".
+        if raw.is_empty() && p.name.chars().all(|c| c == '?') {
+            continue;
+        }
+        let learnt = p.stats.map(|s| s.techniques).unwrap_or_default();
+        let player = Scouted {
+            uid: p.uid,
+            name: p.name,
+            nickname: p.short,
+            position: p.position,
+            element: p.element,
+            female: p.female,
+            search: None,
+            techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
+            spots: Vec::new(),
+        };
+        players.push((player, raw));
+    }
+
+    let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
+    let (items, goods, names, areas) = (items_of(&text("item.dat")), text("shop.dat"), text("ShopName.dat"), text("BinderData_AREA.dat"));
+    let area_names: HashMap<u16, String> = areas.chunks_exact(AREA_LINE).filter_map(|l| Some((u16_at(l, 2)?, from_eu_text(&l[4..36])))).collect();
+    let source = Source {
+        game: "ie3",
+        japanese: false,
+        maps,
+        labels,
+        chests: chests_of,
+        pictures,
+        players,
+        shops: shops_of(&goods, &names).into_iter().map(|s| (s.clone(), shop_maps.get(&s.id).cloned())).collect(),
+        items,
+        techniques: tables.techniques.into_iter().map(|t| (t.id, t.name)).collect(),
+    };
+    Ok(build(source, |map| match area_of(map) {
+        0 => String::new(),
+        n => area_names.get(&n).cloned().unwrap_or_default(),
+    }))
+}
+
+/// The picture of a place's map, as a PNG.
+pub fn picture<R: Read + Seek>(romfs: &mut RomFs3ds<R>, map: &str) -> Option<Vec<u8>> {
+    let map = map_id(map.as_bytes()).filter(|id| id.len() == map.len())?;
+    let archive = B123Index::open(romfs).ok()??;
+    let mut files = Cartridge { romfs, archive };
+    let pack = files.pictures()?;
+    png(&files.named(&pack, &picture_name(map))?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{fixed, record, script, u16s, u32s};
+    use super::*;
+    use crate::cartridge_3ds::tests::{synthetic_3ds_with_romfs, synthetic_b123};
+    use crate::save_edit::tests::hide_ie3_item_name;
+
+    fn string(index: u16, arg: u8, text: &[u8]) -> Vec<u8> {
+        let mut d = index.to_le_bytes().to_vec();
+        d.extend([arg, (4 + text.len() + 1) as u8]);
+        d.extend(text);
+        d.push(0);
+        d
+    }
+
+    /// (`.pkh`, `.pkb`), numbered after a header or by names.
+    fn pack(header: bool, files: &[(u32, Vec<u8>)]) -> [Vec<u8>; 2] {
+        let (mut pkh, mut pkb) = (if header { b"PackNum 20080626".to_vec() } else { Vec::new() }, Vec::new());
+        pkh.resize(if header { 0x30 } else { 0 }, 0);
+        for (k, d) in files {
+            pkh.extend(u32s(&[*k, pkb.len() as u32, d.len() as u32]));
+            pkh.extend(if header { vec![] } else { vec![0; 4] });
+            pkb.extend(d);
+        }
+        [pkh, pkb]
+    }
+
+    fn crc(name: &str) -> u32 {
+        crc32fast::hash(name.as_bytes())
+    }
+
+    fn item(name: &[u8], bytes: &[(usize, u8)]) -> Vec<u8> {
+        let mut r = hide_ie3_item_name(name);
+        for &(at, v) in bytes {
+            r[at] = v.rotate_right(6) ^ 0xAD;
+        }
+        r
+    }
+
+    /// A cartridge of two places (no game data): a street with a chest, a door and a player, a shop.
+    fn cartridge(maps: &str, things: &str) -> Vec<u8> {
+        let area = |i, x| record(i, AREA, &[(1, 0), fixed(x), fixed(0.0), fixed(4.0)]);
+        let door = [area(4, 7.0), record(5, AREA_USE, &[(1, DOOR), (1, 1)])].concat();
+        let street = script(&[record(1, MAP_NAME, &[(3, 0)]), area(2, 9.0), record(3, AREA_USE, &[(1, CHEST), (1, 1)]), door], &[string(1, 5, b"mr09b01"), string(5, 7, b"mr09i01")]);
+        let shop = script(&[record(1, MAP_NAME, &[(3, 0)]), area(2, 1.0), record(3, AREA_USE, &[(1, COUNTER), (1, SHOPS + 1)])], &[string(1, 5, b"mr09i01")]);
+        let label = |map: &[u8], name: &[u8]| script(&[record(9, LABEL, &[(1, 1), (3, 0), (3, 0), fixed(100.0), fixed(50.0), fixed(2.0), fixed(2.0)])], &[string(9, 2, map), string(9, 3, name)]);
+        let waits = script(&[record(5, CHARACTER, &[(VARIABLE, 7), (1, 0), fixed(3.0), fixed(0.0), fixed(-5.0)])], &[string(2, 0, b"mr09b01")]);
+        let eve = pack(true, &[(35_040_001, label(b"mr09b01_mn", b"Street")), (35_040_002, label(b"mr09i01_mn", b"Shop")), (33_000_007, waits)]);
+        let mr = pack(false, &[(crc("mr09b01.mbld"), street), (crc("mr09i01.mbld"), shop)]);
+        let mut chest = vec![0u8; OBJECT];
+        (chest[0], chest[1], chest[40]) = (1, 3, 1);
+        let objects = pack(false, &[(crc("mr09b01obj.dat"), [u32s(&[1, 0, 0, 0]), chest].concat())]);
+        let pictures = pack(false, &[(crc("mr09b01_mn.pac_"), vec![1; 8])]);
+        let mut unitbase = vec![0u8; 4 * 104];
+        for (n, name) in [(1, &b"Ann"[..]), (2, b"???"), (3, b"Bob")] {
+            unitbase[n * 104..n * 104 + name.len()].copy_from_slice(name);
+        }
+        let items = [item(b"", &[]), item(b"Juice", &[(32, 1), (35, 45)]), item(b"Shot", &[(32, 15), (31, 72), (34, 1), (35, 64), (30, 6)]), item(b"Plan", &[(32, 18)])].concat();
+        let mut shops = vec![0u8; 3 * SHOP];
+        shops[SHOP..SHOP + 4].copy_from_slice(&u16s(&[1, 2]));
+        shops[2 * SHOP] = 1;
+        let mut areas = u16s(&[1, 3]);
+        areas.extend(b"Nara");
+        areas.resize(AREA_LINE, 0);
+        let (tree, text) = ("inazuma3/data_iz", "fr/inazuma3/data_iz");
+        let files: Vec<(String, Vec<u8>)> = [(format!("{text}/script/eve"), eve), (format!("{tree}/script/{maps}"), mr), (format!("{tree}/script/{things}"), objects), (format!("{tree}/map2d/map2d"), pictures)]
+            .into_iter()
+            .flat_map(|(path, [pkh, pkb])| [(format!("{path}.pkh"), pkh), (format!("{path}.pkb"), pkb)])
+            .chain([
+                (format!("{tree}/script/treasurebox.dat"), [vec![0; 16], u16s(&[2, 3]), vec![0; 12]].concat()),
+                (format!("{text}/logic/unitbase.dat"), unitbase),
+                (format!("{text}/logic/unitno.dat"), u16s(&[0, 7, 8, 9])),
+                (format!("{text}/logic/item.dat"), items),
+                (format!("{text}/logic/shop.dat"), shops),
+                (format!("{text}/logic/ShopName.dat"), b"-\r\nCorner shop\r\n0\r\n".to_vec()),
+                (format!("{text}/logic/BinderData_AREA.dat"), areas),
+            ])
+            .collect();
+        let files: Vec<(&str, &[u8])> = files.iter().map(|(p, d)| (p.as_str(), d.as_slice())).collect();
+        synthetic_3ds_with_romfs(0x0004_0000_000F_7F00, "CTR-P-AXSP", &[("archive_op.fa", &synthetic_b123(&files))])
+    }
+
+    #[test]
+    fn a_whole_cartridge() {
+        // Team Ogre Attacks!'s packs of maps, then those of the two other versions.
+        for (maps, things) in [("mr", "mrobj"), ("mr_sb", "mrobj_sb")] {
+            let rom = cartridge(maps, things);
+            let mut romfs = RomFs3ds::from_bytes(&rom).unwrap();
+            let w = read(&mut romfs, Some("de")).unwrap();
+            let street = Place {
+                id: "mr09b01".into(),
+                name: "Street".into(),
+                region: "Nara".into(),
+                map: true,
+                exits: vec![Exit { to: "mr09i01".into(), at: Some([114.0, 58.0]) }],
+                chests: vec![Chest { number: 1, item: 2, count: 3, at: Some([118.0, 58.0]) }],
+            };
+            let shop = Place { id: "mr09i01".into(), name: "Shop".into(), region: "Nara".into(), ..Place::default() };
+            assert_eq!(w.places, [street, shop], "the shop has no picture");
+            assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
+            assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
+            assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2] }, place: Some("mr09i01".into()) }]);
+            assert_eq!(picture(&mut romfs, "mr09b01"), None, "not a picture");
+            assert_eq!(picture(&mut romfs, "../mr09b01"), None);
+        }
+    }
+
+    #[test]
+    fn parts_of_the_world() {
+        assert_eq!(["mr02b01", "mr09b01", "mr16b01", "mr21b01", "mr24b01", "mr25b01", "mr26b01", "mr28b01", "mr33b01", "mr88b01"].map(area_of), [1, 3, 27, 11, 16, 14, 15, 18, 25, 0]);
+    }
+
+    #[test]
+    fn a_damaged_pack() {
+        assert!(entries(b"PackNum").is_empty() && entries(&[0; 15]).is_empty());
+        let mut rom = cartridge("mr", "mrobj");
+        // Numbers that point past the end, all over it.
+        for i in (0..rom.len() - 4).step_by(332) {
+            let kept: [u8; 4] = rom[i..i + 4].try_into().unwrap();
+            rom[i..i + 4].copy_from_slice(&0x7FFF_FFFFu32.to_le_bytes());
+            if let Ok(mut romfs) = RomFs3ds::from_bytes(&rom) {
+                let _ = read(&mut romfs, None);
+            }
+            rom[i..i + 4].copy_from_slice(&kept);
+        }
+    }
+
+    /// With a real cartridge: IE_TEST_3DS=…/ie3.3ds IE_TEST_LANG=fr cargo test --lib world -- --ignored
+    /// --nocapture (IE_TEST_OUT=….json keeps what was read, out of the repository).
+    #[test]
+    #[ignore]
+    fn real_3ds_cartridge() {
+        let Some(mut romfs) = std::env::var("IE_TEST_3DS").ok().and_then(|p| RomFs3ds::open(Path::new(&p)).ok()) else {
+            eprintln!("IE_TEST_3DS not given or not there: skipped");
+            return;
+        };
+        let start = std::time::Instant::now();
+        let w = read(&mut romfs, std::env::var("IE_TEST_LANG").ok().as_deref()).unwrap();
+        let spots: usize = w.players.iter().map(|p| p.spots.len()).sum();
+        let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
+        println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests", w.game, start.elapsed(), w.places.len(), w.players.len());
+        for p in w.places.iter().filter(|p| p.map) {
+            assert!(picture(&mut romfs, &p.id).is_some(), "{}", p.id);
+        }
+        if let Ok(out) = std::env::var("IE_TEST_OUT") {
+            std::fs::write(out, serde_json::to_vec(&w).unwrap()).unwrap();
+        }
+    }
+}

@@ -82,7 +82,7 @@ Der Reiter Galerie zeigt deine Bildschirmfotos (F12 im Spiel). Bei mehreren Vers
 
 ## Wiki
 
-Der Tab Wiki (*Inazuma Eleven* und *Inazuma Eleven 2*) wird aus deinem eigenen Modul gelesen. **Orte** zeigt die Karte des Spiels für jeden Ort mit Ausgängen, Truhen und den Spielern, die dort warten; klicke auf eine Markierung, um ihr zu folgen (eine Zahl: mehrere Spieler an derselben Stelle), und auf Zurück, um zurückzukehren. **Spieler** sagt, wo jeder Spieler zum Anwerben wartet, mit welchem Level er kommt und was er kostet; **Items** die Truhen und Läden mit dem jeweiligen Item; **Läden**, was jeder verkauft. *Inazuma Eleven 3* ist noch nicht dabei.
+Der Tab Wiki wird aus deinem eigenen Modul gelesen. **Orte** zeigt die Karte des Spiels für jeden Ort mit Ausgängen, Truhen und den Spielern, die dort warten; klicke auf eine Markierung, um ihr zu folgen (eine Zahl: mehrere Spieler an derselben Stelle), und auf Zurück, um zurückzukehren. **Spieler** sagt, wo jeder Spieler zum Anwerben wartet (und in *Inazuma Eleven* und *Inazuma Eleven 2*, mit welchem Level er kommt und was er kostet); **Items** die Truhen und Läden mit dem jeweiligen Item; **Läden**, was jeder verkauft.
 
 ## Bild
 

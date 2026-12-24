@@ -1385,7 +1385,7 @@ pub fn write_3ds(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::error::code_of;
 
@@ -2676,7 +2676,7 @@ mod tests {
     }
 
     /// Hides a name the way IE3's `item.dat` does (the inverse of `ie3_item_name`).
-    fn hide_ie3_item_name(name: &[u8]) -> Vec<u8> {
+    pub(crate) fn hide_ie3_item_name(name: &[u8]) -> Vec<u8> {
         let mut rec = vec![0xADu8; IE3_ITEM_RECORD];
         let mut plain = [0u8; 29];
         plain[..name.len()].copy_from_slice(name);
