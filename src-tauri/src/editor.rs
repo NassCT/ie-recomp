@@ -622,7 +622,8 @@ impl Tables {
             name: text(u16_at(c, 0x14)),
             kind: KINDS.iter().find(|(k, _)| *k == c[0]).map(|(_, n)| n.to_string()).unwrap_or_default(),
             tp: u16_at(c, 4),
-            power: u16_at(c, 6),
+            // One byte: 0x07 is another field, not zero on 47 techniques (3 on « Séisme », 5 on « Dribble rafale »…).
+            power: c[6] as u16,
             element: name_of(&ELEMENTS, c[8] as usize),
             players: 1 + c[0x0A].min(2),
             partner_technique: (c[0x0A] > 0 && c[0x0B] == 0x0E).then(|| u16_at(c, 0x0C)),
@@ -1105,7 +1106,8 @@ impl Tables {
         let el = ELEMENTS.iter().position(|x| *x == t.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &t.element)))?;
         let c = &mut self.command[t.id as usize * COMMAND..][..COMMAND];
         put16(c, 4, t.tp);
-        put16(c, 6, t.power);
+        // A mod saved when the power was read on two bytes still holds 0x07 on top: only its low byte counts.
+        c[6] = if t.power >> 8 == c[7] as u16 { t.power as u8 } else { t.power.min(0xFF) as u8 };
         if el != 0 {
             c[8] = el as u8;
         }
@@ -1920,6 +1922,22 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn power_is_one_byte() {
+        let mut t = tables();
+        t.command[COMMAND + 6..COMMAND + 8].copy_from_slice(&[99, 51]);
+        assert_eq!(t.technique(1).power, 99);
+        let mut set = |power| {
+            let v = Technique { power, ..t.technique(1) };
+            t.set_technique(&v).unwrap();
+            [t.command[COMMAND + 6], t.command[COMMAND + 7]]
+        };
+        assert_eq!(set(40), [40, 51]);
+        // Saved by an older launcher: 13155 is 99 with the other field on top; 500 was typed.
+        assert_eq!(set(13155), [99, 51]);
+        assert_eq!(set(500), [255, 51]);
+    }
+
+    #[test]
     fn the_mod() {
         let game = tables();
         let dir = std::env::temp_dir().join(format!("ie-editor-{}", std::process::id()));
@@ -1959,6 +1977,8 @@ pub(crate) mod tests {
             return;
         };
         let t = Tables::from_nds(&mut nds).unwrap();
+        let lightning = t.techniques().into_iter().find(|x| x.name == "Eclair pulvérisant").unwrap();
+        assert_eq!((lightning.power, lightning.tp), (99, 62));
         if t.layout == Layout::Ie1 {
             return real_ie1(&t);
         }

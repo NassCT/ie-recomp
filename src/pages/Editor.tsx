@@ -485,7 +485,7 @@ export function Editor({ game, chosenSave, running = false, onNote }: {
             {v.partner_element && <div className="kv"><span>{t("editor.partner")}</span><b>{t("editor.partnerElement", { element: el(v.partner_element) })}</b></div>}
             <div className="ed-grid">
               <label>{t("editor.tp")}<Num value={v.tp} max={999} onChange={(n) => editT((m) => { m.tp = n; })} /></label>
-              <label>{t("editor.power")}<Num value={v.power} max={999} onChange={(n) => editT((m) => { m.power = n; })} /></label>
+              <label>{t("editor.power")}<Num value={v.power} max={255} onChange={(n) => editT((m) => { m.power = n; })} /></label>
               <label>{t("editor.element")}<select value={v.element} onChange={(e) => editT((m) => { m.element = e.target.value as Element; })}>
                 {elements.map((o) => <option key={o} value={o}>{el(o)}</option>)}</select></label>
             </div>
