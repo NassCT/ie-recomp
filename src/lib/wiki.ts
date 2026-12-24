@@ -59,6 +59,12 @@ export function placeName(index: WikiIndex, id: string, beside: (place: string) 
   return beside(next ? placeName(index, next.id, beside) : "?");
 }
 
+/** The region of a shop, when its name does not say where it is ("Footech - Nara"): IE3 has the same
+ *  three shops in each quarter. */
+export function shopRegion(index: WikiIndex, shop: WorldShop): string {
+  return (!shop.name.includes(" - ") && shop.place && index.places.get(shop.place)?.region) || "";
+}
+
 /** The items the wiki lists: a record in no chest and no shop, under the name of one that is, is a spare of the game. */
 export function listedItems(w: World, index: WikiIndex): World["items"] {
   const found = (id: number) => index.chests.has(id) || index.sellers.has(id);

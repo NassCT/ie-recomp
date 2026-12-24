@@ -237,7 +237,7 @@ export interface Item { id: number; name: string; kind: string; value: number; p
 /** A shop and the items it sells (numbers of EditorData.items, 32 at most). */
 export interface Shop { id: number; name: string; items: number[] }
 
-/** The wiki (Rust world.rs): the places of IE1 and IE2, who and what is there. A point (`at`) is in pixels
+/** The wiki (Rust world.rs): the places of the game, who and what is there. A point (`at`) is in pixels
  *  of the place's map (256 × 256), null when the game does not say it. */
 export type MapPoint = [number, number] | null;
 export interface WorldExit { to: string; at: MapPoint }

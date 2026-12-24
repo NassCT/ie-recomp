@@ -72,7 +72,7 @@ pub struct Place {
     pub id: String,
     /// Empty when the game never names it.
     pub name: String,
-    /// The part of the country it is in (IE2), empty in IE1.
+    /// The part of the country it is in, empty in IE1 and when it is not known.
     pub region: String,
     pub map: bool,
     pub exits: Vec<Exit>,
@@ -232,9 +232,19 @@ fn map_of_number(number: u32) -> Option<String> {
 
 // --- Packs of the cartridge ---------------------------------------------------------------------
 
+/// The files of a pack: where each starts and its size, by number.
+type Entries = HashMap<u32, (usize, usize)>;
+
+/// The entries of a `.pkh`, numbered (after a header) or, in IE3, by the CRC-32 of the files' names
+/// (without a header, one more word each).
+fn entries(pkh: &[u8]) -> Entries {
+    let (rows, size) = if pkh.starts_with(b"PackNum") { (pkh.get(0x30..).unwrap_or_default(), 12) } else { (pkh, 16) };
+    rows.chunks_exact(size).filter_map(|e| Some((u32_at(e, 0)?, (u32_at(e, 4)? as usize, u32_at(e, 8)? as usize)))).collect()
+}
+
 /// `<name>.pkh` (the entries: number, start, size) and `<name>.pkb` (their bytes).
 struct Pack {
-    index: HashMap<u32, (usize, usize)>,
+    index: Entries,
     body: Vec<u8>,
 }
 
@@ -243,8 +253,7 @@ impl Pack {
         if !pkh.starts_with(b"PackNum") {
             return None;
         }
-        let index = pkh.get(0x30..)?.chunks_exact(12).map(|e| (u32_at(e, 0).unwrap(), (u32_at(e, 4).unwrap() as usize, u32_at(e, 8).unwrap() as usize))).collect();
-        Some(Pack { index, body })
+        Some(Pack { index: entries(pkh), body })
     }
 
     fn get(&self, number: u32) -> Option<Vec<u8>> {

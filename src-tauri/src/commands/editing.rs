@@ -26,10 +26,16 @@ pub(crate) async fn editor_data() -> Result<editor::Data, String> {
 #[tauri::command]
 pub(crate) async fn world_data(lang: Option<String>) -> Result<world::World, String> {
     blocking(move || match game::version() {
-        v if v.is_3ds() => world::ie3::read(&mut open_3ds_dump(v)?, lang.as_deref()),
+        v if v.is_3ds() => world::ie3::read(&mut world_dump(v)?, lang.as_deref()),
         _ => world::data(&cartridge_file(&dirs())),
     })
     .await
+}
+
+/// The IE3 cartridge the wiki reads; without one, the wiki's own message.
+fn world_dump(v: &cartridge::Version) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
+    cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))?;
+    open_3ds_dump(v)
 }
 
 /// The map of a place of the wiki, as a `data:` address.
@@ -37,7 +43,7 @@ pub(crate) async fn world_data(lang: Option<String>) -> Result<world::World, Str
 pub(crate) async fn world_map(id: String) -> Result<String, String> {
     blocking(move || {
         let picture = match game::version() {
-            v if v.is_3ds() => world::ie3::picture(&mut open_3ds_dump(v)?, &id).ok_or_else(|| fail("world.unreadable"))?,
+            v if v.is_3ds() => world::ie3::picture(&mut world_dump(v)?, &id).ok_or_else(|| fail("world.unreadable"))?,
             _ => world::picture_of(&cartridge_file(&dirs()), &id)?,
         };
         Ok(avatar::data_url(picture))

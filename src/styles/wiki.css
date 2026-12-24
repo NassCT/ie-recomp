@@ -3,6 +3,8 @@
 .wk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
 .wk .ed-row { grid-template-columns: 84px 1fr; }
 .wk .ed-row.wk-plain { grid-template-columns: 1fr; }
+.wk .ed-row.wk-region { grid-template-columns: 112px 1fr; }
+.wk .ed-row.wk-region .ed-pos { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; line-height: 1.15; }
 .wk .ed-pos { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk .ed-head h2 { flex: 1; min-width: 0; }
 .wk-map { position: relative; flex-shrink: 0; align-self: center; width: min(100%, 420px); aspect-ratio: 1; background: var(--field); border: 1px solid var(--line-2); border-radius: var(--r-1); }

@@ -8,7 +8,7 @@ import type { Game, MapPoint, World } from "../data/types";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
 import { foldQuery } from "../lib/virtualList";
-import { indexWorld, listedItems, listedPlayers, placeName, spotsOf } from "../lib/wiki";
+import { indexWorld, listedItems, listedPlayers, placeName, shopRegion, spotsOf } from "../lib/wiki";
 
 // The wiki (roadmap 4.10): the game's places with their maps, and where every player who can be
 // scouted, item and shop is. Everything is read from the player's own cartridge (Rust world.rs).
@@ -91,7 +91,10 @@ export function Wiki({ game }: { game: Game }) {
       const places = (index.chests.get(i.id) ?? []).map((c) => nameOf(c.place)), shops = (index.sellers.get(i.id) ?? []).map((s) => s.name);
       return row(i.id, kindOf(i.kind), index.items.get(i.id) ?? "", [...new Set([...places, ...shops])].join(" · ") || t("wiki.noPlace"));
     });
-    return world.shops.map((s) => row(s.id, t("editor.itemCount", { count: s.items.length }), s.name || `#${s.id}`, s.items.slice(0, 3).map((i) => index.items.get(i) ?? `#${i}`).join(", ")));
+    return world.shops.map((s) => {
+      const region = shopRegion(index, s), sells = s.items.slice(0, 3).map((i) => index.items.get(i) ?? `#${i}`).join(", ");
+      return row(s.id, t("editor.itemCount", { count: s.items.length }), s.name || `#${s.id}`, [region, sells].filter(Boolean).join(" · "), region);
+    });
   }, [world, index, tab, nameOf, kindOf, t]);
   const q = foldQuery(query);
   const shown = useMemo(() => (q ? rows.filter((r) => r.search.includes(q)) : rows), [rows, q]);
@@ -217,7 +220,7 @@ export function Wiki({ game }: { game: Game }) {
           {sellers.length > 0 && <><span>{t("editor.price")}</span><b>{item.price}</b></>}
         </div>
         {chests.length > 0 && <><div className="ed-sub">{t("wiki.inChests")}</div><div className="wk-links">{chests.map((c) => <Link key={c.place} icon="chest" note={[regionOf(c.place), times(c.count)].filter(Boolean).join(" · ")} onClick={() => go({ tab: "places", id: c.place })}>{nameOf(c.place)}</Link>)}</div></>}
-        {sellers.length > 0 && <><div className="ed-sub">{t("wiki.soldAt")}</div><div className="wk-links">{sellers.map((s) => <Link key={s.id} icon="cart" onClick={() => go({ tab: "shops", id: s.id })}>{s.name}</Link>)}</div></>}
+        {sellers.length > 0 && <><div className="ed-sub">{t("wiki.soldAt")}</div><div className="wk-links">{sellers.map((s) => <Link key={s.id} icon="cart" note={shopRegion(index, s)} onClick={() => go({ tab: "shops", id: s.id })}>{s.name}</Link>)}</div></>}
         {!chests.length && !sellers.length && <div className="ed-note">{t("wiki.itemNowhere")}</div>}
       </>
     );
@@ -243,7 +246,7 @@ export function Wiki({ game }: { game: Game }) {
           <label className="ed-search"><LineIcon name="search" /><input value={query} placeholder={t("editor.search")} aria-label={t("editor.search")} onChange={(e) => { setQuery(e.target.value); setJump(null); }} /></label>
           <VirtualList items={shown} itemHeight={ROW_HEIGHT} gap={ROW_GAP} className="ed-rows" innerClassName="ed-rows-inner" resetKey={`${tab}:${query}`} reveal={reveal}
             empty={<div className="tip">{t("editor.none")}</div>} getKey={(r) => r.id} renderItem={(r) => (
-              <button className={`row ed-row${r.label ? "" : " wk-plain"}${r.id === current ? " selected" : ""}`} onClick={() => setChosen((c) => ({ ...c, [tab]: r.id }))}>
+              <button className={`row ed-row${r.label ? (tab === "places" ? " wk-region" : "") : " wk-plain"}${r.id === current ? " selected" : ""}`} onClick={() => setChosen((c) => ({ ...c, [tab]: r.id }))}>
                 {r.label && <span className="ed-pos">{r.label}</span>}
                 <div><b>{r.name}</b><small>{r.sub}</small></div>
               </button>

@@ -25,8 +25,7 @@ const SHOP: usize = 64; // shop.dat: 32 items
 const AREA_LINE: usize = 44; // BinderData_AREA.dat: group, number, name (32 bytes)…
 
 // What a damaged cartridge can make the reading take, far above what the game has.
-const MOST_FILES: usize = 65536;
-const LARGEST_FILE: u32 = 1 << 20;
+const LARGEST_FILE: usize = 1 << 20;
 
 /// An opened cartridge.
 struct Cartridge<'a, R> {
@@ -37,14 +36,8 @@ struct Cartridge<'a, R> {
 /// `<name>.pkh` (the entries: number, start, size) and where `<name>.pkb` is: its files are read one at
 /// a time, the scripts being larger than what is worth keeping.
 struct Pack3ds {
-    index: HashMap<u32, (u32, u32)>,
+    index: Entries,
     body: (u64, u32),
-}
-
-/// The entries of a `.pkh`, numbered (after a header) or by the names' CRC-32 (without, one more word each).
-fn entries(pkh: &[u8]) -> HashMap<u32, (u32, u32)> {
-    let (rows, size) = if pkh.starts_with(b"PackNum") { (pkh.get(0x30..).unwrap_or_default(), 12) } else { (pkh, 16) };
-    rows.chunks_exact(size).take(MOST_FILES).filter_map(|e| Some((u32_at(e, 0)?, (u32_at(e, 4)?, u32_at(e, 8)?)))).collect()
 }
 
 impl<R: Read + Seek> Cartridge<'_, R> {
@@ -59,8 +52,10 @@ impl<R: Read + Seek> Cartridge<'_, R> {
 
     fn numbered(&mut self, pack: &Pack3ds, number: u32) -> Option<Vec<u8>> {
         let &(start, size) = pack.index.get(&number)?;
-        let within = size <= LARGEST_FILE && start.checked_add(size)? <= pack.body.1;
-        self.romfs.read_range(pack.body.0 + start as u64, size as usize).ok().filter(|_| within).map(unpacked)
+        if size > LARGEST_FILE || start.checked_add(size)? > pack.body.1 as usize {
+            return None;
+        }
+        self.romfs.read_range(pack.body.0 + start as u64, size).ok().map(unpacked)
     }
 
     fn named(&mut self, pack: &Pack3ds, name: &str) -> Option<Vec<u8>> {
@@ -147,12 +142,14 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     let of_maps = files.pack(&format!("{folder}/mr")).or_else(|| files.pack(&format!("{folder}/mr_sb"))).ok_or_else(unreadable)?;
     let things = files.pack(&format!("{folder}/mrobj")).or_else(|| files.pack(&format!("{folder}/mrobj_sb")));
     let table = files.file(&format!("{folder}/treasurebox.dat")).unwrap_or_default();
-    for name in map_names() {
-        let Some((id, map)) = files.named(&of_maps, &format!("{name}.mbld")).and_then(|d| raw_map(&d, Header::Short)) else { continue };
+    let known = map_names().map(|name| (crc32fast::hash(format!("{name}.mbld").as_bytes()), name)).filter(|(number, _)| of_maps.index.contains_key(number));
+    for (number, name) in known.take(MOST_MAPS) {
+        let Some((id, map)) = files.numbered(&of_maps, number).and_then(|d| raw_map(&d, Header::Short)) else { continue };
         if let Some(d) = things.as_ref().and_then(|p| files.named(p, &format!("{name}obj.dat"))) {
             chests_of.insert(id.clone(), chests(&d, &table));
         }
-        for shop in map.counters.iter().filter_map(|n| u16::try_from(n - SHOPS).ok()) {
+        // A map without a name may be left out of the wiki: the shop is in the one that has one.
+        for shop in map.counters.iter().filter(|_| labels.contains_key(&id)).filter_map(|n| u16::try_from(n.checked_sub(SHOPS)?).ok()) {
             shop_maps.entry(shop).or_insert_with(|| id.clone());
         }
         maps.insert(id, map);
@@ -254,6 +251,11 @@ mod tests {
         r
     }
 
+    /// The smallest picture: 16 colours, a line of 32 cells, a tile.
+    fn pac() -> Vec<u8> {
+        [u32s(&[3, 28, 32, 60, 64, 124, 32]), vec![0; 32 + 64 + 32]].concat()
+    }
+
     /// A cartridge of two places (no game data): a street with a chest, a door and a player, a shop.
     fn cartridge(maps: &str, things: &str) -> Vec<u8> {
         let area = |i, x| record(i, AREA, &[(1, 0), fixed(x), fixed(0.0), fixed(4.0)]);
@@ -267,7 +269,7 @@ mod tests {
         let mut chest = vec![0u8; OBJECT];
         (chest[0], chest[1], chest[40]) = (1, 3, 1);
         let objects = pack(false, &[(crc("mr09b01obj.dat"), [u32s(&[1, 0, 0, 0]), chest].concat())]);
-        let pictures = pack(false, &[(crc("mr09b01_mn.pac_"), vec![1; 8])]);
+        let pictures = pack(false, &[(crc("mr09b01_mn.pac_"), pac()), (crc("mr09b02_mn.pac_"), vec![1; 8])]);
         let mut unitbase = vec![0u8; 4 * 104];
         for (n, name) in [(1, &b"Ann"[..]), (2, b"???"), (3, b"Bob")] {
             unitbase[n * 104..n * 104 + name.len()].copy_from_slice(name);
@@ -317,7 +319,8 @@ mod tests {
             assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
             assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2] }, place: Some("mr09i01".into()) }]);
-            assert_eq!(picture(&mut romfs, "mr09b01"), None, "not a picture");
+            assert!(picture(&mut romfs, "mr09b01").unwrap().starts_with(b"\x89PNG"));
+            assert_eq!(picture(&mut romfs, "mr09b02"), None, "not a picture");
             assert_eq!(picture(&mut romfs, "../mr09b01"), None);
         }
     }
@@ -330,6 +333,16 @@ mod tests {
     #[test]
     fn a_damaged_pack() {
         assert!(entries(b"PackNum").is_empty() && entries(&[0; 15]).is_empty());
+        {
+            let rom = cartridge("mr", "mrobj");
+            let mut romfs = RomFs3ds::from_bytes(&rom).unwrap();
+            let archive = B123Index::open(&mut romfs).unwrap().unwrap();
+            let mut files = Cartridge { romfs: &mut romfs, archive };
+            let pack = |size| Pack3ds { index: HashMap::from([(1, (4, size)), (2, (usize::MAX, 8))]), body: (0, u32::MAX) };
+            assert!(files.numbered(&pack(8), 1).is_some());
+            assert!(files.numbered(&pack(LARGEST_FILE + 1), 1).is_none() && files.numbered(&pack(8), 2).is_none());
+            assert!(files.numbered(&Pack3ds { body: (0, 11), ..pack(8) }, 1).is_none(), "past the end of the pack");
+        }
         let mut rom = cartridge("mr", "mrobj");
         // Numbers that point past the end, all over it.
         for i in (0..rom.len() - 4).step_by(332) {
@@ -337,6 +350,7 @@ mod tests {
             rom[i..i + 4].copy_from_slice(&0x7FFF_FFFFu32.to_le_bytes());
             if let Ok(mut romfs) = RomFs3ds::from_bytes(&rom) {
                 let _ = read(&mut romfs, None);
+                let _ = picture(&mut romfs, "mr09b01");
             }
             rom[i..i + 4].copy_from_slice(&kept);
         }

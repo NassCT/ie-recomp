@@ -3477,6 +3477,13 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(["a", "b", "c", "d", "e", "x"].map(name), ["Path 1", "Path 2", "Path", "beside Path 2", "beside ?", ""]);
   });
 
+  test("a shop's region is said when its name does not say where it is", async () => {
+    const { indexWorld, shopRegion } = await import("../src/lib/wiki.ts");
+    const ix = indexWorld(world, points);
+    const region = (name, at) => shopRegion(ix, { id: 1, name, items: [], place: at });
+    assert.deepEqual([region("Shop", "b"), region("Shop - North", "b"), region("Shop", null)], ["North", "", ""]);
+  });
+
   test("the lists: players with a place first, no spare record of an item that is found", async () => {
     const { indexWorld, listedItems, listedPlayers } = await import("../src/lib/wiki.ts");
     assert.deepEqual(listedPlayers(world).map((p) => p.name), ["Bob", "Zed", "Abe"]);
