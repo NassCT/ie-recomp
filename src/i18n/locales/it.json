@@ -205,6 +205,18 @@
       "ice": "Blizzard",
       "ie1": "Inazuma Eleven"
     },
+    "teams": {
+      "title": "Squadre degli amici",
+      "none": "Ancora nessuna squadra. Aggiungi il file inviato da un amico o condividi la tua squadra.",
+      "info": "{{player}} · Liv. {{level}} · {{time}}",
+      "remove": "Rimuovi",
+      "share": "Condividi la mia squadra",
+      "add": "Aggiungi una squadra",
+      "hint": "Per affrontarne una: nel gioco, menu Multigiocatore della schermata iniziale, poi modalità contatto (Teamshare) e Partita. Servono lo stesso gioco e 11 giocatori per parte. Viene fatta una copia di sicurezza e il salvataggio è segnato come «Modificato».",
+      "shared": "File della squadra salvato: invialo a un amico",
+      "added": "Squadra aggiunta: affrontala nel menu Teamshare del gioco",
+      "removed": "Squadra rimossa"
+    },
     "markModified": "Modificato",
     "markModifiedTitle": "Questo salvataggio è stato modificato nell’editor dei salvataggi. Questo segno rimane per sempre e segue le copie.",
     "markImported": "Importato",
@@ -1125,6 +1137,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Squadra",
     "saveFilter": "Salvataggio",
     "cartridgeFilter": "Cartuccia Nintendo DS / 3DS",
     "modFilter": "Mod (.zip)",
@@ -1637,6 +1650,14 @@
       "notAState": "“{{id}}” non è un salvataggio rapido di questa versione",
       "deleteFailed": "Impossibile eliminare {{id}}: {{detail}}",
       "closeGame": "Chiudi il gioco prima di eliminare un salvataggio rapido"
+    },
+    "sharedTeam": {
+      "notATeam": "Questo file non è una squadra condivisa",
+      "badFile": "Questo file di squadra è danneggiato",
+      "otherGame": "Questa squadra viene da un altro gioco: Inazuma Eleven 1 e 2 non possono affrontarsi",
+      "fewPlayers": "Titolari in questa squadra: {{count}}. Per una partita ne servono {{min}}",
+      "full": "Questo salvataggio contiene già {{max}} squadre: prima rimuovine una",
+      "noTeam": "Non c’è nessuna squadra in questo posto"
     },
     "saveEdit": {
       "badChecksum": "I checksum di questo salvataggio sono errati: non viene modificato",

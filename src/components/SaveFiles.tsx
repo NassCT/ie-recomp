@@ -8,7 +8,7 @@ import { Confirm } from "./Dialogs";
 import { Art } from "../lib/art";
 import { ago, cssUrl, playTime, saveName, size } from "../lib/format";
 import { useModalClose } from "../lib/nav";
-import type { QuickSave } from "../data/source";
+import type { QuickSave, SharedTeam } from "../data/source";
 import type { Mod, Save } from "../data/types";
 import { Icon } from "../icons/Icon";
 
@@ -39,6 +39,39 @@ export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
         <p className="hint">{folder3ds ? t("saves.deletedHint3ds", { folder: folder3ds }) : t("saves.deletedHint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
+    </div>
+  );
+}
+
+/** The teams received from friends (the game's Contact Mode), played against in the game itself. */
+export function SharedTeams({ list, busy, onShare, onAdd, onRemove, onClose }: {
+  list: SharedTeam[] | null; busy: boolean; onShare: () => void; onAdd: () => void; onRemove: (place: number) => void; onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  useModalClose(onClose);
+  return (
+    <div className="vp modal confirm backups" role="dialog" aria-modal="true">
+      <div className="hd"><h2>{t("saves.teams.title")}</h2></div>
+      <div className="bd">
+        {list === null ? null : list.length === 0 ? <p>{t("saves.teams.none")}</p> : (
+          <div className="blist">
+            {list.map((x) => (
+              <div key={x.place} className="brow">
+                <Icon name="person" />
+                <div className="tx"><b>{x.team}</b>
+                  <small>{t("saves.teams.info", { player: x.player, level: x.level, time: playTime(t, x.playMinutes) })}</small></div>
+                <Sk size="sm" icon="trash" disabled={busy} onClick={() => onRemove(x.place)}>{t("saves.teams.remove")}</Sk>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="hint">{t("saves.teams.hint")}</p>
+      </div>
+      <div className="ft">
+        <Sk size="lg" icon="export" disabled={busy} onClick={onShare}>{t("saves.teams.share")}</Sk>
+        <Sk size="lg" icon="import" disabled={busy || list === null} onClick={onAdd}>{t("saves.teams.add")}</Sk>
+        <Sk size="lg" onClick={onClose}>{t("app.close")}</Sk>
+      </div>
     </div>
   );
 }

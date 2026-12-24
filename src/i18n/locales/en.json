@@ -205,6 +205,18 @@
       "ice": "Blizzard",
       "ie1": "Inazuma Eleven"
     },
+    "teams": {
+      "title": "Friends' teams",
+      "none": "No team yet. Add the file a friend sent you, or share your own team with them.",
+      "info": "{{player}} · Lv. {{level}} · {{time}}",
+      "remove": "Remove",
+      "share": "Share my team",
+      "add": "Add a team",
+      "hint": "To play against one, open the Multiplayer menu on the game's title screen, then Teamshare and Match. You need a save of the same game, and 11 players on each side. A safety copy is made, and the save is marked “Modified”.",
+      "shared": "Team file saved: send it to a friend",
+      "added": "Team added: play against it in the game's Teamshare menu",
+      "removed": "Team removed"
+    },
     "markModified": "Modified",
     "markModifiedTitle": "This save was edited in the save editor. This mark stays permanently and follows copies.",
     "markImported": "Imported",
@@ -1125,6 +1137,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Team",
     "saveFilter": "Save",
     "cartridgeFilter": "Nintendo DS / 3DS cartridge",
     "modFilter": "Mod (.zip)",
@@ -1637,6 +1650,14 @@
       "notAState": "“{{id}}” is not a quick save of this version",
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "closeGame": "Close the game before deleting a quick save"
+    },
+    "sharedTeam": {
+      "notATeam": "This file is not a team shared from a save",
+      "badFile": "This team file is damaged",
+      "otherGame": "This team comes from another game: Inazuma Eleven 1 and 2 cannot play each other",
+      "fewPlayers": "Starters in this team: {{count}}. A match needs {{min}}",
+      "full": "This save already holds {{max}} teams: remove one first",
+      "noTeam": "There is no team in this place"
     },
     "saveEdit": {
       "badChecksum": "This save's checksums are wrong: it is not edited",

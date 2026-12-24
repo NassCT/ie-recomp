@@ -205,6 +205,18 @@
       "ice": "Glace",
       "ie1": "Inazuma Eleven"
     },
+    "teams": {
+      "title": "Équipes d’amis",
+      "none": "Aucune équipe pour l’instant. Ajoute le fichier envoyé par un ami, ou partage ton équipe avec lui.",
+      "info": "{{player}} · niv. {{level}} · {{time}}",
+      "remove": "Retirer",
+      "share": "Partager mon équipe",
+      "add": "Ajouter une équipe",
+      "hint": "Pour en affronter une : dans le jeu, menu Multijoueur de l’écran titre, puis Contact Mode et Match. Il faut le même jeu et 11 joueurs de chaque côté. Une copie de sécurité est faite, et la sauvegarde est marquée « Modifiée ».",
+      "shared": "Fichier de l’équipe enregistré : envoie-le à un ami",
+      "added": "Équipe ajoutée : affronte-la dans le Contact Mode du jeu",
+      "removed": "Équipe retirée"
+    },
     "markModified": "Modifiée",
     "markModifiedTitle": "Cette sauvegarde a été modifiée avec l’éditeur de sauvegarde. Cette marque reste pour toujours et suit les copies.",
     "markImported": "Importée",
@@ -1125,6 +1137,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Équipe",
     "saveFilter": "Sauvegarde",
     "cartridgeFilter": "Cartouche Nintendo DS / 3DS",
     "modFilter": "Mod (.zip)",
@@ -1637,6 +1650,14 @@
       "notAState": "« {{id}} » n’est pas une sauvegarde rapide de cette version",
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "closeGame": "Ferme le jeu avant de supprimer une sauvegarde rapide"
+    },
+    "sharedTeam": {
+      "notATeam": "Ce fichier n’est pas une équipe partagée",
+      "badFile": "Ce fichier d’équipe est abîmé",
+      "otherGame": "Cette équipe vient d’un autre jeu : Inazuma Eleven 1 et 2 ne peuvent pas s’affronter",
+      "fewPlayers": "Titulaires dans cette équipe : {{count}}. Il en faut {{min}} pour un match",
+      "full": "Cette sauvegarde a déjà {{max}} équipes : retires-en une d’abord",
+      "noTeam": "Il n’y a pas d’équipe à cette place"
     },
     "saveEdit": {
       "badChecksum": "Les sommes de contrôle de cette sauvegarde sont fausses : elle n'est pas modifiée",

@@ -126,6 +126,13 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("saveEdit.ie1", "This field is not verified for Inazuma Eleven 1 saves"),
     ("saveEdit.closeGame", "Close the game before editing a save"),
     ("saveEdit.regionNotChecked", "Saves of this cartridge cannot be edited yet: their layout has not been checked for this region"),
+    // Teams shared between saves
+    ("sharedTeam.notATeam", "This file is not a team shared from a save"),
+    ("sharedTeam.badFile", "This team file is damaged"),
+    ("sharedTeam.otherGame", "This team comes from another game: Inazuma Eleven 1 and 2 cannot play each other"),
+    ("sharedTeam.fewPlayers", "Starters in this team: {count}. A match needs {min}"),
+    ("sharedTeam.full", "This save already holds {max} teams: remove one first"),
+    ("sharedTeam.noTeam", "There is no team in this place"),
     // Preparing the game
     ("prepare.closeGame", "The game is still running: close it before preparing"),
     ("prepare.wait", "A cartridge is being prepared: wait for the end, or cancel it on the home page"),
