@@ -6,12 +6,14 @@ import { Sk, Toggle } from "./ui";
 import { Icon } from "../icons/Icon";
 import { copyLog, exportLog, gameName, listLogs, loadPicture, maxShotBytes, maxShots, openFolder, openLink, pickPictures, readLog, reportInfo, saveReport, sendReport, shotTypes,
   type Backup, type LogFile, type LogText, type Report, type ReportInfo, type ReportShot } from "../data/source";
+import type { UpdateStatus } from "../data/source";
 import type { Game } from "../data/types";
 import { inTauri } from "../lib/backend";
 import { errorText } from "../lib/errors";
 import { ago, size } from "../lib/format";
 import { topLayer, useModalClose } from "../lib/nav";
 import { getUpdateStatus } from "../lib/updates";
+import { is3ds } from "../lib/cartridges";
 
 /** Focusable interactive controls inside a modal dialog or menu overlay. */
 export const MODAL_FOCUSABLE_SELECTOR = [
@@ -356,7 +358,8 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
   useEffect(() => {
     let alive = true;
     reportInfo().then((i) => { if (!alive) return; setInfo(i); setLauncherVersion(i.launcherVersion); setPlatform(i.platform); }).catch(fail);
-    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setGameVersion([game.id, s.kit.current && `kit ${s.kit.current}`].filter(Boolean).join(" · ")); }).catch(() => { if (alive) setGameVersion(game.id); });
+    const kitOf = (s: UpdateStatus) => (is3ds(game) ? s.kit3ds?.current : s.kit.current);
+    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setGameVersion([game.id, kitOf(s) && `kit ${kitOf(s)}`].filter(Boolean).join(" · ")); }).catch(() => { if (alive) setGameVersion(game.id); });
     listLogs().then((l) => { if (alive) setLatest(l.find((x) => x.game === game.stem) ?? l[0] ?? null); }).catch(() => {});
     return () => { alive = false; };
   }, [fail, game]);

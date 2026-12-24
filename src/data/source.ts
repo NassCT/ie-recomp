@@ -470,15 +470,16 @@ export interface PastVersion { version: string; notes?: string | null; date?: st
 export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null; history?: PastVersion[]; dev?: boolean }
 /** `managed`: installed by a game catalog (src-tauri/src/catalog.rs), which brings the updates: its
  *  name, or "" when it does not say it. `portable`: a portable copy (updates.rs, `portable`), which
- *  never updates itself nor asks GitHub. */
-export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null; managed?: string | null; portable?: boolean }
+ *  never updates itself nor asks GitHub. `kit3ds`: Inazuma Eleven 3's kit, without `current` until
+ *  the player downloads it. */
+export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "kit3ds" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 /** The Inazuma Eleven 3 (3DS) kit (Rust `kit3ds_status`, updates.rs): installed, published as
  *  `game3ds-vX.Y.Z` for this system, and `offer`: missing and downloadable now. */
 export interface Kit3dsStatus { current?: string | null; latest?: string | null; offer: boolean; error?: string | null }
 
-// In the browser, "?update=1" shows updates, "?devkit=1" a development kit, "?managed=1" a copy
+// In the browser, "?update=1" shows updates ("?update=3ds": Inazuma Eleven 3's too), "?devkit=1" a development kit, "?managed=1" a copy
 // installed by a game catalog, "?portable=1" a portable copy (screenshots).
 const mockDevKit = typeof location !== "undefined" && new URLSearchParams(location.search).has("devkit");
 const mockManaged = typeof location !== "undefined" && new URLSearchParams(location.search).has("managed");
@@ -496,7 +497,8 @@ export async function updateStatus(opts?: { localOnly?: boolean }): Promise<Upda
     if (mockDevKit) return { launcher: { current: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
     return { launcher: { current: "0.1.0" }, kit: { current: "0.1.41" } };
   }
-  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) } };
+  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) },
+    ...(mockUpdate === "3ds" ? { kit3ds: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) } } : {}) };
   if (mockManaged) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60" }, managed: "RecompLauncher" };
   if (mockPortable) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60", dev: mockDevKit }, portable: true };
   if (mockDevKit) return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
@@ -569,7 +571,7 @@ export async function discordText(text: string, game?: string, buttons?: [string
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
 interface VersionInfo {
-  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean;
+  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean; built?: boolean;
   ready: boolean; current: boolean; icon: string | null;
   /** Older launchers' Rust sends neither (every version listed was supported). */
   languages?: string[]; supported?: boolean;
@@ -629,7 +631,7 @@ export async function loadGames(): Promise<Game[]> {
   knownGames = (await invoke<VersionInfo[]>("versions")).map((v) => ({
     id: v.code, nameKey: `games.${v.id}`, game: v.game, platform: v.platform ?? (v.game === "ie3" ? "3ds" : "nds"),
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
-    editor: v.editor ?? true, playable: v.playable ?? true,
+    editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
     ready: v.ready, current: v.current, icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true,
   }));

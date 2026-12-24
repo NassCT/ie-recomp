@@ -100,12 +100,43 @@ fn restart_env_only_passed_when_launcher_stays_open() {
 
 #[test]
 fn local_only_update_status_skips_github() {
-    let st = status_of_mode(Some("0.1.63".into()), None, false, false, None, true, || {
+    let st = status_of_mode(Kits { ds: Some("0.1.63".into()), ..Kits::default() }, None, false, false, None, true, || {
         panic!("local_only must never contact GitHub")
     });
     assert_eq!(st.launcher.current.as_deref(), Some(env!("CARGO_PKG_VERSION")));
     assert_eq!(st.kit.current.as_deref(), Some("0.1.63"));
     assert!(st.launcher.latest.is_none() && st.kit.latest.is_none());
+}
+
+/// Inazuma Eleven 3's kit is updated like the DS kit: until 2026-12-24 an installed one was never
+/// compared with the published versions, so a fix of the preview would have reached nobody.
+#[test]
+fn an_installed_3ds_kit_hears_about_new_versions() {
+    let release = |tag: &str, files: &[String]| updates::Release {
+        tag_name: tag.into(),
+        body: Some(format!("notes of {tag}")),
+        assets: files.iter().map(|n| updates::Asset { name: n.clone(), size: 1, browser_download_url: String::new() }).collect(),
+        published_at: None,
+        draft: false,
+        prerelease: false,
+    };
+    let here = |v: &str| format!("ie-recomp-kit-3ds-{v}-{}-{}.zip", std::env::consts::OS, std::env::consts::ARCH);
+    let list = || Ok(vec![release("game3ds-v0.1.1", &[here("0.1.1")]), release("game3ds-v0.1.0", &[here("0.1.0")]), release("game-v0.1.64", &[])]);
+    let kits = |version: Option<&str>, fixed: bool| Kits { ds: None, n3ds: updates::InstalledKit3ds { version: version.map(String::from), fixed, dev: false } };
+    let st = status_of_mode(kits(Some("0.1.0"), false), None, false, false, None, false, list);
+    assert_eq!((st.kit3ds.current.as_deref(), st.kit3ds.latest.as_deref()), (Some("0.1.0"), Some("0.1.1")));
+    assert_eq!(st.kit3ds.notes.as_deref(), Some("notes of game3ds-v0.1.1"));
+    assert_eq!(st.kit3ds.history.len(), 2);
+    assert_eq!(st.kit.latest.as_deref(), Some("0.1.64"));
+    // A kit used as it is (IE_3DS_KIT_DIR, bundled) is never offered another one.
+    let st = status_of_mode(kits(Some("0.1.0"), true), None, false, false, None, false, list);
+    assert!(st.kit3ds.latest.is_none() && st.kit3ds.current.is_some());
+    // No kit yet: the published one is known, for the game list.
+    let st = status_of_mode(kits(None, false), None, false, false, None, false, list);
+    assert!(st.kit3ds.current.is_none() && st.kit3ds.latest.is_some());
+    // Nothing published for this computer: nothing to offer.
+    let other = || Ok(vec![release("game3ds-v0.1.1", &["ie-recomp-kit-3ds-0.1.1-haiku-sparc.zip".into()])]);
+    assert!(status_of_mode(kits(Some("0.1.0"), false), None, false, false, None, false, other).kit3ds.latest.is_none());
 }
 
 #[test]

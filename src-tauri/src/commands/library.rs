@@ -21,6 +21,8 @@ pub(crate) struct VersionInfo {
     pub(crate) editor: bool,
     /// The kit plays it (otherwise its cartridge is kept and waits for a kit that does).
     pub(crate) playable: bool,
+    /// Its game was made once (3DS): the next build is an update, not the first preparation.
+    pub(crate) built: bool,
     /// Its cartridge was given: it can be played (after a preparation if needed).
     pub(crate) ready: bool,
     pub(crate) current: bool,
@@ -61,6 +63,7 @@ pub(crate) async fn versions() -> Vec<VersionInfo> {
                 stem: v.stem,
                 editor: v.editor,
                 playable: if v.is_3ds() { sdk3.as_ref().is_some_and(|s| s.supports(v)) } else { sdk.as_ref().is_some_and(|s| s.supports(v)) },
+                built: !v.is_3ds() || prepare_3ds::module_path(&d, v).is_file(),
                 ready: prepare::has_cartridge(&d, v),
                 current: v.code == current,
                 icon: version_icon(&d, v),

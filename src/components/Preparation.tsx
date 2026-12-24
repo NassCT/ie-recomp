@@ -142,9 +142,9 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
         <h2 className="prep-h">{cartridgeTitle(game, "full", t)} <Region code={game.region} lang={cartridgeLanguages(game.languages)} /></h2>
         <div className="prep-tags">
           <Tag tone="preview" size="lg" title={t("games.previewHint")}>{t("games.preview")}</Tag>
-          <Tag tone="soon" size="lg" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>
+          {!offer && <Tag tone="soon" size="lg" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
         </div>
-        <p className="prep-sub">{t("prep.comingSoonText")}</p>
+        {!offer && <p className="prep-sub">{t("prep.comingSoonText")}</p>}
         {offer && k3 && (<>
           {k3.status?.latest && <p className="prep-sub">{t("prep.kit3dsAvailable", { version: k3.status.latest })}</p>}
           {k3.error && (
@@ -184,7 +184,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   if (busy) {
     return (
       <div className="page prep" hidden={!visible}>
-        <h2 className="prep-h">{t(state === "needsBuild" && !prep.adding && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
+        <h2 className="prep-h">{t(state === "needsBuild" && game?.built !== false && !prep.adding && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
         <p className="prep-sub">{t("prep.wait")}</p>
         {found && (
           <div className={`prep-found${otherThanAsked(asked, found) ? " other" : ""}`}>

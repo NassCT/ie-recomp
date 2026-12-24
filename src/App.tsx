@@ -18,7 +18,7 @@ import { Multiplayer } from "./pages/Multiplayer";
 import { Editor } from "./pages/Editor";
 import { Wiki } from "./pages/Wiki";
 import { Editor3ds } from "./pages/Editor3ds";
-import { useUpdates } from "./lib/updates";
+import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility } from "./lib/accessibility";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
 import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame } from "./data/source";
@@ -274,6 +274,10 @@ export default function App() {
   // Inazuma Eleven 3 without its kit: is the 3DS kit published? Asked when that page shows; its
   // download is offered, never started on its own (updates.rs, update_kit_3ds).
   const [kit3ds, setKit3ds] = useState<Kit3dsStatus | null>(null);
+  // Without its kit, "Coming soon" in the game list until that kit is published (cartridges.ts); a
+  // portable copy only learns it from the game's page.
+  const kit3dsOut = kit3dsPublished(upd.status) || !!kit3ds?.offer;
+  const listed = useMemo(() => (kit3dsOut ? games.map((g) => (isComingSoon(g) ? { ...g, kitPublished: true } : g)) : games), [games, kit3dsOut]);
   const k3Page = ready === "noGameKit" && isComingSoon(game);
   useEffect(() => {
     if (!k3Page) return;
@@ -289,7 +293,7 @@ export default function App() {
     error: k3Asked && !upd.running ? upd.error : null,
     onDownload: () => {
       setK3Asked(true);
-      upd.run("kit3ds").then((ok) => { if (ok) { setK3Asked(false); onRefresh(); } });
+      upd.run("kit3ds").then((ok) => { if (ok) { setK3Asked(false); onRefresh(); void upd.refresh(true); } });
     },
   };
   const onImportInstall = () => importInstall().then((r) => {
@@ -451,7 +455,7 @@ export default function App() {
       <Nav page={page} mode={mode} requests={hub.requests} onPage={(p) => { setPage(p); setMenu(null); }} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={games} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {!solo ? null : ctr ? (<>
@@ -491,10 +495,10 @@ export default function App() {
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
       {menu === "music" && <MusicMenu />}
-      {menu === "game" && <GameMenu games={solo ? games : games.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
-        <AddCartridge games={games} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />
+        <AddCartridge games={listed} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />
       </>}
       {otherSave && <>
         <div className="veil" onClick={() => setOtherSave(null)} />
