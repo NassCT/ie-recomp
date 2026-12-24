@@ -3446,6 +3446,61 @@ describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (road
   });
 });
 
+describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
+  const points = { money: "Prestige", friendship: "Friendship" };
+  const place = (id, name, region, chests = [], exits = []) => ({ id, name, region, map: true, exits: exits.map((to) => ({ to, at: [1, 1] })), chests: chests.map(([item, count]) => ({ item, count, at: null })) });
+  const player = (uid, name, spots = []) => ({ uid, name, nickname: "", position: "MF", element: "", female: false, search: null, techniques: [], spots: spots.map(([p, at]) => ({ place: p, at })) });
+  const item = (id, name, kind = "food") => ({ id, name, kind, value: 0, price: 1 });
+  const world = {
+    game: "ie2",
+    places: [place("a", "Path", "North", [[1, 1], [1, 2], [513, 9]], ["b"]), place("b", "Path", "North"), place("c", "Path", "South"), place("d", "", "South", [], ["x", "b"]), place("e", "", "South")],
+    players: [player(1, "Zed", [["a", [5, 5]], ["a", [6, 6]], ["b", null]]), player(2, "Abe"), player(3, "Bob", [["a", [5, 5]]])],
+    items: [item(1, "Bread"), item(2, "Bread"), item(3, "Boots"), item(513, "", "money")],
+    shops: [{ id: 7, name: "Shop", items: [3, 3], place: "b" }, { id: 8, name: "Stall", items: [3], place: null }],
+    techniques: [[4, "Wall"]],
+  };
+
+  test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
+    const { indexWorld } = await import("../src/lib/wiki.ts");
+    const ix = indexWorld(world, points);
+    assert.deepEqual(ix.chests.get(1), [{ place: "a", count: 3 }]);
+    assert.deepEqual(ix.sellers.get(3).map((s) => s.id), [7, 8], "a shop is listed once");
+    assert.deepEqual(ix.waiting.get("a").map((p) => p.uid), [1, 3], "a player with two points of a place is there once");
+    assert.deepEqual(ix.counters.get("b").map((s) => s.id), [7]);
+    assert.equal(ix.items.get(513), "Prestige");
+  });
+
+  test("places of a region that share a name are numbered, one without a name is said by its neighbour", async () => {
+    const { indexWorld, placeName } = await import("../src/lib/wiki.ts");
+    const ix = indexWorld(world, points);
+    const name = (id) => placeName(ix, id, (p) => `beside ${p}`);
+    assert.deepEqual(["a", "b", "c", "d", "e", "x"].map(name), ["Path 1", "Path 2", "Path", "beside Path 2", "beside ?", ""]);
+  });
+
+  test("the lists: players with a place first, no spare record of an item that is found", async () => {
+    const { indexWorld, listedItems, listedPlayers } = await import("../src/lib/wiki.ts");
+    assert.deepEqual(listedPlayers(world).map((p) => p.name), ["Bob", "Zed", "Abe"]);
+    assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
+  });
+
+  test("the players waiting at the same point share a pin", async () => {
+    const { spotsOf } = await import("../src/lib/wiki.ts");
+    assert.deepEqual(spotsOf("a", world.players).map((s) => [s.at, s.players.map((p) => p.uid)]), [[[5, 5], [1, 3]], [[6, 6], [1]]]);
+    assert.deepEqual(spotsOf("b", world.players), [], "no pin without a position");
+  });
+
+  test("the wiki is a Solo page, and every key it uses is there in the six languages", () => {
+    const nav = sources("components/Nav.tsx");
+    assert.match(nav, /\["wiki", "map"\]/);
+    assert.ok(!nav.slice(nav.indexOf("export const multiPages")).includes('"wiki"'));
+    const keys = [...sources("pages/Wiki.tsx").matchAll(/"wiki\.(\w+)"/g)].map((m) => m[1]);
+    for (const l of ["en", "fr", "it", "es", "de", "ja"]) {
+      const w = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${l}.json`), "utf8")).wiki;
+      for (const k of keys) assert.ok(w[k] ?? w[`${k}_other`], `${l}: wiki.${k}`);
+    }
+  });
+});
+
 describe("src/lib/nativeMods.ts", () => {
   beforeEach(() => harness.resetStorage());
   const native = (extra = {}) => ({ id: "x", version: "1", apiVersion: 1, platforms: ["windows"], hooks: [], dependencies: [], hash: "abc", ...extra });

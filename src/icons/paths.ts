@@ -4,6 +4,9 @@
 export const filled = {
   "bug": "<path fill=\"currentColor\" d=\"M8 3.5l1.7 1.7A4.6 4.6 0 0 1 12 4.6c.8 0 1.6.2 2.3.6L16 3.5l1.4 1.4-1.6 1.6c.6.6 1 1.4 1.2 2.2H7c.2-.8.6-1.6 1.2-2.2L6.6 4.9z\"/><path fill=\"currentColor\" d=\"M6 10.5h12V15a6 6 0 0 1-12 0z\"/><path fill=\"var(--i2)\" d=\"M11 12h2v8.4h-2z\"/><path fill=\"currentColor\" d=\"M1.5 12h3.6v2H1.5zM18.9 12h3.6v2h-3.6zM2.2 19.2l3.2-1.8 1 1.7-3.2 1.8zM21.8 19.2l-3.2-1.8-1 1.7 3.2 1.8z\"/>",
   "copy": "<path fill=\"currentColor\" d=\"M8 2h12v14H8z\"/><path fill=\"var(--i2)\" d=\"M10 4h8v10h-8z\"/><path fill=\"currentColor\" d=\"M4 7h2.5v12.5H16V22H4z\"/>",
+  "map": "<path fill=\"currentColor\" d=\"M2 5.2 8.4 2.5l7.2 2.7L22 2.5v16.3l-6.4 2.7-7.2-2.7L2 21.5z\"/><path fill=\"var(--i2)\" d=\"M8 4.9h1.8v11.8H8zM14.2 7.1H16v11.8h-1.8z\"/>",
+  "chest": "<path fill=\"currentColor\" d=\"M5.5 4h13A3.5 3.5 0 0 1 22 7.5V20H2V7.5A3.5 3.5 0 0 1 5.5 4z\"/><path fill=\"var(--i2)\" d=\"M2 10.4h7.6v1.8H2zM14.4 10.4H22v1.8h-7.6zM10.8 9h2.4v5h-2.4z\"/>",
+  "exit": "<path fill=\"currentColor\" d=\"M3 2.5h11v5h-2.4V5H5.4v14h6.2v-2.5H14v5H3z\"/><path fill=\"currentColor\" d=\"M15.4 6.4 21.8 12l-6.4 5.6v-3.8H8.6v-3.6h6.8z\"/>",
   "pen": "<path fill=\"currentColor\" d=\"M15.5 2.5l6 6L9 21H3v-6z\"/><path fill=\"var(--i2)\" d=\"M15.5 6l2.5 2.5L7.8 18.7H5.3v-2.5z\"/>",
   "trash": "<path fill=\"currentColor\" d=\"M8.5 1.5h7l1 2H21v3H3v-3h4.5z\"/><path fill=\"currentColor\" d=\"M5 8h14l-1.2 14H6.2z\"/><path fill=\"var(--i2)\" d=\"M9 10.5h2v9H9zM13 10.5h2v9h-2z\"/>",
   "phone": "<path fill=\"currentColor\" d=\"M6 1h12v22H6z\"/><path fill=\"var(--i2)\" d=\"M8 3.5h8V18H8z\"/><path fill=\"var(--i2)\" d=\"M10.5 19.5h3v1.5h-3z\"/>",

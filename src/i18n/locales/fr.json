@@ -20,6 +20,7 @@
     "mods": "Mods",
     "achievements": "Succès",
     "gallery": "Galerie",
+    "wiki": "Wiki",
     "editor": "Éditeur",
     "settings": "Paramètres"
   },
@@ -1156,6 +1157,31 @@
     "reportFilter": "Rapport de bug (.zip)",
     "pictureFilter": "Image"
   },
+  "wiki": {
+    "places": "Lieux",
+    "about": "Lieux, joueurs, objets et boutiques, lus dans ta cartouche",
+    "beside": "Lieu sans nom à côté de « {{place}} »",
+    "chestCount_one": "{{count}} coffre",
+    "chestCount_other": "{{count}} coffres",
+    "noPlace": "Aucun lieu connu",
+    "exits": "Sorties",
+    "chests": "Coffres",
+    "waiting": "Joueurs à recruter ici",
+    "showAll": "Tout afficher",
+    "noMap": "Le jeu n'a pas de carte de ce lieu.",
+    "learnt": "Niveau {{level}}",
+    "notByLevel": "Pas par niveau",
+    "playerHere": "Cherche ce joueur avec la recherche de joueurs du jeu, puis viens ici.",
+    "playerOneOf": "Cherche ce joueur avec la recherche de joueurs du jeu, puis viens ici : il est à l'un de ces endroits.",
+    "playerNowhere": "La recherche de joueurs du jeu ne donne aucun lieu pour ce joueur. Il peut rejoindre l'équipe autrement, par exemple dans l'histoire.",
+    "inChests": "Dans les coffres",
+    "soldAt": "En vente",
+    "itemNowhere": "Dans aucun coffre ni aucune boutique : il s'obtient autrement, par exemple dans l'histoire ou après un match.",
+    "shopNowhere": "Le lieu de cette boutique n'est pas encore connu.",
+    "unavailable": "Le wiki n'est pas disponible",
+    "no3dsTitle": "Pas encore pour Inazuma Eleven 3",
+    "no3dsText": "Le wiki couvre Inazuma Eleven et Inazuma Eleven 2 pour l'instant."
+  },
   "editor": {
     "title": "Éditeur",
     "loading": "Lecture de la cartouche…",
@@ -1562,6 +1588,10 @@
       "badValue": "{{what}} invalide : {{value}}",
       "regionNotChecked": "L’éditeur ne connaît pas encore les tables de cette cartouche ({{region}})",
       "ie3Tables": "Les tables d’Inazuma Eleven 3 n’ont pas pu être lues dans la cartouche"
+    },
+    "world": {
+      "noCartridge": "Prépare d'abord le jeu : le wiki lit la cartouche copiée",
+      "unreadable": "Les lieux de cette cartouche n'ont pas pu être lus"
     },
     "prepare": {
       "closeGame": "Le jeu tourne encore : ferme-le avant de le préparer",

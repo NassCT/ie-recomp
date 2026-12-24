@@ -1,4 +1,4 @@
-//! The editors of IE1, IE2 and IE3.
+//! The editors of IE1, IE2 and IE3, and the wiki.
 
 use super::*;
 
@@ -20,6 +20,24 @@ pub(crate) async fn editor_data() -> Result<editor::Data, String> {
         editor::data(&cartridge_file(&dirs()), &root())
     })
     .await
+}
+
+/// The wiki's places, players, items and shops, from the cartridge of the version played (world.rs).
+#[tauri::command]
+pub(crate) async fn world_data() -> Result<world::World, String> {
+    blocking(|| {
+        if game::version().is_3ds() {
+            return Err(fail("world.unreadable").into());
+        }
+        world::data(&cartridge_file(&dirs()))
+    })
+    .await
+}
+
+/// The map of a place of the wiki, as a `data:` address.
+#[tauri::command]
+pub(crate) async fn world_map(id: String) -> Result<String, String> {
+    blocking(move || world::picture_of(&cartridge_file(&dirs()), &id).map(avatar::data_url)).await
 }
 
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor

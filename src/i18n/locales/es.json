@@ -20,6 +20,7 @@
     "mods": "Mods",
     "achievements": "Logros",
     "gallery": "Galería",
+    "wiki": "Wiki",
     "editor": "Editor",
     "settings": "Ajustes"
   },
@@ -1156,6 +1157,31 @@
     "reportFilter": "Informe de error (.zip)",
     "pictureFilter": "Imagen"
   },
+  "wiki": {
+    "places": "Lugares",
+    "about": "Lugares, jugadores, objetos y tiendas, leídos de tu cartucho",
+    "beside": "Lugar sin nombre junto a «{{place}}»",
+    "chestCount_one": "{{count}} cofre",
+    "chestCount_other": "{{count}} cofres",
+    "noPlace": "Ningún lugar conocido",
+    "exits": "Salidas",
+    "chests": "Cofres",
+    "waiting": "Jugadores para fichar aquí",
+    "showAll": "Mostrar todos",
+    "noMap": "El juego no tiene mapa de este lugar.",
+    "learnt": "Nivel {{level}}",
+    "notByLevel": "No por nivel",
+    "playerHere": "Busca a este jugador con la búsqueda de jugadores del juego y luego ven aquí.",
+    "playerOneOf": "Busca a este jugador con la búsqueda de jugadores del juego y luego ven aquí: está en uno de estos puntos.",
+    "playerNowhere": "La búsqueda de jugadores del juego no da ningún lugar para este jugador. Puede unirse de otra forma, por ejemplo en la historia.",
+    "inChests": "En cofres",
+    "soldAt": "A la venta en",
+    "itemNowhere": "En ningún cofre ni tienda: se consigue de otra forma, por ejemplo en la historia o tras un partido.",
+    "shopNowhere": "Aún no se conoce el lugar de esta tienda.",
+    "unavailable": "La wiki no está disponible",
+    "no3dsTitle": "Todavía no para Inazuma Eleven 3",
+    "no3dsText": "Por ahora la wiki cubre Inazuma Eleven e Inazuma Eleven 2."
+  },
   "editor": {
     "title": "Editor",
     "loading": "Leyendo el cartucho…",
@@ -1562,6 +1588,10 @@
       "badValue": "{{what}} no válido: {{value}}",
       "regionNotChecked": "El editor todavía no conoce las tablas de este cartucho ({{region}})",
       "ie3Tables": "No se pudieron leer las tablas de Inazuma Eleven 3 del cartucho"
+    },
+    "world": {
+      "noCartridge": "Prepara primero el juego: la wiki lee el cartucho copiado",
+      "unreadable": "No se han podido leer los lugares de este cartucho"
     },
     "prepare": {
       "closeGame": "El juego sigue abierto: ciérralo antes de preparar",

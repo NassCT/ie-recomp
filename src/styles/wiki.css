@@ -1,0 +1,35 @@
+/* Wiki (roadmap 4.10): the editor's list and panel, a place's map with its pins, and links from one
+   record to another. */
+.wk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.wk .ed-row { grid-template-columns: 84px 1fr; }
+.wk .ed-row.wk-plain { grid-template-columns: 1fr; }
+.wk .ed-pos { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk .ed-head h2 { flex: 1; min-width: 0; }
+.wk-map { position: relative; flex-shrink: 0; align-self: center; width: min(100%, 420px); aspect-ratio: 1; background: var(--field); border: 1px solid var(--line-2); border-radius: var(--r-1); }
+.wk-map img { width: 100%; height: 100%; display: block; image-rendering: pixelated; border-radius: var(--r-1); }
+.wk-place { display: grid; grid-template-columns: minmax(0, 420px) minmax(160px, 1fr); gap: var(--s-4); align-items: start; }
+.wk-side { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.wk-side .ed-sub:first-child { margin-top: 0; }
+@media (max-width: 1250px) { .wk-place { grid-template-columns: 1fr; } }
+.wk-pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border: 2px solid var(--white); border-radius: var(--round); background: var(--bg); color: var(--white); cursor: pointer; z-index: 2; }
+.wk-pin .ic { width: 14px; height: 14px; }
+.wk-pin:hover, .wk-pin:focus-visible { z-index: 4; border-color: var(--yellow); }
+.wk-exit { color: var(--cyan); }
+.wk-chest { color: var(--yellow); }
+.wk-pin b { font-family: KS; font-weight: 400; font-size: var(--t-xs); }
+.wk-player.on { width: 32px; height: 32px; z-index: 3; border-color: var(--yellow); color: var(--yellow); }
+.wk-player.on .ic { width: 18px; height: 18px; }
+.wk-player.on b { font-size: var(--t-md); }
+.wk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-1) var(--s-3); }
+.wk-link { display: flex; align-items: center; gap: var(--s-3); min-width: 0; padding: 5px 8px; border: 0; background: var(--lift); border-radius: var(--r-1); color: var(--soft); font: inherit; font-size: var(--t-md); text-align: left; cursor: pointer; }
+.wk-link:hover { background: var(--lift-2); color: var(--white); }
+.wk-link .ic { flex: none; width: 14px; height: 14px; color: var(--accent-icon); }
+.wk-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-link small { flex: none; font-size: var(--t-sm); color: var(--mute); }
+.wk-people { display: flex; align-items: center; justify-content: space-between; }
+.wk-spot { display: flex; flex-direction: column; gap: var(--s-2); }
+.wk-side .kv { grid-template-columns: auto 1fr; }
+.wk-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--s-1) var(--s-3); }
+.wk-moves div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 5px 8px; background: var(--lift); border-radius: var(--r-1); font-size: var(--t-md); }
+.wk-moves b { font-weight: 400; color: var(--soft); }
+.wk-moves small { color: var(--mute); font-size: var(--t-sm); white-space: nowrap; }

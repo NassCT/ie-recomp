@@ -8,7 +8,7 @@ import { cartridgeTitle } from "../lib/cartridges";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
-import type { Formation, Item, Match, Rule, Shop, Editor3dsData, Player3ds, Technique3ds, Team3ds, EditorData, Game, Mod, Player, Save, SaveMarks, Shot, Team, Technique } from "./types";
+import type { Formation, Item, Match, Rule, Shop, Editor3dsData, Player3ds, Technique3ds, Team3ds, EditorData, Game, Mod, Player, Save, SaveMarks, Shot, Team, Technique, World } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
 interface SaveFile {
@@ -666,6 +666,16 @@ export function codeLabel(t: (key: string, o?: Record<string, unknown>) => strin
 export async function editorData(): Promise<EditorData> {
   if (!inTauri && mock.games.find((g) => g.current)?.editor === false) throw new Error(JSON.stringify({ code: "editor.regionNotChecked", params: { region: mock.games.find((g) => g.current)!.region }, message: "" }));
   return inTauri ? invoke<EditorData>("editor_data") : structuredClone(mockIe1 ? mock.editorIe1 : mock.editor);
+}
+
+/** The wiki's places, players, items and shops (Rust world.rs), read from the copied cartridge. */
+export async function worldData(): Promise<World> {
+  return inTauri ? invoke<World>("world_data") : structuredClone(mock.world);
+}
+
+/** The map of a place of the wiki, as a picture's address. */
+export async function worldMap(id: string): Promise<string> {
+  return inTauri ? invoke<string>("world_map", { id }) : mock.worldMap;
 }
 
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */

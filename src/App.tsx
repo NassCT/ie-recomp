@@ -16,6 +16,7 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Multiplayer } from "./pages/Multiplayer";
 import { Editor } from "./pages/Editor";
+import { Wiki } from "./pages/Wiki";
 import { Editor3ds } from "./pages/Editor3ds";
 import { useUpdates } from "./lib/updates";
 import { followAccessibility } from "./lib/accessibility";
@@ -64,6 +65,7 @@ const hints: Record<PageId, [Hint, string][]> = {
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  wiki: [["A", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   editor: [["B", "hints.back"], ["LR", "hints.tabs"]],
   settings: [["UD", "hints.select"], ["A", "hints.edit"], ["B", "hints.back"], ["LR", "hints.tabs"]],
 };
@@ -470,6 +472,7 @@ export default function App() {
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={solo && randomizerFor(game)} ie3={isIe3(game)} onError={fail}
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
+      {page === "wiki" && <Wiki key={game.id} game={game} />}
       {page === "editor" && (ctr ? <Editor3ds game={game} onNote={setNote} /> : <Editor game={game} chosenSave={save} running={running} onNote={setNote} />)}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}

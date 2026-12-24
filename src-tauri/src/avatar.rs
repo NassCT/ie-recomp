@@ -481,7 +481,7 @@ fn base64(data: &[u8]) -> String {
     out
 }
 
-fn data_url(png: Vec<u8>) -> String {
+pub(crate) fn data_url(png: Vec<u8>) -> String {
     format!("data:image/png;base64,{}", base64(&png))
 }
 

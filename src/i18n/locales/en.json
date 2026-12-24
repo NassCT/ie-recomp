@@ -20,6 +20,7 @@
     "mods": "Mods",
     "achievements": "Achievements",
     "gallery": "Gallery",
+    "wiki": "Wiki",
     "editor": "Editor",
     "settings": "Settings"
   },
@@ -1156,6 +1157,31 @@
     "reportFilter": "Bug report (.zip)",
     "pictureFilter": "Picture"
   },
+  "wiki": {
+    "places": "Places",
+    "about": "Places, players, items and shops, read from your cartridge",
+    "beside": "Unnamed place beside “{{place}}”",
+    "chestCount_one": "{{count}} chest",
+    "chestCount_other": "{{count}} chests",
+    "noPlace": "No known place",
+    "exits": "Ways out",
+    "chests": "Chests",
+    "waiting": "Players to recruit here",
+    "showAll": "Show all",
+    "noMap": "The game has no map of this place.",
+    "learnt": "Level {{level}}",
+    "notByLevel": "Not by level",
+    "playerHere": "Look for this player with the game's player search, then come here.",
+    "playerOneOf": "Look for this player with the game's player search, then come here: they are at one of these spots.",
+    "playerNowhere": "The game's player search gives no place for this player. They may join another way, through the story for example.",
+    "inChests": "In chests",
+    "soldAt": "Sold at",
+    "itemNowhere": "In no chest and no shop: it is given another way, in the story or after a match for example.",
+    "shopNowhere": "This shop's place is not known yet.",
+    "unavailable": "The wiki is not available",
+    "no3dsTitle": "Not for Inazuma Eleven 3 yet",
+    "no3dsText": "The wiki covers Inazuma Eleven and Inazuma Eleven 2 for now."
+  },
   "editor": {
     "title": "Editor",
     "loading": "Reading the cartridge…",
@@ -1562,6 +1588,10 @@
       "badValue": "Invalid {{what}}: {{value}}",
       "regionNotChecked": "The editor does not know the tables of this cartridge ({{region}}) yet",
       "ie3Tables": "The tables of Inazuma Eleven 3 could not be read from the cartridge"
+    },
+    "world": {
+      "noCartridge": "Prepare the game first: the wiki reads the copied cartridge",
+      "unreadable": "The places of this cartridge could not be read"
     },
     "prepare": {
       "closeGame": "The game is still running: close it before preparing",

@@ -237,6 +237,25 @@ export interface Item { id: number; name: string; kind: string; value: number; p
 /** A shop and the items it sells (numbers of EditorData.items, 32 at most). */
 export interface Shop { id: number; name: string; items: number[] }
 
+/** The wiki (Rust world.rs): the places of IE1 and IE2, who and what is there. A point (`at`) is in pixels
+ *  of the place's map (256 × 256), null when the game does not say it. */
+export type MapPoint = [number, number] | null;
+export interface WorldExit { to: string; at: MapPoint }
+export interface WorldChest { item: number; count: number; at: MapPoint }
+/** `name` is empty when the game never names the place; `map`: it has a picture. */
+export interface WorldPlace { id: string; name: string; region: string; map: boolean; exits: WorldExit[]; chests: WorldChest[] }
+export interface WorldPlayer {
+  uid: number; name: string; nickname: string; position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
+  /** What the game's player search asks for: a level and points. */
+  search: [number, number] | null;
+  /** [special technique, the level it is learnt at]. */
+  techniques: [number, number][];
+  /** Where the player may wait: one of these. */
+  spots: { place: string; at: MapPoint }[];
+}
+export interface WorldShop extends Shop { place: string | null }
+export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; items: Item[]; shops: WorldShop[]; techniques: [number, string][] }
+
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
   game_players: Player[]; game_techniques: Technique[]; game_teams: Team[];

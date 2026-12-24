@@ -127,6 +127,77 @@ pub(crate) fn locate_entry(fnt: &[u8], fat: &[u8], rom_len: u64, path: &str) -> 
     None
 }
 
+/// The names of the files directly in the folder `path` (`a/b`, ASCII case-insensitive).
+fn names_in(fnt: &[u8], path: &str) -> Option<Vec<String>> {
+    // The entries of a folder: (name, id of the folder it is, if it is one).
+    let entries = |dir: usize| -> Option<Vec<(&[u8], Option<usize>)>> {
+        let mut at = u32_opt(fnt, dir.checked_mul(8)?)?;
+        let mut out = Vec::new();
+        loop {
+            let len = *fnt.get(at)? as usize;
+            if len == 0 {
+                return Some(out);
+            }
+            let end = at.checked_add(1 + (len & 0x7F))?;
+            let name = fnt.get(at + 1..end)?;
+            at = end;
+            let mut child = None;
+            if len & 0x80 != 0 {
+                child = Some((u16_opt(fnt, at)? as usize).checked_sub(0xF000)?);
+                at += 2;
+            }
+            out.push((name, child));
+        }
+    };
+    let mut dir = 0;
+    for part in path.split('/') {
+        dir = entries(dir)?.into_iter().find_map(|(name, child)| child.filter(|_| name.eq_ignore_ascii_case(part.as_bytes())))?;
+    }
+    Some(entries(dir)?.into_iter().filter(|(_, child)| child.is_none()).map(|(name, _)| String::from_utf8_lossy(name).into_owned()).collect())
+}
+
+/// The end of a program compressed by the SDK (`arm9`), decompressed from its end to its start: the
+/// last 8 bytes say how many bytes take part (24 bits), how many to skip at the end, and how much
+/// longer the result is.
+fn unpack_backward(d: &[u8]) -> Option<Vec<u8>> {
+    let foot = d.len().checked_sub(8)?;
+    let (info, growth) = (u32_opt(d, foot)?, u32_opt(d, foot + 4)?);
+    let (covered, skip) = (info & 0xFF_FFFF, info >> 24);
+    if covered > d.len() || skip > covered || growth > MAX_ENTRY_SIZE as usize {
+        return None;
+    }
+    let mut buf = d.to_vec();
+    buf.resize(d.len() + growth, 0);
+    let floor = d.len() - covered;
+    let (mut read, mut write) = (d.len() - skip, buf.len());
+    while read > floor {
+        read -= 1;
+        let flags = buf[read];
+        for bit in (0..8).rev() {
+            if read <= floor {
+                break;
+            }
+            if flags >> bit & 1 == 0 {
+                read -= 1;
+                write = write.checked_sub(1)?;
+                buf[write] = buf[read];
+                continue;
+            }
+            read = read.checked_sub(2).filter(|&r| r >= floor)?;
+            let token = u16_opt(&buf, read)? as usize;
+            let (count, back) = (3 + (token >> 12), 3 + (token & 0xFFF));
+            if write < read + count || write + back > buf.len() {
+                return None;
+            }
+            for _ in 0..count {
+                write -= 1;
+                buf[write] = buf[write + back];
+            }
+        }
+    }
+    Some(buf)
+}
+
 /// Streaming Nintendo DS cartridge reader backed by a [`Read`] + [`Seek`] source (by default
 /// [`std::fs::File`]).
 pub struct NdsFile<R = File> {
@@ -136,6 +207,8 @@ pub struct NdsFile<R = File> {
     fnt: Vec<u8>,
     fat: Vec<u8>,
     banner_offset: u64,
+    /// The main program (`arm9`): where it is, its size and its address in the console's memory.
+    arm9: (u32, u32, u32),
 }
 
 impl NdsFile<File> {
@@ -171,7 +244,8 @@ impl<R: Read + Seek> NdsFile<R> {
         let banner_offset = u32_header(&header, 0x68) as u64;
         let fnt = read_table(&mut reader, len, fnt_offset, fnt_size, MAX_FNT_SIZE, "FNT")?;
         let fat = read_table(&mut reader, len, fat_offset, fat_size, MAX_FAT_SIZE, "FAT")?;
-        Ok(Self { reader, len, code, fnt, fat, banner_offset })
+        let arm9 = (u32_header(&header, 0x20), u32_header(&header, 0x2C), u32_header(&header, 0x28));
+        Ok(Self { reader, len, code, fnt, fat, banner_offset, arm9 })
     }
 
     /// Total length of the ROM image in bytes.
@@ -203,6 +277,29 @@ impl<R: Read + Seek> NdsFile<R> {
     /// Locates a NitroFS file by path (`a/b/c.ext`) and returns `(file_offset, byte_len)`.
     pub fn locate(&self, path: &str) -> Option<(u64, u64)> {
         locate_entry(&self.fnt, &self.fat, self.len, path)
+    }
+
+    /// The names of the files directly in a folder (`a/b`), empty when it is not there.
+    pub fn names_in(&self, folder: &str) -> Vec<String> {
+        names_in(&self.fnt, folder).unwrap_or_default()
+    }
+
+    /// The main program (`arm9`), decompressed, and its address in the console's memory.
+    pub fn arm9(&mut self) -> io::Result<Option<(Vec<u8>, u32)>> {
+        /// Follows the program's own parameters, of which the 7th word before it is the first and
+        /// the 6th (0x14) the end of the compressed part (0: not compressed).
+        const MARK: [u8; 8] = [0x21, 0x06, 0xC0, 0xDE, 0xDE, 0xC0, 0x06, 0x21];
+        let (offset, size, base) = self.arm9;
+        let mut code = self.read_range(offset as u64, size as usize)?;
+        let Some(mark) = code.windows(MARK.len()).position(|w| w == MARK) else { return Ok(None) };
+        let Some(end) = mark.checked_sub(0x1C).and_then(|p| u32_opt(&code, p + 0x14)) else { return Ok(None) };
+        if end != 0 {
+            let Some(cut) = end.checked_sub(base as usize).filter(|&c| c <= code.len()) else { return Ok(None) };
+            let Some(mut whole) = unpack_backward(&code[..cut]) else { return Ok(None) };
+            whole.extend_from_slice(&code[cut..]);
+            code = whole;
+        }
+        Ok(Some((code, base)))
     }
 
     /// Seeks to `offset` and reads exactly `len` bytes, bounded by [`MAX_ENTRY_SIZE`] and ROM size.
@@ -367,6 +464,33 @@ mod tests {
         rom[fat_at + 4..fat_at + 8].copy_from_slice(&((payload_offset + payload.len()) as u32).to_le_bytes());
         rom[payload_offset..payload_offset + payload.len()].copy_from_slice(payload);
         rom
+    }
+
+    #[test]
+    fn names_of_a_folder() {
+        let nds = synthetic_nds(b"YEEF", "data", "one.dat", 0x400, b"x");
+        let nds = NdsFile::from_bytes(&nds).unwrap();
+        assert_eq!(nds.names_in("DATA"), ["one.dat"]);
+        assert!(nds.names_in("other").is_empty() && nds.names_in("data/one.dat").is_empty());
+    }
+
+    #[test]
+    fn program_compressed_from_its_end() {
+        // "head" as it is, then "abcabcabcabc": stored c, b, a, then 9 letters copied 3 further on.
+        let mut d = b"head".to_vec();
+        d.extend([0x00, 0x60, b'a', b'b', b'c', 0x10]);
+        d.extend((14u32 | 8 << 24).to_le_bytes());
+        d.extend(((16 - 18i32) as u32).to_le_bytes());
+        // The result is never shorter than what is stored: a wrong growth is refused.
+        assert_eq!(unpack_backward(&d), None);
+        let end = d.len() - 4;
+        d[end..].copy_from_slice(&4u32.to_le_bytes());
+        let out = unpack_backward(&d).unwrap();
+        assert_eq!((&out[..4], &out[10..]), (&b"head"[..], &b"abcabcabcabc"[..]));
+        for n in 0..d.len() {
+            let _ = unpack_backward(&d[..n]);
+        }
+        assert_eq!(unpack_backward(b"short"), None);
     }
 
     #[test]

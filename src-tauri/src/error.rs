@@ -108,6 +108,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Editor
     ("editor.noCartridge", "Prepare the game first: the editor reads the copied cartridge"),
     ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2"),
+    // The wiki (world.rs)
+    ("world.noCartridge", "Prepare the game first: the wiki reads the copied cartridge"),
+    ("world.unreadable", "The places of this cartridge could not be read"),
     // The randomizer (randomizer.rs)
     ("randomizer.badSeed", "A seed is 1 to {max} characters, on one line"),
     ("randomizer.noSpoiler", "This randomizer has no spoiler on this PC (it was made elsewhere): make it again here to see it"),

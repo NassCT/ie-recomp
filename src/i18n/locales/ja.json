@@ -20,6 +20,7 @@
     "mods": "MOD",
     "achievements": "実績",
     "gallery": "ギャラリー",
+    "wiki": "Wiki",
     "editor": "エディター",
     "settings": "設定"
   },
@@ -1134,6 +1135,30 @@
     "reportFilter": "バグレポート (.zip)",
     "pictureFilter": "画像"
   },
+  "wiki": {
+    "places": "場所",
+    "about": "場所・選手・アイテム・お店（カートリッジから読み込み）",
+    "beside": "「{{place}}」の隣の名前のない場所",
+    "chestCount_other": "宝箱 {{count}}個",
+    "noPlace": "場所は不明",
+    "exits": "出口",
+    "chests": "宝箱",
+    "waiting": "ここで仲間にできる選手",
+    "showAll": "すべて表示",
+    "noMap": "この場所のマップはゲームにありません。",
+    "learnt": "レベル{{level}}",
+    "notByLevel": "レベルでは覚えない",
+    "playerHere": "ゲーム内の選手検索でこの選手を探してから、ここに来てください。",
+    "playerOneOf": "ゲーム内の選手検索でこの選手を探してから、ここに来てください。このうちのどこか1か所にいます。",
+    "playerNowhere": "ゲーム内の選手検索では、この選手の場所は出てきません。ストーリーなど、別の方法で仲間になることがあります。",
+    "inChests": "宝箱",
+    "soldAt": "売っている店",
+    "itemNowhere": "宝箱にもお店にもありません。ストーリーや試合後など、別の方法で手に入ります。",
+    "shopNowhere": "このお店の場所はまだわかっていません。",
+    "unavailable": "Wikiを表示できません",
+    "no3dsTitle": "イナズマイレブン3にはまだ対応していません",
+    "no3dsText": "今のところ、Wikiはイナズマイレブンとイナズマイレブン2に対応しています。"
+  },
   "editor": {
     "title": "エディター",
     "loading": "カートリッジを読み込み中…",
@@ -1535,6 +1560,10 @@
       "badValue": "無効な{{what}}: {{value}}",
       "regionNotChecked": "エディターはこのカートリッジ（{{region}}）のテーブルにまだ対応していません",
       "ie3Tables": "カートリッジからイナズマイレブン3のテーブルを読み込めませんでした"
+    },
+    "world": {
+      "noCartridge": "先にゲームを準備してください。Wikiはコピーしたカートリッジを読み込みます",
+      "unreadable": "このカートリッジの場所を読み込めませんでした"
     },
     "prepare": {
       "closeGame": "ゲームがまだ動いています。準備する前に閉じてください",

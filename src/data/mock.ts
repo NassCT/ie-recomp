@@ -1,7 +1,7 @@
 // Example data: in the browser (npm run dev), and for what the Rust side does not read yet
 // (roadmap 2.3.e-4).
 // The names and numbers follow a real case: 3 saves, the first one at chapter 3.
-import type { Editor3dsData, EditorData, Formation, Game, Mod, Player, Save, Shot } from "./types";
+import type { Editor3dsData, EditorData, Formation, Game, Mod, Player, Save, Shot, World } from "./types";
 import type { QuickSave } from "./source";
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
@@ -178,6 +178,25 @@ export const editorIe1: EditorData = {
   rules: [16, 48, 52].map((id) => ({ id, objective: "", objectives: [{ kind: 1, count: 1 }, { kind: 1, count: 1 }], first_half: 1800, flags: 0x23 })),
   music_titles: [],
 };
+
+// The wiki in the browser: a made-up town, its map drawn here (nothing of the game).
+export const world: World = {
+  game: "ie2",
+  places: [
+    { id: "mr02b01", name: "Harbour Square", region: "Harbour", map: true, exits: [{ to: "mr02b02", at: [236, 120] }, { to: "mr02i01", at: [70, 60] }], chests: [{ item: 1, count: 2, at: [180, 60] }, { item: 151, count: 1, at: [60, 200] }] },
+    { id: "mr02b02", name: "Lighthouse Path", region: "Harbour", map: true, exits: [{ to: "mr02b01", at: [20, 120] }, { to: "mr02b13", at: [128, 30] }], chests: [{ item: 11, count: 1, at: [200, 180] }] },
+    { id: "mr02b13", name: "", region: "Harbour", map: false, exits: [{ to: "mr02b02", at: null }], chests: [{ item: 201, count: 1, at: null }] },
+    { id: "mr02i01", name: "Corner Shop", region: "Harbour", map: true, exits: [{ to: "mr02b01", at: [128, 230] }], chests: [] },
+    { id: "mr09i01", name: "Corner Shop", region: "Mountain", map: true, exits: [], chests: [{ item: 2, count: 1, at: [90, 90] }] }],
+  players: [
+    { uid: 11, name: "Léo Martin", nickname: "Léo", position: "GK", element: "earth", female: false, search: [4, 20], techniques: [[1, 1], [2, 18]], spots: [{ place: "mr02b01", at: [110, 130] }] },
+    { uid: 12, name: "Hugo Petit", nickname: "Hugo", position: "DF", element: "wood", female: false, search: [12, 50], techniques: [[1, 22]], spots: [{ place: "mr02b01", at: [150, 170] }, { place: "mr02b02", at: [90, 90] }] },
+    { uid: 13, name: "Noé Garnier", nickname: "Noé", position: "FW", element: "fire", female: false, search: null, techniques: [[2, 100]], spots: [] }],
+  items: editor.items ?? [],
+  shops: [{ id: 3, name: "Corner Shop - Harbour", items: [1, 2, 11], place: "mr02i01" }, { id: 4, name: "Night Market", items: [151, 201], place: null }],
+  techniques: editor.techniques.map((x): [number, string] => [x.id, x.name]),
+};
+export const worldMap = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="#20462f" d="M0 0h256v256H0z"/><path fill="#c9b88a" d="M10 105h236v30H10zM113 20h30v220h-30z"/><path fill="#5c6f9e" d="M40 30h56v44H40zM160 170h60v48h-60z"/><path fill="#2f7fb5" d="M170 24h64v56h-64z"/></svg>')}`;
 
 // The game's logs (logs/game/, report.rs): the launcher's header, then the game's output.
 const logHeader = (game: string, code: string, title: string, started: string, diagnostic: boolean) =>
