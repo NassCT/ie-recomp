@@ -72,7 +72,10 @@ const SETTINGS: &[Setting] = &[
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
     // (up to 8); the default stays 2.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
-    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd", "redrawn"]), default: "nearest" },
+    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
+    // The game's pictures redrawn and the font of its text: chosen in the pause menu, common to every game.
+    Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "traced", "modern"]), default: "ds" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
@@ -145,7 +148,8 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the screen filter, the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the screen filter, HD textures, the game's font,
+/// the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -162,6 +166,8 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.filter"
+                | "video.hd_textures"
+                | "video.text_font"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -525,8 +531,8 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
         let kept: BTreeMap<String, String>;
-        let to_apply = if current.is_3ds() && !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
-            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter").map(|(id, value)| (id.clone(), value.clone())).collect();
+        let to_apply = if !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
+            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter" && *id != "video.hd_textures").map(|(id, value)| (id.clone(), value.clone())).collect();
             &kept
         } else {
             to_apply
@@ -539,8 +545,8 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     Ok(())
 }
 
-/// Whether a value that comes from a 3DS game leaves `text`'s own: IE3 has no Redrawn filter, reads
-/// it as Pixels and writes that back, which says nothing about the DS games.
+/// Whether a value that comes from another game leaves `text`'s own: a DS file from before `hd_textures`
+/// still says `filter = redrawn`, which the game moves over when it next starts.
 pub fn keeps_redrawn(text: &str, id: &str, value: &str) -> bool {
     id == "video.filter" && value == "nearest" && ini_get(text, "video", "filter").is_some_and(|v| v.eq_ignore_ascii_case("redrawn"))
 }
@@ -708,11 +714,11 @@ mod tests {
         assert_eq!(got["video.fps_cap"], "60");
         assert_eq!(got["video.second_window"], "false");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 18 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 18 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -798,13 +804,17 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
-        // Redrawn is the DS games' only: IE3 writes Pixels in its place, which does not undo it. Its
-        // DS grid is a choice, and goes to every game.
-        write_for(&root, ie2, &one("video.filter", "redrawn")).unwrap();
-        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\n[audio]\nvolume = 20\n").unwrap();
+        // An older DS file's Redrawn stays until its game moves it over: IE3's Pixels does not undo it.
+        // The grid is a choice, and goes to every game.
+        for v in [ie1, ie2] {
+            let text = std::fs::read_to_string(ini_of(&root, v)).unwrap();
+            std::fs::write(ini_of(&root, v), ini_set(&text, "video", "filter", "redrawn")).unwrap();
+        }
+        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\nhd_textures = false\n[audio]\nvolume = 20\n").unwrap();
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
             assert_eq!(get(v, "video", "filter").as_deref(), Some("redrawn"));
+            assert_eq!(get(v, "video", "hd_textures"), None, "the game reads its own Redrawn");
             assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
         }
         write_for(&root, ogre, &one("video.filter", "lcd")).unwrap();
@@ -955,7 +965,7 @@ mod tests {
         let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
         assert_eq!(got["video.resolution_3d"], "6");
         assert_eq!(got["video.filter"], "nearest", "unknown: the default");
-        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "redrawn");
+        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "nearest", "the games' HD textures now");
         // An older file's choices the games no longer have: read as the games read them.
         let old = read_text("[video]\nfilter = sharp\npost_aa = FXAA\nupscaler = fsr1\n");
         assert_eq!(old["video.filter"], "nearest");

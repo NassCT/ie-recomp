@@ -709,13 +709,12 @@
     },
     "filter": {
       "name": "Filtro de pantalla",
-      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla, Redibujado rehace los menús y las letras con contornos lisos.",
+      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla.",
       "desc3ds": "El aspecto de los píxeles de la imagen: Píxel muestra los de la 3DS, Rejilla 3DS añade las líneas de su pantalla.",
       "choices": {
         "nearest": "Píxel",
         "lcd": "Rejilla DS",
-        "lcd3ds": "Rejilla 3DS",
-        "redrawn": "Redibujado"
+        "lcd3ds": "Rejilla 3DS"
       }
     },
     "fpsCap": {

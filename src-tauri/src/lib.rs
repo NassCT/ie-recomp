@@ -102,6 +102,10 @@ pub fn run() {
             if let Some((w, h)) = window::initial_size(app.handle(), config) {
                 window = window.inner_size(w, h);
             }
+            // The very first start: the page then opens in the PC's language (src/i18n/index.ts).
+            if paths::first_start(&root()) {
+                window = window.initialization_script("window.__ieFirstStart = true;");
+            }
             if paths::dev_mode() || catalog::managed() {
                 window = window.data_directory(dirs().webview());
             } else if let Some(line) = dirs::data_local_dir().and_then(|l| paths::remove_old_webview(&l)) {

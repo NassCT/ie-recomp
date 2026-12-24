@@ -183,9 +183,30 @@ pub fn startup_log(paths: &Paths, line: &str) {
     }
 }
 
+/// Whether the launcher has never been used with this data folder: no settings of its own, none of a game.
+pub fn first_start(data: &Path) -> bool {
+    !data.join("launcher.json").exists()
+        && !std::fs::read_dir(data).is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "ini")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_start() {
+        let d = std::env::temp_dir().join(format!("ie-first-start-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(first_start(&d), "no folder yet");
+        std::fs::create_dir_all(d.join("saves")).unwrap();
+        assert!(first_start(&d));
+        std::fs::write(d.join("ie1.ini"), "").unwrap();
+        assert!(!first_start(&d), "a game was played");
+        std::fs::remove_file(d.join("ie1.ini")).unwrap();
+        std::fs::write(d.join("launcher.json"), "{}").unwrap();
+        assert!(!first_start(&d));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     #[test]
     fn single_folder() {

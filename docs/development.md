@@ -53,7 +53,7 @@ With `IE_RECOMP_DEV_KIT` set, or `IE_RECOMP_DEV=1` (to work on the launcher with
 
 On Linux the folders are `~/.local/share/ie-recomp-dev` and `~/Pictures/IE Recomp Dev`; on macOS `~/Library/Application Support/IE Recomp Dev`. To play your real saves there, **copy** them (do not move them) from `%APPDATA%\IE Recomp\saves` to `%APPDATA%\IE Recomp Dev\saves`. `IE_RECOMP_DIR` still puts everything in one folder and wins over the rest (tests, a throwaway folder).
 
-On Windows, `scripts/dev.ps1` sets `IE_RECOMP_DEV_KIT` (newest kit in `..\ie-recomp-engine\build\release`, `..\kits` or `..\ie2-recomp\build\release`) and `IE_RECOMP_DEV=1`, and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Dir <folder>` puts everything in that single folder (`IE_RECOMP_DIR`), `-Built` runs the exe of `npm run tauri build` instead. The script also turns on the game's pages that are still tests (`NTR_NATIVE_SCREENS=1`, the DS engine's `docs/features/NATIVE-SCREENS.md`), off for the players; `$env:NTR_NATIVE_SCREENS = "0"` first keeps them off. Up to now the script used `%LOCALAPPDATA%\IE Recomp Dev` as a single folder: its saves, settings and mods are at the root of that folder; copy the saves to `%APPDATA%\IE Recomp Dev\saves`, and the game is prepared again in `game\`.
+On Windows, `scripts/dev.ps1` sets `IE_RECOMP_DEV_KIT` (newest kit in `..\ie-recomp-engine\build\release`, `..\kits` or `..\ie2-recomp\build\release`) and `IE_RECOMP_DEV=1`, and runs `npm run tauri dev`; `-Kit <path>` picks the kit, `-Dir <folder>` puts everything in that single folder (`IE_RECOMP_DIR`), `-Built` runs the exe of `npm run tauri build` instead. The game's interface is the one chosen in its own menu; `$env:NTR_INTERFACE = "original"`, `"original_hd"` or `"new"` first forces one (the DS engine's `docs/features/NATIVE-SCREENS.md`). Up to now the script used `%LOCALAPPDATA%\IE Recomp Dev` as a single folder: its saves, settings and mods are at the root of that folder; copy the saves to `%APPDATA%\IE Recomp Dev\saves`, and the game is prepared again in `game\`.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev.ps1 -Kit C:\kits\ie-recomp-kit-0.1.58-windows.zip
@@ -117,7 +117,7 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 | Screens | Widescreen | `video/widescreen` | **Auto**, 16:9, 16:10, 21:9, Off |
 | Screens | Second window | `video/second_window` | **Off**, On |
 | Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8), 2560 × 1920 (×10) |
-| Picture | Screen filter | `video/filter` | **Pixels**, DS grid (3DS grid), Redrawn (DS games only) |
+| Picture | Screen filter | `video/filter` | **Pixels**, DS grid (3DS grid) |
 | Picture | Frame rate | `video/fps_cap` | **60 fps**, 30 fps |
 | Picture | Smooth 3D | `video/interpolate_3d` | **Off**, On |
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |

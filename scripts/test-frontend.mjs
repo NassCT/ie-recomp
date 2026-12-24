@@ -238,6 +238,7 @@ const t = (key, params) => lookupEn(key, params);
 
 // Import real TypeScript modules under test!
 const format = await import("../src/lib/format.ts");
+const firstLanguage = await import("../src/lib/firstLanguage.ts");
 const errors = await import("../src/lib/errors.ts");
 const scale = await import("../src/lib/scale.ts");
 const pad = await import("../src/lib/pad.ts");
@@ -1304,12 +1305,18 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(harness.setItemCalls.length, 2);
   });
 
-  test("launcher defaults strictly to English, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
-    // Default launcher language is strictly "en" without system-language sniffing.
+  test("launcher takes the PC's language at the very first start only, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
+    const full = ["en", "fr", "it", "ja", "es", "de"], known = (c) => [...full, "pl", "pt-BR"].includes(c);
+    const at = (saved, first, pc) => firstLanguage.startLanguage(saved, known, first, pc, full);
+    assert.equal(at(null, true, "fr-CA"), "fr");
+    assert.equal(at(null, true, "ja"), "ja");
+    assert.equal(at(null, true, "pl-PL"), "en");
+    assert.equal(at(null, true, undefined), "en");
+    assert.equal(at(null, false, "fr-FR"), "en", "an installation from before keeps English");
+    assert.equal(at("de", true, "fr-FR"), "de");
+    assert.equal(at("pl", false, "fr-FR"), "pl");
     const i18nSrc = readFileSync(join(srcDir, "i18n", "index.ts"), "utf8");
     assert.ok(!i18nSrc.includes("systemLanguage"), "src/i18n/index.ts must not use systemLanguage");
-    assert.ok(!i18nSrc.includes("navigator.language"), "src/i18n/index.ts must not sniff navigator.language(s)");
-    assert.match(i18nSrc, /const\s+start\s*=\s*saved\s*&&\s*resources\[saved\]\s*\?\s*saved\s*:\s*"en"/);
 
     // No bundled fire.webp / ice.webp official backgrounds remain.
     assert.equal(existsSync(join(srcDir, "assets", "backgrounds", "fire.webp")), false);
@@ -1570,7 +1577,7 @@ describe("all 19 retail cartridges & region grouping", () => {
 // ---------- 12. Spanish (es) & German (de) first-class language parity ----------
 
 describe("Spanish (es) and German (de) full language parity", () => {
-  test("src/i18n/index.ts registers es and de in fullLanguages while keeping first-launch default strictly en", () => {
+  test("src/i18n/index.ts registers es and de in fullLanguages and keeps the PC's language to the first start", () => {
     const i18nSrc = readFileSync(join(srcDir, "i18n", "index.ts"), "utf8");
     const parseArray = (name) =>
       (i18nSrc.match(new RegExp(`export\\s+const\\s+${name}\\s*=\\s*\\[([^\\]]*)\\]`))?.[1] ?? "")
@@ -1578,7 +1585,7 @@ describe("Spanish (es) and German (de) full language parity", () => {
     assert.deepEqual(parseArray("fullLanguages"), ["en", "fr", "it", "ja", "es", "de"]);
     // The pause menu gets the launcher's language as it is; the game has English for the others.
     assert.match(i18nSrc, /gameLanguageOf = \(code: string\) => code\.toLowerCase\(\)/);
-    assert.match(i18nSrc, /const\s+start\s*=\s*saved\s*&&\s*resources\[saved\]\s*\?\s*saved\s*:\s*"en"/);
+    assert.match(i18nSrc, /startLanguage\(saved, [^;]*firstStart/);
 
     // DisplayNames for es and de capitalize cleanly to Español and Deutsch.
     const display = (code) => {
