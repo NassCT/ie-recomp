@@ -265,7 +265,7 @@ export function Editor3ds({ game, onNote }: { game: Game; onNote: (n: { text: st
                     const label = k === "fp" || k === "tp" ? t(`editor.${k}`) : t(`editor.stats.${k}`);
                     return <tr key={k}><th>{label}</th>{[0, 1].map((i) => <td key={i}>
                       <Num label={`${label} · ${t(i ? "editor.level99" : "editor.level1")}`} value={p.stats!.values[s][i]} max={255} disabled={!data.stats} onChange={(n) => editP((m) => { m.stats!.values[s][i] = n; })} />
-                    </td>)}<td><Num label={`${label} · ${t("editor.curve")}`} value={p.stats!.curves[s]} min={1} max={5} disabled={!data.stats} onChange={(n) => editP((m) => { m.stats!.curves[s] = n; })} /></td></tr>;
+                    </td>)}<td><Num label={`${label} · ${t("editor.curve")}`} value={p.stats!.growth[s]} min={1} max={5} disabled={!data.stats} onChange={(n) => editP((m) => { m.stats!.growth[s] = n; })} /></td></tr>;
                   })}
                 </tbody>
               </table>

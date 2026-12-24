@@ -135,8 +135,10 @@ pub struct Learn {
 pub struct Stats {
     /// FP, TP, Kick, Body, Control, Guard, Speed, Stamina, Guts: [level 1, level 99].
     pub values: [[u8; 2]; 9],
-    /// The growth curve (1 to 5) of each of `values`.
-    pub curves: [u8; 9],
+    /// The growth curve (1 to 5) of each of `values`. None in an editor.json of an older launcher, which
+    /// kept them as `curves` in another order and could not change them: the game's.
+    #[serde(default)]
+    pub growth: Option<[u8; 9]>,
     pub techniques: [Learn; 4],
 }
 
@@ -412,7 +414,7 @@ pub fn stats_of(rec: &[u8]) -> Stats {
     let v = |o: usize| stat_byte(rec[o]);
     Stats {
         values: STAT_PAIRS.map(|(a, b)| [v(a), v(b)]),
-        curves: STAT_CURVES.map(v),
+        growth: Some(STAT_CURVES.map(v)),
         techniques: STAT_TECHS.map(|(lo, hi, lv)| Learn { id: v(lo) as u16 | (v(hi) as u16) << 8, level: v(lv) }),
     }
 }
@@ -524,7 +526,8 @@ fn apply_stats(rec: &mut [u8], want: &Stats, techs: usize) -> Result<(), String>
             return Err(bad("level", w.level));
         }
     }
-    for (w, n) in want.curves.iter().zip(&now.curves) {
+    let growth = want.growth.or(now.growth).unwrap_or_default();
+    for (w, n) in growth.iter().zip(&now.growth.unwrap_or_default()) {
         if w != n && !(1..=5).contains(w) {
             return Err(bad("curve", w));
         }
@@ -538,7 +541,7 @@ fn apply_stats(rec: &mut [u8], want: &Stats, techs: usize) -> Result<(), String>
         put(*a, l1);
         put(*b, l99);
     }
-    for (o, v) in STAT_CURVES.iter().zip(want.curves) {
+    for (o, v) in STAT_CURVES.iter().zip(growth) {
         put(*o, v);
     }
     for ((lo, hi, lv), t) in STAT_TECHS.iter().zip(want.techniques) {
@@ -1472,7 +1475,7 @@ mod tests {
         let s = stats_of(&u.stats[0].1[STAT_RECORD..]);
         assert_eq!(s.values[0], [10, 100]);
         assert_eq!(s.values[8], [18, 108]);
-        assert_eq!(s.curves, [1, 2, 3, 4, 5, 1, 2, 3, 4]);
+        assert_eq!(s.growth, Some([1, 2, 3, 4, 5, 1, 2, 3, 4]));
         assert_eq!(s.techniques, [Learn { id: 1, level: 1 }, Learn { id: 258, level: 12 }, Learn::default(), Learn { id: 2, level: 100 }]);
     }
 
@@ -1536,11 +1539,20 @@ mod tests {
 
         // A growth curve (Guard's): its own byte; the game has five.
         let mut m = mark.clone();
-        m.stats.as_mut().unwrap().curves[5] = 3;
+        m.stats.as_mut().unwrap().growth.as_mut().unwrap()[5] = 3;
         let e = u.edits_from(&Edits::default(), "en", &[m.clone()]).unwrap();
         assert_eq!(diff(&e, "unitstat.dat", "fr"), [STAT_RECORD + 23]);
-        m.stats.as_mut().unwrap().curves[5] = 6;
+        m.stats.as_mut().unwrap().growth.as_mut().unwrap()[5] = 6;
         assert!(u.edits_from(&Edits::default(), "en", &[m]).is_err());
+
+        // An editor.json of an older launcher (`curves`, in another order): the game's curves stay.
+        let mut json = serde_json::to_value(&e).unwrap();
+        let st = json["players"][0]["stats"].as_object_mut().unwrap();
+        st.remove("growth").unwrap();
+        st.insert("curves".into(), serde_json::json!([5, 4, 3, 2, 1, 0, 1, 2, 3]));
+        st["values"][2][1] = 200.into();
+        let old: Edits = serde_json::from_value(json).unwrap();
+        assert_eq!(diff(&old, "unitstat.dat", "en"), [STAT_RECORD + STAT_PAIRS[2].1]);
 
         // A technique: power and element in every language; the name in French only (its own record).
         let mut t = techniques_of(&u.commands[1].1, &u.strs[1].1);

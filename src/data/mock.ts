@@ -307,7 +307,7 @@ export const editor3ds: Editor3dsData = {
     id, uid, name, short, curve, position, element, female: id === 9,
     stats: {
       values: [[40 + id, 120 + id], [80 + id, 130 + id], ...[0, 1, 2, 3, 4, 5, 6].map((k) => [8 + ((id * 7 + k * 5) % 20), 60 + ((id * 13 + k * 11) % 40)])] as [number, number][],
-      curves: [1, 2, 3, 2, 1, 3, 2, 4, 1],
+      growth: [1, 2, 3, 2, 1, 3, 2, 4, 1],
       techniques: [{ id: [1, 4, 4, 3, 2, 2, 3, 3, 5][id - 1], level: 1 }, { id: id % 2 ? 5 : 0, level: id % 2 ? 18 : 0 }, { id: 0, level: 0 }, { id: id === 1 ? 6 : 0, level: id === 1 ? 100 : 0 }],
     },
   })),

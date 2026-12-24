@@ -317,7 +317,7 @@ export type {
  *  the four special techniques (id 0: none) with the level each is learnt at (100: not by level). */
 export interface Stats3ds {
   values: [number, number][];
-  curves: number[];
+  growth: number[];
   techniques: { id: number; level: number }[];
 }
 
