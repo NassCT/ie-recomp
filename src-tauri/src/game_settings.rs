@@ -75,7 +75,7 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
     // The game's pictures redrawn and the font of its text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
-    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "game_hd", "sharp"]), default: "sharp" },
+    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "game_hd", "sharp"]), default: "game_hd" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
