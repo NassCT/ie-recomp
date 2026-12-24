@@ -691,6 +691,21 @@ describe("src/lib/updates.ts", () => {
     assert.equal(updates.availableUpdate(null), null);
   });
 
+  test("an installed Inazuma Eleven 3 kit is updated, a missing one only makes the game available", () => {
+    const base = { launcher: { current: "0.1.34", latest: "0.1.34" }, kit: { current: "0.1.64", latest: "0.1.64" } };
+    const old = { ...base, kit3ds: { current: "0.1.0", latest: "0.1.1" } };
+    assert.equal(updates.kit3dsUpdate(old), true);
+    assert.equal(updates.availableUpdate(old), "0.1.1");
+    assert.equal(updates.availableUpdate({ ...old, portable: true }), null);
+    assert.equal(updates.kit3dsPublished(old), false);
+    // Not installed: never an update, the game's page offers the download.
+    const missing = { ...base, kit3ds: { current: null, latest: "0.1.0" } };
+    assert.equal(updates.availableUpdate(missing), null);
+    assert.equal(updates.kit3dsPublished(missing), true);
+    assert.equal(updates.kit3dsPublished(base), false);
+    assert.equal(updates.availableUpdate(base), null);
+  });
+
   test("getUpdateStatus caches online status, deduplicates inflight calls, and respects checkUpdates=false", async () => {
     let resolveOnline;
     harness.resetInvoke((cmd, args) => {
@@ -2831,6 +2846,9 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     const uiSrc = readFileSync(join(srcDir, "components", "ui.tsx"), "utf8");
     assert.ok(prepSrc.includes("isComingSoon(game)") && prepSrc.includes("prep.comingSoonText") && /<Act [^>]*disabled/.test(prepSrc),
       "Preparation must show the Coming soon screen with a disabled (not hidden) Play button");
+    // The kit is published: no more "Coming soon", the page offers its download.
+    assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false }), true);
+    assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false, kitPublished: true }), false);
     assert.ok(menusSrc.includes("games.comingSoonReady") && menusSrc.includes('<Tag tone="soon"'), "GameMenu must tag IE3 Coming soon");
     assert.ok(uiSrc.includes("disabled={busy || disabled}"), "Act must accept disabled");
 

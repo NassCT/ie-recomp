@@ -13,7 +13,7 @@ import {
   cartridgeTitle,
   family,
   families,
-  isComingSoon,
+  showsComingSoon,
   isPreview,
   ownedRegions,
   regionInUse,
@@ -75,7 +75,7 @@ export function LangMenu({ langs, current, onPick, onCredits }: { langs: Languag
 /** A version's state under its name: ready, to add, waiting for its kit, not supported. */
 function status(t: (k: string) => string, g: Game) {
   return g.supported === false ? t("games.notSupported") : !g.ready ? t("games.toAdd")
-    : isComingSoon(g) ? t("games.comingSoonReady") : g.playable === false ? t("games.waitsKit") : t("games.ready");
+    : showsComingSoon(g) ? t("games.comingSoonReady") : g.playable === false ? t("games.waitsKit") : t("games.ready");
 }
 
 /** The games, one entry each: Inazuma Eleven, Inazuma Eleven 2 (Firestorm and Blizzard side by
@@ -97,7 +97,7 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
           <div className="tx-title">
             <b>{title}</b>
             {isPreview(g) && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
-            {isComingSoon(g) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
+            {showsComingSoon(g) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
           </div>
           {sub && <span className="sub-ed">{sub}</span>}
           <small className="tx-meta">

@@ -64,11 +64,23 @@ export function canSelfUpdate(status: UpdateStatus | null): boolean {
   return status != null && status.managed == null && !status.portable;
 }
 
+/** A newer Inazuma Eleven 3 kit is published. Only for a kit already installed: the first one is
+ *  downloaded from the game's page, never on its own. */
+export function kit3dsUpdate(status: UpdateStatus): boolean {
+  return !!status.kit3ds?.current && newer(status.kit3ds);
+}
+
+/** Inazuma Eleven 3's kit is published for this computer and not installed yet. */
+export function kit3dsPublished(status: UpdateStatus | null): boolean {
+  return canSelfUpdate(status) && !status!.kit3ds?.current && !!status!.kit3ds?.latest;
+}
+
 /** The version ready to install for self-updating builds, or null for managed/portable installs. */
 export function availableUpdate(status: UpdateStatus | null): string | null {
   if (!canSelfUpdate(status)) return null;
   return newer(status!.launcher) ? status!.launcher.latest ?? null
     : newer(status!.kit) ? status!.kit.latest ?? null
+    : kit3dsUpdate(status!) ? status!.kit3ds!.latest ?? null
     : null;
 }
 
@@ -164,12 +176,16 @@ export function useUpdates() {
     runUpdate(target).catch((e) => { waiting.current = null; setRunning(null); setError(String(e)); resolve(false); });
   }), []);
 
-  /** Everything newer: the kit first, then the launcher (which restarts). */
+  /** Everything newer: the kits first, then the launcher (which restarts). */
   const runAll = useCallback(async (onKit?: () => void) => {
     const s = status;
     if (!s || !canSelfUpdate(s)) return;
     if (newer(s.kit)) {
       if (!(await run("kit"))) return;
+      onKit?.();
+    }
+    if (kit3dsUpdate(s)) {
+      if (!(await run("kit3ds"))) return;
       onKit?.();
     }
     if (newer(s.launcher)) await run("launcher");

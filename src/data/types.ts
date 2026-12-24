@@ -145,6 +145,10 @@ export interface Game {
   editor?: boolean;
   /** The kit builds it (otherwise its cartridge is kept and waits). */
   playable?: boolean;
+  /** Its game was made once (3DS): the next build is an update, not the first preparation. */
+  built?: boolean;
+  /** 3DS without its kit: that kit is published for this computer, its page offers the download. */
+  kitPublished?: boolean;
   art: ArtId;
   /** Its cartridge was given. */
   ready: boolean;

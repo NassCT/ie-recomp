@@ -13,7 +13,7 @@ import {
   editionOf,
   families,
   hasEditionInRegion,
-  isComingSoon,
+  showsComingSoon,
   isPreview,
   regionStatus,
   regionsOf,
@@ -172,7 +172,7 @@ export function Compatible({ games, only }: { games: Game[]; only?: string }) {
                         <span className="ed-top">
                           <span className="ed-main">{cartridgeTitle(v, "short", t)}</span>
                           {prev && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
-                          {isComingSoon(v) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
+                          {showsComingSoon(v) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
                         </span>
                         {sub && <span className="ed-sub">{sub}</span>}
                       </span>
