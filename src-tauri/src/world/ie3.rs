@@ -37,8 +37,8 @@ const SHOP: usize = 70; // shop.dat: 35 items (64 bytes and 32 items on DS)
 const SEARCH_LINE: usize = 44; // usearch.dat: … player (0x24), price line (0x26), way to recruit (0x2B)
 /// The way to recruit of the players who wait somewhere.
 const WAITS: u8 = 0x12;
-/// The price lines from this one on are not prices.
-const NO_PRICE: u8 = 250;
+/// The price lines from this one on are all the same (level 5, 10 points): filler.
+const NO_PRICE: u8 = 215;
 const AREA_LINE: usize = 44; // BinderData_AREA.dat: group, number, name (32 bytes)…
 
 // What a damaged cartridge can make the reading take, far above what the game has.
@@ -375,7 +375,8 @@ mod tests {
                 (format!("{text}/logic/shop.dat"), shops),
                 (format!("{text}/logic/ShopName.dat"), b"-\r\nCorner shop\r\nPedlar\r\n0\r\n".to_vec()),
                 (format!("{text}/logic/BinderData_AREA.dat"), areas),
-                (format!("{text}/logic/usearch.dat"), search_line(7, 2, WAITS)),
+                (format!("{text}/logic/usearch.dat"), [search_line(7, 2, WAITS), search_line(9, 2, WAITS)].concat()),
+                (format!("{text}/logic/JinmyakuLV.dat"), u16s(&[1, if maps == "mr" { 9 } else { 7 }, 12])),
                 (format!("{tree}/logic/HeadhuntData.dat"), u16s(&[2, 5, 50, 5, 60])),
             ])
             .collect();
@@ -401,7 +402,7 @@ mod tests {
             let shop = Place { id: "mr09i01".into(), name: "Shop".into(), region: "Nara".into(), ..Place::default() };
             assert_eq!(w.places, [street, shop], "the shop has no picture");
             assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
-            assert_eq!(w.players.iter().map(|p| p.search).collect::<Vec<_>>(), [Some([5, 60]), None]);
+            assert_eq!(w.players.iter().map(|p| p.search).collect::<Vec<_>>(), [Some(if maps == "mr" { [5, 60] } else { [12, 0] }), None], "a transfer, then a player of the relations map; Bob waits nowhere");
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
             assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()) }, Counter { shop: Shop { id: 2, name: "Pedlar".into(), items: vec![1] }, place: Some("mr09b01".into()) }]);
             assert!(picture(&mut romfs, "mr09b01").unwrap().starts_with(b"\x89PNG"));

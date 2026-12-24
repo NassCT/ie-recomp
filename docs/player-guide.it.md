@@ -82,7 +82,7 @@ La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, 
 
 ## Il wiki
 
-La scheda Wiki è letta dalla tua cartuccia. **Luoghi** mostra la mappa del gioco di ogni luogo, con le uscite, i forzieri e i giocatori che aspettano lì; clicca un segno per seguirlo (un numero: più giocatori nello stesso punto) e Indietro per tornare. **Giocatori** dice dove aspetta ogni giocatore da reclutare (e, in *Inazuma Eleven* e *Inazuma Eleven 2*, a che livello arriva e il suo prezzo); **Oggetti** i forzieri e i negozi che hanno ogni oggetto; **Negozi** che cosa vende ognuno.
+La scheda Wiki è letta dalla tua cartuccia. **Luoghi** mostra la mappa del gioco di ogni luogo, con le uscite, i forzieri e i giocatori che aspettano lì; clicca un segno per seguirlo (un numero: più giocatori nello stesso punto) e Indietro per tornare. **Giocatori** dice dove aspetta ogni giocatore da reclutare (e a che livello arriva e il suo prezzo, quando si conoscono); **Oggetti** i forzieri e i negozi che hanno ogni oggetto; **Negozi** che cosa vende ognuno.
 
 ## L’immagine
 

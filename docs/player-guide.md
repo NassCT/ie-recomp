@@ -80,7 +80,7 @@ The Gallery tab shows your screenshots (F12 in the game). With several versions,
 
 ## Wiki
 
-The Wiki tab is read from your own cartridge. **Places** shows the game's map of each place with its exits, its chests and the players waiting there; click a mark to follow it (a number is several players at the same spot), and Back to return. **Players** says where each player to recruit waits (and, in *Inazuma Eleven* and *Inazuma Eleven 2*, the level they join at and their price); **Items** the chests and shops that have each item; **Shops** what each one sells.
+The Wiki tab is read from your own cartridge. **Places** shows the game's map of each place with its exits, its chests and the players waiting there; click a mark to follow it (a number is several players at the same spot), and Back to return. **Players** says where each player to recruit waits (and the level they join at and their price, when they are known); **Items** the chests and shops that have each item; **Shops** what each one sells.
 
 ## Picture
 

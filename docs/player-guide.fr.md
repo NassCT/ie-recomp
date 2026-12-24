@@ -80,7 +80,7 @@ L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions,
 
 ## Le wiki
 
-L'onglet Wiki est lu dans ta propre cartouche. **Lieux** montre la carte du jeu de chaque lieu, avec ses sorties, ses coffres et les joueurs qui y attendent ; clique sur un repère pour le suivre (un nombre : plusieurs joueurs au même endroit), et sur Retour pour revenir. **Joueurs** dit où attend chaque joueur à recruter (et, dans *Inazuma Eleven* et *Inazuma Eleven 2*, à quel niveau il arrive et son prix) ; **Objets**, les coffres et les boutiques où trouver chaque objet ; **Boutiques**, ce que chacune vend.
+L'onglet Wiki est lu dans ta propre cartouche. **Lieux** montre la carte du jeu de chaque lieu, avec ses sorties, ses coffres et les joueurs qui y attendent ; clique sur un repère pour le suivre (un nombre : plusieurs joueurs au même endroit), et sur Retour pour revenir. **Joueurs** dit où attend chaque joueur à recruter (et à quel niveau il arrive et son prix, quand on les connaît) ; **Objets**, les coffres et les boutiques où trouver chaque objet ; **Boutiques**, ce que chacune vend.
 
 ## L'image
 

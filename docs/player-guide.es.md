@@ -82,7 +82,7 @@ La pestaña Galería muestra tus capturas de pantalla (F12 en el juego). Si tien
 
 ## La wiki
 
-La pestaña Wiki se lee de tu propio cartucho. **Lugares** muestra el mapa del juego de cada lugar, con sus salidas, sus cofres y los jugadores que esperan allí; haz clic en una marca para seguirla (un número: varios jugadores en el mismo punto) y en Atrás para regresar. **Jugadores** dice dónde espera cada jugador que puedes fichar (y, en *Inazuma Eleven* e *Inazuma Eleven 2*, a qué nivel llega y su precio); **Objetos**, los cofres y las tiendas que tienen cada objeto; **Tiendas**, lo que vende cada una.
+La pestaña Wiki se lee de tu propio cartucho. **Lugares** muestra el mapa del juego de cada lugar, con sus salidas, sus cofres y los jugadores que esperan allí; haz clic en una marca para seguirla (un número: varios jugadores en el mismo punto) y en Atrás para regresar. **Jugadores** dice dónde espera cada jugador que puedes fichar (y a qué nivel llega y su precio, cuando se conocen); **Objetos**, los cofres y las tiendas que tienen cada objeto; **Tiendas**, lo que vende cada una.
 
 ## Imagen
 
