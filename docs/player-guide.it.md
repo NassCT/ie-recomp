@@ -80,6 +80,10 @@ Quando avvii il gioco tramite **RecompLauncher** (con il prossimo kit di gioco e
 
 La scheda Galleria mostra i tuoi screenshot (F12 nel gioco). Con più versioni, puoi filtrarli per versione. Un doppio clic (o Invio, A) ne mostra uno in grande: le frecce, ← → o LB / RB passano al precedente e al successivo. «Copia» (Spazio, X) mette l’immagine negli appunti, per incollarla in un messaggio; «Elimina» la mette da parte, ed «Eliminati» la ripristina.
 
+## Il wiki
+
+La scheda Wiki (*Inazuma Eleven* e *Inazuma Eleven 2*) è letta dalla tua cartuccia. **Luoghi** mostra la mappa del gioco di ogni luogo, con le uscite, i forzieri e i giocatori che aspettano lì; clicca un segno per seguirlo (un numero: più giocatori nello stesso punto) e Indietro per tornare. **Giocatori** dice dove aspetta ogni giocatore da reclutare, a che livello arriva e il suo prezzo; **Oggetti** i forzieri e i negozi che hanno ogni oggetto; **Negozi** che cosa vende ognuno. *Inazuma Eleven 3* non c'è ancora.
+
 ## L’immagine
 
 Nel launcher (Impostazioni › Schermo, usate al prossimo avvio) o nel menu di pausa (Esc durante il gioco, pagina Schermo, applicate subito): entrambi mostrano le stesse impostazioni, ognuna con una frase che dice cosa fa.

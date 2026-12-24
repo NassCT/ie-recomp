@@ -245,7 +245,7 @@ npm run tauri build                                            # full applicatio
 | `src/icons/` | Icons drawn for the project |
 | `src/app/` | What `App.tsx` is made of: the saves, the mods, the search |
 | `src/components/` | Top bar, tabs, footer, menus, dialogs (`useDialogFocus`), `SaveEditor.tsx`, `VirtualList.tsx`, building blocks (`ui.tsx`); `account/` (account, cloud saves) and `online/` (Multiplayer side) |
-| `src/pages/` | One page per tab (`Home`, `Saves`, `Mods`, `Achievements`, `Gallery`, `Editor`, `Settings` with one file per section in `settings/`) |
+| `src/pages/` | One page per tab (`Home`, `Saves`, `Mods`, `Achievements`, `Gallery`, `Wiki`, `Editor`, `Settings` with one file per section in `settings/`) |
 | `src/lib/` | Cartridge/title helpers (`cartridges.ts`), dual-name search (`search.ts`), display/renderer rules (`scale.ts`), formatting, errors, music playback, update cache, gamepad/modal navigation, virtual list math |
 | `src/i18n/` | Translations (`locales/{en,fr,it,ja,es,de}.json`, plus the community's; `sources/` is written by `npm run i18n:record`) and release notes (`notes/{en,fr,it,ja,es,de}.md`) |
 | `src/data/` | Data types, Tauri IPC wrappers (`source.ts`, `saveEdit.ts`), license inventory (`licenses.json`), browser mocks |

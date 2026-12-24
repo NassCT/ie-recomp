@@ -80,6 +80,10 @@ Al iniciar el juego mediante **RecompLauncher** (en la próxima versión del kit
 
 La pestaña Galería muestra tus capturas de pantalla (F12 en el juego). Si tienes varias versiones, puedes filtrarlas por versión. Un doble clic (o Intro, A) amplía una captura; las flechas, ← → o LB / RB pasan a la anterior y la siguiente. «Copiar» (Espacio, X) copia la imagen al portapapeles para pegarla en cualquier mensaje; «Borrar» la aparta y «Borradas» la restaura.
 
+## La wiki
+
+La pestaña Wiki (*Inazuma Eleven* e *Inazuma Eleven 2*) se lee de tu propio cartucho. **Lugares** muestra el mapa del juego de cada lugar, con sus salidas, sus cofres y los jugadores que esperan allí; haz clic en una marca para seguirla (un número: varios jugadores en el mismo punto) y en Atrás para regresar. **Jugadores** dice dónde espera cada jugador que puedes fichar, a qué nivel llega y su precio; **Objetos**, los cofres y las tiendas que tienen cada objeto; **Tiendas**, lo que vende cada una. *Inazuma Eleven 3* todavía no está.
+
 ## Imagen
 
 En el lanzador (Ajustes › Pantalla, aplicable al próximo inicio) o en el menú de pausa (Esc durante la partida, página Pantalla, aplicable al instante): ambos ofrecen las mismas opciones, cada una con una frase explicativa.

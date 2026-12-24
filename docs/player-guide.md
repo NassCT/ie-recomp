@@ -78,6 +78,10 @@ When you launch the game through **RecompLauncher** (coming with the next game k
 
 The Gallery tab shows your screenshots (F12 in the game). With several versions, filter them by version. A double click (or Enter, A) shows one large: the arrows, ← → or LB / RB go to the previous and next. "Copy" (Space, X) puts the picture on the clipboard, to paste it in a message; "Delete" sets it aside, and "Deleted" puts it back.
 
+## Wiki
+
+The Wiki tab (*Inazuma Eleven* and *Inazuma Eleven 2*) is read from your own cartridge. **Places** shows the game's map of each place with its exits, its chests and the players waiting there; click a mark to follow it (a number is several players at the same spot), and Back to return. **Players** says where each player to recruit waits, the level they join at and their price; **Items** the chests and shops that have each item; **Shops** what each one sells. *Inazuma Eleven 3* is not there yet.
+
 ## Picture
 
 In the launcher (Settings › Display, used at the next start) or in the pause menu (Esc during the game, Display page, applied at once): both show the same settings, each with one sentence that says what it does.

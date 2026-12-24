@@ -80,6 +80,10 @@ Wenn du das Spiel über **RecompLauncher** startest (ab dem nächsten Spiel-Kit 
 
 Der Reiter Galerie zeigt deine Bildschirmfotos (F12 im Spiel). Bei mehreren Versionen kannst du nach Version filtern. Ein Doppelklick (oder Eingabe, A) vergrößert ein Bild; Pfeile, ← → oder LB / RB wechseln zum vorherigen oder nächsten. „Kopieren“ (Leertaste, X) kopiert das Bild in die Zwischenablage; „Löschen“ legt es beiseite und „Gelöscht“ holt es zurück.
 
+## Wiki
+
+Der Tab Wiki (*Inazuma Eleven* und *Inazuma Eleven 2*) wird aus deinem eigenen Modul gelesen. **Orte** zeigt die Karte des Spiels für jeden Ort mit Ausgängen, Truhen und den Spielern, die dort warten; klicke auf eine Markierung, um ihr zu folgen (eine Zahl: mehrere Spieler an derselben Stelle), und auf Zurück, um zurückzukehren. **Spieler** sagt, wo jeder Spieler zum Anwerben wartet, mit welchem Level er kommt und was er kostet; **Items** die Truhen und Läden mit dem jeweiligen Item; **Läden**, was jeder verkauft. *Inazuma Eleven 3* ist noch nicht dabei.
+
 ## Bild
 
 Im Launcher (Einstellungen › Anzeige, wirksam ab dem nächsten Start) oder im Pausenmenü (Esc im Spiel, Seite Anzeige, sofort wirksam): Beide zeigen dieselben Einstellungen, jeweils mit einem kurzen Erklärsatz.
