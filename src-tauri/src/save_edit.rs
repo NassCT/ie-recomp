@@ -172,6 +172,10 @@ pub(crate) const IE3_UNIT_CURVE_OFFSET: usize = 0x4C;
 pub(crate) const IE3_COMMAND_RECORD: usize = 36;
 pub(crate) const IE3_COMMAND_NAME_IDX_OFFSET: usize = 0x18;
 pub(crate) const IE3_COMMAND_STR_RECORD: usize = 32;
+/// How a technique evolves: its group (`command.dat` 0x14) and, in `lvup_command.dat`, one record a
+/// group: the group, then from stage 2 on (uses needed, power added) pairs, 255 when there is none.
+const IE3_COMMAND_GROUP_OFFSET: usize = 0x14;
+const IE3_EVOLUTION_RECORD: usize = 41;
 const IE3_LANGS: &[&str] = &["en", "fr", "de", "es", "it"];
 pub(crate) const IE3_TECH_KINDS: [(u8, &str); 5] = [(5, "dribble"), (6, "block"), (7, "shoot"), (8, "catch"), (9, "skill")];
 
@@ -444,6 +448,28 @@ pub struct Game {
     pub techniques: Vec<(u16, String, String)>,
     /// Valid non-zero technique IDs from `command.dat`.
     valid_techniques: HashSet<u16>,
+    /// IE3: how the techniques that evolve do.
+    evolutions: Vec<Evolution>,
+}
+
+/// IE3: how a technique evolves: (id, the mark the game shows: "L", "+" or "V", the uses that stage 2,
+/// then each next one, needs).
+pub type Evolution = (u16, String, Vec<u8>);
+
+/// The groups of `lvup_command.dat`: group -> (mark, uses each stage needs).
+fn ie3_evolution_groups(table: &[u8]) -> HashMap<u8, (&'static str, Vec<u8>)> {
+    table
+        .chunks_exact(IE3_EVOLUTION_RECORD)
+        .filter(|r| r[0] != 0)
+        .map(|r| {
+            let mark = match r[0] / 100 {
+                0 => "L",
+                1 => "+",
+                _ => "V",
+            };
+            (r[0], (mark, r[1..].chunks_exact(2).map(|p| p[0]).take_while(|&uses| uses != 0 && uses != 255).collect()))
+        })
+        .collect()
 }
 
 impl Game {
@@ -482,7 +508,7 @@ impl Game {
             .map(|tech| (tech.id, tech.name, tech.kind))
             .collect();
         let valid_techniques: HashSet<u16> = techniques.iter().map(|tech| tech.0).collect();
-        Game { items, players, locked_items, techniques, valid_techniques }
+        Game { items, players, locked_items, techniques, valid_techniques, evolutions: Vec::new() }
     }
 
     pub fn from_rom(rom: &[u8]) -> Option<Game> {
@@ -565,6 +591,12 @@ impl Game {
         // 3. Special techniques (`command.dat` 36 B/entry + `command.STR` 32 B/entry).
         let mut techniques = Vec::new();
         let mut valid_techniques = HashSet::new();
+        let mut evolutions = Vec::new();
+        let groups = trees
+            .iter()
+            .find_map(|tree| read_b123_table(&b123, romfs, &format!("{tree}/data_iz/logic/lvup_command.dat")))
+            .map(|t| ie3_evolution_groups(&t))
+            .unwrap_or_default();
         'cmds: for &lang in &langs {
             for &tree in &trees {
                 let prefix = format!("{lang}/{tree}/data_iz/logic");
@@ -585,6 +617,9 @@ impl Game {
                     if let Ok(tid) = u16::try_from(id) {
                         techniques.push((tid, name, kind_name.to_string()));
                         valid_techniques.insert(tid);
+                        if let Some((mark, uses)) = groups.get(&rec[IE3_COMMAND_GROUP_OFFSET]) {
+                            evolutions.push((tid, mark.to_string(), uses.clone()));
+                        }
                     }
                 }
                 if !techniques.is_empty() {
@@ -620,6 +655,7 @@ impl Game {
             locked_items: HashSet::new(),
             techniques,
             valid_techniques,
+            evolutions,
         })
     }
 
@@ -737,6 +773,9 @@ pub struct View {
     /// Available special techniques from `command.dat`: (id, name, kind).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub techniques: Vec<(u16, String, String)>,
+    /// IE3: how the techniques that evolve do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evolutions: Vec<Evolution>,
     /// The names come from the cartridge (without it: numbers only, levels read only).
     pub named: bool,
     /// The save's region was checked against this editor (false: shown, never changed).
@@ -910,6 +949,7 @@ pub fn view(d: &[u8], game: Option<&Game>) -> Result<View, String> {
             players: vec![],
             catalog: vec![],
             techniques: vec![],
+            evolutions: vec![],
             named: game.is_some(),
             checked: false,
             summary,
@@ -993,6 +1033,7 @@ pub fn view(d: &[u8], game: Option<&Game>) -> Result<View, String> {
         players,
         catalog,
         techniques,
+        evolutions: game.map(|gm| gm.evolutions.clone()).unwrap_or_default(),
         named: game.is_some(),
         checked: true,
         summary,
@@ -1491,7 +1532,7 @@ mod tests {
             (422, "Inazuma Break".into(), "shoot".into()),
         ];
         let valid_techniques = techniques.iter().map(|t| t.0).collect();
-        Game { items, players, locked_items, techniques, valid_techniques }
+        Game { items, players, locked_items, techniques, valid_techniques, evolutions: Vec::new() }
     }
 
     fn crcs_ok(d: &[u8]) -> bool {
@@ -2475,6 +2516,7 @@ mod tests {
             let mut cmd = vec![0u8; 2 * IE3_COMMAND_RECORD];
             let rec = &mut cmd[IE3_COMMAND_RECORD..2 * IE3_COMMAND_RECORD];
             rec[0] = 8; // catch
+            rec[IE3_COMMAND_GROUP_OFFSET] = 203;
             put16(rec, IE3_COMMAND_NAME_IDX_OFFSET, 1);
             let mut strs = vec![0u8; 2 * IE3_COMMAND_STR_RECORD];
             strs[IE3_COMMAND_STR_RECORD..IE3_COMMAND_STR_RECORD + name_en.len()].copy_from_slice(name_en);
@@ -2485,8 +2527,16 @@ mod tests {
         let (cmd_de, strs_de) = make_cmd(b"Gro{er Schlag"); // 0x7B -> ß
         let ub_en = make_unitbase(b"Mark Evans");
 
+        let mut lvup_command = vec![255u8; 2 * IE3_EVOLUTION_RECORD];
+        lvup_command[..5].copy_from_slice(&[1, 20, 3, 40, 8]);
+        lvup_command[IE3_EVOLUTION_RECORD..][..5].copy_from_slice(&[203, 15, 5, 33, 12]);
+        for r in lvup_command.chunks_exact_mut(IE3_EVOLUTION_RECORD) {
+            r[39..].fill(0);
+        }
+
         let b123 = synthetic_b123(&[
             ("inazuma3_ogre/data_iz/logic/lvup_exp.dat", &lvup),
+            ("inazuma3_ogre/data_iz/logic/lvup_command.dat", &lvup_command),
             ("en/inazuma3_ogre/data_iz/logic/unitbase.dat", &ub_en),
             ("en/inazuma3_ogre/data_iz/logic/unitno.dat", &uno),
             ("en/inazuma3_ogre/data_iz/logic/command.dat", &cmd_en),
@@ -2505,6 +2555,7 @@ mod tests {
         assert_eq!(g_en.players.get(&1).map(|p| p.0.as_str()), Some("Mark Evans"));
         assert_eq!(g_en.first_xp(1, 2), Some(6));
         assert_eq!(g_en.techniques, vec![(1, "Fist of Justice".into(), "catch".into())]);
+        assert_eq!(g_en.evolutions, vec![(1, "V".into(), vec![15, 33])]);
 
         let mut r_fr = RomFs3ds::from_bytes(&img).unwrap();
         let g_fr = Game::from_3ds_romfs(&mut r_fr, Some("fr")).unwrap();
@@ -2544,6 +2595,13 @@ mod tests {
         assert_eq!(g_en.first_xp(1, 5), Some(30));
         assert!(g_en.techniques.iter().any(|(id, name, kind)| *id == 422 && name == "Fist of Justice" && kind == "catch"));
         assert!(g_en.techniques.iter().any(|(id, name, kind)| *id == 120 && name == "The Wall" && kind == "block"));
+
+        // Seen on the game's screen: Fist of Justice L5 at 90 uses, The Wall +2 at 33, Eternal Blizzard V2 at 26.
+        let evo = |id: u16| g_en.evolutions.iter().find(|e| e.0 == id).map(|e| (e.1.as_str(), e.2.as_slice()));
+        assert_eq!(evo(422), Some(("L", &[20, 40, 60, 90][..])));
+        assert_eq!(evo(120), Some(("+", &[15, 33][..])));
+        assert_eq!(evo(261), Some(("V", &[9, 27][..])));
+        assert_eq!(evo(61), None, "a skill does not evolve");
 
         assert_eq!(g_en.items.iter().find(|i| i.0 == 1).map(|i| i.1.as_str()), Some("Mineral water"));
         assert_eq!(g_en.items.iter().find(|i| i.0 == 45).map(|i| i.1.as_str()), Some("Ticket from the Future"));

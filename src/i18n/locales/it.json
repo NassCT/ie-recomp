@@ -1347,6 +1347,7 @@
     "ie3EditTip": "Salvato come mod “Editor”, creato dalla tua cartuccia: contiene le tabelle del gioco, quindi tienilo per te (non condividerlo). Cambia il gioco per tutti i salvataggi di questa cartuccia, dal prossimo avvio. Ogni salvataggio mantiene i livelli e le tecniche già apprese dei suoi giocatori.",
     "ie3LangNote": "Il nome e il nome breve cambiano solo in {{lang}} (sceglila accanto alla ricerca). Tutto il resto cambia in tutte le lingue della cartuccia.",
     "ie3StatsNote": "PF, PT e statistiche al livello 1 e al livello 99: il gioco calcola i livelli intermedi. Un salvataggio conserva i PF e PT attuali dei suoi giocatori e l’allenamento fatto.",
+    "ie3CurveNote": "Crescita: quanto presto sale il valore, da 1 a 5. 3 è la più rapida (al massimo al livello 59), poi 2 (69), 1 (79), 4 (89) e 5 (99).",
     "formations": "Moduli",
     "fmPlaces": "Posti del modulo",
     "fmPlace": "{{n}} · {{role}}",
@@ -1485,7 +1486,9 @@
         "stamina": "Resistenza"
       },
       "uses": "Usi",
-      "usesHint": "Usi: quante volte il giocatore ha usato ogni tecnica, da 0 a {{max}}. Il gioco li conta per far evolvere una tecnica; quanti ne servono non si sa ancora. Una tecnica che metti in uno spazio riparte da 0."
+      "usesHint": "Usi: quante volte il giocatore ha usato ogni tecnica, da 0 a {{max}}. Il gioco li conta per far evolvere una tecnica. Una tecnica che metti in uno spazio riparte da 0.",
+      "stage": "Evoluzione",
+      "stageHint": "Il livello, come nel gioco (V2, L3, +1…). Sceglierne uno imposta gli usi necessari."
     }
   },
   "errors": {

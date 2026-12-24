@@ -20,6 +20,8 @@ import { foldQuery } from "../lib/virtualList";
 import { restoreBackup } from "../data/source";
 import {
   IE3_EVOLUTION_MAX,
+  evolutionStages,
+  stageUses,
   IE3_PLAYER_NAME_MAX,
   IE3_STAT_KEYS,
   IE3_TEAM_NAME_MAX,
@@ -256,6 +258,7 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
     }
   };
 
+  const stagesById = useMemo(() => new Map((view?.evolutions ?? []).map((e) => [e[0], evolutionStages(e)])), [view]);
   const noneLabel = t("saveEdit.techNone");
   const pickerEntries = useMemo<TechniqueEntry[]>(() => {
     const filtered = filterTechniques(techCatalog, techQuery, techKind);
@@ -427,10 +430,11 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
                       <p className="hint">{t("saveEdit.ie3.statsHint")}</p>
                     </div>
                   )}
-                  <div className="se-tech-slots">
+                  <div className={`se-tech-slots${expandedUses ? " uses" : ""}`}>
                     {expandedSlots.map((tid, i) => {
                       const info = tid > 0 ? techById.get(tid) : undefined;
                       const useText = expandedUses?.[i];
+                      const stages = stagesById.get(tid);
                       const slotDirty = tid !== expandedOrigSlots[i] || (useText !== undefined && useText !== String(expandedOrigUses[i]));
                       const slotTitle = tid === 0
                         ? t("saveEdit.techEmpty")
@@ -462,6 +466,19 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
                               <small aria-hidden="true">×</small>
                               {field(useText, (v) => setUse(expandedPlayer.uid, i, v), IE3_EVOLUTION_MAX, 0, `${t("saveEdit.ie3.uses")} · ${slotTitle}`)}
                             </label>
+                          )}
+                          {useText !== undefined && stages && (
+                            <select
+                              className="field se-slot-stage"
+                              aria-label={`${t("saveEdit.ie3.stage")} · ${slotTitle}`}
+                              title={t("saveEdit.ie3.stageHint")}
+                              disabled={locked}
+                              value={stageUses(stages, useText)}
+                              onChange={(e) => setUse(expandedPlayer.uid, i, e.target.value)}
+                            >
+                              <option value={0}>–</option>
+                              {stages.map((s) => <option key={s.uses} value={s.uses}>{s.label}</option>)}
+                            </select>
                           )}
                           {canEditTechs && tid !== 0 && (
                             <button

@@ -515,6 +515,11 @@ describe("SaveEditor 6-technique state, diff, filtering, and serialization", () 
       const d = { ...draft, evolution: { ...draft.evolution, 2: saveEditData.setEvolutionUse(draft.evolution[2], 0, bad) } };
       assert.equal(saveEditData.buildSaveEdit(view, d).valid, false, bad);
     }
+    // The stages, as the game writes them.
+    assert.deepEqual(saveEditData.evolutionStages([422, "L", [20, 40]]), [{ label: "L2", uses: 20 }, { label: "L3", uses: 40 }]);
+    assert.deepEqual(saveEditData.evolutionStages([120, "+", [15, 33]]).map((s) => s.label), ["+1", "+2"]);
+    const l = saveEditData.evolutionStages([422, "L", [20, 40, 60, 90]]);
+    assert.deepEqual(["0", "19", "20", "89", "90", "255", "", "300", "1e2"].map((n) => saveEditData.stageUses(l, n)), [0, 0, 20, 60, 90, 90, 0, 0, 0]);
     // DS saves never send counters.
     const ds = makeView("ie2");
     assert.equal(saveEditData.buildSaveEdit(ds, { ...makeDraft(ds), evolution: { 1: ["9", "0", "0", "0", "0", "0"] } }).edit.moveEvolutionUses, undefined);

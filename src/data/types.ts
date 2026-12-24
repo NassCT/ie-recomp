@@ -332,11 +332,11 @@ export type {
 } from "../lib/cloud";
 
 /** An Inazuma Eleven 3 player's unitstat.dat record (Rust editor_3ds.rs `Stats`): FP, TP, Kick, Body,
- *  Control, Guard, Speed, Stamina, Guts as [level 1, level 99]; the nine growth curves (read only);
+ *  Control, Guard, Speed, Stamina, Guts as [level 1, level 99]; the growth curve (1 to 5) of each;
  *  the four special techniques (id 0: none) with the level each is learnt at (100: not by level). */
 export interface Stats3ds {
   values: [number, number][];
-  curves: number[];
+  growth: number[];
   techniques: { id: number; level: number }[];
 }
 

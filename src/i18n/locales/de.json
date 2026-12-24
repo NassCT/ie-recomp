@@ -1347,6 +1347,7 @@
     "ie3EditTip": "Wird als Mod „Editor“ gespeichert, aus deinem eigenen Modul erstellt: Er enthält die Tabellen des Spiels, also behalte ihn für dich (nicht teilen). Er ändert das Spiel für alle Spielstände dieses Moduls, ab dem nächsten Start. Jeder Spielstand behält die Level und gelernten Spezialtechniken seiner Spieler.",
     "ie3LangNote": "Name und Kurzname ändern sich nur auf {{lang}} (Sprache neben der Suche wählen). Alles andere ändert sich in allen Sprachen des Moduls.",
     "ie3StatsNote": "FP, TP und Werte auf Stufe 1 und Stufe 99: Das Spiel berechnet die Stufen dazwischen. Ein Spielstand behält die aktuellen FP und TP seiner Spieler und ihr Training.",
+    "ie3CurveNote": "Wachstum: wie früh der Wert steigt, von 1 bis 5. 3 ist das schnellste (Höchstwert auf Stufe 59), dann 2 (69), 1 (79), 4 (89) und 5 (99).",
     "formations": "Formationen",
     "fmPlaces": "Positionen der Formation",
     "fmPlace": "{{n}} · {{role}}",
@@ -1485,7 +1486,9 @@
         "stamina": "Ausdauer"
       },
       "uses": "Einsätze",
-      "usesHint": "Einsätze: wie oft der Spieler jede Spezialtechnik eingesetzt hat, von 0 bis {{max}}. Das Spiel zählt sie, um eine Technik weiterzuentwickeln; wie viele es dafür braucht, ist noch nicht bekannt. Eine Technik, die du in einen Platz setzt, beginnt bei 0."
+      "usesHint": "Einsätze: wie oft der Spieler jede Spezialtechnik eingesetzt hat, von 0 bis {{max}}. Das Spiel zählt sie, um eine Technik weiterzuentwickeln. Eine Technik, die du in einen Platz setzt, beginnt bei 0.",
+      "stage": "Entwicklung",
+      "stageHint": "Die Stufe, wie im Spiel (V2, L3, +1…). Wählst du eine, werden die nötigen Einsätze eingetragen."
     }
   },
   "errors": {

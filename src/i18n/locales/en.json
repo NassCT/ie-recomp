@@ -1347,6 +1347,7 @@
     "ie3EditTip": "Saved as the “Editor” mod, made from your own cartridge: it holds the game's own tables, so keep it for yourself (don't share it). It changes the game for every save of this cartridge, from the next start. Each save keeps its players' levels and learnt techniques.",
     "ie3LangNote": "The name and short name change in {{lang}} only (pick it beside the search). Everything else changes in every language of the cartridge.",
     "ie3StatsNote": "FP, TP and stats at level 1 and level 99: the game works out the levels in between. A save keeps its players' current FP and TP and the training they did.",
+    "ie3CurveNote": "Growth: how early the value rises, from 1 to 5. 3 is the earliest (its best at level 59), then 2 (69), 1 (79), 4 (89) and 5 (99).",
     "formations": "Formations",
     "fmPlaces": "Places of the formation",
     "fmPlace": "{{n}} · {{role}}",
@@ -1485,7 +1486,9 @@
         "stamina": "Stamina"
       },
       "uses": "Uses",
-      "usesHint": "Uses: how many times the player has used each technique, from 0 to {{max}}. The game counts them to make a technique evolve; how many it takes is not known yet. A technique you put in a slot starts at 0."
+      "usesHint": "Uses: how many times the player has used each technique, from 0 to {{max}}. The game counts them to make a technique evolve. A technique you put in a slot starts at 0.",
+      "stage": "Evolution",
+      "stageHint": "The stage, as the game writes it (V2, L3, +1…). Choosing one sets the uses it needs."
     }
   },
   "errors": {

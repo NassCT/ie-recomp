@@ -77,8 +77,9 @@ pub const TEAM_NAME_MAX: usize = TEAM_NAME_LEN - 1;
 pub(crate) const STAT_RECORD: usize = 72;
 /// The (level 1, level 99) bytes of FP, TP, Kick, Body, Control, Guard, Speed, Stamina, Guts.
 pub(crate) const STAT_PAIRS: [(usize, usize); 9] = [(1, 5), (3, 9), (15, 16), (29, 10), (25, 32), (27, 18), (35, 30), (41, 42), (37, 38)];
-/// The nine growth curves (1 to 5); which is which is not known yet: kept in this order.
-pub(crate) const STAT_CURVES: [usize; 9] = [7, 11, 17, 21, 23, 31, 33, 39, 43];
+/// The growth curves (1 to 5) of the same nine, in the same order: the row of `status_up.dat` the game
+/// climbs from the level 1 value to the level 99 one with (3 the earliest, 5 the latest).
+pub(crate) const STAT_CURVES: [usize; 9] = [11, 7, 17, 21, 31, 23, 39, 43, 33];
 /// The 4 special techniques: (id low byte, id high byte, level it is learnt at).
 pub(crate) const STAT_TECHS: [(usize, usize, usize); 4] = [(49, 40, 45), (51, 52, 47), (57, 44, 53), (59, 60, 55)];
 /// A technique learnt by an event or a manual, not by level.
@@ -134,8 +135,10 @@ pub struct Learn {
 pub struct Stats {
     /// FP, TP, Kick, Body, Control, Guard, Speed, Stamina, Guts: [level 1, level 99].
     pub values: [[u8; 2]; 9],
-    /// The nine growth curves (1 to 5), shown but not changed (which is which is not known).
-    pub curves: [u8; 9],
+    /// The growth curve (1 to 5) of each of `values`. None in an editor.json of an older launcher, which
+    /// kept them as `curves` in another order and could not change them: the game's.
+    #[serde(default)]
+    pub growth: Option<[u8; 9]>,
     pub techniques: [Learn; 4],
 }
 
@@ -411,7 +414,7 @@ pub fn stats_of(rec: &[u8]) -> Stats {
     let v = |o: usize| stat_byte(rec[o]);
     Stats {
         values: STAT_PAIRS.map(|(a, b)| [v(a), v(b)]),
-        curves: STAT_CURVES.map(v),
+        growth: Some(STAT_CURVES.map(v)),
         techniques: STAT_TECHS.map(|(lo, hi, lv)| Learn { id: v(lo) as u16 | (v(hi) as u16) << 8, level: v(lv) }),
     }
 }
@@ -523,7 +526,8 @@ fn apply_stats(rec: &mut [u8], want: &Stats, techs: usize) -> Result<(), String>
             return Err(bad("level", w.level));
         }
     }
-    for (w, n) in want.curves.iter().zip(&now.curves) {
+    let growth = want.growth.or(now.growth).unwrap_or_default();
+    for (w, n) in growth.iter().zip(&now.growth.unwrap_or_default()) {
         if w != n && !(1..=5).contains(w) {
             return Err(bad("curve", w));
         }
@@ -537,7 +541,7 @@ fn apply_stats(rec: &mut [u8], want: &Stats, techs: usize) -> Result<(), String>
         put(*a, l1);
         put(*b, l99);
     }
-    for (o, v) in STAT_CURVES.iter().zip(want.curves) {
+    for (o, v) in STAT_CURVES.iter().zip(growth) {
         put(*o, v);
     }
     for ((lo, hi, lv), t) in STAT_TECHS.iter().zip(want.techniques) {
@@ -1471,7 +1475,24 @@ mod tests {
         let s = stats_of(&u.stats[0].1[STAT_RECORD..]);
         assert_eq!(s.values[0], [10, 100]);
         assert_eq!(s.values[8], [18, 108]);
+        assert_eq!(s.growth, Some([1, 2, 3, 4, 5, 1, 2, 3, 4]));
         assert_eq!(s.techniques, [Learn { id: 1, level: 1 }, Learn { id: 258, level: 12 }, Learn::default(), Learn { id: 2, level: 100 }]);
+    }
+
+    /// The offsets are those of the plain record the game makes: it swaps the ends of every group of 3, 5
+    /// and 7 bytes, then of 2 (3DS engine `docs/IE3-DATA.md`).
+    #[test]
+    fn stat_offsets_are_the_games() {
+        let mut at: Vec<usize> = (0..STAT_RECORD).collect();
+        for size in [3, 5, 7, 2] {
+            for group in at.chunks_exact_mut(size) {
+                group.swap(0, size - 1);
+            }
+        }
+        let fields: Vec<_> = STAT_PAIRS.iter().zip(STAT_CURVES).map(|(&(a, b), c)| (a, b, c)).collect();
+        // FP and TP: words, then the curve. The game's order after them: Kick, Body, Guard, Control, Speed, Guts, Stamina.
+        assert_eq!(fields[..2], [0, 8].map(|o| (at[o], at[o + 2], at[o + 4])));
+        assert_eq!([2, 3, 5, 4, 6, 8, 7].map(|k: usize| fields[k]), std::array::from_fn(|k| (at[16 + 4 * k], at[17 + 4 * k], at[18 + 4 * k])));
     }
 
     /// Stats, techniques and teams: read -> write -> read is the same table; each change writes only
@@ -1515,6 +1536,23 @@ mod tests {
         let now = tables(&e).into_iter().find(|t| t.0 == "unitstat.dat").unwrap().3;
         assert_eq!(stats_of(&now[STAT_RECORD..]).techniques[2], Learn { id: 2, level: 30 });
         assert_eq!(now[STAT_RECORD + 61], 0x42, "unknown bytes stay");
+
+        // A growth curve (Guard's): its own byte; the game has five.
+        let mut m = mark.clone();
+        m.stats.as_mut().unwrap().growth.as_mut().unwrap()[5] = 3;
+        let e = u.edits_from(&Edits::default(), "en", &[m.clone()]).unwrap();
+        assert_eq!(diff(&e, "unitstat.dat", "fr"), [STAT_RECORD + 23]);
+        m.stats.as_mut().unwrap().growth.as_mut().unwrap()[5] = 6;
+        assert!(u.edits_from(&Edits::default(), "en", &[m]).is_err());
+
+        // An editor.json of an older launcher (`curves`, in another order): the game's curves stay.
+        let mut json = serde_json::to_value(&e).unwrap();
+        let st = json["players"][0]["stats"].as_object_mut().unwrap();
+        st.remove("growth").unwrap();
+        st.insert("curves".into(), serde_json::json!([5, 4, 3, 2, 1, 0, 1, 2, 3]));
+        st["values"][2][1] = 200.into();
+        let old: Edits = serde_json::from_value(json).unwrap();
+        assert_eq!(diff(&old, "unitstat.dat", "en"), [STAT_RECORD + STAT_PAIRS[2].1]);
 
         // A technique: power and element in every language; the name in French only (its own record).
         let mut t = techniques_of(&u.commands[1].1, &u.strs[1].1);
