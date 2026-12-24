@@ -147,7 +147,7 @@ fn find(id: &str) -> Option<&'static Setting> {
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
 /// full screen, vsync, widescreen, the screen filter, the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
-/// FSR, texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
+/// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
 /// `ie2blizzard.ini`, every region), not to the other games.
 pub fn for_all_games(id: &str) -> bool {
@@ -371,15 +371,11 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     let mut out: BTreeMap<String, String> = SETTINGS
         .iter()
         .map(|s| {
-            let v = ini_get(text, s.section, s.key).map(|v| v.to_lowercase()).filter(|v| accepts(s, v));
-            (format!("{}.{}", s.section, s.key), v.unwrap_or_else(|| s.default.to_string()))
+            let id = format!("{}.{}", s.section, s.key);
+            let v = ini_get(text, s.section, s.key).map(|v| moved_value(&id, &v).to_lowercase()).filter(|v| accepts(s, v));
+            (id, v.unwrap_or_else(|| s.default.to_string()))
         })
         .collect();
-    // An older file's FXAA, as the game moves it over: one kind of edge smoothing is left (its
-    // other choices taken away, the filters linear and sharp and FSR 1, read as the default).
-    if ini_get(text, "video", "post_aa").is_some_and(|v| v.eq_ignore_ascii_case("fxaa")) {
-        out.insert("video.post_aa".into(), "smaa".into());
-    }
     // An older file's wide_layout, as the game reads it: true is hybrid, false stacked.
     if ini_get(text, "video", "layout").is_none() {
         if let Some(wide) = ini_get(text, "video", "wide_layout") {
@@ -528,12 +524,31 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         }
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
+        let kept: BTreeMap<String, String>;
+        let to_apply = if current.is_3ds() && !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
+            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter").map(|(id, value)| (id.clone(), value.clone())).collect();
+            &kept
+        } else {
+            to_apply
+        };
         let out = write_accepted(&text, to_apply, v.is_3ds())?;
         if out != text {
             std::fs::write(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
         }
     }
     Ok(())
+}
+
+/// Whether a value that comes from a 3DS game leaves `text`'s own: IE3 has no Redrawn filter, reads
+/// it as Pixels and writes that back, which says nothing about the DS games.
+pub fn keeps_redrawn(text: &str, id: &str, value: &str) -> bool {
+    id == "video.filter" && value == "nearest" && ini_get(text, "video", "filter").is_some_and(|v| v.eq_ignore_ascii_case("redrawn"))
+}
+
+/// A value of an older file, as the games move it over: one kind of edge smoothing is left. (The
+/// other choices taken away, the filters linear and sharp and FSR 1, read as the default.)
+pub fn moved_value<'a>(id: &str, value: &'a str) -> &'a str {
+    if id == "video.post_aa" && value.eq_ignore_ascii_case("fxaa") { "smaa" } else { value }
 }
 
 /// Settings common to every game, as a game of the other console takes them. The directions are
@@ -783,6 +798,17 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
+        // Redrawn is the DS games' only: IE3 writes Pixels in its place, which does not undo it. Its
+        // DS grid is a choice, and goes to every game.
+        write_for(&root, ie2, &one("video.filter", "redrawn")).unwrap();
+        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\n[audio]\nvolume = 20\n").unwrap();
+        sync_shared(&root, ogre).unwrap();
+        for v in [ie1, ie2] {
+            assert_eq!(get(v, "video", "filter").as_deref(), Some("redrawn"));
+            assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
+        }
+        write_for(&root, ogre, &one("video.filter", "lcd")).unwrap();
+        assert_eq!(get(ie2, "video", "filter").as_deref(), Some("lcd"));
         // A direction changed on either side follows on the other.
         write_for(&root, ogre, &one("keyboard.CIRCLE_UP", "I")).unwrap();
         assert_eq!(get(ie2, "keyboard", "UP").as_deref(), Some("I, Up"));

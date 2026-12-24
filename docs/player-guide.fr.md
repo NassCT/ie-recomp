@@ -179,5 +179,5 @@ Tes sauvegardes et tes réglages sont dans `~/Library/Application Support/IE Rec
 ## Crédits
 
 - Le moteur de recompilation est parti de [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licence MIT).
-- [SDL 3](https://libsdl.org) (licence zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), SMAA, les polices Kanit et Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) et React pour le launcher. Les licences complètes sont dans le dossier `licenses/` du kit du jeu ; le launcher liste chaque bibliothèque qu’il embarque, avec sa licence, dans Paramètres › À propos.
+- [SDL 3](https://libsdl.org) (licence zlib), [Dear ImGui](https://github.com/ocornut/imgui) (MIT), [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`), AMD FidelityFX FSR 1, SMAA, les polices Kanit et Barlow Semi Condensed (SIL Open Font Licence), [Tauri](https://tauri.app) et React pour le launcher. Les licences complètes sont dans le dossier `licenses/` du kit du jeu ; le launcher liste chaque bibliothèque qu’il embarque, avec sa licence, dans Paramètres › À propos.
 - *Inazuma Eleven* est une série de LEVEL-5. IE Recomp est un projet de fans non officiel, sans lien avec LEVEL-5 ni Nintendo. Il ne fournit aucune donnée du jeu : il faut ta propre cartouche.

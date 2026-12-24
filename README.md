@@ -336,7 +336,7 @@ A ⭐ on this repository, a bug report, or a translation helps just as much. Com
 ## Credits
 
 - The recompilation started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence), with [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence); the HD text mod uses Atkinson Hyperlegible and Rubik (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence); the HD text mod uses Atkinson Hyperlegible and Rubik (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
 
 ## Code signing policy
 

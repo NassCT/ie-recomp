@@ -287,7 +287,7 @@ impl<R: Read + Seek> Files<'_, R> {
                 let names: BTreeSet<&String> = names.iter().filter(|n| n.ends_with("obj.dat")).collect();
                 names.into_iter().take(MOST_MAPS).filter_map(|n| Some((map_id(n.as_bytes())?.to_string(), chests(&self.file(&format!("data_iz/script/{n}"))?, table)))).collect()
             }
-            Layout::Ie2 => self.pack("data_iz/script/mrobj").map(|p| p.numbers().into_iter().filter_map(|k| Some((map_of_number(k)?, chests(&p.get(k)?, table)))).collect()).unwrap_or_default(),
+            Layout::Ie2 => self.pack("data_iz/script/mrobj").map(|p| p.numbers().into_iter().take(MOST_MAPS).filter_map(|k| Some((map_of_number(k)?, chests(&p.get(k)?, table)))).collect()).unwrap_or_default(),
         }
     }
 

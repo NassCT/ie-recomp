@@ -338,7 +338,7 @@ Una ⭐ su questo repository, la segnalazione di un bug o una traduzione aiutano
 ## Riconoscimenti
 
 - La ricompilazione è partita da [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) di matheus2x (licenza MIT), con [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) e React. Caratteri: Kanit e Barlow Semi Condensed (SIL Open Font Licence); la mod del testo HD usa Atkinson Hyperlegible e Rubik (SIL Open Font Licence). Licenze complete nella cartella `licenses/` del kit di gioco.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) e React. Caratteri: Kanit e Barlow Semi Condensed (SIL Open Font Licence); la mod del testo HD usa Atkinson Hyperlegible e Rubik (SIL Open Font Licence). Licenze complete nella cartella `licenses/` del kit di gioco.
 
 ## Politica di firma del codice (Code signing policy)
 

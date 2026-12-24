@@ -326,7 +326,7 @@ Ein ⭐ für dieses Repository, ein Fehlerbericht oder eine Übersetzung helfen 
 ## Mitwirkende
 
 - Die Neukompilierung entstand ausgehend von [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) von matheus2x (MIT-Lizenz) mit [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) und React. Schriftarten: Kanit und Barlow Semi Condensed (SIL Open Font Licence); die HD-Text-Mod nutzt Atkinson Hyperlegible und Rubik (SIL Open Font Licence). Vollständige Lizenzen im Ordner `licenses/` des Spiel-Kits.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) und React. Schriftarten: Kanit und Barlow Semi Condensed (SIL Open Font Licence); die HD-Text-Mod nutzt Atkinson Hyperlegible und Rubik (SIL Open Font Licence). Vollständige Lizenzen im Ordner `licenses/` des Spiel-Kits.
 
 ## Richtlinie zur Codesignierung (Code signing policy)
 

@@ -338,7 +338,7 @@ npm run tauri build                # the full application (and its installer on 
 ## クレジット
 
 - 再コンパイルは matheus2x による [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp)（MIT ライセンス）から始まり、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）を使っています。
-- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
+- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、AMD FidelityFX FSR 1、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
 
 ## コード署名ポリシー（Code signing policy）
 

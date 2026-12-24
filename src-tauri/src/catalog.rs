@@ -135,7 +135,7 @@ pub fn settings_to_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Resul
     for id in SETTINGS_KEYS {
         let (section, key) = split(id);
         let Some(value) = crate::game::ini_get(&picked, section, key) else { continue };
-        let value = value.trim_matches('"').to_string();
+        let value = crate::game_settings::moved_value(id, value.trim_matches('"')).to_string();
         if let Ok(out) = crate::game_settings::write_text_for(&text, &BTreeMap::from([(id.to_string(), value)]), is_3ds) {
             text = out;
         }
@@ -161,7 +161,7 @@ pub fn settings_from_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Res
     let mut text = before.clone();
     for id in SETTINGS_KEYS {
         let (section, key) = split(id);
-        if let Some(value) = now.get(*id) {
+        if let Some(value) = now.get(*id).filter(|v| !(is_3ds && crate::game_settings::keeps_redrawn(&text, id, v))) {
             if crate::game::ini_get(&text, section, key).as_deref() != Some(value.as_str()) {
                 text = crate::game::ini_set(&text, section, key, value);
             }
@@ -224,7 +224,7 @@ mod tests {
         let game = d.join("ie3ogre.ini");
         std::fs::write(
             d.join(SETTINGS_FILE),
-            "[video]\nwidescreen=16:10\napi=d3d12\n[audio]\nvolume=55\n[game]\nfast_forward_speed=6\nrewind_seconds=90\n",
+            "[video]\nwidescreen=16:10\napi=d3d12\nfilter=redrawn\npost_aa=fxaa\n[audio]\nvolume=55\n[game]\nfast_forward_speed=6\nrewind_seconds=90\n",
         )
         .unwrap();
         std::fs::write(&game, "[video]\napi = vulkan\n").unwrap();
@@ -237,12 +237,15 @@ mod tests {
         assert_eq!(crate::game::ini_get(&raw, "game", "fast_forward_speed").as_deref(), Some("6"));
         assert_eq!(crate::game::ini_get(&raw, "game", "rewind_seconds").as_deref(), Some("90"), "IE3 has the rewind too");
 
+        assert_eq!(crate::game::ini_get(&raw, "video", "post_aa").as_deref(), Some("smaa"), "an older launcher's FXAA");
+
         // Closing IE3 3DS brings its settings back to the catalog's page.
-        std::fs::write(&game, raw.replace("volume = 55", "volume = 40")).unwrap();
+        std::fs::write(&game, raw.replace("volume = 55", "volume = 40").replace("redrawn", "nearest")).unwrap();
         settings_from_game_for(&d, &game, true).unwrap();
         let back = std::fs::read_to_string(d.join(SETTINGS_FILE)).unwrap();
         assert_eq!(crate::game::ini_get(&back, "audio", "volume").as_deref(), Some("40"));
         assert_eq!(crate::game::ini_get(&back, "game", "rewind_seconds").as_deref(), Some("90"));
+        assert_eq!(crate::game::ini_get(&back, "video", "filter").as_deref(), Some("redrawn"), "a filter IE3 does not have");
         let _ = std::fs::remove_dir_all(&d);
     }
 

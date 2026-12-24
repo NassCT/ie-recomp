@@ -181,5 +181,5 @@ macOS がアプリは「壊れている」と表示する場合も同じブロ�
 ## クレジット
 
 - 再コンパイルのエンジンは matheus2x による [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp)（MIT ライセンス）から始まりました。
-- [SDL 3](https://libsdl.org)（zlib ライセンス）、[Dear ImGui](https://github.com/ocornut/imgui)（MIT）、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）、SMAA、Kanit と Barlow Semi Condensed フォント（SIL Open Font Licence）、ランチャーには [Tauri](https://tauri.app) と React。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。ランチャーに含まれるすべてのライブラリとそのライセンスは、設定 › 情報に一覧があります。
+- [SDL 3](https://libsdl.org)（zlib ライセンス）、[Dear ImGui](https://github.com/ocornut/imgui)（MIT）、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）、AMD FidelityFX FSR 1、SMAA、Kanit と Barlow Semi Condensed フォント（SIL Open Font Licence）、ランチャーには [Tauri](https://tauri.app) と React。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。ランチャーに含まれるすべてのライブラリとそのライセンスは、設定 › 情報に一覧があります。
 - *イナズマイレブン* はレベルファイブのシリーズです。IE Recomp は非公式のファンプロジェクトであり、レベルファイブおよび任天堂とは関係ありません。ゲームのデータは一切提供しません。自分のカートリッジが必要です。
