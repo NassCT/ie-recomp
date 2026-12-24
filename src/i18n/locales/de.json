@@ -416,8 +416,8 @@
         "desc": "Spiele eine 3D-Szene im Breitbild."
       },
       "second_window_pro": {
-        "name": "Zweifenster-Profi",
-        "desc": "Öffne den unteren Bildschirm im Modus Zweites Fenster."
+        "name": "Doppelbildschirm-Profi",
+        "desc": "Verschiebe im Breitbild den kleinen Bildschirm, wohin du willst (Rechtsklick)."
       },
       "speed_runner": {
         "name": "Volle Geschwindigkeit",
@@ -676,18 +676,10 @@
       "desc3ds": "Wie sich die beiden 3DS-Bildschirme das Fenster teilen: Hybrid mit großem Hauptbildschirm neben beiden kleinen, Gestapelt wie auf dem 3DS, Nebeneinander oder Einzelbildschirm.",
       "stacked3ds": "Gestapelt (3DS)"
     },
-    "swap": {
-      "name": "Bildschirme tauschen",
-      "desc": "Oberer und unterer Bildschirm tauschen den Platz (F4 im Spiel)."
-    },
     "widescreen": {
       "name": "Breitbild",
       "desc": "Ein großer Bildschirm mit dem anderen klein darüber und auf deinen Monitor verbreitertes 3D (experimentell: Menüs bleiben in 4:3). Auto folgt dem Format deines Bildschirms.",
       "auto": "Auto"
-    },
-    "secondWindow": {
-      "name": "Zweites Fenster",
-      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
     },
     "wideSide": {
       "name": "Seite der kleinen Bildschirme",
@@ -707,32 +699,21 @@
       "auto": "Auto",
       "ctr": "Original-3DS"
     },
-    "filter": {
-      "name": "Bildschirmfilter",
-      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu.",
-      "desc3ds": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des 3DS, 3DS-Raster fügt die Linien seines Bildschirms hinzu.",
-      "choices": {
-        "nearest": "Pixel",
-        "lcd": "DS-Raster",
-        "lcd3ds": "3DS-Raster"
-      }
+    "frameRate": {
+      "name": "Bilder pro Sekunde",
+      "desc": "Flüssig: Das 3D folgt deinem Bildschirm (60, 120, 144 Hz), statt sich 30-mal pro Sekunde zu bewegen. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
+      "desc3ds": "Flüssig: Das 3D bewegt sich 60-mal statt 30-mal pro Sekunde, ein Bild später. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
+      "smooth": "Flüssig",
+      "cap30": "Höchstens 30"
     },
-    "fpsCap": {
-      "name": "Bildrate",
-      "desc": "Wie viele Bilder pro Sekunde das Fenster anzeigt. 30 fps zeigt jedes zweite Bild, während Spiellogik, Ton und Steuerung mit vollem Tempo weiterlaufen: nützlich für Frame-Generation-Tools (wie Lossless Scaling), um von 30 auf 60 fps zu verdoppeln.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "Flüssiges 3D",
-      "desc": "Fügt Zwischenbilder ein, damit sich das 3D mit der Bildrate deines Bildschirms (60, 120, 144 Hz) statt 30-mal pro Sekunde bewegt, minimal verzögert. Erfordert eine 3D-Auflösung über Original-DS.",
-      "cap30": "Nicht aktiv, solange die Bildrate auf 30 fps steht.",
-      "desc3ds": "Fügt Zwischenbilder ein, damit 3D mit 60 statt 30 Bildern pro Sekunde läuft, um ein Bild verzögert. Erfordert den Grafikkarten-Renderer (Vulkan oder Metal)."
+    "buttonPlay": {
+      "name": "Mit den Tasten spielen",
+      "desc": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem DS wird ein Spiel mit dem Stift oder der Maus gespielt.",
+      "desc3ds": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem 3DS wird ein Spiel mit dem Stift oder der Maus gespielt."
     },
     "textures": {
       "name": "Texturfilterung",
-      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",
-      "desc3ds": "Glättet die Pixel der Texturen auf dem 3D, wie es der 3DS tut. Menüs, HUD und 2D-Sprites bleiben immer scharf."
+      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS."
     },
     "renderer": {
       "name": "Renderer",
@@ -946,7 +927,7 @@
       },
       "speedrunNote": "Halte L + R + Select eine Sekunde lang gedrückt, um einen neuen Lauf zu starten. Zurückspulen, Vorspulen, Schnellspeicherungen und Cheats markieren den Lauf als unterstützt.",
       "speedrunCombo": "Halte L + R + Select während des Spiels eine Sekunde lang gedrückt, um einen neuen Lauf zu starten.",
-      "pauseNote": "Fotomodus, Torwiederholungen und der Platz der Uhr werden im Pausenmenü des Spiels eingestellt (Esc)."
+      "pauseNote": "Der Platz der Uhr wird im Pausenmenü des Spiels eingestellt (Esc)."
     },
     "folders": {
       "group": "Dateien",

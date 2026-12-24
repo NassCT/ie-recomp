@@ -13,7 +13,7 @@
 //!
 //! Which files a setting goes to (owner's rule of 2026-12-21): the player's preferences are
 //! common to every game (`for_all_games`: controls, button icons, the pause menu's language,
-//! volume, full screen, vsync, widescreen, screen filter, window size, rewind length); what
+//! volume, full screen, vsync, widescreen, window size, rewind length); what
 //! depends on the PC's power or on the game (3D resolution, anti-aliasing, FSR, texture
 //! smoothing, frames in between, renderer, frame cap, screen layout, IE3's own options) is common
 //! to the versions of one game only (`ie2firestorm.ini` and `ie2blizzard.ini`, every region), so
@@ -52,29 +52,30 @@ struct Setting {
 
 const BOOL: Kind = Kind::Choice(&["true", "false"]);
 
+/// The largest 3D resolution the games offer (`kMax3dScale` of their pause menus).
+const MAX_3D_SCALE: i64 = 8;
+/// The largest one an older game or launcher could write: read as `MAX_3D_SCALE`.
+const OLD_MAX_3D_SCALE: i64 = 16;
+
 const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "language", kind: Kind::Language, default: "en" },
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
     // Display (the engine's runtime/src/config.cpp, [video]).
     Setting { section: "video", key: "fullscreen", kind: BOOL, default: "true" },
     Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid"]), default: "hybrid" },
-    Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
     // One setting widens the window's layout and the 3D at once; layout is used when it is off.
     // Auto picks 16:9, 16:10, 21:9 or off from the screen's shape (the game's rule).
     Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["auto", "16:9", "16:10", "21:9", "off"]), default: "auto" },
-    Setting { section: "video", key: "second_window", kind: BOOL, default: "false" },
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
-    // Presentation frame rate cap: 60 (default) or 30 (for external frame generation tools).
+    // « Pictures per second » is this cap and interpolate_3d: 30 at most is 30, Original and Smooth 60.
     Setting { section: "video", key: "fps_cap", kind: Kind::Choice(&["60", "30"]), default: "60" },
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
-    // (up to 8); the default stays 2.
-    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
-    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
-    // The game's pictures redrawn and the font of its text: chosen in the pause menu, common to every game.
-    Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
+    // (up to 8, the maximum of every game); the default stays 2.
+    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "2" },
+    // The font of the game's text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
@@ -115,6 +116,8 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "match_stats", kind: BOOL, default: "true" },
     Setting { section: "ui", key: "speedrun_timer", kind: BOOL, default: "false" },
     Setting { section: "ui", key: "speedrun_corner", kind: Kind::Choice(&["top_left", "top_right", "bottom_left", "bottom_right"]), default: "top_left" },
+    // The matches with the buttons (false: with the stylus or the mouse, as on the console).
+    Setting { section: "game", key: "button_play", kind: BOOL, default: "true" },
     // Match difficulty (IE1 and IE2, never online): the rival team presses, marks and makes runs.
     Setting { section: "game", key: "match_difficulty", kind: Kind::Choice(&["normal", "hard", "expert"]), default: "normal" },
 ];
@@ -139,7 +142,8 @@ fn has_3ds(text: &str, name: &str) -> bool {
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
-    !is_3ds || id != "game.match_difficulty" || has_3ds(text, "match_difficulty")
+    // IE3 always smooths its textures: its game removes the key from its file.
+    !is_3ds || (id != "video.smooth_textures" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
 }
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -148,8 +152,7 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the screen filter, HD textures, the game's font,
-/// the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the game's font, the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -165,8 +168,6 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.fullscreen"
                 | "video.vsync"
                 | "video.widescreen"
-                | "video.filter"
-                | "video.hd_textures"
                 | "video.text_font"
                 | "video.window_scale"
                 | "video.integer_scale"
@@ -530,13 +531,6 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         }
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
-        let kept: BTreeMap<String, String>;
-        let to_apply = if !v.is_3ds() && to_apply.iter().any(|(id, value)| keeps_redrawn(&text, id, value)) {
-            kept = to_apply.iter().filter(|(id, _)| *id != "video.filter" && *id != "video.hd_textures").map(|(id, value)| (id.clone(), value.clone())).collect();
-            &kept
-        } else {
-            to_apply
-        };
         let out = write_accepted(&text, to_apply, v.is_3ds())?;
         if out != text {
             std::fs::write(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
@@ -545,16 +539,17 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     Ok(())
 }
 
-/// Whether a value that comes from another game leaves `text`'s own: a DS file from before `hd_textures`
-/// still says `filter = redrawn`, which the game moves over when it next starts.
-pub fn keeps_redrawn(text: &str, id: &str, value: &str) -> bool {
-    id == "video.filter" && value == "nearest" && ini_get(text, "video", "filter").is_some_and(|v| v.eq_ignore_ascii_case("redrawn"))
-}
-
-/// A value of an older file, as the games move it over: one kind of edge smoothing is left. (The
-/// other choices taken away, the filters linear and sharp and FSR 1, read as the default.)
+/// A value of an older file, as the games move it over: one kind of edge smoothing is left, and a
+/// 3D resolution above the maximum is the maximum. (The keys taken away, such as `filter`, are not
+/// read: they stay in the file, and the games remove them.)
 pub fn moved_value<'a>(id: &str, value: &'a str) -> &'a str {
-    if id == "video.post_aa" && value.eq_ignore_ascii_case("fxaa") { "smaa" } else { value }
+    if id == "video.post_aa" && value.eq_ignore_ascii_case("fxaa") {
+        "smaa"
+    } else if id == "video.resolution_3d" && value.parse::<i64>().is_ok_and(|n| n > MAX_3D_SCALE && n <= OLD_MAX_3D_SCALE) {
+        "8"
+    } else {
+        value
+    }
 }
 
 /// Settings common to every game, as a game of the other console takes them. The directions are
@@ -712,13 +707,35 @@ mod tests {
         assert_eq!(got["video.fullscreen"], "true");
         assert_eq!(got["video.widescreen"], "auto");
         assert_eq!(got["video.fps_cap"], "60");
-        assert_eq!(got["video.second_window"], "false");
+        assert_eq!(got["game.button_play"], "true");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 18 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 14 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
-        // the match difficulty, 5 `has.` features, 37 keyboard and 37 gamepad actions,
+        // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 18 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 14 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+    }
+
+    #[test]
+    fn resolution_stops_at_8_and_removed_keys_are_harmless() {
+        for is_3ds in [false, true] {
+            for old in ["9", "10", "16"] {
+                assert_eq!(read_text_for(&format!("[video]\nresolution_3d = {old}\n"), is_3ds)["video.resolution_3d"], "8", "{old}");
+            }
+            assert!(write_text_for("", &one("video.resolution_3d", "8"), is_3ds).is_ok());
+            assert!(write_text_for("", &one("video.resolution_3d", "10"), is_3ds).is_err());
+        }
+        let old = "[video]\nsecond_window = true\nswap_screens = true\nfilter = lcd\nhd_textures = true\ninterface = new\n[ui]\npause_menu = classic\n";
+        let read = read_text(old);
+        for id in ["video.second_window", "video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"] {
+            assert!(!read.contains_key(id), "{id}");
+            assert!(write_text(old, &one(id, "true")).is_err(), "{id}");
+        }
+        let out = write_text(old, &one("game.button_play", "false")).unwrap();
+        assert!(out.contains("second_window = true"), "left alone");
+        assert_eq!(read_text(&out)["game.button_play"], "false");
+        assert!(write_text_for("", &one("video.smooth_textures", "true"), true).is_err(), "IE3 has no such choice");
+        assert!(write_text("", &one("video.smooth_textures", "true")).is_ok());
     }
 
     #[test]
@@ -804,8 +821,7 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
-        // An older DS file's Redrawn stays until its game moves it over: IE3's Pixels does not undo it.
-        // The grid is a choice, and goes to every game.
+        // The keys taken out of the menus are neither written nor copied: an older file keeps its own.
         for v in [ie1, ie2] {
             let text = std::fs::read_to_string(ini_of(&root, v)).unwrap();
             std::fs::write(ini_of(&root, v), ini_set(&text, "video", "filter", "redrawn")).unwrap();
@@ -814,11 +830,10 @@ mod tests {
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
             assert_eq!(get(v, "video", "filter").as_deref(), Some("redrawn"));
-            assert_eq!(get(v, "video", "hd_textures"), None, "the game reads its own Redrawn");
+            assert_eq!(get(v, "video", "hd_textures"), None);
             assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
         }
-        write_for(&root, ogre, &one("video.filter", "lcd")).unwrap();
-        assert_eq!(get(ie2, "video", "filter").as_deref(), Some("lcd"));
+        assert!(write_for(&root, ogre, &one("video.filter", "lcd")).is_err(), "no longer a setting");
         // A direction changed on either side follows on the other.
         write_for(&root, ogre, &one("keyboard.CIRCLE_UP", "I")).unwrap();
         assert_eq!(get(ie2, "keyboard", "UP").as_deref(), Some("I, Up"));
@@ -964,11 +979,8 @@ mod tests {
     fn display_settings() {
         let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
         assert_eq!(got["video.resolution_3d"], "6");
-        assert_eq!(got["video.filter"], "nearest", "unknown: the default");
-        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "nearest", "the games' HD textures now");
         // An older file's choices the games no longer have: read as the games read them.
         let old = read_text("[video]\nfilter = sharp\npost_aa = FXAA\nupscaler = fsr1\n");
-        assert_eq!(old["video.filter"], "nearest");
         assert_eq!(old["video.post_aa"], "smaa");
         assert!(!old.contains_key("video.upscaler"));
         assert_eq!(got["video.layout"], "hybrid", "an old wide layout is the hybrid one");
@@ -982,9 +994,9 @@ mod tests {
         assert_eq!(read_text(&out)["video.widescreen"], "auto");
         assert_eq!(read_text(&out)["video.layout"], "hybrid");
         assert_eq!(got["video.window_scale"], "2", "out of range: the default");
-        let out = write_text("", &one("video.resolution_3d", "10")).unwrap();
-        assert_eq!(read_text(&out)["video.resolution_3d"], "10");
-        assert!(write_text("", &one("video.resolution_3d", "11")).is_err());
+        let out = write_text("", &one("video.resolution_3d", "8")).unwrap();
+        assert_eq!(read_text(&out)["video.resolution_3d"], "8");
+        assert!(write_text("", &one("video.resolution_3d", "9")).is_err());
         // Auto, besides the numbers; the default stays 2.
         let out = write_text("", &one("video.resolution_3d", "auto")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "auto");
@@ -999,12 +1011,11 @@ mod tests {
     }
 
     #[test]
-    fn fps_cap_widescreen_16_10_and_second_window() {
+    fn fps_cap_and_widescreen_16_10() {
         // Defaults when absent.
         let fresh = read_text("");
         assert_eq!(fresh["video.fps_cap"], "60");
         assert_eq!(fresh["video.widescreen"], "auto");
-        assert_eq!(fresh["video.second_window"], "false");
 
         // fps_cap: 60 or 30 only; invalid values fall back to 60 on read and fail on write.
         let out = write_text("", &one("video.fps_cap", "30")).unwrap();
@@ -1022,16 +1033,6 @@ mod tests {
         assert_eq!(read_text("[video]\nwidescreen = 16:10\n")["video.widescreen"], "16:10");
         for bad in ["4:3", "16:11", "32:9", "true", "on"] {
             assert!(write_text("", &one("video.widescreen", bad)).is_err(), "widescreen should reject {bad:?}");
-        }
-
-        // second_window: boolean toggle, case-insensitive on read/write, rejects non-booleans.
-        let out = write_text("", &one("video.second_window", "TRUE")).unwrap();
-        assert_eq!(read_text(&out)["video.second_window"], "true");
-        let out = write_text(&out, &one("video.second_window", "false")).unwrap();
-        assert_eq!(read_text(&out)["video.second_window"], "false");
-        assert_eq!(read_text("[video]\nsecond_window = maybe\n")["video.second_window"], "false");
-        for bad in ["1", "0", "yes", "no", "auto", ""] {
-            assert!(write_text("", &one("video.second_window", bad)).is_err(), "second_window should reject {bad:?}");
         }
     }
 
@@ -1072,7 +1073,6 @@ mod tests {
         assert_eq!(got["video.hud_size"], "80");
         assert_eq!(got["video.camera_zoom"], "90");
         assert_eq!(got["video.pip"], "true");
-        assert_eq!(got["video.second_window"], "false");
         assert_eq!(got["video.api"], "auto");
         assert_eq!(got["audio.mono"], "false");
         assert_eq!(got["audio.latency"], "1");
@@ -1096,7 +1096,6 @@ mod tests {
             ("video.hud_size".into(), "100".into()),
             ("video.camera_zoom".into(), "75".into()),
             ("video.pip".into(), "false".into()),
-            ("video.second_window".into(), "true".into()),
             ("video.api".into(), "metal".into()),
             ("audio.mono".into(), "true".into()),
             ("audio.latency".into(), "2".into()),
@@ -1114,7 +1113,6 @@ mod tests {
         assert_eq!(after["video.hud_size"], "100");
         assert_eq!(after["video.camera_zoom"], "75");
         assert_eq!(after["video.pip"], "false");
-        assert_eq!(after["video.second_window"], "true");
         assert_eq!(after["video.api"], "metal");
         assert_eq!(after["audio.mono"], "true");
         assert_eq!(after["audio.latency"], "2");
@@ -1184,8 +1182,7 @@ mod tests {
             &BTreeMap::from([
                 ("video.widescreen".into(), "16:10".into()),
                 ("video.fps_cap".into(), "30".into()),
-                ("video.second_window".into(), "true".into()),
-                ("video.resolution_3d".into(), "auto".into()),
+                    ("video.resolution_3d".into(), "auto".into()),
                 ("video.api".into(), "metal".into()),
                 ("ui.button_icons".into(), "nintendo".into()),
                 ("keyboard.A".into(), "Space".into()),
@@ -1198,11 +1195,9 @@ mod tests {
         .unwrap();
         assert_eq!(after["video.widescreen"], "16:10");
         assert_eq!(after["video.fps_cap"], "30");
-        assert_eq!(after["video.second_window"], "true");
         assert_eq!(after["video.resolution_3d"], "auto");
         assert_eq!(after["video.fullscreen"], "true");
         assert_eq!(after["video.vsync"], "auto");
-        assert_eq!(after["video.filter"], "nearest");
         assert_eq!(after["video.smooth_textures"], "false");
         assert_eq!(after["video.post_aa"], "off");
         assert_eq!(after["video.api"], "metal");

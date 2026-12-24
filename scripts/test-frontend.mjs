@@ -383,7 +383,6 @@ describe("src/lib/scale.ts", () => {
         [4, "1024 × 768"],
         [6, "1536 × 1152"],
         [8, "2048 × 1536"],
-        [10, "2560 × 1920"],
       ],
     );
   });
@@ -398,8 +397,37 @@ describe("src/lib/scale.ts", () => {
         [2, "800 × 480"],
         [3, "1200 × 720"],
         [4, "1600 × 960"],
+        [6, "2400 × 1440"],
+        [8, "3200 × 1920"],
       ],
     );
+  });
+
+  test("the 3D resolution stops at ×8 in the three games: an older higher value shows as ×8", () => {
+    for (const ctr of [false, true]) {
+      for (const saved of ["8", "10", "16"]) {
+        const { list, value } = scale.resolutionChoices(ctr, saved);
+        assert.equal(value, "8", `${saved} ctr=${ctr}`);
+        assert.deepEqual(list.map((s) => s.value), ["auto", "1", "2", "3", "4", "6", "8"]);
+      }
+      // ×5 and ×7 only come from the file: listed while in use.
+      assert.deepEqual(scale.resolutionChoices(ctr, "5").list.map((s) => s.value), ["auto", "1", "2", "3", "4", "5", "6", "8"]);
+      assert.equal(scale.resolutionChoices(ctr, "auto").value, "auto");
+    }
+  });
+
+  test("Pictures per second is one choice over interpolate_3d and fps_cap", () => {
+    const g = (interpolate, cap, res = "2") => ({ "video.interpolate_3d": interpolate, "video.fps_cap": cap, "video.resolution_3d": res });
+    assert.equal(scale.frameRate(g("false", "60")), "original");
+    assert.equal(scale.frameRate(g("true", "60")), "smooth");
+    assert.equal(scale.frameRate(g("true", "30")), "cap30");
+    assert.equal(scale.frameRate(g("true", "60", "1")), "original", "a DS game draws none between at its own size");
+    assert.equal(scale.frameRate(g("true", "60", "1"), true), "smooth");
+    assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
+    assert.deepEqual(scale.frameRateChanges("smooth", g("false", "30")), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
+    assert.deepEqual(scale.frameRateChanges("cap30", g("true", "60")), { "video.interpolate_3d": "false", "video.fps_cap": "30" });
+    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"))["video.resolution_3d"], "auto");
+    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"), true)["video.resolution_3d"], undefined);
   });
 });
 
@@ -1057,17 +1085,17 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     }
   });
 
-  test("searchableSettings indexes widescreen, vsync, fpsCap, and secondWindow across all 6 locales (I18N-25)", () => {
+  test("searchableSettings indexes widescreen, vsync, frameRate, and buttonPlay across all 6 locales (I18N-25)", () => {
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     const blockMatch = settingsSrc.match(/export const searchableSettings[\s\S]*?\];/);
     assert.ok(blockMatch, "searchableSettings declaration must exist in Settings.tsx");
     const block = blockMatch[0];
-    for (const key of ["widescreen", "vsync", "fpsCap", "secondWindow"]) {
+    for (const key of ["widescreen", "vsync", "frameRate", "buttonPlay"]) {
       assert.ok(block.includes(`"${key}"`), `searchableSettings must index ${key}`);
     }
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
-      for (const key of ["widescreen", "vsync", "fpsCap", "secondWindow"]) {
+      for (const key of ["widescreen", "vsync", "frameRate", "buttonPlay"]) {
         assert.equal(typeof cat.settings?.[key]?.name, "string", `${loc}.json missing settings.${key}.name`);
       }
     }
@@ -1094,9 +1122,8 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(!settingsSrc.includes('rawPicked === "16:10"'), "Settings.tsx must not remap 3DS auto 16:10 to 16:9");
     assert.ok(!settingsSrc.includes('widescreen === "16:10"'), "Settings.tsx must not remap 3DS 16:10 to 16:9");
-    assert.ok(settingsSrc.includes('<Opt k="fpsCap">'), "Settings.tsx must render fpsCap");
-    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="fpsCap">'), "Settings.tsx must expose fpsCap for 3DS");
-    assert.ok(settingsSrc.includes('const cap30 = g["video.fps_cap"] === "30";'), "30 fps cap must also dim 3D interpolation on 3DS");
+    assert.ok(settingsSrc.includes('<Opt k="frameRate"'), "Settings.tsx must render Pictures per second");
+    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="frameRate"'), "Settings.tsx must expose Pictures per second for 3DS");
   });
 
   test("Esc and Ctrl K shortcuts are localized in all 6 locales with no hardcoded keycaps (I18N-18)", () => {
@@ -2003,41 +2030,35 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     }
   });
 
-  test("displayScreenControls and Settings.tsx follow the pause menus: second window and widescreen override the layout", () => {
-    // DS: layout shown only when widescreen is off AND second window is off; PiP never shown.
-    const dsPlain = scale.displayScreenControls(false, false, false);
+  test("displayScreenControls and Settings.tsx follow the pause menus: widescreen overrides the layout", () => {
+    // DS: layout shown only when widescreen is off; PiP never shown.
+    const dsPlain = scale.displayScreenControls(false, false);
     assert.equal(dsPlain.showLayout, true);
     assert.equal(dsPlain.showPip("single"), false);
     assert.equal(dsPlain.effectiveLayout("stacked"), "stacked");
 
-    const dsWide = scale.displayScreenControls(false, true, false);
+    const dsWide = scale.displayScreenControls(false, true);
     assert.equal(dsWide.showLayout, false);
     assert.equal(dsWide.showPip("single"), false);
     assert.equal(dsWide.effectiveLayout("stacked"), "");
 
-    const dsSecond = scale.displayScreenControls(false, false, true);
-    assert.equal(dsSecond.showLayout, false);
-    assert.equal(dsSecond.showPip("single"), false);
-    assert.equal(dsSecond.effectiveLayout("hybrid"), "");
-
     // 3DS: the same, and the small screen's switch in the Single screen layout only (its pause menu).
-    for (const [wide, second] of [[true, false], [true, true], [false, true]]) {
-      const c = scale.displayScreenControls(true, wide, second);
-      assert.equal(c.showLayout, false);
-      assert.equal(c.showPip("single"), false);
-      assert.equal(c.effectiveLayout("side-by-side"), "");
-    }
-    const ctrPlain = scale.displayScreenControls(true, false, false);
+    const ctrWide = scale.displayScreenControls(true, true);
+    assert.equal(ctrWide.showLayout, false);
+    assert.equal(ctrWide.showPip("single"), false);
+    assert.equal(ctrWide.effectiveLayout("side-by-side"), "");
+    const ctrPlain = scale.displayScreenControls(true, false);
     assert.equal(ctrPlain.showLayout, true);
     assert.equal(ctrPlain.showPip("single"), true);
     assert.equal(ctrPlain.showPip("hybrid"), false);
     assert.equal(ctrPlain.effectiveLayout("side-by-side"), "side-by-side");
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
-    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "secondWindow must be rendered for both DS and 3DS");
-    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="secondWindow">'), "secondWindow must not be hidden on 3DS");
-    assert.ok(settingsSrc.includes('const secondWin = on("video.second_window");'), "secondWin must apply to 3DS too");
-    assert.ok(settingsSrc.includes("displayScreenControls(ctr, wide, secondWin)"), "Settings.tsx must apply shared DS/3DS visibility rules");
+    for (const key of ["video.second_window", "video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
+      assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
+    }
+    assert.ok(settingsSrc.includes('{!ctr && <Opt k="textures"'), "IE3 has no texture smoothing choice");
+    assert.ok(settingsSrc.includes("displayScreenControls(ctr, wide)"), "Settings.tsx must apply shared DS/3DS visibility rules");
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
     assert.ok(settingsSrc.includes('t("settings.renderer.desc3ds")'), "Settings.tsx must show the 3DS renderer hint without Direct3D 12");
@@ -3244,6 +3265,7 @@ describe("Settings: the game's accessibility, In game page and new shortcuts (ro
     assert.match(binder, /offlineShortcuts[^\n]*"photo_mode", "goal_replay"/);
     const keys = readFileSync(join(srcDir, "lib", "keys.ts"), "utf8");
     assert.match(keys, /photo_mode: "F10", goal_replay: "G"/);
+    assert.match(binder, /shownAction\(a\) && \(!online/, "the shortcuts listed are the shown ones");
   });
   test("the 6 catalogs have the new names and help texts", () => {
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {

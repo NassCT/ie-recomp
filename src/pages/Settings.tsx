@@ -2,7 +2,7 @@
 // (pages/settings/). The display and the controls are also in the game's pause menu: both read and
 // write the same [video], [keyboard] and [gamepad] of the game's settings file, with the same names
 // and the same one-sentence explanations. What only matters while playing (the sound, the
-// fast-forward, the photo mode…) is in the pause menu alone.
+// fast-forward, the rewind…) is in the pause menu alone.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";

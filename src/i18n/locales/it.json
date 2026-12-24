@@ -417,7 +417,7 @@
       },
       "second_window_pro": {
         "name": "Esperto doppio schermo",
-        "desc": "Apri lo schermo inferiore in Seconda finestra."
+        "desc": "In widescreen, metti lo schermo piccolo dove vuoi (clic destro)."
       },
       "speed_runner": {
         "name": "A tutta velocità",
@@ -676,18 +676,10 @@
       "desc3ds": "Come i due schermi del 3DS si dividono la finestra: Ibrido con lo schermo principale grande accanto ai due piccoli, Sovrapposti come sul 3DS, Affiancati, o Schermo singolo.",
       "stacked3ds": "Sovrapposti (3DS)"
     },
-    "swap": {
-      "name": "Scambia gli schermi",
-      "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
-    },
     "widescreen": {
       "name": "Schermo panoramico",
       "desc": "Uno schermo grande, l’altro piccolo sopra, e il 3D allargato al tuo schermo (sperimentale: i menu restano in 4:3). Auto segue la forma del tuo schermo.",
       "auto": "Auto"
-    },
-    "secondWindow": {
-      "name": "Seconda finestra",
-      "desc": "Apre lo schermo inferiore in una finestra separata, da spostare su un altro monitor; chiudendola si torna a una sola finestra."
     },
     "wideSide": {
       "name": "Lato degli schermi piccoli",
@@ -707,32 +699,21 @@
       "auto": "Auto",
       "ctr": "3DS originale"
     },
-    "filter": {
-      "name": "Filtro dello schermo",
-      "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo.",
-      "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
-      "choices": {
-        "nearest": "Pixel",
-        "lcd": "Griglia DS",
-        "lcd3ds": "Griglia 3DS"
-      }
+    "frameRate": {
+      "name": "Immagini al secondo",
+      "desc": "Fluido: il 3D segue il tuo schermo (60, 120, 144 Hz) invece di muoversi 30 volte al secondo. Massimo 30: per strumenti come Lossless Scaling.",
+      "desc3ds": "Fluido: il 3D si muove 60 volte al secondo invece di 30, un'immagine più tardi. Massimo 30: per strumenti come Lossless Scaling.",
+      "smooth": "Fluido",
+      "cap30": "Massimo 30"
     },
-    "fpsCap": {
-      "name": "Frequenza dei fotogrammi",
-      "desc": "Quanti fotogrammi al secondo mostra la finestra. 30 fps mostra un fotogramma su due mentre il gioco, l’audio e i comandi restano a piena velocità: utile con gli strumenti di generazione di fotogrammi (come Lossless Scaling) per raddoppiare da 30 a 60 fps.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "3D fluida",
-      "desc": "Aggiunge immagini intermedie perché il 3D si muova alla frequenza del tuo schermo (60, 120, 144 Hz) invece di 30 volte al secondo, con un lievissimo ritardo. Serve una risoluzione 3D sopra DS originale.",
-      "cap30": "Non usato mentre Frequenza dei fotogrammi è su 30 fps.",
-      "desc3ds": "Aggiunge fotogrammi intermedi perché il 3D si muova a 60 fotogrammi al secondo invece di 30, con un fotogramma di ritardo. Serve il rendering della scheda grafica (Vulkan o Metal)."
+    "buttonPlay": {
+      "name": "Giocare con i pulsanti",
+      "desc": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul DS, una partita si gioca con lo stilo o il mouse.",
+      "desc3ds": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul 3DS, una partita si gioca con lo stilo o il mouse."
     },
     "textures": {
       "name": "Texture levigate",
-      "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",
-      "desc3ds": "Ammorbidisce i pixel delle immagini sul 3D, come fa il 3DS. Menu, interfaccia e sprite 2D restano sempre nitidi."
+      "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale."
     },
     "renderer": {
       "name": "Renderer",
@@ -946,7 +927,7 @@
       },
       "speedrunNote": "Tieni premuti L + R + Select per un secondo per iniziare una nuova run. Riavvolgimento, avanzamento rapido, salvataggi rapidi e trucchi segnano la run come assistita.",
       "speedrunCombo": "Tieni premuti L + R + Select per un secondo durante il gioco per iniziare una nuova run.",
-      "pauseNote": "La modalità foto, i replay dei gol e la posizione del cronometro si impostano nel menu di pausa del gioco (Esc)."
+      "pauseNote": "La posizione del cronometro si imposta nel menu di pausa del gioco (Esc)."
     },
     "folders": {
       "group": "File",

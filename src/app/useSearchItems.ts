@@ -49,7 +49,8 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       ...pagesOf(mode).map(([id, icon]): SearchItem => ({ id: `page:${id}`, group: g("pages"), label: t(pageLabel(id, mode)), icon, run: () => c.go(id),
         // The editor is found by what it changes too ("players", "growth"…), for IE3 as for the DS games.
         keywords: id === "wiki" ? ["wiki.places", "wiki.chests", "editor.players", "editor.items", "editor.shops"].map((k) => t(k)).join(" ") : id === "editor" ? (ctr ? ["players", "name", "short", "position", "element", "curve", "techniques", "items", "curves"] : ["players", "techniques", "teams", "matches", "items", "shops"]).map((k) => t(`editor.${k}`)).join(" ") : undefined })),
-      ...searchableSettings.filter(([section]) => (solo ? !multiOnlySettings.includes(section) : !soloOnlySettings.includes(section))).map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
+      // IE3 has no texture smoothing choice.
+      ...searchableSettings.filter(([section, k]) => !(ctr && k === "textures") && (solo ? !multiOnlySettings.includes(section) : !soloOnlySettings.includes(section))).map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
         hint: [t(`settings.sections.${section}`), t(`settings.${k}.desc`, { defaultValue: "" })].filter(Boolean).join(" · "), icon, run: () => c.goSettings(section) })),
       ...(solo ? (saves ?? []).filter((sv) => !sv.empty).map((sv): SearchItem => ({ id: `save:${sv.id}`, group: g("saves"), label: saveName(t, sv), hint: sv.id, icon: "save",
         run: () => { c.pickSave(sv.id); c.go("saves"); } })) : []),

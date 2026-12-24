@@ -54,8 +54,8 @@
 
 **Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English, French, Italian, Japanese, Spanish or German.
 
-- **A sharper picture**: 3D up to ×10 the DS's resolution (near 4K), smooth textures, edge smoothing (SMAA) and HD text.
-- **Your screen, your layout**: wide 16:9, 16:10 (next release) or ultrawide 21:9 with the other screen in a corner, second window (next release), hybrid, stacked, side by side or a single screen; widescreen 3D (experimental).
+- **A sharper picture**: 3D up to ×8 the DS's resolution, smooth textures, edge smoothing (SMAA) and HD text.
+- **Your screen, your layout**: wide 16:9, 16:10 (next release) or ultrawide 21:9 with the other screen in a corner, hybrid, stacked, side by side or a single screen; widescreen 3D (experimental).
 - **Play your way**: keyboard, mouse on the touch screen or a controller alone; fast-forward, rewind and quick saves.
 - **A launcher made for the game**: saves with safety copies, a save editor, mods, a game editor, achievements, a gallery, the game's music and Discord.
 
@@ -80,7 +80,7 @@
 
 ### Up close
 
-<p align="center"><sub>Each coloured square zoomed without smoothing: the DS (×1) on the left, IE Recomp (3D ×4, SMAA, sharp filter) on the right.</sub></p>
+<p align="center"><sub>Each coloured square zoomed without smoothing: the DS (×1) on the left, IE Recomp (3D ×4, SMAA) on the right.</sub></p>
 
 <p align="center">
   <img src="docs/media/zoom-match.webp" width="740" alt="A match against Epsilon, three spots zoomed: DS against IE Recomp">
@@ -159,7 +159,7 @@ The French, European English and Italian *Inazuma Eleven* cartridges and the Fre
 </p>
 <p align="center">
   <img src="docs/media/launcher-music.webp" width="400" alt="The music player: title theme, opening and ending credits of each game">
-  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display: screen layout, 3D resolution from DS original to near 4K, screen filter">
+  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display: screen layout, 3D resolution from DS original to ×8">
   <br><sub>The game's music, read from your cartridge, and the display settings, also in the game's pause menu. (The launcher's sample saves.)</sub>
 </p>
 
@@ -176,12 +176,12 @@ The French, European English and Italian *Inazuma Eleven* cartridges and the Fre
 | 🧩 **Mods** | Install from a folder or a `.zip`, turn on and off, choose the load order (conflicts are shown); a mod's options are in the game's pause menu. HD text comes with *Inazuma Eleven 2* (off until you pick a font); HD texture packs and translations of the game's text are mods too. [Your first mod in 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
 | 🛠️ **Editor** | Players, special techniques, teams, kits, story matches, items and shops, read from your cartridge and saved as a mod you can share (French IE2 now; all 8 European IE2 and all 4 European IE1 cartridges in the next release; Japanese `YEEJ` stays read-only). |
 | ⚙️ **Settings** | Button icons (Auto, Xbox, PlayStation, Nintendo, keyboard), safety copies, launcher and game-text language, what the launcher does while you play, updates, folders, credits. |
-| 🎮 **Controls** | Settings › Controls draws an open DS or 3DS console with the key or controller button of each button beside it: click one and press the new key. Also the port's shortcuts (fast-forward, rewind, quick save and load, screenshot, fullscreen…), for keyboard and controller. The game's pause menu reads the same settings and (in the next release) shows the same interactive DS / 3DS console diagram directly in-game. |
+| 🎮 **Controls** | Settings › Controls draws an open DS or 3DS console with the key or controller button of each button beside it: click one and press the new key. Also the port's shortcuts (fast-forward, rewind, quick save and load, screenshot, fullscreen…), for keyboard and controller. The game's pause menu reads the same settings and (in the next release) shows the same interactive DS / 3DS console diagram directly in-game. **Play with the buttons** (on by default) lets the buttons do what the stylus does, matches included. |
 | 🎵 **Music** | The title theme, opening and ending credits of each game whose cartridge you gave, decoded from your own cartridge: queue, shuffle, loop and volume. Silent while the game runs. |
 | 💬 **Discord** | Your profile shows that you are playing, then the chapter, place and score of your match. |
 | ⌨️ **Keyboard and controller** | The whole launcher works with the arrows or the D-pad, Enter (A), Esc (B) and Q / E (LB / RB). |
 
-In the game, the pause menu (Esc) sets the picture (including 16:10 widescreen, 30 / 60 fps cap, Second window mode and Metal on macOS in the next release), the screen layout, the sound, the controls, fast-forward, rewind and quick saves.
+In the game, the pause menu (Esc) sets the picture (including 16:10 widescreen, Pictures per second and Metal on macOS in the next release), the screen layout, the sound, the controls, fast-forward, rewind and quick saves.
 
 </details>
 
@@ -245,7 +245,7 @@ IE-Recomp --help
 | **Inazuma Eleven** | European, English (`YEEP`), Italian (`YEEI`) | **Tested** | ✅ Playable (the same program as the French one). Tested with a save: loading, walking around the map, menus, saving and story progress. Save editor and game editor arrive in the next release. |
 | **Inazuma Eleven** | Spanish (`YEES`), Japanese (`YEEJ`, 2008) | **Next release** | 🔜 Coming in the next release (`YEES` with save editor and game editor; Japanese `YEEJ` in **Preview**, editors read-only). |
 | **Inazuma Eleven 2: Firestorm** and **Blizzard** | Italian (`BEEI`, `BEBI`), Spanish (`BEES`, `BEBS`) | **Next release** | 🔜 Coming in the next release (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, with save editor and game editor). |
-| **Inazuma Eleven 3** (*Team Ogre Attacks!*, *Bomb Blast*, *Lightning Bolt*) | 3DS, Europe (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Next release (Preview)** | 🔜 Coming in the next release (**Preview**): all 6 European editions under one entry, with native 48 × 48 cartridge icons, Second window mode, 3D benchmark, fast-forward and async `F12` screenshots. |
+| **Inazuma Eleven 3** (*Team Ogre Attacks!*, *Bomb Blast*, *Lightning Bolt*) | 3DS, Europe (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Next release (Preview)** | 🔜 Coming in the next release (**Preview**): all 6 European editions under one entry, with native 48 × 48 cartridge icons, 3D benchmark, fast-forward and async `F12` screenshots. |
 | Other *Inazuma Eleven* games | | — | 🔜 Later |
 
 *Progress*: how much of the game has been played on that version (story and post-game). "Tested": checked with a save from another region (walk, menus, save, match); the rest is the same program as a 100 % version. With a save from another region, the current objective stays in the save's language until the next one.
@@ -266,8 +266,8 @@ The DS game (and, in the next release, European 3DS *Inazuma Eleven 3*) is **sta
 | | Nintendo DS | Emulator | **IE Recomp** |
 | --- | --- | --- | --- |
 | How it runs | The console | A program imitates the whole DS, processor included | **The game's own code, translated for your PC** |
-| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×10, smooth textures, HD text, SMAA** |
-| Screens | Two, one above the other | Usually side by side or stacked | **Wide 16:9, 16:10 or 21:9, second window (next release), hybrid, stacked, side by side; widescreen 3D (experimental)** |
+| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×8, smooth textures, HD text, SMAA** |
+| Screens | Two, one above the other | Usually side by side or stacked | **Wide 16:9, 16:10 or 21:9, hybrid, stacked, side by side; widescreen 3D (experimental)** |
 | Saves | In the game | In the game, savestates | **In the game, quick saves, rewind, a safety copy before every game, a save editor** |
 | Mods and translations | — | Patching files by hand | **A Mods tab, HD text, HD textures, game-text translations** |
 | Changing the game | — | Hacking tools | **A built-in editor: players, techniques, teams, matches, items, shops** |

@@ -14,7 +14,7 @@ import { noteInputDevice, usePadStyle, type PadStyle } from "../lib/pad";
 import { pauseNavigation } from "../lib/nav";
 import {
   actions3ds, applyBinding, buttons3ds, defaults, defaults3ds, dsActions, dsButtons, fromPrintedName, items, join, padInputs,
-  sdlName, shortcuts, stylus, useKeyLabel,
+  sdlName, shortcuts, shownAction, stylus, useKeyLabel,
   type Action, type Device,
 } from "../lib/keys";
 import type { GameSettings } from "../data/source";
@@ -23,6 +23,9 @@ import type { GameSettings } from "../data/source";
 interface Pending { action: Action; index: number }
 
 type Bindings = Record<Action, string>;
+// The actions that can be bound: one hidden keeps its input in the file, and takes none from another.
+const shownDs = dsActions.filter(shownAction);
+const shown3ds = actions3ds.filter(shownAction);
 
 /** The bindings of a device from the game's settings. An older file's keys (by_position
  *  false) are the names its layout printed: placed here with the layout in use. */
@@ -174,7 +177,7 @@ export function Binder({ settings, onChange, is3ds = false, online = false }: { 
   const [chosen, setChosen] = useState<Action>("A");
   const [notice, setNotice] = useState<string | null>(null);
   const [hover, setHover] = useState<Action | null>(null);
-  const activeActions = is3ds ? actions3ds : dsActions;
+  const activeActions = is3ds ? shown3ds : shownDs;
   const activeDefaults = is3ds ? defaults3ds : defaults;
   const activeChosen: Action = activeActions.includes(chosen) ? chosen : "A";
   const bindings = bindingsOf(settings, device, is3ds);
@@ -387,7 +390,7 @@ export function Binder({ settings, onChange, is3ds = false, online = false }: { 
         {chips(activeChosen)}
       </div>
       <div className="vt binder-vt">{t("settings.binder.shortcuts")}</div>
-      {[...shortcuts, ...stylus].filter((a) => !online || !offlineShortcuts.includes(a)).map((a) => (
+      {[...shortcuts, ...stylus].filter((a) => shownAction(a) && (!online || !offlineShortcuts.includes(a))).map((a) => (
         <div key={a} className="opt bind-row">
           {/* The port's own features say in a sentence what they do (as in the pause menu). */}
           <div className="tx"><b>{name(a)}</b>{t(`settings.binder.help.${a}`, { defaultValue: "" }) && <small>{t(`settings.binder.help.${a}`)}</small>}</div>

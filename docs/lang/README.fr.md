@@ -54,8 +54,8 @@
 
 **Gratuit, sans compte, aucun fichier du jeu à télécharger.** Donne ta propre cartouche au launcher et il construit le jeu pour ton PC, en quelques minutes. Ensuite, c'est ta base pour le jeu : sauvegardes, mods, éditeur, succès, captures d'écran, commandes et musique, en français, anglais, italien, japonais, espagnol ou allemand.
 
-- **Une image plus nette** : 3D jusqu'à ×10 la résolution de la DS, textures lissées, lissage des contours (SMAA) et texte HD.
-- **Ton écran, ta disposition** : large 16:9, 16:10 (prochaine version) ou ultra-large 21:9 avec l'autre écran dans un coin, deuxième fenêtre (prochaine version), hybride, superposés, côte à côte ou un seul écran ; 3D en écran large (expérimentale).
+- **Une image plus nette** : 3D jusqu'à ×8 la résolution de la DS, textures lissées, lissage des contours (SMAA) et texte HD.
+- **Ton écran, ta disposition** : large 16:9, 16:10 (prochaine version) ou ultra-large 21:9 avec l'autre écran dans un coin, hybride, superposés, côte à côte ou un seul écran ; 3D en écran large (expérimentale).
 - **Joue comme tu veux** : clavier, souris sur l'écran tactile ou manette seule ; accélération, retour en arrière et sauvegardes rapides.
 - **Un launcher fait pour le jeu** : sauvegardes avec copies de sécurité, éditeur de sauvegarde, mods, éditeur du jeu, succès, galerie, musique du jeu et Discord.
 
@@ -80,7 +80,7 @@
 
 ### De près
 
-<p align="center"><sub>Chaque carré coloré agrandi sans lissage : la DS (×1) à gauche, IE Recomp (3D ×4, SMAA, filtre net) à droite.</sub></p>
+<p align="center"><sub>Chaque carré coloré agrandi sans lissage : la DS (×1) à gauche, IE Recomp (3D ×4, SMAA) à droite.</sub></p>
 
 <p align="center">
   <img src="../media/zoom-match.webp" width="740" alt="Un match contre Epsilon, trois endroits agrandis : DS contre IE Recomp">
@@ -159,7 +159,7 @@ Les cartouches française, européenne anglaise et italienne d'*Inazuma Eleven* 
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Le lecteur de musique : thème du titre, génériques de début et de fin de chaque jeu">
-  <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Affichage : disposition des écrans, résolution 3D de DS d'origine à presque 4K, filtre d'écran">
+  <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Affichage : disposition des écrans, résolution 3D de DS d'origine à ×8">
   <br><sub>La musique du jeu, lue dans ta cartouche, et les réglages d'affichage, aussi dans le menu pause du jeu. (Sauvegardes d'exemple du launcher, interface en anglais.)</sub>
 </p>
 
@@ -176,12 +176,12 @@ Les cartouches française, européenne anglaise et italienne d'*Inazuma Eleven* 
 | 🧩 **Mods** | Installer depuis un dossier ou un `.zip`, activer et désactiver, choisir l'ordre de chargement (les conflits sont signalés) ; les options d'un mod sont dans le menu pause du jeu. Le texte HD est fourni avec *Inazuma Eleven 2* (sans effet tant qu'aucune police n'est choisie) ; les packs de textures HD et les traductions du texte du jeu sont aussi des mods. [Ton premier mod en 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes) (en anglais). |
 | 🛠️ **Éditeur** | Joueurs, techniques spéciales, équipes, tenues, matchs de l'histoire, objets et boutiques, lus dans ta cartouche et enregistrés en un mod à partager (IE2 français dès maintenant ; les 8 cartouches européennes d'IE2 et les 4 d'IE1 dans la prochaine version ; `YEEJ` reste en lecture seule). |
 | ⚙️ **Paramètres** | Icônes des boutons (Auto, Xbox, PlayStation, Nintendo, clavier), copies de sécurité, langue du launcher et du texte du jeu, ce que fait le launcher pendant que tu joues, mises à jour, dossiers, crédits. |
-| 🎮 **Commandes** | Paramètres › Commandes dessine une console DS ou 3DS ouverte avec, à côté de chaque bouton, la touche ou le bouton de manette associé : clique sur l'un d'eux et appuie sur la nouvelle touche. Aussi les raccourcis du portage (accélération, retour en arrière, sauvegarde et chargement rapides, capture d'écran, plein écran…), au clavier et à la manette. Le menu pause du jeu lit les mêmes réglages et affichera (dans la prochaine version) le même schéma interactif DS / 3DS directement en jeu. |
+| 🎮 **Commandes** | Paramètres › Commandes dessine une console DS ou 3DS ouverte avec, à côté de chaque bouton, la touche ou le bouton de manette associé : clique sur l'un d'eux et appuie sur la nouvelle touche. Aussi les raccourcis du portage (accélération, retour en arrière, sauvegarde et chargement rapides, capture d'écran, plein écran…), au clavier et à la manette. Le menu pause du jeu lit les mêmes réglages et affichera (dans la prochaine version) le même schéma interactif DS / 3DS directement en jeu. **Jouer avec les boutons** (activé par défaut) : les boutons font ce que fait le stylet, matchs compris. |
 | 🎵 **Musique** | Le thème du titre, le générique de début et celui de fin de chaque jeu dont tu as donné la cartouche, décodés depuis ta propre cartouche : file d'attente, lecture aléatoire, boucle et volume. Silencieux pendant que le jeu tourne. |
 | 💬 **Discord** | Ton profil montre que tu joues, puis le chapitre, le lieu et le score de ton match. |
 | ⌨️ **Clavier et manette** | Tout le launcher se pilote avec les flèches ou la croix directionnelle, Entrée (A), Échap (B) et Q / E (LB / RB). |
 
-Dans le jeu, le menu pause (Échap) règle l'image (y compris écran large 16:10, limite 30 / 60 i/s, mode Deuxième fenêtre et Metal sur macOS dans la prochaine version), la disposition des écrans, le son, les commandes, l'accélération, le retour en arrière et les sauvegardes rapides.
+Dans le jeu, le menu pause (Échap) règle l'image (y compris écran large 16:10, Images par seconde et Metal sur macOS dans la prochaine version), la disposition des écrans, le son, les commandes, l'accélération, le retour en arrière et les sauvegardes rapides.
 
 </details>
 
@@ -245,7 +245,7 @@ IE-Recomp --help
 | **Inazuma Eleven** | européenne anglaise (`YEEP`), italienne (`YEEI`) | **Testé** | ✅ Jouables (le même programme que la version française). Testé avec une sauvegarde : chargement, balade, menus, sauvegarde et avancée de l'histoire. Éditeurs dans la prochaine version. |
 | **Inazuma Eleven** | espagnole (`YEES`), japonaise (`YEEJ`, 2008) | **Prochaine version** | 🔜 Dans la prochaine version (`YEES` avec éditeur de sauvegarde et éditeur du jeu ; `YEEJ` japonaise en **Aperçu**, éditeurs en lecture seule). |
 | **Inazuma Eleven 2** | italiennes (`BEEI`, `BEBI`), espagnoles (`BEES`, `BEBS`) | **Prochaine version** | 🔜 Dans la prochaine version (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, avec éditeur de sauvegarde et éditeur du jeu). |
-| **Inazuma Eleven 3** (*Les Ogres attaquent !*, *Feu Explosif*, *Foudre Céleste*) | 3DS, Europe (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Prochaine version (Aperçu)** | 🔜 Dans la prochaine version (**Aperçu**) : les 6 éditions européennes sous une seule entrée, avec icônes natives 48 × 48, mode Deuxième fenêtre, test de performance 3D, accélération et captures `F12` asynchrones. |
+| **Inazuma Eleven 3** (*Les Ogres attaquent !*, *Feu Explosif*, *Foudre Céleste*) | 3DS, Europe (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Prochaine version (Aperçu)** | 🔜 Dans la prochaine version (**Aperçu**) : les 6 éditions européennes sous une seule entrée, avec icônes natives 48 × 48, test de performance 3D, accélération et captures `F12` asynchrones. |
 | Autres jeux *Inazuma Eleven* | | — | 🔜 Plus tard |
 
 *Avancement* : la part du jeu déjà jouée sur cette version (histoire et après-jeu). « Testé » : vérifié avec une sauvegarde d'une autre région (balade, menus, sauvegarde, match) ; le reste est le même programme qu'une version à 100 %. Avec une sauvegarde d'une autre région, l'objectif en cours reste dans la langue de la sauvegarde jusqu'au suivant.
@@ -266,8 +266,8 @@ Le jeu DS (et, dans la prochaine version, *Inazuma Eleven 3* européen sur 3DS) 
 | | Nintendo DS | Émulateur | **IE Recomp** |
 | --- | --- | --- | --- |
 | Comment ça tourne | La console | Un programme imite toute la DS, processeur compris | **Le code du jeu lui-même, traduit pour ton PC** |
-| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×10, textures lissées, texte HD, SMAA** |
-| Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou superposés | **Large 16:9, 16:10 ou 21:9, deuxième fenêtre (prochaine version), hybride, superposés, côte à côte ; 3D en écran large (expérimentale)** |
+| Image | 256 × 192 par écran | Selon l'émulateur | **3D jusqu'à ×8, textures lissées, texte HD, SMAA** |
+| Écrans | Deux, l'un au-dessus de l'autre | En général côte à côte ou superposés | **Large 16:9, 16:10 ou 21:9, hybride, superposés, côte à côte ; 3D en écran large (expérimentale)** |
 | Sauvegardes | Dans le jeu | Dans le jeu, sauvegardes rapides | **Dans le jeu, sauvegardes rapides, retour en arrière, une copie de sécurité avant chaque partie, un éditeur de sauvegarde** |
 | Mods et traductions | — | Patcher des fichiers à la main | **Un onglet Mods, texte HD, textures HD, traductions du texte du jeu** |
 | Modifier le jeu | — | Outils de hack | **Un éditeur intégré : joueurs, techniques, équipes, matchs, objets, boutiques** |

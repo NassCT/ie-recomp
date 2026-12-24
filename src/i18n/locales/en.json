@@ -417,7 +417,7 @@
       },
       "second_window_pro": {
         "name": "Dual-Screen Pro",
-        "desc": "Open the bottom screen in Second window mode."
+        "desc": "In widescreen, move the small screen where you want it (right click)."
       },
       "speed_runner": {
         "name": "Full Speed",
@@ -676,18 +676,10 @@
       "desc3ds": "How the two 3DS screens share the window: Hybrid with the main screen large beside both small ones, Stacked as on the 3DS, Side by side, or a single screen.",
       "stacked3ds": "Stacked (3DS)"
     },
-    "swap": {
-      "name": "Swap the screens",
-      "desc": "The top and bottom screens trade places (F4 during the game)."
-    },
     "widescreen": {
       "name": "Widescreen",
       "desc": "One screen large with the other small over it, and the 3D widened to your screen (experimental: menus stay 4:3). Auto follows your screen’s shape.",
       "auto": "Auto"
-    },
-    "secondWindow": {
-      "name": "Second window",
-      "desc": "Opens the bottom screen in a separate window you can move to another monitor; closing it goes back to one window."
     },
     "wideSide": {
       "name": "Side of the small screens",
@@ -707,32 +699,21 @@
       "auto": "Auto",
       "ctr": "3DS original"
     },
-    "filter": {
-      "name": "Screen filter",
-      "desc": "What the picture's pixels look like: Pixels shows the DS's own, DS grid adds the lines of its screen.",
-      "desc3ds": "What the picture's pixels look like: Pixels shows the 3DS's own, 3DS grid adds the lines of its screen.",
-      "choices": {
-        "nearest": "Pixels",
-        "lcd": "DS grid",
-        "lcd3ds": "3DS grid"
-      }
+    "frameRate": {
+      "name": "Pictures per second",
+      "desc": "Smooth: the 3D follows your screen (60, 120, 144 Hz) instead of moving 30 times a second. 30 at most: for tools such as Lossless Scaling.",
+      "desc3ds": "Smooth: the 3D moves 60 times a second instead of 30, one picture later. 30 at most: for tools such as Lossless Scaling.",
+      "smooth": "Smooth",
+      "cap30": "30 at most"
     },
-    "fpsCap": {
-      "name": "Frame rate",
-      "desc": "How many pictures per second the window shows. 30 fps shows every second frame while the game, its sound and its controls keep running at full speed: useful with frame generation tools (such as Lossless Scaling) to double 30 to 60 fps.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "Smooth 3D",
-      "desc": "Adds in-between pictures so the 3D moves at your screen's refresh rate (60, 120, 144 Hz) instead of 30 times a second, a moment later. Needs a 3D resolution above DS original.",
-      "cap30": "Not used while Frame rate is set to 30 fps.",
-      "desc3ds": "Adds in-between frames so the 3D moves at 60 frames per second instead of 30, one frame later. Needs the graphics card renderer (Vulkan or Metal)."
+    "buttonPlay": {
+      "name": "Play with the buttons",
+      "desc": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the DS, a match is played with the stylus or the mouse.",
+      "desc3ds": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the 3DS, a match is played with the stylus or the mouse."
     },
     "textures": {
       "name": "Texture smoothing",
-      "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original.",
-      "desc3ds": "Blends the pixels of the pictures on the 3D, as the 3DS does. Menus, the HUD and 2D sprites always stay crisp."
+      "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original."
     },
     "renderer": {
       "name": "Renderer",
@@ -946,7 +927,7 @@
       },
       "speedrunNote": "Hold L + R + Select for one second to start a new run. Rewind, fast forward, savestates and cheats mark the run as assisted.",
       "speedrunCombo": "Hold L + R + Select for one second during play to start a new run.",
-      "pauseNote": "The photo mode, the goal replays and the timer’s place are set in the game’s pause menu (Esc)."
+      "pauseNote": "The timer’s place is set in the game’s pause menu (Esc)."
     },
     "folders": {
       "group": "Files",

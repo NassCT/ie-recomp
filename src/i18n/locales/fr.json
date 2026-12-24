@@ -417,7 +417,7 @@
       },
       "second_window_pro": {
         "name": "Pro du double écran",
-        "desc": "Ouvre l'écran du bas en mode Deuxième fenêtre."
+        "desc": "En écran large, place le petit écran où tu veux (clic droit)."
       },
       "speed_runner": {
         "name": "Pleine vitesse",
@@ -676,18 +676,10 @@
       "desc3ds": "Comment les deux écrans de la 3DS se partagent la fenêtre : Hybride avec l’écran principal en grand à côté des deux petits, Superposés comme sur la 3DS, Côte à côte, ou un seul écran.",
       "stacked3ds": "Superposés (3DS)"
     },
-    "swap": {
-      "name": "Inverser les écrans",
-      "desc": "Les écrans du haut et du bas échangent leur place (F4 pendant la partie)."
-    },
     "widescreen": {
       "name": "Écran large",
       "desc": "Un écran en grand, l’autre en petit par-dessus, et la 3D élargie à ton écran (expérimental : les menus restent en 4:3). Auto suit la forme de ton écran.",
       "auto": "Auto"
-    },
-    "secondWindow": {
-      "name": "Deuxième fenêtre",
-      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
     },
     "wideSide": {
       "name": "Côté des petits écrans",
@@ -707,32 +699,21 @@
       "auto": "Auto",
       "ctr": "3DS d’origine"
     },
-    "filter": {
-      "name": "Filtre d’écran",
-      "desc": "L’aspect des pixels de l’image : Pixels montre ceux de la DS, Grille DS ajoute les lignes de son écran.",
-      "desc3ds": "L’aspect des pixels de l’image : Pixels montre ceux de la 3DS, Grille 3DS ajoute les lignes de son écran.",
-      "choices": {
-        "nearest": "Pixels",
-        "lcd": "Grille DS",
-        "lcd3ds": "Grille 3DS"
-      }
-    },
-    "fpsCap": {
+    "frameRate": {
       "name": "Images par seconde",
-      "desc": "Nombre d’images affichées par seconde. 30 i/s affiche une image sur deux tandis que le jeu, le son et les commandes restent à pleine vitesse : utile avec les outils de génération d’images (comme Lossless Scaling) pour doubler de 30 à 60 i/s.",
-      "fps60": "60 i/s",
-      "fps30": "30 i/s"
+      "desc": "Fluide : la 3D suit ton écran (60, 120, 144 Hz) au lieu de bouger 30 fois par seconde. Limité à 30 : pour les outils comme Lossless Scaling.",
+      "desc3ds": "Fluide : la 3D bouge 60 fois par seconde au lieu de 30, avec une image de retard. Limité à 30 : pour les outils comme Lossless Scaling.",
+      "smooth": "Fluide",
+      "cap30": "Limité à 30"
     },
-    "interpolate": {
-      "name": "3D fluide",
-      "desc": "Ajoute des images intermédiaires pour que la 3D bouge à la fréquence de ton écran (60, 120, 144 Hz) au lieu de 30 fois par seconde, avec un très léger retard. Il faut une résolution 3D au-dessus de DS d’origine.",
-      "cap30": "Inutilisé tant que Images par seconde est sur 30 i/s.",
-      "desc3ds": "Ajoute des images intermédiaires pour que la 3D tourne à 60 images par seconde au lieu de 30, avec une image de retard. Il faut le rendu par la carte graphique (Vulkan ou Metal)."
+    "buttonPlay": {
+      "name": "Jouer avec les boutons",
+      "desc": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la DS, un match se joue au stylet ou à la souris.",
+      "desc3ds": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la 3DS, un match se joue au stylet ou à la souris."
     },
     "textures": {
       "name": "Lissage des textures",
-      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine.",
-      "desc3ds": "Adoucit les pixels des images posées sur la 3D, comme le fait la 3DS. Les menus, l'interface et les sprites 2D restent toujours nets."
+      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine."
     },
     "renderer": {
       "name": "Moteur de rendu",
@@ -946,7 +927,7 @@
       },
       "speedrunNote": "Maintiens L + R + Select une seconde pour lancer une nouvelle run. Le retour en arrière, l'accélération, les sauvegardes rapides et les triches marquent la run comme assistée.",
       "speedrunCombo": "Maintiens L + R + Select une seconde pendant le jeu pour lancer une nouvelle run.",
-      "pauseNote": "Le mode photo, le ralenti des buts et la place du chrono se règlent dans le menu pause du jeu (Échap)."
+      "pauseNote": "La place du chrono se règle dans le menu pause du jeu (Échap)."
     },
     "folders": {
       "group": "Fichiers",

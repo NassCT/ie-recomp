@@ -417,7 +417,7 @@
       },
       "second_window_pro": {
         "name": "Experto en doble pantalla",
-        "desc": "Abre la pantalla inferior en Segunda ventana."
+        "desc": "En pantalla ancha, coloca la pantalla pequeña donde quieras (clic derecho)."
       },
       "speed_runner": {
         "name": "A toda velocidad",
@@ -676,18 +676,10 @@
       "desc3ds": "Cómo comparten la ventana las dos pantallas de la 3DS: Híbrido con la pantalla principal grande junto a las dos pequeñas, Apiladas como en la 3DS, Lado a lado, o una sola pantalla.",
       "stacked3ds": "Apiladas (3DS)"
     },
-    "swap": {
-      "name": "Intercambiar pantallas",
-      "desc": "Las pantallas superior e inferior intercambian su posición (F4 durante la partida)."
-    },
     "widescreen": {
       "name": "Pantalla panorámica",
       "desc": "Una pantalla grande con la otra pequeña encima y el 3D ampliado a tu pantalla (experimental: los menús siguen en 4:3). Auto sigue la forma de tu pantalla.",
       "auto": "Auto"
-    },
-    "secondWindow": {
-      "name": "Segunda ventana",
-      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
     },
     "wideSide": {
       "name": "Lado de las pantallas pequeñas",
@@ -707,32 +699,21 @@
       "auto": "Auto",
       "ctr": "3DS original"
     },
-    "filter": {
-      "name": "Filtro de pantalla",
-      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla.",
-      "desc3ds": "El aspecto de los píxeles de la imagen: Píxel muestra los de la 3DS, Rejilla 3DS añade las líneas de su pantalla.",
-      "choices": {
-        "nearest": "Píxel",
-        "lcd": "Rejilla DS",
-        "lcd3ds": "Rejilla 3DS"
-      }
+    "frameRate": {
+      "name": "Imágenes por segundo",
+      "desc": "Fluido: el 3D sigue tu pantalla (60, 120, 144 Hz) en vez de moverse 30 veces por segundo. Máximo 30: para herramientas como Lossless Scaling.",
+      "desc3ds": "Fluido: el 3D se mueve 60 veces por segundo en vez de 30, con una imagen de retraso. Máximo 30: para herramientas como Lossless Scaling.",
+      "smooth": "Fluido",
+      "cap30": "Máximo 30"
     },
-    "fpsCap": {
-      "name": "Frecuencia de fotogramas",
-      "desc": "Cuántas imágenes por segundo muestra la ventana. 30 fps muestra un fotograma de cada dos mientras el juego, el sonido y los controles siguen a velocidad completa: útil con herramientas de generación de fotogramas (como Lossless Scaling) para duplicar de 30 a 60 fps.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "3D fluido",
-      "desc": "Añade imágenes intermedias para que el 3D se mueva a la frecuencia de tu pantalla (60, 120, 144 Hz) en lugar de 30 veces por segundo, con un retraso mínimo. Requiere una resolución 3D superior a DS original.",
-      "cap30": "No se usa mientras Frecuencia de fotogramas está en 30 fps.",
-      "desc3ds": "Añade fotogramas intermedios para que el 3D funcione a 60 fotogramas por segundo en lugar de 30, con un fotograma de retraso. Requiere el renderizado de la tarjeta gráfica (Vulkan o Metal)."
+    "buttonPlay": {
+      "name": "Jugar con los botones",
+      "desc": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la DS, un partido se juega con el lápiz o el ratón.",
+      "desc3ds": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la 3DS, un partido se juega con el lápiz o el ratón."
     },
     "textures": {
       "name": "Filtrado de texturas",
-      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original.",
-      "desc3ds": "Suaviza los píxeles de las texturas sobre el 3D, como hace la 3DS. Los menús, la interfaz y los sprites 2D siempre quedan nítidos."
+      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original."
     },
     "renderer": {
       "name": "Motor de renderizado",
@@ -946,7 +927,7 @@
       },
       "speedrunNote": "Mantén L + R + Select un segundo para empezar un nuevo intento. El rebobinado, el avance rápido, los guardados rápidos y los trucos marcan el intento como asistido.",
       "speedrunCombo": "Mantén L + R + Select un segundo durante el juego para empezar un nuevo intento.",
-      "pauseNote": "El modo foto, las repeticiones de goles y el lugar del cronómetro se ajustan en el menú de pausa del juego (Esc)."
+      "pauseNote": "El lugar del cronómetro se ajusta en el menú de pausa del juego (Esc)."
     },
     "folders": {
       "group": "Archivos",

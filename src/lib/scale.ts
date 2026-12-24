@@ -1,27 +1,60 @@
 // The 3D resolution (`[video] resolution_3d` of the game's settings), shown by the size it draws
-// each screen at: the engine draws the 3D at a whole multiple of the DS's 256 x 192 per screen
-// (gpu3d_set_scale, 1 to 10), so ×4 is 1024 × 768. The first choice is the DS's own size, named
-// so; the multiple follows in small text. The game's pause menu uses the same names
-// (runtime/ui/ui.cpp of the engine, resolution_names).
+// each screen at: the engines draw the 3D at a whole multiple of the DS's 256 x 192 per screen
+// (the 3DS's 400 x 240 for the top screen), so ×4 is 1024 × 768 on DS. The first choice is Auto,
+// then the console's own size, named so; the multiple follows in brackets. The games' pause menus
+// offer the same choices with the same names (runtime/ui/ui.cpp of the engine, resolution_name).
 
-// Auto (`resolution_3d = auto`, first) lets the game pick, while it runs, the highest multiple the
-// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); the default
-// stays ×2.
+// Auto (`resolution_3d = auto`) lets the game pick, while it runs, the highest multiple the
+// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); the launcher's
+// default stays ×2.
 
-/** The choices offered: the value written, its name (a translation key for Auto and the DS's own
- *  size) and the multiple shown in small (none for Auto, which the game picks). */
-export const scales: { value: string; n?: number; name: string; key?: boolean }[] = [
-  { value: "auto", name: "settings.resolution3d.auto", key: true },
-  ...[1, 2, 3, 4, 6, 8, 10].map((n) =>
-    n === 1 ? { value: "1", n, name: "settings.resolution3d.ds", key: true } : { value: String(n), n, name: `${256 * n} × ${192 * n}` }),
-];
+/** The choices offered: the value written, its name (a translation key for Auto and the console's
+ *  own size) and the multiple (none for Auto, which the game picks). */
+export interface Scale { value: string; n?: number; name: string; key?: boolean }
 
-/** Nintendo 3DS 3D resolution choices: Auto plus multiples of the top screen's 400 × 240 (1 to 4). */
-export const scales3ds: { value: string; n?: number; name: string; key?: boolean }[] = [
-  { value: "auto", name: "settings.resolution3d.auto", key: true },
-  ...[1, 2, 3, 4].map((n) =>
-    n === 1 ? { value: "1", n, name: "settings.resolution3d.ctr", key: true } : { value: String(n), n, name: `${400 * n} × ${240 * n}` }),
-];
+/** The largest multiple of every game; a higher value of an older file shows as it. */
+export const maxScale = 8;
+const offered = [1, 2, 3, 4, 6, 8];
+const scaleOf = (n: number, width: number, height: number, native: string): Scale =>
+  n === 1 ? { value: "1", n, name: native, key: true } : { value: String(n), n, name: `${width * n} × ${height * n}` };
+const auto: Scale = { value: "auto", name: "settings.resolution3d.auto", key: true };
+
+/** Nintendo DS 3D resolution choices. */
+export const scales: Scale[] = [auto, ...offered.map((n) => scaleOf(n, 256, 192, "settings.resolution3d.ds"))];
+/** Nintendo 3DS 3D resolution choices: the same multiples of the top screen's 400 × 240. */
+export const scales3ds: Scale[] = [auto, ...offered.map((n) => scaleOf(n, 400, 240, "settings.resolution3d.ctr"))];
+
+/** The list and the chosen value for the saved setting: ×5 and ×7, which only come from the file,
+ *  are listed while in use (as in the pause menus), and more than ×8 is ×8. */
+export function resolutionChoices(ctr: boolean, saved: string | undefined): { list: Scale[]; value: string | undefined } {
+  const list = ctr ? scales3ds : scales;
+  const n = Math.min(Number(saved), maxScale);
+  if (!Number.isInteger(n) || n < 1) return { list, value: saved };
+  const value = String(n);
+  if (list.some((s) => s.value === value)) return { list, value };
+  const own = scaleOf(n, ctr ? 400 : 256, ctr ? 240 : 192, "");
+  return { list: [auto, ...[...list.slice(1), own].sort((a, b) => a.n! - b.n!)], value };
+}
+
+/** « Pictures per second », one choice over two keys of the game's settings (as in the pause
+ *  menus): the console's own rate, smooth (pictures between those of the 3D) or 30 at most. */
+export const frameRates = ["original", "smooth", "cap30"] as const;
+export type FrameRate = (typeof frameRates)[number];
+
+/** The choice the saved settings make. A DS game draws no pictures between at its own size. */
+export function frameRate(g: Record<string, string>, ctr = false): FrameRate {
+  if (g["video.fps_cap"] === "30") return "cap30";
+  return g["video.interpolate_3d"] === "true" && (ctr || g["video.resolution_3d"] !== "1") ? "smooth" : "original";
+}
+
+/** What a choice writes. Smooth on a DS game at its own size raises the 3D resolution to Auto. */
+export function frameRateChanges(pick: FrameRate, g: Record<string, string>, ctr = false): Record<string, string> {
+  return {
+    "video.interpolate_3d": String(pick === "smooth"),
+    "video.fps_cap": pick === "cap30" ? "30" : "60",
+    ...(pick === "smooth" && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}),
+  };
+}
 
 /** Widescreen choices supported by the DS and 3DS engines (`[video] widescreen`). */
 export const wides = ["auto", "16:9", "16:10", "21:9", "off"];
@@ -68,17 +101,17 @@ export function hasGpuShaders(api: string | undefined): boolean {
 }
 
 /** Screen layout and picture-in-picture visibility for DS and 3DS Display settings.
- *  Second window moves the bottom screen to its own window, and widescreen shows one screen large
- *  with the other small over it: both override the layout, on DS and 3DS (`Settings::layout_in_use`).
- *  IE3's small screen can be turned off in the Single screen layout only, as in its pause menu. */
-export function displayScreenControls(ctr: boolean, wide: boolean, secondWin: boolean): {
+ *  Widescreen shows one screen large with the other small over it: it overrides the layout, on DS
+ *  and 3DS (`Settings::layout_in_use`). IE3's small screen can be turned off in the Single screen
+ *  layout only. */
+export function displayScreenControls(ctr: boolean, wide: boolean): {
   showLayout: boolean;
   showPip: (savedLayout: string | undefined) => boolean;
   effectiveLayout: (savedLayout: string | undefined) => string;
 } {
   return {
-    showLayout: !secondWin && !wide,
-    showPip: (savedLayout) => ctr && !secondWin && !wide && savedLayout === "single",
-    effectiveLayout: (savedLayout) => (secondWin || wide ? "" : (savedLayout ?? "")),
+    showLayout: !wide,
+    showPip: (savedLayout) => ctr && !wide && savedLayout === "single",
+    effectiveLayout: (savedLayout) => (wide ? "" : (savedLayout ?? "")),
   };
 }

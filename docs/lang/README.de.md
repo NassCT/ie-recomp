@@ -52,8 +52,8 @@
 
 **Kostenlos, ohne Konto, keine Spieldateien zum Herunterladen.** Gib dem Launcher dein eigenes Modul, und er baut das Spiel in wenigen Minuten für deinen PC. Danach ist er deine Zentrale für das Spiel: Spielstände, Mods, Editor, Erfolge, Bildschirmfotos, Steuerung und Musik — auf Englisch, Französisch, Italienisch, Japanisch, Spanisch oder Deutsch.
 
-- **Ein schärferes Bild**: 3D bis ×10 der DS-Auflösung (nahe 4K), Texturfilterung, Kantenglättung (SMAA) und HD-Text.
-- **Dein Bildschirm, deine Anordnung**: 16:9-, 16:10- (nächste Version) oder 21:9-Ultrawide-Breitbild mit dem zweiten Bildschirm in einer Ecke, Zweites Fenster (nächste Version), Hybrid, Gestapelt, Nebeneinander oder Einzelbildschirm; Breitbild-3D (experimentell).
+- **Ein schärferes Bild**: 3D bis ×8 der DS-Auflösung, Texturfilterung, Kantenglättung (SMAA) und HD-Text.
+- **Dein Bildschirm, deine Anordnung**: 16:9-, 16:10- (nächste Version) oder 21:9-Ultrawide-Breitbild mit dem zweiten Bildschirm in einer Ecke, Hybrid, Gestapelt, Nebeneinander oder Einzelbildschirm; Breitbild-3D (experimentell).
 - **Spiele, wie du möchtest**: Tastatur, Maus auf dem Touchscreen oder nur per Controller; Vorspulen, Zurückspulen und Schnellspeicherungen.
 - **Ein Launcher eigens für das Spiel**: Spielstände mit Sicherungen, Spielstand-Editor, Mods, Spieleditor, Erfolge, Galerie, die Spielmusik und Discord.
 
@@ -78,7 +78,7 @@
 
 ### Aus der Nähe
 
-<p align="center"><sub>Jedes farbige Pixel ohne Weichzeichnung vergrößert: links der DS (×1), rechts IE Recomp (3D ×4, SMAA, scharfer Filter).</sub></p>
+<p align="center"><sub>Jedes farbige Pixel ohne Weichzeichnung vergrößert: links der DS (×1), rechts IE Recomp (3D ×4, SMAA).</sub></p>
 
 <p align="center">
   <img src="../media/zoom-match.webp" width="740" alt="Ein Spiel gegen Epsilon, drei Ausschnitte vergrößert: DS gegen IE Recomp">
@@ -157,7 +157,7 @@ Die französischen, europäischen englischen und italienischen Module von *Inazu
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Musikplayer: Hauptthema, Intro und Abspann jedes Spiels">
-  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige: Bildschirmanordnung, 3D-Auflösung von Original-DS bis nahe 4K, Bildschirmfilter">
+  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige: Bildschirmanordnung, 3D-Auflösung von Original-DS bis ×8">
   <br><sub>Die aus deinem Modul gelesene Spielmusik und die Anzeigeeinstellungen, auch im Pausenmenü des Spiels. (Beispiel-Spielstände des Launchers.)</sub>
 </p>
 
@@ -174,12 +174,12 @@ Die französischen, europäischen englischen und italienischen Module von *Inazu
 | 🧩 **Mods** | Aus Ordner oder `.zip` installieren, ein-/ausschalten und Ladereihenfolge festlegen (Konflikte werden angezeigt); Mod-Optionen liegen im Pausenmenü des Spiels. HD-Text liegt *Inazuma Eleven 2* bei (aus, bis du eine Schriftart wählst); HD-Texturpakete und Übersetzungen sind ebenfalls Mods. [Your first mod in 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
 | 🛠️ **Editor** | Spieler, Spezialtechniken, Teams, Trikots, Story-Spiele, Items und Läden aus deinem Modul lesen und als teilbare Mod speichern (französisches IE2 schon jetzt; alle 8 europäischen IE2- und alle 4 europäischen IE1-Module in der nächsten Version; `YEEJ` bleibt schreibgeschützt). |
 | ⚙️ **Einstellungen** | Tastensymbole (Auto, Xbox, PlayStation, Nintendo, Tastatur), Sicherungen, Launcher- und Spieltext-Sprache, Verhalten beim Spielen, Updates, Ordner, Mitwirkende. |
-| 🎮 **Steuerung** | Einstellungen › Steuerung zeigt einen geöffneten DS oder 3DS mit der Taste bzw. Controller-Taste an jedem Knopf: anklicken und neue Taste drücken. Außerdem Kurzbefehle des Ports (Vorspulen, Zurückspulen, Schnellspeichern/-laden, Bildschirmfoto, Vollbild…) für Tastatur und Controller. Das Pausenmenü liest dieselben Einstellungen und zeigt (in der nächsten Version) dasselbe interaktive DS- / 3DS-Konsolendiagramm direkt im Spiel. |
+| 🎮 **Steuerung** | Einstellungen › Steuerung zeigt einen geöffneten DS oder 3DS mit der Taste bzw. Controller-Taste an jedem Knopf: anklicken und neue Taste drücken. Außerdem Kurzbefehle des Ports (Vorspulen, Zurückspulen, Schnellspeichern/-laden, Bildschirmfoto, Vollbild…) für Tastatur und Controller. Das Pausenmenü liest dieselben Einstellungen und zeigt (in der nächsten Version) dasselbe interaktive DS- / 3DS-Konsolendiagramm direkt im Spiel. **Mit den Tasten spielen** (standardmäßig an): Die Tasten tun, was der Stift tut, auch in Spielen. |
 | 🎵 **Musik** | Hauptthema, Intro und Abspann jedes hinzugefügten Moduls, direkt aus deinem Modul decodiert: Warteschlange, Zufall, Wiederholung und Lautstärke. Verstummt während des Spiels. |
 | 💬 **Discord** | Dein Profil zeigt, dass du spielst, samt Kapitel, Ort und Spielstand des Matches. |
 | ⌨️ **Tastatur und Controller** | Der gesamte Launcher lässt sich mit Pfeiltasten oder Steuerkreuz, Eingabe (A), Esc (B) und Q / E (LB / RB) bedienen. |
 
-Im Spiel stellt das Pausenmenü (Esc) Bild (einschließlich 16:10-Breitbild, 30-/60-fps-Begrenzung, Modus Zweites Fenster und Metal unter macOS in der nächsten Version), Bildschirmanordnung, Ton, Steuerung, Vorspulen, Zurückspulen und Schnellspeicherungen ein.
+Im Spiel stellt das Pausenmenü (Esc) Bild (einschließlich 16:10-Breitbild, Bilder pro Sekunde und Metal unter macOS in der nächsten Version), Bildschirmanordnung, Ton, Steuerung, Vorspulen, Zurückspulen und Schnellspeicherungen ein.
 
 </details>
 
@@ -235,7 +235,7 @@ IE-Recomp --help
 | **Inazuma Eleven** | Europa, Englisch (`YEEP`), Italienisch (`YEEI`) | **Getestet** | ✅ Spielbar (dasselbe Programm wie die französische Version). Mit Spielstand getestet: Laden, Karte, Menüs, Speichern und Story-Fortschritt. Editoren in der nächsten Version. |
 | **Inazuma Eleven** | Spanisch (`YEES`), Japanisch (`YEEJ`, 2008) | **Nächste Version** | 🔜 In der nächsten Version (`YEES` mit Spielstand-Editor und Spieleditor; japanisches `YEEJ` als **Vorschau**, Editoren schreibgeschützt). |
 | **Inazuma Eleven 2** | Italienisch (`BEEI`, `BEBI`), Spanisch (`BEES`, `BEBS`) | **Nächste Version** | 🔜 In der nächsten Version (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, mit Spielstand-Editor und Spieleditor). |
-| **Inazuma Eleven 3** (*Team Oger greift an!*, *Explosion*, *Kettenblitz*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Nächste Version (Vorschau)** | 🔜 In der nächsten Version (**Vorschau**): alle 6 europäischen Editionen unter einem Eintrag, mit nativen 48 × 48-Modulsymbolen, Modus Zweites Fenster, 3D-Benchmark, Vorspulen und asynchronen `F12`-Bildschirmfotos. |
+| **Inazuma Eleven 3** (*Team Oger greift an!*, *Explosion*, *Kettenblitz*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Nächste Version (Vorschau)** | 🔜 In der nächsten Version (**Vorschau**): alle 6 europäischen Editionen unter einem Eintrag, mit nativen 48 × 48-Modulsymbolen, 3D-Benchmark, Vorspulen und asynchronen `F12`-Bildschirmfotos. |
 | Weitere *Inazuma-Eleven*-Spiele | | — | 🔜 Später |
 
 *Fortschritt*: wie weit diese Version durchgespielt wurde (Geschichte und Post-Game). „Getestet“: mit einem Spielstand einer anderen Region geprüft (Erkundung, Menüs, Speichern, Match); der Rest ist dasselbe Programm wie eine 100-%-Version. Bei einem Spielstand einer anderen Region bleibt das laufende Ziel bis zum nächsten Ziel in der Sprache des Spielstands.
@@ -256,8 +256,8 @@ Das DS-Spiel (und in der nächsten Version das europäische 3DS-Spiel *Inazuma E
 | | Nintendo DS | Emulator | **IE Recomp** |
 | --- | --- | --- | --- |
 | Funktionsweise | Die Konsole | Ein Programm ahmt den gesamten DS samt CPU nach | **Der eigene Spielcode, für deinen PC übersetzt** |
-| Bild | 256 × 192 pro Bildschirm | Abhängig vom Emulator | **3D bis ×10, Texturfilterung, HD-Text, SMAA** |
-| Bildschirme | Zwei übereinander | Meist nebeneinander oder gestapelt | **16:9-, 16:10- oder 21:9-Breitbild, Zweites Fenster (nächste Version), Hybrid, Gestapelt, Nebeneinander; Breitbild-3D (experimentell)** |
+| Bild | 256 × 192 pro Bildschirm | Abhängig vom Emulator | **3D bis ×8, Texturfilterung, HD-Text, SMAA** |
+| Bildschirme | Zwei übereinander | Meist nebeneinander oder gestapelt | **16:9-, 16:10- oder 21:9-Breitbild, Hybrid, Gestapelt, Nebeneinander; Breitbild-3D (experimentell)** |
 | Spielstände | Im Spiel | Im Spiel, Schnellspeicherungen | **Im Spiel, Schnellspeicherungen, Zurückspulen, automatische Sicherung vor jeder Sitzung, Spielstand-Editor** |
 | Mods & Übersetzungen | — | Dateien von Hand patchen | **Reiter Mods, HD-Text, HD-Texturen, Spieltext-Übersetzungen** |
 | Spiel anpassen | — | Externe Tools | **Integrierter Editor: Spieler, Techniken, Teams, Spiele, Items, Läden** |

@@ -115,11 +115,8 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 |---|---|---|---|
 | Screens | Display mode | `video/fullscreen` | **Fullscreen**, Window |
 | Screens | Widescreen | `video/widescreen` | **Auto**, 16:9, 16:10, 21:9, Off |
-| Screens | Second window | `video/second_window` | **Off**, On |
-| Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8), 2560 × 1920 (×10) |
-| Picture | Screen filter | `video/filter` | **Pixels**, DS grid (3DS grid) |
-| Picture | Frame rate | `video/fps_cap` | **60 fps**, 30 fps |
-| Picture | Smooth 3D | `video/interpolate_3d` | **Off**, On |
+| Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) |
+| Picture | Pictures per second | `video/interpolate_3d`, `video/fps_cap` | **DS original**, Smooth, 30 at most |
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |
 | Graphics card | Vsync | `video/vsync` | **Auto**, On, Off |
 | Graphics card | Renderer | `video/api` | **Auto**, Vulkan, Metal, Direct3D 12 *(DS on Windows)*, Direct3D 11, OpenGL |

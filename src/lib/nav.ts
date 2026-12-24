@@ -160,8 +160,23 @@ function move(dir: Dir) {
   if (best) focus(best);
 }
 
+/** A list of the Settings pages (pages/settings/rows.tsx): it is moved through like a button, its
+ *  choice opens with Enter, Space or a click. */
+const settingList = (t: EventTarget | null): t is HTMLSelectElement => t instanceof HTMLSelectElement && t.hasAttribute("data-list");
 const typing = (t: EventTarget | null) =>
-  t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLInputElement && t.type !== "checkbox");
+  t instanceof HTMLTextAreaElement || (t instanceof HTMLSelectElement && !settingList(t)) || (t instanceof HTMLInputElement && t.type !== "checkbox");
+/** A controller cannot open a list: A takes its next choice, the first after the last. */
+export function nextChoice(list: HTMLSelectElement) {
+  const n = list.options.length;
+  for (let step = 1; step <= n; step++) {
+    const i = (list.selectedIndex + step) % n;
+    if (list.options[i].disabled) continue;
+    // React reads a change made by hand only through the element's own setter.
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(list, list.options[i].value);
+    list.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+}
 const activeInScope = (): HTMLElement | null => {
   const el = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   if (!el || el === document.body) return null;
@@ -256,6 +271,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
         else if (name === "a") {
           const active = activeInScope();
           if (!modalOpen() && (!active || onItem()) && page.a) page.a();
+          else if (settingList(active)) nextChoice(active);
           else if (active) active.click();
           else move("down");
         } else if (name === "b") goBack();

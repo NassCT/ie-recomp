@@ -1057,7 +1057,6 @@ mod tests {
             &std::collections::BTreeMap::from([
                 ("video.widescreen".into(), "16:10".into()),
                 ("video.fps_cap".into(), "30".into()),
-                ("video.second_window".into(), "true".into()),
                 ("video.resolution_3d".into(), "auto".into()),
                 ("ui.language".into(), "fr".into()),
                 ("game.language".into(), "fr".into()),
@@ -1068,7 +1067,6 @@ mod tests {
         .expect("game_settings::write_for failed");
         assert_eq!(written["video.widescreen"], "16:10");
         assert_eq!(written["video.fps_cap"], "30");
-        assert_eq!(written["video.second_window"], "true");
         assert_eq!(written["video.resolution_3d"], "auto");
         let bomb_raw = std::fs::read_to_string(game::ini_of(&paths.data, bomb)).unwrap();
         assert_eq!(game::ini_get(&bomb_raw, "keyboard", "A").as_deref(), Some("Space"));
@@ -1104,7 +1102,6 @@ mod tests {
         let after = crate::game_settings::read_text_for(&after_raw, true);
         assert_eq!(after["video.widescreen"], "16:10");
         assert_eq!(after["video.fps_cap"], "30");
-        assert_eq!(after["video.second_window"], "true");
         assert_eq!(after["video.resolution_3d"], "auto");
         assert_eq!(after["ui.language"], "fr");
         assert_eq!(after["game.language"], "fr");
@@ -1144,7 +1141,6 @@ mod tests {
         assert_eq!(gen["video.vsync"], "auto");
         assert_eq!(gen["video.widescreen"], "auto");
         assert_eq!(gen["video.resolution_3d"], "2");
-        assert_eq!(gen["video.filter"], "nearest");
         assert_eq!(gen["video.smooth_textures"], "false");
         assert_eq!(gen["video.post_aa"], "off");
         assert_eq!(gen["video.api"], "auto");

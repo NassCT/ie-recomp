@@ -1,4 +1,4 @@
-// Settings › Controls: the button icons, the binder, and the stylus moved with a controller.
+// Settings › Controls: the button icons, playing with the buttons, the binder, and the stylus moved with a controller.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Binder } from "../../components/Binder";
@@ -31,6 +31,8 @@ export function ControlsSection({ g, save, ctr, multi }: { g: GameSettings | nul
     <>
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)}
         onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
+      {g && <Opt k="buttonPlay" desc={ctr ? t("settings.buttonPlay.desc3ds") : undefined}><Toggle on={g["game.button_play"] === "true"}
+        onChange={(v) => save({ "game.button_play": String(v) })} /></Opt>}
       {g && <Binder settings={g} onChange={save} is3ds={ctr} online={multi} />}
       {g && <StylusSection g={g} save={save} />}
       <p className="opt-note">{t("settings.inGameNote")}</p>
