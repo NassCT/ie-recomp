@@ -1326,6 +1326,7 @@
     "ie3EditTip": "Enregistré comme le mod « Editor », fait à partir de ta propre cartouche : il contient les tables du jeu, garde-le pour toi (ne le partage pas). Il change le jeu pour toutes les sauvegardes de cette cartouche, dès le prochain lancement. Chaque sauvegarde garde le niveau et les supertechniques apprises de ses joueurs.",
     "ie3LangNote": "Le nom et le nom court changent seulement en {{lang}} (choisis-la à côté de la recherche). Tout le reste change dans toutes les langues de la cartouche.",
     "ie3StatsNote": "PV, PT et statistiques au niveau 1 et au niveau 99 : le jeu calcule les niveaux entre les deux. Une sauvegarde garde les PV et PT actuels de ses joueurs et l’entraînement qu’ils ont fait.",
+    "ie3CurveNote": "Progression : à quel moment la valeur monte, de 1 à 5. 3 est la plus rapide (au maximum au niveau 59), puis 2 (69), 1 (79), 4 (89) et 5 (99).",
     "formations": "Formations",
     "fmPlaces": "Places de la formation",
     "fmPlace": "{{n}} · {{role}}",

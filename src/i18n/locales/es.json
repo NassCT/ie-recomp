@@ -1326,6 +1326,7 @@
     "ie3EditTip": "Se guarda como el mod «Editor», hecho a partir de tu propio cartucho: contiene las tablas del juego, así que guárdalo para ti (no lo compartas). Cambia el juego para todas las partidas de este cartucho, desde el próximo inicio. Cada partida conserva el nivel y las supertécnicas aprendidas de sus jugadores.",
     "ie3LangNote": "El nombre y el nombre corto cambian solo en {{lang}} (elígelo junto a la búsqueda). Todo lo demás cambia en todos los idiomas del cartucho.",
     "ie3StatsNote": "PE, PT y estadísticas al nivel 1 y al nivel 99: el juego calcula los niveles intermedios. Una partida guarda los PE y PT actuales de sus jugadores y el entrenamiento que hicieron.",
+    "ie3CurveNote": "Crecimiento: lo pronto que sube el valor, de 1 a 5. 3 es el más rápido (al máximo al nivel 59), luego 2 (69), 1 (79), 4 (89) y 5 (99).",
     "formations": "Formaciones",
     "fmPlaces": "Puestos de la formación",
     "fmPlace": "{{n}} · {{role}}",

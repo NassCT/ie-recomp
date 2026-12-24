@@ -259,17 +259,18 @@ export function Editor3ds({ game, onNote }: { game: Game; onNote: (n: { text: st
             {p && editable && <div className="ed-note">{t("editor.ie3LangNote", { lang: names })}</div>}
             {p?.stats && <>
               <table className="ed-table">
-                <thead><tr><td /><th>{t("editor.level1")}</th><th>{t("editor.level99")}</th></tr></thead>
+                <thead><tr><td /><th>{t("editor.level1")}</th><th>{t("editor.level99")}</th><th>{t("editor.curve")}</th></tr></thead>
                 <tbody>
                   {STAT_ROWS.map((k, s) => {
                     const label = k === "fp" || k === "tp" ? t(`editor.${k}`) : t(`editor.stats.${k}`);
                     return <tr key={k}><th>{label}</th>{[0, 1].map((i) => <td key={i}>
                       <Num label={`${label} · ${t(i ? "editor.level99" : "editor.level1")}`} value={p.stats!.values[s][i]} max={255} disabled={!data.stats} onChange={(n) => editP((m) => { m.stats!.values[s][i] = n; })} />
-                    </td>)}</tr>;
+                    </td>)}<td><Num label={`${label} · ${t("editor.curve")}`} value={p.stats!.curves[s]} min={1} max={5} disabled={!data.stats} onChange={(n) => editP((m) => { m.stats!.curves[s] = n; })} /></td></tr>;
                   })}
                 </tbody>
               </table>
               <div className="ed-note">{t("editor.ie3StatsNote")}</div>
+              <div className="ed-note">{t("editor.ie3CurveNote")}</div>
               <div className="ed-sub">{t("editor.moves")}</div>
               {p.stats.techniques.map(({ id, level }, i) => (
                 <div key={i} className="ed-move">
