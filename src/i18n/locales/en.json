@@ -709,14 +709,13 @@
     },
     "filter": {
       "name": "Screen filter",
-      "desc": "How the picture is enlarged: Pixels keeps hard square pixels, Soft blurs them slightly, Sharp keeps them crisp and even at any size, LCD adds the DS screen's grid.",
-      "desc3ds": "How the picture is enlarged: Pixels keeps hard square pixels, Soft blurs them slightly, Sharp keeps them crisp and even at any size, LCD adds the 3DS screen's grid.",
-      "fsr": "Not used while Upscaling (FSR 1) is on.",
+      "desc": "What the picture's pixels look like: Pixels shows the DS's own, DS grid adds the lines of its screen, Redrawn draws the menus and the letters again with smooth outlines.",
+      "desc3ds": "What the picture's pixels look like: Pixels shows the 3DS's own, 3DS grid adds the lines of its screen.",
       "choices": {
         "nearest": "Pixels",
-        "linear": "Soft",
-        "sharp": "Sharp",
-        "lcd": "LCD"
+        "lcd": "DS grid",
+        "lcd3ds": "3DS grid",
+        "redrawn": "Redrawn"
       }
     },
     "fpsCap": {
@@ -751,12 +750,8 @@
     },
     "antialiasing": {
       "name": "Edge smoothing (anti-aliasing)",
-      "desc": "Removes jagged edges. SMAA is sharper, FXAA is lighter on the GPU.",
+      "desc": "Softens the jagged edges of the 3D.",
       "needs": "Needs Direct3D 12, Vulkan or Metal: choose one in Renderer, then start the game again."
-    },
-    "upscaler": {
-      "name": "Upscaling (FSR 1)",
-      "desc": "AMD FSR 1: upscales a lower resolution to your window; faster, slightly softer."
     },
     "stylus": {
       "title": "Touch screen with a controller",

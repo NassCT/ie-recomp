@@ -52,7 +52,7 @@
 
 **Kostenlos, ohne Konto, keine Spieldateien zum Herunterladen.** Gib dem Launcher dein eigenes Modul, und er baut das Spiel in wenigen Minuten für deinen PC. Danach ist er deine Zentrale für das Spiel: Spielstände, Mods, Editor, Erfolge, Bildschirmfotos, Steuerung und Musik — auf Englisch, Französisch, Italienisch, Japanisch, Spanisch oder Deutsch.
 
-- **Ein schärferes Bild**: 3D bis ×10 der DS-Auflösung (nahe 4K), Texturfilterung, SMAA, FXAA, AMD FSR 1 und HD-Text.
+- **Ein schärferes Bild**: 3D bis ×10 der DS-Auflösung (nahe 4K), Texturfilterung, Kantenglättung (SMAA) und HD-Text.
 - **Dein Bildschirm, deine Anordnung**: 16:9-, 16:10- (nächste Version) oder 21:9-Ultrawide-Breitbild mit dem zweiten Bildschirm in einer Ecke, Zweites Fenster (nächste Version), Hybrid, Gestapelt, Nebeneinander oder Einzelbildschirm; Breitbild-3D (experimentell).
 - **Spiele, wie du möchtest**: Tastatur, Maus auf dem Touchscreen oder nur per Controller; Vorspulen, Zurückspulen und Schnellspeicherungen.
 - **Ein Launcher eigens für das Spiel**: Spielstände mit Sicherungen, Spielstand-Editor, Mods, Spieleditor, Erfolge, Galerie, die Spielmusik und Discord.
@@ -110,13 +110,8 @@
   <br><sub>Ein Sportgeschäft in Osaka in 16:9 mit Breitbild-3D.</sub>
 </p>
 
-<p align="center">
-  <img src="../media/aa-modes.webp" width="740" alt="Dieselbe Ecke in Ehime viermal: A SMAA und linear, B SMAA und scharf, C FXAA und scharf, D ohne Kantenglättung und scharf">
-  <br><sub>Kantenglättung und Bildschirmfilter, ×1,5 vergrößert. B ist die Einstellung der obigen Bilder.</sub>
-</p>
-
 > [!NOTE]
-> **Grenzen.** 3D wird vom Prozessor gezeichnet: Oberhalb von 1024 × 768 (×4) werden mehrere Kerne benötigt — senke die Stufe zuerst, falls das Spiel langsamer wird. SMAA, FXAA und FSR 1 setzen Direct3D 12 (DS unter Windows), Vulkan oder (in der nächsten Version) Metal unter macOS voraus (der Auto-Renderer wählt nach Möglichkeit eines davon). Breitbild-3D ist experimentell: Nur 3D wird breiter, 2D (Menüs, Text, Karte) bleibt in 4:3, und was das Spiel außerhalb seiner 4:3-Ansicht nicht zeichnet (Figuren, Teile der Kulisse), fehlt an den Rändern. Details: [Spielerhandbuch](../player-guide.de.md#bild).
+> **Grenzen.** 3D wird vom Prozessor gezeichnet: Oberhalb von 1024 × 768 (×4) werden mehrere Kerne benötigt — senke die Stufe zuerst, falls das Spiel langsamer wird. Die Kantenglättung (SMAA) setzt Direct3D 12 (DS unter Windows), Vulkan oder (in der nächsten Version) Metal unter macOS voraus (der Auto-Renderer wählt nach Möglichkeit eines davon). Breitbild-3D ist experimentell: Nur 3D wird breiter, 2D (Menüs, Text, Karte) bleibt in 4:3, und was das Spiel außerhalb seiner 4:3-Ansicht nicht zeichnet (Figuren, Teile der Kulisse), fehlt an den Rändern. Details: [Spielerhandbuch](../player-guide.de.md#bild).
 
 ## So spielst du
 
@@ -261,7 +256,7 @@ Das DS-Spiel (und in der nächsten Version das europäische 3DS-Spiel *Inazuma E
 | | Nintendo DS | Emulator | **IE Recomp** |
 | --- | --- | --- | --- |
 | Funktionsweise | Die Konsole | Ein Programm ahmt den gesamten DS samt CPU nach | **Der eigene Spielcode, für deinen PC übersetzt** |
-| Bild | 256 × 192 pro Bildschirm | Abhängig vom Emulator | **3D bis ×10, Texturfilterung, HD-Text, SMAA, FSR 1** |
+| Bild | 256 × 192 pro Bildschirm | Abhängig vom Emulator | **3D bis ×10, Texturfilterung, HD-Text, SMAA** |
 | Bildschirme | Zwei übereinander | Meist nebeneinander oder gestapelt | **16:9-, 16:10- oder 21:9-Breitbild, Zweites Fenster (nächste Version), Hybrid, Gestapelt, Nebeneinander; Breitbild-3D (experimentell)** |
 | Spielstände | Im Spiel | Im Spiel, Schnellspeicherungen | **Im Spiel, Schnellspeicherungen, Zurückspulen, automatische Sicherung vor jeder Sitzung, Spielstand-Editor** |
 | Mods & Übersetzungen | — | Dateien von Hand patchen | **Reiter Mods, HD-Text, HD-Texturen, Spieltext-Übersetzungen** |
@@ -331,7 +326,7 @@ Ein ⭐ für dieses Repository, ein Fehlerbericht oder eine Übersetzung helfen 
 ## Mitwirkende
 
 - Die Neukompilierung entstand ausgehend von [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) von matheus2x (MIT-Lizenz) mit [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) und React. Schriftarten: Kanit und Barlow Semi Condensed (SIL Open Font Licence); die HD-Text-Mod nutzt Atkinson Hyperlegible und Rubik (SIL Open Font Licence). Vollständige Lizenzen im Ordner `licenses/` des Spiel-Kits.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) und React. Schriftarten: Kanit und Barlow Semi Condensed (SIL Open Font Licence); die HD-Text-Mod nutzt Atkinson Hyperlegible und Rubik (SIL Open Font Licence). Vollständige Lizenzen im Ordner `licenses/` des Spiel-Kits.
 
 ## Richtlinie zur Codesignierung (Code signing policy)
 

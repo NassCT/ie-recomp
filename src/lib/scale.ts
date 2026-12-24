@@ -62,7 +62,7 @@ export function effectiveRendererApi(api: string | undefined, ctr = false): stri
   return value;
 }
 
-/** Whether SDL_GPU post-processing shaders (FXAA, SMAA, AMD FSR 1) run on this graphics API. */
+/** Whether SDL_GPU post-processing shaders (edge smoothing) run on this graphics API. */
 export function hasGpuShaders(api: string | undefined): boolean {
   return ["auto", "d3d12", "vulkan", "metal"].includes(api ?? "");
 }

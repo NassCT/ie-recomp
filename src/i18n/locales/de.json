@@ -709,14 +709,13 @@
     },
     "filter": {
       "name": "Bildschirmfilter",
-      "desc": "Wie das Bild vergrößert wird: Pixel bewahrt scharfe quadratische Pixel, Weich glättet sie leicht, Scharf hält sie bei jeder Größe klar und gleichmäßig, LCD fügt das Raster des DS-Displays hinzu.",
-      "desc3ds": "Wie das Bild vergrößert wird: Pixel bewahrt scharfe quadratische Pixel, Weich glättet sie leicht, Scharf hält sie bei jeder Größe klar und gleichmäßig, LCD fügt das Raster des 3DS-Displays hinzu.",
-      "fsr": "Nicht aktiv, solange Hochskalierung (FSR 1) eingeschaltet ist.",
+      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu, Neu gezeichnet zeichnet Menüs und Buchstaben mit glatten Konturen neu.",
+      "desc3ds": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des 3DS, 3DS-Raster fügt die Linien seines Bildschirms hinzu.",
       "choices": {
         "nearest": "Pixel",
-        "linear": "Weich",
-        "sharp": "Scharf",
-        "lcd": "LCD"
+        "lcd": "DS-Raster",
+        "lcd3ds": "3DS-Raster",
+        "redrawn": "Neu gezeichnet"
       }
     },
     "fpsCap": {
@@ -751,12 +750,8 @@
     },
     "antialiasing": {
       "name": "Kantenglättung",
-      "desc": "Entfernt Treppeneffekte an Kanten. SMAA ist schärfer, FXAA schont die GPU.",
+      "desc": "Glättet die stufigen Kanten des 3D.",
       "needs": "Erfordert Direct3D 12, Vulkan oder Metal: Wähle einen davon unter Renderer und starte das Spiel neu."
-    },
-    "upscaler": {
-      "name": "Hochskalierung (FSR 1)",
-      "desc": "AMD FSR 1: Skaliert eine niedrigere Auflösung auf dein Fenster hoch; schneller und leicht weicher."
     },
     "stylus": {
       "title": "Touchscreen per Controller",

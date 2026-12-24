@@ -536,7 +536,7 @@ const mockGame: GameSettings = {
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.resolution_3d": "2", "video.filter": "nearest", "video.interpolate_3d": "false",
-  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "video.upscaler": "off",
+  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "90",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",

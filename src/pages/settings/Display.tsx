@@ -29,23 +29,24 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const interpOff = ds3d || cap30;
   const apis = rendererApis(userAgent, ctr);
   const apiValue = effectiveRendererApi(g["video.api"], ctr);
-  // Anti-aliasing and FSR 1 are passes of Direct3D 12, Vulkan and Metal (Auto picks one of them).
+  // Edge smoothing is a pass of Direct3D 12, Vulkan and Metal (Auto picks one of them).
   const gpu = hasGpuShaders(g["video.api"]);
-  const fsr = gpu && g["video.upscaler"] === "fsr1";
-  const needs = t("settings.antialiasing.needs");
+  // The 3DS games have no redrawn 2D: a choice shared with the DS ones shows there as Pixels, as the game reads it.
+  const filters = ctr ? ["nearest", "lcd"] : ["nearest", "lcd", "redrawn"];
+  const filter = filters.includes(g["video.filter"]) ? g["video.filter"] : "nearest";
   const activeScales = ctr ? scales3ds : scales;
   const resValue = ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) > 4 ? "2" : g["video.resolution_3d"];
   // Something in « More picture settings » was changed: it opens on it.
   const changed = (id: string, base: string) => (g[id] ?? base) !== base;
   const tuned = apiValue !== "auto" || changed("video.smooth_textures", "false") || changed("video.fps_cap", "60")
-    || changed("video.post_aa", "off") || changed("video.upscaler", "off") || changed("video.integer_scale", "false");
+    || changed("video.post_aa", "off") || changed("video.integer_scale", "false");
   return (
     <>
       <Group>{t("settings.scopeAll")}</Group>
       <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
       <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? <>{t("settings.widescreen.auto")}<em className="times">{picked === "off" ? t("settings.off") : picked}</em></> : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
-      <Opt k="filter" dim={fsr} desc={fsr ? t("settings.filter.fsr") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "linear", "sharp", "lcd"]} disabled={fsr}
-        labels={["nearest", "linear", "sharp", "lcd"].map((f) => t(`settings.filter.choices.${f}`))} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
+      <Opt k="filter" desc={ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={filters}
+        labels={filters.map((f) => t(`settings.filter.choices.${ctr && f === "lcd" ? "lcd3ds" : f}`))} value={filter} onChange={set("video.filter")} /></Opt>
       <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
       <Group>{t("settings.scopeGame", { game: family })}</Group>
       <Opt k="resolution3d" wide desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={activeScales.map((s) => s.value)} value={resValue} onChange={set("video.resolution_3d")}
@@ -60,10 +61,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <More label={t("settings.display.more")} open={tuned}>
         <Opt k="textures" dim={!ctr && ds3d} desc={ctr ? t("settings.textures.desc3ds") : undefined}>{toggle("video.smooth_textures", !ctr && ds3d)}</Opt>
         <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
-        <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : needs}><Pick values={["off", "fxaa", "smaa"]} labels={[t("settings.off"), "FXAA", "SMAA"]} disabled={!gpu}
-          value={g["video.post_aa"]} onChange={set("video.post_aa")} /></Opt>
-        <Opt k="upscaler" dim={!gpu} desc={gpu ? undefined : needs}><Pick values={["off", "fsr1"]} labels={[t("settings.off"), "FSR 1"]} disabled={!gpu}
-          value={g["video.upscaler"]} onChange={set("video.upscaler")} /></Opt>
+        <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
         <Opt k="fpsCap"><Pick values={["60", "30"]} labels={[t("settings.fpsCap.fps60"), t("settings.fpsCap.fps30")]} value={g["video.fps_cap"] ?? "60"} onChange={set("video.fps_cap")} /></Opt>
         {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
       </More>

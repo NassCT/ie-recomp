@@ -72,12 +72,11 @@ const SETTINGS: &[Setting] = &[
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
     // (up to 8); the default stays 2.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, 10, "auto"), default: "2" },
-    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "linear", "sharp", "lcd"]), default: "nearest" },
+    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd", "redrawn"]), default: "nearest" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
-    Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "fxaa", "smaa"]), default: "off" },
-    Setting { section: "video", key: "upscaler", kind: Kind::Choice(&["off", "fsr1"]), default: "off" },
+    Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "smaa"]), default: "off" },
     // Sound and speed ([audio] and [game]): set in the pause menu, and on a game catalog's page
     // (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
@@ -376,6 +375,11 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
             (format!("{}.{}", s.section, s.key), v.unwrap_or_else(|| s.default.to_string()))
         })
         .collect();
+    // An older file's FXAA, as the game moves it over: one kind of edge smoothing is left (its
+    // other choices taken away, the filters linear and sharp and FSR 1, read as the default).
+    if ini_get(text, "video", "post_aa").is_some_and(|v| v.eq_ignore_ascii_case("fxaa")) {
+        out.insert("video.post_aa".into(), "smaa".into());
+    }
     // An older file's wide_layout, as the game reads it: true is hybrid, false stacked.
     if ini_get(text, "video", "layout").is_none() {
         if let Some(wide) = ini_get(text, "video", "wide_layout") {
@@ -689,11 +693,11 @@ mod tests {
         assert_eq!(got["video.fps_cap"], "60");
         assert_eq!(got["video.second_window"], "false");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 17 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 17 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -925,6 +929,12 @@ mod tests {
         let got = read_text("[video]\nresolution_3d = 6\nfilter = blurry\nlayout = WIDE\nwindow_scale = 9\n");
         assert_eq!(got["video.resolution_3d"], "6");
         assert_eq!(got["video.filter"], "nearest", "unknown: the default");
+        assert_eq!(read_text("[video]\nfilter = Redrawn\n")["video.filter"], "redrawn");
+        // An older file's choices the games no longer have: read as the games read them.
+        let old = read_text("[video]\nfilter = sharp\npost_aa = FXAA\nupscaler = fsr1\n");
+        assert_eq!(old["video.filter"], "nearest");
+        assert_eq!(old["video.post_aa"], "smaa");
+        assert!(!old.contains_key("video.upscaler"));
         assert_eq!(got["video.layout"], "hybrid", "an old wide layout is the hybrid one");
         assert_eq!(got["video.widescreen"], "16:9", "with widescreen 16:9");
         assert_eq!(read_text("[video]\nlayout = ultrawide\nwidescreen = true\n")["video.widescreen"], "21:9");
@@ -1159,7 +1169,6 @@ mod tests {
         assert_eq!(after["video.filter"], "nearest");
         assert_eq!(after["video.smooth_textures"], "false");
         assert_eq!(after["video.post_aa"], "off");
-        assert_eq!(after["video.upscaler"], "off");
         assert_eq!(after["video.api"], "metal");
         assert_eq!(after["audio.volume"], "35");
         assert_eq!(after["game.fast_forward_speed"], "4");

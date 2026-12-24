@@ -709,14 +709,13 @@
     },
     "filter": {
       "name": "Filtro dello schermo",
-      "desc": "Come viene ingrandita l’immagine: Pixel mantiene pixel quadrati e netti, Morbido li ammorbidisce un po’, Nitido li tiene netti e regolari a ogni dimensione, LCD aggiunge la griglia dello schermo del DS.",
-      "desc3ds": "Come viene ingrandita l’immagine: Pixel mantiene pixel quadrati e netti, Morbido li ammorbidisce un po’, Nitido li tiene netti e regolari a ogni dimensione, LCD aggiunge la griglia dello schermo del 3DS.",
-      "fsr": "Non usato mentre l’upscaling (FSR 1) è attivo.",
+      "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo, Ridisegnato rifà i menu e le lettere con contorni lisci.",
+      "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
       "choices": {
         "nearest": "Pixel",
-        "linear": "Morbido",
-        "sharp": "Nitido",
-        "lcd": "LCD"
+        "lcd": "Griglia DS",
+        "lcd3ds": "Griglia 3DS",
+        "redrawn": "Ridisegnato"
       }
     },
     "fpsCap": {
@@ -751,12 +750,8 @@
     },
     "antialiasing": {
       "name": "Bordi levigati (anti-aliasing)",
-      "desc": "Elimina i bordi seghettati. SMAA è più nitido, FXAA pesa meno sulla GPU.",
+      "desc": "Ammorbidisce i bordi a scaletta del 3D.",
       "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Renderer, poi riavvia il gioco."
-    },
-    "upscaler": {
-      "name": "Upscaling (FSR 1)",
-      "desc": "AMD FSR 1: ingrandisce una risoluzione più bassa fino alla tua finestra; più veloce, un po’ più morbido."
     },
     "stylus": {
       "title": "Touch screen con il controller",

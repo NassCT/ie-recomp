@@ -30,7 +30,7 @@ L'installateur n'est pas encore signé. Clique sur « Informations complémentai
 Baisse d'abord la résolution 3D (ou passe-la sur Auto dans le menu pause du jeu › Affichage) : ×2 par défaut ; ×4 et plus demandent un processeur à plusieurs cœurs (le prochain kit du jeu ajoute le rendu 3D multi-cœur et une limite 30 i/s).
 
 ### Ça marche sur Linux ou macOS ?
-Oui, les deux sont testés. Linux : AppImage ou tar.xz sur la page des versions, avec le compilateur C++ du système (testé sur Fedora) : voir [Sur Linux](player-guide.fr.md#sur-linux). macOS : le .dmg sur la page des versions (macOS 11 ou plus récent), testé sur Apple silicon (avec shaders GPU Metal natifs pour FXAA, SMAA et AMD FSR 1 dans la prochaine version) ; les Mac Intel devraient marcher aussi : voir [Sur Mac](player-guide.fr.md#sur-mac). Android : pas de version publique pour l'instant.
+Oui, les deux sont testés. Linux : AppImage ou tar.xz sur la page des versions, avec le compilateur C++ du système (testé sur Fedora) : voir [Sur Linux](player-guide.fr.md#sur-linux). macOS : le .dmg sur la page des versions (macOS 11 ou plus récent), testé sur Apple silicon (avec shaders GPU Metal natifs pour le lissage des contours (SMAA) dans la prochaine version) ; les Mac Intel devraient marcher aussi : voir [Sur Mac](player-guide.fr.md#sur-mac). Android : pas de version publique pour l'instant.
 
 ### Une version iOS (iPhone / iPad) est-elle prévue ?
 Pas sur l'App Store : les règles d'Apple empêchent la recompilation statique sans distribuer le code du jeu (ce qu'IE Recomp ne fera jamais). Une version iOS ne sera envisagée qu'en sideloading (installation hors App Store), après Android et *Inazuma Eleven 3* (3DS).

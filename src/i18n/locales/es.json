@@ -709,14 +709,13 @@
     },
     "filter": {
       "name": "Filtro de pantalla",
-      "desc": "Cómo se amplía la imagen: Píxel mantiene píxeles cuadrados y marcados, Suave los difumina ligeramente, Nítido los mantiene claros y uniformes a cualquier tamaño, LCD añade la rejilla de la pantalla de la DS.",
-      "desc3ds": "Cómo se amplía la imagen: Píxel mantiene píxeles cuadrados y marcados, Suave los difumina ligeramente, Nítido los mantiene claros y uniformes a cualquier tamaño, LCD añade la rejilla de la pantalla de la 3DS.",
-      "fsr": "No se usa mientras el reescalado (FSR 1) está activado.",
+      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla, Redibujado rehace los menús y las letras con contornos lisos.",
+      "desc3ds": "El aspecto de los píxeles de la imagen: Píxel muestra los de la 3DS, Rejilla 3DS añade las líneas de su pantalla.",
       "choices": {
         "nearest": "Píxel",
-        "linear": "Suave",
-        "sharp": "Nítido",
-        "lcd": "LCD"
+        "lcd": "Rejilla DS",
+        "lcd3ds": "Rejilla 3DS",
+        "redrawn": "Redibujado"
       }
     },
     "fpsCap": {
@@ -751,12 +750,8 @@
     },
     "antialiasing": {
       "name": "Suavizado de bordes (antialiasing)",
-      "desc": "Elimina los bordes dentados. SMAA es más nítido, FXAA es más ligero para la GPU.",
+      "desc": "Suaviza los bordes dentados del 3D.",
       "needs": "Necesita Direct3D 12, Vulkan o Metal: elige uno en Motor de renderizado y reinicia el juego."
-    },
-    "upscaler": {
-      "name": "Reescalado (FSR 1)",
-      "desc": "AMD FSR 1: reescala una resolución más baja al tamaño de tu ventana; más rápido y algo más suave."
     },
     "stylus": {
       "title": "Pantalla táctil con mando",

@@ -108,7 +108,6 @@ pub const SETTINGS_KEYS: &[&str] = &[
     "video.vsync",
     "video.api",
     "video.post_aa",
-    "video.upscaler",
     "audio.volume",
     "game.fast_forward_speed",
     "game.rewind_seconds",

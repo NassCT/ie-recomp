@@ -56,7 +56,7 @@
 
 **無料、アカウント不要、ゲームファイルのダウンロードなし。** 自分のカートリッジをランチャーに渡すと、数分で PC 用のゲームを構築します。その後はゲームの拠点として、セーブ、MOD、エディター、実績、スクリーンショット、操作設定、音楽を、日本語、英語、フランス語、イタリア語、スペイン語、ドイツ語で使えます。
 
-- **よりくっきりした画面**: DS の最大 ×10 の解像度の 3D、なめらかなテクスチャ、SMAA、FXAA、AMD FSR 1、HD テキスト。
+- **よりくっきりした画面**: DS の最大 ×10 の解像度の 3D、なめらかなテクスチャ、輪郭のなめらかさ（SMAA）、HD テキスト。
 - **画面に合わせた配置**：もう一方の画面を隅に置く 16:9 や 16:10（次のバージョン）、21:9 のウルトラワイド、別ウィンドウ（次のバージョン）、ハイブリッド、上下、左右、1画面。ワイドスクリーン 3D（実験的）。
 - **好きな操作で**：キーボード、タッチスクリーンにはマウス、またはコントローラーだけでも。早送り、巻き戻し、クイックセーブ。
 - **ゲームのためのランチャー**: バックアップ付きのセーブ、セーブエディター、MOD、ゲームエディター、実績、ギャラリー、ゲームの音楽、Discord。
@@ -114,13 +114,8 @@
   <br><sub>大阪のスポーツ用品店（16:9、ワイドスクリーン 3D）。</sub>
 </p>
 
-<p align="center">
-  <img src="../media/aa-modes.webp" width="740" alt="愛媛の同じ場所を 4 通りで: A SMAA と線形、B SMAA とシャープ、C FXAA とシャープ、D アンチエイリアスなしとシャープ">
-  <br><sub>アンチエイリアスと画面フィルター（1.5 倍）。B が上の画像の設定です。</sub>
-</p>
-
 > [!NOTE]
-> **制限。** 3D はプロセッサーが描きます。1024 × 768（×4）を超えるとマルチコアが必要なので、ゲームが重いときはまずこれを下げてください。SMAA、FXAA、FSR 1 には Direct3D 12（Windows 版 DS）、Vulkan、または（次のバージョンから）macOS の Metal が必要です（レンダラーの「自動」は使えるときにいずれかを選びます）。ワイドスクリーン 3D は実験的です。広がるのは 3D だけで、2D（メニュー、文字、マップ）は 4:3 のまま、ゲームが 4:3 の視野の外に描かないもの（キャラクター、背景の一部）は左右に表示されません。詳しくは[プレイヤーガイド](../player-guide.ja.md#画面)へ。
+> **制限。** 3D はプロセッサーが描きます。1024 × 768（×4）を超えるとマルチコアが必要なので、ゲームが重いときはまずこれを下げてください。輪郭のなめらかさ（SMAA）には Direct3D 12（Windows 版 DS）、Vulkan、または（次のバージョンから）macOS の Metal が必要です（レンダラーの「自動」は使えるときにいずれかを選びます）。ワイドスクリーン 3D は実験的です。広がるのは 3D だけで、2D（メニュー、文字、マップ）は 4:3 のまま、ゲームが 4:3 の視野の外に描かないもの（キャラクター、背景の一部）は左右に表示されません。詳しくは[プレイヤーガイド](../player-guide.ja.md#画面)へ。
 
 ## 遊び方
 
@@ -273,7 +268,7 @@ DS のゲーム（および次のバージョンでは欧州 3DS 版 *イナズ�
 | | ニンテンドーDS | エミュレーター | **IE Recomp** |
 | --- | --- | --- | --- |
 | 動作のしくみ | 本体 | プログラムが CPU を含む DS 全体を模倣 | **ゲーム自身のコードを PC 向けに変換** |
-| 画質 | 1画面 256 × 192 | エミュレーター次第 | **最大 ×10 の 3D、なめらかなテクスチャ、HD テキスト、SMAA、FSR 1** |
+| 画質 | 1画面 256 × 192 | エミュレーター次第 | **最大 ×10 の 3D、なめらかなテクスチャ、HD テキスト、SMAA** |
 | 画面 | 上下に2画面 | 多くは左右または上下 | **16:9・16:10・21:9 のワイド、別ウィンドウ（次のバージョン）、ハイブリッド、上下、左右。ワイドスクリーン 3D（実験的）** |
 | セーブ | ゲーム内 | ゲーム内、クイックセーブ | **ゲーム内、クイックセーブ、巻き戻し、毎回プレイ前のバックアップ、セーブエディター** |
 | MOD と翻訳 | — | ファイルを手作業でパッチ | **MOD タブ、HD テキスト、HD テクスチャ、ゲームのテキストの翻訳** |
@@ -343,7 +338,7 @@ npm run tauri build                # the full application (and its installer on 
 ## クレジット
 
 - 再コンパイルは matheus2x による [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp)（MIT ライセンス）から始まり、[ds-decomp](https://github.com/AetiasHax/ds-decomp)（`dsd`）を使っています。
-- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、AMD FidelityFX FSR 1、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
+- [SDL 3](https://libsdl.org)、[Dear ImGui](https://github.com/ocornut/imgui)、SMAA、[Tauri](https://tauri.app)、React。フォント: Kanit と Barlow Semi Condensed（SIL Open Font Licence）。HD テキストの MOD は Atkinson Hyperlegible と Rubik（SIL Open Font Licence）を使っています。ライセンスの全文はゲームキットの `licenses/` フォルダーにあります。
 
 ## コード署名ポリシー（Code signing policy）
 

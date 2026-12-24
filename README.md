@@ -54,7 +54,7 @@
 
 **Free, no account, no game files to download.** Give the launcher your own cartridge and it builds the game for your PC, in a few minutes. Then it is your home for the game: saves, mods, editor, achievements, screenshots, controls and music, in English, French, Italian, Japanese, Spanish or German.
 
-- **A sharper picture**: 3D up to ×10 the DS's resolution (near 4K), smooth textures, SMAA, FXAA, AMD FSR 1 and HD text.
+- **A sharper picture**: 3D up to ×10 the DS's resolution (near 4K), smooth textures, edge smoothing (SMAA) and HD text.
 - **Your screen, your layout**: wide 16:9, 16:10 (next release) or ultrawide 21:9 with the other screen in a corner, second window (next release), hybrid, stacked, side by side or a single screen; widescreen 3D (experimental).
 - **Play your way**: keyboard, mouse on the touch screen or a controller alone; fast-forward, rewind and quick saves.
 - **A launcher made for the game**: saves with safety copies, a save editor, mods, a game editor, achievements, a gallery, the game's music and Discord.
@@ -112,13 +112,8 @@
   <br><sub>A sports shop in Osaka, in 16:9 with widescreen 3D.</sub>
 </p>
 
-<p align="center">
-  <img src="docs/media/aa-modes.webp" width="740" alt="The same corner of Ehime four times: A SMAA and linear filter, B SMAA and sharp, C FXAA and sharp, D no anti-aliasing and sharp">
-  <br><sub>Anti-aliasing and screen filter, enlarged ×1.5. B is the setting of the pictures above.</sub>
-</p>
-
 > [!NOTE]
-> **Limits.** The 3D is drawn by the processor: above 1024 × 768 (×4) it needs several cores, so lower it first if the game slows down. SMAA, FXAA and FSR 1 need Direct3D 12 (DS on Windows), Vulkan or (in the next release) Metal on macOS (the Auto renderer picks one when it can). Widescreen 3D is experimental: only the 3D widens, the 2D (menus, text, the map) stays 4:3, and what the game does not draw outside its 4:3 view (characters, bits of scenery) is missing from the sides. Details: [player guide](docs/player-guide.md#picture).
+> **Limits.** The 3D is drawn by the processor: above 1024 × 768 (×4) it needs several cores, so lower it first if the game slows down. Edge smoothing (SMAA) needs Direct3D 12 (DS on Windows), Vulkan or (in the next release) Metal on macOS (the Auto renderer picks one when it can). Widescreen 3D is experimental: only the 3D widens, the 2D (menus, text, the map) stays 4:3, and what the game does not draw outside its 4:3 view (characters, bits of scenery) is missing from the sides. Details: [player guide](docs/player-guide.md#picture).
 
 ## How to play
 
@@ -271,7 +266,7 @@ The DS game (and, in the next release, European 3DS *Inazuma Eleven 3*) is **sta
 | | Nintendo DS | Emulator | **IE Recomp** |
 | --- | --- | --- | --- |
 | How it runs | The console | A program imitates the whole DS, processor included | **The game's own code, translated for your PC** |
-| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×10, smooth textures, HD text, SMAA, FSR 1** |
+| Picture | 256 × 192 per screen | Depends on the emulator | **3D up to ×10, smooth textures, HD text, SMAA** |
 | Screens | Two, one above the other | Usually side by side or stacked | **Wide 16:9, 16:10 or 21:9, second window (next release), hybrid, stacked, side by side; widescreen 3D (experimental)** |
 | Saves | In the game | In the game, savestates | **In the game, quick saves, rewind, a safety copy before every game, a save editor** |
 | Mods and translations | — | Patching files by hand | **A Mods tab, HD text, HD textures, game-text translations** |
@@ -341,7 +336,7 @@ A ⭐ on this repository, a bug report, or a translation helps just as much. Com
 ## Credits
 
 - The recompilation started from [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) by matheus2x (MIT licence), with [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence); the HD text mod uses Atkinson Hyperlegible and Rubik (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) and React. Fonts: Kanit and Barlow Semi Condensed (SIL Open Font Licence); the HD text mod uses Atkinson Hyperlegible and Rubik (SIL Open Font Licence). Full licences in the game kit's `licenses/` folder.
 
 ## Code signing policy
 

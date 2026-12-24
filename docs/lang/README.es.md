@@ -52,7 +52,7 @@
 
 **Gratis, sin cuenta y sin archivos del juego que descargar.** Dale tu propio cartucho al lanzador y compilará el juego para tu ordenador en unos minutos. Después será tu centro de juego: partidas guardadas, mods, editor, logros, capturas de pantalla, controles y música, en inglés, francés, italiano, japonés, español o alemán.
 
-- **Una imagen más nítida**: 3D hasta ×10 la resolución de la DS (casi 4K), filtrado de texturas, SMAA, FXAA, AMD FSR 1 y texto HD.
+- **Una imagen más nítida**: 3D hasta ×10 la resolución de la DS (casi 4K), filtrado de texturas, suavizado de bordes (SMAA) y texto HD.
 - **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 (próxima versión) o ultrapanorámica 21:9 con la otra pantalla en una esquina, segunda ventana (próxima versión), híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
 - **Juega a tu manera**: teclado, ratón en la pantalla táctil o solo con mando; avance rápido, rebobinado y guardados rápidos.
 - **Un lanzador hecho para el juego**: partidas con copias de seguridad, editor de partidas, mods, editor del juego, logros, galería, la música del juego y Discord.
@@ -110,13 +110,8 @@
   <br><sub>Una tienda de deportes en Osaka, en 16:9 con 3D panorámico.</sub>
 </p>
 
-<p align="center">
-  <img src="../media/aa-modes.webp" width="740" alt="La misma esquina de Ehime cuatro veces: A SMAA y filtro lineal, B SMAA y nítido, C FXAA y nítido, D sin antialiasing y nítido">
-  <br><sub>Antialiasing y filtro de pantalla, ampliados ×1,5. B es el ajuste de las imágenes anteriores.</sub>
-</p>
-
 > [!NOTE]
-> **Límites.** El 3D lo dibuja el procesador: por encima de 1024 × 768 (×4) necesita varios núcleos, así que bájalo primero si el juego va lento. SMAA, FXAA y FSR 1 requieren Direct3D 12 (DS en Windows), Vulkan o (en la próxima versión) Metal en macOS (el motor de renderizado Auto elige uno cuando puede). El 3D en pantalla panorámica es experimental: solo se amplía el 3D, el 2D (menús, texto, mapa) sigue en 4:3, y lo que el juego no dibuja fuera de su vista 4:3 (personajes, partes del escenario) puede faltar en los lados. Detalles: [guía del jugador](../player-guide.es.md#imagen).
+> **Límites.** El 3D lo dibuja el procesador: por encima de 1024 × 768 (×4) necesita varios núcleos, así que bájalo primero si el juego va lento. El suavizado de bordes (SMAA) requiere Direct3D 12 (DS en Windows), Vulkan o (en la próxima versión) Metal en macOS (el motor de renderizado Auto elige uno cuando puede). El 3D en pantalla panorámica es experimental: solo se amplía el 3D, el 2D (menús, texto, mapa) sigue en 4:3, y lo que el juego no dibuja fuera de su vista 4:3 (personajes, partes del escenario) puede faltar en los lados. Detalles: [guía del jugador](../player-guide.es.md#imagen).
 
 ## Cómo jugar
 
@@ -261,7 +256,7 @@ El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) s
 | | Nintendo DS | Emulador | **IE Recomp** |
 | --- | --- | --- | --- |
 | Cómo funciona | La consola | Un programa imita toda la DS, procesador incluido | **El propio código del juego, traducido para tu ordenador** |
-| Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×10, filtrado de texturas, texto HD, SMAA, FSR 1** |
+| Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×10, filtrado de texturas, texto HD, SMAA** |
 | Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, segunda ventana (próxima versión), híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
 | Partidas guardadas | En el juego | En el juego, guardados rápidos | **En el juego, guardados rápidos, rebobinado, copia de seguridad antes de cada partida, editor de partidas** |
 | Mods y traducciones | — | Parchear archivos a mano | **Pestaña Mods, texto HD, texturas HD y traducciones del texto del juego** |
@@ -331,7 +326,7 @@ Una ⭐ en este repositorio, un informe de error o una traducción ayudan exacta
 ## Créditos
 
 - La recompilación partió de [ie3ogre-nds-recomp](https://github.com/matheus2x/ie3ogre-nds-recomp) de matheus2x (licencia MIT), con [ds-decomp](https://github.com/AetiasHax/ds-decomp) (`dsd`).
-- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), AMD FidelityFX FSR 1, SMAA, [Tauri](https://tauri.app) y React. Fuentes: Kanit y Barlow Semi Condensed (SIL Open Font Licence); el mod de texto HD usa Atkinson Hyperlegible y Rubik (SIL Open Font Licence). Licencias completas en la carpeta `licenses/` del kit del juego.
+- [SDL 3](https://libsdl.org), [Dear ImGui](https://github.com/ocornut/imgui), SMAA, [Tauri](https://tauri.app) y React. Fuentes: Kanit y Barlow Semi Condensed (SIL Open Font Licence); el mod de texto HD usa Atkinson Hyperlegible y Rubik (SIL Open Font Licence). Licencias completas en la carpeta `licenses/` del kit del juego.
 
 ## Política de firma de código (Code signing policy)
 

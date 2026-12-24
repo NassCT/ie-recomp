@@ -1147,7 +1147,6 @@ mod tests {
         assert_eq!(gen["video.filter"], "nearest");
         assert_eq!(gen["video.smooth_textures"], "false");
         assert_eq!(gen["video.post_aa"], "off");
-        assert_eq!(gen["video.upscaler"], "off");
         assert_eq!(gen["video.api"], "auto");
         assert_eq!(gen["audio.volume"], "35");
         assert_eq!(gen["ui.button_icons"], "auto");

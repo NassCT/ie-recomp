@@ -32,7 +32,7 @@ Il programma di installazione non è ancora firmato. Fai clic su «Ulteriori inf
 Abbassa prima la risoluzione 3D (o impostala su Auto nel menu pausa del gioco › Schermo): ×2 è il valore predefinito; da ×4 in su serve un processore con più core (il prossimo kit di gioco aggiunge il rendering 3D multi-core e il limite a 30 fps).
 
 ### Funziona su Linux o macOS?
-Sì, entrambi testati. Linux: AppImage o tar.xz nella pagina delle versioni, con il compilatore C++ del sistema (testato su Fedora): vedi [Su Linux](player-guide.it.md#su-linux). macOS: il .dmg nella pagina delle versioni (macOS 11 o successivo), testato su Apple silicon (con shader GPU Metal nativi per FXAA, SMAA e AMD FSR 1 in arrivo nella prossima versione); anche i Mac Intel dovrebbero funzionare: vedi [Su Mac](player-guide.it.md#su-mac). Android: nessuna versione pubblica per ora.
+Sì, entrambi testati. Linux: AppImage o tar.xz nella pagina delle versioni, con il compilatore C++ del sistema (testato su Fedora): vedi [Su Linux](player-guide.it.md#su-linux). macOS: il .dmg nella pagina delle versioni (macOS 11 o successivo), testato su Apple silicon (con shader GPU Metal nativi per i bordi levigati (SMAA) in arrivo nella prossima versione); anche i Mac Intel dovrebbero funzionare: vedi [Su Mac](player-guide.it.md#su-mac). Android: nessuna versione pubblica per ora.
 
 ### Ci sarà una versione per iOS (iPhone / iPad)?
 Non sull’App Store: le regole di Apple impediscono la ricompilazione statica senza distribuire il codice del gioco (cosa che IE Recomp non fa mai). Una versione iOS sarà presa in considerazione solo tramite sideloading, dopo Android e *Inazuma Eleven 3* (3DS).

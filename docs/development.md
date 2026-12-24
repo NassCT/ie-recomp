@@ -117,14 +117,13 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 | Screens | Widescreen | `video/widescreen` | **Auto**, 16:9, 16:10, 21:9, Off |
 | Screens | Second window | `video/second_window` | **Off**, On |
 | Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8), 2560 × 1920 (×10) |
-| Picture | Screen filter | `video/filter` | **Pixels**, Soft, Sharp, LCD |
+| Picture | Screen filter | `video/filter` | **Pixels**, DS grid (3DS grid), Redrawn (DS games only) |
 | Picture | Frame rate | `video/fps_cap` | **60 fps**, 30 fps |
 | Picture | Smooth 3D | `video/interpolate_3d` | **Off**, On |
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |
 | Graphics card | Vsync | `video/vsync` | **Auto**, On, Off |
 | Graphics card | Renderer | `video/api` | **Auto**, Vulkan, Metal, Direct3D 12 *(DS on Windows)*, Direct3D 11, OpenGL |
-| Graphics card | Edge smoothing (anti-aliasing) | `video/post_aa` | **Off**, FXAA, SMAA |
-| Graphics card | Upscaling (FSR 1) | `video/upscaler` | **Off**, FSR 1 |
+| Graphics card | Edge smoothing (anti-aliasing) | `video/post_aa` | **Off**, On (`smaa`) |
 | Sound | Volume | `audio/volume` | slider 0 to 100, step 5, **35** |
 | Fast-forward and rewind | Fast-forward speed | `game/fast_forward_speed` | ×2, ×3, **×4**, ×6, ×8, ×10 |
 | Fast-forward and rewind | Rewind length | `game/rewind_seconds` | 10, 15, **30**, 60, 90, 120 seconds |
@@ -205,7 +204,7 @@ The macOS launcher is built at each push by the `macos` job of `.github/workflow
 
 - **One universal app** (Apple silicon and Intel, macOS 11 or later): `npx tauri build --target universal-apple-darwin --bundles app,dmg`, with both Rust targets (`rustup target add aarch64-apple-darwin x86_64-apple-darwin`). `src-tauri/tauri.macos.conf.json` adds the macOS settings to `tauri.conf.json` (Tauri merges it on macOS only): the `app` and `dmg` bundles, `minimumSystemVersion` 11.0 and an **ad hoc** signature (`signingIdentity: "-"`). Without an Apple Developer ID (99 $ a year) the app is not notarized: Gatekeeper asks once, at the first launch (player guide, "On a Mac"). Without any signature, Apple silicon would call the app "damaged".
 - **The game is compiled on the player's Mac** with Apple's `c++` from the Command Line Tools (prepare.rs: `c++ --version` first; without the tools, macOS opens its install window by itself and the launcher shows `prepare.compilerMissing`, which names `xcode-select --install`). The kit's SDL3 (`libSDL3.0.dylib`) is copied next to the game, found through `-rpath @executable_path`; no `-no-pie` (Apple silicon only runs position-independent programs, so a savestate lasts as long as the game runs).
-- **Native Metal GPU shaders (next release)**: `video/api = metal` (also picked automatically by `auto` on macOS) unlocks FXAA, SMAA and AMD FSR 1 natively on Apple silicon without requiring Vulkan / MoltenVK.
+- **Native Metal GPU shaders (next release)**: `video/api = metal` (also picked automatically by `auto` on macOS) unlocks edge smoothing (SMAA) natively on Apple silicon without requiring Vulkan / MoltenVK.
 - **Updates**: the kit updates as elsewhere. The launcher cannot replace a running app: the update downloads the new `.dmg` (checked against the release's SHA-256), opens it in the Finder (`open`), and closes; the player drags the app onto Applications (updates.rs, `Placed::DiskImage`).
 - **Folders**: `~/Library/Application Support/IE Recomp` (data and local folder), `~/Pictures/IE Recomp` (screenshots). WKWebView has no per-window data folder: the development launcher shares the web view's local storage (language, music, gamepad) with an installed one on the same Mac.
 - **Music**: the launcher's music is WAV played by WKWebView through Tauri's asset protocol (no GStreamer, unlike the Linux AppImage). **Discord**: the socket `discord-ipc-N` is looked for in every candidate folder, `TMPDIR` (macOS's per-user folder) included.
