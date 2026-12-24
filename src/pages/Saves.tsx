@@ -19,7 +19,7 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
   level: (a, b) => b.level - a.level,
 };
 
-export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
+export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onTeams: (id: string) => void; onDelete: (id: string) => void }
 
 export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, deleted, states, onFiles }: {
   game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
@@ -96,6 +96,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
               { icon: "pen", label: t("saves.rename"), onClick: () => actions.onRename(s.id) },
               { icon: "clock", label: t("backups.title"), onClick: () => actions.onBackups(s.id) },
               { icon: "export", label: t("saves.export"), onClick: () => actions.onExport(s.id) },
+              { icon: "person", label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) },
               { icon: "trash", label: t("saves.delete"), red: true, onClick: () => actions.onDelete(s.id) },
             ]} />
           </div>

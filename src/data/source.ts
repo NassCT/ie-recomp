@@ -273,6 +273,39 @@ export async function exportSave(id: string, exportedCode?: string): Promise<boo
   return true;
 }
 
+/** A friend's team a save holds (Rust side: src-tauri/src/shared_team.rs); `place`: 0 to 9. */
+export interface SharedTeam { place: number; team: string; player: string; level: number; playMinutes: number; players: number }
+
+const teamFilter = () => [{ name: i18n.t("dialogs.teamFilter"), extensions: ["ieteam"] }];
+
+export async function loadSharedTeams(id: string): Promise<SharedTeam[]> {
+  return inTauri ? invoke("shared_teams", { id }) : [{ place: 0, team: "Raimon", player: "Alex", level: 30, playMinutes: 1491, players: 12 }];
+}
+
+/** Writes the save's team in a file the player chooses; false if they closed the window. */
+export async function exportSharedTeam(id: string, name: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Export");
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: `${name}.ieteam`, filters: teamFilter() });
+  if (!path) return false;
+  await invoke("export_shared_team", { id, path });
+  return true;
+}
+
+/** Adds the team of a file the player chooses; false if they closed the window. */
+export async function addSharedTeam(id: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Import");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, directory: false, filters: teamFilter() });
+  if (typeof path !== "string") return false;
+  await invoke("add_shared_team", { id, path });
+  return true;
+}
+
+export async function removeSharedTeam(id: string, place: number): Promise<void> {
+  return inTauri ? invoke("remove_shared_team", { id, place }) : browserOnly("Remove");
+}
+
 export async function deleteSave(id: string): Promise<void> {
   return inTauri ? invoke("delete_save", { id }) : browserOnly("Delete");
 }

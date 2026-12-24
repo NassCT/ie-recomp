@@ -223,3 +223,50 @@ pub(crate) async fn restore_backup(id: String) -> Result<String, String> {
     })
     .await
 }
+
+/// The teams received from friends that a save holds (shared_team.rs).
+#[tauri::command]
+pub(crate) async fn shared_teams(id: String) -> Result<Vec<shared_team::Team>, String> {
+    blocking(move || shared_team::list(&save_edit::bytes_of(&dirs().saves(), &id)?)).await
+}
+
+/// Writes the team of a save in a file, for a friend.
+#[tauri::command]
+pub(crate) async fn export_shared_team(id: String, path: String) -> Result<(), String> {
+    blocking(move || {
+        let team = shared_team::export(&save_edit::bytes_of(&dirs().saves(), &id)?)?;
+        std::fs::write(&path, team).map_err(|e| fail("fs.writeFailed").with("path", &path).detail(e).into())
+    })
+    .await
+}
+
+/// Adds a friend's team to a save, after a safety copy; not while the game runs.
+#[tauri::command]
+pub(crate) async fn add_shared_team(id: String, path: String) -> Result<(), String> {
+    let file = path;
+    change_teams(id, move |d| {
+        shared_team::add(d, &shared_team::read_file(std::path::Path::new(&file))?)?;
+        Ok(())
+    })
+    .await
+}
+
+/// Takes a friend's team out of a save, after a safety copy; not while the game runs.
+#[tauri::command]
+pub(crate) async fn remove_shared_team(id: String, place: usize) -> Result<(), String> {
+    change_teams(id, move |d| shared_team::remove(d, place)).await
+}
+
+async fn change_teams(id: String, f: impl FnOnce(&mut [u8]) -> Result<(), String> + Send + 'static) -> Result<(), String> {
+    blocking(move || {
+        if game_running() {
+            return Err(fail("saveEdit.closeGame").into());
+        }
+        let d = dirs();
+        if !save_checked(&d, &id) {
+            return Err(fail("saveEdit.regionNotChecked").into());
+        }
+        save_edit::change(&d.saves(), &d.backups(), &id, f).map(|_| ())
+    })
+    .await
+}

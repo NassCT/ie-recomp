@@ -205,6 +205,18 @@
       "ice": "Eissturm",
       "ie1": "Inazuma Eleven"
     },
+    "teams": {
+      "title": "Teams von Freunden",
+      "none": "Noch kein Team. Füge die Datei eines Freundes hinzu oder teile dein eigenes Team.",
+      "info": "{{player}} · Lv. {{level}} · {{time}}",
+      "remove": "Entfernen",
+      "share": "Mein Team teilen",
+      "add": "Team hinzufügen",
+      "hint": "So trittst du gegen eines an: im Spiel das Mehrspieler-Menü im Titelbildschirm öffnen, dann Kontaktmodus (Teamshare) und Match. Beide brauchen dasselbe Spiel und 11 Spieler. Es wird eine Sicherungskopie erstellt, und der Spielstand wird als „Bearbeitet“ markiert.",
+      "shared": "Teamdatei gespeichert: Schick sie einem Freund",
+      "added": "Team hinzugefügt: Tritt im Teamshare-Menü des Spiels gegen es an",
+      "removed": "Team entfernt"
+    },
     "markModified": "Bearbeitet",
     "markModifiedTitle": "Dieser Spielstand wurde im Spielstand-Editor bearbeitet. Diese Markierung bleibt dauerhaft bestehen und wird mitkopiert.",
     "markImported": "Importiert",
@@ -1144,6 +1156,7 @@
     "ctrlK": "Strg K"
   },
   "dialogs": {
+    "teamFilter": "Team",
     "saveFilter": "Spielstand",
     "cartridgeFilter": "Nintendo-DS-/3DS-Modul",
     "modFilter": "Mod (.zip)",
@@ -1656,6 +1669,14 @@
       "notAState": "„{{id}}“ ist keine Schnellspeicherung dieser Version",
       "deleteFailed": "{{id}} konnte nicht gelöscht werden: {{detail}}",
       "closeGame": "Schließe das Spiel vor dem Löschen einer Schnellspeicherung"
+    },
+    "sharedTeam": {
+      "notATeam": "Diese Datei ist kein geteiltes Team",
+      "badFile": "Diese Teamdatei ist beschädigt",
+      "otherGame": "Dieses Team stammt aus einem anderen Spiel: Inazuma Eleven 1 und 2 können nicht gegeneinander antreten",
+      "fewPlayers": "Stammspieler in diesem Team: {{count}}. Für ein Match sind {{min}} nötig",
+      "full": "Dieser Spielstand enthält bereits {{max}} Teams: Entferne zuerst eines",
+      "noTeam": "An diesem Platz ist kein Team"
     },
     "saveEdit": {
       "badChecksum": "Die Prüfsummen dieses Spielstands stimmen nicht: Er wird nicht bearbeitet",

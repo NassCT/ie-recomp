@@ -180,7 +180,7 @@ const IE3_LANGS: &[&str] = &["en", "fr", "de", "es", "it"];
 pub(crate) const IE3_TECH_KINDS: [(u8, &str); 5] = [(5, "dribble"), (6, "block"), (7, "shoot"), (8, "catch"), (9, "skill")];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum GameKind {
+pub(crate) enum GameKind {
     Ie2,
     Ie1,
     Ie3,
@@ -227,23 +227,23 @@ impl GameKind {
     }
 }
 
-fn u16_at(d: &[u8], at: usize) -> u16 {
+pub(crate) fn u16_at(d: &[u8], at: usize) -> u16 {
     u16::from_le_bytes([d[at], d[at + 1]])
 }
 
-fn u32_at(d: &[u8], at: usize) -> u32 {
+pub(crate) fn u32_at(d: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([d[at], d[at + 1], d[at + 2], d[at + 3]])
 }
 
-fn put16(d: &mut [u8], at: usize, v: u16) {
+pub(crate) fn put16(d: &mut [u8], at: usize, v: u16) {
     d[at..at + 2].copy_from_slice(&v.to_le_bytes());
 }
 
-fn put32(d: &mut [u8], at: usize, v: u32) {
+pub(crate) fn put32(d: &mut [u8], at: usize, v: u32) {
     d[at..at + 4].copy_from_slice(&v.to_le_bytes());
 }
 
-fn data_end(d: &[u8]) -> usize {
+pub(crate) fn data_end(d: &[u8]) -> usize {
     0x40usize.saturating_add(u32_at(d, DATA_SIZE) as usize)
 }
 
@@ -263,7 +263,7 @@ fn is_locked_item(id: u16, kind: &str) -> bool {
 }
 
 /// The game the save is of, and whether its container and checksums are valid.
-fn kind(d: &[u8]) -> Result<GameKind, String> {
+pub(crate) fn kind(d: &[u8]) -> Result<GameKind, String> {
     if d.len() != SIZE {
         return Err(fail("saves.notIe2").into());
     }
@@ -1311,10 +1311,25 @@ pub fn read_3ds(
 /// returned ("Restore the previous version" puts it back), and the save is permanently marked as
 /// modified (decision 0011).
 pub fn write(saves: &Path, backups: &Path, id: &str, cartridge: &Path, e: &Edit) -> Result<Option<String>, String> {
+    change(saves, backups, id, |d| apply(d, e, game_of(cartridge).as_ref()))
+}
+
+/// The bytes of a save of the list.
+pub(crate) fn bytes_of(saves: &Path, id: &str) -> Result<Vec<u8>, String> {
+    std::fs::read(path_of(saves, id)?).map_err(|e| fail("fs.readFailed").with("path", id).detail(e).into())
+}
+
+/// Changes a save with `f`: safety copy, whole file at once, and the mark, as `write` says.
+pub(crate) fn change(
+    saves: &Path,
+    backups: &Path,
+    id: &str,
+    f: impl FnOnce(&mut [u8]) -> Result<(), String>,
+) -> Result<Option<String>, String> {
     let path = path_of(saves, id)?;
-    let mut d = std::fs::read(&path).map_err(|err| fail("fs.readFailed").with("path", id).detail(err))?;
+    let mut d = bytes_of(saves, id)?;
     let before = d.clone();
-    apply(&mut d, e, game_of(cartridge).as_ref())?;
+    f(&mut d)?;
     if d == before {
         return Ok(None);
     }

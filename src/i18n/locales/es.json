@@ -205,6 +205,18 @@
       "ice": "Ventisca Eterna",
       "ie1": "Inazuma Eleven"
     },
+    "teams": {
+      "title": "Equipos de amigos",
+      "none": "Aún no hay ningún equipo. Añade el archivo que te envió un amigo o comparte tu equipo con él.",
+      "info": "{{player}} · Nv. {{level}} · {{time}}",
+      "remove": "Quitar",
+      "share": "Compartir mi equipo",
+      "add": "Añadir un equipo",
+      "hint": "Para enfrentarte a uno: en el juego, menú Multijugador de la pantalla de título, luego el modo de contacto (Teamshare) y Partido. Hacen falta el mismo juego y 11 jugadores por equipo. Se hace una copia de seguridad y la partida queda marcada como «Modificada».",
+      "shared": "Archivo del equipo guardado: envíaselo a un amigo",
+      "added": "Equipo añadido: enfréntate a él en el menú Teamshare del juego",
+      "removed": "Equipo quitado"
+    },
     "markModified": "Modificada",
     "markModifiedTitle": "Esta partida guardada se modificó en el editor de partidas. Esta marca es permanente y acompaña a sus copias.",
     "markImported": "Importada",
@@ -1144,6 +1156,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Equipo",
     "saveFilter": "Partida guardada",
     "cartridgeFilter": "Cartucho de Nintendo DS / 3DS",
     "modFilter": "Mod (.zip)",
@@ -1656,6 +1669,14 @@
       "notAState": "«{{id}}» no es un guardado rápido de esta versión",
       "deleteFailed": "No se pudo borrar {{id}}: {{detail}}",
       "closeGame": "Cierra el juego antes de borrar un guardado rápido"
+    },
+    "sharedTeam": {
+      "notATeam": "Este archivo no es un equipo compartido",
+      "badFile": "Este archivo de equipo está dañado",
+      "otherGame": "Este equipo es de otro juego: Inazuma Eleven 1 y 2 no pueden enfrentarse",
+      "fewPlayers": "Titulares de este equipo: {{count}}. Un partido necesita {{min}}",
+      "full": "Esta partida ya tiene {{max}} equipos: quita uno primero",
+      "noTeam": "No hay ningún equipo en este lugar"
     },
     "saveEdit": {
       "badChecksum": "Las sumas de comprobación de esta partida no son válidas: no se edita",
