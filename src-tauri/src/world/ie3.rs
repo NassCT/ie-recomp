@@ -320,9 +320,10 @@ mod tests {
         }
         let items = [item(b"", &[]), item(b"Juice", &[(32, 1), (35, 45)]), item(b"Shot", &[(32, 15), (31, 72), (34, 1), (35, 64), (30, 6)]), item(b"Plan", &[(32, 18)])].concat();
         // 70 bytes a shop, as in the game: the first shop with something to sell is at 70, not at 64.
-        let mut shops = vec![0u8; 3 * 70];
+        let mut shops = vec![0u8; 4 * 70];
         shops[70..74].copy_from_slice(&u16s(&[1, 2]));
         shops[138..142].copy_from_slice(&u16s(&[3, 1])); // the 35th item of the shop 1, then the first of the shop 2
+        shops[210..212].copy_from_slice(&u16s(&[2])); // a line without a shop
         let mut areas = u16s(&[1, 3]);
         areas.extend(b"Nara");
         areas.resize(AREA_LINE, 0);
@@ -336,7 +337,7 @@ mod tests {
                 (format!("{text}/logic/unitno.dat"), u16s(&[0, 7, 8, 9])),
                 (format!("{text}/logic/item.dat"), items),
                 (format!("{text}/logic/shop.dat"), shops),
-                (format!("{text}/logic/ShopName.dat"), b"-\r\nCorner shop\r\nPedlar\r\n".to_vec()),
+                (format!("{text}/logic/ShopName.dat"), b"-\r\nCorner shop\r\nPedlar\r\n0\r\n".to_vec()),
                 (format!("{text}/logic/BinderData_AREA.dat"), areas),
             ])
             .collect();
