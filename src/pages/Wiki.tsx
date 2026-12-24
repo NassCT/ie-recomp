@@ -195,7 +195,8 @@ export function Wiki({ game }: { game: Game }) {
             <div className="kv">
               {player.position && <><span>{t("editor.position")}</span><b>{t(`editor.positions.${player.position}`)}</b></>}
               {player.element && <><span>{t("editor.element")}</span><b>{t(`editor.elements.${player.element}`)}</b></>}
-              {player.search && <><span>{t("editor.recruitLevel")}</span><b>{player.search[0]}</b><span>{t("editor.recruitCost")}</span><b>{player.search[1]}</b></>}
+              {player.search && <><span>{t("editor.recruitLevel")}</span><b>{player.search[0]}</b></>}
+              {player.search && player.search[1] > 0 && <><span>{t("editor.recruitCost")}</span><b>{player.search[1]}</b></>}
             </div>
             <div className="ed-note">{t(player.spots.length === 0 ? "wiki.playerNowhere" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere")}</div>
             {player.techniques.length > 0 && <>

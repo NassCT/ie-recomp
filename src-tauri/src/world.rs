@@ -103,7 +103,7 @@ pub struct Scouted {
     pub position: String,
     pub element: String,
     pub female: bool,
-    /// The level and the points the search asks for.
+    /// The level and the points the search asks for (0 points: not known).
     pub search: Option<[u16; 2]>,
     /// The special techniques and the level each is learned at.
     pub techniques: Vec<[u16; 2]>,

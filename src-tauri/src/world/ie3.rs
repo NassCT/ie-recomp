@@ -9,6 +9,9 @@
 //! - **shops**: a counter of a map (`COUNTER`) opens the script 350704NN of the shop NN. A merchant without a counter
 //!   is a character: his script 36MMMMNN (model, then number) opens the shop (`BUY`), and the script 3502xxxx, of the map
 //!   3504xxxx names, places him;
+//! - **what a recruit asks for**: the players of the relations map have a line in `JinmyakuLV.dat`, their level (where
+//!   the price comes from is not known); those of the transfers a line of `HeadhuntData.dat`, level and points, whose
+//!   number, from 1, is in `usearch.dat`;
 //! - **items**: every byte of `item.dat` is hidden the way the names are (`ie3_item_name`).
 
 use super::*;
@@ -31,6 +34,11 @@ const NUMBER: u8 = 1;
 const SHOPS: i32 = 400;
 
 const SHOP: usize = 70; // shop.dat: 35 items (64 bytes and 32 items on DS)
+const SEARCH_LINE: usize = 44; // usearch.dat: … player (0x24), price line (0x26), way to recruit (0x2B)
+/// The way to recruit of the players who wait somewhere.
+const WAITS: u8 = 0x12;
+/// The price lines from this one on are not prices.
+const NO_PRICE: u8 = 250;
 const AREA_LINE: usize = 44; // BinderData_AREA.dat: group, number, name (32 bytes)…
 
 // What a damaged cartridge can make the reading take, far above what the game has.
@@ -128,6 +136,24 @@ fn shops_of(table: &[u8], names: &[u8]) -> Vec<Shop> {
     table.chunks_exact(SHOP).take(MOST_LINES).enumerate().map(one).filter(|s| !s.items.is_empty() && s.name != "0").collect()
 }
 
+/// The level of each recruit, and the points when they are known (0: not known).
+fn asked(relations: &[u8], transfers: &[u8], search: &[u8]) -> HashMap<u16, [u16; 2]> {
+    // Both tables: how many lines, then two numbers a line.
+    let pairs = |d: &[u8]| -> Vec<[u16; 2]> {
+        let count = u16_at(d, 0).unwrap_or(0) as usize;
+        d.get(2..).unwrap_or_default().chunks_exact(4).take(count).map(|l| [u16::from_le_bytes([l[0], l[1]]), u16::from_le_bytes([l[2], l[3]])]).collect()
+    };
+    let prices = pairs(transfers);
+    let transfer = |l: &[u8]| {
+        let line = Some(l[0x26]).filter(|&n| l[0x2B] == WAITS && n < NO_PRICE)?;
+        Some((u16_at(l, 0x24)?, *prices.get(usize::from(line).checked_sub(1)?)?))
+    };
+    let mut asked: HashMap<u16, [u16; 2]> = search.chunks_exact(SEARCH_LINE).take(MOST_LINES).filter_map(transfer).collect();
+    asked.extend(pairs(relations).into_iter().map(|[player, level]| (player, [level, 0])));
+    asked.retain(|&player, a| player != 0 && (1..=99).contains(&a[0]));
+    asked
+}
+
 /// The scripts of the characters a script places.
 fn talks(script: &[u8]) -> Vec<u32> {
     let one = |r: &Record| match r.args[..] {
@@ -198,6 +224,9 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     }
     let pictures = files.pictures().map(|p| maps.keys().filter(|m| p.index.contains_key(&crc32fast::hash(picture_name(m).as_bytes()))).cloned().collect()).unwrap_or_default();
 
+    let prices = files.file(&format!("{tree}/data_iz/logic/HeadhuntData.dat")).unwrap_or_default();
+    let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
+    let asked = asked(&text("JinmyakuLV.dat"), &prices, &text("usearch.dat"));
     let mut players = Vec::new();
     for p in tables.players {
         let script = files.numbered(&scripts, PLAYERS + p.uid as u32);
@@ -214,7 +243,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             position: p.position,
             element: p.element,
             female: p.female,
-            search: None,
+            search: asked.get(&p.uid).copied(),
             techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
             spots: Vec::new(),
         };
@@ -290,6 +319,13 @@ mod tests {
         r
     }
 
+    fn search_line(player: u16, price: u8, way: u8) -> Vec<u8> {
+        let mut l = vec![0; SEARCH_LINE];
+        l[0x24..0x26].copy_from_slice(&player.to_le_bytes());
+        (l[0x26], l[0x2B]) = (price, way);
+        l
+    }
+
     /// The smallest picture: 16 colours, a line of 32 cells, a tile.
     fn pac() -> Vec<u8> {
         [u32s(&[3, 28, 32, 60, 64, 124, 32]), vec![0; 32 + 64 + 32]].concat()
@@ -339,6 +375,8 @@ mod tests {
                 (format!("{text}/logic/shop.dat"), shops),
                 (format!("{text}/logic/ShopName.dat"), b"-\r\nCorner shop\r\nPedlar\r\n0\r\n".to_vec()),
                 (format!("{text}/logic/BinderData_AREA.dat"), areas),
+                (format!("{text}/logic/usearch.dat"), search_line(7, 2, WAITS)),
+                (format!("{tree}/logic/HeadhuntData.dat"), u16s(&[2, 5, 50, 5, 60])),
             ])
             .collect();
         let files: Vec<(&str, &[u8])> = files.iter().map(|(p, d)| (p.as_str(), d.as_slice())).collect();
@@ -363,6 +401,7 @@ mod tests {
             let shop = Place { id: "mr09i01".into(), name: "Shop".into(), region: "Nara".into(), ..Place::default() };
             assert_eq!(w.places, [street, shop], "the shop has no picture");
             assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
+            assert_eq!(w.players.iter().map(|p| p.search).collect::<Vec<_>>(), [Some([5, 60]), None]);
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
             assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()) }, Counter { shop: Shop { id: 2, name: "Pedlar".into(), items: vec![1] }, place: Some("mr09b01".into()) }]);
             assert!(picture(&mut romfs, "mr09b01").unwrap().starts_with(b"\x89PNG"));
@@ -374,6 +413,18 @@ mod tests {
     #[test]
     fn parts_of_the_world() {
         assert_eq!(["mr02b01", "mr09b01", "mr16b01", "mr21b01", "mr24b01", "mr25b01", "mr26b01", "mr28b01", "mr33b01", "mr88b01"].map(area_of), [1, 3, 27, 11, 16, 14, 15, 18, 25, 0]);
+    }
+
+    #[test]
+    fn what_a_recruit_asks_for() {
+        let search = [search_line(1, 1, WAITS), search_line(2, 2, WAITS), search_line(3, 2, 2), search_line(4, 0, WAITS), search_line(5, 3, WAITS), search_line(6, 1, WAITS)].concat();
+        // Two lines counted of three; a player of the relations map (6) keeps the level of its own table.
+        let prices = u16s(&[2, 5, 50, 8, 90, 9, 99]);
+        let sorted = |m: HashMap<u16, [u16; 2]>| m.into_iter().collect::<BTreeMap<_, _>>().into_iter().collect::<Vec<_>>();
+        assert_eq!(sorted(asked(&u16s(&[4, 6, 12, 0, 4, 9, 0, 10, 100]), &prices, &search)), [(1, [5, 50]), (2, [8, 90]), (6, [12, 0])]);
+        let many = [u16s(&[300]), u16s(&[5, 60]).repeat(300)].concat();
+        assert_eq!(asked(&[], &many, &[search_line(1, NO_PRICE - 1, WAITS), search_line(2, NO_PRICE, WAITS)].concat()).keys().collect::<Vec<_>>(), [&1]);
+        assert!(asked(&[9], &[], &search[..50]).is_empty());
     }
 
     #[test]
