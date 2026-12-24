@@ -1465,7 +1465,9 @@
         "stamina": "Ausdauer"
       },
       "uses": "Einsätze",
-      "usesHint": "Einsätze: wie oft der Spieler jede Spezialtechnik eingesetzt hat, von 0 bis {{max}}. Das Spiel zählt sie, um eine Technik weiterzuentwickeln; wie viele es dafür braucht, ist noch nicht bekannt. Eine Technik, die du in einen Platz setzt, beginnt bei 0."
+      "usesHint": "Einsätze: wie oft der Spieler jede Spezialtechnik eingesetzt hat, von 0 bis {{max}}. Das Spiel zählt sie, um eine Technik weiterzuentwickeln. Eine Technik, die du in einen Platz setzt, beginnt bei 0.",
+      "stage": "Entwicklung",
+      "stageHint": "Die Stufe, wie im Spiel (V2, L3, +1…). Wählst du eine, werden die nötigen Einsätze eingetragen."
     }
   },
   "errors": {

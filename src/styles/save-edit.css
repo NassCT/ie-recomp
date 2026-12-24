@@ -177,6 +177,8 @@
 }
 .save-edit .se-slot-uses small { font-family: KT; font-size: var(--t-xs); color: var(--mute); }
 .save-edit .se-slot-uses .field.num { width: 38px; padding: 2px 4px; font-size: var(--t-sm); text-align: right; }
+.save-edit .se-tech-slots.uses { grid-template-columns: 1fr; }
+.save-edit .se-slot-stage { flex: none; align-self: center; width: 60px; height: 32px; padding: 2px 6px; font-size: var(--t-sm); }
 
 .save-edit .se-kind {
   flex: none; padding: 1px 5px; border-radius: var(--r-1); font-family: KS; font-size: var(--t-xs);

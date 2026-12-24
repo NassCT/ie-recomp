@@ -54,6 +54,8 @@ export interface SaveView {
   items: ItemCount[]; players: PlayerLevel[]; catalog: [number, string, string][];
   /** Available special techniques from `command.dat`: (id, name, kind). Omitted when empty. */
   techniques?: TechniqueEntry[];
+  /** IE3 only: how the techniques that evolve do. */
+  evolutions?: TechniqueEvolution[];
   named: boolean;
   summary?: SaveSummaryView;
   ie1Settings?: Ie1Settings;
@@ -92,10 +94,18 @@ export interface SaveEditDraft {
 }
 
 /** IE3 (3DS) technique use counters: one `u8` per technique slot (record +0x44), 0..255 (the Rust
- *  side's `IE3_EVOLUTION_MAX`). The game raises one when the technique is used; how many uses make
- *  a technique evolve is not known yet, so the editor only shows and sets the count. */
+ *  side's `IE3_EVOLUTION_MAX`). The game raises one when the technique is used, and the technique
+ *  evolves at the counts of `SaveView.evolutions`. */
 export type EvolutionUses = [number, number, number, number, number, number];
 export const IE3_EVOLUTION_MAX = 255;
+/** IE3: technique id, the mark the game shows ("L", "+" or "V"), the uses stage 2, then each next one, needs. */
+export type TechniqueEvolution = [number, string, number[]];
+/** The stages after the first of a technique, as the game writes them (V2, V3; L2 to L5; +1, +2). */
+export const evolutionStages = ([, mark, uses]: TechniqueEvolution): { label: string; uses: number }[] =>
+  uses.map((n, i) => ({ label: mark + (mark === "+" ? i + 1 : i + 2), uses: n }));
+/** The uses needed by the stage a counter has reached (0: the first stage, or a counter that is not valid). */
+export const stageUses = (stages: readonly { uses: number }[], count: string): number =>
+  inRange(count, IE3_EVOLUTION_MAX) ? stages.reduce((n, s) => (Number(count) >= s.uses ? s.uses : n), 0) : 0;
 
 /** The 6 counters of a player, normalized (missing or out-of-range values read as 0). */
 export function normalizeEvolutionUses(uses?: readonly number[]): EvolutionUses {
@@ -455,6 +465,7 @@ const mockIe3: SaveView = {
   ],
   catalog: [],
   techniques: mockTechniquesIe3,
+  evolutions: [[422, "L", [20, 40, 60, 90]], [162, "+", [9, 27]], [146, "V", [6, 21]], [182, "+", [6, 21]], [143, "+", [6, 21]], [120, "+", [15, 33]], [265, "V", [9, 27]]],
   summary: { code: "AXGP", player: "Mark", team: "Inazuma Japan", chapter: 4, finished: false, members: 18,
     playFrames: 612 * 3600, location: "Liocott Island" },
   marks: { modified: false, imported: false },

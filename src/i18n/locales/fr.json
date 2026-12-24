@@ -1465,7 +1465,9 @@
         "stamina": "Endurance"
       },
       "uses": "Utilisations",
-      "usesHint": "Utilisations : combien de fois le joueur a utilisé chaque supertechnique, de 0 à {{max}}. Le jeu les compte pour faire évoluer une supertechnique ; le nombre qu'il faut n'est pas encore connu. Une supertechnique que tu mets dans un emplacement repart de 0."
+      "usesHint": "Utilisations : combien de fois le joueur a utilisé chaque supertechnique, de 0 à {{max}}. Le jeu les compte pour faire évoluer une supertechnique. Une supertechnique que tu mets dans un emplacement repart de 0.",
+      "stage": "Évolution",
+      "stageHint": "Le niveau, comme dans le jeu (V2, L3, +1…). En choisir un met le nombre d'utilisations qu'il faut."
     }
   },
   "errors": {

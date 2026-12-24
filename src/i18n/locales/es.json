@@ -1465,7 +1465,9 @@
         "stamina": "Aguante"
       },
       "uses": "Usos",
-      "usesHint": "Usos: cuántas veces ha usado el jugador cada supertécnica, de 0 a {{max}}. El juego los cuenta para hacer evolucionar una supertécnica; aún no se sabe cuántos hacen falta. Una supertécnica que pongas en una casilla empieza en 0."
+      "usesHint": "Usos: cuántas veces ha usado el jugador cada supertécnica, de 0 a {{max}}. El juego los cuenta para hacer evolucionar una supertécnica. Una supertécnica que pongas en una casilla empieza en 0.",
+      "stage": "Evolución",
+      "stageHint": "El nivel, como en el juego (V2, L3, +1…). Al elegir uno se ponen los usos que necesita."
     }
   },
   "errors": {

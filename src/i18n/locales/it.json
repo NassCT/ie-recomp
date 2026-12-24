@@ -1465,7 +1465,9 @@
         "stamina": "Resistenza"
       },
       "uses": "Usi",
-      "usesHint": "Usi: quante volte il giocatore ha usato ogni tecnica, da 0 a {{max}}. Il gioco li conta per far evolvere una tecnica; quanti ne servono non si sa ancora. Una tecnica che metti in uno spazio riparte da 0."
+      "usesHint": "Usi: quante volte il giocatore ha usato ogni tecnica, da 0 a {{max}}. Il gioco li conta per far evolvere una tecnica. Una tecnica che metti in uno spazio riparte da 0.",
+      "stage": "Evoluzione",
+      "stageHint": "Il livello, come nel gioco (V2, L3, +1…). Sceglierne uno imposta gli usi necessari."
     }
   },
   "errors": {
