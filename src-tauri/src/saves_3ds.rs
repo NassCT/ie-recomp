@@ -183,7 +183,12 @@ pub fn undo(dir: &Path, v: &Version, renames: &Renames) {
 
 /// Makes room for a new game: the save played last goes beside. Not while the game runs.
 pub fn make_room(dir: &Path, v: &Version) -> Result<Renames, String> {
-    if !holds_game(&dir.join(v.stem), v) {
+    let folder = dir.join(v.stem);
+    if folder.symlink_metadata().is_ok() {
+        // A link to a disk that is not there now: its save is not one never made.
+        folder.metadata().map_err(|e| fail("fs.readFailed").with("path", folder.display()).detail(e))?;
+    }
+    if !holds_game(&folder, v) {
         return Ok(Vec::new()); // the game never saved there: used again, as on DS
     }
     let id = free_id(dir, v);
@@ -358,6 +363,15 @@ mod tests {
         // A damaged save is not a game never saved: it is kept.
         std::fs::write(dir.join("ie3ogre/save/ina3O_save.dat"), [1u8; 40]).unwrap();
         assert_eq!(make_room(&dir, v).unwrap().len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_game_waits_for_the_disk_of_the_linked_save() {
+        let (_t, dir, v) = setup("away");
+        std::os::unix::fs::symlink(dir.join("sd-card"), dir.join("ie3ogre")).unwrap();
+        assert!(make_room(&dir, v).is_err());
+        assert!(dir.join("ie3ogre").symlink_metadata().is_ok());
     }
 
     #[test]

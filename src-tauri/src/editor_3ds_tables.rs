@@ -201,11 +201,14 @@ impl Play {
         for m in &edits.matches {
             let mut m = m.clone();
             // The scenes of a story match call its own opponent's players: with another team the
-            // game stops at the kick-off (seen on match 8). It takes the script of the friendly matches.
+            // game stops at the kick-off (seen on match 8). The match takes the script of the friendly matches.
             if ds.games.len() / editor::MATCH > m.id as usize {
                 let game = ds.game_match(m.id);
-                if m.opponent != game.opponent && [game.script, KEEP_SCRIPT].contains(&m.script) {
-                    m.script = usual[usize::from(small(game.rule))].unwrap_or(m.script);
+                let its_own = m.opponent == game.opponent && small(m.rule) == small(game.rule);
+                if !its_own && [game.script, KEEP_SCRIPT].contains(&m.script) {
+                    m.script = usual[usize::from(small(m.rule))].unwrap_or(m.script);
+                } else if its_own && usual.contains(&Some(m.script)) {
+                    m.script = game.script; // its own opponent again: its scenes too
                 }
             }
             ds.set_match(&m)?;
@@ -261,7 +264,7 @@ impl Play {
             r
         };
         d.rules = ds.rules().into_iter().map(named).collect();
-        d.game_rules = edits.rules.iter().map(|r| named(game.rule(r.id))).collect();
+        d.game_rules = edits.rules.iter().filter(|r| (r.id as usize + 1) * editor::RULE <= rule.len()).map(|r| named(game.rule(r.id))).collect();
         d.team_numbers = team.chunks_exact(TEAM).map(|r| crate::editor_3ds::team_of(r, 0)).map(|t| (t.number, t.name)).filter(|(_, n)| !n.trim().is_empty()).collect();
         Ok(d)
     }
@@ -283,10 +286,14 @@ impl PlayEdits {
         put(&mut self.rules, sent.rules);
     }
 
-    /// Drops the records of `table` that change nothing; returns how many are left.
+    /// Drops the records of `table` that change nothing; returns how many are left. Those of a table
+    /// the cartridge does not give stay.
     pub(crate) fn keep_changed(&mut self, tables: &[Edited<'_>]) -> usize {
         // `id`: the record's number in the file.
-        let changed = |file: &str, size: usize, id: usize| tables.iter().filter(|e| e.file == file).any(|e| e.game.chunks_exact(size).nth(id) != e.now.chunks_exact(size).nth(id));
+        let changed = |file: &str, size: usize, id: usize| {
+            let mut read = tables.iter().filter(|e| e.file == file && !e.game.is_empty()).peekable();
+            read.peek().is_none() || read.any(|e| e.game.chunks_exact(size).nth(id) != e.now.chunks_exact(size).nth(id))
+        };
         self.items.retain(|i| changed("item.dat", IE3_ITEM_RECORD, i.id as usize));
         self.shops.retain(|s| changed("shop.dat", SHOP, s.id as usize));
         self.formations.retain(|f| changed("fmt.pkb", editor::FORMATION, (f.id as usize).wrapping_sub(1)));
@@ -446,6 +453,14 @@ mod tests {
         assert_eq!(after(Match { opponent: 8, ..d.matches[2].clone() }), 7);
         assert_eq!(after(Match { opponent: 8, script: KEEP_SCRIPT, ..d.matches[2].clone() }), 7, "an older editor.json");
         assert_eq!(after(Match { level: 50, ..d.matches[2].clone() }), 99, "the same opponent keeps his scenes");
+        assert_eq!(after(Match { script: 7, ..d.matches[2].clone() }), 99, "the first opponent again, his scenes again");
+        // Records of a table the cartridge does not give are kept.
+        let mut e = PlayEdits { rules: d.rules.clone(), items: d.items.clone(), ..Default::default() };
+        p.rules.clear();
+        p.items.clear();
+        assert_eq!(p.data(&e, &teams, None).unwrap().game_rules, []);
+        let tables = p.apply(&e, &teams).unwrap();
+        assert_eq!(e.keep_changed(&tables), d.rules.len() + d.items.len());
     }
 
     /// `IE3_ROM=<dump>`: the lists of a real cartridge; sent back as they are, they change nothing.
@@ -459,6 +474,7 @@ mod tests {
             let d = u.play.data(&PlayEdits::default(), &u.teams, Some(lang)).unwrap();
             assert_eq!(usual_scripts(&d.matches), [Some(0x0206_F390), Some(0x0206_F3F4)]);
             assert!(d.shops.iter().flat_map(|s| &s.items).all(|i| d.shop_items.contains(i)));
+            assert!(u.play.items.iter().all(|(_, t)| t.len() / IE3_ITEM_RECORD <= ITEM_COUNT));
             println!("{lang}: {} items, {} shops, {} formations, {} matches, {} rules, {} teams", d.items.len(), d.shops.len(), d.formations.len(), d.matches.len(), d.rules.len(), d.team_numbers.len());
             println!("{:?}\n{:?}", d.formations, d.formation_places.iter().map(|f| f.roles.iter().map(|r| r.to_string()).collect::<String>()).collect::<Vec<_>>());
             println!("{:?}\n{:?}\n{:?}\n{:?}", d.items[0], d.shops[0], d.matches.iter().take(6).collect::<Vec<_>>(), d.rules.iter().map(|r| (r.id, &r.objective)).collect::<Vec<_>>());
