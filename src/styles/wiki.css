@@ -96,11 +96,12 @@
 .wk-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s-4); }
 /* The kits in 3D. */
 .wk .wk-kits { padding: 12px 14px; display: flex; }
-.figures { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; border-radius: var(--r-1); cursor: grab; touch-action: pan-y; }
-.figures:active { cursor: grabbing; }
-.figures:focus { outline: 0; }
-.key-nav .figures:focus { box-shadow: 0 0 0 2px var(--yellow); }
-.figures canvas { flex: 1; min-height: 0; width: 100%; }
+.figures { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.figures-stage { flex: 1; min-height: 0; position: relative; border-radius: var(--r-1); cursor: grab; touch-action: pan-y; }
+.figures-stage:active { cursor: grabbing; }
+.figures-stage:focus { outline: 0; }
+.key-nav .figures-stage:focus { box-shadow: 0 0 0 2px var(--yellow); }
+.figures-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .figure-names { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); font: 400 var(--t-lg) KS; color: var(--soft); text-align: center; }
 .wk .wk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 11px 16px; font: 400 var(--t-lg) KS; color: var(--mute); }
 .wk-bar strong { font: 400 var(--t-2xl) KT; color: var(--accent-title); }

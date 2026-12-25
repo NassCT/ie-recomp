@@ -52,36 +52,48 @@ pub(crate) async fn world_map(id: String) -> Result<String, String> {
 }
 
 /// The portraits already read from a cartridge, and which one: the pages ask for them a screen at a time.
-static FACES: std::sync::Mutex<Option<(std::path::PathBuf, world::faces::Faces)>> = std::sync::Mutex::new(None);
+static FACES: std::sync::Mutex<Option<(std::path::PathBuf, std::sync::Arc<world::faces::Faces>)>> = std::sync::Mutex::new(None);
 
-/// The portraits of the cartridge played, read once.
-fn with_faces<T>(ask: impl FnOnce(&world::faces::Faces, &std::path::Path) -> Result<T, String>) -> Result<T, String> {
+/// The portraits of the cartridge played, read once, and where it is.
+fn faces() -> Result<(std::sync::Arc<world::faces::Faces>, std::path::PathBuf), String> {
     let v = game::version();
     let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
     let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
-    if kept.as_ref().is_none_or(|(of, _)| *of != cartridge) {
-        let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
-        *kept = Some((cartridge, read.ok_or_else(|| fail("world.unreadable"))?));
+    if let Some((_, faces)) = kept.as_ref().filter(|(of, _)| *of == cartridge) {
+        return Ok((faces.clone(), cartridge));
     }
-    let (of, faces) = kept.as_ref().unwrap();
-    ask(faces, of)
+    let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
+    let faces = std::sync::Arc::new(read.ok_or_else(|| fail("world.unreadable"))?);
+    *kept = Some((cartridge.clone(), faces.clone()));
+    Ok((faces, cartridge))
 }
 
 /// The portraits of these players, as `data:` addresses; a player without one is left out.
 #[tauri::command]
 pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::HashMap<u16, String>, String> {
-    blocking(move || with_faces(|faces, _| Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect()))).await
+    blocking(move || {
+        let (faces, _) = faces()?;
+        Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect())
+    })
+    .await
 }
 
-/// A player in 3D in one of the four kits of a team (world/figure.rs), for the interface's `figure.ts`.
+/// The kits of a team in 3D (world/figure.rs), worn by a field player and a goalkeeper: for each one the
+/// team has, which it is, the size of its figure and the figure, for the interface's `figure.ts`.
 #[tauri::command]
-pub(crate) async fn world_figure(uid: u16, team: u16, other: u16) -> Result<tauri::ipc::Response, String> {
+pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<tauri::ipc::Response, String> {
     blocking(move || {
         let v = game::version();
-        with_faces(|faces, cartridge| {
-            let figure = if v.is_3ds() { world::figure::ie3(&mut world_dump(v)?, faces, uid, team, other) } else { nds::NdsFile::open(cartridge).ok().and_then(|mut nds| world::figure::ds(&mut nds, faces, uid, team, other)) };
-            figure.map(|f| tauri::ipc::Response::new(f.bytes())).ok_or_else(|| fail("world.unreadable").into())
-        })
+        let (faces, cartridge) = faces()?;
+        let worn = [(player, 0), (keeper, 1), (player, 2), (keeper, 3)];
+        let figures = if v.is_3ds() { world::figure::ie3(&mut world_dump(v)?, &faces, team, &worn) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut nds| world::figure::ds(&mut nds, &faces, team, &worn)) };
+        let mut out = vec![];
+        for (kit, figure) in figures.ok_or_else(|| fail("world.unreadable"))? {
+            let bytes = figure.bytes();
+            out.extend((kit as u32).to_le_bytes().into_iter().chain((bytes.len() as u32).to_le_bytes()));
+            out.extend(bytes);
+        }
+        Ok(tauri::ipc::Response::new(out))
     })
     .await
 }

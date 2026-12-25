@@ -208,6 +208,8 @@ fn words(command: u8) -> Option<usize> {
 }
 
 const STACK: usize = 32;
+/// Far more than any player's model has: a false file stops there.
+pub const MOST_CORNERS: usize = 100_000;
 
 impl Model {
     /// `pose`: where a node stands from the one above it, instead of the model's own.
@@ -268,6 +270,9 @@ impl Model {
                 5 => {
                     let m = out.materials.get(paint)?;
                     draw(shapes.get(a(0)?)?, m.size, grow, now, &stack, &mut out.corners[paint])?;
+                    if out.corners.iter().map(Vec::len).sum::<usize>() > MOST_CORNERS {
+                        return None;
+                    }
                     2
                 }
                 6 => {

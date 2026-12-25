@@ -2,7 +2,7 @@
 //! (`CMDL`), textures (`TXOB`) and the movements of a skeleton (`CANM`), in a `CGFX`. A public format, only
 //! the parts the players' models use. Every read is checked: a file that is not what it says gives `None`.
 
-use super::nitro::{then, Corner, Material, Matrix, Model, Picture, STILL};
+use super::nitro::{then, Corner, Material, Matrix, Model, Picture, MOST_CORNERS, STILL};
 use super::{u16_at, u32_at};
 use std::collections::HashMap;
 
@@ -20,6 +20,8 @@ const BONES: u32 = 7;
 const SHARES: u32 = 8;
 /// More than any player's file has.
 const MOST: usize = 4096;
+const MOST_TEXTURES: usize = 32;
+const LONGEST_NAME: usize = 64;
 
 fn float(d: &[u8], at: usize) -> Option<f32> {
     Some(f32::from_bits(u32_at(d, at)?)).filter(|v| v.is_finite())
@@ -46,7 +48,7 @@ fn list(d: &[u8], at: usize) -> Option<Vec<usize>> {
 }
 
 fn text(d: &[u8], at: usize) -> Option<String> {
-    Some(String::from_utf8_lossy(d.get(at..)?.split(|&b| b == 0).next()?).into_owned())
+    Some(String::from_utf8_lossy(&d.get(at..)?.iter().take(LONGEST_NAME).copied().take_while(|&b| b != 0).collect::<Vec<_>>()).into_owned())
 }
 
 /// The records of a dictionary: their names and where they are.
@@ -79,9 +81,10 @@ fn matrix(d: &[u8], at: usize) -> Option<Matrix> {
 pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture>> {
     content(d, TEXTURES)?
         .into_iter()
+        .take(MOST_TEXTURES)
         .map(|(name, o)| {
             let (height, width) = (number(d, o + 0x18)?, number(d, o + 0x1C)?);
-            if u32_at(d, o + 0x34)? != RGB5A1 || width % 8 != 0 || height % 8 != 0 {
+            if u32_at(d, o + 0x34)? != RGB5A1 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
                 return None;
             }
             let from = to(d, to(d, o + 0x38)? + 12)?;
@@ -144,7 +147,7 @@ pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
         out.nodes.push(name);
         out.world.push(world);
     }
-    let shapes = list(d, o + 0xC4)?;
+    let (shapes, mut corners) = (list(d, o + 0xC4)?, 0);
     for mesh in list(d, o + 0xB4)? {
         let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
         let into = out.corners.get_mut(paint)?;
@@ -188,6 +191,10 @@ pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
                         1 => names.windows(3).enumerate().map(|(i, t)| if i % 2 == 0 { [t[0], t[1], t[2]] } else { [t[1], t[0], t[2]] }).collect(),
                         _ => return None,
                     };
+                    corners += 3 * triangles.len();
+                    if corners > MOST_CORNERS {
+                        return None;
+                    }
                     for &i in triangles.as_flattened() {
                         into.push(corner(i)?);
                     }

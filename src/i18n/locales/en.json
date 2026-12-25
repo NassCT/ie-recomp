@@ -1268,7 +1268,8 @@
     "kitKeeper": "Goalkeeper",
     "kitAway": "Away",
     "kitAwayKeeper": "Away goalkeeper",
-    "noKit": "The game has no 3D kits for this team."
+    "noKit": "The game has no 3D kits for this team.",
+    "no3d": "This PC cannot show 3D here."
   },
   "editor": {
     "title": "Editor",

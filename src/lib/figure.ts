@@ -4,9 +4,20 @@
 export interface Mesh { width: number; height: number; repeat: [boolean, boolean]; flip: [boolean, boolean]; rgba: Uint8Array; /** place, normal, place on the texture */ corners: Float32Array }
 export type Figure = Mesh[];
 
-export function readFigure(buffer: ArrayBuffer): Figure {
+/** The kits of a team (`world_kits`): which of the four each is, and who wears it. */
+export function readKits(buffer: ArrayBuffer): { kit: number; figure: Figure }[] {
+  const d = new DataView(buffer), out = [];
+  for (let at = 0; at < buffer.byteLength;) {
+    const kit = d.getUint32(at, true), size = d.getUint32(at + 4, true);
+    out.push({ kit, figure: readFigure(buffer, at + 8) });
+    at += 8 + size;
+  }
+  return out;
+}
+
+export function readFigure(buffer: ArrayBuffer, from = 0): Figure {
   const d = new DataView(buffer);
-  let at = 0;
+  let at = from;
   const next = () => { at += 4; return d.getUint32(at - 4, true); };
   return Array.from({ length: next() }, () => {
     const width = next(), height = next(), ways = next(), count = next();

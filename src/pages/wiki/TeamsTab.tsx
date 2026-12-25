@@ -5,9 +5,10 @@ import { Figures } from "../../components/Figures";
 import { Chip, ElementIcon, Face, FaceTile, Find, PitchLines, statIcons, statKeys, useSize } from "../../components/game";
 import { Icon } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
-import { worldFigure } from "../../data/source";
+import { worldKits } from "../../data/source";
 import type { WorldTeam } from "../../data/types";
-import { readFigure, type Figure } from "../../lib/figure";
+import { errorText } from "../../lib/errors";
+import { readKits } from "../../lib/figure";
 import { foldQuery } from "../../lib/virtualList";
 import { average, separate } from "../../lib/wiki";
 import { EditLink } from "./parts";
@@ -36,26 +37,29 @@ function LineUp({ team }: { team: WorldTeam }) {
   );
 }
 
+const none: ReturnType<typeof readKits> = [];
 const kitNames = ["wiki.kitHome", "wiki.kitKeeper", "wiki.kitAway", "wiki.kitAwayKeeper"];
 
 /** The kits of a team in 3D, on two of its players. */
 function Kits({ team }: { team: WorldTeam }) {
   const { t } = useTranslation();
-  const [shown, setShown] = useState<{ of: WorldTeam; figures: Figure[]; names: string[] } | null>(null);
+  const [shown, setShown] = useState<{ of: WorldTeam; kits: ReturnType<typeof readKits>; error?: string } | null>(null);
   useEffect(() => {
     let alive = true;
     const keeper = team.players.find((p) => p.position === "GK") ?? team.players[0], field = team.players.filter((p) => p.position !== "GK");
-    const player = field.find((p) => p.uid === team.captain) ?? field[field.length > 9 ? 9 : 0] ?? keeper;
-    void Promise.allSettled(kitNames.map((_, i) => worldFigure(i % 2 ? keeper.uid : player.uid, team.id, i).then(readFigure))).then((all) => {
-      if (!alive) return;
-      const made = all.flatMap((r, i) => (r.status === "fulfilled" ? [[r.value, kitNames[i]] as const] : []));
-      setShown({ of: team, figures: made.map((m) => m[0]), names: made.map((m) => m[1]) });
-    });
-    return () => { alive = false; };
-  }, [team]);
-  const none = <p className="note">{t("wiki.noKit")}</p>;
-  if (shown?.of !== team) return <div className="vp wk-kits" />;
-  return <div className="vp wk-kits">{shown.figures.length ? <Figures key={team.id} figures={shown.figures} labels={shown.names.map((n) => t(n))} title={t("wiki.kitsOf", { team: team.name })} without={none} /> : none}</div>;
+    const player = field.find((p) => p.uid === team.captain) ?? field[Math.min(9, field.length - 1)] ?? keeper;
+    // Going through the list fast reads only the team one stops at.
+    const wait = setTimeout(() => {
+      worldKits(team.id, player.uid, keeper.uid).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
+    }, 120);
+    return () => { alive = false; clearTimeout(wait); };
+  }, [team, t]);
+  const kits = shown?.of === team ? shown.kits : none, figures = useMemo(() => kits.map((k) => k.figure), [kits]);
+  return (
+    <div className="vp wk-kits">
+      {shown?.of === team && (figures.length ? <Figures key={team.id} figures={figures} labels={kits.map((k) => t(kitNames[k.kit]))} title={t("wiki.kitsOf", { team: team.name })} /> : <p className="note">{shown.error ?? t("wiki.noKit")}</p>)}
+    </div>
+  );
 }
 
 export function TeamsTab() {

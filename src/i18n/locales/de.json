@@ -1268,7 +1268,8 @@
     "kitKeeper": "Torwart",
     "kitAway": "Auswärts",
     "kitAwayKeeper": "Torwart auswärts",
-    "noKit": "Das Spiel hat keine 3D-Trikots für dieses Team."
+    "noKit": "Das Spiel hat keine 3D-Trikots für dieses Team.",
+    "no3d": "Dieser PC kann hier kein 3D anzeigen."
   },
   "editor": {
     "title": "Editor",

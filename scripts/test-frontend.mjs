@@ -3673,7 +3673,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   });
 
   test("a 3D figure is read as Rust sends it, and its size measured", async () => {
-    const { readFigure, reach } = await import("../src/lib/figure.ts");
+    const { readFigure, readKits, reach } = await import("../src/lib/figure.ts");
     const corners = [[0, 1, 2, 0, 1, 0, 0.25, 0.5], [4, 9, 2, 0, 1, 0, 1, 1], [0, 3, 5, 0, 1, 0, 0, 0]].flat();
     const d = new DataView(new ArrayBuffer(4 + 16 + 4 + corners.length * 4));
     [1, 1, 1, 0b0110, 3].forEach((n, i) => d.setUint32(4 * i, n, true));
@@ -3682,6 +3682,9 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const [mesh, ...others] = readFigure(d.buffer);
     assert.equal(others.length, 0);
     assert.deepEqual([mesh.width, mesh.height, mesh.repeat, mesh.flip, [...mesh.rgba], [...mesh.corners]], [1, 1, [false, true], [true, false], [9, 8, 7, 255], corners]);
+    const kits = new Uint8Array(8 + d.byteLength);
+    kits.set([2, 0, 0, 0, d.byteLength]); kits.set(new Uint8Array(d.buffer), 8);
+    assert.deepEqual(readKits(kits.buffer), [{ kit: 2, figure: [mesh] }]);
     assert.deepEqual(reach([mesh]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
   });
 

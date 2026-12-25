@@ -740,11 +740,10 @@ export async function worldFaces(uids: number[]): Promise<Record<number, string>
   return inTauri ? invoke<Record<number, string>>("world_faces", { uids }) : mock.worldFaces(uids);
 }
 
-/** A player in 3D (lib/figure.ts) in one of the kits of a team (its number): 0 at home, 1 its goalkeeper, 2 away, 3 its goalkeeper.
- *  Fails when the cartridge has none; the browser's example has none. */
-export async function worldFigure(uid: number, team: number, other: number): Promise<ArrayBuffer> {
-  if (!inTauri) throw new Error("no figure");
-  return invoke<ArrayBuffer>("world_figure", { uid, team, other });
+/** The kits of a team in 3D (lib/figure.ts, `readKits`), worn by a field player and a goalkeeper; the
+ *  browser's example has none. */
+export async function worldKits(team: number, player: number, keeper: number): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper }) : new ArrayBuffer(0);
 }
 
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */

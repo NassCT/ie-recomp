@@ -23,6 +23,8 @@ const MOVES: u32 = 6_000_000;
 /// The last picture of `stpl`: the player stands, turned to the side.
 const AT_REST: usize = 38;
 const SKIN: usize = 16;
+/// Far more than any player's textures: a false file stops there.
+const MOST_POINTS: usize = 1 << 20;
 
 /// The file at a place of the cartridge: its whole, or a part (start, size).
 pub type File<'a> = dyn FnMut(&str, Option<(usize, usize)>) -> Option<Vec<u8>> + 'a;
@@ -135,11 +137,15 @@ impl Files {
 
 impl Figure {
     fn new(parts: Vec<Part>) -> Option<Figure> {
-        let mut out = vec![];
+        let (mut out, mut points) = (vec![], 0);
         for (model, pictures) in parts {
             for (paint, corners) in model.materials.into_iter().zip(model.corners).filter(|(_, c)| !c.is_empty()) {
                 // The number of the shirt is a texture of its own: some kits have none.
                 let Some(picture) = pictures(&paint) else { continue };
+                points += picture.width * picture.height;
+                if points > MOST_POINTS {
+                    return None;
+                }
                 out.push(Mesh { picture, paint, corners });
             }
         }
@@ -168,30 +174,30 @@ impl Figure {
     }
 }
 
-/// From an IE1 or IE2 cartridge: the player `uid` in the kit `other` (0 to 3) of a team, standing.
-/// `None`: the team or the cartridge has no such one.
-pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, uid: u16, team: u16, other: u16) -> Option<Figure> {
-    let files = Files::read(faces, uid, team, other, &mut |path, part| {
+/// From an IE1 or IE2 cartridge: players of a team, each in one of its kits (0 to 3), standing. The kits
+/// or players the cartridge does not have are left out.
+pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, team: u16, worn: &[(u16, u16)]) -> Option<Vec<(u16, Figure)>> {
+    let mut read = |path: &str, part: Option<(usize, usize)>| {
         let path = format!("data_iz/{path}");
         let Some((start, size)) = part else { return nds.read_file(&path).ok()? };
         let (at, whole) = nds.locate(&path)?;
         (start.checked_add(size)? as u64 <= whole).then(|| nds.read_range(at + start as u64, size).ok())?
-    })?;
-    Figure::new(ds_parts(files)?)
+    };
+    Some(worn.iter().filter_map(|&(uid, kit)| Some((kit, Figure::new(ds_parts(Files::read(faces, uid, team, kit, &mut read)?)?)?))).collect())
 }
 
 /// The same from an IE3 cartridge.
-pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, uid: u16, team: u16, other: u16) -> Option<Figure> {
+pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, team: u16, worn: &[(u16, u16)]) -> Option<Vec<(u16, Figure)>> {
     let archive = B123Index::open(romfs).ok()??;
     let trees = ie3_tree_order(romfs.product_code());
-    let files = Files::read(faces, uid, team, other, &mut |path, part| {
-        let names = trees.iter().map(|tree| format!("{tree}/data_iz/{path}"));
-        let Some((start, size)) = part else { return names.into_iter().find_map(|name| read_b123_table(&archive, romfs, &name)) };
+    let mut read = |path: &str, part: Option<(usize, usize)>| {
+        let mut names = trees.iter().map(|tree| format!("{tree}/data_iz/{path}"));
+        let Some((start, size)) = part else { return names.find_map(|name| read_b123_table(&archive, romfs, &name)) };
         // A part only: the packs hold up to 46 MB.
-        let (at, whole) = names.into_iter().find_map(|name| archive.locate(&name))?;
+        let (at, whole) = names.find_map(|name| archive.locate(&name))?;
         (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?
-    })?;
-    Figure::new(ctr_parts(files)?)
+    };
+    Some(worn.iter().filter_map(|&(uid, kit)| Some((kit, Figure::new(ctr_parts(Files::read(faces, uid, team, kit, &mut read)?)?)?))).collect())
 }
 
 /// What the body of a player is made of.
@@ -224,11 +230,13 @@ mod tests {
         for t in &world.teams {
             let who = t.players[1].uid;
             for other in 0..4 {
+                let worn = [(who, other)];
                 let figure = match (&mut nds, &mut romfs) {
-                    (Some(n), _) => ds(n, &faces, who, t.id, other),
-                    (_, Some(r)) => ie3(r, &faces, who, t.id, other),
+                    (Some(n), _) => ds(n, &faces, t.id, &worn),
+                    (_, Some(r)) => ie3(r, &faces, t.id, &worn),
                     _ => None,
                 };
+                let figure = figure.and_then(|mut f| f.pop()).map(|f| f.1);
                 let Some(b) = figure.map(|f| f.bytes()) else {
                     missing.push((t.name.clone(), who, t.id, other));
                     continue;
