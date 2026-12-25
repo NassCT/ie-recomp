@@ -761,6 +761,10 @@
       "unlimited": "Sin límite",
       "cap30": "Máximo 30"
     },
+    "showFps": {
+      "name": "Mostrar los FPS",
+      "desc": "Las imágenes por segundo, en la esquina superior izquierda mientras juegas."
+    },
     "buttonPlay": {
       "name": "Jugar con los botones",
       "desc": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la DS, un partido se juega con el lápiz o el ratón.",

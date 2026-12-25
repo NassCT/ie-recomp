@@ -761,6 +761,10 @@
       "unlimited": "Unlimited",
       "cap30": "30 at most"
     },
+    "showFps": {
+      "name": "Show the FPS",
+      "desc": "The pictures per second, in the top left corner while you play."
+    },
     "buttonPlay": {
       "name": "Play with the buttons",
       "desc": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the DS, a match is played with the stylus or the mouse.",

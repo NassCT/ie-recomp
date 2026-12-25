@@ -74,6 +74,7 @@ const SETTINGS: &[Setting] = &[
     // « Pictures per second » is this cap and interpolate_3d: 30 at most is 30, Original and Smooth 60.
     // Unlimited goes with interpolate_3d.
     Setting { section: "video", key: "fps_cap", kind: Kind::Choice(&["60", "30", "unlimited"]), default: "60" },
+    Setting { section: "video", key: "show_fps", kind: BOOL, default: "false" },
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
     // (up to 8, the maximum of every game). Every game starts on it.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
