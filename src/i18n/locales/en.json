@@ -267,9 +267,9 @@
       "hint3ds": "The quick saves of the edition played (F5 / F9 in the game, or the pause menu). They are separate from the game save: deleting one never touches your progress.",
       "thisEdition": "This edition"
     },
-    "ie3FolderNote": "3DS saves are stored in {{folder}} and backed up automatically before each session.",
-    "deleteText3ds": "“{{name}}” will be set aside in the {{folder}} folder, and the game will start a new game. You can put it back from this page.",
-    "deletedHint3ds": "Each edition has one save. The ones set aside (by Delete here, or replaced by an import in the game) are kept in the {{folder}} folder. Put one back and it takes the place of the current save, which is set aside in turn: nothing is lost.",
+    "foldersNote": "Each save has its own folder in saves; the one you play is in {{folder}}. A safety copy is made before each game.",
+    "setAsideText": "“{{name}}” will be set aside in the {{folder}} folder. You can put it back from this page.",
+    "setAsideHint": "The saves set aside (with Delete here, or replaced by an import in the game) are kept in their folder, such as {{folder}}. Put one back and it returns to the list, without touching the others.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Played with the randomizer of this seed",
     "damaged": {
@@ -763,6 +763,10 @@
       "smooth": "Smooth",
       "unlimited": "Unlimited",
       "cap30": "30 at most"
+    },
+    "showFps": {
+      "name": "Show the FPS",
+      "desc": "The pictures per second, in the top left corner while you play."
     },
     "buttonPlay": {
       "name": "Play with the buttons",
@@ -1571,8 +1575,8 @@
       "closeGameToDelete": "Close the game before deleting a save",
       "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
-      "closeGameToRestore": "Close the game before putting a save back",
       "noGoodCopy": "No good copy of {{id}} was found",
+      "repairOldGame": "The repair needs the latest version of the game: update the game, then try again",
       "repairFailed": "The game could not put {{id}} back. Nothing was changed: close the game, then try again"
     },
     "backups": {
@@ -1748,6 +1752,9 @@
       "ndkDamaged": "The downloaded NDK is damaged (different SHA-1): try again",
       "ndkExtractFailed": "Could not unpack Android's NDK: {{detail}}",
       "badKey": "The Android signing key cannot be read: {{detail}}",
+      "noNetwork": "No local network found: connect this PC to the same Wi-Fi as your phone",
+      "noModule": "No Android module to send: make your game’s module first",
+      "noPort": "Cannot open the connection for the phone: {{detail}}",
       "gameNotReady": "Prepare the game on this PC first: the Android module is built from it",
       "packageFailed": "Could not write the Android module: {{detail}}",
       "alreadyRunning": "The Android module is already being built",

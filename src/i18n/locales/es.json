@@ -267,9 +267,9 @@
       "hint3ds": "Los guardados rápidos de la edición actual (F5 / F9 en el juego, o el menú de pausa). Van aparte del guardado del juego: borrar uno nunca toca tu progreso.",
       "thisEdition": "Esta edición"
     },
-    "ie3FolderNote": "Las partidas guardadas de 3DS se almacenan en {{folder}} y se copian automáticamente antes de cada sesión.",
-    "deleteText3ds": "«{{name}}» se apartará en la carpeta {{folder}} y el juego empezará una partida nueva. Puedes restaurarla desde esta página.",
-    "deletedHint3ds": "Cada edición tiene una sola partida. Las apartadas (con Borrar aquí, o sustituidas por una importación en el juego) se conservan en la carpeta {{folder}}. Si restauras una, ocupa el lugar de la partida actual, que se aparta a su vez: no se pierde nada.",
+    "foldersNote": "Cada partida guardada tiene su carpeta en saves; la que juegas está en {{folder}}. Se hace una copia de seguridad antes de cada sesión.",
+    "setAsideText": "«{{name}}» se apartará en la carpeta {{folder}}. Puedes restaurarla desde esta página.",
+    "setAsideHint": "Las partidas apartadas (con Borrar aquí, o sustituidas por una importación en el juego) se guardan en su carpeta, como {{folder}}. Restaura una y vuelve a la lista, sin tocar las demás.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Jugada con el randomizer de esta semilla",
     "damaged": {
@@ -763,6 +763,10 @@
       "smooth": "Fluido",
       "unlimited": "Sin límite",
       "cap30": "Máximo 30"
+    },
+    "showFps": {
+      "name": "Mostrar los FPS",
+      "desc": "Las imágenes por segundo, en la esquina superior izquierda mientras juegas."
     },
     "buttonPlay": {
       "name": "Jugar con los botones",
@@ -1571,8 +1575,8 @@
       "closeGameToDelete": "Cierra el juego antes de borrar una partida guardada",
       "notDeleted": "«{{id}}» no es una partida guardada de la carpeta saves/deleted",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
-      "closeGameToRestore": "Cierra el juego antes de restaurar una partida",
       "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}",
+      "repairOldGame": "La reparación necesita la última versión del juego: actualiza el juego y vuelve a intentarlo",
       "repairFailed": "El juego no ha podido reparar {{id}}. No se ha cambiado nada: cierra el juego y vuelve a intentarlo"
     },
     "backups": {
@@ -1748,6 +1752,9 @@
       "ndkDamaged": "El NDK descargado está dañado (SHA-1 distinto): vuelve a intentarlo",
       "ndkExtractFailed": "No se pudo extraer el Android NDK: {{detail}}",
       "badKey": "No se puede leer la clave de firma de Android: {{detail}}",
+      "noNetwork": "No se encontró ninguna red local: conecta este PC al mismo Wi-Fi que tu teléfono",
+      "noModule": "No hay ningún módulo de Android para enviar: crea primero el de tu juego",
+      "noPort": "No se puede abrir la conexión para el teléfono: {{detail}}",
       "gameNotReady": "Prepara primero el juego en este ordenador: el módulo Android se construye a partir de él",
       "packageFailed": "No se pudo escribir el módulo Android: {{detail}}",
       "alreadyRunning": "El módulo Android ya se está creando",

@@ -267,9 +267,9 @@
       "hint3ds": "I salvataggi rapidi dell'edizione giocata (F5 / F9 in gioco, o il menu di pausa). Sono separati dal salvataggio del gioco: eliminarne uno non tocca mai i tuoi progressi.",
       "thisEdition": "Questa edizione"
     },
-    "ie3FolderNote": "I salvataggi 3DS sono conservati in {{folder}} e copiati automaticamente prima di ogni partita.",
-    "deleteText3ds": "«{{name}}» sarà messo da parte nella cartella {{folder}} e il gioco inizierà una nuova partita. Puoi ripristinarlo da questa pagina.",
-    "deletedHint3ds": "Ogni edizione ha un solo salvataggio. Quelli messi da parte (con Elimina qui, o sostituiti da un'importazione nel gioco) restano nella cartella {{folder}}. Ripristinane uno e prende il posto del salvataggio attuale, che viene messo da parte a sua volta: non si perde nulla.",
+    "foldersNote": "Ogni salvataggio ha la sua cartella in saves; quello che giochi è in {{folder}}. Prima di ogni partita viene fatta una copia di sicurezza.",
+    "setAsideText": "«{{name}}» verrà messo da parte nella cartella {{folder}}. Puoi ripristinarlo da questa pagina.",
+    "setAsideHint": "I salvataggi messi da parte (con Elimina qui, o sostituiti da un’importazione nel gioco) restano nella loro cartella, come {{folder}}. Ripristinane uno e torna nell’elenco, senza toccare gli altri.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Giocato con il randomizer di questo seed",
     "damaged": {
@@ -763,6 +763,10 @@
       "smooth": "Fluido",
       "unlimited": "Senza limite",
       "cap30": "Massimo 30"
+    },
+    "showFps": {
+      "name": "Mostra gli FPS",
+      "desc": "Le immagini al secondo, nell'angolo in alto a sinistra mentre giochi."
     },
     "buttonPlay": {
       "name": "Giocare con i pulsanti",
@@ -1571,8 +1575,8 @@
       "closeGameToDelete": "Chiudi il gioco prima di eliminare un salvataggio",
       "notDeleted": "“{{id}}” non è un salvataggio della cartella saves/deleted",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
-      "closeGameToRestore": "Chiudi il gioco prima di ripristinare un salvataggio",
       "noGoodCopy": "Nessuna copia integra di {{id}} trovata",
+      "repairOldGame": "La riparazione richiede l’ultima versione del gioco: aggiorna il gioco e riprova",
       "repairFailed": "Il gioco non è riuscito a riparare {{id}}. Non è stato cambiato nulla: chiudi il gioco e riprova"
     },
     "backups": {
@@ -1748,6 +1752,9 @@
       "ndkDamaged": "L'NDK scaricato è danneggiato (SHA-1 diverso): riprova",
       "ndkExtractFailed": "Impossibile estrarre l'NDK Android: {{detail}}",
       "badKey": "La chiave di firma Android non è leggibile: {{detail}}",
+      "noNetwork": "Nessuna rete locale trovata: collega questo PC allo stesso Wi-Fi del telefono",
+      "noModule": "Nessun modulo Android da inviare: crea prima quello del tuo gioco",
+      "noPort": "Impossibile aprire la connessione per il telefono: {{detail}}",
       "gameNotReady": "Prepara prima il gioco su questo PC: il modulo Android si crea a partire da esso",
       "packageFailed": "Impossibile scrivere il modulo Android: {{detail}}",
       "alreadyRunning": "Il modulo Android è già in creazione",
