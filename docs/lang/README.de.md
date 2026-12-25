@@ -157,7 +157,7 @@ Die französischen, europäischen englischen und italienischen Module von *Inazu
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Musikplayer: Hauptthema, Intro und Abspann jedes Spiels">
-  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige: Breitbild, 3D-Auflösung von Original-DS bis ×8">
+  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige: Vollbild, Breitbild, 3D-Auflösung von Original-DS bis ×8">
   <br><sub>Die aus deinem Modul gelesene Spielmusik und die Anzeigeeinstellungen, auch im Pausenmenü des Spiels. (Beispiel-Spielstände des Launchers.)</sub>
 </p>
 

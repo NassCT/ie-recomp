@@ -159,7 +159,7 @@ The French, European English and Italian *Inazuma Eleven* cartridges and the Fre
 </p>
 <p align="center">
   <img src="docs/media/launcher-music.webp" width="400" alt="The music player: title theme, opening and ending credits of each game">
-  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display: widescreen, 3D resolution from DS original to ×8">
+  <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display: full screen, widescreen, 3D resolution from DS original to ×8">
   <br><sub>The game's music, read from your cartridge, and the display settings, also in the game's pause menu. (The launcher's sample saves.)</sub>
 </p>
 

@@ -161,7 +161,7 @@
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="音楽プレイヤー: 各ゲームのメインテーマ、オープニング、エンディング">
-  <img src="../media/launcher-settings.webp" width="400" alt="設定の画面: ワイド画面、DSオリジナルから ×8 までの 3D 解像度">
+  <img src="../media/launcher-settings.webp" width="400" alt="設定の画面: 全画面、ワイド画面、DSオリジナルから ×8 までの 3D 解像度">
   <br><sub>カートリッジから読み込むゲームの音楽と、画面の設定（ゲームのポーズメニューにもあります）。（ランチャーのサンプルのセーブ、英語の画面。）</sub>
 </p>
 
