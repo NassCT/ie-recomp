@@ -1,0 +1,58 @@
+// The special techniques: a ranking with its filters, who learns each one and where its manual is.
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { Chip, ElementChips, ElementIcon, FaceTile, Find, Meter, moveIcons, MoveRow } from "../../components/game";
+import { Icon } from "../../icons/Icon";
+import { VirtualList } from "../../components/VirtualList";
+import type { Element, WorldMove } from "../../data/types";
+import { foldQuery } from "../../lib/virtualList";
+import { powerOf, shopRegion } from "../../lib/wiki";
+import { Group, Line } from "./parts";
+import { useKept, useWiki } from "./context";
+
+const kinds = ["shoot", "dribble", "block", "catch", "skill"];
+type Order = "power" | "tp" | "name";
+interface Filter { query: string; kind: string; element: Element; order: Order }
+
+export function MovesTab() {
+  const { t, i18n } = useTranslation();
+  const { world, index, at, go, pick, jump, nameOf, regionOf } = useWiki();
+  const [filter, setFilter] = useKept<Filter>("moves", { query: "", kind: "", element: "", order: "power" });
+  const set = (change: Partial<Filter>) => setFilter({ ...filter, ...change });
+  const list = useMemo(() => {
+    const q = foldQuery(filter.query), names = new Intl.Collator(i18n.language);
+    const by = (a: WorldMove, b: WorldMove) => names.compare(a.name, b.name);
+    return world.techniques.filter((m) => (!filter.kind || m.kind === filter.kind) && (!filter.element || m.element === filter.element) && (!q || foldQuery(m.name).includes(q)))
+      .sort((a, b) => (filter.order === "name" ? 0 : filter.order === "tp" ? b.tp - a.tp : powerOf(b) - powerOf(a)) || by(a, b));
+  }, [world, filter, i18n.language]);
+  const move = index.moves.get(Number(at.id)) ?? list[0];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const reveal = useMemo(() => { const i = list.findIndex((m) => m === move); return i < 0 ? null : { index: i }; }, [jump]);
+  const learners = move ? [...(index.learners.get(move.id) ?? [])].filter((l) => l.player.position).sort((a, b) => a.level - b.level) : [];
+  const manuals = move ? index.manuals.get(move.id) ?? [] : [];
+  const chests = manuals.flatMap((m) => index.chests.get(m.id) ?? []), sellers = manuals.flatMap((m) => index.sellers.get(m.id) ?? []);
+  return (
+    <div className="wk-body wk-moves">
+      <div className="wk-filters">
+        <Find value={filter.query} label={t("wiki.findMove")} onChange={(query) => set({ query })} />
+        <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} icon={moveIcons[k]} onClick={() => set({ kind: filter.kind === k ? "" : k })}>{t(`editor.kinds.${k}`)}</Chip>)}</div>
+        <ElementChips value={filter.element} onChange={(element) => set({ element })} />
+        <span className="wk-count">{list.length}</span>
+        <select value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as Order })}>{(["power", "tp", "name"] as const).map((o) => <option key={o} value={o}>{t(o === "name" ? "wiki.orders.name" : `editor.${o}`)}</option>)}</select>
+      </div>
+      <div className="vp wk-list">
+        <VirtualList items={list} itemHeight={38} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${filter.query}|${filter.kind}|${filter.element}|${filter.order}`} reveal={reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
+          renderItem={(m) => <MoveRow move={m} on={m === move} onClick={() => pick({ tab: "moves", id: m.id })}><Meter to={powerOf(m)} max={150} /><strong>{powerOf(m) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow>} />
+      </div>
+      {move && <div className="vp wk-side" key={move.id}>
+        <div className={`wk-move el-${move.element || "none"}`}><span><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
+          <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}</p></div></div>
+        <Group title={t("wiki.learners")} count={learners.length}>{learners.length ? <div className="tiles">{learners.map(({ player, level }) => <FaceTile key={player.uid} player={player} corner={level < 100 ? t("wiki.lv", { level }) : null} onClick={() => go({ tab: "players", id: player.uid })} />)}</div> : <p className="wk-note">{t("wiki.noLearner")}</p>}</Group>
+        <Group title={t("editor.itemKinds.manual")}>{chests.length + sellers.length > 0 ? <div className="lns">
+          {chests.map((c, i) => <Line key={`c${i}`} icon="chest" note={regionOf(c.place)} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}
+          {sellers.map((s, i) => <Line key={`s${i}`} icon="shop" note={shopRegion(index, s) || manuals[0].price} onClick={() => go({ tab: "items", shop: s.id, id: manuals[0].id })}>{s.name || `#${s.id}`}</Line>)}
+        </div> : <p className="wk-note">{t(manuals.length ? "wiki.manualNowhere" : "wiki.noManual")}</p>}</Group>
+      </div>}
+    </div>
+  );
+}

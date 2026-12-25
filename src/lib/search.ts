@@ -8,7 +8,12 @@ export interface SearchableItem {
   label: string;
   hint?: string;
   keywords?: string;
+  /** One of thousands (the wiki's records): found by its label alone, and only a few are shown. */
+  many?: boolean;
 }
+
+/** How many of the wiki's records of one group are shown. */
+const FEW = 5;
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -17,9 +22,22 @@ export function filterItems<T extends SearchableItem>(items: T[], query: string,
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return items.filter((i) => i.id.startsWith("action:") || i.id.startsWith("page:")).slice(0, max);
   const scored = items.flatMap((item) => {
-    const label = fold(item.label), all = `${label} ${fold(item.group)} ${fold(item.hint ?? "")} ${fold(item.keywords ?? "")}`;
+    const label = fold(item.label);
+    if (item.many) {
+      const inside = ` ${label} ${fold(item.keywords ?? "")}`;
+      return words.every((w) => inside.includes(` ${w}`)) ? [{ item, score: label.startsWith(words[0]) ? 0 : 1 }] : [];
+    }
+    const all = `${label} ${fold(item.group)} ${fold(item.hint ?? "")} ${fold(item.keywords ?? "")}`;
     if (!words.every((w) => all.includes(w))) return [];
     return [{ item, score: (label.startsWith(words[0]) ? 0 : label.includes(words[0]) ? 1 : 2) }];
   });
-  return scored.sort((a, b) => a.score - b.score).map((s) => s.item).slice(0, max);
+  scored.sort((a, b) => a.score - b.score);
+  // Group by group, the one with the best answer first; a group's title is then shown once.
+  const groups = new Map<string, T[]>();
+  for (const { item } of scored) {
+    const group = groups.get(item.group);
+    if (!group) groups.set(item.group, [item]);
+    else if (!item.many || group.length < FEW) group.push(item);
+  }
+  return [...groups.values()].flat().slice(0, max);
 }

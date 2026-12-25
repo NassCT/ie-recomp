@@ -3523,7 +3523,7 @@ describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (road
 describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   const points = { money: "Prestige", friendship: "Friendship" };
   const place = (id, name, region, chests = [], exits = []) => ({ id, name, region, map: true, exits: exits.map((to) => ({ to, at: [1, 1] })), chests: chests.map(([item, count]) => ({ item, count, at: null })) });
-  const player = (uid, name, spots = []) => ({ uid, name, nickname: "", position: "MF", element: "", female: false, search: null, techniques: [], spots: spots.map(([p, at]) => ({ place: p, at })) });
+  const player = (uid, name, spots = []) => ({ uid, name, nickname: "", position: "MF", element: "", female: false, search: null, techniques: [], stats: [], spots: spots.map(([p, at]) => ({ place: p, at })) });
   const item = (id, name, kind = "food") => ({ id, name, kind, value: 0, price: 1 });
   const world = {
     game: "ie2",
@@ -3532,7 +3532,8 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     people: [{ uid: 5, name: "Coach", spots: [{ place: "a", at: [1, 2] }, { place: "a", at: [3, 4] }, { place: "c", at: null }] }],
     items: [item(1, "Bread"), item(2, "Bread"), item(3, "Boots"), item(513, "", "money")],
     shops: [{ id: 7, name: "Shop", items: [3, 3], place: "b" }, { id: 8, name: "Stall", items: [3], place: null }],
-    techniques: [[4, "Wall"]],
+    techniques: [{ id: 4, name: "Wall", kind: "block", element: "", tp: 20, power: 60, players: 1 }],
+    teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
 
   test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
@@ -3560,9 +3561,49 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([region("Shop", "b"), region("Shop - North", "b"), region("Shop", null)], ["North", "", ""]);
   });
 
-  test("the lists: players with a place first, no spare record of an item that is found", async () => {
-    const { indexWorld, listedItems, listedPlayers } = await import("../src/lib/wiki.ts");
-    assert.deepEqual(listedPlayers(world).map((p) => p.name), ["Bob", "Zed", "Abe"]);
+  test("the players' grid: its filters, its orders, and no character of the story", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const strong = { ...player(4, "Dan"), stats: [[1, 200], [1, 200], [5, 40]], search: [3, 10] };
+    const w = { ...world, players: [...world.players, strong, { ...player(6, "Coach"), position: "" }] };
+    const ix = indexWorld(w, points), all = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
+    const names = (change) => listedPlayers(w, ix, { ...all, ...change }, (s) => s.toLowerCase()).map((p) => p.name);
+    assert.deepEqual(names({}), ["Zed", "Abe", "Bob", "Dan"], "in the order of the game");
+    assert.deepEqual(names({ order: "name" }), ["Abe", "Bob", "Dan", "Zed"]);
+    assert.deepEqual(names({ order: "strength" })[0], "Dan");
+    assert.deepEqual(names({ order: "level" })[0], "Dan", "the ones who join by no level come last");
+    assert.deepEqual([names({ recruit: true }), names({ region: "North" }), names({ region: "South" }), names({ query: "be" }), names({ position: "GK" })], [["Zed", "Bob"], ["Zed", "Bob"], [], ["Abe"], []]);
+  });
+
+  test("each player knows their teams, each technique who learns it and its manuals", async () => {
+    const { indexWorld } = await import("../src/lib/wiki.ts");
+    const w = { ...world, players: [{ ...player(1, "Zed"), techniques: [[4, 12]] }, player(2, "Abe")], items: [{ ...item(20, "Wall", "manual"), value: 4 }] };
+    const ix = indexWorld(w, points);
+    assert.deepEqual(ix.teams.get(2).map((x) => x.name), ["Eleven"]);
+    assert.deepEqual(ix.learners.get(4).map((l) => [l.player.name, l.level]), [["Zed", 12]]);
+    assert.deepEqual(ix.manuals.get(4).map((i) => i.id), [20]);
+  });
+
+  test("the pins of a map and the players of a pitch never cover each other, and stay inside", async () => {
+    const { separate } = await import("../src/lib/wiki.ts");
+    const free = (list, [w, h]) => list.every(([x, y], i) => list.every(([u, v], j) => i === j || Math.abs(x - u) >= w - 1 || Math.abs(y - v) >= h - 1));
+    const pins = separate([[100, 100], [100, 100], [102, 98], [300, 300], [0, 400]], [40, 40], [400, 400]);
+    assert.ok(free(pins, [40, 40]), JSON.stringify(pins));
+    assert.deepEqual([pins[3], pins[4]], [[300, 300], [20, 380]]);
+    const line = separate([[200, 50], [210, 60], [220, 70]], [130, 46], [800, 300], "y");
+    assert.ok(free(line, [130, 46]));
+    assert.deepEqual(line.map(([x]) => x), [200, 210, 220], "a line stays in line");
+  });
+
+  test("the search finds the wiki's records by the start of a word, a few of each group", async () => {
+    const { filterItems } = await import("../src/lib/search.ts");
+    const records = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, group: "Players", label: `Mark ${i}`, many: true }));
+    const list = [...records, { id: "t", group: "Techniques", label: "Fire Mark", hint: "Shoot", many: true }, { id: "x", group: "Techniques", label: "Remarkable", many: true }, { id: "page:wiki", group: "Pages", label: "Wiki" }];
+    assert.deepEqual(filterItems(list, "mark").map((i) => i.id), ["p0", "p1", "p2", "p3", "p4", "t"]);
+    assert.deepEqual(filterItems(list, "").map((i) => i.id), ["page:wiki"], "nothing typed: the pages and the actions only");
+  });
+
+  test("no spare record of an item that is found", async () => {
+    const { indexWorld, listedItems } = await import("../src/lib/wiki.ts");
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
   });
 
@@ -3576,7 +3617,8 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const nav = sources("components/Nav.tsx");
     assert.match(nav, /\["wiki", "map"\]/);
     assert.ok(!nav.slice(nav.indexOf("export const multiPages")).includes('"wiki"'));
-    const keys = [...sources("pages/Wiki.tsx").matchAll(/"wiki\.(\w+)"/g)].map((m) => m[1]);
+    const files = ["Wiki.tsx", ...["Map", "Players", "Teams", "Moves", "Items"].map((x) => `wiki/${x}Tab.tsx`)];
+    const keys = files.flatMap((f) => [...sources(`pages/${f}`).matchAll(/"wiki\.(\w+)"/g)]).map((m) => m[1]);
     for (const l of ["en", "fr", "it", "es", "de", "ja"]) {
       const w = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${l}.json`), "utf8")).wiki;
       for (const k of keys) assert.ok(w[k] ?? w[`${k}_other`], `${l}: wiki.${k}`);

@@ -42,6 +42,8 @@ import { NoSave } from "./app/NoSave";
 import { useMods } from "./app/useMods";
 import { useSaves, versionOf } from "./app/useSaves";
 import { useSearchItems } from "./app/useSearchItems";
+import { useWikiItems } from "./app/useWikiItems";
+import type { WikiTarget } from "./pages/wiki/context";
 import { takeGameChoice } from "./lib/pad";
 import type { LauncherMode, LogFile } from "./data/source";
 import { mockReportDraft } from "./data/mock";
@@ -147,6 +149,8 @@ export default function App() {
   const langs = useMemo(languages, []);
   const [search, setSearch] = useState(false);
   // A settings page asked from outside (search): Settings opens on it.
+  // The wiki's record the search leads to.
+  const [wikiAt, setWikiAt] = useState<{ game: string; to: WikiTarget } | null>(null);
   const [settingsAt, setSettingsAt] = useState<{ section: string; n: number } | null>(null);
 
   useEffect(syncGameLanguage, []);
@@ -442,6 +446,11 @@ export default function App() {
     play: () => play(), newGame: () => setConfirmNew(true), importSave, installMod: () => mods.install(), openNews: () => setNews(true),
     setMode, pickSave: saved.pick, pickGame, addCartridge,
   });
+  // The wiki's records too, read from the cartridge once the search is open.
+  const openWiki = useCallback((to: WikiTarget) => { setWikiAt({ game: game.id, to }); setPage("wiki"); }, [game.id]);
+  useEffect(() => { if (page !== "wiki") setWikiAt(null); }, [page]);
+  const wikiItems = useWikiItems(search && mode === "solo" && !noGame && game.ready ? game.id : null, openWiki);
+  const allItems = useMemo(() => [...searchItems, ...wikiItems], [searchItems, wikiItems]);
 
   const solo = mode === "solo";
   const home = solo && page === "home";
@@ -476,7 +485,7 @@ export default function App() {
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={solo && randomizerFor(game)} ie3={isIe3(game)} onError={fail}
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
-      {page === "wiki" && <Wiki key={game.id} game={game} />}
+      {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} />}
       {page === "editor" && (ctr ? <Editor3ds game={game} onNote={setNote} /> : <Editor game={game} chosenSave={save} running={running} onNote={setNote} />)}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
@@ -490,7 +499,7 @@ export default function App() {
               : hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
-      {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
+      {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={allItems} onClose={() => setSearch(false)} /></>}
       {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={page === "achievements" ? { right: 44, top: 176 } : undefined} onPick={(id) => { saved.pick(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={importSave} />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}

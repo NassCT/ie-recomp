@@ -118,6 +118,14 @@ fn sides<'a>(teams: impl Iterator<Item = (u16, String, u16, u16, &'a [[u16; 2]])
     let one = |(id, name, captain, formation, places): (u16, String, u16, u16, &[[u16; 2]])| {
         let line = (formation as usize).checked_sub(1);
         let at = |i: usize| spots.get(line?).filter(|s| s.len() == STARTERS)?.get(i).map(|s| [s[1], s[2]]);
+        // A few teams of IE1 list their first eleven out of order (Royal Academy's goalkeeper last): the
+        // shirts, 1 to 11 in every team, are in the order of the formation. Read from the tables, not seen in a match.
+        let mut places = places.to_vec();
+        let mut shirts: Vec<u16> = places.iter().take(STARTERS).map(|p| p[1]).collect();
+        shirts.sort_unstable();
+        if shirts.iter().copied().eq(1..=STARTERS as u16) {
+            places[..STARTERS].sort_unstable_by_key(|p| p[1]);
+        }
         let players: Vec<Member> = places.iter().enumerate().filter_map(|(i, &[uid, shirt])| Some(Member { shirt, at: at(i), ..who(uid).filter(|_| uid != 0)? })).collect();
         let formation = line.and_then(|l| names.get(l).cloned()).unwrap_or_default();
         Side { id, name, captain, formation, players, matches: matches(id) }
@@ -991,6 +999,10 @@ mod tests {
         let all = named("Raimon", &places);
         assert_eq!((all[0].players.len(), all[0].captain, all[0].matches.clone()), (12, 10, vec![[4, 20]]));
         assert_eq!((all[0].players[11].uid, all[0].players[11].shirt, all[0].players[11].at), (12, 18, None), "the bench has no place");
+        // Its first eleven out of order: the shirts say who plays where.
+        let mut mixed = places.clone();
+        mixed.swap(0, 10);
+        assert_eq!(named("Raimon", &mixed), all);
         for spare in ["", "???", "OSK-B01", "ÉQUIPE TEST 615"] {
             assert!(named(spare, &places).is_empty(), "{spare}");
         }

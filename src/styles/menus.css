@@ -27,6 +27,7 @@
 .dsicon.icon3ds img { image-rendering: auto; }
 .mthumb.dsicon { width: 32px; height: 32px; margin: 0 6px; transform: skewX(var(--skew-row)); }
 .mi .tx { flex: 1; } .mi b { font-family: KT; font-weight: 400; font-size: var(--t-lg); display: block; color: var(--white); } .mi small { font-size: var(--t-sm); opacity: .85; }
+.mi > .face { width: 36px; height: 36px; margin: -2px 0 -2px -4px; border-radius: var(--r-1); }
 .mi > .ic { width: 18px; height: 18px; --i2: var(--orange); }
 .mi-row { position: relative; }
 /* The (i) sits on the row, beside the check mark. */

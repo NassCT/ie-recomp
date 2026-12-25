@@ -66,6 +66,20 @@
   --ice-1: #1c64d8;
   --ice-2: #2aa6f0;
 
+  /* ---------- colour: the four elements (a face's background, and the icon alone) ---------- */
+  --wind: #1a8fcf;
+  --wind-ink: #5cc8ff;
+  --wood: #2a9a43;
+  --wood-ink: #5fdc7c;
+  --fire: #d8452a;
+  --fire-ink: #ff8250;
+  --earth: #b97c22;
+  --earth-ink: #f2b34e;
+  --no-element: #46598c;
+  --e: var(--no-element);   /* the element of what is drawn: set by .el-* (game.css) */
+  --ei: var(--mute);
+  --c: #7fb7ff;             /* the colour of an item's icon: set by .it-* (wiki.css) */
+
   /* ---------- the side shown: its accent, and nothing else, changes ---------- */
   --solo-fill-1: #1f5fe8;
   --solo-fill-2: #2a8bff;

@@ -731,6 +731,11 @@ export async function worldMap(id: string): Promise<string> {
   return inTauri ? invoke<string>("world_map", { id }) : mock.worldMap;
 }
 
+/** The faces of these players in their team's shirt, as pictures' addresses; one without a face is left out (256 at most). */
+export async function worldFaces(uids: number[]): Promise<Record<number, string>> {
+  return inTauri ? invoke<Record<number, string>>("world_faces", { uids }) : mock.worldFaces(uids);
+}
+
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */
 export async function editor3dsData(lang: string): Promise<Editor3dsData> {
   if (inTauri) return invoke<Editor3dsData>("editor_3ds_data", { lang });
