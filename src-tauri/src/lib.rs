@@ -18,6 +18,7 @@ pub mod editor;
 pub mod randomizer;
 pub mod randomizer_3ds;
 pub mod editor_3ds;
+pub mod editor_3ds_tables;
 pub mod error;
 pub mod game;
 pub mod host_env;

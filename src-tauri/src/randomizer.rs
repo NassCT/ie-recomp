@@ -1403,8 +1403,9 @@ mod tests {
             usearch,
             headhunt: prices(&[1, 50, 100, 200, 30]),
             scout: prices(&[1, 40, 80, 120, 15]),
-            layout: editor::Layout::Ie2,
             code: *b"BEEF",
+            layout: editor::Layout::Ie2,
+            half: editor::HALF,
         }
     }
 

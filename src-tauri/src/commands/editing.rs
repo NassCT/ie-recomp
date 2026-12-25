@@ -77,10 +77,11 @@ pub(crate) fn open_3ds_dump(v: &cartridge::Version) -> Result<cartridge_3ds::Rom
 /// Saves the IE3 editor's changes in its mod (`mods/editor-<stem>/`) and enables it, or turns it
 /// off when nothing is changed any more; returns how many records it changes. `lang`: the
 /// language of the players' names sent, `text_lang` that of the techniques' and teams' names (the
-/// other languages' names are kept); `players`, `techniques`, `teams`: every record of its kind
+/// other languages' names are kept); `players`, `techniques`, `teams` and the lists after: every record of its kind
 /// the mod changes or that was changed (a list not sent keeps the mod's changes of its kind).
 #[tauri::command]
-pub(crate) async fn editor_3ds_save(lang: String, players: Vec<editor_3ds::Player>, techniques: Option<Vec<editor_3ds::Technique>>, teams: Option<Vec<editor_3ds::Team>>, text_lang: Option<String>) -> Result<usize, String> {
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn editor_3ds_save(lang: String, players: Vec<editor_3ds::Player>, techniques: Option<Vec<editor_3ds::Technique>>, teams: Option<Vec<editor_3ds::Team>>, text_lang: Option<String>, items: Option<Vec<editor::Item>>, shops: Option<Vec<editor::Shop>>, formations: Option<Vec<editor::Formation>>, matches: Option<Vec<editor::Match>>, rules: Option<Vec<editor::Rule>>) -> Result<usize, String> {
     blocking(move || {
         let v = game::version();
         let mut romfs = open_3ds_dump(v)?;
@@ -90,7 +91,8 @@ pub(crate) async fn editor_3ds_save(lang: String, players: Vec<editor_3ds::Playe
         let r = root();
         let dir = r.join("mods").join(&id);
         let text_lang = text_lang.unwrap_or_else(|| lang.clone());
-        let edits = units.edits_from_all(&editor_3ds::read_edits(&dir), &lang, &text_lang, &players, techniques.as_deref(), teams.as_deref())?;
+        let mut edits = units.edits_from_all(&editor_3ds::read_edits(&dir), &lang, &text_lang, &players, techniques.as_deref(), teams.as_deref())?;
+        edits.play.take(editor_3ds_tables::Sent { items, shops, formations, matches, rules });
         let count = editor_3ds::write_mod(&units, v.code, &dir, &edits)?;
         // the names some screens show as pictures are drawn into them too (name_pictures.rs)
         editor_3ds::write_name_pictures(&units, &b123, &mut romfs, &dir, &editor_3ds::read_edits(&dir))?;

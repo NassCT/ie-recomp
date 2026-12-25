@@ -22,8 +22,8 @@ const LOGIC: &str = "data_iz/logic/fr";
 pub(crate) const UNIT: usize = 96;
 const STAT: usize = 80;
 const COMMAND: usize = 28;
-const TEAM: usize = 320;
-const FORMATION: usize = 1568; // fmt.pkb
+pub(crate) const TEAM: usize = 320;
+pub(crate) const FORMATION: usize = 1568; // fmt.pkb
 /// fmt.pkb: the 11 places from 0x40, 136 bytes each: the role (byte 0), then 16 (x, y) points of two s32 from byte 8;
 /// the last two points are the same in every block, so only the first 14 are edited (tools/ie2_data.py).
 const FORMATION_PLACES: usize = 0x40;
@@ -31,8 +31,8 @@ const FORMATION_PLACE: usize = 136;
 pub const FORMATION_POINTS: usize = 14;
 /// A point that changes stays in -1 024 to 5 119: the field is 0 to 4 095 and the game has a few points off it.
 const POINT_RANGE: std::ops::RangeInclusive<i32> = -1024..=5119;
-const MATCH: usize = 48; // games.dat
-const RULE: usize = 72; // gamerule.dat
+pub(crate) const MATCH: usize = 48; // games.dat
+pub(crate) const RULE: usize = 72; // gamerule.dat
 /// gamerule.dat 0x00-0x03: the kinds of objectives a side can be given (tools/ie2_data.py OBJECTIVES): 1 the most
 /// goals, 6 lead by <count> goals, 7 still standing when time runs out, 8 take the ball <count> times.
 pub const OBJECTIVE_KINDS: [u8; 4] = [1, 6, 7, 8];
@@ -40,6 +40,9 @@ pub const OBJECTIVE_KINDS: [u8; 4] = [1, 6, 7, 8];
 const MIN_FIRST_HALF: u16 = 60;
 /// games.dat 0x0A: the rule is `gamerule.dat` record 4 times the byte.
 const RULE_STEP: u16 = 4;
+/// games.dat: the half the match starts in, then the opponent filter; two bytes further in IE3.
+pub(crate) const HALF: usize = 0x0C;
+const HALF_3DS: usize = 0x0E;
 /// games.dat 0x10: no "Raimon VS ..." screen before the kick-off.
 const NO_VS_SCREEN: u8 = 0x01;
 const TRACK: usize = 144; // bgm_collection.bin: the track's name (16 bytes), then its title
@@ -473,6 +476,8 @@ pub struct Tables {
     pub layout: Layout,
     /// The 4-byte game code from the cartridge header (0x0C: BEEF, YEEF, YEEP, YEEI...).
     pub code: [u8; 4],
+    /// `HALF`, or `HALF_3DS` (`of_3ds`).
+    pub(crate) half: usize,
 }
 
 /// Where line `line` (from 1) of a price table starts, when it has it.
@@ -544,6 +549,7 @@ impl Tables {
         let t = Tables {
             layout,
             code,
+            half: HALF,
             unit: get("unitbase.dat")?,
             stat: get("unitstat.dat")?,
             command: get("command.dat")?,
@@ -564,6 +570,33 @@ impl Tables {
         };
         let n = t.unit.len() / UNIT;
         (t.unit.len().is_multiple_of(UNIT) && t.stat.len() >= n * STAT && t.command.len().is_multiple_of(COMMAND) && t.uids.len() >= n * 2 && t.team.len().is_multiple_of(TEAM)).then_some(t)
+    }
+
+    /// Inazuma Eleven 3's formations, matches and rules, whose records are IE2's (editor_3ds_tables.rs),
+    /// with its teams' numbers and names. The other tables are empty.
+    pub(crate) fn of_3ds(fmt: Vec<u8>, games: Vec<u8>, gamerule: Vec<u8>, team: Vec<u8>) -> Tables {
+        Tables {
+            unit: vec![],
+            stat: vec![],
+            command: vec![],
+            strs: vec![],
+            uids: vec![],
+            team,
+            fmt,
+            games,
+            gamerule,
+            bgm: vec![],
+            item: vec![],
+            shop: vec![],
+            shopname: vec![],
+            wearset: vec![],
+            usearch: vec![],
+            headhunt: vec![],
+            scout: vec![],
+            layout: Layout::Ie2,
+            code: [0; 4],
+            half: HALF_3DS,
+        }
     }
 
     pub fn from_rom(rom: &[u8]) -> Option<Tables> {
@@ -730,9 +763,9 @@ impl Tables {
             level: r[3],
             field: u16_at(r, 4),
             rule: r[0x0A] as u16 * RULE_STEP,
-            start_half: r[0x0C],
+            start_half: r[self.half],
             vs_screen: Some(r[0x10] & NO_VS_SCREEN == 0),
-            keep_recruited: Some(r[0x0D] != 0),
+            keep_recruited: Some(r[self.half + 1] != 0),
             music: self.music_of(r),
             music_sr: if self.layout == Layout::Ie1 { r[0x13] } else { 0 },
             script: u32_at(r, 0x14),
@@ -900,7 +933,7 @@ impl Tables {
         let music: std::collections::HashSet<u16> = played.clone().map(|r| self.music_of(r)).collect();
         // IE1's second sequence: one some match has, or none.
         let second: std::collections::HashSet<u8> = played.clone().map(|r| r[0x13]).chain([0]).collect();
-        let (music_now, layout) = (self.music_of(&self.games[m.id as usize * MATCH..][..MATCH]), self.layout);
+        let (music_now, layout, half) = (self.music_of(&self.games[m.id as usize * MATCH..][..MATCH]), self.layout, self.half);
         let scripts: std::collections::HashSet<u32> = played.map(|r| u32_at(r, 0x14)).collect();
         let rule_ok = m.rule.is_multiple_of(RULE_STEP) && (m.rule as usize) < self.gamerule.len() / RULE && self.gamerule[m.rule as usize * RULE..][..RULE].iter().any(|&b| b != 0);
         let r = &mut self.games[m.id as usize * MATCH..][..MATCH];
@@ -913,7 +946,7 @@ impl Tables {
         if m.rule != r[0x0A] as u16 * RULE_STEP && !rule_ok {
             return Err(fail("editor.badValue").with("what", "rule").with("value", m.rule).into());
         }
-        if m.start_half != r[0x0C] && !(1..=2).contains(&m.start_half) {
+        if m.start_half != r[half] && !(1..=2).contains(&m.start_half) {
             return Err(fail("editor.badValue").with("what", "start_half").with("value", m.start_half).into());
         }
         if m.music != music_now && !music.contains(&m.music) {
@@ -931,10 +964,10 @@ impl Tables {
         if m.rule != r[0x0A] as u16 * RULE_STEP {
             r[0x0A] = (m.rule / RULE_STEP) as u8;
         }
-        r[0x0C] = m.start_half;
+        r[half] = m.start_half;
         r[0x10] = (r[0x10] & !NO_VS_SCREEN) | if m.vs_screen.unwrap_or(true) { 0 } else { NO_VS_SCREEN };
-        if m.keep_recruited != Some(r[0x0D] != 0) {
-            r[0x0D] = m.keep_recruited.unwrap_or(false) as u8;
+        if m.keep_recruited != Some(r[half + 1] != 0) {
+            r[half + 1] = m.keep_recruited.unwrap_or(false) as u8;
         }
         match layout {
             Layout::Ie2 => put16(r, 0x12, m.music),
@@ -1483,7 +1516,7 @@ pub(crate) mod tests {
             put16(&mut headhunt, 2 + 4 * k, level);
             put16(&mut headhunt, 4 + 4 * k, cost);
         }
-        Tables { unit, stat, command, strs, uids, team, fmt, games, gamerule, bgm, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![], layout: Layout::Ie2, code: *b"BEEF" }
+        Tables { unit, stat, command, strs, uids, team, fmt, games, gamerule, bgm, item, shop, shopname, wearset: vec![0; 12 * 10], usearch, headhunt, scout: vec![], layout: Layout::Ie2, code: *b"BEEF", half: HALF }
     }
 
     #[test]
