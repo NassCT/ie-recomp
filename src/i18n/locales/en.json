@@ -788,7 +788,8 @@
     },
     "textures": {
       "name": "Texture smoothing",
-      "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original."
+      "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original.",
+      "desc3ds": "As on the 3DS: blends the pixels of the 3D, the characters included. Off: they stay sharp."
     },
     "renderer": {
       "name": "Renderer",
@@ -1017,6 +1018,25 @@
     "wideSide3ds": {
       "name": "Side of the small screen",
       "desc": "In Hybrid, the side of the window where the small screen goes."
+    },
+    "swap": {
+      "name": "Swap the screens",
+      "desc": "The top and bottom screens trade places (F4 during the game)."
+    },
+    "filter": {
+      "name": "Screen filter",
+      "desc": "What the picture's pixels look like: Pixels shows the DS's own, DS grid adds the lines of its screen.",
+      "desc3ds": "What the picture's pixels look like: Pixels shows the 3DS's own, 3DS grid adds the lines of its screen.",
+      "choices": {
+        "nearest": "Pixels",
+        "lcd": "DS grid",
+        "lcd3ds": "3DS grid"
+      },
+      "unused": "Not used while HD textures is on."
+    },
+    "hdTextures": {
+      "name": "HD textures",
+      "desc": "Draws the pictures and textures again with smooth outlines. They are guessed: small faces change."
     }
   },
   "logs": {

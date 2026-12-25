@@ -23,7 +23,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const wide = (widescreen === "auto" ? picked : widescreen) !== "off";
   const { showLayout, showPip, effectiveLayout } = displayScreenControls(ctr, wide, on("video.second_window"));
   const layout = effectiveLayout(g["video.layout"]);
-  // DS textures are smoothed only above the DS's own size; IE3 always smooths its own.
+  // The DS smooths its textures only above its own size.
   const ds3d = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = rendererApis(userAgent, ctr);
   const apiValue = effectiveRendererApi(g["video.api"], ctr);
@@ -32,10 +32,11 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
   const rateNames = { original: native, smooth: t("settings.frameRate.smooth"), unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
+  // The redrawn pictures take the place of the screen filter on the DS games.
+  const hd = !ctr && on("video.hd_textures");
   // Something in « More picture settings » was changed: it opens on it.
   const changed = (id: string, base: string) => (g[id] ?? base) !== base;
-  const tuned = apiValue !== "auto" || (!ctr && changed("video.smooth_textures", "false"))
-    || changed("video.post_aa", "off") || changed("video.integer_scale", "false");
+  const tuned = apiValue !== "auto" || changed("video.hd_textures", "false") || changed("video.filter", "nearest") || changed("video.integer_scale", "false");
   return (
     <>
       <Group>{t("settings.scopeAll")}</Group>
@@ -47,18 +48,22 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Group>{t("settings.scopeGame", { game: family })}</Group>
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
+      <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
+      <Opt k="textures" desc={ctr ? t("settings.textures.desc3ds") : undefined} dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
+      <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
+        value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
+      <Opt k="showFps">{toggle("video.show_fps")}</Opt>
       <Opt k="secondWindow">{toggle("video.second_window")}</Opt>
       {showLayout && <Opt k="layout" desc={ctr ? t("settings.layout.desc3ds") : undefined}><Pick values={layouts}
         labels={layouts.map((l) => (ctr && l === "stacked" ? t("settings.layout.stacked3ds") : t(`settings.layout.choices.${l}`)))} value={layout} onChange={set("video.layout")} /></Opt>}
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
-      <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
-        value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
-      <Opt k="showFps">{toggle("video.show_fps")}</Opt>
+      <Opt k="swap">{toggle("video.swap_screens")}</Opt>
       <More label={t("settings.display.more")} open={tuned}>
-        {!ctr && <Opt k="textures" dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>}
+        <Opt k="hdTextures">{toggle("video.hd_textures")}</Opt>
+        <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
+          labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
         <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
-        <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
         {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
       </More>
       </>}

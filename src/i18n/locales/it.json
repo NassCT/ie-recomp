@@ -788,7 +788,8 @@
     },
     "textures": {
       "name": "Texture levigate",
-      "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale."
+      "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",
+      "desc3ds": "Come sul 3DS: sfuma i pixel del 3D, personaggi compresi. Disattivato, restano nitidi."
     },
     "renderer": {
       "name": "Renderer",
@@ -1017,6 +1018,25 @@
     "wideSide3ds": {
       "name": "Lato dello schermo piccolo",
       "desc": "In Ibrido, il lato della finestra dove va lo schermo piccolo."
+    },
+    "swap": {
+      "name": "Scambia gli schermi",
+      "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
+    },
+    "filter": {
+      "name": "Filtro dello schermo",
+      "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo.",
+      "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
+      "choices": {
+        "nearest": "Pixel",
+        "lcd": "Griglia DS",
+        "lcd3ds": "Griglia 3DS"
+      },
+      "unused": "Senza effetto finché Texture HD è attivo."
+    },
+    "hdTextures": {
+      "name": "Texture HD",
+      "desc": "Ridisegna immagini e texture con contorni lisci. Sono una stima: i visi piccoli cambiano."
     }
   },
   "logs": {

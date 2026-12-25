@@ -788,7 +788,8 @@
     },
     "textures": {
       "name": "Lissage des textures",
-      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine."
+      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine.",
+      "desc3ds": "Comme sur la 3DS : fond les pixels de la 3D, personnages compris. Désactivé, ils restent nets."
     },
     "renderer": {
       "name": "Moteur de rendu",
@@ -1017,6 +1018,25 @@
     "wideSide3ds": {
       "name": "Côté du petit écran",
       "desc": "En Hybride, le côté de la fenêtre où va le petit écran."
+    },
+    "swap": {
+      "name": "Inverser les écrans",
+      "desc": "Les écrans du haut et du bas échangent leur place (F4 pendant la partie)."
+    },
+    "filter": {
+      "name": "Filtre d’écran",
+      "desc": "L’aspect des pixels de l’image : Pixels montre ceux de la DS, Grille DS ajoute les lignes de son écran.",
+      "desc3ds": "L’aspect des pixels de l’image : Pixels montre ceux de la 3DS, Grille 3DS ajoute les lignes de son écran.",
+      "choices": {
+        "nearest": "Pixels",
+        "lcd": "Grille DS",
+        "lcd3ds": "Grille 3DS"
+      },
+      "unused": "Sans effet tant que Textures HD est activé."
+    },
+    "hdTextures": {
+      "name": "Textures HD",
+      "desc": "Redessine les images et les textures avec des contours lisses. Ils sont approximatifs : les petits visages changent."
     }
   },
   "logs": {

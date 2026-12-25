@@ -82,6 +82,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "filter", kind: Kind::Choice(&["nearest", "lcd"]), default: "nearest" },
+    Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
     Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "smaa"]), default: "off" },
     // Sound and speed ([audio] and [game]): set in the pause menu, and on a game catalog's page
@@ -145,8 +148,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
-    // IE3 always smooths its textures: its game removes the key from its file.
-    !is_3ds || (id != "video.smooth_textures" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
+    !is_3ds || id != "game.match_difficulty" || has_3ds(text, "match_difficulty")
 }
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -155,7 +157,7 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the game's font, the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the screen filter, HD textures, the game's font, the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -172,6 +174,8 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.text_font"
+                | "video.filter"
+                | "video.hd_textures"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -724,7 +728,7 @@ mod tests {
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 19 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -738,15 +742,18 @@ mod tests {
         }
         let old = "[video]\nswap_screens = true\nfilter = lcd\nhd_textures = true\ninterface = new\n[ui]\npause_menu = classic\n";
         let read = read_text(old);
-        for id in ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"] {
+        for id in ["video.interface", "ui.pause_menu"] {
             assert!(!read.contains_key(id), "{id}");
             assert!(write_text(old, &one(id, "true")).is_err(), "{id}");
         }
         let out = write_text(old, &one("game.button_play", "false")).unwrap();
         assert!(out.contains("swap_screens = true"), "left alone");
         assert_eq!(read_text(&out)["game.button_play"], "false");
-        assert!(write_text_for("", &one("video.smooth_textures", "true"), true).is_err(), "IE3 has no such choice");
-        assert!(write_text("", &one("video.smooth_textures", "true")).is_ok());
+        // The picture's choices and the swap are there for every game.
+        assert_eq!((read["video.swap_screens"].as_str(), read["video.filter"].as_str(), read["video.hd_textures"].as_str()), ("true", "lcd", "true"));
+        for is_3ds in [false, true] {
+            assert!(write_text_for("", &one("video.smooth_textures", "true"), is_3ds).is_ok());
+        }
     }
 
     #[test]
@@ -832,19 +839,16 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
-        // The keys taken out of the menus are neither written nor copied: an older file keeps its own.
-        for v in [ie1, ie2] {
-            let text = std::fs::read_to_string(ini_of(&root, v)).unwrap();
-            std::fs::write(ini_of(&root, v), ini_set(&text, "video", "filter", "redrawn")).unwrap();
-        }
-        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = nearest\nhd_textures = false\n[audio]\nvolume = 20\n").unwrap();
+        // The screen filter and the HD textures go to every game.
+        std::fs::write(ini_of(&root, ogre), "[video]\nfilter = lcd\nhd_textures = true\n[audio]\nvolume = 20\n").unwrap();
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
-            assert_eq!(get(v, "video", "filter").as_deref(), Some("redrawn"));
-            assert_eq!(get(v, "video", "hd_textures"), None);
+            assert_eq!(get(v, "video", "filter").as_deref(), Some("lcd"));
+            assert_eq!(get(v, "video", "hd_textures").as_deref(), Some("true"));
             assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
         }
-        assert!(write_for(&root, ogre, &one("video.filter", "lcd")).is_err(), "no longer a setting");
+        write_for(&root, ogre, &one("video.filter", "nearest")).unwrap();
+        assert_eq!(get(ie2, "video", "filter").as_deref(), Some("nearest"));
         // A direction changed on either side follows on the other.
         write_for(&root, ogre, &one("keyboard.CIRCLE_UP", "I")).unwrap();
         assert_eq!(get(ie2, "keyboard", "UP").as_deref(), Some("I, Up"));
@@ -993,6 +997,7 @@ mod tests {
         // An older file's choices the games no longer have: read as the games read them.
         let old = read_text("[video]\nfilter = sharp\npost_aa = FXAA\nupscaler = fsr1\n");
         assert_eq!(old["video.post_aa"], "smaa");
+        assert_eq!(old["video.filter"], "nearest", "unknown: the default");
         assert!(!old.contains_key("video.upscaler"));
         assert_eq!(got["video.layout"], "hybrid", "an old wide layout is the hybrid one");
         assert_eq!(got["video.widescreen"], "16:9", "with widescreen 16:9");

@@ -2107,10 +2107,12 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
-    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
+    for (const key of ["video.interface", "ui.pause_menu"]) {
       assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
     }
-    assert.ok(settingsSrc.includes('{!ctr && <Opt k="textures"'), "IE3 has no texture smoothing choice");
+    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.smooth_textures", "video.post_aa"]) {
+      assert.ok(settingsSrc.includes(`"${key}"`), `${key} is a choice in the three games`);
+    }
     assert.ok(settingsSrc.includes('displayScreenControls(ctr, wide, on("video.second_window"))'), "Settings.tsx must apply shared DS/3DS visibility rules");
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
