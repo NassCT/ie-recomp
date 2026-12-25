@@ -204,7 +204,7 @@
       "deleted_few": "{{count}} szybkie zapisy usunięte",
       "deleted_many": "{{count}} szybkich zapisów usuniętych",
       "deleted_other": "{{count}} szybkich zapisów usuniętych",
-      "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje około 6 MB."
+      "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje od 6 do 8 MB."
     }
   },
   "mods": {

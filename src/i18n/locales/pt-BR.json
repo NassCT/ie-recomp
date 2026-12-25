@@ -219,7 +219,7 @@
       "deleteAllText_other": "Os {{count}} saves rápidos de “{{set}}” serão apagados. Eles não podem ser recuperados.",
       "deleted_one": "Save rápido excluído",
       "deleted_other": "{{count}} saves rápidos excluídos",
-      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa cerca de 6 MB."
+      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa de 6 a 8 MB."
     },
     "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão."
   },
