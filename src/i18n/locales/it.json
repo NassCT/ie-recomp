@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "proprio ora",
+    "minutes_one": "{{count}} min fa",
+    "minutes_other": "{{count}} min fa",
     "hours_one": "{{count}} h fa",
     "hours_other": "{{count}} h fa",
     "yesterday": "ieri",

@@ -45,6 +45,8 @@
   },
   "time": {
     "now": "agora mesmo",
+    "minutes_one": "há {{count}} min",
+    "minutes_other": "há {{count}} min",
     "hours_one": "há {{count}} h",
     "hours_other": "há {{count}} h",
     "yesterday": "ontem",

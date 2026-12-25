@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "gerade eben",
+    "minutes_one": "vor {{count}} Min.",
+    "minutes_other": "vor {{count}} Min.",
     "hours_one": "vor {{count}} Std.",
     "hours_other": "vor {{count}} Std.",
     "yesterday": "gestern",

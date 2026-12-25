@@ -33,6 +33,8 @@
  "hints.versionReady": "67c73cde:7e5ca4af",
  "hints.copy": "658f3664:afccd5e7",
  "time.now": "a715ef0f:67140948",
+ "time.minutes_one": "9f0f3df5:257fae9c",
+ "time.minutes_other": "9f0f3df5:257fae9c",
  "time.hours_one": "97d883b1:56d727f8",
  "time.hours_other": "97d883b1:56d727f8",
  "time.yesterday": "63fe3327:6638dff2",

@@ -45,6 +45,8 @@
   },
   "time": {
     "now": "teraz",
+    "minutes_one": "{{count}} min temu",
+    "minutes_other": "{{count}} min temu",
     "hours_one": "{{count}} godz. temu",
     "hours_other": "{{count}} godz. temu",
     "yesterday": "wczoraj",

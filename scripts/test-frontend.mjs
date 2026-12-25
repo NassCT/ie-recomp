@@ -263,9 +263,10 @@ const notesCheck = await import("./check-version-notes.mjs");
 // ---------- 1. src/lib/format.ts ----------
 
 describe("src/lib/format.ts", () => {
-  test("ago formats just now, hours, yesterday, and older dates", () => {
+  test("ago formats just now, minutes, hours, yesterday, and older dates", () => {
     const agoIso = (hours) => new Date(Date.now() - hours * 3600_000).toISOString();
-    assert.equal(format.ago(t, agoIso(0.2), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.01), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.21), "en"), lookupEn("time.minutes", { count: 12 }));
     assert.equal(format.ago(t, agoIso(5.4), "en"), lookupEn("time.hours", { count: 5 }));
     assert.equal(format.ago(t, agoIso(30), "en"), lookupEn("time.yesterday"));
     const old = format.ago(t, "2026-03-05T12:00:00Z", "en-GB");

@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "just now",
+    "minutes_one": "{{count}} min ago",
+    "minutes_other": "{{count}} min ago",
     "hours_one": "{{count}} h ago",
     "hours_other": "{{count}} h ago",
     "yesterday": "yesterday",

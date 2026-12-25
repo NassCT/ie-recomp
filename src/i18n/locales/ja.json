@@ -42,6 +42,7 @@
   },
   "time": {
     "now": "たった今",
+    "minutes_other": "{{count}}分前",
     "hours_other": "{{count}}時間前",
     "yesterday": "昨日",
     "play": "{{h}}時間{{m}}分"
