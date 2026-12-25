@@ -34,6 +34,8 @@ pub struct Play {
     pub shops: Copies,
     /// `ShopName.dat`, read only.
     pub shop_names: Copies,
+    /// `itemsortlist.dat`, read only: the order of the items in the game's lists.
+    pub sorted: Copies,
 }
 
 /// What the mod changes of them (`editor.json`), in every language. The names are not changed.
@@ -69,6 +71,8 @@ pub struct PlayData {
     pub game_items: Vec<Item>,
     pub shops: Vec<Shop>,
     pub game_shops: Vec<Shop>,
+    /// The items a shop can sell (`goods`).
+    pub shop_items: Vec<u16>,
     /// The formations' names, the first one numbered 1.
     pub formations: Vec<String>,
     pub formation_spots: Vec<Vec<[u16; 3]>>,
@@ -125,13 +129,20 @@ fn set_item(table: &mut [u8], it: &Item) -> Result<(), String> {
     Ok(())
 }
 
-/// The items a shop sells, in the order given. `known`: the items that have a name.
-fn set_shop(table: &mut [u8], s: &Shop, known: &[Item]) -> Result<(), String> {
+/// The items a shop can sell: those with a name that are in the game's order of items. Another one
+/// (some boots a team wears, the formations) is an empty line that costs nothing (seen in the game).
+fn goods(items: &[u8], sorted: &[u8]) -> Vec<u16> {
+    let order: std::collections::HashSet<u16> = sorted.chunks_exact(2).map(|b| u16_at(b, 0)).collect();
+    items_of(items).into_iter().map(|i| i.id).filter(|id| order.is_empty() || order.contains(id)).collect()
+}
+
+/// The items a shop sells; the game lists them in its own order. What it sells already is accepted.
+fn set_shop(table: &mut [u8], s: &Shop, goods: &[u16]) -> Result<(), String> {
     let rec = table.chunks_exact_mut(SHOP).nth(s.id as usize).ok_or_else(|| bad("id", s.id))?;
     if s.items.is_empty() || s.items.len() > SHOP_ITEMS {
         return Err(bad("items", s.items.len()));
     }
-    if let Some(id) = s.items.iter().find(|&&i| !known.iter().any(|k| k.id == i)) {
+    if let Some(id) = s.items.iter().find(|&&i| i == 0 || (!goods.contains(&i) && !rec.chunks_exact(2).any(|b| u16_at(b, 0) == i))) {
         return Err(bad("item", id));
     }
     for (slot, i) in rec.chunks_exact_mut(2).zip(s.items.iter().copied().chain(std::iter::repeat(0))) {
@@ -140,14 +151,37 @@ fn set_shop(table: &mut [u8], s: &Shop, known: &[Item]) -> Result<(), String> {
     Ok(())
 }
 
+/// No script in an editor.json: the game's (editor.rs `keep_u32`).
+const KEEP_SCRIPT: u32 = u32::MAX;
+/// The rules from this one on are those of the matches of four.
+const FOUR_A_SIDE: u16 = 80;
+
+fn small(rule: u16) -> bool {
+    rule >= FOUR_A_SIDE
+}
+
+/// The script most matches have, with full teams then of four: no team's own scenes.
+fn usual_scripts(matches: &[Match]) -> [Option<u32>; 2] {
+    [false, true].map(|four| {
+        let mut count = std::collections::BTreeMap::new();
+        matches.iter().filter(|m| small(m.rule) == four).for_each(|m| *count.entry(m.script).or_insert(0) += 1);
+        count.into_iter().max_by_key(|&(_, n)| n).filter(|&(_, n)| n > 1).map(|(s, _)| s)
+    })
+}
+
 impl Play {
     pub fn read<R: Read + Seek>(b123: &B123Index, romfs: &mut RomFs3ds<R>, tree: &str) -> Play {
         let mut all = |name: &str| -> Copies {
             ie3_lang_order(None).into_iter().filter_map(|lang| read_b123_table(b123, romfs, &table_path(lang, tree, name)).map(|t| (lang.to_string(), t))).collect()
         };
-        let (rules, items, shops, shop_names) = (all("gamerule.dat"), all("item.dat"), all("shop.dat"), all("ShopName.dat"));
+        let (rules, items, shops, shop_names, sorted) = (all("gamerule.dat"), all("item.dat"), all("shop.dat"), all("ShopName.dat"), all("itemsortlist.dat"));
         let mut one = |name: &str| read_b123_table(b123, romfs, &table_path("", tree, name)).unwrap_or_default();
-        Play { fmt: one("fmt.pkb"), games: one("games.dat"), rules, items, shops, shop_names }
+        Play { fmt: one("fmt.pkb"), games: one("games.dat"), rules, items, shops, shop_names, sorted }
+    }
+
+    fn goods(&self, lang: Option<&str>) -> Vec<u16> {
+        let of = |copies| copy_lang(copies, lang).map_or(&[][..], |(_, t)| t.as_slice());
+        goods(of(&self.items), of(&self.sorted))
     }
 
     /// The tables Inazuma Eleven 2's code reads, with one language's rules and teams.
@@ -163,7 +197,19 @@ impl Play {
         let team = copy_lang(teams, None).map_or(&[][..], |(_, t)| t.as_slice());
         let rules = copy_lang(&self.rules, None).map_or(&[][..], |(_, t)| t.as_slice());
         let mut ds = self.ds(rules, team);
-        edits.matches.iter().try_for_each(|m| ds.set_match(m))?;
+        let usual = usual_scripts(&ds.matches());
+        for m in &edits.matches {
+            let mut m = m.clone();
+            // The scenes of a story match call its own opponent's players: with another team the
+            // game stops at the kick-off (seen on match 8). It takes the script of the friendly matches.
+            if ds.games.len() / editor::MATCH > m.id as usize {
+                let game = ds.game_match(m.id);
+                if m.opponent != game.opponent && [game.script, KEEP_SCRIPT].contains(&m.script) {
+                    m.script = usual[usize::from(small(game.rule))].unwrap_or(m.script);
+                }
+            }
+            ds.set_match(&m)?;
+        }
         edits.formations.iter().try_for_each(|f| ds.set_formation(f))?;
         for (file, game, now) in [("fmt.pkb", &self.fmt, ds.fmt), ("games.dat", &self.games, ds.games)] {
             out.push(Edited { file, lang: String::new(), game: game.as_slice(), now });
@@ -180,8 +226,8 @@ impl Play {
         }
         for (lang, table) in &self.shops {
             let mut now = table.clone();
-            let known = copy_lang(&self.items, Some(lang)).map(|(_, t)| items_of(t)).unwrap_or_default();
-            edits.shops.iter().try_for_each(|s| set_shop(&mut now, s, &known))?;
+            let goods = self.goods(Some(lang));
+            edits.shops.iter().try_for_each(|s| set_shop(&mut now, s, &goods))?;
             out.push(Edited { file: "shop.dat", lang: lang.clone(), game: table.as_slice(), now });
         }
         Ok(out)
@@ -197,6 +243,7 @@ impl Play {
         let (item_lang, item) = of(&self.items);
         d.items = items_of(now("item.dat", &item_lang));
         d.game_items = items_of(&item).into_iter().filter(|i| edits.items.iter().any(|e| e.id == i.id)).collect();
+        d.shop_items = self.goods(lang);
         let ((shop_lang, shop), names) = (of(&self.shops), of(&self.shop_names).1);
         d.shops = shops_of(now("shop.dat", &shop_lang), &names);
         d.game_shops = shops_of(&shop, &names).into_iter().filter(|s| edits.shops.iter().any(|e| e.id == s.id)).collect();
@@ -292,7 +339,7 @@ mod tests {
             put16(r, 0x20, number);
         }
         let two = |t: &Vec<u8>| -> Copies { vec![("en".into(), t.clone()), ("fr".into(), t.clone())] };
-        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())] }, two(&team))
+        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())], sorted: vec![] }, two(&team))
     }
 
     fn differ(a: &[u8], b: &[u8]) -> Vec<usize> {
@@ -373,6 +420,32 @@ mod tests {
             assert!(p.apply(&e, &teams).is_err(), "{e:?}");
         }
         assert!(p.apply(&shop(vec![1; SHOP_ITEMS]), &teams).is_ok());
+        // Only what the game can list, and what the shop has already.
+        let mut p = p;
+        p.sorted = vec![("en".into(), vec![0, 0, 1, 0])];
+        assert_eq!(p.data(&PlayEdits::default(), &teams, None).unwrap().shop_items, [1]);
+        put16(&mut p.shops[0].1, SHOP + 2, 0);
+        put16(&mut p.shops[1].1, SHOP + 2, 0);
+        assert!(p.apply(&shop(vec![1]), &teams).is_ok() && p.apply(&shop(vec![1, 2]), &teams).is_err());
+    }
+
+    #[test]
+    fn another_opponent_comes_without_the_scenes_of_the_first() {
+        let (mut p, teams) = play();
+        // Two friendly matches with the script 7, one of the story with its own.
+        let mut third = p.games[..editor::MATCH].to_vec();
+        p.games[0x14] = 7;
+        p.games[editor::MATCH + 0x14] = 7;
+        third[0x14] = 99;
+        p.games.extend(third);
+        let d = p.data(&PlayEdits::default(), &teams, None).unwrap();
+        let after = |m: Match| {
+            let e = PlayEdits { matches: vec![m], ..Default::default() };
+            p.data(&e, &teams, None).unwrap().matches[2].script
+        };
+        assert_eq!(after(Match { opponent: 8, ..d.matches[2].clone() }), 7);
+        assert_eq!(after(Match { opponent: 8, script: KEEP_SCRIPT, ..d.matches[2].clone() }), 7, "an older editor.json");
+        assert_eq!(after(Match { level: 50, ..d.matches[2].clone() }), 99, "the same opponent keeps his scenes");
     }
 
     /// `IE3_ROM=<dump>`: the lists of a real cartridge; sent back as they are, they change nothing.
@@ -384,12 +457,22 @@ mod tests {
         let u = crate::editor_3ds::Units::read(&b123, &mut romfs).unwrap();
         for lang in ["fr", "en", "de"] {
             let d = u.play.data(&PlayEdits::default(), &u.teams, Some(lang)).unwrap();
+            assert_eq!(usual_scripts(&d.matches), [Some(0x0206_F390), Some(0x0206_F3F4)]);
+            assert!(d.shops.iter().flat_map(|s| &s.items).all(|i| d.shop_items.contains(i)));
             println!("{lang}: {} items, {} shops, {} formations, {} matches, {} rules, {} teams", d.items.len(), d.shops.len(), d.formations.len(), d.matches.len(), d.rules.len(), d.team_numbers.len());
             println!("{:?}\n{:?}", d.formations, d.formation_places.iter().map(|f| f.roles.iter().map(|r| r.to_string()).collect::<String>()).collect::<Vec<_>>());
             println!("{:?}\n{:?}\n{:?}\n{:?}", d.items[0], d.shops[0], d.matches.iter().take(6).collect::<Vec<_>>(), d.rules.iter().map(|r| (r.id, &r.objective)).collect::<Vec<_>>());
             let mut e = PlayEdits::default();
             e.take(Sent { items: Some(d.items), shops: Some(d.shops), formations: Some(d.formation_places), matches: Some(d.matches), rules: Some(d.rules) });
             assert!(u.play.apply(&e, &u.teams).unwrap().iter().all(|t| t.game == t.now));
+        }
+        // `IE3_DATA_OUT`: the lists as JSON. `IE3_EDITS` (an editor.json) and `IE3_MOD_OUT`: its mod, to try in the game.
+        if let Ok(out) = std::env::var("IE3_DATA_OUT") {
+            std::fs::write(out, serde_json::to_vec(&u.play.data(&PlayEdits::default(), &u.teams, Some("en")).unwrap()).unwrap()).unwrap();
+        }
+        if let (Ok(edits), Ok(out)) = (std::env::var("IE3_EDITS"), std::env::var("IE3_MOD_OUT")) {
+            let edits = serde_json::from_slice(&std::fs::read(edits).unwrap()).unwrap();
+            println!("{} records changed", crate::editor_3ds::write_mod(&u, "AXGP", std::path::Path::new(&out), &edits).unwrap());
         }
     }
 }
