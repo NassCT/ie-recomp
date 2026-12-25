@@ -41,9 +41,9 @@ function PlayerGrid() {
         <div className="chips">{positions.map((p) => <Chip key={p} on={filter.position === p} title={t(`editor.positions.${p}`)} onClick={() => set({ position: filter.position === p ? "" : p })}>{t(`wiki.pos.${p}`)}</Chip>)}</div>
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         <Chip on={filter.recruit} icon="map" onClick={() => set({ recruit: !filter.recruit, region: "" })}>{t("wiki.recruitable")}</Chip>
-        {regions.length > 1 && <select value={filter.region} aria-label={t("wiki.region")} onChange={(e) => set({ region: e.target.value })}><option value="">{t("wiki.allRegions")}</option>{regions.map((r) => <option key={r}>{r}</option>)}</select>}
+        {regions.length > 1 && <select data-list value={filter.region} aria-label={t("wiki.region")} onChange={(e) => set({ region: e.target.value })}><option value="">{t("wiki.allRegions")}</option>{regions.map((r) => <option key={r}>{r}</option>)}</select>}
         <span className="wk-count">{t("editor.members", { count: list.length })}{filtered && <button type="button" className="wk-clear" title={t("wiki.showAll")} aria-label={t("wiki.showAll")} onClick={() => set({ ...everyone, order: filter.order })}>×</button>}</span>
-        <select value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as PlayerOrder })}>{orders.map((o) => <option key={o} value={o}>{t(`wiki.orders.${o}`)}</option>)}</select>
+        <select data-list value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as PlayerOrder })}>{orders.map((o) => <option key={o} value={o}>{t(`wiki.orders.${o}`)}</option>)}</select>
       </div>
       <div className="wk-grid" ref={ref}>
         <VirtualList items={rows} itemHeight={TILE[1]} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-grid-rows" reveal={reveal} fallbackHeight={700}

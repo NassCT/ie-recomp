@@ -15,7 +15,9 @@ export interface SearchableItem {
 /** How many of the wiki's records of one group are shown. */
 const FEW = 5;
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").toLowerCase();
+/** Japanese has no spaces between words: a name is found by any part of it. */
+const spaceless = /[\u3040-\u30ff\u4e00-\u9fff]/;
 
 /** The items that match every word of the query, the ones whose label starts with it first. */
 export function filterItems<T extends SearchableItem>(items: T[], query: string, max = 40): T[] {
@@ -25,7 +27,7 @@ export function filterItems<T extends SearchableItem>(items: T[], query: string,
     const label = fold(item.label);
     if (item.many) {
       const inside = ` ${label} ${fold(item.keywords ?? "")}`;
-      return words.every((w) => inside.includes(` ${w}`)) ? [{ item, score: label.startsWith(words[0]) ? 0 : 1 }] : [];
+      return words.every((w) => inside.includes(spaceless.test(w) ? w : ` ${w}`)) ? [{ item, score: label.startsWith(words[0]) ? 0 : 1 }] : [];
     }
     const all = `${label} ${fold(item.group)} ${fold(item.hint ?? "")} ${fold(item.keywords ?? "")}`;
     if (!words.every((w) => all.includes(w))) return [];

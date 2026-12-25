@@ -1,5 +1,5 @@
 // The map: every place by region, and who and what is in the one chosen.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, Face, FaceTile, Find, itemIcons } from "../../components/game";
 import { Icon, LineIcon } from "../../icons/Icon";
@@ -24,10 +24,10 @@ export function MapTab() {
   // The region of the place shown is open; the others open when asked.
   const [opened, setOpened] = useKept<string[] | null>("map.opened", null);
   const open = opened ?? (place ? [place.region] : []);
-  // A link leads here: the place's region opens, and the search box empties.
+  // A link leads here: the place's region opens, and the search box empties when it hides the place.
   useEffect(() => {
     if (!jump || !place) return;
-    if (query) setQuery("");
+    if (query && !foldQuery(`${nameOf(place.id)} ${place.region}`).includes(foldQuery(query))) setQuery("");
     if (!open.includes(place.region)) setOpened([...open, place.region]);
     setNear(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -43,8 +43,15 @@ export function MapTab() {
     return regions.length === 1 ? list : [{ region: name, count: shown.length }, ...list];
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [regions, q, opened, place, nameOf]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const reveal = useMemo(() => ({ index: Math.max(0, rows.findIndex((r) => "place" in r && r.place === place)) }), [jump]);
+  // The list goes to the place once its region is open.
+  const [reveal, setReveal] = useState<{ index: number } | null>(null);
+  const shownFor = useRef(-1);
+  useEffect(() => {
+    const row = rows.findIndex((r) => "place" in r && r.place === place);
+    if (shownFor.current === jump || row < 0) return;
+    shownFor.current = jump;
+    setReveal({ index: row });
+  }, [jump, rows, place]);
   const toggle = (name: string) => setOpened(open.includes(name) ? open.filter((r) => r !== name) : [...open, name]);
 
   const here = useMemo(() => {
@@ -52,7 +59,9 @@ export function MapTab() {
     const waiting = [...(index.waiting.get(place.id) ?? [])].filter((p) => p.position).sort((a, b) => a.name.localeCompare(b.name, i18n.language));
     return { waiting, spots: spotsOf(place.id, waiting), people: index.people.get(place.id) ?? [], shops: index.counters.get(place.id) ?? [], exits: [...new Set(place.exits.map((e) => e.to))] };
   }, [place, index, i18n.language]);
-  const looked = at.who === undefined ? undefined : index.players.get(at.who)?.position ? index.players.get(at.who) : world.people.find((p) => p.uid === at.who);
+  // The same number can be a player to recruit and a character of the story: the one who is here.
+  const both = at.who === undefined ? [] : [world.people.find((p) => p.uid === at.who), index.players.get(at.who)].flatMap((p) => p ?? []);
+  const looked = both.find((p) => p.spots.some((s) => s.place === place?.id)) ?? both[0];
   const lookedPlaces = looked ? placesOf(looked) : [];
 
   const pins = useMemo((): Pin[] => {

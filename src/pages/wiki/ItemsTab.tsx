@@ -56,7 +56,7 @@ export function ItemsTab() {
         <div className={`wk-item it-${item.kind}`}><span><Icon name={itemIcons[item.kind] ?? "chest"} /></span><div><h2>{itemName(item.id)}</h2><small>{note(item)}</small></div></div>
         {sellers.length > 0 && <div className="wk-figures"><div><b>{item.price}</b>{t("editor.price")}</div></div>}
         {move && <Group title={t("editor.teaches")}><MoveRow move={move} onClick={() => go({ tab: "moves", id: move.id })}><small>{t("editor.power")}</small><strong>{powerOf(move) || "–"}</strong></MoveRow></Group>}
-        {sellers.length > 0 && <Group title={t("wiki.soldAt")}><div className="lns">{sellers.map((s) => <Line key={s.id} icon="shop" note={shopRegion(index, s)} onClick={() => (s.place ? go({ tab: "map", id: s.place }) : pick({ tab: "items", shop: s.id, id: item.id }))}>{s.name || `#${s.id}`}</Line>)}</div></Group>}
+        {sellers.length > 0 && <Group title={t("wiki.soldAt")}><div className="lns">{sellers.map((s) => <Line key={s.id} icon="shop" note={shopRegion(index, s)} onClick={() => (s.place ? go({ tab: "map", id: s.place }) : (setQuery(""), pick({ tab: "items", shop: s.id, id: item.id })))}>{s.name || `#${s.id}`}</Line>)}</div></Group>}
         {chests.length > 0 && <Group title={t("wiki.inChests")}><div className="lns">{chests.map((c) => <Line key={c.place} icon="chest" note={[regionOf(c.place), c.count > 1 && `× ${c.count}`].filter(Boolean).join(" · ")} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}</div></Group>}
         {!sellers.length && !chests.length && <p className="wk-note">{t("wiki.itemNowhere")}</p>}
       </div>}

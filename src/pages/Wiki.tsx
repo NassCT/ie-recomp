@@ -38,15 +38,15 @@ export function Wiki({ game, open }: { game: Game; open?: WikiTarget | null }) {
     let alive = true;
     facesOf(game.id);
     forgetMaps();
+    kept.clear(); // the filters are words of the language
     loadWorld(game.id, i18n.language).then((w) => { if (alive) { setWorld(w); setError(null); } }).catch((e) => { if (alive) setError(e ?? "?"); });
     return () => { alive = false; };
-  }, [game.id, i18n.language]);
+  }, [game.id, i18n.language, kept]);
 
   const index = useMemo(() => world && indexWorld(world, { money: t("saveEdit.money"), friendship: t("saveEdit.friendship") }), [world, t]);
-  const show = useCallback((to: WikiTarget) => {
-    // A link leads to its record even when a filter of the tab would hide it.
-    kept.delete(`${to.tab}.query`);
-    if (to.tab === "moves") kept.delete("moves");
+  const show = useCallback((to: WikiTarget, back = false) => {
+    // A link leads to its record even when a filter of the tab would hide it; going back finds the filters again.
+    if (!back) kept.delete(to.tab === "moves" ? "moves" : `${to.tab}.query`);
     kept.set(`last.${to.tab}`, to);
     setAt(to);
     setJump((n) => n + 1);
@@ -59,10 +59,18 @@ export function Wiki({ game, open }: { game: Game; open?: WikiTarget | null }) {
     const to = trail[trail.length - 1] ?? (at.tab === "players" && at.id !== undefined ? { tab: "players" } : undefined);
     if (!to) return false;
     setTrail((l) => l.slice(0, -1));
-    show(to);
+    show(to, true);
     return true;
   };
   usePageKeys({ back });
+  // With the keys or a controller, the focus follows the link instead of being lost with the page left.
+  useEffect(() => {
+    if (!jump || !document.documentElement.classList.contains("key-nav")) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) document.querySelector<HTMLElement>(".wk .selected, .wk button")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump]);
 
   const context = useMemo((): WikiContext | null => world && index && {
     world, index, at, go, pick, jump, kept,
@@ -92,7 +100,7 @@ export function Wiki({ game, open }: { game: Game; open?: WikiTarget | null }) {
       <div className="tools wk-tools" role="tablist" aria-label={t("tabs.wiki")}>
         {tabs.map(([k, icon]) => <Sk key={k} role="tab" icon={icon} on={at.tab === k} onClick={() => choose(k)}>{t(k === "map" ? "wiki.map" : k === "moves" ? "wiki.moves" : `editor.${k}`)}</Sk>)}
       </div>
-      <div className="page wk"><View key={`${at.tab}:${searched}`} /></div>
+      <div className="page wk"><View key={`${at.tab}:${searched}:${i18n.language}`} /></div>
     </Context.Provider>
   );
 }

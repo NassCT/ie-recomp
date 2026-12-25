@@ -29,7 +29,7 @@ async function read() {
     if (mine !== turn) continue; // another game was opened meanwhile
     for (const uid of uids) {
       const face = faces?.[uid] ?? null;
-      known.set(uid, face);
+      if (faces) known.set(uid, face); // a failed reading is tried again the next time
       waiting.get(uid)?.forEach((tell) => tell(face));
       waiting.delete(uid);
     }

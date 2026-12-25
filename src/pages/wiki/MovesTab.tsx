@@ -1,5 +1,5 @@
 // The special techniques: a ranking with its filters, who learns each one and where its manual is.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementChips, ElementIcon, FaceTile, Find, Meter, moveIcons, MoveRow } from "../../components/game";
 import { Icon } from "../../icons/Icon";
@@ -18,7 +18,9 @@ export function MovesTab() {
   const { t, i18n } = useTranslation();
   const { world, index, at, go, pick, jump, nameOf, regionOf } = useWiki();
   const [filter, setFilter] = useKept<Filter>("moves", { query: "", kind: "", element: "", order: "power" });
-  const set = (change: Partial<Filter>) => setFilter({ ...filter, ...change });
+  // A filter changed since the last link: the list starts again from the top.
+  const [touched, setTouched] = useState(-1);
+  const set = (change: Partial<Filter>) => { setTouched(jump); setFilter({ ...filter, ...change }); };
   const list = useMemo(() => {
     const q = foldQuery(filter.query), names = new Intl.Collator(i18n.language);
     const by = (a: WorldMove, b: WorldMove) => names.compare(a.name, b.name);
@@ -38,10 +40,10 @@ export function MovesTab() {
         <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} icon={moveIcons[k]} onClick={() => set({ kind: filter.kind === k ? "" : k })}>{t(`editor.kinds.${k}`)}</Chip>)}</div>
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         <span className="wk-count">{list.length}</span>
-        <select value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as Order })}>{(["power", "tp", "name"] as const).map((o) => <option key={o} value={o}>{t(o === "name" ? "wiki.orders.name" : `editor.${o}`)}</option>)}</select>
+        <select data-list value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as Order })}>{(["power", "tp", "name"] as const).map((o) => <option key={o} value={o}>{t(o === "name" ? "wiki.orders.name" : `editor.${o}`)}</option>)}</select>
       </div>
       <div className="vp wk-list">
-        <VirtualList items={list} itemHeight={38} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${filter.query}|${filter.kind}|${filter.element}|${filter.order}`} reveal={reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
+        <VirtualList items={list} itemHeight={38} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${filter.query}|${filter.kind}|${filter.element}|${filter.order}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
           renderItem={(m) => <MoveRow move={m} on={m === move} onClick={() => pick({ tab: "moves", id: m.id })}><Meter to={powerOf(m)} max={150} /><strong>{powerOf(m) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow>} />
       </div>
       {move && <div className="vp wk-side" key={move.id}>
