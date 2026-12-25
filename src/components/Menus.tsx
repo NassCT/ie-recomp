@@ -32,7 +32,7 @@ export function SaveMenu({ saves, current, game, at, onPick, onManage, onImport 
   const others = saves.filter((s) => isOtherVersion(s, game));
   const list = [...saves.filter((s) => !isOtherVersion(s, game)), ...others];
   return (
-    <div className="menu" role="region" aria-label={t("home.changeTitle")} style={{ ...(at ?? { left: 620, bottom: 150 }), width: 400 }}>
+    <div className="menu saves" role="region" aria-label={t("home.changeTitle")} style={{ ...(at ?? { left: "min(620px, calc(100vw - 416px))", bottom: 150 }), width: 400 }}>
       <div className="vt">{t("home.changeTitle")}<span>{t("home.count", { count: saves.length })}</span></div>
       {list.map((s) => (
         <Fragment key={s.id}>
