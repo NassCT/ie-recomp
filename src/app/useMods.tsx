@@ -8,15 +8,15 @@ import { DontAsk } from "./DontAsk";
 import { exportMod, installMod, loadDeletedMods, loadMods, moveMod, pickMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
 import type { Game, Mod } from "../data/types";
 import { OtherGameMod, type OtherGame } from "../components/OtherGameMod";
-import type { AddFor } from "../lib/cartridges";
+import { codesOf, type AddFor } from "../lib/cartridges";
 import { errorCode, errorParams, errorText } from "../lib/errors";
 import { inTauri } from "../lib/backend";
 import { needsTrustPrompt, trustNative } from "../lib/nativeMods";
 
 /** In the browser, "?othermod=BEEF,BEBF" shows the window of a mod made for these (screenshots). */
-const startOther = (): OtherGame | null => {
+const startOther = (): OtherGame[] => {
   const codes = typeof location !== "undefined" && !inTauri ? new URLSearchParams(location.search).get("othermod") : null;
-  return codes === null ? null : { path: "", name: "Mod", game: codes, fits: codes, current: "YEEF" };
+  return codes === null ? [] : [{ path: "", name: "Mod", game: codes, fits: codes, current: "YEEF" }];
 };
 
 /** `shown`: the Mods page is open (the mods are read again: one may have been dropped into the
@@ -52,7 +52,10 @@ export function useMods({ shown, gameId, games, setNote, openGame, addCartridge 
   const onMoveMod = (id: string, step: 1 | -1) => moveMod(id, step).then(reloadMods).catch(fail);
   const onRestoreMod = (m: Mod) => restoreMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.restored", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
   // A mod of another game: a window says which, and can add it there.
-  const [otherGame, setOtherGame] = useState<OtherGame | null>(startOther);
+  // Several dropped at once are said one after the other.
+  const [otherGames, setOtherGames] = useState<OtherGame[]>(startOther);
+  const otherGame = otherGames[0];
+  const nextOther = () => setOtherGames((l) => l.slice(1));
   const onInstallMod = useCallback(async (given?: string) => {
     let path: string | null = null;
     try {
@@ -62,13 +65,19 @@ export function useMods({ shown, gameId, games, setNote, openGame, addCartridge 
       setMods(await loadMods());
       setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) });
     } catch (e) {
-      if (path && errorCode(e) === "mods.otherGame") setOtherGame({ path, name: "", game: "", fits: "", current: "", ...errorParams(e) });
+      if (path && errorCode(e) === "mods.otherGame") {
+        const other = { path, name: "", game: "", fits: "", current: "", ...errorParams(e) };
+        setOtherGames((l) => [...l.filter((o) => o.path !== other.path), other]);
+      }
       else setNote({ text: errorText(e, t), error: true });
     }
   }, [setNote, t]);
-  const addToGame = (g: Game, path: string) => {
-    setOtherGame(null);
-    openGame(g.id).then((there) => (there ? onInstallMod(path) : undefined)).catch(fail);
+  const addToGame = async (g: Game) => {
+    // The others waiting that fit this game go with it.
+    const here = otherGames.filter((o) => o === otherGame || codesOf(o.fits).includes(g.id));
+    setOtherGames((l) => l.filter((o) => !here.includes(o)));
+    if (!await openGame(g.id)) return;
+    for (const o of here) await onInstallMod(o.path);
   };
   const onExportMod = (m: Mod) => exportMod(m.id).then((done) => { if (done) setNote({ text: t("mods.exported", { name: m.name }) }); }).catch(fail);
   const doUninstall = (m: Mod) => {
@@ -77,7 +86,7 @@ export function useMods({ shown, gameId, games, setNote, openGame, addCartridge 
   };
 
   const open = !!(trustAsk || uninstalling || modBin || otherGame);
-  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); setOtherGame(null); };
+  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); setOtherGames([]); };
   const dialogs = (
     <>
       {modBin && <>
@@ -94,9 +103,9 @@ export function useMods({ shown, gameId, games, setNote, openGame, addCartridge 
         </Confirm>
       </>}
       {otherGame && <>
-        <div className="veil" onClick={() => setOtherGame(null)} />
-        <OtherGameMod mod={otherGame} games={games} onAdd={(g) => addToGame(g, otherGame.path)}
-          onCartridge={(what) => { setOtherGame(null); addCartridge(what); }} onClose={() => setOtherGame(null)} />
+        <div className="veil" onClick={nextOther} />
+        <OtherGameMod key={otherGame.path} mod={otherGame} games={games} onAdd={(g) => void addToGame(g)}
+          onCartridge={(what) => { setOtherGames([]); addCartridge(what); }} onClose={nextOther} />
       </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />

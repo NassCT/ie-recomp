@@ -251,7 +251,7 @@ export default function App() {
     if (!chosen) return Promise.resolve(true);
     return chosen.then((latest) => {
       versionChanged();
-      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest; });
+      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest && picker.shown() === id; });
     }).catch((e) => { fail(e); return false; });
   };
   const pickGameRef = useRef(pickGame);
