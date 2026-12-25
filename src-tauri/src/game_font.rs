@@ -16,6 +16,9 @@ const EM: i32 = 12;
 const HEAVIER: (i32, i32) = (35, 15);
 /// More than any font of the games has.
 const MAX_GLYPHS: usize = 8192;
+/// And more blocks: a broken file may name thousands, each over the same letters.
+const MAX_BLOCKS: usize = 256;
+const MAX_CELL: usize = 32;
 
 /// The European cartridges' own order of the accented letters, from code 161 (`\0`: unused).
 const EUROPE: &str = "ÙÚÛÜ¿ÍÏÐÑÒÓÔÕÖØ\0àáâãäœæçèéêëìíîïðñòóôõö„ùúûüý€ÿÀÁÂÃÄŒÆÇÈÉÊËÌÎÝ¡";
@@ -55,13 +58,16 @@ fn read(d: &[u8]) -> Option<BTreeMap<char, Glyph>> {
     let (cglp, mut cwdh, mut cmap) = (u32_at(d, finf + 16)?, u32_at(d, finf + 20)?, u32_at(d, finf + 24)?);
     let (w, h) = (*d.get(cglp)? as usize, *d.get(cglp + 1)? as usize);
     let (size, baseline, depth) = (u16_at(d, cglp + 2)?, *d.get(cglp + 4)? as i32, *d.get(cglp + 6)? as usize);
-    if !(1..=8).contains(&depth) || size != (w * h * depth).div_ceil(8) {
+    if !(1..=8).contains(&depth) || w > MAX_CELL || h > MAX_CELL || size != (w * h * depth).div_ceil(8) {
         return None;
     }
 
     // Each block names the next one, further in the file: one that does not is not followed.
     let mut widths = BTreeMap::new();
-    while cwdh != 0 {
+    for _ in 0..MAX_BLOCKS {
+        if cwdh == 0 {
+            break;
+        }
         let (first, last, next) = (u16_at(d, cwdh)?, u16_at(d, cwdh + 2)?, u32_at(d, cwdh + 4)?);
         for g in first..=last.min(first + MAX_GLYPHS) {
             let at = cwdh + 8 + 3 * (g - first);
@@ -70,23 +76,32 @@ fn read(d: &[u8]) -> Option<BTreeMap<char, Glyph>> {
         }
         cwdh = if next > cwdh { next } else { 0 };
     }
-    let mut codes: Vec<(u16, usize)> = Vec::new();
-    while cmap != 0 {
+    // Only the codes that are letters are kept.
+    let mut codes: BTreeMap<char, usize> = BTreeMap::new();
+    let mut keep = |code: usize, g: usize| {
+        if let Some(c) = letter(code as u16) {
+            codes.entry(c).or_insert(g);
+        }
+    };
+    for _ in 0..MAX_BLOCKS {
+        if cmap == 0 {
+            break;
+        }
         let (first, last, kind, next) = (u16_at(d, cmap)?, u16_at(d, cmap + 2)?, u16_at(d, cmap + 4)?, u32_at(d, cmap + 8)?);
         let data = cmap + 12;
         match kind {
             0 => {
                 let base = u16_at(d, data)?;
-                codes.extend((first..=last).map(|c| (c as u16, base + c - first)));
+                (first..=last).for_each(|c| keep(c, base + c - first));
             }
             1 => {
                 for c in first..=last {
-                    codes.push((c as u16, u16_at(d, data + 2 * (c - first))?));
+                    keep(c, u16_at(d, data + 2 * (c - first))?);
                 }
             }
             2 => {
                 for k in 0..u16_at(d, data)? {
-                    codes.push((u16_at(d, data + 2 + 4 * k)? as u16, u16_at(d, data + 4 + 4 * k)?));
+                    keep(u16_at(d, data + 2 + 4 * k)?, u16_at(d, data + 4 + 4 * k)?);
                 }
             }
             _ => return None,
@@ -95,8 +110,8 @@ fn read(d: &[u8]) -> Option<BTreeMap<char, Glyph>> {
     }
 
     let mut out = BTreeMap::new();
-    for (code, g) in codes {
-        let (Some(c), Some(&(left, advance))) = (letter(code), widths.get(&g)) else { continue };
+    for (c, g) in codes {
+        let Some(&(left, advance)) = widths.get(&g) else { continue };
         let at = cglp + 8 + g * size;
         let bits = d.get(at..at + size)?;
         let lit = |x: usize, y: usize| {
@@ -119,7 +134,7 @@ fn read(d: &[u8]) -> Option<BTreeMap<char, Glyph>> {
                 x += 1;
             }
         }
-        out.entry(c).or_insert(Glyph { advance, runs });
+        out.insert(c, Glyph { advance, runs });
     }
     (!out.is_empty()).then_some(out)
 }

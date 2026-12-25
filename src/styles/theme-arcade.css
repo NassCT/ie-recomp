@@ -85,13 +85,16 @@
 .theme-arcade .logo span { text-shadow: none; }
 
 /* ---------- the other pages ---------- */
+.theme-arcade .app:not(.grouped) .ttl { top: 72px; }
 .theme-arcade :is(.ach, .ach.unlocked, .ach.progress) { background: var(--panel-1); border: 3px solid var(--line); }
 .theme-arcade .ach.unlocked { background: var(--board); border-color: var(--board-line); }
 .theme-arcade .ach.unlocked small { color: var(--white); }
 .theme-arcade .ach::before { display: none; }
 .theme-arcade .bar.ach-bar .ach-bar-partial { clip-path: none; }
 .theme-arcade .row .ed-pos { color: var(--white); }
-.theme-arcade .app:not(.grouped) .ttl { top: 72px; }
+/* The keyboard's place: a yellow frame, the board keeps its colour. */
+.theme-arcade.key-nav .tile .tile-b:focus { background: var(--orange-2); outline: 5px solid var(--yellow); outline-offset: -5px; }
+.theme-arcade .tile.on:has(.tile-b:focus)::after { border-color: transparent; }
 /* The list of the saves opens over its button, at the bottom of the page. */
 .theme-arcade .hero-change .menu.saves { left: auto; right: 0; top: auto; bottom: calc(100% + 14px); transform: none; }
 .theme-arcade .menu.versions { bottom: auto; top: calc(100% + 4px); left: auto; right: 0; max-height: calc(100vh - 230px); }
@@ -100,6 +103,9 @@
 .theme-arcade .hero-damaged { left: calc(52% + 12px); right: 40px; bottom: 256px; }
 @media (max-height: 660px) {
   .theme-arcade .app::before { top: 46px; }
+  .theme-arcade .app:not(.grouped) .ttl { top: 54px; }
+  .theme-arcade .tile-ver { top: 7px; right: 10px; height: 24px; padding: 0 8px; max-width: 168px; }
+  .theme-arcade .tile.missing .tile-add { top: 10px; }
   .theme-arcade .tiles { top: 58px; }
   .theme-arcade .tile { height: 72px; }
   .theme-arcade .tile-tx { left: 94px; top: 6px; }
@@ -107,7 +113,8 @@
   .theme-arcade .backdrop:not(.banner) { top: 68px; bottom: 236px; }
 }
 .theme-arcade .gname-series { display: none; } /* said by the board */
-.theme-arcade .menu.saves .mfoot { background: var(--panel-1); }
+.theme-arcade .menu.saves { width: 500px !important; }
+.theme-arcade .menu.saves .mfoot { background: var(--panel-1); white-space: nowrap; }
 /* The game's letters are wider: less around them in the title bar of a small window. */
 @media (max-width: 1300px) { .theme-arcade .mode-multi .nav .sk, .theme-arcade .mode-multi .nav .sk.on { padding: 0 6px; font-size: var(--t-sm); } }
 @media (max-width: 1160px) { .theme-arcade .tbar:not(.has-modes) .nav .sk { padding: 0 9px; font-size: var(--t-lg); } .theme-arcade .tbar { gap: var(--s-2); } .theme-arcade .brand { margin-right: 6px; } }
