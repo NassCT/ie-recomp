@@ -693,6 +693,10 @@
       "desc": "Una pantalla grande con la otra pequeña encima y el 3D ampliado a tu pantalla (experimental: los menús siguen en 4:3). Auto sigue la forma de tu pantalla.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Segunda ventana",
+      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
+    },
     "wideSide": {
       "name": "Lado de las pantallas pequeñas",
       "desc": "En Híbrido, el lado de la ventana donde se colocan las dos pantallas pequeñas.",

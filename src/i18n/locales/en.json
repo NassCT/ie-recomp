@@ -693,6 +693,10 @@
       "desc": "One screen large with the other small over it, and the 3D widened to your screen (experimental: menus stay 4:3). Auto follows your screen’s shape.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Second window",
+      "desc": "Opens the bottom screen in a separate window you can move to another monitor; closing it goes back to one window."
+    },
     "wideSide": {
       "name": "Side of the small screens",
       "desc": "In Hybrid, the side of the window where the two small screens go.",

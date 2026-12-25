@@ -2030,35 +2030,43 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     }
   });
 
-  test("displayScreenControls and Settings.tsx follow the pause menus: widescreen overrides the layout", () => {
-    // DS: layout shown only when widescreen is off; PiP never shown.
-    const dsPlain = scale.displayScreenControls(false, false);
+  test("displayScreenControls and Settings.tsx follow the pause menus: second window and widescreen override the layout", () => {
+    // DS: layout shown only when widescreen and the second window are off; PiP never shown.
+    const dsPlain = scale.displayScreenControls(false, false, false);
     assert.equal(dsPlain.showLayout, true);
     assert.equal(dsPlain.showPip("single"), false);
     assert.equal(dsPlain.effectiveLayout("stacked"), "stacked");
 
-    const dsWide = scale.displayScreenControls(false, true);
+    const dsWide = scale.displayScreenControls(false, true, false);
     assert.equal(dsWide.showLayout, false);
     assert.equal(dsWide.showPip("single"), false);
     assert.equal(dsWide.effectiveLayout("stacked"), "");
 
     // 3DS: the same, and the small screen's switch in the Single screen layout only (its pause menu).
-    const ctrWide = scale.displayScreenControls(true, true);
+    const ctrWide = scale.displayScreenControls(true, true, false);
     assert.equal(ctrWide.showLayout, false);
     assert.equal(ctrWide.showPip("single"), false);
     assert.equal(ctrWide.effectiveLayout("side-by-side"), "");
-    const ctrPlain = scale.displayScreenControls(true, false);
+    const ctrPlain = scale.displayScreenControls(true, false, false);
     assert.equal(ctrPlain.showLayout, true);
     assert.equal(ctrPlain.showPip("single"), true);
     assert.equal(ctrPlain.showPip("hybrid"), false);
     assert.equal(ctrPlain.effectiveLayout("side-by-side"), "side-by-side");
 
+    for (const ctr of [false, true]) {
+      const second = scale.displayScreenControls(ctr, false, true);
+      assert.equal(second.showLayout, false);
+      assert.equal(second.showPip("single"), false);
+      assert.equal(second.effectiveLayout("hybrid"), "");
+    }
+
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
-    for (const key of ["video.second_window", "video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
+    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
+    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
       assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
     }
     assert.ok(settingsSrc.includes('{!ctr && <Opt k="textures"'), "IE3 has no texture smoothing choice");
-    assert.ok(settingsSrc.includes("displayScreenControls(ctr, wide)"), "Settings.tsx must apply shared DS/3DS visibility rules");
+    assert.ok(settingsSrc.includes('displayScreenControls(ctr, wide, on("video.second_window"))'), "Settings.tsx must apply shared DS/3DS visibility rules");
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
     assert.ok(settingsSrc.includes('t("settings.renderer.desc3ds")'), "Settings.tsx must show the 3DS renderer hint without Direct3D 12");

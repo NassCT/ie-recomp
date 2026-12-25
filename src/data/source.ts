@@ -569,10 +569,10 @@ export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
-  "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto",
+  "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.resolution_3d": "2", "video.interpolate_3d": "false",
   "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
-  "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "90",
+  "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
   // Accessibility, photo mode, speedrun timer, match statistics and difficulty (game_settings.rs).

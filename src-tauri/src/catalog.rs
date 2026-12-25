@@ -99,6 +99,7 @@ pub const SETTINGS_FILE: &str = "catalog-settings.ini";
 pub const SETTINGS_KEYS: &[&str] = &[
     "video.fullscreen",
     "video.widescreen",
+    "video.second_window",
     "video.resolution_3d",
     "video.fps_cap",
     "video.interpolate_3d",

@@ -115,6 +115,7 @@ python3 -c "import json, jsonschema, urllib.request; s = json.load(urllib.reques
 |---|---|---|---|
 | Screens | Display mode | `video/fullscreen` | **Fullscreen**, Window |
 | Screens | Widescreen | `video/widescreen` | **Auto**, 16:9, 16:10, 21:9, Off |
+| Screens | Second window | `video/second_window` | **Off**, On |
 | Picture | 3D resolution | `video/resolution_3d` | Auto, DS original, **512 × 384 (×2)**, 768 × 576 (×3), 1024 × 768 (×4), 1536 × 1152 (×6), 2048 × 1536 (×8) |
 | Picture | Pictures per second | `video/interpolate_3d`, `video/fps_cap` | **DS original**, Smooth, 30 at most |
 | Picture | Texture smoothing | `video/smooth_textures` | **Off**, On |

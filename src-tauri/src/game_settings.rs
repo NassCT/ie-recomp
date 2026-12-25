@@ -67,6 +67,7 @@ const SETTINGS: &[Setting] = &[
     // One setting widens the window's layout and the 3D at once; layout is used when it is off.
     // Auto picks 16:9, 16:10, 21:9 or off from the screen's shape (the game's rule).
     Setting { section: "video", key: "widescreen", kind: Kind::Choice(&["auto", "16:9", "16:10", "21:9", "off"]), default: "auto" },
+    Setting { section: "video", key: "second_window", kind: BOOL, default: "false" },
     Setting { section: "video", key: "window_scale", kind: Kind::Range(1, 4), default: "2" },
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
@@ -94,7 +95,7 @@ const SETTINGS: &[Setting] = &[
     // Inazuma Eleven 3 (3DS engine, ie_config.cpp): console language, HUD/camera/PiP, mono/latency.
     Setting { section: "game", key: "language", kind: Kind::Choice(&["auto", "en", "fr", "de", "it", "es"]), default: "auto" },
     Setting { section: "video", key: "hud_size", kind: Kind::Range(50, 120), default: "80" },
-    Setting { section: "video", key: "camera_zoom", kind: Kind::Range(60, 120), default: "90" },
+    Setting { section: "video", key: "camera_zoom", kind: Kind::Range(60, 120), default: "100" },
     Setting { section: "video", key: "pip", kind: BOOL, default: "true" },
     Setting { section: "audio", key: "mono", kind: BOOL, default: "false" },
     Setting { section: "audio", key: "latency", kind: Kind::Range(0, 2), default: "1" },
@@ -709,11 +710,11 @@ mod tests {
         assert_eq!(got["video.fps_cap"], "60");
         assert_eq!(got["game.button_play"], "true");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 14 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 15 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 14 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 15 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -725,14 +726,14 @@ mod tests {
             assert!(write_text_for("", &one("video.resolution_3d", "8"), is_3ds).is_ok());
             assert!(write_text_for("", &one("video.resolution_3d", "10"), is_3ds).is_err());
         }
-        let old = "[video]\nsecond_window = true\nswap_screens = true\nfilter = lcd\nhd_textures = true\ninterface = new\n[ui]\npause_menu = classic\n";
+        let old = "[video]\nswap_screens = true\nfilter = lcd\nhd_textures = true\ninterface = new\n[ui]\npause_menu = classic\n";
         let read = read_text(old);
-        for id in ["video.second_window", "video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"] {
+        for id in ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"] {
             assert!(!read.contains_key(id), "{id}");
             assert!(write_text(old, &one(id, "true")).is_err(), "{id}");
         }
         let out = write_text(old, &one("game.button_play", "false")).unwrap();
-        assert!(out.contains("second_window = true"), "left alone");
+        assert!(out.contains("swap_screens = true"), "left alone");
         assert_eq!(read_text(&out)["game.button_play"], "false");
         assert!(write_text_for("", &one("video.smooth_textures", "true"), true).is_err(), "IE3 has no such choice");
         assert!(write_text("", &one("video.smooth_textures", "true")).is_ok());
@@ -1071,7 +1072,7 @@ mod tests {
         assert_eq!(got["game.language"], "auto");
         assert_eq!(got["game.fast_forward_speed"], "4");
         assert_eq!(got["video.hud_size"], "80");
-        assert_eq!(got["video.camera_zoom"], "90");
+        assert_eq!(got["video.camera_zoom"], "100");
         assert_eq!(got["video.pip"], "true");
         assert_eq!(got["video.api"], "auto");
         assert_eq!(got["audio.mono"], "false");

@@ -693,6 +693,10 @@
       "desc": "Uno schermo grande, l’altro piccolo sopra, e il 3D allargato al tuo schermo (sperimentale: i menu restano in 4:3). Auto segue la forma del tuo schermo.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Seconda finestra",
+      "desc": "Apre lo schermo inferiore in una finestra separata, da spostare su un altro monitor; chiudendola si torna a una sola finestra."
+    },
     "wideSide": {
       "name": "Lato degli schermi piccoli",
       "desc": "In Ibrido, il lato della finestra dove vanno i due schermi piccoli.",

@@ -53,7 +53,7 @@
 **Gratis, sin cuenta y sin archivos del juego que descargar.** Dale tu propio cartucho al lanzador y compilará el juego para tu ordenador en unos minutos. Después será tu centro de juego: partidas guardadas, mods, editor, logros, capturas de pantalla, controles y música, en inglés, francés, italiano, japonés, español o alemán.
 
 - **Una imagen más nítida**: 3D hasta ×8 la resolución de la DS, filtrado de texturas, suavizado de bordes (SMAA) y texto HD.
-- **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 (próxima versión) o ultrapanorámica 21:9 con la otra pantalla en una esquina, híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
+- **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 (próxima versión) o ultrapanorámica 21:9 con la otra pantalla en una esquina, segunda ventana (próxima versión), híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
 - **Juega a tu manera**: teclado, ratón en la pantalla táctil o solo con mando; avance rápido, rebobinado y guardados rápidos.
 - **Un lanzador hecho para el juego**: partidas con copias de seguridad, editor de partidas, mods, editor del juego, logros, galería, la música del juego y Discord.
 
@@ -179,7 +179,7 @@ Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los france
 | 💬 **Discord** | Tu perfil muestra que estás jugando, junto con el capítulo, el lugar y el marcador de tu partido. |
 | ⌨️ **Teclado y mando** | Todo el lanzador funciona con las flechas o la cruceta, Intro (A), Esc (B) y Q / E (LB / RB). |
 
-Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, Imágenes por segundo y Metal en macOS en la próxima versión), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
+Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, Imágenes por segundo, modo Segunda ventana y Metal en macOS en la próxima versión), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
 
 </details>
 
@@ -235,7 +235,7 @@ IE-Recomp --help
 | **Inazuma Eleven** | Europa, inglés (`YEEP`), italiano (`YEEI`) | **Probado** | ✅ Jugable (el mismo programa que el francés). Probado con partida guardada: carga, exploración, menús, guardado y avance de historia. Editores en la próxima versión. |
 | **Inazuma Eleven** | Español (`YEES`), japonés (`YEEJ`, 2008) | **Próxima versión** | 🔜 En la próxima versión (`YEES` con editor de partidas y editor del juego; japonés `YEEJ` en **Vista previa**, editores en solo lectura). |
 | **Inazuma Eleven 2** | Italiano (`BEEI`, `BEBI`), español (`BEES`, `BEBS`) | **Próxima versión** | 🔜 En la próxima versión (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, con editor de partidas y editor del juego). |
-| **Inazuma Eleven 3** (*¡La amenaza del Ogro!*, *Fuego Explosivo*, *Rayo Celeste*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Próxima versión (Vista previa)** | 🔜 En la próxima versión (**Vista previa**): las 6 ediciones europeas bajo una sola entrada, con iconos nativos de 48 × 48, prueba de rendimiento 3D, avance rápido y capturas `F12` asíncronas. |
+| **Inazuma Eleven 3** (*¡La amenaza del Ogro!*, *Fuego Explosivo*, *Rayo Celeste*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Próxima versión (Vista previa)** | 🔜 En la próxima versión (**Vista previa**): las 6 ediciones europeas bajo una sola entrada, con iconos nativos de 48 × 48, modo Segunda ventana, prueba de rendimiento 3D, avance rápido y capturas `F12` asíncronas. |
 | Otros juegos de *Inazuma Eleven* | | — | 🔜 Más adelante |
 
 *Progreso*: cuánto se ha jugado de esa versión (historia y postjuego). «Probado»: verificado con una partida de otra región (exploración, menús, guardado, partido); el resto es el mismo programa que una versión al 100 %. Con una partida de otra región, el objetivo actual mantiene el idioma de esa partida hasta el siguiente objetivo.
@@ -257,7 +257,7 @@ El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) s
 | --- | --- | --- | --- |
 | Cómo funciona | La consola | Un programa imita toda la DS, procesador incluido | **El propio código del juego, traducido para tu ordenador** |
 | Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×8, filtrado de texturas, texto HD, SMAA** |
-| Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
+| Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, segunda ventana (próxima versión), híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
 | Partidas guardadas | En el juego | En el juego, guardados rápidos | **En el juego, guardados rápidos, rebobinado, copia de seguridad antes de cada partida, editor de partidas** |
 | Mods y traducciones | — | Parchear archivos a mano | **Pestaña Mods, texto HD, texturas HD y traducciones del texto del juego** |
 | Modificar el juego | — | Herramientas externas | **Editor integrado: jugadores, supertécnicas, equipos, partidos, objetos y tiendas** |

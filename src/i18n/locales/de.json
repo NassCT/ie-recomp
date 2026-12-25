@@ -693,6 +693,10 @@
       "desc": "Ein großer Bildschirm mit dem anderen klein darüber und auf deinen Monitor verbreitertes 3D (experimentell: Menüs bleiben in 4:3). Auto folgt dem Format deines Bildschirms.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Zweites Fenster",
+      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
+    },
     "wideSide": {
       "name": "Seite der kleinen Bildschirme",
       "desc": "Legt bei Hybrid fest, auf welcher Fensterseite die beiden kleinen Bildschirme liegen.",

@@ -16,12 +16,12 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const set = (id: string) => (v: string) => save({ [id]: v });
   const on = (id: string) => g[id] === "true";
   const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
-  // Widescreen overrides the layout, on DS and 3DS. Auto follows the display shape.
+  // Second window and widescreen override the layout, on DS and 3DS. Auto follows the display shape.
   const picked = autoWide(window.screen.width, window.screen.height);
   const activeWides = ctr ? wides3ds : wides;
   const widescreen = g["video.widescreen"] ?? "auto";
   const wide = (widescreen === "auto" ? picked : widescreen) !== "off";
-  const { showLayout, showPip, effectiveLayout } = displayScreenControls(ctr, wide);
+  const { showLayout, showPip, effectiveLayout } = displayScreenControls(ctr, wide, on("video.second_window"));
   const layout = effectiveLayout(g["video.layout"]);
   // DS textures are smoothed only above the DS's own size; IE3 always smooths its own.
   const ds3d = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 1;
@@ -45,6 +45,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Group>{t("settings.scopeGame", { game: family })}</Group>
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
+      <Opt k="secondWindow">{toggle("video.second_window")}</Opt>
       {showLayout && <Opt k="layout" desc={ctr ? t("settings.layout.desc3ds") : undefined}><Pick values={layouts}
         labels={layouts.map((l) => (ctr && l === "stacked" ? t("settings.layout.stacked3ds") : t(`settings.layout.choices.${l}`)))} value={layout} onChange={set("video.layout")} /></Opt>}
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}

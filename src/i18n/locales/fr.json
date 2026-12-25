@@ -693,6 +693,10 @@
       "desc": "Un écran en grand, l’autre en petit par-dessus, et la 3D élargie à ton écran (expérimental : les menus restent en 4:3). Auto suit la forme de ton écran.",
       "auto": "Auto"
     },
+    "secondWindow": {
+      "name": "Deuxième fenêtre",
+      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
+    },
     "wideSide": {
       "name": "Côté des petits écrans",
       "desc": "En Hybride, le côté de la fenêtre où vont les deux petits écrans.",
