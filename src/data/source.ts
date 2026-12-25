@@ -468,8 +468,8 @@ export type OnPlay = "stay" | "minimize" | "close";
  *  `warnOtherVersion`: ask before importing or playing a save made with another version. */
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
-/** The launcher's look (Settings › Launcher, lib/theme.ts); the games keep theirs. */
-export const themes = ["base", "arcade", "white"] as const;
+/** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
+export const themes = ["night", "flame", "snow"] as const;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
@@ -481,7 +481,7 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
-  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "base",
+  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "night",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {
@@ -632,7 +632,7 @@ const mockGame: GameSettings = {
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "false", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
-  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
+  "video.game_menus": "original", "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",

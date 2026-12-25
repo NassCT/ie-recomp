@@ -747,6 +747,9 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
     if let Err(e) = crate::catalog::settings_to_game_for(root, &ini, v.is_3ds()) {
         eprintln!("[settings] {e}");
     }
+    if let Err(e) = settings::theme_to_game(root, v) {
+        eprintln!("[settings] {e}");
+    }
     let exe = prepare::exe_of(paths, sdk, v);
     let mut cmd = if v.is_3ds() {
         let Some(dump) = crate::cartridge_3ds::resolve_dump(paths, v) else {
@@ -779,6 +782,9 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
             }
             // Controls changed in the pause menu: to the game's other versions too.
             if let Err(e) = crate::game_settings::sync_shared(root, v) {
+                eprintln!("[settings] {e}");
+            }
+            if let Err(e) = settings::theme_from_game(root) {
                 eprintln!("[settings] {e}");
             }
             s.code().unwrap_or(EXIT_FAILED)

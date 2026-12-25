@@ -547,12 +547,12 @@
       }
     },
     "theme": {
-      "name": "Motyw launchera",
-      "desc": "Zmienia się tylko launcher. Gry zachowują swoje menu.",
+      "name": "Motyw",
+      "desc": "Wszędzie ten sam: launcher, menu pauzy i nowoczesne menu Inazumy Eleven 1 i 2.",
       "choices": {
-        "base": "Klasyczny",
-        "arcade": "Arcade",
-        "white": "Biały"
+        "night": "Noc",
+        "flame": "Płomień",
+        "snow": "Śnieg"
       }
     },
     "onPlay": {
@@ -742,6 +742,12 @@
         "package": "Tworzenie modułu (.iemod)",
         "sign": "Podpisywanie modułu"
       }
+    },
+    "gameMenus": {
+      "name": "Menu gry",
+      "desc": "Oryginalne: ekrany z DS-a. Nowoczesne: menu, Zawodnicy i Przedmioty na dużych stronach, w twoim motywie.",
+      "original": "Oryginalne (DS)",
+      "modern": "Nowoczesne"
     }
   },
   "logs": {

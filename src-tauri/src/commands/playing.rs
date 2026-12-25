@@ -111,6 +111,10 @@ pub(crate) fn ds_spawner(
     exe: PathBuf,
     mut extra: impl FnMut(&mut std::process::Command) -> std::io::Result<()> + Send + 'static,
 ) -> (impl FnMut() -> std::io::Result<std::process::Child> + Send + 'static, PathBuf) {
+    // The launcher and our menus in the game share one theme.
+    if let Err(e) = settings::theme_to_game(&d.data, v) {
+        eprintln!("[settings] {e}");
+    }
     // The version's data pack says which version the game plays (ie2firestorm.pak, ie2blizzard.pak).
     let pak = prepare::pak(d, v);
     // A game built from a kit older than the version's file names (ie2firestorm.ini) still
@@ -291,6 +295,9 @@ pub(crate) fn finish_play(
         }
         // Controls and button icons changed in the pause menu go to the game's other versions.
         if let Err(e) = game_settings::sync_shared(&data, played) {
+            eprintln!("[settings] {e}");
+        }
+        if let Err(e) = settings::theme_from_game(&data) {
             eprintln!("[settings] {e}");
         }
         if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {

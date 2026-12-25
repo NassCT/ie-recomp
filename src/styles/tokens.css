@@ -131,7 +131,7 @@
   --r-1: 3px;         /* everything */
   --r-2: 5px;         /* a ring around it */
   --round: 50%;
-  --r-key: 12px;      /* the Arcade look's keys */
+  --r-key: 12px;      /* the Flame look's keys */
   --skew: -18deg;
   --skew-row: -12deg;
   --skew-icon: -12deg;
@@ -160,10 +160,10 @@
   --accent-icon: #8fe6a8;
 }
 
-/* ---------- the Arcade look (Settings › Launcher › Theme; shapes: theme-arcade.css) ----------
+/* ---------- the Flame look (Settings › Launcher › Theme; shapes: theme-flame.css) ----------
    The DS games' menus: a teal room, blue panels, orange boards, straight shapes, the game's own
    lettering (lib/theme.ts reads it from the cartridge; the launcher's fonts without one). */
-html.theme-arcade {
+html.theme-flame {
   --bg: #103840;
   --ink: #fff;
   --soft: #e4f1ff;
@@ -242,12 +242,12 @@ html.theme-arcade {
   --cut: 0px;
 }
 
-html.theme-arcade .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
+html.theme-flame .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
 
-/* ---------- the White look (shapes: theme-white.css) ----------
+/* ---------- the Snow look (shapes: theme-snow.css) ----------
    White cards on a light page, slanted bands of blue and gold. `--white` is the text on a panel, navy here; what is
-   written on a blue fill takes --fill-* instead (theme-white.css, « on a fill »). */
-html.theme-white {
+   written on a blue fill takes --fill-* instead (theme-snow.css, « on a fill »). */
+html.theme-snow {
   --bg: #fff;
   --white: #0c1f5e;
   --ink: #0c1f5e;
@@ -329,7 +329,7 @@ html.theme-white {
   --r-card: 10px;
 }
 
-html.theme-white .mode-multi { --accent-notch: #ffb400; --accent-title: var(--multi-fill-1); --accent-icon: #15803d; --fill-cut: #15803d; }
+html.theme-snow .mode-multi { --accent-notch: #ffb400; --accent-title: var(--multi-fill-1); --accent-icon: #15803d; --fill-cut: #15803d; }
 
 /* Settings › Accessibility › High contrast. */
 html.high-contrast {
@@ -343,7 +343,7 @@ html.high-contrast {
   --line: rgba(255, 255, 255, .4);
   --line-2: rgba(255, 255, 255, .55);
 }
-html.high-contrast.theme-white {
+html.high-contrast.theme-snow {
   --mute: #14285f;
   --faint: #14285f;
   --soft: #0c1f5e;

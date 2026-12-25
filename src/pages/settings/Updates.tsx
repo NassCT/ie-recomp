@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
 import { Sk, Tag, Toggle } from "../../components/ui";
-import { launcherSettings, newer, openLink, setLauncherSettings, type LauncherSettings, type UpdateStatus } from "../../data/source";
+import { launcherSettings, newer, openLink, type LauncherSettings, type UpdateStatus } from "../../data/source";
 import { errorText } from "../../lib/errors";
+import { useLauncherSettings } from "../../lib/theme";
 import { getUpdateStatus, getUpdateStatusForSettings, peekUpdateStatus } from "../../lib/updates";
 import { Group, Opt } from "./rows";
 
@@ -29,10 +30,9 @@ export function UpdatesGroup({ conf, change, onNews }: { conf: LauncherSettings;
 /** The same, on its own: it reads and saves the choice. */
 export function Updates({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
   const { t } = useTranslation();
-  const [conf, setConf] = useState<LauncherSettings | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
-  return conf && <UpdatesGroup conf={conf} change={(c) => { setConf(c); setLauncherSettings(c).catch(fail); }} onNews={onNews} />;
+  const [conf, change] = useLauncherSettings(fail);
+  return conf && <UpdatesGroup conf={conf} change={change} onNews={onNews} />;
 }
 
 function UpdatesSection({ onNews }: { onNews: () => void }) {

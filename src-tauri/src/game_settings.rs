@@ -80,6 +80,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
     // The font of the game's text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
+    // Inazuma Eleven 1 and 2: the DS's own menus, or ours in the theme. The theme itself is the launcher's
+    // choice (settings.rs, `theme_to_game`), not a setting of this list.
+    Setting { section: "video", key: "game_menus", kind: Kind::Choice(&["original", "modern"]), default: "original" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
@@ -146,7 +149,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
     // IE3 always smooths its textures: its game removes the key from its file.
-    !is_3ds || (id != "video.smooth_textures" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
+    !is_3ds || (id != "video.smooth_textures" && id != "video.game_menus" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
 }
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -172,6 +175,7 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.text_font"
+                | "video.game_menus"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -746,6 +750,9 @@ mod tests {
         assert!(out.contains("swap_screens = true"), "left alone");
         assert_eq!(read_text(&out)["game.button_play"], "false");
         assert!(write_text_for("", &one("video.smooth_textures", "true"), true).is_err(), "IE3 has no such choice");
+        assert!(write_text_for("", &one("video.game_menus", "modern"), true).is_err(), "nor this one");
+        assert_eq!(read_text("[video]\ngame_menus = modern\n")["video.game_menus"], "modern");
+        assert_eq!(read_text("")["video.game_menus"], "original");
         assert!(write_text("", &one("video.smooth_textures", "true")).is_ok());
     }
 

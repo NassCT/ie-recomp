@@ -1,22 +1,21 @@
 // Settings › Accessibility: the launcher's, then the game's.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
 import { Toggle } from "../../components/ui";
-import { launcherSettings, setLauncherSettings, type GameSettings, type LauncherSettings } from "../../data/source";
+import type { GameSettings } from "../../data/source";
 import { uiScales } from "../../lib/accessibility";
 import { errorText } from "../../lib/errors";
+import { useLauncherSettings } from "../../lib/theme";
 import { Group, Opt, Pick, Seg } from "./rows";
 
 /** Accessibility (roadmap 2.3.e): the interface's size, less motion, high contrast. Applied at
  *  once to the whole launcher (lib/accessibility.ts); the game has its own in its pause menu. */
 export function AccessibilitySection({ onNote, g, save, multi }: { onNote: (n: Note) => void; g: GameSettings | null; save: (c: GameSettings) => void; multi: boolean }) {
   const { t } = useTranslation();
-  const [conf, setConf] = useState<LauncherSettings | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
+  const [conf, change] = useLauncherSettings(fail);
   if (!conf) return null;
-  const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
   const scale = conf.uiScale ?? 100;
   return (
     <>

@@ -1,4 +1,4 @@
-//! The game's own lettering, for the launcher's Arcade look (Settings › Launcher › Theme). Nothing of the
+//! The game's own lettering, for the launcher's Flame look (Settings › Launcher › Theme). Nothing of the
 //! game ships with the launcher: the font is read from the player's cartridge (`data_iz/font/*.NFTR`, the DS's
 //! bitmap font format; the engine's `tools/ntr/font.py`) and given to the page as a TrueType font, each lit
 //! pixel drawn as a square. Without a DS cartridge of Europe, the launcher keeps its own fonts.
