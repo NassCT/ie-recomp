@@ -316,15 +316,15 @@
     "restored": "«{{name}}» ha vuelto. Actívalo para usarlo.",
     "order": "Orden de carga",
     "orderValue": "{{n}} de {{count}}",
-    "orderTitle": "Posición en el orden de carga: si dos mods sustituyen el mismo archivo, el juego usa el último",
+    "orderTitle": "Posición en el orden de carga: si dos mods cambian lo mismo, el juego usa el último",
     "moveUp": "Antes",
     "moveDown": "Después",
     "conflict": "Conflicto",
-    "conflictTitle": "Otro mod activo sustituye algunos de los mismos archivos",
-    "conflictWins_one": "«{{name}}» también sustituye este archivo: este mod va después, así que se usa su versión.",
-    "conflictWins_other": "«{{name}}» también sustituye estos {{count}} archivos: este mod va después, así que se usan sus versiones.",
-    "conflictLoses_one": "«{{name}}» también sustituye este archivo y va después: se usa su versión, no la de este mod.",
-    "conflictLoses_other": "«{{name}}» también sustituye estos {{count}} archivos y va después: se usan sus versiones, no las de este mod.",
+    "conflictTitle": "Otro mod activo cambia algunas de las mismas cosas",
+    "conflictWins_one": "«{{name}}» también cambia esto: este mod va después, así que se usa su versión.",
+    "conflictWins_other": "«{{name}}» también cambia estas {{count}} cosas: este mod va después, así que se usan sus versiones.",
+    "conflictLoses_one": "«{{name}}» también cambia esto y va después: se usa su versión, no la de este mod.",
+    "conflictLoses_other": "«{{name}}» también cambia estas {{count}} cosas y va después: se usan sus versiones, no las de este mod.",
     "conflictMore_one": "y {{count}} más",
     "conflictMore_other": "y {{count}} más",
     "everyIe2": "Todas las versiones de Inazuma Eleven 2",
@@ -377,7 +377,10 @@
         "disabled": "Desactivado",
         "old": "Demasiado antiguo"
       }
-    }
+    },
+    "export": "Exportar",
+    "exportTitle": "Crea un .zip para compartir: no incluye ningún archivo del juego",
+    "exported": "«{{name}}» está listo para compartir."
   },
   "achievements": {
     "title": "Logros",
@@ -1599,7 +1602,8 @@
       "notEnabled": "«{{id}}» no está activado: solo los mods activos tienen una posición en el orden",
       "notDeleted": "«{{id}}» no es un mod desinstalado",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
-      "nativeBlocked": "«{{id}}» es un mod de código que no puede funcionar aquí: {{problem}}"
+      "nativeBlocked": "«{{id}}» es un mod de código que no puede funcionar aquí: {{problem}}",
+      "exportWhole": "{{file}} es un archivo entero del juego: un mod para compartir solo contiene cambios (.bps, data.json)"
     },
     "shots": {
       "notAShot": "«{{id}}» no es una captura de la carpeta de capturas",

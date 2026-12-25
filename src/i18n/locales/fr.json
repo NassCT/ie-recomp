@@ -316,15 +316,15 @@
     "restored": "« {{name}} » est de retour. Active-le pour l’utiliser.",
     "order": "Ordre",
     "orderValue": "{{n}} sur {{count}}",
-    "orderTitle": "Place dans l’ordre de chargement : de deux mods qui remplacent le même fichier, le jeu prend le dernier",
+    "orderTitle": "Place dans l’ordre de chargement : de deux mods qui changent la même chose, le jeu prend le dernier",
     "moveUp": "Avant",
     "moveDown": "Après",
     "conflict": "Conflit",
-    "conflictTitle": "Un autre mod utilisé remplace certains des mêmes fichiers",
-    "conflictWins_one": "« {{name}} » remplace aussi ce fichier : ce mod vient après, c’est sa version qui est utilisée.",
-    "conflictWins_other": "« {{name}} » remplace aussi ces {{count}} fichiers : ce mod vient après, ce sont ses versions qui sont utilisées.",
-    "conflictLoses_one": "« {{name}} » remplace aussi ce fichier et vient après : c’est sa version qui est utilisée, pas celle de ce mod.",
-    "conflictLoses_other": "« {{name}} » remplace aussi ces {{count}} fichiers et vient après : ce sont ses versions qui sont utilisées, pas celles de ce mod.",
+    "conflictTitle": "Un autre mod utilisé change certaines des mêmes choses",
+    "conflictWins_one": "« {{name}} » change aussi ceci : ce mod vient après, c’est sa version qui est utilisée.",
+    "conflictWins_other": "« {{name}} » change aussi ces {{count}} choses : ce mod vient après, ce sont ses versions qui sont utilisées.",
+    "conflictLoses_one": "« {{name}} » change aussi ceci et vient après : c’est sa version qui est utilisée, pas celle de ce mod.",
+    "conflictLoses_other": "« {{name}} » change aussi ces {{count}} choses et vient après : ce sont ses versions qui sont utilisées, pas celles de ce mod.",
     "conflictMore_one": "et {{count}} autre",
     "conflictMore_other": "et {{count}} autres",
     "everyIe2": "Toutes les versions d’Inazuma Eleven 2",
@@ -377,7 +377,10 @@
         "disabled": "Désactivé",
         "old": "Trop ancien"
       }
-    }
+    },
+    "export": "Exporter",
+    "exportTitle": "En faire un .zip à partager : aucun fichier du jeu n’y entre",
+    "exported": "« {{name}} » est prêt à partager."
   },
   "achievements": {
     "title": "Succès",
@@ -1599,7 +1602,8 @@
       "notEnabled": "« {{id}} » n’est pas activé : seuls les mods utilisés ont une place dans l’ordre",
       "notDeleted": "« {{id}} » n’est pas un mod désinstallé",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
-      "nativeBlocked": "« {{id}} » est un mod de code qui ne peut pas tourner ici : {{problem}}"
+      "nativeBlocked": "« {{id}} » est un mod de code qui ne peut pas tourner ici : {{problem}}",
+      "exportWhole": "{{file}} est un fichier entier du jeu : un mod à partager ne contient que des changements (.bps, data.json)"
     },
     "shots": {
       "notAShot": "« {{id}} » n’est pas une capture du dossier des captures",

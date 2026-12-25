@@ -198,6 +198,16 @@ export async function installMod(path?: string): Promise<InstalledMod | null> {
   return invoke<InstalledMod>("install_mod", { path });
 }
 
+/** Writes a mod as a .zip to share, where the player chooses; false if they closed the window. */
+export async function exportMod(id: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Export");
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: `${id.replace(/\.zip$/i, "")}.zip`, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
+  if (!path) return false;
+  await invoke("export_mod", { id, path });
+  return true;
+}
+
 /** Uninstalls a mod (it is set aside in mods/.deleted/). */
 export async function uninstallMod(id: string): Promise<void> {
   if (!inTauri) return browserOnly("Uninstall");

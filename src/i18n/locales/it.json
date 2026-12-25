@@ -316,15 +316,15 @@
     "restored": "“{{name}}” è tornata. Attivala per usarla.",
     "order": "Ordine di caricamento",
     "orderValue": "{{n}} di {{count}}",
-    "orderTitle": "Posizione nell’ordine di caricamento: tra due mod che sostituiscono lo stesso file, il gioco prende l’ultima",
+    "orderTitle": "Posizione nell’ordine di caricamento: tra due mod che cambiano la stessa cosa, il gioco prende l’ultima",
     "moveUp": "Prima",
     "moveDown": "Dopo",
     "conflict": "Conflitto",
-    "conflictTitle": "Un’altra mod in uso sostituisce alcuni degli stessi file",
-    "conflictWins_one": "Anche “{{name}}” sostituisce questo file: questa mod viene dopo, si usa la sua versione.",
-    "conflictWins_other": "Anche “{{name}}” sostituisce questi {{count}} file: questa mod viene dopo, si usano le sue versioni.",
-    "conflictLoses_one": "Anche “{{name}}” sostituisce questo file e viene dopo: si usa la sua versione, non quella di questa mod.",
-    "conflictLoses_other": "Anche “{{name}}” sostituisce questi {{count}} file e viene dopo: si usano le sue versioni, non quelle di questa mod.",
+    "conflictTitle": "Un’altra mod in uso cambia alcune delle stesse cose",
+    "conflictWins_one": "Anche “{{name}}” cambia questo: questa mod viene dopo, si usa la sua versione.",
+    "conflictWins_other": "Anche “{{name}}” cambia queste {{count}} cose: questa mod viene dopo, si usano le sue versioni.",
+    "conflictLoses_one": "Anche “{{name}}” cambia questo e viene dopo: si usa la sua versione, non quella di questa mod.",
+    "conflictLoses_other": "Anche “{{name}}” cambia queste {{count}} cose e viene dopo: si usano le sue versioni, non quelle di questa mod.",
     "conflictMore_one": "e {{count}} altro",
     "conflictMore_other": "e altri {{count}}",
     "everyIe2": "Tutte le versioni di Inazuma Eleven 2",
@@ -377,7 +377,10 @@
         "disabled": "Disattivata",
         "old": "Troppo vecchia"
       }
-    }
+    },
+    "export": "Esporta",
+    "exportTitle": "Crea un .zip da condividere: nessun file del gioco ci finisce dentro",
+    "exported": "“{{name}}” è pronta da condividere."
   },
   "achievements": {
     "title": "Obiettivi",
@@ -1599,7 +1602,8 @@
       "notEnabled": "“{{id}}” non è attivata: solo le mod in uso hanno un posto nell’ordine",
       "notDeleted": "“{{id}}” non è una mod disinstallata",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
-      "nativeBlocked": "«{{id}}» è una mod di codice che non può funzionare qui: {{problem}}"
+      "nativeBlocked": "«{{id}}» è una mod di codice che non può funzionare qui: {{problem}}",
+      "exportWhole": "{{file}} è un file intero del gioco: una mod da condividere contiene solo modifiche (.bps, data.json)"
     },
     "shots": {
       "notAShot": "“{{id}}” non è uno screenshot della cartella screenshots",

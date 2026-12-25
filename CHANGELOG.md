@@ -5,6 +5,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Randomizer: formations that suit the players** (roadmap 4.3, Inazuma Eleven 1 and 2, version 2, the same as the engine's tool): an opponent no longer gets a formation that puts its defenders in attack. A seed gives another mix than before; a mod already made does not change.
+- **Mods page: the engine's `data.json`, and Export** (roadmap 4.2, DS engine `docs/modding/MODS.md`): two mods that change different rows, texts or pack entries of the same file no longer count as in conflict; when they change the same one, the page names it (`command.dat (row 344 0x04)`). « Export » writes a mod as a `.zip` to share, without any file of the game: a whole file becomes a patch over the player's cartridge, and what cannot be one is refused (`export_mod`).
 - **Inazuma Eleven 3's editor: items, shops, formations, matches and match rules** (roadmap 4.3.b; the data, the pages follow): `editor_3ds_data` lists them in the shapes of the DS games' editor and `editor_3ds_save` takes them (`editor_3ds_tables.rs`). Checked in the game: opponent, level, field, players' places, length of the first half, a shop's goods and prices. A match given another opponent takes the talk of the friendly matches: the scenes of its own opponent stopped the game at the kick-off.
 - **Show the FPS** (roadmap 2.5.a, the three games, asked by the owner; Settings › Display): the pictures per second in the top left corner of the game (`video.show_fps`), off at first, as in the games' pause menu.
 - **Inazuma Eleven 3: several saves per game** (roadmap 4.1), as for Inazuma Eleven 1 and 2: the Saves page lists them, « New game » keeps the others, and each one can be duplicated, renamed, edited, exported and deleted. An import or a save put back goes beside the others. The game always plays `saves/<edition>/`; the others wait in `saves/<edition>-<n>/`, and Play swaps the folders with everything that goes with a save: name, marks, safety copies and cloud save (`saves_3ds.rs`). A cloud save brought back never goes over another save.
@@ -106,6 +108,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ### Changed
 - **Code signing policy** (`CODE_SIGNING.md`): the privacy section now lists the optional IE Recomp account (off by default) and its server.
+
+### Removed
+- **No mod comes with the game any more** (roadmap 4.2, asked by the owner): the « HD text » mod that came with Inazuma Eleven 2 is gone. With a kit that no longer brings it, the launcher turns it off once and sets it aside in the Mods page's « Uninstalled » list (`mods/.deleted/`), from where it can be put back. The Randomizer stays.
 
 ## [0.1.33] - 2026-12-21
 
