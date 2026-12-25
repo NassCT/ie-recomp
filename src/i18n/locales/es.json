@@ -271,7 +271,18 @@
     "deleteText3ds": "«{{name}}» se apartará en la carpeta {{folder}} y el juego empezará una partida nueva. Puedes restaurarla desde esta página.",
     "deletedHint3ds": "Cada edición tiene una sola partida. Las apartadas (con Borrar aquí, o sustituidas por una importación en el juego) se conservan en la carpeta {{folder}}. Si restauras una, ocupa el lugar de la partida actual, que se aparta a su vez: no se pierde nada.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Jugada con el randomizer de esta semilla"
+    "randomizerTitle": "Jugada con el randomizer de esta semilla",
+    "damaged": {
+      "title_one": "{{count}} partida dañada",
+      "title_other": "{{count}} partidas dañadas",
+      "text_one": "Su archivo ya no se puede leer, pero existe una copia en buen estado.",
+      "text_other": "Sus archivos ya no se pueden leer, pero existen copias en buen estado.",
+      "done_one": "Partida reparada: vuelve a estar en la lista",
+      "done_other": "{{count}} partidas reparadas: vuelven a estar en la lista",
+      "note_one": "Una partida está dañada: la página Partidas guardadas puede repararla",
+      "note_other": "{{count}} partidas están dañadas: la página Partidas guardadas puede repararlas",
+      "repair": "Reparar"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -1557,7 +1568,9 @@
       "closeGameToDelete": "Cierra el juego antes de borrar una partida guardada",
       "notDeleted": "«{{id}}» no es una partida guardada de la carpeta saves/deleted",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
-      "closeGameToRestore": "Cierra el juego antes de restaurar una partida"
+      "closeGameToRestore": "Cierra el juego antes de restaurar una partida",
+      "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}",
+      "repairFailed": "El juego no ha podido reparar {{id}}. No se ha cambiado nada: cierra el juego y vuelve a intentarlo"
     },
     "backups": {
       "sizeRange": "Las copias de seguridad pueden ocupar entre 50 MB y 1 GB, o ser ilimitadas",

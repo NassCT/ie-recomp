@@ -189,6 +189,27 @@ pub fn first_start(data: &Path) -> bool {
         && !std::fs::read_dir(data).is_ok_and(|d| d.flatten().any(|f| f.path().extension().is_some_and(|e| e == "ini")))
 }
 
+/// Writes a file the player cares about (settings, a save): beside it first, then in its place, so
+/// that a full disk or a power cut leaves the old one whole instead of half a file.
+pub fn write_whole(path: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
+    use std::io::Write;
+    // One at a time: two writers of a file would share the one beside it.
+    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    // A link the player made stays a link: the file it leads to is replaced.
+    let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut tmp = path.clone().into_os_string();
+    tmp.push(".tmp");
+    let tmp = PathBuf::from(tmp);
+    let done = std::fs::File::create(&tmp).and_then(|mut f| {
+        f.write_all(bytes.as_ref())?;
+        f.sync_all()
+    });
+    done.and_then(|()| std::fs::rename(&tmp, path)).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,6 +291,23 @@ mod tests {
         // Neighbours are never touched.
         assert!(local.exists());
         std::fs::remove_dir_all(&local).unwrap();
+    }
+
+    #[test]
+    fn a_refused_write_keeps_the_old_file() {
+        let dir = std::env::temp_dir().join(format!("ie-write-whole-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("ie2.ini");
+        write_whole(&file, "first").unwrap();
+        write_whole(&file, "second").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"second");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "nothing is left beside it");
+        // The file beside cannot be made (a folder has its name): the old one stays.
+        std::fs::create_dir(dir.join("ie2.ini.tmp")).unwrap();
+        assert!(write_whole(&file, "third").is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), b"second");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -327,6 +327,16 @@ export async function loadSaves(): Promise<Save[]> {
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }
 
+/** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
+export async function loadDamagedSaves(): Promise<string[]> {
+  if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
+  return invoke("list_damaged_saves");
+}
+
+export async function repairSave(id: string): Promise<void> {
+  return inTauri ? invoke<void>("repair_save", { id }) : browserOnly("Repair");
+}
+
 /** The saves set aside in saves/deleted/ (the game played), most recent first. */
 export async function loadDeletedSaves(): Promise<Save[]> {
   if (!inTauri) {

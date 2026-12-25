@@ -271,7 +271,18 @@
     "deleteText3ds": "„{{name}}“ wird im Ordner {{folder}} beiseitegelegt, und das Spiel beginnt ein neues Spiel. Du kannst ihn auf dieser Seite wiederherstellen.",
     "deletedHint3ds": "Jede Edition hat einen Spielstand. Beiseitegelegte (mit Löschen hier oder im Spiel durch einen Import ersetzt) bleiben im Ordner {{folder}}. Stellst du einen wieder her, ersetzt er den aktuellen Spielstand, der seinerseits beiseitegelegt wird: Nichts geht verloren.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt"
+    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt",
+    "damaged": {
+      "title_one": "{{count}} beschädigter Spielstand",
+      "title_other": "{{count}} beschädigte Spielstände",
+      "text_one": "Seine Datei ist nicht mehr lesbar, aber es gibt eine gute Kopie.",
+      "text_other": "Ihre Dateien sind nicht mehr lesbar, aber es gibt gute Kopien.",
+      "done_one": "Spielstand repariert: Er ist wieder in der Liste",
+      "done_other": "{{count}} Spielstände repariert: Sie sind wieder in der Liste",
+      "note_one": "Ein Spielstand ist beschädigt: Die Seite „Spielstände“ kann ihn reparieren",
+      "note_other": "{{count}} Spielstände sind beschädigt: Die Seite „Spielstände“ kann sie reparieren",
+      "repair": "Reparieren"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -1557,7 +1568,9 @@
       "closeGameToDelete": "Schließe das Spiel vor dem Löschen eines Spielstands",
       "notDeleted": "„{{id}}“ ist kein Spielstand aus dem Ordner saves/deleted",
       "restoreFailed": "{{id}} konnte nicht wiederhergestellt werden: {{detail}}",
-      "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst"
+      "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst",
+      "noGoodCopy": "Keine gute Kopie von {{id}} gefunden",
+      "repairFailed": "Das Spiel konnte {{id}} nicht reparieren. Es wurde nichts geändert: Schließ das Spiel und versuch es erneut"
     },
     "backups": {
       "sizeRange": "Sicherungen können zwischen 50 MB und 1 GB nutzen oder unbegrenzt sein",

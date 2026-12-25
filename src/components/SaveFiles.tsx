@@ -12,6 +12,18 @@ import type { QuickSave, SharedTeam } from "../data/source";
 import type { Mod, Save } from "../data/types";
 import { Icon } from "../icons/Icon";
 
+/** Damaged saves are not in the list; those a copy can bring back are said here, with one button for all. */
+export function DamagedSaves({ count, running, onRepair }: { count: number; running: boolean; onRepair: () => void }) {
+  const { t } = useTranslation();
+  if (!count) return null;
+  return (
+    <div className="damaged" role="status">
+      <div><b>{t("saves.damaged.title", { count })}</b><p>{t("saves.damaged.text", { count })}</p></div>
+      <Sk size="sm" icon="refresh" disabled={running} onClick={onRepair}>{t("saves.damaged.repair", { count })}</Sk>
+    </div>
+  );
+}
+
 /** The deleted saves: each one can be put back in the list. */
 export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
   list: Save[] | null; onRestore: (s: Save) => void; onClose: () => void;

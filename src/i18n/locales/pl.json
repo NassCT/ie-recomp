@@ -205,6 +205,17 @@
       "deleted_many": "{{count}} szybkich zapisów usuniętych",
       "deleted_other": "{{count}} szybkich zapisów usuniętych",
       "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje od 6 do 8 MB."
+    },
+    "damaged": {
+      "title_one": "{{count}} uszkodzony zapis",
+      "title_other": "{{count}} uszkodzonych zapisów",
+      "text_one": "Nie da się już odczytać pliku, ale istnieje dobra kopia.",
+      "text_other": "Nie da się już odczytać plików, ale istnieją dobre kopie.",
+      "done_one": "Zapis naprawiony: wrócił na listę",
+      "done_other": "Naprawione zapisy: {{count}}. Wróciły na listę",
+      "note_one": "Jeden zapis jest uszkodzony: strona Zapisy może go naprawić",
+      "note_other": "Uszkodzone zapisy: {{count}}. Strona Zapisy może je naprawić",
+      "repair": "Napraw"
     }
   },
   "mods": {
@@ -1118,7 +1129,9 @@
       "labelFailed": "Nie udało się zapisać nazwy: {{detail}}",
       "closeGameToDelete": "Przed usunięciem zapisu gry należy zamknąć grę",
       "notDeleted": "„{{id}}” nie jest zapisem z folderu saves/deleted",
-      "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}"
+      "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}",
+      "noGoodCopy": "Nie znaleziono dobrej kopii {{id}}",
+      "repairFailed": "Gra nie mogła naprawić {{id}}. Nic nie zostało zmienione: zamknij grę i spróbuj ponownie"
     },
     "backups": {
       "sizeRange": "Kopie zapasowe mogą zajmować od 50 MB do 1 GB lub mieć nieograniczony rozmiar",

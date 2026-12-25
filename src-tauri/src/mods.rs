@@ -578,7 +578,7 @@ fn set_aside(mods: &Path, id: &str) -> Result<(), String> {
 
 fn write_enabled_in(path: &Path, list: &[String]) -> Result<(), String> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
-    std::fs::write(path, game::ini_set(&text, "mods", "enabled", &list.join(","))).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
+    crate::paths::write_whole(path, game::ini_set(&text, "mods", "enabled", &list.join(","))).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
 /// What the installation did, for the message on screen.
