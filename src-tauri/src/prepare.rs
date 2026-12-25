@@ -424,6 +424,51 @@ pub fn is_cancelled(error: &str) -> bool {
     error.contains("\"prepare.cancelled\"")
 }
 
+/// Room still free under which a failed preparation is put down to the disk.
+const ROOM: usize = 64 << 20;
+
+/// Whether the disk of `dir` is too full for `size` more bytes, tried for real: neither the system's messages (translated, on Windows) nor
+/// the compiler's say it the same way everywhere.
+fn disk_full(dir: &Path, size: usize) -> bool {
+    let probe = dir.join("room.tmp");
+    let block = vec![0x5Au8; 1 << 20];
+    let tried = std::fs::File::create(&probe).and_then(|mut f| {
+        (0..size.div_ceil(block.len())).try_for_each(|_| std::io::Write::write_all(&mut f, &block))?;
+        f.sync_all()
+    });
+    let _ = std::fs::remove_file(&probe);
+    tried.is_err_and(|e| matches!(e.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded))
+}
+
+/// The end of a preparation that failed, whatever its step: when the disk is full it says so, instead of a compiler's
+/// failure. The work folders and the files half written go: they would keep the disk full.
+pub fn failed(paths: &Paths, error: String) -> String {
+    failed_with(paths, error, disk_full(&paths.local, ROOM))
+}
+
+fn failed_with(paths: &Paths, error: String, full: bool) -> String {
+    if is_cancelled(&error) {
+        return error;
+    }
+    for work in ["build", "build-3ds"] {
+        let _ = std::fs::remove_dir_all(paths.local.join(work));
+    }
+    for dir in [paths.cartridge(), paths.game()] {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            if e.path().extension().is_some_and(|x| x == "tmp") {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+    // The file given is not a cartridge the launcher takes: true with any disk.
+    let about_the_file = crate::error::code_of(&error).is_some_and(|c| c.starts_with("cartridge.") && !c.starts_with("cartridge.copy"));
+    if !full || about_the_file {
+        return error;
+    }
+    log(paths, &format!("[disk] full: {error}"));
+    fail("prepare.diskFull").with("path", paths.local.display()).into()
+}
+
 /// Stops here when the player cancelled.
 pub(crate) fn go_on(cancel: &AtomicBool) -> Result<(), String> {
     if cancel.load(Ordering::SeqCst) { Err(cancelled()) } else { Ok(()) }
@@ -874,13 +919,13 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let parent = sdk.dir.parent().map(Path::to_path_buf).unwrap_or_default();
     let find = |name: &str| [sdk.dir.join(name), parent.join(name)].into_iter().find(|p| p.exists());
     if let Some(dll) = find("SDL3.dll") {
-        let _ = std::fs::copy(dll, game.join("SDL3.dll"));
+        std::fs::copy(dll, game.join("SDL3.dll")).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
     }
     if own_sdl && !cfg!(windows) {
         for e in std::fs::read_dir(sdk.dir.join("sdl3/lib")).into_iter().flatten().flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
             if name.starts_with("libSDL3.so") || (name.starts_with("libSDL3") && name.ends_with(".dylib")) {
-                let _ = std::fs::copy(e.path(), game.join(e.file_name()));
+                std::fs::copy(e.path(), game.join(e.file_name())).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
             }
         }
     }
@@ -912,7 +957,7 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
             undo(paths, previous, added);
         }
     }
-    result
+    result.map_err(|e| failed(paths, e))
 }
 
 /// After a cancel: the work in progress goes, and the cartridge being added if it was new.
@@ -1298,6 +1343,34 @@ mod tests {
         assert!(cartridge_copy(&paths, kept).is_file() && pak(&paths, kept).is_file() && paths.art_of(kept).is_dir());
         assert!(!pak(&paths, kept).with_extension("pak.tmp").exists());
         assert_eq!(game::version().code, current.code);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A failure on a full disk says so, except a file that is no cartridge of ours; what was half written goes.
+    #[test]
+    fn a_full_disk_is_named() {
+        use crate::error::code_of;
+        let d = std::env::temp_dir().join(format!("ie-prep-full-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let v = cartridge::version_of("BEEP").unwrap();
+        for dir in [paths.cartridge(), paths.game(), paths.local.join("build/obj")] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(cartridge_copy(&paths, v), b"x").unwrap();
+        std::fs::write(cartridge_copy(&paths, v).with_extension("nds.tmp"), b"x").unwrap();
+        std::fs::write(pak(&paths, v).with_extension("pak.tmp"), b"p").unwrap();
+        let code = |e: crate::error::Fail, full: bool| code_of(&failed_with(&paths, e.into(), full)).unwrap();
+        assert_eq!(code(fail("prepare.compileFailed"), true), "prepare.diskFull");
+        assert_eq!(code(fail("cartridge.copyDiskFull"), true), "prepare.diskFull");
+        assert_eq!(code(fail("prepare.compileFailed"), false), "prepare.compileFailed");
+        assert_eq!(code(fail("cartridge.notNds"), true), "cartridge.notNds");
+        assert_eq!(code(fail("prepare.cancelled"), true), "prepare.cancelled");
+        assert!(!paths.local.join("build").exists());
+        assert!(cartridge_copy(&paths, v).is_file() && !cartridge_copy(&paths, v).with_extension("nds.tmp").exists());
+        assert!(!pak(&paths, v).with_extension("pak.tmp").exists());
+        assert!(!disk_full(&paths.local, 1) && !disk_full(&d.join("absent"), 1));
+        assert!(!paths.local.join("room.tmp").exists());
         std::fs::remove_dir_all(&d).unwrap();
     }
 

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Backups, Confirm, Prompt, type Note } from "../components/Dialogs";
 import { DeletedSaves, QuickSaves, SharedTeams } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { addSharedTeam, currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, exportSharedTeam, importSaveFrom, launcherSettings, listBackups, loadDeletedSaves, loadSaves, loadSharedTeams, loadStates, pickSaveFile, removeSharedTeam, renameSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave, type SharedTeam } from "../data/source";
+import { addSharedTeam, currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, exportSharedTeam, importSaveFrom, launcherSettings, listBackups, loadDamagedSaves, loadDeletedSaves, loadSaves, loadSharedTeams, loadStates, pickSaveFile, removeSharedTeam, renameSave, repairSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave, type SharedTeam } from "../data/source";
 import type { Game, Save } from "../data/types";
 import { is3ds } from "../lib/cartridges";
 import { errorCode, errorParams, errorText } from "../lib/errors";
@@ -30,8 +30,8 @@ function firstSave(list: Save[], cur: string | null | undefined): string {
 export function useSaves({ page, game, setNote }: { page: string | null; game: Game; setNote: (n: Note) => void }) {
   const { t } = useTranslation();
   const ctr = is3ds(game);
-  // Where an IE3 edition keeps the saves set aside (saves.rs `remove_3ds`, the 3DS engine's own place).
-  const setAside3ds = `saves/${game.stem ?? "ie3"}/save-backups/`;
+  // Where an IE3 save set aside is kept (saves.rs `remove_3ds`, the 3DS engine's own place).
+  const setAside3ds = (id: string) => `saves/${id}/save-backups/`;
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [saveId, setSaveId] = useState("");
   useEffect(() => {
@@ -53,8 +53,10 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [files, setFiles] = useState<"deleted" | "states" | null>(null);
   const [deletedSaves, setDeletedSaves] = useState<Save[] | null>(null);
   const [states, setStates] = useState<QuickSave[] | null>(null);
+  const [damaged, setDamaged] = useState<string[]>([]);
   const reloadFiles = useCallback(() => {
     loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
+    loadDamagedSaves().then(setDamaged).catch((e) => { console.error("Could not look for damaged saves", e); setDamaged([]); });
     loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
   }, []);
   useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
@@ -80,7 +82,11 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [otherImport, setOtherImport] = useState<{ path: string; code: string } | null>(null);
   const importFrom = (path: string, force = false) => {
     importSaveFrom(path, force || !warnOther)
-      .then((id) => reload(id).then(() => setNote({ text: t("saves.imported") })))
+      .then(async (id) => {
+        await reload(id);
+        setNote({ text: t("saves.imported") });
+        reloadFiles();
+      })
       .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherImport({ path, code: errorParams(e).code ?? "" }); } else fail(e); });
   };
   // Only where the dialog still shows this save: it may have been closed, or opened on another one.
@@ -116,6 +122,24 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const doRestore = (s: Save) => {
     restoreSave(s.id).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
   };
+  // Said once, wherever the player is: the list alone would only look shorter.
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current || !damaged.length || page !== "home") return;
+    told.current = true;
+    setNote({ text: t("saves.damaged.note", { count: damaged.length }), error: true });
+  }, [damaged, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Every damaged save, one after the other: one that cannot be put back does not stop the next.
+  const [repairing, setRepairing] = useState(false);
+  const repair = () => {
+    if (repairing) return;
+    setRepairing(true);
+    let done = 0, last: unknown = null;
+    damaged.reduce((p, id) => p.then(() => repairSave(id)).then(() => { done++; }, (e) => { last = e; }), Promise.resolve())
+      .then(() => reload())
+      .then(() => { if (last) fail(last); else setNote({ text: t("saves.damaged.done", { count: done }) }); }, fail)
+      .finally(() => { setRepairing(false); reloadFiles(); });
+  };
   const doDeleteStates = (ids: string[]) => {
     ids.reduce((p, id) => p.then(() => deleteState(id)), Promise.resolve())
       .then(() => setNote({ text: t("saves.states.deleted", { count: ids.length }) })).catch(fail).finally(reloadFiles);
@@ -150,7 +174,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
-          text={ctr ? t("saves.deleteText3ds", { name: saveName(t, confirmDelete), folder: setAside3ds })
+          text={ctr ? t("saves.setAsideText", { name: saveName(t, confirmDelete), folder: setAside3ds(confirmDelete.id) })
             : t("saves.deleteText", { name: saveName(t, confirmDelete) })} />
       </>}
       {otherImport && <>
@@ -163,7 +187,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       </>}
       {files === "deleted" && <>
         <div className="veil" onClick={() => setFiles(null)} />
-        <DeletedSaves list={deletedSaves} onRestore={doRestore} onClose={() => setFiles(null)} folder3ds={ctr ? setAside3ds : undefined} />
+        <DeletedSaves list={deletedSaves} onRestore={doRestore} onClose={() => setFiles(null)} folder3ds={ctr ? setAside3ds(game.stem ?? "ie3") : undefined} />
       </>}
       {files === "states" && <>
         <div className="veil" onClick={() => setFiles(null)} />
@@ -197,6 +221,6 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   );
   return {
     saves, save, pick: setSaveId, reload, readVersion, readAfterGame, actions: saveActions,
-    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, openFiles: setFiles, open, close, dialogs,
+    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
   };
 }

@@ -187,7 +187,7 @@
 @media (max-width: 960px) {
   .brand span, .gsel .rgl, .gsel-sub, .langsel .ic-line { display: none; }
   .gsel.has-sub { height: 30px; }
-  .gsel-tx { max-width: 104px; }
+  .gsel-tx { max-width: 110px; }
   .search { flex: 0 0 32px; min-width: 0; width: 32px; padding: 0; gap: 0; justify-content: center; margin: 0 0 0 auto; }
   .search span { display: none; }
   .nav .sk > .ic { display: none; }

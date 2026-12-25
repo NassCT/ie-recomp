@@ -99,3 +99,26 @@ impl SyncState {
         self.links.retain(|l| l.remote_id != remote_id);
     }
 }
+
+/// Follows Inazuma Eleven 3 saves whose folders changed names (saves_3ds.rs): a cloud save stays
+/// with its save.
+pub fn relink(data_dir: &Path, renames: &[(String, String)]) -> Result<(), String> {
+    let mut state = load_sync_state(data_dir);
+    let mut changed = false;
+    for link in state.links.iter_mut().filter(|l| is_3ds_group(&l.group)) {
+        if let Some((_, to)) = renames.iter().find(|(from, _)| *from == link.local_id) {
+            link.local_id = to.clone();
+            changed = true;
+        }
+    }
+    if changed { save_sync_state(data_dir, &state) } else { Ok(()) }
+}
+
+/// The Inazuma Eleven 3 folder `local_id` holds another save from now on: the cloud save it had is
+/// no longer on this computer.
+pub fn forget_local(data_dir: &Path, local_id: &str) -> Result<(), String> {
+    let mut state = load_sync_state(data_dir);
+    let before = state.links.len();
+    state.links.retain(|l| !(is_3ds_group(&l.group) && l.local_id == local_id));
+    if state.links.len() == before { Ok(()) } else { save_sync_state(data_dir, &state) }
+}

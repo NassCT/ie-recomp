@@ -127,6 +127,23 @@ pub fn clockwork_exe(paths: &Paths) -> PathBuf {
     paths.game().join(format!("clockwork{EXE}"))
 }
 
+/// Whether an Inazuma Eleven 3 game runs, started from this window or not (a game catalog, or a
+/// window closed since): the system refuses to open a running program for writing. Asked again for a
+/// second, as an antivirus may hold the file for a moment.
+pub fn game_open(paths: &Paths) -> bool {
+    let exe = clockwork_exe(paths);
+    let busy = || {
+        let e = std::fs::OpenOptions::new().write(true).open(&exe).err()?.raw_os_error()?;
+        Some(e == if cfg!(windows) { 32 } else { 26 }) // ERROR_SHARING_VIOLATION, ETXTBSY
+    };
+    (0..5).all(|n| {
+        if n > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        busy().unwrap_or(false)
+    })
+}
+
 /// Build stamp recording the 3DS kit and compiler version (`<local>/game-<stem>.version`).
 pub fn stamp_file(paths: &Paths, v: &Version) -> PathBuf {
     paths.local.join(format!("game-{}.version", v.stem))
@@ -381,7 +398,7 @@ pub fn prepare(
             undo(paths, previous, added);
         }
     }
-    result
+    result.map_err(|e| prepare::failed(paths, e))
 }
 
 fn prepare_steps(
@@ -1156,5 +1173,22 @@ mod tests {
         if std::env::var_os("IE3_E2E_KEEP").is_none() {
             let _ = std::fs::remove_dir_all(&scratch);
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_game_started_elsewhere_is_seen() {
+        let root = std::env::temp_dir().join(format!("ie-open3ds-{}", std::process::id()));
+        let paths = Paths { data: root.join("data"), shots: root.join("shots"), local: root.join("local"), single: false };
+        assert!(!game_open(&paths), "no game yet");
+        std::fs::create_dir_all(paths.game()).unwrap();
+        std::fs::copy("/bin/sleep", clockwork_exe(&paths)).unwrap();
+        assert!(!game_open(&paths));
+        let mut game = std::process::Command::new(clockwork_exe(&paths)).arg("20").spawn().unwrap();
+        assert!(game_open(&paths));
+        game.kill().unwrap();
+        game.wait().unwrap();
+        assert!(!game_open(&paths));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

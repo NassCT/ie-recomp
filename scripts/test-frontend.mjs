@@ -263,9 +263,10 @@ const notesCheck = await import("./check-version-notes.mjs");
 // ---------- 1. src/lib/format.ts ----------
 
 describe("src/lib/format.ts", () => {
-  test("ago formats just now, hours, yesterday, and older dates", () => {
+  test("ago formats just now, minutes, hours, yesterday, and older dates", () => {
     const agoIso = (hours) => new Date(Date.now() - hours * 3600_000).toISOString();
-    assert.equal(format.ago(t, agoIso(0.2), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.01), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.21), "en"), lookupEn("time.minutes", { count: 12 }));
     assert.equal(format.ago(t, agoIso(5.4), "en"), lookupEn("time.hours", { count: 5 }));
     assert.equal(format.ago(t, agoIso(30), "en"), lookupEn("time.yesterday"));
     const old = format.ago(t, "2026-03-05T12:00:00Z", "en-GB");
@@ -425,8 +426,7 @@ describe("src/lib/scale.ts", () => {
     assert.equal(scale.frameRate(g("true", "60", "1"), true), "smooth");
     assert.equal(scale.frameRate(g("true", "unlimited")), "unlimited");
     assert.equal(scale.frameRate(g("false", "unlimited")), "original");
-    assert.equal(scale.frameRate(g("true", "unlimited"), true), "smooth", "the 3DS engine has no choice without a limit");
-    assert.ok(!scale.frameRates3ds.includes("unlimited"));
+    assert.equal(scale.frameRate(g("true", "unlimited", "1"), true), "unlimited");
     assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "auto" });
     assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
     assert.deepEqual(scale.frameRateChanges("smooth", g("false", "30")), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
@@ -686,8 +686,8 @@ describe("src/lib/updates.ts", () => {
   });
 
   test("the save import dialog offers .dsv emulator saves for DS cartridges (owner's IE1 .dsv, 1.7.c)", () => {
-    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv"]);
-    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv"]);
+    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv", "duc"]);
+    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv", "duc"]);
     assert.deepEqual(source.saveImportExtensions("3ds"), ["dat", "sav"]);
   });
 
@@ -1983,10 +1983,9 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.equal(cloud.cloudGroupForGame(mk("AXGJ", "ie3", "3ds", "JP")), null, "JP 3DS excluded from EU cloud");
     assert.equal(cloud.cloudGroupForGame(mk("BOEJ", "ie3", "nds", "JP")), null, "JP DS IE3 excluded from EU cloud");
 
-    // Saves3ds wires CloudSaves (strictly gated behind status?.configured) in both active and empty states.
+    // The Saves page wires CloudSaves, with saves and, for Inazuma Eleven 3, without one.
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
-    const saves3dsSrc = savesSrc.slice(savesSrc.indexOf("export function Saves3ds"));
-    assert.equal((saves3dsSrc.match(/<CloudSaves\b/g) ?? []).length, 2, "Saves3ds should render CloudSaves in active and empty views");
+    assert.equal((savesSrc.match(/<CloudSaves\b/g) ?? []).length, 2, "Saves and NoSave3ds should render CloudSaves");
   });
 });
 

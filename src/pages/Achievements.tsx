@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PageTitle, Bar, Empty, Sk } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import type { Achievement, Game, Save } from "../data/types";
+import { cartridgeTitle } from "../lib/cartridges";
 import { saveName } from "../lib/format";
 import { usePageKeys } from "../lib/nav";
 
@@ -76,9 +77,12 @@ export function summarizeAchievements(list: Achievement[], game?: string): Achie
 }
 
 /** An achievement's name and description from its identifier (chapter_03 → "Chapter 3"). */
-function useLabel(game?: string) {
+function useLabel(version?: Game) {
   const { t } = useTranslation();
+  const game = version?.game;
   return (id: string) => {
+    // Inazuma Eleven 2: the end of the story bears the name of the version played (« Tempête de Glace »).
+    if (version && game === "ie2" && id === "story_finished") return { name: cartridgeTitle(version, "short", t), desc: t("achievements.list.story_finished.desc") };
     const m = id.match(/^(chapter|level|members|play)_(\d+)h?$/);
     if (game === "ie3") {
       if (m) {
@@ -97,7 +101,7 @@ const filters: Filter[] = ["all", "unlocked", "inProgress", "locked"];
 /** `onSave` opens the list of saves (DS games have several saves; 3DS editions keep one folder). */
 export function Achievements({ game, list, save, menuOpen, onSave }: { game?: Game; list: Achievement[]; save?: Save; menuOpen: boolean; onSave?: () => void }) {
   const { t } = useTranslation();
-  const label = useLabel(game?.game);
+  const label = useLabel(game);
   const [filter, setFilter] = useState<Filter>("all");
   const summary = useMemo(() => summarizeAchievements(list, game?.game), [list, game?.game]);
   const counts: Record<Filter, number> = {

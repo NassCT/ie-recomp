@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "gerade eben",
+    "minutes_one": "vor {{count}} Min.",
+    "minutes_other": "vor {{count}} Min.",
     "hours_one": "vor {{count}} Std.",
     "hours_other": "vor {{count}} Std.",
     "yesterday": "gestern",
@@ -174,7 +176,7 @@
     "chapter": "Kapitel",
     "level": "Level",
     "import": "Importieren",
-    "importSav": "Spielstand importieren (.sav, .dsv)",
+    "importSav": "Spielstand importieren (.sav, .dsv, .duc)",
     "selected": "Ausgewählter Spielstand",
     "members": "Kader",
     "time": "Spielzeit",
@@ -252,6 +254,8 @@
       "withNamedMods": "Mit Mods: {{names}}",
       "slot": "Platz {{n}}",
       "damaged": "Beschädigt",
+      "outdated": "Ältere Version",
+      "outdatedHint": "Eine als „Ältere Version“ markierte Schnellspeicherung stammt von vor einem Update des Spiels und lässt sich nicht mehr laden: Du kannst sie löschen.",
       "deleteAll": "Alle löschen",
       "deleteTitle": "Endgültig löschen?",
       "deleteText": "Platz {{n}} ({{set}}) wird gelöscht. Eine Schnellspeicherung kann nicht wiederhergestellt werden.",
@@ -259,15 +263,26 @@
       "deleteAllText_other": "Die {{count}} Schnellspeicherungen von „{{set}}“ werden gelöscht. Sie können nicht wiederhergestellt werden.",
       "deleted_one": "Schnellspeicherung gelöscht",
       "deleted_other": "{{count}} Schnellspeicherungen gelöscht",
-      "hint": "Die Schnellspeicherungen der gespielten Version (F5 / F9 im Spiel). Jede Mod-Auswahl, die Spieldateien ändert, hat eigene Plätze: Sie erscheinen wieder, sobald dieselben Mods aktiv sind. Sie belegen jeweils rund 6 MB.",
+      "hint": "Die Schnellspeicherungen der gespielten Version (F5 / F9 im Spiel). Jede Mod-Auswahl, die Spieldateien ändert, hat eigene Plätze: Sie erscheinen wieder, sobald dieselben Mods aktiv sind. Sie belegen jeweils 6 bis 8 MB.",
       "hint3ds": "Die Schnellspeicherungen der gespielten Edition (F5 / F9 im Spiel oder das Pausenmenü). Sie sind vom Spielstand getrennt: Eine zu löschen ändert nie deinen Fortschritt.",
       "thisEdition": "Diese Edition"
     },
-    "ie3FolderNote": "3DS-Spielstände werden in {{folder}} gespeichert und vor jeder Sitzung automatisch gesichert.",
-    "deleteText3ds": "„{{name}}“ wird im Ordner {{folder}} beiseitegelegt, und das Spiel beginnt ein neues Spiel. Du kannst ihn auf dieser Seite wiederherstellen.",
-    "deletedHint3ds": "Jede Edition hat einen Spielstand. Beiseitegelegte (mit Löschen hier oder im Spiel durch einen Import ersetzt) bleiben im Ordner {{folder}}. Stellst du einen wieder her, ersetzt er den aktuellen Spielstand, der seinerseits beiseitegelegt wird: Nichts geht verloren.",
+    "foldersNote": "Jeder Spielstand hat seinen eigenen Ordner in saves; der gespielte liegt in {{folder}}. Vor jedem Spiel wird eine Sicherung angelegt.",
+    "setAsideText": "„{{name}}“ wird im Ordner {{folder}} beiseitegelegt. Du kannst ihn auf dieser Seite wiederherstellen.",
+    "setAsideHint": "Beiseitegelegte Spielstände (mit Löschen hier oder durch einen Import im Spiel ersetzt) bleiben in ihrem Ordner, zum Beispiel {{folder}}. Stellst du einen wieder her, erscheint er wieder in der Liste, ohne die anderen zu ändern.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt"
+    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt",
+    "damaged": {
+      "title_one": "{{count}} beschädigter Spielstand",
+      "title_other": "{{count}} beschädigte Spielstände",
+      "text_one": "Seine Datei ist nicht mehr lesbar, aber es gibt eine gute Kopie.",
+      "text_other": "Ihre Dateien sind nicht mehr lesbar, aber es gibt gute Kopien.",
+      "done_one": "Spielstand repariert: Er ist wieder in der Liste",
+      "done_other": "{{count}} Spielstände repariert: Sie sind wieder in der Liste",
+      "note_one": "Ein Spielstand ist beschädigt: Die Seite „Spielstände“ kann ihn reparieren",
+      "note_other": "{{count}} Spielstände sind beschädigt: Die Seite „Spielstände“ kann sie reparieren",
+      "repair": "Reparieren"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -742,10 +757,13 @@
     "frameRate": {
       "name": "Bilder pro Sekunde",
       "desc": "Flüssig: Das 3D folgt deinem Bildschirm (60, 120, 144 Hz), statt sich 30-mal pro Sekunde zu bewegen. Unbegrenzt: so viele Bilder, wie dein PC schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
-      "desc3ds": "Flüssig: Das 3D bewegt sich 60-mal statt 30-mal pro Sekunde, ein Bild später. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
       "smooth": "Flüssig",
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"
+    },
+    "showFps": {
+      "name": "FPS anzeigen",
+      "desc": "Die Bilder pro Sekunde, oben links in der Ecke, während du spielst."
     },
     "buttonPlay": {
       "name": "Mit den Tasten spielen",
@@ -1554,7 +1572,9 @@
       "closeGameToDelete": "Schließe das Spiel vor dem Löschen eines Spielstands",
       "notDeleted": "„{{id}}“ ist kein Spielstand aus dem Ordner saves/deleted",
       "restoreFailed": "{{id}} konnte nicht wiederhergestellt werden: {{detail}}",
-      "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst"
+      "noGoodCopy": "Keine gute Kopie von {{id}} gefunden",
+      "repairOldGame": "Die Reparatur braucht die neueste Version des Spiels: Aktualisiere das Spiel und versuche es erneut",
+      "repairFailed": "Das Spiel konnte {{id}} nicht reparieren. Es wurde nichts geändert: Schließ das Spiel und versuch es erneut"
     },
     "backups": {
       "sizeRange": "Sicherungen können zwischen 50 MB und 1 GB nutzen oder unbegrenzt sein",
@@ -1568,6 +1588,9 @@
       "builtin": "„{{id}}“ gehört zum Spiel: Sie kann deaktiviert, aber nicht deinstalliert werden",
       "notAMod": "Eine Mod ist ein Ordner oder eine .zip-Datei",
       "noModIni": "{{file}} ist keine Mod: mod.ini fehlt",
+      "zipDamaged": "{{file}} ist beschädigt oder keine echte .zip-Datei: Lade sie erneut herunter",
+      "zipPassword": "{{file}} hat ein Passwort: Entpacke die Datei und füge dann den Ordner hinzu",
+      "several": "{{file}} enthält mehrere Mods: Entpacke die Datei und füge sie einzeln hinzu",
       "otherGame": "Diese Mod ist für ein anderes Spiel ({{game}})",
       "alreadyThere": "{{id}} liegt bereits im Ordner mods",
       "copyFailed": "Die Mod konnte nicht kopiert werden: {{detail}}",
@@ -1639,6 +1662,7 @@
       "compilerExtractFailed": "Der Compiler konnte nicht entpackt werden: {{detail}}",
       "compilerIncomplete": "Der entpackte Compiler ist unvollständig",
       "wait": "Ein Modul wird gerade vorbereitet: Warte bis zum Ende oder brich auf der Startseite ab",
+      "diskFull": "Der Datenträger ist voll ({{path}}). Schaffe Platz (etwa 2 GB pro Spiel) und versuche es erneut.",
       "crashed": "Die Vorbereitung wurde unerwartet beendet: Das Protokoll sagt, warum"
     },
     "updates": {
@@ -2436,7 +2460,7 @@
     "done": "„{{name}}“ ist installiert und aktiviert. Starte ein neues Spiel, um es zu spielen.",
     "changed": "Geändert: {{players}} Spieler, {{teams}} Teams, {{shops}} Läden",
     "othersOff": "Es ist immer nur ein Randomizer aktiv: Zwei würden dieselben Tabellen ändern.",
-    "newGame": "Für ein neues Spiel gedacht: Ein laufender Spielstand behält, was er schon hat (Team, gelernte Techniken).",
+    "newGame": "Für ein neues Spiel gedacht. Ein laufender Spielstand behält seine Spieler und ihre Techniken, aber freie Plätze werden mit denen des Seeds gefüllt, und das bleibt, wenn du ihn ausschaltest.",
     "spoiler": "Spoiler",
     "spoilerShow": "Spoiler anzeigen",
     "spoilerHide": "Spoiler ausblenden",

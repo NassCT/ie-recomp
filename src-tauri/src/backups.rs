@@ -86,7 +86,7 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
     }
     std::fs::create_dir_all(&dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let name = stamp_name(&dir, ".sav");
-    std::fs::write(dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    crate::paths::write_whole(&dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {
         let _ = std::fs::copy(&ach, dir.join(&name).with_extension("achievements.json"));
@@ -318,6 +318,11 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
         let staging = saves.join(format!(".{stem}.restoring"));
         let _ = std::fs::remove_dir_all(&staging);
         copy_tree(&from, &staging).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        // The saves set aside since that copy (deleted, or replaced by an import) stay where they are.
+        let (aside, kept) = (target.join(crate::saves::IE3_SET_ASIDE), staging.join(crate::saves::IE3_SET_ASIDE));
+        for e in std::fs::read_dir(&aside).into_iter().flatten().flatten().filter(|e| !kept.join(e.file_name()).exists()) {
+            std::fs::create_dir_all(&kept).and_then(|()| copy_tree(&e.path(), &kept.join(e.file_name()))).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        }
         if target.exists() {
             std::fs::remove_dir_all(&target).map_err(|e| fail("backups.restoreFailed").detail(e))?;
         }
@@ -330,7 +335,7 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     let save = format!("{stem}.sav");
     backup_save(root, saves, &save)?;
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
-    std::fs::copy(&from, saves.join(&save)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+    std::fs::read(&from).and_then(|data| crate::paths::write_whole(&saves.join(&save), data)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
     crate::saves::sav_replaced(&saves.join(&save));
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {
@@ -445,6 +450,12 @@ mod tests {
         let oldest = &left[2].id;
         assert_eq!(restore(&backups, &saves, oldest).unwrap(), "ie3ogre");
         assert_eq!(std::fs::read(saves.join("ie3ogre/save/slot0.bin")).unwrap()[0], 4);
+        // A save set aside since the copy is still there after it.
+        let aside = saves.join("ie3ogre/save-backups/20261225-100000/save/ina3O_save.dat");
+        std::fs::create_dir_all(aside.parent().unwrap()).unwrap();
+        std::fs::write(&aside, b"aside").unwrap();
+        restore(&backups, &saves, oldest).unwrap();
+        assert_eq!(std::fs::read(&aside).unwrap(), b"aside");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

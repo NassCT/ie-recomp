@@ -111,6 +111,9 @@ pub(super) fn backup_local_save(
 }
 
 pub(super) fn free_3ds_folder_name(saves_dir: &Path, base: &str) -> String {
+    if let Some(v) = crate::saves_3ds::version_of_id(base) {
+        return crate::saves_3ds::free_id(saves_dir, v); // "ie3ogre-1" copied: "ie3ogre-2"
+    }
     (1..)
         .map(|n| format!("{base}-{n}"))
         .find(|name| !saves_dir.join(name).exists())
@@ -196,19 +199,25 @@ pub(super) fn choose_3ds_local_id(
     remote: &RemoteSave,
     preferred: Option<&str>,
 ) -> String {
+    // Free: nothing of another save there, on this computer or in the cloud.
     let is_unlinked = |stem: &str| {
+        !local_save_exists(&remote.group, saves_dir, stem) &&
         state
             .link_for_local(&remote.group, stem)
             .is_none_or(|l| l.remote_id == remote.id)
     };
-    if let Some(stem) = preferred.filter(|s| saves::valid_name(s) && ie3_version_for_stem(s).is_some()) {
-        if is_unlinked(stem) {
-            return stem.to_string();
-        }
+    let preferred = preferred.filter(|s| ie3_version_for_stem(s).is_some());
+    if let Some(stem) = preferred.filter(|s| is_unlinked(s)) {
+        return stem.to_string();
     }
-    let trimmed_label = remote.label.trim();
-    if ie3_version_for_stem(trimmed_label).is_some() && is_unlinked(trimmed_label) {
-        return trimmed_label.to_string();
+    let label = remote.label.trim();
+    // Another save is in the way: beside it (saves_3ds.rs), never over it. The edition is the one
+    // an unnamed save's label says, else the one played.
+    if let Some(v) = crate::saves_3ds::version_of_id(label) {
+        return if is_unlinked(v.stem) { v.stem.to_string() } else { free_3ds_folder_name(saves_dir, v.stem) };
+    }
+    if let Some(stem) = preferred {
+        return free_3ds_folder_name(saves_dir, stem);
     }
     if let Some(&stem) = IE3_CANONICAL_STEMS
         .iter()
@@ -219,7 +228,7 @@ pub(super) fn choose_3ds_local_id(
     if let Some(&stem) = IE3_CANONICAL_STEMS.iter().find(|&&s| is_unlinked(s)) {
         return stem.to_string();
     }
-    free_3ds_folder_name(saves_dir, preferred.unwrap_or("ie3ogre"))
+    free_3ds_folder_name(saves_dir, "ie3ogre")
 }
 
 /// Validates IE3 3DS container flags and extra block size to match `ie-recomp-server`'s `ie-save::ie3`.

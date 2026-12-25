@@ -45,6 +45,8 @@
   },
   "time": {
     "now": "agora mesmo",
+    "minutes_one": "há {{count}} min",
+    "minutes_other": "há {{count}} min",
     "hours_one": "há {{count}} h",
     "hours_other": "há {{count}} h",
     "yesterday": "ontem",
@@ -154,7 +156,7 @@
     "chapter": "Capítulo",
     "level": "Nível",
     "import": "Importar",
-    "importSav": "Importar um save (.sav, .dsv)",
+    "importSav": "Importar um save (.sav, .dsv, .duc)",
     "selected": "Save selecionado",
     "members": "Elenco",
     "time": "Tempo",
@@ -208,6 +210,8 @@
       "withNamedMods": "Com mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Corrompido",
+      "outdated": "Versão anterior",
+      "outdatedHint": "Um save rápido marcado como “Versão anterior” foi feito antes de uma atualização do jogo e não carrega mais: você pode apagá-lo.",
       "deleteAll": "Excluir todos",
       "deleteTitle": "Excluir de vez?",
       "deleteText": "O slot {{n}} ({{set}}) será apagado. Um save rápido não pode ser recuperado.",
@@ -215,9 +219,20 @@
       "deleteAllText_other": "Os {{count}} saves rápidos de “{{set}}” serão apagados. Eles não podem ser recuperados.",
       "deleted_one": "Save rápido excluído",
       "deleted_other": "{{count}} saves rápidos excluídos",
-      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa cerca de 6 MB."
+      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa de 6 a 8 MB."
     },
-    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão."
+    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão.",
+    "damaged": {
+      "title_one": "{{count}} save danificado",
+      "title_other": "{{count}} saves danificados",
+      "text_one": "O arquivo não pode mais ser lido, mas existe uma cópia boa.",
+      "text_other": "Os arquivos não podem mais ser lidos, mas existem cópias boas.",
+      "done_one": "Save reparado: ele voltou para a lista",
+      "done_other": "{{count}} saves reparados: eles voltaram para a lista",
+      "note_one": "Um save está danificado: a página Saves pode repará-lo",
+      "note_other": "{{count}} saves estão danificados: a página Saves pode repará-los",
+      "repair": "Reparar"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -1160,7 +1175,9 @@
       "marksFailed": "Não foi possível gravar as marcas do save: {{detail}}",
       "closeGameToDelete": "Feche o jogo antes de excluir um save",
       "notDeleted": "“{{id}}” não é um save da pasta saves/deleted",
-      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}"
+      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}",
+      "noGoodCopy": "Nenhuma cópia boa de {{id}} foi encontrada",
+      "repairFailed": "O jogo não conseguiu reparar {{id}}. Nada foi alterado: feche o jogo e tente de novo"
     },
     "backups": {
       "sizeRange": "Os backups podem usar de 50 MB a 1 GB, ou ser ilimitados",
@@ -1174,6 +1191,9 @@
       "builtin": "“{{id}}” vem com o jogo: pode ser desativado, mas não desinstalado",
       "notAMod": "Um mod é uma pasta ou um .zip",
       "noModIni": "{{file}} não é um mod: não tem mod.ini",
+      "zipDamaged": "{{file}} está danificado ou não é um .zip de verdade: baixe-o de novo",
+      "zipPassword": "{{file}} tem senha: descompacte-o e depois adicione a pasta",
+      "several": "{{file}} contém vários mods: descompacte-o e adicione um por um",
       "otherGame": "Este mod é para outro jogo ({{game}})",
       "alreadyThere": "{{id}} já está na pasta de mods",
       "copyFailed": "Não foi possível copiar o mod: {{detail}}",
@@ -1238,6 +1258,7 @@
       "compilerExtractFailed": "Não foi possível extrair o compilador: {{detail}}",
       "compilerIncomplete": "O compilador extraído está incompleto",
       "wait": "Um cartucho está sendo preparado: espere terminar ou cancele na página inicial",
+      "diskFull": "O disco está cheio ({{path}}). Libere espaço (cerca de 2 GB por jogo) e tente de novo.",
       "crashed": "A preparação parou inesperadamente: o log diz por quê"
     },
     "updates": {

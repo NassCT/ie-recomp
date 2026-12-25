@@ -128,7 +128,7 @@ fn follow_save(paths: &Paths, v: &Version, r: &mut Report) {
     }
     let ini = game::ini_of(&paths.data, v);
     let Ok(text) = std::fs::read_to_string(&ini) else { return };
-    match std::fs::write(&ini, game::ini_set(&text, "game", "save", &new)) {
+    match crate::paths::write_whole(&ini, game::ini_set(&text, "game", "save", &new)) {
         Ok(()) => r.renamed.push(format!("{}: [game] save = {save} -> {new}", ini.display())),
         Err(e) => r.kept.push(format!("{}: [game] save = {save} kept: {e}", ini.display())),
     }

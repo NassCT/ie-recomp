@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "à l’instant",
+    "minutes_one": "il y a {{count}} min",
+    "minutes_other": "il y a {{count}} min",
     "hours_one": "il y a {{count}} h",
     "hours_other": "il y a {{count}} h",
     "yesterday": "hier",
@@ -174,7 +176,7 @@
     "chapter": "Chapitre",
     "level": "Niveau",
     "import": "Importer",
-    "importSav": "Importer une sauvegarde (.sav, .dsv)",
+    "importSav": "Importer une sauvegarde (.sav, .dsv, .duc)",
     "selected": "Sauvegarde choisie",
     "members": "Effectif",
     "time": "Temps",
@@ -252,6 +254,8 @@
       "withNamedMods": "Avec les mods : {{names}}",
       "slot": "Emplacement {{n}}",
       "damaged": "Abîmée",
+      "outdated": "Ancienne version",
+      "outdatedHint": "Une sauvegarde rapide marquée « Ancienne version » date d’avant une mise à jour du jeu et ne se charge plus : tu peux la supprimer.",
       "deleteAll": "Tout supprimer",
       "deleteTitle": "Supprimer pour de bon ?",
       "deleteText": "L’emplacement {{n}} ({{set}}) sera effacé. Une sauvegarde rapide ne peut pas être remise.",
@@ -259,15 +263,26 @@
       "deleteAllText_other": "Les {{count}} sauvegardes rapides de « {{set}} » seront effacées. Elles ne peuvent pas être remises.",
       "deleted_one": "Sauvegarde rapide supprimée",
       "deleted_other": "{{count}} sauvegardes rapides supprimées",
-      "hint": "Les sauvegardes rapides de la version jouée (F5 / F9 dans le jeu). Chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements : ils reviennent quand tu réactives les mêmes mods. Elles pèsent environ 6 Mo chacune.",
+      "hint": "Les sauvegardes rapides de la version jouée (F5 / F9 dans le jeu). Chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements : ils reviennent quand tu réactives les mêmes mods. Elles pèsent de 6 à 8 Mo chacune.",
       "hint3ds": "Les sauvegardes rapides de l'édition jouée (F5 / F9 dans le jeu, ou le menu pause). Elles sont à part de la sauvegarde du jeu : en supprimer une ne touche jamais à ta progression.",
       "thisEdition": "Cette édition"
     },
-    "ie3FolderNote": "Les sauvegardes 3DS sont rangées dans {{folder}} et copiées par sécurité avant chaque partie.",
-    "deleteText3ds": "« {{name}} » sera mise de côté dans le dossier {{folder}}, et le jeu commencera une nouvelle partie. Tu peux la remettre depuis cette page.",
-    "deletedHint3ds": "Chaque édition a une seule sauvegarde. Celles mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans le dossier {{folder}}. Remets-en une et elle prend la place de la sauvegarde actuelle, qui est mise de côté à son tour : rien n'est perdu.",
+    "foldersNote": "Chaque sauvegarde a son dossier dans saves ; celle que tu joues est dans {{folder}}. Le launcher en fait une copie de sécurité avant chaque partie.",
+    "setAsideText": "« {{name}} » sera mise de côté dans le dossier {{folder}}. Tu peux la remettre depuis cette page.",
+    "setAsideHint": "Les sauvegardes mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans leur dossier, comme {{folder}}. Remets-en une et elle revient dans la liste, sans toucher aux autres.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Jouée avec le randomizer de cette graine"
+    "randomizerTitle": "Jouée avec le randomizer de cette graine",
+    "damaged": {
+      "title_one": "{{count}} sauvegarde abîmée",
+      "title_other": "{{count}} sauvegardes abîmées",
+      "text_one": "Son fichier ne se lit plus, mais il en existe une bonne copie.",
+      "text_other": "Leurs fichiers ne se lisent plus, mais il en existe de bonnes copies.",
+      "done_one": "Sauvegarde réparée : elle est de retour dans la liste",
+      "done_other": "{{count}} sauvegardes réparées : elles sont de retour dans la liste",
+      "note_one": "Une sauvegarde est abîmée : la page Sauvegardes peut la réparer",
+      "note_other": "{{count}} sauvegardes sont abîmées : la page Sauvegardes peut les réparer",
+      "repair": "Réparer"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -742,10 +757,13 @@
     "frameRate": {
       "name": "Images par seconde",
       "desc": "Fluide : la 3D suit ton écran (60, 120, 144 Hz) au lieu de bouger 30 fois par seconde. Sans limite : autant d'images que ton PC en fait, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
-      "desc3ds": "Fluide : la 3D bouge 60 fois par seconde au lieu de 30, avec une image de retard. Limité à 30 : pour les outils comme Lossless Scaling.",
       "smooth": "Fluide",
       "unlimited": "Sans limite",
       "cap30": "Limité à 30"
+    },
+    "showFps": {
+      "name": "Afficher les FPS",
+      "desc": "Les images par seconde, dans le coin en haut à gauche pendant que tu joues."
     },
     "buttonPlay": {
       "name": "Jouer avec les boutons",
@@ -1554,7 +1572,9 @@
       "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde",
       "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
-      "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde"
+      "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée",
+      "repairOldGame": "La réparation demande la dernière version du jeu : mets le jeu à jour, puis réessaie",
+      "repairFailed": "Le jeu n’a pas pu réparer {{id}}. Rien n’a été changé : ferme le jeu, puis réessaie"
     },
     "backups": {
       "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",
@@ -1568,6 +1588,9 @@
       "builtin": "« {{id}} » est fourni avec le jeu : on peut le couper, pas le désinstaller",
       "notAMod": "Un mod est un dossier ou un .zip",
       "noModIni": "{{file}} n’est pas un mod : il n’a pas de mod.ini",
+      "zipDamaged": "{{file}} est abîmé ou n’est pas un vrai .zip : télécharge-le de nouveau",
+      "zipPassword": "{{file}} a un mot de passe : décompresse-le, puis ajoute le dossier",
+      "several": "{{file}} contient plusieurs mods : décompresse-le, puis ajoute-les un par un",
       "otherGame": "Ce mod est pour un autre jeu ({{game}})",
       "alreadyThere": "{{id}} est déjà dans le dossier mods",
       "copyFailed": "Copie du mod impossible : {{detail}}",
@@ -1639,6 +1662,7 @@
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
       "compilerIncomplete": "Le compilateur extrait est incomplet",
       "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
+      "diskFull": "Le disque est plein ({{path}}). Fais de la place (environ 2 Go par jeu), puis réessaie.",
       "crashed": "La préparation s’est arrêtée de façon inattendue : le journal dit pourquoi"
     },
     "updates": {
@@ -2436,7 +2460,7 @@
     "done": "« {{name}} » est installé et activé. Lance une nouvelle partie pour y jouer.",
     "changed": "Changé : {{players}} joueurs, {{teams}} équipes, {{shops}} boutiques",
     "othersOff": "Un seul randomizer est activé à la fois : deux changeraient les mêmes tables.",
-    "newGame": "Fait pour une nouvelle partie : une sauvegarde en cours garde ce qu'elle a déjà (équipe, techniques apprises).",
+    "newGame": "Fait pour une nouvelle partie. Une sauvegarde en cours garde ses joueurs et leurs techniques, mais leurs places libres se remplissent avec celles de la graine, et cela reste si tu l’éteins.",
     "spoiler": "Spoiler",
     "spoilerShow": "Voir le spoiler",
     "spoilerHide": "Masquer le spoiler",

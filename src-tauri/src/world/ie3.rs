@@ -19,7 +19,8 @@
 use super::*;
 use crate::cartridge_3ds::{B123Index, RomFs3ds};
 use crate::editor_3ds::{self, table_path, Edits};
-use crate::save_edit::{ie3_item_name, ie3_lang_order, ie3_tree_order, read_b123_table, IE3_ITEM_RECORD};
+use crate::editor_3ds_tables::{items_of, shops_of};
+use crate::save_edit::{ie3_lang_order, ie3_tree_order, read_b123_table};
 use crate::saves::from_eu_text;
 
 /// The scripts of the pack `eve`.
@@ -33,7 +34,6 @@ const BUY: i32 = 10;
 /// The second argument of a counter that opens the shop 0.
 const SHOPS: i32 = 400;
 
-const SHOP: usize = 70; // shop.dat: 35 items (64 bytes and 32 items on DS)
 const SEARCH_LINE: usize = 44; // usearch.dat: … player (0x24), price line (0x26), way to recruit (0x2B)
 /// The way to recruit of the players who wait somewhere.
 const WAITS: u8 = 0x12;
@@ -111,30 +111,6 @@ fn area_of(map: &str) -> u16 {
         Some(34) => 28,
         _ => 0,
     }
-}
-
-/// A byte of an item that is not of its name.
-fn shown(item: &[u8], at: usize) -> u8 {
-    (item[at] ^ 0xAD).rotate_left(6)
-}
-
-/// The items: what each is, its value (the technique of a manual) and its price.
-fn items_of(table: &[u8]) -> Vec<Item> {
-    let one = |(id, r): (usize, &[u8])| {
-        let kind = match shown(r, 32) {
-            18 => 17, // the tactics that are special techniques
-            k => k,
-        };
-        Item { id: id as u16, name: ie3_item_name(r), kind: editor::item_kind(kind).into(), value: u16::from_le_bytes([shown(r, 31), shown(r, 34)]), price: u16::from_le_bytes([shown(r, 35), shown(r, 30)]) }
-    };
-    table.chunks_exact(IE3_ITEM_RECORD).take(MOST_LINES).enumerate().map(one).filter(|i| !i.name.trim().is_empty()).collect()
-}
-
-/// The shops that sell something, named by the lines of `ShopName.dat` ("0": a line without a shop).
-fn shops_of(table: &[u8], names: &[u8]) -> Vec<Shop> {
-    let names: Vec<String> = names.split(|&c| c == b'\n').map(|l| from_eu_text(l.strip_suffix(b"\r").unwrap_or(l))).collect();
-    let one = |(id, r): (usize, &[u8])| Shop { id: id as u16, name: names.get(id).cloned().unwrap_or_default(), items: r.chunks_exact(2).filter_map(|i| u16_at(i, 0)).filter(|&i| i != 0).collect() };
-    table.chunks_exact(SHOP).take(MOST_LINES).enumerate().map(one).filter(|s| !s.items.is_empty() && s.name != "0").collect()
 }
 
 /// The level of each recruit, and the points when they are known (0: not known).

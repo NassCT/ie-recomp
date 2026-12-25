@@ -6,7 +6,8 @@ import { cartridgeTitle } from "./cartridges";
 /** "2 h ago", "yesterday", or the short date (03/12) depending on the language. */
 export function ago(t: TFunction, iso: string, lang: string): string {
   const h = (Date.now() - new Date(iso).getTime()) / 3600_000;
-  if (h < 1) return t("time.now");
+  if (h < 1 / 60) return t("time.now");
+  if (h < 1) return t("time.minutes", { count: Math.floor(h * 60) });
   if (h < 24) return t("time.hours", { count: Math.floor(h) });
   if (h < 48) return t("time.yesterday");
   return new Intl.DateTimeFormat(lang, { day: "2-digit", month: "2-digit" }).format(new Date(iso));

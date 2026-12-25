@@ -209,7 +209,7 @@ export async function uninstallMod(id: string): Promise<void> {
 /** The file types the import dialog offers: a DS save is a `.sav` (flashcards, the game) or an
  *  emulator's `.dsv` (DeSmuME, its footer is cut on import, saves.rs); a 3DS one a `.dat` or `.sav`. */
 export function saveImportExtensions(platform?: string): string[] {
-  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv"];
+  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv", "duc"];
 }
 
 /** Asks the player for a save file (`saveImportExtensions`) and imports it; returns its id, or null if cancelled. */
@@ -264,7 +264,7 @@ export async function exportSave(id: string, exportedCode?: string): Promise<boo
   if (!inTauri) return browserOnly("Export");
   const { save } = await import("@tauri-apps/plugin-dialog");
   const cur = currentGame();
-  const ctr = cur?.platform === "3ds" && id === cur.stem;
+  const ctr = cur?.platform === "3ds";
   const path = await save(ctr
     ? { defaultPath: ie3SaveFile(exportedCode ?? cur.id), filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["dat", "sav"] }] }
     : { defaultPath: id, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["sav"] }] });
@@ -317,7 +317,11 @@ export async function loadSaves(): Promise<Save[]> {
     if (cur?.platform === "3ds") {
       // `?origin=AXBP`: the save another edition made (« Other versions », « Play anyway »).
       const origin = new URLSearchParams(location.search).get("origin");
-      return [{ ...mock.ie3Save, id: cur.stem ?? "ie3ogre", code: origin ?? cur.id }];
+      const stem = cur.stem ?? "ie3ogre";
+      return [
+        { ...mock.ie3Save, id: stem, code: cur.id },
+        { ...mock.ie3Save, id: `${stem}-1`, code: origin ?? cur.id, chapter: 2, level: 12, name: "Test", lastPlayed: "2026-12-01T18:00:00Z" },
+      ];
     }
     // The last one was made with another cartridge of the same game (« Other versions »).
     const own = cur?.id ?? "BEEF";
@@ -325,6 +329,16 @@ export async function loadSaves(): Promise<Save[]> {
     return mock.saves.map((s, i) => ({ ...s, code: s.code ?? (i === mock.saves.length - 1 ? other : own) }));
   }
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
+}
+
+/** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
+export async function loadDamagedSaves(): Promise<string[]> {
+  if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
+  return invoke("list_damaged_saves");
+}
+
+export async function repairSave(id: string): Promise<void> {
+  return inTauri ? invoke<void>("repair_save", { id }) : browserOnly("Repair");
 }
 
 /** The saves set aside in saves/deleted/ (the game played), most recent first. */
@@ -355,6 +369,8 @@ export interface QuickSave {
   modNames?: string[];
   /** When it was saved (ms since 1970). */
   saved: number; size: number; damaged: boolean;
+  /** Made by the game before an update: it no longer loads. */
+  outdated?: boolean;
   /** Its picture: a URL (real window), or an example illustration. */
   src?: string; art?: string; place?: string | null;
 }
@@ -576,7 +592,7 @@ const mockGame: GameSettings = {
   "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
-  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
+  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "false", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
   "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",

@@ -47,3 +47,8 @@
 .bgroup + .bgroup { margin-top: 8px; }
 .bgroup-hd { display: flex; align-items: center; gap: var(--s-3); min-height: 30px; }
 .bgroup-hd h3 { margin: 4px 0; flex: 1; }
+
+/* A long list scrolls inside the page: it must not push the buttons of the chosen save under the footer. */
+.saves-page > .list { min-height: 0; overflow: hidden auto; padding-block: 2px; }
+.saves-page > .list > * { flex-shrink: 0; }
+.saves-page > .vp { min-height: 0; overflow-y: auto; }

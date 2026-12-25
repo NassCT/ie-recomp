@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Empty, PageTitle, Sk, Tag } from "../components/ui";
 import { Icon } from "../icons/Icon";
@@ -8,7 +8,9 @@ import { ago, isOtherVersion, playTime, saveName, saveNameParts, saveOrigin, wit
 import { rulesFor, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
-import { gameName, openFolder } from "../data/source";
+import { openFolder } from "../data/source";
+import { is3ds } from "../lib/cartridges";
+import { DamagedSaves } from "../components/SaveFiles";
 import { SaveEditButton } from "../components/SaveEditor";
 import { CloudSaves } from "../components/account/CloudSaves";
 
@@ -21,12 +23,15 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
 
 export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onTeams: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, deleted, states, onFiles }: {
+export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, damaged, onRepair, deleted, states, onFiles }: {
+  /** Damaged saves that a copy can bring back, and what does it. */
+  damaged: number; onRepair: () => void;
   game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
   /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
   deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
 }) {
   const { t, i18n } = useTranslation();
+  const ctr = is3ds(game);
   const [sort, setSort] = useState<Sort>("recent");
   const s = saves.find((x) => x.id === current) ?? saves[0];
   const when = (x: Save) => ago(t, x.lastPlayed, i18n.language);
@@ -36,6 +41,8 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
   const all = [...saves].sort(sorters[sort]);
   const others = all.filter((x) => isOtherVersion(x, game.id));
   const sorted = [...all.filter((x) => !isOtherVersion(x, game.id)), ...others];
+  // The list scrolls: the chosen save stays in sight when the keys or the controller move it.
+  useEffect(() => { document.querySelector(".save-row.picked")?.scrollIntoView({ block: "nearest" }); }, [s.id, sort]);
   const step = (d: number) => { const i = sorted.findIndex((x) => x.id === s.id); onPick(sorted[Math.min(sorted.length - 1, Math.max(0, i + d))].id); };
   usePageKeys({ a: onPlay, x: () => actions.onDuplicate(s.id), up: () => step(-1), down: () => step(1) });
   const tag = (x: Save) => (
@@ -55,30 +62,32 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
         ))}
         <Sk size="sm" icon="ball" disabled={running} onClick={onNew}>{t("home.newFile")}</Sk>
       </div>
-      <div className="page split">
+      <div className="page split saves-page">
         <div className="list">
+          <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
           {sorted.map((x) => (
             <Fragment key={x.id}>
             {x === others[0] && <div className="list-sep" title={t("saves.otherVersionsHint")}>{t("saves.otherVersions")}</div>}
             <button className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
               <Art id={x.art} className="thumb-row" />
-              <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub chips-line">{tag(x)}<span className="tx-cut">{[x.team, playTime(t, x.playMinutes), when(x)].filter(Boolean).join(" · ")}</span></div></div>
+              <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub chips-line">{tag(x)}<span className="tx-cut">{[x.team, x.location, playTime(t, x.playMinutes), when(x)].filter(Boolean).join(" · ")}</span></div></div>
               <Chapters done={x.chapter} />
               <div className="n"><small>{t("home.level")}</small>{x.level}</div>
             </button>
             </Fragment>
           ))}
-          <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("saves.importSav")}</button>
+          <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t(ctr ? "saves.import" : "saves.importSav")}</button>
           <div className="list-tools">
             <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
             {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
           </div>
+          {ctr && <p className="opt-note">{t("saves.foldersNote", { folder: `saves/${game.stem ?? "ie3"}/` })}</p>}
           <CloudSaves game={game} selected={s} running={running} />
         </div>
         <div className="vp detail">
           <Art id={s.art} className="img" sharp="focus">
-            <div className="nm"><span>{t("saves.selected")}</span><b>{name(s)}</b>{tag(s)}</div>
+            <div className="nm"><span>{[t("saves.selected"), s.location].filter(Boolean).join(" · ")}</span><b>{name(s)}</b>{tag(s)}</div>
           </Art>
           <div className="stats">
             <div><small>{t("saves.level")}</small><b>{s.level}</b></div>
@@ -86,17 +95,17 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
             <div><small>{t("saves.time")}</small><b>{playTime(t, s.playMinutes)}</b></div>
             <div><small>{t("saves.achievements")}</small><b>{unlockedCount(s, game.game)}/{rulesFor(game.game).length}</b></div>
           </div>
-          <div className="row2">{withTeam(t, "saves.team", s.team, { when: when(s) })}<b>{t("saves.chapterOf", { chapter: s.chapter })}</b></div>
+          <div className="row2">{withTeam(t, "saves.team", s.team, { when: when(s) })}<b>{t("saves.chapterOf", { chapter: s.chapter })}{ctr && s.finished ? " ★" : ""}</b></div>
           <Chapters done={s.chapter} />
           <div className="actions">
             <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("saves.duplicate")}</Sk>
-            <SaveEditButton save={s} running={running} unchecked={game.editor === false} />
+            <SaveEditButton save={s} running={running} unchecked={!ctr && game.editor === false} />
             <MoreActions items={[
               { icon: "pen", label: t("saves.rename"), onClick: () => actions.onRename(s.id) },
               { icon: "clock", label: t("backups.title"), onClick: () => actions.onBackups(s.id) },
               { icon: "export", label: t("saves.export"), onClick: () => actions.onExport(s.id) },
-              { icon: "person", label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) },
+              ...(ctr ? [] : [{ icon: "person" as const, label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) }]),
               { icon: "trash", label: t("saves.delete"), red: true, onClick: () => actions.onDelete(s.id) },
             ]} />
           </div>
@@ -106,106 +115,31 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
   );
 }
 
-/** Saves tab for Nintendo 3DS games: the edition's one game save (IE3 keeps a single save per
- *  cartridge), its import, export and safety copies, and the quick saves (savestates) as on DS. */
-export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onExport, states, onStates, onDelete, deleted, onDeleted }: {
-  game: Game; save?: Save; running: boolean; onPlay: () => void; onImport: () => void; onBackups: (id: string) => void;
-  /** Copies the game save where the player chooses (`ina3?_save.dat`). */
-  onExport: (id: string) => void;
-  /** How many quick saves the edition has; `onStates` opens their list. */
-  states: number; onStates: () => void;
-  /** Sets the save aside (`save-backups/`); `deleted` saves set aside, `onDeleted` opens their list. */
-  onDelete: (id: string) => void; deleted: number; onDeleted: () => void;
+/** Saves tab of a Nintendo 3DS game without a save: a new game, an import, what was deleted. */
+export function NoSave3ds({ game, damaged, onRepair, running, onPlay, onImport, states, deleted, onFiles }: {
+  game: Game; running: boolean; onPlay: () => void; onImport: () => void;
+  /** Damaged saves that a copy can bring back, and what does it. */
+  damaged: number; onRepair: () => void;
+  /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
+  deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const hasSave = !!save && !save.empty;
-  const hasMetadata = hasSave && save.chapter > 0;
-  const when = hasSave ? ago(t, save.lastPlayed, i18n.language) : null;
-  const folder = `saves/${game.stem ?? "ie3"}/`;
-  // A save another edition made (imported from its `ina3?_save.dat`) is shown as on DS, under
-  // « Other versions », and only played after « Play anyway ».
-  const other = hasSave && isOtherVersion(save, game.id);
-  const originTag = other && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>;
+  const { t } = useTranslation();
   usePageKeys({ a: onPlay });
   return (
     <>
       <PageTitle title={t("saves.title")} />
-      {hasMetadata ? (
-        <div className="page split">
-          <div className="list">
-            {other && <div className="list-sep" title={t("saves.otherVersionsHint")}>{t("saves.otherVersions")}</div>}
-            <button className="row save-row picked" onClick={onPlay}>
-              <Art id={save.art} className="thumb-row" />
-              <div>
-                <b className="nm2" title={saveName(t, save)}><span>{saveNameParts(t, save)[0]}</span></b>
-                <div className="sub">
-                  {originTag}
-                  {save.marks?.modified && <Tag tone="warn" title={t("saves.markModifiedTitle")}>{t("saves.markModified")}</Tag>}
-                  {save.marks?.imported && <Tag tone="warn" title={t("saves.markImportedTitle")}>{t("saves.markImported")}</Tag>}
-                  {[save.team, save.location, playTime(t, save.playMinutes), when].filter(Boolean).join(" · ")}
-                </div>
-              </div>
-              <Chapters done={save.chapter} />
-              <div className="n"><small>{t("home.level")}</small>{save.level}</div>
-            </button>
-            <button className="drop" onClick={onImport}><Icon name="import" /> {t("saves.import")}</button>
-            <div className="list-tools">
-              <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-              {states > 0 && <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>}
-              {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
-            </div>
-            <p className="opt-note">
-              {t("saves.ie3FolderNote", { folder })}
-            </p>
-            <CloudSaves game={game} selected={save} running={running} />
-          </div>
-          <div className="vp detail">
-            <Art id={save.art} className="img" sharp="focus">
-              <div className="nm">
-                <span>{save.location ? `${t("saves.selected")} · ${save.location}` : t("saves.selected")}</span>
-                <b>{saveName(t, save)}</b>
-                {originTag}
-                {save.marks?.modified && <Tag tone="warn" title={t("saves.markModifiedTitle")}>{t("saves.markModified")}</Tag>}
-                {save.marks?.imported && <Tag tone="warn" title={t("saves.markImportedTitle")}>{t("saves.markImported")}</Tag>}
-              </div>
-            </Art>
-            <div className="stats">
-              <div><small>{t("saves.level")}</small><b>{save.level}</b></div>
-              <div><small>{t("saves.members")}</small><b>{save.members}</b></div>
-              <div><small>{t("saves.time")}</small><b>{playTime(t, save.playMinutes)}</b></div>
-              <div><small>{t("saves.achievements")}</small><b>{unlockedCount(save, game.game)}/{rulesFor(game.game).length}</b></div>
-            </div>
-            <div className="row2">
-              {withTeam(t, "saves.team", save.team, { when: when ?? "" })}
-              <b>{t("saves.chapterOf", { chapter: save.chapter })}{save.finished ? " ★" : ""}</b>
-            </div>
-            <Chapters done={save.chapter} />
-            <div className="actions">
-              <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
-              {game.game === "ie3" && <SaveEditButton save={save} running={running} />}
-              <MoreActions items={[
-                { icon: "clock", label: t("backups.title"), onClick: () => onBackups(save.id) },
-                { icon: "export", label: t("saves.export"), onClick: () => onExport(save.id) },
-                { icon: "trash", label: t("saves.delete"), red: true, disabled: running, onClick: () => onDelete(save.id) },
-              ]} />
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="page">
-          <Empty icon="save" title={hasSave ? t("home.ie3HasSave", { game: gameName(t, game) }) : t("empty.savesTitle")}
-            text={when ? `${t("home.lastPlayed", { when })} · ${t("saves.ie3FolderNote", { folder })}` : t("empty.saves3ds")}
-            action={<div className="empty-actions">
-              <Act compact label={t(running ? "home.playing" : hasSave ? "saves.play" : "home.newGame")} busy={running} onClick={onPlay} />
-              <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
-              {hasSave && <Sk size="sm" icon="clock" onClick={() => onBackups(save.id)}>{t("backups.title")}</Sk>}
-              {states > 0 && <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>}
-              {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
-              <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-            </div>} />
-          <CloudSaves game={game} selected={undefined} running={running} />
-        </div>
-      )}
+      <div className="page nosave">
+        <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
+        <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves3ds")}
+          action={<div className="empty-actions">
+            <Act compact label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onPlay} />
+            <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
+            {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
+            {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
+            <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
+          </div>} />
+        <CloudSaves game={game} selected={undefined} running={running} />
+      </div>
     </>
   );
 }

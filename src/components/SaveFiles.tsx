@@ -12,6 +12,18 @@ import type { QuickSave, SharedTeam } from "../data/source";
 import type { Mod, Save } from "../data/types";
 import { Icon } from "../icons/Icon";
 
+/** Damaged saves are not in the list; those a copy can bring back are said here, with one button for all. */
+export function DamagedSaves({ count, running, onRepair }: { count: number; running: boolean; onRepair: () => void }) {
+  const { t } = useTranslation();
+  if (!count) return null;
+  return (
+    <div className="damaged" role="status">
+      <div><b>{t("saves.damaged.title", { count })}</b><p>{t("saves.damaged.text", { count })}</p></div>
+      <Sk size="sm" icon="refresh" disabled={running} onClick={onRepair}>{t("saves.damaged.repair", { count })}</Sk>
+    </div>
+  );
+}
+
 /** The deleted saves: each one can be put back in the list. */
 export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
   list: Save[] | null; onRestore: (s: Save) => void; onClose: () => void;
@@ -36,7 +48,7 @@ export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
             ))}
           </div>
         )}
-        <p className="hint">{folder3ds ? t("saves.deletedHint3ds", { folder: folder3ds }) : t("saves.deletedHint")}</p>
+        <p className="hint">{folder3ds ? t("saves.setAsideHint", { folder: folder3ds }) : t("saves.deletedHint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
     </div>
@@ -116,7 +128,7 @@ export function QuickSaves({ list, onDelete, onClose, ctr = false }: {
                   {group.map((s) => (
                     <div key={s.id} className="brow">
                       {s.src ? <i className="bthumb real" style={{ backgroundImage: cssUrl(s.src) }} /> : <Art id={s.art ?? ""} className="bthumb" />}
-                      <div className="tx"><b>{t("saves.states.slot", { n: s.slot })}{s.damaged && <Tag tone="solid">{t("saves.states.damaged")}</Tag>}</b>
+                      <div className="tx"><b>{t("saves.states.slot", { n: s.slot })}{s.damaged && <Tag tone="solid">{t("saves.states.damaged")}</Tag>}{s.outdated && <Tag tone="warn">{t("saves.states.outdated")}</Tag>}</b>
                         <small>{[when(s.saved), s.place, size(t, s.size, i18n.language)].filter(Boolean).join(" · ")}</small></div>
                       <Sk size="sm" red icon="trash" className="icon-only" title={t("saves.delete")}
                         onClick={() => setAsking({ ids: [s.id], text: t("saves.states.deleteText", { n: s.slot, set: setName(mods) }) })} />
@@ -127,6 +139,7 @@ export function QuickSaves({ list, onDelete, onClose, ctr = false }: {
             })}
           </div>
         )}
+        {list?.some((s) => s.outdated) && <p className="hint">{t("saves.states.outdatedHint")}</p>}
         <p className="hint">{t(ctr ? "saves.states.hint3ds" : "saves.states.hint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>

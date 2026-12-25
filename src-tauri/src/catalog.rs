@@ -117,7 +117,7 @@ fn split(id: &str) -> (&str, &str) {
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
-    std::fs::write(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
+    crate::paths::write_whole(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
 }
 
 /// Before the game starts: the settings the catalog's file has go to the version's file

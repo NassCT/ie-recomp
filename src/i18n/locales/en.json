@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "just now",
+    "minutes_one": "{{count}} min ago",
+    "minutes_other": "{{count}} min ago",
     "hours_one": "{{count}} h ago",
     "hours_other": "{{count}} h ago",
     "yesterday": "yesterday",
@@ -174,7 +176,7 @@
     "chapter": "Chapter",
     "level": "Level",
     "import": "Import",
-    "importSav": "Import a save (.sav, .dsv)",
+    "importSav": "Import a save (.sav, .dsv, .duc)",
     "selected": "Selected save",
     "members": "Roster",
     "time": "Time",
@@ -252,6 +254,8 @@
       "withNamedMods": "With mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Damaged",
+      "outdated": "Older version",
+      "outdatedHint": "A quick save marked “Older version” was made before a game update and no longer loads: you can delete it.",
       "deleteAll": "Delete all",
       "deleteTitle": "Delete for good?",
       "deleteText": "Slot {{n}} ({{set}}) will be erased. A quick save cannot be put back.",
@@ -259,15 +263,26 @@
       "deleteAllText_other": "The {{count}} quick saves of “{{set}}” will be erased. They cannot be put back.",
       "deleted_one": "Quick save deleted",
       "deleted_other": "{{count}} quick saves deleted",
-      "hint": "The quick saves of the version played (F5 / F9 in the game). Each set of mods that changes the game's files has its own slots: they come back when you turn the same mods on again. They take about 6 MB each.",
+      "hint": "The quick saves of the version played (F5 / F9 in the game). Each set of mods that changes the game's files has its own slots: they come back when you turn the same mods on again. They take 6 to 8 MB each.",
       "hint3ds": "The quick saves of the edition played (F5 / F9 in the game, or the pause menu). They are separate from the game save: deleting one never touches your progress.",
       "thisEdition": "This edition"
     },
-    "ie3FolderNote": "3DS saves are stored in {{folder}} and backed up automatically before each session.",
-    "deleteText3ds": "“{{name}}” will be set aside in the {{folder}} folder, and the game will start a new game. You can put it back from this page.",
-    "deletedHint3ds": "Each edition has one save. The ones set aside (by Delete here, or replaced by an import in the game) are kept in the {{folder}} folder. Put one back and it takes the place of the current save, which is set aside in turn: nothing is lost.",
+    "foldersNote": "Each save has its own folder in saves; the one you play is in {{folder}}. A safety copy is made before each game.",
+    "setAsideText": "“{{name}}” will be set aside in the {{folder}} folder. You can put it back from this page.",
+    "setAsideHint": "The saves set aside (with Delete here, or replaced by an import in the game) are kept in their folder, such as {{folder}}. Put one back and it returns to the list, without touching the others.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Played with the randomizer of this seed"
+    "randomizerTitle": "Played with the randomizer of this seed",
+    "damaged": {
+      "title_one": "{{count}} damaged save",
+      "title_other": "{{count}} damaged saves",
+      "text_one": "Its file no longer reads, but a good copy exists.",
+      "text_other": "Their files no longer read, but good copies exist.",
+      "done_one": "Save repaired: it is back in the list",
+      "done_other": "{{count}} saves repaired: they are back in the list",
+      "note_one": "A save is damaged: the Saves page can repair it",
+      "note_other": "{{count}} saves are damaged: the Saves page can repair them",
+      "repair": "Repair"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -742,10 +757,13 @@
     "frameRate": {
       "name": "Pictures per second",
       "desc": "Smooth: the 3D follows your screen (60, 120, 144 Hz) instead of moving 30 times a second. Unlimited: as many pictures as your PC makes, which works harder. 30 at most: for tools such as Lossless Scaling.",
-      "desc3ds": "Smooth: the 3D moves 60 times a second instead of 30, one picture later. 30 at most: for tools such as Lossless Scaling.",
       "smooth": "Smooth",
       "unlimited": "Unlimited",
       "cap30": "30 at most"
+    },
+    "showFps": {
+      "name": "Show the FPS",
+      "desc": "The pictures per second, in the top left corner while you play."
     },
     "buttonPlay": {
       "name": "Play with the buttons",
@@ -1554,7 +1572,9 @@
       "closeGameToDelete": "Close the game before deleting a save",
       "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
-      "closeGameToRestore": "Close the game before putting a save back"
+      "noGoodCopy": "No good copy of {{id}} was found",
+      "repairOldGame": "The repair needs the latest version of the game: update the game, then try again",
+      "repairFailed": "The game could not put {{id}} back. Nothing was changed: close the game, then try again"
     },
     "backups": {
       "sizeRange": "Safety copies can use from 50 MB to 1 GB, or be unlimited",
@@ -1568,6 +1588,9 @@
       "builtin": "“{{id}}” comes with the game: it can be turned off, not uninstalled",
       "notAMod": "A mod is a folder or a .zip",
       "noModIni": "{{file}} is not a mod: it has no mod.ini",
+      "zipDamaged": "{{file}} is damaged or is not a real .zip: download it again",
+      "zipPassword": "{{file}} has a password: unpack it, then add the folder",
+      "several": "{{file}} holds several mods: unpack it, then add them one by one",
       "otherGame": "This mod is for another game ({{game}})",
       "alreadyThere": "{{id}} is already in the mods folder",
       "copyFailed": "Could not copy the mod: {{detail}}",
@@ -1639,6 +1662,7 @@
       "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
       "compilerIncomplete": "The extracted compiler is incomplete",
       "wait": "A cartridge is being prepared: wait for the end, or cancel it on the home page",
+      "diskFull": "The disk is full ({{path}}). Free some space (about 2 GB per game), then try again.",
       "crashed": "The preparation stopped unexpectedly: the log says why"
     },
     "updates": {
@@ -2436,7 +2460,7 @@
     "done": "“{{name}}” is installed and enabled. Start a new game to play it.",
     "changed": "Changed: {{players}} players, {{teams}} teams, {{shops}} shops",
     "othersOff": "Only one randomizer is enabled at a time: two would change the same tables.",
-    "newGame": "Made for a new game: a save in progress keeps what it already has (team, learnt techniques).",
+    "newGame": "Made for a new game. A save in progress keeps its players and their techniques, but their free slots fill up with the seed's, and that stays if you turn it off.",
     "spoiler": "Spoiler",
     "spoilerShow": "Show the spoiler",
     "spoilerHide": "Hide the spoiler",

@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "proprio ora",
+    "minutes_one": "{{count}} min fa",
+    "minutes_other": "{{count}} min fa",
     "hours_one": "{{count}} h fa",
     "hours_other": "{{count}} h fa",
     "yesterday": "ieri",
@@ -174,7 +176,7 @@
     "chapter": "Capitolo",
     "level": "Livello",
     "import": "Importa",
-    "importSav": "Importa un salvataggio (.sav, .dsv)",
+    "importSav": "Importa un salvataggio (.sav, .dsv, .duc)",
     "selected": "Salvataggio scelto",
     "members": "Rosa",
     "time": "Tempo",
@@ -252,6 +254,8 @@
       "withNamedMods": "Con le mod: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Danneggiato",
+      "outdated": "Versione precedente",
+      "outdatedHint": "Un salvataggio rapido con l’etichetta «Versione precedente» risale a prima di un aggiornamento del gioco e non si carica più: puoi eliminarlo.",
       "deleteAll": "Elimina tutti",
       "deleteTitle": "Eliminare definitivamente?",
       "deleteText": "Lo slot {{n}} ({{set}}) sarà cancellato. Un salvataggio rapido non si può ripristinare.",
@@ -259,15 +263,26 @@
       "deleteAllText_other": "I {{count}} salvataggi rapidi di “{{set}}” saranno cancellati. Non si possono ripristinare.",
       "deleted_one": "Salvataggio rapido eliminato",
       "deleted_other": "{{count}} salvataggi rapidi eliminati",
-      "hint": "I salvataggi rapidi della versione giocata (F5 / F9 in gioco). Ogni gruppo di mod che cambia i file del gioco ha i propri slot: tornano quando riattivi le stesse mod. Occupano circa 6 MB ciascuno.",
+      "hint": "I salvataggi rapidi della versione giocata (F5 / F9 in gioco). Ogni gruppo di mod che cambia i file del gioco ha i propri slot: tornano quando riattivi le stesse mod. Occupano da 6 a 8 MB ciascuno.",
       "hint3ds": "I salvataggi rapidi dell'edizione giocata (F5 / F9 in gioco, o il menu di pausa). Sono separati dal salvataggio del gioco: eliminarne uno non tocca mai i tuoi progressi.",
       "thisEdition": "Questa edizione"
     },
-    "ie3FolderNote": "I salvataggi 3DS sono conservati in {{folder}} e copiati automaticamente prima di ogni partita.",
-    "deleteText3ds": "«{{name}}» sarà messo da parte nella cartella {{folder}} e il gioco inizierà una nuova partita. Puoi ripristinarlo da questa pagina.",
-    "deletedHint3ds": "Ogni edizione ha un solo salvataggio. Quelli messi da parte (con Elimina qui, o sostituiti da un'importazione nel gioco) restano nella cartella {{folder}}. Ripristinane uno e prende il posto del salvataggio attuale, che viene messo da parte a sua volta: non si perde nulla.",
+    "foldersNote": "Ogni salvataggio ha la sua cartella in saves; quello che giochi è in {{folder}}. Prima di ogni partita viene fatta una copia di sicurezza.",
+    "setAsideText": "«{{name}}» verrà messo da parte nella cartella {{folder}}. Puoi ripristinarlo da questa pagina.",
+    "setAsideHint": "I salvataggi messi da parte (con Elimina qui, o sostituiti da un’importazione nel gioco) restano nella loro cartella, come {{folder}}. Ripristinane uno e torna nell’elenco, senza toccare gli altri.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Giocato con il randomizer di questo seed"
+    "randomizerTitle": "Giocato con il randomizer di questo seed",
+    "damaged": {
+      "title_one": "{{count}} salvataggio danneggiato",
+      "title_other": "{{count}} salvataggi danneggiati",
+      "text_one": "Il suo file non si legge più, ma ne esiste una copia integra.",
+      "text_other": "I loro file non si leggono più, ma ne esistono copie integre.",
+      "done_one": "Salvataggio riparato: è di nuovo nell’elenco",
+      "done_other": "{{count}} salvataggi riparati: sono di nuovo nell’elenco",
+      "note_one": "Un salvataggio è danneggiato: la pagina Salvataggi può ripararlo",
+      "note_other": "{{count}} salvataggi sono danneggiati: la pagina Salvataggi può ripararli",
+      "repair": "Ripara"
+    }
   },
   "mods": {
     "title": "Mod",
@@ -742,10 +757,13 @@
     "frameRate": {
       "name": "Immagini al secondo",
       "desc": "Fluido: il 3D segue il tuo schermo (60, 120, 144 Hz) invece di muoversi 30 volte al secondo. Senza limite: tutte le immagini che il PC riesce a fare, e lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
-      "desc3ds": "Fluido: il 3D si muove 60 volte al secondo invece di 30, un'immagine più tardi. Massimo 30: per strumenti come Lossless Scaling.",
       "smooth": "Fluido",
       "unlimited": "Senza limite",
       "cap30": "Massimo 30"
+    },
+    "showFps": {
+      "name": "Mostra gli FPS",
+      "desc": "Le immagini al secondo, nell'angolo in alto a sinistra mentre giochi."
     },
     "buttonPlay": {
       "name": "Giocare con i pulsanti",
@@ -1554,7 +1572,9 @@
       "closeGameToDelete": "Chiudi il gioco prima di eliminare un salvataggio",
       "notDeleted": "“{{id}}” non è un salvataggio della cartella saves/deleted",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
-      "closeGameToRestore": "Chiudi il gioco prima di ripristinare un salvataggio"
+      "noGoodCopy": "Nessuna copia integra di {{id}} trovata",
+      "repairOldGame": "La riparazione richiede l’ultima versione del gioco: aggiorna il gioco e riprova",
+      "repairFailed": "Il gioco non è riuscito a riparare {{id}}. Non è stato cambiato nulla: chiudi il gioco e riprova"
     },
     "backups": {
       "sizeRange": "Le copie di sicurezza possono occupare da 50 MB a 1 GB, oppure essere illimitate",
@@ -1568,6 +1588,9 @@
       "builtin": "“{{id}}” è inclusa nel gioco: si può disattivare, non disinstallare",
       "notAMod": "Una mod è una cartella o un .zip",
       "noModIni": "{{file}} non è una mod: non ha un mod.ini",
+      "zipDamaged": "{{file}} è danneggiato o non è un vero .zip: scaricalo di nuovo",
+      "zipPassword": "{{file}} ha una password: estrailo, poi aggiungi la cartella",
+      "several": "{{file}} contiene più mod: estrailo, poi aggiungile una alla volta",
       "otherGame": "Questa mod è per un altro gioco ({{game}})",
       "alreadyThere": "{{id}} è già nella cartella mods",
       "copyFailed": "Impossibile copiare la mod: {{detail}}",
@@ -1639,6 +1662,7 @@
       "compilerExtractFailed": "Impossibile estrarre il compilatore: {{detail}}",
       "compilerIncomplete": "Il compilatore estratto è incompleto",
       "wait": "Una cartuccia è in preparazione: attendi la fine, oppure annullala nella pagina principale",
+      "diskFull": "Il disco è pieno ({{path}}). Libera spazio (circa 2 GB per gioco), poi riprova.",
       "crashed": "La preparazione si è interrotta in modo imprevisto: il registro spiega perché"
     },
     "updates": {
@@ -2436,7 +2460,7 @@
     "done": "«{{name}}» è installata e attivata. Inizia una nuova partita per giocarla.",
     "changed": "Modificati: {{players}} giocatori, {{teams}} squadre, {{shops}} negozi",
     "othersOff": "Un solo randomizer è attivo alla volta: due cambierebbero le stesse tabelle.",
-    "newGame": "Pensato per una nuova partita: un salvataggio in corso tiene ciò che ha già (squadra, tecniche apprese).",
+    "newGame": "Fatto per una nuova partita. Un salvataggio in corso conserva i giocatori e le loro tecniche, ma i posti liberi si riempiono con quelle del seed, e ciò resta anche se lo disattivi.",
     "spoiler": "Spoiler",
     "spoilerShow": "Mostra lo spoiler",
     "spoilerHide": "Nascondi lo spoiler",

@@ -49,12 +49,13 @@
 
 use crate::cartridge_3ds::{B123Index, RomFs3ds};
 use crate::editor::{ELEMENTS, POSITIONS};
+use crate::editor_3ds_tables::{items_of, Play, PlayData, PlayEdits};
 use crate::error::fail;
 use crate::name_pictures;
 use crate::save_edit::{
-    ie3_item_name, ie3_lang_order, ie3_tree_order, read_b123_table, IE3_COMMAND_NAME_IDX_OFFSET, IE3_COMMAND_RECORD,
-    IE3_COMMAND_STR_RECORD, IE3_ITEM_RECORD, IE3_TECH_KINDS, IE3_UNIT_CURVE_OFFSET, IE3_UNIT_NAME_LEN, IE3_UNIT_RECORD,
-    ITEM_COUNT, LEVELS,
+    ie3_lang_order, ie3_tree_order, read_b123_table, IE3_COMMAND_NAME_IDX_OFFSET, IE3_COMMAND_RECORD,
+    IE3_COMMAND_STR_RECORD, IE3_TECH_KINDS, IE3_UNIT_CURVE_OFFSET, IE3_UNIT_NAME_LEN, IE3_UNIT_RECORD,
+    LEVELS,
 };
 use crate::saves::{encode_eu_text, from_eu_text};
 use serde::{Deserialize, Serialize};
@@ -115,7 +116,7 @@ pub fn stat_raw(value: u8) -> u8 {
 /// One edited table: which file, which language, the game's table and the edited one.
 #[derive(Debug, Clone)]
 pub struct Edited<'a> {
-    /// `unitbase.dat`, `unitstat.dat`, `command.dat`, `command.STR` or `team.pkb`.
+    /// `unitbase.dat`, `unitstat.dat`, `command.dat`, `command.STR`, `team.pkb`, or one of editor_3ds_tables.rs.
     pub file: &'static str,
     pub lang: String,
     pub game: &'a [u8],
@@ -203,13 +204,6 @@ pub struct Team {
     pub places: Vec<[u16; 2]>,
 }
 
-/// An item of `item.dat` (its number is the save's inventory index).
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Item {
-    pub id: u16,
-    pub name: String,
-}
-
 /// An experience curve of `lvup_exp.dat`: the experience needed for levels 2 to 99.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Curve {
@@ -241,7 +235,9 @@ pub struct Data {
     pub teams: Vec<Team>,
     pub game_teams: Vec<Team>,
     pub changed_teams: Vec<u16>,
-    pub items: Vec<Item>,
+    /// Items, shops, formations, matches and rules.
+    #[serde(flatten)]
+    pub play: PlayData,
     pub curves: Vec<Curve>,
     pub sources: Vec<String>,
     /// The players can be changed (their `unitbase.dat` was found).
@@ -315,6 +311,9 @@ pub struct Edits {
     pub teams: Vec<TeamCommon>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub team_names: BTreeMap<String, Vec<Named>>,
+    /// Items, shops, formations, matches and rules.
+    #[serde(flatten)]
+    pub play: PlayEdits,
 }
 
 impl Edits {
@@ -356,10 +355,15 @@ pub struct Units {
     pub strs: Copies,
     /// `team.pkb`.
     pub teams: Copies,
+    /// Items, shops, formations, matches and rules.
+    pub play: Play,
 }
 
-/// The archive path of a language's table.
+/// The archive path of a language's table ("": the one of every language).
 pub fn table_path(lang: &str, tree: &str, name: &str) -> String {
+    if lang.is_empty() {
+        return format!("{tree}/data_iz/logic/{name}");
+    }
     format!("{lang}/{tree}/data_iz/logic/{name}")
 }
 
@@ -655,7 +659,8 @@ impl Units {
             }
             let (stats, strs, teams) = (all("unitstat.dat"), all("command.STR"), all("team.pkb"));
             let uids = copies.first().and_then(|(first, _)| read_b123_table(b123, romfs, &table_path(first, tree, "unitno.dat"))).unwrap_or_default();
-            return Some(Units { tree, copies, uids, curve_ids, stats, commands, strs, teams });
+            let play = Play::read(b123, romfs, tree);
+            return Some(Units { tree, copies, uids, curve_ids, stats, commands, strs, teams, play });
         }
         None
     }
@@ -764,6 +769,7 @@ impl Units {
             }
             out.push(Edited { file: "team.pkb", lang: lang.clone(), game: table.as_slice(), now });
         }
+        out.extend(self.play.apply(&edits.play, &self.teams)?);
         Ok(out)
     }
 
@@ -901,8 +907,13 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
     let mut teams = Vec::new();
     let mut game_teams = Vec::new();
     let (mut stats, mut techniques_editable, mut teams_editable) = (false, false, false);
+    let mut play = PlayData::default();
     if let Some(u) = Units::read(&b123, romfs) {
         let tables = u.apply(edits)?;
+        play = u.play.data(&edits.play, &u.teams, lang)?;
+        if let Some((l, _)) = copy_lang(&u.play.items, lang) {
+            sources.push(table_path(l, u.tree, "item.dat"));
+        }
         if let Some((ulang, game)) = u.copy(lang) {
             let now = &edited(&tables, "unitbase.dat", ulang).expect("every copy").now;
             let stat_lang = copy_lang(&u.stats, Some(ulang)).map(|(l, _)| l.clone());
@@ -970,14 +981,9 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
         })
     };
 
-    let mut items = Vec::new();
-    if let Some((path, raw)) = first("item.dat") {
-        for (id, rec) in raw.chunks_exact(IE3_ITEM_RECORD).enumerate().take(ITEM_COUNT).skip(1) {
-            let name = ie3_item_name(rec);
-            if !name.trim().is_empty() {
-                items.push(Item { id: id as u16, name });
-            }
-        }
+    // The items alone when the other tables are missing.
+    if let (true, Some((path, raw))) = (play.items.is_empty(), first("item.dat")) {
+        play.items = items_of(&raw);
         sources.push(path);
     }
 
@@ -1002,7 +1008,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
         teams,
         game_teams,
         changed_teams: edits.team_ids().into_iter().collect(),
-        items,
+        play,
         curves,
         sources,
         editable,
@@ -1032,7 +1038,7 @@ fn changed_records<'a>(game: &'a [u8], now: &'a [u8], size: usize) -> impl Itera
 
 /// Writes the editor's mod in `dir` for the cartridge `code`: every edited table of every
 /// language that it changes (the others are removed), `editor.json` and `mod.ini`. Returns how
-/// many records (players, techniques, teams) it changes (0: nothing left to load; the caller turns
+/// many records it changes (0: nothing left to load; the caller turns
 /// the mod off).
 pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result<usize, String> {
     let tables = units.apply(edits)?;
@@ -1055,7 +1061,8 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
             "unitstat.dat" => players.extend(changed_records(e.game, &e.now, STAT_RECORD)),
             "command.dat" => techniques.extend(changed_records(e.game, &e.now, IE3_COMMAND_RECORD)),
             "command.STR" => techniques.extend(changed_records(e.game, &e.now, IE3_COMMAND_STR_RECORD).filter_map(|i| str_names.get(&(e.lang.clone(), i)).copied())),
-            _ => teams.extend(changed_records(e.game, &e.now, TEAM_RECORD)),
+            "team.pkb" => teams.extend(changed_records(e.game, &e.now, TEAM_RECORD)),
+            _ => {} // counted below (`keep_changed`)
         }
         write_file(&path, &e.now)?;
     }
@@ -1070,11 +1077,12 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
     kept.teams.retain(|c| teams.contains(&c.id));
     kept.team_names.values_mut().for_each(|v| v.retain(|n| teams.contains(&n.id)));
     kept.team_names.retain(|_, v| !v.is_empty());
-    let count = players.len() + techniques.len() + teams.len();
+    let others = kept.play.keep_changed(&tables);
+    let count = players.len() + techniques.len() + teams.len() + others;
     write_file(
         &dir.join("mod.ini"),
         format!(
-            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams. Made from your own cartridge: not for sharing.\n",
+            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: not for sharing.\n",
             players.len(),
             techniques.len(),
             teams.len()
@@ -1343,12 +1351,12 @@ mod tests {
         let (strs_en, strs_fr) = (make_strs(b"God Hand"), make_strs(b"Main Celeste"));
         // item.dat hides each name byte as rotr6(b) ^ 0xAD at a shuffled place: record 1 empty
         // (every byte reads 0), record 2 "Rice Ball".
-        let mut item = vec![0xADu8; 3 * IE3_ITEM_RECORD];
+        let mut item = vec![0xADu8; 3 * crate::save_edit::IE3_ITEM_RECORD];
         let slots = [0usize, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29];
         let order = [3usize, 0, 5, 8, 7, 2, 9, 12, 1, 10, 21, 4, 11, 6, 13, 16, 17, 18, 25, 14, 19, 22, 23, 26, 27, 28, 15, 24, 20];
         for (slot, pos) in slots.iter().zip(order) {
             let c = b"Rice Ball".get(pos).copied().unwrap_or(0);
-            item[2 * IE3_ITEM_RECORD + slot] = c.rotate_right(6) ^ 0xAD;
+            item[2 * crate::save_edit::IE3_ITEM_RECORD + slot] = c.rotate_right(6) ^ 0xAD;
         }
         let (lv, no) = (lvup(), uids());
         let b123 = synthetic_b123(&[
@@ -1368,7 +1376,7 @@ mod tests {
         assert_eq!(d.players.iter().map(|p| (p.id, p.uid, p.name.as_str())).collect::<Vec<_>>(), [(1, 7, "Mark Evans"), (2, 9, "Groß")]);
         assert_eq!(d.techniques, vec![Technique { id: 1, name: "Main Celeste".into(), kind: "catch".into(), element: String::new(), tp: 0, power: 0, partners: 0 }]);
         assert_eq!(d.text_lang, "fr");
-        assert_eq!(d.items, vec![Item { id: 2, name: "Rice Ball".into() }], "an item record without a name is not listed");
+        assert_eq!(d.play.items.iter().map(|i| (i.id, i.name.as_str())).collect::<Vec<_>>(), [(2, "Rice Ball")], "an item record without a name is not listed");
         assert_eq!(d.curves.iter().map(|c| (c.id, c.players, c.xp[0], c.xp.len())).collect::<Vec<_>>(), [(2, 2, 20, LEVELS), (3, 0, 30, LEVELS)]);
         assert_eq!(d.lang, "en", "the players' names come from the English tables (no French copy)");
         assert_eq!(d.langs, ["en", "de"]);
@@ -1695,8 +1703,8 @@ mod tests {
         let open = || RomFs3ds::open(std::path::Path::new(&rom)).unwrap();
         for lang in ["en", "fr", "de"] {
             let d = read(&mut open(), Some(lang), &Edits::default()).unwrap().unwrap();
-            println!("{lang}: {} players, {} techniques, {} items, {} curves; read in {} of {:?}", d.players.len(), d.techniques.len(), d.items.len(), d.curves.len(), d.lang, d.langs);
-            assert!(d.players.len() > 100 && d.techniques.len() > 50 && d.items.len() > 50 && !d.curves.is_empty());
+            println!("{lang}: {} players, {} techniques, {} items, {} curves; read in {} of {:?}", d.players.len(), d.techniques.len(), d.play.items.len(), d.curves.len(), d.lang, d.langs);
+            assert!(d.players.len() > 100 && d.techniques.len() > 50 && d.play.items.len() > 50 && !d.curves.is_empty());
             assert_eq!(d.lang, lang);
             assert!(d.stats && d.techniques_editable && d.teams_editable && d.teams.len() > 100, "{lang}: {} teams", d.teams.len());
             // Every player, technique and team sent back as read: nothing changes.

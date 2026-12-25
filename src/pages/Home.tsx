@@ -9,6 +9,7 @@ import { gameName, openFolder } from "../data/source";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { RegionSwitch } from "../components/Cartridges";
+import { DamagedSaves } from "../components/SaveFiles";
 import {
   cartridgeSubtitle,
   cartridgeTitle,
@@ -108,7 +109,9 @@ function GameHeading({ game, regions, onRegion, info, onToggleInfo }: {
 }
 
 /** Home for 3DS games (Inazuma Eleven 3): launches directly without requiring a DS .sav file. */
-export function Home3ds({ game, regions = [], onRegion, save, running, error, onPlay, onImport, onBackups }: {
+export function Home3ds({ game, regions = [], onRegion, save, damaged, onRepair, running, error, onPlay, onImport, onBackups }: {
+  /** 1 when the save is damaged and a copy can bring it back; what does it. */
+  damaged: number; onRepair: () => void;
   game: Game; regions?: RegionOf[]; onRegion?: (region: string) => void;
   save?: Save; running: boolean; error: unknown; onPlay: () => void; onImport?: () => void; onBackups?: (id: string) => void;
 }) {
@@ -127,6 +130,7 @@ export function Home3ds({ game, regions = [], onRegion, save, running, error, on
         <p>{hasMetadata ? withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter }) : t("home.ie3Subtitle", { game: gameName(t, game) })}</p>
         <Act label={t(running ? "home.playing" : hasSave ? "home.continue" : "saves.play")} busy={running} onClick={onPlay} />
         {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
+        <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
       </div>
       <div className="strip">
         <div className="hsave">
@@ -166,12 +170,14 @@ export function Home({ game, regions = [], onRegion, save, count, running, error
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
+  // Made with another cartridge (Tempête de Feu's under Tempête de Glace): named, as in the lists.
+  const other = isOtherVersion(save, game.id);
   const [info, setInfo] = useState(false);
   usePageKeys({ a: onPlay, back: () => { if (!info) return false; setInfo(false); return true; } });
   return (
     <>
       <div className={`hero${info ? " raised" : ""}`}>
-        <div className="label">{t("home.lastPlayed", { when: when })}</div>
+        {!other && <div className="label">{t("home.lastPlayed", { when: when })}</div>}
         <GameHeading game={game} regions={regions} onRegion={onRegion} info={info} onToggleInfo={() => setInfo((v) => !v)} />
         {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
         <p>{withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter })}</p>
@@ -182,7 +188,7 @@ export function Home({ game, regions = [], onRegion, save, count, running, error
         <div className="hsave">
           <Art id={save.art} className="hthumb" />
           <div className="in">
-            <div className="lab">{t("home.selected")}</div>
+            <div className="lab">{t("home.selected")}{other && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}</div>
             <b>{saveName(t, save)}</b>
             <small>{withTeam(t, "home.cardInfo", save.team, { members: save.members, time: playTime(t, save.playMinutes), when: when })}</small>
             <Chapters done={save.chapter} />

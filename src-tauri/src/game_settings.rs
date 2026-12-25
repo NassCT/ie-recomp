@@ -72,8 +72,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "integer_scale", kind: BOOL, default: "false" },
     Setting { section: "video", key: "vsync", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
     // « Pictures per second » is this cap and interpolate_3d: 30 at most is 30, Original and Smooth 60.
-    // Unlimited (with interpolate_3d) is of the DS engine only.
+    // Unlimited goes with interpolate_3d.
     Setting { section: "video", key: "fps_cap", kind: Kind::Choice(&["60", "30", "unlimited"]), default: "60" },
+    Setting { section: "video", key: "show_fps", kind: BOOL, default: "false" },
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
     // (up to 8, the maximum of every game). Every game starts on it.
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
@@ -406,10 +407,6 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     if is_3ds && out.get("video.api").map(String::as_str) == Some("d3d12") {
         out.insert("video.api".into(), "auto".into());
     }
-    // The 3DS engine reads any cap but 30 as 60.
-    if is_3ds && out.get("video.fps_cap").map(String::as_str) == Some("unlimited") {
-        out.insert("video.fps_cap".into(), "60".into());
-    }
     // IE3's camera zoom started at 90 before `zoom_starts_at`: the game reads that old default as 100.
     if is_3ds && out.get("video.camera_zoom").map(String::as_str) == Some("90") && ini_get(text, "video", "zoom_starts_at").is_none() {
         out.insert("video.camera_zoom".into(), "100".into());
@@ -463,7 +460,7 @@ pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bo
             return Err(fail("settings.unknown").with("id", id).into());
         }
         let value = value.trim().to_lowercase();
-        if !accepts(s, &value) || (is_3ds && (id == "video.api" && value == "d3d12" || id == "video.fps_cap" && value == "unlimited")) {
+        if !accepts(s, &value) || (is_3ds && id == "video.api" && value == "d3d12") {
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
         }
         out = ini_set(&out, s.section, s.key, &value);
@@ -515,7 +512,7 @@ pub fn write_for(root: &Path, current: &crate::cartridge::Version, changes: &BTr
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     let out = write_text_for(&text, changes, current.is_3ds())?;
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
-    std::fs::write(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+    crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
     let shared_changes: BTreeMap<String, String> = changes.iter().filter(|(id, _)| shared(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
     propagate(root, current, &shared_changes)?;
     Ok(read_text_for(&out, current.is_3ds()))
@@ -547,7 +544,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
         let out = write_accepted(&text, to_apply, v.is_3ds())?;
         if out != text {
-            std::fs::write(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
+            crate::paths::write_whole(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
         }
     }
     Ok(())
@@ -687,7 +684,7 @@ pub fn seed_shared(root: &Path, current: &crate::cartridge::Version) -> Result<(
     let Some((_, changes)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
     let out = write_accepted(&text, &changes, current.is_3ds())?;
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
-    std::fs::write(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
+    crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
 }
 
 #[cfg(test)]
@@ -723,11 +720,11 @@ mod tests {
         assert_eq!(got["video.fps_cap"], "60");
         assert_eq!(got["game.button_play"], "true");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
-        // 2 settings, 15 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
+        // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 15 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -1031,15 +1028,15 @@ mod tests {
         assert_eq!(fresh["video.fps_cap"], "60");
         assert_eq!(fresh["video.widescreen"], "auto");
 
-        // fps_cap: 60, 30 or (DS only) unlimited; invalid values fall back to 60 on read and fail on write.
+        // fps_cap: 60, 30 or unlimited; invalid values fall back to 60 on read and fail on write.
         let out = write_text("", &one("video.fps_cap", "30")).unwrap();
         assert_eq!(read_text(&out)["video.fps_cap"], "30");
         let out = write_text(&out, &one("video.fps_cap", " 60 ")).unwrap();
         assert_eq!(read_text(&out)["video.fps_cap"], "60");
         let out = write_text(&out, &one("video.fps_cap", "unlimited")).unwrap();
         assert_eq!(read_text(&out)["video.fps_cap"], "unlimited");
-        assert_eq!(read_text_for(&out, true)["video.fps_cap"], "60");
-        assert!(write_text_for("", &one("video.fps_cap", "unlimited"), true).is_err());
+        let out = write_text_for("", &one("video.fps_cap", "unlimited"), true).unwrap();
+        assert_eq!(read_text_for(&out, true)["video.fps_cap"], "unlimited");
         assert_eq!(read_text("[video]\nfps_cap = 45\n")["video.fps_cap"], "60");
         for bad in ["0", "24", "45", "120", "auto", ""] {
             assert!(write_text("", &one("video.fps_cap", bad)).is_err(), "fps_cap should reject {bad:?}");
