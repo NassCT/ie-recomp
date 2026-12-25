@@ -746,7 +746,6 @@
     "frameRate": {
       "name": "Images par seconde",
       "desc": "Fluide : la 3D suit ton écran (60, 120, 144 Hz) au lieu de bouger 30 fois par seconde. Sans limite : autant d'images que ton PC en fait, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
-      "desc3ds": "Fluide : la 3D bouge 60 fois par seconde au lieu de 30, avec une image de retard. Limité à 30 : pour les outils comme Lossless Scaling.",
       "smooth": "Fluide",
       "unlimited": "Sans limite",
       "cap30": "Limité à 30"
