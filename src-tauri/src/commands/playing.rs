@@ -5,6 +5,11 @@ use super::*;
 /// The save the game will use (`[game] save` in `ie2firestorm.ini`).
 #[tauri::command]
 pub(crate) fn current_save() -> Option<String> {
+    let v = game::version();
+    if v.is_3ds() {
+        // The one in the edition's own folder (saves_3ds.rs).
+        return saves_3ds::holds_game(&root().join("saves").join(v.stem), v).then(|| v.stem.to_string());
+    }
     game::current_save(&root())
 }
 
@@ -39,7 +44,7 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
             eprintln!("[settings] {e}");
         }
         if v.is_3ds() {
-            return play_3ds(app, d, v, force.unwrap_or(false));
+            return play_3ds(app, d, v, save, force.unwrap_or(false));
         }
         let mut app_settings = settings::load(&d.data);
         // Asked in the window first (« Play anyway »), unless the player turned the warning off.
@@ -148,12 +153,13 @@ pub(crate) fn ds_spawner(
 /// Starts a 3DS game (Inazuma Eleven 3): resolves the dump path, backs up `<data>/saves/<stem>/`,
 /// and runs `clockwork --play <dump>` with the launcher's environment and restart handling.
 /// An edition's save made by another IE3 cartridge (its origin marker, `saves.rs`) is refused with
-/// `saves.otherVersion` unless `force`, as on DS; otherwise this cartridge claims the save.
-pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartridge::Version, force: bool) -> Result<String, String> {
+/// `saves.otherVersion` unless `force`, as on DS; otherwise this cartridge claims the save. The save
+/// chosen takes the edition's own folder; none: a new game, the save there goes beside (saves_3ds.rs).
+pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartridge::Version, save: Option<String>, force: bool) -> Result<String, String> {
     let app_settings = settings::load(&d.data);
     // Asked in the window first (« Play anyway »), unless the player turned the warning off.
-    if !force && app_settings.launcher.warn_other_version {
-        if let Some(code) = saves::other_version_3ds(&d.saves(), v) {
+    if let (Some(id), true) = (&save, !force && app_settings.launcher.warn_other_version) {
+        if let Some(code) = saves::other_version_3ds(&d.saves(), v, id) {
             let of = cartridge::version_of(&code);
             return Err(fail("saves.otherVersion")
                 .with("game", of.map_or("Inazuma Eleven 3", |o| o.title))
@@ -174,6 +180,24 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
     }
     let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("prepare.cartridgeMissing"))?;
     let reserved = OPS.reserve_game().map_err(fail)?;
+    // Started outside this window, a game may be using the folders to move.
+    let moves = save.as_deref().map_or_else(|| saves_3ds::holds_game(&d.saves().join(v.stem), v), |id| id != v.stem);
+    if moves && prepare_3ds::game_open(&d) {
+        return Err(fail("game.alreadyRunning").into());
+    }
+    let renames = match &save {
+        Some(id) => saves_3ds::activate(&d.saves(), v, id)?,
+        None => saves_3ds::make_room(&d.saves(), v)?,
+    };
+    if let Err(e) = cloud::relink(&d.data, &renames) {
+        // A cloud save would be taken for another save's.
+        saves_3ds::undo(&d.saves(), v, &renames);
+        return Err(e);
+    }
+    if save.is_none() {
+        saves_3ds::clear_never_saved(&d.saves(), v);
+        cloud::forget_local(&d.data, v.stem)?;
+    }
     if let Err(e) = saves::claim_ie3_origin(&d.saves(), v) {
         eprintln!("[saves] {e}");
     }
@@ -213,7 +237,18 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
         }
         cmd.spawn()
     };
-    let child = spawn().map_err(|e| fail("game.launchFailed").with("path", exe_shown.display()).detail(e))?;
+    let child = match spawn() {
+        Ok(child) => child,
+        Err(e) => {
+            // Not played: the saves keep the names the window shows.
+            saves_3ds::undo(&d.saves(), v, &renames);
+            let back: saves_3ds::Renames = renames.into_iter().map(|(from, to)| (to, from)).collect();
+            if let Err(e) = cloud::relink(&d.data, &back) {
+                eprintln!("[cloud] {e}");
+            }
+            return Err(fail("game.launchFailed").with("path", exe_shown.display()).detail(e).into());
+        }
+    };
     finish_play(app, on_play, reserved, child, spawn, None);
     Ok(v.stem.to_string())
 }

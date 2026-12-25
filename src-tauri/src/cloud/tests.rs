@@ -681,28 +681,33 @@ fn ie3_3ds_upload_download_editions_limit_sticky_marks_and_secure_value_strip() 
     std::fs::write(pc2.join("saves/ie3ogre/save_secure_value_0.bin"), b"stale-0").unwrap();
     std::fs::write(pc2.join("saves/ie3ogre/save_secure_value_1.bin"), b"stale-1").unwrap();
 
-    // Pull Ogre onto PC2: safety backup taken, .dat updated, secure values stripped, sidecars + sticky marks restored!
+    // Pull Ogre onto PC2: beside the save there, which stays; sidecars and sticky marks restored.
     let pulled_ogre = pull_save_for(&pc2, &srv.url, "ie3-eu", &r_ogre.save_id, Some("ie3ogre")).unwrap();
     assert_eq!(pulled_ogre.status, "downloaded");
-    assert_eq!(pulled_ogre.local_id, "ie3ogre");
-    assert!(pulled_ogre.backup_id.is_some(), "unlinked existing 3DS folder must be backed up before pull");
-    assert!(!backups::list(&pc2.join("backups"), "ie3ogre").is_empty());
-    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre/save/ina3O_save.dat")).unwrap(), ogre_sav);
-    assert!(!pc2.join("saves/ie3ogre/save_secure_value_0.bin").exists());
-    assert!(!pc2.join("saves/ie3ogre/save_secure_value_1.bin").exists());
-    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre/achievements.json")).unwrap(), ach_json);
-    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre.label.json")).unwrap(), br#"{"name":"Ogre Main"}"#);
+    assert_eq!(pulled_ogre.local_id, "ie3ogre-1");
+    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre/save/ina3O_save.dat")).unwrap(), old_pc2_ogre);
+    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre-1/save/ina3O_save.dat")).unwrap(), ogre_sav);
+    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre-1/achievements.json")).unwrap(), ach_json);
+    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre-1.label.json")).unwrap(), br#"{"name":"Ogre Main"}"#);
     assert_eq!(
-        saves::read_marks(&pc2.join("saves/ie3ogre")),
+        saves::read_marks(&pc2.join("saves/ie3ogre-1")),
         saves::Marks { modified: true, imported: true }
     );
 
     // Launcher save listing reads the pulled 3DS save with real metadata, marks, and achievements.
+    let ogre = cartridge::version_of("AXGP").unwrap();
     let listed = saves::list_for(&pc2.join("saves"), "AXGP");
-    assert_eq!(listed.len(), 1);
-    assert_eq!((listed[0].id.as_str(), listed[0].summary.chapter, listed[0].summary.player.as_str()), ("ie3ogre", 4, "Mark"));
-    assert_eq!(listed[0].marks, saves::Marks { modified: true, imported: true });
-    assert!(listed[0].unlocked_achievements.contains(&"photographer".to_string()));
+    assert_eq!(listed.len(), 2);
+    let pulled = listed.iter().find(|s| s.id == "ie3ogre-1").unwrap();
+    assert_eq!((pulled.summary.chapter, pulled.summary.player.as_str()), (4, "Mark"));
+    assert_eq!(pulled.marks, saves::Marks { modified: true, imported: true });
+    assert!(pulled.unlocked_achievements.contains(&"photographer".to_string()));
+
+    // Played, it takes the edition's folder, and the cloud save follows it.
+    let renames = crate::saves_3ds::activate(&pc2.join("saves"), ogre, "ie3ogre-1").unwrap();
+    relink(&pc2, &renames).unwrap();
+    assert_eq!(std::fs::read(pc2.join("saves/ie3ogre/save/ina3O_save.dat")).unwrap(), ogre_sav);
+    assert_eq!(push_save(&pc2, &srv.url, "ie3-eu", "ie3ogre").unwrap().status, "up_to_date");
 
     // Pull Bomb Blast and Lightning Bolt onto PC2 with their edition-specific filenames.
     let pulled_bomb = pull_save_for(&pc2, &srv.url, "ie3-eu", &r_bomb.save_id, Some("ie3bomb")).unwrap();
@@ -911,17 +916,18 @@ fn ie3_3ds_sync_all_across_devices_and_editions() {
     assert_eq!(push_save(&pc1, &srv.url, "ie3-eu", "ie3bomb").unwrap().status, "uploaded");
     assert_eq!(push_save(&pc1, &srv.url, "ie3-eu", "ie3spark").unwrap().status, "uploaded");
 
-    // PC2 has ie3bomb.ini and ie3spark.ini installed -> sync_all pulls both cleanly without colliding!
-    std::fs::write(pc2.join("ie3bomb.ini"), b"[video]\n").unwrap();
-    std::fs::write(pc2.join("ie3spark.ini"), b"[video]\n").unwrap();
+    // PC2 plays Bomb Blast: both arrive in its saves, where the player sees them (a cloud save does
+    // not say its edition), none over the other.
     let s1 = sync_all_for(&pc2, &srv.url, "ie3-eu", Some("ie3bomb")).unwrap();
     assert_eq!((s1.pushed, s1.pulled, s1.conflicts.len()), (0, 2, 0));
-    assert_eq!(std::fs::read(pc2.join("saves/ie3bomb/save/ina3B_save.dat")).unwrap(), bomb_v1);
-    assert_eq!(std::fs::read(pc2.join("saves/ie3spark/save/ina3S_save.dat")).unwrap(), spark_v1);
+    let at = |id: &str| std::fs::read(pc2.join("saves").join(id).join("save/ina3B_save.dat")).unwrap();
+    let mine = if at("ie3bomb") == bomb_v1 { "ie3bomb" } else { "ie3bomb-1" };
+    let other = if mine == "ie3bomb" { "ie3bomb-1" } else { "ie3bomb" };
+    assert!(at(mine) == bomb_v1 && at(other) == spark_v1);
 
     // PC2 advances Bomb Blast locally -> sync_all pushes 1 and leaves Spark up_to_date.
     let bomb_v2 = make_ie3_save(1, true, 5, "Mark");
-    std::fs::write(pc2.join("saves/ie3bomb/save/ina3B_save.dat"), &bomb_v2).unwrap();
+    std::fs::write(pc2.join("saves").join(mine).join("save/ina3B_save.dat"), &bomb_v2).unwrap();
     let s2 = sync_all_for(&pc2, &srv.url, "ie3-eu", Some("ie3bomb")).unwrap();
     assert_eq!((s2.pushed, s2.pulled, s2.up_to_date, s2.conflicts.len()), (1, 0, 1, 0));
 

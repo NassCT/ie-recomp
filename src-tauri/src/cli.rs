@@ -643,6 +643,18 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
     crate::sync_builtin_mods_with(paths, &mut app_settings);
     let conf = app_settings.backups;
     if v.is_3ds() {
+        // The save played last; when the last new game was never saved, the most recent one.
+        let dir = paths.saves();
+        let latest = if crate::prepare_3ds::game_open(paths) { Ok(Vec::new()) } else { crate::saves_3ds::activate_latest(&dir, v) };
+        match latest {
+            Ok(renames) => {
+                if let Err(e) = crate::cloud::relink(root, &renames) {
+                    crate::saves_3ds::undo(&dir, v, &renames);
+                    eprintln!("[saves] {}", message(&e));
+                }
+            }
+            Err(e) => eprintln!("[saves] {}", message(&e)),
+        }
         if conf.enabled {
             let dir = paths.backups();
             if let Err(e) = backups::backup_dir(&dir, &paths.saves(), v.stem) {

@@ -8,7 +8,7 @@ import { Footer, type Hint } from "./components/Footer";
 import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
 import { News } from "./components/News";
 import { Home, Home3ds } from "./pages/Home";
-import { Saves, Saves3ds } from "./pages/Saves";
+import { NoSave3ds, Saves } from "./pages/Saves";
 import { Mods } from "./pages/Mods";
 import { isIe3, randomizerFor } from "./lib/randomizer";
 import { Achievements } from "./pages/Achievements";
@@ -328,15 +328,19 @@ export default function App() {
   const start = (id?: string, force = false) => {
     if (prepping) { setPage("home"); return; }
     if (running) return;
-    // A 3DS edition plays its one save: the one another edition made asks first too.
-    const chosen = ctr ? (save && !save.empty ? save : undefined) : id ? saves?.find((x) => x.id === id) : undefined;
+    const chosen = id ? saves?.find((x) => x.id === id) : undefined;
     if (!force && saved.warnOther && chosen && isOtherVersion(chosen, game.id)) { setDontAsk(false); setOtherSave(chosen); return; }
     setPlayError(null);
-    startGame(id, force).then((used) => { if (!id) newGameFile.current = used; setRunning(inTauri); })
+    startGame(id, force).then((used) => {
+      if (!id) newGameFile.current = used;
+      setRunning(inTauri);
+      // The Inazuma Eleven 3 save played takes the edition's folder: the names changed (saves_3ds.rs).
+      if (ctr && inTauri) void saved.reload(id ? used ?? undefined : undefined).catch(() => {});
+    })
       .catch((e) => { if (chosen && errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherSave(chosen); } else setPlayError(e ?? "?"); });
   };
   const importSave = () => { setMenu(null); saveActions.onImport(); };
-  const play = () => start(ctr ? undefined : save?.id);
+  const play = () => { if (saves) start(save?.id); };
   const newGame = () => { setConfirmNew(false); setMenu(null); setPage("home"); start(); };
   const afterGame = saved.readAfterGame;
   // Game closed: the button comes back, and the saves are read again (the game just wrote).
@@ -469,18 +473,19 @@ export default function App() {
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
-      {!solo ? null : ctr ? (<>
-        {home && !prepping && <Home3ds game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
-        {page === "saves" && <Saves3ds game={game} save={save} running={running} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups}
-          onExport={saveActions.onExport} states={saved.states} onStates={() => saved.openFiles("states")}
-          onDelete={saveActions.onDelete} deleted={saved.deleted} onDeleted={() => saved.openFiles("deleted")} />}
-        {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} menuOpen={false} />}
-      </>) : save ? (<>
-        {home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={importSave} />}
+      {solo && save && (<>
         {page === "saves" && <Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
-      </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
+      </>)}
+      {!solo ? null : ctr ? (<>
+        {home && !prepping && <Home3ds damaged={saved.damaged} onRepair={saved.repair} game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
+        {page === "saves" && saves && !save && <NoSave3ds damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
+          deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
+        {page === "achievements" && !save && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
+      </>) : save ? (
+        home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={importSave} />
+      ) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
         <NoSave damaged={saved.damaged} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move}
@@ -514,7 +519,7 @@ export default function App() {
       {otherSave && <>
         <div className="veil" onClick={() => setOtherSave(null)} />
         <Confirm safe title={t("saves.otherVersionTitle")} ok={t("saves.playAnyway")}
-          onOk={() => { const id = otherSave.id; setOtherSave(null); if (dontAsk) saved.stopAsking(); start(ctr ? undefined : id, true); }} onCancel={() => setOtherSave(null)}
+          onOk={() => { const id = otherSave.id; setOtherSave(null); if (dontAsk) saved.stopAsking(); start(id, true); }} onCancel={() => setOtherSave(null)}
           text={t(ctr ? "saves.otherVersionText3ds" : "saves.otherVersionText", { save: versionOf(t, otherSave.code ?? ""), game: versionOf(t, game.id) })}>
           <DontAsk on={dontAsk} onChange={setDontAsk} />
         </Confirm>
