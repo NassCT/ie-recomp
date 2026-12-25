@@ -3688,6 +3688,18 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(reach([mesh]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
   });
 
+  test("a scene is read as Rust sends it, and its moments found", async () => {
+    const { readScene, frameAt } = await import("../src/lib/scene.ts");
+    const real = (v) => new Uint32Array(new Float32Array([v]).buffer)[0], reals = (...v) => v.map(real);
+    const camera = [0, 1, 2].flatMap((k) => reals(k, 0, 0, 0, 0, 0, 0, 1, 0));
+    const corner = [0, ...reals(1, 2, 3, 0.5, 0.25), 0x010000ff], looks = [...reals(1, 1, 1, 0.5, 1, 1, 0, 1, 0, 0), 0];
+    const words = [2, 2, real(0.5), 1, real(0.5), ...camera, 1, 1, 1, 0x80112233, 1, /* object */ 0, 1, 1, 1, 0, 0, 0xffffffff, 0b010001, 1, ...corner, ...reals(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 8, 9), ...looks];
+    const s = readScene(new Uint32Array(words).buffer), [thing] = s.things;
+    assert.deepEqual([s.parts, s.seconds, s.pictures[0].soft], [[{ from: 0, frames: 2, lasts: 0.5 }, { from: 2, frames: 1, lasts: 0.5 }], 0.5, true]);
+    assert.deepEqual([[...thing.shown], [...thing.meshes[0].corners], thing.states[9], thing.pictures[22]], [[0, 0, 0xffffffff], [1, 2, 3, 0.5, 0.25, 1, 0, 0, 1], 7, 0]);
+    assert.deepEqual([frameAt(s, 0.25), frameAt(s, 9)], [[0, 1, 0.5], [2, 2, 0]]);
+  });
+
   test("the players waiting at the same point share a pin", async () => {
     const { spotsOf } = await import("../src/lib/wiki.ts");
     assert.deepEqual(spotsOf("a", world.players).map((s) => [s.at, s.players.map((p) => p.uid)]), [[[5, 5], [1, 3]], [[6, 6], [1]]]);

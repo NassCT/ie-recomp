@@ -1268,6 +1268,7 @@
     "kitKeeper": "Portiere",
     "kitAway": "In trasferta",
     "kitAwayKeeper": "Portiere in trasferta",
+    "watch": "Guarda {{move}} in azione",
     "noKit": "Il gioco non ha le divise 3D di questa squadra.",
     "no3d": "Questo PC non può mostrare il 3D qui."
   },

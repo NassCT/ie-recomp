@@ -6,7 +6,8 @@ import { Icon } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
 import type { Element, WorldMove } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
-import { powerOf, shopRegion } from "../../lib/wiki";
+import { castOf, powerOf, shopRegion } from "../../lib/wiki";
+import { Theatre } from "../../components/Theatre";
 import { EditLink, Group, Line } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -31,6 +32,7 @@ export function MovesTab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = list.findIndex((m) => m === move); return i < 0 ? null : { index: i }; }, [jump]);
   const learners = move ? [...(index.learners.get(move.id) ?? [])].filter((l) => l.player.position).sort((a, b) => a.level - b.level) : [];
+  const cast = useMemo(() => (move ? castOf(world, move.id, learners.map((l) => l.player.uid)) : null), [world, move]); // eslint-disable-line react-hooks/exhaustive-deps
   const manuals = move ? index.manuals.get(move.id) ?? [] : [];
   const chests = manuals.flatMap((m) => index.chests.get(m.id) ?? []), sellers = manuals.flatMap((m) => index.sellers.get(m.id) ?? []);
   return (
@@ -49,6 +51,7 @@ export function MovesTab() {
       {move && <div className="vp wk-side" key={move.id}>
         <div className={`wk-move el-${move.element || "none"}`}><span><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
           <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}</p></div><EditLink to={{ tab: "moves", id: move.id }} /></div>
+        {cast && move.kind !== "skill" && <Theatre move={move} {...cast} />}
         <Group title={t("wiki.learners")} count={learners.length}>{learners.length ? <div className="tiles">{learners.map(({ player, level }) => <FaceTile key={player.uid} player={player} corner={level < 100 ? t("wiki.lv", { level }) : null} onClick={() => go({ tab: "players", id: player.uid })} />)}</div> : <p className="wk-note">{t("wiki.noLearner")}</p>}</Group>
         <Group title={t("editor.itemKinds.manual")}>{chests.length + sellers.length > 0 ? <div className="lns">
           {chests.map((c, i) => <Line key={`c${i}`} icon="chest" note={regionOf(c.place)} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}

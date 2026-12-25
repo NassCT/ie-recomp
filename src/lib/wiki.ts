@@ -167,3 +167,16 @@ export function spotsOf(place: string, waiting: readonly WorldPlayer[]): { key: 
   }
   return [...out.values()];
 }
+
+/** Who plays the scene of a technique, as [player, team, kit]: the first of a team's line-up who learns it, their
+ *  teammates (those who learn it too first), and the players of another team. `learners`: the first to learn it first. */
+export function castOf(world: World, technique: number, learners: number[]): { ours: number[][]; theirs: number[][] } | null {
+  const teams = world.teams.filter((t) => t.players.length > 1), learns = new Set(learners);
+  if (!teams.length) return null;
+  const uid = learners.find((u) => teams.some((t) => t.players.some((p) => p.uid === u)));
+  const own = teams.find((t) => t.players.some((p) => p.uid === uid)) ?? teams[0], other = teams.find((t) => t !== own) ?? own;
+  const role = (t: WorldTeam) => (p: WorldTeam["players"][number]) => [p.uid, t.id, p.position === "GK" ? 1 : 0];
+  const keeps = world.techniques.find((m) => m.id === technique)?.kind === "catch";
+  const rank = (p: WorldTeam["players"][number]) => (p.uid === uid ? 0 : uid === undefined && keeps && p.position === "GK" ? 0 : learns.has(p.uid) ? 1 : p.position === "GK" ? 3 : 2);
+  return { ours: [...own.players].sort((a, b) => rank(a) - rank(b)).map(role(own)), theirs: other.players.filter((p) => p.position !== "GK").map(role(other)) };
+}

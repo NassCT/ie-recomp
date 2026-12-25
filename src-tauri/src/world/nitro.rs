@@ -81,25 +81,39 @@ impl<'a> Textures<'a> {
         Some(Textures { d, at, textures: records(d, at + u16_at(d, at + 0x0E)? as usize)?, palettes: records(d, at + u32_at(d, at + 0x34)? as usize)? })
     }
 
-    /// A texture in the colours of a palette. Only those of 4, 16 and 256 colours: the players have no other.
+    /// A texture in the colours of a palette. Only those made of blocks are not read: these models have none.
     pub fn picture(&self, texture: &str, palette: &str) -> Option<Picture> {
         let of = |list: &[(String, usize)], name: &str| list.iter().find(|(n, _)| n == name).map(|r| r.1);
         let word = u32_at(self.d, of(&self.textures, texture)?)?;
         let (width, height, clear) = (8usize << (word >> 20 & 7), 8usize << (word >> 23 & 7), word >> 29 & 1 == 1);
-        let bits = match word >> 26 & 7 {
+        let kind = word >> 26 & 7;
+        let bits = match kind {
             2 => 2,
             3 => 4,
-            4 => 8,
+            1 | 4 | 6 => 8,
+            7 => 16,
             _ => return None,
         };
         let from = self.at + u32_at(self.d, self.at + 0x14)? as usize + (word & 0xFFFF) as usize * 8;
         let points = self.d.get(from..from + width * height * bits / 8)?;
-        let colours = self.at + u32_at(self.d, self.at + 0x38)? as usize + u16_at(self.d, of(&self.palettes, palette)?)? as usize * 8;
+        let colours = if kind == 7 { 0 } else { self.at + u32_at(self.d, self.at + 0x38)? as usize + u16_at(self.d, of(&self.palettes, palette)?)? as usize * 8 };
         let mut rgba = Vec::with_capacity(width * height * 4);
         for i in 0..width * height {
+            if kind == 7 {
+                let c = u16_at(points, 2 * i)?;
+                rgba.extend(colour(c));
+                rgba.push(if c >> 15 == 1 { 255 } else { 0 });
+                continue;
+            }
             let v = points[i * bits / 8] as usize >> (i * bits % 8) & ((1 << bits) - 1);
-            let [r, g, b] = colour(u16_at(self.d, colours + 2 * v).unwrap_or(0));
-            rgba.extend([r, g, b, if v == 0 && clear { 0 } else { 255 }]);
+            // Two kinds keep how clear each point is beside its colour.
+            let (v, alpha) = match kind {
+                1 => (v & 31, (v >> 5) * 255 / 7),
+                6 => (v & 7, (v >> 3) * 255 / 31),
+                _ => (v, if v == 0 && clear { 0 } else { 255 }),
+            };
+            rgba.extend(colour(u16_at(self.d, colours + 2 * v).unwrap_or(0)));
+            rgba.push(alpha as u8);
         }
         Some(Picture { width, height, rgba })
     }
@@ -114,6 +128,26 @@ pub struct Material {
     pub repeat: [bool; 2],
     pub flip: [bool; 2],
     pub size: [f32; 2],
+    /// Its own colour and how clear it is (0 to 1).
+    pub colour: [f32; 4],
+    /// Which sides of its triangles are drawn: the front, the back.
+    pub sides: [bool; 2],
+    /// How the texture is placed: its scale, its turn (sine, cosine), its move.
+    pub placed: Placed,
+}
+
+/// Where a texture is put on a surface: scale, turn (sine, cosine) and move, across then down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placed {
+    pub scale: [f32; 2],
+    pub turn: [f32; 2],
+    pub by: [f32; 2],
+}
+
+impl Default for Placed {
+    fn default() -> Placed {
+        Placed { scale: [1.; 2], turn: [0., 1.], by: [0.; 2] }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -122,12 +156,39 @@ pub struct Corner {
     pub normal: [f32; 3],
     /// The place on the texture, from 0 to 1.
     pub uv: [f32; 2],
+    /// Its own colour, when it has one instead of its material's.
+    pub colour: Option<[u8; 3]>,
 }
 
 impl Corner {
     pub fn carried(self, by: &Matrix) -> Corner {
         Corner { at: moved(self.at, by), normal: turned(self.normal, by), ..self }
     }
+}
+
+/// A model before any pose: the corners of each material, each with the joint that carries it.
+pub struct Rig<'a> {
+    d: &'a [u8],
+    pub materials: Vec<Material>,
+    pub corners: Vec<Vec<(u16, Corner)>>,
+    pub names: Vec<String>,
+    /// The names of the materials.
+    pub paints: Vec<String>,
+    /// Some of its parts always face the camera.
+    pub faces_eye: bool,
+    /// A joint: a shape of the drawing script, and the place of the stack it calls back, if it does.
+    joints: Vec<(usize, Option<usize>)>,
+    nodes: Vec<usize>,
+    script: usize,
+    envelopes: usize,
+    grow: f32,
+}
+
+/// Where the parts of a model stand in a pose.
+pub struct Stance {
+    /// One for each joint; `None` when its shape is not drawn.
+    pub joints: Vec<Option<Matrix>>,
+    pub world: Vec<Matrix>,
 }
 
 /// A model standing in a pose: the corners of its triangles, for each material.
@@ -211,21 +272,42 @@ const STACK: usize = 32;
 /// Far more than any player's model has: a false file stops there.
 pub const MOST_CORNERS: usize = 100_000;
 
-impl Model {
-    /// `pose`: where a node stands from the one above it, instead of the model's own.
-    pub fn read(d: &[u8], pose: impl Fn(usize) -> Option<Matrix>) -> Option<Model> {
+/// A place of the script: which way it is turned and where it stands, and the scales above it. The games'
+/// models keep both apart: a scale stretches what is below it along that one's own axes.
+type Held = (Matrix, [f32; 3]);
+const HELD: Held = (STILL, [1.; 3]);
+
+fn whole((m, s): &Held) -> Matrix {
+    [m[0].map(|v| v * s[0]), m[1].map(|v| v * s[1]), m[2].map(|v| v * s[2]), m[3]]
+}
+
+impl<'a> Rig<'a> {
+    pub fn read(d: &'a [u8]) -> Option<Rig<'a>> {
         let models = section(d, b"MDL0")?;
         let at = models + u32_at(d, records(d, models + 8)?.first()?.1)? as usize;
         let part = |i: usize| Some(at + u32_at(d, at + i)? as usize);
         let (script, paints, shapes, envelopes) = (part(4)?, part(8)?, part(12)?, part(16)?);
         let nodes: Vec<(String, usize)> = records(d, at + 0x40)?.into_iter().map(|(n, r)| Some((n, at + 0x40 + u32_at(d, r)? as usize))).collect::<Option<_>>()?;
 
-        let mut materials = Vec::new();
-        for (_, r) in records(d, paints + 4)? {
+        let (mut materials, mut painted) = (Vec::new(), Vec::new());
+        for (name, r) in records(d, paints + 4)? {
             let m = paints + u32_at(d, r)? as usize;
-            let word = u32_at(d, m + 20)?;
+            painted.push(name);
+            let (word, look, flags) = (u32_at(d, m + 20)?, u32_at(d, m + 12)?, u16_at(d, m + 30)?);
             let on = |bit: u32| word >> bit & 1 == 1;
-            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], ..Default::default() });
+            let [r, g, b] = colour(u16_at(d, m + 4)?).map(|c| c as f32 / 255.);
+            let mut placed = Placed::default();
+            let mut p = m + 44;
+            for (bit, two) in [(2, &mut placed.scale), (4, &mut placed.turn), (8, &mut placed.by)] {
+                if flags & bit == 0 {
+                    let wide = if bit == 4 { 2 } else { 4 };
+                    for (i, v) in two.iter_mut().enumerate() {
+                        *v = if bit == 4 { half(d, p + wide * i)? } else { fixed(d, p + wide * i)? };
+                    }
+                    p += 2 * wide;
+                }
+            }
+            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], placed, ..Default::default() });
         }
         for palette in [false, true] {
             for (name, r) in records(d, paints + u16_at(d, paints + if palette { 2 } else { 0 })? as usize)? {
@@ -245,12 +327,65 @@ impl Model {
             })
             .collect::<Option<_>>()?;
 
-        let grow = fixed(d, at + 0x1C)?;
-        let mut out = Model { corners: vec![vec![]; materials.len()], materials, world: vec![STILL; nodes.len()], nodes: nodes.iter().map(|n| n.0.clone()).collect() };
-        let (mut stack, mut now, mut paint) = ([STILL; STACK], STILL, 0);
+        let mut out = Rig { d, corners: vec![vec![]; materials.len()], materials, names: nodes.iter().map(|n| n.0.clone()).collect(), paints: painted, faces_eye: false, joints: vec![], nodes: nodes.into_iter().map(|n| n.1).collect(), script, envelopes, grow: fixed(d, at + 0x1C)? };
+        let (mut drawn, mut joints, mut corners) = (vec![], vec![], std::mem::take(&mut out.corners));
+        out.follow(&|_| None, None, |shape, paint, _, _, _| {
+            drawn.push((shape, paint));
+            Some(())
+        })?;
+        for (n, (shape, paint)) in drawn.into_iter().enumerate() {
+            let size = out.materials.get(paint)?.size;
+            draw(shapes.get(shape)?, size, &mut corners[paint], |slot| {
+                let at = joints.iter().position(|j| *j == (n, slot)).unwrap_or_else(|| {
+                    joints.push((n, slot));
+                    joints.len() - 1
+                });
+                at as u16
+            })?;
+            if corners.iter().map(Vec::len).sum::<usize>() > MOST_CORNERS || joints.len() > u16::MAX as usize {
+                return None;
+            }
+        }
+        (out.corners, out.joints) = (corners, joints);
+        // Two cameras that look another way: is anything turned?
+        let toward = |eye: [[f32; 3]; 3]| Some(out.stand(&|_| None, Some(&eye))?.joints);
+        out.faces_eye = toward([[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])? != toward([[0., 0., 1.], [0., 1., 0.], [-1., 0., 0.]])?;
+        Some(out)
+    }
+
+    pub fn joints(&self) -> usize {
+        self.joints.len()
+    }
+
+    /// `pose`: where a node stands from the one above it, instead of the model's own. `eye`: the axes of
+    /// the camera, for the parts that always face it.
+    pub fn stand(&self, pose: &dyn Fn(usize) -> Option<Matrix>, eye: Option<&[[f32; 3]; 3]>) -> Option<Stance> {
+        let mut out = Stance { joints: vec![None; self.joints.len()], world: vec![] };
+        let (mut n, mut next) = (0, 0);
+        out.world = self.follow(pose, eye, |_, _, now, stack, seen| {
+            while let Some((_, slot)) = self.joints.get(next).filter(|j| j.0 == n) {
+                if seen {
+                    out.joints[next] = Some(match slot {
+                        None => whole(now),
+                        Some(i) => then(&scaled(self.grow), &whole(&stack[*i])),
+                    });
+                }
+                next += 1;
+            }
+            n += 1;
+            Some(())
+        })?;
+        Some(out)
+    }
+
+    /// The script that draws the model: which node, which material, which shape. Each shape goes to `shape`:
+    /// its number, its material, where it stands, the stack, whether it is seen.
+    fn follow(&self, pose: &dyn Fn(usize) -> Option<Matrix>, eye: Option<&[[f32; 3]; 3]>, mut shape: impl FnMut(usize, usize, &Held, &[Held; STACK], bool) -> Option<()>) -> Option<Vec<Matrix>> {
+        let d = self.d;
+        let mut world = vec![STILL; self.nodes.len()];
+        let (mut stack, mut now, mut paint, mut seen) = ([HELD; STACK], HELD, 0, true);
         let slot = |i: usize| (i < STACK).then_some(i);
-        let mut p = script;
-        // The script that draws the model: which node, which material, which shape.
+        let mut p = self.script;
         loop {
             let op = byte(d, p)?;
             let a = |i: usize| byte(d, p + 1 + i);
@@ -258,7 +393,10 @@ impl Model {
             p += match op & 31 {
                 0 => 1,
                 1 => break,
-                2 => 3,
+                2 => {
+                    seen = a(1)? != 0;
+                    3
+                }
                 3 => {
                     now = stack[slot(a(0)?)?];
                     2
@@ -268,11 +406,7 @@ impl Model {
                     2
                 }
                 5 => {
-                    let m = out.materials.get(paint)?;
-                    draw(shapes.get(a(0)?)?, m.size, grow, now, &stack, &mut out.corners[paint])?;
-                    if out.corners.iter().map(Vec::len).sum::<usize>() > MOST_CORNERS {
-                        return None;
-                    }
+                    shape(a(0)?, paint, &now, &stack, seen)?;
                     2
                 }
                 6 => {
@@ -282,14 +416,35 @@ impl Model {
                         3 => now = stack[slot(a(4)?)?],
                         _ => {}
                     }
-                    now = then(&pose(node).or_else(|| rest(d, nodes.get(node)?.1))?, &now);
-                    *out.world.get_mut(node)? = now;
+                    let (own, scale) = split(&pose(node).or_else(|| rest(d, *self.nodes.get(node)?))?);
+                    let (above, above_scale) = now;
+                    let place = std::array::from_fn(|i| own[3][i] * above_scale[i]);
+                    now = (then(&[own[0], own[1], own[2], place], &above), std::array::from_fn(|i| scale[i] * above_scale[i]));
+                    *world.get_mut(node)? = whole(&now);
                     if option & 1 == 1 {
                         stack[slot(a(3)?)?] = now;
                     }
                     [4, 5, 5, 6][option & 3]
                 }
-                7 | 8 => [2, 3, 3, 4][option & 3],
+                turn @ (7 | 8) => {
+                    // A part that faces the camera, or only turns toward it, upright.
+                    if option & 2 != 0 {
+                        now = stack[slot(a([1, 1, 1, 2][option & 3])?)?];
+                    }
+                    if let Some(eye) = eye {
+                        if turn == 7 {
+                            now.0[..3].copy_from_slice(eye);
+                        } else {
+                            let up = now.0[1];
+                            let across = unit(cross(up, eye[2]));
+                            now.0[..3].copy_from_slice(&[across, up, cross(across, up)]);
+                        }
+                    }
+                    if option & 1 == 1 {
+                        stack[slot(a(1)?)?] = now;
+                    }
+                    [2, 3, 3, 4][option & 3]
+                }
                 9 => {
                     // A joint: several nodes, each with its share.
                     let count = a(1)?;
@@ -298,26 +453,52 @@ impl Model {
                         let (from, node, share) = (slot(a(2 + 3 * i)?)?, a(3 + 3 * i)?, a(4 + 3 * i)? as f32 / 256.);
                         let mut back = STILL;
                         for (k, v) in back.as_flattened_mut().iter_mut().enumerate() {
-                            *v = fixed(d, envelopes + node * 84 + 4 * k)?;
+                            *v = fixed(d, self.envelopes + node * 84 + 4 * k)?;
                         }
-                        for (m, v) in mixed.as_flattened_mut().iter_mut().zip(then(&back, &stack[from]).as_flattened()) {
+                        for (m, v) in mixed.as_flattened_mut().iter_mut().zip(then(&back, &whole(&stack[from])).as_flattened()) {
                             *m += v * share;
                         }
                     }
-                    stack[slot(a(0)?)?] = mixed;
-                    now = mixed;
+                    now = (mixed, [1.; 3]);
+                    stack[slot(a(0)?)?] = now;
                     3 + 3 * count
                 }
                 10 => 9,
                 11 => {
-                    now = then(&scaled(if option == 0 { grow } else { 1. / grow }), &now);
+                    let k = if option == 0 { self.grow } else { 1. / self.grow };
+                    now.1 = now.1.map(|v| v * k);
                     1
                 }
                 12 | 13 => 3,
                 _ => return None,
             };
         }
-        Some(out)
+        Some(world)
+    }
+}
+
+pub fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+pub fn unit(v: [f32; 3]) -> [f32; 3] {
+    let long = v.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+    v.map(|v| v / long)
+}
+/// The turn and the scale of a place, apart.
+fn split(m: &Matrix) -> Held {
+    let long = |i: usize| m[i].iter().map(|v| v * v).sum::<f32>().sqrt();
+    let scale = [long(0), long(1), long(2)];
+    let row = |i: usize| m[i].map(|v| if scale[i] > 1e-6 { v / scale[i] } else { 0. });
+    ([row(0), row(1), row(2), m[3]], scale)
+}
+
+impl Model {
+    /// `pose`: where a node stands from the one above it, instead of the model's own.
+    pub fn read(d: &[u8], pose: impl Fn(usize) -> Option<Matrix>) -> Option<Model> {
+        let rig = Rig::read(d)?;
+        let stance = rig.stand(&pose, None)?;
+        let corners = rig.corners.iter().map(|all| all.iter().filter_map(|(joint, c)| Some(c.carried(stance.joints[*joint as usize].as_ref()?))).collect()).collect();
+        Some(Model { corners, materials: rig.materials, nodes: rig.names, world: stance.world })
     }
 
     pub fn node(&self, name: &str) -> Option<&Matrix> {
@@ -334,10 +515,10 @@ impl Model {
 }
 
 /// Follows a drawing list of the console: the triangles it makes are added to `out`.
-fn draw(list: &[u8], size: [f32; 2], grow: f32, now: Matrix, stack: &[Matrix; STACK], out: &mut Vec<Corner>) -> Option<()> {
-    let (mut m, mut p) = (now, 0);
-    let (mut at, mut uv, mut normal) = ([0f32; 3], [0f32; 2], [0f32, 0., 1.]);
-    let (mut kind, mut run): (u32, Vec<Corner>) = (0, vec![]);
+fn draw(list: &[u8], size: [f32; 2], out: &mut Vec<(u16, Corner)>, mut joint: impl FnMut(Option<usize>) -> u16) -> Option<()> {
+    let (mut m, mut p) = (None, 0);
+    let (mut at, mut uv, mut normal, mut tint) = ([0f32; 3], [0f32; 2], [0f32, 0., 1.], None);
+    let (mut kind, mut run): (u32, Vec<(u16, Corner)>) = (0, vec![]);
     let ten = |w: u32, i: u32| ((w >> (10 * i) & 1023) as i32 ^ 512) - 512;
     let low = |w: u32| w as u16 as i16 as f32;
     let high = |w: u32| (w >> 16) as u16 as i16 as f32;
@@ -362,8 +543,9 @@ fn draw(list: &[u8], size: [f32; 2], grow: f32, now: Matrix, stack: &[Matrix; ST
                 _ => corner = false,
             }
             match c {
-                0x14 => m = then(&scaled(grow), stack.get(w(0)? as usize & 31)?),
-                0x21 => normal = turned([0, 1, 2].map(|i| ten(w(0).unwrap_or(0), i) as f32 / 512.), &m),
+                0x14 => m = Some(w(0)? as usize & 31),
+                0x20 => tint = Some(colour(w(0)? as u16)),
+                0x21 => normal = [0, 1, 2].map(|i| ten(w(0).unwrap_or(0), i) as f32 / 512.),
                 0x22 => uv = [low(w(0)?) / 16. / size[0], high(w(0)?) / 16. / size[1]],
                 0x40 => (kind, run) = (w(0)? & 3, vec![]),
                 0x41 => {
@@ -380,12 +562,118 @@ fn draw(list: &[u8], size: [f32; 2], grow: f32, now: Matrix, stack: &[Matrix; ST
                 _ => {}
             }
             if corner {
-                run.push(Corner { at: moved(at, &m), normal, uv });
+                run.push((joint(m), Corner { at, normal, uv, colour: tint }));
             }
             p += 4 * count;
         }
     }
     Some(())
+}
+
+/// Which two of the values kept a frame is between, and how far from the first. `info`: how the values of
+/// a movement are kept (one in 1, 2 or 4, then each of the last).
+fn between(info: u32, frame: usize) -> (usize, usize, f32) {
+    let (step, last) = (info >> 30, (info >> 16 & 0x1FFF) as usize);
+    match step {
+        0 => (frame, frame, 0.),
+        _ if frame >= last => ((last >> step) + frame - last, (last >> step) + frame - last, 0.),
+        _ => (frame >> step, (frame >> step) + 1, (frame & ((1 << step) - 1)) as f32 / (1 << step) as f32),
+    }
+}
+
+/// How the materials of a model change at a frame of their movements.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Change {
+    /// Red, green, blue and how clear, from 0 to 1.
+    pub colour: Option<[f32; 4]>,
+    pub placed: Option<Placed>,
+    /// The texture and the palette shown.
+    pub picture: Option<(String, String)>,
+}
+
+/// The records of a movement of materials (`section`, whose list starts `skip` bytes in): each material's
+/// name and where its values are, from `at`, the start of the movement.
+fn changes(d: &[u8], name: &[u8; 4], skip: usize) -> Option<(usize, Vec<(String, usize)>)> {
+    let part = section(d, name)?;
+    let at = part + u32_at(d, records(d, part + 8)?.first()?.1)? as usize;
+    Some((at, records(d, at + skip)?))
+}
+
+/// The colours of the materials (`BMA0`) at a frame, by their names.
+pub fn colours(d: &[u8], frame: usize) -> Option<Vec<(String, Change)>> {
+    let (at, list) = changes(d, b"MAT0", 8)?;
+    list.into_iter()
+        .map(|(name, p)| {
+            let value = |i: usize, wide: usize| -> Option<Vec<u16>> {
+                let info = u32_at(d, p + 4 * i)?;
+                let from = at + (info & 0xFFFF) as usize;
+                let one = |k: usize| {
+                    if wide == 2 {
+                        u16_at(d, from + 2 * k)
+                    } else {
+                        byte(d, from + k).map(|v| v as u16)
+                    }
+                };
+                if info & 0x2000_0000 != 0 {
+                    return Some(vec![info as u16]);
+                }
+                let (a, b, far) = between(info, frame);
+                Some(if far == 0. { vec![one(a)?] } else { vec![one(a)?, one(b)?, (far * 256.) as u16] })
+            };
+            let mix = |v: &[u16], of: &dyn Fn(u16) -> f32| match *v {
+                [a, b, far] => of(a) + (of(b) - of(a)) * far as f32 / 256.,
+                _ => of(v[0]),
+            };
+            let (tint, clear) = (value(0, 2)?, value(4, 1)?);
+            let [r, g, b] = [0, 5, 10].map(|s| mix(&tint, &|c| (c >> s & 31) as f32 / 31.));
+            Some((name, Change { colour: Some([r, g, b, mix(&clear, &|a| (a & 31) as f32 / 31.)]), ..Default::default() }))
+        })
+        .collect()
+}
+
+/// The places of the textures (`BTA0`) at a frame.
+pub fn places(d: &[u8], frame: usize) -> Option<Vec<(String, Change)>> {
+    let (at, list) = changes(d, b"SRT0", 8)?;
+    list.into_iter()
+        .map(|(name, p)| {
+            let value = |i: usize, two: bool| -> Option<[f32; 2]> {
+                let (info, v) = (u32_at(d, p + 8 * i)?, u32_at(d, p + 8 * i + 4)?);
+                let pair = |w: u32| [w as u16 as i16 as f32 / 4096., (w >> 16) as u16 as i16 as f32 / 4096.];
+                if info & 0x2000_0000 != 0 {
+                    return Some(if two { pair(v) } else { [v as i32 as f32 / 4096., 0.] });
+                }
+                let from = at + v as usize;
+                let one = |k: usize| -> Option<[f32; 2]> {
+                    Some(match (two, info & 0x1000_0000 != 0) {
+                        (true, _) => pair(u32_at(d, from + 4 * k)?),
+                        (_, true) => [half(d, from + 2 * k)?, 0.],
+                        _ => [fixed(d, from + 4 * k)?, 0.],
+                    })
+                };
+                let (a, b, far) = between(info, frame);
+                let (a, b) = (one(a)?, if far == 0. { [0.; 2] } else { one(b)? });
+                Some(if far == 0. { a } else { [a[0] + (b[0] - a[0]) * far, a[1] + (b[1] - a[1]) * far] })
+            };
+            let one = |i| Some(value(i, false)?[0]);
+            Some((name, Change { placed: Some(Placed { scale: [one(0)?, one(1)?], turn: value(2, true)?, by: [one(3)?, one(4)?] }), ..Default::default() }))
+        })
+        .collect()
+}
+
+/// The pictures shown on the materials (`BTP0`) at a frame.
+pub fn pictures(d: &[u8], frame: usize) -> Option<Vec<(String, Change)>> {
+    let (at, list) = changes(d, b"PAT0", 12)?;
+    let (textures, palettes) = (at + u16_at(d, at + 8)? as usize, at + u16_at(d, at + 10)? as usize);
+    let word = |from: usize, i: usize| Some(String::from_utf8_lossy(d.get(from + 16 * i..from + 16 * i + 16)?).trim_end_matches('\0').to_string());
+    list.into_iter()
+        .map(|(name, p)| {
+            let (count, from) = (u16_at(d, p)? as usize, at + u16_at(d, p + 6)? as usize);
+            // The last picture given at this frame or before it.
+            let key = (0..count).take_while(|&i| u16_at(d, from + 4 * i).is_some_and(|f| f as usize <= frame)).last().unwrap_or(0);
+            let picture = (word(textures, byte(d, from + 4 * key + 2)?)?, word(palettes, byte(d, from + 4 * key + 3)?)?);
+            Some((name, Change { picture: Some(picture), ..Default::default() }))
+        })
+        .collect()
 }
 
 /// Where each node of a skeleton stands from the one above it, at a frame of a movement (`BCA0`).
@@ -394,19 +682,16 @@ pub fn pose(d: &[u8], frame: usize) -> Option<Vec<Option<Matrix>>> {
     let joints = section(d, b"JNT0")?;
     let at = joints + u32_at(d, records(d, joints + 8)?.first()?.1)? as usize;
     let (three, five) = (at + u32_at(d, at + 12)? as usize, at + u32_at(d, at + 16)? as usize);
-    // Which two of the values kept a frame is between, and how far from the first.
-    let between = |info: u32| {
-        let (step, last) = (info >> 30, (info >> 16 & 0x1FFF) as usize);
-        match step {
-            0 => (frame, frame, 0.),
-            _ if frame >= last => ((last >> step) + frame - last, (last >> step) + frame - last, 0.),
-            _ => (frame >> step, (frame >> step) + 1, (frame & ((1 << step) - 1)) as f32 / (1 << step) as f32),
-        }
-    };
     let number = |p: usize, wide: usize| -> Option<f32> {
         let (info, from) = (u32_at(d, p)?, at + u32_at(d, p + 4)? as usize);
-        let one = |i: usize| if info & 0x2000_0000 != 0 { half(d, from + 2 * wide * i) } else { fixed(d, from + 4 * wide * i) };
-        let (a, b, far) = between(info);
+        let one = |i: usize| {
+            if info & 0x2000_0000 != 0 {
+                half(d, from + 2 * wide * i)
+            } else {
+                fixed(d, from + 4 * wide * i)
+            }
+        };
+        let (a, b, far) = between(info, frame);
         Some(if far == 0. { one(a)? } else { one(a)? * (1. - far) + one(b)? * far })
     };
     let turn = |index: u16| -> Option<[[f32; 3]; 3]> {
@@ -449,7 +734,7 @@ pub fn pose(d: &[u8], frame: usize) -> Option<Vec<Option<Matrix>>> {
                 p += 4;
             } else {
                 let from = at + u32_at(d, p + 4)? as usize;
-                let (a, b, far) = between(u32_at(d, p)?);
+                let (a, b, far) = between(u32_at(d, p)?, frame);
                 turned = turn(u16_at(d, from + 2 * a)?)?;
                 if far != 0. {
                     let to = turn(u16_at(d, from + 2 * b)?)?;

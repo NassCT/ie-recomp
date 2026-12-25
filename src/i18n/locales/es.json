@@ -1268,6 +1268,7 @@
     "kitKeeper": "Portero",
     "kitAway": "Visitante",
     "kitAwayKeeper": "Portero visitante",
+    "watch": "Ver {{move}} en acción",
     "noKit": "El juego no tiene las equipaciones 3D de este equipo.",
     "no3d": "Este PC no puede mostrar el 3D aquí."
   },

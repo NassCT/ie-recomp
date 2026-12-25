@@ -38,13 +38,14 @@ struct Mesh {
 /// A figure ready to be drawn.
 pub struct Figure(Vec<Mesh>);
 
-fn packed(read: &mut File, name: &str, number: u32) -> Option<Vec<u8>> {
-    let index = entries(&read(&format!("model/char/{name}.pkh"), None)?);
-    read(&format!("model/char/{name}.pkb"), Some(*index.get(&number)?)).map(unpacked)
+/// A file of a pack, by its number.
+pub(super) fn packed(read: &mut File, pack: &str, number: u32) -> Option<Vec<u8>> {
+    let index = entries(&read(&format!("{pack}.pkh"), None)?);
+    read(&format!("{pack}.pkb"), Some(*index.get(&number)?)).map(unpacked)
 }
 
 /// The colours of a file's skin changed for those of a line of `palskin3d.dat`.
-fn tanned(mut d: Vec<u8>, skins: &[u8], skin: usize) -> Vec<u8> {
+pub(super) fn tanned(mut d: Vec<u8>, skins: &[u8], skin: usize) -> Vec<u8> {
     if let (Some(first), Some(own)) = (skins.get(..SKIN), skins.get(skin * SKIN..(skin + 1) * SKIN)) {
         let mut at = 0;
         while let Some(i) = d.get(at..).and_then(|rest| rest.windows(SKIN).position(|w| w == first)) {
@@ -94,20 +95,20 @@ fn ctr_parts(files: Files) -> Option<Vec<Part>> {
 }
 
 /// The files a player is made of.
-struct Files {
-    body: Vec<u8>,
-    cloth: Vec<u8>,
-    head: Vec<u8>,
-    face: Vec<u8>,
-    boots: Option<Vec<u8>>,
+pub(super) struct Files {
+    pub(super) body: Vec<u8>,
+    pub(super) cloth: Vec<u8>,
+    pub(super) head: Vec<u8>,
+    pub(super) face: Vec<u8>,
+    pub(super) boots: Option<Vec<u8>>,
     /// The skeleton's part of the movement.
-    moves: Vec<u8>,
-    skins: Vec<u8>,
-    skin: usize,
+    pub(super) moves: Vec<u8>,
+    pub(super) skins: Vec<u8>,
+    pub(super) skin: usize,
 }
 
 impl Files {
-    fn read(faces: &Faces, uid: u16, team: u16, other: u16, read: &mut File) -> Option<Files> {
+    pub(super) fn read(faces: &Faces, uid: u16, team: u16, other: u16, read: &mut File) -> Option<Files> {
         let (look, team) = (faces.body(uid)?, faces.team(team)?);
         let (first, wear) = (faces.wear(team.kit)?, faces.wear(team.kit.checked_add(other)?)?);
         if wear[10] as u16 != first[10] as u16 + other {
@@ -115,19 +116,19 @@ impl Files {
         }
         let shape = wear[8] as u32 * 10_000;
         // A few shapes are not made for every build: the plain one then.
-        let body = [shape + look.neck * 100 + look.build, shape + look.neck * 100, shape].into_iter().find_map(|n| packed(read, "psb", n))?;
+        let body = [shape + look.neck * 100 + look.build, shape + look.neck * 100, shape].into_iter().find_map(|n| packed(read, "model/char/psb", n))?;
         let line = team.boots[other as usize % 2] as usize * 8;
         let boots = read("logic/shoesinfo.dat", None).and_then(|lines| Some(*lines.get(line)? as u32 * 10_000 + *lines.get(line + 1)? as u32)).filter(|&n| n != 0);
         // The movement's file holds six parts (start, size); the third is the skeleton's.
-        let moves = packed(read, "pcm", MOVES)?;
+        let moves = packed(read, "model/char/pcm", MOVES)?;
         let word = |at| super::u32_at(&moves, at).map(|v| v as usize);
         let (from, size) = (word(20)?, word(24)?);
         Some(Files {
             body,
-            cloth: packed(read, "ptb", wear[0] as u32 * 100 + wear[9] as u32)?,
-            head: packed(read, "psh", look.head * 100)?,
-            face: packed(read, "psf", look.head * 100)?,
-            boots: boots.and_then(|n| [n + look.neck * 100, n].into_iter().find_map(|n| packed(read, "pss", n))),
+            cloth: packed(read, "model/char/ptb", wear[0] as u32 * 100 + wear[9] as u32)?,
+            head: packed(read, "model/char/psh", look.head * 100)?,
+            face: packed(read, "model/char/psf", look.head * 100)?,
+            boots: boots.and_then(|n| [n + look.neck * 100, n].into_iter().find_map(|n| packed(read, "model/char/pss", n))),
             moves: moves.get(from..from.checked_add(size)?)?.to_vec(),
             skins: read("logic/palskin3d.dat", None).unwrap_or_default(),
             skin: look.skin,
@@ -141,7 +142,9 @@ impl Figure {
         for (model, pictures) in parts {
             for (paint, corners) in model.materials.into_iter().zip(model.corners).filter(|(_, c)| !c.is_empty()) {
                 // The number of the shirt is a texture of its own: some kits have none.
-                let Some(picture) = pictures(&paint) else { continue };
+                let Some(picture) = pictures(&paint) else {
+                    continue;
+                };
                 points += picture.width * picture.height;
                 if points > MOST_POINTS {
                     return None;
@@ -174,15 +177,22 @@ impl Figure {
     }
 }
 
+/// The files of an IE1 or IE2 cartridge.
+pub(super) fn ds_files<R: Read + Seek>(nds: &mut NdsFile<R>) -> impl FnMut(&str, Option<(usize, usize)>) -> Option<Vec<u8>> + '_ {
+    |path, part| {
+        let path = format!("data_iz/{path}");
+        let Some((start, size)) = part else {
+            return nds.read_file(&path).ok()?;
+        };
+        let (at, whole) = nds.locate(&path)?;
+        (start.checked_add(size)? as u64 <= whole).then(|| nds.read_range(at + start as u64, size).ok())?
+    }
+}
+
 /// From an IE1 or IE2 cartridge: players of a team, each in one of its kits (0 to 3), standing. The kits
 /// or players the cartridge does not have are left out.
 pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, team: u16, worn: &[(u16, u16)]) -> Option<Vec<(u16, Figure)>> {
-    let mut read = |path: &str, part: Option<(usize, usize)>| {
-        let path = format!("data_iz/{path}");
-        let Some((start, size)) = part else { return nds.read_file(&path).ok()? };
-        let (at, whole) = nds.locate(&path)?;
-        (start.checked_add(size)? as u64 <= whole).then(|| nds.read_range(at + start as u64, size).ok())?
-    };
+    let mut read = ds_files(nds);
     Some(worn.iter().filter_map(|&(uid, kit)| Some((kit, Figure::new(ds_parts(Files::read(faces, uid, team, kit, &mut read)?)?)?))).collect())
 }
 
@@ -192,7 +202,9 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, team: u16, wo
     let trees = ie3_tree_order(romfs.product_code());
     let mut read = |path: &str, part: Option<(usize, usize)>| {
         let mut names = trees.iter().map(|tree| format!("{tree}/data_iz/{path}"));
-        let Some((start, size)) = part else { return names.find_map(|name| read_b123_table(&archive, romfs, &name)) };
+        let Some((start, size)) = part else {
+            return names.find_map(|name| read_b123_table(&archive, romfs, &name));
+        };
         // A part only: the packs hold up to 46 MB.
         let (at, whole) = names.find_map(|name| archive.locate(&name))?;
         (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?

@@ -1268,6 +1268,7 @@
     "kitKeeper": "Goalkeeper",
     "kitAway": "Away",
     "kitAwayKeeper": "Away goalkeeper",
+    "watch": "Watch {{move}} in action",
     "noKit": "The game has no 3D kits for this team.",
     "no3d": "This PC cannot show 3D here."
   },

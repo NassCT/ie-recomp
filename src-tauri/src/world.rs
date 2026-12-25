@@ -29,6 +29,7 @@ pub mod faces;
 pub mod figure;
 pub mod ie3;
 mod nitro;
+pub mod scene;
 
 /// The side of a map's picture, in pixels.
 pub const MAP_SIZE: f32 = 256.0;

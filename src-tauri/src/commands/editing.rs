@@ -98,6 +98,23 @@ pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<ta
     .await
 }
 
+/// The scene of a special technique (world/scene.rs, for the interface's `scene.ts`), empty when it has none.
+/// `ours`, `theirs`: who plays it, as [player, team, kit]; the first does the technique. Not read yet in IE3.
+#[tauri::command]
+pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec<[u16; 3]>) -> Result<tauri::ipc::Response, String> {
+    blocking(move || {
+        if game::version().is_3ds() {
+            return Ok(tauri::ipc::Response::new(vec![]));
+        }
+        let (faces, cartridge) = faces()?;
+        let mut nds = nds::NdsFile::open(&cartridge).map_err(|_| fail("world.unreadable"))?;
+        let roles = |all: Vec<[u16; 3]>| all.into_iter().map(|[uid, team, kit]| (uid, team, kit)).collect::<Vec<_>>();
+        let scene = world::scene::ds(&mut nds, &faces, technique, &roles(ours), &roles(theirs));
+        Ok(tauri::ipc::Response::new(scene.map_or(vec![], |s| s.bytes())))
+    })
+    .await
+}
+
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor
 /// mod's changes), techniques, items and experience curves. `lang`: the language the players'
 /// names are shown in (the interface's at first), when the cartridge has it.

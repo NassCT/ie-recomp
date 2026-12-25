@@ -180,7 +180,7 @@ pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
                     *out.world.get(held[0])?
                 };
                 let [u, v] = fields.get(&ON_TEXTURE)?.read(d, c)?;
-                Some(Corner { at: fields.get(&PLACE)?.read(d, c)?, normal: fields.get(&NORMAL)?.read(d, c)?, uv: [u, 1. - v] }.carried(&by))
+                Some(Corner { at: fields.get(&PLACE)?.read(d, c)?, normal: fields.get(&NORMAL)?.read(d, c)?, uv: [u, 1. - v], colour: None }.carried(&by))
             };
             for face in list(d, part + 12)? {
                 for run in list(d, face)? {

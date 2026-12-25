@@ -1268,6 +1268,7 @@
     "kitKeeper": "Gardien",
     "kitAway": "À l'extérieur",
     "kitAwayKeeper": "Gardien à l'extérieur",
+    "watch": "Voir {{move}} en action",
     "noKit": "Le jeu n'a pas les maillots de cette équipe en 3D.",
     "no3d": "Ce PC ne peut pas afficher la 3D ici."
   },
