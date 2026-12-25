@@ -12,7 +12,8 @@
 //! (level 1 and level 99 together); techniques' power by −15 % to +20 %.
 //!
 //! The others are those of Inazuma Eleven 1 and 2 (`randomizer.rs`, same rules), each with a generator of its
-//! own (`section`), so that they leave the first four as they are. What is different here:
+//! own (`section`), so that they leave the first four as they are (but for « same element » and « chaos techniques »,
+//! which change what the techniques are drawn from). What is different here:
 //! - **opponents**: the players whom the scenes of a match name (`Play::named_in_scenes`) stay in their team: without
 //!   one of them the game stops. So do the player's own (`OURS`), and a team whose scenes are not known is not changed;
 //! - **what recruits ask for**: a transfer names a line of `HeadhuntData.dat`, one line for many players (all of them
@@ -301,6 +302,8 @@ pub fn randomize(units: &Units, seed: &str, opt: &Options) -> Result<Run, String
                     let v = stat_byte(st[o]);
                     if v > 0 {
                         e.stats.push((o, py_round(v as f64 * f).clamp(1, 255) as u8));
+                    } else if from.is_some() {
+                        e.stats.push((o, 0));
                     }
                 }
             }
@@ -523,7 +526,7 @@ fn shops(data: &PlayData, r: &mut PyRandom, run: &mut Run) {
     let mut slots: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
     for (s, shop) in data.shops.iter().enumerate() {
         for (i, item) in shop.items.iter().enumerate() {
-            if let Some(&(_, kind)) = items.get(item).filter(|(_, kind)| !matches!(*kind, "key" | "story" | "0")) {
+            if let Some(&(_, kind)) = items.get(item).filter(|(_, kind)| !matches!(*kind, "key" | "story" | "0") && data.shop_items.contains(item)) {
                 slots.entry(kind).or_default().push((s, i));
             }
         }

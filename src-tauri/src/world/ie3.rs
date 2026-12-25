@@ -173,6 +173,10 @@ pub(crate) fn scene_players<R: Read + Seek>(archive: &B123Index, romfs: &mut Rom
                 continue;
             }
             let Ok(script) = romfs.read_range(at + start as u64, size).map(unpacked) else { continue };
+            // One that is not whole is not known: its team is then left as it is.
+            if !script.starts_with(b"SSD\0") || u32_at(&script, 0x10).is_none_or(|n| n as usize > script.len().saturating_sub(0x20)) {
+                continue;
+            }
             let args = records(&script).0.into_iter().filter(|r| !JUMPS.contains(&r.op)).flat_map(|r| r.args);
             out.insert(number, args.filter(|&(kind, _)| kind == NUMBER).filter_map(|(_, v)| u16::try_from(v).ok()).collect());
         }
