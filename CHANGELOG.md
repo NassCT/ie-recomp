@@ -101,6 +101,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Changed
 - **Code signing policy** (`CODE_SIGNING.md`): the privacy section now lists the optional IE Recomp account (off by default) and its server.
 
+### Removed
+- **No mod comes with the game any more** (roadmap 4.2, asked by the owner): the « HD text » mod that came with Inazuma Eleven 2 is gone. With a kit that no longer brings it, the launcher turns it off once and sets it aside in the Mods page's « Uninstalled » list (`mods/.deleted/`), from where it can be put back. The Randomizer stays.
+
 ## [0.1.33] - 2026-12-21
 
 ### Added

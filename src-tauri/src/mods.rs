@@ -917,11 +917,42 @@ fn dirs_identical(src: &Path, dst: &Path) -> bool {
     dst_count == src_entries.len()
 }
 
+/// The mods older kits brought and no kit does any more (« Texte HD », IE2, up to 0.1.64).
+const RETIRED: [&str; 4] = ["TexteHD", "TexteHD-en", "TexteHD-it", "TexteHD-es"];
+
+/// Once the kit no longer brings them, the retired mods it had copied into mods/ go to the
+/// uninstalled ones and leave every version's list.
+fn retire_builtin(root: &Path, builtin: &[(String, PathBuf)]) -> Result<(), String> {
+    let mods = root.join("mods");
+    // Said once: a player who puts one back from the uninstalled mods keeps it.
+    let done = mods.join(".retired");
+    if done.exists() || !mods.is_dir() || builtin.iter().any(|(id, _)| RETIRED.contains(&id.as_str())) {
+        return Ok(());
+    }
+    let ours = |id: &str| read_mod_ini(&mods.join(id), false).and_then(|t| game::ini_get(&t, "mod", "author")).is_some_and(|a| a == "ie2-recomp");
+    let gone: Vec<&str> = RETIRED.into_iter().filter(|id| ours(id)).collect();
+    for id in &gone {
+        set_aside(&mods, id)?;
+    }
+    for v in crate::cartridge::versions() {
+        let ini = game::ini_of(root, v);
+        let mut enabled = enabled_in(&ini);
+        let before = enabled.len();
+        enabled.retain(|e| !gone.contains(&e.as_str()));
+        if enabled.len() != before {
+            write_enabled_in(&ini, &enabled)?;
+        }
+    }
+    let _ = std::fs::write(&done, b"");
+    Ok(())
+}
+
 /// Copies the kit's mods into mods/ (only when files differ) and enables, for the version `v`,
 /// the ones made for it that it never had; returns whether `seen` changed.
 pub fn sync_builtin(root: &Path, kit_dirs: &[PathBuf], v: &crate::cartridge::Version, seen: &mut Vec<String>) -> Result<bool, String> {
     let _guard = SYNC_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let builtin = builtin_mods(kit_dirs);
+    retire_builtin(root, &builtin)?;
     if builtin.is_empty() {
         return Ok(false);
     }
@@ -1112,6 +1143,33 @@ mod tests {
         assert!(!sync_builtin(&r, &dirs, version("BEEP"), &mut seen).unwrap());
         assert!(enabled_of(&r, "BEEP").is_empty());
         std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn mods_no_kit_brings_any_more_are_set_aside_once() {
+        let r = root("retired");
+        let none: Vec<PathBuf> = Vec::new();
+        for (id, author) in [("TexteHD", "ie2-recomp"), ("TexteHD-en", "Somebody"), ("Mine", "ie2-recomp")] {
+            std::fs::create_dir_all(r.join("mods").join(id)).unwrap();
+            std::fs::write(r.join("mods").join(id).join("mod.ini"), format!("[mod]\nname = {id}\nauthor = {author}\ngame = BEEF, BEBF\n")).unwrap();
+        }
+        write_enabled_in(&game::ini_of(&r, version("BEEF")), &["TexteHD".into(), "Mine".into()]).unwrap();
+        write_enabled_in(&game::ini_of(&r, version("BEBF")), &["TexteHD".into()]).unwrap();
+        // A kit that still has it changes nothing.
+        let kit = r.join("kit/mods/TexteHD");
+        copy_dir(&r.join("mods/TexteHD"), &kit).unwrap();
+        retire_builtin(&r, &builtin_mods(&[r.join("kit/mods")])).unwrap();
+        assert!(r.join("mods/TexteHD").is_dir());
+
+        assert!(!sync_builtin(&r, &none, version("BEEF"), &mut Vec::new()).unwrap());
+        assert!(!r.join("mods/TexteHD").exists() && r.join("mods/.deleted/TexteHD/mod.ini").is_file());
+        assert!(r.join("mods/TexteHD-en").is_dir() && r.join("mods/Mine").is_dir());
+        assert_eq!(enabled_of(&r, "BEEF"), vec!["Mine".to_string()]);
+        assert!(enabled_of(&r, "BEBF").is_empty());
+        // Put back by the player: it stays.
+        std::fs::rename(r.join("mods/.deleted/TexteHD"), r.join("mods/TexteHD")).unwrap();
+        sync_builtin(&r, &none, version("BEEF"), &mut Vec::new()).unwrap();
+        assert!(r.join("mods/TexteHD").is_dir());
     }
 
     #[test]
