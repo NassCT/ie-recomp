@@ -19,6 +19,15 @@ i.art { display: block; font-style: normal; }
 .modal.confirm { width: 460px; top: 180px; }
 .modal.confirm .hd h2 { font-size: var(--t-3xl); }
 .modal.confirm p { margin: 4px 0 0; font-size: var(--t-lg); color: var(--soft); line-height: 1.5; }
+/* A mod of another game: said in red as a cartridge that is refused, then the games. */
+.modal.confirm:has(.wrong-game) { width: min(560px, calc(100vw - 32px)); top: 110px; }
+.modal.confirm:has(.wrong-game) .bd { max-height: calc(100vh - 300px); overflow-y: auto; }
+.wrong-game li { display: flex; align-items: baseline; gap: var(--s-3); justify-content: space-between; }
+.wrong-game li b { min-width: 0; color: var(--white); overflow-wrap: anywhere; }
+.wrong-game li small { font-weight: 400; color: var(--mute); }
+.wrong-game .wrong-why { display: flex; gap: var(--s-3); align-items: center; margin: 4px 0 0; padding: 10px 14px; border: 2px solid var(--line-danger); border-radius: var(--r-1); color: var(--danger-ink); overflow-wrap: anywhere; }
+.wrong-why .ic { flex: none; width: 24px; height: 24px; color: var(--danger); }
+.wrong-game > p:last-child { margin: 12px 0 8px; }
 .modal.confirm .field + p { margin-top: 10px; font-size: var(--t-md); color: var(--mute); }
 /* Text field: same frame as the rows, a light outline while typing in it. */
 .field { display: block; width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-1);

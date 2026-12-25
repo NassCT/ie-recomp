@@ -305,6 +305,18 @@
     "conflictLoses_other": "「{{name}}」もこれら（{{count}}か所）を変え、後に読み込まれます。このMODではなく、あちらが使われます。",
     "conflictMore_other": "ほか {{count}}個",
     "everyIe2": "Inazuma Eleven 2 のすべてのバージョン",
+    "otherGame": {
+      "title": "このMODは別のゲーム用です",
+      "text": "「{{name}}」は開いているゲームでは使えません。追加されませんでした。",
+      "madeFor": "対応ゲーム",
+      "opened": "開いているゲーム",
+      "unknown": "ランチャーが知らないゲーム",
+      "allOf": "{{game}}（すべてのバージョン）",
+      "canAdd": "{{game}}を持っています。ランチャーで開いて、そこにMODを追加できます。",
+      "needCartridge": "一覧にあるゲームのカートリッジを追加してから、もう一度MODを追加してください。",
+      "noVersion": "お使いのゲーム用のMODを探してください。",
+      "add": "このゲームを開いてMODを追加"
+    },
     "native": {
       "badge": "コード",
       "badgeTitle": "ネイティブMOD：PCでコードを実行します",
@@ -1596,7 +1608,7 @@
       "zipDamaged": "{{file}} は壊れているか、本物の .zip ではありません。もう一度ダウンロードしてください",
       "zipPassword": "{{file}} にはパスワードがかかっています。展開してからフォルダーを追加してください",
       "several": "{{file}} には複数の Mod が入っています。展開してから 1 つずつ追加してください",
-      "otherGame": "このMODは別のゲーム（{{game}}）用です",
+      "otherGame": "「{{name}}」は{{game}}用で、開いているゲーム用ではありません",
       "alreadyThere": "{{id}} はすでに mods フォルダーにあります",
       "copyFailed": "MODをコピーできませんでした: {{detail}}",
       "unreadable": "コピーしたMODを読み込めません",

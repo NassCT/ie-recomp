@@ -5,14 +5,26 @@ import { useTranslation } from "react-i18next";
 import { Confirm, type Note } from "../components/Dialogs";
 import { DeletedMods } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { exportMod, installMod, loadDeletedMods, loadMods, moveMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
-import type { Mod } from "../data/types";
-import { errorText } from "../lib/errors";
+import { exportMod, installMod, loadDeletedMods, loadMods, moveMod, pickMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
+import type { Game, Mod } from "../data/types";
+import { OtherGameMod, type OtherGame } from "../components/OtherGameMod";
+import type { AddFor } from "../lib/cartridges";
+import { errorCode, errorParams, errorText } from "../lib/errors";
+import { inTauri } from "../lib/backend";
 import { needsTrustPrompt, trustNative } from "../lib/nativeMods";
 
+/** In the browser, "?othermod=BEEF,BEBF" shows the window of a mod made for these (screenshots). */
+const startOther = (): OtherGame | null => {
+  const codes = typeof location !== "undefined" && !inTauri ? new URLSearchParams(location.search).get("othermod") : null;
+  return codes === null ? null : { path: "", name: "Mod", game: codes, fits: codes, current: "YEEF" };
+};
+
 /** `shown`: the Mods page is open (the mods are read again: one may have been dropped into the
- *  folder); `gameId`: the version played. */
-export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: string; setNote: (n: Note) => void }) {
+ *  folder); `gameId`: the version played; `openGame` opens another one, true once it is the one played. */
+export function useMods({ shown, gameId, games, setNote, openGame, addCartridge }: {
+  shown: boolean; gameId: string; games: Game[]; setNote: (n: Note) => void;
+  openGame: (id: string) => Promise<boolean>; addCartridge: (what: AddFor) => void;
+}) {
   const { t } = useTranslation();
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   const [mods, setMods] = useState<Mod[]>([]);
@@ -39,20 +51,33 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
   useEffect(() => { if (shown) void reloadDeletedMods(); }, [shown, gameId]);
   const onMoveMod = (id: string, step: 1 | -1) => moveMod(id, step).then(reloadMods).catch(fail);
   const onRestoreMod = (m: Mod) => restoreMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.restored", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
-  const onInstallMod = useCallback((path?: string) => {
-    installMod(path).then((r) => {
-      if (!r) return;
-      return loadMods().then(setMods).then(() => setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) }));
-    }).catch((e) => setNote({ text: errorText(e, t), error: true }));
+  // A mod of another game: a window says which, and can add it there.
+  const [otherGame, setOtherGame] = useState<OtherGame | null>(startOther);
+  const onInstallMod = useCallback(async (given?: string) => {
+    let path: string | null = null;
+    try {
+      path = given ?? await pickMod();
+      if (!path) return;
+      const r = await installMod(path);
+      setMods(await loadMods());
+      setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) });
+    } catch (e) {
+      if (path && errorCode(e) === "mods.otherGame") setOtherGame({ path, name: "", game: "", fits: "", current: "", ...errorParams(e) });
+      else setNote({ text: errorText(e, t), error: true });
+    }
   }, [setNote, t]);
+  const addToGame = (g: Game, path: string) => {
+    setOtherGame(null);
+    openGame(g.id).then((there) => (there ? onInstallMod(path) : undefined)).catch(fail);
+  };
   const onExportMod = (m: Mod) => exportMod(m.id).then((done) => { if (done) setNote({ text: t("mods.exported", { name: m.name }) }); }).catch(fail);
   const doUninstall = (m: Mod) => {
     setUninstalling(null);
     uninstallMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.uninstalled", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
   };
 
-  const open = !!(trustAsk || uninstalling || modBin);
-  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); };
+  const open = !!(trustAsk || uninstalling || modBin || otherGame);
+  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); setOtherGame(null); };
   const dialogs = (
     <>
       {modBin && <>
@@ -67,6 +92,11 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
           <p className="native-trust-hooks">{t("mods.native.trustHooks", { count: trustAsk.native.hooks.reduce((n, h) => n + h.targets.length, 0) })}</p>
           <DontAsk on={trustDont} onChange={setTrustDont} />
         </Confirm>
+      </>}
+      {otherGame && <>
+        <div className="veil" onClick={() => setOtherGame(null)} />
+        <OtherGameMod mod={otherGame} games={games} onAdd={(g) => addToGame(g, otherGame.path)}
+          onCartridge={(what) => { setOtherGame(null); addCartridge(what); }} onClose={() => setOtherGame(null)} />
       </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />

@@ -266,7 +266,19 @@
     "conflictLoses_other": "„{{name}}” również zastępuje te pliki ({{count}}) i jest ładowany później: używane są jego wersje, a nie wersje tego moda.",
     "conflictMore_one": "i {{count}} więcej",
     "conflictMore_other": "i {{count}} więcej",
-    "everyIe2": "Wszystkie wersje Inazumy Eleven 2"
+    "everyIe2": "Wszystkie wersje Inazumy Eleven 2",
+    "otherGame": {
+      "title": "Ten mod jest do innej gry",
+      "text": "„{{name}}” nie działa z otwartą grą. Nie został dodany.",
+      "madeFor": "Przeznaczony do",
+      "opened": "Otwarta gra",
+      "unknown": "Gra, której launcher nie zna",
+      "allOf": "{{game}}, wszystkie wersje",
+      "canAdd": "Masz {{game}}: launcher może otworzyć tę grę i dodać do niej moda.",
+      "needCartridge": "Dodaj kartridż jednej z gier z listy, a potem dodaj moda jeszcze raz.",
+      "noVersion": "Poszukaj wersji moda do swojej gry.",
+      "add": "Otwórz tę grę i dodaj moda"
+    }
   },
   "achievements": {
     "title": "Osiągnięcia",
@@ -1154,7 +1166,7 @@
       "zipDamaged": "{{file}} jest uszkodzony albo nie jest prawdziwym plikiem .zip: pobierz go ponownie",
       "zipPassword": "{{file}} ma hasło: rozpakuj go, a potem dodaj folder",
       "several": "{{file}} zawiera kilka modów: rozpakuj go, a potem dodaj je po kolei",
-      "otherGame": "Ten mod jest przeznaczony do innej gry ({{game}})",
+      "otherGame": "„{{name}}” jest przeznaczony do {{game}}, a nie do otwartej gry",
       "alreadyThere": "{{id}} znajduje się już w folderze mods",
       "copyFailed": "Nie udało się skopiować moda: {{detail}}",
       "unreadable": "Nie można odczytać skopiowanego modu",

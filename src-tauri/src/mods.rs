@@ -772,7 +772,12 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     let unpack = !dir && (v.is_3ds() || native.is_some() || !zip_for_the_game(from).unwrap_or(false));
     let mine = games_of(&game, native.as_ref());
     if !fits_ie2(&game) || !fits_game(&mine, v) {
-        return Err(fail("mods.otherGame").with("game", game).into());
+        // The codes it says, the versions it fits (Firestorm's mods fit Blizzard) and the one open: the interface names them.
+        let fits: Vec<&str> = crate::cartridge::versions().iter().filter(|x| fits_game(&mine, x)).map(|x| x.code).collect();
+        let fits = fits.join(", ");
+        let name = game::ini_get(&text, "mod", "name").filter(|n| !n.is_empty()).unwrap_or_else(|| file.clone());
+        let made_for = if mine.is_empty() { fits.clone() } else { mine.join(", ") };
+        return Err(fail("mods.otherGame").with("name", name).with("game", made_for).with("fits", fits).with("current", v.code).into());
     }
     let id = if dir {
         folder_name(&file)
@@ -1623,7 +1628,16 @@ mod tests {
         assert!(r.join("mods/elite-pack/files/a.bin").is_file());
         assert!(src.join("elite-pack/mod.ini").is_file()); // the original stays
         assert_eq!(code_of(&install(&r, &src.join("not-a-mod")).unwrap_err()).as_deref(), Some("mods.noModIni"));
-        assert_eq!(code_of(&install(&r, &src.join("ie3")).unwrap_err()).as_deref(), Some("mods.otherGame"));
+        let params = |e: String| serde_json::from_str::<serde_json::Value>(&e).unwrap()["params"].clone();
+        let other = install(&r, &src.join("ie3")).unwrap_err();
+        assert_eq!(code_of(&other).as_deref(), Some("mods.otherGame"));
+        let p = params(other);
+        assert_eq!((p["name"].as_str(), p["game"].as_str(), p["fits"].as_str()), (Some("IE3"), Some("BOEJ"), Some("")));
+        // Firestorm's mod while IE1 is open: it fits both halves of its region, and can be added to either.
+        let ie1 = crate::cartridge::version_of("YEEF").unwrap();
+        let p = params(install_for(&r, ie1, &src.join("elite-pack")).unwrap_err());
+        assert_eq!((p["name"].as_str(), p["current"].as_str()), (Some("Élite pack"), Some("YEEF")));
+        assert_eq!(p["fits"].as_str().unwrap().split(", ").collect::<std::collections::BTreeSet<_>>(), ["BEBF", "BEEF"].into());
 
         // Version 1.1 as a .zip takes the place of 1.0, enabled.
         set_enabled(&r, "elite-pack", true).unwrap();

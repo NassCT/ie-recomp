@@ -298,6 +298,23 @@ export function otherThanAsked(asked: AddFor | null, got: Game | undefined): boo
 export const markCurrent = (games: Game[], id: string): Game[] =>
   games.map((g) => (!!g.current === (g.id === id) ? g : { ...g, current: g.id === id }));
 
+/** The codes of a list from the Rust side ("BEEF, BEBF"). */
+export const codesOf = (list?: string) => (list ?? "").split(/[,;\s]+/).filter(Boolean);
+
+/** What a mod is made for, to show the player: a game when all its versions are named, otherwise each version. */
+export function madeFor(games: Game[], codes: string[]): { all: string[]; versions: Game[] } {
+  const named = games.filter((g) => codes.includes(g.id));
+  const all = families(named).filter((f) => named.filter((g) => family(g) === f).length > 1 && games.every((g) => family(g) !== f || g.supported === false || codes.includes(g.id)));
+  return { all, versions: named.filter((g) => !all.includes(family(g))) };
+}
+
+/** The version given that a mod of other games can be added to: one it names first, then the one its game was last played in. */
+export function modTarget(games: Game[], codes: string[], fits: string[]): Game | undefined {
+  const mine = games.filter((g) => g.ready && fits.includes(g.id));
+  const inUse = mine.filter((g) => versionInUse(games, family(g))?.id === g.id);
+  return inUse.find((g) => codes.includes(g.id)) ?? mine.find((g) => codes.includes(g.id)) ?? inUse[0] ?? mine[0];
+}
+
 /** Reading and choosing the version played, safe against slow or out-of-order answers: a choice
  *  shows at once (before the Rust side answers), and a read of the versions started before a
  *  later read or choice is dropped, so a slow answer can never put back the version chosen before

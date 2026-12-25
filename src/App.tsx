@@ -161,7 +161,10 @@ export default function App() {
   const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
   const ctr = is3ds(game);
   const [note, setNote] = useState<Note | null>(null);
-  const mods = useMods({ shown: page === "mods" || page === "randomizer", gameId: game.id, setNote });
+  const mods = useMods({
+    shown: page === "mods" || page === "randomizer", gameId: game.id, games, setNote,
+    openGame: (id) => pickGameRef.current(id, true), addCartridge: (what) => addCartridge(what),
+  });
   const { saves, save, actions: saveActions, ...saved } = useSaves({ page: page === "saves" || page === "home" ? page : null, game, setNote });
   // No cartridge given yet (the first run): the game picker and the home page stay neutral
   // instead of showing the version picked by default.
@@ -239,16 +242,17 @@ export default function App() {
   const prepping = ready !== null && (ready !== "ready" || prep.busy);
   /** "Firestorm · EU · English": a version's name, region and language. */
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
-  const pickGame = (id: string, stay = false) => {
+  /** Plays a version; true once it is the one played (false: another was chosen since, or it was refused). */
+  const pickGame = (id: string, stay = false): Promise<boolean> => {
     setMenu(null);
     if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
     const chosen = picker.choose(id);
-    if (!chosen) return;
-    chosen.then((latest) => {
+    if (!chosen) return Promise.resolve(true);
+    return chosen.then((latest) => {
       versionChanged();
-      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } });
-    }).catch(fail);
+      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest; });
+    }).catch((e) => { fail(e); return false; });
   };
   const pickGameRef = useRef(pickGame);
   pickGameRef.current = pickGame;

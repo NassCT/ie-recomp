@@ -273,7 +273,19 @@
     "conflictLoses_other": "“{{name}}” também substitui estes {{count}} arquivos e vem depois: são usadas as versões dele, não as deste mod.",
     "conflictMore_one": "e mais {{count}}",
     "conflictMore_other": "e mais {{count}}",
-    "everyIe2": "Todas as versões de Inazuma Eleven 2"
+    "everyIe2": "Todas as versões de Inazuma Eleven 2",
+    "otherGame": {
+      "title": "Este mod é para outro jogo",
+      "text": "“{{name}}” não funciona com o jogo aberto. Ele não foi adicionado.",
+      "madeFor": "Feito para",
+      "opened": "Jogo aberto",
+      "unknown": "Um jogo que o launcher não conhece",
+      "allOf": "{{game}}, todas as versões",
+      "canAdd": "Você tem {{game}}: o launcher pode abri-lo e adicionar o mod nele.",
+      "needCartridge": "Adicione o cartucho de um jogo da lista e depois adicione o mod de novo.",
+      "noVersion": "Procure uma versão do mod feita para o seu jogo.",
+      "add": "Abrir este jogo e adicionar o mod"
+    }
   },
   "achievements": {
     "title": "Conquistas",
@@ -1195,7 +1207,7 @@
       "zipDamaged": "{{file}} está danificado ou não é um .zip de verdade: baixe-o de novo",
       "zipPassword": "{{file}} tem senha: descompacte-o e depois adicione a pasta",
       "several": "{{file}} contém vários mods: descompacte-o e adicione um por um",
-      "otherGame": "Este mod é para outro jogo ({{game}})",
+      "otherGame": "“{{name}}” foi feito para {{game}}, não para o jogo aberto",
       "alreadyThere": "{{id}} já está na pasta de mods",
       "copyFailed": "Não foi possível copiar o mod: {{detail}}",
       "unreadable": "Não foi possível ler o mod copiado",

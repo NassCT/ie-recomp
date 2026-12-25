@@ -187,16 +187,17 @@ const browserOnly = (what: string) => { throw new Error(`${what}: only in the re
 
 export interface InstalledMod { id: string; name: string; replaced: boolean }
 
-/** Installs a mod: the given path (a dropped folder or .zip), otherwise a .zip asked of the
- *  player; null if they cancelled. Rust side: src-tauri/src/mods.rs. */
-export async function installMod(path?: string): Promise<InstalledMod | null> {
+/** Asks the player for a mod's .zip; null if they cancelled. */
+export async function pickMod(): Promise<string | null> {
   if (!inTauri) return browserOnly("Install a mod");
-  if (!path) {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const picked = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
-    if (typeof picked !== "string") return null;
-    path = picked;
-  }
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
+  return typeof picked === "string" ? picked : null;
+}
+
+/** Installs a mod (a folder or a .zip) for the version played. Rust side: src-tauri/src/mods.rs. */
+export async function installMod(path: string): Promise<InstalledMod> {
+  if (!inTauri) return browserOnly("Install a mod");
   return invoke<InstalledMod>("install_mod", { path });
 }
 

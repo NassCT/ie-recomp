@@ -66,7 +66,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.zipDamaged", "{file} is damaged or is not a real .zip: download it again"),
     ("mods.zipPassword", "{file} has a password: unpack it, then add the folder"),
     ("mods.several", "{file} holds several mods: unpack it, then add them one by one"),
-    ("mods.otherGame", "This mod is for another game ({game})"),
+    ("mods.otherGame", "“{name}” is made for {game}, not for the game open"),
     ("mods.alreadyThere", "{id} is already in the mods folder"),
     ("mods.exportWhole", "{file} is a whole file of the game: a mod to share holds only changes (.bps, data.json)"),
     ("mods.copyFailed", "Could not copy the mod: {detail}"),
@@ -301,11 +301,11 @@ mod tests {
 
     #[test]
     fn json_string() {
-        let s: String = fail("mods.otherGame").with("game", "BOEJ").into();
+        let s: String = fail("mods.otherGame").with("name", "Mod").with("game", "BOEJ").into();
         let v: serde_json::Value = serde_json::from_str(&s).unwrap();
         assert_eq!(v["code"], "mods.otherGame");
         assert_eq!(v["params"]["game"], "BOEJ");
-        assert_eq!(v["message"], "This mod is for another game (BOEJ)");
+        assert_eq!(v["message"], "“Mod” is made for BOEJ, not for the game open");
         assert_eq!(code_of(&s).as_deref(), Some("mods.otherGame"));
         assert_eq!(code_of("plain text"), None);
     }

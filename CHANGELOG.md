@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **A mod made for another game is said clearly** (roadmap 2.3, asked by the owner): a window gives the mod's name, the games and versions it is made for by their names (no more « BEEF, BEBF »), the game open and what to do. With that game's cartridge given, one button opens it and adds the mod there; without it, the button adds the cartridge.
 - **Randomizer: formations that suit the players** (roadmap 4.3, Inazuma Eleven 1 and 2, version 2, the same as the engine's tool): an opponent no longer gets a formation that puts its defenders in attack. A seed gives another mix than before; a mod already made does not change.
 - **Mods page: the engine's `data.json`, and Export** (roadmap 4.2, DS engine `docs/modding/MODS.md`): two mods that change different rows, texts or pack entries of the same file no longer count as in conflict; when they change the same one, the page names it (`command.dat (row 344 0x04)`). « Export » writes a mod as a `.zip` to share, without any file of the game: a whole file becomes a patch over the player's cartridge, and what cannot be one is refused (`export_mod`).
 - **Inazuma Eleven 3's randomizer: twelve more options** (roadmap 4.3 and 7.6), as for Inazuma Eleven 1 and 2: opponents, formations, kits, shops, recruits' stats and prices, same element, and four chaos options. The players a match's scenes name stay in their team: without them the game would stop.

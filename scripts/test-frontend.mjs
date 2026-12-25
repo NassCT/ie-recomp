@@ -368,6 +368,26 @@ describe("src/lib/errors.ts", () => {
 
     assert.equal(errors.errorText(new Error("Raw browser error"), t), "Raw browser error");
   });
+
+  test("a mod of another game is named with its games, never with codes, and goes to a cartridge the player has", async () => {
+    const mock = await import("../src/data/mock.ts");
+    const err = (game) => JSON.stringify({ code: "mods.otherGame", params: { name: "Élite", game, fits: game, current: "YEEF" }, message: "" });
+    const said = errors.errorText(err("BEEF, BEBF"), t);
+    assert.match(said, /Élite/);
+    assert.match(said, /Inazuma Eleven 2/);
+    assert.doesNotMatch(said, /BEEF|BEBF/);
+    assert.doesNotMatch(errors.errorText(err("BOEJ"), t), /BOEJ/);
+
+    const has = (...ids) => mock.games.map((g) => ({ ...g, ready: ids.includes(g.id), current: g.id === ids[0] }));
+    const pair = ["BEEF", "BEBF"];
+    assert.equal(cartridges.modTarget(has("YEEF", "BEBF"), pair, pair)?.id, "BEBF");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEBF"), ["BEEF"], pair)?.id, "BEBF", "one half's mod fits the other");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEEF", "BEBF"), ["BEBF"], pair)?.id, "BEBF", "the half it names first");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEEP"), pair, pair), undefined, "another region is another game");
+    assert.deepEqual(cartridges.madeFor(mock.games, pair).versions.map((g) => g.id).sort(), ["BEBF", "BEEF"]);
+    const ie3 = mock.games.filter((g) => g.game === "ie3").map((g) => g.id);
+    assert.deepEqual(cartridges.madeFor(mock.games, ie3), { all: ["ie3"], versions: [] });
+  });
 });
 
 // ---------- 3. src/lib/scale.ts ----------

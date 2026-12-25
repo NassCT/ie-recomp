@@ -1,5 +1,6 @@
 // Errors from the Rust side: a JSON string {"code", "params", "message"} (src-tauri/src/error.rs).
-import { idLabel } from "../data/source";
+import { gameOfCode, idLabel } from "../data/source";
+import { cartridgeTitle, codesOf } from "./cartridges";
 import { versionText } from "./format";
 // The text shown is the translation of `errors.<code>`, otherwise the English `message`, otherwise
 // the raw text (an error from the browser or a library).
@@ -35,6 +36,11 @@ export function errorText(e: unknown, t: TFunction): string {
       const c = versionText(t, String(params.current));
       params.current = [c.game, c.region].filter(Boolean).join(" — ") || String(params.current);
     }
+  }
+  // A mod of another game: the versions it is made for, by their names.
+  if (f.code === "mods.otherGame") {
+    const names = codesOf(params.game).flatMap((c) => { const g = gameOfCode(c); return g ? [`${cartridgeTitle(g, "full", t)} · ${g.region}`] : []; });
+    params.game = names.join(", ") || t("mods.otherGame.unknown");
   }
   // A native mod that cannot run here: the reason in the player's language.
   if (f.code === "mods.nativeBlocked" && params.problem) params.problem = t(`mods.native.problem.${params.problem}`, { defaultValue: String(params.problem) });

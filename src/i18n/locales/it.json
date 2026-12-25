@@ -324,6 +324,18 @@
     "conflictMore_one": "e {{count}} altro",
     "conflictMore_other": "e altri {{count}}",
     "everyIe2": "Tutte le versioni di Inazuma Eleven 2",
+    "otherGame": {
+      "title": "Questa mod è per un altro gioco",
+      "text": "“{{name}}” non funziona con il gioco aperto. Non è stata aggiunta.",
+      "madeFor": "Fatta per",
+      "opened": "Gioco aperto",
+      "unknown": "Un gioco che il launcher non conosce",
+      "allOf": "{{game}}, tutte le versioni",
+      "canAdd": "Hai {{game}}: il launcher può aprirlo e aggiungere lì la mod.",
+      "needCartridge": "Aggiungi la cartuccia di un gioco della lista, poi aggiungi di nuovo la mod.",
+      "noVersion": "Cerca una versione della mod fatta per il tuo gioco.",
+      "add": "Apri questo gioco e aggiungi la mod"
+    },
     "native": {
       "badge": "codice",
       "badgeTitle": "Mod nativa: esegue codice sul tuo PC",
@@ -1631,7 +1643,7 @@
       "zipDamaged": "{{file}} è danneggiato o non è un vero .zip: scaricalo di nuovo",
       "zipPassword": "{{file}} ha una password: estrailo, poi aggiungi la cartella",
       "several": "{{file}} contiene più mod: estrailo, poi aggiungile una alla volta",
-      "otherGame": "Questa mod è per un altro gioco ({{game}})",
+      "otherGame": "“{{name}}” è fatta per {{game}}, non per il gioco aperto",
       "alreadyThere": "{{id}} è già nella cartella mods",
       "copyFailed": "Impossibile copiare la mod: {{detail}}",
       "unreadable": "La mod copiata non si può leggere",
