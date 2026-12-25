@@ -224,6 +224,7 @@
     "markImported": "Importada",
     "markImportedTitle": "Esta partida guardada se importó desde un archivo externo. Esta marca es permanente y acompaña a sus copias.",
     "imported": "Partida guardada importada",
+    "importedOver": "Partida guardada importada. La anterior está en las partidas borradas, donde puedes restaurarla.",
     "duplicated": "Partida guardada duplicada",
     "exported": "Partida guardada exportada",
     "deleted": "Partida guardada borrada (se puede restaurar)",
@@ -760,6 +761,10 @@
       "smooth": "Fluido",
       "unlimited": "Sin límite",
       "cap30": "Máximo 30"
+    },
+    "showFps": {
+      "name": "Mostrar los FPS",
+      "desc": "Las imágenes por segundo, en la esquina superior izquierda mientras juegas."
     },
     "buttonPlay": {
       "name": "Jugar con los botones",
@@ -1565,11 +1570,13 @@
       "deleteFailed": "No se pudo borrar {{id}}: {{detail}}",
       "labelFailed": "No se pudo guardar el nombre: {{detail}}",
       "marksFailed": "No se pudieron guardar las marcas de la partida: {{detail}}",
+      "closeGameToImport": "Cierra el juego antes de importar una partida",
       "closeGameToDelete": "Cierra el juego antes de borrar una partida guardada",
       "notDeleted": "«{{id}}» no es una partida guardada de la carpeta saves/deleted",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
       "closeGameToRestore": "Cierra el juego antes de restaurar una partida",
       "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}",
+      "repairOldGame": "La reparación necesita la última versión del juego: actualiza el juego y vuelve a intentarlo",
       "repairFailed": "El juego no ha podido reparar {{id}}. No se ha cambiado nada: cierra el juego y vuelve a intentarlo"
     },
     "backups": {

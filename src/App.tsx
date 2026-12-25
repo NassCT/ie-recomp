@@ -459,8 +459,8 @@ export default function App() {
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {!solo ? null : ctr ? (<>
-        {home && !prepping && <Home3ds game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
-        {page === "saves" && <Saves3ds game={game} save={save} running={running} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups}
+        {home && !prepping && <Home3ds damaged={saved.damaged} onRepair={saved.repair} game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
+        {page === "saves" && <Saves3ds damaged={saved.damaged} onRepair={saved.repair} game={game} save={save} running={running} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups}
           onExport={saveActions.onExport} states={saved.states} onStates={() => saved.openFiles("states")}
           onDelete={saveActions.onDelete} deleted={saved.deleted} onDeleted={() => saved.openFiles("deleted")} />}
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} menuOpen={false} />}

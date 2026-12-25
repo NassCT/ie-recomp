@@ -114,8 +114,10 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
 
 /** Saves tab for Nintendo 3DS games: the edition's one game save (IE3 keeps a single save per
  *  cartridge), its import, export and safety copies, and the quick saves (savestates) as on DS. */
-export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onExport, states, onStates, onDelete, deleted, onDeleted }: {
+export function Saves3ds({ game, save, damaged, onRepair, running, onPlay, onImport, onBackups, onExport, states, onStates, onDelete, deleted, onDeleted }: {
   game: Game; save?: Save; running: boolean; onPlay: () => void; onImport: () => void; onBackups: (id: string) => void;
+  /** 1 when the save is damaged and a copy can bring it back; what does it. */
+  damaged: number; onRepair: () => void;
   /** Copies the game save where the player chooses (`ina3?_save.dat`). */
   onExport: (id: string) => void;
   /** How many quick saves the edition has; `onStates` opens their list. */
@@ -198,7 +200,8 @@ export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onE
           </div>
         </div>
       ) : (
-        <div className="page">
+        <div className="page nosave">
+          <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
           <Empty icon="save" title={hasSave ? t("home.ie3HasSave", { game: gameName(t, game) }) : t("empty.savesTitle")}
             text={when ? `${t("home.lastPlayed", { when })} · ${t("saves.ie3FolderNote", { folder })}` : t("empty.saves3ds")}
             action={<div className="empty-actions">

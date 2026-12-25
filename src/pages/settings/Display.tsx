@@ -54,6 +54,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
         value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
+      <Opt k="showFps">{toggle("video.show_fps")}</Opt>
       <More label={t("settings.display.more")} open={tuned}>
         {!ctr && <Opt k="textures" dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>}
         <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>

@@ -219,6 +219,7 @@
     "markImported": "インポート済み",
     "markImportedTitle": "外部ファイルからインポートされたセーブです。この印は永久に残り、複製しても引き継がれます。",
     "imported": "セーブをインポートしました",
+    "importedOver": "セーブをインポートしました。前のセーブは「削除したセーブ」にあり、そこから戻せます。",
     "duplicated": "セーブを複製しました",
     "exported": "セーブをエクスポートしました",
     "deleted": "セーブを削除しました（元に戻せます）",
@@ -733,6 +734,10 @@
       "smooth": "なめらか",
       "unlimited": "できるだけ多く",
       "cap30": "最大30"
+    },
+    "showFps": {
+      "name": "FPSを表示",
+      "desc": "プレイ中、画面の左上に1秒あたりの画像数を表示します。"
     },
     "buttonPlay": {
       "name": "ボタンで遊ぶ",
@@ -1531,11 +1536,13 @@
       "deleteFailed": "{{id}} を削除できませんでした: {{detail}}",
       "labelFailed": "名前を保存できませんでした: {{detail}}",
       "marksFailed": "セーブの印を保存できませんでした: {{detail}}",
+      "closeGameToImport": "セーブをインポートする前にゲームを閉じてください",
       "closeGameToDelete": "セーブを削除する前にゲームを閉じてください",
       "notDeleted": "「{{id}}」は saves/deleted フォルダーのセーブではありません",
       "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
       "closeGameToRestore": "セーブを戻す前にゲームを閉じてください",
       "noGoodCopy": "{{id}} の正常なコピーが見つかりませんでした",
+      "repairOldGame": "修復には最新版のゲームが必要です。ゲームを更新してからもう一度お試しください",
       "repairFailed": "ゲームは {{id}} を修復できませんでした。何も変更されていません。ゲームを閉じて、もう一度お試しください"
     },
     "backups": {

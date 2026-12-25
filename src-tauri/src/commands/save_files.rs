@@ -14,7 +14,14 @@ pub(crate) async fn import_save(path: String, force: Option<bool>) -> Result<Str
     blocking(move || {
         let v = game::version();
         let saves_dir = root().join("saves");
+        // Held to the end of the import: the game cannot start while its save is being moved.
+        let mut _reserved = None;
         if v.is_3ds() {
+            // One save per edition: the current one is set aside, so not while the game runs.
+            if game_running() {
+                return Err(fail("saves.closeGameToImport").into());
+            }
+            _reserved = Some(OPS.reserve_game().map_err(fail)?);
             let _ = backups::backup_dir(&root().join("backups"), &saves_dir, v.stem);
         }
         // A save of another version of the same game asks first (« Import anyway »), like Play.
@@ -102,7 +109,7 @@ pub(crate) async fn list_damaged_saves() -> Vec<String> {
     blocking_or_default(|| {
         let (d, v) = (dirs(), game::version());
         if v.is_3ds() {
-            return Vec::new();
+            return save_repair::list_3ds(&d.saves(), &d.backups(), v);
         }
         save_repair::list(&d.saves(), &d.backups(), v.code)
     })
@@ -115,6 +122,10 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
     blocking(move || {
         let _reserved = OPS.reserve_game().map_err(fail)?;
         let (d, v) = (dirs(), game::version());
+        if v.is_3ds() {
+            let exe = prepare_3ds::clockwork_exe(&d);
+            return save_repair::repair_3ds(&d.saves(), &d.backups(), v, |save| save_repair::check_in_engine(&exe, save));
+        }
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
         let (exe, pak) = (prepare::exe_of(&d, sdk.as_ref(), v), prepare::pak(&d, v));
         save_repair::repair(&d.saves(), &d.backups(), &id, |save| {

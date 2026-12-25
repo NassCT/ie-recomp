@@ -9,6 +9,7 @@ import { gameName, openFolder } from "../data/source";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { RegionSwitch } from "../components/Cartridges";
+import { DamagedSaves } from "../components/SaveFiles";
 import {
   cartridgeSubtitle,
   cartridgeTitle,
@@ -108,7 +109,9 @@ function GameHeading({ game, regions, onRegion, info, onToggleInfo }: {
 }
 
 /** Home for 3DS games (Inazuma Eleven 3): launches directly without requiring a DS .sav file. */
-export function Home3ds({ game, regions = [], onRegion, save, running, error, onPlay, onImport, onBackups }: {
+export function Home3ds({ game, regions = [], onRegion, save, damaged, onRepair, running, error, onPlay, onImport, onBackups }: {
+  /** 1 when the save is damaged and a copy can bring it back; what does it. */
+  damaged: number; onRepair: () => void;
   game: Game; regions?: RegionOf[]; onRegion?: (region: string) => void;
   save?: Save; running: boolean; error: unknown; onPlay: () => void; onImport?: () => void; onBackups?: (id: string) => void;
 }) {
@@ -127,6 +130,7 @@ export function Home3ds({ game, regions = [], onRegion, save, running, error, on
         <p>{hasMetadata ? withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter }) : t("home.ie3Subtitle", { game: gameName(t, game) })}</p>
         <Act label={t(running ? "home.playing" : hasSave ? "home.continue" : "saves.play")} busy={running} onClick={onPlay} />
         {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
+        <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
       </div>
       <div className="strip">
         <div className="hsave">
