@@ -7,6 +7,7 @@ import { VirtualList } from "../../components/VirtualList";
 import type { WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { average, separate } from "../../lib/wiki";
+import { EditLink } from "./parts";
 import { useKept, useWiki } from "./context";
 
 const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38];
@@ -54,7 +55,7 @@ export function TeamsTab() {
       </div>
       <div className="wk-club">
         <div className="vp wk-bar"><h2>{team.name}</h2><strong>{team.formation}</strong>{captain && <span>{t("editor.captain")}{t("editor.colon")}{captain.name}</span>}
-          <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div></div>
+          <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div><EditLink to={{ tab: "teams", id: team.id }} /></div>
         <LineUp key={team.id} team={team} />
         {(bench.length > 0 || levels.length > 0) && <div className="vp wk-bench">
           {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}

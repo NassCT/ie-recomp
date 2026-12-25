@@ -7,7 +7,7 @@ import { VirtualList } from "../../components/VirtualList";
 import type { Element, WorldMove } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { powerOf, shopRegion } from "../../lib/wiki";
-import { Group, Line } from "./parts";
+import { EditLink, Group, Line } from "./parts";
 import { useKept, useWiki } from "./context";
 
 const kinds = ["shoot", "dribble", "block", "catch", "skill"];
@@ -48,7 +48,7 @@ export function MovesTab() {
       </div>
       {move && <div className="vp wk-side" key={move.id}>
         <div className={`wk-move el-${move.element || "none"}`}><span><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
-          <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}</p></div></div>
+          <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}</p></div><EditLink to={{ tab: "moves", id: move.id }} /></div>
         <Group title={t("wiki.learners")} count={learners.length}>{learners.length ? <div className="tiles">{learners.map(({ player, level }) => <FaceTile key={player.uid} player={player} corner={level < 100 ? t("wiki.lv", { level }) : null} onClick={() => go({ tab: "players", id: player.uid })} />)}</div> : <p className="wk-note">{t("wiki.noLearner")}</p>}</Group>
         <Group title={t("editor.itemKinds.manual")}>{chests.length + sellers.length > 0 ? <div className="lns">
           {chests.map((c, i) => <Line key={`c${i}`} icon="chest" note={regionOf(c.place)} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}

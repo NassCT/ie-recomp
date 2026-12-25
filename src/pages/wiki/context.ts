@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import type { World } from "../../data/types";
+import type { EditorTarget } from "../editor/context";
 import type { WikiIndex } from "../../lib/wiki";
 
 export type WikiTab = "map" | "players" | "teams" | "moves" | "items";
@@ -22,6 +23,8 @@ export interface WikiContext {
   itemName: (id: number) => string;
   /** The filters of each tab, kept from one visit to the next. */
   kept: Map<string, unknown>;
+  /** Opens the editor on a record; none where the game cannot be edited. */
+  onEdit?: (to: EditorTarget) => void;
 }
 
 export const Wiki = createContext<WikiContext | null>(null);

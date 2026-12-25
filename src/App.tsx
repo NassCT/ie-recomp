@@ -16,8 +16,8 @@ import { Gallery } from "./pages/Gallery";
 import { Settings } from "./pages/Settings";
 import { Multiplayer } from "./pages/Multiplayer";
 import { Editor } from "./pages/Editor";
+import type { EditorTarget } from "./pages/editor/context";
 import { Wiki } from "./pages/Wiki";
-import { Editor3ds } from "./pages/Editor3ds";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility } from "./lib/accessibility";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
@@ -151,6 +151,7 @@ export default function App() {
   // A settings page asked from outside (search): Settings opens on it.
   // The wiki's record the search leads to.
   const [wikiAt, setWikiAt] = useState<{ game: string; to: WikiTarget } | null>(null);
+  const [editorAt, setEditorAt] = useState<{ game: string; to: EditorTarget } | null>(null);
   const [settingsAt, setSettingsAt] = useState<{ section: string; n: number } | null>(null);
 
   useEffect(syncGameLanguage, []);
@@ -448,7 +449,8 @@ export default function App() {
   });
   // The wiki's records too, read from the cartridge once the search is open.
   const openWiki = useCallback((to: WikiTarget) => { setWikiAt({ game: game.id, to }); setPage("wiki"); }, [game.id]);
-  useEffect(() => { if (page !== "wiki") setWikiAt(null); }, [page]);
+  const openEditor = useCallback((to: EditorTarget) => { setEditorAt({ game: game.id, to }); setPage("editor"); }, [game.id]);
+  useEffect(() => { if (page !== "wiki") setWikiAt(null); if (page !== "editor") setEditorAt(null); }, [page]);
   const wikiItems = useWikiItems(search && mode === "solo" && !noGame && game.ready ? game.id : null, openWiki);
   const allItems = useMemo(() => [...searchItems, ...wikiItems], [searchItems, wikiItems]);
 
@@ -485,8 +487,8 @@ export default function App() {
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={solo && randomizerFor(game)} ie3={isIe3(game)} onError={fail}
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
-      {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} />}
-      {page === "editor" && (ctr ? <Editor3ds game={game} onNote={setNote} /> : <Editor game={game} chosenSave={save} running={running} onNote={setNote} />)}
+      {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} />}
+      {page === "editor" && <Editor key={game.id} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
       </main>

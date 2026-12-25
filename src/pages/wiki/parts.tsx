@@ -1,10 +1,13 @@
 // Pieces the wiki's tabs share: a place's map, links to a place or a shop, titled groups.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Icon, type FilledName } from "../../icons/Icon";
-import { Face, useSize } from "../../components/game";
+import { Chip, Face, useSize } from "../../components/game";
 import { worldMap } from "../../data/source";
 import type { Element, MapPoint } from "../../data/types";
 import { separate } from "../../lib/wiki";
+import type { EditorTarget } from "../editor/context";
+import { useWiki } from "./context";
 
 const MAP_SIZE = 256;
 const PIN = 40;
@@ -41,6 +44,13 @@ export function PlaceMap({ id, name, pins, children }: { id: string; name: strin
       {children}
     </div>
   );
+}
+
+/** The way to the same record in the editor. */
+export function EditLink({ to }: { to: EditorTarget }) {
+  const { t } = useTranslation();
+  const { onEdit } = useWiki();
+  return onEdit ? <Chip icon="pen" title={t("wiki.edit")} onClick={() => onEdit(to)} /> : null;
 }
 
 /** A titled group of a panel, with how many it holds. */

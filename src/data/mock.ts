@@ -349,7 +349,7 @@ export const editor3ds: Editor3dsData = {
     id, number, name, formation, kit, captain: id === 0 ? 1 : 0,
     places: Array.from({ length: 36 }, (_, k): [number, number] => (id === 0 && k < 9 ? [[1, 2, 3, 4, 5, 6, 9, 12, 20][k], k + 1] : [0, 0])),
   })),
-  game_teams: [], changed_teams: [], text_lang: "en", stats: true, techniques_editable: true, teams_editable: true,
+  game_teams: [], changed_teams: [], formations: ["4-4-2", "3-5-2"], formation_spots: [spots442, spots352], text_lang: "en", stats: true, techniques_editable: true, teams_editable: true,
   items: [{ id: 1, name: "Sports Drink" }, { id: 2, name: "Rice Ball" }, { id: 3, name: "Training Boots" }],
   curves: [1, 2, 3, 4].map((id) => ({ id, xp: curveXp(0.6 + id * 0.15), players: id === 4 ? 1 : 2 + (id % 2) })),
   sources: ["inazuma3_ogre/data_iz/logic/lvup_exp.dat", "en/inazuma3_ogre/data_iz/logic/unitbase.dat", "en/inazuma3_ogre/data_iz/logic/unitno.dat",

@@ -396,6 +396,9 @@ export interface Editor3dsData {
   teams: Team3ds[];
   game_teams: Team3ds[];
   changed_teams: number[];
+  /** The names of the formations, the first one numbered 1, and where their players stand (EditorData.formation_spots). */
+  formations: string[];
+  formation_spots: [number, number, number][][];
   /** The language the techniques' and teams' names are in. */
   text_lang: string;
   items: { id: number; name: string }[];

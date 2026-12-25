@@ -7,7 +7,7 @@ import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { listedPlayers, placesOf, regionsOf, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
-import { Group, Line, PlaceMap } from "./parts";
+import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
 const TILE = [96, 108], GAP = 8;
@@ -77,6 +77,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
         <div className="wk-who"><h2>{player.name}</h2>
           <p><ElementIcon element={player.element} />{player.position && t(`editor.positions.${player.position}`)}{player.nickname && player.nickname !== "???" && player.nickname !== player.name && <small>« {player.nickname} »</small>}</p></div>
         <div className="chips wk-teams">{teams.slice(0, 6).map((x) => <Chip key={x.id} icon="pitch" onClick={() => go({ tab: "teams", id: x.id })}>{x.name}</Chip>)}</div>
+        <EditLink to={{ tab: "players", uid: player.uid }} />
       </div>
       <div className="vp wk-side">
         {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{t("editor.level99")}</>}>

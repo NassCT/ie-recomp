@@ -254,6 +254,8 @@ const keys = await import("../src/lib/keys.ts");
 const editorRules = await import("../src/lib/editorRules.ts");
 const randomizerLib = await import("../src/lib/randomizer.ts");
 const editor3dsLib = await import("../src/lib/editor3ds.ts");
+const editorBook = await import("../src/lib/editorBook.ts");
+const editorDiff = await import("../src/lib/editorDiff.ts");
 const nativeModsLib = await import("../src/lib/nativeMods.ts");
 const logHygiene = await import("./check-log-hygiene.mjs");
 const i18nCheck = await import("./check-i18n.mjs");
@@ -1333,7 +1335,7 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
   });
 
   test("Editor.tsx and SaveEditor.tsx wire VirtualList without the old 300-row cutoff", () => {
-    const editorSrc = readFileSync(join(srcDir, "pages", "Editor.tsx"), "utf8");
+    const editorSrc = sources("pages/Editor.tsx", "pages/editor");
     const saveEditorSrc = readFileSync(join(srcDir, "components", "SaveEditor.tsx"), "utf8");
     const vlistSrc = readFileSync(join(srcDir, "components", "VirtualList.tsx"), "utf8");
     assert.ok(editorSrc.includes("<VirtualList"), "Editor.tsx must render lists through VirtualList");
@@ -3348,17 +3350,18 @@ describe("src/lib/editorRules.ts: match objectives and formation points", () => 
     assert.deepEqual(spotsOfPlaces([1, 2], [[[-40, 5000]], [[300, 2000]]]), [[1, 0, 4095], [2, 300, 2000]]);
   });
 
-  test("Editor.tsx: rules, formations and the experimental opponent filter are wired", () => {
-    const src = readFileSync(join(srcDir, "pages", "Editor.tsx"), "utf8");
-    assert.ok(src.includes("<FormationEditor"), "the formations tab uses the formation editor");
-    assert.ok(src.includes("editorSave(ps, ts, tms, ms, is, ss, rs, fs)"), "rules and formations are saved");
+  test("the editor: every list is saved, the opponent filter is experimental, places move with the keyboard", () => {
+    const src = sources("pages/Editor.tsx", "pages/editor");
+    assert.match(src, /editorSave\(\w+\.players, \w+\.techniques, \w+\.teams, \w+\.matches, \w+\.items, \w+\.shops, \w+\.rules, \w+\.formations\)/, "every list is saved");
     assert.ok(/keepRecruited[\s\S]{0,200}editor\.experimental/.test(src), "the opponent filter is marked experimental");
-    const fe = readFileSync(join(srcDir, "components", "FormationEditor.tsx"), "utf8");
-    assert.ok(fe.includes("usePageKeys") && fe.includes("onKeyDown"), "points move with the keyboard and a controller");
+    assert.ok(readFileSync(join(srcDir, "pages", "editor", "TeamsTab.tsx"), "utf8").includes("onKeyDown"), "places move with the keyboard and a controller");
+    // Every text the editor asks for by its whole key is in the six languages.
+    const asked = new Set([...src.matchAll(/["`](editor\.[A-Za-z0-9]+)["`]/g)].map((m) => m[1].slice(7)));
+    assert.ok(asked.size > 40);
     for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
       const ed = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8")).editor;
       for (const k of ["goals", "lead", "hold", "steal", "other"]) assert.equal(typeof ed.objectives?.[k], "string", `${loc}: editor.objectives.${k}`);
-      for (const k of ["formations", "fmKeys", "fmNote", "experimental", "ruleShared", "firstHalfNote"]) assert.equal(typeof ed[k], "string", `${loc}: editor.${k}`);
+      for (const k of asked) assert.ok(ed[k] !== undefined || ed[`${k}_other`] !== undefined, `${loc}: editor.${k}`);
     }
   });
 });
@@ -3484,7 +3487,7 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
   });
 });
 
-describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (roadmap 7.6)", () => {
+describe("the editor of Inazuma Eleven 3: stats, special techniques and teams (roadmap 7.6)", () => {
   test("a record is changed when it differs from the game's, deep", () => {
     const { sameValue } = editor3dsLib;
     const p = { id: 1, stats: { values: [[1, 2]], techniques: [{ id: 3, level: 1 }] }, name: "A" };
@@ -3509,14 +3512,73 @@ describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (road
     assert.equal(n, 3);
     assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_save", args: { lang: "fr", players: [d.players[0]], techniques: [d.techniques[0]], teams: [d.teams[0]], textLang: "fr" } });
     harness.resetInvoke();
-    const page = readFileSync(join(srcDir, "pages", "Editor3ds.tsx"), "utf8");
-    for (const s of ["\"teams\"", "m.stats!.values[s][i] = n", "m.stats!.techniques[i].level = n", "editor.ie3FormationNote", "editor.ie3TextNote", "data.text_lang"]) assert.ok(page.includes(s), s);
-    for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
-      const e = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8")).editor;
-      for (const k of ["ie3TextNote", "ie3FormationNote", "formationNo", "ie3StatsNote"]) assert.equal(typeof e[k], "string", `${loc}: editor.${k}`);
-    }
     const fr = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", "fr.json"), "utf8")).editor;
     assert.ok(/choisis-la/.test(fr.ie3LangNote), "French says « tu »");
+  });
+});
+
+describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 7.6)", () => {
+  const player = (id, name = `P${id}`) => ({ id, uid: id + 100, name, short: name, team: 0, position: "GK", element: "wind", female: false, fp: [1, 2, 3], tp: [1, 2, 3], stats: [], techniques: [] });
+  const bookWith = (now, original = []) => editorBook.bookOf({ players: now, game_players: original, teams: [], game_teams: [], techniques: [], game_techniques: [], formations: [] });
+
+  test("Inazuma Eleven 3 records come back from the editor as they were read", async () => {
+    const { editor3ds } = await import("../src/data/mock.ts");
+    const d = structuredClone(editor3ds), book = editorBook.bookOf3ds(d);
+    const back = editorBook.listsTo3ds(book.now);
+    assert.deepEqual(back.players.map((p) => ({ ...p })), d.players);
+    assert.deepEqual(back.techniques, d.techniques);
+    assert.deepEqual(back.teams, d.teams);
+  });
+
+  test("a change is counted, undone and done again; one put back as saved is no change", () => {
+    const { emptyDraft, step, undo, redo, withRecord, pendingCount } = editorBook;
+    const book = bookWith([player(1), player(2)]);
+    const put = (d, name, tag, at) => step(d, withRecord(book, d.edits, "players", player(1, name)), tag, at);
+    let d = put(emptyDraft, "A", "name", 1000);
+    d = put(d, "AB", "name", 1500);
+    assert.equal(d.past.length, 1, "a word typed is one step");
+    d = put(d, "ABC", "name", 9000);
+    assert.equal(d.past.length, 2, "later is another one");
+    assert.equal(pendingCount(d.edits), 1);
+    d = undo(d);
+    assert.equal(d.edits.players.get(1).name, "AB");
+    assert.equal(redo(d).edits.players.get(1).name, "ABC");
+    assert.equal(pendingCount(undo(d).edits), 0);
+    assert.equal(undo(undo(undo(d))).past.length, 0, "nothing left to undo is not an error");
+    assert.equal(pendingCount(put(d, "P1", "", 9999).edits), 0);
+  });
+
+  test("what differs from the game, and what is sent to be saved", () => {
+    const { withRecord, changedIds, savedLists } = editorBook;
+    const book = bookWith([player(1), player(2, "Mod"), player(3)], [player(2)]);
+    assert.deepEqual([...changedIds(book, {}, "players")], [2]);
+    const edits = withRecord(book, withRecord(book, {}, "players", player(2)), "players", player(3, "New"));
+    assert.deepEqual([...changedIds(book, edits, "players")], [3], "put back as the game has it");
+    assert.deepEqual(savedLists(book, edits).players.map((p) => [p.id, p.name]), [[2, "P2"], [3, "New"]]);
+  });
+
+  test("the places of a team: the order of the shirts, a player who comes in, one who is already there", () => {
+    const { lineOf, putPlayer } = editorBook;
+    const places = Array.from({ length: 16 }, (_, i) => (i < 12 ? [i + 1, i < 11 ? 11 - i : 12] : [0, 0]));
+    assert.deepEqual(lineOf(places), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    assert.deepEqual(lineOf(places.map(([u, s], i) => [u, i === 0 ? 20 : s])), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const swapped = putPlayer(places, 0, 5);
+    assert.deepEqual([swapped[0], swapped[4]], [[5, 11], [1, 7]], "they change places, the shirts stay");
+    assert.deepEqual(putPlayer(places, 0, 99)[0], [99, 11]);
+    assert.deepEqual(putPlayer(places, 12, 99)[12], [99, 13], "a free shirt");
+    assert.deepEqual(putPlayer(places, 11, 0)[11], [0, 0]);
+    assert.equal(putPlayer(places, 3, 4), places);
+  });
+
+  test("My changes names only what differs", () => {
+    const names = { player: String, technique: (id) => `T${id}`, item: (id) => `I${id}`, opponent: String, formation: String, kit: String };
+    const t = (k, o) => (o ? `${k} ${Object.values(o).join(" ")}` : k);
+    const a = player(1), b = { ...a, name: "New", fp: [1, 9, 3], techniques: [] };
+    assert.deepEqual(editorDiff.differences("players", a, b, t, names), [
+      { label: "editor.name", before: "P1", after: "New" }, { label: "editor.fp", before: "1 → 2", after: "1 → 9" },
+    ]);
+    assert.deepEqual(editorDiff.differences("players", a, structuredClone(a), t, names), []);
+    assert.deepEqual(editorDiff.differences("shops", { id: 1, name: "", items: [1, 2] }, { id: 1, name: "", items: [2, 3] }, t, names), [{ label: "editor.sells", before: "I1", after: "I3" }]);
   });
 });
 

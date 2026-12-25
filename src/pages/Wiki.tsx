@@ -8,6 +8,7 @@ import { facesOf } from "../lib/faces";
 import { usePageKeys } from "../lib/nav";
 import { indexWorld, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
+import type { EditorTarget } from "./editor/context";
 import { Wiki as Context, type WikiContext, type WikiTab, type WikiTarget } from "./wiki/context";
 import { ItemsTab } from "./wiki/ItemsTab";
 import { MapTab } from "./wiki/MapTab";
@@ -24,7 +25,7 @@ const tabs: [WikiTab, FilledName][] = [["map", "map"], ["players", "player"], ["
 const views: Record<WikiTab, () => React.ReactNode> = { map: MapTab, players: PlayersTab, teams: TeamsTab, moves: MovesTab, items: ItemsTab };
 
 /** `open`: the record the search (Ctrl K) leads to, a new object each time. */
-export function Wiki({ game, open }: { game: Game; open?: WikiTarget | null }) {
+export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | null; onEdit?: (to: EditorTarget) => void }) {
   const { t, i18n } = useTranslation();
   const [world, setWorld] = useState<World | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -73,11 +74,11 @@ export function Wiki({ game, open }: { game: Game; open?: WikiTarget | null }) {
   }, [jump]);
 
   const context = useMemo((): WikiContext | null => world && index && {
-    world, index, at, go, pick, jump, kept,
+    world, index, at, go, pick, jump, kept, onEdit,
     nameOf: (id) => placeName(index, id, (place) => t("wiki.beside", { place })),
     regionOf: (id) => index.places.get(id)?.region ?? "",
     itemName: (id) => index.items.get(id) || `#${id}`,
-  }, [world, index, at, go, pick, jump, kept, t]);
+  }, [world, index, at, go, pick, jump, kept, onEdit, t]);
 
   if (error != null) return (
     <>

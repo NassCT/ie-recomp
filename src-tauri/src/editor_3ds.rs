@@ -241,6 +241,10 @@ pub struct Data {
     pub teams: Vec<Team>,
     pub game_teams: Vec<Team>,
     pub changed_teams: Vec<u16>,
+    /// The names of the formations ("4-4-2"), the first one numbered 1, and where their players stand
+    /// (editor.rs Tables::formation_spots). Read only; empty without `fmt.pkb`.
+    pub formations: Vec<String>,
+    pub formation_spots: Vec<Vec<[u16; 3]>>,
     pub items: Vec<Item>,
     pub curves: Vec<Curve>,
     pub sources: Vec<String>,
@@ -960,6 +964,16 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
         }
     }
 
+    let mut fmt = Vec::new();
+    for tree in trees {
+        let path = format!("{tree}/data_iz/logic/fmt.pkb");
+        if let Some(d) = read_b123_table(&b123, romfs, &path) {
+            fmt = d;
+            sources.push(path);
+            break;
+        }
+    }
+
     // Each other table in the first language (then tree) that has it: the language that names things.
     let mut first = |name: &str| -> Option<(String, Vec<u8>)> {
         langs.iter().find_map(|lang| {
@@ -1002,6 +1016,8 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
         teams,
         game_teams,
         changed_teams: edits.team_ids().into_iter().collect(),
+        formations: crate::editor::formation_names(&fmt),
+        formation_spots: crate::editor::spots_of_formations(&fmt),
         items,
         curves,
         sources,

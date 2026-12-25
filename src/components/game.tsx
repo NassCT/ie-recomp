@@ -45,7 +45,7 @@ export function FaceTile({ player, corner, on, onClick }: { player: Someone; cor
 }
 
 /** A technique in a line: its kind on the colour of its element, its name, and what follows. */
-export function MoveRow({ move, on, children, onClick }: { move: WorldMove; on?: boolean; children?: ReactNode; onClick?: () => void }) {
+export function MoveRow({ move, on, children, onClick }: { move: Pick<WorldMove, "name" | "kind" | "element">; on?: boolean; children?: ReactNode; onClick?: () => void }) {
   const { t } = useTranslation();
   return (
     <button type="button" className={`mv${on ? " selected" : ""}`} title={move.name} onClick={onClick}>

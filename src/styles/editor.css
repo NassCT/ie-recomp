@@ -1,84 +1,185 @@
-/* Editor (roadmap 4.3.b): a long list with a search on top, a form on the right. */
-.ed { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.ed-list { min-height: 0; }
-.ed-err { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-shrink: 0; }
-.ed-err .icb { width: 26px; height: 26px; flex: none; }
-.ed-search { display: flex; gap: var(--s-3); align-items: center; height: 38px; padding: 0 12px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-1); }
-.ed-rows { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
-.ed-rows-inner { display: flex; flex-direction: column; gap: var(--s-1); }
-.ed-row { grid-template-columns: 76px 1fr auto; height: 48px; min-height: 48px; flex-shrink: 0; }
-.ed-row > div { min-width: 0; overflow: hidden; }
-.ed-row b { display: flex; align-items: center; gap: var(--s-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-row small { display: block; font-size: var(--t-sm); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-pos { font-family: KS; font-size: var(--t-sm); color: var(--yellow); }
-.ed-detail { overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-3); padding: 18px 22px; }
-.ed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
-.ed-head h2 { font-family: KT; font-weight: 400; font-size: var(--t-2xl); margin: 0; }
-.ed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3) var(--s-4); }
-.ed-grid label, .ed-move label { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--t-sm); color: var(--mute); }
-.ed-grid label.ed-tog { flex-direction: row; align-items: center; gap: var(--s-4); }
-.ed input { background: var(--field); }
-.ed input, .ed select { color: var(--white); border: 1px solid var(--line-2); border-radius: var(--r-1); padding: 5px 8px; font: inherit; font-size: var(--t-md); user-select: text; }
-.ed select { padding-right: 26px; }
-.ed-search input { border: 0; background: none; flex: 1; outline: 0; }
-.ed-find { display: flex; gap: var(--s-3); align-items: center; }
-.ed-find .ed-search { flex: 1; }
-.ed-lang { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--mute); white-space: nowrap; }
-.ed-lang select { height: 38px; }
-.ed input:focus, .ed select:focus { outline: 0; border-color: var(--cyan); }
-.ed-num { width: 70px; }
-.ed-table { border-collapse: collapse; font-size: var(--t-md); }
-.ed-table th { text-align: left; font-weight: 400; color: var(--mute); padding: 2px 10px 2px 0; }
-.ed-table td { padding: 2px 8px 2px 0; }
-.ed-xp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--s-1); }
-.ed-xp-grid div { display: flex; justify-content: space-between; gap: var(--s-2); padding: 3px 8px; background: var(--lift); font-size: var(--t-sm); }
-.ed-xp-grid small { color: var(--mute); }
-.ed-src { display: flex; flex-direction: column; gap: 2px; }
-.ed-src code { font-size: var(--t-xs); color: var(--mute); }
-.ed-sub { font-family: KS; color: var(--yellow); font-size: var(--t-md); margin-top: 4px; }
-.ed-move { display: grid; grid-template-columns: 1fr auto; gap: var(--s-4); align-items: end; }
-.ed-move label { flex-direction: row; align-items: center; gap: var(--s-3); }
-.ed-note { font-size: var(--t-sm); color: var(--mute); }
-/* What the editor changes, at the top of the list where it is seen (the game, for every save), and the
-   way to the save editor for the techniques a player already knows (they live in each save). */
-.ed-scope { display: flex; gap: var(--s-3); align-items: flex-start; flex-shrink: 0; padding: 9px 12px; border: 1px solid var(--line-yellow); border-left: 3px solid var(--yellow); background: var(--tint-yellow); border-radius: var(--r-1); font-size: var(--t-sm); color: var(--soft); }
-.ed-scope > .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--yellow); }
-.ed-scope b { display: block; font-family: KS; font-weight: 400; color: var(--yellow); font-size: var(--t-md); margin-bottom: 2px; }
-.ed-scope span { display: block; color: var(--mute); line-height: 1.35; }
-.ed-known { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: 9px 12px; border-left: 3px solid var(--cyan); background: var(--tint-cyan); border-radius: var(--r-1); font-size: var(--t-sm); color: var(--soft); line-height: 1.35; }
-.ed-known small { color: var(--mute); }
-.ed-pitch { width: 100%; max-width: 360px; aspect-ratio: 4096 / 2496; height: auto; flex-shrink: 0; background: var(--pitch); border-radius: var(--r-1); align-self: center; }
-.ed-pitch-line { fill: none; stroke: var(--line-hover); stroke-width: 18; }
-.ed-place { display: grid; grid-template-columns: 1fr 70px; gap: var(--s-3); }
-/* Match rule: an objective per side and the first half in minutes and seconds. */
-.ed-rule-head { margin-top: 6px; }
-.ed-obj { display: flex; flex-direction: column; gap: var(--s-2); padding: 8px 10px; background: var(--lift); border-radius: var(--r-1); }
-.ed-obj label { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--t-sm); color: var(--mute); }
-.ed-time { display: flex; align-items: center; gap: var(--s-2); color: var(--soft); }
-.ed-time .ed-num { width: 64px; }
-/* Formation editor: the whole field (own goal at the bottom), the points of one place as numbered buttons. */
-.fm { display: flex; flex-direction: column; gap: var(--s-3); }
-.fm-places { display: flex; flex-wrap: wrap; gap: var(--s-1); }
-.fm-places .sk { gap: var(--s-2); }
-.fm-dot { display: inline-block; width: 9px; height: 9px; border-radius: var(--round); }
-.fm-body { display: grid; grid-template-columns: minmax(260px, 440px) minmax(180px, 1fr); gap: var(--s-5); align-items: start; }
-.fm-field { position: relative; width: 100%; aspect-ratio: 1; background: var(--pitch); border-radius: var(--r-1); touch-action: none; user-select: none; }
-.fm-field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fm-path { fill: none; stroke: var(--line-hover); stroke-width: 14; stroke-dasharray: 40 30; }
-.fm-pt, .fm-other { position: absolute; transform: translate(-50%, -50%); padding: 0; border-radius: var(--round); cursor: grab; }
-.fm-pt { width: 20px; height: 20px; border: 2px solid var(--white); background: var(--field); color: var(--white); font-family: KS; font-size: var(--t-xs); line-height: 16px; text-align: center; z-index: 2; }
-.fm-pt.on { width: 24px; height: 24px; line-height: 20px; background: var(--white); color: var(--bg); z-index: 3; }
-.fm-pt.whole { border-style: dashed; }
-.fm-pt.held { outline: 3px solid var(--yellow); outline-offset: 2px; cursor: grabbing; }
-.key-nav .fm-pt:focus, .key-nav .fm-other:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.fm-other { width: 14px; height: 14px; border: 2px solid var(--line); cursor: pointer; z-index: 1; }
-.fm-side { display: flex; flex-direction: column; gap: var(--s-3); align-items: flex-start; }
-.fm-side .ed-grid { width: 100%; }
-@media (max-width: 900px) { .fm-body { grid-template-columns: 1fr; } }
-.ed-place-head { font-size: var(--t-sm); color: var(--mute); }
+/* Editor (roadmap 4.3.b): what can be changed on the left, what is being changed beside it, and one bar
+   at the bottom to save. It shares its lists, faces and filters with the wiki (game.css, wiki.css). */
+.wk.ed { bottom: 112px; }
+.ed-body { grid-template-columns: 296px minmax(0, 1fr); }
+.ed-body.ed-wide { grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); }
+.ed-count { min-width: 16px; padding: 0 5px; box-sizing: border-box; border-radius: var(--r-2); background: var(--yellow); color: var(--on-bright); font: 400 var(--t-sm)/1.4 KT; text-align: center; }
+.ed-lang { display: flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
+.ed-tools .sk { gap: var(--s-2); }
 
-/* The editor's title shares its line with a long row of tabs: below 1500 px, its subtitle stays on
-   one line and is cut with an ellipsis before it reaches them. */
-@media (max-width: 1500px) {
-  .ttl.ed-ttl > span { max-width: max(160px, calc(100vw - 990px)); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The bar at the bottom: how much is left to save. */
+.ed-bar { position: absolute; left: 44px; right: 44px; bottom: 54px; z-index: 3; display: flex; align-items: center; gap: var(--s-3); height: 48px; }
+.ed-bar p { margin: 0 auto 0 0; display: flex; align-items: center; gap: var(--s-3); min-width: 0; font: 400 var(--t-lg) KS; color: var(--soft); }
+.ed-bar p.err { color: var(--danger-ink); }
+.ed-bar .act { height: 42px; margin-left: var(--s-3); }
+
+/* The column where something is chosen. */
+.ed-choosing { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.ed-choosing b { font: 400 var(--t-xl)/1.2 KT; color: var(--accent-title); }
+.ed-find { display: flex; gap: var(--s-2); }
+.ed-find .find { flex: 1; min-width: 0; }
+.ed-filters { gap: 4px; }
+.ed-filters > .chip, .ed-filters .chips .chip { height: 28px; min-width: 30px; padding: 0 6px; font-size: var(--t-sm); }
+.ed-filters .chips { gap: 4px; }
+.ed-tiles { flex: 1; min-height: 0; display: flex; margin: 0 -8px 0 0; }
+.ed-tiles .wk-rows { margin: 0; }
+.ed-tile-rows { display: flex; flex-direction: column; gap: 7px; }
+.ed-tile-row { display: grid; gap: 7px; height: 88px; flex: none; }
+.ed-tile-row > span, .wk-lines > span { position: relative; display: block; min-width: 0; }
+.ed-tile-row > span { height: 100%; }
+.ed-tile-row .tile { width: 100%; height: 100%; }
+.ed-mine::after { content: ""; position: absolute; z-index: 1; right: -2px; top: -2px; width: 9px; height: 9px; border-radius: var(--round); background: var(--yellow); box-shadow: 0 0 0 2px var(--cutout); pointer-events: none; }
+.ed .who small em { min-width: 20px; font: 400 var(--t-lg) KT; color: var(--ink); text-align: right; }
+.ed .who.selected small em { color: var(--white); }
+.ed-pick .ic { flex: none; width: 18px; height: 18px; margin-left: 10px; color: var(--c); --i2: var(--cutout); }
+.ed-pick:disabled { opacity: .45; cursor: default; }
+.ed-slot { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--s-2); }
+
+/* Fields. */
+.ed input:where(:not([type="range"])), .ed select { box-sizing: border-box; height: 32px; min-width: 0; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--r-1); background-color: var(--field); color: var(--ink); font: inherit; font-size: var(--t-lg); user-select: text; }
+.ed .find input { height: auto; padding: 0; border: 0; background: none; }
+.ed select { padding-right: 26px; text-overflow: ellipsis; }
+.ed input:focus, .ed select:focus { outline: 0; border-color: var(--cyan); }
+.ed input[readonly] { color: var(--mute); }
+.fd { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: var(--t-sm); color: var(--mute); }
+.fd > input:not(.nb), .fd > select { width: 100%; }
+.ed .nb { flex: none; width: 50px; height: 26px; padding: 0 4px; font: 400 var(--t-lg) KT; text-align: center; }
+.ed .nb.changed, .ed .fd.changed > input, .ed .fd.changed > select { border-color: var(--line-ok); color: var(--ok-ink); }
+.ed-fields { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--s-4); }
+.ed-fields.ed-many { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.ed-many .fd { flex: 1 1 112px; }
+.ed-many .fd.wide { flex-basis: 170px; }
+.ed-traits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font: 400 var(--t-lg) KS; color: var(--soft); }
+.ed-reset { margin-left: auto; }
+.ed .ed-reset:disabled { visibility: hidden; }
+.ed-note { margin: 0; font-size: var(--t-md); line-height: 1.4; color: var(--mute); }
+.ed .wk-group .ed-note { margin-top: 9px; }
+.ed-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 30px; font-size: var(--t-lg); color: var(--soft); }
+.ed-with { display: inline-flex; align-items: center; gap: 6px; }
+
+/* A slider, with one value or from level 1 (yellow) to level 99; the thin mark is the game's own value. */
+.ed-rg { position: relative; min-width: 0; height: 22px; }
+.ed-rg::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 8px; border-radius: var(--r-1); background: var(--lift-2); transform: skewX(var(--skew)); }
+.ed-rg-fill { position: absolute; top: 7px; height: 8px; background: linear-gradient(90deg, var(--blue), var(--cyan)); transform: skewX(var(--skew)); }
+.ed-rg-was { position: absolute; top: 3px; width: 2px; height: 16px; margin-left: -1px; background: var(--danger); }
+.ed-rg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; outline: 0; }
+.ed-rg input:only-of-type { pointer-events: auto; cursor: pointer; }
+.ed-rg input::-webkit-slider-runnable-track { background: none; }
+.ed-rg input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 8px; height: 20px; border-radius: var(--r-1); background: var(--white); box-shadow: 0 1px 4px var(--shade); transform: skewX(var(--skew)); cursor: grab; }
+.ed-rg input.from::-webkit-slider-thumb { background: var(--yellow); }
+.ed-rg input:active::-webkit-slider-thumb { cursor: grabbing; }
+.key-nav .ed-rg input:focus::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--yellow); }
+.ed-rg input:disabled::-webkit-slider-thumb { background: var(--mute); cursor: default; }
+
+/* A player. */
+.ed-sheet { min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-4); }
+.wk.ed .ed-hero { grid-column: 1 / -1; display: flex; padding: 0; overflow: hidden; background: linear-gradient(105deg, var(--e) 0 118px, var(--panel-1) 119px); }
+.ed-hero > .face { width: 112px; background: none; }
+.ed-hero > .face img { height: 104%; }
+.ed-who { flex: 1; min-width: 0; padding: 12px 16px 12px 22px; }
+.ed .ed-panel { overflow-y: auto; }
+.ed-learnt { display: flex; flex-direction: column; gap: var(--s-5); }
+.ed-st { display: grid; grid-template-columns: 18px minmax(62px, 88px) 50px minmax(0, 1fr) 50px 62px; align-items: center; gap: 10px; min-height: 33px; font-size: var(--t-lg); color: var(--soft); }
+.ed-st > .ic { width: 16px; height: 16px; color: var(--accent-title); --i2: var(--cutout); }
+.ed-st > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-st select { width: 100%; height: 26px; padding-left: 8px; }
+.ed-st-head { min-height: 20px; margin-bottom: 4px; }
+.ed-st-head b { grid-column: 1 / 3; font: 400 var(--t-lg)/1 KT; color: var(--accent-title); }
+.ed-st-head small { font-size: var(--t-sm); color: var(--mute); text-align: center; white-space: nowrap; }
+.ed-move { display: grid; grid-template-columns: minmax(0, 1fr) 30px 50px; align-items: center; gap: 6px; }
+.ed-move > .mv:only-child { grid-column: 1 / -1; }
+.ed-move .chip { width: 30px; min-width: 0; padding: 0; height: 26px; }
+.ed-move.on .mv { box-shadow: inset 0 0 0 2px var(--yellow); }
+.ed-move.changed .mv b { color: var(--ok-ink); }
+.nb-none { text-align: center; color: var(--mute); }
+.ed-move + .ed-note, .ed-learnt .sk { margin-top: 8px; }
+.ed-pay { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 12px; font-size: var(--t-lg); color: var(--soft); }
+.ed-pay > span { padding-bottom: 5px; }
+.ed-pay .nb { width: 64px; }
+.ed-learnt select { width: 100%; }
+
+/* A team. */
+.ed-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: max-content minmax(240px, 1fr) max-content; gap: var(--s-4); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.ed .ed-club .pitch .pcard { touch-action: none; cursor: grab; }
+.pcard.dragged { z-index: 4; opacity: .9; cursor: grabbing; }
+.pitch.shaping { box-shadow: inset 0 0 0 2px var(--yellow); }
+.pcard > .face:empty { opacity: .5; }
+.ed .ed-bench { padding: 9px 14px; display: grid; gap: 8px; }
+.ed-tip { display: flex; align-items: center; gap: var(--s-3); min-height: 28px; }
+.ed-tip p { margin: 0 auto 0 0; font-size: var(--t-md); line-height: 1.35; color: var(--mute); }
+.ed-bench .wk-strip { height: 78px; }
+.ed-add { height: 100%; padding: 0; border: 1px dashed var(--line-2); border-radius: var(--r-1); background: none; color: var(--mute); font: 400 var(--t-3xl)/1 KS; cursor: pointer; }
+.ed-add:hover, .ed-add.selected, .key-nav .ed-add:focus { border-color: var(--yellow); color: var(--yellow); outline: 0; }
+
+/* A match, a technique. */
+.ed-stack { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+.wk.ed .ed-versus { flex: none; display: flex; align-items: center; gap: var(--s-4); padding: 0 16px 0 0; overflow: hidden; }
+.ed-versus .face { width: 92px; height: 78px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.ed-versus > div { margin-right: auto; min-width: 0; }
+.ed-versus h2, .ed-shop-head h2, .ed-title h2 { margin: 0; font: 400 var(--t-3xl)/1.1 KT; color: var(--ink); overflow-wrap: anywhere; }
+.ed-versus small { font: 400 var(--t-md) KS; color: var(--mute); }
+.ed-versus .ed-reset { margin-left: 0; }
+.ed-halves { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-4); }
+.ed-halves > .vp { display: flex; flex-direction: column; gap: var(--s-5); }
+.ed-halves .wk-group > .fd, .ed-halves .more-body > .fd { margin-bottom: 11px; }
+.ed-level { display: grid; grid-template-columns: 62px minmax(0, 1fr) 74px; align-items: center; gap: 14px; }
+.ed .ed-level .nb { width: 62px; height: 40px; font-size: var(--t-3xl); }
+.ed-level small, .ed-val small { font: 400 var(--t-md) KS; color: var(--ok-ink); white-space: nowrap; }
+.ed-goal { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-bottom: 14px; font-size: var(--t-lg); color: var(--soft); }
+.ed-goal .fd { grid-column: 2; flex-direction: row; align-items: center; font-size: var(--t-md); }
+.ed-goal.changed > span { color: var(--ok-ink); }
+.ed-time { display: flex; align-items: center; gap: var(--s-2); color: var(--mute); }
+.ed .ed-title { flex: none; }
+.ed-title > div { flex: 1; min-width: 0; }
+.ed .ed-title .ed-traits span { display: inline-flex; }
+.ed-val { display: grid; grid-template-columns: 18px 96px minmax(0, 1fr) 56px 90px; align-items: center; gap: 12px; min-height: 40px; font-size: var(--t-lg); color: var(--soft); }
+.ed-val > .ic { width: 16px; height: 16px; color: var(--accent-title); --i2: var(--cutout); }
+.ed .ed-val .nb { width: 56px; height: 30px; font-size: var(--t-xl); }
+.ed .ed-fill { flex: 1; min-height: 0; overflow-y: auto; }
+.ed-stack > .ed-panel:not(.ed-fill) { flex: none; }
+
+/* Shops and items. */
+.ed-shop { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s-4); }
+.ed .ed-shop-head { display: flex; align-items: center; gap: var(--s-4); overflow: visible; }
+.ed-shop-head > small { margin-right: auto; font: 400 var(--t-lg) KS; color: var(--mute); }
+.ed-shop-head .ed-reset { margin-left: 0; }
+.ed-shop-head .ed-filters { flex: 1; }
+.ed-shop-head .wk-filters { flex: 1; }
+.ed-shop .its { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.ed-it { cursor: default; }
+.ed-it.added { box-shadow: inset 0 0 0 1px var(--line-ok); }
+.ed-it label { flex: none; display: grid; gap: 2px; font-size: var(--t-xs); color: var(--mute); text-align: center; }
+.ed .ed-it .nb { width: 54px; height: 24px; }
+.ed .ed-it > .ed-it-acts { width: 24px; height: auto; background: none; display: grid; gap: 2px; }
+.ed-it-acts button { width: 24px; height: 22px; padding: 4px; border: 0; border-radius: var(--r-1); background: none; color: var(--mute); cursor: pointer; }
+.ed-it-acts button:hover, .key-nav .ed-it-acts button:focus { background: var(--lift-2); color: var(--yellow); outline: 0; }
+.ed .ed-it-acts .ic { width: 14px; height: 14px; }
+
+/* My changes. */
+.ed-changes { grid-template-rows: auto minmax(0, 1fr); }
+.ed-changes .ed-note { flex: 1; }
+.ed-changes .wk-group + .wk-group { margin-top: 18px; }
+.ed-change { display: flex; align-items: center; gap: var(--s-4); min-height: 52px; padding-right: 10px; overflow: hidden; border-radius: var(--r-1); background: var(--lift); }
+.ed-change .face { align-self: stretch; width: 56px; min-height: 52px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.ed-change-who { width: 170px; flex: none; }
+.ed-change-who b { display: block; font: 400 var(--t-xl) KS; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-change-who small, .ed-change-what small { font-size: var(--t-sm); color: var(--mute); }
+.ed-change-what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 7px 0; }
+.ed-change-what span { display: flex; align-items: baseline; gap: 7px; font-size: var(--t-md); }
+.ed-change-what s { color: var(--mute); }
+.ed-change-what b { font: 400 var(--t-lg) KS; color: var(--ok-ink); }
+
+@container (max-width: 1130px) {
+  .ed-body { grid-template-columns: 262px minmax(0, 1fr); }
+  .ed-body.ed-wide { grid-template-columns: 330px minmax(0, 1fr); }
+  .ed-fields, .ed-fields.ed-many { gap: 8px; }
+  .ed-many .fd { flex-basis: 78px; }
+  .ed-many .fd.wide { flex-basis: 110px; }
+  .ed .ed-many .ed-reset:disabled { display: none; }
+  .ed-traits { gap: 6px 9px; }
+  .ed .ed-traits .chip { height: 28px; padding: 0 7px; min-width: 28px; font-size: var(--t-sm); }
+  .ed-sheet { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .ed-st { grid-template-columns: 18px 62px 44px minmax(0, 1fr) 44px 56px; gap: 7px; min-height: 30px; }
+  .ed .ed-st .nb { width: 44px; }
+  .ed-filters > .chip, .ed-filters .chips .chip { min-width: 26px; padding: 0 5px; }
 }
