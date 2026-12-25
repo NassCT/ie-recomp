@@ -4,7 +4,7 @@ import { win } from "../lib/backend";
 import type { Game } from "../data/types";
 import { AccountBadge } from "./account/AccountWindow";
 import { GameButton } from "./GameButton";
-import { ModeSwitch, Nav, type PageId } from "./Nav";
+import { ModeSwitch, Nav, pageLabel, type PageId } from "./Nav";
 import type { LauncherMode } from "../data/source";
 
 type Props = {
@@ -28,9 +28,12 @@ function dragWindow(e: React.MouseEvent) {
 /** Top bar: name, game, tabs, search, music, language, account, settings, window. */
 export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
+  // The launcher's name is the way home: no tab says it again.
+  const home: PageId = mode === "multi" ? "online" : "home";
   return (
     <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
-      <div className="brand">IE <span>RECOMP</span></div>
+      <button className={`brand${page === home ? " on" : ""}`} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`} aria-current={page === home ? "page" : undefined}
+        onClick={() => onPage(home)}>IE <span>RECOMP</span></button>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
       <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={onGame} />
       <Nav page={page} mode={mode} requests={requests} onPage={onPage} />

@@ -63,11 +63,6 @@
   /* ---------- colour: one-off drawings (the pitch, the fire and ice of IE2) ---------- */
   --pitch: #1d5a34;
   --fire-1: #d94a00;
-  --fire-2: #ff7a14;
-  --fire-3: #ffae2e;
-  --ice-1: #1c64d8;
-  --ice-2: #2aa6f0;
-  --ice-3: #7fe3ff;
 
   /* ---------- the side shown: its accent, and nothing else, changes ---------- */
   --solo-fill-1: #1f5fe8;

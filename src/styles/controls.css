@@ -196,7 +196,7 @@ b > .tag { margin-left: 8px; }
 .nm .tag { align-self: flex-start; margin: 4px 6px 0 3px; }
 /* On a chosen row (orange or blue fill), the outlined tags turn white to stay readable; the filled
    ones keep their colour. */
-:is(.mi.on, .gsel.on, .fi-half.on, .row.picked) .tag:not(.tag-solid):not(.tag-conflict) {
+:is(.mi.on, .gsel.on, .row.picked) .tag:not(.tag-solid):not(.tag-conflict) {
   color: var(--white); background: var(--well); border-color: var(--white); }
 
 /* ---------- Dialogs & MusicMenu focus polish ---------- */

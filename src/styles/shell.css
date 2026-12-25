@@ -5,6 +5,8 @@
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .brand { font-family: var(--f-title); font-size: var(--t-xl); margin-right: 12px; padding-right: 4px; user-select: none; white-space: nowrap; flex-shrink: 0; }  /* italic font: room for the last letter */
 .brand span { color: var(--cyan); }
+/* It is the way home: lit there and under the mouse. */
+.brand { opacity: .8; } .brand.on, .brand:hover { opacity: 1; }
 .tbar .sk { height: 30px; font-size: var(--t-md); }
 .gsel { padding: 0 14px 0 6px; color: var(--white); }
 .gsel.has-sub { height: 34px; }

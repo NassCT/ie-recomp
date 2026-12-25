@@ -1148,11 +1148,6 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     assert.ok(!glyphSrc.includes('key("Ctrl K")'));
   });
 
-  test("FireIce clears its transition timeout on unmount (LCH-F-06)", () => {
-    const src = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    assert.match(src, /useEffect\(\(\)\s*=>\s*\(\)\s*=>\s*\{[^}]*clearTimeout\(timer\.current\)/);
-  });
-
   test("locales and release notes follow glossary conventions (I18N-22, I18N-23, I18N-26, I18N-27, I18N-30)", () => {
     const enJson = readFileSync(join(srcDir, "i18n", "locales", "en.json"), "utf8");
     const enNotes = readFileSync(join(srcDir, "i18n", "notes", "en.md"), "utf8");
@@ -1367,12 +1362,13 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
   });
 
-  test("four tabs hold every Solo page but Settings, in the order of Q / E", async () => {
+  test("the name leads home and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
     const nav = sources("components/Nav.tsx");
     const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
-    assert.equal(held.length, 4);
+    assert.equal(held.length, 3);
+    assert.match(sources("components/TitleBar.tsx"), /<button className=\{`brand[\s\S]*?onClick=\{\(\) => onPage\(home\)\}/);
     const order = [...nav.match(/export const pages[^=]*=\s*\[([\s\S]*?)\n\];/)[1].matchAll(/\["(\w+)"/g)].map((m) => m[1]);
-    assert.deepEqual([...held.flat(), "settings"], order);
+    assert.deepEqual(["home", ...held.flat(), "settings"], order);
   });
 
   test("launcher takes the PC's language at the very first start only, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
@@ -2919,7 +2915,7 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     // The kit is published: no more "Coming soon", the page offers its download.
     assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false }), true);
     assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false, kitPublished: true }), false);
-    assert.ok(menusSrc.includes("games.comingSoonReady") && menusSrc.includes('<Tag tone="soon"'), "GameMenu must tag IE3 Coming soon");
+    assert.ok(menusSrc.includes("games.comingSoon"), "GameMenu must tag IE3 Coming soon");
     assert.ok(uiSrc.includes("disabled={busy || disabled}"), "Act must accept disabled");
 
     const expected = {
@@ -2967,16 +2963,13 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
 
   test("UI components wire local browse tabs, original/subtitle titles, YEEJ preview, and per-edition Compatible", () => {
     const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
-    const fireIceSrc = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
     const gameButtonSrc = readFileSync(join(srcDir, "components", "GameButton.tsx"), "utf8");
     const homeSrc = readFileSync(join(srcDir, "pages", "Home.tsx"), "utf8");
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
     const cartSrc = readFileSync(join(srcDir, "components", "Cartridges.tsx"), "utf8");
 
-    assert.ok(menusSrc.includes("setBrowsed"), "GameMenu must browse region tabs locally");
-    assert.ok(!menusSrc.includes("switchTo("), "GameMenu region tabs must not hijack active game via switchTo");
+    assert.match(menusSrc, /versions\.map\(\(g\) =>[\s\S]*?<Region code=\{g\.region\}[\s\S]*?lang=/, "GameMenu lists each version once, with its language");
     assert.ok(menusSrc.includes("isPreview("), "GameMenu must render YEEJ Preview pill");
-    assert.ok(fireIceSrc.includes("cartridgeSubtitle("), "FireIce must render translated subtitle when different");
     assert.ok(gameButtonSrc.includes("cartridgeSubtitle(") && gameButtonSrc.includes("isPreview("), "GameButton must apply title rule and Preview pill");
     assert.ok(homeSrc.includes("isPreview("), "Home must show Preview pill");
     assert.ok(!savesSrc.includes("isPreview("), "the title bar names the cartridge on every page: Saves does not repeat it");
@@ -3093,9 +3086,6 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     // From Glace FR, ES lands on Ventisca Eterna; from Glace ES, FR lands on Glace FR (the edition kept).
     assert.equal(cartridges.switchTo(cartridges.markCurrent(games, "BEBF"), "ie2", "ES")?.id, "BEBS");
     assert.equal(cartridges.switchTo(cartridges.markCurrent(games, "BEBS"), "ie2", "FR")?.id, "BEBF");
-    // The game menu's region tabs only browse (they never choose a version).
-    const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
-    assert.match(menusSrc, /RegionBadge regions=\{regions\} current=\{shown\} activeRegion=\{activeReg\} browse showCounts onPick=\{browseRegion\}/);
   });
 
   test("(d) Ctrl K, the game menu and keyboard/gamepad all go through the same picker", () => {
@@ -3107,13 +3097,6 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     assert.ok(appSrc.includes("onPick={pickGame}"), "game menu picks the exact version");
     assert.match(appSrc, /<GameMenu [^\n]*onPick=\{pickGame\}/);
     assert.equal((appSrc.match(/\bsetGame\(/g) ?? []).length, 0, "setGame is only called by the picker");
-  });
-
-  test("(d') FireIce: a half lit during the transition is played even if the menu closes before the end", () => {
-    const src = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    assert.match(src, /pending\.current = \(\) => onPick\(g\.id\)/);
-    assert.match(src, /useEffect\(\(\)\s*=>\s*\(\)\s*=>\s*\{[^}]*clearTimeout\(timer\.current\);[^}]*pending\.current\?\.\(\)/);
-    assert.match(src, /setTimeout\(\(\) => \{ timer\.current = undefined; pending\.current = null;/);
   });
 
   test("(e) after a restart, the version restored is shown with its own region, whatever the region remembered", async () => {

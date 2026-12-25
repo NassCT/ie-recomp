@@ -4,7 +4,7 @@
 
 /* ---------- on a fill ---------- */
 /* What is written on blue: the same tokens, for whatever is inside. */
-.theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .fi-half.on, .mode-switch .sk.on) {
+.theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .mode-switch .sk.on) {
   --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
   --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
   --accent-icon: var(--fill); --yellow: var(--gold); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
@@ -16,6 +16,7 @@
 .theme-white .tbar::after { display: none; }
 .theme-white .brand { position: relative; align-self: stretch; display: flex; align-items: center; gap: var(--s-2); margin-right: 0; padding: 0 48px 0 20px; color: var(--navy); background: var(--gold);
   clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.theme-white .brand.on { box-shadow: inset 0 -5px 0 var(--navy); }
 .theme-white .brand span { color: var(--navy); }
 .theme-white .brand::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(108.1deg, transparent 0 14px, var(--fill) 14px 19px, var(--navy) 19px); }
 .theme-white .tbar .nav { align-self: stretch; gap: 0; }
@@ -120,7 +121,6 @@
 
 /* ---------- the other pages ---------- */
 .theme-white .row.selected::before { background-origin: border-box; background-clip: border-box; border-color: transparent; }
-.theme-white .rsw button.on { color: var(--fill); }
 .theme-white .okb { background: var(--gold); color: var(--navy); box-shadow: none; }
 .theme-white .mode-pill::before { background: var(--navy); border: 0; box-shadow: none; }
 .theme-white .mode-pill::after { display: none; }

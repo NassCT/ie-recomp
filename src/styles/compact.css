@@ -189,7 +189,7 @@
   .tbar .nav .sk { padding: 0 9px; }
 }
 @media (max-width: 720px) {
-  .brand { display: none; }
+  .brand span { display: none; }
   .tbar { gap: var(--s-1); padding-left: 14px; }
   .tbar .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
   .gsel-tx { max-width: 74px; }

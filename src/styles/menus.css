@@ -106,96 +106,28 @@
 .chips-line { display: flex !important; align-items: center; gap: 0; min-width: 0; overflow: visible !important; white-space: nowrap; }
 .chips-line .tx-cut { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- game menu: Firestorm | Blizzard (FireIce.tsx) ---------- */
-.fi-card { margin: 2px 0 8px; }
-.fi-row { position: relative; display: flex; align-items: stretch; isolation: isolate; }
-.fi-row::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: var(--lift);
-  border: 1px solid var(--line); border-radius: var(--r-1); z-index: -2; }
-.fi-half { position: relative; flex: 1 1 50%; min-width: 0; display: flex; align-items: center; gap: var(--s-3); min-height: 62px; padding: 7px 12px 7px 14px;
-  color: var(--soft); text-align: left; }
-.fi-half .tx { flex: 1; min-width: 0; }
-.fi-half b { display: block; font-family: var(--f-title); font-weight: 400; font-size: var(--t-lg); color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fi-half small { display: block; font-size: var(--t-xs); opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fi-half > .ic { width: 16px; height: 16px; flex: none; --i2: var(--orange); }
-.fi-half.ice > .ic { --i2: var(--ice-1); }
-.fi-half:hover::after { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 1px solid var(--line-hover); border-radius: var(--r-1); }
-.fi-half.dim .mthumb { filter: grayscale(.8) brightness(.6); }
-.fi-half.dim b { color: var(--mute); }
-.fi-sep { flex: none; width: 2px; margin: 10px 0; transform: skewX(var(--skew-row)); background: linear-gradient(180deg, var(--orange-2), var(--cyan-soft)); opacity: .6; }
-/* The glow under the version played: fire or ice, crossfaded while it slides to the other half. */
-.fi-glow { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; z-index: -1; transform: skewX(var(--skew-row)); border-radius: var(--r-1); overflow: hidden;
-  transition: left .6s var(--ease), opacity var(--fast); }
-.fi-glow.ice { left: 50%; }
-.fi-glow.none { opacity: 0; }
-.fi-glow i { position: absolute; inset: 0; transition: opacity .6s var(--ease); }
-.fi-glow .f { background: radial-gradient(120% 140% at 20% 120%, var(--glint), transparent 60%), linear-gradient(90deg, var(--fire-1), var(--fire-2) 55%, var(--fire-3));
-  box-shadow: inset 0 0 0 1px var(--orange-line); }
-.fi-glow .i { opacity: 0; background: radial-gradient(120% 140% at 80% -20%, var(--glint), transparent 60%), linear-gradient(90deg, var(--ice-1), var(--ice-2) 55%, var(--ice-3));
-  box-shadow: inset 0 0 0 1px var(--white); }
-.fi-glow.ice .f { opacity: 0; } .fi-glow.ice .i { opacity: 1; }
-/* No grey halfway: the colour arriving fades in over the one leaving, which goes after it. */
-.fi-glow.ice .f, .fi-glow.fire .i { transition-delay: var(--slow); transition-duration: var(--slow); }
-.fi-glow.ice .i, .fi-glow.fire .f { transition-duration: var(--slow); z-index: 1; }
-.fi-half.on { color: var(--white); }
-.fi-half.on small { opacity: .95; }
-.fi-fx { position: absolute; inset: -14px 0; width: 100%; height: calc(100% + 28px); pointer-events: none; z-index: 2; }
-.fi-card.busy .fi-half { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .fi-glow, .fi-glow i { transition: none; }
-  .fi-fx { display: none; }
-}
-
 /* ---------- game menu: a line per game (Menus.tsx, Cartridges.tsx) ---------- */
 .gmenu { max-height: calc(100vh - 116px); overflow: hidden auto; }
 .gm-card { margin-bottom: 7px; }
-.gm-line { display: flex; align-items: center; gap: var(--s-4); }
-.gm-line .mi { flex: 1; min-width: 0; min-height: 56px; margin: 0; padding: 5px 14px 5px 12px; }
+.gm-card > .mi { min-height: 56px; margin: 0; padding: 5px 16px 5px 12px; }
 .gm-pic { flex: none; width: 74px; height: 46px; border-radius: var(--r-1); background-color: var(--bg); background-size: cover; background-position: 50% 25%; }
-.gm-line .mi.dim .gm-pic { background: repeating-linear-gradient(-72deg, var(--panel-1) 0 12px, var(--panel-2) 12px 24px); }
-.gm-line .mi .tx { min-width: 0; }
-.gm-line .mi b { font-size: var(--t-xl); }
-.gm-line .mi small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gm-ver { flex: none; max-width: 220px; height: 34px; padding: 0 12px; font-size: var(--t-md); }
-.gm-ver span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gm-ver > .ic { width: 12px; height: 12px; transition: transform var(--fast); }
-.gm-ver.open > .ic { transform: rotate(180deg); }
-.gm-ver.open::before { border-color: var(--line-hover); }
-/* The versions, set in under their game. */
-.gm-versions { margin: 6px 0 12px 8px; padding-left: 12px; border-left: 2px solid var(--line-2); }
-.gm-versions .rsw { margin: 0 0 6px 4px; }
-.gm-versions .tag-region { margin-left: 0; }
-.gm-versions .fi-card { margin: 0; }
+.mi.dim .gm-pic { background: repeating-linear-gradient(-72deg, var(--panel-1) 0 12px, var(--panel-2) 12px 24px); }
+.gm-card > .mi .tx { min-width: 0; }
+.gm-card > .mi b { font-size: var(--t-xl); }
+.gm-card > .mi small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-more { display: flex; transition: transform var(--fast); }
+.gm-more.open { transform: rotate(180deg); }
+.gm-more .ic { width: 14px; height: 14px; }
+/* The versions, a line each, set in under their game. */
+.gm-versions { margin: 5px 0 12px 34px; }
+.gm-versions .mi { min-height: 38px; margin-bottom: 4px; gap: var(--s-3); }
+.gm-versions .mi b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mfoot .gm-addone:hover { color: var(--white); }
-.gm-versions .mi { margin-bottom: 0; min-height: 50px; }
-.gm-editions { display: flex; flex-direction: column; gap: var(--s-1); }
 .tx-title { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .tx-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub-ed { display: block; font-family: var(--f-sub); font-size: var(--t-xs); line-height: 1.2; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.mi.on .sub-ed, .fi-half.on .sub-ed { color: var(--ink); }
 /* Region chip, language, then the status after a dot. The row is a flex line even inside the
    Firestorm | Blizzard halves (whose `small` is a clipped block): the slanted chip keeps 2 px of
    room on each side and only the status text is cut with an ellipsis. */
-.tx-meta, .fi-half small.tx-meta { display: flex; align-items: center; gap: var(--s-2); margin-top: 3px; padding: 1px 0 1px 2px; font-size: var(--t-xs);
-  line-height: 16px; color: var(--mute); min-width: 0; overflow: hidden; }
-.tx-meta .rgl { gap: var(--s-1); flex: none; align-items: center; }
-.tx-meta .tag-region { margin: 0; height: 16px; font-size: var(--t-xs); line-height: 14px; padding: 0 4px; }
-.tx-meta .rgl .rl { font-size: var(--t-xs); color: var(--mute); }
-.tx-meta > .st { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tx-meta > .st::before { content: "·"; margin-right: 6px; opacity: .7; }
-.mi.on .tx-meta, .fi-half.on .tx-meta { color: var(--white); }
-.mi.on .tx-meta .rl, .fi-half.on .tx-meta .rl { color: var(--white); }
-/* The regions given of one game: small badges side by side, the one played/browsed lit. */
-.rsw { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--s-1); vertical-align: 1px; }
-.rsw button { display: inline-flex; align-items: center; gap: var(--s-1); padding: 0 7px; height: 19px; font-family: var(--f-text); font-weight: 700; font-size: var(--t-xs);
-  line-height: 17px; letter-spacing: .5px; color: var(--mute); border: 1px solid var(--line-2); border-radius: var(--r-1);
-  background: var(--lift); transform: skewX(var(--skew-icon)); }
-.rsw button:hover:not(:disabled):not(.on) { color: var(--white); border-color: var(--accent-line); background: var(--tint-cyan); }
-.rsw button.on { color: var(--on-bright); border-color: var(--orange-line); background: linear-gradient(90deg, var(--orange), var(--orange-2)); cursor: default; }
-.rsw button.unavail { opacity: .42; border-style: dashed; color: var(--faint); background: var(--lift); cursor: not-allowed; }
-.rsw button.has-preview:not(.on) { border-color: var(--line-yellow); color: var(--warn-ink); }
-.rsw-dot { width: 5px; height: 5px; border-radius: var(--round); background: var(--orange-2); box-shadow: 0 0 6px var(--orange); flex: none; }
-.rsw button.on .rsw-dot { background: var(--bg); box-shadow: none; }
-.rsw-cnt { font-size: var(--t-xs); opacity: .82; font-weight: 600; letter-spacing: 0; }
 /* The cartridges taken, game by game and edition by edition (the add dialog, the first run). */
 .compat { display: flex; flex-direction: column; gap: var(--s-3); }
 .compat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: 5px; }

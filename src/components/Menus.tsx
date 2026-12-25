@@ -3,11 +3,9 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { useTranslation } from "react-i18next";
 import { loadGameCards, type GameCard } from "../data/source";
 import { Icon, LineIcon } from "../icons/Icon";
-import { Art, GameThumb, folderArt } from "../lib/art";
+import { Art, folderArt } from "../lib/art";
 import { ago, cartridgeLanguages, cartridgeLanguagesCompact, isOtherVersion, playTime, saveName, saveOrigin, withTeam } from "../lib/format";
 import type { Game, Language, Save } from "../data/types";
-import { FireIce } from "./FireIce";
-import { RegionBadge } from "./Cartridges";
 import { Region, Tag } from "./ui";
 import {
   cartridgeSubtitle,
@@ -16,12 +14,6 @@ import {
   families,
   showsComingSoon,
   isPreview,
-  ownedRegions,
-  regionInUse,
-  regionKey,
-  regionOfGame,
-  sideOf,
-  versionIn,
   versionInUse,
   versionsOf,
   type AddFor,
@@ -99,19 +91,24 @@ function status(t: (k: string) => string, g: Game) {
     : showsComingSoon(g) ? t("games.comingSoonReady") : g.playable === false ? t("games.waitsKit") : t("games.ready");
 }
 
-/** The games, a line each: its picture, the version it opens on and how far its last save is. A click plays it; its versions
- *  (when several were given) open under it: Firestorm and Blizzard side by side, the editions of Inazuma Eleven 3, the
- *  regions as tabs that only browse, so that looking never changes the game played. */
+/** One region's versions together (Fire then Ice in French, then in Spanish), in the order the regions come. */
+const byRegion = (games: Game[]) => {
+  const at = (g: Game) => games.findIndex((x) => x.region === g.region);
+  return [...games].sort((a, b) => at(a) - at(b));
+};
+
+/** The games, a line each: its picture and how far its last save is. A game with one version is played by a click; with
+ *  several, the click opens them under it, a line each with its language, and that line plays it. */
 export function GameMenu({ games, current, save, onPick, onAdd }: { games: Game[]; current: string;
   /** The save chosen of the game played. */
   save?: Save; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
   const { t } = useTranslation();
-  const at = useUnder(".gsel", "left", 580);
-  const [browsed, setBrowsed] = useState<Record<string, string>>({});
-  const list = families(games).map((f) => ({ f, version: versionInUse(games, f) })).sort((a, b) => Number(!a.version) - Number(!b.version));
+  const at = useUnder(".gsel", "left", 460);
+  const list = families(games).map((f) => ({ f, version: versionInUse(games, f), versions: byRegion(versionsOf(games, f)) })).sort((a, b) => Number(!a.version) - Number(!b.version));
   const played = games.find((g) => g.id === current);
-  // The game whose versions are listed: the one played at first.
-  const [open, setOpen] = useState<string | null>(played ? family(played) : null);
+  // The game whose versions are listed: the one played, until another is opened (null: none).
+  const [asked, setAsked] = useState<string | null>();
+  const open = asked === undefined ? (played ? family(played) : null) : asked;
   const [cards, setCards] = useState<GameCard[]>([]);
   const codes = list.flatMap((x) => (x.version ? [x.version.id] : [])).join(",");
   useEffect(() => {
@@ -122,79 +119,36 @@ export function GameMenu({ games, current, save, onPick, onAdd }: { games: Game[
   }, [codes]);
   // The game played is in sight, however long the list is.
   const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => { menu.current?.querySelector(".gm-card.on")?.scrollIntoView({ block: "nearest" }); }, []);
-
-  const renderEntry = (g: Game, pick: (v: Game) => void) => {
-    const title = cartridgeTitle(g, "short", t);
-    const sub = cartridgeSubtitle(t, g);
-    const regTip = [t(`regions.${g.region}`, { defaultValue: g.region }), cartridgeLanguages(g.languages)].filter(Boolean).join(" · ");
-    return (
-      <button key={g.id} className={`mi${g.id === current ? " on" : ""}${g.ready ? "" : " dim"}`} onClick={() => pick(g)}>
-        <GameThumb game={g} className="mthumb" />
-        <div className="tx">
-          <div className="tx-title">
-            <b>{title}</b>
-            {isPreview(g) && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
-            {showsComingSoon(g) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
-          </div>
-          {sub && <span className="sub-ed">{sub}</span>}
-          <small className="tx-meta">
-            <Region code={g.region} title={regTip} lang={cartridgeLanguagesCompact(g.languages)} />
-            <span className="st" title={status(t, g)}>{status(t, g)}</span>
-          </small>
-        </div>
-        {g.id === current && <Icon name="check" />}
-      </button>
-    );
-  };
-
-  const versions = (f: string) => {
-    const regions = ownedRegions(games, f);
-    const activeReg = current ? regionOfGame(games, f, current) : null;
-    // Local browsed tab (the region of the version played, else the one in use).
-    const preferred = browsed[f] && regions.some((r) => r.key === browsed[f]) ? browsed[f] : null;
-    const shown = preferred ?? activeReg ?? regionInUse(games, f) ?? regionKey(games.find((g) => family(g) === f)!);
-    const pick = (g: Game) => (g.ready && g.supported !== false ? onPick(g.id) : onAdd({ family: f, side: sideOf(g), from: g.id }));
-    const browseRegion = (r: string) => setBrowsed((prev) => ({ ...prev, [f]: r }));
-    const fire = versionIn(games, f, shown, "fire"), ice = versionIn(games, f, shown, "ice");
-    const editions = f === "ie3" ? games.filter((g) => family(g) === f && regionKey(g) === shown && g.supported !== false) : [];
-    const one = versionIn(games, f, shown);
-    return (
-      <div className="gm-versions">
-        {regions.length > 1 && <RegionBadge regions={regions} current={shown} activeRegion={activeReg} browse showCounts onPick={browseRegion} />}
-        {f === "ie2" && fire && ice
-          ? <FireIce pair={{ fire, ice }} current={current} status={(g) => status(t, g)} onPick={(id) => pick(games.find((g) => g.id === id)!)} />
-          : f === "ie3" && editions.length > 0
-            ? <div className="gm-editions">{editions.map((ed) => renderEntry(ed, pick))}</div>
-            : one && renderEntry(one, pick)}
-      </div>
-    );
-  };
-
+  useEffect(() => { menu.current?.querySelector(".mi.on")?.scrollIntoView({ block: "nearest" }); }, []);
   return (
     <div className="menu gmenu" role="region" aria-label={t("games.choose")} style={at} ref={menu}>
       <div className="vt">{t("games.choose")}</div>
-      {list.map(({ f, version }) => {
-        const on = !!version && version.id === current;
+      {list.map(({ f, version, versions }) => {
         const card = cards.find((c) => c.code === version?.id);
-        const last = on ? save : card?.save ?? undefined;
+        const last = version?.id === current ? save : card?.save ?? undefined;
         const known = !!last && !last.empty && last.chapter > 0;
-        const several = versionsOf(games, f).length > 1;
-        const name = t(`games.family.${f}`, { defaultValue: f });
+        const several = versions.length > 1;
+        const on = !several && version?.id === current;
         return (
-          <div key={f} className={`gm-card${on ? " on" : ""}`}>
-            <div className="gm-line">
-              <button className={`mi${on ? " on" : ""}${version ? "" : " dim"}`} aria-pressed={on} onClick={() => (version ? onPick(version.id) : onAdd({ family: f }))}>
-                <i className="gm-pic" style={version && folderArt(card?.art ?? null, version.platform === "3ds" || card?.art ? "a05" : version.art)} />
-                <div className="tx"><b>{name}</b>
-                  <small className="tx-cut">{!version ? t("games.toAdd") : known ? t("home.tile", { chapter: last.chapter, time: playTime(t, last.playMinutes) }) : showsComingSoon(version) ? t("games.comingSoon") : status(t, version)}</small></div>
-                {version && !several && <Region code={version.region} title={cartridgeLanguages(version.languages)} />}
-                {!version && <Icon name="import" />}
-              </button>
-              {version && several && <button className={`sk gm-ver${open === f ? " open" : ""}`} aria-expanded={open === f} title={t("games.versions")} aria-label={`${name} : ${t("games.versions")}`}
-                onClick={() => setOpen((o) => (o === f ? null : f))}><span>{f === "ie1" ? cartridgeLanguages(version.languages) : cartridgeTitle(version, "short", t)}</span><Region code={version.region} /><LineIcon name="down" /></button>}
-            </div>
-            {several && open === f && versions(f)}
+          <div key={f} className="gm-card">
+            <button className={`mi${on ? " on" : ""}${version ? "" : " dim"}`} aria-expanded={several ? open === f : undefined}
+              onClick={() => { if (!version) onAdd({ family: f }); else if (several) setAsked(open === f ? null : f); else onPick(version.id); }}>
+              <i className="gm-pic" style={version && folderArt(card?.art ?? null, version.platform === "3ds" || card?.art ? "a05" : version.art)} />
+              <div className="tx"><b>{t(`games.family.${f}`, { defaultValue: f })}</b>
+                <small>{!version ? t("games.toAdd") : known ? t("home.tile", { chapter: last.chapter, time: playTime(t, last.playMinutes) }) : showsComingSoon(version) ? t("games.comingSoon") : status(t, version)}</small></div>
+              {several ? <span className={`gm-more${open === f ? " open" : ""}`}><LineIcon name="down" /></span> : version ? on && <Icon name="check" /> : <Icon name="import" />}
+            </button>
+            {several && open === f && <div className="gm-versions">
+              {versions.map((g) => (
+                <button key={g.id} className={`mi${g.id === current ? " on" : ""}`} aria-pressed={g.id === current} title={[cartridgeTitle(g, "full", t), cartridgeSubtitle(t, g)].filter(Boolean).join(" · ")} onClick={() => onPick(g.id)}>
+                  {/* Inazuma Eleven's cartridges only differ by their language. */}
+                  <b className="tx">{f === "ie1" ? cartridgeLanguages(g.languages) : cartridgeTitle(g, "short", t)}</b>
+                  {isPreview(g) && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
+                  <Region code={g.region} title={t(`regions.${g.region}`, { defaultValue: g.region })} lang={f === "ie1" ? undefined : g.languages && g.languages.length > 1 ? cartridgeLanguagesCompact(g.languages) : cartridgeLanguages(g.languages)} />
+                  {g.id === current && <Icon name="check" />}
+                </button>
+              ))}
+            </div>}
           </div>
         );
       })}

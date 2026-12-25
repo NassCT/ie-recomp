@@ -78,6 +78,6 @@
 /* The language of a version's cartridge, after its region badge, in that language. */
 .rgl { display: inline-flex; align-items: baseline; gap: var(--s-1); white-space: nowrap; }
 .rgl .rl { font-family: var(--f-sub); font-size: var(--t-sm); color: var(--mute); letter-spacing: .2px; }
-.gsel.on .rgl .rl { color: var(--white); }
+.gsel.on .rgl .rl, .mi.on .rgl .rl { color: var(--white); }
 .mi:disabled { cursor: default; }
 .mi:disabled:hover::before { border-color: var(--line); }
