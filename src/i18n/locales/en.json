@@ -316,15 +316,15 @@
     "restored": "“{{name}}” is back. Turn it on to use it.",
     "order": "Load order",
     "orderValue": "{{n}} of {{count}}",
-    "orderTitle": "Place in the load order: of two mods that replace the same file, the game takes the later one",
+    "orderTitle": "Place in the load order: of two mods that change the same thing, the game takes the later one",
     "moveUp": "Earlier",
     "moveDown": "Later",
     "conflict": "Conflict",
-    "conflictTitle": "Another mod in use replaces some of the same files",
-    "conflictWins_one": "“{{name}}” also replaces this file: this mod comes later, its version is used.",
-    "conflictWins_other": "“{{name}}” also replaces these {{count}} files: this mod comes later, its versions are used.",
-    "conflictLoses_one": "“{{name}}” also replaces this file and comes later: its version is used, not this mod's.",
-    "conflictLoses_other": "“{{name}}” also replaces these {{count}} files and comes later: its versions are used, not this mod's.",
+    "conflictTitle": "Another mod in use changes some of the same things",
+    "conflictWins_one": "“{{name}}” also changes this: this mod comes later, its version is used.",
+    "conflictWins_other": "“{{name}}” also changes these {{count}} things: this mod comes later, its versions are used.",
+    "conflictLoses_one": "“{{name}}” also changes this and comes later: its version is used, not this mod's.",
+    "conflictLoses_other": "“{{name}}” also changes these {{count}} things and comes later: its versions are used, not this mod's.",
     "conflictMore_one": "and {{count}} more",
     "conflictMore_other": "and {{count}} more",
     "everyIe2": "Every version of Inazuma Eleven 2",
@@ -377,7 +377,10 @@
         "disabled": "Turned off",
         "old": "Too old"
       }
-    }
+    },
+    "export": "Export",
+    "exportTitle": "Write it as a .zip to share: no file of the game goes in",
+    "exported": "“{{name}}” is ready to share."
   },
   "achievements": {
     "title": "Achievements",
@@ -1595,7 +1598,8 @@
       "notEnabled": "“{{id}}” is not turned on: only mods in use have a place in the order",
       "notDeleted": "“{{id}}” is not an uninstalled mod",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
-      "nativeBlocked": "“{{id}}” is a code mod that cannot run here: {{problem}}"
+      "nativeBlocked": "“{{id}}” is a code mod that cannot run here: {{problem}}",
+      "exportWhole": "{{file}} is a whole file of the game: a mod to share holds only changes (.bps, data.json)"
     },
     "shots": {
       "notAShot": "“{{id}}” is not a screenshot from the screenshots folder",

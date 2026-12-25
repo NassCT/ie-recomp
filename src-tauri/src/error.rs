@@ -68,6 +68,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.several", "{file} holds several mods: unpack it, then add them one by one"),
     ("mods.otherGame", "This mod is for another game ({game})"),
     ("mods.alreadyThere", "{id} is already in the mods folder"),
+    ("mods.exportWhole", "{file} is a whole file of the game: a mod to share holds only changes (.bps, data.json)"),
     ("mods.copyFailed", "Could not copy the mod: {detail}"),
     ("mods.unreadable", "The copied mod cannot be read"),
     ("mods.removeFailed", "Could not remove {id}: {detail}"),

@@ -300,13 +300,13 @@
     "restored": "「{{name}}」を元に戻しました。使うにはオンにしてください。",
     "order": "読み込み順",
     "orderValue": "{{count}}個中 {{n}}番目",
-    "orderTitle": "読み込み順での位置: 同じファイルを置き換える2つのMODでは、後のほうが使われます",
+    "orderTitle": "読み込み順での位置: 同じところを変える2つのMODでは、後のほうが使われます",
     "moveUp": "前へ",
     "moveDown": "後へ",
     "conflict": "競合",
-    "conflictTitle": "使用中の別のMODが同じファイルの一部を置き換えています",
-    "conflictWins_other": "「{{name}}」もこれらのファイル（{{count}}個）を置き換えます。このMODのほうが後なので、こちらが使われます。",
-    "conflictLoses_other": "「{{name}}」もこれらのファイル（{{count}}個）を置き換え、後に読み込まれます。このMODではなく、あちらが使われます。",
+    "conflictTitle": "使用中の別のMODが同じところを変えています",
+    "conflictWins_other": "「{{name}}」もこれら（{{count}}か所）を変えます。このMODのほうが後なので、こちらが使われます。",
+    "conflictLoses_other": "「{{name}}」もこれら（{{count}}か所）を変え、後に読み込まれます。このMODではなく、あちらが使われます。",
     "conflictMore_other": "ほか {{count}}個",
     "everyIe2": "Inazuma Eleven 2 のすべてのバージョン",
     "native": {
@@ -353,7 +353,10 @@
         "disabled": "オフ",
         "old": "古すぎます"
       }
-    }
+    },
+    "export": "書き出す",
+    "exportTitle": "共有用の.zipにします。ゲームのファイルは入りません",
+    "exported": "「{{name}}」を共有できます。"
   },
   "achievements": {
     "title": "実績",
@@ -1561,7 +1564,8 @@
       "notEnabled": "「{{id}}」はオンになっていません。読み込み順に入るのは使用中のMODだけです",
       "notDeleted": "「{{id}}」はアンインストールしたMODではありません",
       "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
-      "nativeBlocked": "「{{id}}」はここでは実行できないコードMODです：{{problem}}"
+      "nativeBlocked": "「{{id}}」はここでは実行できないコードMODです：{{problem}}",
+      "exportWhole": "{{file}}はゲームのファイルそのものです。共有するMODに入るのは変更だけです（.bps、data.json）"
     },
     "shots": {
       "notAShot": "「{{id}}」は screenshots フォルダーのスクリーンショットではありません",

@@ -49,6 +49,8 @@ type Props = {
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
+  /** Writes the mod as a .zip to share. */
+  onExport?: (m: Mod) => void;
   /** Moves an enabled mod in the load order. */
   onMove: (id: string, step: 1 | -1) => void;
   /** How many mods are uninstalled (kept aside), and opens their list. */
@@ -61,7 +63,7 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, onDeleted, randomizer, ie3, onRandomized, onError }: Props) {
+export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
   const [view, setView] = useState<"mods" | "randomizer">("mods");
   const rando = !!randomizer && view === "randomizer";
@@ -296,6 +298,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
           })}
           <div className="actions">
             <Sk size="lg" on={m.enabled} disabled={!m.enabled && nativeBlocked(m)} onClick={() => toggle(m)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
+            {!m.builtin && onExport && <Sk size="lg" icon="export" title={t("mods.exportTitle")} onClick={() => onExport(m)}>{t("mods.export")}</Sk>}
             {!m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>

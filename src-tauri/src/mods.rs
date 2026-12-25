@@ -38,7 +38,7 @@ pub struct ModInfo {
     pub off_online: bool,
 }
 
-/// Two enabled mods replace the same files: the game takes the one later in the list
+/// Two enabled mods replace the same files, or change the same thing in one (`data.json`): the game takes the one later in the list
 /// (`[mods] enabled`, the engine's `resolve` in runtime/src/mods.cpp).
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +48,7 @@ pub struct Conflict {
     pub name: String,
     /// What both replace, as in the mod ("data_iz/logic/x.bin", "overlays/ov012.bin",
     /// "hd/textures/x.png", "romfs/ie3_a.fa", "include/x.bin", "music/x.wav", "arm9.bin"), in lower case;
-    /// at most `MAX_FILES`.
+    /// or a place in a file ("data_iz/logic/@/command.dat (row 344 0x04)"); at most `MAX_FILES`.
     pub files: Vec<String>,
     /// How many there are in all.
     pub count: usize,
@@ -68,11 +68,57 @@ pub fn replaced(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
     replaced_of(entries_of(path, zip))
 }
 
+/// The changes of a mod that add up with the other mods' (engine docs/modding/MODS.md « data.json »).
+const DATA: &str = "data.json";
+const MAX_DATA_BYTES: u64 = 8 * 1024 * 1024;
+
+/// What a mod's `data.json` changes, named as the engine names it (`own` in runtime/src/mod_data.cpp): the
+/// field of a row, a text, the entry of a pack. Two mods only get in each other's way on the same one.
+fn data_changes(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    let bytes = if zip {
+        let Some(mut archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return out };
+        let Some((root, _)) = zip_root(&archive, 1) else { return out };
+        let mut bytes = Vec::new();
+        let read = archive.by_name(&format!("{root}{DATA}")).ok().and_then(|f| f.take(MAX_DATA_BYTES).read_to_end(&mut bytes).ok());
+        read.map(|_| bytes)
+    } else {
+        std::fs::File::open(path.join(DATA)).ok().and_then(|f| {
+            let mut bytes = Vec::new();
+            f.take(MAX_DATA_BYTES).read_to_end(&mut bytes).ok().map(|_| bytes)
+        })
+    };
+    let Some(data) = bytes.and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return out };
+    // A number as the engine reads it: "52" or "0x34".
+    let number = |s: &str| s.strip_prefix("0x").map_or_else(|| s.parse().ok(), |h| u32::from_str_radix(h, 16).ok());
+    let members = |v: &serde_json::Value| v.as_object().cloned().unwrap_or_default();
+    for (file, table) in members(&data["tables"]) {
+        for (row, change) in members(&table["rows"]) {
+            let Some(row) = number(&row) else { continue };
+            if !change["copy"].is_null() {
+                out.insert(format!("{file} (row {row})"));
+            }
+            for field in members(&change["set"]).keys() {
+                if let Some(at) = number(field.split(':').next().unwrap_or_default()) {
+                    out.insert(format!("{file} (row {row} 0x{at:02X})"));
+                }
+            }
+        }
+    }
+    for (file, lines) in members(&data["texts"]) {
+        out.extend(members(&lines).keys().filter_map(|l| number(l)).map(|l| format!("{file} (line {l})")));
+    }
+    for (file, entries) in members(&data["packs"]) {
+        out.extend(members(&entries).keys().map(|e| format!("{file} (entry {e})")));
+    }
+    out
+}
+
 /// The mod changes the game (its files, overlays or program), not only how it looks and sounds
 /// (`hd/`, `music/`): the engine leaves the whole mod out online (`apply_mods` of
 /// runtime/src/mods.cpp). Native mods are left out too.
 fn changes_the_game(entries: &[String]) -> bool {
-    entries.iter().map(|e| e.replace('\\', "/").to_lowercase()).any(|e| e.starts_with("files/") || e.starts_with("overlays/") || e == "arm9.bin.bps")
+    entries.iter().map(|e| e.replace('\\', "/").to_lowercase()).any(|e| e.starts_with("files/") || e.starts_with("overlays/") || e == "arm9.bin.bps" || e == DATA)
 }
 
 /// The files of a mod, relative to its `mod.ini`.
@@ -122,9 +168,12 @@ fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
     let sets: Vec<std::collections::BTreeSet<String>> = order
         .iter()
         .map(|&i| {
-            let entries = entries_of(&root.join("mods").join(&list[i].id), is_zip(&list[i].id));
+            let (path, zip) = (root.join("mods").join(&list[i].id), is_zip(&list[i].id));
+            let entries = entries_of(&path, zip);
             list[i].off_online = list[i].native.is_some() || changes_the_game(&entries);
-            replaced_of(entries)
+            let mut set = if entries.iter().any(|e| e == DATA) { data_changes(&path, zip) } else { Default::default() };
+            set.extend(replaced_of(entries));
+            set
         })
         .collect();
     for (a, &i) in order.iter().enumerate() {
@@ -792,6 +841,64 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     Ok(Installed { id, name, replaced })
 }
 
+// ---------- sharing a mod ----------
+
+/// Writes the mod `id` as the one `.zip` to share, in a folder of its name. Nothing of the game goes in: a
+/// whole file of the game becomes a patch over the cartridge's (`game_file`), and what cannot be one is refused.
+/// A mod that is a .zip already is checked, then copied.
+pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) -> Option<Vec<u8>>) -> Result<(), String> {
+    use std::io::Write;
+    let from = root.join("mods").join(id);
+    if !valid_id(id) || !from.exists() {
+        return Err(fail("mods.notInFolder").with("id", id).into());
+    }
+    let whole = |name: &str| String::from(fail("mods.exportWhole").with("file", name));
+    let failed = |e: String| String::from(fail("fs.writeFailed").with("path", to.display()).detail(e));
+    let zip = is_zip(id);
+    let mut names = entries_of(&from, zip);
+    names.sort();
+    let mut patched: Vec<(String, Vec<u8>)> = Vec::new();
+    for name in &names {
+        let at = name.replace('\\', "/");
+        let low = at.to_lowercase();
+        let game = ["files/", "overlays/", "romfs/", "include/", "loose/"].iter().any(|p| low.starts_with(p)) || low == "arm9.bin" || low == "code.bin";
+        if !game || low.ends_with(".bps") {
+            continue;
+        }
+        let base = if zip || !low.starts_with("files/") { None } else { game_file(&at["files/".len()..]) };
+        let base = base.ok_or_else(|| whole(name))?;
+        let mine = std::fs::read(from.join(name)).map_err(|e| failed(e.to_string()))?;
+        patched.push((name.clone(), crate::editor::bps(&base, &mine)));
+    }
+    let tmp = to.with_extension("zip.part");
+    let write = || -> Result<(), String> {
+        if zip {
+            return std::fs::copy(&from, &tmp).map(|_| ()).map_err(|e| e.to_string());
+        }
+        let mut out = zip::ZipWriter::new(std::io::BufWriter::new(std::fs::File::create(&tmp).map_err(|e| e.to_string())?));
+        let options = zip::write::SimpleFileOptions::default();
+        for name in names.iter().filter(|n| !n.split('/').any(|part| part.starts_with('.'))) {
+            let patch = patched.iter().find(|(n, _)| n == name).map(|(_, p)| p);
+            // An older patch beside the whole file: the game takes the whole file.
+            if name.strip_suffix(".bps").is_some_and(|n| patched.iter().any(|(p, _)| p == n)) {
+                continue;
+            }
+            let bytes = match patch {
+                Some(p) => p.clone(),
+                None => std::fs::read(from.join(name)).map_err(|e| e.to_string())?,
+            };
+            let suffix = if patch.is_some() { ".bps" } else { "" };
+            out.start_file(format!("{id}/{name}{suffix}"), options).map_err(|e| e.to_string())?;
+            out.write_all(&bytes).map_err(|e| e.to_string())?;
+        }
+        out.finish().map_err(|e| e.to_string())?.flush().map_err(|e| e.to_string())
+    };
+    write().and_then(|()| std::fs::rename(&tmp, to).map_err(|e| e.to_string())).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        failed(e)
+    })
+}
+
 // ---------- the mods that come with the game ----------
 // The kit brings some mods: each game's in games/<config>/mods/<name>/ (the European IE2's
 // TexteHD-en beside the French IE2's TexteHD), the main game's also in mods/ at the kit's top
@@ -1356,6 +1463,58 @@ mod tests {
         assert_eq!(enabled_list(&r), ["b.zip", "a"]);
         assert!(list(&r).iter().find(|m| m.id == "a").unwrap().conflicts[0].wins);
         assert_eq!(code_of(&move_enabled(&r, "c", 1).unwrap_err()).as_deref(), Some("mods.notEnabled"));
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    /// Two `data.json` only get in each other's way on the same field, text or entry.
+    #[test]
+    fn conflicts_inside_data_json() {
+        let r = root("data-json");
+        let table = |row: &str, field: &str| format!(r#"{{"format": 2, "tables": {{"data_iz/logic/@/command.dat": {{"size": 28, "rows": {{"{row}": {{"set": {{"{field}": 1}}}}}}}}}}}}"#);
+        for (id, row, field) in [("a", "344", "0x04:u16"), ("c", "344", "0x06"), ("d", "345", "0x04:u16")] {
+            folder_mod(&r, id, "[mod]\nname = x\n");
+            std::fs::write(r.join("mods").join(id).join("data.json"), table(row, field)).unwrap();
+        }
+        zip_of(&r.join("mods/b.zip"), &[("b/mod.ini", "[mod]\nname = B\n"), ("b/data.json", &table("0x158", "4:u16"))]);
+        std::fs::write(r.join("ie2firestorm.ini"), "[mods]\nenabled = a,b.zip,c,d\n").unwrap();
+        let l = list(&r);
+        let get = |id: &str| l.iter().find(|m| m.id == id).unwrap();
+        assert_eq!(get("a").conflicts, [Conflict { id: "b.zip".into(), name: "B".into(), files: vec!["data_iz/logic/@/command.dat (row 344 0x04)".into()], count: 1, wins: false }]);
+        assert!(get("c").conflicts.is_empty() && get("d").conflicts.is_empty());
+        assert!(l.iter().all(|m| m.off_online), "a data.json changes the game");
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    /// The .zip to share holds patches in place of the game's files, and installs again.
+    #[test]
+    fn export_holds_no_file_of_the_game() {
+        let r = root("export");
+        folder_mod(&r, "mine", "[mod]\nname = Mine\n");
+        let game = vec![7u8; 5000];
+        let mut changed = game.clone();
+        changed[9] = 8;
+        std::fs::create_dir_all(r.join("mods/mine/files/data_iz")).unwrap();
+        std::fs::write(r.join("mods/mine/files/data_iz/x.dat"), &changed).unwrap();
+        std::fs::write(r.join("mods/mine/files/data_iz/x.dat.bps"), b"old").unwrap();
+        std::fs::write(r.join("mods/mine/data.json"), b"{}").unwrap();
+        std::fs::write(r.join("mods/mine/.notes"), b"private").unwrap();
+        let to = r.join("Mine.zip");
+        export(&r, "mine", &to, |p| (p == "data_iz/x.dat").then(|| game.clone())).unwrap();
+        let mut z = zip::ZipArchive::new(std::fs::File::open(&to).unwrap()).unwrap();
+        let mut names: Vec<String> = z.file_names().map(String::from).collect();
+        names.sort();
+        assert_eq!(names, ["mine/data.json", "mine/files/data_iz/x.dat.bps", "mine/mod.ini"]);
+        let mut patch = Vec::new();
+        z.by_name("mine/files/data_iz/x.dat.bps").unwrap().read_to_end(&mut patch).unwrap();
+        assert!(patch.len() < 100);
+        assert_eq!(crate::editor::bps_apply(&patch, &game).unwrap(), changed);
+        // A file the cartridge does not have, or an overlay, cannot be a patch: nothing is written.
+        assert_eq!(code_of(&export(&r, "mine", &r.join("no.zip"), |_| None).unwrap_err()).as_deref(), Some("mods.exportWhole"));
+        assert!(!r.join("no.zip").exists() && !r.join("no.zip.part").exists());
+        // It installs again (in place of the first one: same name), and a .zip exports as it is.
+        assert_eq!(install(&r, &to).unwrap().name, "Mine");
+        export(&r, "Mine.zip", &r.join("again.zip"), |_| None).unwrap();
+        assert_eq!(code_of(&export(&r, "../x", &to, |_| None).unwrap_err()).as_deref(), Some("mods.notInFolder"));
         std::fs::remove_dir_all(&r).unwrap();
     }
 

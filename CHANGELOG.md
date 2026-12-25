@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Mods page: the engine's `data.json`, and Export** (roadmap 4.2, DS engine `docs/modding/MODS.md`): two mods that change different rows, texts or pack entries of the same file no longer count as in conflict; when they change the same one, the page names it (`command.dat (row 344 0x04)`). « Export » writes a mod as a `.zip` to share, without any file of the game: a whole file becomes a patch over the player's cartridge, and what cannot be one is refused (`export_mod`).
 - **Saves page › Quick saves: those an update made useless are marked « Older version »** (roadmap 2.3.c, Inazuma Eleven 1 and 2): a quick save older than the last build of the game no longer loads; the list says so (`list_marked` in `states.rs`), as the game's pause menu does.
 - **Inazuma Eleven 3: the 32 achievements of the game** (3DS engine `config/ie3_eur/achievements/achievements.json`): the launcher listed 20; the six story matches, the team's level (25, 50, 99) and the roster (30, 50, 100) are there too, with the engine's names, points and rules, in the eight languages.
 - **Pictures per second: Unlimited** (roadmap 4.9 and 7.6, the three games, asked by the owner): as many pictures as the PC makes (`fps_cap = unlimited` with `interpolate_3d`), as in the games' pause menu.

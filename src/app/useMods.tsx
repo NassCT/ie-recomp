@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Confirm, type Note } from "../components/Dialogs";
 import { DeletedMods } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { installMod, loadDeletedMods, loadMods, moveMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
+import { exportMod, installMod, loadDeletedMods, loadMods, moveMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
 import type { Mod } from "../data/types";
 import { errorText } from "../lib/errors";
 import { needsTrustPrompt, trustNative } from "../lib/nativeMods";
@@ -45,6 +45,7 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
       return loadMods().then(setMods).then(() => setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) }));
     }).catch((e) => setNote({ text: errorText(e, t), error: true }));
   }, [setNote, t]);
+  const onExportMod = (m: Mod) => exportMod(m.id).then((done) => { if (done) setNote({ text: t("mods.exported", { name: m.name }) }); }).catch(fail);
   const doUninstall = (m: Mod) => {
     setUninstalling(null);
     uninstallMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.uninstalled", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
@@ -75,7 +76,7 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
     </>
   );
   return {
-    mods, reload: reloadMods, toggle: toggleMod, install: onInstallMod, uninstall: setUninstalling, move: onMoveMod,
+    mods, reload: reloadMods, toggle: toggleMod, install: onInstallMod, uninstall: setUninstalling, move: onMoveMod, share: onExportMod,
     deleted: deletedMods?.length ?? 0, openDeleted: () => setModBin(true), open, close, dialogs,
   };
 }
