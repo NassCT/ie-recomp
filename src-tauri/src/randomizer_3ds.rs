@@ -523,7 +523,7 @@ fn shops(data: &PlayData, r: &mut PyRandom, run: &mut Run) {
     let mut slots: BTreeMap<&str, Vec<(usize, usize)>> = BTreeMap::new();
     for (s, shop) in data.shops.iter().enumerate() {
         for (i, item) in shop.items.iter().enumerate() {
-            if let Some(&(_, kind)) = items.get(item).filter(|(_, kind)| !matches!(*kind, "key" | "story" | "0")) {
+            if let Some(&(_, kind)) = items.get(item).filter(|(_, kind)| !matches!(*kind, "key" | "story" | "0") && data.shop_items.contains(item)) {
                 slots.entry(kind).or_default().push((s, i));
             }
         }
@@ -687,12 +687,13 @@ pub struct Manifest {
 /// Writes the mod (`mod.ini`, `randomizer.json`, the tables that change) in `dir` for the
 /// cartridge `code`; returns what changed.
 pub fn write_mod(units: &Units, run: &Run, dir: &Path, code: &str, seed: &str, opt: &Options) -> Result<Changed, String> {
+    let tables = apply(units, run)?; // before the mod of the same seed goes: it may refuse
     let include = dir.join("include");
     if include.exists() {
         std::fs::remove_dir_all(&include).map_err(|e| String::from(fail("fs.writeFailed").with("path", include.display()).detail(e)))?;
     }
     let mut ids: HashMap<&str, BTreeSet<usize>> = HashMap::new(); // what changed, by file
-    for e in apply(units, run)? {
+    for e in tables {
         if e.game == e.now.as_slice() {
             continue;
         }

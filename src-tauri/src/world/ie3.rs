@@ -173,6 +173,10 @@ pub(crate) fn scene_players<R: Read + Seek>(archive: &B123Index, romfs: &mut Rom
                 continue;
             }
             let Ok(script) = romfs.read_range(at + start as u64, size).map(unpacked) else { continue };
+            // A script that is not read whole is not known: its team is then left alone.
+            if !read_whole(&script) {
+                continue;
+            }
             let args = records(&script).0.into_iter().filter(|r| !JUMPS.contains(&r.op)).flat_map(|r| r.args);
             out.insert(number, args.filter(|&(kind, _)| kind == NUMBER).filter_map(|(_, v)| u16::try_from(v).ok()).collect());
         }

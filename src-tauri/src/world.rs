@@ -255,6 +255,19 @@ impl Record {
     }
 }
 
+/// `records` reads this script to its end: none of its records has a size that cannot be.
+fn read_whole(d: &[u8]) -> bool {
+    let end = (0x20 + u32_at(d, 0x10).unwrap_or(0) as usize).min(d.len());
+    let mut at = 0x20;
+    while at + 8 <= end {
+        match u16_at(d, at + 2) {
+            Some(size) if size >= 8 && at + size as usize <= d.len() => at += size as usize,
+            _ => return false,
+        }
+    }
+    d.starts_with(b"SSD\0")
+}
+
 /// The records of a script (`SSD`), as far as they can be read, and where they end.
 fn records(d: &[u8]) -> (Vec<Record>, usize) {
     let mut out = Vec::new();
