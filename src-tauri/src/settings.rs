@@ -83,7 +83,7 @@ pub enum Theme {
     Inazuma,
     /// Orange boards, with the DS games' lettering (game_font.rs).
     Arcade,
-    /// Blue and gold slanted bands and cards, on anthracite.
+    /// Blue and gold slanted bands and cards, on night blue.
     VictoryDark,
     /// The same on white.
     VictoryLight,

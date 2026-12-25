@@ -333,16 +333,16 @@ html.theme-victory {
   --r-card: 10px;
 }
 
-/* Victory Dark: the same shapes, bar and gold on anthracite, not the blue night of Inazuma. The same values as our
+/* Victory Dark: the same shapes, bar and gold on a blue night. The same values as our
    menus in the DS games. */
 html.theme-victory-dark {
-  --bg: #0d1016;
+  --bg: #060d26;
   --white: #ecf0f7;
   --ink: #ecf0f7;
-  --soft: #cdd5e3;
-  --mute: #a6b0c2;
-  --faint: #8c97ab;
-  --cutout: #181d27;
+  --soft: #d2def4;
+  --mute: #acc0e4;
+  --faint: #8ca2d0;
+  --cutout: #0f1f4a;
 
   --cyan: #60aaff;
   --cyan-soft: #8cc2ff;
@@ -360,26 +360,26 @@ html.theme-victory-dark {
   --danger-ink: #ffb0b7;
   --violet-ink: #cbb3ff;
 
-  --glass: #222835;
-  --panel-1: #222835;
-  --panel-2: #222835;
-  --field: #181d27;
-  --bar: #181d27;
-  --veil: rgba(8, 10, 14, .72);
-  --lift: #2b3343;
-  --lift-2: #38425a;
+  --glass: #162d66;
+  --panel-1: #162d66;
+  --panel-2: #162d66;
+  --field: #0f1f4a;
+  --bar: #0f1f4a;
+  --veil: rgba(3, 8, 24, .72);
+  --lift: #1e3a7c;
+  --lift-2: #2e4e98;
   --well: rgba(0, 0, 0, .28);
-  --shade: rgba(0, 0, 0, .4);
-  --picked: #263b5c;
+  --shade: rgba(2, 6, 20, .45);
+  --picked: #2454b0;
 
-  --line: #3e485c;
-  --line-2: #56627b;
+  --line: #2e4e98;
+  --line-2: #5274be;
   --line-hover: #60aaff;
-  --line-cyan: #3f6ea8;
+  --line-cyan: #4a86d8;
   --line-yellow: #8a6a24;
   --line-ok: #357553;
   --line-danger: #8a3d47;
-  --tint-cyan: #1d3350;
+  --tint-cyan: #1c4080;
   --tint-yellow: #3b301a;
   --tint-ok: #1b3a2a;
   --tint-danger: #43232a;
@@ -392,12 +392,12 @@ html.theme-victory-dark {
   --accent-title: #60aaff;
   --accent-icon: #60aaff;
 
-  --page-1: #181c25;
-  --page-2: #0d1016;
-  --beam: rgba(255, 255, 255, .025);
-  --navy: #10151f;
-  --band: #2b3343;
-  --tab: #181c25;
+  --page-1: #0c1c48;
+  --page-2: #060d26;
+  --beam: rgba(110, 160, 255, .05);
+  --navy: #081130;
+  --band: #1e3a7c;
+  --tab: #0c1a40;
   --tab-ink: #ecf0f7;
   --fill-cut: #0b63e0;
   --card-shadow: 0 6px 18px rgba(0, 0, 0, .35);
@@ -437,12 +437,12 @@ html.high-contrast.theme-victory-dark {
   --faint: #ecf0f7;
   --soft: #fff;
   --ink: #fff;
-  --glass: #0d1016;
-  --panel-1: #0d1016;
-  --panel-2: #0d1016;
-  --bar: #0d1016;
-  --line: #a6b0c2;
-  --line-2: #cdd5e3;
-  --page-1: #06080c;
-  --page-2: #06080c;
+  --glass: #060d26;
+  --panel-1: #060d26;
+  --panel-2: #060d26;
+  --bar: #060d26;
+  --line: #acc0e4;
+  --line-2: #d2def4;
+  --page-1: #030716;
+  --page-2: #030716;
 }
