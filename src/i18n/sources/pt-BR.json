@@ -179,6 +179,8 @@
  "saves.states.withNamedMods": "eb60559c:f71ba4eb",
  "saves.states.slot": "72e289af:72e289af",
  "saves.states.damaged": "6122c24c:8c9aadf5",
+ "saves.states.outdated": "1a7d65cd:6d835ebe",
+ "saves.states.outdatedHint": "87249107:6513cb7c",
  "saves.states.deleteAll": "646cadcd:3cd601bc",
  "saves.states.deleteTitle": "a7737f13:449dd2aa",
  "saves.states.deleteText": "b8389c68:34f3fe76",

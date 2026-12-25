@@ -246,6 +246,8 @@
       "withNamedMods": "MOD：{{names}}",
       "slot": "スロット {{n}}",
       "damaged": "破損",
+      "outdated": "旧バージョン",
+      "outdatedHint": "「旧バージョン」のクイックセーブは、ゲームのアップデート前に作成されたものでロードできません。削除してもかまいません。",
       "deleteAll": "すべて削除",
       "deleteTitle": "完全に削除しますか？",
       "deleteText": "スロット {{n}}（{{set}}）を消去します。クイックセーブは元に戻せません。",

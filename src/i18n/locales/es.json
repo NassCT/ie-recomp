@@ -252,6 +252,8 @@
       "withNamedMods": "Con mods: {{names}}",
       "slot": "Ranura {{n}}",
       "damaged": "Dañado",
+      "outdated": "Versión anterior",
+      "outdatedHint": "Un guardado rápido marcado como «Versión anterior» es de antes de una actualización del juego y ya no se carga: puedes eliminarlo.",
       "deleteAll": "Borrar todos",
       "deleteTitle": "¿Borrar definitivamente?",
       "deleteText": "La ranura {{n}} ({{set}}) se eliminará. Un guardado rápido no se puede recuperar.",

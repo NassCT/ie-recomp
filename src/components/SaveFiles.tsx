@@ -116,7 +116,7 @@ export function QuickSaves({ list, onDelete, onClose, ctr = false }: {
                   {group.map((s) => (
                     <div key={s.id} className="brow">
                       {s.src ? <i className="bthumb real" style={{ backgroundImage: cssUrl(s.src) }} /> : <Art id={s.art ?? ""} className="bthumb" />}
-                      <div className="tx"><b>{t("saves.states.slot", { n: s.slot })}{s.damaged && <Tag tone="solid">{t("saves.states.damaged")}</Tag>}</b>
+                      <div className="tx"><b>{t("saves.states.slot", { n: s.slot })}{s.damaged && <Tag tone="solid">{t("saves.states.damaged")}</Tag>}{s.outdated && <Tag tone="warn">{t("saves.states.outdated")}</Tag>}</b>
                         <small>{[when(s.saved), s.place, size(t, s.size, i18n.language)].filter(Boolean).join(" · ")}</small></div>
                       <Sk size="sm" red icon="trash" className="icon-only" title={t("saves.delete")}
                         onClick={() => setAsking({ ids: [s.id], text: t("saves.states.deleteText", { n: s.slot, set: setName(mods) }) })} />
@@ -127,6 +127,7 @@ export function QuickSaves({ list, onDelete, onClose, ctr = false }: {
             })}
           </div>
         )}
+        {list?.some((s) => s.outdated) && <p className="hint">{t("saves.states.outdatedHint")}</p>}
         <p className="hint">{t(ctr ? "saves.states.hint3ds" : "saves.states.hint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>

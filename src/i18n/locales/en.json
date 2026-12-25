@@ -252,6 +252,8 @@
       "withNamedMods": "With mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Damaged",
+      "outdated": "Older version",
+      "outdatedHint": "A quick save marked “Older version” was made before a game update and no longer loads: you can delete it.",
       "deleteAll": "Delete all",
       "deleteTitle": "Delete for good?",
       "deleteText": "Slot {{n}} ({{set}}) will be erased. A quick save cannot be put back.",

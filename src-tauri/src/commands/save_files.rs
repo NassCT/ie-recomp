@@ -99,7 +99,12 @@ pub(crate) async fn restore_save(id: String) -> Result<String, String> {
 /// The quick saves of the version played (`savestates/`, and per set of mods).
 #[tauri::command]
 pub(crate) async fn list_states() -> Vec<states::StateFile> {
-    blocking_or_default(|| states::list(&root().join("savestates"), game::version())).await
+    blocking_or_default(|| {
+        let (d, v) = (dirs(), game::version());
+        let exe = prepare::exe_of(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref(), v);
+        states::list_marked(&root().join("savestates"), v, &exe)
+    })
+    .await
 }
 
 /// The quick saves, of every version, that an update of the games makes useless: [DS games, Inazuma Eleven 3].

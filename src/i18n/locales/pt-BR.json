@@ -208,6 +208,8 @@
       "withNamedMods": "Com mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Corrompido",
+      "outdated": "Versão anterior",
+      "outdatedHint": "Um save rápido marcado como “Versão anterior” foi feito antes de uma atualização do jogo e não carrega mais: você pode apagá-lo.",
       "deleteAll": "Excluir todos",
       "deleteTitle": "Excluir de vez?",
       "deleteText": "O slot {{n}} ({{set}}) será apagado. Um save rápido não pode ser recuperado.",

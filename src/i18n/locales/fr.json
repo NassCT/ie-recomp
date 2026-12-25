@@ -252,6 +252,8 @@
       "withNamedMods": "Avec les mods : {{names}}",
       "slot": "Emplacement {{n}}",
       "damaged": "Abîmée",
+      "outdated": "Ancienne version",
+      "outdatedHint": "Une sauvegarde rapide marquée « Ancienne version » date d’avant une mise à jour du jeu et ne se charge plus : tu peux la supprimer.",
       "deleteAll": "Tout supprimer",
       "deleteTitle": "Supprimer pour de bon ?",
       "deleteText": "L’emplacement {{n}} ({{set}}) sera effacé. Une sauvegarde rapide ne peut pas être remise.",

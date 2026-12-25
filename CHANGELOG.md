@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Saves page › Quick saves: those an update made useless are marked « Older version »** (roadmap 2.3.c, Inazuma Eleven 1 and 2): a quick save older than the last build of the game no longer loads; the list says so (`list_marked` in `states.rs`), as the game's pause menu does.
 - **Inazuma Eleven 3: the 32 achievements of the game** (3DS engine `config/ie3_eur/achievements/achievements.json`): the launcher listed 20; the six story matches, the team's level (25, 50, 99) and the roster (30, 50, 100) are there too, with the engine's names, points and rules, in the eight languages.
 - **Pictures per second: Unlimited** (roadmap 4.9, Inazuma Eleven 1 and 2, asked by the owner): as many pictures as the PC makes (`fps_cap = unlimited` with `interpolate_3d`), as in the games' pause menu; not for Inazuma Eleven 3, whose engine stops at 60.
 - **Before an update of the games, the launcher says how many quick saves will stop working** (roadmap 2.3.c, all three games): a quick save (F5) only loads in the version of the game that made it. The What's new window now gives their number and asks to save in the game's own menu first. Damaged ones are not counted, nor, for Inazuma Eleven 1 and 2, those an earlier update already made useless.

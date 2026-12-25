@@ -252,6 +252,8 @@
       "withNamedMods": "Con le mod: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Danneggiato",
+      "outdated": "Versione precedente",
+      "outdatedHint": "Un salvataggio rapido con l’etichetta «Versione precedente» risale a prima di un aggiornamento del gioco e non si carica più: puoi eliminarlo.",
       "deleteAll": "Elimina tutti",
       "deleteTitle": "Eliminare definitivamente?",
       "deleteText": "Lo slot {{n}} ({{set}}) sarà cancellato. Un salvataggio rapido non si può ripristinare.",

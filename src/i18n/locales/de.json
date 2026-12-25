@@ -252,6 +252,8 @@
       "withNamedMods": "Mit Mods: {{names}}",
       "slot": "Platz {{n}}",
       "damaged": "Beschädigt",
+      "outdated": "Ältere Version",
+      "outdatedHint": "Eine als „Ältere Version“ markierte Schnellspeicherung stammt von vor einem Update des Spiels und lässt sich nicht mehr laden: Du kannst sie löschen.",
       "deleteAll": "Alle löschen",
       "deleteTitle": "Endgültig löschen?",
       "deleteText": "Platz {{n}} ({{set}}) wird gelöscht. Eine Schnellspeicherung kann nicht wiederhergestellt werden.",

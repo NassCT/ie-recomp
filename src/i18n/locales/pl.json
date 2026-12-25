@@ -191,6 +191,8 @@
       "withNamedMods": "Z modami: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Uszkodzony",
+      "outdated": "Starsza wersja",
+      "outdatedHint": "Szybki zapis oznaczony „Starsza wersja” pochodzi sprzed aktualizacji gry i już się nie wczyta: możesz go usunąć.",
       "deleteAll": "Usuń wszystkie",
       "deleteTitle": "Usunąć na zawsze?",
       "deleteText": "Slot {{n}} ({{set}}) zostanie usunięty. Szybkiego zapisu nie da się przywrócić.",

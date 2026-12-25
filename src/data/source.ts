@@ -355,6 +355,8 @@ export interface QuickSave {
   modNames?: string[];
   /** When it was saved (ms since 1970). */
   saved: number; size: number; damaged: boolean;
+  /** Made by the game before an update: it no longer loads. */
+  outdated?: boolean;
   /** Its picture: a URL (real window), or an example illustration. */
   src?: string; art?: string; place?: string | null;
 }
