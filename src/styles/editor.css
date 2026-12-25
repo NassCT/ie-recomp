@@ -36,10 +36,10 @@
 .ed-slot { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--s-2); }
 
 /* Fields. */
-.ed input:where(:not([type="range"])), .ed select { box-sizing: border-box; height: 32px; min-width: 0; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--r-1); background-color: var(--field); color: var(--ink); font: inherit; font-size: var(--t-lg); user-select: text; }
+.ed input:where(:not([type="range"])), .ed select, .ed-lang select { box-sizing: border-box; height: 32px; min-width: 0; padding: 0 9px; border: 1px solid var(--line-2); border-radius: var(--r-1); background-color: var(--field); color: var(--ink); font: inherit; font-size: var(--t-lg); user-select: text; }
 .ed .find input { height: auto; padding: 0; border: 0; background: none; }
-.ed select { padding-right: 26px; text-overflow: ellipsis; }
-.ed input:focus, .ed select:focus { outline: 0; border-color: var(--cyan); }
+.ed select, .ed-lang select { padding-right: 26px; text-overflow: ellipsis; }
+.ed input:focus, .ed select:focus, .ed-lang select:focus { outline: 0; border-color: var(--cyan); }
 .ed input[readonly] { color: var(--mute); }
 .fd { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: var(--t-sm); color: var(--mute); }
 .fd > input:not(.nb), .fd > select { width: 100%; }
