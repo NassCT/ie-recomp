@@ -1229,7 +1229,14 @@
       "chest": "宝箱",
       "exit": "出口"
     },
-    "edit": "エディターで編集"
+    "edit": "エディターで編集",
+    "kits": "ユニフォーム",
+    "kitsOf": "{{team}}のユニフォーム",
+    "kitHome": "ホーム",
+    "kitKeeper": "ゴールキーパー",
+    "kitAway": "アウェイ",
+    "kitAwayKeeper": "アウェイのキーパー",
+    "noKit": "このチームの3Dユニフォームはゲームにありません。"
   },
   "editor": {
     "title": "エディター",

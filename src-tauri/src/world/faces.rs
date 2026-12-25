@@ -8,13 +8,14 @@
 //!
 //! The pictures are kept in memory as the cartridge has them (a few megabytes) and drawn when asked.
 
+use super::figure::Body;
 use super::{entries, u16_at, u32_at, unpacked, Entries};
 use crate::art;
 use crate::cartridge_3ds::{B123Index, RomFs3ds};
 use crate::editor::{self, Tables};
 use crate::editor_3ds;
 use crate::nds::NdsFile;
-use crate::save_edit::{ie3_lang_order, ie3_tree_order, read_b123_table};
+use crate::save_edit::{ie3_lang_order, ie3_tree_order, read_b123_table, IE3_ITEM_RECORD};
 use std::collections::HashMap;
 use std::io::{Read, Seek};
 
@@ -30,6 +31,7 @@ struct Look {
     head: u32,
     neck: u32,
     build: u32,
+    skin: usize,
     keeper: bool,
     kit: u16,
 }
@@ -57,6 +59,15 @@ pub struct Faces {
     colours: HashMap<u32, usize>,
     palettes: Vec<u8>,
     wear: Vec<u8>,
+    teams: HashMap<u16, Dress>,
+}
+
+/// What a team wears, for figure.rs: the first of its kits in `wearset.dat`, and the boots of its field
+/// players and of its goalkeeper (lines of `shoesinfo.dat`).
+#[derive(Clone, Copy)]
+pub struct Dress {
+    pub kit: u16,
+    pub boots: [u8; 2],
 }
 
 /// Lays a picture over another one; its first colour is clear. False: it is not one.
@@ -116,10 +127,10 @@ fn kits<'a>(teams: impl Iterator<Item = (u16, &'a [[u16; 2]])>) -> HashMap<u16, 
 }
 
 impl Faces {
-    fn new(looks: HashMap<u16, Look>, mut file: impl FnMut(&str) -> Option<Vec<u8>>) -> Option<Faces> {
+    fn new(looks: HashMap<u16, Look>, teams: HashMap<u16, Dress>, mut file: impl FnMut(&str) -> Option<Vec<u8>>) -> Option<Faces> {
         let mut pack = |name: &str| Some(Files { index: entries(&file(&format!("face2d/{name}.pkh"))?), body: file(&format!("face2d/{name}.pkb"))? });
         let (heads, shirts) = (pack("fac")?, pack("fab").unwrap_or_default());
-        Some(Faces { looks, heads, shirts, colours: colours_of(&file("face2d/ppu.pkh").unwrap_or_default()), palettes: file("face2d/ppu.pkb").unwrap_or_default(), wear: file("logic/wearset.dat").unwrap_or_default() })
+        Some(Faces { looks, teams, heads, shirts, colours: colours_of(&file("face2d/ppu.pkh").unwrap_or_default()), palettes: file("face2d/ppu.pkb").unwrap_or_default(), wear: file("logic/wearset.dat").unwrap_or_default() })
     }
 
     /// The portraits of an IE1 or IE2 cartridge.
@@ -129,9 +140,12 @@ impl Faces {
         let kits = kits(teams.iter().map(|t| (t.kit.unwrap_or(OWN_KIT), t.places.as_slice())));
         let looks = t.players().into_iter().rev().filter_map(|p| {
             let r = t.unit.get(p.id as usize * editor::UNIT..)?;
-            Some((p.uid, Look { head: u16_at(r, 0x44)? as u32, build: *r.get(0x46)? as u32, neck: *r.get(0x54)? as u32, keeper: p.position == "GK", kit: *kits.get(&p.uid).unwrap_or(&OWN_KIT) }))
+            Some((p.uid, Look { head: u16_at(r, 0x44)? as u32, build: *r.get(0x46)? as u32, skin: *r.get(0x47)? as usize, neck: *r.get(0x54)? as u32, keeper: p.position == "GK", kit: *kits.get(&p.uid).unwrap_or(&OWN_KIT) }))
         });
-        Faces::new(looks.collect(), |path| nds.read_file(&format!("data_iz/{path}")).ok().flatten())
+        // The boots an item is, in `item.dat` (0x2A).
+        let boots = |item: u16| t.item.get(item as usize * editor::ITEM + 0x2A).copied().unwrap_or(0);
+        let dress = teams.iter().map(|t| (t.id, Dress { kit: t.kit.unwrap_or(0), boots: t.equipment.map_or([0; 2], |e| [boots(e[0]), boots(e[1])]) })).collect();
+        Faces::new(looks.collect(), dress, |path| nds.read_file(&format!("data_iz/{path}")).ok().flatten())
     }
 
     /// The portraits of an IE3 cartridge.
@@ -140,6 +154,10 @@ impl Faces {
         let trees = ie3_tree_order(romfs.product_code());
         let mut table = |name: &str| trees.iter().flat_map(|tree| ie3_lang_order(None).into_iter().map(move |lang| editor_3ds::table_path(lang, tree, name))).find_map(|path| read_b123_table(&archive, romfs, &path));
         let (units, uids, teams) = (table("unitbase.dat")?, table("unitno.dat")?, table("team.pkb").unwrap_or_default());
+        let items = table("item.dat").unwrap_or_default();
+        // The boots an item is: the whole of IE3's `item.dat` is hidden the way the names are.
+        let boots = |r: &[u8], at: usize| u16_at(r, at).and_then(|item| items.get(item as usize * IE3_ITEM_RECORD + 33)).map_or(0, |b| (b ^ 0xAD).rotate_left(6));
+        let dress = teams.chunks_exact(editor_3ds::TEAM_RECORD).enumerate().map(|(i, r)| (i as u16, Dress { kit: editor_3ds::team_of(r, i as u16).kit, boots: [boots(r, 0x30), boots(r, 0x32)] })).collect();
         let teams: Vec<editor_3ds::Team> = teams.chunks_exact(editor_3ds::TEAM_RECORD).enumerate().map(|(i, r)| editor_3ds::team_of(r, i as u16)).collect();
         let kits = kits(teams.iter().map(|t| (t.kit, t.places.as_slice())));
         let looks: HashMap<u16, Look> = units
@@ -147,9 +165,9 @@ impl Faces {
             .zip(uids.chunks_exact(2))
             .map(|(r, uid)| (r, u16::from_le_bytes([uid[0], uid[1]])))
             .filter(|&(_, uid)| uid != 0)
-            .map(|(r, uid)| (uid, Look { head: u16_at(r, 0x50).unwrap_or(0) as u32, build: r[0x52] as u32, neck: r[0x5C] as u32, keeper: r[0x5D] >> 5 == 1, kit: *kits.get(&uid).unwrap_or(&OWN_KIT) }))
+            .map(|(r, uid)| (uid, Look { head: u16_at(r, 0x50).unwrap_or(0) as u32, build: r[0x52] as u32, skin: r[0x53] as usize, neck: r[0x5C] as u32, keeper: r[0x5D] >> 5 == 1, kit: *kits.get(&uid).unwrap_or(&OWN_KIT) }))
             .collect();
-        Faces::new(looks, |path| trees.iter().find_map(|tree| read_b123_table(&archive, romfs, &format!("{tree}/data_iz/{path}"))))
+        Faces::new(looks, dress, |path| trees.iter().find_map(|tree| read_b123_table(&archive, romfs, &format!("{tree}/data_iz/{path}"))))
     }
 
     /// The shirt's palette and its picture's number.
@@ -160,6 +178,20 @@ impl Faces {
             r = line(look.kit as usize + 1)?;
         }
         Some((r[0] as u32 * 1_000_000 + r[1] as u32 * 10_000 + look.neck * 100 + look.build, u16_at(r, 2)? as u32))
+    }
+
+    /// What the body of a player is made of, for figure.rs.
+    pub fn body(&self, uid: u16) -> Option<Body> {
+        self.looks.get(&uid).map(|l| Body { head: l.head, neck: l.neck, build: l.build, skin: l.skin })
+    }
+
+    pub fn team(&self, id: u16) -> Option<Dress> {
+        self.teams.get(&id).copied()
+    }
+
+    /// The line of a kit in `wearset.dat`.
+    pub fn wear(&self, kit: u16) -> Option<&[u8; WEAR]> {
+        self.wear.get(kit as usize * WEAR..)?.first_chunk()
     }
 
     /// The portrait of a player, 256 × 256, as a PNG.
@@ -226,8 +258,8 @@ mod tests {
         wear[WEAR..WEAR + 4].copy_from_slice(&[1, 2, 7, 0]);
         wear[WEAR + 10] = 1;
         wear[2 * WEAR..2 * WEAR + 4].copy_from_slice(&[1, 3, 8, 0]);
-        let faces = Faces { looks: HashMap::new(), heads: Files::default(), shirts: Files::default(), colours: HashMap::new(), palettes: vec![], wear };
-        let look = Look { head: 1, neck: 4, build: 5, keeper: false, kit: 1 };
+        let faces = Faces { looks: HashMap::new(), teams: HashMap::new(), heads: Files::default(), shirts: Files::default(), colours: HashMap::new(), palettes: vec![], wear };
+        let look = Look { head: 1, neck: 4, build: 5, skin: 0, keeper: false, kit: 1 };
         assert_eq!(faces.shirt(&look), Some((1_020_405, 7)));
         assert_eq!(faces.shirt(&Look { keeper: true, ..look }), Some((1_030_405, 8)));
         assert_eq!(faces.shirt(&Look { kit: 9, ..look }), None);

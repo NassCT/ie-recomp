@@ -1257,7 +1257,14 @@
       "chest": "Forzieri",
       "exit": "Uscite"
     },
-    "edit": "Modifica nell'editor"
+    "edit": "Modifica nell'editor",
+    "kits": "Divise",
+    "kitsOf": "Le divise di {{team}}",
+    "kitHome": "In casa",
+    "kitKeeper": "Portiere",
+    "kitAway": "In trasferta",
+    "kitAwayKeeper": "Portiere in trasferta",
+    "noKit": "Il gioco non ha le divise 3D di questa squadra."
   },
   "editor": {
     "title": "Editor",

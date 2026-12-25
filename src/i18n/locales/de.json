@@ -1257,7 +1257,14 @@
       "chest": "Truhen",
       "exit": "Ausgänge"
     },
-    "edit": "Im Editor bearbeiten"
+    "edit": "Im Editor bearbeiten",
+    "kits": "Trikots",
+    "kitsOf": "Die Trikots von {{team}}",
+    "kitHome": "Heim",
+    "kitKeeper": "Torwart",
+    "kitAway": "Auswärts",
+    "kitAwayKeeper": "Torwart auswärts",
+    "noKit": "Das Spiel hat keine 3D-Trikots für dieses Team."
   },
   "editor": {
     "title": "Editor",

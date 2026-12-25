@@ -24,8 +24,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Seek};
 use std::path::Path;
 
+mod cgfx;
 pub mod faces;
+pub mod figure;
 pub mod ie3;
+mod nitro;
 
 /// The side of a map's picture, in pixels.
 pub const MAP_SIZE: f32 = 256.0;

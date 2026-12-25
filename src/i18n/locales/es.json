@@ -1257,7 +1257,14 @@
       "chest": "Cofres",
       "exit": "Salidas"
     },
-    "edit": "Editar en el editor"
+    "edit": "Editar en el editor",
+    "kits": "Equipaciones",
+    "kitsOf": "Las equipaciones de {{team}}",
+    "kitHome": "Local",
+    "kitKeeper": "Portero",
+    "kitAway": "Visitante",
+    "kitAwayKeeper": "Portero visitante",
+    "noKit": "El juego no tiene las equipaciones 3D de este equipo."
   },
   "editor": {
     "title": "Editor",

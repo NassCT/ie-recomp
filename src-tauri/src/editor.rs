@@ -43,7 +43,7 @@ const RULE_STEP: u16 = 4;
 /// games.dat 0x10: no "Raimon VS ..." screen before the kick-off.
 const NO_VS_SCREEN: u8 = 0x01;
 const TRACK: usize = 144; // bgm_collection.bin: the track's name (16 bytes), then its title
-const ITEM: usize = 48; // item.dat: the name in the first 32 bytes
+pub(crate) const ITEM: usize = 48; // item.dat: the name in the first 32 bytes
 const SHOP: usize = 64; // shop.dat: 32 item numbers
 const SHOP_ITEMS: usize = 32;
 const COMMON: &str = "data_iz/logic"; // fmt.pkb, games.dat: the tables of every language

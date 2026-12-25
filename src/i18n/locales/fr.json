@@ -1257,7 +1257,14 @@
       "chest": "Coffres",
       "exit": "Sorties"
     },
-    "edit": "Modifier dans l'éditeur"
+    "edit": "Modifier dans l'éditeur",
+    "kits": "Maillots",
+    "kitsOf": "Les maillots de {{team}}",
+    "kitHome": "À domicile",
+    "kitKeeper": "Gardien",
+    "kitAway": "À l'extérieur",
+    "kitAwayKeeper": "Gardien à l'extérieur",
+    "noKit": "Le jeu n'a pas les maillots de cette équipe en 3D."
   },
   "editor": {
     "title": "Éditeur",

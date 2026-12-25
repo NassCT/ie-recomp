@@ -54,19 +54,34 @@ pub(crate) async fn world_map(id: String) -> Result<String, String> {
 /// The portraits already read from a cartridge, and which one: the pages ask for them a screen at a time.
 static FACES: std::sync::Mutex<Option<(std::path::PathBuf, world::faces::Faces)>> = std::sync::Mutex::new(None);
 
+/// The portraits of the cartridge played, read once.
+fn with_faces<T>(ask: impl FnOnce(&world::faces::Faces, &std::path::Path) -> Result<T, String>) -> Result<T, String> {
+    let v = game::version();
+    let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
+    let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
+    if kept.as_ref().is_none_or(|(of, _)| *of != cartridge) {
+        let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
+        *kept = Some((cartridge, read.ok_or_else(|| fail("world.unreadable"))?));
+    }
+    let (of, faces) = kept.as_ref().unwrap();
+    ask(faces, of)
+}
+
 /// The portraits of these players, as `data:` addresses; a player without one is left out.
 #[tauri::command]
 pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::HashMap<u16, String>, String> {
+    blocking(move || with_faces(|faces, _| Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect()))).await
+}
+
+/// A player in 3D in one of the four kits of a team (world/figure.rs), for the interface's `figure.ts`.
+#[tauri::command]
+pub(crate) async fn world_figure(uid: u16, team: u16, other: u16) -> Result<tauri::ipc::Response, String> {
     blocking(move || {
         let v = game::version();
-        let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
-        let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
-        if kept.as_ref().is_none_or(|(of, _)| *of != cartridge) {
-            let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
-            *kept = Some((cartridge, read.ok_or_else(|| fail("world.unreadable"))?));
-        }
-        let faces = &kept.as_ref().unwrap().1;
-        Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect())
+        with_faces(|faces, cartridge| {
+            let figure = if v.is_3ds() { world::figure::ie3(&mut world_dump(v)?, faces, uid, team, other) } else { nds::NdsFile::open(cartridge).ok().and_then(|mut nds| world::figure::ds(&mut nds, faces, uid, team, other)) };
+            figure.map(|f| tauri::ipc::Response::new(f.bytes())).ok_or_else(|| fail("world.unreadable").into())
+        })
     })
     .await
 }

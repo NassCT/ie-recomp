@@ -1257,7 +1257,14 @@
       "chest": "Chests",
       "exit": "Exits"
     },
-    "edit": "Edit in the editor"
+    "edit": "Edit in the editor",
+    "kits": "Kits",
+    "kitsOf": "The kits of {{team}}",
+    "kitHome": "Home",
+    "kitKeeper": "Goalkeeper",
+    "kitAway": "Away",
+    "kitAwayKeeper": "Away goalkeeper",
+    "noKit": "The game has no 3D kits for this team."
   },
   "editor": {
     "title": "Editor",
