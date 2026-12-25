@@ -122,6 +122,23 @@ pub fn list(states: &Path, v: &Version) -> Vec<StateFile> {
     out
 }
 
+/// How many quick saves an update of the games makes useless: (DS kit, 3DS kit). A state only loads in the build that
+/// made it: those from before the game was last built (`exe` gives its executable) are already lost, and not counted.
+pub fn lost_by_update(states: &Path, all: &[Version], exe: impl Fn(&Version) -> PathBuf) -> (usize, usize) {
+    let mut out = (0, 0);
+    for v in all {
+        let built = std::fs::metadata(exe(v)).and_then(|m| m.modified()).ok();
+        let Some(built) = built.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()) else { continue };
+        let n = list(states, v).iter().filter(|s| !s.damaged && s.slot > 0 && s.saved / 1000 >= built.as_secs()).count();
+        if v.is_3ds() {
+            out.1 += n;
+        } else {
+            out.0 += n;
+        }
+    }
+    out
+}
+
 /// Deletes a quick save of version `v` for good, with its picture and place. A set of mods left
 /// without any file loses its folder.
 pub fn delete(states: &Path, v: &Version, id: &str) -> Result<(), String> {
@@ -195,6 +212,23 @@ mod tests {
         assert_eq!(code_of(&delete(&s, fire, "ie2blizzard-slot1.state").unwrap_err()).as_deref(), Some("states.notAState"));
         assert!(delete(&s, fire, "../x.state").is_err());
         assert_eq!(list(&s, fire).len(), 2);
+        std::fs::remove_dir_all(&s).unwrap();
+    }
+
+    #[test]
+    fn lost_by_an_update() {
+        let s = std::env::temp_dir().join(format!("ie2-lost-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&s);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        state(&s.join("ie2firestorm-slot1.state"), now + 60);
+        state(&s.join("ie2firestorm-slot2.state"), now - 86_400); // from the build before
+        state(&s.join("ie2firestorm-slot0.state"), now + 60); // the state of the background, not the player's
+        state(&s.join("mods-0123456789abcdef/ie2blizzard-slot3.state"), now + 60);
+        state(&s.join("ie3ogre-slot1.state"), now + 60);
+        std::fs::write(s.join("ie2firestorm-slot4.state"), b"short").unwrap();
+        std::fs::write(s.join("game"), b"exe").unwrap();
+        assert_eq!(lost_by_update(&s, versions(), |_| s.join("game")), (2, 1));
+        assert_eq!(lost_by_update(&s, versions(), |_| s.join("never-built")), (0, 0));
         std::fs::remove_dir_all(&s).unwrap();
     }
 

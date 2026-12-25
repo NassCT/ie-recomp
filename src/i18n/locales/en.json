@@ -1009,6 +1009,9 @@
     "privacy": "Sent: what is in this form, the pictures, the log and a random number that limits spam. Nothing else about your computer."
   },
   "news": {
+    "statesTitle_one": "{{count}} quick save will stop working",
+    "statesTitle_other": "{{count}} quick saves will stop working",
+    "statesText": "A quick save (F5) only works with the version of the game that made it. Before updating, open the game and save from its own menu: that save always carries over.",
     "title": "What's new",
     "ready": "Version {{version}} · ready to install",
     "update": "Update",

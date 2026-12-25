@@ -1009,6 +1009,9 @@
     "privacy": "Se envía: lo que aparece en este formulario, las imágenes, el registro y un número aleatorio para limitar el spam. Nada más de tu ordenador."
   },
   "news": {
+    "statesTitle_one": "{{count}} guardado rápido dejará de funcionar",
+    "statesTitle_other": "{{count}} guardados rápidos dejarán de funcionar",
+    "statesText": "Un guardado rápido (F5) solo funciona con la versión del juego que lo hizo. Antes de actualizar, abre el juego y guarda desde su menú: esa partida siempre se conserva.",
     "title": "Novedades",
     "ready": "Versión {{version}} · lista para instalar",
     "update": "Actualizar",

@@ -1009,6 +1009,9 @@
     "privacy": "Gesendet werden: die Angaben aus diesem Formular, die Bilder, das Protokoll und eine Zufallszahl gegen Spam. Sonst nichts von deinem Computer."
   },
   "news": {
+    "statesTitle_one": "{{count}} Schnellspeicherung funktioniert danach nicht mehr",
+    "statesTitle_other": "{{count}} Schnellspeicherungen funktionieren danach nicht mehr",
+    "statesText": "Eine Schnellspeicherung (F5) funktioniert nur mit der Spielversion, die sie erstellt hat. Öffne vor dem Update das Spiel und speichere in seinem Menü: Dieser Spielstand bleibt immer erhalten.",
     "title": "Neuigkeiten",
     "ready": "Version {{version}} · bereit zur Installation",
     "update": "Aktualisieren",

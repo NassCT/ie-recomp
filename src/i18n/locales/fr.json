@@ -1009,6 +1009,9 @@
     "privacy": "Envoyé : le contenu de ce formulaire, les images, le journal et un numéro au hasard qui limite le spam. Rien d’autre sur ton ordinateur."
   },
   "news": {
+    "statesTitle_one": "{{count}} sauvegarde rapide ne marchera plus",
+    "statesTitle_other": "{{count}} sauvegardes rapides ne marcheront plus",
+    "statesText": "Une sauvegarde rapide (F5) ne marche qu’avec la version du jeu qui l’a faite. Avant la mise à jour, ouvre le jeu et sauvegarde dans son menu : cette sauvegarde-là est toujours gardée.",
     "title": "Nouveautés",
     "ready": "Version {{version}} · prête à installer",
     "update": "Mettre à jour",

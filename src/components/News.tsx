@@ -1,11 +1,11 @@
 // Updates (roadmap 2.3.c): the What's new window (ready versions, their notes, Update) and the
 // bar of an update in progress.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Act, Bar, Sk } from "./ui";
-import { newer, openLink, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
+import { newer, openLink, statesLostByUpdate, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
 import { canSelfUpdate, kit3dsUpdate, notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
 import { useModalClose } from "../lib/nav";
@@ -92,6 +92,10 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
   const kit = selfUpdate && status != null && newer(status.kit);
   const launcher = selfUpdate && status != null && newer(status.launcher);
   const kit3ds = selfUpdate && status != null && kit3dsUpdate(status);
+  // A quick save only loads in the build that made it: said before the update, while there is still time to save in the game.
+  const [states, setStates] = useState<[number, number]>([0, 0]);
+  useEffect(() => { if (kit || kit3ds) statesLostByUpdate().then(setStates).catch(() => {}); }, [kit, kit3ds]);
+  const lost = (kit ? states[0] : 0) + (kit3ds ? states[1] : 0);
   const version = launcher ? status!.launcher.latest : kit ? status!.kit.latest : kit3ds ? status!.kit3ds!.latest : null;
   return (
     <div className="vp modal news-modal" role="dialog" aria-modal="true">
@@ -101,6 +105,10 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
         {!status ? <p>{t("update.checkingLong")}</p>
           : <>
             {status.error && !managed && <p className="msg-err">{errorText(status.error, t)}</p>}
+            {lost > 0 && !running && (
+              <div className="upd-ok"><Icon name="info" /><div><b>{t("news.statesTitle", { count: lost })}</b>
+                <p>{t("news.statesText")}</p></div></div>
+            )}
             {kit && <Notes title={t("update.target.kit")} v={status.kit} />}
             {kit3ds && <Notes title={t("update.target.kit3ds")} v={status.kit3ds!} />}
             {launcher && <Notes title={t("update.target.launcher")} v={status.launcher} />}
