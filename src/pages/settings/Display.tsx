@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { More, Toggle } from "../../components/ui";
 import type { GameSettings } from "../../data/source";
-import { autoWide, displayScreenControls, effectiveRendererApi, frameRate, frameRateChanges, frameRates, hasGpuShaders, rendererApis, resolutionChoices, wides, wides3ds, type FrameRate } from "../../lib/scale";
+import { autoWide, displayScreenControls, effectiveRendererApi, frameRate, frameRateChanges, frameRates, frameRates3ds, hasGpuShaders, rendererApis, resolutionChoices, wides, wides3ds, type FrameRate } from "../../lib/scale";
 import { Group, Opt, Pick } from "./rows";
 
 const userAgent = typeof navigator !== "undefined" ? (navigator.userAgent ?? "") : "";
@@ -31,7 +31,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const gpu = hasGpuShaders(g["video.api"]);
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
-  const rateNames = { original: native, smooth: t("settings.frameRate.smooth"), cap30: t("settings.frameRate.cap30") };
+  const rateNames = { original: native, smooth: t("settings.frameRate.smooth"), unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
+  const rates = ctr ? frameRates3ds : frameRates;
   // Something in « More picture settings » was changed: it opens on it.
   const changed = (id: string, base: string) => (g[id] ?? base) !== base;
   const tuned = apiValue !== "auto" || (!ctr && changed("video.smooth_textures", "false"))
@@ -50,7 +51,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
         labels={layouts.map((l) => (ctr && l === "stacked" ? t("settings.layout.stacked3ds") : t(`settings.layout.choices.${l}`)))} value={layout} onChange={set("video.layout")} /></Opt>}
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
-      <Opt k="frameRate" desc={ctr ? t("settings.frameRate.desc3ds") : undefined}><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
+      <Opt k="frameRate" desc={ctr ? t("settings.frameRate.desc3ds") : undefined}><Pick values={[...rates]} labels={rates.map((r) => rateNames[r])}
         value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
       <More label={t("settings.display.more")} open={tuned}>
         {!ctr && <Opt k="textures" dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>}

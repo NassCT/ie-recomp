@@ -718,9 +718,10 @@
     },
     "frameRate": {
       "name": "Pictures per second",
-      "desc": "Smooth: the 3D follows your screen (60, 120, 144 Hz) instead of moving 30 times a second. 30 at most: for tools such as Lossless Scaling.",
+      "desc": "Smooth: the 3D follows your screen (60, 120, 144 Hz) instead of moving 30 times a second. Unlimited: as many pictures as your PC makes, which works harder. 30 at most: for tools such as Lossless Scaling.",
       "desc3ds": "Smooth: the 3D moves 60 times a second instead of 30, one picture later. 30 at most: for tools such as Lossless Scaling.",
       "smooth": "Smooth",
+      "unlimited": "Unlimited",
       "cap30": "30 at most"
     },
     "buttonPlay": {
