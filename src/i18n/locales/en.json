@@ -1643,6 +1643,7 @@
       "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
       "compilerIncomplete": "The extracted compiler is incomplete",
       "wait": "A cartridge is being prepared: wait for the end, or cancel it on the home page",
+      "diskFull": "The disk is full ({{path}}). Free some space (about 2 GB per game), then try again.",
       "crashed": "The preparation stopped unexpectedly: the log says why"
     },
     "updates": {

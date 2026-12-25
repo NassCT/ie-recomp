@@ -1643,6 +1643,7 @@
       "compilerExtractFailed": "Der Compiler konnte nicht entpackt werden: {{detail}}",
       "compilerIncomplete": "Der entpackte Compiler ist unvollständig",
       "wait": "Ein Modul wird gerade vorbereitet: Warte bis zum Ende oder brich auf der Startseite ab",
+      "diskFull": "Der Datenträger ist voll ({{path}}). Schaffe Platz (etwa 2 GB pro Spiel) und versuche es erneut.",
       "crashed": "Die Vorbereitung wurde unerwartet beendet: Das Protokoll sagt, warum"
     },
     "updates": {

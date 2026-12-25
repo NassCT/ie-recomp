@@ -381,7 +381,7 @@ pub fn prepare(
             undo(paths, previous, added);
         }
     }
-    result
+    result.map_err(|e| prepare::failed(paths, e))
 }
 
 fn prepare_steps(

@@ -1643,6 +1643,7 @@
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
       "compilerIncomplete": "Le compilateur extrait est incomplet",
       "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
+      "diskFull": "Le disque est plein ({{path}}). Fais de la place (environ 2 Go par jeu), puis réessaie.",
       "crashed": "La préparation s’est arrêtée de façon inattendue : le journal dit pourquoi"
     },
     "updates": {

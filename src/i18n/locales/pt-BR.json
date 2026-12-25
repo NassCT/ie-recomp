@@ -1242,6 +1242,7 @@
       "compilerExtractFailed": "Não foi possível extrair o compilador: {{detail}}",
       "compilerIncomplete": "O compilador extraído está incompleto",
       "wait": "Um cartucho está sendo preparado: espere terminar ou cancele na página inicial",
+      "diskFull": "O disco está cheio ({{path}}). Libere espaço (cerca de 2 GB por jogo) e tente de novo.",
       "crashed": "A preparação parou inesperadamente: o log diz por quê"
     },
     "updates": {

@@ -963,6 +963,7 @@
  "errors.prepare.compilerExtractFailed": "17d94605:f4eafe2d",
  "errors.prepare.compilerIncomplete": "9f28140d:2b6b9d93",
  "errors.prepare.wait": "f7b26dfb:31112bf7",
+ "errors.prepare.diskFull": "ada7d01e:19b981a0",
  "errors.prepare.crashed": "473303cb:6b53bdd8",
  "errors.updates.unknownTarget": "06f97901:4416c600",
  "errors.updates.alreadyRunning": "6b2b35c6:4f5a9b69",

@@ -1192,6 +1192,7 @@
       "compilerExtractFailed": "Nie udało się wyodrębnić kompilatora: {{detail}}",
       "compilerIncomplete": "Wyodrębniony kompilator jest niekompletny",
       "wait": "Trwa przygotowywanie kartridża: poczekaj na zakończenie lub anuluj tę czynność na stronie głównej",
+      "diskFull": "Dysk jest pełny ({{path}}). Zwolnij miejsce (około 2 GB na grę) i spróbuj ponownie.",
       "crashed": "Przygotowanie nieoczekiwanie się zatrzymało: przyczyna jest w logu"
     },
     "updates": {

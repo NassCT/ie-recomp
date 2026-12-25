@@ -928,6 +928,7 @@
  "errors.prepare.compilerExtractFailed": "17d94605:49bd42f0",
  "errors.prepare.compilerIncomplete": "9f28140d:f3278657",
  "errors.prepare.wait": "f7b26dfb:95f0a162",
+ "errors.prepare.diskFull": "ada7d01e:bec0a196",
  "errors.prepare.crashed": "473303cb:f6cc3217",
  "errors.updates.unknownTarget": "06f97901:52e7fdda",
  "errors.updates.alreadyRunning": "6b2b35c6:66313e97",

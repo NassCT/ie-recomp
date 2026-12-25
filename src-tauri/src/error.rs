@@ -136,6 +136,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Preparing the game
     ("prepare.closeGame", "The game is still running: close it before preparing"),
     ("prepare.wait", "A cartridge is being prepared: wait for the end, or cancel it on the home page"),
+    ("prepare.diskFull", "The disk is full ({path}). Free some space (about 2 GB per game), then try again."),
     ("prepare.crashed", "The preparation stopped unexpectedly: the log says why"),
     ("prepare.noKit", "The game is not downloaded yet"),
     ("prepare.alreadyRunning", "The preparation is already running"),
