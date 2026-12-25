@@ -51,6 +51,26 @@ pub(crate) async fn world_map(id: String) -> Result<String, String> {
     .await
 }
 
+/// The portraits already read from a cartridge, and which one: the pages ask for them a screen at a time.
+static FACES: std::sync::Mutex<Option<(std::path::PathBuf, world::faces::Faces)>> = std::sync::Mutex::new(None);
+
+/// The portraits of these players, as `data:` addresses; a player without one is left out.
+#[tauri::command]
+pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::HashMap<u16, String>, String> {
+    blocking(move || {
+        let v = game::version();
+        let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
+        let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.as_ref().is_none_or(|(of, _)| *of != cartridge) {
+            let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
+            *kept = Some((cartridge, read.ok_or_else(|| fail("world.unreadable"))?));
+        }
+        let faces = &kept.as_ref().unwrap().1;
+        Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect())
+    })
+    .await
+}
+
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor
 /// mod's changes), techniques, items and experience curves. `lang`: the language the players'
 /// names are shown in (the interface's at first), when the cartridge has it.

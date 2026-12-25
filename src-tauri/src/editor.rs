@@ -636,27 +636,11 @@ impl Tables {
     /// The players of each formation: [role (1 GK, 2 DF, 3 MF, 4 FW), x, y] (0 to 4 095, the first of the
     /// 16 points of the player's block: y grows toward the team's own goal).
     pub fn formation_spots(&self) -> Vec<Vec<[u16; 3]>> {
-        let on_field = |v: i32| v.clamp(0, 4095) as u16;
-        self.formation_list()
-            .iter()
-            .map(|f| f.roles.iter().zip(&f.places).map(|(&role, p)| [role as u16, on_field(p[0][0]), on_field(p[0][1])]).collect())
-            .collect()
+        spots_of_formations(&self.fmt)
     }
 
     pub fn formations(&self) -> Vec<String> {
-        self.fmt
-            .chunks_exact(FORMATION)
-            .map(|r| {
-                decode(&r[5..0x30])
-                    .chars()
-                    .map(|c| match c {
-                        '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
-                        '－' => '-',
-                        _ => c,
-                    })
-                    .collect()
-            })
-            .collect()
+        formation_names(&self.fmt)
     }
 
     pub fn team(&self, id: u16) -> Team {
@@ -804,14 +788,7 @@ impl Tables {
 
     /// Formation `id` of `fmt.pkb`, from 1: the places that have a role, each with its 14 points.
     pub fn formation(&self, id: u16) -> Formation {
-        let r = &self.fmt[(id as usize - 1) * FORMATION..][..FORMATION];
-        let blocks = (0..11).map(|i| &r[FORMATION_PLACES + i * FORMATION_PLACE..][..FORMATION_PLACE]).filter(|b| b[0] != 0);
-        let point = |b: &[u8], j: usize| [u32_at(b, 8 + 8 * j) as i32, u32_at(b, 12 + 8 * j) as i32];
-        Formation {
-            id,
-            roles: blocks.clone().map(|b| b[0]).collect(),
-            places: blocks.map(|b| (0..FORMATION_POINTS).map(|j| point(b, j)).collect()).collect(),
-        }
+        formation_of(&self.fmt, id)
     }
 
     /// Every formation of `fmt.pkb`.
@@ -951,6 +928,15 @@ impl Tables {
     /// [number (`team.pkb` 0x20), name] of the teams that have a name.
     pub fn team_numbers(&self) -> Vec<(u16, String)> {
         self.team.chunks_exact(TEAM).map(|r| (u16_at(r, 0x20), decode(&r[..NAME_SIZE]))).filter(|(_, n)| !n.is_empty()).collect()
+    }
+
+    /// The team each number (0x20) is of: the first line that has it.
+    pub(crate) fn numbered_teams(&self) -> std::collections::BTreeMap<u16, u16> {
+        self.team.chunks_exact(TEAM).enumerate().rev().filter(|(_, r)| !decode(&r[..NAME_SIZE]).is_empty()).map(|(i, r)| (u16_at(r, 0x20), i as u16)).collect()
+    }
+
+    pub(crate) fn formation_table(&self) -> &[u8] {
+        &self.fmt
     }
 
     /// The teams that have a name.
@@ -1113,6 +1099,38 @@ impl Tables {
         }
         Ok(())
     }
+}
+
+// `fmt.pkb` is the same file in the three games: Inazuma Eleven 3's wiki (world/ie3.rs) reads it too.
+
+fn formation_of(fmt: &[u8], id: u16) -> Formation {
+    let r = &fmt[(id as usize - 1) * FORMATION..][..FORMATION];
+    let blocks = (0..11).map(|i| &r[FORMATION_PLACES + i * FORMATION_PLACE..][..FORMATION_PLACE]).filter(|b| b[0] != 0);
+    let point = |b: &[u8], j: usize| [u32_at(b, 8 + 8 * j) as i32, u32_at(b, 12 + 8 * j) as i32];
+    Formation {
+        id,
+        roles: blocks.clone().map(|b| b[0]).collect(),
+        places: blocks.map(|b| (0..FORMATION_POINTS).map(|j| point(b, j)).collect()).collect(),
+    }
+}
+
+/// Tables::formation_spots of a `fmt.pkb`.
+pub(crate) fn spots_of_formations(fmt: &[u8]) -> Vec<Vec<[u16; 3]>> {
+    let on_field = |v: i32| v.clamp(0, 4095) as u16;
+    (1..=(fmt.len() / FORMATION) as u16)
+        .map(|id| formation_of(fmt, id))
+        .map(|f| f.roles.iter().zip(&f.places).map(|(&role, p)| [role as u16, on_field(p[0][0]), on_field(p[0][1])]).collect())
+        .collect()
+}
+
+/// The names of the formations of a `fmt.pkb`: "4-4-2".
+pub(crate) fn formation_names(fmt: &[u8]) -> Vec<String> {
+    let plain = |c| match c {
+        '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8),
+        '－' => '-',
+        _ => c,
+    };
+    fmt.chunks_exact(FORMATION).map(|r| decode(&r[5..0x30]).chars().map(plain).collect()).collect()
 }
 
 // ---------- BPS patches (the format the engine reads: ntr/package.h) ----------
@@ -1391,7 +1409,7 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
 pub(crate) mod tests {
     use super::*;
 
-    fn tables() -> Tables {
+    pub(crate) fn tables() -> Tables {
         let mut unit = vec![0u8; UNIT * 3];
         let mut stat = vec![0u8; STAT * 3];
         unit[UNIT..UNIT + 6].copy_from_slice(b"Jean \xba");
