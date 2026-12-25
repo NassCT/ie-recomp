@@ -212,12 +212,12 @@ html.theme-arcade {
   --f-title: "Game Bold", "Game", KT;
   --f-sub: "Game", BR, sans-serif;
   --f-text: "Game", BR, "Segoe UI", sans-serif;
-  --t-xs: 12px;
-  --t-sm: 13px;
-  --t-md: 14px;
-  --t-lg: 15px;
-  --t-xl: 17px;
-  --t-2xl: 21px;
+  --t-xs: 13px;
+  --t-sm: 14px;
+  --t-md: 15px;
+  --t-lg: 16px;
+  --t-xl: 18px;
+  --t-2xl: 22px;
   --t-3xl: 24px;
   --t-page: 32px;
   --t-hero: 36px;

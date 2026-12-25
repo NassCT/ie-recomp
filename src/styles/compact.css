@@ -180,7 +180,7 @@
 /* A small window with a bigger interface (960 px at 125 or 150 %): the title bar keeps every
    button on screen, with less text around them. */
 @media (max-width: 960px) {
-  .brand span, .gsel .rgl, .gsel-sub { display: none; }
+  .has-modes .brand span, .gsel .rgl, .gsel-sub { display: none; }
   .gsel.has-sub { height: 30px; }
   .gsel-tx { max-width: 110px; }
   .search { flex: 0 0 auto; }
@@ -279,6 +279,7 @@
 /* The title bar with the Solo / Multiplayer switch: the tabs lose their icons, then the search its name (Ctrl K stays), then
    the website and Discord go (they are in Settings, About). */
 @media (max-width: 1400px) { .has-modes .nav .sk > .ic { display: none; } .has-modes .search > span { display: none; } .has-modes .search { flex: none; } }
+@media (max-width: 1300px) { .mode-multi .search .key { display: none; } }
 @media (max-width: 1240px) { .has-modes .search .key { display: none; } .has-modes .nav .sk { padding: 0 9px; font-size: var(--t-md); } .has-modes .nav .sk.on { padding: 0 9px 0 13px; }
   .mode-multi .site, .mode-multi .discord { display: none; } }
 @media (max-width: 1040px) { .has-modes .site, .has-modes .discord { display: none; } }

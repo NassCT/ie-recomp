@@ -11,6 +11,9 @@ use std::io::{Read, Seek};
 const PX: i32 = 100;
 /// Pixels in the font's size: `font-size: 12px` shows the game's pixels one for one.
 const EM: i32 = 12;
+/// How much further a lit run goes, to the right and up, in the thin lettering: at the sizes of a page its lines, a
+/// twelfth of the letter, would be too light to read.
+const HEAVIER: (i32, i32) = (35, 15);
 /// More than any font of the games has.
 const MAX_GLYPHS: usize = 8192;
 
@@ -149,7 +152,7 @@ fn checksum(d: &[u8]) -> u32 {
 }
 
 /// A TrueType font of these letters (glyph 0, for a missing one, is empty: the page takes it from its next font).
-fn truetype(letters: &BTreeMap<char, Glyph>) -> Vec<u8> {
+fn truetype(letters: &BTreeMap<char, Glyph>, (wider, taller): (i32, i32)) -> Vec<u8> {
     let empty = Glyph { advance: EM / 2, runs: Vec::new() };
     let glyphs: Vec<&Glyph> = std::iter::once(&empty).chain(letters.values()).collect();
     let (ascent, descent) = (11 * PX, -3 * PX);
@@ -160,8 +163,8 @@ fn truetype(letters: &BTreeMap<char, Glyph>) -> Vec<u8> {
     for g in &glyphs {
         loca.u32(glyf.0.len() as u32);
         let x0 = g.runs.iter().map(|r| r.0).min().unwrap_or(0) * PX;
-        let x1 = g.runs.iter().map(|r| r.1).max().unwrap_or(0) * PX;
-        let y1 = g.runs.iter().map(|r| r.2).max().unwrap_or(0) * PX;
+        let x1 = g.runs.iter().map(|r| r.1 * PX + wider).max().unwrap_or(0);
+        let y1 = g.runs.iter().map(|r| r.2 * PX + taller).max().unwrap_or(0);
         let y0 = g.runs.iter().map(|r| r.2 - 1).min().unwrap_or(0) * PX;
         hmtx.u16(g.advance * PX).u16(x0);
         widest = widest.max(g.advance * PX);
@@ -177,16 +180,19 @@ fn truetype(letters: &BTreeMap<char, Glyph>) -> Vec<u8> {
         glyf.u16(0);
         // Every point on the curve, its place in two bytes.
         glyf.0.extend(std::iter::repeat_n(1u8, 4 * g.runs.len()));
-        let points = || g.runs.iter().flat_map(|&(l, r, t)| [(l, t - 1), (l, t), (r, t), (r, t - 1)]);
+        let points = || g.runs.iter().flat_map(|&(l, r, t)| {
+            let (left, right, top, foot) = (l * PX, r * PX + wider, t * PX + taller, (t - 1) * PX);
+            [(left, foot), (left, top), (right, top), (right, foot)]
+        });
         let mut last = 0;
         for (x, _) in points() {
-            glyf.u16(x * PX - last);
-            last = x * PX;
+            glyf.u16(x - last);
+            last = x;
         }
         last = 0;
         for (_, y) in points() {
-            glyf.u16(y * PX - last);
-            last = y * PX;
+            glyf.u16(y - last);
+            last = y;
         }
         while glyf.0.len() % 4 != 0 {
             glyf.0.push(0);
@@ -269,7 +275,7 @@ fn truetype(letters: &BTreeMap<char, Glyph>) -> Vec<u8> {
 pub fn from_cartridge<R: Read + Seek>(nds: &mut NdsFile<R>, bold: bool) -> Option<Vec<u8>> {
     let raw = nds.read_file(if bold { "data_iz/font/FONT12T.NFTR" } else { "data_iz/font/FONT12.NFTR" }).ok()??;
     let font = if raw.starts_with(b"RTFN") { raw } else { crate::art::lz10(&raw)? };
-    read(&font).map(|letters| truetype(&letters))
+    read(&font).map(|letters| truetype(&letters, if bold { (0, 0) } else { HEAVIER }))
 }
 
 #[cfg(test)]
@@ -305,7 +311,7 @@ mod tests {
 
     #[test]
     fn a_true_type_file() {
-        let ttf = truetype(&read(&nftr()).unwrap());
+        let ttf = truetype(&read(&nftr()).unwrap(), HEAVIER);
         assert_eq!(&ttf[..4], [0, 1, 0, 0]);
         assert_eq!(checksum(&ttf), 0xB1B0_AFBA);
         let tables = u16::from_be_bytes([ttf[4], ttf[5]]) as usize;
