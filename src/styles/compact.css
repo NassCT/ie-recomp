@@ -153,7 +153,7 @@
 
   .summary { top: 148px; height: 60px; }
   .summary .big { font-size: var(--t-page); }
-  .agrid { top: 220px; bottom: 48px; grid-auto-rows: 56px; gap: var(--s-3); }
+  .agrid { top: 220px; bottom: 48px; grid-auto-rows: max-content; gap: var(--s-3); } .ach { min-height: 56px; }
   .gallery-filters { top: 148px; }
   .page.gallery.filtered { top: 190px; }
 
@@ -187,7 +187,7 @@
 @media (max-width: 960px) {
   .brand span, .gsel .rgl, .gsel-sub, .langsel .ic-line { display: none; }
   .gsel.has-sub { height: 30px; }
-  .gsel-tx { max-width: 104px; }
+  .gsel-tx { max-width: 110px; }
   .search { flex: 0 0 32px; min-width: 0; width: 32px; padding: 0; gap: 0; justify-content: center; margin: 0 0 0 auto; }
   .search span { display: none; }
   .nav .sk > .ic { display: none; }
@@ -228,7 +228,7 @@
   .ach-totals .big { font-size: var(--t-3xl); }
   .ach-pts { font-size: var(--t-xs); }
   .ach-pts b { font-size: var(--t-sm); }
-  .agrid { top: 222px; grid-auto-rows: minmax(58px, auto); }
+  .agrid { top: 222px; grid-auto-rows: max-content; }
   .ach { min-height: 58px; padding: 6px 12px 6px 8px; }
 
   .page.split.mods-page > .mod-detail { padding: 11px 16px; gap: var(--s-2); }
@@ -274,4 +274,11 @@
     flex-direction: column;
   }
   .menu.music .queue { flex: 1 1 auto; min-height: 100px; max-height: calc(100vh - 308px); }
+}
+
+/* A very low window (the interface at 150 % in the window's first size): the save's figures on one
+   line, so that its picture keeps its name. */
+@media (max-height: 560px) {
+  .detail .img { flex-shrink: 0; height: 96px; }
+  .detail .stats { grid-template-columns: repeat(4, auto); }
 }

@@ -1,5 +1,5 @@
 // The achievements, computed from a save's summary (IE2's 23, IE1's 22) or combined from the 3DS
-// engine's saves/<stem>/achievements.json and verified ina3*_save.dat metadata (IE3's 20).
+// engine's saves/<stem>/achievements.json and verified ina3*_save.dat metadata (IE3's 32).
 // Same rules as the engines' config/*/achievements/achievements.json (roadmap 2.1.e, 6.2.f & 7.1):
 // if those files change, change these lists too.
 // IE1 has the same rules as IE2 except "story finished": its save has no such mark.
@@ -26,7 +26,16 @@ const ie3: Rule[] = [
   { id: "first_4v4_win", icon: "ball", field: "unlocked" },
   { id: "first_11v11_win", icon: "trophy", field: "unlocked" },
   ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ id: `chapter_${String(n).padStart(2, "0")}`, icon: "flag" as const, field: "chapter" as const, value: n })),
+  // A story match ends a chapter: won once the next chapter is reached (kStoryMatchMilestones of the 3DS engine).
+  { id: "win_australia", icon: "ball", field: "chapter", value: 3 },
+  { id: "asia_champions", icon: "trophy", field: "chapter", value: 5 },
+  { id: "win_england", icon: "ball", field: "chapter", value: 6 },
+  { id: "win_usa", icon: "ball", field: "chapter", value: 8 },
+  { id: "win_italy", icon: "ball", field: "chapter", value: 9 },
+  { id: "win_brazil", icon: "ball", field: "chapter", value: 10 },
   { id: "story_finished", icon: "trophy", field: "finished" },
+  ...[25, 50, 99].map((n) => ({ id: `level_${n}`, icon: "bolt" as const, field: "level" as const, value: n })),
+  ...[30, 50, 100].map((n) => ({ id: `members_${n}`, icon: "jersey" as const, field: "members" as const, value: n })),
   { id: "widescreen_match", icon: "monitor", field: "unlocked" },
   { id: "second_window_pro", icon: "monitor", field: "unlocked" },
   { id: "speed_runner", icon: "bolt", field: "unlocked" },

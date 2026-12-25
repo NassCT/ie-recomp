@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Empty, PageTitle, Sk, Tag } from "../components/ui";
 import { Icon } from "../icons/Icon";
@@ -9,6 +9,7 @@ import { rulesFor, unlockedCount } from "../data/achievements";
 import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 import { gameName, openFolder } from "../data/source";
+import { DamagedSaves } from "../components/SaveFiles";
 import { SaveEditButton } from "../components/SaveEditor";
 import { CloudSaves } from "../components/account/CloudSaves";
 
@@ -19,9 +20,11 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
   level: (a, b) => b.level - a.level,
 };
 
-export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onDelete: (id: string) => void }
+export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onTeams: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, deleted, states, onFiles }: {
+export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, damaged, onRepair, deleted, states, onFiles }: {
+  /** Damaged saves that a copy can bring back, and what does it. */
+  damaged: number; onRepair: () => void;
   game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
   /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
   deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
@@ -36,6 +39,8 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
   const all = [...saves].sort(sorters[sort]);
   const others = all.filter((x) => isOtherVersion(x, game.id));
   const sorted = [...all.filter((x) => !isOtherVersion(x, game.id)), ...others];
+  // The list scrolls: the chosen save stays in sight when the keys or the controller move it.
+  useEffect(() => { document.querySelector(".save-row.picked")?.scrollIntoView({ block: "nearest" }); }, [s.id, sort]);
   const step = (d: number) => { const i = sorted.findIndex((x) => x.id === s.id); onPick(sorted[Math.min(sorted.length - 1, Math.max(0, i + d))].id); };
   usePageKeys({ a: onPlay, x: () => actions.onDuplicate(s.id), up: () => step(-1), down: () => step(1) });
   const tag = (x: Save) => (
@@ -55,8 +60,9 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
         ))}
         <Sk size="sm" icon="ball" disabled={running} onClick={onNew}>{t("home.newFile")}</Sk>
       </div>
-      <div className="page split">
+      <div className="page split saves-page">
         <div className="list">
+          <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
           {sorted.map((x) => (
             <Fragment key={x.id}>
             {x === others[0] && <div className="list-sep" title={t("saves.otherVersionsHint")}>{t("saves.otherVersions")}</div>}
@@ -71,7 +77,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("saves.importSav")}</button>
           <div className="list-tools">
             <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-            <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>
+            {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
           </div>
           <CloudSaves game={game} selected={s} running={running} />
@@ -96,6 +102,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
               { icon: "pen", label: t("saves.rename"), onClick: () => actions.onRename(s.id) },
               { icon: "clock", label: t("backups.title"), onClick: () => actions.onBackups(s.id) },
               { icon: "export", label: t("saves.export"), onClick: () => actions.onExport(s.id) },
+              { icon: "person", label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) },
               { icon: "trash", label: t("saves.delete"), red: true, onClick: () => actions.onDelete(s.id) },
             ]} />
           </div>
@@ -130,7 +137,7 @@ export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onE
     <>
       <PageTitle title={t("saves.title")} />
       {hasMetadata ? (
-        <div className="page split">
+        <div className="page split saves-page">
           <div className="list">
             {other && <div className="list-sep" title={t("saves.otherVersionsHint")}>{t("saves.otherVersions")}</div>}
             <button className="row save-row picked" onClick={onPlay}>
@@ -150,7 +157,7 @@ export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onE
             <button className="drop" onClick={onImport}><Icon name="import" /> {t("saves.import")}</button>
             <div className="list-tools">
               <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-              <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>
+              {states > 0 && <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>}
               {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
             </div>
             <p className="opt-note">

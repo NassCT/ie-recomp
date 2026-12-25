@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "à l’instant",
+    "minutes_one": "il y a {{count}} min",
+    "minutes_other": "il y a {{count}} min",
     "hours_one": "il y a {{count}} h",
     "hours_other": "il y a {{count}} h",
     "yesterday": "hier",
@@ -134,7 +136,7 @@
   },
   "languages": {
     "title": "Langue du launcher",
-    "note": "Le texte du jeu garde la langue de la cartouche ; le menu pause suit ce choix, en anglais pour une langue de la communauté."
+    "note": "Le texte du jeu garde la langue de la cartouche ; le menu pause suit ce choix."
   },
   "home": {
     "lastPlayed": "Dernière partie · {{when}}",
@@ -174,7 +176,7 @@
     "chapter": "Chapitre",
     "level": "Niveau",
     "import": "Importer",
-    "importSav": "Importer une sauvegarde (.sav, .dsv)",
+    "importSav": "Importer une sauvegarde (.sav, .dsv, .duc)",
     "selected": "Sauvegarde choisie",
     "members": "Effectif",
     "time": "Temps",
@@ -204,6 +206,18 @@
       "fire": "Feu",
       "ice": "Glace",
       "ie1": "Inazuma Eleven"
+    },
+    "teams": {
+      "title": "Équipes d’amis",
+      "none": "Aucune équipe pour l’instant. Ajoute le fichier envoyé par un ami, ou partage ton équipe avec lui.",
+      "info": "{{player}} · niv. {{level}} · {{time}}",
+      "remove": "Retirer",
+      "share": "Partager mon équipe",
+      "add": "Ajouter une équipe",
+      "hint": "Pour en affronter une : dans le jeu, menu Multijoueur de l’écran titre, puis Contact Mode et Match. Il faut le même jeu et 11 joueurs de chaque côté. Une copie de sécurité est faite, et la sauvegarde est marquée « Modifiée ».",
+      "shared": "Fichier de l’équipe enregistré : envoie-le à un ami",
+      "added": "Équipe ajoutée : affronte-la dans le Contact Mode du jeu",
+      "removed": "Équipe retirée"
     },
     "markModified": "Modifiée",
     "markModifiedTitle": "Cette sauvegarde a été modifiée avec l’éditeur de sauvegarde. Cette marque reste pour toujours et suit les copies.",
@@ -240,6 +254,8 @@
       "withNamedMods": "Avec les mods : {{names}}",
       "slot": "Emplacement {{n}}",
       "damaged": "Abîmée",
+      "outdated": "Ancienne version",
+      "outdatedHint": "Une sauvegarde rapide marquée « Ancienne version » date d’avant une mise à jour du jeu et ne se charge plus : tu peux la supprimer.",
       "deleteAll": "Tout supprimer",
       "deleteTitle": "Supprimer pour de bon ?",
       "deleteText": "L’emplacement {{n}} ({{set}}) sera effacé. Une sauvegarde rapide ne peut pas être remise.",
@@ -247,7 +263,7 @@
       "deleteAllText_other": "Les {{count}} sauvegardes rapides de « {{set}} » seront effacées. Elles ne peuvent pas être remises.",
       "deleted_one": "Sauvegarde rapide supprimée",
       "deleted_other": "{{count}} sauvegardes rapides supprimées",
-      "hint": "Les sauvegardes rapides de la version jouée (F5 / F9 dans le jeu). Chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements : ils reviennent quand tu réactives les mêmes mods. Elles pèsent environ 6 Mo chacune.",
+      "hint": "Les sauvegardes rapides de la version jouée (F5 / F9 dans le jeu). Chaque ensemble de mods qui change les fichiers du jeu a ses propres emplacements : ils reviennent quand tu réactives les mêmes mods. Elles pèsent de 6 à 8 Mo chacune.",
       "hint3ds": "Les sauvegardes rapides de l'édition jouée (F5 / F9 dans le jeu, ou le menu pause). Elles sont à part de la sauvegarde du jeu : en supprimer une ne touche jamais à ta progression.",
       "thisEdition": "Cette édition"
     },
@@ -255,7 +271,18 @@
     "deleteText3ds": "« {{name}} » sera mise de côté dans le dossier {{folder}}, et le jeu commencera une nouvelle partie. Tu peux la remettre depuis cette page.",
     "deletedHint3ds": "Chaque édition a une seule sauvegarde. Celles mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans le dossier {{folder}}. Remets-en une et elle prend la place de la sauvegarde actuelle, qui est mise de côté à son tour : rien n'est perdu.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Jouée avec le randomizer de cette graine"
+    "randomizerTitle": "Jouée avec le randomizer de cette graine",
+    "damaged": {
+      "title_one": "{{count}} sauvegarde abîmée",
+      "title_other": "{{count}} sauvegardes abîmées",
+      "text_one": "Son fichier ne se lit plus, mais il en existe une bonne copie.",
+      "text_other": "Leurs fichiers ne se lisent plus, mais il en existe de bonnes copies.",
+      "done_one": "Sauvegarde réparée : elle est de retour dans la liste",
+      "done_other": "{{count}} sauvegardes réparées : elles sont de retour dans la liste",
+      "note_one": "Une sauvegarde est abîmée : la page Sauvegardes peut la réparer",
+      "note_other": "{{count}} sauvegardes sont abîmées : la page Sauvegardes peut les réparer",
+      "repair": "Réparer"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -269,7 +296,7 @@
     "compatible": "Compatible",
     "enabled": "Activé",
     "disabled": "Désactivé",
-    "optionsInGame": "Les options d’un mod, quand il en a, sont dans le menu pause du jeu : Réglages › Mods.",
+    "optionsInGame": "Les options d’un mod, quand il en a, sont dans le menu pause du jeu, page Mods.",
     "uninstall": "Désinstaller",
     "installed_one": "{{count}} installé",
     "installed_other": "{{count}} installés",
@@ -400,16 +427,40 @@
         "desc": "Sauvegarde ton aventure pour la première fois."
       },
       "first_4v4_win": {
-        "name": "Dueliste de rue",
-        "desc": "Remporte ton premier défi 4 contre 4."
+        "name": "Premier défi remporté",
+        "desc": "Remporte ton premier défi 4v4."
       },
       "first_11v11_win": {
-        "name": "Premier grand match",
+        "name": "Première victoire en match",
         "desc": "Remporte ton premier match à 11 contre 11."
       },
+      "win_australia": {
+        "name": "Qualifications asiatiques",
+        "desc": "Bats l'Australie au premier match des qualifications asiatiques."
+      },
+      "asia_champions": {
+        "name": "Champions d'Asie",
+        "desc": "Bats la Corée en finale asiatique et décroche ton billet pour le mondial."
+      },
+      "win_england": {
+        "name": "Débuts mondiaux",
+        "desc": "Bats l'Angleterre lors de ton premier match sur l'île de Liocott."
+      },
+      "win_usa": {
+        "name": "La bannière étoilée",
+        "desc": "Bats les États-Unis au tournoi mondial."
+      },
+      "win_italy": {
+        "name": "En demi-finale",
+        "desc": "Bats l'Italie et atteins les demi-finales du tournoi mondial."
+      },
+      "win_brazil": {
+        "name": "En finale",
+        "desc": "Bats le Brésil en demi-finale du tournoi mondial."
+      },
       "story_finished": {
-        "name": "Champions du monde",
-        "desc": "Termine l'histoire d'Inazuma Eleven 3."
+        "name": "Histoire terminée",
+        "desc": "Termine l'histoire principale d'Inazuma Eleven 3."
       },
       "widescreen_match": {
         "name": "Terrain panoramique",
@@ -417,7 +468,7 @@
       },
       "second_window_pro": {
         "name": "Pro du double écran",
-        "desc": "Ouvre l'écran du bas en mode Deuxième fenêtre."
+        "desc": "En écran large, place le petit écran où tu veux (clic droit)."
       },
       "speed_runner": {
         "name": "Pleine vitesse",
@@ -522,7 +573,7 @@
     },
     "language": {
       "name": "Langue",
-      "note": "Le texte du jeu reste dans la langue de ta cartouche ; les mods de traduction peuvent le changer. Le menu pause suit ce choix (en anglais quand le jeu n’a pas encore cette langue)."
+      "note": "Le texte du jeu reste dans la langue de ta cartouche ; les mods de traduction peuvent le changer. Le menu pause suit ce choix."
     },
     "gameText": {
       "name": "Texte du jeu",
@@ -676,10 +727,6 @@
       "desc3ds": "Comment les deux écrans de la 3DS se partagent la fenêtre : Hybride avec l’écran principal en grand à côté des deux petits, Superposés comme sur la 3DS, Côte à côte, ou un seul écran.",
       "stacked3ds": "Superposés (3DS)"
     },
-    "swap": {
-      "name": "Inverser les écrans",
-      "desc": "Les écrans du haut et du bas échangent leur place (F4 pendant la partie)."
-    },
     "widescreen": {
       "name": "Écran large",
       "desc": "Un écran en grand, l’autre en petit par-dessus, et la 3D élargie à ton écran (expérimental : les menus restent en 4:3). Auto suit la forme de ton écran.",
@@ -687,7 +734,7 @@
     },
     "secondWindow": {
       "name": "Deuxième fenêtre",
-      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
+      "desc": "Ouvre l’écran du haut dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
     },
     "wideSide": {
       "name": "Côté des petits écrans",
@@ -707,33 +754,21 @@
       "auto": "Auto",
       "ctr": "3DS d’origine"
     },
-    "filter": {
-      "name": "Filtre d’écran",
-      "desc": "L’aspect des pixels de l’image : Pixels montre ceux de la DS, Grille DS ajoute les lignes de son écran, Redessiné refait les menus et les lettres avec des contours lisses.",
-      "desc3ds": "L’aspect des pixels de l’image : Pixels montre ceux de la 3DS, Grille 3DS ajoute les lignes de son écran.",
-      "choices": {
-        "nearest": "Pixels",
-        "lcd": "Grille DS",
-        "lcd3ds": "Grille 3DS",
-        "redrawn": "Redessiné"
-      }
-    },
-    "fpsCap": {
+    "frameRate": {
       "name": "Images par seconde",
-      "desc": "Nombre d’images affichées par seconde. 30 i/s affiche une image sur deux tandis que le jeu, le son et les commandes restent à pleine vitesse : utile avec les outils de génération d’images (comme Lossless Scaling) pour doubler de 30 à 60 i/s.",
-      "fps60": "60 i/s",
-      "fps30": "30 i/s"
+      "desc": "Fluide : la 3D suit ton écran (60, 120, 144 Hz) au lieu de bouger 30 fois par seconde. Sans limite : autant d'images que ton PC en fait, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
+      "smooth": "Fluide",
+      "unlimited": "Sans limite",
+      "cap30": "Limité à 30"
     },
-    "interpolate": {
-      "name": "3D fluide",
-      "desc": "Ajoute des images intermédiaires pour que la 3D bouge à la fréquence de ton écran (60, 120, 144 Hz) au lieu de 30 fois par seconde, avec un très léger retard. Il faut une résolution 3D au-dessus de DS d’origine.",
-      "cap30": "Inutilisé tant que Images par seconde est sur 30 i/s.",
-      "desc3ds": "Ajoute des images intermédiaires pour que la 3D tourne à 60 images par seconde au lieu de 30, avec une image de retard. Il faut le rendu par la carte graphique (Vulkan ou Metal)."
+    "buttonPlay": {
+      "name": "Jouer avec les boutons",
+      "desc": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la DS, un match se joue au stylet ou à la souris.",
+      "desc3ds": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la 3DS, un match se joue au stylet ou à la souris."
     },
     "textures": {
       "name": "Lissage des textures",
-      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine.",
-      "desc3ds": "Adoucit les pixels des images posées sur la 3D, comme le fait la 3DS. Les menus, l'interface et les sprites 2D restent toujours nets."
+      "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine."
     },
     "renderer": {
       "name": "Moteur de rendu",
@@ -947,7 +982,7 @@
       },
       "speedrunNote": "Maintiens L + R + Select une seconde pour lancer une nouvelle run. Le retour en arrière, l'accélération, les sauvegardes rapides et les triches marquent la run comme assistée.",
       "speedrunCombo": "Maintiens L + R + Select une seconde pendant le jeu pour lancer une nouvelle run.",
-      "pauseNote": "Le mode photo, le ralenti des buts et la place du chrono se règlent dans le menu pause du jeu (Échap)."
+      "pauseNote": "La place du chrono se règle dans le menu pause du jeu (Échap)."
     },
     "folders": {
       "group": "Fichiers",
@@ -1017,6 +1052,9 @@
     "privacy": "Envoyé : le contenu de ce formulaire, les images, le journal et un numéro au hasard qui limite le spam. Rien d’autre sur ton ordinateur."
   },
   "news": {
+    "statesTitle_one": "{{count}} sauvegarde rapide ne marchera plus",
+    "statesTitle_other": "{{count}} sauvegardes rapides ne marcheront plus",
+    "statesText": "Une sauvegarde rapide (F5) ne marche qu’avec la version du jeu qui l’a faite. Avant la mise à jour, ouvre le jeu et sauvegarde dans son menu : cette sauvegarde-là est toujours gardée.",
     "title": "Nouveautés",
     "ready": "Version {{version}} · prête à installer",
     "update": "Mettre à jour",
@@ -1029,7 +1067,7 @@
     "shots": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
     "modsTitle": "Aucun mod",
     "mods": "Glisse un mod ici (un dossier ou un .zip), ou clique pour en choisir un.",
-    "saves3ds": "Aucune sauvegarde pour le moment. Lance le jeu et sauvegarde en partie : tes données seront gardées dans le dossier saves et sauvegardées par sécurité avant chaque session."
+    "saves3ds": "Aucune sauvegarde pour le moment. Lance le jeu et sauvegarde dans la partie : elle apparaîtra ici."
   },
   "size": {
     "kb": "{{n}} Ko",
@@ -1145,6 +1183,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Équipe",
     "saveFilter": "Sauvegarde",
     "cartridgeFilter": "Cartouche Nintendo DS / 3DS",
     "modFilter": "Mod (.zip)",
@@ -1461,7 +1500,7 @@
     "saved": "Modifications enregistrées. Une copie de la version précédente a été faite avant.",
     "restore": "Restaurer la version précédente",
     "restored": "Version précédente restaurée",
-    "safety": "Avant chaque modification, le lanceur copie la sauvegarde dans le dossier backups et la marque pour toujours comme « Modifiée ». Seuls les champs connus avec certitude sont proposés.",
+    "safety": "Avant chaque modification, le launcher copie la sauvegarde dans le dossier backups et la marque pour toujours comme « Modifiée ». Seuls les champs connus avec certitude sont proposés.",
     "scope": "Ces changements ne sont écrits que dans cette sauvegarde. L’onglet Éditeur, lui, change le jeu lui-même, pour toutes les sauvegardes.",
     "region": "Les sauvegardes de cette cartouche ne se modifient pas encore : leur format n’a pas encore été vérifié pour cette région. Elles se jouent normalement.",
     "ie3": {
@@ -1529,7 +1568,9 @@
       "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde",
       "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
-      "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde"
+      "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde",
+      "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée",
+      "repairFailed": "Le jeu n’a pas pu réparer {{id}}. Rien n’a été changé : ferme le jeu, puis réessaie"
     },
     "backups": {
       "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",
@@ -1543,6 +1584,9 @@
       "builtin": "« {{id}} » est fourni avec le jeu : on peut le couper, pas le désinstaller",
       "notAMod": "Un mod est un dossier ou un .zip",
       "noModIni": "{{file}} n’est pas un mod : il n’a pas de mod.ini",
+      "zipDamaged": "{{file}} est abîmé ou n’est pas un vrai .zip : télécharge-le de nouveau",
+      "zipPassword": "{{file}} a un mot de passe : décompresse-le, puis ajoute le dossier",
+      "several": "{{file}} contient plusieurs mods : décompresse-le, puis ajoute-les un par un",
       "otherGame": "Ce mod est pour un autre jeu ({{game}})",
       "alreadyThere": "{{id}} est déjà dans le dossier mods",
       "copyFailed": "Copie du mod impossible : {{detail}}",
@@ -1614,6 +1658,7 @@
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
       "compilerIncomplete": "Le compilateur extrait est incomplet",
       "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
+      "diskFull": "Le disque est plein ({{path}}). Fais de la place (environ 2 Go par jeu), puis réessaie.",
       "crashed": "La préparation s’est arrêtée de façon inattendue : le journal dit pourquoi"
     },
     "updates": {
@@ -1657,6 +1702,14 @@
       "notAState": "« {{id}} » n’est pas une sauvegarde rapide de cette version",
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "closeGame": "Ferme le jeu avant de supprimer une sauvegarde rapide"
+    },
+    "sharedTeam": {
+      "notATeam": "Ce fichier n’est pas une équipe partagée",
+      "badFile": "Ce fichier d’équipe est abîmé",
+      "otherGame": "Cette équipe vient d’un autre jeu : Inazuma Eleven 1 et 2 ne peuvent pas s’affronter",
+      "fewPlayers": "Titulaires dans cette équipe : {{count}}. Il en faut {{min}} pour un match",
+      "full": "Cette sauvegarde a déjà {{max}} équipes : retires-en une d’abord",
+      "noTeam": "Il n’y a pas d’équipe à cette place"
     },
     "saveEdit": {
       "badChecksum": "Les sommes de contrôle de cette sauvegarde sont fausses : elle n'est pas modifiée",
@@ -2400,12 +2453,14 @@
     "done": "« {{name}} » est installé et activé. Lance une nouvelle partie pour y jouer.",
     "changed": "Changé : {{players}} joueurs, {{teams}} équipes, {{shops}} boutiques",
     "othersOff": "Un seul randomizer est activé à la fois : deux changeraient les mêmes tables.",
-    "newGame": "Fait pour une nouvelle partie : une sauvegarde en cours garde ce qu'elle a déjà (équipe, techniques apprises).",
+    "newGame": "Fait pour une nouvelle partie. Une sauvegarde en cours garde ses joueurs et leurs techniques, mais leurs places libres se remplissent avec celles de la graine, et cela reste si tu l’éteins.",
     "spoiler": "Spoiler",
     "spoilerShow": "Voir le spoiler",
     "spoilerHide": "Masquer le spoiler",
     "spoilerWarn": "Il dévoile tous les changements de cette graine. Il reste sur ce PC, jamais dans le mod.",
     "current": "Activé : graine {{seed}}",
+    "defaultOptions": "Options par défaut",
+    "notForSharing": "Fait depuis ta propre cartouche : à ne pas partager.",
     "seedTag": "Graine {{seed}}",
     "unavailable": "Le randomizer a besoin d'une cartouche d'Inazuma Eleven ou d'Inazuma Eleven 2 dont l'éditeur connaît les tables.",
     "opt": {

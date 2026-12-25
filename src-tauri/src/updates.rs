@@ -835,6 +835,25 @@ pub fn kit3ds_status(paths: &Paths) -> Kit3dsStatus {
     kit3ds_status_of(current, fixed, releases)
 }
 
+/// The 3DS kit installed, for the update status.
+#[derive(Default, Debug, PartialEq)]
+pub struct InstalledKit3ds {
+    pub version: Option<String>,
+    /// Used as it is, never updated: `IE_3DS_KIT_DIR`, or bundled beside the launcher.
+    pub fixed: bool,
+    /// Given with `IE_3DS_KIT_DIR` (development).
+    pub dev: bool,
+}
+
+pub fn installed_kit3ds(paths: &Paths) -> InstalledKit3ds {
+    let dev = kit3ds_dir_given();
+    InstalledKit3ds {
+        version: crate::prepare_3ds::Sdk3ds::open(crate::prepare_3ds::sdk_dir(paths)).map(|s| s.version),
+        fixed: dev || crate::prepare_3ds::bundled_kit().is_some(),
+        dev,
+    }
+}
+
 /// `IE_3DS_KIT_DIR` names the 3DS kit: it is never downloaded over.
 fn kit3ds_dir_given() -> bool {
     std::env::var_os(crate::prepare_3ds::KIT_DIR_VAR).is_some_and(|v| !v.is_empty())

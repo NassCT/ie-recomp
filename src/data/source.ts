@@ -209,7 +209,7 @@ export async function uninstallMod(id: string): Promise<void> {
 /** The file types the import dialog offers: a DS save is a `.sav` (flashcards, the game) or an
  *  emulator's `.dsv` (DeSmuME, its footer is cut on import, saves.rs); a 3DS one a `.dat` or `.sav`. */
 export function saveImportExtensions(platform?: string): string[] {
-  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv"];
+  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv", "duc"];
 }
 
 /** Asks the player for a save file (`saveImportExtensions`) and imports it; returns its id, or null if cancelled. */
@@ -273,6 +273,39 @@ export async function exportSave(id: string, exportedCode?: string): Promise<boo
   return true;
 }
 
+/** A friend's team a save holds (Rust side: src-tauri/src/shared_team.rs); `place`: 0 to 9. */
+export interface SharedTeam { place: number; team: string; player: string; level: number; playMinutes: number; players: number }
+
+const teamFilter = () => [{ name: i18n.t("dialogs.teamFilter"), extensions: ["ieteam"] }];
+
+export async function loadSharedTeams(id: string): Promise<SharedTeam[]> {
+  return inTauri ? invoke("shared_teams", { id }) : [{ place: 0, team: "Raimon", player: "Alex", level: 30, playMinutes: 1491, players: 12 }];
+}
+
+/** Writes the save's team in a file the player chooses; false if they closed the window. */
+export async function exportSharedTeam(id: string, name: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Export");
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: `${name}.ieteam`, filters: teamFilter() });
+  if (!path) return false;
+  await invoke("export_shared_team", { id, path });
+  return true;
+}
+
+/** Adds the team of a file the player chooses; false if they closed the window. */
+export async function addSharedTeam(id: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Import");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({ multiple: false, directory: false, filters: teamFilter() });
+  if (typeof path !== "string") return false;
+  await invoke("add_shared_team", { id, path });
+  return true;
+}
+
+export async function removeSharedTeam(id: string, place: number): Promise<void> {
+  return inTauri ? invoke("remove_shared_team", { id, place }) : browserOnly("Remove");
+}
+
 export async function deleteSave(id: string): Promise<void> {
   return inTauri ? invoke("delete_save", { id }) : browserOnly("Delete");
 }
@@ -292,6 +325,16 @@ export async function loadSaves(): Promise<Save[]> {
     return mock.saves.map((s, i) => ({ ...s, code: s.code ?? (i === mock.saves.length - 1 ? other : own) }));
   }
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
+}
+
+/** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
+export async function loadDamagedSaves(): Promise<string[]> {
+  if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
+  return invoke("list_damaged_saves");
+}
+
+export async function repairSave(id: string): Promise<void> {
+  return inTauri ? invoke<void>("repair_save", { id }) : browserOnly("Repair");
 }
 
 /** The saves set aside in saves/deleted/ (the game played), most recent first. */
@@ -322,6 +365,8 @@ export interface QuickSave {
   modNames?: string[];
   /** When it was saved (ms since 1970). */
   saved: number; size: number; damaged: boolean;
+  /** Made by the game before an update: it no longer loads. */
+  outdated?: boolean;
   /** Its picture: a URL (real window), or an example illustration. */
   src?: string; art?: string; place?: string | null;
 }
@@ -331,6 +376,12 @@ export async function loadStates(): Promise<QuickSave[]> {
   if (!inTauri) return none ? [] : currentGame()?.platform === "3ds" ? mock.states.filter((s) => !s.mods) : mock.states;
   const list = await invoke<(Omit<QuickSave, "src"> & { thumbnail?: string | null })[]>("list_states");
   return list.map(({ thumbnail, ...s }) => ({ ...s, src: thumbnail ? `${convertFileSrc(thumbnail)}?v=${s.saved}` : undefined }));
+}
+
+/** The quick saves that an update makes useless: [the DS games', Inazuma Eleven 3's]. "?lost=2" in the browser (screenshots). */
+export async function statesLostByUpdate(): Promise<[number, number]> {
+  if (!inTauri) return [Number(new URLSearchParams(location.search).get("lost")) || 0, 0];
+  return invoke<[number, number]>("states_lost_by_update");
 }
 
 /** Deletes a quick save for good (with its picture). */
@@ -470,15 +521,16 @@ export interface PastVersion { version: string; notes?: string | null; date?: st
 export interface Versions { current?: string | null; latest?: string | null; notes?: string | null; date?: string | null; history?: PastVersion[]; dev?: boolean }
 /** `managed`: installed by a game catalog (src-tauri/src/catalog.rs), which brings the updates: its
  *  name, or "" when it does not say it. `portable`: a portable copy (updates.rs, `portable`), which
- *  never updates itself nor asks GitHub. */
-export interface UpdateStatus { launcher: Versions; kit: Versions; error?: string | null; managed?: string | null; portable?: boolean }
+ *  never updates itself nor asks GitHub. `kit3ds`: Inazuma Eleven 3's kit, without `current` until
+ *  the player downloads it. */
+export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "kit3ds" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 /** The Inazuma Eleven 3 (3DS) kit (Rust `kit3ds_status`, updates.rs): installed, published as
  *  `game3ds-vX.Y.Z` for this system, and `offer`: missing and downloadable now. */
 export interface Kit3dsStatus { current?: string | null; latest?: string | null; offer: boolean; error?: string | null }
 
-// In the browser, "?update=1" shows updates, "?devkit=1" a development kit, "?managed=1" a copy
+// In the browser, "?update=1" shows updates ("?update=3ds": Inazuma Eleven 3's too), "?devkit=1" a development kit, "?managed=1" a copy
 // installed by a game catalog, "?portable=1" a portable copy (screenshots).
 const mockDevKit = typeof location !== "undefined" && new URLSearchParams(location.search).has("devkit");
 const mockManaged = typeof location !== "undefined" && new URLSearchParams(location.search).has("managed");
@@ -496,7 +548,8 @@ export async function updateStatus(opts?: { localOnly?: boolean }): Promise<Upda
     if (mockDevKit) return { launcher: { current: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
     return { launcher: { current: "0.1.0" }, kit: { current: "0.1.41" } };
   }
-  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) } };
+  if (mockUpdate) return { launcher: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) }, kit: { current: "0.1.41", latest: "0.1.42", notes: mockNotes, history: history(["0.1.42", "0.1.41", "0.1.40"]) },
+    ...(mockUpdate === "3ds" ? { kit3ds: { current: "0.1.0", latest: "0.1.1", notes: mockNotes, history: history(["0.1.1", "0.1.0"]) } } : {}) };
   if (mockManaged) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60" }, managed: "RecompLauncher" };
   if (mockPortable) return { launcher: { current: "0.1.31" }, kit: { current: "0.1.60", dev: mockDevKit }, portable: true };
   if (mockDevKit) return { launcher: { current: "0.1.0", latest: "0.1.0" }, kit: { current: "0.1.43", dev: true } };
@@ -534,10 +587,10 @@ export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
-  "video.fullscreen": "true", "video.layout": "hybrid", "video.swap_screens": "false", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
-  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.resolution_3d": "2", "video.filter": "nearest", "video.interpolate_3d": "false",
-  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off",
-  "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "90",
+  "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
+  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
+  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
+  "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
   // Accessibility, photo mode, speedrun timer, match statistics and difficulty (game_settings.rs).
@@ -569,7 +622,7 @@ export async function discordText(text: string, game?: string, buttons?: [string
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
 interface VersionInfo {
-  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean;
+  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean; built?: boolean;
   ready: boolean; current: boolean; icon: string | null;
   /** Older launchers' Rust sends neither (every version listed was supported). */
   languages?: string[]; supported?: boolean;
@@ -629,7 +682,7 @@ export async function loadGames(): Promise<Game[]> {
   knownGames = (await invoke<VersionInfo[]>("versions")).map((v) => ({
     id: v.code, nameKey: `games.${v.id}`, game: v.game, platform: v.platform ?? (v.game === "ie3" ? "3ds" : "nds"),
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
-    editor: v.editor ?? true, playable: v.playable ?? true,
+    editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
     ready: v.ready, current: v.current, icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true,
   }));

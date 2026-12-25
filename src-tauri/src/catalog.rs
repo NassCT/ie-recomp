@@ -101,7 +101,6 @@ pub const SETTINGS_KEYS: &[&str] = &[
     "video.widescreen",
     "video.second_window",
     "video.resolution_3d",
-    "video.filter",
     "video.fps_cap",
     "video.interpolate_3d",
     "video.smooth_textures",
@@ -118,7 +117,7 @@ fn split(id: &str) -> (&str, &str) {
 }
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
-    std::fs::write(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
+    crate::paths::write_whole(path, text).map_err(|e| format!("could not write {}: {e}", path.display()))
 }
 
 /// Before the game starts: the settings the catalog's file has go to the version's file
@@ -161,7 +160,7 @@ pub fn settings_from_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Res
     let mut text = before.clone();
     for id in SETTINGS_KEYS {
         let (section, key) = split(id);
-        if let Some(value) = now.get(*id).filter(|v| !(is_3ds && crate::game_settings::keeps_redrawn(&text, id, v))) {
+        if let Some(value) = now.get(*id) {
             if crate::game::ini_get(&text, section, key).as_deref() != Some(value.as_str()) {
                 text = crate::game::ini_set(&text, section, key, value);
             }
@@ -188,14 +187,14 @@ mod tests {
         // No catalog file yet: the game's file is not touched (nor made).
         assert!(!settings_to_game(&d, &game).unwrap());
         assert!(!game.exists());
-        std::fs::write(d.join(SETTINGS_FILE), "[video]\nwidescreen=16:10\nsecond_window=true\nfps_cap=30\nresolution_3d=99\n[audio]\nvolume=50\n").unwrap();
+        std::fs::write(d.join(SETTINGS_FILE), "[video]\nwidescreen=16:10\nfps_cap=30\nresolution_3d=99\n[audio]\nvolume=50\n").unwrap();
         std::fs::write(&game, "; mine\n[video]\nwidescreen = off\nresolution_3d = 3\nlayout = stacked\n").unwrap();
         assert!(settings_to_game(&d, &game).unwrap());
         let text = std::fs::read_to_string(&game).unwrap();
         let read = crate::game_settings::read_text(&text);
         assert_eq!(
-            (read["video.widescreen"].as_str(), read["video.second_window"].as_str(), read["video.fps_cap"].as_str(), read["video.resolution_3d"].as_str(), read["audio.volume"].as_str()),
-            ("16:10", "true", "30", "3", "50")
+            (read["video.widescreen"].as_str(), read["video.fps_cap"].as_str(), read["video.resolution_3d"].as_str(), read["audio.volume"].as_str()),
+            ("16:10", "30", "3", "50")
         );
         assert!(text.starts_with("; mine\n") && text.contains("layout = stacked"));
         // Nothing new: nothing written.
@@ -210,7 +209,6 @@ mod tests {
         }
         assert_eq!(crate::game::ini_get(&back, "video", "vsync").as_deref(), Some("off"));
         assert_eq!(crate::game::ini_get(&back, "video", "fps_cap").as_deref(), Some("30"));
-        assert_eq!(crate::game::ini_get(&back, "video", "second_window").as_deref(), Some("true"));
         assert_eq!(crate::game::ini_get(&back, "video", "resolution_3d").as_deref(), Some("3"));
         assert_eq!(crate::game::ini_get(&back, "game", "rewind_seconds").as_deref(), Some("30"));
         let _ = std::fs::remove_dir_all(&d);
@@ -245,7 +243,7 @@ mod tests {
         let back = std::fs::read_to_string(d.join(SETTINGS_FILE)).unwrap();
         assert_eq!(crate::game::ini_get(&back, "audio", "volume").as_deref(), Some("40"));
         assert_eq!(crate::game::ini_get(&back, "game", "rewind_seconds").as_deref(), Some("90"));
-        assert_eq!(crate::game::ini_get(&back, "video", "filter").as_deref(), Some("redrawn"), "a filter IE3 does not have");
+        assert_eq!(crate::game::ini_get(&back, "video", "filter").as_deref(), Some("redrawn"), "not a setting of the page: left alone");
         let _ = std::fs::remove_dir_all(&d);
     }
 

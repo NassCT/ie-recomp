@@ -40,6 +40,8 @@ pub struct StateFile {
     pub size: u64,
     /// The header is not the engine's: the game will say it is damaged.
     pub damaged: bool,
+    /// Made before the game was last built: the game refuses it (a state only loads in the build that made it).
+    pub outdated: bool,
     /// Its picture (`.state.png`), to show it.
     pub thumbnail: Option<String>,
     /// Where it was saved (`.state.txt`), if the game wrote it.
@@ -93,7 +95,7 @@ fn read_state(path: &Path, id: String, slot: u32, mods: Option<String>, mod_name
     };
     let png = side(".png");
     let place = std::fs::read(side(".txt")).ok().map(|b| String::from_utf8_lossy(&b[..b.len().min(256)]).trim().to_string()).filter(|s| !s.is_empty());
-    Some(StateFile { id, slot, mods, mod_names, saved, size: meta.len(), damaged, thumbnail: png.is_file().then(|| png.display().to_string()), place })
+    Some(StateFile { id, slot, mods, mod_names, saved, size: meta.len(), damaged, outdated: false, thumbnail: png.is_file().then(|| png.display().to_string()), place })
 }
 
 /// The quick saves of version `v` in `states` (`savestates/`): first those without mods, then
@@ -118,6 +120,41 @@ pub fn list(states: &Path, v: &Version) -> Vec<StateFile> {
             .collect();
         found.sort_by_key(|s| s.slot);
         out.extend(found);
+    }
+    out
+}
+
+/// `list`, with those the game no longer loads marked: made before `exe`, the game's executable, was last built.
+/// Not so for the 3DS engine, copied from its kit: its date says nothing of the build, and nothing is marked.
+pub fn list_marked(states: &Path, v: &Version, exe: &Path) -> Vec<StateFile> {
+    let mut out = list(states, v);
+    if let Some(built) = built_at(exe).filter(|_| !v.is_3ds()) {
+        for s in &mut out {
+            s.outdated = !s.damaged && s.saved / 1000 < built;
+        }
+    }
+    out
+}
+
+/// When an executable was written, in seconds since 1970.
+fn built_at(exe: &Path) -> Option<u64> {
+    let time = std::fs::metadata(exe).and_then(|m| m.modified()).ok()?;
+    time.duration_since(std::time::UNIX_EPOCH).ok().map(|t| t.as_secs())
+}
+
+/// How many quick saves an update of the games makes useless: (DS kit, 3DS kit). A state only loads in the build that
+/// made it: those from before the game was last built (`exe` gives its executable) are already lost, and not counted.
+/// Not so for the 3DS engine, copied from its kit: its date says nothing of the build, and all its states are counted.
+pub fn lost_by_update(states: &Path, all: &[Version], exe: impl Fn(&Version) -> PathBuf) -> (usize, usize) {
+    let mut out = (0, 0);
+    for v in all {
+        let Some(built) = built_at(&exe(v)) else { continue };
+        let n = list(states, v).iter().filter(|s| !s.damaged && s.slot > 0 && (v.is_3ds() || s.saved / 1000 >= built)).count();
+        if v.is_3ds() {
+            out.1 += n;
+        } else {
+            out.0 += n;
+        }
     }
     out
 }
@@ -195,6 +232,31 @@ mod tests {
         assert_eq!(code_of(&delete(&s, fire, "ie2blizzard-slot1.state").unwrap_err()).as_deref(), Some("states.notAState"));
         assert!(delete(&s, fire, "../x.state").is_err());
         assert_eq!(list(&s, fire).len(), 2);
+        std::fs::remove_dir_all(&s).unwrap();
+    }
+
+    #[test]
+    fn lost_by_an_update() {
+        let s = std::env::temp_dir().join(format!("ie2-lost-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&s);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        state(&s.join("ie2firestorm-slot1.state"), now + 60);
+        state(&s.join("ie2firestorm-slot2.state"), now - 86_400); // from the build before
+        state(&s.join("ie2firestorm-slot0.state"), now + 60); // the state of the background, not the player's
+        state(&s.join("mods-0123456789abcdef/ie2blizzard-slot3.state"), now + 60);
+        state(&s.join("ie3ogre-slot1.state"), now - 86_400);
+        std::fs::write(s.join("ie2firestorm-slot4.state"), b"short").unwrap();
+        std::fs::write(s.join("game"), b"exe").unwrap();
+        assert_eq!(lost_by_update(&s, versions(), |_| s.join("game")), (2, 1));
+        assert_eq!(lost_by_update(&s, versions(), |_| s.join("never-built")), (0, 0));
+
+        // The same ones, marked in the list; a damaged one is only damaged.
+        let marked = |code: &str, exe: &str| -> Vec<(u32, bool)> {
+            list_marked(&s, version_of(code).unwrap(), &s.join(exe)).iter().map(|x| (x.slot, x.outdated)).collect()
+        };
+        assert_eq!(marked(versions()[0].code, "game"), [(0, false), (1, false), (2, true), (4, false)]);
+        assert_eq!(marked(versions()[0].code, "never-built"), [(0, false), (1, false), (2, false), (4, false)]);
+        assert_eq!(marked("AXGP", "game"), [(1, false)], "Inazuma Eleven 3's date of build is unknown");
         std::fs::remove_dir_all(&s).unwrap();
     }
 

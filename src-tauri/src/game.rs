@@ -49,10 +49,10 @@ pub fn ini_get(text: &str, section: &str, key: &str) -> Option<String> {
     for line in text.lines() {
         let l = line.trim();
         if l.starts_with('[') {
-            inside = l.trim_matches(|c| c == '[' || c == ']').trim() == section;
+            inside = l.trim_matches(|c| c == '[' || c == ']').trim().eq_ignore_ascii_case(section);
         } else if inside && !l.starts_with(';') {
             if let Some((k, v)) = l.split_once('=') {
-                if k.trim() == key {
+                if k.trim().eq_ignore_ascii_case(key) {
                     return Some(v.trim().to_string());
                 }
             }
@@ -67,13 +67,13 @@ pub fn ini_set(text: &str, section: &str, key: &str, value: &str) -> String {
     let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut lines: Vec<String> = text.lines().map(String::from).collect();
     let entry = format!("{key} = {value}");
-    let start = lines.iter().position(|l| l.trim().trim_matches(|c| c == '[' || c == ']').trim() == section && l.trim().starts_with('['));
+    let start = lines.iter().position(|l| l.trim().trim_matches(|c| c == '[' || c == ']').trim().eq_ignore_ascii_case(section) && l.trim().starts_with('['));
     match start {
         Some(s) => {
             let end = lines[s + 1..].iter().position(|l| l.trim().starts_with('[')).map_or(lines.len(), |i| s + 1 + i);
             let found = (s + 1..end).find(|&i| {
                 let l = lines[i].trim();
-                !l.starts_with(';') && l.split_once('=').is_some_and(|(k, _)| k.trim() == key)
+                !l.starts_with(';') && l.split_once('=').is_some_and(|(k, _)| k.trim().eq_ignore_ascii_case(key))
             });
             match found {
                 Some(i) => lines[i] = entry,
@@ -127,7 +127,7 @@ pub fn choose_save_of(root: &Path, save: &str, v: &Version) -> Result<(), String
     }
     let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
+    crate::paths::write_whole(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
 /// A new game: a free file in `saves/` (`ie2firestorm.sav`, otherwise `ie2firestorm-1.sav`…; `ie2blizzard.sav` for
@@ -176,7 +176,7 @@ pub fn new_save_of(root: &Path, v: &Version) -> Result<String, String> {
     let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     std::fs::create_dir_all(root).map_err(|e| fail("fs.createFailed").with("path", root.display()).detail(e))?;
-    std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
+    crate::paths::write_whole(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
     Ok(name)
 }
 

@@ -238,6 +238,7 @@ const t = (key, params) => lookupEn(key, params);
 
 // Import real TypeScript modules under test!
 const format = await import("../src/lib/format.ts");
+const firstLanguage = await import("../src/lib/firstLanguage.ts");
 const errors = await import("../src/lib/errors.ts");
 const scale = await import("../src/lib/scale.ts");
 const pad = await import("../src/lib/pad.ts");
@@ -262,9 +263,10 @@ const notesCheck = await import("./check-version-notes.mjs");
 // ---------- 1. src/lib/format.ts ----------
 
 describe("src/lib/format.ts", () => {
-  test("ago formats just now, hours, yesterday, and older dates", () => {
+  test("ago formats just now, minutes, hours, yesterday, and older dates", () => {
     const agoIso = (hours) => new Date(Date.now() - hours * 3600_000).toISOString();
-    assert.equal(format.ago(t, agoIso(0.2), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.01), "en"), lookupEn("time.now"));
+    assert.equal(format.ago(t, agoIso(0.21), "en"), lookupEn("time.minutes", { count: 12 }));
     assert.equal(format.ago(t, agoIso(5.4), "en"), lookupEn("time.hours", { count: 5 }));
     assert.equal(format.ago(t, agoIso(30), "en"), lookupEn("time.yesterday"));
     const old = format.ago(t, "2026-03-05T12:00:00Z", "en-GB");
@@ -382,7 +384,6 @@ describe("src/lib/scale.ts", () => {
         [4, "1024 × 768"],
         [6, "1536 × 1152"],
         [8, "2048 × 1536"],
-        [10, "2560 × 1920"],
       ],
     );
   });
@@ -397,8 +398,41 @@ describe("src/lib/scale.ts", () => {
         [2, "800 × 480"],
         [3, "1200 × 720"],
         [4, "1600 × 960"],
+        [6, "2400 × 1440"],
+        [8, "3200 × 1920"],
       ],
     );
+  });
+
+  test("the 3D resolution stops at ×8 in the three games: an older higher value shows as ×8", () => {
+    for (const ctr of [false, true]) {
+      for (const saved of ["8", "10", "16"]) {
+        const { list, value } = scale.resolutionChoices(ctr, saved);
+        assert.equal(value, "8", `${saved} ctr=${ctr}`);
+        assert.deepEqual(list.map((s) => s.value), ["auto", "1", "2", "3", "4", "6", "8"]);
+      }
+      // ×5 and ×7 only come from the file: listed while in use.
+      assert.deepEqual(scale.resolutionChoices(ctr, "5").list.map((s) => s.value), ["auto", "1", "2", "3", "4", "5", "6", "8"]);
+      assert.equal(scale.resolutionChoices(ctr, "auto").value, "auto");
+    }
+  });
+
+  test("Pictures per second is one choice over interpolate_3d and fps_cap", () => {
+    const g = (interpolate, cap, res = "2") => ({ "video.interpolate_3d": interpolate, "video.fps_cap": cap, "video.resolution_3d": res });
+    assert.equal(scale.frameRate(g("false", "60")), "original");
+    assert.equal(scale.frameRate(g("true", "60")), "smooth");
+    assert.equal(scale.frameRate(g("true", "30")), "cap30");
+    assert.equal(scale.frameRate(g("true", "60", "1")), "original", "a DS game draws none between at its own size");
+    assert.equal(scale.frameRate(g("true", "60", "1"), true), "smooth");
+    assert.equal(scale.frameRate(g("true", "unlimited")), "unlimited");
+    assert.equal(scale.frameRate(g("false", "unlimited")), "original");
+    assert.equal(scale.frameRate(g("true", "unlimited", "1"), true), "unlimited");
+    assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "auto" });
+    assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
+    assert.deepEqual(scale.frameRateChanges("smooth", g("false", "30")), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
+    assert.deepEqual(scale.frameRateChanges("cap30", g("true", "60")), { "video.interpolate_3d": "false", "video.fps_cap": "30" });
+    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"))["video.resolution_3d"], "auto");
+    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"), true)["video.resolution_3d"], undefined);
   });
 });
 
@@ -652,8 +686,8 @@ describe("src/lib/updates.ts", () => {
   });
 
   test("the save import dialog offers .dsv emulator saves for DS cartridges (owner's IE1 .dsv, 1.7.c)", () => {
-    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv"]);
-    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv"]);
+    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv", "duc"]);
+    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv", "duc"]);
     assert.deepEqual(source.saveImportExtensions("3ds"), ["dat", "sav"]);
   });
 
@@ -688,6 +722,21 @@ describe("src/lib/updates.ts", () => {
     assert.equal(updates.availableUpdate({ ...withUpdates, portable: true }), null);
     assert.equal(updates.canSelfUpdate(null), false);
     assert.equal(updates.availableUpdate(null), null);
+  });
+
+  test("an installed Inazuma Eleven 3 kit is updated, a missing one only makes the game available", () => {
+    const base = { launcher: { current: "0.1.34", latest: "0.1.34" }, kit: { current: "0.1.64", latest: "0.1.64" } };
+    const old = { ...base, kit3ds: { current: "0.1.0", latest: "0.1.1" } };
+    assert.equal(updates.kit3dsUpdate(old), true);
+    assert.equal(updates.availableUpdate(old), "0.1.1");
+    assert.equal(updates.availableUpdate({ ...old, portable: true }), null);
+    assert.equal(updates.kit3dsPublished(old), false);
+    // Not installed: never an update, the game's page offers the download.
+    const missing = { ...base, kit3ds: { current: null, latest: "0.1.0" } };
+    assert.equal(updates.availableUpdate(missing), null);
+    assert.equal(updates.kit3dsPublished(missing), true);
+    assert.equal(updates.kit3dsPublished(base), false);
+    assert.equal(updates.availableUpdate(base), null);
   });
 
   test("getUpdateStatus caches online status, deduplicates inflight calls, and respects checkUpdates=false", async () => {
@@ -1041,17 +1090,17 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     }
   });
 
-  test("searchableSettings indexes widescreen, vsync, fpsCap, and secondWindow across all 6 locales (I18N-25)", () => {
+  test("searchableSettings indexes widescreen, vsync, frameRate, and buttonPlay across all 6 locales (I18N-25)", () => {
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     const blockMatch = settingsSrc.match(/export const searchableSettings[\s\S]*?\];/);
     assert.ok(blockMatch, "searchableSettings declaration must exist in Settings.tsx");
     const block = blockMatch[0];
-    for (const key of ["widescreen", "vsync", "fpsCap", "secondWindow"]) {
+    for (const key of ["widescreen", "vsync", "frameRate", "buttonPlay"]) {
       assert.ok(block.includes(`"${key}"`), `searchableSettings must index ${key}`);
     }
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
-      for (const key of ["widescreen", "vsync", "fpsCap", "secondWindow"]) {
+      for (const key of ["widescreen", "vsync", "frameRate", "buttonPlay"]) {
         assert.equal(typeof cat.settings?.[key]?.name, "string", `${loc}.json missing settings.${key}.name`);
       }
     }
@@ -1078,9 +1127,8 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(!settingsSrc.includes('rawPicked === "16:10"'), "Settings.tsx must not remap 3DS auto 16:10 to 16:9");
     assert.ok(!settingsSrc.includes('widescreen === "16:10"'), "Settings.tsx must not remap 3DS 16:10 to 16:9");
-    assert.ok(settingsSrc.includes('<Opt k="fpsCap">'), "Settings.tsx must render fpsCap");
-    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="fpsCap">'), "Settings.tsx must expose fpsCap for 3DS");
-    assert.ok(settingsSrc.includes('const cap30 = g["video.fps_cap"] === "30";'), "30 fps cap must also dim 3D interpolation on 3DS");
+    assert.ok(settingsSrc.includes('<Opt k="frameRate"'), "Settings.tsx must render Pictures per second");
+    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="frameRate"'), "Settings.tsx must expose Pictures per second for 3DS");
   });
 
   test("Esc and Ctrl K shortcuts are localized in all 6 locales with no hardcoded keycaps (I18N-18)", () => {
@@ -1304,12 +1352,18 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(harness.setItemCalls.length, 2);
   });
 
-  test("launcher defaults strictly to English, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
-    // Default launcher language is strictly "en" without system-language sniffing.
+  test("launcher takes the PC's language at the very first start only, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
+    const full = ["en", "fr", "it", "ja", "es", "de"], known = (c) => [...full, "pl", "pt-BR"].includes(c);
+    const at = (saved, first, pc) => firstLanguage.startLanguage(saved, known, first, pc, full);
+    assert.equal(at(null, true, "fr-CA"), "fr");
+    assert.equal(at(null, true, "ja"), "ja");
+    assert.equal(at(null, true, "pl-PL"), "en");
+    assert.equal(at(null, true, undefined), "en");
+    assert.equal(at(null, false, "fr-FR"), "en", "an installation from before keeps English");
+    assert.equal(at("de", true, "fr-FR"), "de");
+    assert.equal(at("pl", false, "fr-FR"), "pl");
     const i18nSrc = readFileSync(join(srcDir, "i18n", "index.ts"), "utf8");
     assert.ok(!i18nSrc.includes("systemLanguage"), "src/i18n/index.ts must not use systemLanguage");
-    assert.ok(!i18nSrc.includes("navigator.language"), "src/i18n/index.ts must not sniff navigator.language(s)");
-    assert.match(i18nSrc, /const\s+start\s*=\s*saved\s*&&\s*resources\[saved\]\s*\?\s*saved\s*:\s*"en"/);
 
     // No bundled fire.webp / ice.webp official backgrounds remain.
     assert.equal(existsSync(join(srcDir, "assets", "backgrounds", "fire.webp")), false);
@@ -1570,7 +1624,7 @@ describe("all 19 retail cartridges & region grouping", () => {
 // ---------- 12. Spanish (es) & German (de) first-class language parity ----------
 
 describe("Spanish (es) and German (de) full language parity", () => {
-  test("src/i18n/index.ts registers es and de in fullLanguages while keeping first-launch default strictly en", () => {
+  test("src/i18n/index.ts registers es and de in fullLanguages and keeps the PC's language to the first start", () => {
     const i18nSrc = readFileSync(join(srcDir, "i18n", "index.ts"), "utf8");
     const parseArray = (name) =>
       (i18nSrc.match(new RegExp(`export\\s+const\\s+${name}\\s*=\\s*\\[([^\\]]*)\\]`))?.[1] ?? "")
@@ -1578,7 +1632,7 @@ describe("Spanish (es) and German (de) full language parity", () => {
     assert.deepEqual(parseArray("fullLanguages"), ["en", "fr", "it", "ja", "es", "de"]);
     // The pause menu gets the launcher's language as it is; the game has English for the others.
     assert.match(i18nSrc, /gameLanguageOf = \(code: string\) => code\.toLowerCase\(\)/);
-    assert.match(i18nSrc, /const\s+start\s*=\s*saved\s*&&\s*resources\[saved\]\s*\?\s*saved\s*:\s*"en"/);
+    assert.match(i18nSrc, /startLanguage\(saved, [^;]*firstStart/);
 
     // DisplayNames for es and de capitalize cleanly to Español and Deutsch.
     const display = (code) => {
@@ -1982,7 +2036,7 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
   });
 
   test("displayScreenControls and Settings.tsx follow the pause menus: second window and widescreen override the layout", () => {
-    // DS: layout shown only when widescreen is off AND second window is off; PiP never shown.
+    // DS: layout shown only when widescreen and the second window are off; PiP never shown.
     const dsPlain = scale.displayScreenControls(false, false, false);
     assert.equal(dsPlain.showLayout, true);
     assert.equal(dsPlain.showPip("single"), false);
@@ -1993,29 +2047,31 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     assert.equal(dsWide.showPip("single"), false);
     assert.equal(dsWide.effectiveLayout("stacked"), "");
 
-    const dsSecond = scale.displayScreenControls(false, false, true);
-    assert.equal(dsSecond.showLayout, false);
-    assert.equal(dsSecond.showPip("single"), false);
-    assert.equal(dsSecond.effectiveLayout("hybrid"), "");
-
     // 3DS: the same, and the small screen's switch in the Single screen layout only (its pause menu).
-    for (const [wide, second] of [[true, false], [true, true], [false, true]]) {
-      const c = scale.displayScreenControls(true, wide, second);
-      assert.equal(c.showLayout, false);
-      assert.equal(c.showPip("single"), false);
-      assert.equal(c.effectiveLayout("side-by-side"), "");
-    }
+    const ctrWide = scale.displayScreenControls(true, true, false);
+    assert.equal(ctrWide.showLayout, false);
+    assert.equal(ctrWide.showPip("single"), false);
+    assert.equal(ctrWide.effectiveLayout("side-by-side"), "");
     const ctrPlain = scale.displayScreenControls(true, false, false);
     assert.equal(ctrPlain.showLayout, true);
     assert.equal(ctrPlain.showPip("single"), true);
     assert.equal(ctrPlain.showPip("hybrid"), false);
     assert.equal(ctrPlain.effectiveLayout("side-by-side"), "side-by-side");
 
+    for (const ctr of [false, true]) {
+      const second = scale.displayScreenControls(ctr, false, true);
+      assert.equal(second.showLayout, false);
+      assert.equal(second.showPip("single"), false);
+      assert.equal(second.effectiveLayout("hybrid"), "");
+    }
+
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
-    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "secondWindow must be rendered for both DS and 3DS");
-    assert.ok(!settingsSrc.includes('{!ctr && <Opt k="secondWindow">'), "secondWindow must not be hidden on 3DS");
-    assert.ok(settingsSrc.includes('const secondWin = on("video.second_window");'), "secondWin must apply to 3DS too");
-    assert.ok(settingsSrc.includes("displayScreenControls(ctr, wide, secondWin)"), "Settings.tsx must apply shared DS/3DS visibility rules");
+    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
+    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
+      assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
+    }
+    assert.ok(settingsSrc.includes('{!ctr && <Opt k="textures"'), "IE3 has no texture smoothing choice");
+    assert.ok(settingsSrc.includes('displayScreenControls(ctr, wide, on("video.second_window"))'), "Settings.tsx must apply shared DS/3DS visibility rules");
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
     assert.ok(settingsSrc.includes('t("settings.renderer.desc3ds")'), "Settings.tsx must show the 3DS renderer hint without Direct3D 12");
@@ -2517,7 +2573,19 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     "chapter_08",
     "chapter_09",
     "chapter_10",
+    "win_australia",
+    "asia_champions",
+    "win_england",
+    "win_usa",
+    "win_italy",
+    "win_brazil",
     "story_finished",
+    "level_25",
+    "level_50",
+    "level_99",
+    "members_30",
+    "members_50",
+    "members_100",
     "widescreen_match",
     "second_window_pro",
     "speed_runner",
@@ -2525,14 +2593,14 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     "benchmarker",
   ];
 
-  test("rulesFor and achievementsFor handle IE3 3DS 20-achievement catalog alongside IE1 and IE2", () => {
+  test("rulesFor and achievementsFor handle IE3 3DS 32-achievement catalog alongside IE1 and IE2", () => {
     assert.equal(achievements.rulesFor("ie2").length, 23);
     assert.equal(achievements.rulesFor("ie1").length, 22);
     assert.deepEqual(achievements.rulesFor("ie3").map((r) => r.id), ie3Ids);
 
-    // Before first launch (no save entry yet): all 20 IE3 achievements exist and are locked (0).
+    // Before first launch (no save entry yet): all 32 IE3 achievements exist and are locked (0).
     const beforeLaunch = achievements.achievementsFor(undefined, "ie3");
-    assert.equal(beforeLaunch.length, 20);
+    assert.equal(beforeLaunch.length, 32);
     assert.equal(achievements.unlockedCount(undefined, "ie3"), 0);
     assert.ok(beforeLaunch.every((a) => a.progress === 0));
 
@@ -2578,9 +2646,11 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     assert.equal(active.location, "Mark’s Street");
     assert.equal(active.playMinutes, 745);
     const activeAch = achievements.achievementsFor(active, "ie3");
-    assert.equal(achievements.unlockedCount(active, "ie3"), 8); // 5 unlocked + chapters 2..4
+    assert.equal(achievements.unlockedCount(active, "ie3"), 10); // 5 unlocked + chapters 2..4 + Australia + level 25
     assert.equal(activeAch.find((a) => a.id === "chapter_04")?.progress, 1);
     assert.equal(activeAch.find((a) => a.id === "chapter_05")?.progress, 0);
+    assert.equal(activeAch.find((a) => a.id === "asia_champions")?.progress, 0);
+    assert.equal(activeAch.find((a) => a.id === "level_50")?.progress, 28 / 50);
     assert.equal(activeAch.find((a) => a.id === "story_finished")?.progress, 0);
 
     // Finished story unlocks chapters 2..10 and story_finished even without unlockedAchievements listing them.
@@ -2597,17 +2667,17 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
       code: "AXGP",
       unlockedAchievements: ["first_save"],
     });
-    assert.equal(achievements.unlockedCount(finished, "ie3"), 11); // first_save + ch 2..10 + story_finished
+    assert.equal(achievements.unlockedCount(finished, "ie3"), 20); // first_save + ch 2..10 + 6 story matches + story_finished + levels 25, 50 + 30 players
     assert.equal(achievements.achievementsFor(finished, "ie3").find((a) => a.id === "story_finished")?.progress, 1);
   });
 
-  test("all 20 IE3 3DS achievements have localized name and desc in all 6 full locales", () => {
-    for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
+  test("all 32 IE3 3DS achievements have localized name and desc in all 8 locales", () => {
+    for (const loc of ["en", "fr", "it", "ja", "es", "de", "pl", "pt-BR"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       assert.equal(cat.achievements?.ie3Note, undefined, `${loc}.json should remove obsolete achievements.ie3Note`);
       assert.ok(cat.achievements?.list?.chapter?.name && cat.achievements?.list?.chapter?.desc, `${loc}.json missing shared chapter template`);
       for (const id of ie3Ids) {
-        if (/^chapter_\d+$/.test(id)) continue; // resolved via achievements.list.chapter.{name,desc}
+        if (/^(chapter|level|members)_\d+$/.test(id)) continue; // resolved via achievements.list.*.{name,desc}
         const entry = cat.achievements?.ie3?.[id];
         assert.ok(entry && typeof entry.name === "string" && entry.name.trim().length > 0, `${loc}.json missing achievements.ie3.${id}.name`);
         assert.ok(entry && typeof entry.desc === "string" && entry.desc.trim().length > 0, `${loc}.json missing achievements.ie3.${id}.desc`);
@@ -2824,6 +2894,9 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     const uiSrc = readFileSync(join(srcDir, "components", "ui.tsx"), "utf8");
     assert.ok(prepSrc.includes("isComingSoon(game)") && prepSrc.includes("prep.comingSoonText") && /<Act [^>]*disabled/.test(prepSrc),
       "Preparation must show the Coming soon screen with a disabled (not hidden) Play button");
+    // The kit is published: no more "Coming soon", the page offers its download.
+    assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false }), true);
+    assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false, kitPublished: true }), false);
     assert.ok(menusSrc.includes("games.comingSoonReady") && menusSrc.includes('<Tag tone="soon"'), "GameMenu must tag IE3 Coming soon");
     assert.ok(uiSrc.includes("disabled={busy || disabled}"), "Act must accept disabled");
 
@@ -3213,12 +3286,13 @@ describe("Settings: the game's accessibility, In game page and new shortcuts (ro
   test("press instead of hold and the In game page stay off the Multiplayer side; IE3 follows has.*", () => {
     assert.match(settings, /!multi && <Opt k="gameA11y\.holdToggles">/);
     assert.match(settings, /g\["has\.accessibility"\] !== "true"\) return null/);
-    assert.match(settings, /id !== "play" \|\| hasPlayFeatures\(g\)/);
+    assert.match(settings, /id !== "play" \|\| \(!!game && hasPlayFeatures\(g\)\)/);
     assert.match(settings, /has\("match_difficulty"\) && game\?\.id !== "YEEJ"/, "IE1 has the match difficulty too");
     const binder = readFileSync(join(srcDir, "components", "Binder.tsx"), "utf8");
     assert.match(binder, /offlineShortcuts[^\n]*"photo_mode", "goal_replay"/);
     const keys = readFileSync(join(srcDir, "lib", "keys.ts"), "utf8");
     assert.match(keys, /photo_mode: "F10", goal_replay: "G"/);
+    assert.match(binder, /shownAction\(a\) && \(!online/, "the shortcuts listed are the shown ones");
   });
   test("the 6 catalogs have the new names and help texts", () => {
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {

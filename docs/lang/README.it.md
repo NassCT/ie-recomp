@@ -56,7 +56,7 @@
 
 **Gratis, senza account, nessun file del gioco da scaricare.** Dai al launcher la tua cartuccia e costruisce il gioco per il tuo PC, in pochi minuti. Poi è la tua base per il gioco: salvataggi, mod, editor, obiettivi, screenshot, comandi e musica, in italiano, inglese, francese, giapponese, spagnolo o tedesco.
 
-- **Un’immagine più nitida**: 3D fino a ×10 la risoluzione del DS, texture morbide, bordi levigati (SMAA) e testo HD.
+- **Un’immagine più nitida**: 3D fino a ×8 la risoluzione del DS, texture morbide, bordi levigati (SMAA) e testo HD.
 - **Il tuo schermo, la tua disposizione**: larga 16:9, 16:10 (prossima versione) o ultralarga 21:9 con l’altro schermo in un angolo, seconda finestra (prossima versione), ibrida, sovrapposti, affiancati o uno schermo solo; 3D panoramico (sperimentale).
 - **Gioca come vuoi**: tastiera, mouse sul touch screen o solo il controller; avanzamento rapido, riavvolgimento e salvataggi rapidi.
 - **Un launcher fatto per il gioco**: salvataggi con copie di sicurezza, editor dei salvataggi, mod, editor del gioco, obiettivi, galleria, la musica del gioco e Discord.
@@ -82,7 +82,7 @@
 
 ### Da vicino
 
-<p align="center"><sub>Ogni quadrato colorato ingrandito senza smussatura: il DS (×1) a sinistra, IE Recomp (3D ×4, SMAA, filtro nitido) a destra.</sub></p>
+<p align="center"><sub>Ogni quadrato colorato ingrandito senza smussatura: il DS (×1) a sinistra, IE Recomp (3D ×4, SMAA) a destra.</sub></p>
 
 <p align="center">
   <img src="../media/zoom-match.webp" width="740" alt="Una partita contro Epsilon, tre punti ingranditi: DS contro IE Recomp">
@@ -161,7 +161,7 @@ Le cartucce francese, europea inglese e italiana di *Inazuma Eleven* e quelle fr
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Il lettore musicale: tema principale, sigla iniziale e titoli di coda di ogni gioco">
-  <img src="../media/launcher-settings.webp" width="400" alt="Impostazioni, Schermo: disposizione degli schermi, risoluzione 3D da DS originale a quasi 4K, filtro dello schermo">
+  <img src="../media/launcher-settings.webp" width="400" alt="Impostazioni, Schermo: schermo intero, widescreen, risoluzione 3D da DS originale a ×8">
   <br><sub>La musica del gioco, letta dalla tua cartuccia, e le impostazioni dello schermo, anche nel menu pausa del gioco. (Salvataggi di esempio del launcher, interfaccia in inglese.)</sub>
 </p>
 
@@ -178,12 +178,12 @@ Le cartucce francese, europea inglese e italiana di *Inazuma Eleven* e quelle fr
 | 🧩 **Mod** | Installa da una cartella o da un `.zip`, attiva e disattiva, scegli l’ordine di caricamento (i conflitti sono indicati); le opzioni di una mod sono nel menu pausa del gioco. Il testo HD è incluso con *Inazuma Eleven 2* (senza effetto finché non scegli un carattere); anche i pacchetti di texture HD e le traduzioni del testo del gioco sono mod. [La tua prima mod in 5 minuti](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes) (in inglese). |
 | 🛠️ **Editor** | Giocatori, tecniche speciali, squadre, divise, partite della storia, oggetti e negozi, letti dalla tua cartuccia e salvati come una mod da condividere (IE2 francese già ora; tutte e 8 le cartucce europee di IE2 e tutte e 4 di IE1 nella prossima versione; `YEEJ` resta in sola lettura). |
 | ⚙️ **Impostazioni** | Icone dei pulsanti (Auto, Xbox, PlayStation, Nintendo, tastiera), copie di backup, lingua del launcher e del testo del gioco, cosa fa il launcher mentre giochi, aggiornamenti, cartelle, riconoscimenti. |
-| 🎮 **Comandi** | Impostazioni › Comandi disegna un DS o 3DS aperto con accanto a ogni pulsante il suo tasto o pulsante del controller: fai clic su uno e premi il nuovo tasto. Anche le scorciatoie (avanzamento rapido, riavvolgimento, salvataggio e caricamento rapidi, screenshot, schermo intero…), per tastiera e controller. Il menu pausa del gioco legge le stesse impostazioni e (nella prossima versione) mostra lo stesso schema interattivo DS / 3DS direttamente in gioco. |
+| 🎮 **Comandi** | Impostazioni › Comandi disegna un DS o 3DS aperto con accanto a ogni pulsante il suo tasto o pulsante del controller: fai clic su uno e premi il nuovo tasto. Anche le scorciatoie (avanzamento rapido, riavvolgimento, salvataggio e caricamento rapidi, screenshot, schermo intero…), per tastiera e controller. Il menu pausa del gioco legge le stesse impostazioni e (nella prossima versione) mostra lo stesso schema interattivo DS / 3DS direttamente in gioco. **Giocare con i pulsanti** (attivo di base): i pulsanti fanno ciò che fa lo stilo, partite comprese. |
 | 🎵 **Musica** | Il tema principale, la sigla iniziale e i titoli di coda di ogni gioco di cui hai dato la cartuccia, decodificati dalla tua cartuccia: coda, casuale, ripetizione e volume. Silenzioso mentre il gioco è in esecuzione. |
 | 💬 **Discord** | Il tuo profilo mostra che stai giocando, poi il capitolo, il luogo e il punteggio della partita. |
 | ⌨️ **Tastiera e controller** | Tutto il launcher funziona con le frecce o la croce direzionale, Invio (A), Esc (B) e Q / E (LB / RB). |
 
-Nel gioco, il menu pausa (Esc) imposta l’immagine (inclusi schermo panoramico 16:10, limite 30 / 60 fps, modalità Seconda finestra e Metal su macOS nella prossima versione), la disposizione degli schermi, l’audio, i comandi, l’avanzamento rapido, il riavvolgimento e i salvataggi rapidi.
+Nel gioco, il menu pausa (Esc) imposta l’immagine (inclusi schermo panoramico 16:10, Immagini al secondo, modalità Seconda finestra e Metal su macOS nella prossima versione), la disposizione degli schermi, l’audio, i comandi, l’avanzamento rapido, il riavvolgimento e i salvataggi rapidi.
 
 </details>
 
@@ -268,7 +268,7 @@ Il gioco DS (e, nella prossima versione, *Inazuma Eleven 3* europeo per 3DS) è 
 | | Nintendo DS | Emulatore | **IE Recomp** |
 | --- | --- | --- | --- |
 | Come funziona | La console | Un programma imita tutto il DS, processore compreso | **Il codice del gioco stesso, tradotto per il tuo PC** |
-| Immagine | 256 × 192 per schermo | Dipende dall’emulatore | **3D fino a ×10, texture morbide, testo HD, SMAA** |
+| Immagine | 256 × 192 per schermo | Dipende dall’emulatore | **3D fino a ×8, texture morbide, testo HD, SMAA** |
 | Schermi | Due, uno sopra l’altro | Di solito affiancati o sovrapposti | **Larga 16:9, 16:10 o 21:9, seconda finestra (prossima versione), ibrida, sovrapposti, affiancati; 3D panoramico (sperimentale)** |
 | Salvataggi | Nel gioco | Nel gioco, salvataggi rapidi | **Nel gioco, salvataggi rapidi, riavvolgimento, una copia di backup prima di ogni partita, un editor dei salvataggi** |
 | Mod e traduzioni | — | File da modificare a mano | **Una scheda Mod, testo HD, texture HD, traduzioni del testo del gioco** |
@@ -281,7 +281,7 @@ Il gioco DS (e, nella prossima versione, *Inazuma Eleven 3* europeo per 3DS) è 
 
 ## Lingue
 
-Il launcher, il menu pausa del gioco, la documentazione e il sito web sono disponibili in **6 lingue complete**: **inglese**, **francese**, **italiano**, **giapponese**, **spagnolo** e **tedesco**. Il launcher si avvia in inglese per impostazione predefinita, e Impostazioni › Lingua la cambia (anche nel menu pausa del gioco). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le correzioni di chi parla queste lingue sono benvenute, e chiunque può [aggiungere una lingua](../adding-a-language.md) (in inglese) senza programmare.
+Il launcher, il menu pausa del gioco, la documentazione e il sito web sono disponibili in **6 lingue complete**: **inglese**, **francese**, **italiano**, **giapponese**, **spagnolo** e **tedesco**. La prima volta, il launcher si apre nella lingua del tuo PC se è in questo elenco, altrimenti in inglese; Impostazioni › Lingua la cambia (anche nel menu pausa del gioco). Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione lo cambiano. Le correzioni di chi parla queste lingue sono benvenute, e chiunque può [aggiungere una lingua](../adding-a-language.md) (in inglese) senza programmare.
 
 **Lingue della comunità** (solo il launcher; un testo non ancora tradotto appare in inglese): **polacco** di [KeRio435](https://github.com/KeRio435) e **portoghese brasiliano** di [Alonsojrr14](https://github.com/Alonsojrr14).
 

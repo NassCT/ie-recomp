@@ -30,6 +30,9 @@ pub(crate) struct PastVersion {
 pub(crate) struct UpdateStatus {
     pub(crate) launcher: Versions,
     pub(crate) kit: Versions,
+    /// Inazuma Eleven 3's kit (updates.rs, `game3ds-vX.Y.Z`): `current` is empty until the player
+    /// downloads it from the game's page.
+    pub(crate) kit3ds: Versions,
     pub(crate) error: Option<String>,
     /// Installed by a game catalog (catalog.rs): its name, or "" when it does not say it.
     pub(crate) managed: Option<String>,
@@ -44,15 +47,22 @@ pub(crate) struct UpdateStatus {
 pub(crate) async fn update_status(local_only: Option<bool>) -> UpdateStatus {
     let local = local_only.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
-        let kit = prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version);
+        let kits = Kits { ds: prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version), n3ds: updates::installed_kit3ds(&dirs()) };
         let dev_error = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone());
-        status_of_mode(kit, catalog::managed_by(), updates::portable(), updates::dev_kit_source().is_some(), dev_error, local, updates::releases)
+        status_of_mode(kits, catalog::managed_by(), updates::portable(), updates::dev_kit_source().is_some(), dev_error, local, updates::releases)
     })
     .await
     .unwrap_or_default()
 }
 
-/// `update_status` without the system: the installed kit, who installed the launcher, a portable
+/// The kits installed: the DS games', and Inazuma Eleven 3's.
+#[derive(Default)]
+pub(crate) struct Kits {
+    pub(crate) ds: Option<String>,
+    pub(crate) n3ds: updates::InstalledKit3ds,
+}
+
+/// `update_status` without the system: the installed DS kit, who installed the launcher, a portable
 /// copy, a development kit (`IE_RECOMP_DEV_KIT`) and why it failed, and the published versions.
 #[cfg(test)]
 pub(crate) fn status_of(
@@ -63,11 +73,11 @@ pub(crate) fn status_of(
     dev_error: Option<String>,
     releases: impl FnOnce() -> Result<Vec<updates::Release>, String>,
 ) -> UpdateStatus {
-    status_of_mode(kit, managed, portable, dev, dev_error, false, releases)
+    status_of_mode(Kits { ds: kit, ..Kits::default() }, managed, portable, dev, dev_error, false, releases)
 }
 
 pub(crate) fn status_of_mode(
-    kit: Option<String>,
+    kits: Kits,
     managed: Option<&str>,
     portable: bool,
     dev: bool,
@@ -77,7 +87,9 @@ pub(crate) fn status_of_mode(
 ) -> UpdateStatus {
     let mut st = UpdateStatus::default();
     st.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
-    st.kit.current = kit;
+    st.kit.current = kits.ds;
+    st.kit3ds.current = kits.n3ds.version;
+    st.kit3ds.dev = kits.n3ds.dev;
     // A development kit is shown as such in every case, the portable copies and the catalogs'
     // included (the AppImage is a portable copy: 0.1.31's badge never showed there).
     st.kit.dev = dev;
@@ -104,11 +116,17 @@ pub(crate) fn status_of_mode(
                     v.notes = r.body.clone();
                     v.date = r.published_at.clone();
                 }
-                v.history = updates::history_of(&list, kind)
-                    .into_iter()
-                    .map(|r| PastVersion { version: r.version().map(|x| x.to_string()).unwrap_or_default(), notes: r.body.clone(), date: r.published_at.clone() })
-                    .collect();
+                v.history = past(&list, kind);
             }
+            // The 3DS kit: only a version published for this computer, and never over a kit used
+            // as it is (IE_3DS_KIT_DIR, bundled beside the launcher).
+            let v = &mut st.kit3ds;
+            if let Some(r) = updates::latest_of(&list, updates::Kind::Kit3ds).filter(|r| !kits.n3ds.fixed && r.kit3ds_asset().is_some()) {
+                v.latest = r.version().map(|x| x.to_string());
+                v.notes = r.body.clone();
+                v.date = r.published_at.clone();
+            }
+            v.history = past(&list, updates::Kind::Kit3ds);
         }
         Err(e) => st.error = Some(e),
     }
@@ -122,6 +140,14 @@ pub(crate) fn status_of_mode(
         }
     }
     st
+}
+
+/// Every published version of a series, most recent first, with its notes.
+fn past(list: &[updates::Release], kind: updates::Kind) -> Vec<PastVersion> {
+    updates::history_of(list, kind)
+        .into_iter()
+        .map(|r| PastVersion { version: r.version().map(|x| x.to_string()).unwrap_or_default(), notes: r.body.clone(), date: r.published_at.clone() })
+        .collect()
 }
 
 /// Why the development kit could not be installed at startup (shown in Settings › Updates).

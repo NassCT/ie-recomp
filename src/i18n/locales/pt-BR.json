@@ -45,6 +45,8 @@
   },
   "time": {
     "now": "agora mesmo",
+    "minutes_one": "há {{count}} min",
+    "minutes_other": "há {{count}} min",
     "hours_one": "há {{count}} h",
     "hours_other": "há {{count}} h",
     "yesterday": "ontem",
@@ -114,7 +116,7 @@
   },
   "languages": {
     "title": "Idioma do launcher",
-    "note": "O texto do jogo continua no idioma do cartucho; o menu de pausa segue esta escolha, em inglês para um idioma da comunidade."
+    "note": "O texto do jogo continua no idioma do cartucho; o menu de pausa segue esta escolha."
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
@@ -154,7 +156,7 @@
     "chapter": "Capítulo",
     "level": "Nível",
     "import": "Importar",
-    "importSav": "Importar um save (.sav, .dsv)",
+    "importSav": "Importar um save (.sav, .dsv, .duc)",
     "selected": "Save selecionado",
     "members": "Elenco",
     "time": "Tempo",
@@ -208,6 +210,8 @@
       "withNamedMods": "Com mods: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Corrompido",
+      "outdated": "Versão anterior",
+      "outdatedHint": "Um save rápido marcado como “Versão anterior” foi feito antes de uma atualização do jogo e não carrega mais: você pode apagá-lo.",
       "deleteAll": "Excluir todos",
       "deleteTitle": "Excluir de vez?",
       "deleteText": "O slot {{n}} ({{set}}) será apagado. Um save rápido não pode ser recuperado.",
@@ -215,9 +219,20 @@
       "deleteAllText_other": "Os {{count}} saves rápidos de “{{set}}” serão apagados. Eles não podem ser recuperados.",
       "deleted_one": "Save rápido excluído",
       "deleted_other": "{{count}} saves rápidos excluídos",
-      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa cerca de 6 MB."
+      "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa de 6 a 8 MB."
     },
-    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão."
+    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão.",
+    "damaged": {
+      "title_one": "{{count}} save danificado",
+      "title_other": "{{count}} saves danificados",
+      "text_one": "O arquivo não pode mais ser lido, mas existe uma cópia boa.",
+      "text_other": "Os arquivos não podem mais ser lidos, mas existem cópias boas.",
+      "done_one": "Save reparado: ele voltou para a lista",
+      "done_other": "{{count}} saves reparados: eles voltaram para a lista",
+      "note_one": "Um save está danificado: a página Saves pode repará-lo",
+      "note_other": "{{count}} saves estão danificados: a página Saves pode repará-los",
+      "repair": "Reparar"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -231,7 +246,7 @@
     "compatible": "Compatível",
     "enabled": "Ativado",
     "disabled": "Desativado",
-    "optionsInGame": "As opções de um mod, quando existem, ficam no menu de pausa do jogo: Configurações › Mods.",
+    "optionsInGame": "As opções de um mod, quando existem, ficam no menu de pausa do jogo, na página Mods.",
     "uninstall": "Desinstalar",
     "installed_one": "{{count}} instalado",
     "installed_other": "{{count}} instalados",
@@ -296,6 +311,76 @@
       "play": {
         "name": "{{n}} horas jogadas",
         "desc": "O tempo de jogo do save"
+      }
+    },
+    "ie3": {
+      "first_launch": {
+        "name": "Primeiro pontapé",
+        "desc": "Abra o Inazuma Eleven 3 nativamente no PC."
+      },
+      "kickoff_story": {
+        "name": "A aventura começa",
+        "desc": "Entre em uma partida de Inazuma Eleven 3."
+      },
+      "first_save": {
+        "name": "Primeiro save",
+        "desc": "Salve sua aventura pela primeira vez."
+      },
+      "first_4v4_win": {
+        "name": "Primeiro desafio vencido",
+        "desc": "Vença seu primeiro desafio 4 contra 4."
+      },
+      "first_11v11_win": {
+        "name": "Primeira partida vencida",
+        "desc": "Vença sua primeira partida 11 contra 11."
+      },
+      "win_australia": {
+        "name": "Eliminatórias asiáticas",
+        "desc": "Vença a Austrália na primeira partida das eliminatórias asiáticas."
+      },
+      "asia_champions": {
+        "name": "Campeões da Ásia",
+        "desc": "Vença a Coreia na final asiática e garanta sua vaga no mundial."
+      },
+      "win_england": {
+        "name": "Estreia mundial",
+        "desc": "Vença a Inglaterra na sua primeira partida na ilha Liocott."
+      },
+      "win_usa": {
+        "name": "Estrelas e listras",
+        "desc": "Vença os Estados Unidos no torneio mundial."
+      },
+      "win_italy": {
+        "name": "Na semifinal",
+        "desc": "Vença a Itália e chegue à semifinal do torneio mundial."
+      },
+      "win_brazil": {
+        "name": "Na final",
+        "desc": "Vença o Brasil na semifinal do torneio mundial."
+      },
+      "story_finished": {
+        "name": "História concluída",
+        "desc": "Termine a história principal de Inazuma Eleven 3."
+      },
+      "widescreen_match": {
+        "name": "Campo panorâmico",
+        "desc": "Jogue uma cena 3D em tela ampla."
+      },
+      "second_window_pro": {
+        "name": "Mestre das duas telas",
+        "desc": "Em tela ampla, coloque a tela pequena onde quiser (clique direito)."
+      },
+      "speed_runner": {
+        "name": "Velocidade máxima",
+        "desc": "Use a aceleração durante o jogo."
+      },
+      "photographer": {
+        "name": "Fotógrafo da partida",
+        "desc": "Salve uma captura de tela PNG no jogo com F12."
+      },
+      "benchmarker": {
+        "name": "Testador 3D",
+        "desc": "Conclua o teste de desempenho 3D integrado."
       }
     }
   },
@@ -382,7 +467,7 @@
     },
     "language": {
       "name": "Idioma",
-      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha (em inglês quando o jogo ainda não tem esse idioma)."
+      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha."
     },
     "gameText": {
       "name": "Texto do jogo",
@@ -538,7 +623,7 @@
     },
     "secondWindow": {
       "name": "Segunda janela",
-      "desc": "Abre a tela de baixo em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
+      "desc": "Abre a tela de cima em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
     },
     "wideSide": {
       "name": "Lado das telas pequenas",
@@ -742,7 +827,7 @@
     "shots": "Pressione F12 no jogo para capturar a tela: a imagem aparece aqui e na pasta “screenshots” do jogo.",
     "modsTitle": "Nenhum mod",
     "mods": "Arraste um mod para cá (uma pasta ou um .zip) ou clique para escolher um.",
-    "saves3ds": "Nenhum save ainda. Abra o jogo e salve dentro dele: o save ficará na pasta de saves, com backup automático."
+    "saves3ds": "Nenhum save ainda. Abra o jogo e salve dentro dele: o save aparecerá aqui."
   },
   "size": {
     "kb": "{{n}} KB",
@@ -1090,7 +1175,9 @@
       "marksFailed": "Não foi possível gravar as marcas do save: {{detail}}",
       "closeGameToDelete": "Feche o jogo antes de excluir um save",
       "notDeleted": "“{{id}}” não é um save da pasta saves/deleted",
-      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}"
+      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}",
+      "noGoodCopy": "Nenhuma cópia boa de {{id}} foi encontrada",
+      "repairFailed": "O jogo não conseguiu reparar {{id}}. Nada foi alterado: feche o jogo e tente de novo"
     },
     "backups": {
       "sizeRange": "Os backups podem usar de 50 MB a 1 GB, ou ser ilimitados",
@@ -1104,6 +1191,9 @@
       "builtin": "“{{id}}” vem com o jogo: pode ser desativado, mas não desinstalado",
       "notAMod": "Um mod é uma pasta ou um .zip",
       "noModIni": "{{file}} não é um mod: não tem mod.ini",
+      "zipDamaged": "{{file}} está danificado ou não é um .zip de verdade: baixe-o de novo",
+      "zipPassword": "{{file}} tem senha: descompacte-o e depois adicione a pasta",
+      "several": "{{file}} contém vários mods: descompacte-o e adicione um por um",
       "otherGame": "Este mod é para outro jogo ({{game}})",
       "alreadyThere": "{{id}} já está na pasta de mods",
       "copyFailed": "Não foi possível copiar o mod: {{detail}}",
@@ -1168,6 +1258,7 @@
       "compilerExtractFailed": "Não foi possível extrair o compilador: {{detail}}",
       "compilerIncomplete": "O compilador extraído está incompleto",
       "wait": "Um cartucho está sendo preparado: espere terminar ou cancele na página inicial",
+      "diskFull": "O disco está cheio ({{path}}). Libere espaço (cerca de 2 GB por jogo) e tente de novo.",
       "crashed": "A preparação parou inesperadamente: o log diz por quê"
     },
     "updates": {

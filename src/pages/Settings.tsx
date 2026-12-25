@@ -2,7 +2,7 @@
 // (pages/settings/). The display and the controls are also in the game's pause menu: both read and
 // write the same [video], [keyboard] and [gamepad] of the game's settings file, with the same names
 // and the same one-sentence explanations. What only matters while playing (the sound, the
-// fast-forward, the photo mode…) is in the pause menu alone.
+// fast-forward, the rewind…) is in the pause menu alone.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
@@ -45,12 +45,12 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     return asked || !multi ? sectionOf(asked) : "online";
   });
   const [g, setG] = useState<GameSettings | null>(null);
-  const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; dev?: boolean }>({});
+  const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; kit3ds?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   useEffect(() => {
     let alive = true;
     gameSettings().then((s) => { if (!alive) return; setG(s); takeGameChoice(s["ui.button_icons"]); }).catch(fail);
-    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setVer({ launcher: s.launcher.current, kit: s.kit.current, dev: s.kit.dev }); }).catch(() => {});
+    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setVer({ launcher: s.launcher.current, kit: s.kit.current, kit3ds: s.kit3ds?.current, dev: s.kit.dev }); }).catch(() => {});
     // The pause menu may have changed the display, the sound or the controls: read again when the
     // game closes, so the page open behind it shows what the game wrote.
     let off: (() => void) | undefined;
@@ -65,7 +65,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     setGameSettings(changes).then(setG).catch((e) => { fail(e); gameSettings().then(setG).catch(() => {}); });
   };
   const ctr = is3ds(game);
-  const visibleSections = sections.filter(([id]) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id) && (id !== "play" || hasPlayFeatures(g))));
+  const visibleSections = sections.filter(([id]) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id) && (id !== "play" || (!!game && hasPlayFeatures(g)))));
   const activeSection = visibleSections.some(([id]) => id === section) ? section : "display";
   const optsRef = useRef<HTMLDivElement>(null);
   const sideMenuRef = useRef<HTMLDivElement>(null);
@@ -128,8 +128,8 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     launcher: () => <LauncherSection g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,
     android: () => <AndroidSection onNote={onNote} />,
-    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} multi={multi} />,
-    about: () => <Credits version={ver.launcher} kit={ver.kit} badge={ver.dev && <DevKitBadge version={ver.kit} />} />,
+    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />,
+    about: () => <Credits version={ver.launcher} kit={ver.kit} kit3ds={ver.kit3ds} badge={ver.dev && <DevKitBadge version={ver.kit} />} />,
   };
 
   return (

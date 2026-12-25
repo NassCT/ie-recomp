@@ -16,6 +16,11 @@ export const shortcuts = [
   "menu", "fast_forward", "fast_forward_toggle", "turbo", "turbo_toggle", "rewind", "save_state", "load_state",
   "state_slot_prev", "state_slot_next", "screenshot", "fullscreen", "pause", "swap_screens", "photo_mode", "goal_replay", "debug_dump",
 ] as const;
+/** The photo mode and the goal replays are switched off in the games, their code kept: true shows
+ *  their shortcuts again. */
+export const PHOTO_REPLAY = false;
+/** Whether the launcher shows an action, and lets it be bound and reset. */
+export const shownAction = (a: string) => PHOTO_REPLAY || (a !== "photo_mode" && a !== "goal_replay");
 /** The stylus at the controller's cursor (the right stick moves it): held down, or a short tap. */
 export const stylus = ["touch", "touch_tap"] as const;
 export type Action = (typeof dsButtons)[number] | (typeof buttons3ds)[number] | (typeof shortcuts)[number] | (typeof stylus)[number];

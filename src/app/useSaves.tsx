@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Backups, Confirm, Prompt, type Note } from "../components/Dialogs";
-import { DeletedSaves, QuickSaves } from "../components/SaveFiles";
+import { DeletedSaves, QuickSaves, SharedTeams } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, importSaveFrom, launcherSettings, listBackups, loadDeletedSaves, loadSaves, loadStates, pickSaveFile, renameSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave } from "../data/source";
+import { addSharedTeam, currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, exportSharedTeam, importSaveFrom, launcherSettings, listBackups, loadDamagedSaves, loadDeletedSaves, loadSaves, loadSharedTeams, loadStates, pickSaveFile, removeSharedTeam, renameSave, repairSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave, type SharedTeam } from "../data/source";
 import type { Game, Save } from "../data/types";
 import { is3ds } from "../lib/cartridges";
 import { errorCode, errorParams, errorText } from "../lib/errors";
@@ -47,16 +47,19 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [renaming, setRenaming] = useState<Save | null>(null);
   const [backups, setBackups] = useState<{ save: Save; list: Backup[] | null } | null>(null);
   const [restoring, setRestoring] = useState<Backup | null>(null);
+  const [teams, setTeams] = useState<{ save: Save; list: SharedTeam[] | null } | null>(null);
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   // The deleted saves and the quick saves, read when the Saves page opens and after each change.
   const [files, setFiles] = useState<"deleted" | "states" | null>(null);
   const [deletedSaves, setDeletedSaves] = useState<Save[] | null>(null);
   const [states, setStates] = useState<QuickSave[] | null>(null);
+  const [damaged, setDamaged] = useState<string[]>([]);
   const reloadFiles = useCallback(() => {
     loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
+    loadDamagedSaves().then(setDamaged).catch((e) => { console.error("Could not look for damaged saves", e); setDamaged([]); });
     loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
   }, []);
-  useEffect(() => { if (page) reloadFiles(); }, [page, reloadFiles]);
+  useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.
   useEffect(() => {
@@ -82,6 +85,11 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       .then((id) => reload(id).then(() => setNote({ text: t("saves.imported") })))
       .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherImport({ path, code: errorParams(e).code ?? "" }); } else fail(e); });
   };
+  // Only where the dialog still shows this save: it may have been closed, or opened on another one.
+  const showTeams = (save: Save, list: SharedTeam[]) => setTeams((x) => (x?.save.id === save.id ? { save, list } : x));
+  // One action at a time: each one reads the save, then writes it.
+  const [teamsBusy, setTeamsBusy] = useState(false);
+  const onTeamsOf = (work: Promise<unknown>) => { setTeamsBusy(true); work.catch(fail).finally(() => setTeamsBusy(false)); };
   const saveActions = {
     onImport: () => { pickSaveFile().then((path) => { if (path) importFrom(path); }).catch(fail); },
     onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("saves.duplicated") }))).catch(fail),
@@ -92,6 +100,12 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       setBackups({ save, list: null });
       listBackups(id).then((list) => setBackups({ save, list })).catch((e) => { setBackups(null); fail(e); });
     },
+    onTeams: (id: string) => {
+      const save = saves?.find((s) => s.id === id);
+      if (!save) return;
+      setTeams({ save, list: null });
+      loadSharedTeams(id).then((list) => showTeams(save, list)).catch((e) => { setTeams((x) => (x?.save.id === id ? null : x)); fail(e); });
+    },
     onExport: (id: string) => exportSave(id, saves?.find((x) => x.id === id)?.code).then((done) => { if (done) setNote({ text: t("saves.exported") }); }).catch(fail),
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
   };
@@ -99,8 +113,28 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     setConfirmDelete(null);
     deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); reloadFiles(); })).catch(fail);
   };
+  // The teams changed: read again, with the save's mark (« Modified »).
+  const teamsChanged = (save: Save, text: string) => loadSharedTeams(save.id).then((list) => { showTeams(save, list); setNote({ text }); return reload(); });
   const doRestore = (s: Save) => {
     restoreSave(s.id).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
+  };
+  // Said once, wherever the player is: the list alone would only look shorter.
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current || !damaged.length || page !== "home") return;
+    told.current = true;
+    setNote({ text: t("saves.damaged.note", { count: damaged.length }), error: true });
+  }, [damaged, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Every damaged save, one after the other: one that cannot be put back does not stop the next.
+  const [repairing, setRepairing] = useState(false);
+  const repair = () => {
+    if (repairing) return;
+    setRepairing(true);
+    let done = 0, last: unknown = null;
+    damaged.reduce((p, id) => p.then(() => repairSave(id)).then(() => { done++; }, (e) => { last = e; }), Promise.resolve())
+      .then(() => reload())
+      .then(() => { if (last) fail(last); else setNote({ text: t("saves.damaged.done", { count: done }) }); }, fail)
+      .finally(() => { setRepairing(false); reloadFiles(); });
   };
   const doDeleteStates = (ids: string[]) => {
     ids.reduce((p, id) => p.then(() => deleteState(id)), Promise.resolve())
@@ -126,10 +160,10 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     }).catch(() => {});
   }, []);
 
-  const open = !!(confirmDelete || renaming || backups || files);
+  const open = !!(confirmDelete || renaming || backups || teams || files);
   const close = () => {
     if (restoring) { setRestoring(null); return; }
-    setConfirmDelete(null); setRenaming(null); setBackups(null); setFiles(null);
+    setConfirmDelete(null); setRenaming(null); setBackups(null); setTeams(null); setFiles(null);
   };
   const dialogs = (
     <>
@@ -165,6 +199,13 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
         <div className="veil" onClick={() => setBackups(null)} />
         <Backups title={t("backups.titleOf", { name: saveName(t, backups.save) })} list={backups.list} onRestore={setRestoring} onClose={() => setBackups(null)} />
       </>}
+      {teams && <>
+        <div className="veil" onClick={() => setTeams(null)} />
+        <SharedTeams list={teams.list} busy={teamsBusy} onClose={() => setTeams(null)}
+          onShare={() => onTeamsOf(exportSharedTeam(teams.save.id, teams.save.team ?? "team").then((done) => { if (done) setNote({ text: t("saves.teams.shared") }); }))}
+          onAdd={() => { const { save } = teams; onTeamsOf(addSharedTeam(save.id).then((done) => (done ? teamsChanged(save, t("saves.teams.added")) : undefined))); }}
+          onRemove={(place) => { const { save } = teams; onTeamsOf(removeSharedTeam(save.id, place).then(() => teamsChanged(save, t("saves.teams.removed")))); }} />
+      </>}
       {restoring && <>
         <div className="veil" onClick={() => setRestoring(null)} />
         <Confirm title={t("backups.restoreTitle")} ok={t("backups.restore")} onCancel={() => setRestoring(null)}
@@ -176,6 +217,6 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   );
   return {
     saves, save, pick: setSaveId, reload, readVersion, readAfterGame, actions: saveActions,
-    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, openFiles: setFiles, open, close, dialogs,
+    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
   };
 }

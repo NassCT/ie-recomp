@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "ahora mismo",
+    "minutes_one": "hace {{count}} min",
+    "minutes_other": "hace {{count}} min",
     "hours_one": "hace {{count}} h",
     "hours_other": "hace {{count}} h",
     "yesterday": "ayer",
@@ -134,7 +136,7 @@
   },
   "languages": {
     "title": "Idioma del lanzador",
-    "note": "El texto del juego mantiene el idioma del cartucho; el menú de pausa sigue esta elección, en inglés para un idioma de la comunidad."
+    "note": "El texto del juego mantiene el idioma del cartucho; el menú de pausa sigue esta elección."
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
@@ -174,7 +176,7 @@
     "chapter": "Capítulo",
     "level": "Nivel",
     "import": "Importar",
-    "importSav": "Importar una partida guardada (.sav, .dsv)",
+    "importSav": "Importar una partida guardada (.sav, .dsv, .duc)",
     "selected": "Partida seleccionada",
     "members": "Plantilla",
     "time": "Tiempo",
@@ -204,6 +206,18 @@
       "fire": "Tormenta de Fuego",
       "ice": "Ventisca Eterna",
       "ie1": "Inazuma Eleven"
+    },
+    "teams": {
+      "title": "Equipos de amigos",
+      "none": "Aún no hay ningún equipo. Añade el archivo que te envió un amigo o comparte tu equipo con él.",
+      "info": "{{player}} · Nv. {{level}} · {{time}}",
+      "remove": "Quitar",
+      "share": "Compartir mi equipo",
+      "add": "Añadir un equipo",
+      "hint": "Para enfrentarte a uno: en el juego, menú Multijugador de la pantalla de título, luego el modo de contacto (Teamshare) y Partido. Hacen falta el mismo juego y 11 jugadores por equipo. Se hace una copia de seguridad y la partida queda marcada como «Modificada».",
+      "shared": "Archivo del equipo guardado: envíaselo a un amigo",
+      "added": "Equipo añadido: enfréntate a él en el menú Teamshare del juego",
+      "removed": "Equipo quitado"
     },
     "markModified": "Modificada",
     "markModifiedTitle": "Esta partida guardada se modificó en el editor de partidas. Esta marca es permanente y acompaña a sus copias.",
@@ -240,6 +254,8 @@
       "withNamedMods": "Con mods: {{names}}",
       "slot": "Ranura {{n}}",
       "damaged": "Dañado",
+      "outdated": "Versión anterior",
+      "outdatedHint": "Un guardado rápido marcado como «Versión anterior» es de antes de una actualización del juego y ya no se carga: puedes eliminarlo.",
       "deleteAll": "Borrar todos",
       "deleteTitle": "¿Borrar definitivamente?",
       "deleteText": "La ranura {{n}} ({{set}}) se eliminará. Un guardado rápido no se puede recuperar.",
@@ -247,7 +263,7 @@
       "deleteAllText_other": "Los {{count}} guardados rápidos de «{{set}}» se eliminarán. No se pueden recuperar.",
       "deleted_one": "Guardado rápido borrado",
       "deleted_other": "{{count}} guardados rápidos borrados",
-      "hint": "Los guardados rápidos de la versión actual (F5 / F9 en el juego). Cada conjunto de mods que modifica archivos del juego tiene sus propias ranuras: reaparecen cuando vuelves a activar los mismos mods. Ocupan unos 6 MB cada uno.",
+      "hint": "Los guardados rápidos de la versión actual (F5 / F9 en el juego). Cada conjunto de mods que modifica archivos del juego tiene sus propias ranuras: reaparecen cuando vuelves a activar los mismos mods. Ocupan de 6 a 8 MB cada uno.",
       "hint3ds": "Los guardados rápidos de la edición actual (F5 / F9 en el juego, o el menú de pausa). Van aparte del guardado del juego: borrar uno nunca toca tu progreso.",
       "thisEdition": "Esta edición"
     },
@@ -255,7 +271,18 @@
     "deleteText3ds": "«{{name}}» se apartará en la carpeta {{folder}} y el juego empezará una partida nueva. Puedes restaurarla desde esta página.",
     "deletedHint3ds": "Cada edición tiene una sola partida. Las apartadas (con Borrar aquí, o sustituidas por una importación en el juego) se conservan en la carpeta {{folder}}. Si restauras una, ocupa el lugar de la partida actual, que se aparta a su vez: no se pierde nada.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Jugada con el randomizer de esta semilla"
+    "randomizerTitle": "Jugada con el randomizer de esta semilla",
+    "damaged": {
+      "title_one": "{{count}} partida dañada",
+      "title_other": "{{count}} partidas dañadas",
+      "text_one": "Su archivo ya no se puede leer, pero existe una copia en buen estado.",
+      "text_other": "Sus archivos ya no se pueden leer, pero existen copias en buen estado.",
+      "done_one": "Partida reparada: vuelve a estar en la lista",
+      "done_other": "{{count}} partidas reparadas: vuelven a estar en la lista",
+      "note_one": "Una partida está dañada: la página Partidas guardadas puede repararla",
+      "note_other": "{{count}} partidas están dañadas: la página Partidas guardadas puede repararlas",
+      "repair": "Reparar"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -269,7 +296,7 @@
     "compatible": "Compatible",
     "enabled": "Activado",
     "disabled": "Desactivado",
-    "optionsInGame": "Las opciones de un mod, cuando tiene, están en el menú de pausa del juego: Ajustes › Mods.",
+    "optionsInGame": "Las opciones de un mod, cuando tiene, están en el menú de pausa del juego, en la página Mods.",
     "uninstall": "Desinstalar",
     "installed_one": "{{count}} instalado",
     "installed_other": "{{count}} instalados",
@@ -400,16 +427,40 @@
         "desc": "Guarda tu aventura por primera vez."
       },
       "first_4v4_win": {
-        "name": "Duelista callejero",
-        "desc": "Gana tu primer desafío 4 contra 4."
+        "name": "Primer duelo 4v4",
+        "desc": "Gana tu primer duelo 4v4."
       },
       "first_11v11_win": {
-        "name": "Primer gran partido",
+        "name": "Primera victoria en partido",
         "desc": "Gana tu primer partido 11 contra 11."
       },
+      "win_australia": {
+        "name": "Clasificación asiática",
+        "desc": "Vence a Australia en el primer partido de la clasificación asiática."
+      },
+      "asia_champions": {
+        "name": "Campeones de Asia",
+        "desc": "Vence a Corea en la final asiática y consigue tu billete para el mundial."
+      },
+      "win_england": {
+        "name": "Debut mundial",
+        "desc": "Vence a Inglaterra en tu primer partido en la isla de Liocott."
+      },
+      "win_usa": {
+        "name": "Barras y estrellas",
+        "desc": "Vence a Estados Unidos en el torneo mundial."
+      },
+      "win_italy": {
+        "name": "A semifinales",
+        "desc": "Vence a Italia y llega a las semifinales del torneo mundial."
+      },
+      "win_brazil": {
+        "name": "A la final",
+        "desc": "Vence a Brasil en la semifinal del torneo mundial."
+      },
       "story_finished": {
-        "name": "Campeones del mundo",
-        "desc": "Termina la historia de Inazuma Eleven 3."
+        "name": "Historia completada",
+        "desc": "Completa la historia principal de Inazuma Eleven 3."
       },
       "widescreen_match": {
         "name": "Campo panorámico",
@@ -417,7 +468,7 @@
       },
       "second_window_pro": {
         "name": "Experto en doble pantalla",
-        "desc": "Abre la pantalla inferior en Segunda ventana."
+        "desc": "En pantalla ancha, coloca la pantalla pequeña donde quieras (clic derecho)."
       },
       "speed_runner": {
         "name": "A toda velocidad",
@@ -522,7 +573,7 @@
     },
     "language": {
       "name": "Idioma",
-      "note": "El texto del juego sigue en el idioma de tu cartucho; los mods de traducción pueden cambiarlo. El menú de pausa sigue esta elección (en inglés cuando el juego aún no tiene este idioma)."
+      "note": "El texto del juego sigue en el idioma de tu cartucho; los mods de traducción pueden cambiarlo. El menú de pausa sigue esta elección."
     },
     "gameText": {
       "name": "Texto del juego",
@@ -676,10 +727,6 @@
       "desc3ds": "Cómo comparten la ventana las dos pantallas de la 3DS: Híbrido con la pantalla principal grande junto a las dos pequeñas, Apiladas como en la 3DS, Lado a lado, o una sola pantalla.",
       "stacked3ds": "Apiladas (3DS)"
     },
-    "swap": {
-      "name": "Intercambiar pantallas",
-      "desc": "Las pantallas superior e inferior intercambian su posición (F4 durante la partida)."
-    },
     "widescreen": {
       "name": "Pantalla panorámica",
       "desc": "Una pantalla grande con la otra pequeña encima y el 3D ampliado a tu pantalla (experimental: los menús siguen en 4:3). Auto sigue la forma de tu pantalla.",
@@ -687,7 +734,7 @@
     },
     "secondWindow": {
       "name": "Segunda ventana",
-      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
+      "desc": "Abre la pantalla superior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
     },
     "wideSide": {
       "name": "Lado de las pantallas pequeñas",
@@ -707,33 +754,21 @@
       "auto": "Auto",
       "ctr": "3DS original"
     },
-    "filter": {
-      "name": "Filtro de pantalla",
-      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla, Redibujado rehace los menús y las letras con contornos lisos.",
-      "desc3ds": "El aspecto de los píxeles de la imagen: Píxel muestra los de la 3DS, Rejilla 3DS añade las líneas de su pantalla.",
-      "choices": {
-        "nearest": "Píxel",
-        "lcd": "Rejilla DS",
-        "lcd3ds": "Rejilla 3DS",
-        "redrawn": "Redibujado"
-      }
+    "frameRate": {
+      "name": "Imágenes por segundo",
+      "desc": "Fluido: el 3D sigue tu pantalla (60, 120, 144 Hz) en vez de moverse 30 veces por segundo. Sin límite: todas las imágenes que tu PC pueda hacer, y trabaja más. Máximo 30: para herramientas como Lossless Scaling.",
+      "smooth": "Fluido",
+      "unlimited": "Sin límite",
+      "cap30": "Máximo 30"
     },
-    "fpsCap": {
-      "name": "Frecuencia de fotogramas",
-      "desc": "Cuántas imágenes por segundo muestra la ventana. 30 fps muestra un fotograma de cada dos mientras el juego, el sonido y los controles siguen a velocidad completa: útil con herramientas de generación de fotogramas (como Lossless Scaling) para duplicar de 30 a 60 fps.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "3D fluido",
-      "desc": "Añade imágenes intermedias para que el 3D se mueva a la frecuencia de tu pantalla (60, 120, 144 Hz) en lugar de 30 veces por segundo, con un retraso mínimo. Requiere una resolución 3D superior a DS original.",
-      "cap30": "No se usa mientras Frecuencia de fotogramas está en 30 fps.",
-      "desc3ds": "Añade fotogramas intermedios para que el 3D funcione a 60 fotogramas por segundo en lugar de 30, con un fotograma de retraso. Requiere el renderizado de la tarjeta gráfica (Vulkan o Metal)."
+    "buttonPlay": {
+      "name": "Jugar con los botones",
+      "desc": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la DS, un partido se juega con el lápiz o el ratón.",
+      "desc3ds": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la 3DS, un partido se juega con el lápiz o el ratón."
     },
     "textures": {
       "name": "Filtrado de texturas",
-      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original.",
-      "desc3ds": "Suaviza los píxeles de las texturas sobre el 3D, como hace la 3DS. Los menús, la interfaz y los sprites 2D siempre quedan nítidos."
+      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original."
     },
     "renderer": {
       "name": "Motor de renderizado",
@@ -947,7 +982,7 @@
       },
       "speedrunNote": "Mantén L + R + Select un segundo para empezar un nuevo intento. El rebobinado, el avance rápido, los guardados rápidos y los trucos marcan el intento como asistido.",
       "speedrunCombo": "Mantén L + R + Select un segundo durante el juego para empezar un nuevo intento.",
-      "pauseNote": "El modo foto, las repeticiones de goles y el lugar del cronómetro se ajustan en el menú de pausa del juego (Esc)."
+      "pauseNote": "El lugar del cronómetro se ajusta en el menú de pausa del juego (Esc)."
     },
     "folders": {
       "group": "Archivos",
@@ -1017,6 +1052,9 @@
     "privacy": "Se envía: lo que aparece en este formulario, las imágenes, el registro y un número aleatorio para limitar el spam. Nada más de tu ordenador."
   },
   "news": {
+    "statesTitle_one": "{{count}} guardado rápido dejará de funcionar",
+    "statesTitle_other": "{{count}} guardados rápidos dejarán de funcionar",
+    "statesText": "Un guardado rápido (F5) solo funciona con la versión del juego que lo hizo. Antes de actualizar, abre el juego y guarda desde su menú: esa partida siempre se conserva.",
     "title": "Novedades",
     "ready": "Versión {{version}} · lista para instalar",
     "update": "Actualizar",
@@ -1029,7 +1067,7 @@
     "shots": "Pulsa F12 en partida para hacer una captura de pantalla: aparecerá aquí y en la carpeta «screenshots» del juego.",
     "modsTitle": "Sin mods",
     "mods": "Arrastra un mod aquí (una carpeta o un .zip) o haz clic para elegir uno.",
-    "saves3ds": "Aún no hay partidas guardadas. Inicia el juego y guarda dentro de él: tus datos guardados se conservarán en la carpeta de partidas con copia de seguridad automática."
+    "saves3ds": "Aún no hay partidas guardadas. Inicia el juego y guarda dentro de él: la partida aparecerá aquí."
   },
   "size": {
     "kb": "{{n}} KB",
@@ -1145,6 +1183,7 @@
     "ctrlK": "Ctrl K"
   },
   "dialogs": {
+    "teamFilter": "Equipo",
     "saveFilter": "Partida guardada",
     "cartridgeFilter": "Cartucho de Nintendo DS / 3DS",
     "modFilter": "Mod (.zip)",
@@ -1529,7 +1568,9 @@
       "closeGameToDelete": "Cierra el juego antes de borrar una partida guardada",
       "notDeleted": "«{{id}}» no es una partida guardada de la carpeta saves/deleted",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
-      "closeGameToRestore": "Cierra el juego antes de restaurar una partida"
+      "closeGameToRestore": "Cierra el juego antes de restaurar una partida",
+      "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}",
+      "repairFailed": "El juego no ha podido reparar {{id}}. No se ha cambiado nada: cierra el juego y vuelve a intentarlo"
     },
     "backups": {
       "sizeRange": "Las copias de seguridad pueden ocupar entre 50 MB y 1 GB, o ser ilimitadas",
@@ -1543,6 +1584,9 @@
       "builtin": "«{{id}}» viene incluido con el juego: se puede desactivar, pero no desinstalar",
       "notAMod": "Un mod debe ser una carpeta o un archivo .zip",
       "noModIni": "{{file}} no es un mod: le falta mod.ini",
+      "zipDamaged": "{{file}} está dañado o no es un .zip de verdad: descárgalo de nuevo",
+      "zipPassword": "{{file}} tiene contraseña: descomprímelo y añade la carpeta",
+      "several": "{{file}} contiene varios mods: descomprímelo y añádelos uno a uno",
       "otherGame": "Este mod es para otro juego ({{game}})",
       "alreadyThere": "{{id}} ya está en la carpeta mods",
       "copyFailed": "No se pudo copiar el mod: {{detail}}",
@@ -1614,6 +1658,7 @@
       "compilerExtractFailed": "No se pudo extraer el compilador: {{detail}}",
       "compilerIncomplete": "El compilador extraído está incompleto",
       "wait": "Se está preparando un cartucho: espera a que termine o cancélalo en la página Inicio",
+      "diskFull": "El disco está lleno ({{path}}). Libera espacio (unos 2 GB por juego) y vuelve a intentarlo.",
       "crashed": "La preparación se detuvo de forma inesperada: el registro explica por qué"
     },
     "updates": {
@@ -1657,6 +1702,14 @@
       "notAState": "«{{id}}» no es un guardado rápido de esta versión",
       "deleteFailed": "No se pudo borrar {{id}}: {{detail}}",
       "closeGame": "Cierra el juego antes de borrar un guardado rápido"
+    },
+    "sharedTeam": {
+      "notATeam": "Este archivo no es un equipo compartido",
+      "badFile": "Este archivo de equipo está dañado",
+      "otherGame": "Este equipo es de otro juego: Inazuma Eleven 1 y 2 no pueden enfrentarse",
+      "fewPlayers": "Titulares de este equipo: {{count}}. Un partido necesita {{min}}",
+      "full": "Esta partida ya tiene {{max}} equipos: quita uno primero",
+      "noTeam": "No hay ningún equipo en este lugar"
     },
     "saveEdit": {
       "badChecksum": "Las sumas de comprobación de esta partida no son válidas: no se edita",
@@ -2400,12 +2453,14 @@
     "done": "«{{name}}» está instalado y activado. Empieza una partida nueva para jugarlo.",
     "changed": "Cambiados: {{players}} jugadores, {{teams}} equipos, {{shops}} tiendas",
     "othersOff": "Solo se activa un randomizer a la vez: dos cambiarían las mismas tablas.",
-    "newGame": "Pensado para una partida nueva: una partida guardada en curso conserva lo que ya tiene (equipo, técnicas aprendidas).",
+    "newGame": "Hecho para una partida nueva. Una partida en curso conserva sus jugadores y sus técnicas, pero los huecos libres se llenan con las de la semilla, y eso se queda aunque lo desactives.",
     "spoiler": "Spoiler",
     "spoilerShow": "Ver el spoiler",
     "spoilerHide": "Ocultar el spoiler",
     "spoilerWarn": "Revela todos los cambios de esta semilla. Se queda en este PC, nunca en el mod.",
     "current": "Activado: semilla {{seed}}",
+    "defaultOptions": "Opciones por defecto",
+    "notForSharing": "Hecho con tu propio cartucho: no lo compartas.",
     "seedTag": "Semilla {{seed}}",
     "unavailable": "El randomizer necesita un cartucho de Inazuma Eleven o Inazuma Eleven 2 cuyas tablas conozca el editor.",
     "opt": {

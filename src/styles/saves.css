@@ -12,11 +12,12 @@
 .detail { display: flex; flex-direction: column; padding: 0; }
 .detail::before { display: none; }
 .detail .img { height: 170px; position: relative; border-radius: var(--r-1) var(--r-1) 0 0; }
-.detail .img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, var(--panel-2), transparent 55%); }
+.detail .img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, var(--panel-2) 12%, color-mix(in srgb, var(--panel-2) 78%, transparent) 48%, transparent 78%); }
 .detail .nm { position: absolute; left: 18px; bottom: 12px; z-index: 2; }
 .detail .nm b { font-family: KT; font-weight: 400; font-size: var(--t-3xl); display: block; line-height: 1.05; }
 .detail .nm span { font-family: KS; color: var(--yellow); font-size: var(--t-md); }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-3); padding: 14px 18px 6px; }
+.stats b { white-space: nowrap; }
 .stats div { position: relative; padding: 8px 10px; isolation: isolate; }
 .stats div::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: var(--lift); border-radius: var(--r-1); z-index: -1; }
 .stats small { display: block; font-size: var(--t-xs); color: var(--mute); } .stats b { font-family: KT; font-weight: 400; font-size: var(--t-2xl); }
@@ -27,7 +28,14 @@
 .more-actions .mi { min-height: 40px; }
 .more-actions .mi.danger, .more-actions .mi.danger .ic { color: var(--danger-ink); }
 .more-actions .mi:disabled { opacity: .45; }
-.detail .actions { padding: 14px 18px 16px; margin-top: auto; }
+.detail .actions { padding: 14px 18px 16px; margin-top: auto; flex-wrap: wrap; }
+/* The window's first size: Play, Duplicate, Edit and More fit on one line in most languages. */
+@media (max-width: 1280px) {
+  .detail .actions { gap: var(--s-1); }
+  .detail .actions .sk.lg { padding: 0 12px; font-size: var(--t-md); }
+  .detail .actions .act.compact { padding-right: 18px; }
+  .detail .actions .act.compact b { font-size: var(--t-xl); }
+}
 
 /* ---------- saves: deleted saves and quick saves ---------- */
 .list-tools { margin-top: auto; display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 6px 0 0 8px; }
@@ -39,3 +47,8 @@
 .bgroup + .bgroup { margin-top: 8px; }
 .bgroup-hd { display: flex; align-items: center; gap: var(--s-3); min-height: 30px; }
 .bgroup-hd h3 { margin: 4px 0; flex: 1; }
+
+/* A long list scrolls inside the page: it must not push the buttons of the chosen save under the footer. */
+.saves-page > .list { min-height: 0; overflow: hidden auto; padding-block: 2px; }
+.saves-page > .list > * { flex-shrink: 0; }
+.saves-page > .vp { min-height: 0; overflow-y: auto; }

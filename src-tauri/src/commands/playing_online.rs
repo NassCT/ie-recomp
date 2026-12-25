@@ -172,7 +172,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
                     if save_path.is_file() {
                         let _ = std::fs::copy(&save_path, save_path.with_extension("previous.sav"));
                     }
-                    std::fs::write(&save_path, &copy.data)
+                    crate::paths::write_whole(&save_path, &copy.data)
                         .map_err(|e| fail("fs.writeFailed").with("path", save_path.display()).detail(e))?;
                     crate::saves::sav_replaced(&save_path);
                 }

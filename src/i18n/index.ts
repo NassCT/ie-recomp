@@ -1,9 +1,10 @@
 // Launcher translations: one JSON file per language in ./locales.
-// English is the reference and the default language: any sentence missing from a
+// English is the reference: any sentence missing from a
 // language shows in English. Adding a language: docs/adding-a-language.md.
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { Language } from "../data/types";
+import { startLanguage } from "../lib/firstLanguage";
 import { authorsOf, nested, readLanguage, textsOf } from "./catalog";
 
 /** The languages of the project: those of the supported cartridges, complete and checked by
@@ -28,9 +29,11 @@ known.sort((a, b) => Number(b.code === "en") - Number(a.code === "en") || Number
 /** The languages of the Language menu: English, the project's, then the community's. */
 export const languages = (): Language[] => known;
 
-// The chosen language; defaults strictly to English at first launch (Settings › Language changes it).
+// The chosen language (Settings › Language), or the PC's at the first start (lib.rs says it is one), kept from then on.
+const firstStart = (globalThis as { __ieFirstStart?: boolean }).__ieFirstStart === true;
 const saved = localStorage.getItem("language");
-const start = saved && resources[saved] ? saved : "en";
+const start = startLanguage(saved, (c) => c in resources, firstStart, navigator.language, fullLanguages);
+if (firstStart && !saved) localStorage.setItem("language", start);
 document.documentElement.lang = start;
 i18n.use(initReactI18next).init({
   resources: Object.fromEntries(Object.entries(resources).map(([c, r]) => [c, { translation: r }])),

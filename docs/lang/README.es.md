@@ -52,7 +52,7 @@
 
 **Gratis, sin cuenta y sin archivos del juego que descargar.** Dale tu propio cartucho al lanzador y compilará el juego para tu ordenador en unos minutos. Después será tu centro de juego: partidas guardadas, mods, editor, logros, capturas de pantalla, controles y música, en inglés, francés, italiano, japonés, español o alemán.
 
-- **Una imagen más nítida**: 3D hasta ×10 la resolución de la DS (casi 4K), filtrado de texturas, suavizado de bordes (SMAA) y texto HD.
+- **Una imagen más nítida**: 3D hasta ×8 la resolución de la DS, filtrado de texturas, suavizado de bordes (SMAA) y texto HD.
 - **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 (próxima versión) o ultrapanorámica 21:9 con la otra pantalla en una esquina, segunda ventana (próxima versión), híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
 - **Juega a tu manera**: teclado, ratón en la pantalla táctil o solo con mando; avance rápido, rebobinado y guardados rápidos.
 - **Un lanzador hecho para el juego**: partidas con copias de seguridad, editor de partidas, mods, editor del juego, logros, galería, la música del juego y Discord.
@@ -78,7 +78,7 @@
 
 ### De cerca
 
-<p align="center"><sub>Cada cuadrado de color ampliado sin suavizado: la DS (×1) a la izquierda, IE Recomp (3D ×4, SMAA, filtro nítido) a la derecha.</sub></p>
+<p align="center"><sub>Cada cuadrado de color ampliado sin suavizado: la DS (×1) a la izquierda, IE Recomp (3D ×4, SMAA) a la derecha.</sub></p>
 
 <p align="center">
   <img src="../media/zoom-match.webp" width="740" alt="Un partido contra Épsilon, tres zonas ampliadas: DS frente a IE Recomp">
@@ -157,7 +157,7 @@ Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los france
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Reproductor de música: tema principal, apertura y créditos finales de cada juego">
-  <img src="../media/launcher-settings.webp" width="400" alt="Ajustes, Pantalla: disposición de pantallas, resolución 3D desde DS original hasta casi 4K y filtro de pantalla">
+  <img src="../media/launcher-settings.webp" width="400" alt="Ajustes, Pantalla: pantalla completa, panorámico, resolución 3D desde DS original hasta ×8">
   <br><sub>La música del juego leída desde tu cartucho y los ajustes de pantalla, también disponibles en el menú de pausa. (Partidas de ejemplo del lanzador.)</sub>
 </p>
 
@@ -174,12 +174,12 @@ Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los france
 | 🧩 **Mods** | Instala desde una carpeta o un `.zip`, activa o desactiva y elige el orden de carga (se muestran los conflictos); las opciones de un mod están en el menú de pausa del juego. El texto HD viene con *Inazuma Eleven 2* (desactivado hasta que elijas una fuente); los paquetes de texturas HD y las traducciones también son mods. [Tu primer mod en 5 minutos](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
 | 🛠️ **Editor** | Jugadores, supertécnicas, equipos, equipaciones, partidos de historia, objetos y tiendas, leídos desde tu cartucho y guardados como un mod que puedes compartir (IE2 francés ya ahora; los 8 cartuchos europeos de IE2 y los 4 de IE1 en la próxima versión; `YEEJ` en solo lectura). |
 | ⚙️ **Ajustes** | Iconos de botones (Auto, Xbox, PlayStation, Nintendo, teclado), copias de seguridad, idioma del lanzador y texto del juego, comportamiento al jugar, actualizaciones, carpetas y créditos. |
-| 🎮 **Controles** | Ajustes › Controles dibuja la consola DS o 3DS con cada botón junto a su tecla o botón de mando: haz clic y pulsa la nueva tecla. También los atajos del port (avance rápido, rebobinado, guardado y carga rápida, captura, pantalla completa…) para teclado y mando. El menú de pausa lee los mismos ajustes y (en la próxima versión) muestra el mismo esquema interactivo de DS / 3DS directamente en el juego. |
+| 🎮 **Controles** | Ajustes › Controles dibuja la consola DS o 3DS con cada botón junto a su tecla o botón de mando: haz clic y pulsa la nueva tecla. También los atajos del port (avance rápido, rebobinado, guardado y carga rápida, captura, pantalla completa…) para teclado y mando. El menú de pausa lee los mismos ajustes y (en la próxima versión) muestra el mismo esquema interactivo de DS / 3DS directamente en el juego. **Jugar con los botones** (activado por defecto): los botones hacen lo que hace el lápiz, también en los partidos. |
 | 🎵 **Música** | Tema principal, apertura y créditos finales de cada juego cuyo cartucho hayas añadido, decodificados desde tu propio cartucho: cola, aleatorio, repetición y volumen. Se silencia mientras juegas. |
 | 💬 **Discord** | Tu perfil muestra que estás jugando, junto con el capítulo, el lugar y el marcador de tu partido. |
 | ⌨️ **Teclado y mando** | Todo el lanzador funciona con las flechas o la cruceta, Intro (A), Esc (B) y Q / E (LB / RB). |
 
-Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, límite 30 / 60 fps, modo Segunda ventana y Metal en macOS en la próxima versión), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
+Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, Imágenes por segundo, modo Segunda ventana y Metal en macOS en la próxima versión), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
 
 </details>
 
@@ -256,7 +256,7 @@ El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) s
 | | Nintendo DS | Emulador | **IE Recomp** |
 | --- | --- | --- | --- |
 | Cómo funciona | La consola | Un programa imita toda la DS, procesador incluido | **El propio código del juego, traducido para tu ordenador** |
-| Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×10, filtrado de texturas, texto HD, SMAA** |
+| Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×8, filtrado de texturas, texto HD, SMAA** |
 | Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, segunda ventana (próxima versión), híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
 | Partidas guardadas | En el juego | En el juego, guardados rápidos | **En el juego, guardados rápidos, rebobinado, copia de seguridad antes de cada partida, editor de partidas** |
 | Mods y traducciones | — | Parchear archivos a mano | **Pestaña Mods, texto HD, texturas HD y traducciones del texto del juego** |
@@ -269,7 +269,7 @@ El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) s
 
 ## Idiomas
 
-El lanzador, el menú de pausa del juego, la documentación y el sitio web están disponibles en **6 idiomas completos**: **inglés**, **francés**, **italiano**, **japonés**, **español** y **alemán**. El lanzador se inicia en inglés por defecto y Ajustes › Idioma cambia el idioma (también del menú de pausa del juego). El texto propio del juego sigue en el idioma de tu cartucho; los mods de traducción lo cambian. Las correcciones de hablantes nativos son bienvenidas, y cualquiera puede [añadir un idioma](../adding-a-language.md) (en inglés) sin saber programar.
+El lanzador, el menú de pausa del juego, la documentación y el sitio web están disponibles en **6 idiomas completos**: **inglés**, **francés**, **italiano**, **japonés**, **español** y **alemán**. La primera vez, el lanzador se abre en el idioma de tu PC si está en esta lista, y si no en inglés; Ajustes › Idioma cambia el idioma (también del menú de pausa del juego). El texto propio del juego sigue en el idioma de tu cartucho; los mods de traducción lo cambian. Las correcciones de hablantes nativos son bienvenidas, y cualquiera puede [añadir un idioma](../adding-a-language.md) (en inglés) sin saber programar.
 
 **Idiomas de la comunidad** (solo el lanzador; un texto aún sin traducir aparece en inglés): **polaco** por [KeRio435](https://github.com/KeRio435) y **portugués de Brasil** por [Alonsojrr14](https://github.com/Alonsojrr14).
 

@@ -11,8 +11,8 @@ export function hasPlayFeatures(g: GameSettings | null): boolean {
 }
 
 /** What is chosen before a game rather than during it: the match difficulty, the match
- *  statistics and the speedrun timer. The photo mode, the goal replays and the timer's corner are
- *  set where they are used, in the pause menu. Per game (every version); nothing applies online. */
+ *  statistics and the speedrun timer. The timer's corner is set where it is used, in the pause
+ *  menu. Per game (every version); nothing applies online. */
 export function PlaySection({ g, save, game }: { g: GameSettings; save: (c: GameSettings) => void; game?: Game }) {
   const { t } = useTranslation();
   const toggle = (id: string) => <Toggle on={g[id] === "true"} onChange={(v) => save({ [id]: String(v) })} />;

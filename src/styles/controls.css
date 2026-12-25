@@ -148,6 +148,11 @@
 .empty-card p { margin: 0; font-family: KS; font-size: var(--t-md); color: var(--mute); line-height: 1.45; max-width: 640px; }
 
 /* The game could not start (temporary message: the messages are still to be designed, 2.3.e-5). */
+.damaged { display: flex; align-items: center; gap: var(--s-4); margin-bottom: 8px; padding: 8px 12px; border-left: 3px solid var(--orange-2); background: var(--tint-yellow); }
+.damaged > div { flex: 1; min-width: 0; }
+.damaged b { color: var(--warn-ink); font-size: var(--t-md); }
+.damaged p { margin: 2px 0 0; color: var(--soft); font-size: var(--t-sm); }
+.damaged .sk { flex: none; }
 .play-error { margin-top: 12px; max-width: 460px; padding: 8px 12px; border-left: 3px solid var(--danger); background: var(--tint-danger); color: var(--danger-ink); font-size: var(--t-md); }
 
 /* Keyboard and controller navigation (lib/nav.ts): the focused control, in yellow, until the mouse is used. */

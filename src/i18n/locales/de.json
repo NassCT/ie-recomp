@@ -42,6 +42,8 @@
   },
   "time": {
     "now": "gerade eben",
+    "minutes_one": "vor {{count}} Min.",
+    "minutes_other": "vor {{count}} Min.",
     "hours_one": "vor {{count}} Std.",
     "hours_other": "vor {{count}} Std.",
     "yesterday": "gestern",
@@ -134,7 +136,7 @@
   },
   "languages": {
     "title": "Launcher-Sprache",
-    "note": "Der Spieltext behält die Sprache des Moduls; das Pausenmenü folgt dieser Auswahl, bei einer Community-Sprache auf Englisch."
+    "note": "Der Spieltext behält die Sprache des Moduls; das Pausenmenü folgt dieser Auswahl."
   },
   "home": {
     "lastPlayed": "Zuletzt gespielt · {{when}}",
@@ -174,7 +176,7 @@
     "chapter": "Kapitel",
     "level": "Level",
     "import": "Importieren",
-    "importSav": "Spielstand importieren (.sav, .dsv)",
+    "importSav": "Spielstand importieren (.sav, .dsv, .duc)",
     "selected": "Ausgewählter Spielstand",
     "members": "Kader",
     "time": "Spielzeit",
@@ -204,6 +206,18 @@
       "fire": "Feuersturm",
       "ice": "Eissturm",
       "ie1": "Inazuma Eleven"
+    },
+    "teams": {
+      "title": "Teams von Freunden",
+      "none": "Noch kein Team. Füge die Datei eines Freundes hinzu oder teile dein eigenes Team.",
+      "info": "{{player}} · Lv. {{level}} · {{time}}",
+      "remove": "Entfernen",
+      "share": "Mein Team teilen",
+      "add": "Team hinzufügen",
+      "hint": "So trittst du gegen eines an: im Spiel das Mehrspieler-Menü im Titelbildschirm öffnen, dann Kontaktmodus (Teamshare) und Match. Beide brauchen dasselbe Spiel und 11 Spieler. Es wird eine Sicherungskopie erstellt, und der Spielstand wird als „Bearbeitet“ markiert.",
+      "shared": "Teamdatei gespeichert: Schick sie einem Freund",
+      "added": "Team hinzugefügt: Tritt im Teamshare-Menü des Spiels gegen es an",
+      "removed": "Team entfernt"
     },
     "markModified": "Bearbeitet",
     "markModifiedTitle": "Dieser Spielstand wurde im Spielstand-Editor bearbeitet. Diese Markierung bleibt dauerhaft bestehen und wird mitkopiert.",
@@ -240,6 +254,8 @@
       "withNamedMods": "Mit Mods: {{names}}",
       "slot": "Platz {{n}}",
       "damaged": "Beschädigt",
+      "outdated": "Ältere Version",
+      "outdatedHint": "Eine als „Ältere Version“ markierte Schnellspeicherung stammt von vor einem Update des Spiels und lässt sich nicht mehr laden: Du kannst sie löschen.",
       "deleteAll": "Alle löschen",
       "deleteTitle": "Endgültig löschen?",
       "deleteText": "Platz {{n}} ({{set}}) wird gelöscht. Eine Schnellspeicherung kann nicht wiederhergestellt werden.",
@@ -247,7 +263,7 @@
       "deleteAllText_other": "Die {{count}} Schnellspeicherungen von „{{set}}“ werden gelöscht. Sie können nicht wiederhergestellt werden.",
       "deleted_one": "Schnellspeicherung gelöscht",
       "deleted_other": "{{count}} Schnellspeicherungen gelöscht",
-      "hint": "Die Schnellspeicherungen der gespielten Version (F5 / F9 im Spiel). Jede Mod-Auswahl, die Spieldateien ändert, hat eigene Plätze: Sie erscheinen wieder, sobald dieselben Mods aktiv sind. Sie belegen jeweils rund 6 MB.",
+      "hint": "Die Schnellspeicherungen der gespielten Version (F5 / F9 im Spiel). Jede Mod-Auswahl, die Spieldateien ändert, hat eigene Plätze: Sie erscheinen wieder, sobald dieselben Mods aktiv sind. Sie belegen jeweils 6 bis 8 MB.",
       "hint3ds": "Die Schnellspeicherungen der gespielten Edition (F5 / F9 im Spiel oder das Pausenmenü). Sie sind vom Spielstand getrennt: Eine zu löschen ändert nie deinen Fortschritt.",
       "thisEdition": "Diese Edition"
     },
@@ -255,7 +271,18 @@
     "deleteText3ds": "„{{name}}“ wird im Ordner {{folder}} beiseitegelegt, und das Spiel beginnt ein neues Spiel. Du kannst ihn auf dieser Seite wiederherstellen.",
     "deletedHint3ds": "Jede Edition hat einen Spielstand. Beiseitegelegte (mit Löschen hier oder im Spiel durch einen Import ersetzt) bleiben im Ordner {{folder}}. Stellst du einen wieder her, ersetzt er den aktuellen Spielstand, der seinerseits beiseitegelegt wird: Nichts geht verloren.",
     "randomizer": "Randomizer · {{seed}}",
-    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt"
+    "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt",
+    "damaged": {
+      "title_one": "{{count}} beschädigter Spielstand",
+      "title_other": "{{count}} beschädigte Spielstände",
+      "text_one": "Seine Datei ist nicht mehr lesbar, aber es gibt eine gute Kopie.",
+      "text_other": "Ihre Dateien sind nicht mehr lesbar, aber es gibt gute Kopien.",
+      "done_one": "Spielstand repariert: Er ist wieder in der Liste",
+      "done_other": "{{count}} Spielstände repariert: Sie sind wieder in der Liste",
+      "note_one": "Ein Spielstand ist beschädigt: Die Seite „Spielstände“ kann ihn reparieren",
+      "note_other": "{{count}} Spielstände sind beschädigt: Die Seite „Spielstände“ kann sie reparieren",
+      "repair": "Reparieren"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -269,7 +296,7 @@
     "compatible": "Kompatibel",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
-    "optionsInGame": "Die Optionen einer Mod, falls vorhanden, findest du im Pausenmenü des Spiels: Einstellungen › Mods.",
+    "optionsInGame": "Die Optionen einer Mod, falls vorhanden, findest du im Pausenmenü des Spiels, Seite „Mods“.",
     "uninstall": "Deinstallieren",
     "installed_one": "{{count}} installiert",
     "installed_other": "{{count}} installiert",
@@ -400,24 +427,48 @@
         "desc": "Speichere dein Abenteuer zum ersten Mal."
       },
       "first_4v4_win": {
-        "name": "Straßenduellist",
-        "desc": "Gewinne dein erstes 4-gegen-4-Duell."
+        "name": "Erster 4v4-Sieg",
+        "desc": "Gewinne dein erstes 4v4-Duell."
       },
       "first_11v11_win": {
-        "name": "Erstes großes Spiel",
+        "name": "Erster Spielsieg",
         "desc": "Gewinne dein erstes 11-gegen-11-Spiel."
       },
+      "win_australia": {
+        "name": "Asien-Qualifikation",
+        "desc": "Besiege Australien im ersten Spiel der Asien-Qualifikation."
+      },
+      "asia_champions": {
+        "name": "Asienmeister",
+        "desc": "Besiege Korea im Asien-Finale und hol dir das Ticket zur Weltbühne."
+      },
+      "win_england": {
+        "name": "WM-Debüt",
+        "desc": "Besiege England in deinem ersten Spiel auf der Insel Liocott."
+      },
+      "win_usa": {
+        "name": "Sternenbanner",
+        "desc": "Besiege die USA im Weltturnier."
+      },
+      "win_italy": {
+        "name": "Ab ins Halbfinale",
+        "desc": "Besiege Italien und erreiche das Halbfinale des Weltturniers."
+      },
+      "win_brazil": {
+        "name": "Ab ins Finale",
+        "desc": "Besiege Brasilien im Halbfinale des Weltturniers."
+      },
       "story_finished": {
-        "name": "Weltmeister",
-        "desc": "Beende die Geschichte von Inazuma Eleven 3."
+        "name": "Story abgeschlossen",
+        "desc": "Schließe die Hauptstory von Inazuma Eleven 3 ab."
       },
       "widescreen_match": {
         "name": "Breites Spielfeld",
         "desc": "Spiele eine 3D-Szene im Breitbild."
       },
       "second_window_pro": {
-        "name": "Zweifenster-Profi",
-        "desc": "Öffne den unteren Bildschirm im Modus Zweites Fenster."
+        "name": "Doppelbildschirm-Profi",
+        "desc": "Verschiebe im Breitbild den kleinen Bildschirm, wohin du willst (Rechtsklick)."
       },
       "speed_runner": {
         "name": "Volle Geschwindigkeit",
@@ -522,7 +573,7 @@
     },
     "language": {
       "name": "Sprache",
-      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl (auf Englisch, solange das Spiel diese Sprache noch nicht hat)."
+      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl."
     },
     "gameText": {
       "name": "Spieltext",
@@ -676,10 +727,6 @@
       "desc3ds": "Wie sich die beiden 3DS-Bildschirme das Fenster teilen: Hybrid mit großem Hauptbildschirm neben beiden kleinen, Gestapelt wie auf dem 3DS, Nebeneinander oder Einzelbildschirm.",
       "stacked3ds": "Gestapelt (3DS)"
     },
-    "swap": {
-      "name": "Bildschirme tauschen",
-      "desc": "Oberer und unterer Bildschirm tauschen den Platz (F4 im Spiel)."
-    },
     "widescreen": {
       "name": "Breitbild",
       "desc": "Ein großer Bildschirm mit dem anderen klein darüber und auf deinen Monitor verbreitertes 3D (experimentell: Menüs bleiben in 4:3). Auto folgt dem Format deines Bildschirms.",
@@ -687,7 +734,7 @@
     },
     "secondWindow": {
       "name": "Zweites Fenster",
-      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
+      "desc": "Öffnet den oberen Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
     },
     "wideSide": {
       "name": "Seite der kleinen Bildschirme",
@@ -707,33 +754,21 @@
       "auto": "Auto",
       "ctr": "Original-3DS"
     },
-    "filter": {
-      "name": "Bildschirmfilter",
-      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu, Neu gezeichnet zeichnet Menüs und Buchstaben mit glatten Konturen neu.",
-      "desc3ds": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des 3DS, 3DS-Raster fügt die Linien seines Bildschirms hinzu.",
-      "choices": {
-        "nearest": "Pixel",
-        "lcd": "DS-Raster",
-        "lcd3ds": "3DS-Raster",
-        "redrawn": "Neu gezeichnet"
-      }
+    "frameRate": {
+      "name": "Bilder pro Sekunde",
+      "desc": "Flüssig: Das 3D folgt deinem Bildschirm (60, 120, 144 Hz), statt sich 30-mal pro Sekunde zu bewegen. Unbegrenzt: so viele Bilder, wie dein PC schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
+      "smooth": "Flüssig",
+      "unlimited": "Unbegrenzt",
+      "cap30": "Höchstens 30"
     },
-    "fpsCap": {
-      "name": "Bildrate",
-      "desc": "Wie viele Bilder pro Sekunde das Fenster anzeigt. 30 fps zeigt jedes zweite Bild, während Spiellogik, Ton und Steuerung mit vollem Tempo weiterlaufen: nützlich für Frame-Generation-Tools (wie Lossless Scaling), um von 30 auf 60 fps zu verdoppeln.",
-      "fps60": "60 fps",
-      "fps30": "30 fps"
-    },
-    "interpolate": {
-      "name": "Flüssiges 3D",
-      "desc": "Fügt Zwischenbilder ein, damit sich das 3D mit der Bildrate deines Bildschirms (60, 120, 144 Hz) statt 30-mal pro Sekunde bewegt, minimal verzögert. Erfordert eine 3D-Auflösung über Original-DS.",
-      "cap30": "Nicht aktiv, solange die Bildrate auf 30 fps steht.",
-      "desc3ds": "Fügt Zwischenbilder ein, damit 3D mit 60 statt 30 Bildern pro Sekunde läuft, um ein Bild verzögert. Erfordert den Grafikkarten-Renderer (Vulkan oder Metal)."
+    "buttonPlay": {
+      "name": "Mit den Tasten spielen",
+      "desc": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem DS wird ein Spiel mit dem Stift oder der Maus gespielt.",
+      "desc3ds": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem 3DS wird ein Spiel mit dem Stift oder der Maus gespielt."
     },
     "textures": {
       "name": "Texturfilterung",
-      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",
-      "desc3ds": "Glättet die Pixel der Texturen auf dem 3D, wie es der 3DS tut. Menüs, HUD und 2D-Sprites bleiben immer scharf."
+      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS."
     },
     "renderer": {
       "name": "Renderer",
@@ -947,7 +982,7 @@
       },
       "speedrunNote": "Halte L + R + Select eine Sekunde lang gedrückt, um einen neuen Lauf zu starten. Zurückspulen, Vorspulen, Schnellspeicherungen und Cheats markieren den Lauf als unterstützt.",
       "speedrunCombo": "Halte L + R + Select während des Spiels eine Sekunde lang gedrückt, um einen neuen Lauf zu starten.",
-      "pauseNote": "Fotomodus, Torwiederholungen und der Platz der Uhr werden im Pausenmenü des Spiels eingestellt (Esc)."
+      "pauseNote": "Der Platz der Uhr wird im Pausenmenü des Spiels eingestellt (Esc)."
     },
     "folders": {
       "group": "Dateien",
@@ -1017,6 +1052,9 @@
     "privacy": "Gesendet werden: die Angaben aus diesem Formular, die Bilder, das Protokoll und eine Zufallszahl gegen Spam. Sonst nichts von deinem Computer."
   },
   "news": {
+    "statesTitle_one": "{{count}} Schnellspeicherung funktioniert danach nicht mehr",
+    "statesTitle_other": "{{count}} Schnellspeicherungen funktionieren danach nicht mehr",
+    "statesText": "Eine Schnellspeicherung (F5) funktioniert nur mit der Spielversion, die sie erstellt hat. Öffne vor dem Update das Spiel und speichere in seinem Menü: Dieser Spielstand bleibt immer erhalten.",
     "title": "Neuigkeiten",
     "ready": "Version {{version}} · bereit zur Installation",
     "update": "Aktualisieren",
@@ -1029,7 +1067,7 @@
     "shots": "Drücke im Spiel F12 für ein Bildschirmfoto: Es erscheint hier und im Ordner „screenshots“ des Spiels.",
     "modsTitle": "Keine Mod",
     "mods": "Zieh eine Mod hierher (einen Ordner oder eine .zip-Datei) oder klicke, um eine auszuwählen.",
-    "saves3ds": "Noch kein Spielstand. Starte das Spiel und speichere darin: Dein Spielstand wird im Spielstand-Ordner abgelegt und automatisch gesichert."
+    "saves3ds": "Noch kein Spielstand. Starte das Spiel und speichere darin: Der Spielstand erscheint dann hier."
   },
   "size": {
     "kb": "{{n}} KB",
@@ -1145,6 +1183,7 @@
     "ctrlK": "Strg K"
   },
   "dialogs": {
+    "teamFilter": "Team",
     "saveFilter": "Spielstand",
     "cartridgeFilter": "Nintendo-DS-/3DS-Modul",
     "modFilter": "Mod (.zip)",
@@ -1529,7 +1568,9 @@
       "closeGameToDelete": "Schließe das Spiel vor dem Löschen eines Spielstands",
       "notDeleted": "„{{id}}“ ist kein Spielstand aus dem Ordner saves/deleted",
       "restoreFailed": "{{id}} konnte nicht wiederhergestellt werden: {{detail}}",
-      "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst"
+      "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst",
+      "noGoodCopy": "Keine gute Kopie von {{id}} gefunden",
+      "repairFailed": "Das Spiel konnte {{id}} nicht reparieren. Es wurde nichts geändert: Schließ das Spiel und versuch es erneut"
     },
     "backups": {
       "sizeRange": "Sicherungen können zwischen 50 MB und 1 GB nutzen oder unbegrenzt sein",
@@ -1543,6 +1584,9 @@
       "builtin": "„{{id}}“ gehört zum Spiel: Sie kann deaktiviert, aber nicht deinstalliert werden",
       "notAMod": "Eine Mod ist ein Ordner oder eine .zip-Datei",
       "noModIni": "{{file}} ist keine Mod: mod.ini fehlt",
+      "zipDamaged": "{{file}} ist beschädigt oder keine echte .zip-Datei: Lade sie erneut herunter",
+      "zipPassword": "{{file}} hat ein Passwort: Entpacke die Datei und füge dann den Ordner hinzu",
+      "several": "{{file}} enthält mehrere Mods: Entpacke die Datei und füge sie einzeln hinzu",
       "otherGame": "Diese Mod ist für ein anderes Spiel ({{game}})",
       "alreadyThere": "{{id}} liegt bereits im Ordner mods",
       "copyFailed": "Die Mod konnte nicht kopiert werden: {{detail}}",
@@ -1614,6 +1658,7 @@
       "compilerExtractFailed": "Der Compiler konnte nicht entpackt werden: {{detail}}",
       "compilerIncomplete": "Der entpackte Compiler ist unvollständig",
       "wait": "Ein Modul wird gerade vorbereitet: Warte bis zum Ende oder brich auf der Startseite ab",
+      "diskFull": "Der Datenträger ist voll ({{path}}). Schaffe Platz (etwa 2 GB pro Spiel) und versuche es erneut.",
       "crashed": "Die Vorbereitung wurde unerwartet beendet: Das Protokoll sagt, warum"
     },
     "updates": {
@@ -1657,6 +1702,14 @@
       "notAState": "„{{id}}“ ist keine Schnellspeicherung dieser Version",
       "deleteFailed": "{{id}} konnte nicht gelöscht werden: {{detail}}",
       "closeGame": "Schließe das Spiel vor dem Löschen einer Schnellspeicherung"
+    },
+    "sharedTeam": {
+      "notATeam": "Diese Datei ist kein geteiltes Team",
+      "badFile": "Diese Teamdatei ist beschädigt",
+      "otherGame": "Dieses Team stammt aus einem anderen Spiel: Inazuma Eleven 1 und 2 können nicht gegeneinander antreten",
+      "fewPlayers": "Stammspieler in diesem Team: {{count}}. Für ein Match sind {{min}} nötig",
+      "full": "Dieser Spielstand enthält bereits {{max}} Teams: Entferne zuerst eines",
+      "noTeam": "An diesem Platz ist kein Team"
     },
     "saveEdit": {
       "badChecksum": "Die Prüfsummen dieses Spielstands stimmen nicht: Er wird nicht bearbeitet",
@@ -2400,12 +2453,14 @@
     "done": "„{{name}}“ ist installiert und aktiviert. Starte ein neues Spiel, um es zu spielen.",
     "changed": "Geändert: {{players}} Spieler, {{teams}} Teams, {{shops}} Läden",
     "othersOff": "Es ist immer nur ein Randomizer aktiv: Zwei würden dieselben Tabellen ändern.",
-    "newGame": "Für ein neues Spiel gedacht: Ein laufender Spielstand behält, was er schon hat (Team, gelernte Techniken).",
+    "newGame": "Für ein neues Spiel gedacht. Ein laufender Spielstand behält seine Spieler und ihre Techniken, aber freie Plätze werden mit denen des Seeds gefüllt, und das bleibt, wenn du ihn ausschaltest.",
     "spoiler": "Spoiler",
     "spoilerShow": "Spoiler anzeigen",
     "spoilerHide": "Spoiler ausblenden",
     "spoilerWarn": "Er verrät alle Änderungen dieses Seeds. Er bleibt auf diesem PC, nie im Mod.",
     "current": "Aktiv: Seed {{seed}}",
+    "defaultOptions": "Standardoptionen",
+    "notForSharing": "Aus deinem eigenen Modul erstellt: nicht zum Weitergeben.",
     "seedTag": "Seed {{seed}}",
     "unavailable": "Der Randomizer braucht ein Modul von Inazuma Eleven oder Inazuma Eleven 2, dessen Tabellen der Editor kennt.",
     "opt": {

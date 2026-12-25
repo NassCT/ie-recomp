@@ -41,6 +41,10 @@ export const isPreview = (g?: Pick<Game, "id"> & Partial<Pick<Game, "platform" |
 export const isComingSoon = (g?: Pick<Game, "playable"> & Partial<Pick<Game, "platform" | "game">>): boolean =>
   is3ds(g) && g?.playable === false;
 
+/** The "Coming soon" tag: once the 3DS kit is published, the game waits for its download instead. */
+export const showsComingSoon = (g?: Pick<Game, "playable" | "kitPublished"> & Partial<Pick<Game, "platform" | "game">>): boolean =>
+  isComingSoon(g) && !g?.kitPublished;
+
 /** Original retail titles in each cartridge's own language (never translated into the UI language). */
 const ORIGINAL_TITLES: Record<string, { short: string; full: string }> = {
   BEEF: { short: "Tempête de Feu", full: "Inazuma Eleven 2 - Tempête de Feu" },

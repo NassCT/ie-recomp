@@ -52,14 +52,16 @@ export function UpdatesSection({ onNews }: { onNews: () => void }) {
     });
   };
   if (!st) return null;
+  // Inazuma Eleven 3's kit only once it is installed (its first download is on the game's page).
+  const shown = (["launcher", "kit", "kit3ds"] as const).filter((k) => k !== "kit3ds" || st.kit3ds?.current);
   // Installed by a game catalog: it brings the updates, the launcher checks nothing.
   if (st.managed != null) return (
     <>
       <div className="opt"><div className="tx"><b>{st.managed ? t("settings.updates.managedBy", { name: st.managed }) : t("settings.updates.managed")}</b>
         <small>{t("settings.updates.managedHint")}</small></div></div>
-      {(["launcher", "kit"] as const).map((k) => (
-        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k].dev && <DevKitBadge version={st[k].current} />}</b>
-          <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
+      {shown.map((k) => (
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k]!.dev && <DevKitBadge version={st[k]!.current} />}</b>
+          <small>{t("settings.updates.installed", { version: st[k]!.current ?? "—" })}</small></div></div>
       ))}
     </>
   );
@@ -69,14 +71,14 @@ export function UpdatesSection({ onNews }: { onNews: () => void }) {
       <div className="opt"><div className="tx"><b>{t("settings.updates.portable")}</b>
         <small>{t("settings.updates.portableHint")}</small></div>
         <Sk size="sm" icon="globe" onClick={() => openLink("releases").catch(() => {})}>{t("settings.updates.releases")}</Sk></div>
-      {(["launcher", "kit"] as const).map((k) => (
-        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k].dev && <DevKitBadge version={st[k].current} />}</b>
-          <small>{t("settings.updates.installed", { version: st[k].current ?? "—" })}</small></div></div>
+      {shown.map((k) => (
+        <div className="opt" key={k}><div className="tx"><b>{t(`update.target.${k}`)}{st[k]!.dev && <DevKitBadge version={st[k]!.current} />}</b>
+          <small>{t("settings.updates.installed", { version: st[k]!.current ?? "—" })}</small></div></div>
       ))}
     </>
   );
-  const line = (k: "launcher" | "kit") => {
-    const v = st[k];
+  const line = (k: "launcher" | "kit" | "kit3ds") => {
+    const v = st[k]!;
     return (
       <div className="opt"><div className="tx"><b>{t(`update.target.${k}`)}{v.dev && <DevKitBadge version={v.current} />}</b>
         <small>{t("settings.updates.installed", { version: v.current ?? "—" })}{v.latest ? " · " + t(newer(v) ? "settings.updates.ready" : "settings.updates.latest", { version: v.latest }) : ""}</small></div>
@@ -88,6 +90,7 @@ export function UpdatesSection({ onNews }: { onNews: () => void }) {
     <>
       {line("launcher")}
       {line("kit")}
+      {st.kit3ds?.current && line("kit3ds")}
       {st.error && <p className="msg-err">{errorText(st.error, t)}</p>}
       <div className="opt"><div className="tx"><b>{t("settings.updates.check")}</b><small>{checkedAt ? t("settings.updates.checked", { time: checkedAt }) : t("settings.updates.source")}</small></div>
         <Sk size="sm" icon="refresh" disabled={checking} onClick={check}>{checking ? t("settings.updates.checking") : t("update.check")}</Sk></div>

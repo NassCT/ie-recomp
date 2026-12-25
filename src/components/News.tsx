@@ -1,13 +1,19 @@
 // Updates (roadmap 2.3.c): the What's new window (ready versions, their notes, Update) and the
 // bar of an update in progress.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Act, Bar, Sk } from "./ui";
-import { newer, openLink, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
-import { canSelfUpdate, notesOf, type Running } from "../lib/updates";
+import { newer, openLink, statesLostByUpdate, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
+import { canSelfUpdate, kit3dsUpdate, notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
 import { useModalClose } from "../lib/nav";
+
+/** The versions installed: the launcher, the DS games' kit, and Inazuma Eleven 3's once there. */
+const versionsLine = (t: TFunction, s: UpdateStatus) =>
+  t("update.versions", { launcher: s.launcher.current ?? "—", kit: s.kit.current ?? "—" })
+  + (s.kit3ds?.current ? ` · ${t("update.target.kit3ds")} ${s.kit3ds.current}` : "");
 
 /** An update in progress: its step and its bar. */
 export function UpdateProgress({ running }: { running: Running }) {
@@ -43,12 +49,12 @@ function NoteList({ md }: { md?: string | null }) {
   ))}</> : <p>{t("update.noNotes")}</p>;
 }
 
-/** Earlier versions: the game or the launcher, any published version, and its notes. */
+/** Earlier versions: the games or the launcher, any published version, and its notes. */
 function History({ status }: { status: UpdateStatus }) {
   const { t, i18n } = useTranslation();
-  const [target, setTarget] = useState<"kit" | "launcher">(() => (status.kit.history?.length ? "kit" : "launcher"));
+  const [target, setTarget] = useState<"kit" | "kit3ds" | "launcher">(() => (status.kit.history?.length ? "kit" : "launcher"));
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const list: PastVersion[] = status[target].history ?? [];
+  const list: PastVersion[] = status[target]?.history ?? [];
   if (!status.kit.history?.length && !status.launcher.history?.length) return null;
   const version = picked[target] ?? list[0]?.version;
   const past = list.find((p) => p.version === version);
@@ -61,7 +67,7 @@ function History({ status }: { status: UpdateStatus }) {
     <section className="upd-part upd-history">
       <h3>{t("update.history")}</h3>
       <div className="upd-history-bar">
-        {(["kit", "launcher"] as const).map((k) => <Sk key={k} on={target === k} onClick={() => setTarget(k)}>{t(`update.target.${k}`)}</Sk>)}
+        {(["kit", "kit3ds", "launcher"] as const).filter((k) => k !== "kit3ds" || status.kit3ds?.history?.length).map((k) => <Sk key={k} on={target === k} onClick={() => setTarget(k)}>{t(`update.target.${k}`)}</Sk>)}
         <select aria-label={t("update.historyVersion")} value={version ?? ""} onChange={(e) => setPicked({ ...picked, [target]: e.target.value })}>
           {list.map((p) => <option key={p.version} value={p.version}>{p.version}{p.date ? ` · ${date(p.date)}` : ""}</option>)}
         </select>
@@ -85,7 +91,12 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
   const selfUpdate = canSelfUpdate(status);
   const kit = selfUpdate && status != null && newer(status.kit);
   const launcher = selfUpdate && status != null && newer(status.launcher);
-  const version = launcher ? status!.launcher.latest : kit ? status!.kit.latest : null;
+  const kit3ds = selfUpdate && status != null && kit3dsUpdate(status);
+  // A quick save only loads in the build that made it: said before the update, while there is still time to save in the game.
+  const [states, setStates] = useState<[number, number]>([0, 0]);
+  useEffect(() => { if (kit || kit3ds) statesLostByUpdate().then(setStates).catch(() => {}); }, [kit, kit3ds]);
+  const lost = (kit ? states[0] : 0) + (kit3ds ? states[1] : 0);
+  const version = launcher ? status!.launcher.latest : kit ? status!.kit.latest : kit3ds ? status!.kit3ds!.latest : null;
   return (
     <div className="vp modal news-modal" role="dialog" aria-modal="true">
       <div className="hd"><h2>{t("news.title")}</h2>{version && <span>{t("news.ready", { version })}</span>}
@@ -94,28 +105,34 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
         {!status ? <p>{t("update.checkingLong")}</p>
           : <>
             {status.error && !managed && <p className="msg-err">{errorText(status.error, t)}</p>}
+            {lost > 0 && !running && (
+              <div className="upd-ok"><Icon name="info" /><div><b>{t("news.statesTitle", { count: lost })}</b>
+                <p>{t("news.statesText")}</p></div></div>
+            )}
             {kit && <Notes title={t("update.target.kit")} v={status.kit} />}
+            {kit3ds && <Notes title={t("update.target.kit3ds")} v={status.kit3ds!} />}
             {launcher && <Notes title={t("update.target.launcher")} v={status.launcher} />}
             {/* Installed by a game catalog: it brings the updates, the launcher checks nothing. */}
             {managed && (
               <div className="upd-ok"><Icon name="info" /><div>
                 <b>{status.managed ? t("settings.updates.managedBy", { name: status.managed }) : t("settings.updates.managed")}</b>
                 <p>{t("settings.updates.managedHint")}</p>
-                <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p>
+                <p>{versionsLine(t, status)}</p>
               </div></div>
             )}
             {/* A portable copy never looks: no "up to date", only where new versions are. */}
             {portable && (
               <div className="upd-ok"><Icon name="info" /><div><b>{t("settings.updates.portable")}</b>
-                <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
+                <p>{versionsLine(t, status)}</p></div></div>
             )}
-            {selfUpdate && !kit && !launcher && !status.error && (
+            {selfUpdate && !kit && !kit3ds && !launcher && !status.error && (
               <>
                 <div className="upd-ok"><Icon name="check" /><div><b>{t("update.upToDate")}</b>
-                  <p>{t("update.versions", { launcher: status.launcher.current ?? "—", kit: status.kit.current ?? "—" })}</p></div></div>
+                  <p>{versionsLine(t, status)}</p></div></div>
                 {/* What the installed versions brought: still readable after updating. */}
                 {status.launcher.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.launcher") })} v={status.launcher} />}
                 {status.kit.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.kit") })} v={status.kit} />}
+                {status.kit3ds?.current && status.kit3ds.latest && <Notes title={t("update.inThisVersion", { what: t("update.target.kit3ds") })} v={status.kit3ds} />}
               </>
             )}
             <History status={status} />
@@ -127,10 +144,10 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
         {managed ? null
           : portable
           ? <Sk size="lg" icon="globe" onClick={() => openLink("releases").catch(() => {})}>{t("settings.updates.releases")}</Sk>
-          : kit || launcher
+          : kit || kit3ds || launcher
           ? <Act compact icon="refresh" busy={!!running} label={t(running ? "update.running" : "news.update")} onClick={onUpdate} />
           : <Sk size="lg" icon="refresh" disabled={checking} onClick={onCheck}>{t(checking ? "update.checking" : "update.check")}</Sk>}
-        <Sk size="lg" onClick={onClose}>{t(kit || launcher ? "news.later" : "app.close")}</Sk>
+        <Sk size="lg" onClick={onClose}>{t(kit || kit3ds || launcher ? "news.later" : "app.close")}</Sk>
       </div>
     </div>
   );

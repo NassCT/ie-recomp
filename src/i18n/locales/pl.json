@@ -45,6 +45,8 @@
   },
   "time": {
     "now": "teraz",
+    "minutes_one": "{{count}} min temu",
+    "minutes_other": "{{count}} min temu",
     "hours_one": "{{count}} godz. temu",
     "hours_other": "{{count}} godz. temu",
     "yesterday": "wczoraj",
@@ -101,7 +103,7 @@
   },
   "languages": {
     "title": "Język launchera",
-    "note": "Tekst w grze zachowuje język z kartridża; menu pauzy dostosowuje się do tego wyboru (po angielsku w przypadku języka społeczności)."
+    "note": "Tekst w grze zachowuje język z kartridża; menu pauzy dostosowuje się do tego wyboru."
   },
   "home": {
     "lastPlayed": "Ostatnio grano · {{when}}",
@@ -141,7 +143,7 @@
     "chapter": "Rozdział",
     "level": "Poziom",
     "import": "Importuj",
-    "importSav": "Importuj zapis (.sav, .dsv)",
+    "importSav": "Importuj zapis (.sav, .dsv, .duc)",
     "selected": "Wybrany zapis",
     "members": "Skład",
     "time": "Czas",
@@ -191,6 +193,8 @@
       "withNamedMods": "Z modami: {{names}}",
       "slot": "Slot {{n}}",
       "damaged": "Uszkodzony",
+      "outdated": "Starsza wersja",
+      "outdatedHint": "Szybki zapis oznaczony „Starsza wersja” pochodzi sprzed aktualizacji gry i już się nie wczyta: możesz go usunąć.",
       "deleteAll": "Usuń wszystkie",
       "deleteTitle": "Usunąć na zawsze?",
       "deleteText": "Slot {{n}} ({{set}}) zostanie usunięty. Szybkiego zapisu nie da się przywrócić.",
@@ -200,7 +204,18 @@
       "deleted_few": "{{count}} szybkie zapisy usunięte",
       "deleted_many": "{{count}} szybkich zapisów usuniętych",
       "deleted_other": "{{count}} szybkich zapisów usuniętych",
-      "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje około 6 MB."
+      "hint": "Szybkie zapisy rozgrywanej wersji (klawisze F5 / F9 w grze). Każdy zestaw modów, który zmienia pliki gry, ma swoje własne sloty: powracają one po ponownym włączeniu tych samych modów. Każdy z nich zajmuje od 6 do 8 MB."
+    },
+    "damaged": {
+      "title_one": "{{count}} uszkodzony zapis",
+      "title_other": "{{count}} uszkodzonych zapisów",
+      "text_one": "Nie da się już odczytać pliku, ale istnieje dobra kopia.",
+      "text_other": "Nie da się już odczytać plików, ale istnieją dobre kopie.",
+      "done_one": "Zapis naprawiony: wrócił na listę",
+      "done_other": "Naprawione zapisy: {{count}}. Wróciły na listę",
+      "note_one": "Jeden zapis jest uszkodzony: strona Zapisy może go naprawić",
+      "note_other": "Uszkodzone zapisy: {{count}}. Strona Zapisy może je naprawić",
+      "repair": "Napraw"
     }
   },
   "mods": {
@@ -215,7 +230,7 @@
     "compatible": "Kompatybilny",
     "enabled": "Włączony",
     "disabled": "Wyłączony",
-    "optionsInGame": "Opcje modów, o ile takie istnieją, znajdują się w menu pauzy gry: Ustawienia › Mody.",
+    "optionsInGame": "Opcje modów, o ile takie istnieją, znajdują się w menu pauzy gry, na stronie Mody.",
     "uninstall": "Odinstaluj",
     "installed_one": "{{count}} zainstalowany",
     "installed_few": "{{count}} zainstalowane",
@@ -284,6 +299,76 @@
       "play": {
         "name": "{{n}} godzin gry",
         "desc": "Czas gry w tym zapisie"
+      }
+    },
+    "ie3": {
+      "first_launch": {
+        "name": "Pierwszy gwizdek",
+        "desc": "Uruchom Inazuma Eleven 3 natywnie na PC."
+      },
+      "kickoff_story": {
+        "name": "Przygoda się zaczyna",
+        "desc": "Wejdź do gry w Inazuma Eleven 3."
+      },
+      "first_save": {
+        "name": "Pierwszy zapis",
+        "desc": "Zapisz swoją przygodę po raz pierwszy."
+      },
+      "first_4v4_win": {
+        "name": "Pierwsze wygrane wyzwanie",
+        "desc": "Wygraj swoje pierwsze wyzwanie 4 na 4."
+      },
+      "first_11v11_win": {
+        "name": "Pierwszy wygrany mecz",
+        "desc": "Wygraj swój pierwszy mecz 11 na 11."
+      },
+      "win_australia": {
+        "name": "Kwalifikacje azjatyckie",
+        "desc": "Pokonaj Australię w pierwszym meczu kwalifikacji azjatyckich."
+      },
+      "asia_champions": {
+        "name": "Mistrzowie Azji",
+        "desc": "Pokonaj Koreę w finale azjatyckim i zdobądź bilet na mistrzostwa świata."
+      },
+      "win_england": {
+        "name": "Światowy debiut",
+        "desc": "Pokonaj Anglię w swoim pierwszym meczu na wyspie Liocott."
+      },
+      "win_usa": {
+        "name": "Gwiaździsty sztandar",
+        "desc": "Pokonaj Stany Zjednoczone w turnieju światowym."
+      },
+      "win_italy": {
+        "name": "Do półfinału",
+        "desc": "Pokonaj Włochy i awansuj do półfinału turnieju światowego."
+      },
+      "win_brazil": {
+        "name": "Do finału",
+        "desc": "Pokonaj Brazylię w półfinale turnieju światowego."
+      },
+      "story_finished": {
+        "name": "Historia ukończona",
+        "desc": "Ukończ główną fabułę Inazuma Eleven 3."
+      },
+      "widescreen_match": {
+        "name": "Panoramiczne boisko",
+        "desc": "Zagraj scenę 3D w trybie panoramicznym."
+      },
+      "second_window_pro": {
+        "name": "Mistrz dwóch ekranów",
+        "desc": "W trybie panoramicznym ustaw mały ekran, gdzie chcesz (prawy przycisk myszy)."
+      },
+      "speed_runner": {
+        "name": "Pełna prędkość",
+        "desc": "Użyj przyspieszenia podczas gry."
+      },
+      "photographer": {
+        "name": "Fotograf meczowy",
+        "desc": "Zapisz w grze zrzut ekranu PNG klawiszem F12."
+      },
+      "benchmarker": {
+        "name": "Tester 3D",
+        "desc": "Ukończ wbudowany test wydajności 3D."
       }
     }
   },
@@ -374,7 +459,7 @@
     },
     "language": {
       "name": "Język",
-      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru (po angielsku, gdy gra nie ma jeszcze tego języka)."
+      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru."
     },
     "gameText": {
       "name": "Tekst gry",
@@ -704,7 +789,8 @@
     "shotsTitle": "Brak zrzutów ekranu",
     "shots": "Aby wykonać zrzut ekranu w grze, naciśnij klawisz F12: zrzut pojawi się tutaj oraz w folderze screenshots w grze.",
     "modsTitle": "Brak modów",
-    "mods": "Przeciągnij tutaj mod (folder lub plik .zip) lub kliknij, aby go wybrać."
+    "mods": "Przeciągnij tutaj mod (folder lub plik .zip) lub kliknij, aby go wybrać.",
+    "saves3ds": "Nie ma jeszcze zapisu. Uruchom grę i zapisz w niej: zapis pojawi się tutaj."
   },
   "size": {
     "kb": "{{n}} KB",
@@ -1043,7 +1129,9 @@
       "labelFailed": "Nie udało się zapisać nazwy: {{detail}}",
       "closeGameToDelete": "Przed usunięciem zapisu gry należy zamknąć grę",
       "notDeleted": "„{{id}}” nie jest zapisem z folderu saves/deleted",
-      "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}"
+      "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}",
+      "noGoodCopy": "Nie znaleziono dobrej kopii {{id}}",
+      "repairFailed": "Gra nie mogła naprawić {{id}}. Nic nie zostało zmienione: zamknij grę i spróbuj ponownie"
     },
     "backups": {
       "sizeRange": "Kopie zapasowe mogą zajmować od 50 MB do 1 GB lub mieć nieograniczony rozmiar",
@@ -1057,6 +1145,9 @@
       "builtin": "„{{id}}” jest częścią gry: można go wyłączyć, ale nie da się go odinstalować",
       "notAMod": "Mod to folder lub plik .zip",
       "noModIni": "{{file}} nie jest modem: nie ma pliku mod.ini",
+      "zipDamaged": "{{file}} jest uszkodzony albo nie jest prawdziwym plikiem .zip: pobierz go ponownie",
+      "zipPassword": "{{file}} ma hasło: rozpakuj go, a potem dodaj folder",
+      "several": "{{file}} zawiera kilka modów: rozpakuj go, a potem dodaj je po kolei",
       "otherGame": "Ten mod jest przeznaczony do innej gry ({{game}})",
       "alreadyThere": "{{id}} znajduje się już w folderze mods",
       "copyFailed": "Nie udało się skopiować moda: {{detail}}",
@@ -1117,6 +1208,7 @@
       "compilerExtractFailed": "Nie udało się wyodrębnić kompilatora: {{detail}}",
       "compilerIncomplete": "Wyodrębniony kompilator jest niekompletny",
       "wait": "Trwa przygotowywanie kartridża: poczekaj na zakończenie lub anuluj tę czynność na stronie głównej",
+      "diskFull": "Dysk jest pełny ({{path}}). Zwolnij miejsce (około 2 GB na grę) i spróbuj ponownie.",
       "crashed": "Przygotowanie nieoczekiwanie się zatrzymało: przyczyna jest w logu"
     },
     "updates": {

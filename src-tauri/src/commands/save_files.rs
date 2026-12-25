@@ -96,10 +96,54 @@ pub(crate) async fn restore_save(id: String) -> Result<String, String> {
     .await
 }
 
+/// The damaged saves of the version played that a copy can bring back (save_repair.rs), by file name.
+#[tauri::command]
+pub(crate) async fn list_damaged_saves() -> Vec<String> {
+    blocking_or_default(|| {
+        let (d, v) = (dirs(), game::version());
+        if v.is_3ds() {
+            return Vec::new();
+        }
+        save_repair::list(&d.saves(), &d.backups(), v.code)
+    })
+    .await
+}
+
+/// Puts a damaged save back from its best copy. Not while the game runs: it may be using it.
+#[tauri::command]
+pub(crate) async fn repair_save(id: String) -> Result<(), String> {
+    blocking(move || {
+        let _reserved = OPS.reserve_game().map_err(fail)?;
+        let (d, v) = (dirs(), game::version());
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+        let (exe, pak) = (prepare::exe_of(&d, sdk.as_ref(), v), prepare::pak(&d, v));
+        save_repair::repair(&d.saves(), &d.backups(), &id, |save| {
+            exe.is_file() && save_repair::open_in_game(&exe, &pak, save)
+        })
+    })
+    .await
+}
+
 /// The quick saves of the version played (`savestates/`, and per set of mods).
 #[tauri::command]
 pub(crate) async fn list_states() -> Vec<states::StateFile> {
-    blocking_or_default(|| states::list(&root().join("savestates"), game::version())).await
+    blocking_or_default(|| {
+        let (d, v) = (dirs(), game::version());
+        let exe = prepare::exe_of(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref(), v);
+        states::list_marked(&root().join("savestates"), v, &exe)
+    })
+    .await
+}
+
+/// The quick saves, of every version, that an update of the games makes useless: [DS games, Inazuma Eleven 3].
+#[tauri::command]
+pub(crate) async fn states_lost_by_update() -> (usize, usize) {
+    blocking_or_default(|| {
+        let d = dirs();
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+        states::lost_by_update(&root().join("savestates"), cartridge::versions(), |v| prepare::exe_of(&d, sdk.as_ref(), v))
+    })
+    .await
 }
 
 /// Deletes a quick save for good. Not while the game runs: it may be writing it.
@@ -220,6 +264,53 @@ pub(crate) async fn restore_backup(id: String) -> Result<String, String> {
         }
         let d = dirs();
         backups::restore(&d.backups(), &d.saves(), &id)
+    })
+    .await
+}
+
+/// The teams received from friends that a save holds (shared_team.rs).
+#[tauri::command]
+pub(crate) async fn shared_teams(id: String) -> Result<Vec<shared_team::Team>, String> {
+    blocking(move || shared_team::list(&save_edit::bytes_of(&dirs().saves(), &id)?)).await
+}
+
+/// Writes the team of a save in a file, for a friend.
+#[tauri::command]
+pub(crate) async fn export_shared_team(id: String, path: String) -> Result<(), String> {
+    blocking(move || {
+        let team = shared_team::export(&save_edit::bytes_of(&dirs().saves(), &id)?)?;
+        std::fs::write(&path, team).map_err(|e| fail("fs.writeFailed").with("path", &path).detail(e).into())
+    })
+    .await
+}
+
+/// Adds a friend's team to a save, after a safety copy; not while the game runs.
+#[tauri::command]
+pub(crate) async fn add_shared_team(id: String, path: String) -> Result<(), String> {
+    let file = path;
+    change_teams(id, move |d| {
+        shared_team::add(d, &shared_team::read_file(std::path::Path::new(&file))?)?;
+        Ok(())
+    })
+    .await
+}
+
+/// Takes a friend's team out of a save, after a safety copy; not while the game runs.
+#[tauri::command]
+pub(crate) async fn remove_shared_team(id: String, place: usize) -> Result<(), String> {
+    change_teams(id, move |d| shared_team::remove(d, place)).await
+}
+
+async fn change_teams(id: String, f: impl FnOnce(&mut [u8]) -> Result<(), String> + Send + 'static) -> Result<(), String> {
+    blocking(move || {
+        if game_running() {
+            return Err(fail("saveEdit.closeGame").into());
+        }
+        let d = dirs();
+        if !save_checked(&d, &id) {
+            return Err(fail("saveEdit.regionNotChecked").into());
+        }
+        save_edit::change(&d.saves(), &d.backups(), &id, f).map(|_| ())
     })
     .await
 }
