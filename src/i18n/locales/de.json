@@ -224,6 +224,7 @@
     "markImported": "Importiert",
     "markImportedTitle": "Dieser Spielstand wurde aus einer externen Datei importiert. Diese Markierung bleibt dauerhaft bestehen und wird mitkopiert.",
     "imported": "Spielstand importiert",
+    "importedOver": "Spielstand importiert. Der vorherige liegt bei den gelöschten Spielständen, dort kannst du ihn wiederherstellen.",
     "duplicated": "Spielstand dupliziert",
     "exported": "Spielstand exportiert",
     "deleted": "Spielstand gelöscht (kann wiederhergestellt werden)",
@@ -1569,11 +1570,13 @@
       "deleteFailed": "{{id}} konnte nicht gelöscht werden: {{detail}}",
       "labelFailed": "Der Name konnte nicht gespeichert werden: {{detail}}",
       "marksFailed": "Die Markierungen des Spielstands konnten nicht gespeichert werden: {{detail}}",
+      "closeGameToImport": "Schließe das Spiel, bevor du einen Spielstand importierst",
       "closeGameToDelete": "Schließe das Spiel vor dem Löschen eines Spielstands",
       "notDeleted": "„{{id}}“ ist kein Spielstand aus dem Ordner saves/deleted",
       "restoreFailed": "{{id}} konnte nicht wiederhergestellt werden: {{detail}}",
       "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst",
       "noGoodCopy": "Keine gute Kopie von {{id}} gefunden",
+      "repairOldGame": "Die Reparatur braucht die neueste Version des Spiels: Aktualisiere das Spiel und versuche es erneut",
       "repairFailed": "Das Spiel konnte {{id}} nicht reparieren. Es wurde nichts geändert: Schließ das Spiel und versuch es erneut"
     },
     "backups": {

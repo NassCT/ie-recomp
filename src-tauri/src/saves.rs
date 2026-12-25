@@ -322,6 +322,41 @@ fn is_ie3_3ds_container(data: &[u8]) -> bool {
         && u32le(data, 0x1C) == IE3_RECORD_OFFSET
 }
 
+/// The game's save inside a file, and whether the whole file is one the launcher takes. A console's
+/// tools and the emulators give the save itself, at times with padding or a footer after it; the copy
+/// of a cartridge's save chip holds it further in, at times twice (the console writes a new copy
+/// before it gives up the old one). Only a save whose checksums are all right is taken from inside
+/// a file: the one saved most often. Without any, the start of the file, for the reason to refuse it.
+fn ie3_in(data: &[u8]) -> (&[u8], bool) {
+    let start = &data[..data.len().min(SAVE_SIZE)];
+    let own = read_ie3(start);
+    if own.valid && !own.unknown && !own.empty {
+        return (start, data.len() == SAVE_SIZE || has_strippable_trailer(data));
+    }
+    let mut best: Option<(u32, &[u8])> = None;
+    let mut at = 0;
+    while at + SAVE_SIZE <= data.len() {
+        let Some(found) = data[at + 4..].windows(IE3_MAGIC.len()).position(|w| w == IE3_MAGIC) else { break };
+        at += found;
+        let Some(save) = data.get(at..at + SAVE_SIZE) else { break };
+        let (s, stats) = read_ie3_detailed(save);
+        if s.valid && !s.unknown && !s.empty && best.is_none_or(|(n, _)| stats.save_count >= n) {
+            best = Some((stats.save_count, save));
+        }
+        at += 1;
+    }
+    match best {
+        Some((_, save)) => (save, true),
+        None => (start, true),
+    }
+}
+
+/// The bytes are an Inazuma Eleven 3 save with a game in it, whole.
+pub(crate) fn ie3_good(data: &[u8]) -> bool {
+    let s = read_ie3(data);
+    data.len() >= SAVE_SIZE && s.valid && !s.unknown && !s.empty
+}
+
 /// Reads and verifies a Nintendo 3DS IE3 `ina3{O,B,S}_save.dat` container (all 4 IEEE CRC32s).
 pub fn read_ie3(data: &[u8]) -> Summary {
     read_ie3_detailed(data).0
@@ -1110,10 +1145,11 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
     let data = std::fs::read(from).map_err(|e| fail("fs.readFailed").with("path", from.display()).detail(e))?;
 
     if let Some(cur_v) = expected_code.and_then(crate::cartridge::version_of).filter(|v| v.is_3ds()) {
-        if data.len() == SAVE_SIZE && data.iter().all(|&b| b == 0) {
+        if data.len() >= SAVE_SIZE && data.iter().all(|&b| b == 0) {
             return Err(fail("saves.empty").into());
         }
-        let ie3 = read_ie3(&data);
+        let (save, whole_file) = ie3_in(&data);
+        let ie3 = read_ie3(save);
         if !ie3.valid {
             let ds = read(&data);
             if ds.valid {
@@ -1134,24 +1170,30 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
         if ie3.empty {
             return Err(fail("saves.empty").into());
         }
-        if data.len() > SAVE_SIZE && !has_strippable_trailer(&data) {
+        let letter = ie3_edition_of_file_name(from);
+        let origin = letter.map(|l| Ie3Origin { code: None, edition: Some(l.to_string()) });
+        let made_by = ie3_origin_code(origin.as_ref(), cur_v);
+        if warn && made_by != cur_v.code {
+            if let Some(other) = crate::cartridge::version_of(&made_by) {
+                return Err(fail("saves.otherVersion")
+                    .with("game", other.title)
+                    .with("region", other.region)
+                    .with("code", other.code)
+                    .with("version", other.code)
+                    .with("current", cur_v.code)
+                    .into());
+            }
+        }
+        if ie3_save_filename(cur_v.code).is_none() || !whole_file {
             return Err(fail("saves.notIe2").into());
         }
-        let Some(filename) = ie3_save_filename(cur_v.code) else {
-            return Err(fail("saves.notIe2").into());
-        };
         let folder = dir.join(cur_v.stem);
-        let save_dir = folder.join("save");
-        std::fs::create_dir_all(&save_dir).map_err(|e| fail("saves.copyFailed").detail(e))?;
-        // Remove console secure values so the 3DS engine loads the imported save without rejection.
-        strip_ie3_secure_values(&folder);
-        crate::paths::write_whole(&save_dir.join(filename), &data[..SAVE_SIZE])
-            .map_err(|e| fail("saves.copyFailed").detail(e))?;
+        place_ie3(&folder, cur_v, save)?;
         mark_imported(&folder)?;
         // The edition that made it, from the file's name (`ina3B_save.dat`); without it, the
         // save counts as the edition's own (an older marker would be wrong for this save).
-        match ie3_edition_of_file_name(from) {
-            Some(letter) => write_ie3_origin(&folder, &Ie3Origin { code: None, edition: Some(letter.to_string()) })?,
+        match origin {
+            Some(o) => write_ie3_origin(&folder, &o)?,
             None => {
                 let _ = std::fs::remove_file(ie3_origin_of(&folder));
             }
@@ -1286,18 +1328,37 @@ pub fn export_3ds(dir: &Path, v: &crate::cartridge::Version, to: &Path) -> Resul
 /// the 3DS engine's own place for the save an in-game import replaces (`frontend/saves.cpp`), each
 /// with its `save/` folder, its secure values and, when the launcher set it aside, its
 /// `achievements.json` and `marks.json`.
-const IE3_SET_ASIDE: &str = "save-backups";
+pub(crate) const IE3_SET_ASIDE: &str = "save-backups";
 
 /// A set-aside folder's name: the engine's `YYYYMMDD-HHMMSS[-n]`, letters, digits and dashes only.
 fn set_aside_name_ok(name: &str) -> bool {
     !name.is_empty() && name.len() <= 64 && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
-/// A free `save-backups/<YYYYMMDD-HHMMSS>[-n]` folder for an edition (UTC, as the logs).
+/// Now, as the 3DS engine names what it keeps: `YYYYMMDD-HHMMSS` (UTC, as the logs).
+pub(crate) fn engine_stamp() -> String {
+    let stamp = crate::report::stamp(std::time::SystemTime::now()).replace(['_', '-'], "");
+    format!("{}-{}", &stamp[..8.min(stamp.len())], &stamp[8.min(stamp.len())..])
+}
+
+/// The time in such a name, in milliseconds since 1970 (`20261225-084728`, whatever follows).
+pub(crate) fn engine_stamp_time(name: &str) -> Option<u64> {
+    let n = |r: std::ops::Range<usize>| name.get(r).filter(|t| t.bytes().all(|b| b.is_ascii_digit()))?.parse::<i64>().ok();
+    if name.as_bytes().get(8) != Some(&b'-') {
+        return None;
+    }
+    let (y, m, d) = (n(0..4)?, n(4..6)?, n(6..8)?);
+    // A civil date to days since 1970 (Howard Hinnant's algorithm).
+    let y = y - i64::from(m <= 2);
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    let days = y.div_euclid(400) * 146_097 + y.rem_euclid(400) * 365 + y.rem_euclid(400) / 4 - y.rem_euclid(400) / 100 + doy - 719_468;
+    u64::try_from((days * 86_400 + n(9..11)? * 3600 + n(11..13)? * 60 + n(13..15)?) * 1000).ok()
+}
+
+/// A free `save-backups/<YYYYMMDD-HHMMSS>[-n]` folder for an edition.
 fn free_set_aside(folder: &Path) -> std::path::PathBuf {
     let base = folder.join(IE3_SET_ASIDE);
-    let stamp = crate::report::stamp(std::time::SystemTime::now()).replace(['_', '-'], "");
-    let stamp = format!("{}-{}", &stamp[..8.min(stamp.len())], &stamp[8.min(stamp.len())..]);
+    let stamp = engine_stamp();
     (1..).map(|n| if n == 1 { base.join(&stamp) } else { base.join(format!("{stamp}-{n}")) }).find(|p| !p.exists()).unwrap()
 }
 
@@ -1337,6 +1398,48 @@ fn set_aside_3ds(folder: &Path, into: &Path) -> Result<bool, String> {
         let _ = std::fs::rename(ie3_origin_of(folder), into.join("origin.json"));
     }
     Ok(true)
+}
+
+/// Puts an imported save in its edition's place. The edition holds one save: the one there goes to
+/// `save-backups/` with its achievements, as with Delete, so it can be put back; the new one is written
+/// whole before that. A save without a game in it is only replaced.
+fn place_ie3(folder: &Path, v: &crate::cartridge::Version, save: &[u8]) -> Result<(), String> {
+    let failed = |e: std::io::Error| -> String { fail("saves.copyFailed").detail(e).into() };
+    let name = ie3_save_filename(v.code).ok_or_else(|| String::from(fail("saves.notIe2")))?;
+    std::fs::create_dir_all(folder).map_err(failed)?;
+    // One that cannot be read now (held by another program) is not replaced.
+    let file = find_ie3_save_file(folder, v.code);
+    let current = file.as_ref().map(std::fs::read).transpose().map_err(failed)?;
+    // Zeros where the engine's file holds a game: a power cut, not an empty save.
+    let lost = file.as_ref().is_some_and(|f| crate::save_repair::engine_has_ie3(f));
+    let nothing = |d: &[u8]| {
+        let s = read_ie3(d);
+        (d.len() >= SAVE_SIZE && d.iter().all(|&b| b == 0) && !lost) || (s.valid && s.empty && !s.unknown)
+    };
+    match current {
+        Some(d) if d == save => {}
+        Some(d) if !nothing(&d) => {
+            let incoming = folder.join("save.importing");
+            let _ = std::fs::remove_dir_all(&incoming);
+            std::fs::create_dir_all(&incoming).map_err(failed)?;
+            let into = free_set_aside(folder);
+            let placed = crate::paths::write_whole(&incoming.join(name), save)
+                .map_err(failed)
+                .and_then(|()| set_aside_3ds(folder, &into).map(|_| ()))
+                .and_then(|()| std::fs::rename(&incoming, folder.join("save")).map_err(failed));
+            if placed.is_err() {
+                let _ = std::fs::remove_dir_all(&incoming);
+            }
+            placed?;
+        }
+        _ => {
+            std::fs::create_dir_all(folder.join("save")).map_err(failed)?;
+            crate::paths::write_whole(&folder.join("save").join(name), save).map_err(failed)?;
+        }
+    }
+    // Without the console's secure values, the game takes the save it finds.
+    strip_ie3_secure_values(folder);
+    Ok(())
 }
 
 /// Sets an Inazuma Eleven 3 edition's save aside (the Saves page's Delete): it goes to
@@ -1477,6 +1580,12 @@ pub fn restore(dir: &Path, id: &str) -> Result<String, String> {
         }
     }
     Ok(name)
+}
+
+/// A made-up IE3 save, for the other modules' tests: `n` changes its play time.
+#[cfg(test)]
+pub fn tests_save_ie3(n: u32) -> Vec<u8> {
+    tests::make_ie3_save(1, true, 180_000 + n, 2, 14, 15, b"Mark", b"Raimon", b"Raimon Gate", 1, 1, 12_000)
 }
 
 /// A made-up IE2 save, for the other modules' tests.
@@ -2222,7 +2331,7 @@ mod tests {
 
     /// Builds a synthetic 64 KiB IE3 3DS (`ina3{O,B,S}_save.dat`) container with all 4 IEEE CRC32s.
     #[allow(clippy::too_many_arguments)]
-    fn make_ie3_save(
+    pub(super) fn make_ie3_save(
         slot_active: u8,
         has_extra: bool,
         play_frames: u32,
@@ -2535,6 +2644,72 @@ mod tests {
         let src_ds = root.join("ie2.sav");
         std::fs::write(&src_ds, save(Some(3), true)).unwrap();
         assert_eq!(code_of(&import_for(&dir, &src_ds, Some("AXGP")).unwrap_err()).as_deref(), Some("saves.otherGame"));
+
+        // The save there is set aside with its achievements, and can be put back.
+        let ogre = crate::cartridge::version_of("AXGP").unwrap();
+        assert!(list_deleted_3ds(&dir, ogre).is_empty());
+        std::fs::write(dir.join("ie3ogre/achievements.json"), b"{}").unwrap();
+        assert_eq!(import_for(&dir, &src_ok, Some("AXGP")).unwrap(), "ie3ogre"); // the same save: nothing to set aside
+        assert!(list_deleted_3ds(&dir, ogre).is_empty());
+        let next = tests_save_ie3(60);
+        std::fs::write(&src_ok, &next).unwrap();
+        import_for(&dir, &src_ok, Some("AXGP")).unwrap();
+        assert_eq!(std::fs::read(dir.join("ie3ogre/save/ina3O_save.dat")).unwrap(), next);
+        assert!(!dir.join("ie3ogre/achievements.json").exists() && !dir.join("ie3ogre/save.importing").exists());
+        let aside = list_deleted_3ds(&dir, ogre);
+        assert_eq!(aside.len(), 1);
+        restore_3ds(&dir, ogre, &aside[0].id).unwrap();
+        assert_eq!(std::fs::read(dir.join("ie3ogre/save/ina3O_save.dat")).unwrap(), valid);
+
+        // Zeros over a game of the engine's own file: set aside with it, to be repaired later.
+        std::fs::write(dir.join("ie3ogre/save/ina3O_save.dat"), vec![0u8; SAVE_SIZE]).unwrap();
+        std::fs::write(dir.join("ie3ogre/save/ina3O_save.iesave"), br#"{"layout": "ie3", "state": {"header": {"used": 1}}}"#).unwrap();
+        let sets = || std::fs::read_dir(dir.join("ie3ogre/save-backups")).unwrap().count();
+        let had = sets();
+        import_for(&dir, &src_ok, Some("AXGP")).unwrap();
+        assert!(sets() == had + 1 && !dir.join("ie3ogre/save/ina3O_save.iesave").exists());
+        assert_eq!(engine_stamp_time("19700102-000001-2"), Some(86_401_000));
+        assert_eq!(engine_stamp_time("20240229-120000"), Some(1_709_208_000_000));
+        assert_eq!(engine_stamp_time("notes"), None);
+
+        // The copy of a cartridge's chip: an old save and the last one inside, the last one is taken.
+        // Padding or a footer after a save is taken too, anything else after it is not.
+        let mut last = tests_save_ie3(120);
+        last[0x14] = 9;
+        let hcrc = crc32fast::hash(&last[0x04..0x40]);
+        last[0x00..0x04].copy_from_slice(&hcrc.to_le_bytes());
+        let mut damaged = last.clone();
+        damaged[0x14] = 200;
+        let mut chip = vec![0u8; 0x3000];
+        chip.extend(&last);
+        chip.extend([7u8; 0x200]);
+        chip.extend(&valid);
+        chip.extend(&damaged);
+        chip.resize(512 * 1024, 0xFF);
+        let mut padded = valid.clone();
+        padded.resize(SAVE_SIZE + 512, 0xFF);
+        let mut followed = valid.clone();
+        followed.extend([7u8; 64]);
+        for (data, expect) in [(chip, Ok(&last)), (padded, Ok(&valid)), (followed, Err("saves.notIe2"))] {
+            std::fs::write(&src_ok, &data).unwrap();
+            let got = import_for(&dir, &src_ok, Some("AXGP"));
+            match expect {
+                Ok(save) => {
+                    got.unwrap();
+                    assert_eq!(&std::fs::read(dir.join("ie3ogre/save/ina3O_save.dat")).unwrap(), save);
+                }
+                Err(code) => assert_eq!(code_of(&got.unwrap_err()).as_deref(), Some(code)),
+            }
+        }
+        std::fs::write(&src_ok, &valid).unwrap();
+
+        // Another edition's file is asked about first, as on DS, and nothing moves meanwhile.
+        let bomb = root.join("ina3B_save.dat");
+        std::fs::write(&bomb, &next).unwrap();
+        let before = list_deleted_3ds(&dir, ogre).len();
+        assert_eq!(code_of(&import_checked(&dir, &bomb, Some("AXGP"), true).unwrap_err()).as_deref(), Some("saves.otherVersion"));
+        assert_eq!(list_deleted_3ds(&dir, ogre).len(), before);
+        import_checked(&dir, &bomb, Some("AXBP"), true).unwrap();
 
         // Reject IE3 3DS saves when importing into a DS edition.
         assert_eq!(code_of(&import_for(&dir, &src_ok, Some("BEEF")).unwrap_err()).as_deref(), Some("saves.otherGame"));

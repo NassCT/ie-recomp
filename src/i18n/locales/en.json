@@ -224,6 +224,7 @@
     "markImported": "Imported",
     "markImportedTitle": "This save was imported from an external file. This mark stays permanently and follows copies.",
     "imported": "Save imported",
+    "importedOver": "Save imported. The one before it is in the deleted saves, where you can put it back.",
     "duplicated": "Save duplicated",
     "exported": "Save exported",
     "deleted": "Save deleted (it can be put back)",
@@ -1569,11 +1570,13 @@
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "labelFailed": "Could not save the name: {{detail}}",
       "marksFailed": "Could not save the save marks: {{detail}}",
+      "closeGameToImport": "Close the game before importing a save",
       "closeGameToDelete": "Close the game before deleting a save",
       "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
       "closeGameToRestore": "Close the game before putting a save back",
       "noGoodCopy": "No good copy of {{id}} was found",
+      "repairOldGame": "The repair needs the latest version of the game: update the game, then try again",
       "repairFailed": "The game could not put {{id}} back. Nothing was changed: close the game, then try again"
     },
     "backups": {

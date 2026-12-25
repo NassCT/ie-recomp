@@ -224,6 +224,7 @@
     "markImported": "Importée",
     "markImportedTitle": "Cette sauvegarde a été importée depuis un fichier externe. Cette marque reste pour toujours et suit les copies.",
     "imported": "Sauvegarde importée",
+    "importedOver": "Sauvegarde importée. La précédente est dans les sauvegardes supprimées, d’où tu peux la remettre.",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
     "deleted": "Sauvegarde supprimée (elle peut être remise)",
@@ -1569,11 +1570,13 @@
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "labelFailed": "Écriture du nom impossible : {{detail}}",
       "marksFailed": "Écriture des marques de la sauvegarde impossible : {{detail}}",
+      "closeGameToImport": "Ferme le jeu avant d’importer une sauvegarde",
       "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde",
       "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
       "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde",
       "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée",
+      "repairOldGame": "La réparation demande la dernière version du jeu : mets le jeu à jour, puis réessaie",
       "repairFailed": "Le jeu n’a pas pu réparer {{id}}. Rien n’a été changé : ferme le jeu, puis réessaie"
     },
     "backups": {
