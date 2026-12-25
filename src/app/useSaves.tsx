@@ -81,8 +81,15 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const stopAsking = () => { setWarnOther(false); launcherSettings().then((c) => setLauncherSettings({ ...c, warnOtherVersion: false })).catch(fail); };
   const [otherImport, setOtherImport] = useState<{ path: string; code: string } | null>(null);
   const importFrom = (path: string, force = false) => {
+    const before = deletedSaves?.length ?? 0;
     importSaveFrom(path, force || !warnOther)
-      .then((id) => reload(id).then(() => setNote({ text: t("saves.imported") })))
+      .then(async (id) => {
+        await reload(id);
+        // Inazuma Eleven 3 keeps one save per edition: an import may have set the one there aside.
+        const over = ctr && (await loadDeletedSaves()).length > before;
+        setNote({ text: t(over ? "saves.importedOver" : "saves.imported") });
+        reloadFiles();
+      })
       .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherImport({ path, code: errorParams(e).code ?? "" }); } else fail(e); });
   };
   // Only where the dialog still shows this save: it may have been closed, or opened on another one.

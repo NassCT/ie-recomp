@@ -41,11 +41,13 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("saves.deleteFailed", "Could not delete {id}: {detail}"),
     ("saves.labelFailed", "Could not save the name: {detail}"),
     ("saves.marksFailed", "Could not save the save marks: {detail}"),
+    ("saves.closeGameToImport", "Close the game before importing a save"),
     ("saves.closeGameToDelete", "Close the game before deleting a save"),
     ("saves.closeGameToRestore", "Close the game before putting a save back"),
     ("saves.notDeleted", "“{id}” is not a save from the saves/deleted folder"),
     ("saves.restoreFailed", "Could not put {id} back: {detail}"),
     ("saves.noGoodCopy", "No good copy of {id} was found"),
+    ("saves.repairOldGame", "The repair needs the latest version of the game: update the game, then try again"),
     ("saves.repairFailed", "The game could not put {id} back. Nothing was changed: close the game, then try again"),
     // Quick saves
     ("states.notAState", "“{id}” is not a quick save of this version"),
