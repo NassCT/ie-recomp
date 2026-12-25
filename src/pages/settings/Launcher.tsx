@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
-import { currentGame, launcherSettings, loadMods, setLauncherSettings, setTranslation, themes, type GameSettings, type LauncherSettings, type OnPlay } from "../../data/source";
+import { currentGame, loadMods, setTranslation, themes, type GameSettings, type OnPlay } from "../../data/source";
 import type { Mod } from "../../data/types";
 import { errorText } from "../../lib/errors";
+import { useLauncherSettings } from "../../lib/theme";
 import { languageName } from "../../lib/format";
 import { Opt, Pick, Seg } from "./rows";
 import { UpdatesGroup } from "./Updates";
@@ -39,14 +40,12 @@ export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }:
   multi: boolean; g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; gameId?: string; onNote: (n: Note) => void; onNews: () => void;
 }) {
   const { t } = useTranslation();
-  const [conf, setConf] = useState<LauncherSettings | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
+  const [conf, change] = useLauncherSettings(fail);
   if (!conf) return null;
-  const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
   return (
     <>
-      <Opt k="theme"><Seg items={themes.map((c) => t(`settings.theme.choices.${c}`))} value={themes.indexOf(conf.theme ?? "base")}
+      <Opt k="theme"><Seg items={themes.map((c) => t(`settings.theme.choices.${c}`))} value={themes.indexOf(conf.theme ?? "night")}
         onChange={(i) => change({ ...conf, theme: themes[i] })} /></Opt>
       {ctr ? g && <Opt k="gameLanguage" desc={t("settings.gameLanguage.note")}>
         <Pick values={ctrLanguages} labels={ctrLanguages.map((l) => (l === "auto" ? t("settings.gameLanguage.auto") : languageName(l)))}

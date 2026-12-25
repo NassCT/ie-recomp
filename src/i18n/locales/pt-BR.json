@@ -557,12 +557,12 @@
       "controls3ds": "Nintendo 3DS"
     },
     "theme": {
-      "name": "Tema do launcher",
-      "desc": "Só o launcher muda. Os jogos mantêm os próprios menus.",
+      "name": "Tema",
+      "desc": "O mesmo em tudo: o launcher, o menu de pausa e os menus modernos de Inazuma Eleven 1 e 2.",
       "choices": {
-        "base": "Clássico",
-        "arcade": "Arcade",
-        "white": "Branco"
+        "night": "Noite",
+        "flame": "Chama",
+        "snow": "Neve"
       }
     },
     "onPlay": {
@@ -774,6 +774,12 @@
     "pip": {
       "name": "Tela sobreposta",
       "desc": "Mostra a segunda tela do 3DS pequena, por cima da tela principal."
+    },
+    "gameMenus": {
+      "name": "Menus do jogo",
+      "desc": "Originais: as telas do DS. Modernos: o menu, Jogadores e Itens em páginas grandes, no seu tema.",
+      "original": "Originais (DS)",
+      "modern": "Modernos"
     }
   },
   "logs": {

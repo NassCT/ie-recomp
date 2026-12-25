@@ -80,6 +80,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
     // The font of the game's text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
+    // Inazuma Eleven 1 and 2: the DS's own menus, or ours in the theme. The theme itself is the launcher's
+    // choice (settings.rs, `theme_to_game`), not a setting of this list.
+    Setting { section: "video", key: "game_menus", kind: Kind::Choice(&["original", "modern"]), default: "original" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
     Setting { section: "video", key: "smooth_textures", kind: BOOL, default: "false" },
     Setting { section: "video", key: "hd_textures", kind: BOOL, default: "false" },
@@ -148,7 +151,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
-    !is_3ds || id != "game.match_difficulty" || has_3ds(text, "match_difficulty")
+    !is_3ds || (id != "video.game_menus" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
 }
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -174,6 +177,7 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.text_font"
+                | "video.game_menus"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -726,7 +730,7 @@ mod tests {
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 19 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -752,6 +756,9 @@ mod tests {
         for is_3ds in [false, true] {
             assert!(write_text_for("", &one("video.smooth_textures", "true"), is_3ds).is_ok());
         }
+        assert!(write_text_for("", &one("video.game_menus", "modern"), true).is_err(), "IE3 has no such choice");
+        assert_eq!(read_text("[video]\ngame_menus = modern\n")["video.game_menus"], "modern");
+        assert_eq!(read_text("")["video.game_menus"], "original");
     }
 
     #[test]

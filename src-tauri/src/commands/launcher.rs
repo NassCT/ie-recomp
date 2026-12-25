@@ -43,7 +43,12 @@ pub(crate) fn version() -> &'static str {
 /// How the launcher behaves (Settings › Launcher).
 #[tauri::command]
 pub(crate) fn launcher_settings() -> settings::Launcher {
-    settings::load(&dirs().data).launcher
+    let d = dirs();
+    // The game's Pause menu may have changed the theme while the launcher was closed.
+    if let Err(e) = settings::theme_from_game(&d.data) {
+        eprintln!("[settings] {e}");
+    }
+    settings::load(&d.data).launcher
 }
 
 #[tauri::command]
