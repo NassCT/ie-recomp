@@ -102,6 +102,17 @@ pub(crate) async fn list_states() -> Vec<states::StateFile> {
     blocking_or_default(|| states::list(&root().join("savestates"), game::version())).await
 }
 
+/// The quick saves, of every version, that an update of the games makes useless: [DS games, Inazuma Eleven 3].
+#[tauri::command]
+pub(crate) async fn states_lost_by_update() -> (usize, usize) {
+    blocking_or_default(|| {
+        let d = dirs();
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+        states::lost_by_update(&root().join("savestates"), cartridge::versions(), |v| prepare::exe_of(&d, sdk.as_ref(), v))
+    })
+    .await
+}
+
 /// Deletes a quick save for good. Not while the game runs: it may be writing it.
 #[tauri::command]
 pub(crate) async fn delete_state(id: String) -> Result<(), String> {

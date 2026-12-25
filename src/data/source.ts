@@ -366,6 +366,12 @@ export async function loadStates(): Promise<QuickSave[]> {
   return list.map(({ thumbnail, ...s }) => ({ ...s, src: thumbnail ? `${convertFileSrc(thumbnail)}?v=${s.saved}` : undefined }));
 }
 
+/** The quick saves that an update makes useless: [the DS games', Inazuma Eleven 3's]. "?lost=2" in the browser (screenshots). */
+export async function statesLostByUpdate(): Promise<[number, number]> {
+  if (!inTauri) return [Number(new URLSearchParams(location.search).get("lost")) || 0, 0];
+  return invoke<[number, number]>("states_lost_by_update");
+}
+
 /** Deletes a quick save for good (with its picture). */
 export async function deleteState(id: string): Promise<void> {
   if (!inTauri) { mock.states.splice(mock.states.findIndex((s) => s.id === id), 1); return; }

@@ -1013,6 +1013,9 @@
     "privacy": "Inviati: il contenuto di questo modulo, le immagini, il registro e un numero casuale che limita lo spam. Nient'altro sul tuo computer."
   },
   "news": {
+    "statesTitle_one": "{{count}} salvataggio rapido non funzionerà più",
+    "statesTitle_other": "{{count}} salvataggi rapidi non funzioneranno più",
+    "statesText": "Un salvataggio rapido (F5) funziona solo con la versione del gioco che l’ha creato. Prima di aggiornare, apri il gioco e salva dal suo menu: quel salvataggio resta sempre.",
     "title": "Novità",
     "ready": "Versione {{version}} · pronta da installare",
     "update": "Aggiorna",
