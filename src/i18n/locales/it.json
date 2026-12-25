@@ -224,6 +224,7 @@
     "markImported": "Importato",
     "markImportedTitle": "Questo salvataggio è stato importato da un file esterno. Questo segno rimane per sempre e segue le copie.",
     "imported": "Salvataggio importato",
+    "importedOver": "Salvataggio importato. Quello precedente è tra i salvataggi eliminati, da cui puoi ripristinarlo.",
     "duplicated": "Salvataggio duplicato",
     "exported": "Salvataggio esportato",
     "deleted": "Salvataggio eliminato (si può ripristinare)",
@@ -1565,11 +1566,13 @@
       "deleteFailed": "Impossibile eliminare {{id}}: {{detail}}",
       "labelFailed": "Impossibile salvare il nome: {{detail}}",
       "marksFailed": "Impossibile salvare i contrassegni del salvataggio: {{detail}}",
+      "closeGameToImport": "Chiudi il gioco prima di importare un salvataggio",
       "closeGameToDelete": "Chiudi il gioco prima di eliminare un salvataggio",
       "notDeleted": "“{{id}}” non è un salvataggio della cartella saves/deleted",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
       "closeGameToRestore": "Chiudi il gioco prima di ripristinare un salvataggio",
       "noGoodCopy": "Nessuna copia integra di {{id}} trovata",
+      "repairOldGame": "La riparazione richiede l’ultima versione del gioco: aggiorna il gioco e riprova",
       "repairFailed": "Il gioco non è riuscito a riparare {{id}}. Non è stato cambiato nulla: chiudi il gioco e riprova"
     },
     "backups": {
