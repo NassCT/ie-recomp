@@ -16,7 +16,6 @@
 .theme-snow .tbar::after { display: none; }
 .theme-snow .brand { position: relative; align-self: stretch; display: flex; align-items: center; gap: var(--s-2); margin-right: 0; padding: 0 48px 0 20px; color: var(--navy); background: var(--gold);
   clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
-.theme-snow .brand.on { box-shadow: inset 0 -5px 0 var(--navy); }
 .theme-snow .brand span { color: var(--navy); }
 .theme-snow .brand::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(108.1deg, transparent 0 14px, var(--fill) 14px 19px, var(--navy) 19px); }
 .theme-snow .tbar .nav { align-self: stretch; gap: 0; }

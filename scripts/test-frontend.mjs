@@ -1384,11 +1384,12 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
   });
 
-  test("the name leads home and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
+  test("Home comes first on both sides, and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
     const nav = sources("components/Nav.tsx");
     const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
     assert.equal(held.length, 3);
-    assert.match(sources("components/TitleBar.tsx"), /<button className=\{`brand[\s\S]*?onClick=\{\(\) => onPage\(home\)\}/);
+    assert.equal(nav.match(/<nav className="nav">\s*<HomeTab /g)?.length, 2);
+    assert.match(sources("components/TitleBar.tsx"), /<button className="brand"[\s\S]*?onClick=\{\(\) => onPage\(home\)\}/);
     const order = [...nav.match(/export const pages[^=]*=\s*\[([\s\S]*?)\n\];/)[1].matchAll(/\["(\w+)"/g)].map((m) => m[1]);
     assert.deepEqual(["home", ...held.flat(), "settings"], order);
   });

@@ -28,11 +28,11 @@ function dragWindow(e: React.MouseEvent) {
 /** Top bar: name, game, tabs, search, music, language, account, settings, window. */
 export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
-  // The launcher's name is the way home: no tab says it again.
+  // The launcher's name leads home too, as on a web site.
   const home: PageId = mode === "multi" ? "online" : "home";
   return (
     <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
-      <button className={`brand${page === home ? " on" : ""}`} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`} aria-current={page === home ? "page" : undefined}
+      <button className="brand" tabIndex={-1} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`}
         onClick={() => onPage(home)}>IE <span>RECOMP</span></button>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
       <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={onGame} />
