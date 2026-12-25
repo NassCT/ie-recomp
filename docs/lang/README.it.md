@@ -161,7 +161,7 @@ Le cartucce francese, europea inglese e italiana di *Inazuma Eleven* e quelle fr
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Il lettore musicale: tema principale, sigla iniziale e titoli di coda di ogni gioco">
-  <img src="../media/launcher-settings.webp" width="400" alt="Impostazioni, Schermo: disposizione degli schermi, risoluzione 3D da DS originale a ×8">
+  <img src="../media/launcher-settings.webp" width="400" alt="Impostazioni, Schermo: schermo panoramico, risoluzione 3D da DS originale a ×8">
   <br><sub>La musica del gioco, letta dalla tua cartuccia, e le impostazioni dello schermo, anche nel menu pausa del gioco. (Salvataggi di esempio del launcher, interfaccia in inglese.)</sub>
 </p>
 

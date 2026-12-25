@@ -534,7 +534,7 @@
     },
     "language": {
       "name": "Language",
-      "note": "The game’s own text stays in the language of your cartridge; translation mods can change it. The pause menu follows this choice (in English when the game does not have this language yet)."
+      "note": "The game’s own text stays in the language of your cartridge; translation mods can change it. The pause menu follows this choice."
     },
     "gameText": {
       "name": "Game text",

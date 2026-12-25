@@ -534,7 +534,7 @@
     },
     "language": {
       "name": "Sprache",
-      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl (auf Englisch, solange das Spiel diese Sprache noch nicht hat)."
+      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl."
     },
     "gameText": {
       "name": "Spieltext",

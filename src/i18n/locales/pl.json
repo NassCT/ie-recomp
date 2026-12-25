@@ -374,7 +374,7 @@
     },
     "language": {
       "name": "Język",
-      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru (po angielsku, gdy gra nie ma jeszcze tego języka)."
+      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru."
     },
     "gameText": {
       "name": "Tekst gry",

@@ -157,7 +157,7 @@ Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los france
 </p>
 <p align="center">
   <img src="../media/launcher-music.webp" width="400" alt="Reproductor de música: tema principal, apertura y créditos finales de cada juego">
-  <img src="../media/launcher-settings.webp" width="400" alt="Ajustes, Pantalla: disposición de pantallas, resolución 3D desde DS original hasta ×8">
+  <img src="../media/launcher-settings.webp" width="400" alt="Ajustes, Pantalla: pantalla ancha, resolución 3D desde DS original hasta ×8">
   <br><sub>La música del juego leída desde tu cartucho y los ajustes de pantalla, también disponibles en el menú de pausa. (Partidas de ejemplo del lanzador.)</sub>
 </p>
 
