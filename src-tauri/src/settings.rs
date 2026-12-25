@@ -69,6 +69,29 @@ pub enum Mode {
     Multi,
 }
 
+/// The launcher's look (Settings › Launcher). The games keep theirs: this one changes nothing in them.
+/// One this version does not know (a file of a newer launcher) is the base look, and the other settings stay.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", from = "String")]
+pub enum Theme {
+    #[default]
+    Base,
+    /// The DS games' menus: teal, orange boards, their lettering (game_font.rs).
+    Arcade,
+    /// White and blue, slanted bands, cards.
+    White,
+}
+
+impl From<String> for Theme {
+    fn from(name: String) -> Self {
+        match name.as_str() {
+            "arcade" => Theme::Arcade,
+            "white" => Theme::White,
+            _ => Theme::Base,
+        }
+    }
+}
+
 /// The launcher's own behaviour.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -83,6 +106,7 @@ pub struct Launcher {
     pub warn_other_version: bool,
     /// The side shown: Solo or Multiplayer (the title bar's switch).
     pub mode: Mode,
+    pub theme: Theme,
     /// Settings › Accessibility: size of the whole interface in percent (90 to 150).
     pub ui_scale: u16,
     /// Settings › Accessibility: no animations nor transitions, even when the system does not
@@ -103,6 +127,7 @@ impl Default for Launcher {
             diagnostic: false,
             warn_other_version: true,
             mode: Mode::Solo,
+            theme: Theme::Base,
             ui_scale: 100,
             reduce_motion: false,
             high_contrast: false,
@@ -199,6 +224,12 @@ mod tests {
         assert_eq!((l.ui_scale, l.reduce_motion, l.high_contrast), (125, true, true));
         std::fs::write(file(&d), "{\"launcher\":{\"uiScale\":400}}").unwrap();
         assert_eq!(load(&d).launcher.ui_scale, 100);
+        std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"arcade\"}}").unwrap();
+        assert_eq!(load(&d).launcher.theme, Theme::Arcade);
+        std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"white\"}}").unwrap();
+        assert_eq!(load(&d).launcher.theme, Theme::White);
+        std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"of a newer launcher\",\"uiScale\":125}}").unwrap();
+        assert_eq!((load(&d).launcher.theme, load(&d).launcher.ui_scale), (Theme::Base, 125));
         std::fs::write(file(&d), "not json").unwrap();
         assert_eq!(load(&d), Settings::default());
         std::fs::remove_dir_all(&d).unwrap();

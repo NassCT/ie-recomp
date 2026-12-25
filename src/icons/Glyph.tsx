@@ -16,7 +16,7 @@ const round = (fill: string, body: ReactNode, ring = "rgba(255,255,255,.22)") =>
   </svg>
 );
 const letter = (l: string, color: string) => (
-  <text x="11" y="15.2" textAnchor="middle" fontFamily="KT" fontSize="12" fill={color}>{l}</text>
+  <text x="11" y="15.2" textAnchor="middle" style={{ fontFamily: "var(--f-title)" }} fontSize="12" fill={color}>{l}</text>
 );
 const pill = (label: string) => <i className="glyph-sh">{label}</i>;
 const key = (label: string) => <i className="key">{label}</i>;
@@ -95,7 +95,7 @@ export function StickGlyph({ side, dir }: { side: "L" | "R"; dir: number }): Rea
     <svg className="glyph" viewBox="0 0 22 22" aria-hidden>
       <circle cx="11" cy="11" r="10" fill="#11182e" stroke="rgba(255,255,255,.22)" strokeWidth="1.2" />
       <circle cx="11" cy="11" r="5.6" fill={dir < 0 ? "#2a6bff" : "#1d2640"} stroke="rgba(255,255,255,.35)" strokeWidth="1" />
-      <text x="11" y="13.6" textAnchor="middle" fontFamily="KT" fontSize="7.5" fill="#fff">{side}</text>
+      <text x="11" y="13.6" textAnchor="middle" style={{ fontFamily: "var(--f-title)" }} fontSize="7.5" fill="#fff">{side}</text>
       {dir >= 0 && <path d={arrows[dir]} fill="#3ad0ff" />}
     </svg>
   );

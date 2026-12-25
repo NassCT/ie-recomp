@@ -3,7 +3,6 @@
     "game": "ゲーム",
     "language": "言語",
     "search": "検索…",
-    "update": "アップデート",
     "music": "音楽",
     "minimize": "最小化",
     "maximize": "最大化",
@@ -11,13 +10,16 @@
     "cancel": "キャンセル",
     "ok": "OK",
     "open": "開く",
+    "site": "公式サイト",
     "discord": "Discordサーバー",
     "preview": "ブラウザープレビュー・サンプルデータ"
   },
   "tabs": {
     "home": "ホーム",
+    "myGame": "マイデータ",
     "saves": "セーブ",
     "mods": "MOD",
+    "randomizer": "ランダマイザー",
     "achievements": "実績",
     "gallery": "ギャラリー",
     "wiki": "Wiki",
@@ -59,7 +61,6 @@
     "ready": "カートリッジ準備完了",
     "toAdd": "追加するカートリッジ",
     "none": "ゲームなし",
-    "later": "今後、ほかのゲームがここに追加される予定です。",
     "choose": "ゲームを選択",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -130,7 +131,8 @@
       "spark": "スパーク"
     },
     "preview": "プレビュー",
-    "previewHint": "プレイ可能なプレビュー：ストーリー全編の手動確認はまだ完了していません。"
+    "previewHint": "プレイ可能なプレビュー：ストーリー全編の手動確認はまだ完了していません。",
+    "versions": "バージョン"
   },
   "languages": {
     "title": "ランチャーの言語",
@@ -138,14 +140,13 @@
   },
   "home": {
     "lastPlayed": "最終プレイ · {{when}}",
-    "summary": "{{player}} · {{team}} · 第{{chapter}}章",
     "continue": "つづきから",
     "newGame": "はじめから",
-    "selected": "選択中のセーブ",
     "cardName": "{{player}} · 第{{chapter}}章",
-    "cardInfo": "{{team}} · {{members}}人 · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "変更 ({{count}})",
+    "change": "セーブを変更",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}}人",
+    "tile": "第{{chapter}}章 · {{time}}",
     "import": "インポート",
     "changeTitle": "セーブを変更",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -157,12 +158,7 @@
     "newFileTitle": "新しいゲームを始めますか？",
     "newFileText_other": "新しいセーブファイルでゲームを最初から始めます。今ある{{count}}件のセーブはそのまま残ります。",
     "newFileOk": "始める",
-    "ie3Ready": "ニンテンドー3DS · プレイ準備完了",
-    "ie3Subtitle": "{{game}} · ニンテンドー3DS",
-    "ie3SaveFolder": "セーブフォルダー",
-    "ie3HasSave": "{{game}} のセーブデータ",
-    "ie3NoSave": "セーブデータなし",
-    "ie3SaveHint": "ゲーム内でセーブすると、セーブフォルダーに自動保存されます。"
+    "ie3HasSave": "{{game}} のセーブデータ"
   },
   "saves": {
     "title": "セーブ",
@@ -490,14 +486,14 @@
     "sections": {
       "controls": "操作",
       "about": "情報",
-      "saves": "セーブとファイル",
       "launcher": "ランチャー",
       "display": "表示",
       "advanced": "詳細",
       "android": "Android",
       "online": "オンライン",
       "accessibility": "アクセシビリティ",
-      "play": "ゲーム内"
+      "play": "ゲーム内",
+      "game": "ゲーム"
     },
     "buttonIcons": {
       "name": "ボタンアイコン",
@@ -546,10 +542,6 @@
       "portableHint": "このコピーはインストールされていないため、自動で更新したり新しいバージョンを確認したりしません。",
       "releases": "リリースページ",
       "group": "アップデート"
-    },
-    "language": {
-      "name": "言語",
-      "note": "ゲーム本編のテキストはカートリッジの言語のままです（翻訳MODで変更できます）。ポーズメニューはこの設定に従います。"
     },
     "gameText": {
       "name": "ゲームのテキスト",
@@ -640,6 +632,15 @@
       },
       "controls3ds": "ニンテンドー3DS"
     },
+    "theme": {
+      "name": "ランチャーのテーマ",
+      "desc": "変わるのはランチャーだけです。ゲームのメニューはそのままです。",
+      "choices": {
+        "base": "クラシック",
+        "arcade": "アーケード",
+        "white": "ホワイト"
+      }
+    },
     "onPlay": {
       "name": "ゲーム起動時",
       "desc": "最小化: ゲームを閉じるとランチャーが戻ります。閉じる: もう一度開くまで閉じたままです。",
@@ -667,7 +668,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "ファンプロジェクト: Inazuma Eleven 2 と Inazuma Eleven を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
+      "projectText": "ファンプロジェクト: Inazuma Eleven、Inazuma Eleven 2、Inazuma Eleven 3 を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
       "base": "はじまり",
       "baseText": "この再コンパイルは、matheus2x による ie3ogre-nds-recomp（MIT ライセンス）から始まりました:",
       "game": "ゲーム内",

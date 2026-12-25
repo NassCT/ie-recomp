@@ -75,6 +75,52 @@ pub(crate) async fn versions() -> Vec<VersionInfo> {
     .await
 }
 
+/// What the home page shows of a game beside the one played: its pictures and its last save.
+#[derive(serde::Serialize)]
+pub(crate) struct GameCard {
+    pub(crate) code: &'static str,
+    /// The folder of the pictures read from its cartridge, once they are there.
+    pub(crate) art: Option<String>,
+    pub(crate) save: Option<saves::SaveFile>,
+}
+
+/// The save a version opens on, as the interface picks it (`firstSave` in useSaves.tsx): the one its game last used, else
+/// its own cartridge's, else any it can play.
+fn card_save(mut list: Vec<saves::SaveFile>, current: Option<String>, code: &str) -> Option<saves::SaveFile> {
+    let at = list.iter().position(|s| Some(&s.id) == current.as_ref()).or_else(|| list.iter().position(|s| s.summary.code == code)).unwrap_or(0);
+    (at < list.len()).then(|| list.swap_remove(at))
+}
+
+pub(crate) fn game_cards_in(d: &paths::Paths, root: &std::path::Path, saves_dir: &std::path::Path, codes: &[String]) -> Vec<GameCard> {
+    codes
+        .iter()
+        .filter_map(|c| cartridge::version_of(c))
+        .map(|v| GameCard {
+            code: v.code,
+            art: art::ready(&d.art_of(v)).map(|p| p.display().to_string()),
+            save: card_save(saves::list_for(saves_dir, v.code), game::current_save_of(root, v), v.code),
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) async fn game_cards(codes: Vec<String>) -> Vec<GameCard> {
+    blocking_or_default(move || game_cards_in(&dirs(), &root(), &root().join("saves"), &codes)).await
+}
+
+/// The game's lettering for the launcher's Arcade look, as a TrueType file: of the first European DS cartridge given.
+/// Empty without one (the page keeps the launcher's fonts).
+#[tauri::command]
+pub(crate) async fn game_font(bold: bool) -> tauri::ipc::Response {
+    let font = blocking_or_default(move || {
+        let d = dirs();
+        let mut given: Vec<_> = cartridge::versions().iter().filter(|v| !v.is_3ds() && v.region != "JP").collect();
+        given.sort_by_key(|v| v.game); // IE1 first: its font is the one of the look
+        given.iter().find_map(|v| game_font::from_cartridge(&mut nds::NdsFile::open(&prepare::cartridge_copy(&d, v)).ok()?, bold)).unwrap_or_default()
+    });
+    tauri::ipc::Response::new(font.await)
+}
+
 /// Best-effort backfill of the cartridge's icon (always) and ending stills (when `want_stills`
 /// is true) into `<local>/art-<stem>/`. Returns whether any art files were written.
 pub(crate) fn backfill_version_art(d: &paths::Paths, v: &cartridge::Version, want_stills: bool) -> bool {

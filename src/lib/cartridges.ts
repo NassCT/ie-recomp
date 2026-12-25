@@ -201,6 +201,7 @@ export function rememberRegion(g: Game) {
   const value = regionKey(g);
   try {
     if (localStorage.getItem(key) !== value) localStorage.setItem(key, value);
+    if (localStorage.getItem(`ie.version.${family(g)}`) !== g.id) localStorage.setItem(`ie.version.${family(g)}`, g.id);
   } catch { /* private mode */ }
 }
 
@@ -215,6 +216,25 @@ export function regionInUse(games: Game[], f: string): string | null {
   }
   const last = remembered(f);
   return owned.find((r) => r.key === last || r.region === last)?.key ?? owned[0]?.key ?? null;
+}
+
+/** The cartridges given of a game, one edition after the other (Firestorm, Blizzard; Ogre, Bomb, Spark), each in its regions. */
+export function versionsOf(games: Game[], f: string): Game[] {
+  const order: Edition[] = ["ie1", "fire", "ice", "ogre", "bomb", "spark"];
+  return games.filter((g) => family(g) === f && g.ready && g.supported !== false)
+    .sort((a, b) => order.indexOf(editionOf(a)) - order.indexOf(editionOf(b)));
+}
+
+/** The version a game opens on: the one played, else the one of this game played last (its half of Inazuma Eleven 2, its
+ *  edition of Inazuma Eleven 3), else the first given; undefined when no cartridge of this game was given. */
+export function versionInUse(games: Game[], f: string): Game | undefined {
+  const usable = games.filter((g) => family(g) === f && g.ready && g.supported !== false);
+  const current = usable.find((g) => g.current);
+  if (current) return current;
+  let last: string | null = null;
+  try { last = localStorage.getItem(`ie.version.${f}`); } catch { /* private mode */ }
+  const region = regionInUse(games, f);
+  return usable.find((g) => g.id === last) ?? usable.find((g) => regionKey(g) === region) ?? usable[0];
 }
 
 /** The region key of a specific game id within family `f`, or null if `id` belongs to another game. */

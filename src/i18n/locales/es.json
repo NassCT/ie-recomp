@@ -3,7 +3,6 @@
     "game": "Juego",
     "language": "Idioma",
     "search": "Buscar…",
-    "update": "Actualizar",
     "music": "Música",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
@@ -11,13 +10,16 @@
     "cancel": "Cancelar",
     "ok": "Aceptar",
     "open": "Abrir",
+    "site": "Sitio web",
     "discord": "Servidor de Discord",
     "preview": "Vista previa en el navegador · datos de ejemplo"
   },
   "tabs": {
     "home": "Inicio",
+    "myGame": "Mi partida",
     "saves": "Partidas",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Logros",
     "gallery": "Galería",
     "wiki": "Wiki",
@@ -61,7 +63,6 @@
     "ready": "Cartucho listo",
     "toAdd": "Cartucho por añadir",
     "none": "Ningún juego todavía",
-    "later": "Más adelante podrán añadirse otros juegos aquí.",
     "choose": "Elegir el juego",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -132,7 +133,8 @@
       "spark": "Rayo Celeste"
     },
     "preview": "Vista previa",
-    "previewHint": "Vista previa jugable: la historia completa aún no se ha probado a mano."
+    "previewHint": "Vista previa jugable: la historia completa aún no se ha probado a mano.",
+    "versions": "Versiones"
   },
   "languages": {
     "title": "Idioma del lanzador",
@@ -140,14 +142,13 @@
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
-    "summary": "{{player}} · {{team}} · capítulo {{chapter}}",
     "continue": "Continuar",
     "newGame": "Nueva partida",
-    "selected": "Partida seleccionada",
     "cardName": "{{player}} · Capítulo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} jugadores · {{time}} · {{when}}",
     "level": "Nv.",
-    "change": "Cambiar ({{count}})",
+    "change": "Cambiar de partida",
+    "saveLine": "Nv. {{level}} · {{time}} · {{members}} jugadores",
+    "tile": "Capítulo {{chapter}} · {{time}}",
     "import": "Importar",
     "changeTitle": "Cambiar partida guardada",
     "menuInfo": "{{team}} · Nv. {{level}} · {{when}}",
@@ -161,12 +162,7 @@
     "newFileText_one": "El juego empieza desde el principio en un nuevo archivo de partida guardada. Tu partida actual se mantiene intacta.",
     "newFileText_other": "El juego empieza desde el principio en un nuevo archivo de partida guardada. Tus {{count}} partidas actuales se mantienen intactas.",
     "newFileOk": "Empezar",
-    "ie3Ready": "Nintendo 3DS · Listo para jugar",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Carpeta de partidas",
-    "ie3HasSave": "Datos guardados de {{game}}",
-    "ie3NoSave": "Aún no hay partida guardada",
-    "ie3SaveHint": "El juego crea su partida guardada automáticamente en la carpeta de partidas."
+    "ie3HasSave": "Datos guardados de {{game}}"
   },
   "saves": {
     "title": "Partidas guardadas",
@@ -516,14 +512,14 @@
     "sections": {
       "controls": "Controles",
       "about": "Acerca de",
-      "saves": "Partidas y archivos",
       "launcher": "Lanzador",
       "display": "Pantalla",
       "advanced": "Avanzado",
       "android": "Android",
       "online": "En línea",
       "accessibility": "Accesibilidad",
-      "play": "En el juego"
+      "play": "En el juego",
+      "game": "Juego"
     },
     "buttonIcons": {
       "name": "Iconos de botones",
@@ -573,10 +569,6 @@
       "portableHint": "Esta copia no está instalada, así que nunca se actualiza sola ni busca nuevas versiones.",
       "releases": "Página de versiones",
       "group": "Actualizaciones"
-    },
-    "language": {
-      "name": "Idioma",
-      "note": "El texto del juego sigue en el idioma de tu cartucho; los mods de traducción pueden cambiarlo. El menú de pausa sigue esta elección."
     },
     "gameText": {
       "name": "Texto del juego",
@@ -667,6 +659,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Tema del launcher",
+      "desc": "Solo cambia el launcher. Los juegos conservan sus menús.",
+      "choices": {
+        "base": "Clásico",
+        "arcade": "Arcade",
+        "white": "Blanco"
+      }
+    },
     "onPlay": {
       "name": "Al iniciar el juego",
       "desc": "Minimizado, el lanzador vuelve al cerrar el juego. Cerrado, permanece cerrado hasta que vuelvas a abrirlo.",
@@ -694,7 +695,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Un proyecto de fans: Inazuma Eleven 2 e Inazuma Eleven recompilados para PC a partir de tu propio cartucho. Código fuente:",
+      "projectText": "Un proyecto de fans: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 recompilados para PC a partir de tu propio cartucho. Código fuente:",
       "base": "Punto de partida",
       "baseText": "La recompilación partió de ie3ogre-nds-recomp de matheus2x, bajo licencia MIT:",
       "game": "En el juego",

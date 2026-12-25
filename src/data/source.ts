@@ -101,10 +101,12 @@ export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | 
   await invoke("open_folder", { name });
 }
 
-/** Opens one of the project's pages in the browser (only known names). */
-export async function openLink(name: "discord" | "releases"): Promise<void> {
-  if (!inTauri) { window.open(name === "releases" ? "https://github.com/NassCT/ie-recomp/releases" : "https://discord.gg/wWQhqh8KJU", "_blank"); return; }
-  await invoke("open_link", { name });
+const pageUrls = { site: "https://ierecomp.com/", releases: "https://github.com/NassCT/ie-recomp/releases", discord: "https://discord.gg/wWQhqh8KJU" };
+/** Opens one of the project's pages in the browser (only known names); `lang` picks the
+ *  website's language. */
+export async function openLink(name: keyof typeof pageUrls, lang?: string): Promise<void> {
+  if (!inTauri) { window.open(pageUrls[name], "_blank"); return; }
+  await invoke("open_link", { name, lang });
 }
 
 /** The mods in the game's mods/ folder, enabled ones first. */
@@ -341,6 +343,19 @@ export async function loadSaves(): Promise<Save[]> {
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }
 
+/** What the home page shows of a game beside the one played (Rust `game_cards`): the folder of its cartridge's pictures
+ *  and its last save. */
+export interface GameCard { code: string; art: string | null; save: Save | null }
+
+export async function loadGameCards(codes: string[]): Promise<GameCard[]> {
+  if (!inTauri) {
+    return codes.map((code) => ({ code, art: null,
+      save: none ? null : gameOfCode(code)?.platform === "3ds" ? { ...mock.ie3Save, code } : { ...mock.saves[1], code } }));
+  }
+  return (await invoke<{ code: string; art: string | null; save: SaveFile | null }[]>("game_cards", { codes }))
+    .map((c) => ({ ...c, save: c.save && toSave(c.save) }));
+}
+
 /** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
 export async function loadDamagedSaves(): Promise<string[]> {
   if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
@@ -452,8 +467,12 @@ export type OnPlay = "stay" | "minimize" | "close";
  *  `warnOtherVersion`: ask before importing or playing a save made with another version. */
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
+/** The launcher's look (Settings › Launcher, lib/theme.ts); the games keep theirs. */
+export const themes = ["base", "arcade", "white"] as const;
+export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
+  theme?: ThemeId;
   /** Settings › Accessibility (lib/accessibility.ts): the interface's size in percent, no
    *  animations, high contrast. Missing in older files: 100, off, off. */
   uiScale?: number; reduceMotion?: boolean; highContrast?: boolean;
@@ -461,10 +480,19 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
+  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "base",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {
   return inTauri ? invoke<LauncherSettings>("launcher_settings") : { ...mockLauncher };
+}
+
+/** The game's lettering, from the player's cartridge (Rust game_font.rs); empty without one. In the browser, a file of
+ *  public/art/ (ignored by Git), if there is one. */
+export async function gameFont(bold: boolean): Promise<ArrayBuffer | null> {
+  if (inTauri) return invoke<ArrayBuffer>("game_font", { bold });
+  const r = await fetch(`/art/game${bold ? "-bold" : ""}.ttf`);
+  return r.ok && !r.headers.get("content-type")?.includes("html") ? r.arrayBuffer() : null;
 }
 
 /** Saves the launcher's behaviour; the update check (lib/updates.ts) hears it at once. */

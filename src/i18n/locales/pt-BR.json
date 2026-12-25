@@ -8,7 +8,6 @@
     "game": "Jogo",
     "language": "Idioma",
     "search": "Buscar…",
-    "update": "Atualizar",
     "music": "Música",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
@@ -16,12 +15,15 @@
     "cancel": "Cancelar",
     "ok": "OK",
     "open": "Abrir",
+    "site": "Site",
     "discord": "Servidor do Discord"
   },
   "tabs": {
     "home": "Início",
+    "myGame": "Meu jogo",
     "saves": "Saves",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Conquistas",
     "gallery": "Galeria",
     "editor": "Editor",
@@ -64,7 +66,6 @@
     "ready": "Cartucho pronto",
     "toAdd": "Cartucho a adicionar",
     "none": "Nenhum jogo ainda",
-    "later": "Outros jogos podem ser adicionados aqui no futuro.",
     "choose": "Escolha o jogo",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -112,7 +113,8 @@
     },
     "ogre": "Team Ogre Attacks!",
     "bomb": "Bomb Blast",
-    "spark": "Lightning Bolt"
+    "spark": "Lightning Bolt",
+    "versions": "Versões"
   },
   "languages": {
     "title": "Idioma do launcher",
@@ -120,14 +122,13 @@
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
-    "summary": "{{player}} · {{team}} · capítulo {{chapter}}",
     "continue": "Continuar",
     "newGame": "Novo jogo",
-    "selected": "Save selecionado",
     "cardName": "{{player}} · Capítulo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} jogadores · {{time}} · {{when}}",
     "level": "Nv.",
-    "change": "Trocar ({{count}})",
+    "change": "Trocar de jogo salvo",
+    "saveLine": "Nv. {{level}} · {{time}} · {{members}} jogadores",
+    "tile": "Capítulo {{chapter}} · {{time}}",
     "import": "Importar",
     "changeTitle": "Trocar de save",
     "menuInfo": "{{team}} · Nv. {{level}} · {{when}}",
@@ -141,12 +142,7 @@
     "newFileText_one": "O jogo começa do início em um novo arquivo de save. Seu save continua como está.",
     "newFileText_other": "O jogo começa do início em um novo arquivo de save. Seus {{count}} saves continuam como estão.",
     "newFileOk": "Começar",
-    "ie3Ready": "Nintendo 3DS · Pronto para jogar",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Pasta de saves",
-    "ie3HasSave": "Save de {{game}}",
-    "ie3NoSave": "Nenhum save ainda",
-    "ie3SaveHint": "O jogo cria o save automaticamente na pasta de saves."
+    "ie3HasSave": "Save de {{game}}"
   },
   "saves": {
     "title": "Saves",
@@ -413,11 +409,11 @@
     "sections": {
       "controls": "Controles",
       "about": "Sobre",
-      "saves": "Saves e arquivos",
       "launcher": "Launcher",
       "display": "Vídeo",
       "advanced": "Avançado",
-      "android": "Android"
+      "android": "Android",
+      "game": "Jogo"
     },
     "buttonIcons": {
       "name": "Ícones dos botões",
@@ -464,10 +460,6 @@
       "portable": "Versão portátil: as atualizações estão desativadas. Baixe a nova versão na página de versões.",
       "portableHint": "Esta cópia não está instalada, então nunca se atualiza sozinha nem procura novas versões.",
       "releases": "Página de versões"
-    },
-    "language": {
-      "name": "Idioma",
-      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha."
     },
     "gameText": {
       "name": "Texto do jogo",
@@ -552,6 +544,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Tema do launcher",
+      "desc": "Só o launcher muda. Os jogos mantêm os próprios menus.",
+      "choices": {
+        "base": "Clássico",
+        "arcade": "Arcade",
+        "white": "Branco"
+      }
+    },
     "onPlay": {
       "name": "Quando o jogo iniciar",
       "desc": "Minimizado, o launcher volta quando o jogo é fechado. Fechado, ele continua fechado até você abri-lo de novo.",
@@ -579,7 +580,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Um projeto de fãs: Inazuma Eleven 2 e Inazuma Eleven recompilados para PC a partir do seu próprio cartucho. Código-fonte:",
+      "projectText": "Um projeto de fãs: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 recompilados para PC a partir do seu próprio cartucho. Código-fonte:",
       "base": "Onde tudo começou",
       "baseText": "A recompilação partiu do ie3ogre-nds-recomp, de matheus2x, sob a licença MIT:",
       "game": "No jogo",

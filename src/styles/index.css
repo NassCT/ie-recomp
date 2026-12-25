@@ -1,5 +1,5 @@
 /* The launcher's styles, in cascade order: the tokens, the shared components, the window's frame,
-   then a file per page, and the compact layouts last. */
+   then a file per page, the compact layouts, and the other looks last. */
 @import "./tokens.css";
 @import "./base.css";
 @import "./controls.css";
@@ -18,3 +18,5 @@
 @import "./account.css";
 @import "./save-edit.css";
 @import "./compact.css";
+@import "./theme-arcade.css";
+@import "./theme-white.css";

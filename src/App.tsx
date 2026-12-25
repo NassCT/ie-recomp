@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { music as musicPlayer, useMusicPause, useMusicState } from "./lib/music";
 import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
-import { Nav, multiPages, pageLabel, pages, pagesOf, type MultiPageId, type PageId } from "./components/Nav";
+import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
 import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
 import { News } from "./components/News";
-import { Home, Home3ds } from "./pages/Home";
+import { Home, HomeNew } from "./pages/Home";
 import { NoSave3ds, Saves } from "./pages/Saves";
 import { Mods } from "./pages/Mods";
 import { isIe3, randomizerFor } from "./lib/randomizer";
@@ -20,12 +20,13 @@ import { Wiki } from "./pages/Wiki";
 import { Editor3ds } from "./pages/Editor3ds";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility } from "./lib/accessibility";
+import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
 import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
-import { cartridgeTitle, family, is3ds, isComingSoon, ownedRegions, rememberRegion, switchTo, versionPicker, type AddFor } from "./lib/cartridges";
+import { cartridgeTitle, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor } from "./lib/cartridges";
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
@@ -63,6 +64,7 @@ const hints: Record<PageId, [Hint, string][]> = {
   home: [["A", "hints.play"], ["B", "hints.back"], ["LR", "hints.tabs"], ["K", "hints.search"]],
   saves: [["A", "hints.play"], ["UD", "hints.select"], ["X", "hints.duplicate"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   mods: [["A", "hints.toggle"], ["UD", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
+  randomizer: [["B", "hints.back"], ["LR", "hints.tabs"]],
   achievements: [["UD", "hints.browse"], ["X", "hints.filter"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   gallery: [["A", "hints.enlarge"], ["X", "hints.copy"], ["Y", "hints.delete"], ["B", "hints.back"], ["LR", "hints.tabs"]],
   wiki: [["A", "hints.select"], ["B", "hints.back"], ["LR", "hints.tabs"]],
@@ -95,6 +97,7 @@ export default function App() {
   const init = useMemo(fromHash, []);
   const [page, setPage] = useState<PageId>(init.page);
   useEffect(followAccessibility, []);
+  useEffect(followTheme, []);
   // The side shown (Solo or Multiplayer), the last one used (launcher settings). The switch is
   // there only when the launcher has an online server (the account is configured).
   const [mode, setModeState] = useState<LauncherMode>("solo");
@@ -153,12 +156,25 @@ export default function App() {
   const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
   const ctr = is3ds(game);
   const [note, setNote] = useState<Note | null>(null);
-  const mods = useMods({ shown: page === "mods", gameId: game.id, setNote });
+  const mods = useMods({ shown: page === "mods" || page === "randomizer", gameId: game.id, setNote });
   const { saves, save, actions: saveActions, ...saved } = useSaves({ page: page === "saves" || page === "home" ? page : null, game, setNote });
   // No cartridge given yet (the first run): the game picker and the home page stay neutral
   // instead of showing the version picked by default.
   const noGame = !games.some((g) => g.ready);
-  const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
+  // The Randomizer only knows some cartridges: with another one, its page gives way to the mods.
+  const randomizer = !!randomizerFor(game);
+  useEffect(() => { if (page === "randomizer" && games.length && !randomizer) setPage("mods"); }, [page, games.length, randomizer]);
+  // A menu closed from the keyboard or the controller: back on the button it came from.
+  const opener = useRef<HTMLElement | null>(null);
+  const toggleMenu = (m: Exclude<Menu, null>) => {
+    if (!menu) opener.current = document.activeElement as HTMLElement | null;
+    setMenu(menu === m ? null : m);
+  };
+  useEffect(() => {
+    if (menu) return;
+    if (opener.current?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.current.focus();
+    opener.current = null;
+  }, [menu]);
   // The screenshots, read again each time the Gallery opens (the game may have taken some).
   const [shots, setShots] = useState<Shot[]>([]);
   useEffect(() => { if (page === "gallery") loadShots().then(setShots).catch((e) => console.error("Could not read the screenshots", e)); }, [page]);
@@ -244,8 +260,6 @@ export default function App() {
   }, [mode]);
   // The region in use of each game is the one played last.
   useEffect(() => { if (game.ready && games.length) rememberRegion(game); }, [game, games.length]);
-  /** Another region of the game played (the compact switch): that region's cartridge. */
-  const pickRegion = (f: string, region: string) => { const v = switchTo(games, f, region); if (v) pickGame(v.id); };
   /** Opens the dialog that lists the cartridges taken; the file chosen is recognised and filed
    *  under its own version, whatever it was added for. */
   const addCartridge = (what: AddFor = {}) => {
@@ -415,9 +429,9 @@ export default function App() {
   }, []);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
-    const list = pagesOf(modeRef.current);
+    const list = pagesOf(modeRef.current, randomizer);
     setPage((p) => list[(list.findIndex(([id]) => id === p) + step + list.length) % list.length][0]);
-  }, []);
+  }, [randomizer]);
   const toggleMode = useCallback(() => { if (online) setMode(modeRef.current === "solo" ? "multi" : "solo"); }, [online, setMode]);
   useNavigation(back, tab, toggleMode);
   useEffect(() => {
@@ -441,7 +455,7 @@ export default function App() {
   }, [back, tab, toggleMode]);
 
   const searchItems = useSearchItems({
-    mode, online, game, games, saves, mods: mods.mods, langs, canStart: `${ready}${running}`,
+    mode, online, randomizer, game, games, saves, mods: mods.mods, langs, canStart: `${ready}${running}`,
     go: (p) => setPage(p), goSettings: (section) => { setPage("settings"); setSettingsAt((a) => ({ section, n: (a?.n ?? 0) + 1 })); },
     play: () => play(), newGame: () => setConfirmNew(true), importSave, installMod: () => mods.install(), openNews: () => setNews(true),
     setMode, pickSave: saved.pick, pickGame, addCartridge,
@@ -449,37 +463,41 @@ export default function App() {
 
   const solo = mode === "solo";
   const home = solo && page === "home";
+  const go = (p: PageId) => { setPage(p); setMenu(null); };
+  // The pages of a tab share the row under the title bar: the chosen one is their title.
+  const grouped = siblingsOf(page, mode, randomizer).length > 0;
+  const saveMenu = (at?: CSSProperties) => menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={at}
+    onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); setConfirmNew(true); }} onManage={() => go("saves")} onImport={importSave} />;
+  const homeProps = { game, running, error: playError, onPlay: play };
   return (
-    <div className={`app${solo ? "" : " mode-multi"}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
+    <div className={`app${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
-      <TitleBar game={game} noGame={noGame} langName={langs.find((l) => l.code === i18n.language)?.name ?? i18n.language} menu={menu}
-        hasUpdate={!!upd.available} music={music} onMenu={toggleMenu} onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }}
-        mode={mode} onMode={online ? setMode : undefined} />
-      <Nav page={page} mode={mode} requests={hub.requests} onPage={(p) => { setPage(p); setMenu(null); }} />
+      <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
+        onGame={() => toggleMenu("game")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+      <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>
+        {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}
         {page === "saves" && <Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>)}
-      {!solo ? null : ctr ? (<>
-        {home && !prepping && <Home3ds damaged={saved.damaged} onRepair={saved.repair} game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} running={running} error={playError} onPlay={play} onImport={importSave} onBackups={saveActions.onBackups} />}
-        {page === "saves" && saves && !save && <NoSave3ds damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
+      {solo && saves && !save && (<>
+        {home && !prepping && <HomeNew {...homeProps} damaged={saved.damaged} onRepair={saved.repair} deleted={saved.deleted} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
+        {page === "saves" && ctr && <NoSave3ds damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
-        {page === "achievements" && !save && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
-      </>) : save ? (
-        home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={importSave} />
-      ) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
-        <NoSave damaged={saved.damaged} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
+        {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
+        {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
+      </>)}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
-      {page === "mods" && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
+      {(page === "mods" || page === "randomizer") && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
-        randomizer={solo && randomizerFor(game)} ie3={isIe3(game)} onError={fail}
+        randomizer={page === "randomizer"} ie3={isIe3(game)} onError={fail}
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
       {page === "wiki" && <Wiki key={game.id} game={game} />}
       {page === "editor" && (ctr ? <Editor3ds game={game} onNote={setNote} /> : <Editor game={game} chosenSave={save} running={running} onNote={setNote} />)}
@@ -496,11 +514,11 @@ export default function App() {
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
-      {menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={page === "achievements" ? { right: 44, top: 176 } : undefined} onPick={(id) => { saved.pick(id); setMenu(null); }} onManage={() => { setPage("saves"); setMenu(null); }} onImport={importSave} />}
+      {page === "achievements" && saveMenu({ right: 44, top: 148 })}
+      {menu === "music" && <MusicMenu />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
-      {menu === "music" && <MusicMenu />}
-      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} save={save} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
         <AddCartridge games={listed} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />

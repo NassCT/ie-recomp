@@ -3,7 +3,6 @@
     "game": "Gioco",
     "language": "Lingua",
     "search": "Cerca…",
-    "update": "Aggiorna",
     "music": "Musica",
     "minimize": "Riduci",
     "maximize": "Ingrandisci",
@@ -11,13 +10,16 @@
     "cancel": "Annulla",
     "ok": "OK",
     "open": "Apri",
+    "site": "Sito web",
     "discord": "Server Discord",
     "preview": "Anteprima nel browser · dati di esempio"
   },
   "tabs": {
     "home": "Home",
+    "myGame": "La mia partita",
     "saves": "Salvataggi",
     "mods": "Mod",
+    "randomizer": "Randomizer",
     "achievements": "Obiettivi",
     "gallery": "Galleria",
     "wiki": "Wiki",
@@ -61,7 +63,6 @@
     "ready": "Cartuccia pronta",
     "toAdd": "Cartuccia da aggiungere",
     "none": "Nessun gioco",
-    "later": "Altri giochi potranno essere aggiunti qui in futuro.",
     "choose": "Scegli il gioco",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -132,7 +133,8 @@
       "spark": "Lampo Folgorante"
     },
     "preview": "Anteprima",
-    "previewHint": "Anteprima giocabile: la storia completa non è ancora stata testata a mano."
+    "previewHint": "Anteprima giocabile: la storia completa non è ancora stata testata a mano.",
+    "versions": "Versioni"
   },
   "languages": {
     "title": "Lingua del launcher",
@@ -140,14 +142,13 @@
   },
   "home": {
     "lastPlayed": "Ultima partita · {{when}}",
-    "summary": "{{player}} · {{team}} · capitolo {{chapter}}",
     "continue": "Continua",
     "newGame": "Nuova partita",
-    "selected": "Salvataggio scelto",
     "cardName": "{{player}} · Capitolo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} giocatori · {{time}} · {{when}}",
     "level": "Liv.",
-    "change": "Cambia ({{count}})",
+    "change": "Cambia partita",
+    "saveLine": "Liv. {{level}} · {{time}} · {{members}} giocatori",
+    "tile": "Capitolo {{chapter}} · {{time}}",
     "import": "Importa",
     "changeTitle": "Cambia salvataggio",
     "menuInfo": "{{team}} · Liv. {{level}} · {{when}}",
@@ -161,12 +162,7 @@
     "newFileText_one": "Il gioco riparte dall’inizio in un nuovo file di salvataggio. Il tuo salvataggio resta com’è.",
     "newFileText_other": "Il gioco riparte dall’inizio in un nuovo file di salvataggio. I tuoi {{count}} salvataggi restano come sono.",
     "newFileOk": "Inizia",
-    "ie3Ready": "Nintendo 3DS · Pronto per giocare",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Cartella di salvataggio",
-    "ie3HasSave": "Salvataggio {{game}}",
-    "ie3NoSave": "Nessun salvataggio",
-    "ie3SaveHint": "Il gioco crea automaticamente il salvataggio nella cartella saves."
+    "ie3HasSave": "Salvataggio {{game}}"
   },
   "saves": {
     "title": "Salvataggi",
@@ -516,14 +512,14 @@
     "sections": {
       "controls": "Comandi",
       "about": "Informazioni",
-      "saves": "Salvataggi e file",
       "launcher": "Launcher",
       "display": "Schermo",
       "advanced": "Avanzate",
       "android": "Android",
       "online": "Online",
       "accessibility": "Accessibilità",
-      "play": "In gioco"
+      "play": "In gioco",
+      "game": "Gioco"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",
@@ -573,10 +569,6 @@
       "portableHint": "Questa copia non è installata, quindi non si aggiorna mai da sola e non cerca nuove versioni.",
       "releases": "Pagina delle versioni",
       "group": "Aggiornamenti"
-    },
-    "language": {
-      "name": "Lingua",
-      "note": "Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione possono cambiarlo. Il menu di pausa segue questa scelta."
     },
     "gameText": {
       "name": "Testo del gioco",
@@ -667,6 +659,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Tema del launcher",
+      "desc": "Cambia solo il launcher. I giochi mantengono i loro menu.",
+      "choices": {
+        "base": "Classico",
+        "arcade": "Arcade",
+        "white": "Bianco"
+      }
+    },
     "onPlay": {
       "name": "All’avvio del gioco",
       "desc": "Ridotto, il launcher ricompare quando il gioco si chiude. Chiuso, resta chiuso finché non lo riapri.",
@@ -694,7 +695,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Un progetto di fan: Inazuma Eleven 2 e Inazuma Eleven ricompilati per PC dalla tua cartuccia. Codice sorgente:",
+      "projectText": "Un progetto di fan: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 ricompilati per PC dalla tua cartuccia. Codice sorgente:",
       "base": "Da dove è partito",
       "baseText": "La ricompilazione è partita da ie3ogre-nds-recomp di matheus2x, con licenza MIT:",
       "game": "Nel gioco",

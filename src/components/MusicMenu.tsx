@@ -59,7 +59,7 @@ export function MusicMenu() {
   const loopLabel = t(`music.loop.${m.loop}`);
   const playLabel = t(m.playing ? "music.pause" : "music.play");
   return (
-    <div ref={menuRef} tabIndex={-1} className="menu music" role="dialog" aria-modal="false" aria-label={t("music.title")} style={{ right: 300, top: 50, width: 420 }}>
+    <div ref={menuRef} tabIndex={-1} className="menu music" role="dialog" aria-modal="false" aria-label={t("music.title")} style={{ right: 150, top: 58, width: 420 }}>
       <div className="vt">{t("music.title")}<span>{t("music.sub")}{games.length === 1 && musicSource(games[0]) && <Region code={musicSource(games[0])!.region} title={t("music.from", { region: musicSource(games[0])!.region })} />}</span></div>
       {!tracks.length ? <p className="note">{t("music.empty")}</p> : <>
         <div className="now">

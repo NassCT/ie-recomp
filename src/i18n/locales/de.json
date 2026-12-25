@@ -3,7 +3,6 @@
     "game": "Spiel",
     "language": "Sprache",
     "search": "Suchen…",
-    "update": "Aktualisieren",
     "music": "Musik",
     "minimize": "Minimieren",
     "maximize": "Maximieren",
@@ -11,13 +10,16 @@
     "cancel": "Abbrechen",
     "ok": "OK",
     "open": "Öffnen",
+    "site": "Website",
     "discord": "Discord-Server",
     "preview": "Browser-Vorschau · Beispieldaten"
   },
   "tabs": {
     "home": "Start",
+    "myGame": "Mein Spiel",
     "saves": "Spielstände",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Erfolge",
     "gallery": "Galerie",
     "wiki": "Wiki",
@@ -61,7 +63,6 @@
     "ready": "Modul bereit",
     "toAdd": "Modul hinzufügen",
     "none": "Noch kein Spiel",
-    "later": "Weitere Spiele können hier später hinzukommen.",
     "choose": "Spiel wählen",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -132,7 +133,8 @@
       "spark": "Kettenblitz"
     },
     "preview": "Vorschau",
-    "previewHint": "Spielbare Vorschau: Die vollständige Geschichte wurde noch nicht von Hand getestet."
+    "previewHint": "Spielbare Vorschau: Die vollständige Geschichte wurde noch nicht von Hand getestet.",
+    "versions": "Versionen"
   },
   "languages": {
     "title": "Launcher-Sprache",
@@ -140,14 +142,13 @@
   },
   "home": {
     "lastPlayed": "Zuletzt gespielt · {{when}}",
-    "summary": "{{player}} · {{team}} · Kapitel {{chapter}}",
     "continue": "Fortsetzen",
     "newGame": "Neues Spiel",
-    "selected": "Ausgewählter Spielstand",
     "cardName": "{{player}} · Kapitel {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} Spieler · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "Wechseln ({{count}})",
+    "change": "Spielstand wechseln",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}} Spieler",
+    "tile": "Kapitel {{chapter}} · {{time}}",
     "import": "Importieren",
     "changeTitle": "Spielstand wechseln",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -161,12 +162,7 @@
     "newFileText_one": "Das Spiel beginnt von vorn in einer neuen Spielstand-Datei. Dein bisheriger Spielstand bleibt erhalten.",
     "newFileText_other": "Das Spiel beginnt von vorn in einer neuen Spielstand-Datei. Deine {{count}} bisherigen Spielstände bleiben erhalten.",
     "newFileOk": "Starten",
-    "ie3Ready": "Nintendo 3DS · Spielbereit",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Spielstand-Ordner",
-    "ie3HasSave": "Spielstand von {{game}}",
-    "ie3NoSave": "Noch kein Spielstand",
-    "ie3SaveHint": "Das Spiel legt seinen Spielstand automatisch im Spielstand-Ordner an."
+    "ie3HasSave": "Spielstand von {{game}}"
   },
   "saves": {
     "title": "Spielstände",
@@ -516,14 +512,14 @@
     "sections": {
       "controls": "Steuerung",
       "about": "Über",
-      "saves": "Spielstände und Dateien",
       "launcher": "Launcher",
       "display": "Anzeige",
       "advanced": "Erweitert",
       "android": "Android",
       "online": "Online",
       "accessibility": "Barrierefreiheit",
-      "play": "Im Spiel"
+      "play": "Im Spiel",
+      "game": "Spiel"
     },
     "buttonIcons": {
       "name": "Tastensymbole",
@@ -573,10 +569,6 @@
       "portableHint": "Diese Kopie ist nicht installiert, daher aktualisiert sie sich weder selbst noch sucht sie nach neuen Versionen.",
       "releases": "Releases-Seite",
       "group": "Updates"
-    },
-    "language": {
-      "name": "Sprache",
-      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl."
     },
     "gameText": {
       "name": "Spieltext",
@@ -667,6 +659,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Design des Launchers",
+      "desc": "Nur der Launcher ändert sich. Die Spiele behalten ihre Menüs.",
+      "choices": {
+        "base": "Klassisch",
+        "arcade": "Arcade",
+        "white": "Weiß"
+      }
+    },
     "onPlay": {
       "name": "Beim Spielstart",
       "desc": "Minimiert erscheint der Launcher wieder, sobald das Spiel beendet wird. Geschlossen bleibt er zu, bis du ihn wieder öffnest.",
@@ -694,7 +695,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Ein Fanprojekt: Inazuma Eleven 2 und Inazuma Eleven aus deinem eigenen Modul für den PC neu kompiliert. Quellcode:",
+      "projectText": "Ein Fanprojekt: Inazuma Eleven, Inazuma Eleven 2 und Inazuma Eleven 3 aus deinem eigenen Modul für den PC neu kompiliert. Quellcode:",
       "base": "Ursprung",
       "baseText": "Die Neukompilierung begann auf Basis von ie3ogre-nds-recomp von matheus2x unter der MIT-Lizenz:",
       "game": "Im Spiel",

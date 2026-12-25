@@ -5,18 +5,22 @@ import type { FilledName } from "../../icons/Icon";
 // set to true to show it again.
 const ANDROID_PAGE = false;
 
+/** The list on the left: few entries. « Game » holds the pages of `gameParts`, one beside the other. */
 export const sections: [string, FilledName][] = ([
-  ["online", "jersey"], ["display", "monitor"], ["controls", "pad"], ["play", "ball"], ["saves", "save"], ["launcher", "sliders"],
-  ["accessibility", "eye"], ["android", "phone"], ["advanced", "bolt"], ["about", "info"],
+  ["online", "jersey"], ["game", "ball"], ["launcher", "sliders"], ["accessibility", "eye"], ["android", "phone"], ["about", "info"],
 ] as [string, FilledName][]).filter(([id]) => ANDROID_PAGE || id !== "android");
+export const gameParts: [string, FilledName][] = [["display", "monitor"], ["controls", "pad"], ["play", "ball"]];
 
 /** Pages merged into another one: an address or a link to the old name still opens the setting. */
-const merged: Record<string, string> = { language: "launcher", updates: "launcher", folders: "saves", credits: "about" };
+const merged: Record<string, string> = { game: "display", language: "launcher", saves: "launcher", folders: "launcher", advanced: "launcher", updates: "about", credits: "about" };
+
+/** The entry on the left a page is under. */
+export const entryOf = (page: string) => (gameParts.some(([id]) => id === page) ? "game" : page);
 
 /** The page asked by an address, a link or the search; Display when there is none of that name. */
 export function sectionOf(id: string | undefined): string {
-  const now = merged[id ?? ""] ?? id;
-  return sections.some(([s]) => s === now) ? now! : "display";
+  const now = merged[id ?? ""] ?? id ?? "";
+  return [...sections, ...gameParts].some(([s]) => s === now) ? now : "display";
 }
 
 /** The Settings pages of the Solo side only: the Multiplayer side has no solo saves, difficulty or
@@ -46,7 +50,8 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["controls", "binder", "pad"],
   ...["difficulty", "matchStats", "speedrunTimer"].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
-  ...["language", "gameText", "gameLanguage", "onPlay", "checkUpdates"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ...["theme", "gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ["about", "checkUpdates", "info"],
   ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["uiScale", "reduceMotion", "highContrast"].map((k): [string, string, FilledName] => ["accessibility", k, "eye"]),
   ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),

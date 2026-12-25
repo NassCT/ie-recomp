@@ -3,7 +3,6 @@
     "game": "Game",
     "language": "Language",
     "search": "Search…",
-    "update": "Update",
     "music": "Music",
     "minimize": "Minimise",
     "maximize": "Maximise",
@@ -11,13 +10,16 @@
     "cancel": "Cancel",
     "ok": "OK",
     "open": "Open",
+    "site": "Website",
     "discord": "Discord server",
     "preview": "Browser preview · example data"
   },
   "tabs": {
     "home": "Home",
+    "myGame": "My game",
     "saves": "Saves",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Achievements",
     "gallery": "Gallery",
     "wiki": "Wiki",
@@ -61,7 +63,6 @@
     "ready": "Cartridge ready",
     "toAdd": "Cartridge to add",
     "none": "No game yet",
-    "later": "More games may be added here later.",
     "choose": "Choose the game",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -132,7 +133,8 @@
       "spark": "Lightning Bolt"
     },
     "preview": "Preview",
-    "previewHint": "Playable preview: not yet manually tested through the full story."
+    "previewHint": "Playable preview: not yet manually tested through the full story.",
+    "versions": "Versions"
   },
   "languages": {
     "title": "Launcher language",
@@ -140,14 +142,13 @@
   },
   "home": {
     "lastPlayed": "Last played · {{when}}",
-    "summary": "{{player}} · {{team}} · chapter {{chapter}}",
     "continue": "Continue",
     "newGame": "New game",
-    "selected": "Selected save",
     "cardName": "{{player}} · Chapter {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} players · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "Change ({{count}})",
+    "change": "Change save",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}} players",
+    "tile": "Chapter {{chapter}} · {{time}}",
     "import": "Import",
     "changeTitle": "Change save",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -161,12 +162,7 @@
     "newFileText_one": "The game starts from the beginning in a new save file. Your save stays as it is.",
     "newFileText_other": "The game starts from the beginning in a new save file. Your {{count}} saves stay as they are.",
     "newFileOk": "Start",
-    "ie3Ready": "Nintendo 3DS · Ready to play",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Save folder",
-    "ie3HasSave": "{{game}} save data",
-    "ie3NoSave": "No save yet",
-    "ie3SaveHint": "The game creates its save automatically in the saves folder."
+    "ie3HasSave": "{{game}} save data"
   },
   "saves": {
     "title": "Saves",
@@ -516,14 +512,14 @@
     "sections": {
       "controls": "Controls",
       "about": "About",
-      "saves": "Saves and files",
       "launcher": "Launcher",
       "display": "Display",
       "advanced": "Advanced",
       "android": "Android",
       "online": "Online",
       "accessibility": "Accessibility",
-      "play": "In game"
+      "play": "In game",
+      "game": "Game"
     },
     "buttonIcons": {
       "name": "Button icons",
@@ -573,10 +569,6 @@
       "portableHint": "This copy is not installed, so it never updates itself or checks for new versions.",
       "releases": "Releases page",
       "group": "Updates"
-    },
-    "language": {
-      "name": "Language",
-      "note": "The game’s own text stays in the language of your cartridge; translation mods can change it. The pause menu follows this choice."
     },
     "gameText": {
       "name": "Game text",
@@ -667,6 +659,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Launcher look",
+      "desc": "Only the launcher changes. The games keep their own menus.",
+      "choices": {
+        "base": "Classic",
+        "arcade": "Arcade",
+        "white": "White"
+      }
+    },
     "onPlay": {
       "name": "When the game starts",
       "desc": "Minimised, the launcher comes back when the game closes. Closed, it stays closed until you open it again.",
@@ -694,7 +695,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "A fan project: Inazuma Eleven 2 and Inazuma Eleven recompiled for PC from your own cartridge. Source code:",
+      "projectText": "A fan project: Inazuma Eleven, Inazuma Eleven 2 and Inazuma Eleven 3 recompiled for PC from your own cartridge. Source code:",
       "base": "Where it started",
       "baseText": "The recompilation started from ie3ogre-nds-recomp by matheus2x, under the MIT licence:",
       "game": "In the game",

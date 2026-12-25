@@ -3,7 +3,6 @@
     "game": "Jeu",
     "language": "Langue",
     "search": "Rechercher…",
-    "update": "Mise à jour",
     "music": "Musique",
     "minimize": "Réduire",
     "maximize": "Agrandir",
@@ -11,13 +10,16 @@
     "cancel": "Annuler",
     "ok": "Valider",
     "open": "Ouvrir",
+    "site": "Site web",
     "discord": "Serveur Discord",
     "preview": "Aperçu dans le navigateur · données d’exemple"
   },
   "tabs": {
     "home": "Accueil",
+    "myGame": "Ma partie",
     "saves": "Sauvegardes",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Succès",
     "gallery": "Galerie",
     "wiki": "Wiki",
@@ -61,7 +63,6 @@
     "ready": "Cartouche prête",
     "toAdd": "Cartouche à ajouter",
     "none": "Aucun jeu",
-    "later": "D’autres jeux pourront s’ajouter ici plus tard.",
     "choose": "Choisir le jeu",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -132,7 +133,8 @@
       "spark": "Foudre Céleste"
     },
     "preview": "Aperçu",
-    "previewHint": "Aperçu jouable : l’histoire complète n’a pas encore été testée à la main."
+    "previewHint": "Aperçu jouable : l’histoire complète n’a pas encore été testée à la main.",
+    "versions": "Versions"
   },
   "languages": {
     "title": "Langue du launcher",
@@ -140,14 +142,13 @@
   },
   "home": {
     "lastPlayed": "Dernière partie · {{when}}",
-    "summary": "{{player}} · {{team}} · chapitre {{chapter}}",
     "continue": "Continuer",
     "newGame": "Nouvelle partie",
-    "selected": "Sauvegarde choisie",
     "cardName": "{{player}} · Chapitre {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} joueurs · {{time}} · {{when}}",
     "level": "Niv.",
-    "change": "Changer ({{count}})",
+    "change": "Changer de partie",
+    "saveLine": "Niv. {{level}} · {{time}} · {{members}} joueurs",
+    "tile": "Chapitre {{chapter}} · {{time}}",
     "import": "Importer",
     "changeTitle": "Changer de sauvegarde",
     "menuInfo": "{{team}} · Niv. {{level}} · {{when}}",
@@ -161,12 +162,7 @@
     "newFileText_one": "Le jeu repart du début dans un nouveau fichier de sauvegarde. Ta sauvegarde reste telle quelle.",
     "newFileText_other": "Le jeu repart du début dans un nouveau fichier de sauvegarde. Tes {{count}} sauvegardes restent telles quelles.",
     "newFileOk": "Commencer",
-    "ie3Ready": "Nintendo 3DS · Prêt à jouer",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Dossier de sauvegarde",
-    "ie3HasSave": "Sauvegarde {{game}}",
-    "ie3NoSave": "Aucune sauvegarde",
-    "ie3SaveHint": "Le jeu crée sa sauvegarde tout seul dans le dossier saves."
+    "ie3HasSave": "Sauvegarde {{game}}"
   },
   "saves": {
     "title": "Sauvegardes",
@@ -516,14 +512,14 @@
     "sections": {
       "controls": "Commandes",
       "about": "À propos",
-      "saves": "Sauvegardes et fichiers",
       "launcher": "Launcher",
       "display": "Affichage",
       "advanced": "Avancé",
       "android": "Android",
       "online": "En ligne",
       "accessibility": "Accessibilité",
-      "play": "En jeu"
+      "play": "En jeu",
+      "game": "Jeu"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
@@ -573,10 +569,6 @@
       "portableHint": "Cette copie n'est pas installée : elle ne se met jamais à jour et ne cherche pas de nouvelle version.",
       "releases": "Page des versions",
       "group": "Mises à jour"
-    },
-    "language": {
-      "name": "Langue",
-      "note": "Le texte du jeu reste dans la langue de ta cartouche ; les mods de traduction peuvent le changer. Le menu pause suit ce choix."
     },
     "gameText": {
       "name": "Texte du jeu",
@@ -667,6 +659,15 @@
       },
       "controls3ds": "Nintendo 3DS"
     },
+    "theme": {
+      "name": "Thème du launcher",
+      "desc": "Seul le launcher change. Les jeux gardent leurs menus.",
+      "choices": {
+        "base": "Classique",
+        "arcade": "Arcade",
+        "white": "Blanc"
+      }
+    },
     "onPlay": {
       "name": "Quand le jeu démarre",
       "desc": "Réduit, le launcher revient quand le jeu se ferme. Fermé, il le reste jusqu’à ce que tu le rouvres.",
@@ -694,7 +695,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Un projet de fans : Inazuma Eleven 2 et Inazuma Eleven recompilés pour PC à partir de ta propre cartouche. Code source :",
+      "projectText": "Un projet de fans : Inazuma Eleven, Inazuma Eleven 2 et Inazuma Eleven 3 recompilés pour PC à partir de ta propre cartouche. Code source :",
       "base": "Le point de départ",
       "baseText": "La recompilation est partie de ie3ogre-nds-recomp de matheus2x, sous licence MIT :",
       "game": "Dans le jeu",

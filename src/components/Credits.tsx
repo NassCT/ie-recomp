@@ -29,7 +29,7 @@ export function Credits({ version, kit, kit3ds, badge }: { version?: string | nu
   return (
     <div className="credits">
       <div className="opt first"><div className="tx"><b>{t("settings.credits.project")}{badge}</b><small>{t("settings.about.versionsValue", { launcher: version ?? "—", kit: kit ?? "—" })}{kit3ds ? ` · ${t("update.target.kit3ds")} ${kit3ds}` : ""}</small><small>{t("settings.credits.projectText")}</small>
-        <small className="path">github.com/NassCT/ie-recomp</small></div></div>
+        <small className="path">ierecomp.com · github.com/NassCT/ie-recomp</small></div></div>
       <div className="opt"><div className="tx"><b>{t("settings.credits.base")}</b><small>{t("settings.credits.baseText")}</small>
         <small className="path">github.com/matheus2x/ie3ogre-nds-recomp</small></div></div>
       {translated.length > 0 && <div className="opt"><div className="tx"><b>{t("settings.credits.translations")}</b>

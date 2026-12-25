@@ -117,12 +117,25 @@ pub(crate) fn open_folder(name: String) -> Result<(), String> {
     }
 }
 
-/// Opens one of the project's pages in the browser: `discord` (the community server) or
-/// `releases` (the published versions, for the portable copies). Only known names, so the
-/// interface cannot open any address.
+/// The project's website, in the launcher's language when the site has it (English at the root).
+fn site_page(lang: Option<&str>) -> &'static str {
+    match lang {
+        Some("fr") => "https://ierecomp.com/fr/",
+        Some("it") => "https://ierecomp.com/it/",
+        Some("ja") => "https://ierecomp.com/ja/",
+        Some("es") => "https://ierecomp.com/es/",
+        Some("de") => "https://ierecomp.com/de/",
+        _ => "https://ierecomp.com/",
+    }
+}
+
+/// Opens one of the project's pages in the browser: `site` (the website), `discord` (the
+/// community server) or `releases` (the published versions, for the portable copies). Only known
+/// names, so the interface cannot open any address.
 #[tauri::command]
-pub(crate) fn open_link(name: String) -> Result<(), String> {
+pub(crate) fn open_link(name: String, lang: Option<String>) -> Result<(), String> {
     let url = match name.as_str() {
+        "site" => site_page(lang.as_deref()),
         "discord" => discord::INVITE,
         "releases" => updates::RELEASES_PAGE,
         _ => return Err(fail("links.unknown").with("name", name).into()),

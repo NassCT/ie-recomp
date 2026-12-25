@@ -15,7 +15,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: BR, "Segoe UI", sans-serif; font-size: var(--t-md); overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: var(--t-md); overflow: hidden; }
 /* The lists are drawn here: WebKitGTK (Linux) draws its own, white, under our light text. */
 select { appearance: none; color-scheme: dark; cursor: pointer; }
 select, .ed select, .upd-history-bar select, select.field { padding-right: 26px;
@@ -39,12 +39,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .backdrop { position: absolute; inset: 0; }
 .backdrop::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(0deg, var(--bg) 4%, transparent 45%), linear-gradient(90deg, var(--bg), transparent 75%); }
-.backdrop.banner { height: 250px; }
+.backdrop.banner { height: 210px; }
 .backdrop.banner::after { background: linear-gradient(0deg, var(--bg) 3%, transparent 75%), linear-gradient(90deg, var(--bg), transparent 62%); }
 .speed { position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(-62deg, transparent 0 46px, var(--lift) 46px 48px);
   -webkit-mask-image: linear-gradient(90deg, #000 0, transparent 55%); mask-image: linear-gradient(90deg, #000 0, transparent 55%); }
-.speed.banner { height: 250px; }
+.speed.banner { height: 210px; }
 
 /* Scrollbars in the launcher's style, everywhere something scrolls (instead of the browser's white bar
    with arrows): thin, rounded, cyan on hover. WebView2 and WebKitGTK read ::-webkit-scrollbar. */
