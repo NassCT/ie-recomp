@@ -106,7 +106,8 @@ type HomeProps = {
 
 /** What every home page says first: when it was last played, the cartridge, the save in one line, and the actions. */
 function Hero({ game, running, error, label, save, text, play, onPlay, raised = false, children }: HomeProps & {
-  label: string; save?: Save;
+  /** When it was last played; nothing for a save of another cartridge (its tag names it). */
+  label?: string; save?: Save;
   /** In place of the save's line, when there is nothing to say of it. */
   text?: string;
   play: string; onPlay: () => void;
@@ -120,7 +121,7 @@ function Hero({ game, running, error, label, save, text, play, onPlay, raised = 
   usePageKeys({ a: onPlay, back: () => { if (!info) return false; setInfo(false); return true; } });
   return (
     <div className={`hero${info || raised ? " raised" : ""}`}>
-      <div className="label">{label}</div>
+      {label && <div className="label">{label}</div>}
       <GameHeading game={game} info={info} onToggleInfo={() => setInfo((v) => !v)} />
       {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
       <p>{save
@@ -165,7 +166,7 @@ export function Home({ save, menu, onChange, onPlay, ...rest }: HomeProps & {
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <Hero {...rest} label={t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })} save={save} play="home.continue" onPlay={onPlay} raised={!!menu}>
+    <Hero {...rest} label={isOtherVersion(save, rest.game.id) ? undefined : t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })} save={save} play="home.continue" onPlay={onPlay} raised={!!menu}>
       <div className="hero-change">
         <Sk icon="save" on={!!menu} onClick={onChange}>{t("home.change")} <LineIcon name="down" /></Sk>
         {menu}
