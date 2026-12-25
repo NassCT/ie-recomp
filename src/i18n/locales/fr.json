@@ -268,6 +268,11 @@
     "setAsideHint": "Les sauvegardes mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans leur dossier, comme {{folder}}. Remets-en une et elle revient dans la liste, sans toucher aux autres.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Jouée avec le randomizer de cette graine",
+    "quickOnly": {
+      "title_one": "{{count}} sauvegarde rapide, mais aucune sauvegarde faite dans le jeu",
+      "title_other": "{{count}} sauvegardes rapides, mais aucune sauvegarde faite dans le jeu",
+      "text": "Une sauvegarde rapide ne remplace pas la sauvegarde du jeu. Pour retrouver ta partie, clique sur « Nouvelle partie », puis appuie sur F9 dans le jeu (ou passe par le menu pause) et sauvegarde dans le menu du jeu."
+    },
     "damaged": {
       "title_one": "{{count}} sauvegarde abîmée",
       "title_other": "{{count}} sauvegardes abîmées",

@@ -221,6 +221,8 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   );
   return {
     saves, save, pick: setSaveId, reload, readVersion, readAfterGame, actions: saveActions,
-    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
+    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0,
+    // Those the game still loads: the only trace of a game never saved in its own menu.
+    usableStates: states?.filter((s) => !s.damaged && !s.outdated).length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
   };
 }

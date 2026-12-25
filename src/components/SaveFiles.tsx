@@ -24,6 +24,19 @@ export function DamagedSaves({ count, running, onRepair }: { count: number; runn
   );
 }
 
+/** No save made in the game, but quick saves (F5) that still load: a new game would look like a lost one.
+ *  Says what they are, and how to turn one into a save the launcher can continue. */
+export function QuickSavesOnly({ count, onOpen }: { count: number; onOpen: () => void }) {
+  const { t } = useTranslation();
+  if (!count) return null;
+  return (
+    <div className="damaged" role="status">
+      <div><b>{t("saves.quickOnly.title", { count })}</b><p>{t("saves.quickOnly.text")}</p></div>
+      <Sk size="sm" icon="clock" onClick={onOpen}>{t("saves.states.button", { count })}</Sk>
+    </div>
+  );
+}
+
 /** The deleted saves: each one can be put back in the list. */
 export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
   list: Save[] | null; onRestore: (s: Save) => void; onClose: () => void;

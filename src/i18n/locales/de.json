@@ -268,6 +268,11 @@
     "setAsideHint": "Beiseitegelegte Spielstände (mit Löschen hier oder durch einen Import im Spiel ersetzt) bleiben in ihrem Ordner, zum Beispiel {{folder}}. Stellst du einen wieder her, erscheint er wieder in der Liste, ohne die anderen zu ändern.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Mit dem Randomizer dieses Seeds gespielt",
+    "quickOnly": {
+      "title_one": "{{count}} Schnellspeicherung, aber kein im Spiel gespeicherter Spielstand",
+      "title_other": "{{count}} Schnellspeicherungen, aber kein im Spiel gespeicherter Spielstand",
+      "text": "Eine Schnellspeicherung ersetzt den Spielstand des Spiels nicht. Um weiterzuspielen, klicke auf „Neues Spiel“, drücke dann im Spiel F9 (oder nutze das Pausenmenü) und speichere im Menü des Spiels."
+    },
     "damaged": {
       "title_one": "{{count}} beschädigter Spielstand",
       "title_other": "{{count}} beschädigte Spielstände",

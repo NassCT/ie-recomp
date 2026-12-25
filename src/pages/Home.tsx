@@ -6,7 +6,7 @@ import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin
 import type { Game, Save } from "../data/types";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
-import { DamagedSaves } from "../components/SaveFiles";
+import { DamagedSaves, QuickSavesOnly } from "../components/SaveFiles";
 import {
   cartridgeSubtitle,
   cartridgeTitle,
@@ -138,8 +138,13 @@ function Hero({ game, running, error, label, save, text, play, onPlay, raised = 
 }
 
 /** A damaged save that a copy can bring back, said on the home page. */
-function Damaged({ damaged, running, onRepair }: { damaged: number; running: boolean; onRepair: () => void }) {
-  return damaged > 0 ? <div className="hero-damaged"><DamagedSaves count={damaged} running={running} onRepair={onRepair} /></div> : null;
+function Damaged({ damaged, running, onRepair, quick = 0, onQuick = () => {} }: { damaged: number; running: boolean; onRepair: () => void; quick?: number; onQuick?: () => void }) {
+  return damaged > 0 || quick > 0 ? (
+    <div className="hero-damaged">
+      <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
+      <QuickSavesOnly count={quick} onOpen={onQuick} />
+    </div>
+  ) : null;
 }
 
 /** Home: the large illustration, Continue, and the way to another save. */
@@ -167,8 +172,8 @@ export function Home({ save, menu, onChange, onPlay, damaged, onRepair, ...rest 
 }
 
 /** Home of a game without a save: start it, import one, or put back a deleted one. */
-export function HomeNew({ damaged, onRepair, deleted, onPlay, onImport, onDeleted, ...rest }: HomeProps & {
-  damaged: number; onRepair: () => void; deleted: number; onPlay: () => void; onImport: () => void; onDeleted: () => void;
+export function HomeNew({ damaged, onRepair, quick, onQuick, deleted, onPlay, onImport, onDeleted, ...rest }: HomeProps & {
+  damaged: number; onRepair: () => void; quick: number; onQuick: () => void; deleted: number; onPlay: () => void; onImport: () => void; onDeleted: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -177,7 +182,7 @@ export function HomeNew({ damaged, onRepair, deleted, onPlay, onImport, onDelete
         <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
         {deleted > 0 && <Sk icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
       </Hero>
-      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} quick={quick} onQuick={onQuick} />
     </>
   );
 }

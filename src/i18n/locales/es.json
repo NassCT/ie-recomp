@@ -268,6 +268,11 @@
     "setAsideHint": "Las partidas apartadas (con Borrar aquí, o sustituidas por una importación en el juego) se guardan en su carpeta, como {{folder}}. Restaura una y vuelve a la lista, sin tocar las demás.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Jugada con el randomizer de esta semilla",
+    "quickOnly": {
+      "title_one": "{{count}} guardado rápido, pero ninguna partida guardada en el juego",
+      "title_other": "{{count}} guardados rápidos, pero ninguna partida guardada en el juego",
+      "text": "Un guardado rápido no sustituye la partida guardada del juego. Para recuperar tu partida, haz clic en «Nueva partida», luego pulsa F9 en el juego (o usa el menú de pausa) y guarda en el menú del juego."
+    },
     "damaged": {
       "title_one": "{{count}} partida dañada",
       "title_other": "{{count}} partidas dañadas",

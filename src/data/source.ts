@@ -8,6 +8,8 @@ import { cartridgeTitle } from "../lib/cartridges";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
+// "?empty=quick": no save made in the game, but quick saves (saves.quickOnly).
+const noneButQuick = none && new URLSearchParams(location.search).get("empty") === "quick";
 import type { Formation, Item, Match, Rule, Shop, Editor3dsData, Player3ds, Technique3ds, Team3ds, EditorData, Game, Mod, Player, Save, SaveMarks, Shot, Team, Technique, World } from "./types";
 
 /** What the Rust command `list_saves` returns (src-tauri/src/saves.rs). */
@@ -403,7 +405,7 @@ export interface QuickSave {
 
 export async function loadStates(): Promise<QuickSave[]> {
   // The 3DS engine keeps one set of slots (no per-mods folders).
-  if (!inTauri) return none ? [] : currentGame()?.platform === "3ds" ? mock.states.filter((s) => !s.mods) : mock.states;
+  if (!inTauri) return none && !noneButQuick ? [] : currentGame()?.platform === "3ds" ? mock.states.filter((s) => !s.mods) : mock.states;
   const list = await invoke<(Omit<QuickSave, "src"> & { thumbnail?: string | null })[]>("list_states");
   return list.map(({ thumbnail, ...s }) => ({ ...s, src: thumbnail ? `${convertFileSrc(thumbnail)}?v=${s.saved}` : undefined }));
 }

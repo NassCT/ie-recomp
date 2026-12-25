@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Act, Empty, Sk } from "../components/ui";
-import { DamagedSaves } from "../components/SaveFiles";
+import { DamagedSaves, QuickSavesOnly } from "../components/SaveFiles";
 import { errorText } from "../lib/errors";
 import { usePageKeys } from "../lib/nav";
 
 /** No save: start a game, or import one (or put back a deleted one). */
-export function NoSave({ running, error, deleted, damaged, onRepair, onNew, onImport, onDeleted }: { damaged: number; onRepair: () => void; running: boolean; error: unknown; deleted: number; onNew: () => void; onImport: () => void; onDeleted: () => void }) {
+export function NoSave({ running, error, deleted, damaged, onRepair, quick, onQuick, onNew, onImport, onDeleted }: { damaged: number; onRepair: () => void; quick: number; onQuick: () => void; running: boolean; error: unknown; deleted: number; onNew: () => void; onImport: () => void; onDeleted: () => void }) {
   const { t } = useTranslation();
   usePageKeys({ a: onNew });
   return (
@@ -13,6 +13,7 @@ export function NoSave({ running, error, deleted, damaged, onRepair, onNew, onIm
       <Act label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onNew} />
       {error != null && <div className="play-error">{errorText(error, t)}</div>}
       <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
+      <QuickSavesOnly count={quick} onOpen={onQuick} />
       <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves")}
         action={<div className="empty-actions">
           <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
