@@ -279,10 +279,15 @@
    search its key. With the Solo / Multiplayer switch, earlier, and the game keeps only its name. */
 @media (max-width: 1360px) { .search > span { display: none; } .search { flex: none; } }
 @media (max-width: 1240px) { .tbar .nav .sk > .ic, .search .key { display: none; } }
-@media (max-width: 1500px) { .has-modes .nav .sk > .ic, .has-modes .search > span, .has-modes .gsel .rgl .rl { display: none; } .has-modes .search { flex: none; } }
-@media (max-width: 1360px) { .has-modes .search .key { display: none; } .has-modes .nav .sk { padding: 0 9px; font-size: var(--t-md); } .has-modes .nav .sk.on { padding: 0 9px 0 13px; } }
+@media (max-width: 1640px) { .has-modes .nav .sk > .ic, .has-modes .search > span, .has-modes .gsel .rgl .rl { display: none; } .has-modes .search { flex: none; } }
+@media (max-width: 1480px) { .has-modes .search .key { display: none; } .has-modes .nav .sk { padding: 0 9px; font-size: var(--t-md); } .has-modes .nav .sk.on { padding: 0 9px 0 13px; } }
 @media (max-width: 1240px) { .has-modes .gsel .rgl, .has-modes .gsel .tag { display: none; } .has-modes .gsel-tx { max-width: 104px; } .foot .foot-preview { display: none; } .foot, .foot-end { gap: var(--s-4); } }
 @media (max-width: 1099px) { .foot-end button:not(.news) span { display: none; } }
 @media (max-width: 1100px) { .has-modes .brand span { display: none; } .has-modes .tbar .mode-switch .sk { padding: 0 7px 0 10px; } .mode-multi .gsel-tx { display: none; } .has-modes .nav .sk, .has-modes .nav .sk.on { padding: 0 6px; font-size: var(--t-sm); } }
 @media (max-width: 1160px) { .gsel .rgl .rl { display: none; } }
 @media (max-width: 1000px) { .has-modes .gsel-tx { max-width: 78px; } .has-modes .gsel { padding: 0 8px 0 5px; } }
+/* Home keeps its house in every window, and loses its name before the other tabs lose theirs. */
+.tbar .nav .home-tab > .ic { display: block; }
+@media (max-width: 1240px) { .home-tab span { display: none; } }
+@media (max-width: 1480px) { .has-modes .home-tab span { display: none; } }
+@media (max-width: 1640px) { .mode-multi .home-tab span, .mode-multi .search .key { display: none; } }

@@ -14,7 +14,7 @@ export type PageId = SoloPageId | MultiPageId;
 export const pages: [SoloPageId, FilledName][] = [
   ["home", "home"], ["saves", "save"], ["achievements", "trophy"], ["gallery", "image"], ["mods", "mods"], ["randomizer", "dice"], ["editor", "pen"], ["wiki", "map"], ["settings", "gear"],
 ];
-/** The Solo tabs: three (the home page is behind the launcher's name), so that the bar stays short. A tab of several pages opens the first one and shows the others
+/** The Solo tabs beside Home (HomeTab): three, so that the bar stays short. A tab of several pages opens the first one and shows the others
  *  under the bar (SubNav). Settings is the gear of the title bar. */
 export const tabs: { label: string; icon: FilledName; pages: SoloPageId[] }[] = [
   { label: "tabs.myGame", icon: "save", pages: ["saves", "achievements", "gallery"] },
@@ -43,6 +43,13 @@ export function pageLabel(id: PageId, mode: LauncherMode): string {
 
 type NavProps = { page: PageId; mode: LauncherMode; onPage: (p: PageId) => void };
 
+/** The way home, first of the tabs on both sides, lit there: its house always shows, its name where there is room. */
+function HomeTab({ page, mode, onPage }: NavProps) {
+  const { t } = useTranslation();
+  const home: PageId = mode === "multi" ? "online" : "home";
+  return <Sk className="home-tab" icon="home" title={t("tabs.home")} on={page === home} onClick={() => onPage(home)}><span>{t("tabs.home")}</span></Sk>;
+}
+
 /** The tabs, in the title bar. */
 export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
   /** Friend requests waiting for an answer: their number on the Friends tab. */
@@ -52,12 +59,14 @@ export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
   if (mode === "solo") {
     return (
       <nav className="nav">
+        <HomeTab page={page} mode={mode} onPage={onPage} />
         {tabs.map((g) => <Sk key={g.label} icon={g.icon} on={(g.pages as PageId[]).includes(page)} onClick={() => onPage(g.pages[0])}>{t(g.label)}</Sk>)}
       </nav>
     );
   }
   return (
     <nav className="nav">
+      <HomeTab page={page} mode={mode} onPage={onPage} />
       {multiPages.filter(([id]) => id !== "settings" && id !== "online").map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}
         {id === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</Sk>)}
     </nav>
