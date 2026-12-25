@@ -13,8 +13,9 @@ import { useEditing, useKept } from "./context";
 
 /** A number: typed freely, kept between its two ends. */
 export function Num({ value, min = 0, max, label, changed, disabled, onChange }: { value: number; min?: number; max: number; label: string; changed?: boolean; disabled?: boolean; onChange: (v: number) => void }) {
-  const [typed, setTyped] = useState<string | null>(null);
-  return <input className={`nb${changed ? " changed" : ""}`} inputMode="numeric" value={typed ?? value} aria-label={label} title={label} readOnly={disabled}
+  // What is typed shows as long as the value is the one it gave: an undo shows the value again.
+  const [typed, setTyped] = useState<{ text: string; gave: number } | null>(null);
+  return <input className={`nb${changed ? " changed" : ""}`} inputMode="numeric" value={typed && typed.gave === value ? typed.text : value} aria-label={label} title={label} readOnly={disabled}
     onFocus={(e) => e.target.select()} onBlur={() => setTyped(null)}
     onKeyDown={(e) => {
       const by = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
@@ -24,8 +25,9 @@ export function Num({ value, min = 0, max, label, changed, disabled, onChange }:
     }}
     onChange={(e) => {
       const text = e.target.value.replace(/\D/g, "").slice(0, 5);
-      setTyped(text);
-      if (text !== "" && Number(text) >= min) onChange(Math.min(max, Number(text)));
+      const gives = text !== "" && Number(text) >= min ? Math.min(max, Number(text)) : value;
+      setTyped({ text, gave: gives });
+      if (gives !== value) onChange(gives);
     }} />;
 }
 

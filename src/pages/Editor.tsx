@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Empty, PageTitle, Sk } from "../components/ui";
 import { LineIcon, type FilledName } from "../icons/Icon";
@@ -9,7 +9,7 @@ import { bookOf, bookOf3ds, changedIds, emptyDraft, kinds, listsTo3ds, pendingCo
 import { errorText } from "../lib/errors";
 import { facesOf } from "../lib/faces";
 import { languageName } from "../lib/format";
-import { modalOpen, usePageKeys } from "../lib/nav";
+import { modalOpen } from "../lib/nav";
 import { ChangesTab } from "./editor/ChangesTab";
 import { Editing, type EditorContext, type EditorTab, type EditorTarget } from "./editor/context";
 import { MatchesTab } from "./editor/MatchesTab";
@@ -44,7 +44,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   const { t, i18n } = useTranslation();
   const ctr = game.platform === "3ds";
   // The language the names of Inazuma Eleven 3 are changed in: the launcher's at first.
-  const [lang, setLang] = useState(i18n.language);
+  const [lang, setLang] = useState(() => (visits.get(game.id)?.get("lang") as string | undefined) ?? i18n.language);
   const key = ctr ? `${game.id} ${lang}` : game.id;
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -65,7 +65,9 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
     read().then((b) => { if (alive) { setDraft(drafts.get(key) ?? emptyDraft); setBook(b); } }).catch((e) => { if (alive) setError(e ?? "?"); });
     return () => { alive = false; };
   }, [ctr, game.id, game.editor, key, read]);
-  const put = useCallback((change: (d: Draft) => Draft) => setDraft((d) => { const n = change(d); drafts.set(key, n); return n; }), [key]);
+  // Nothing changes while a save runs: what it reads back takes the place of the draft.
+  const saving = useRef(false);
+  const put = useCallback((change: (d: Draft) => Draft) => { if (!saving.current) setDraft((d) => { const n = change(d); drafts.set(key, n); return n; }); }, [key]);
 
   const { edits } = draft;
   const byId = useMemo(() => book && Object.fromEntries(kinds.map((k) => [k, { now: new Map(book.now[k].map((x) => [x.id, x])), game: new Map(book.original[k].map((x) => [x.id, x])) }])) as unknown as { [K in Kind]: { now: Map<number, Tables[K]>; game: Map<number, Tables[K]> } }, [book]);
@@ -104,18 +106,19 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   const pending = pendingCount(edits);
   const save = async () => {
     if (!book || busy || !pending) return;
-    setBusy(true); setSaveError(null);
+    setBusy(true); setSaveError(null); saving.current = true;
     try {
       const l = savedLists(book, edits);
       let n: number;
       if (book.names) { const x = listsTo3ds(l); n = await editor3dsSave(book.names.lang, x.players, x.techniques, x.teams, book.names.text); }
       else n = await editorSave(l.players, l.techniques, l.teams, l.matches, l.items, l.shops, l.rules, l.formations);
       const b = await read();
-      setBook(b); put(() => emptyDraft);
+      drafts.delete(key); setBook(b); setDraft(emptyDraft);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
     } catch (e) {
       setSaveError(errorText(e, t));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
@@ -129,6 +132,8 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || modalOpen()) return;
       const k = e.key.toLowerCase();
+      // In a search box, undo is the browser's: it takes back what was typed.
+      if (k !== "s" && (e.target as Element).closest?.(".find")) return;
       if (k === "s") void save();
       else if (k === "z" && !e.shiftKey) put(undo);
       else if (k === "y" || (k === "z" && e.shiftKey)) put(redo);
@@ -138,7 +143,6 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  usePageKeys({});
 
   const title = t("editor.title");
   if (!ctr && game.editor === false) return (
@@ -153,7 +157,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   return (
     <Editing.Provider value={context}>
       <PageTitle title={title} className="ed-ttl">{book.names && book.names.langs.length > 1 && <label className="ed-lang" title={pending ? t("editor.ie3LangPending") : t("editor.ie3LangNote", { lang: languageName(book.names.lang) })}>{t("editor.ie3NamesIn")}
-        <select data-list value={book.names.lang} disabled={pending > 0 || busy} onChange={(e) => setLang(e.target.value)}>{book.names.langs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</select></label>}</PageTitle>
+        <select data-list value={book.names.lang} disabled={pending > 0 || busy} onChange={(e) => { kept.set("lang", e.target.value); setLang(e.target.value); }}>{book.names.langs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</select></label>}</PageTitle>
       <div className="tools ed-tools" role="tablist" aria-label={title}>
         {shown.map(([k, icon, label]) => <Sk key={k} role="tab" icon={icon} on={tab === k} onClick={() => choose(k)}>{t(label)}{k === "changes" && total > 0 && <em className="ed-count">{total}</em>}</Sk>)}
       </div>

@@ -1378,7 +1378,7 @@
     "firstHalf1": "前半の長さ",
     "minutes": "分",
     "seconds": "秒",
-    "ruleShared": "試合{{matches}}にも反映されます",
+    "ruleShared_other": "試合{{matches}}にも反映されます",
     "ruleTextNote": "このゲーム内の文章は変更に合わせて変わりません。",
     "addPlayer": "選手を追加",
     "allSaved": "すべて保存済み",

@@ -33,7 +33,7 @@ export function ChangesTab({ onResetAll }: { onResetAll: () => void }) {
     if (player) return { name: player.name, note: player.position && t(`editor.positions.${player.position}`), face: player.uid, to: { tab: "players", id } };
     if (team) return { name: team.name, face: faceOf(team), icon: "pitch", to: { tab: "teams", id } };
     if (match) return { name: names.opponent(match.opponent), note: t("editor.matchNumber", { number: match.number }), icon: "ball", to: { tab: "matches", id } };
-    if (rule) { const of = list("matches").filter((m) => m.rule === id); return { name: t("editor.toWin"), note: of.length ? t("editor.usedBy", { matches: of.slice(0, 4).map((m) => m.number).join(", ") + (of.length > 4 ? "…" : "") }) : "", icon: "trophy", to: of[0] && { tab: "matches", id: of[0].id } }; }
+    if (rule) { const of = list("matches").filter((m) => m.rule === id); return { name: t("editor.toWin"), note: of.length === 1 ? t("editor.matchNumber", { number: of[0].number }) : of.length ? t("editor.usedBy", { matches: of.slice(0, 4).map((m) => m.number).join(", ") + (of.length > 4 ? "…" : "") }) : "", icon: "trophy", to: of[0] && { tab: "matches", id: of[0].id } }; }
     if (move) return { name: move.name, note: t(`editor.kinds.${move.kind}`), icon: moveIcons[move.kind], to: { tab: "moves", id } };
     if (item) return { name: item.name, note: t(`editor.itemKinds.${item.kind}`), icon: itemIcons[item.kind], to: { tab: "shops", id: -1 } };
     if (shop) return { name: shop.name || `#${id}`, icon: "shop", to: { tab: "shops", id } };
@@ -50,7 +50,7 @@ export function ChangesTab({ onResetAll }: { onResetAll: () => void }) {
         <div className="ed-change-what">{list.map((d, i) => <span key={i}><small>{d.label}</small>{d.before && <s>{d.before}</s>}<b>{d.after}</b></span>)}{!list.length && <small>{t("editor.elsewhere")}</small>}</div>
         {unsaved(kind, id) && <Tag tone="warn" size="sm">{t("editor.unsaved")}</Tag>}
         {s.to && <Sk size="sm" icon="pen" onClick={() => go(s.to!)}>{t("editor.open")}</Sk>}
-        {old && <Sk size="sm" icon="refresh" title={t("editor.reset")} onClick={() => reset(kind, id)}>{t("editor.takeBack")}</Sk>}
+        {book.original[kind].some((x) => x.id === id) || unsaved(kind, id) ? <Sk size="sm" icon="refresh" title={t("editor.reset")} onClick={() => reset(kind, id)}>{t("editor.takeBack")}</Sk> : null}
       </div>
     );
   };

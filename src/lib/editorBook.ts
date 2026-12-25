@@ -154,7 +154,13 @@ export function swapPlaces(places: [number, number][], a: number, b: number): [n
 /** A player put in a place: the one who is already in the team changes places, a new one wears a free shirt. */
 export function putPlayer(places: [number, number][], place: number, uid: number): [number, number][] {
   const already = uid ? places.findIndex(([u]) => u === uid) : -1;
-  if (already >= 0) return already === place ? places : swapPlaces(places, already, place);
+  if (already >= 0 && places[place][0]) return already === place ? places : swapPlaces(places, already, place);
+  if (already >= 0) {
+    // Into an empty place: nothing to change on the bench, and among the eleven the shirt goes along.
+    if (place > 10) return places;
+    const [here, theirs] = [places[place][1], places[already][1]];
+    return places.map((p, i) => (i === place ? [uid, here || theirs] : i === already ? [0, here ? theirs : 0] : p));
+  }
   const worn = new Set(places.map(([u, s], i) => (u && i !== place ? s : 0)));
   let shirt = uid ? places[place][1] : 0;
   if (uid && (!shirt || worn.has(shirt))) for (shirt = 1; worn.has(shirt); shirt++);

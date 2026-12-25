@@ -3568,6 +3568,10 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     assert.deepEqual(putPlayer(places, 12, 99)[12], [99, 13], "a free shirt");
     assert.deepEqual(putPlayer(places, 11, 0)[11], [0, 0]);
     assert.equal(putPlayer(places, 3, 4), places);
+    assert.equal(putPlayer(places, 12, 4), places, "already in the team: not added again");
+    const hole = places.map((p, i) => (i === 3 ? [0, 0] : p));
+    const filled = putPlayer(hole, 3, 1);
+    assert.deepEqual([filled[3], filled[0]], [[1, 11], [0, 0]], "the shirt goes along to an empty place");
   });
 
   test("My changes names only what differs", () => {

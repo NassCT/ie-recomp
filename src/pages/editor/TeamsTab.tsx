@@ -13,6 +13,8 @@ import { Choice, EntryColumn, faceOf, Field, Num, PlayerColumn, Reset, unnamed, 
 const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38];
 /** The part of the field a side stands on, from its goal, lying on its side: x and y of the pitch from a point of the formation. */
 const LONG = 2150, WIDE = 4096;
+/** A move of a place that keeps it on that part; one the game already puts further may stay there. */
+const within = (at: number, by: number, low: number, high: number) => Math.max(Math.min(at, low), Math.min(Math.max(at, high), at + by)) - at;
 const toScreen = ([w, h]: [number, number], x: number, y: number): [number, number] => [w * (0.07 + ((4096 - y) / LONG) * 0.86), h * (0.06 + (x / WIDE) * 0.88)];
 
 export function TeamsTab() {
@@ -74,7 +76,7 @@ export function TeamsTab() {
         </div>
         {spots.length === 11 ? <Line key={`${team.formation}`} team={team} line={line} spots={spots} shaping={!!shaping} on={place} nameOf={nameOf} locked={locked} onPlace={(i) => choose(place === i ? null : i)}
           onSwap={(a, b) => set("", (x) => { x.places = swapPlaces(x.places, a, b); })}
-          onMove={(i, dx, dy) => form && edit("formations", form.id, (x) => { x.places = movePoints(x.places, i, 0, dx, dy, true); }, `place${i}`)} />
+          onMove={(i, dx, dy) => form && edit("formations", form.id, (x) => { const [px, py] = x.places[i][0]; x.places = movePoints(x.places, i, 0, within(px, dx, 0, WIDE), within(py, dy, WIDE - LONG, WIDE), true); }, `place${i}`)} />
           : <div className="vp ed-fill"><div className="tiles">{line.map(tile)}</div></div>}
         <div className="vp ed-bench">
           <div className="ed-tip">
@@ -92,7 +94,7 @@ export function TeamsTab() {
 
   function tile(i: number) {
     const [uid, shirt] = team.places[i];
-    return <FaceTile key={i} player={{ uid, name: nameOf(uid), element: who(uid)?.element ?? "" }} corner={shirt || null} on={place === i} onClick={() => choose(place === i ? null : i)} />;
+    return <FaceTile key={i} player={{ uid, name: nameOf(uid), element: who(uid)?.element ?? "" }} corner={shirt || null} on={place === i} onClick={() => !locked && choose(place === i ? null : i)} />;
   }
 }
 

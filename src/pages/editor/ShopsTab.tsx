@@ -51,7 +51,7 @@ export function ShopsTab() {
   const filters = <>
     <Find value={filter.query} label={t("wiki.findItem")} onChange={(query) => setFilter({ ...filter, query })} />
     <div className="chips ed-filters">{kinds.map((k) => <Chip key={k} icon={itemIcons[k]} on={filter.kind === k} title={t(`editor.itemKinds.${k}`)} onClick={() => setFilter({ ...filter, kind: filter.kind === k ? "" : k })} />)}
-      {slot === null && changed.items.size > 0 && <Chip on={filter.mine} icon="pen" title={t("editor.onlyMine")} onClick={() => setFilter({ ...filter, mine: !filter.mine })}>{changed.items.size}</Chip>}</div>
+      {slot === null && (changed.items.size > 0 || filter.mine) && <Chip on={filter.mine} icon="pen" title={t("editor.onlyMine")} onClick={() => setFilter({ ...filter, mine: !filter.mine })}>{changed.items.size}</Chip>}</div>
   </>;
   if (!shop && !every) return <p className="note">{t("editor.none")}</p>;
 
@@ -60,7 +60,7 @@ export function ShopsTab() {
       {slot === null || !shop ? <EntryColumn name="shops" kind="shops" label={t("editor.findShop")} entries={entries} on={shop?.id} first={<Line icon="chest" on={every} note={items.length} onClick={() => pick(EVERY)}>{t("editor.everyItem")}</Line>} onPick={pick} />
         : <div className="vp wk-list"><div className="ed-choosing"><b>{t(slot < shop.items.length ? "editor.replaceItem" : "editor.addItem")}</b><button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => choose(null)}>×</button></div>{filters}
           <VirtualList items={matching} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${q}|${filter.kind}`} empty={<p className="note">{t("editor.none")}</p>} getKey={(i) => i.id}
-            renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[slot] = i.id; }); if (slot < shop.items.length || slot + 1 >= MOST) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
+            renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[Math.min(slot, x.items.length)] = i.id; }); if (slot < shop.items.length || slot + 1 >= MOST) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
       <div className="ed-shop" key={shop?.id ?? EVERY}>
         <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{t("editor.stock", { count: shop.items.length, most: MOST })}</small>
           <Sk size="sm" on={slot === shop.items.length} icon="shop" disabled={shop.items.length >= MOST} onClick={() => choose(slot === null ? shop.items.length : null)}>{t("editor.addItem")}</Sk><Reset kind="shops" id={shop.id} /></>
