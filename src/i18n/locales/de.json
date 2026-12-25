@@ -761,6 +761,10 @@
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"
     },
+    "showFps": {
+      "name": "FPS anzeigen",
+      "desc": "Die Bilder pro Sekunde, oben links in der Ecke, während du spielst."
+    },
     "buttonPlay": {
       "name": "Mit den Tasten spielen",
       "desc": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem DS wird ein Spiel mit dem Stift oder der Maus gespielt.",

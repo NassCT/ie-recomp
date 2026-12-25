@@ -761,6 +761,10 @@
       "unlimited": "Sans limite",
       "cap30": "Limité à 30"
     },
+    "showFps": {
+      "name": "Afficher les FPS",
+      "desc": "Les images par seconde, dans le coin en haut à gauche pendant que tu joues."
+    },
     "buttonPlay": {
       "name": "Jouer avec les boutons",
       "desc": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la DS, un match se joue au stylet ou à la souris.",

@@ -761,6 +761,10 @@
       "unlimited": "Senza limite",
       "cap30": "Massimo 30"
     },
+    "showFps": {
+      "name": "Mostra gli FPS",
+      "desc": "Le immagini al secondo, nell'angolo in alto a sinistra mentre giochi."
+    },
     "buttonPlay": {
       "name": "Giocare con i pulsanti",
       "desc": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul DS, una partita si gioca con lo stilo o il mouse.",
