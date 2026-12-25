@@ -5,7 +5,15 @@ use super::*;
 /// The saves of the version played in the game's `saves/` folder, most recent first.
 #[tauri::command]
 pub(crate) async fn list_saves() -> Vec<saves::SaveFile> {
-    blocking_or_default(|| saves::list_for(&root().join("saves"), game::version().code)).await
+    blocking_or_default(|| {
+        let v = game::version();
+        let mut all = saves::list_for(&root().join("saves"), v.code);
+        if v.is_3ds() {
+            all.retain(|s| !s.summary.empty); // a game never saved, or a damaged save (list_damaged_saves)
+        }
+        all
+    })
+    .await
 }
 
 /// Imports a save chosen by the player; returns its name in saves/.
@@ -14,19 +22,15 @@ pub(crate) async fn import_save(path: String, force: Option<bool>) -> Result<Str
     blocking(move || {
         let v = game::version();
         let saves_dir = root().join("saves");
-        // Held to the end of the import: the game cannot start while its save is being moved.
-        let mut _reserved = None;
-        if v.is_3ds() {
-            // One save per edition: the current one is set aside, so not while the game runs.
-            if game_running() {
-                return Err(fail("saves.closeGameToImport").into());
-            }
-            _reserved = Some(OPS.reserve_game().map_err(fail)?);
-            let _ = backups::backup_dir(&root().join("backups"), &saves_dir, v.stem);
-        }
+        // Held to the end: the game cannot start while its folder is filled. It runs already: beside.
+        let reserved = if v.is_3ds() { OPS.reserve_game().ok() } else { None };
         // A save of another version of the same game asks first (« Import anyway »), like Play.
         let warn = !force.unwrap_or(false) && settings::load(&root()).launcher.warn_other_version;
-        saves::import_checked(&saves_dir, std::path::Path::new(&path), Some(v.code), warn)
+        let id = saves::import_checked(&saves_dir, std::path::Path::new(&path), Some(v.code), warn, reserved.is_none())?;
+        if v.is_3ds() {
+            cloud::forget_local(&root(), &id)?; // another save's, deleted from there
+        }
+        Ok(id)
     })
     .await
 }
@@ -34,23 +38,36 @@ pub(crate) async fn import_save(path: String, force: Option<bool>) -> Result<Str
 /// Copies a save under a new name; returns that name.
 #[tauri::command]
 pub(crate) async fn duplicate_save(id: String) -> Result<String, String> {
-    blocking(move || saves::duplicate(&root().join("saves"), &id)).await
+    blocking(move || {
+        let dir = root().join("saves");
+        match save_3ds(&id) {
+            Some(v) => saves_3ds::duplicate(&dir, v, &id),
+            None => saves::duplicate(&dir, &id),
+        }
+    })
+    .await
 }
 
 /// Names a save (empty: the original name).
 #[tauri::command]
 pub(crate) async fn rename_save(id: String, name: String) -> Result<(), String> {
-    blocking(move || saves::rename(&root().join("saves"), &id, &name)).await
+    blocking(move || {
+        let dir = root().join("saves");
+        match save_3ds(&id) {
+            Some(_) => saves::write_name(&dir.join(&id), &name),
+            None => saves::rename(&dir, &id, &name),
+        }
+    })
+    .await
 }
 
 /// Copies a save where the player chose.
 #[tauri::command]
 pub(crate) async fn export_save(id: String, path: String) -> Result<(), String> {
     blocking(move || {
-        let v = game::version();
         let saves_dir = root().join("saves");
-        if v.is_3ds() && id == v.stem {
-            return saves::export_3ds(&saves_dir, v, std::path::Path::new(&path));
+        if let Some(v) = save_3ds(&id) {
+            return saves::export_3ds(&saves_dir, v, &id, std::path::Path::new(&path));
         }
         saves::export(&saves_dir, &id, std::path::Path::new(&path))
     })
@@ -64,9 +81,8 @@ pub(crate) async fn delete_save(id: String) -> Result<(), String> {
         if game_running() {
             return Err(fail("saves.closeGameToDelete").into());
         }
-        let v = game::version();
-        if v.is_3ds() && id == v.stem {
-            return saves::remove_3ds(&root().join("saves"), v);
+        if save_3ds(&id).is_some() {
+            return saves::remove_3ds(&root().join("saves"), &id);
         }
         saves::remove(&root().join("saves"), &id)
     })
@@ -92,11 +108,12 @@ pub(crate) async fn restore_save(id: String) -> Result<String, String> {
     blocking(move || {
         let v = game::version();
         if v.is_3ds() {
-            // One save per edition: the current one is set aside, so not while the game runs.
-            if game_running() {
-                return Err(fail("saves.closeGameToRestore").into());
+            let reserved = OPS.reserve_game().ok();
+            let to = saves::restore_3ds(&root().join("saves"), v, &id, reserved.is_none())?;
+            if !id.starts_with(&format!("{to}/")) {
+                cloud::forget_local(&root(), &to)?;
             }
-            return saves::restore_3ds(&root().join("saves"), v, &id);
+            return Ok(to);
         }
         saves::restore(&root().join("saves"), &id)
     })
@@ -124,7 +141,7 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
         let (d, v) = (dirs(), game::version());
         if v.is_3ds() {
             let exe = prepare_3ds::clockwork_exe(&d);
-            return save_repair::repair_3ds(&d.saves(), &d.backups(), v, |save| save_repair::check_in_engine(&exe, save));
+            return save_repair::repair_3ds(&d.saves(), &d.backups(), v, &id, |save| save_repair::check_in_engine(&exe, save));
         }
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
         let (exe, pak) = (prepare::exe_of(&d, sdk.as_ref(), v), prepare::pak(&d, v));
@@ -208,10 +225,10 @@ pub(crate) async fn list_backups(save: String) -> Vec<backups::Copy> {
     blocking_or_default(move || backups::list(&dirs().backups(), &save)).await
 }
 
-/// The 3DS version whose save folder `id` is (its stem), when the active version is a 3DS one.
+/// The 3DS version whose save `id` is (saves_3ds.rs), when it is the one played.
 pub(crate) fn save_3ds(id: &str) -> Option<&'static cartridge::Version> {
     let v = game::version();
-    (v.is_3ds() && v.game == "ie3" && id == v.stem).then_some(v)
+    (v.is_3ds() && v.game == "ie3" && saves_3ds::is_id(v, id) && root().join("saves").join(id).is_dir()).then_some(v)
 }
 
 /// The save editor's view of a save (save_edit.rs): money, items, players' levels. `lang` is the
@@ -223,7 +240,7 @@ pub(crate) async fn save_edit_read(id: String, lang: Option<String>) -> Result<s
         if let Some(v) = save_3ds(&id) {
             // Every European IE3 cartridge shares the checked layout (docs/IE3-SAVE.md of the 3DS engine).
             let dump = cartridge_3ds::resolve_dump(&d, v);
-            return save_edit::read_3ds(&d.saves(), v.stem, v.code, dump.as_deref(), lang.as_deref());
+            return save_edit::read_3ds(&d.saves(), &id, v.code, dump.as_deref(), lang.as_deref());
         }
         let mut view = save_edit::read(&d.saves(), &id, &cartridge_file(&d))?;
         // A save of a region whose layout is not checked is shown, never changed.
@@ -256,7 +273,7 @@ pub(crate) async fn save_edit_write(id: String, edit: save_edit::Edit, lang: Opt
         let d = dirs();
         if let Some(v) = save_3ds(&id) {
             let dump = cartridge_3ds::resolve_dump(&d, v);
-            return save_edit::write_3ds(&d.saves(), &d.backups(), v.stem, v.code, dump.as_deref(), lang.as_deref(), &edit);
+            return save_edit::write_3ds(&d.saves(), &d.backups(), &id, v.code, dump.as_deref(), lang.as_deref(), &edit);
         }
         if !save_checked(&d, &id) {
             return Err(fail("saveEdit.regionNotChecked").into());

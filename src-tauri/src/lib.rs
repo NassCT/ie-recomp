@@ -42,6 +42,7 @@ pub mod report;
 pub mod save_edit;
 pub mod save_repair;
 pub mod saves;
+pub mod saves_3ds;
 pub mod settings;
 pub mod shared_team;
 pub mod shots;

@@ -1983,10 +1983,9 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.equal(cloud.cloudGroupForGame(mk("AXGJ", "ie3", "3ds", "JP")), null, "JP 3DS excluded from EU cloud");
     assert.equal(cloud.cloudGroupForGame(mk("BOEJ", "ie3", "nds", "JP")), null, "JP DS IE3 excluded from EU cloud");
 
-    // Saves3ds wires CloudSaves (strictly gated behind status?.configured) in both active and empty states.
+    // The Saves page wires CloudSaves, with saves and, for Inazuma Eleven 3, without one.
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
-    const saves3dsSrc = savesSrc.slice(savesSrc.indexOf("export function Saves3ds"));
-    assert.equal((saves3dsSrc.match(/<CloudSaves\b/g) ?? []).length, 2, "Saves3ds should render CloudSaves in active and empty views");
+    assert.equal((savesSrc.match(/<CloudSaves\b/g) ?? []).length, 2, "Saves and NoSave3ds should render CloudSaves");
   });
 });
 

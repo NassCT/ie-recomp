@@ -224,7 +224,6 @@
     "markImported": "Importée",
     "markImportedTitle": "Cette sauvegarde a été importée depuis un fichier externe. Cette marque reste pour toujours et suit les copies.",
     "imported": "Sauvegarde importée",
-    "importedOver": "Sauvegarde importée. La précédente est dans les sauvegardes supprimées, d’où tu peux la remettre.",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
     "deleted": "Sauvegarde supprimée (elle peut être remise)",
@@ -268,9 +267,9 @@
       "hint3ds": "Les sauvegardes rapides de l'édition jouée (F5 / F9 dans le jeu, ou le menu pause). Elles sont à part de la sauvegarde du jeu : en supprimer une ne touche jamais à ta progression.",
       "thisEdition": "Cette édition"
     },
-    "ie3FolderNote": "Les sauvegardes 3DS sont rangées dans {{folder}} et copiées par sécurité avant chaque partie.",
-    "deleteText3ds": "« {{name}} » sera mise de côté dans le dossier {{folder}}, et le jeu commencera une nouvelle partie. Tu peux la remettre depuis cette page.",
-    "deletedHint3ds": "Chaque édition a une seule sauvegarde. Celles mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans le dossier {{folder}}. Remets-en une et elle prend la place de la sauvegarde actuelle, qui est mise de côté à son tour : rien n'est perdu.",
+    "foldersNote": "Chaque sauvegarde a son dossier dans saves ; celle que tu joues est dans {{folder}}. Le launcher en fait une copie de sécurité avant chaque partie.",
+    "setAsideText": "« {{name}} » sera mise de côté dans le dossier {{folder}}. Tu peux la remettre depuis cette page.",
+    "setAsideHint": "Les sauvegardes mises de côté (avec Supprimer ici, ou remplacées par une importation dans le jeu) sont gardées dans leur dossier, comme {{folder}}. Remets-en une et elle revient dans la liste, sans toucher aux autres.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Jouée avec le randomizer de cette graine",
     "damaged": {
@@ -1566,11 +1565,9 @@
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "labelFailed": "Écriture du nom impossible : {{detail}}",
       "marksFailed": "Écriture des marques de la sauvegarde impossible : {{detail}}",
-      "closeGameToImport": "Ferme le jeu avant d’importer une sauvegarde",
       "closeGameToDelete": "Ferme le jeu avant de supprimer une sauvegarde",
       "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
-      "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde",
       "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée",
       "repairOldGame": "La réparation demande la dernière version du jeu : mets le jeu à jour, puis réessaie",
       "repairFailed": "Le jeu n’a pas pu réparer {{id}}. Rien n’a été changé : ferme le jeu, puis réessaie"

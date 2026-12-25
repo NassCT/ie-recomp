@@ -48,7 +48,7 @@ export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
             ))}
           </div>
         )}
-        <p className="hint">{folder3ds ? t("saves.deletedHint3ds", { folder: folder3ds }) : t("saves.deletedHint")}</p>
+        <p className="hint">{folder3ds ? t("saves.setAsideHint", { folder: folder3ds }) : t("saves.deletedHint")}</p>
       </div>
       <div className="ft"><Sk size="lg" onClick={onClose}>{t("app.close")}</Sk></div>
     </div>

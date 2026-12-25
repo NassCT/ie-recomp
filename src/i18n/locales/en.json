@@ -224,7 +224,6 @@
     "markImported": "Imported",
     "markImportedTitle": "This save was imported from an external file. This mark stays permanently and follows copies.",
     "imported": "Save imported",
-    "importedOver": "Save imported. The one before it is in the deleted saves, where you can put it back.",
     "duplicated": "Save duplicated",
     "exported": "Save exported",
     "deleted": "Save deleted (it can be put back)",
@@ -268,9 +267,9 @@
       "hint3ds": "The quick saves of the edition played (F5 / F9 in the game, or the pause menu). They are separate from the game save: deleting one never touches your progress.",
       "thisEdition": "This edition"
     },
-    "ie3FolderNote": "3DS saves are stored in {{folder}} and backed up automatically before each session.",
-    "deleteText3ds": "“{{name}}” will be set aside in the {{folder}} folder, and the game will start a new game. You can put it back from this page.",
-    "deletedHint3ds": "Each edition has one save. The ones set aside (by Delete here, or replaced by an import in the game) are kept in the {{folder}} folder. Put one back and it takes the place of the current save, which is set aside in turn: nothing is lost.",
+    "foldersNote": "Each save has its own folder in saves; the one you play is in {{folder}}. A safety copy is made before each game.",
+    "setAsideText": "“{{name}}” will be set aside in the {{folder}} folder. You can put it back from this page.",
+    "setAsideHint": "The saves set aside (with Delete here, or replaced by an import in the game) are kept in their folder, such as {{folder}}. Put one back and it returns to the list, without touching the others.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Played with the randomizer of this seed",
     "damaged": {
@@ -1566,11 +1565,9 @@
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "labelFailed": "Could not save the name: {{detail}}",
       "marksFailed": "Could not save the save marks: {{detail}}",
-      "closeGameToImport": "Close the game before importing a save",
       "closeGameToDelete": "Close the game before deleting a save",
       "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
-      "closeGameToRestore": "Close the game before putting a save back",
       "noGoodCopy": "No good copy of {{id}} was found",
       "repairOldGame": "The repair needs the latest version of the game: update the game, then try again",
       "repairFailed": "The game could not put {{id}} back. Nothing was changed: close the game, then try again"

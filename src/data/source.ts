@@ -264,7 +264,7 @@ export async function exportSave(id: string, exportedCode?: string): Promise<boo
   if (!inTauri) return browserOnly("Export");
   const { save } = await import("@tauri-apps/plugin-dialog");
   const cur = currentGame();
-  const ctr = cur?.platform === "3ds" && id === cur.stem;
+  const ctr = cur?.platform === "3ds";
   const path = await save(ctr
     ? { defaultPath: ie3SaveFile(exportedCode ?? cur.id), filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["dat", "sav"] }] }
     : { defaultPath: id, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["sav"] }] });
@@ -317,7 +317,11 @@ export async function loadSaves(): Promise<Save[]> {
     if (cur?.platform === "3ds") {
       // `?origin=AXBP`: the save another edition made (« Other versions », « Play anyway »).
       const origin = new URLSearchParams(location.search).get("origin");
-      return [{ ...mock.ie3Save, id: cur.stem ?? "ie3ogre", code: origin ?? cur.id }];
+      const stem = cur.stem ?? "ie3ogre";
+      return [
+        { ...mock.ie3Save, id: stem, code: cur.id },
+        { ...mock.ie3Save, id: `${stem}-1`, code: origin ?? cur.id, chapter: 2, level: 12, name: "Test", lastPlayed: "2026-12-01T18:00:00Z" },
+      ];
     }
     // The last one was made with another cartridge of the same game (« Other versions »).
     const own = cur?.id ?? "BEEF";
