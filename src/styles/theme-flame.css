@@ -1,5 +1,5 @@
 /* The Flame look: the DS games' menus (colours and lettering: tokens.css, html.theme-flame). The pages keep
-   their content; what changes is the shape of things. Square buttons with a thick light edge, blue panels in a
+   their content; what changes is the shape of things. Square buttons with a thick light edge, brown panels in a
    double frame, orange boards with a black outline for what is chosen from, round-ended dark keys for the actions. */
 .theme-flame .app { background: var(--room); }
 .theme-flame .app::before { content: ""; position: absolute; inset: 57px 10px 47px; border: 3px solid var(--room-line); box-shadow: inset 0 0 0 3px var(--room-edge); pointer-events: none; }
@@ -8,11 +8,11 @@
 .theme-flame body * { letter-spacing: .06em; } /* of each text's own size */
 
 /* ---------- title bar and help line ---------- */
-.theme-flame .tbar { background: linear-gradient(90deg, var(--top-1), var(--top-2)); box-shadow: inset 0 -3px 0 var(--line), 0 3px 0 var(--top-1); }
+.theme-flame .tbar { background: linear-gradient(90deg, var(--top-1), var(--top-2)); box-shadow: inset 0 -3px 0 var(--top-line), 0 3px 0 var(--top-1); }
 .theme-flame :is(.tbar, .foot)::after, .theme-flame :is(.vp, .menu, .foot)::before, .theme-flame .vp::after { display: none; }
 .theme-flame .brand { font-family: var(--f-sub); font-size: var(--t-3xl); }
 .theme-flame .brand span { color: var(--yellow); }
-.theme-flame .foot { background: linear-gradient(90deg, var(--top-1), var(--top-2)); box-shadow: inset 0 3px 0 var(--line); }
+.theme-flame .foot { background: linear-gradient(90deg, var(--top-1), var(--top-2)); box-shadow: inset 0 3px 0 var(--top-line); }
 .theme-flame .wc button::before { border: 2px solid var(--line); background: var(--field); }
 .theme-flame .wc button.close::before { background: var(--red); }
 
