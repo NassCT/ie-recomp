@@ -32,6 +32,7 @@ pub mod nds;
 pub mod online_autosave;
 pub mod online_tunnel;
 pub mod paths;
+pub mod phone_send;
 #[cfg(target_os = "linux")]
 mod player;
 pub mod prepare;

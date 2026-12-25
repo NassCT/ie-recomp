@@ -58,6 +58,8 @@ pub struct Args {
     pub data: Option<PathBuf>,
     pub prepare: bool,
     pub play: bool,
+    /// Shows the QR code that sends the Android modules to a phone (phone_send.rs).
+    pub send_to_phone: bool,
     pub help: bool,
     pub dry_run: bool,
     pub game: Option<&'static Version>,
@@ -174,6 +176,7 @@ pub fn parse(raw: Vec<OsString>) -> Args {
         match key.as_str() {
             "--prepare" => a.prepare = true,
             "--play" => a.play = true,
+            "--send-to-phone" => a.send_to_phone = true,
             "--dry-run" => a.dry_run = true,
             "--help" | "-h" => a.help = true,
             "--data" => a.data = value(&mut a).filter(|p| !p.as_os_str().is_empty()),
@@ -203,6 +206,7 @@ pub fn parse(raw: Vec<OsString>) -> Args {
 const USAGE: &str = "Usage:
   IE-Recomp --prepare --data <folder> [--ie2firestorm=<cartridge>] [--ie2blizzard=<cartridge>] [--ie1=<cartridge>] [--ie3ogre=<dump>] [--dry-run]
   IE-Recomp --play --data <folder> [--game=ie2firestorm|ie2blizzard|ie1|ie3ogre|ie3bomb|ie3spark]
+  IE-Recomp --send-to-phone --data <folder>   (the Android modules made here, to the phone on the same Wi-Fi)
   IE-Recomp [--data <folder>]   (the launcher's window)
 A cartridge is your own dump (.nds or zipped for DS, decrypted .3ds/.cci for 3DS): Firestorm and
 Blizzard from France, Europe, Spain or Italy (BEEF, BEBF, BEEP, BEBP, BEES, BEBS, BEEI, BEBI);
@@ -228,7 +232,7 @@ pub fn main() -> Option<i32> {
         let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.clone());
         catalog::set_data_arg(dir);
     }
-    if !(args.prepare || args.play || args.help) {
+    if !(args.prepare || args.play || args.send_to_phone || args.help) {
         return None;
     }
     attach_console();
@@ -240,7 +244,7 @@ pub fn main() -> Option<i32> {
     let paths = Paths::system();
     let sdk = Sdk::open(prepare::sdk_dir(&paths));
     let args = if sdk.is_some() { parse(cli_args()) } else { args };
-    if !args.errors.is_empty() || (args.prepare && args.play) {
+    if !args.errors.is_empty() || [args.prepare, args.play, args.send_to_phone].iter().filter(|x| **x).count() > 1 {
         for e in &args.errors {
             eprintln!("{e}");
         }
@@ -252,6 +256,9 @@ pub fn main() -> Option<i32> {
         let mut err = std::io::stderr();
         return Some(run_prepare(&paths, sdk.as_ref(), &args.inputs, args.dry_run, &Real, &mut out, &mut err));
     }
+    if args.send_to_phone {
+        return Some(send_to_phone(&paths, sdk.as_ref()));
+    }
     // Quiver Launcher plays without the setup step: a game not built yet opens the window, whose
     // first launch asks for the cartridge. RecompLauncher runs `--prepare` itself and gets the code.
     let app_settings = settings::load(&paths.data);
@@ -260,6 +267,54 @@ pub fn main() -> Option<i32> {
         return None;
     }
     Some(play_with(&paths, sdk.as_ref(), args.game, app_settings))
+}
+
+// ---------- --send-to-phone ----------
+
+fn send_to_phone(paths: &Paths, sdk: Option<&Sdk>) -> i32 {
+    use crate::phone_send::{modules, Event, Offer};
+    let items = modules(&crate::android::output_dir(paths), sdk.map(|k| k.version.as_str()));
+    let left = std::sync::Arc::new(Mutex::new(items.iter().map(|i| i.file.clone()).collect::<Vec<_>>()));
+    let waiting = left.clone();
+    let on_event = std::sync::Arc::new(move |event: Event| match event {
+        Event::Connected => println!("Phone connected."),
+        Event::Progress { file, sent, size } => {
+            print!("\r{file}: {} %  ", sent * 100 / size.max(1));
+            let _ = std::io::stdout().flush();
+        }
+        Event::Sent { file } => {
+            println!("\r{file}: sent, the phone checks it…  ");
+        }
+        Event::Installed { file } => {
+            println!("{file}: installed");
+            waiting.lock().unwrap_or_else(|e| e.into_inner()).retain(|f| *f != file);
+        }
+    });
+    let shown = items.clone();
+    let offer = match Offer::open(items, on_event) {
+        Ok(offer) => offer,
+        Err(e) => {
+            eprintln!("{e}");
+            return EXIT_FAILED;
+        }
+    };
+    match offer.text() {
+        Ok(picture) => println!("{picture}"),
+        Err(e) => eprintln!("{e}"),
+    }
+    println!("Open IE Recomp on the phone, on the same Wi-Fi, and scan this code.");
+    println!("Do not share it: it gives your games. It works for {} minutes.", crate::phone_send::LIFETIME.as_secs() / 60);
+    for item in &shown {
+        println!("  {} ({} MB)", item.title, item.size / 1_000_000);
+    }
+    while !offer.over() {
+        if left.lock().unwrap_or_else(|e| e.into_inner()).is_empty() {
+            return EXIT_OK;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    eprintln!("The code is no longer valid.");
+    EXIT_FAILED
 }
 
 // ---------- --prepare ----------
