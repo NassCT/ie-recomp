@@ -54,11 +54,16 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [deletedSaves, setDeletedSaves] = useState<Save[] | null>(null);
   const [states, setStates] = useState<QuickSave[] | null>(null);
   const [damaged, setDamaged] = useState<string[]>([]);
+  const filesRead = useRef(0);
   const reloadFiles = useCallback(() => {
+    // Only the latest read: another game's quick saves never replace those of the game shown.
+    const mine = ++filesRead.current;
     loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
     loadDamagedSaves().then(setDamaged).catch((e) => { console.error("Could not look for damaged saves", e); setDamaged([]); });
-    loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
+    loadStates().then((list) => { if (mine === filesRead.current) setStates(list); })
+      .catch((e) => { console.error("Could not read the quick saves", e); if (mine === filesRead.current) setStates([]); });
   }, []);
+  useEffect(() => setStates(null), [game.id]);
   useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.
@@ -161,8 +166,8 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
       setSaves(list);
       setSaveId((id) => (fresh && list.some((s) => s.id === fresh) ? fresh : list.some((s) => s.id === id) ? id : firstSave(list, cur)));
-    }).catch(() => {});
-  }, []);
+    }).catch(() => {}).finally(reloadFiles); // the game may have made quick saves only
+  }, [reloadFiles]);
 
   const open = !!(confirmDelete || renaming || backups || teams || files);
   const close = () => {
@@ -223,6 +228,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     saves, save, pick: setSaveId, reload, readVersion, readAfterGame, actions: saveActions,
     warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0,
     // Those the game still loads: the only trace of a game never saved in its own menu.
-    usableStates: states?.filter((s) => !s.damaged && !s.outdated).length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
+    // None with a damaged save: that one was made in the game, and « Repair » comes first.
+    usableStates: damaged.length ? 0 : states?.filter((s) => !s.damaged && !s.outdated).length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
   };
 }

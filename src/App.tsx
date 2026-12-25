@@ -504,7 +504,7 @@ export default function App() {
       </>)}
       {solo && saves && !save && (<>
         {home && !prepping && <HomeNew {...homeProps} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} damaged={saved.damaged} onRepair={saved.repair} deleted={saved.deleted} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
-        {page === "saves" && ctr && <NoSave3ds damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
+        {page === "saves" && ctr && <NoSave3ds quick={saved.usableStates} damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
         {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}

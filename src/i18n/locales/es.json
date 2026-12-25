@@ -271,7 +271,7 @@
     "quickOnly": {
       "title_one": "{{count}} guardado rápido, pero ninguna partida guardada en el juego",
       "title_other": "{{count}} guardados rápidos, pero ninguna partida guardada en el juego",
-      "text": "Un guardado rápido no sustituye la partida guardada del juego. Para recuperar tu partida, haz clic en «Nueva partida», luego pulsa F9 en el juego (o usa el menú de pausa) y guarda en el menú del juego."
+      "text": "Un guardado rápido no sustituye la partida guardada del juego. Para recuperar tu partida, haz clic en «Nueva partida», luego carga el guardado rápido desde el menú de pausa (o pulsa F9 para la ranura 1) y guarda en el menú del juego."
     },
     "damaged": {
       "title_one": "{{count}} partida dañada",

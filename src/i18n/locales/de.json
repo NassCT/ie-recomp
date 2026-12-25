@@ -271,7 +271,7 @@
     "quickOnly": {
       "title_one": "{{count}} Schnellspeicherung, aber kein im Spiel gespeicherter Spielstand",
       "title_other": "{{count}} Schnellspeicherungen, aber kein im Spiel gespeicherter Spielstand",
-      "text": "Eine Schnellspeicherung ersetzt den Spielstand des Spiels nicht. Um weiterzuspielen, klicke auf „Neues Spiel“, drücke dann im Spiel F9 (oder nutze das Pausenmenü) und speichere im Menü des Spiels."
+      "text": "Eine Schnellspeicherung ersetzt den Spielstand des Spiels nicht. Um weiterzuspielen, klicke auf „Neues Spiel“, lade dann die Schnellspeicherung im Pausenmenü (oder mit F9 für Platz 1) und speichere im Menü des Spiels."
     },
     "damaged": {
       "title_one": "{{count}} beschädigter Spielstand",

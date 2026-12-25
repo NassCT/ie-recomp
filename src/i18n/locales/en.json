@@ -271,7 +271,7 @@
     "quickOnly": {
       "title_one": "{{count}} quick save, but no save made in the game",
       "title_other": "{{count}} quick saves, but no save made in the game",
-      "text": "A quick save does not replace the game’s own save. To get your game back, click “New game”, then press F9 in the game (or use the pause menu) and save in the game’s own menu."
+      "text": "A quick save does not replace the game’s own save. To get your game back, click “New game”, then load the quick save from the pause menu (or press F9 for slot 1) and save in the game’s own menu."
     },
     "damaged": {
       "title_one": "{{count}} damaged save",

@@ -271,7 +271,7 @@
     "quickOnly": {
       "title_one": "{{count}} sauvegarde rapide, mais aucune sauvegarde faite dans le jeu",
       "title_other": "{{count}} sauvegardes rapides, mais aucune sauvegarde faite dans le jeu",
-      "text": "Une sauvegarde rapide ne remplace pas la sauvegarde du jeu. Pour retrouver ta partie, clique sur « Nouvelle partie », puis appuie sur F9 dans le jeu (ou passe par le menu pause) et sauvegarde dans le menu du jeu."
+      "text": "Une sauvegarde rapide ne remplace pas la sauvegarde du jeu. Pour retrouver ta partie, clique sur « Nouvelle partie », puis charge la sauvegarde rapide depuis le menu pause (ou avec F9 pour l’emplacement 1) et sauvegarde dans le menu du jeu."
     },
     "damaged": {
       "title_one": "{{count}} sauvegarde abîmée",
