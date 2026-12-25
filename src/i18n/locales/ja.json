@@ -1536,7 +1536,8 @@
       "notDeleted": "「{{id}}」は saves/deleted フォルダーのセーブではありません",
       "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
       "closeGameToRestore": "セーブを戻す前にゲームを閉じてください",
-      "noGoodCopy": "{{id}} の正常なコピーが見つかりませんでした"
+      "noGoodCopy": "{{id}} の正常なコピーが見つかりませんでした",
+      "repairFailed": "ゲームは {{id}} を修復できませんでした。何も変更されていません。ゲームを閉じて、もう一度お試しください"
     },
     "backups": {
       "sizeRange": "バックアップの容量は 50 MB から 1 GB まで、または無制限です",

@@ -1570,7 +1570,8 @@
       "notDeleted": "«{{id}}» no es una partida guardada de la carpeta saves/deleted",
       "restoreFailed": "No se pudo restaurar {{id}}: {{detail}}",
       "closeGameToRestore": "Cierra el juego antes de restaurar una partida",
-      "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}"
+      "noGoodCopy": "No se ha encontrado ninguna copia en buen estado de {{id}}",
+      "repairFailed": "El juego no ha podido reparar {{id}}. No se ha cambiado nada: cierra el juego y vuelve a intentarlo"
     },
     "backups": {
       "sizeRange": "Las copias de seguridad pueden ocupar entre 50 MB y 1 GB, o ser ilimitadas",

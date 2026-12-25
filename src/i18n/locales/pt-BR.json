@@ -1176,7 +1176,8 @@
       "closeGameToDelete": "Feche o jogo antes de excluir um save",
       "notDeleted": "“{{id}}” não é um save da pasta saves/deleted",
       "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}",
-      "noGoodCopy": "Nenhuma cópia boa de {{id}} foi encontrada"
+      "noGoodCopy": "Nenhuma cópia boa de {{id}} foi encontrada",
+      "repairFailed": "O jogo não conseguiu reparar {{id}}. Nada foi alterado: feche o jogo e tente de novo"
     },
     "backups": {
       "sizeRange": "Os backups podem usar de 50 MB a 1 GB, ou ser ilimitados",

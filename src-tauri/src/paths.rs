@@ -193,6 +193,9 @@ pub fn first_start(data: &Path) -> bool {
 /// that a full disk or a power cut leaves the old one whole instead of half a file.
 pub fn write_whole(path: &Path, bytes: impl AsRef<[u8]>) -> std::io::Result<()> {
     use std::io::Write;
+    // One at a time: two writers of a file would share the one beside it.
+    static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     // A link the player made stays a link: the file it leads to is replaced.
     let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let mut tmp = path.clone().into_os_string();

@@ -1570,7 +1570,8 @@
       "notDeleted": "« {{id}} » n’est pas une sauvegarde du dossier saves/deleted",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
       "closeGameToRestore": "Ferme le jeu avant de remettre une sauvegarde",
-      "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée"
+      "noGoodCopy": "Aucune bonne copie de {{id}} n’a été trouvée",
+      "repairFailed": "Le jeu n’a pas pu réparer {{id}}. Rien n’a été changé : ferme le jeu, puis réessaie"
     },
     "backups": {
       "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",

@@ -1570,7 +1570,8 @@
       "notDeleted": "“{{id}}” non è un salvataggio della cartella saves/deleted",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
       "closeGameToRestore": "Chiudi il gioco prima di ripristinare un salvataggio",
-      "noGoodCopy": "Nessuna copia integra di {{id}} trovata"
+      "noGoodCopy": "Nessuna copia integra di {{id}} trovata",
+      "repairFailed": "Il gioco non è riuscito a riparare {{id}}. Non è stato cambiato nulla: chiudi il gioco e riprova"
     },
     "backups": {
       "sizeRange": "Le copie di sicurezza possono occupare da 50 MB a 1 GB, oppure essere illimitate",

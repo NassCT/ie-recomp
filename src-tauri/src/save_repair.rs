@@ -17,21 +17,15 @@ fn good(data: &[u8]) -> bool {
     data.len() >= SAVE_SIZE && s.valid && !s.empty && !s.unknown
 }
 
-/// Damaged, as opposed to a game never saved (a blank chip, or a header alone).
+/// Damaged, as opposed to a game never saved (a blank chip, or a header alone). A file full of zeros
+/// is what a power cut leaves: a blank chip reads 0xFF.
 fn damaged(data: &[u8]) -> bool {
     if data.len() < SAVE_SIZE {
         return true;
     }
     let s = saves::read(data);
-    let blank = data.iter().all(|&b| b == 0xFF) || data.iter().all(|&b| b == 0);
+    let blank = data.iter().all(|&b| b == 0xFF);
     s.unknown || (!s.valid && !blank)
-}
-
-/// The engine's copy of the save as it was when the last session first wrote it.
-fn bak_of(path: &Path) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(".bak");
-    name.into()
 }
 
 /// The copies the launcher can read itself, most recent first, with their dates.
@@ -40,7 +34,7 @@ fn copies(dir: &Path, backups: &Path, id: &str) -> Vec<PathBuf> {
         let t = p.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
         Some(t.as_millis() as u64)
     };
-    let bak = bak_of(&dir.join(id));
+    let bak = saves::bak_of(&dir.join(id));
     let mut all: Vec<(u64, PathBuf)> = millis(&bak).map(|t| (t, bak)).into_iter().collect();
     all.extend(crate::backups::list(backups, id).into_iter().map(|c| (c.taken, backups.join(c.id))));
     all.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
@@ -51,11 +45,19 @@ fn good_copy(dir: &Path, backups: &Path, id: &str) -> Option<Vec<u8>> {
     copies(dir, backups, id).into_iter().find_map(|p| std::fs::read(p).ok().filter(|d| good(d)))
 }
 
-/// The cartridge named in the engine's save, a JSON text; None when that file is not whole either.
+/// "INAZUMA_ELEVEN\0", the start of a save of the Japanese Inazuma Eleven 1, as the engine writes bytes.
+const YEEJ_MAGIC: &str = "494e415a554d415f454c4556454e00";
+
+/// The cartridge of the engine's save, a JSON text; None when that file is not whole either. The
+/// engine names the cartridges it can read in detail; it keeps a Japanese save as plain bytes.
 fn engine_code(path: &Path) -> Option<String> {
     let text = std::fs::read_to_string(path.with_extension("iesave")).ok()?;
     let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-    Some(v.get("cartridge")?.as_str()?.to_string())
+    if let Some(code) = v.get("cartridge") {
+        return Some(code.as_str()?.to_string());
+    }
+    let bytes = |e: &serde_json::Value| e.get("bytes").and_then(|b| b.as_str()).is_some_and(|b| b.to_ascii_lowercase().contains(YEEJ_MAGIC));
+    v.get("unread")?.as_array()?.iter().any(bytes).then(|| "YEEJ".to_string())
 }
 
 /// The damaged saves of a version's game (as `saves::list_for`) that a copy can bring back, by file name.
@@ -79,8 +81,9 @@ pub fn list(dir: &Path, backups: &Path, code: &str) -> Vec<String> {
 }
 
 /// Puts a damaged save back. `open` starts the game on the save for a moment, without a window: the
-/// game brings the `.sav` back from its own file, the most recent copy there is.
-pub fn repair(dir: &Path, backups: &Path, id: &str, open: impl Fn(&Path)) -> Result<(), String> {
+/// game brings the `.sav` back from its own file, the most recent copy there is. It answers whether
+/// the game ran to the end: when it did not, nothing older takes the place of that file.
+pub fn repair(dir: &Path, backups: &Path, id: &str, open: impl Fn(&Path) -> bool) -> Result<(), String> {
     if !saves::valid_name(id) {
         return Err(fail("saves.notASave").with("id", id).into());
     }
@@ -89,29 +92,44 @@ pub fn repair(dir: &Path, backups: &Path, id: &str, open: impl Fn(&Path)) -> Res
     if !path.is_file() || !damaged(&read()) {
         return Ok(()); // mended since the list was read
     }
-    if engine_code(&path).is_some() {
-        open(&path);
-        if good(&read()) {
-            return Ok(());
-        }
+    let engine = engine_code(&path).is_some();
+    let copy = good_copy(dir, backups, id);
+    if !engine && copy.is_none() {
+        return Err(fail("saves.noGoodCopy").with("id", id).into());
     }
-    let Some(copy) = good_copy(dir, backups, id) else { return Err(fail("saves.noGoodCopy").with("id", id).into()) };
     let failed = |e: std::io::Error| fail("saves.restoreFailed").with("id", id).detail(e);
+    let before = std::fs::read(&path).map_err(failed)?;
     let history = dir.join("history").join(id);
     std::fs::create_dir_all(&history).map_err(failed)?;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-    std::fs::copy(&path, history.join(format!("damaged-{now}.sav"))).map_err(failed)?;
+    crate::paths::write_whole(&history.join(format!("damaged-{now}.sav")), &before).map_err(failed)?;
+    if engine {
+        // Emptied first: some damage passes for a save the game does not know, which it would take
+        // over its own file.
+        crate::paths::write_whole(&path, b"").map_err(failed)?;
+        let ran = open(&path);
+        let after = read();
+        if !damaged(&after) {
+            return Ok(());
+        }
+        crate::paths::write_whole(&path, &before).map_err(failed)?;
+        if !ran {
+            return Err(fail("saves.repairFailed").with("id", id).into());
+        }
+    }
+    let Some(copy) = copy else { return Err(fail("saves.noGoodCopy").with("id", id).into()) };
     crate::paths::write_whole(&path, &copy).map_err(failed)?;
     saves::sav_replaced(&path);
     Ok(())
 }
 
 /// Starts the DS game on a save for its first frames, without a window or sound, away from the
-/// player's settings, mods and logs; stopped after 30 seconds if it is still there.
-pub fn open_in_game(exe: &Path, pak: &Path, save: &Path) {
+/// player's settings, mods and logs; stopped after 30 seconds if it is still there. True when it ran
+/// to its end.
+pub fn open_in_game(exe: &Path, pak: &Path, save: &Path) -> bool {
     let away = std::env::temp_dir().join(format!("ie-recomp-repair-{}", std::process::id()));
     if std::fs::create_dir_all(&away).is_err() {
-        return;
+        return false;
     }
     let mut cmd = std::process::Command::new(exe);
     crate::host_env::apply(&mut cmd);
@@ -134,21 +152,28 @@ pub fn open_in_game(exe: &Path, pak: &Path, save: &Path) {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    match cmd.spawn() {
+    let ran = match cmd.spawn() {
         Ok(mut child) => {
             let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
-            while matches!(child.try_wait(), Ok(None)) {
-                if std::time::Instant::now() > end {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break;
+            loop {
+                match child.try_wait() {
+                    Ok(Some(status)) => break status.success(),
+                    Ok(None) if std::time::Instant::now() < end => std::thread::sleep(std::time::Duration::from_millis(50)),
+                    _ => {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        break false;
+                    }
                 }
-                std::thread::sleep(std::time::Duration::from_millis(50));
             }
         }
-        Err(e) => eprintln!("[saves] could not start {}: {e}", exe.display()),
-    }
+        Err(e) => {
+            eprintln!("[saves] could not start {}: {e}", exe.display());
+            false
+        }
+    };
     let _ = std::fs::remove_dir_all(&away);
+    ran
 }
 
 #[cfg(test)]
@@ -164,7 +189,7 @@ mod tests {
         let whole = saves::tests_save();
         let ids = |code: &str| list(&dir, &backups, code);
         let write = |name: &str, data: &[u8]| std::fs::write(dir.join(name), data).unwrap();
-        let never = |_: &Path| panic!("no engine save: the game is not started");
+        let never = |_: &Path| -> bool { panic!("no engine save: the game is not started") };
 
         // Whole, never saved, or damaged without any copy: nothing to say.
         write("a-1.sav", &whole);
@@ -188,14 +213,36 @@ mod tests {
         write("e-1.sav", b"");
         write("e-1.iesave", br#"{"cartridge": "BEEF"}"#);
         assert_eq!(ids("BEEF"), ["e-1.sav"]);
-        repair(&dir, &backups, "e-1.sav", |p| std::fs::write(p, &whole).unwrap()).unwrap();
+        repair(&dir, &backups, "e-1.sav", |p| {
+            assert!(std::fs::read(p).unwrap().is_empty(), "nothing the game could take over its own file");
+            std::fs::write(p, &whole).is_ok()
+        })
+        .unwrap();
         assert_eq!(std::fs::read(dir.join("e-1.sav")).unwrap(), whole);
 
-        // The game could not: the engine's .bak then.
+        // The game did not run: its file is the most recent, nothing older takes its place.
+        write("e-1.sav", &[0; SAVE_SIZE]);
+        write("e-1.sav.bak", &whole);
+        assert_eq!(ids("BEEF"), ["e-1.sav"]);
+        let e = repair(&dir, &backups, "e-1.sav", |_| false).unwrap_err();
+        assert_eq!(crate::error::code_of(&e).as_deref(), Some("saves.repairFailed"));
+        assert_eq!(std::fs::read(dir.join("e-1.sav")).unwrap(), [0; SAVE_SIZE]);
+
+        // A Japanese save, which the engine keeps as bytes.
+        write("j-1.sav", b"");
+        write("j-1.iesave", br#"{"layout": "none", "unread": [{"at": "0x0000", "bytes": "01020304494E415A554D415F454C4556454E00"}]}"#);
+        assert_eq!(ids("YEEJ"), ["j-1.sav"]);
+
+        // It ran, and its file was no good: the engine's .bak then.
         write("e-1.sav", &[1; SAVE_SIZE]);
         write("e-1.sav.bak", &whole);
-        repair(&dir, &backups, "e-1.sav", |_| ()).unwrap();
+        repair(&dir, &backups, "e-1.sav", |_| true).unwrap();
         assert_eq!(std::fs::read(dir.join("e-1.sav")).unwrap(), whole);
+
+        // The next save of that name does not inherit the copy of the one removed.
+        write("e-1.sav.bak", &whole);
+        saves::remove(&dir, "e-1.sav").unwrap();
+        assert!(!dir.join("e-1.sav.bak").exists() && dir.join("deleted/e-1.sav.bak").is_file());
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

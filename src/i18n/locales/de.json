@@ -1570,7 +1570,8 @@
       "notDeleted": "„{{id}}“ ist kein Spielstand aus dem Ordner saves/deleted",
       "restoreFailed": "{{id}} konnte nicht wiederhergestellt werden: {{detail}}",
       "closeGameToRestore": "Schließe das Spiel, bevor du einen Spielstand wiederherstellst",
-      "noGoodCopy": "Keine gute Kopie von {{id}} gefunden"
+      "noGoodCopy": "Keine gute Kopie von {{id}} gefunden",
+      "repairFailed": "Das Spiel konnte {{id}} nicht reparieren. Es wurde nichts geändert: Schließ das Spiel und versuch es erneut"
     },
     "backups": {
       "sizeRange": "Sicherungen können zwischen 50 MB und 1 GB nutzen oder unbegrenzt sein",

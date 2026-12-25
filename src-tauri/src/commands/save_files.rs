@@ -118,9 +118,7 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
         let (exe, pak) = (prepare::exe_of(&d, sdk.as_ref(), v), prepare::pak(&d, v));
         save_repair::repair(&d.saves(), &d.backups(), &id, |save| {
-            if exe.is_file() {
-                save_repair::open_in_game(&exe, &pak, save);
-            }
+            exe.is_file() && save_repair::open_in_game(&exe, &pak, save)
         })
     })
     .await

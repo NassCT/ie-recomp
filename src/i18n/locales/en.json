@@ -1570,7 +1570,8 @@
       "notDeleted": "“{{id}}” is not a save from the saves/deleted folder",
       "restoreFailed": "Could not put {{id}} back: {{detail}}",
       "closeGameToRestore": "Close the game before putting a save back",
-      "noGoodCopy": "No good copy of {{id}} was found"
+      "noGoodCopy": "No good copy of {{id}} was found",
+      "repairFailed": "The game could not put {{id}} back. Nothing was changed: close the game, then try again"
     },
     "backups": {
       "sizeRange": "Safety copies can use from 50 MB to 1 GB, or be unlimited",

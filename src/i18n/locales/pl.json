@@ -1130,7 +1130,8 @@
       "closeGameToDelete": "Przed usunięciem zapisu gry należy zamknąć grę",
       "notDeleted": "„{{id}}” nie jest zapisem z folderu saves/deleted",
       "restoreFailed": "Nie udało się przywrócić {{id}}: {{detail}}",
-      "noGoodCopy": "Nie znaleziono dobrej kopii {{id}}"
+      "noGoodCopy": "Nie znaleziono dobrej kopii {{id}}",
+      "repairFailed": "Gra nie mogła naprawić {{id}}. Nic nie zostało zmienione: zamknij grę i spróbuj ponownie"
     },
     "backups": {
       "sizeRange": "Kopie zapasowe mogą zajmować od 50 MB do 1 GB lub mieć nieograniczony rozmiar",

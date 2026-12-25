@@ -910,6 +910,7 @@
  "errors.saves.notDeleted": "5d2eb283:cafb1ad7",
  "errors.saves.restoreFailed": "d4177b91:687cb74b",
  "errors.saves.noGoodCopy": "98fe887b:1b2b6d33",
+ "errors.saves.repairFailed": "a45e8c90:ec67bd47",
  "errors.backups.sizeRange": "15adeb39:377b2a3b",
  "errors.backups.copyFailed": "77f0f97c:ac02d05c",
  "errors.backups.notACopy": "1c73522e:42c7c9ca",

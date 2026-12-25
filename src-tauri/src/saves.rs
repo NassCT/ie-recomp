@@ -914,6 +914,13 @@ fn engine_files_of(path: &Path) -> [std::path::PathBuf; 2] {
     [path.with_extension("iesave"), path.with_extension("iesave.part")]
 }
 
+/// The engine's copy of the save as it was when the last session first wrote it (`<name>.sav.bak`).
+pub fn bak_of(path: &Path) -> std::path::PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".bak");
+    name.into()
+}
+
 /// To call after replacing a `.sav` in place (editor, copy put back, download): the note of an
 /// earlier, unfinished save no longer applies.
 pub fn sav_replaced(path: &Path) {
@@ -925,13 +932,17 @@ pub fn sav_replaced(path: &Path) {
 /// the new save's. It is kept in the engine's history folder.
 fn clear_engine_files(path: &Path) {
     sav_replaced(path);
-    let ours = path.with_extension("iesave");
-    let (true, Some(dir), Some(name)) = (ours.is_file(), path.parent(), path.file_name()) else { return };
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else { return };
     let history = dir.join("history").join(name);
-    let _ = std::fs::create_dir_all(&history);
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-    if let Some(to) = (0..1000).map(|n| history.join(format!("kept-{}.iesave", now + n))).find(|f| !f.exists()) {
-        let _ = std::fs::rename(&ours, to);
+    for (old, ext) in [(path.with_extension("iesave"), "iesave"), (bak_of(path), "sav")] {
+        if !old.is_file() {
+            continue;
+        }
+        let _ = std::fs::create_dir_all(&history);
+        if let Some(to) = (0..1000).map(|n| history.join(format!("kept-{}.{ext}", now + n))).find(|f| !f.exists()) {
+            let _ = std::fs::rename(&old, to);
+        }
     }
 }
 
@@ -1336,6 +1347,7 @@ pub fn remove(dir: &Path, id: &str) -> Result<(), String> {
         (marks_of(&from), marks_of(&to)),
         (ours, ours_to),
         (note, note_to),
+        (bak_of(&from), bak_of(&to)),
     ] {
         if side.is_file() {
             let _ = std::fs::rename(&side, &dest);
@@ -1380,6 +1392,7 @@ pub fn restore(dir: &Path, id: &str) -> Result<String, String> {
         (marks_of(&from), marks_of(&to)),
         (ours, ours_back),
         (note, note_back),
+        (bak_of(&from), bak_of(&to)),
     ] {
         if side.is_file() && !back.exists() {
             let _ = std::fs::rename(&side, &back);
