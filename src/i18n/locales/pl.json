@@ -550,9 +550,10 @@
       "name": "Motyw",
       "desc": "Wszędzie ten sam: launcher, menu pauzy i nowoczesne menu Inazumy Eleven 1 i 2.",
       "choices": {
-        "night": "Noc",
-        "flame": "Płomień",
-        "snow": "Śnieg"
+        "inazuma": "Inazuma",
+        "arcade": "Arcade",
+        "victory_dark": "Victory Dark",
+        "victory_light": "Victory Light"
       }
     },
     "onPlay": {

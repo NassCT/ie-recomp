@@ -1,12 +1,12 @@
 // The launcher's look (Settings › Launcher › Theme): a class on the page, whose tokens (tokens.css) and shapes
-// (theme-<name>.css) replace the base ones. Our menus in Inazuma Eleven 1 and 2 have the same looks (settings.rs, `theme_to_game`).
+// (theme-arcade.css, theme-victory.css) replace the base ones. Our menus in Inazuma Eleven 1 and 2 have the same looks (settings.rs, `theme_to_game`).
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
 import { gameFont, launcherSettings, setLauncherSettings, type LauncherSettings } from "../data/source";
 
 let lettering = false;
-/** The Flame look writes with the game's letters, read from the cartridge; without one, the next fonts of its tokens. */
+/** The Arcade look writes with the game's letters, read from the cartridge; without one, the next fonts of its tokens. */
 async function loadLettering() {
   if (lettering) return;
   lettering = true;
@@ -19,10 +19,11 @@ async function loadLettering() {
 }
 
 export function applyTheme({ theme }: Pick<LauncherSettings, "theme">) {
-  const flame = theme === "flame";
-  document.documentElement.classList.toggle("theme-flame", flame);
-  document.documentElement.classList.toggle("theme-snow", theme === "snow");
-  if (flame) loadLettering().catch((e) => { lettering = false; console.error("Could not read the game's lettering", e); });
+  const arcade = theme === "arcade";
+  document.documentElement.classList.toggle("theme-arcade", arcade);
+  document.documentElement.classList.toggle("theme-victory", theme === "victory_light" || theme === "victory_dark");
+  document.documentElement.classList.toggle("theme-victory-dark", theme === "victory_dark");
+  if (arcade) loadLettering().catch((e) => { lettering = false; console.error("Could not read the game's lettering", e); });
 }
 
 /** Follows the setting (setLauncherSettings sends « launcher-settings »). */

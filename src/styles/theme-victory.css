@@ -1,0 +1,178 @@
+/* The Victory look, light and dark (colours: tokens.css, html.theme-victory and .theme-victory-dark). Told apart by its shapes as much as by its colours: the title
+   bar and the page's title are slanted bands, the home page is cut in two by a stripe, what is chosen from is a set of
+   cards with a picture, and the bands slide in when a page opens. */
+
+/* ---------- on a fill ---------- */
+/* What is written on blue: the same tokens, for whatever is inside. */
+.theme-victory :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .chip.on, :is(.mv, .who, .ln).selected, .mode-switch .sk.on) {
+  --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
+  --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
+  --accent-icon: var(--fill); --yellow: var(--gold); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
+
+/* ---------- the page ---------- */
+.theme-victory .app { background: linear-gradient(108deg, transparent 0 20%, var(--beam) 20% 34%, transparent 34% 62%, var(--beam) 62% 70%, transparent 70%), linear-gradient(180deg, var(--page-1), var(--page-2)); }
+.theme-victory :is(.backdrop, .speed).banner { display: none; }
+.theme-victory .tbar { padding-left: 0; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); box-shadow: none; }
+.theme-victory .tbar::after { display: none; }
+.theme-victory .brand { position: relative; align-self: stretch; display: flex; align-items: center; gap: var(--s-2); margin-right: 0; padding: 0 48px 0 20px; color: var(--navy); background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.theme-victory .brand span { color: var(--navy); }
+.theme-victory .brand::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(108.1deg, transparent 0 14px, var(--fill) 14px 19px, var(--navy) 19px); }
+.theme-victory .tbar .nav { align-self: stretch; gap: 0; }
+.theme-victory .tbar .nav .sk { height: 100%; }
+.theme-victory .tbar .nav .sk.on { color: var(--tab-ink); }
+.theme-victory .tbar .nav .sk.on .ic { color: var(--tab-ink); --i2: var(--tab); }
+.theme-victory .tbar .nav .sk.on::before { background: linear-gradient(0deg, var(--gold) 0 5px, var(--tab) 5px); box-shadow: none; border-radius: 0; }
+.theme-victory .tbar .nav .sk.on::after { display: none; }
+.theme-victory .tbar .sk::before { border-width: 0; }
+.theme-victory .tbar .gsel::before { background: var(--band); }
+.theme-victory .tbar .sk:is(.gsel, .icb, .langsel).on { color: var(--tab-ink); --white: var(--tab-ink); --soft: var(--tab-ink); --mute: var(--tab-ink); --line-hover: var(--tab-ink); }
+.theme-victory .tbar .sk:is(.gsel, .icb, .langsel).on::before { background: var(--tab); box-shadow: none; }
+.theme-victory .tbar .sk:is(.gsel, .icb, .langsel).on .ic { color: var(--tab-ink); --i2: var(--tab); }
+.theme-victory .tbar .key { background: var(--fill); border: 0; color: var(--navy); }
+.theme-victory .wc button::before { background: var(--band); opacity: .45; }
+.theme-victory .wc button:hover::before { opacity: .8; }
+.theme-victory .wc button.close::before { background: var(--red); opacity: 1; }
+.theme-victory .foot { box-shadow: 0 -2px 12px var(--shade); }
+.theme-victory .foot::before { display: none; }
+.theme-victory .foot::after { left: 0; right: auto; width: 30px; height: 100%; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.theme-victory .foot { padding-left: 44px; }
+.theme-victory .foot .key, .theme-victory .glyph-sh { background: var(--band); border-color: var(--band); color: var(--fill); }
+
+/* ---------- the page's title: a band under the bar, its end cut on the slant ---------- */
+.theme-victory .app:has(> .backdrop.banner)::before, .theme-victory .app:has(> .backdrop.banner)::after { content: ""; position: absolute; left: 0; top: 52px; height: 55px; }
+.theme-victory .app:has(> .backdrop.banner)::before { width: min(66%, 900px); z-index: 2; background: var(--band); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-victory .app:has(> .backdrop.banner)::after { width: calc(min(66%, 900px) + 30px); z-index: 1; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-victory .app:not(.grouped) .ttl { top: 60px; }
+.theme-victory .app:not(.grouped) .ttl h1 { color: var(--fill); }
+.theme-victory .app:not(.grouped) .ttl > span:not(.tag) { color: var(--fill-mute); }
+.theme-victory .subnav { top: 61px; }
+.theme-victory .subnav .sk.on { --accent-notch: var(--gold); }
+
+/* ---------- buttons ---------- */
+.theme-victory .sk::before { border-width: 1px; box-shadow: 0 2px 6px var(--shade); }
+.theme-victory :is(.tbar, .subnav, .detail) .sk::before, .theme-victory .sk.on::before { box-shadow: none; }
+.theme-victory .sk.on::after { border-color: transparent; }
+.theme-victory .act::before { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border: 0; box-shadow: 0 8px 22px var(--accent-glow); }
+.theme-victory .act::after { width: 46px; right: 0; top: 0; bottom: 0; background: var(--gold); -webkit-mask-image: none; mask-image: none; border-radius: var(--r-1); }
+.theme-victory .act:not(.compact) { padding-right: 78px; }
+.theme-victory .act .box { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-victory .act:not(.compact) .box { background: var(--fill); color: var(--accent-fill-1); }
+.theme-victory .act b { text-shadow: none; }
+.theme-victory .toggle:not(.on) i { background: var(--fill); }
+.theme-victory .toggle.on i { background: var(--fill); }
+.theme-victory .toggle:not(.on) { background: var(--line-2); }
+
+/* ---------- panels ---------- */
+.theme-victory :is(.vp, .card, .menu, .modal) { border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+.theme-victory .vp::after { display: none; }
+.theme-victory :is(.vp, .menu)::before { width: 100%; height: 5px; border-radius: var(--r-card) var(--r-card) 0 0; clip-path: none; background: linear-gradient(108deg, var(--gold) 0 64px, var(--fill) 64px 70px, var(--accent-fill-1) 70px); }
+.theme-victory .menu { border-color: transparent; box-shadow: 0 18px 44px var(--shade); }
+.theme-victory .menu .vt { margin-top: 6px; }
+.theme-victory .mi::before { border-color: transparent; }
+.theme-victory .mi.on:not(.mi-save)::before { border-width: 0; background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-victory .row.picked::after, .theme-victory .mi.mi-save::after { display: none; }
+.theme-victory .row.picked::before, .theme-victory .mi.mi-save::before { background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-victory .row::before { border-width: 1px; box-shadow: 0 2px 8px var(--shade); }
+.theme-victory .row.picked .chapters i.done { background: var(--gold); }
+.theme-victory .tag-solid, .theme-victory .tag-conflict { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.theme-victory .tag-conflict { background: var(--red); border-color: var(--red); color: var(--fill); }
+.theme-victory .bar i { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-victory .chapters i.done { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+
+/* ---------- home: cut in two by a stripe of gold and blue, the picture on the right ---------- */
+.theme-victory .backdrop:not(.banner) { inset: 52px 0 44px 40%; clip-path: polygon(190px 0, 100% 0, 100% 100%, 0 100%); z-index: 1; background-position: 50% 20%; }
+.theme-victory .backdrop::after { display: none; }
+.theme-victory .speed:not(.banner) { inset: 52px auto 44px calc(40% - 46px); width: 260px; -webkit-mask-image: none; mask-image: none; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); clip-path: polygon(190px 0, 100% 0, 70px 100%, 0 100%); }
+.theme-victory .speed:not(.banner)::before { content: ""; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(190px 0, 208px 0, 18px 100%, 0 100%); }
+.theme-victory .hero { top: 104px; bottom: auto; right: auto; width: calc(40% + 60px); }
+.theme-victory .hero .label { display: inline-block; padding: 4px 22px 4px 44px; margin: 0 0 18px -44px; color: var(--navy); background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.theme-victory .logo { color: var(--ink); }
+.theme-victory .hero .gname-title { max-width: 100%; text-shadow: none; }
+.theme-victory .hero .gname-series { background: none; color: var(--accent-title); }
+.theme-victory .hero-acts { flex-direction: column; align-items: flex-start; gap: var(--s-4); margin-top: 26px; }
+.theme-victory .hero-acts .act { height: 60px; }
+.theme-victory .hero > p, .theme-victory .hero > .chapters { width: min(360px, 100%); }
+.theme-victory .hero > p b { display: block; font-size: var(--t-2xl); }
+.theme-victory .hero-change .menu.saves { bottom: auto; top: 0; left: calc(100% + 14px); transform: translateY(-60%); }
+.theme-victory .game-info { right: auto; left: calc(100% - 20px); top: 0; bottom: auto; }
+.theme-victory .hero-damaged { left: auto; width: 46%; }
+
+/* The first launch and the preparation of a game are read on the plain page. */
+.theme-victory .app:has(.prep) :is(.backdrop, .speed):not(.banner) { display: none; }
+
+.theme-victory .prep-h { text-shadow: none; }
+
+/* ---------- the saves: player cards ---------- */
+.theme-victory .saves-page > .list { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-content: start; gap: var(--s-4); padding: 4px 10px 10px 4px; }
+.theme-victory .saves-page > .list > :not(.save-row) { grid-column: 1 / -1; }
+.theme-victory .save-row { grid-template: "pic" 96px "text" auto "bar" auto / minmax(0, 1fr); gap: var(--s-2); min-height: 0; padding: 0 0 12px; overflow: hidden; border-radius: var(--r-card); background: var(--glass); box-shadow: var(--card-shadow); transition: transform var(--fast) var(--ease); }
+.theme-victory .save-row:is(.picked, .selected) { padding: 0 0 12px; outline: 4px solid var(--gold); background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-victory .save-row:hover { transform: translateY(-3px); }
+.theme-victory .save-row::before { display: none; }
+.theme-victory .save-row .thumb-row { grid-area: pic; align-self: stretch; width: auto; height: auto; transform: none; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), 0 100%); }
+.theme-victory .save-row > div:nth-of-type(1) { grid-area: text; padding: 0 12px; }
+.theme-victory .save-row .nm2 { font-size: var(--t-xl); }
+.theme-victory .save-row .chapters { grid-area: bar; margin: 2px 14px 0; }
+/* Its level, as the number of a shirt. */
+.theme-victory .save-row .n { grid-area: pic; place-self: end; display: flex; align-items: baseline; gap: var(--s-1); padding: 2px 12px 2px 20px; font-size: var(--t-3xl); line-height: 1.1; color: var(--navy); background: var(--gold); clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
+.theme-victory .save-row .n small { font-size: var(--t-sm); opacity: 1; }
+
+/* ---------- the other pages ---------- */
+.theme-victory .row.selected::before { background-origin: border-box; background-clip: border-box; border-color: transparent; }
+.theme-victory .okb { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-victory .mode-pill::before { background: var(--band); border: 0; box-shadow: none; }
+.theme-victory .mode-pill::after { display: none; }
+.theme-victory .ach { border-radius: var(--r-card); background: var(--glass); border-color: transparent; box-shadow: var(--card-shadow); }
+.theme-victory .ach::before { display: none; }
+.theme-victory .ach.locked { background: var(--lift); box-shadow: none; }
+.theme-victory .ach.unlocked { border-left: 6px solid var(--gold); }
+.theme-victory .emblem::before { background: var(--line-2); }
+.theme-victory .emblem::after { background: var(--lift-2); }
+.theme-victory .ach.unlocked .emblem { color: var(--navy); --i2: var(--gold); }
+.theme-victory .ach.unlocked .emblem::before { background: var(--gold); }
+.theme-victory .ach.unlocked .emblem::after { background: var(--gold-2); }
+.theme-victory .ach.progress .emblem { color: var(--fill); --i2: var(--accent-fill-2); }
+.theme-victory .ach.progress .emblem::before { background: var(--accent-fill-1); }
+.theme-victory .ach.progress .emblem::after { background: var(--accent-fill-2); }
+.theme-victory .detail .nm :is(b, span) { color: var(--ink); }
+
+/* The keyboard's place, on what is chosen too. */
+.theme-victory.key-nav .sk.on:focus::after, .theme-victory.key-nav .mi.on:focus::after { border-color: var(--gold); }
+.theme-victory.key-nav .tbar .nav .sk.on:focus::after, .theme-victory.key-nav .mi.mi-save:focus::after { display: block; border-color: var(--gold); }
+.theme-victory.key-nav .save-row:focus { outline: 4px solid var(--ink); outline-offset: 1px; }
+.theme-victory.key-nav .save-row:focus::after { display: none; }
+
+/* ---------- movement: the bands slide in, what they carry follows ---------- */
+@keyframes w-band { from { transform: translateX(-100%); } }
+@keyframes w-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes w-cut { from { transform: translateX(60px); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-victory:not(.reduce-motion) .app:has(> .backdrop.banner)::before { animation: w-band var(--slow) var(--ease); }
+  .theme-victory:not(.reduce-motion) .app:has(> .backdrop.banner)::after { animation: w-band .55s var(--ease); }
+  .theme-victory:not(.reduce-motion) :is(.backdrop, .speed):not(.banner) { animation: w-cut var(--slow) var(--ease); }
+  .theme-victory:not(.reduce-motion) :is(.hero .gname, .hero p, .hero-acts, .page > *) { animation: w-rise var(--slow) var(--ease) backwards; }
+}
+
+@media (max-width: 1080px) {
+  .theme-victory .brand { padding: 0 42px 0 12px; }
+  .theme-victory .foot { padding-left: 38px; }
+  .theme-victory .foot::after { width: 26px; }
+  .theme-victory .hero { right: auto; }
+  .theme-victory .hero .label { margin-left: -20px; padding-left: 20px; }
+  .theme-victory .hero-damaged { left: auto; }
+}
+@media (max-height: 660px) {
+  .theme-victory .app:has(> .backdrop.banner)::before, .theme-victory .app:has(> .backdrop.banner)::after { top: 42px; height: 44px; }
+  .theme-victory .app:not(.grouped) .ttl { top: 49px; }
+  .theme-victory .subnav { top: 48px; }
+  .theme-victory .backdrop:not(.banner), .theme-victory .speed:not(.banner) { top: 42px; bottom: 38px; }
+  .theme-victory .hero { top: 62px; }
+  .theme-victory .hero .label { margin-bottom: 10px; }
+  .theme-victory .hero-acts { margin-top: 14px; }
+  .theme-victory .hero-acts .act { height: 50px; }
+}
+
+/* ---------- the wiki and the editor ---------- */
+.theme-victory .mv-kind .ic { color: var(--fill); --i2: var(--e); }
+.theme-victory .pitch { background: repeating-linear-gradient(90deg, transparent 0 9.09%, var(--fill-lift) 9.09% 18.18%), var(--pitch); }

@@ -131,7 +131,7 @@
   --r-1: 3px;         /* everything */
   --r-2: 5px;         /* a ring around it */
   --round: 50%;
-  --r-key: 12px;      /* the Flame look's keys */
+  --r-key: 12px;      /* the Arcade look's keys */
   --skew: -18deg;
   --skew-row: -12deg;
   --skew-icon: -12deg;
@@ -160,10 +160,10 @@
   --accent-icon: #8fe6a8;
 }
 
-/* ---------- the Flame look (Settings › Launcher › Theme; shapes: theme-flame.css) ----------
+/* ---------- the Arcade look (Settings › Launcher › Theme; shapes: theme-arcade.css) ----------
    The DS games' menus: a dark warm room, brown panels, orange boards, straight shapes, the game's own
    lettering (lib/theme.ts reads it from the cartridge; the launcher's fonts without one). */
-html.theme-flame {
+html.theme-arcade {
   --bg: #1c0c0c;
   --ink: #fff;
   --soft: #ffd6b2;
@@ -243,12 +243,12 @@ html.theme-flame {
   --cut: 0px;
 }
 
-html.theme-flame .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
+html.theme-arcade .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
 
-/* ---------- the Snow look (shapes: theme-snow.css) ----------
+/* ---------- the Victory look (shapes: theme-victory.css) ----------
    White cards on a light page, slanted bands of blue and gold. `--white` is the text on a panel, navy here; what is
-   written on a blue fill takes --fill-* instead (theme-snow.css, « on a fill »). */
-html.theme-snow {
+   written on a blue fill takes --fill-* instead (theme-victory.css, « on a fill »). */
+html.theme-victory {
   --bg: #fff;
   --white: #0c1f5e;
   --ink: #0c1f5e;
@@ -317,6 +317,9 @@ html.theme-snow {
   --page-2: #cfdcec;
   --beam: rgba(255, 255, 255, .75); /* the wide slanted stripes of the page */
   --navy: #0c1f5e;
+  --band: #0c1f5e;            /* the band of a page's title, the keys, the game's button */
+  --tab: #fff;                /* the open tab, and what is written on it */
+  --tab-ink: #0c1f5e;
   --gold: #ffb400;
   --gold-2: #ffd265;
   --fill: #fff;               /* written on a blue fill: titles, help, buttons, lines */
@@ -330,7 +333,78 @@ html.theme-snow {
   --r-card: 10px;
 }
 
-html.theme-snow .mode-multi { --accent-notch: #ffb400; --accent-title: var(--multi-fill-1); --accent-icon: #15803d; --fill-cut: #15803d; }
+/* Victory Dark: the same shapes, bar and gold on anthracite, not the blue night of Inazuma. The same values as our
+   menus in the DS games. */
+html.theme-victory-dark {
+  --bg: #0d1016;
+  --white: #ecf0f7;
+  --ink: #ecf0f7;
+  --soft: #cdd5e3;
+  --mute: #a6b0c2;
+  --faint: #8c97ab;
+  --cutout: #181d27;
+
+  --cyan: #60aaff;
+  --cyan-soft: #8cc2ff;
+  --blue: #0a49cf;
+  --orange: #0a49cf;
+  --orange-2: #0d8bff;
+  --orange-line: #60aaff;
+  --yellow: #60aaff;
+  --red: #c22f3c;
+
+  --ok: #5fd694;
+  --ok-ink: #93e6b6;
+  --warn-ink: #ffd68a;
+  --danger: #ff7a85;
+  --danger-ink: #ffb0b7;
+  --violet-ink: #cbb3ff;
+
+  --glass: #222835;
+  --panel-1: #222835;
+  --panel-2: #222835;
+  --field: #181d27;
+  --bar: #181d27;
+  --veil: rgba(8, 10, 14, .72);
+  --lift: #2b3343;
+  --lift-2: #38425a;
+  --well: rgba(0, 0, 0, .28);
+  --shade: rgba(0, 0, 0, .4);
+  --picked: #263b5c;
+
+  --line: #3e485c;
+  --line-2: #56627b;
+  --line-hover: #60aaff;
+  --line-cyan: #3f6ea8;
+  --line-yellow: #8a6a24;
+  --line-ok: #357553;
+  --line-danger: #8a3d47;
+  --tint-cyan: #1d3350;
+  --tint-yellow: #3b301a;
+  --tint-ok: #1b3a2a;
+  --tint-danger: #43232a;
+  --tint-violet: #33284f;
+
+  --solo-fill-1: #0a49cf;
+  --solo-fill-2: #0d8bff;
+  --solo-edge: #0a49cf;
+  --solo-glow: rgba(13, 139, 255, .24);
+  --accent-title: #60aaff;
+  --accent-icon: #60aaff;
+
+  --page-1: #181c25;
+  --page-2: #0d1016;
+  --beam: rgba(255, 255, 255, .025);
+  --navy: #10151f;
+  --band: #2b3343;
+  --tab: #181c25;
+  --tab-ink: #ecf0f7;
+  --fill-cut: #0b63e0;
+  --card-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+
+html.theme-victory .mode-multi { --accent-notch: #ffb400; --accent-title: var(--multi-fill-1); --accent-icon: #15803d; --fill-cut: #15803d; }
+html.theme-victory-dark .mode-multi { --accent-title: #5fd694; --accent-icon: #5fd694; }
 
 /* Settings › Accessibility › High contrast. */
 html.high-contrast {
@@ -344,7 +418,7 @@ html.high-contrast {
   --line: rgba(255, 255, 255, .4);
   --line-2: rgba(255, 255, 255, .55);
 }
-html.high-contrast.theme-snow {
+html.high-contrast.theme-victory {
   --mute: #14285f;
   --faint: #14285f;
   --soft: #0c1f5e;
@@ -357,4 +431,18 @@ html.high-contrast.theme-snow {
   --line-2: #48618f;
   --page-1: #fff;
   --page-2: #fff;
+}
+html.high-contrast.theme-victory-dark {
+  --mute: #ecf0f7;
+  --faint: #ecf0f7;
+  --soft: #fff;
+  --ink: #fff;
+  --glass: #0d1016;
+  --panel-1: #0d1016;
+  --panel-2: #0d1016;
+  --bar: #0d1016;
+  --line: #a6b0c2;
+  --line-2: #cdd5e3;
+  --page-1: #06080c;
+  --page-2: #06080c;
 }

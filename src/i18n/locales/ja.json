@@ -648,9 +648,10 @@
       "name": "テーマ",
       "desc": "ランチャー、ポーズメニュー、イナズマイレブン1と2のモダンメニューで共通です。",
       "choices": {
-        "night": "ナイト",
-        "flame": "フレイム",
-        "snow": "スノー"
+        "inazuma": "Inazuma",
+        "arcade": "Arcade",
+        "victory_dark": "Victory Dark",
+        "victory_light": "Victory Light"
       }
     },
     "onPlay": {
