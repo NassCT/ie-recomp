@@ -1182,9 +1182,14 @@ mod tests {
         let paths = Paths { data: root.join("data"), shots: root.join("shots"), local: root.join("local"), single: false };
         assert!(!game_open(&paths), "no game yet");
         std::fs::create_dir_all(paths.game()).unwrap();
-        std::fs::copy("/bin/sleep", clockwork_exe(&paths)).unwrap();
+        // A shell, not "sleep": where one program holds all the small tools, its name picks the tool.
+        std::fs::copy("/bin/sh", clockwork_exe(&paths)).unwrap();
         assert!(!game_open(&paths));
-        let mut game = std::process::Command::new(clockwork_exe(&paths)).arg("20").spawn().unwrap();
+        let mut game = std::process::Command::new(clockwork_exe(&paths))
+            .args(["-c", "read line"])
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
         assert!(game_open(&paths));
         game.kill().unwrap();
         game.wait().unwrap();
