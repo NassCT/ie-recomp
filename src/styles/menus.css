@@ -125,9 +125,6 @@
 .mfoot .gm-addone:hover { color: var(--white); }
 .tx-title { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .tx-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Region chip, language, then the status after a dot. The row is a flex line even inside the
-   Firestorm | Blizzard halves (whose `small` is a clipped block): the slanted chip keeps 2 px of
-   room on each side and only the status text is cut with an ellipsis. */
 /* The cartridges taken, game by game and edition by edition (the add dialog, the first run). */
 .compat { display: flex; flex-direction: column; gap: var(--s-3); }
 .compat-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: 5px; }
