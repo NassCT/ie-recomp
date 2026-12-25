@@ -2061,7 +2061,7 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     }
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
-    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
+    assert.ok(settingsSrc.includes('<Opt k="secondWindow" desc={ctr ? t("settings.secondWindow.desc3ds") : undefined}>{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
     for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
       assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
     }

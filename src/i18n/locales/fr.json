@@ -695,7 +695,8 @@
     },
     "secondWindow": {
       "name": "Deuxième fenêtre",
-      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
+      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre.",
+      "desc3ds": "Ouvre l’écran du haut dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
     },
     "wideSide": {
       "name": "Côté des petits écrans",

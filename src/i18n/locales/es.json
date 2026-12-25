@@ -695,7 +695,8 @@
     },
     "secondWindow": {
       "name": "Segunda ventana",
-      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
+      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana.",
+      "desc3ds": "Abre la pantalla superior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
     },
     "wideSide": {
       "name": "Lado de las pantallas pequeñas",

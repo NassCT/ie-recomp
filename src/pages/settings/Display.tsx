@@ -45,7 +45,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Group>{t("settings.scopeGame", { game: family })}</Group>
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
-      <Opt k="secondWindow">{toggle("video.second_window")}</Opt>
+      <Opt k="secondWindow" desc={ctr ? t("settings.secondWindow.desc3ds") : undefined}>{toggle("video.second_window")}</Opt>
       {showLayout && <Opt k="layout" desc={ctr ? t("settings.layout.desc3ds") : undefined}><Pick values={layouts}
         labels={layouts.map((l) => (ctr && l === "stacked" ? t("settings.layout.stacked3ds") : t(`settings.layout.choices.${l}`)))} value={layout} onChange={set("video.layout")} /></Opt>}
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}

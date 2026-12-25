@@ -695,7 +695,8 @@
     },
     "secondWindow": {
       "name": "Second window",
-      "desc": "Opens the bottom screen in a separate window you can move to another monitor; closing it goes back to one window."
+      "desc": "Opens the bottom screen in a separate window you can move to another monitor; closing it goes back to one window.",
+      "desc3ds": "Opens the top screen in a separate window you can move to another monitor; closing it goes back to one window."
     },
     "wideSide": {
       "name": "Side of the small screens",

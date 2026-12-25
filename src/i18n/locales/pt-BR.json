@@ -538,7 +538,8 @@
     },
     "secondWindow": {
       "name": "Segunda janela",
-      "desc": "Abre a tela de baixo em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
+      "desc": "Abre a tela de baixo em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela.",
+      "desc3ds": "Abre a tela de cima em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
     },
     "wideSide": {
       "name": "Lado das telas pequenas",

@@ -695,7 +695,8 @@
     },
     "secondWindow": {
       "name": "Zweites Fenster",
-      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
+      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück.",
+      "desc3ds": "Öffnet den oberen Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
     },
     "wideSide": {
       "name": "Seite der kleinen Bildschirme",

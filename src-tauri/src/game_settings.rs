@@ -405,6 +405,10 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     if is_3ds && out.get("video.api").map(String::as_str) == Some("d3d12") {
         out.insert("video.api".into(), "auto".into());
     }
+    // IE3's camera zoom started at 90 before `zoom_starts_at`: the game reads that old default as 100.
+    if is_3ds && out.get("video.camera_zoom").map(String::as_str) == Some("90") && ini_get(text, "video", "zoom_starts_at").is_none() {
+        out.insert("video.camera_zoom".into(), "100".into());
+    }
     for (name, ..) in FEATURES {
         out.insert(format!("has.{name}"), (!is_3ds || has_3ds(text, name)).to_string());
     }
@@ -458,6 +462,10 @@ pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bo
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
         }
         out = ini_set(&out, s.section, s.key, &value);
+        // Without it, the game would take a 90 chosen now for the old default.
+        if is_3ds && id == "video.camera_zoom" {
+            out = ini_set(&out, "video", "zoom_starts_at", "100");
+        }
     }
     // The game would read an older wide layout again as widescreen: the file says it the new way.
     if let Some(wide) = old_wide(&out) {
@@ -1090,6 +1098,15 @@ mod tests {
         assert_eq!(got["gamepad.fast_forward_toggle"], "");
         assert_eq!(got["gamepad.swap_screens"], "");
         assert_eq!(got["gamepad.touch_tap"], "rightstick");
+
+        // The zoom's old default is the new one; a 90 chosen since stays, also in another version's file.
+        let old = "[video]\ncamera_zoom = 90\n";
+        assert_eq!(read_text_for(old, true)["video.camera_zoom"], "100");
+        assert_eq!(shared_of(old, true)["video.camera_zoom"], "100");
+        assert_eq!(read_text_for("[video]\ncamera_zoom = 80\n", true)["video.camera_zoom"], "80");
+        let chosen = "[video]\ncamera_zoom = 90\nzoom_starts_at = 100\n";
+        let copied = write_text_for(old, &shared_of(chosen, true), true).unwrap();
+        assert_eq!(read_text_for(&copied, true)["video.camera_zoom"], "90");
 
         let out = write_text_for("", &BTreeMap::from([
             ("game.language".into(), "fr".into()),
