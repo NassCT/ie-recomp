@@ -170,12 +170,14 @@ export function Home({ game, regions = [], onRegion, save, count, running, error
 }) {
   const { t, i18n } = useTranslation();
   const when = ago(t, save.lastPlayed, i18n.language);
+  // Made with another cartridge (Tempête de Feu's under Tempête de Glace): named, as in the lists.
+  const other = isOtherVersion(save, game.id);
   const [info, setInfo] = useState(false);
   usePageKeys({ a: onPlay, back: () => { if (!info) return false; setInfo(false); return true; } });
   return (
     <>
       <div className={`hero${info ? " raised" : ""}`}>
-        <div className="label">{t("home.lastPlayed", { when: when })}</div>
+        {!other && <div className="label">{t("home.lastPlayed", { when: when })}</div>}
         <GameHeading game={game} regions={regions} onRegion={onRegion} info={info} onToggleInfo={() => setInfo((v) => !v)} />
         {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
         <p>{withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter })}</p>
@@ -186,7 +188,7 @@ export function Home({ game, regions = [], onRegion, save, count, running, error
         <div className="hsave">
           <Art id={save.art} className="hthumb" />
           <div className="in">
-            <div className="lab">{t("home.selected")}</div>
+            <div className="lab">{t("home.selected")}{other && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}</div>
             <b>{saveName(t, save)}</b>
             <small>{withTeam(t, "home.cardInfo", save.team, { members: save.members, time: playTime(t, save.playMinutes), when: when })}</small>
             <Chapters done={save.chapter} />
