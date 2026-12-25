@@ -687,8 +687,8 @@ describe("src/lib/updates.ts", () => {
   });
 
   test("the save import dialog offers .dsv emulator saves for DS cartridges (owner's IE1 .dsv, 1.7.c)", () => {
-    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv"]);
-    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv"]);
+    assert.deepEqual(source.saveImportExtensions(undefined), ["sav", "dsv", "duc"]);
+    assert.deepEqual(source.saveImportExtensions("ds"), ["sav", "dsv", "duc"]);
     assert.deepEqual(source.saveImportExtensions("3ds"), ["dat", "sav"]);
   });
 

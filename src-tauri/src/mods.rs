@@ -79,18 +79,9 @@ fn changes_the_game(entries: &[String]) -> bool {
 fn entries_of(path: &Path, zip: bool) -> Vec<String> {
     let mut entries: Vec<String> = Vec::new();
     if zip {
-        let Some(mut archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return entries };
-        let names: Vec<String> = archive.file_names().map(String::from).collect();
-        let root = names.iter().filter(|n| *n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1)).min_by_key(|n| n.len()).map(|n| n[..n.len() - "mod.ini".len()].to_string()).unwrap_or_default();
-        for i in 0..archive.len() {
-            if let Ok(f) = archive.by_index(i) {
-                if f.is_file() {
-                    if let Some(rel) = f.name().strip_prefix(root.as_str()) {
-                        entries.push(rel.to_string());
-                    }
-                }
-            }
-        }
+        let Some(archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return entries };
+        let root = zip_root(&archive, 1).map(|(root, _)| root).unwrap_or_default();
+        entries.extend(archive.file_names().map(slashes).filter(|n| !n.ends_with('/')).filter_map(|n| Some(n.strip_prefix(root.as_str())?.to_string())));
     } else {
         fn walk(dir: &Path, rel: &str, out: &mut Vec<String>) {
             for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -174,6 +165,9 @@ fn is_zip(name: &str) -> bool {
 /// Maximum size of a `mod.ini` read from a .zip (guards against zip bombs).
 const MAX_MOD_INI_BYTES: u64 = 64 * 1024;
 /// Maximum number of entries unpacked from a 3DS `.zip` mod.
+/// How many folders above a mod installing goes through: a .zip of a .zip's folder, or what Windows
+/// makes when it unpacks one ("Mod/Mod/mod.ini").
+const MAX_MOD_DEPTH: usize = 3;
 const MAX_ZIP_MOD_ENTRIES: usize = 16_384;
 /// Maximum uncompressed bytes unpacked from a 3DS `.zip` mod (1 GiB).
 const MAX_ZIP_MOD_BYTES: u64 = 1024 * 1024 * 1024;
@@ -183,20 +177,72 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && !id.contains(['/', '\\']) && !id.contains("..")
 }
 
-/// The text of `mod.ini`: at the root of the folder, or in a .zip (at its root or in its only folder).
-fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
+/// A name inside a .zip; some Windows tools write it with backslashes.
+fn slashes(name: &str) -> String {
+    name.replace('\\', "/")
+}
+
+type ModArchive = zip::ZipArchive<std::fs::File>;
+
+/// Where the mod is in a .zip: the folder of its `mod.ini` ("" at the top, else "name/"), and that
+/// file's own name, looked for down to `depth` folders. The nearest to the top is the mod's; None
+/// when there is none, or several as near (a pack of mods). What macOS adds (`__MACOSX/`) is no mod.
+fn zip_root(archive: &ModArchive, depth: usize) -> Option<(String, String)> {
+    let found = zip_mod_inis(archive, depth);
+    match found.as_slice() {
+        [one] => Some((slashes(one)[..one.len() - "mod.ini".len()].to_string(), one.clone())),
+        _ => None,
+    }
+}
+
+/// The `mod.ini` of a .zip that are the nearest to its top.
+fn zip_mod_inis(archive: &ModArchive, depth: usize) -> Vec<String> {
+    let all: Vec<(usize, &str)> = archive
+        .file_names()
+        .filter(|n| {
+            let n = slashes(n);
+            !n.starts_with("__MACOSX/") && n.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case("mod.ini"))
+        })
+        .map(|n| (slashes(n).matches('/').count(), n))
+        .filter(|(at, _)| *at <= depth)
+        .collect();
+    let nearest = all.iter().map(|(at, _)| *at).min();
+    all.iter().filter(|(at, _)| Some(*at) == nearest).map(|(_, n)| n.to_string()).collect()
+}
+
+/// The text of a `mod.ini`, whatever the editor it was written with: UTF-8, UTF-16 with its mark
+/// ("Unicode" in Notepad), else Windows' Western European ("ANSI").
+fn ini_text(bytes: &[u8]) -> String {
+    let (text, _, wrong) = encoding_rs::UTF_8.decode(bytes); // a mark says otherwise
+    if !wrong {
+        return text.into_owned();
+    }
+    // Cut in the middle of a letter by the limit on its size: still UTF-8.
+    match std::str::from_utf8(bytes) {
+        Err(e) if e.error_len().is_none() => String::from_utf8_lossy(&bytes[..e.valid_up_to()]).into_owned(),
+        _ => encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned(),
+    }
+}
+
+/// The game reads a `mod.ini` in UTF-8 only, with or without its mark.
+fn ini_for_the_game(bytes: &[u8]) -> bool {
+    std::str::from_utf8(bytes).is_ok()
+}
+
+fn mod_ini_bytes(path: &Path, zip: bool, depth: usize) -> Option<Vec<u8>> {
     if !zip {
-        return std::fs::read_to_string(path.join("mod.ini")).ok();
+        return std::fs::read(path.join("mod.ini")).ok();
     }
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path).ok()?).ok()?;
-    let name = archive
-        .file_names()
-        .filter(|n| *n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1))
-        .min_by_key(|n| n.len())?
-        .to_string();
-    let mut text = String::new();
-    archive.by_name(&name).ok()?.take(MAX_MOD_INI_BYTES).read_to_string(&mut text).ok()?;
-    Some(text)
+    let (_, name) = zip_root(&archive, depth)?;
+    let mut bytes = Vec::new();
+    archive.by_name(&name).ok()?.take(MAX_MOD_INI_BYTES).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// The text of `mod.ini`: at the root of the folder, or in a .zip (at its root or in its only folder).
+fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
+    mod_ini_bytes(path, zip, 1).map(|b| ini_text(&b))
 }
 
 /// The enabled mods, in their order (`[mods] enabled` in `ie2firestorm.ini`).
@@ -255,22 +301,23 @@ pub fn native_problem(root: &Path, v: &crate::cartridge::Version, id: &str, kit:
     list.into_iter().next()?.native?.problem
 }
 
+/// The name of the `mod.json` beside the `mod.ini` of a .zip.
+fn zip_manifest_name(archive: &ModArchive, depth: usize) -> Option<String> {
+    let (root, _) = zip_root(archive, depth)?;
+    let manifest = format!("{root}mod.json");
+    archive.file_names().find(|n| slashes(n) == manifest).map(String::from)
+}
+
 /// A `.zip` holds a `mod.json` beside its `mod.ini` (a native mod that must be unpacked).
 fn zip_has_manifest(path: &Path) -> bool {
-    let Some(archive) = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return false };
-    let names: Vec<&str> = archive.file_names().collect();
-    let Some(ini) = names.iter().filter(|n| **n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1)).min_by_key(|n| n.len()) else { return false };
-    let manifest = format!("{}mod.json", &ini[..ini.len() - "mod.ini".len()]);
-    names.contains(&manifest.as_str())
+    let archive = std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok());
+    archive.is_some_and(|a| zip_manifest_name(&a, 1).is_some())
 }
 
 /// The manifest of a native mod still in its `.zip` (what it says, not whether its library is there).
 fn zip_manifest(path: &Path) -> Option<crate::native_mods::NativeMod> {
-    if !zip_has_manifest(path) {
-        return None;
-    }
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path).ok()?).ok()?;
-    let name = archive.file_names().filter(|n| *n == "mod.json" || (n.ends_with("/mod.json") && n.matches('/').count() == 1)).min_by_key(|n| n.len())?.to_string();
+    let name = zip_manifest_name(&archive, MAX_MOD_DEPTH)?;
     let mut bytes = Vec::new();
     archive.by_name(&name).ok()?.take(MAX_MOD_INI_BYTES * 4).read_to_end(&mut bytes).ok()?;
     Some(crate::native_mods::parse(&bytes, crate::native_mods::platform(), |_| None))
@@ -468,43 +515,81 @@ fn safe_zip_rel(raw: &str) -> std::io::Result<PathBuf> {
 const MAX_ZIP_KEPT_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// A `.zip` kept as it is: refused when a name leaves the mod's folder, or when it says it holds
-/// too much. Nothing is unpacked; the game checks each entry's real size when it reads it.
+/// too much. Nothing is unpacked on the disk, but everything is read, which checks its checksums.
 fn check_zip_mod(from: &Path) -> std::io::Result<()> {
     let bad = |why: &str| std::io::Error::new(std::io::ErrorKind::InvalidData, why.to_string());
     let mut archive = zip::ZipArchive::new(std::fs::File::open(from)?).map_err(|e| bad(&e.to_string()))?;
     if archive.len() > MAX_ZIP_MOD_ENTRIES {
         return Err(bad("zip mod has too many entries"));
     }
-    let mut total: u64 = 0;
+    // What the .zip says it holds, then what it does hold.
+    let (mut said, mut total): (u64, u64) = (0, 0);
     for i in 0..archive.len() {
-        let f = archive.by_index_raw(i).map_err(|e| bad(&e.to_string()))?;
+        let f = archive.by_index(i).map_err(|e| bad(&e.to_string()))?;
+        said = said.saturating_add(f.size());
         let name = f.name().trim_end_matches(['/', '\\']);
         if !name.is_empty() {
             safe_zip_rel(name)?;
         }
-        total = total.saturating_add(f.size());
-    }
-    if total > MAX_ZIP_KEPT_BYTES {
-        return Err(bad("zip mod exceeds size limit"));
+        if said > MAX_ZIP_KEPT_BYTES {
+            return Err(bad("zip mod exceeds size limit"));
+        }
+        total += std::io::copy(&mut f.take(MAX_ZIP_KEPT_BYTES - total + 1), &mut std::io::sink())?;
+        if total > MAX_ZIP_KEPT_BYTES {
+            return Err(bad("zip mod exceeds size limit"));
+        }
     }
     Ok(())
 }
 
-/// Safely unpacks a `.zip` mod into directory `to` (stripping a single wrapper folder around
-/// `mod.ini`, skipping symlinks, guarding against zip-slip and zip bombs) for 3DS mods.
+/// The game reads this .zip as it is: the mod at its top or in the one folder everything is in, and
+/// a `mod.ini` in its encoding.
+fn zip_for_the_game(from: &Path) -> Option<bool> {
+    let archive = zip::ZipArchive::new(std::fs::File::open(from).ok()?).ok()?;
+    let (root, _) = zip_root(&archive, MAX_MOD_DEPTH)?;
+    let placed = root.matches('/').count() <= 1 && archive.file_names().map(slashes).all(|n| n.ends_with('/') || n.starts_with(&root));
+    Some(placed && ini_for_the_game(&mod_ini_bytes(from, true, MAX_MOD_DEPTH)?))
+}
+
+/// Why a .zip given as a mod cannot be one, before anything else is said about it.
+fn zip_problem(from: &Path, file: &str) -> Option<crate::error::Fail> {
+    let damaged = || Some(fail("mods.zipDamaged").with("file", file));
+    let Some(mut archive) = std::fs::File::open(from).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return damaged() };
+    match zip_mod_inis(&archive, MAX_MOD_DEPTH).as_slice() {
+        [] => Some(fail("mods.noModIni").with("file", file)),
+        [one] => match archive.by_name(one) {
+            Ok(_) => None,
+            Err(zip::result::ZipError::UnsupportedArchive(why)) if why == zip::result::ZipError::PASSWORD_REQUIRED => Some(fail("mods.zipPassword").with("file", file)),
+            Err(_) => damaged(),
+        },
+        _ => Some(fail("mods.several").with("file", file)),
+    }
+}
+
+/// The mod in a folder: the folder itself, else the nearest one inside that has a `mod.ini`.
+fn mod_folder(from: &Path, file: &str) -> Result<PathBuf, crate::error::Fail> {
+    let mut level = vec![from.to_path_buf()];
+    for _ in 0..=MAX_MOD_DEPTH {
+        let mut found: Vec<PathBuf> = level.iter().filter(|d| d.join("mod.ini").is_file()).cloned().collect();
+        match found.len() {
+            0 => {}
+            1 => return Ok(found.remove(0)),
+            _ => return Err(fail("mods.several").with("file", file)),
+        }
+        let inside = |d: &PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())).map(|e| e.path()).collect::<Vec<_>>();
+        level = level.iter().flat_map(inside).take(1000).collect();
+    }
+    Err(fail("mods.noModIni").with("file", file))
+}
+
+/// Safely unpacks a `.zip` mod into directory `to` (stripping the folders around `mod.ini`, skipping symlinks, guarding against zip-slip and zip bombs) for 3DS mods.
 fn extract_zip_mod(from: &Path, to: &Path) -> std::io::Result<()> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(from)?)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     if archive.len() > MAX_ZIP_MOD_ENTRIES {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "zip mod has too many entries"));
     }
-    let names: Vec<String> = archive.file_names().map(String::from).collect();
-    let root = names
-        .iter()
-        .filter(|n| *n == "mod.ini" || (n.ends_with("/mod.ini") && n.matches('/').count() == 1))
-        .min_by_key(|n| n.len())
-        .map(|n| n[..n.len() - "mod.ini".len()].to_string())
-        .unwrap_or_default();
+    let root = zip_root(&archive, MAX_MOD_DEPTH).map(|(root, _)| root).unwrap_or_default();
     std::fs::create_dir_all(to)?;
     let mut total_bytes: u64 = 0;
     for i in 0..archive.len() {
@@ -541,6 +626,21 @@ fn extract_zip_mod(from: &Path, to: &Path) -> std::io::Result<()> {
         total_bytes += written;
     }
     Ok(())
+}
+
+/// The `mod.ini` of an unpacked or copied mod under the name and in the encoding the game reads.
+fn tidy_ini(dir: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let ini = dir.join("mod.ini");
+    if !ini.is_file() {
+        let other = std::fs::read_dir(dir)?.flatten().find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case("mod.ini"));
+        if let Some(e) = other {
+            std::fs::rename(e.path(), &ini)?;
+        }
+    }
+    if ini_for_the_game(bytes) {
+        return Ok(());
+    }
+    std::fs::write(&ini, ini_text(bytes))
 }
 
 /// The language of the game's text (roadmap 4.2.b): the translation mod `id` is enabled and
@@ -602,12 +702,22 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     if !dir && !is_zip(&file) {
         return Err(fail("mods.notAMod").into());
     }
-    let text = read_mod_ini(from, !dir).ok_or_else(|| fail("mods.noModIni").with("file", &file))?;
+    let folder = if dir { mod_folder(from, &file)? } else { from.to_path_buf() };
+    let from = folder.as_path();
+    let file = from.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(file);
+    if !dir {
+        if let Some(problem) = zip_problem(from, &file) {
+            return Err(problem.into());
+        }
+    }
+    let ini = mod_ini_bytes(from, !dir, MAX_MOD_DEPTH).ok_or_else(|| fail(if dir { "mods.noModIni" } else { "mods.zipDamaged" }).with("file", &file))?;
+    let text = ini_text(&ini);
     let game = game::ini_get(&text, "mod", "game").unwrap_or_default();
     // A mod of the other game (IE1 while IE2 is played, or IE2 while IE3 is played) would be installed but never shown.
     let native = if dir { crate::native_mods::read_folder(from, crate::native_mods::platform()) } else { zip_manifest(from) };
-    // The game loads a library from a folder only: a native mod shared as a .zip is unpacked.
-    let unpack = !dir && (v.is_3ds() || native.is_some());
+    // The game loads a library from a folder only: a native mod shared as a .zip is unpacked. So is
+    // a .zip put together in a way the game does not read.
+    let unpack = !dir && (v.is_3ds() || native.is_some() || !zip_for_the_game(from).unwrap_or(false));
     let mine = games_of(&game, native.as_ref());
     if !fits_ie2(&game) || !fits_game(&mine, v) {
         return Err(fail("mods.otherGame").with("game", game).into());
@@ -643,10 +753,14 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     } else {
         check_zip_mod(from).and_then(|()| std::fs::copy(from, &tmp).map(|_| ()))
     };
+    let copied = copied.and_then(|()| if tmp.is_dir() { tidy_ini(&tmp, &ini) } else { Ok(()) });
     if let Err(e) = copied {
         let _ = std::fs::remove_dir_all(&tmp);
         let _ = std::fs::remove_file(&tmp);
-        return Err(fail("mods.copyFailed").detail(e).into());
+        // What the .zip itself says when its bytes do not match: "Invalid checksum", a cut stream.
+        let says = e.to_string();
+        let inside = !dir && (matches!(e.kind(), std::io::ErrorKind::InvalidInput | std::io::ErrorKind::UnexpectedEof) || ["checksum", "deflate"].iter().any(|w| says.contains(w)));
+        return Err(if inside { fail("mods.zipDamaged").with("file", &file) } else { fail("mods.copyFailed").detail(e) }.into());
     }
     let mut replaced = target.exists();
     if replaced {
@@ -1340,6 +1454,89 @@ mod tests {
         let ini = read_mod_ini(&big, true).unwrap();
         assert_eq!(ini.len(), MAX_MOD_INI_BYTES as usize);
         assert_eq!(game::ini_get(&ini, "mod", "name").as_deref(), Some("Big"));
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    /// The .zip and folders players really have: put together on a Mac, downloaded from a code site,
+    /// unpacked by Windows into a folder of the same name, a mod.ini saved by Notepad, a download cut
+    /// short. What the game would not read as it is, is unpacked; the rest is said plainly.
+    #[test]
+    fn install_takes_mods_as_players_have_them() {
+        let r = root("as-they-are");
+        let src = r.join("source");
+        std::fs::create_dir_all(&src).unwrap();
+        let ini = b"[mod]\nname = Test\ngame = BEEF\n".as_slice();
+        let zip_of = |name: &str, files: &[(&str, &[u8])]| {
+            let p = src.join(name);
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
+            for (n, bytes) in files {
+                z.start_file(*n, zip::write::SimpleFileOptions::default()).unwrap();
+                z.write_all(bytes).unwrap();
+            }
+            z.finish().unwrap();
+            p
+        };
+        let one = |from: &Path| {
+            let done = install(&r, from).unwrap_or_else(|e| panic!("{}: {e}", from.display()));
+            let all = list(&r);
+            assert_eq!(all.len(), 1, "{}", from.display());
+            assert_eq!(all[0].id, done.id);
+            assert!(!done.replaced);
+            let seen = (done.id, all[0].name.clone(), all[0].games.clone());
+            let mods = r.join("mods");
+            let _ = std::fs::remove_dir_all(r.join("last"));
+            std::fs::rename(&mods, r.join("last")).unwrap();
+            seen
+        };
+        let ok = |id: &str, name: &str| (id.to_string(), name.to_string(), vec!["BEEF".to_string()]);
+        let data = ("files/a.bin", b"x".as_slice());
+
+        // As the game reads them: kept as they are.
+        assert_eq!(one(&zip_of("top.zip", &[("mod.ini", ini), data])), ok("top.zip", "Test"));
+        assert_eq!(one(&zip_of("in.zip", &[("Mod/mod.ini", ini), ("Mod/files/a.bin", b"x")])), ok("in.zip", "Test"));
+        // Something beside the mod's folder, or deeper, or another case: unpacked.
+        for (name, files) in [
+            ("mac.zip", vec![("Mod/mod.ini", ini), ("Mod/files/a.bin", b"x".as_slice()), ("__MACOSX/Mod/._mod.ini", b"?".as_slice())]),
+            ("deep.zip", vec![("Repo-main/Mod/mod.ini", ini), ("Repo-main/Mod/files/a.bin", b"x"), ("Repo-main/README.md", b"?")]),
+            ("case.zip", vec![("Repo/a/Mod.ini", ini), ("Repo/a/files/a.bin", b"x")]),
+        ] {
+            let stem = name.trim_end_matches(".zip");
+            assert_eq!(one(&zip_of(name, &files)), ok(stem, "Test"));
+            assert!(r.join("last").join(stem).join("mod.ini").is_file() && r.join("last").join(stem).join("files/a.bin").is_file(), "{name}");
+        }
+        // Notepad: a mark before the first section, "Unicode", "ANSI".
+        assert_eq!(one(&zip_of("mark.zip", &[("mod.ini", b"\xEF\xBB\xBF[Mod]\r\nName = \xC3\x89lite\r\nGame = BEEF\r\n")])), ok("mark.zip", "Élite"));
+        assert_eq!(one(&zip_of("ansi.zip", &[("mod.ini", b"[mod]\r\nname = \xC9lite\r\ngame = BEEF\r\n")])), ok("ansi", "Élite"));
+        let wide = src.join("wide");
+        std::fs::create_dir_all(&wide).unwrap();
+        let text: Vec<u8> = "\u{FEFF}[mod]\r\nname = Élite\r\ngame = BEEF\r\n".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        std::fs::write(wide.join("mod.ini"), text).unwrap();
+        assert_eq!(one(&wide), ok("wide", "Élite"));
+        assert!(std::fs::read_to_string(r.join("last/wide/mod.ini")).unwrap().starts_with("[mod]"));
+        // "Extract all" of Windows: the mod's folder inside another.
+        let outer = src.join("outer");
+        std::fs::create_dir_all(outer.join("Inner/files")).unwrap();
+        std::fs::write(outer.join("Inner/mod.ini"), "[mod]\nname = Élite\ngame = BEEF\n").unwrap();
+        assert_eq!(one(&outer), ok("Inner", "Élite"));
+
+        let why = |from: &Path| code_of(&install(&r, from).unwrap_err()).unwrap();
+        assert_eq!(why(&zip_of("none.zip", &[data])), "mods.noModIni");
+        assert_eq!(why(&zip_of("pack.zip", &[("A/mod.ini", ini), ("B/mod.ini", ini)])), "mods.several");
+        std::fs::create_dir_all(outer.join("Other")).unwrap();
+        std::fs::write(outer.join("Other/mod.ini"), ini).unwrap();
+        assert_eq!(why(&outer), "mods.several");
+        let whole = std::fs::read(zip_of("whole.zip", &[("mod.ini", ini), ("files/a.bin", &[7u8; 5000]), ("files/b.bin", b"some words, not packed smaller")])).unwrap();
+        let bad = src.join("bad.zip");
+        std::fs::write(&bad, &whole[..whole.len() / 2]).unwrap();
+        assert_eq!(why(&bad), "mods.zipDamaged", "a download cut short");
+        std::fs::write(&bad, b"Rar!\x1a\x07 not a zip").unwrap();
+        assert_eq!(why(&bad), "mods.zipDamaged");
+        let at = whole.windows(11).position(|w| w == b"files/b.bin").unwrap() + 15;
+        let mut changed = whole.clone();
+        changed[at] ^= 0xFF;
+        std::fs::write(&bad, &changed).unwrap();
+        assert_eq!(why(&bad), "mods.zipDamaged", "a byte changed inside");
+        assert!(list(&r).is_empty() && !r.join("mods/.copy").exists());
         std::fs::remove_dir_all(&r).unwrap();
     }
 

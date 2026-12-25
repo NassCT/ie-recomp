@@ -1014,6 +1014,78 @@ fn has_strippable_trailer(data: &[u8]) -> bool {
     tail.iter().all(|&b| b == 0xFF || b == 0x00) || tail.starts_with(b"|<--Snip")
 }
 
+/// The 64 KiB of a DS chip inside the file of an emulator or a cheat device, whose end or start is
+/// theirs; bytes the game never wrote (0xFF) complete a shorter file. Whatever comes out is still to
+/// be checked as a save.
+///
+/// - DeSmuME `.dsv`: the chip as far as the game wrote it, padded to a size of DeSmuME's (32 KiB
+///   for these games when the chip was never formatted whole), then a footer (its doc/dsv.txt).
+/// - no$gba `.sav`: a header, then the chip, as it is or packed (method 1).
+/// - Action Replay `.duc`: a header of 500 bytes, or 0xA4 in the second version.
+/// - flashcards: the chip, then anything up to 512 KiB.
+fn chip_in(data: &[u8]) -> Vec<u8> {
+    const DSV_FOOTER: &[u8] = b"|<--Snip above";
+    let ds_save = |d: &[u8]| d.get(4..11).is_some_and(|m| m == b"INAZUMA");
+    let mut chip = if data.starts_with(b"NocashGbaBackupMediaSavDataFile") {
+        nocash_chip(data).unwrap_or_default()
+    } else {
+        let start = [0, 500, 0xA4].into_iter().find(|&at| data.get(at..).is_some_and(ds_save)).unwrap_or(0);
+        data[start..].to_vec()
+    };
+    // The footer is 122 bytes, at the very end.
+    let tail = chip.len().saturating_sub(256);
+    if let Some(at) = chip[tail..].windows(DSV_FOOTER.len()).position(|w| w == DSV_FOOTER) {
+        chip.truncate(tail + at);
+    }
+    chip.resize(SAVE_SIZE, 0xFF);
+    chip
+}
+
+/// The chip in a no$gba save: "SRAM" at 0x40, the method at 0x44, then its size and the bytes.
+fn nocash_chip(data: &[u8]) -> Option<Vec<u8>> {
+    let word = |at: usize| Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?) as usize);
+    if data.get(0x40..0x44)? != b"SRAM" {
+        return None;
+    }
+    match word(0x44)? {
+        0 => Some(data.get(0x4C..)?.iter().copied().take(word(0x48)?).collect()),
+        1 => {
+            let mut out = Vec::new();
+            let mut at = 0x50;
+            // 0: the end; 0x80: a byte, repeated a 16-bit count; above: a byte, repeated; below: bytes as they are.
+            while out.len() < SAVE_SIZE {
+                let code = *data.get(at)? as usize;
+                match code {
+                    0 => break,
+                    0x80 => {
+                        let count = u16::from_le_bytes(data.get(at + 2..at + 4)?.try_into().ok()?) as usize;
+                        out.resize(out.len() + count, data[at + 1]);
+                        at += 4;
+                    }
+                    0x81.. => {
+                        out.resize(out.len() + code - 0x80, *data.get(at + 1)?);
+                        at += 2;
+                    }
+                    _ => {
+                        out.extend_from_slice(data.get(at + 1..at + 1 + code)?);
+                        at += 1 + code;
+                    }
+                }
+            }
+            Some(out)
+        }
+        _ => None,
+    }
+}
+
+/// Whether the game itself (players, bag, progress), which the summary does not cover, is whole: the
+/// checksum of the European saves of Inazuma Eleven 1 and 2. True for the others, read elsewhere.
+pub fn body_whole(data: &[u8]) -> bool {
+    const BODY: usize = SUMMARY_OFFSET + SUMMARY_SIZE;
+    let end = SUMMARY_OFFSET + u32le(data, SUMMARY_OFFSET + 0x0C) as usize;
+    ![0x7F0C, 0x7DC4].contains(&(end - SUMMARY_OFFSET)) || u32le(data, SUMMARY_OFFSET + 4) == crc32fast::hash(&data[BODY..end])
+}
+
 /// Imports a save chosen by the player and permanently marks it as imported (decision 0011).
 /// Refuses non-saves, empty/never-saved chips, damaged checksums, and (when `expected_code` is
 /// given) saves belonging to a different game or save layout (e.g. EU IE1 vs JP IE1, IE1 vs IE2,
@@ -1082,6 +1154,7 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
         return Ok(cur_v.stem.to_string());
     }
 
+    let data = if is_ie3_3ds_container(&data) { data } else { chip_in(&data) };
     let s = read(&data);
     if !s.valid {
         return Err(fail("saves.notIe2").into());
@@ -1111,6 +1184,9 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
     if s.empty {
         return Err(fail("saves.empty").into());
     }
+    if !body_whole(&data) {
+        return Err(fail("saves.corrupt").into());
+    }
     if let Some(expected) = expected_code {
         if let Some(cur_v) = crate::cartridge::version_of_save(expected) {
             if imported_v.saves != cur_v.saves {
@@ -1134,11 +1210,7 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
     }
     let stem = from.file_stem().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
     let base = Some(file_name_for(&s.player)).filter(|b| !b.is_empty()).unwrap_or_else(|| file_name_for(base_of(&stem)));
-    let name = if has_strippable_trailer(&data) {
-        write_in(dir, from, &data[..SAVE_SIZE], &base)?
-    } else {
-        copy_in(dir, from, &base)?
-    };
+    let name = write_in(dir, from, &data, &base)?;
     mark_imported(&dir.join(&name))?;
     Ok(name)
 }
@@ -2697,6 +2769,94 @@ mod tests {
                 }
             }
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The other files players have: a `.dsv` as short as what the game wrote, no$gba's two kinds, the
+    /// two Action Replay ones, and a flashcard file with something else after the chip. A save whose
+    /// game no longer matches its checksum is refused, not imported to be refused by the game.
+    #[test]
+    fn import_finds_the_chip_in_the_files_of_emulators() {
+        let root = std::env::temp_dir().join(format!("ie-import-files-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("saves");
+        std::fs::create_dir_all(&root).unwrap();
+        let mut raw = save(Some(4), true);
+        raw[SUMMARY_OFFSET + 0x0C..][..4].copy_from_slice(&0x7F0Cu32.to_le_bytes());
+        raw[0x100..0x200].copy_from_slice(&std::array::from_fn::<u8, 256, _>(|i| i as u8));
+        raw[0x6000] = 1;
+        raw[0x7F4C..].fill(0xFF);
+        let body = crc32fast::hash(&raw[0xC0..0x7F4C]);
+        raw[SUMMARY_OFFSET + 4..][..4].copy_from_slice(&body.to_le_bytes());
+        let summary = crc32fast::hash(&raw[0x44..0xC0]);
+        raw[SUMMARY_OFFSET..][..4].copy_from_slice(&summary.to_le_bytes());
+
+        let with = |start: &[u8], chip: &[u8], end: &[u8]| [start, chip, end].concat();
+        let mut footer = b"|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:".to_vec();
+        footer.resize(106, 0);
+        footer.extend_from_slice(b"|-DESMUME SAVE-|");
+        let nocash = |method: u32, size: u32, more: &[u8]| {
+            let mut h = b"NocashGbaBackupMediaSavDataFile\x1a".to_vec();
+            h.resize(0x40, 0);
+            h.extend_from_slice(b"SRAM");
+            h.extend_from_slice(&method.to_le_bytes());
+            h.extend_from_slice(&size.to_le_bytes());
+            h.extend_from_slice(more);
+            h
+        };
+        // Packed as no$gba does: runs of the three kinds, then the end.
+        let mut packed = Vec::new();
+        let mut at = 0;
+        while at < raw.len() {
+            let same = raw[at..].iter().take(0xFFFF).take_while(|&&b| b == raw[at]).count();
+            match same {
+                0..=3 => {
+                    let n = (raw.len() - at).min(100);
+                    packed.push(n as u8);
+                    packed.extend_from_slice(&raw[at..at + n]);
+                    at += n;
+                }
+                4..=0x7F => {
+                    packed.extend_from_slice(&[0x80 + same as u8, raw[at]]);
+                    at += same;
+                }
+                _ => {
+                    packed.extend_from_slice(&[0x80, raw[at], same as u8, (same >> 8) as u8]);
+                    at += same;
+                }
+            }
+        }
+        packed.push(0);
+        let mut duc = b"ARDS000000000001".to_vec();
+        duc.resize(500, 0);
+        for (what, file) in [
+            ("short.dsv", with(&[], &raw[..0x8000], &footer)),
+            ("whole.dsv", with(&[], &raw, &footer)),
+            ("big.dsv", with(&[], &with(&[], &raw, &[0xFF; 0x30000]), &footer)),
+            ("nocash.sav", with(&nocash(0, SAVE_SIZE as u32, &[]), &raw, &[])),
+            ("packed.sav", with(&nocash(1, packed.len() as u32, &(SAVE_SIZE as u32).to_le_bytes()), &packed, &[0; 40])),
+            ("replay.duc", with(&duc, &raw, &[])),
+            ("replay2.duc", with(&[7; 0xA4], &raw, &[])),
+            ("card.sav", with(&[], &raw, &[0x5A; 0x70000])),
+        ] {
+            let src = root.join(what);
+            std::fs::write(&src, file).unwrap();
+            let id = import_for(&dir, &src, Some("BEEF")).unwrap_or_else(|e| panic!("{what}: {e}"));
+            assert!(std::fs::read(dir.join(&id)).unwrap() == raw, "{what}: the chip");
+        }
+
+        let refused = |file: &[u8]| {
+            let src = root.join("bad.sav");
+            std::fs::write(&src, file).unwrap();
+            code_of(&import_for(&dir, &src, Some("BEEF")).unwrap_err()).unwrap()
+        };
+        assert_eq!(refused(&raw[..0x5000]), "saves.corrupt", "cut in the middle of the game");
+        let mut changed = raw.clone();
+        changed[0x3000] ^= 1;
+        assert_eq!(refused(&changed), "saves.corrupt");
+        assert_eq!(refused(b""), "saves.notIe2");
+        assert_eq!(refused(b"NocashGbaBackupMediaSavDataFile"), "saves.notIe2");
+        assert_eq!(refused(&with(&nocash(1, 9, &[0; 4]), &[0x80, 1], &[])), "saves.notIe2");
         let _ = std::fs::remove_dir_all(&root);
     }
 

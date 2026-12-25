@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 /// The bytes are a save with a game in it, whole as far as the launcher can tell.
 fn good(data: &[u8]) -> bool {
     let s = saves::read(data);
-    data.len() >= SAVE_SIZE && s.valid && !s.empty && !s.unknown
+    data.len() >= SAVE_SIZE && s.valid && !s.empty && !s.unknown && saves::body_whole(data)
 }
 
 /// Damaged, as opposed to a game never saved (a blank chip, or a header alone). A file full of zeros
@@ -25,7 +25,7 @@ fn damaged(data: &[u8]) -> bool {
     }
     let s = saves::read(data);
     let blank = data.iter().all(|&b| b == 0xFF);
-    s.unknown || (!s.valid && !blank)
+    s.unknown || (!s.valid && !blank) || (s.valid && !s.empty && !saves::body_whole(data))
 }
 
 /// The copies the launcher can read itself, most recent first, with their dates.

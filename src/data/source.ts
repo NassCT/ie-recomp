@@ -209,7 +209,7 @@ export async function uninstallMod(id: string): Promise<void> {
 /** The file types the import dialog offers: a DS save is a `.sav` (flashcards, the game) or an
  *  emulator's `.dsv` (DeSmuME, its footer is cut on import, saves.rs); a 3DS one a `.dat` or `.sav`. */
 export function saveImportExtensions(platform?: string): string[] {
-  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv"];
+  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv", "duc"];
 }
 
 /** Asks the player for a save file (`saveImportExtensions`) and imports it; returns its id, or null if cancelled. */
