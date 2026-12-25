@@ -157,7 +157,7 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the screen filter, HD textures, the game's font, the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the game's font, the window's size and the rewind's length.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -174,8 +174,6 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.vsync"
                 | "video.widescreen"
                 | "video.text_font"
-                | "video.filter"
-                | "video.hd_textures"
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
@@ -839,16 +837,14 @@ mod tests {
             assert_eq!(get(v, "keyboard", "CIRCLE_UP"), None);
             assert_eq!(get(v, "gamepad", "ZL"), None);
         }
-        // The screen filter and the HD textures go to every game.
+        // The screen filter and the HD textures are each game's own.
         std::fs::write(ini_of(&root, ogre), "[video]\nfilter = lcd\nhd_textures = true\n[audio]\nvolume = 20\n").unwrap();
         sync_shared(&root, ogre).unwrap();
         for v in [ie1, ie2] {
-            assert_eq!(get(v, "video", "filter").as_deref(), Some("lcd"));
-            assert_eq!(get(v, "video", "hd_textures").as_deref(), Some("true"));
+            assert_eq!(get(v, "video", "filter").as_deref(), None);
+            assert_eq!(get(v, "video", "hd_textures"), None);
             assert_eq!(get(v, "audio", "volume").as_deref(), Some("20"));
         }
-        write_for(&root, ogre, &one("video.filter", "nearest")).unwrap();
-        assert_eq!(get(ie2, "video", "filter").as_deref(), Some("nearest"));
         // A direction changed on either side follows on the other.
         write_for(&root, ogre, &one("keyboard.CIRCLE_UP", "I")).unwrap();
         assert_eq!(get(ie2, "keyboard", "UP").as_deref(), Some("I, Up"));

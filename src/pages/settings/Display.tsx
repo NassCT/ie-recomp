@@ -34,6 +34,9 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const rateNames = { original: native, smooth: t("settings.frameRate.smooth"), unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
   // The redrawn pictures take the place of the screen filter on the DS games.
   const hd = !ctr && on("video.hd_textures");
+  // The graphics card alone draws them on the 3DS; on the DS, twice its size has no room for them (its pause menu does the same).
+  const hdOff = ctr && !gpu;
+  const small = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 2;
   // Something in « More picture settings » was changed: it opens on it.
   const changed = (id: string, base: string) => (g[id] ?? base) !== base;
   const tuned = apiValue !== "auto" || changed("video.hd_textures", "false") || changed("video.filter", "nearest") || changed("video.integer_scale", "false");
@@ -60,7 +63,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
       <More label={t("settings.display.more")} open={tuned}>
-        <Opt k="hdTextures">{toggle("video.hd_textures")}</Opt>
+        <Opt k="hdTextures" dim={hdOff} desc={hdOff ? t("settings.antialiasing.needs") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
+          onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
         <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
           labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
         <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
