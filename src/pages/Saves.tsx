@@ -71,7 +71,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t("saves.importSav")}</button>
           <div className="list-tools">
             <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-            <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>
+            {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
           </div>
           <CloudSaves game={game} selected={s} running={running} />
@@ -151,7 +151,7 @@ export function Saves3ds({ game, save, running, onPlay, onImport, onBackups, onE
             <button className="drop" onClick={onImport}><Icon name="import" /> {t("saves.import")}</button>
             <div className="list-tools">
               <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-              <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>
+              {states > 0 && <Sk size="sm" icon="bolt" onClick={onStates}>{t("saves.states.button", { count: states })}</Sk>}
               {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
             </div>
             <p className="opt-note">

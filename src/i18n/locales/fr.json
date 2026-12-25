@@ -412,16 +412,40 @@
         "desc": "Sauvegarde ton aventure pour la première fois."
       },
       "first_4v4_win": {
-        "name": "Dueliste de rue",
-        "desc": "Remporte ton premier défi 4 contre 4."
+        "name": "Premier défi remporté",
+        "desc": "Remporte ton premier défi 4v4."
       },
       "first_11v11_win": {
-        "name": "Premier grand match",
+        "name": "Première victoire en match",
         "desc": "Remporte ton premier match à 11 contre 11."
       },
+      "win_australia": {
+        "name": "Qualifications asiatiques",
+        "desc": "Bats l'Australie au premier match des qualifications asiatiques."
+      },
+      "asia_champions": {
+        "name": "Champions d'Asie",
+        "desc": "Bats la Corée en finale asiatique et décroche ton billet pour le mondial."
+      },
+      "win_england": {
+        "name": "Débuts mondiaux",
+        "desc": "Bats l'Angleterre lors de ton premier match sur l'île de Liocott."
+      },
+      "win_usa": {
+        "name": "La bannière étoilée",
+        "desc": "Bats les États-Unis au tournoi mondial."
+      },
+      "win_italy": {
+        "name": "En demi-finale",
+        "desc": "Bats l'Italie et atteins les demi-finales du tournoi mondial."
+      },
+      "win_brazil": {
+        "name": "En finale",
+        "desc": "Bats le Brésil en demi-finale du tournoi mondial."
+      },
       "story_finished": {
-        "name": "Champions du monde",
-        "desc": "Termine l'histoire d'Inazuma Eleven 3."
+        "name": "Histoire terminée",
+        "desc": "Termine l'histoire principale d'Inazuma Eleven 3."
       },
       "widescreen_match": {
         "name": "Terrain panoramique",
@@ -695,8 +719,7 @@
     },
     "secondWindow": {
       "name": "Deuxième fenêtre",
-      "desc": "Ouvre l’écran du bas dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre.",
-      "desc3ds": "Ouvre l’écran du haut dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
+      "desc": "Ouvre l’écran du haut dans une fenêtre séparée, à poser sur un autre moniteur ; la fermer revient à une seule fenêtre."
     },
     "wideSide": {
       "name": "Côté des petits écrans",
@@ -1030,7 +1053,7 @@
     "shots": "Appuie sur F12 en jeu pour faire une capture : elle arrive ici, et dans le dossier « screenshots » du jeu.",
     "modsTitle": "Aucun mod",
     "mods": "Glisse un mod ici (un dossier ou un .zip), ou clique pour en choisir un.",
-    "saves3ds": "Aucune sauvegarde pour le moment. Lance le jeu et sauvegarde en partie : tes données seront gardées dans le dossier saves et sauvegardées par sécurité avant chaque session."
+    "saves3ds": "Aucune sauvegarde pour le moment. Lance le jeu et sauvegarde dans la partie : elle apparaîtra ici."
   },
   "size": {
     "kb": "{{n}} Ko",

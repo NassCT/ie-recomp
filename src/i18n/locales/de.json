@@ -412,16 +412,40 @@
         "desc": "Speichere dein Abenteuer zum ersten Mal."
       },
       "first_4v4_win": {
-        "name": "Straßenduellist",
-        "desc": "Gewinne dein erstes 4-gegen-4-Duell."
+        "name": "Erster 4v4-Sieg",
+        "desc": "Gewinne dein erstes 4v4-Duell."
       },
       "first_11v11_win": {
-        "name": "Erstes großes Spiel",
+        "name": "Erster Spielsieg",
         "desc": "Gewinne dein erstes 11-gegen-11-Spiel."
       },
+      "win_australia": {
+        "name": "Asien-Qualifikation",
+        "desc": "Besiege Australien im ersten Spiel der Asien-Qualifikation."
+      },
+      "asia_champions": {
+        "name": "Asienmeister",
+        "desc": "Besiege Korea im Asien-Finale und hol dir das Ticket zur Weltbühne."
+      },
+      "win_england": {
+        "name": "WM-Debüt",
+        "desc": "Besiege England in deinem ersten Spiel auf der Insel Liocott."
+      },
+      "win_usa": {
+        "name": "Sternenbanner",
+        "desc": "Besiege die USA im Weltturnier."
+      },
+      "win_italy": {
+        "name": "Ab ins Halbfinale",
+        "desc": "Besiege Italien und erreiche das Halbfinale des Weltturniers."
+      },
+      "win_brazil": {
+        "name": "Ab ins Finale",
+        "desc": "Besiege Brasilien im Halbfinale des Weltturniers."
+      },
       "story_finished": {
-        "name": "Weltmeister",
-        "desc": "Beende die Geschichte von Inazuma Eleven 3."
+        "name": "Story abgeschlossen",
+        "desc": "Schließe die Hauptstory von Inazuma Eleven 3 ab."
       },
       "widescreen_match": {
         "name": "Breites Spielfeld",
@@ -695,8 +719,7 @@
     },
     "secondWindow": {
       "name": "Zweites Fenster",
-      "desc": "Öffnet den unteren Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück.",
-      "desc3ds": "Öffnet den oberen Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
+      "desc": "Öffnet den oberen Bildschirm in einem eigenen Fenster für einen zweiten Monitor; beim Schließen kehrt alles in ein Fenster zurück."
     },
     "wideSide": {
       "name": "Seite der kleinen Bildschirme",
@@ -1030,7 +1053,7 @@
     "shots": "Drücke im Spiel F12 für ein Bildschirmfoto: Es erscheint hier und im Ordner „screenshots“ des Spiels.",
     "modsTitle": "Keine Mod",
     "mods": "Zieh eine Mod hierher (einen Ordner oder eine .zip-Datei) oder klicke, um eine auszuwählen.",
-    "saves3ds": "Noch kein Spielstand. Starte das Spiel und speichere darin: Dein Spielstand wird im Spielstand-Ordner abgelegt und automatisch gesichert."
+    "saves3ds": "Noch kein Spielstand. Starte das Spiel und speichere darin: Der Spielstand erscheint dann hier."
   },
   "size": {
     "kb": "{{n}} KB",

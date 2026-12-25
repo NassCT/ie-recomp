@@ -412,16 +412,40 @@
         "desc": "Guarda tu aventura por primera vez."
       },
       "first_4v4_win": {
-        "name": "Duelista callejero",
-        "desc": "Gana tu primer desafío 4 contra 4."
+        "name": "Primer duelo 4v4",
+        "desc": "Gana tu primer duelo 4v4."
       },
       "first_11v11_win": {
-        "name": "Primer gran partido",
+        "name": "Primera victoria en partido",
         "desc": "Gana tu primer partido 11 contra 11."
       },
+      "win_australia": {
+        "name": "Clasificación asiática",
+        "desc": "Vence a Australia en el primer partido de la clasificación asiática."
+      },
+      "asia_champions": {
+        "name": "Campeones de Asia",
+        "desc": "Vence a Corea en la final asiática y consigue tu billete para el mundial."
+      },
+      "win_england": {
+        "name": "Debut mundial",
+        "desc": "Vence a Inglaterra en tu primer partido en la isla de Liocott."
+      },
+      "win_usa": {
+        "name": "Barras y estrellas",
+        "desc": "Vence a Estados Unidos en el torneo mundial."
+      },
+      "win_italy": {
+        "name": "A semifinales",
+        "desc": "Vence a Italia y llega a las semifinales del torneo mundial."
+      },
+      "win_brazil": {
+        "name": "A la final",
+        "desc": "Vence a Brasil en la semifinal del torneo mundial."
+      },
       "story_finished": {
-        "name": "Campeones del mundo",
-        "desc": "Termina la historia de Inazuma Eleven 3."
+        "name": "Historia completada",
+        "desc": "Completa la historia principal de Inazuma Eleven 3."
       },
       "widescreen_match": {
         "name": "Campo panorámico",
@@ -695,8 +719,7 @@
     },
     "secondWindow": {
       "name": "Segunda ventana",
-      "desc": "Abre la pantalla inferior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana.",
-      "desc3ds": "Abre la pantalla superior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
+      "desc": "Abre la pantalla superior en una ventana independiente que puedes mover a otro monitor; al cerrarla vuelve a una sola ventana."
     },
     "wideSide": {
       "name": "Lado de las pantallas pequeñas",
@@ -1030,7 +1053,7 @@
     "shots": "Pulsa F12 en partida para hacer una captura de pantalla: aparecerá aquí y en la carpeta «screenshots» del juego.",
     "modsTitle": "Sin mods",
     "mods": "Arrastra un mod aquí (una carpeta o un .zip) o haz clic para elegir uno.",
-    "saves3ds": "Aún no hay partidas guardadas. Inicia el juego y guarda dentro de él: tus datos guardados se conservarán en la carpeta de partidas con copia de seguridad automática."
+    "saves3ds": "Aún no hay partidas guardadas. Inicia el juego y guarda dentro de él: la partida aparecerá aquí."
   },
   "size": {
     "kb": "{{n}} KB",

@@ -2066,7 +2066,7 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     }
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
-    assert.ok(settingsSrc.includes('<Opt k="secondWindow" desc={ctr ? t("settings.secondWindow.desc3ds") : undefined}>{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
+    assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
     for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
       assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
     }
@@ -2573,7 +2573,19 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     "chapter_08",
     "chapter_09",
     "chapter_10",
+    "win_australia",
+    "asia_champions",
+    "win_england",
+    "win_usa",
+    "win_italy",
+    "win_brazil",
     "story_finished",
+    "level_25",
+    "level_50",
+    "level_99",
+    "members_30",
+    "members_50",
+    "members_100",
     "widescreen_match",
     "second_window_pro",
     "speed_runner",
@@ -2581,14 +2593,14 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     "benchmarker",
   ];
 
-  test("rulesFor and achievementsFor handle IE3 3DS 20-achievement catalog alongside IE1 and IE2", () => {
+  test("rulesFor and achievementsFor handle IE3 3DS 32-achievement catalog alongside IE1 and IE2", () => {
     assert.equal(achievements.rulesFor("ie2").length, 23);
     assert.equal(achievements.rulesFor("ie1").length, 22);
     assert.deepEqual(achievements.rulesFor("ie3").map((r) => r.id), ie3Ids);
 
-    // Before first launch (no save entry yet): all 20 IE3 achievements exist and are locked (0).
+    // Before first launch (no save entry yet): all 32 IE3 achievements exist and are locked (0).
     const beforeLaunch = achievements.achievementsFor(undefined, "ie3");
-    assert.equal(beforeLaunch.length, 20);
+    assert.equal(beforeLaunch.length, 32);
     assert.equal(achievements.unlockedCount(undefined, "ie3"), 0);
     assert.ok(beforeLaunch.every((a) => a.progress === 0));
 
@@ -2634,9 +2646,11 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
     assert.equal(active.location, "Mark’s Street");
     assert.equal(active.playMinutes, 745);
     const activeAch = achievements.achievementsFor(active, "ie3");
-    assert.equal(achievements.unlockedCount(active, "ie3"), 8); // 5 unlocked + chapters 2..4
+    assert.equal(achievements.unlockedCount(active, "ie3"), 10); // 5 unlocked + chapters 2..4 + Australia + level 25
     assert.equal(activeAch.find((a) => a.id === "chapter_04")?.progress, 1);
     assert.equal(activeAch.find((a) => a.id === "chapter_05")?.progress, 0);
+    assert.equal(activeAch.find((a) => a.id === "asia_champions")?.progress, 0);
+    assert.equal(activeAch.find((a) => a.id === "level_50")?.progress, 28 / 50);
     assert.equal(activeAch.find((a) => a.id === "story_finished")?.progress, 0);
 
     // Finished story unlocks chapters 2..10 and story_finished even without unlockedAchievements listing them.
@@ -2653,17 +2667,17 @@ describe("IE3 3DS achievements (src/data/achievements.ts & locales)", () => {
       code: "AXGP",
       unlockedAchievements: ["first_save"],
     });
-    assert.equal(achievements.unlockedCount(finished, "ie3"), 11); // first_save + ch 2..10 + story_finished
+    assert.equal(achievements.unlockedCount(finished, "ie3"), 20); // first_save + ch 2..10 + 6 story matches + story_finished + levels 25, 50 + 30 players
     assert.equal(achievements.achievementsFor(finished, "ie3").find((a) => a.id === "story_finished")?.progress, 1);
   });
 
-  test("all 20 IE3 3DS achievements have localized name and desc in all 6 full locales", () => {
-    for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
+  test("all 32 IE3 3DS achievements have localized name and desc in all 8 locales", () => {
+    for (const loc of ["en", "fr", "it", "ja", "es", "de", "pl", "pt-BR"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       assert.equal(cat.achievements?.ie3Note, undefined, `${loc}.json should remove obsolete achievements.ie3Note`);
       assert.ok(cat.achievements?.list?.chapter?.name && cat.achievements?.list?.chapter?.desc, `${loc}.json missing shared chapter template`);
       for (const id of ie3Ids) {
-        if (/^chapter_\d+$/.test(id)) continue; // resolved via achievements.list.chapter.{name,desc}
+        if (/^(chapter|level|members)_\d+$/.test(id)) continue; // resolved via achievements.list.*.{name,desc}
         const entry = cat.achievements?.ie3?.[id];
         assert.ok(entry && typeof entry.name === "string" && entry.name.trim().length > 0, `${loc}.json missing achievements.ie3.${id}.name`);
         assert.ok(entry && typeof entry.desc === "string" && entry.desc.trim().length > 0, `${loc}.json missing achievements.ie3.${id}.desc`);

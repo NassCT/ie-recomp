@@ -297,6 +297,76 @@
         "name": "{{n}} horas jogadas",
         "desc": "O tempo de jogo do save"
       }
+    },
+    "ie3": {
+      "first_launch": {
+        "name": "Primeiro pontapé",
+        "desc": "Abra o Inazuma Eleven 3 nativamente no PC."
+      },
+      "kickoff_story": {
+        "name": "A aventura começa",
+        "desc": "Entre em uma partida de Inazuma Eleven 3."
+      },
+      "first_save": {
+        "name": "Primeiro save",
+        "desc": "Salve sua aventura pela primeira vez."
+      },
+      "first_4v4_win": {
+        "name": "Primeiro desafio vencido",
+        "desc": "Vença seu primeiro desafio 4 contra 4."
+      },
+      "first_11v11_win": {
+        "name": "Primeira partida vencida",
+        "desc": "Vença sua primeira partida 11 contra 11."
+      },
+      "win_australia": {
+        "name": "Eliminatórias asiáticas",
+        "desc": "Vença a Austrália na primeira partida das eliminatórias asiáticas."
+      },
+      "asia_champions": {
+        "name": "Campeões da Ásia",
+        "desc": "Vença a Coreia na final asiática e garanta sua vaga no mundial."
+      },
+      "win_england": {
+        "name": "Estreia mundial",
+        "desc": "Vença a Inglaterra na sua primeira partida na ilha Liocott."
+      },
+      "win_usa": {
+        "name": "Estrelas e listras",
+        "desc": "Vença os Estados Unidos no torneio mundial."
+      },
+      "win_italy": {
+        "name": "Na semifinal",
+        "desc": "Vença a Itália e chegue à semifinal do torneio mundial."
+      },
+      "win_brazil": {
+        "name": "Na final",
+        "desc": "Vença o Brasil na semifinal do torneio mundial."
+      },
+      "story_finished": {
+        "name": "História concluída",
+        "desc": "Termine a história principal de Inazuma Eleven 3."
+      },
+      "widescreen_match": {
+        "name": "Campo panorâmico",
+        "desc": "Jogue uma cena 3D em tela ampla."
+      },
+      "second_window_pro": {
+        "name": "Mestre das duas telas",
+        "desc": "Em tela ampla, coloque a tela pequena onde quiser (clique direito)."
+      },
+      "speed_runner": {
+        "name": "Velocidade máxima",
+        "desc": "Use a aceleração durante o jogo."
+      },
+      "photographer": {
+        "name": "Fotógrafo da partida",
+        "desc": "Salve uma captura de tela PNG no jogo com F12."
+      },
+      "benchmarker": {
+        "name": "Testador 3D",
+        "desc": "Conclua o teste de desempenho 3D integrado."
+      }
     }
   },
   "gallery": {
@@ -538,8 +608,7 @@
     },
     "secondWindow": {
       "name": "Segunda janela",
-      "desc": "Abre a tela de baixo em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela.",
-      "desc3ds": "Abre a tela de cima em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
+      "desc": "Abre a tela de cima em uma janela separada, que você pode levar para outro monitor; ao fechá-la, o jogo volta a ter uma só janela."
     },
     "wideSide": {
       "name": "Lado das telas pequenas",
@@ -743,7 +812,7 @@
     "shots": "Pressione F12 no jogo para capturar a tela: a imagem aparece aqui e na pasta “screenshots” do jogo.",
     "modsTitle": "Nenhum mod",
     "mods": "Arraste um mod para cá (uma pasta ou um .zip) ou clique para escolher um.",
-    "saves3ds": "Nenhum save ainda. Abra o jogo e salve dentro dele: o save ficará na pasta de saves, com backup automático."
+    "saves3ds": "Nenhum save ainda. Abra o jogo e salve dentro dele: o save aparecerá aqui."
   },
   "size": {
     "kb": "{{n}} KB",

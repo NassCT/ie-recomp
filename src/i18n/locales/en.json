@@ -412,16 +412,40 @@
         "desc": "Save your adventure for the first time."
       },
       "first_4v4_win": {
-        "name": "Street Duelist",
+        "name": "First 4v4 Victory",
         "desc": "Win your first 4v4 battle."
       },
       "first_11v11_win": {
-        "name": "First Full Match",
+        "name": "First Match Victory",
         "desc": "Win your first 11v11 match."
       },
+      "win_australia": {
+        "name": "Asian Qualifiers",
+        "desc": "Beat Australia in the first match of the Asian qualifiers."
+      },
+      "asia_champions": {
+        "name": "Champions of Asia",
+        "desc": "Beat Korea in the Asian final and earn your ticket to the world stage."
+      },
+      "win_england": {
+        "name": "World Debut",
+        "desc": "Beat England in your first match on Liocott Island."
+      },
+      "win_usa": {
+        "name": "Stars and Stripes",
+        "desc": "Beat the United States in the world tournament."
+      },
+      "win_italy": {
+        "name": "Into the Semi-finals",
+        "desc": "Beat Italy and reach the semi-finals of the world tournament."
+      },
+      "win_brazil": {
+        "name": "Into the Final",
+        "desc": "Beat Brazil in the semi-final of the world tournament."
+      },
       "story_finished": {
-        "name": "World Champions",
-        "desc": "Finish the story of Inazuma Eleven 3."
+        "name": "Story Complete",
+        "desc": "Complete the Inazuma Eleven 3 main story."
       },
       "widescreen_match": {
         "name": "Wide Pitch",
@@ -695,8 +719,7 @@
     },
     "secondWindow": {
       "name": "Second window",
-      "desc": "Opens the bottom screen in a separate window you can move to another monitor; closing it goes back to one window.",
-      "desc3ds": "Opens the top screen in a separate window you can move to another monitor; closing it goes back to one window."
+      "desc": "Opens the top screen in a separate window you can move to another monitor; closing it goes back to one window."
     },
     "wideSide": {
       "name": "Side of the small screens",
@@ -1030,7 +1053,7 @@
     "shots": "Press F12 in game to take a screenshot: it shows up here, and in the game’s “screenshots” folder.",
     "modsTitle": "No mod",
     "mods": "Drag a mod here (a folder or a .zip), or click to pick one.",
-    "saves3ds": "No save yet. Start the game and save in-game: your save data will be kept in the saves folder and backed up automatically."
+    "saves3ds": "No save yet. Start the game and save inside it: the save will appear here."
   },
   "size": {
     "kb": "{{n}} KB",

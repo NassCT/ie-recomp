@@ -169,14 +169,14 @@ describe("Gallery comfort helpers and lightbox UX", () => {
 // ---------- 2. Achievements points, dual-layer summary & filter polish ----------
 
 describe("Achievements points summary, visual hierarchy, and keyboard filters", () => {
-  test("achievementPoints totals match canonical Recomp Achievements catalogs (IE1=385, IE2=410, IE3=335)", () => {
+  test("achievementPoints totals match canonical Recomp Achievements catalogs (IE1=385, IE2=410, IE3=585)", () => {
     const ie1List = achievementsData.achievementsFor(undefined, "ie1");
     const ie2List = achievementsData.achievementsFor(undefined, "ie2");
     const ie3List = achievementsData.achievementsFor(undefined, "ie3");
-    assert.equal(ie3List.length, 20);
+    assert.equal(ie3List.length, 32);
     assert.equal(achievementsPage.summarizeAchievements(ie1List, "ie1").totalPoints, 385);
     assert.equal(achievementsPage.summarizeAchievements(ie2List, "ie2").totalPoints, 410);
-    assert.equal(achievementsPage.summarizeAchievements(ie3List, "ie3").totalPoints, 335);
+    assert.equal(achievementsPage.summarizeAchievements(ie3List, "ie3").totalPoints, 585);
     assert.equal(achievementsPage.achievementPoints("chapter_10", "ie1"), 50);
     assert.equal(achievementsPage.achievementPoints("chapter_10", "ie2"), 25);
     assert.equal(achievementsPage.achievementPoints("story_finished", "ie2"), 50);

@@ -23,7 +23,10 @@ const IE3_POINTS: Record<string, number> = {
   first_launch: 10, kickoff_story: 15, first_save: 15, first_4v4_win: 15, first_11v11_win: 20,
   chapter_02: 15, chapter_03: 15, chapter_04: 15, chapter_05: 20,
   chapter_06: 20, chapter_07: 20, chapter_08: 20, chapter_09: 25, chapter_10: 25,
+  win_australia: 20, asia_champions: 25, win_england: 20, win_usa: 20, win_italy: 20, win_brazil: 25,
   story_finished: 25,
+  level_25: 15, level_50: 20, level_99: 25,
+  members_30: 15, members_50: 20, members_100: 25,
   widescreen_match: 15, second_window_pro: 15, speed_runner: 10, photographer: 10, benchmarker: 10,
 };
 

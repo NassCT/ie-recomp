@@ -153,7 +153,7 @@
 
   .summary { top: 148px; height: 60px; }
   .summary .big { font-size: var(--t-page); }
-  .agrid { top: 220px; bottom: 48px; grid-auto-rows: 56px; gap: var(--s-3); }
+  .agrid { top: 220px; bottom: 48px; grid-auto-rows: minmax(56px, auto); gap: var(--s-3); }
   .gallery-filters { top: 148px; }
   .page.gallery.filtered { top: 190px; }
 

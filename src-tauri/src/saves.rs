@@ -704,10 +704,11 @@ fn merge_ie3_save_achievements(unlocked: &mut Vec<String>, summary: &Summary, st
     if stats.battles_4v4_won >= 1 {
         push_unique("first_4v4_win");
     }
-    if stats.matches_11v11_won >= 1 {
+    let reached = if summary.finished { 10 } else { summary.chapter };
+    // The save's counter leaves the story matches out, and chapter 2 ends with one (same rule as the engine).
+    if stats.matches_11v11_won >= 1 || reached >= 3 {
         push_unique("first_11v11_win");
     }
-    let reached = if summary.finished { 10 } else { summary.chapter };
     for n in 2..=10u8 {
         if reached >= n {
             push_unique(&format!("chapter_{n:02}"));
@@ -2379,7 +2380,7 @@ mod tests {
         assert_eq!(bomb.len(), 1);
         assert_eq!((bomb[0].summary.player.as_str(), bomb[0].summary.chapter, bomb[0].summary.location.as_str()), ("Axel", 3, "Shopping Area"));
         assert!(bomb[0].unlocked_achievements.contains(&"first_4v4_win".to_string()));
-        assert!(!bomb[0].unlocked_achievements.contains(&"first_11v11_win".to_string()));
+        assert!(bomb[0].unlocked_achievements.contains(&"first_11v11_win".to_string())); // chapter 2 ends with a match
         assert!(bomb[0].unlocked_achievements.contains(&"chapter_03".to_string()));
         assert!(!bomb[0].unlocked_achievements.contains(&"chapter_04".to_string()));
 
@@ -2565,7 +2566,7 @@ mod tests {
             assert!(listed[0].unlocked_achievements.contains(&"first_save".to_string()));
             assert!(listed[0].unlocked_achievements.contains(&"kickoff_story".to_string()));
             assert_eq!(listed[0].unlocked_achievements.contains(&"first_4v4_win".to_string()), stats.battles_4v4_won >= 1);
-            assert_eq!(listed[0].unlocked_achievements.contains(&"first_11v11_win".to_string()), stats.matches_11v11_won >= 1);
+            assert_eq!(listed[0].unlocked_achievements.contains(&"first_11v11_win".to_string()), stats.matches_11v11_won >= 1 || s.chapter >= 3 || s.finished);
         }
 
         let _ = std::fs::remove_dir_all(&tmp);
