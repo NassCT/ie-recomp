@@ -18,10 +18,9 @@ use std::collections::HashMap;
 use std::io::{Read, Seek};
 
 const ROW: usize = 28;
-const FIELD: usize = 384;
-/// The field of the player's own team, once built again in IE2.
-const HOME: usize = 2;
-/// The fields are made three times smaller than the players (the lines of `fieldinf.dat` against theirs).
+/// The field of the player's own school (`mv01g01`: 1 600 + 3 600 * 1 + 1), and in IE2, once built again.
+const SCHOOL: [u32; 2] = [5201, 8801];
+/// The fields are made three times smaller than the players (IE2's `fieldinf.dat` gives their lines at the players' size).
 const AROUND: f32 = 3.;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
@@ -29,6 +28,10 @@ const TICKS: f32 = 60.;
 /// Far more than any scene's: a false file stops there.
 const MOST_FRAMES: usize = 2_000;
 const MOST_PLAYERS: usize = 12;
+const MOST_EFFECTS: usize = 32;
+const MOST_CLIPS: usize = 256;
+const MOST_JOINTS: usize = 1 << 20; // over the states of an object
+const LAST_SCENE: u32 = 1_000_000;
 const MOST_POINTS: usize = 1 << 21;
 
 /// Who plays a scene: a player, the team whose kit they wear, and which of its kits.
@@ -48,11 +51,12 @@ fn clips(d: &[u8]) -> Option<HashMap<String, Clip>> {
     }
     let (texts, end) = (0x20 + u32_at(d, 0x10)? as usize, u32_at(d, 8)? as usize);
     let (mut at, mut out) = (0x20, HashMap::new());
-    while at + 8 <= texts.min(end) {
+    while at + 8 <= texts.min(end) && out.len() < MOST_CLIPS {
         let head = u32_at(d, at)?;
         if u32_at(d, at + 4)? & 0xFFFF == 0x3E9 {
             let number = |i: usize| Some(u32_at(d, at + i)? as i32 as f32);
-            let name = d.get(u32_at(d, at + 8)? as usize..)?;
+            let from = u32_at(d, at + 8)? as usize;
+            let name = d.get(from..from.checked_add(32)?.min(d.len()))?;
             let name = String::from_utf8_lossy(&name[..name.iter().position(|&c| c == 0)?]).to_string();
             out.insert(name, Clip { first: number(12)? / 4096., last: number(16)? / 4096., speed: number(20)? / 1024. });
         }
@@ -128,7 +132,7 @@ fn script(d: &[u8], scene: u32) -> Option<Script> {
             0x6014 => at = if r.args.first().is_some_and(|a| a.0 == 1) { n(0) as f32 } else { f32::MAX },
             0x3029 => out.ball = n(1),
             0x3078 => out.user = n(0),
-            0x3031 => out.effects.push((n(0), if n(2) != 0 { n(2) as u32 * 100 + n(1) as u32 } else { scene * 100 + n(1) as u32 })),
+            0x3031 if out.effects.len() < MOST_EFFECTS => out.effects.push((n(0), (if n(2) != 0 { n(2) as u32 } else { scene }).checked_mul(100)?.checked_add(n(1) as u32)?)),
             0x3048 => out.parts.last_mut()?.camera = word(1)?,
             _ => {
                 let act = match r.op {
@@ -283,6 +287,7 @@ impl Actor {
         // (the piece, its material) of each mesh; those without a picture are not drawn.
         let (mut paints, mut first) = (vec![], 0u16);
         for (i, rig) in rigs.iter().enumerate() {
+            let next = first.checked_add(rig.joints() as u16)?;
             for (m, paint) in rig.materials.iter().enumerate().filter(|&(m, _)| !rig.corners[m].is_empty()) {
                 let cloth = self.pieces[i].cloth.as_ref().unwrap_or(&self.pieces[i].model);
                 if pictures.get(number, i, cloth, &paint.texture, &paint.palette).is_some() {
@@ -290,7 +295,7 @@ impl Actor {
                     paints.push((i, m));
                 }
             }
-            first = first.checked_add(rig.joints() as u16)?;
+            first = next;
         }
         out.joints = first as usize;
         let mut known: HashMap<(usize, [u32; 3], usize), u32> = HashMap::new();
@@ -303,6 +308,9 @@ impl Actor {
             if let Some(&n) = known.get(&key) {
                 out.shown.push(n);
                 continue;
+            }
+            if (out.states.len() + 1) * out.joints > MOST_JOINTS {
+                return None;
             }
             let pose = moves.and_then(|d| nitro::pose(d, frame)).unwrap_or_default();
             let stand = |i: usize| pose.get(i).copied().flatten();
@@ -407,7 +415,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     if !(5..=8).contains(&row[0]) {
         return None;
     }
-    let scene = u32_at(&row, 0x18)?;
+    let scene = u32_at(&row, 0x18).filter(|&n| n <= LAST_SCENE)?;
     let script = script(&packed(&mut read, "script/act", scene)?, scene)?;
     let camera = {
         let pack = packed(&mut read, "model/pac/cmr", scene * 100)?;
@@ -421,13 +429,13 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     for p in &script.parts {
         let c = *camera.clips.get(&p.camera)?;
         let count = (c.last - c.first).max(0.) as usize + 1;
+        if frames.len() + count > MOST_FRAMES {
+            return None;
+        }
         for k in 0..count {
             frames.push(camera.at(&rig, c.first as usize + k)?);
         }
         parts.push((p, count, 1. / (RATE * c.speed.max(0.05))));
-        if frames.len() > MOST_FRAMES {
-            return None;
-        }
     }
 
     let mut actors = vec![];
@@ -486,7 +494,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         actors.push(Actor { thing: Thing::Effect(slot), pieces: vec![Piece { model, cloth: None, held: false }], pack, clips });
     }
 
-    if let Some(pieces) = around(HOME, &mut read) {
+    if let Some(pieces) = around(SCHOOL[usize::from(effects != "effect3d/eff")], &mut read) {
         actors.push(Actor { thing: Thing::Around, pieces, pack: vec![], clips: HashMap::new() });
     }
 
@@ -500,14 +508,10 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 
-/// A field with its stands and its goals (`logic/fieldinf.dat`: the names of its models, the second one's
-/// for the scenes). The number of a model is in its name: `mv01g01`.
-fn around(field: usize, read: &mut File) -> Option<Vec<Piece>> {
-    let line = read("logic/fieldinf.dat", None)?.get(field * FIELD..)?.get(..FIELD)?.to_vec();
-    let name = String::from_utf8_lossy(&line[16..32]).to_string();
-    let number = 1600 + 3600 * name.get(2..4)?.parse::<u32>().ok()? + name.get(5..7)?.parse::<u32>().ok()?;
+/// The field of the scenes, with its stands and its goals.
+fn around(field: u32, read: &mut File) -> Option<Vec<Piece>> {
     tongues("model/obj/", "/mv_nsb").find_map(|l| {
-        let (model, cloth) = (packed(read, &format!("{l}md"), number)?, packed(read, &format!("{l}tx"), number)?);
+        let (model, cloth) = (packed(read, &format!("{l}md"), field)?, packed(read, &format!("{l}tx"), field)?);
         Some(vec![Piece { model, cloth: Some(cloth), held: false }])
     })
 }
