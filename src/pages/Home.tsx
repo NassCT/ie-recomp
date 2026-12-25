@@ -4,7 +4,6 @@ import { Act, Region, Sk, Tag } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin } from "../lib/format";
 import type { Game, Save } from "../data/types";
-import { gameName } from "../data/source";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { DamagedSaves } from "../components/SaveFiles";
@@ -73,7 +72,7 @@ function seriesOf(full: string, short: string): string {
   return full.slice(0, full.length - short.length).replace(/[\s:\-–—]+$/, "").trim();
 }
 
-/** Shared cartridge heading on Home and Home3ds: the original cartridge title in large (the series
+/** Shared cartridge heading of the home page: the original cartridge title in large (the series
  *  above it, small), the small grey translated edition name under it when different,
  *  the exact Region · Language badge always visible, and the Preview pill. */
 function GameHeading({ game, info, onToggleInfo }: {
@@ -137,41 +136,32 @@ function Hero({ game, running, error, label, save, text, play, onPlay, raised = 
   );
 }
 
-/** Home for 3DS games (Inazuma Eleven 3): launches directly without requiring a DS .sav file. */
-export function Home3ds({ save, damaged, onRepair, onPlay, onImport, onBackups, ...rest }: HomeProps & {
-  /** 1 when the save is damaged and a copy can bring it back; what does it. */
-  damaged: number; onRepair: () => void;
-  save?: Save; onPlay: () => void; onImport: () => void; onBackups: (id: string) => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const hasSave = !!save && !save.empty;
-  return (
-    <>
-      <Hero {...rest} label={hasSave ? t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) }) : t("home.ie3Ready")}
-        save={hasSave && save.chapter > 0 ? save : undefined} text={t("home.ie3Subtitle", { game: gameName(t, rest.game) })}
-        play={hasSave ? "home.continue" : "saves.play"} onPlay={onPlay}>
-        {hasSave ? <Sk icon="clock" onClick={() => onBackups(save.id)}>{t("backups.title")}</Sk>
-          : <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>}
-      </Hero>
-      {damaged > 0 && <div className="hero-damaged"><DamagedSaves count={damaged} running={rest.running} onRepair={onRepair} /></div>}
-    </>
-  );
+/** A damaged save that a copy can bring back, said on the home page. */
+function Damaged({ damaged, running, onRepair }: { damaged: number; running: boolean; onRepair: () => void }) {
+  return damaged > 0 ? <div className="hero-damaged"><DamagedSaves count={damaged} running={running} onRepair={onRepair} /></div> : null;
 }
 
 /** Home: the large illustration, Continue, and the way to another save. */
-export function Home({ save, menu, onChange, onPlay, ...rest }: HomeProps & {
+export function Home({ save, menu, onChange, onPlay, damaged, onRepair, ...rest }: HomeProps & {
   save: Save; onPlay: () => void;
+  damaged: number; onRepair: () => void;
   /** The list of the saves, when it is open; what opens it. */
   menu: ReactNode; onChange: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  // The launcher cannot read every Inazuma Eleven 3 save: its name alone, then.
+  const known = !save.empty && save.chapter > 0;
   return (
-    <Hero {...rest} label={isOtherVersion(save, rest.game.id) ? undefined : t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })} save={save} play="home.continue" onPlay={onPlay} raised={!!menu}>
-      <div className="hero-change">
-        <Sk icon="save" on={!!menu} onClick={onChange}>{t("home.change")} <LineIcon name="down" /></Sk>
-        {menu}
-      </div>
-    </Hero>
+    <>
+      <Hero {...rest} label={isOtherVersion(save, rest.game.id) ? undefined : t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })}
+        save={known ? save : undefined} text={saveName(t, save)} play="home.continue" onPlay={onPlay} raised={!!menu}>
+        <div className="hero-change">
+          <Sk icon="save" on={!!menu} onClick={onChange}>{t("home.change")} <LineIcon name="down" /></Sk>
+          {menu}
+        </div>
+      </Hero>
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
+    </>
   );
 }
 
@@ -186,7 +176,7 @@ export function HomeNew({ damaged, onRepair, deleted, onPlay, onImport, onDelete
         <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
         {deleted > 0 && <Sk icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
       </Hero>
-      {damaged > 0 && <div className="hero-damaged"><DamagedSaves count={damaged} running={rest.running} onRepair={onRepair} /></div>}
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
     </>
   );
 }

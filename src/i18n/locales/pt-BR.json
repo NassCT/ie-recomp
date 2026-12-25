@@ -145,8 +145,6 @@
     "newFileText_one": "O jogo começa do início em um novo arquivo de save. Seu save continua como está.",
     "newFileText_other": "O jogo começa do início em um novo arquivo de save. Seus {{count}} saves continuam como estão.",
     "newFileOk": "Começar",
-    "ie3Ready": "Nintendo 3DS · Pronto para jogar",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
     "ie3HasSave": "Save de {{game}}"
   },
   "saves": {

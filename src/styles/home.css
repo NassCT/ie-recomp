@@ -102,7 +102,7 @@
 .act.off { cursor: not-allowed; }
 .act.off::before { filter: grayscale(.85) brightness(.7); }
 .act.off .box, .act.off b { opacity: .55; }
-.gmenu { max-height: calc(100% - 70px); overflow-y: auto; }
+.gmenu { max-height: calc(100vh - 160px); overflow-y: auto; }
 .prep-for { margin: -6px 0 14px; font-family: var(--f-sub); font-size: var(--t-lg); color: var(--soft); }
 /* The language of a version's cartridge, after its region badge, in that language. */
 .rgl { display: inline-flex; align-items: baseline; gap: var(--s-1); white-space: nowrap; }

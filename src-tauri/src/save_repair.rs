@@ -5,7 +5,7 @@
 //! engine's `<name>.sav.bak` and the safety copies (backups.rs). Nothing is deleted: the damaged file
 //! goes to the engine's history folder.
 //!
-//! Inazuma Eleven 3 (one save by edition, `saves/<stem>/save/ina3?_save.dat`): the same, with the
+//! Inazuma Eleven 3 (a folder by save, `saves/<id>/save/ina3?_save.dat`, saves_3ds.rs): the same, with the
 //! 3DS engine's own copies (the `.iesave` beside it, the last saves in `save/history/`), which
 //! `clockwork --check-save` puts back, then the safety copies.
 
@@ -178,35 +178,39 @@ fn last_set_aside(folder: &Path) -> u64 {
 
 /// The save of the most recent safety copy whose save is whole. Those made before the last save was
 /// set aside are of another game: they stay in the list of safety copies.
-fn good_copy_3ds(folder: &Path, backups: &Path, v: &Version) -> Option<Vec<u8>> {
-    let since = last_set_aside(folder);
-    crate::backups::list(backups, v.stem)
+fn good_copy_3ds(dir: &Path, backups: &Path, v: &Version, id: &str) -> Option<Vec<u8>> {
+    let since = last_set_aside(&dir.join(id));
+    crate::backups::list(backups, id)
         .into_iter()
         .filter(|c| c.taken >= since)
         .find_map(|c| std::fs::read(saves::find_ie3_save_file(&backups.join(c.id), v.code)?).ok().filter(|d| saves::ie3_good(d)))
 }
 
-/// The damaged save of an Inazuma Eleven 3 edition, if a copy can bring it back: its stem.
+/// The damaged saves of an Inazuma Eleven 3 edition that a copy can bring back.
 pub fn list_3ds(dir: &Path, backups: &Path, v: &Version) -> Vec<String> {
-    let folder = dir.join(v.stem);
-    let found = saves::find_ie3_save_file(&folder, v.code)
-        .filter(|f| f.metadata().is_ok_and(|m| m.len() <= 4 * SAVE_SIZE as u64))
-        .filter(|f| std::fs::read(f).is_ok_and(|d| damaged_ie3(f, &d)))
-        .filter(|f| engine_has_ie3(f) || good_copy_3ds(&folder, backups, v).is_some());
-    found.map(|_| v.stem.to_string()).into_iter().collect()
+    let broken = |id: &String| {
+        let Some(f) = saves::find_ie3_save_file(&dir.join(id), v.code) else { return false };
+        f.metadata().is_ok_and(|m| m.len() <= 4 * SAVE_SIZE as u64)
+            && std::fs::read(&f).is_ok_and(|d| damaged_ie3(&f, &d))
+            && (engine_has_ie3(&f) || good_copy_3ds(dir, backups, v, id).is_some())
+    };
+    crate::saves_3ds::ids(dir, v).into_iter().filter(broken).collect()
 }
 
-/// Puts the damaged save of an Inazuma Eleven 3 edition back. `check` has the engine do it from its
+/// Puts a damaged Inazuma Eleven 3 save back. `check` has the engine do it from its
 /// own files (`check_in_engine`): unless it says that none is good, nothing older takes their place.
-pub fn repair_3ds(dir: &Path, backups: &Path, v: &Version, check: impl Fn(&Path) -> Checked) -> Result<(), String> {
-    let folder = dir.join(v.stem);
-    let failed = |e: std::io::Error| -> String { fail("saves.restoreFailed").with("id", v.stem).detail(e).into() };
+pub fn repair_3ds(dir: &Path, backups: &Path, v: &Version, id: &str, check: impl Fn(&Path) -> Checked) -> Result<(), String> {
+    if !crate::saves_3ds::is_id(v, id) {
+        return Err(fail("saves.notASave").with("id", id).into());
+    }
+    let folder = dir.join(id);
+    let failed = |e: std::io::Error| -> String { fail("saves.restoreFailed").with("id", id).detail(e).into() };
     let Some(file) = saves::find_ie3_save_file(&folder, v.code) else { return Ok(()) };
     let before = std::fs::read(&file).map_err(failed)?;
     if !damaged_ie3(&file, &before) {
         return Ok(()); // mended since the list was read
     }
-    let copy = good_copy_3ds(&folder, backups, v);
+    let copy = good_copy_3ds(dir, backups, v, id);
     if engine_has_ie3(&file) {
         match check(&file) {
             // It keeps the damaged file in its history.
@@ -215,11 +219,11 @@ pub fn repair_3ds(dir: &Path, backups: &Path, v: &Version, check: impl Fn(&Path)
                 return Ok(());
             }
             Checked::NoGoodCopy => {}
-            Checked::Whole | Checked::Failed => return Err(fail("saves.repairFailed").with("id", v.stem).into()),
+            Checked::Whole | Checked::Failed => return Err(fail("saves.repairFailed").with("id", id).into()),
             Checked::OldGame => return Err(fail("saves.repairOldGame").into()),
         }
     }
-    let Some(copy) = copy else { return Err(fail("saves.noGoodCopy").with("id", v.stem).into()) };
+    let Some(copy) = copy else { return Err(fail("saves.noGoodCopy").with("id", id).into()) };
     let history = file.parent().unwrap_or(&folder).join("history").join(file.file_name().unwrap_or_default());
     std::fs::create_dir_all(&history).map_err(failed)?;
     // Named as the engine names what it sets aside: it keeps the last ones only.
@@ -412,7 +416,7 @@ mod tests {
             std::fs::write(&file, data).unwrap();
             assert!(ids().is_empty());
         }
-        assert_eq!(code(repair_3ds(&dir, &backups, v, never)).as_deref(), Some("saves.noGoodCopy"));
+        assert_eq!(code(repair_3ds(&dir, &backups, v, v.stem, never)).as_deref(), Some("saves.noGoodCopy"));
 
         // With a safety copy: put back, the damaged file kept.
         std::fs::write(&file, &whole).unwrap();
@@ -420,7 +424,7 @@ mod tests {
         crate::backups::backup_dir(&backups, &dir, "ie3ogre").unwrap().unwrap();
         std::fs::write(&file, &whole[..3000]).unwrap();
         assert_eq!(ids(), ["ie3ogre"]);
-        repair_3ds(&dir, &backups, v, never).unwrap();
+        repair_3ds(&dir, &backups, v, v.stem, never).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), whole);
         assert!(ids().is_empty() && !dir.join("ie3ogre/save_secure_value_0.bin").exists());
         let kept: Vec<_> = std::fs::read_dir(&history).unwrap().flatten().collect();
@@ -439,27 +443,27 @@ mod tests {
         assert!(ids().is_empty());
         std::fs::write(&ours, used).unwrap();
         assert_eq!(ids(), ["ie3ogre"]);
-        assert_eq!(code(repair_3ds(&dir, &backups, v, |_| Checked::OldGame)).as_deref(), Some("saves.repairOldGame"));
-        assert_eq!(code(repair_3ds(&dir, &backups, v, |_| Checked::Failed)).as_deref(), Some("saves.repairFailed"));
+        assert_eq!(code(repair_3ds(&dir, &backups, v, v.stem, |_| Checked::OldGame)).as_deref(), Some("saves.repairOldGame"));
+        assert_eq!(code(repair_3ds(&dir, &backups, v, v.stem, |_| Checked::Failed)).as_deref(), Some("saves.repairFailed"));
         assert_eq!(std::fs::read(&file).unwrap(), zeros);
         let newer = saves::tests_save_ie3(9);
         let mend = |p: &Path| std::fs::write(p, &newer).map_or(Checked::Failed, |()| Checked::Whole);
-        repair_3ds(&dir, &backups, v, mend).unwrap();
+        repair_3ds(&dir, &backups, v, v.stem, mend).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), newer);
 
         // Its file damaged too, the history whole; then nothing of the engine's is any good.
         std::fs::write(&file, &whole[..10]).unwrap();
         std::fs::write(&ours, "{").unwrap();
         std::fs::write(history.join("20261224-100000.iesave"), used).unwrap();
-        repair_3ds(&dir, &backups, v, mend).unwrap();
+        repair_3ds(&dir, &backups, v, v.stem, mend).unwrap();
         std::fs::write(&file, &whole[..10]).unwrap();
-        repair_3ds(&dir, &backups, v, |_| Checked::NoGoodCopy).unwrap();
+        repair_3ds(&dir, &backups, v, v.stem, |_| Checked::NoGoodCopy).unwrap();
         assert_eq!(std::fs::read(&file).unwrap(), whole);
 
         // The copies of a save deleted since are not this one's.
         std::fs::remove_file(&ours).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
-        saves::remove_3ds(&dir, v).unwrap();
+        saves::remove_3ds(&dir, v.stem).unwrap();
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, &whole[..10]).unwrap();
         assert!(ids().is_empty());

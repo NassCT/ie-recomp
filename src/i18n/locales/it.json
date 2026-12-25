@@ -165,8 +165,6 @@
     "newFileText_one": "Il gioco riparte dall’inizio in un nuovo file di salvataggio. Il tuo salvataggio resta com’è.",
     "newFileText_other": "Il gioco riparte dall’inizio in un nuovo file di salvataggio. I tuoi {{count}} salvataggi restano come sono.",
     "newFileOk": "Inizia",
-    "ie3Ready": "Nintendo 3DS · Pronto per giocare",
-    "ie3Subtitle": "{{game}} · Nintendo 3DS",
     "ie3HasSave": "Salvataggio {{game}}"
   },
   "saves": {
@@ -225,7 +223,6 @@
     "markImported": "Importato",
     "markImportedTitle": "Questo salvataggio è stato importato da un file esterno. Questo segno rimane per sempre e segue le copie.",
     "imported": "Salvataggio importato",
-    "importedOver": "Salvataggio importato. Quello precedente è tra i salvataggi eliminati, da cui puoi ripristinarlo.",
     "duplicated": "Salvataggio duplicato",
     "exported": "Salvataggio esportato",
     "deleted": "Salvataggio eliminato (si può ripristinare)",
@@ -269,9 +266,9 @@
       "hint3ds": "I salvataggi rapidi dell'edizione giocata (F5 / F9 in gioco, o il menu di pausa). Sono separati dal salvataggio del gioco: eliminarne uno non tocca mai i tuoi progressi.",
       "thisEdition": "Questa edizione"
     },
-    "ie3FolderNote": "I salvataggi 3DS sono conservati in {{folder}} e copiati automaticamente prima di ogni partita.",
-    "deleteText3ds": "«{{name}}» sarà messo da parte nella cartella {{folder}} e il gioco inizierà una nuova partita. Puoi ripristinarlo da questa pagina.",
-    "deletedHint3ds": "Ogni edizione ha un solo salvataggio. Quelli messi da parte (con Elimina qui, o sostituiti da un'importazione nel gioco) restano nella cartella {{folder}}. Ripristinane uno e prende il posto del salvataggio attuale, che viene messo da parte a sua volta: non si perde nulla.",
+    "foldersNote": "Ogni salvataggio ha la sua cartella in saves; quello che giochi è in {{folder}}. Prima di ogni partita viene fatta una copia di sicurezza.",
+    "setAsideText": "«{{name}}» verrà messo da parte nella cartella {{folder}}. Puoi ripristinarlo da questa pagina.",
+    "setAsideHint": "I salvataggi messi da parte (con Elimina qui, o sostituiti da un’importazione nel gioco) restano nella loro cartella, come {{folder}}. Ripristinane uno e torna nell’elenco, senza toccare gli altri.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Giocato con il randomizer di questo seed",
     "damaged": {
@@ -1575,11 +1572,9 @@
       "deleteFailed": "Impossibile eliminare {{id}}: {{detail}}",
       "labelFailed": "Impossibile salvare il nome: {{detail}}",
       "marksFailed": "Impossibile salvare i contrassegni del salvataggio: {{detail}}",
-      "closeGameToImport": "Chiudi il gioco prima di importare un salvataggio",
       "closeGameToDelete": "Chiudi il gioco prima di eliminare un salvataggio",
       "notDeleted": "“{{id}}” non è un salvataggio della cartella saves/deleted",
       "restoreFailed": "Impossibile ripristinare {{id}}: {{detail}}",
-      "closeGameToRestore": "Chiudi il gioco prima di ripristinare un salvataggio",
       "noGoodCopy": "Nessuna copia integra di {{id}} trovata",
       "repairOldGame": "La riparazione richiede l’ultima versione del gioco: aggiorna il gioco e riprova",
       "repairFailed": "Il gioco non è riuscito a riparare {{id}}. Non è stato cambiato nulla: chiudi il gioco e riprova"

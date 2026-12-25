@@ -30,8 +30,8 @@ function firstSave(list: Save[], cur: string | null | undefined): string {
 export function useSaves({ page, game, setNote }: { page: string | null; game: Game; setNote: (n: Note) => void }) {
   const { t } = useTranslation();
   const ctr = is3ds(game);
-  // Where an IE3 edition keeps the saves set aside (saves.rs `remove_3ds`, the 3DS engine's own place).
-  const setAside3ds = `saves/${game.stem ?? "ie3"}/save-backups/`;
+  // Where an IE3 save set aside is kept (saves.rs `remove_3ds`, the 3DS engine's own place).
+  const setAside3ds = (id: string) => `saves/${id}/save-backups/`;
   const [saves, setSaves] = useState<Save[] | null>(null);
   const [saveId, setSaveId] = useState("");
   useEffect(() => {
@@ -81,13 +81,10 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const stopAsking = () => { setWarnOther(false); launcherSettings().then((c) => setLauncherSettings({ ...c, warnOtherVersion: false })).catch(fail); };
   const [otherImport, setOtherImport] = useState<{ path: string; code: string } | null>(null);
   const importFrom = (path: string, force = false) => {
-    const before = deletedSaves?.length ?? 0;
     importSaveFrom(path, force || !warnOther)
       .then(async (id) => {
         await reload(id);
-        // Inazuma Eleven 3 keeps one save per edition: an import may have set the one there aside.
-        const over = ctr && (await loadDeletedSaves()).length > before;
-        setNote({ text: t(over ? "saves.importedOver" : "saves.imported") });
+        setNote({ text: t("saves.imported") });
         reloadFiles();
       })
       .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherImport({ path, code: errorParams(e).code ?? "" }); } else fail(e); });
@@ -177,7 +174,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       {confirmDelete && <>
         <div className="veil" onClick={() => setConfirmDelete(null)} />
         <Confirm danger title={t("saves.deleteTitle")} ok={t("saves.delete")} onOk={() => doDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)}
-          text={ctr ? t("saves.deleteText3ds", { name: saveName(t, confirmDelete), folder: setAside3ds })
+          text={ctr ? t("saves.setAsideText", { name: saveName(t, confirmDelete), folder: setAside3ds(confirmDelete.id) })
             : t("saves.deleteText", { name: saveName(t, confirmDelete) })} />
       </>}
       {otherImport && <>
@@ -190,7 +187,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       </>}
       {files === "deleted" && <>
         <div className="veil" onClick={() => setFiles(null)} />
-        <DeletedSaves list={deletedSaves} onRestore={doRestore} onClose={() => setFiles(null)} folder3ds={ctr ? setAside3ds : undefined} />
+        <DeletedSaves list={deletedSaves} onRestore={doRestore} onClose={() => setFiles(null)} folder3ds={ctr ? setAside3ds(game.stem ?? "ie3") : undefined} />
       </>}
       {files === "states" && <>
         <div className="veil" onClick={() => setFiles(null)} />

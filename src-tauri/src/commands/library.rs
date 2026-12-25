@@ -84,21 +84,28 @@ pub(crate) struct GameCard {
     pub(crate) save: Option<saves::SaveFile>,
 }
 
-pub(crate) fn game_cards_in(d: &paths::Paths, saves_dir: &std::path::Path, codes: &[String]) -> Vec<GameCard> {
+/// The save a version opens on, as the interface picks it (`firstSave` in useSaves.tsx): the one its game last used, else
+/// its own cartridge's, else any it can play.
+fn card_save(mut list: Vec<saves::SaveFile>, current: Option<String>, code: &str) -> Option<saves::SaveFile> {
+    let at = list.iter().position(|s| Some(&s.id) == current.as_ref()).or_else(|| list.iter().position(|s| s.summary.code == code)).unwrap_or(0);
+    (at < list.len()).then(|| list.swap_remove(at))
+}
+
+pub(crate) fn game_cards_in(d: &paths::Paths, root: &std::path::Path, saves_dir: &std::path::Path, codes: &[String]) -> Vec<GameCard> {
     codes
         .iter()
         .filter_map(|c| cartridge::version_of(c))
         .map(|v| GameCard {
             code: v.code,
             art: art::ready(&d.art_of(v)).map(|p| p.display().to_string()),
-            save: saves::list_for(saves_dir, v.code).into_iter().next(),
+            save: card_save(saves::list_for(saves_dir, v.code), game::current_save_of(root, v), v.code),
         })
         .collect()
 }
 
 #[tauri::command]
 pub(crate) async fn game_cards(codes: Vec<String>) -> Vec<GameCard> {
-    blocking_or_default(move || game_cards_in(&dirs(), &root().join("saves"), &codes)).await
+    blocking_or_default(move || game_cards_in(&dirs(), &root(), &root().join("saves"), &codes)).await
 }
 
 /// The game's lettering for the launcher's Arcade look, as a TrueType file: of the first European DS cartridge given.

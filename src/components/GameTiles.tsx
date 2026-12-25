@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { folderArt } from "../lib/art";
@@ -22,6 +22,9 @@ export function GameTiles({ games, game, save, open, onPick, onMenu, onAdd }: {
   const [listed, setListed] = useState(family(game));
   const tiles = families(games).map((f) => ({ f, version: versionInUse(games, f) }));
   const codes = tiles.flatMap((x) => (x.version ? [x.version.id] : [])).join(",");
+  // The list closed without a click elsewhere (Esc, a version picked): back on the button it came from.
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => { if (!open && opener.current && (!document.activeElement || document.activeElement === document.body)) opener.current.focus(); opener.current = open ? opener.current : null; }, [open]);
   // `save`: read again after a game, a save imported, another one chosen.
   useEffect(() => {
     if (!codes) return;
@@ -49,7 +52,7 @@ export function GameTiles({ games, game, save, open, onPick, onMenu, onAdd }: {
                 {known && <Chapters done={last.chapter} />}
               </div>
               {version
-                ? <button className={`tile-ver${menu ? " on" : ""}`} aria-expanded={menu} title={t("games.versions")} onClick={() => { setListed(f); if (!open || listed === f) onMenu(); }}>
+                ? <button className={`tile-ver${menu ? " on" : ""}`} aria-expanded={menu} title={t("games.versions")} onClick={(e) => { opener.current = e.currentTarget; setListed(f); if (!open || listed === f) onMenu(); }}>
                     <span>{f === "ie1" ? cartridgeLanguages(version.languages) : cartridgeTitle(version, "short", t)}</span>
                     <Region code={version.region} title={cartridgeLanguages(version.languages)} /><LineIcon name="down" /></button>
                 : <i className="tile-add"><Icon name="import" /></i>}

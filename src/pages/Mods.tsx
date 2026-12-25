@@ -117,11 +117,11 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
 
   // A native mod that cannot run here is only turned off, never on.
   const toggle = useCallback((x: Mod) => { if (x.enabled || !nativeBlocked(x)) onToggle(x.id, !x.enabled); }, [onToggle]);
-  usePageKeys(m ? { a: () => toggle(m), up: () => step(-1), down: () => step(1) } : {});
+  usePageKeys(m && !rando ? { a: () => toggle(m), up: () => step(-1), down: () => step(1) } : {});
 
   // Keyboard load-order shortcuts: Alt+ArrowUp / Alt+ArrowDown (or [ / ]) reorder the selected enabled mod.
   useEffect(() => {
-    if (!m) return;
+    if (!m || rando) return;
     const onKey = (e: KeyboardEvent) => {
       if (modalOpen()) return;
       const target = e.target;
@@ -141,7 +141,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [m, mods, onMove]);
+  }, [m, mods, onMove, rando]);
 
   const nameOf = (id: string, fallback: string) => mods.find((o) => o.id === id)?.name ?? fallback;
 

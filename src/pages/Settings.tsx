@@ -87,6 +87,18 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     optsRef.current?.focus({ preventScroll: true });
   }, [open]);
 
+  // What is asked for in Advanced is at the bottom of the page, whose settings are still being read: followed as they come.
+  useEffect(() => {
+    const opts = optsRef.current;
+    if (asked !== "advanced" || !opts) return;
+    const show = () => opts.querySelector(".more")?.scrollIntoView({ block: "start" });
+    show();
+    const seen = new MutationObserver(show);
+    seen.observe(opts, { childList: true, subtree: true });
+    const stop = window.setTimeout(() => seen.disconnect(), 1000);
+    return () => { window.clearTimeout(stop); seen.disconnect(); };
+  }, [asked]);
+
   const onSideKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowRight") {
       const firstControl = optsRef.current?.querySelector<HTMLElement>("button:not([disabled]), [role='switch'][tabindex='0'], input:not([disabled]), select:not([disabled])");

@@ -175,7 +175,6 @@
   .modal.confirm.states .blist { max-height: calc(100vh - 250px); }
   .search-list { max-height: calc(100vh - 180px); }
   .menu.music .queue { max-height: calc(100vh - 300px); min-height: 120px; }
-  .gmenu { max-height: calc(100vh - 58px); }
 }
 
 /* A small window with a bigger interface (960 px at 125 or 150 %): the title bar keeps every
@@ -280,5 +279,6 @@
 /* The title bar with the Solo / Multiplayer switch: the tabs lose their icons, then the search its name (Ctrl K stays), then
    the website and Discord go (they are in Settings, About). */
 @media (max-width: 1400px) { .has-modes .nav .sk > .ic { display: none; } .has-modes .search > span { display: none; } .has-modes .search { flex: none; } }
-@media (max-width: 1240px) { .mode-multi .site, .mode-multi .discord { display: none; } }
+@media (max-width: 1240px) { .has-modes .search .key { display: none; } .has-modes .nav .sk { padding: 0 9px; font-size: var(--t-md); } .has-modes .nav .sk.on { padding: 0 9px 0 13px; }
+  .mode-multi .site, .mode-multi .discord { display: none; } }
 @media (max-width: 1040px) { .has-modes .site, .has-modes .discord { display: none; } }
