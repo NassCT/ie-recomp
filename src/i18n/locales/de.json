@@ -757,7 +757,6 @@
     "frameRate": {
       "name": "Bilder pro Sekunde",
       "desc": "Flüssig: Das 3D folgt deinem Bildschirm (60, 120, 144 Hz), statt sich 30-mal pro Sekunde zu bewegen. Unbegrenzt: so viele Bilder, wie dein PC schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
-      "desc3ds": "Flüssig: Das 3D bewegt sich 60-mal statt 30-mal pro Sekunde, ein Bild später. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
       "smooth": "Flüssig",
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"

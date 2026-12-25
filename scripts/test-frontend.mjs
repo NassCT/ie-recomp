@@ -426,8 +426,7 @@ describe("src/lib/scale.ts", () => {
     assert.equal(scale.frameRate(g("true", "60", "1"), true), "smooth");
     assert.equal(scale.frameRate(g("true", "unlimited")), "unlimited");
     assert.equal(scale.frameRate(g("false", "unlimited")), "original");
-    assert.equal(scale.frameRate(g("true", "unlimited"), true), "smooth", "the 3DS engine has no choice without a limit");
-    assert.ok(!scale.frameRates3ds.includes("unlimited"));
+    assert.equal(scale.frameRate(g("true", "unlimited", "1"), true), "unlimited");
     assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "auto" });
     assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
     assert.deepEqual(scale.frameRateChanges("smooth", g("false", "30")), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
