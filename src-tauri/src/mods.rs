@@ -241,8 +241,11 @@ fn mod_ini_bytes(path: &Path, zip: bool, depth: usize) -> Option<Vec<u8>> {
 }
 
 /// The text of `mod.ini`: at the root of the folder, or in a .zip (at its root or in its only folder).
+/// None in UTF-16, which the game cannot read: installing the mod writes it again.
 fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
-    mod_ini_bytes(path, zip, 1).map(|b| ini_text(&b))
+    let bytes = mod_ini_bytes(path, zip, 1)?;
+    let wide = bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]);
+    (!wide).then(|| ini_text(&bytes))
 }
 
 /// The enabled mods, in their order (`[mods] enabled` in `ie2firestorm.ini`).
@@ -583,7 +586,7 @@ fn mod_folder(from: &Path, file: &str) -> Result<PathBuf, crate::error::Fail> {
 }
 
 /// Safely unpacks a `.zip` mod into directory `to` (stripping the folders around `mod.ini`, skipping symlinks, guarding against zip-slip and zip bombs) for 3DS mods.
-fn extract_zip_mod(from: &Path, to: &Path) -> std::io::Result<()> {
+fn extract_zip_mod(from: &Path, to: &Path, most: u64) -> std::io::Result<()> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(from)?)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     if archive.len() > MAX_ZIP_MOD_ENTRIES {
@@ -616,7 +619,7 @@ fn extract_zip_mod(from: &Path, to: &Path) -> std::io::Result<()> {
         if let Some(parent) = dst.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let remaining = MAX_ZIP_MOD_BYTES.saturating_sub(total_bytes);
+        let remaining = most.saturating_sub(total_bytes);
         let mut limited = f.take(remaining.saturating_add(1));
         let mut out_file = std::fs::File::create(&dst)?;
         let written = std::io::copy(&mut limited, &mut out_file)?;
@@ -749,7 +752,7 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
     let copied = if dir {
         copy_dir(from, &tmp)
     } else if unpack {
-        extract_zip_mod(from, &tmp)
+        extract_zip_mod(from, &tmp, if v.is_3ds() { MAX_ZIP_MOD_BYTES } else { MAX_ZIP_KEPT_BYTES })
     } else {
         check_zip_mod(from).and_then(|()| std::fs::copy(from, &tmp).map(|_| ()))
     };

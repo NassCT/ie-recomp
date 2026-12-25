@@ -1016,14 +1016,14 @@ fn has_strippable_trailer(data: &[u8]) -> bool {
 
 /// The 64 KiB of a DS chip inside the file of an emulator or a cheat device, whose end or start is
 /// theirs; bytes the game never wrote (0xFF) complete a shorter file. Whatever comes out is still to
-/// be checked as a save.
+/// be checked as a save. The second value says that it was completed.
 ///
 /// - DeSmuME `.dsv`: the chip as far as the game wrote it, padded to a size of DeSmuME's (32 KiB
 ///   for these games when the chip was never formatted whole), then a footer (its doc/dsv.txt).
 /// - no$gba `.sav`: a header, then the chip, as it is or packed (method 1).
 /// - Action Replay `.duc`: a header of 500 bytes, or 0xA4 in the second version.
 /// - flashcards: the chip, then anything up to 512 KiB.
-fn chip_in(data: &[u8]) -> Vec<u8> {
+fn chip_in(data: &[u8]) -> (Vec<u8>, bool) {
     const DSV_FOOTER: &[u8] = b"|<--Snip above";
     let ds_save = |d: &[u8]| d.get(4..11).is_some_and(|m| m == b"INAZUMA");
     let mut chip = if data.starts_with(b"NocashGbaBackupMediaSavDataFile") {
@@ -1037,8 +1037,9 @@ fn chip_in(data: &[u8]) -> Vec<u8> {
     if let Some(at) = chip[tail..].windows(DSV_FOOTER.len()).position(|w| w == DSV_FOOTER) {
         chip.truncate(tail + at);
     }
+    let short = chip.len() < SAVE_SIZE;
     chip.resize(SAVE_SIZE, 0xFF);
-    chip
+    (chip, short)
 }
 
 /// The chip in a no$gba save: "SRAM" at 0x40, the method at 0x44, then its size and the bytes.
@@ -1078,12 +1079,16 @@ fn nocash_chip(data: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
+/// The save says a size of game this launcher knows: Inazuma Eleven 2's or the European 1's.
+fn body_known(data: &[u8]) -> bool {
+    [0x7F0C, 0x7DC4].contains(&u32le(data, SUMMARY_OFFSET + 0x0C))
+}
+
 /// Whether the game itself (players, bag, progress), which the summary does not cover, is whole: the
 /// checksum of the European saves of Inazuma Eleven 1 and 2. True for the others, read elsewhere.
 pub fn body_whole(data: &[u8]) -> bool {
-    const BODY: usize = SUMMARY_OFFSET + SUMMARY_SIZE;
     let end = SUMMARY_OFFSET + u32le(data, SUMMARY_OFFSET + 0x0C) as usize;
-    ![0x7F0C, 0x7DC4].contains(&(end - SUMMARY_OFFSET)) || u32le(data, SUMMARY_OFFSET + 4) == crc32fast::hash(&data[BODY..end])
+    !body_known(data) || u32le(data, SUMMARY_OFFSET + 4) == crc32fast::hash(&data[SUMMARY_OFFSET + SUMMARY_SIZE..end])
 }
 
 /// Imports a save chosen by the player and permanently marks it as imported (decision 0011).
@@ -1154,7 +1159,7 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
         return Ok(cur_v.stem.to_string());
     }
 
-    let data = if is_ie3_3ds_container(&data) { data } else { chip_in(&data) };
+    let (data, short) = if is_ie3_3ds_container(&data) { (data, false) } else { chip_in(&data) };
     let s = read(&data);
     if !s.valid {
         return Err(fail("saves.notIe2").into());
@@ -1184,7 +1189,8 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
     if s.empty {
         return Err(fail("saves.empty").into());
     }
-    if !body_whole(&data) {
+    // A completed file is only taken when a checksum says that nothing of the game was missing.
+    if !body_whole(&data) || (short && !body_known(&data)) {
         return Err(fail("saves.corrupt").into());
     }
     if let Some(expected) = expected_code {
@@ -2845,6 +2851,7 @@ mod tests {
             assert!(std::fs::read(dir.join(&id)).unwrap() == raw, "{what}: the chip");
         }
 
+        let put = |d: &mut Vec<u8>, at: usize, v: u32| d[at..at + 4].copy_from_slice(&v.to_le_bytes());
         let refused = |file: &[u8]| {
             let src = root.join("bad.sav");
             std::fs::write(&src, file).unwrap();
@@ -2854,6 +2861,10 @@ mod tests {
         let mut changed = raw.clone();
         changed[0x3000] ^= 1;
         assert_eq!(refused(&changed), "saves.corrupt");
+        put(&mut changed, SUMMARY_OFFSET + 0x0C, 0x5000);
+        let summary = crc32fast::hash(&changed[0x44..0xC0]);
+        put(&mut changed, SUMMARY_OFFSET, summary);
+        assert_eq!(refused(&changed[..0x8000]), "saves.corrupt", "cut, and nothing to check the rest with");
         assert_eq!(refused(b""), "saves.notIe2");
         assert_eq!(refused(b"NocashGbaBackupMediaSavDataFile"), "saves.notIe2");
         assert_eq!(refused(&with(&nocash(1, 9, &[0; 4]), &[0x80, 1], &[])), "saves.notIe2");
