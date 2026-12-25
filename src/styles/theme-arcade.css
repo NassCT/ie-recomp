@@ -63,7 +63,7 @@
 /* ---------- home: the picture in its frame, what is said of the save under it, as the DS's two screens ---------- */
 .theme-arcade .backdrop:not(.banner) { inset: 78px 40px 264px; border: 6px solid var(--line); box-shadow: 0 0 0 4px var(--bg); }
 .theme-arcade .backdrop:not(.banner) { background-position: 50% 22%; }
-.theme-arcade .backdrop::after { display: none; }
+.theme-arcade .backdrop::after, .theme-arcade .app:has(.prep) .backdrop { display: none; } /* the preparation of a game is read on the plain page */
 .theme-arcade .hero { left: 40px; right: 40px; top: auto; bottom: 62px; height: 178px; padding: 14px 20px; background: var(--panel-1); border: 4px solid var(--line); box-shadow: 0 0 0 3px var(--bg); }
 .theme-arcade .hero .label { font-family: var(--f-sub); font-size: var(--t-lg); margin-bottom: 4px; }
 .theme-arcade .hero-acts { position: absolute; right: 20px; bottom: 18px; }

@@ -7,7 +7,7 @@
 .theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .fi-half.on, .mode-switch .sk.on) {
   --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
   --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
-  --accent-icon: var(--fill); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
+  --accent-icon: var(--fill); --yellow: var(--gold); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
 
 /* ---------- the page ---------- */
 .theme-white .app { background: linear-gradient(108deg, transparent 0 20%, var(--beam) 20% 34%, transparent 34% 62%, var(--beam) 62% 70%, transparent 70%), linear-gradient(180deg, var(--page-1), var(--page-2)); }
@@ -98,6 +98,11 @@
 .theme-white .game-info { right: auto; left: calc(100% - 20px); top: 0; bottom: auto; }
 .theme-white .hero-damaged { left: auto; width: 46%; }
 
+/* The first launch and the preparation of a game are read on the plain page. */
+.theme-white .app:has(.prep) :is(.backdrop, .speed):not(.banner) { display: none; }
+
+.theme-white .prep-h { text-shadow: none; }
+
 /* ---------- the saves: player cards ---------- */
 .theme-white .saves-page > .list { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-content: start; gap: var(--s-4); padding: 4px 10px 10px 4px; }
 .theme-white .saves-page > .list > :not(.save-row) { grid-column: 1 / -1; }
@@ -117,7 +122,7 @@
 .theme-white .row.selected::before { background-origin: border-box; background-clip: border-box; border-color: transparent; }
 .theme-white .rsw button.on { color: var(--fill); }
 .theme-white .okb { background: var(--gold); color: var(--navy); box-shadow: none; }
-.theme-white .mode-pill { background: var(--navy); box-shadow: none; }
+.theme-white .mode-pill::before { background: var(--navy); border: 0; box-shadow: none; }
 .theme-white .mode-pill::after { display: none; }
 .theme-white .ach { border-radius: var(--r-card); background: var(--glass); border-color: transparent; box-shadow: var(--card-shadow); }
 .theme-white .ach::before { display: none; }
@@ -132,6 +137,12 @@
 .theme-white .ach.progress .emblem::before { background: var(--accent-fill-1); }
 .theme-white .ach.progress .emblem::after { background: var(--accent-fill-2); }
 .theme-white .detail .nm :is(b, span) { color: var(--navy); }
+
+/* The keyboard's place, on what is chosen too. */
+.theme-white.key-nav .sk.on:focus::after, .theme-white.key-nav .mi.on:focus::after { border-color: var(--gold); }
+.theme-white.key-nav .tbar .nav .sk.on:focus::after, .theme-white.key-nav .mi.mi-save:focus::after { display: block; border-color: var(--gold); }
+.theme-white.key-nav .save-row:focus { outline: 4px solid var(--navy); outline-offset: 1px; }
+.theme-white.key-nav .save-row:focus::after { display: none; }
 
 /* ---------- movement: the bands slide in, what they carry follows ---------- */
 @keyframes w-band { from { transform: translateX(-100%); } }

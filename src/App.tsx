@@ -164,7 +164,17 @@ export default function App() {
   // The Randomizer only knows some cartridges: with another one, its page gives way to the mods.
   const randomizer = !!randomizerFor(game);
   useEffect(() => { if (page === "randomizer" && games.length && !randomizer) setPage("mods"); }, [page, games.length, randomizer]);
-  const toggleMenu = (m: Exclude<Menu, null>) => setMenu((cur) => (cur === m ? null : m));
+  // A menu closed from the keyboard or the controller: back on the button it came from.
+  const opener = useRef<HTMLElement | null>(null);
+  const toggleMenu = (m: Exclude<Menu, null>) => {
+    if (!menu) opener.current = document.activeElement as HTMLElement | null;
+    setMenu(menu === m ? null : m);
+  };
+  useEffect(() => {
+    if (menu) return;
+    if (opener.current?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.current.focus();
+    opener.current = null;
+  }, [menu]);
   // The screenshots, read again each time the Gallery opens (the game may have taken some).
   const [shots, setShots] = useState<Shot[]>([]);
   useEffect(() => { if (page === "gallery") loadShots().then(setShots).catch((e) => console.error("Could not read the screenshots", e)); }, [page]);

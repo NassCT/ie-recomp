@@ -106,7 +106,7 @@ export function GameMenu({ games, current, save, onPick, onAdd }: { games: Game[
   /** The save chosen of the game played. */
   save?: Save; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
   const { t } = useTranslation();
-  const at = useUnder(".gsel", "left", 540);
+  const at = useUnder(".gsel", "left", 580);
   const [browsed, setBrowsed] = useState<Record<string, string>>({});
   const list = families(games).map((f) => ({ f, version: versionInUse(games, f) })).sort((a, b) => Number(!a.version) - Number(!b.version));
   const played = games.find((g) => g.id === current);
@@ -187,7 +187,7 @@ export function GameMenu({ games, current, save, onPick, onAdd }: { games: Game[
               <button className={`mi${on ? " on" : ""}${version ? "" : " dim"}`} aria-pressed={on} onClick={() => (version ? onPick(version.id) : onAdd({ family: f }))}>
                 <i className="gm-pic" style={version && folderArt(card?.art ?? null, version.platform === "3ds" || card?.art ? "a05" : version.art)} />
                 <div className="tx"><b>{name}</b>
-                  <small className="tx-cut">{!version ? t("games.toAdd") : known ? t("home.tile", { chapter: last.chapter, time: playTime(t, last.playMinutes) }) : status(t, version)}</small></div>
+                  <small className="tx-cut">{!version ? t("games.toAdd") : known ? t("home.tile", { chapter: last.chapter, time: playTime(t, last.playMinutes) }) : showsComingSoon(version) ? t("games.comingSoon") : status(t, version)}</small></div>
                 {version && !several && <Region code={version.region} title={cartridgeLanguages(version.languages)} />}
                 {!version && <Icon name="import" />}
               </button>

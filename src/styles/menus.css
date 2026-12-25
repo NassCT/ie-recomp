@@ -161,7 +161,7 @@
 .gm-ver.open > .ic { transform: rotate(180deg); }
 .gm-ver.open::before { border-color: var(--line-hover); }
 /* The versions, set in under their game. */
-.gm-versions { margin: 6px 0 12px 20px; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.gm-versions { margin: 6px 0 12px 8px; padding-left: 12px; border-left: 2px solid var(--line-2); }
 .gm-versions .rsw { margin: 0 0 6px 4px; }
 .gm-versions .tag-region { margin-left: 0; }
 .gm-versions .fi-card { margin: 0; }
