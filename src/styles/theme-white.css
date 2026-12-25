@@ -4,7 +4,7 @@
 
 /* ---------- on a fill ---------- */
 /* What is written on blue: the same tokens, for whatever is inside. */
-.theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .mode-switch .sk.on) {
+.theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .chip.on, :is(.mv, .who, .ln).selected, .mode-switch .sk.on) {
   --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
   --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
   --accent-icon: var(--fill); --yellow: var(--gold); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
@@ -173,3 +173,7 @@
   .theme-white .hero-acts { margin-top: 14px; }
   .theme-white .hero-acts .act { height: 50px; }
 }
+
+/* ---------- the wiki and the editor ---------- */
+.theme-white .mv-kind .ic { color: var(--fill); --i2: var(--e); }
+.theme-white .pitch { background: repeating-linear-gradient(90deg, transparent 0 9.09%, var(--fill-lift) 9.09% 18.18%), var(--pitch); }
