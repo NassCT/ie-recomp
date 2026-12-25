@@ -254,13 +254,21 @@ export interface WorldPlayer {
   search: [number, number] | null;
   /** [special technique, the level it is learnt at]. */
   techniques: [number, number][];
+  /** FP, TP, kick, body, control, guard, speed, stamina, guts: [at level 1, at level 99]. Empty: the game gives none. */
+  stats: [number, number][];
   /** Where the player may wait: one of these. */
   spots: { place: string; at: MapPoint }[];
 }
 /** A character of the story: where the scripts of the maps place them, one spot or another as the story goes. */
 export interface WorldPerson { uid: number; name: string; spots: { place: string; at: MapPoint }[] }
 export interface WorldShop extends Shop { place: string | null }
-export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: [number, string][] }
+/** A special technique; `players`: how many it takes. */
+export interface WorldMove { id: number; name: string; kind: string; element: Element; tp: number; power: number; players: number }
+/** A player of a team; `at`: the place in the formation (0 to 4 095, y toward the own goal), null on the bench. */
+export interface WorldMember { uid: number; name: string; position: WorldPlayer["position"]; element: Element; shirt: number; at: [number, number] | null }
+/** A team; `matches`: [match number, level] of the matches against it. */
+export interface WorldTeam { id: number; name: string; captain: number; formation: string; players: WorldMember[]; matches: [number, number][] }
+export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
@@ -388,6 +396,9 @@ export interface Editor3dsData {
   teams: Team3ds[];
   game_teams: Team3ds[];
   changed_teams: number[];
+  /** The names of the formations, the first one numbered 1, and where their players stand (EditorData.formation_spots). */
+  formations: string[];
+  formation_spots: [number, number, number][][];
   /** The language the techniques' and teams' names are in. */
   text_lang: string;
   items: { id: number; name: string }[];

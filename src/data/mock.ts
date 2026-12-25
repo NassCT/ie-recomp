@@ -173,6 +173,11 @@ export const editorIe1: EditorData = {
   music_titles: [],
 };
 
+const mockStats = (n: number) => [n + 20, n + 10, n, n + 5, n - 4, n + 8, n + 2, n - 7, n + 3].map((v, i): [number, number] => [v, v + (i < 2 ? 110 : 45)]);
+/** A made-up face per player, drawn here. */
+export const worldFaces = (uids: number[]): Record<number, string> => Object.fromEntries(uids.filter((u) => u !== 502).map((u) => [u,
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="hsl(${(u * 67) % 360} 45% 45%)" d="M12 64c0-14 8-20 20-20s20 6 20 20z"/><circle cx="32" cy="28" r="16" fill="#e9bd94"/><path fill="hsl(${(u * 131) % 360} 40% 30%)" d="M14 28C12 10 24 6 32 6s20 4 18 22c-4-8-10-10-18-10s-14 2-18 10z"/></svg>`)}`]));
+
 // The wiki in the browser: a made-up town, its map drawn here (nothing of the game).
 export const world: World = {
   game: "ie2",
@@ -183,13 +188,16 @@ export const world: World = {
     { id: "mr02i01", name: "Corner Shop", region: "Harbour", map: true, exits: [{ to: "mr02b01", at: [128, 230] }], chests: [] },
     { id: "mr09i01", name: "Corner Shop", region: "Mountain", map: true, exits: [], chests: [{ item: 2, count: 1, at: [90, 90] }] }],
   players: [
-    { uid: 11, name: "Léo Martin", nickname: "Léo", position: "GK", element: "earth", female: false, search: [4, 20], techniques: [[1, 1], [2, 18]], spots: [{ place: "mr02b01", at: [110, 130] }] },
-    { uid: 12, name: "Hugo Petit", nickname: "Hugo", position: "DF", element: "wood", female: false, search: [12, 50], techniques: [[1, 22]], spots: [{ place: "mr02b01", at: [150, 170] }, { place: "mr02b02", at: [90, 90] }] },
-    { uid: 13, name: "Noé Garnier", nickname: "Noé", position: "FW", element: "fire", female: false, search: null, techniques: [[2, 100]], spots: [] }],
+    { uid: 11, name: "Léo Martin", nickname: "Léo", position: "GK", element: "earth", female: false, search: [4, 20], stats: mockStats(40), techniques: [[1, 1], [2, 18]], spots: [{ place: "mr02b01", at: [110, 130] }] },
+    { uid: 12, name: "Hugo Petit", nickname: "Hugo", position: "DF", element: "wood", female: false, search: [12, 50], stats: mockStats(20), techniques: [[1, 22]], spots: [{ place: "mr02b01", at: [150, 170] }, { place: "mr02b02", at: [90, 90] }] },
+    { uid: 13, name: "Noé Garnier", nickname: "Noé", position: "FW", element: "fire", female: false, search: null, stats: mockStats(30), techniques: [[2, 100]], spots: [] }],
   people: [{ uid: 501, name: "Coach Vasseur", spots: [{ place: "mr02b01", at: [70, 150] }, { place: "mr09i01", at: [150, 120] }] }, { uid: 502, name: "Madame Roche", spots: [{ place: "mr02i01", at: [128, 90] }] }],
   items: editor.items ?? [],
   shops: [{ id: 3, name: "Corner Shop - Harbour", items: [1, 2, 11], place: "mr02i01" }, { id: 4, name: "Night Market", items: [151, 201], place: null }],
-  techniques: editor.techniques.map((x): [number, string] => [x.id, x.name]),
+  techniques: editor.techniques.map(({ id, name, kind, element, tp, power, players }) => ({ id, name, kind, element, tp, power, players: players ?? 1 })),
+  teams: [{ id: 5, name: "Harbour FC", captain: 11, formation: "4-4-2", matches: [[2, 3], [5, 18]],
+    players: ([[11, "Léo Martin", "GK", "earth", 2048, 3965], [12, "Hugo Petit", "DF", "wood", 1200, 3300], [13, "Noé Garnier", "FW", "fire", 2600, 2200], [14, "Sacha Morel", "MF", "wind", null, null]] as const)
+      .map(([uid, name, position, element, x, y], i) => ({ uid, name, position, element, shirt: i + 1, at: x === null ? null : [x, y!] as [number, number] })) }],
 };
 export const worldMap = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="#20462f" d="M0 0h256v256H0z"/><path fill="#c9b88a" d="M10 105h236v30H10zM113 20h30v220h-30z"/><path fill="#5c6f9e" d="M40 30h56v44H40zM160 170h60v48h-60z"/><path fill="#2f7fb5" d="M170 24h64v56h-64z"/></svg>')}`;
 
@@ -335,7 +343,7 @@ export const editor3ds: Editor3dsData = {
     id, number, name, formation, kit, captain: id === 0 ? 1 : 0,
     places: Array.from({ length: 36 }, (_, k): [number, number] => (id === 0 && k < 9 ? [[1, 2, 3, 4, 5, 6, 9, 12, 20][k], k + 1] : [0, 0])),
   })),
-  game_teams: [], changed_teams: [], text_lang: "en", stats: true, techniques_editable: true, teams_editable: true,
+  game_teams: [], changed_teams: [], formations: ["4-4-2", "3-5-2"], formation_spots: [spots442, spots352], text_lang: "en", stats: true, techniques_editable: true, teams_editable: true,
   items: [{ id: 1, name: "Sports Drink" }, { id: 2, name: "Rice Ball" }, { id: 3, name: "Training Boots" }],
   curves: [1, 2, 3, 4].map((id) => ({ id, xp: curveXp(0.6 + id * 0.15), players: id === 4 ? 1 : 2 + (id % 2) })),
   sources: ["inazuma3_ogre/data_iz/logic/lvup_exp.dat", "en/inazuma3_ogre/data_iz/logic/unitbase.dat", "en/inazuma3_ogre/data_iz/logic/unitno.dat",

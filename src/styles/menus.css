@@ -29,6 +29,7 @@
 .dsicon.icon3ds img { image-rendering: auto; }
 .mthumb.dsicon { width: 32px; height: 32px; margin: 0 6px; transform: skewX(var(--skew-row)); }
 .mi .tx { flex: 1; } .mi b { font-family: var(--f-title); font-weight: 400; font-size: var(--t-lg); display: block; color: var(--white); } .mi small { font-size: var(--t-sm); opacity: .85; }
+.mi > .face { width: 36px; height: 36px; margin: -2px 0 -2px -4px; border-radius: var(--r-1); }
 .mi > .ic { width: 18px; height: 18px; --i2: var(--orange); }
 .mfoot { display: flex; gap: var(--s-5); padding: 8px 6px 2px; border-top: 1px solid var(--line); margin-top: 4px; font-family: var(--f-sub); font-size: var(--t-md); color: var(--cyan-soft); }
 .mfoot button { display: flex; align-items: center; gap: var(--s-2); } .mfoot .ic { width: 15px; height: 15px; --i2: var(--cutout); }

@@ -254,6 +254,10 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     let prices = files.file(&format!("{tree}/data_iz/logic/HeadhuntData.dat")).unwrap_or_default();
     let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
     let asked = asked(&text("JinmyakuLV.dat"), &prices, &text("usearch.dat"));
+    let fmt = files.file(&format!("{tree}/data_iz/logic/fmt.pkb")).unwrap_or_default();
+    let by_uid: HashMap<u16, &editor_3ds::Player> = tables.players.iter().rev().filter(|p| !unnamed(&p.name)).map(|p| (p.uid, p)).collect();
+    let member = |uid: u16| by_uid.get(&uid).map(|p| Member { uid, name: if p.short.is_empty() { p.name.clone() } else { p.short.clone() }, position: p.position.clone(), element: p.element.clone(), shirt: 0, at: None });
+    let teams = sides(tables.teams.iter().map(|t| (t.id, t.name.clone(), t.captain, t.formation, t.places.as_slice())), &fmt, member, |_| Vec::new());
     let mut players = Vec::new();
     for p in tables.players {
         let script = files.numbered(&scripts, PLAYERS + p.uid as u32);
@@ -262,6 +266,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         if raw.is_empty() && unnamed(&p.name) {
             continue;
         }
+        let stats = p.stats.as_ref().map(|s| s.values.iter().map(|v| v.map(u16::from)).collect()).unwrap_or_default();
         let learnt = p.stats.map(|s| s.techniques).unwrap_or_default();
         let player = Scouted {
             uid: p.uid,
@@ -272,6 +277,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             female: p.female,
             search: asked.get(&p.uid).copied(),
             techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
+            stats,
             spots: Vec::new(),
         };
         players.push((player, raw));
@@ -291,7 +297,8 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         people: standing,
         shops: shops_of(&goods, &names).into_iter().map(|s| (s.clone(), shop_maps.get(&s.id).cloned())).collect(),
         items,
-        techniques: tables.techniques.into_iter().map(|t| (t.id, t.name)).collect(),
+        techniques: tables.techniques.into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: 1 + t.partners.min(2) }).collect(),
+        teams,
     };
     Ok(build(source, |map| match area_of(map) {
         0 => String::new(),

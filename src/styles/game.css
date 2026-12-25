@@ -1,0 +1,88 @@
+/* What the wiki and the editor draw of the game (components/game.tsx): elements, faces, techniques,
+   bars, filters and the pitch. On a panel, text follows --ink / --soft / --mute; --white only on a vivid colour. */
+.el-wind { --e: var(--wind); --ei: var(--wind-ink); }
+.el-wood { --e: var(--wood); --ei: var(--wood-ink); }
+.el-fire { --e: var(--fire); --ei: var(--fire-ink); }
+.el-earth { --e: var(--earth); --ei: var(--earth-ink); }
+.el-none { --e: var(--no-element); --ei: var(--mute); }
+.eic { flex: none; display: inline-grid; width: 16px; height: 16px; color: var(--ei); --i2: var(--cutout); }
+.eic svg { width: 100%; height: 100%; }
+
+.face { position: relative; flex: none; display: block; overflow: hidden; background: var(--e, var(--no-element)); color: var(--white); --i2: var(--shade); }
+.face img { position: absolute; left: 50%; bottom: -4%; height: 112%; transform: translateX(-50%); image-rendering: auto; }
+.face .ic { position: absolute; inset: 22%; width: auto; height: auto; opacity: .55; }
+
+/* A player in a grid. */
+.tile { position: relative; display: block; min-width: 0; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-1); background: var(--e); color: var(--white); font: inherit; cursor: pointer; }
+.tile .face { position: absolute; inset: 0 0 20px; background: linear-gradient(160deg, var(--glint), transparent 45%, var(--well)); }
+.tile .face img { height: 106%; }
+.tile .eic { position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; padding: 3px; box-sizing: border-box; border-radius: var(--round); background: var(--cutout); }
+.tile i { position: absolute; right: 4px; top: 4px; padding: 0 5px; border-radius: var(--r-1); background: var(--cutout); font: 400 var(--t-xs)/1.55 var(--f-sub); }
+.tile b { position: absolute; inset: auto 0 0; height: 21px; padding: 0 4px; background: var(--cutout); font: 400 var(--t-sm)/1.75 var(--f-sub); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.tile:hover::after { box-shadow: inset 0 0 0 2px var(--line-hover); }
+.tile.selected::after, .key-nav .tile:focus::after { box-shadow: inset 0 0 0 3px var(--yellow); }
+.tile:focus { outline: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); grid-auto-rows: 96px; gap: 7px; }
+
+/* A technique, a character or a link in a line; the chosen one is filled like a chosen button. */
+.mv, .who, .ln { display: flex; align-items: center; width: 100%; min-width: 0; box-sizing: border-box; border: 0; border-radius: var(--r-1); background: var(--lift); color: var(--soft); font: 400 var(--t-lg) var(--f-sub); text-align: left; cursor: pointer; overflow: hidden; }
+.mv:hover, .who:hover, .ln:hover { background: var(--lift-2); }
+.mv:focus, .who:focus, .ln:focus { outline: 0; }
+.key-nav .mv:focus, .key-nav .who:focus, .key-nav .ln:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
+.mv.selected, .who.selected, .ln.selected { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--white); }
+.mv b, .who b { flex: 1; min-width: 0; font-weight: 400; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selected.mv b, .selected.who b, .selected > small, .selected.ln .ic { color: var(--white); }
+.mv small, .who small, .ln small { flex: none; display: flex; align-items: center; gap: var(--s-2); font: 400 var(--t-sm) var(--f-sub); color: var(--mute); }
+.mv { height: 38px; gap: 10px; padding-right: 12px; }
+.mv strong { width: 30px; text-align: right; font: 400 var(--t-xl) var(--f-title); color: var(--ink); }
+.mv.selected strong { color: var(--white); }
+.mv-kind { flex: none; display: grid; place-items: center; width: 40px; height: 100%; background: var(--e); color: var(--white); --i2: var(--shade); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.mv-kind .ic { width: 18px; height: 18px; }
+.mv .meter { width: 22%; max-width: 130px; }
+.mv > small:last-child { min-width: 46px; justify-content: flex-end; }
+.who { height: 42px; gap: 10px; padding-right: 10px; }
+.who .face { width: 46px; height: 100%; clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.ln { min-height: 32px; gap: var(--s-3); padding: 0 10px; }
+.ln .ic { flex: none; width: 15px; height: 15px; color: var(--accent-icon); --i2: var(--cutout); }
+.ln > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ln small span { display: inline-flex; align-items: center; gap: 3px; }
+.ln small .ic { width: 12px; height: 12px; color: inherit; }
+.lns { display: grid; gap: 5px; }
+.lns.two { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+.meter { position: relative; flex: none; height: 9px; background: var(--lift-2); transform: skewX(var(--skew)); border-radius: var(--r-1); overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.meter i.from { background: var(--yellow); }
+.selected .meter { background: var(--well); }
+.selected .meter i { background: var(--white); }
+
+/* Filters above a list. */
+.find { flex: none; display: flex; align-items: center; gap: var(--s-3); height: 32px; padding: 0 10px; box-sizing: border-box; background: var(--field); border: 1px solid var(--line-2); border-radius: var(--r-1); color: var(--mute); }
+.find:focus-within { border-color: var(--cyan); }
+.find .ic { width: 14px; height: 14px; }
+.find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--white); font: inherit; font-size: var(--t-md); user-select: text; }
+.find input::placeholder { color: var(--faint); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); height: 32px; min-width: 34px; padding: 0 10px; box-sizing: border-box; border: 1px solid var(--line-2); border-radius: var(--r-1); background: var(--glass); color: var(--soft); font: 400 var(--t-md) var(--f-sub); white-space: nowrap; cursor: pointer; }
+.chip:hover { border-color: var(--line-hover); }
+.chip .ic { width: 14px; height: 14px; color: var(--accent-icon); --i2: var(--cutout); }
+.chip.on { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border-color: var(--accent-line); color: var(--white); }
+.chip.on .ic { color: var(--white); --i2: var(--accent-fill-2); }
+.chip:focus { outline: 0; }
+.key-nav .chip:focus { box-shadow: 0 0 0 2px var(--yellow); }
+
+/* The pitch, on its side. */
+.pitch { position: relative; min-height: 0; overflow: hidden; border-radius: var(--r-1); background: repeating-linear-gradient(90deg, transparent 0 9.09%, var(--lift) 9.09% 18.18%), var(--pitch); }
+.pitch-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--glint); stroke-width: 3; }
+.pcard { position: absolute; transform: translate(-50%, -50%); display: flex; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-1); background: var(--cutout); box-shadow: 0 0 0 1px var(--line-hover), 0 4px 10px var(--shade); color: var(--white); text-align: left; cursor: pointer; }
+.pcard:hover, .pcard.selected { box-shadow: 0 0 0 2px var(--yellow); z-index: 2; }
+.pcard:focus { outline: 0; }
+.key-nav .pcard:focus { box-shadow: 0 0 0 3px var(--yellow); z-index: 2; }
+.pcard .face { width: 36%; height: 100%; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.pcard > span:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 6px 0 5px; }
+.pcard b { font: 400 var(--t-md)/1.15 var(--f-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard small { display: flex; align-items: center; gap: 4px; font: 400 var(--t-xs)/1 var(--f-sub); color: var(--soft); }
+.pcard .eic { width: 12px; height: 12px; }
+.pcard small i { margin-left: auto; font-style: normal; color: var(--yellow); }
+.pcard u { position: absolute; left: 25%; bottom: 2px; width: 15px; height: 15px; border-radius: var(--round); background: var(--yellow); color: var(--on-bright); font: 400 var(--t-xs)/1.36 var(--f-title); text-align: center; text-decoration: none; }

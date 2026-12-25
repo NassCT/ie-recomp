@@ -773,6 +773,23 @@ export async function worldMap(id: string): Promise<string> {
   return inTauri ? invoke<string>("world_map", { id }) : mock.worldMap;
 }
 
+/** The faces of these players in their team's shirt, as pictures' addresses; one without a face is left out (256 at most). */
+export async function worldFaces(uids: number[]): Promise<Record<number, string>> {
+  return inTauri ? invoke<Record<number, string>>("world_faces", { uids }) : mock.worldFaces(uids);
+}
+
+/** The kits of a team in 3D (lib/figure.ts, `readKits`), worn by a field player and a goalkeeper; the
+ *  browser's example has none. */
+export async function worldKits(team: number, player: number, keeper: number): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper }) : new ArrayBuffer(0);
+}
+
+/** The scene of a special technique (lib/scene.ts, `readScene`), empty when it has none: who does it and
+ *  their partners, then who faces them, as [player, team, kit]. */
+export async function worldScene(technique: number, ours: number[][], theirs: number[][]): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_scene", { technique, ours, theirs }) : new ArrayBuffer(0);
+}
+
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */
 export async function editor3dsData(lang: string): Promise<Editor3dsData> {
   if (inTauri) return invoke<Editor3dsData>("editor_3ds_data", { lang });

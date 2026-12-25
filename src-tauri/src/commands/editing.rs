@@ -51,6 +51,70 @@ pub(crate) async fn world_map(id: String) -> Result<String, String> {
     .await
 }
 
+/// The portraits already read from a cartridge, and which one: the pages ask for them a screen at a time.
+static FACES: std::sync::Mutex<Option<(std::path::PathBuf, std::sync::Arc<world::faces::Faces>)>> = std::sync::Mutex::new(None);
+
+/// The portraits of the cartridge played, read once, and where it is.
+fn faces() -> Result<(std::sync::Arc<world::faces::Faces>, std::path::PathBuf), String> {
+    let v = game::version();
+    let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
+    let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, faces)) = kept.as_ref().filter(|(of, _)| *of == cartridge) {
+        return Ok((faces.clone(), cartridge));
+    }
+    let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
+    let faces = std::sync::Arc::new(read.ok_or_else(|| fail("world.unreadable"))?);
+    *kept = Some((cartridge.clone(), faces.clone()));
+    Ok((faces, cartridge))
+}
+
+/// The portraits of these players, as `data:` addresses; a player without one is left out.
+#[tauri::command]
+pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::HashMap<u16, String>, String> {
+    blocking(move || {
+        let (faces, _) = faces()?;
+        Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect())
+    })
+    .await
+}
+
+/// The kits of a team in 3D (world/figure.rs), worn by a field player and a goalkeeper: for each one the
+/// team has, which it is, the size of its figure and the figure, for the interface's `figure.ts`.
+#[tauri::command]
+pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<tauri::ipc::Response, String> {
+    blocking(move || {
+        let v = game::version();
+        let (faces, cartridge) = faces()?;
+        let worn = [(player, 0), (keeper, 1), (player, 2), (keeper, 3)];
+        let figures = if v.is_3ds() { world::figure::ie3(&mut world_dump(v)?, &faces, team, &worn) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut nds| world::figure::ds(&mut nds, &faces, team, &worn)) };
+        let mut out = vec![];
+        for (kit, figure) in figures.ok_or_else(|| fail("world.unreadable"))? {
+            let bytes = figure.bytes();
+            out.extend((kit as u32).to_le_bytes().into_iter().chain((bytes.len() as u32).to_le_bytes()));
+            out.extend(bytes);
+        }
+        Ok(tauri::ipc::Response::new(out))
+    })
+    .await
+}
+
+/// The scene of a special technique (world/scene.rs, for the interface's `scene.ts`), empty when it has none.
+/// `ours`, `theirs`: who plays it, as [player, team, kit]; the first does the technique. Not read yet in IE3.
+#[tauri::command]
+pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec<[u16; 3]>) -> Result<tauri::ipc::Response, String> {
+    blocking(move || {
+        if game::version().is_3ds() {
+            return Ok(tauri::ipc::Response::new(vec![]));
+        }
+        let (faces, cartridge) = faces()?;
+        let mut nds = nds::NdsFile::open(&cartridge).map_err(|_| fail("world.unreadable"))?;
+        let roles = |all: Vec<[u16; 3]>| all.into_iter().map(|[uid, team, kit]| (uid, team, kit)).collect::<Vec<_>>();
+        let scene = world::scene::ds(&mut nds, &faces, technique, &roles(ours), &roles(theirs));
+        Ok(tauri::ipc::Response::new(scene.map_or(vec![], |s| s.bytes())))
+    })
+    .await
+}
+
 /// The editor's Inazuma Eleven 3 page (editor_3ds.rs): the 3DS cartridge's players (with the editor
 /// mod's changes), techniques, items and experience curves. `lang`: the language the players'
 /// names are shown in (the interface's at first), when the cartridge has it.
