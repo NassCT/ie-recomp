@@ -2453,7 +2453,7 @@
     "done": "«{{name}}» è installata e attivata. Inizia una nuova partita per giocarla.",
     "changed": "Modificati: {{players}} giocatori, {{teams}} squadre, {{shops}} negozi",
     "othersOff": "Un solo randomizer è attivo alla volta: due cambierebbero le stesse tabelle.",
-    "newGame": "Pensato per una nuova partita: un salvataggio in corso tiene ciò che ha già (squadra, tecniche apprese).",
+    "newGame": "Fatto per una nuova partita. Un salvataggio in corso conserva i giocatori e le loro tecniche, ma i posti liberi si riempiono con quelle del seed, e ciò resta anche se lo disattivi.",
     "spoiler": "Spoiler",
     "spoilerShow": "Mostra lo spoiler",
     "spoilerHide": "Nascondi lo spoiler",

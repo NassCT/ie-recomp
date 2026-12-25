@@ -322,7 +322,7 @@ struct T {
     id: u16,
     name: String,
     kind: u8,
-    power: u16,
+    power: u8,
     element: u8,
     players: u8,
     /// command.dat 0x0B, 0x0C when it has a partner condition.
@@ -464,7 +464,7 @@ fn read_doc(t: &Tables) -> Doc {
             continue;
         }
         let partner = (r[0x0A] != 0 && (r[0x0B], u16_at(r, 0x0C)) != (0x17, 1)).then(|| (r[0x0B], u16_at(r, 0x0C)));
-        techniques.push(T { id: k as u16, name: label, kind: r[0], power: u16_at(r, 6), element: r[8], players: 1 + r[0x0A], partner });
+        techniques.push(T { id: k as u16, name: label, kind: r[0], power: r[6], element: r[8], players: 1 + r[0x0A], partner });
     }
     let mut record: HashMap<u16, usize> = HashMap::new();
     for k in 0..t.uids.len() / 2 {
@@ -890,6 +890,21 @@ fn randomize(doc: &Doc, seed: &str, opt: &Options) -> (Edits, Vec<String>) {
                 let mut trial = content.clone();
                 for (&(s, i), &x) in group.iter().zip(&ids) {
                     trial[s][i] = x;
+                }
+                // No shop sells the same item twice: swap with a slot of another shop.
+                for &(s, i) in group {
+                    let x = trial[s][i];
+                    if trial[s].iter().filter(|&&y| y == x).count() == 1 {
+                        continue;
+                    }
+                    for (q, j) in r.sample_all(group) {
+                        let y = trial[q][j];
+                        if q != s && !trial[s].contains(&y) && !trial[q].contains(&x) {
+                            trial[s][i] = y;
+                            trial[q][j] = x;
+                            break;
+                        }
+                    }
                 }
                 if trial.iter().all(|v| v.iter().collect::<HashSet<_>>().len() == v.len()) {
                     content = trial;

@@ -2453,7 +2453,7 @@
     "done": "« {{name}} » est installé et activé. Lance une nouvelle partie pour y jouer.",
     "changed": "Changé : {{players}} joueurs, {{teams}} équipes, {{shops}} boutiques",
     "othersOff": "Un seul randomizer est activé à la fois : deux changeraient les mêmes tables.",
-    "newGame": "Fait pour une nouvelle partie : une sauvegarde en cours garde ce qu'elle a déjà (équipe, techniques apprises).",
+    "newGame": "Fait pour une nouvelle partie. Une sauvegarde en cours garde ses joueurs et leurs techniques, mais leurs places libres se remplissent avec celles de la graine, et cela reste si tu l’éteins.",
     "spoiler": "Spoiler",
     "spoilerShow": "Voir le spoiler",
     "spoilerHide": "Masquer le spoiler",

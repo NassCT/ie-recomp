@@ -2453,7 +2453,7 @@
     "done": "„{{name}}“ ist installiert und aktiviert. Starte ein neues Spiel, um es zu spielen.",
     "changed": "Geändert: {{players}} Spieler, {{teams}} Teams, {{shops}} Läden",
     "othersOff": "Es ist immer nur ein Randomizer aktiv: Zwei würden dieselben Tabellen ändern.",
-    "newGame": "Für ein neues Spiel gedacht: Ein laufender Spielstand behält, was er schon hat (Team, gelernte Techniken).",
+    "newGame": "Für ein neues Spiel gedacht. Ein laufender Spielstand behält seine Spieler und ihre Techniken, aber freie Plätze werden mit denen des Seeds gefüllt, und das bleibt, wenn du ihn ausschaltest.",
     "spoiler": "Spoiler",
     "spoilerShow": "Spoiler anzeigen",
     "spoilerHide": "Spoiler ausblenden",

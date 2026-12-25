@@ -2453,7 +2453,7 @@
     "done": "“{{name}}” is installed and enabled. Start a new game to play it.",
     "changed": "Changed: {{players}} players, {{teams}} teams, {{shops}} shops",
     "othersOff": "Only one randomizer is enabled at a time: two would change the same tables.",
-    "newGame": "Made for a new game: a save in progress keeps what it already has (team, learnt techniques).",
+    "newGame": "Made for a new game. A save in progress keeps its players and their techniques, but their free slots fill up with the seed's, and that stays if you turn it off.",
     "spoiler": "Spoiler",
     "spoilerShow": "Show the spoiler",
     "spoilerHide": "Hide the spoiler",

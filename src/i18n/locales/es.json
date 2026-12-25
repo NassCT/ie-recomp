@@ -2453,7 +2453,7 @@
     "done": "«{{name}}» está instalado y activado. Empieza una partida nueva para jugarlo.",
     "changed": "Cambiados: {{players}} jugadores, {{teams}} equipos, {{shops}} tiendas",
     "othersOff": "Solo se activa un randomizer a la vez: dos cambiarían las mismas tablas.",
-    "newGame": "Pensado para una partida nueva: una partida guardada en curso conserva lo que ya tiene (equipo, técnicas aprendidas).",
+    "newGame": "Hecho para una partida nueva. Una partida en curso conserva sus jugadores y sus técnicas, pero los huecos libres se llenan con las de la semilla, y eso se queda aunque lo desactives.",
     "spoiler": "Spoiler",
     "spoilerShow": "Ver el spoiler",
     "spoilerHide": "Ocultar el spoiler",
