@@ -2416,6 +2416,7 @@
     "spoilerWarn": "Rivela tutti i cambiamenti di questo seed. Resta su questo PC, mai nella mod.",
     "current": "Attivo ora: seed {{seed}}",
     "defaultOptions": "Opzioni predefinite",
+    "notForSharing": "Creato dalla tua cartuccia: da non condividere.",
     "seedTag": "Seed {{seed}}",
     "unavailable": "Il randomizer richiede una cartuccia di Inazuma Eleven o Inazuma Eleven 2 di cui l'editor conosce le tabelle.",
     "opt": {

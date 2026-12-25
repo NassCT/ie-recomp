@@ -2416,6 +2416,7 @@
     "spoilerWarn": "Er verrät alle Änderungen dieses Seeds. Er bleibt auf diesem PC, nie im Mod.",
     "current": "Aktiv: Seed {{seed}}",
     "defaultOptions": "Standardoptionen",
+    "notForSharing": "Aus deinem eigenen Modul erstellt: nicht zum Weitergeben.",
     "seedTag": "Seed {{seed}}",
     "unavailable": "Der Randomizer braucht ein Modul von Inazuma Eleven oder Inazuma Eleven 2, dessen Tabellen der Editor kennt.",
     "opt": {

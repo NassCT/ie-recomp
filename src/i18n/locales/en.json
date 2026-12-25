@@ -2416,6 +2416,7 @@
     "spoilerWarn": "It reveals every change of this seed. It stays on this PC, never in the mod.",
     "current": "Enabled now: seed {{seed}}",
     "defaultOptions": "Default options",
+    "notForSharing": "Made from your own cartridge: not for sharing.",
     "seedTag": "Seed {{seed}}",
     "unavailable": "The randomizer needs a cartridge of Inazuma Eleven or Inazuma Eleven 2 whose tables the editor knows.",
     "opt": {

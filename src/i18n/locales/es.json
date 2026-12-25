@@ -2416,6 +2416,7 @@
     "spoilerWarn": "Revela todos los cambios de esta semilla. Se queda en este PC, nunca en el mod.",
     "current": "Activado: semilla {{seed}}",
     "defaultOptions": "Opciones por defecto",
+    "notForSharing": "Hecho con tu propio cartucho: no lo compartas.",
     "seedTag": "Semilla {{seed}}",
     "unavailable": "El randomizer necesita un cartucho de Inazuma Eleven o Inazuma Eleven 2 cuyas tablas conozca el editor.",
     "opt": {

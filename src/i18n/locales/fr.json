@@ -2416,6 +2416,7 @@
     "spoilerWarn": "Il dévoile tous les changements de cette graine. Il reste sur ce PC, jamais dans le mod.",
     "current": "Activé : graine {{seed}}",
     "defaultOptions": "Options par défaut",
+    "notForSharing": "Fait depuis ta propre cartouche : à ne pas partager.",
     "seedTag": "Graine {{seed}}",
     "unavailable": "Le randomizer a besoin d'une cartouche d'Inazuma Eleven ou d'Inazuma Eleven 2 dont l'éditeur connaît les tables.",
     "opt": {

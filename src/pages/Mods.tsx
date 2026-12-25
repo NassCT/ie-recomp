@@ -25,13 +25,14 @@ export function canMoveModInOrder(mods: Mod[], id: string, step: 1 | -1): boolea
 export function modDescription(m: Pick<Mod, "description" | "randomizer">, t: (key: string, o?: Record<string, unknown>) => string): string {
   const head = `Randomizer: seed ${m.randomizer}, `;
   if (!m.randomizer || !m.description.startsWith(head)) return m.description;
-  const listed = m.description.slice(head.length).split(".")[0];
-  if (listed === "default options") return t("randomizer.defaultOptions");
-  return listed.split(", ").map((o) => {
+  const [listed, ...rest] = m.description.slice(head.length).split(".");
+  const options = listed === "default options" ? t("randomizer.defaultOptions") : listed.split(", ").map((o) => {
     const off = o.startsWith("no "), key = off ? o.slice(3) : o;
     const name = t(`randomizer.opt.${key}.name`, { defaultValue: t(`randomizer.opt3ds.${key}.name`, { defaultValue: key }) });
     return `${off ? "✕" : "✓"} ${name}`;
   }).join(" · ");
+  // Inazuma Eleven 3's holds data of the cartridge, and says so.
+  return rest.join(".").includes("not for sharing") ? `${options}. ${t("randomizer.notForSharing")}` : options;
 }
 
 /** Counts how many installed mods currently report at least one file conflict. */
