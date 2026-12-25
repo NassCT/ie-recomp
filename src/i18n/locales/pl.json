@@ -461,10 +461,6 @@
       "portableHint": "Ta kopia nie jest zainstalowana, więc nigdy się nie aktualizuje ani nie sprawdza dostępności nowych wersji.",
       "releases": "Strona wydań"
     },
-    "language": {
-      "name": "Język",
-      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru."
-    },
     "gameText": {
       "name": "Tekst gry",
       "cartridge": "Kartridż ({{region}})",
@@ -539,6 +535,14 @@
         "debug_dump": "Tworzy raport dotyczący stanu gry, który można dołączyć do zgłoszenia błędu.",
         "touch": "Przytrzymuje rysik w miejscu kursora kontrolera; przesuwanie kursora powoduje wówczas przeciągnięcie rysika.",
         "touch_tap": "Krótkie dotknięcie w miejscu kursora kontrolera."
+      }
+    },
+    "theme": {
+      "name": "Motyw launchera",
+      "desc": "Zmienia się tylko launcher. Gry zachowują swoje menu.",
+      "choices": {
+        "base": "Klasyczny",
+        "arcade": "Arcade"
       }
     },
     "onPlay": {

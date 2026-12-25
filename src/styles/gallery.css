@@ -2,7 +2,7 @@
 .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: var(--s-4); }
 .shot { position: relative; border-radius: var(--r-1); border: 1px solid var(--line); text-align: left; }
 .shot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(0deg, var(--shade), transparent 45%); }
-.shot span { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-family: KS; font-size: var(--t-sm); color: var(--soft); }
+.shot span { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-family: var(--f-sub); font-size: var(--t-sm); color: var(--soft); }
 .shot.real { display: block; font-style: normal; background: var(--bg) center / contain no-repeat; }
 .shot.on { box-shadow: 0 0 0 2px var(--orange-2), 0 10px 30px var(--line-yellow); }
 .shot.on::before { content: ""; position: absolute; left: 0; top: 0; width: 50%; height: 3px; z-index: 3; border-top-left-radius: 4px;
@@ -35,7 +35,7 @@
   position: absolute; left: 8px; top: 8px; z-index: 2;
   padding: 2px 8px; border-radius: var(--r-1);
   background: var(--field); border: 1px solid var(--line-2);
-  font-family: KS; font-style: normal; font-size: var(--t-xs); color: var(--soft);
+  font-family: var(--f-sub); font-style: normal; font-size: var(--t-xs); color: var(--soft);
   max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .gallery-filters { align-items: center; }
@@ -53,7 +53,7 @@
 .modal.shot-view .hd .shot-pos {
   display: inline-flex; align-items: center; padding: 1px 8px; border-radius: var(--r-1);
   background: var(--tint-cyan); border: 1px solid var(--line-2);
-  font-family: KT; font-style: normal; font-size: var(--t-sm); color: var(--yellow);
+  font-family: var(--f-title); font-style: normal; font-size: var(--t-sm); color: var(--yellow);
   font-variant-numeric: tabular-nums;
 }
 .modal.shot-view .hd .shot-zoom { margin-left: auto; min-width: 48px; justify-content: center; font-variant-numeric: tabular-nums; }

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art, GameThumb } from "../lib/art";
 import { ago, cartridgeLanguages, cartridgeLanguagesCompact, isOtherVersion, saveName, saveOrigin, withTeam } from "../lib/format";
-import type { Game, Save } from "../data/types";
+import type { Game, Language, Save } from "../data/types";
 import { FireIce } from "./FireIce";
 import { RegionBadge } from "./Cartridges";
 import { Region, Tag } from "./ui";
@@ -50,6 +50,27 @@ export function SaveMenu({ saves, current, game, at, onPick, onNew, onManage, on
         </Fragment>
       ))}
       <div className="mfoot">{onNew && <button onClick={onNew}><Icon name="ball" /> {t("home.newFile")}</button>}<button onClick={onManage}><Icon name="save" /> {t("home.manage")}</button><button onClick={onImport}><Icon name="import" /> {t("home.import")}</button></div>
+    </div>
+  );
+}
+
+/** Only the names; a community language has a small (i) that opens its credits (Settings › About). */
+export function LangMenu({ langs, current, onPick, onCredits }: { langs: Language[]; current: string; onPick: (c: string) => void; onCredits?: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="menu langs" role="region" aria-label={t("languages.title")} style={{ right: 150, top: 58, width: 330 }}>
+      <div className="vt">{t("languages.title")}</div>
+      {langs.map((l) => (
+        <div key={l.code} className="mi-row">
+          <button className={`mi${l.code === current ? " on" : ""}`} onClick={() => onPick(l.code)}>
+            <div className="tx"><b lang={l.code}>{l.name}</b></div>
+            {l.code === current && <Icon name="check" />}
+          </button>
+          {l.community && onCredits && <button className="info-b" title={t("settings.credits.translations")}
+            aria-label={`${l.name} : ${t("settings.credits.translations")}`} onClick={onCredits}><Icon name="info" /></button>}
+        </div>
+      ))}
+      <p className="note">{t("languages.note")}</p>
     </div>
   );
 }

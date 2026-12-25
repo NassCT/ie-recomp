@@ -5,13 +5,13 @@
 .opts { min-height: 0; padding: 14px 22px; display: flex; flex-direction: column; overflow-y: auto; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-shrink: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .opt:last-child { border: 0; }
-.opt .tx { flex: 1; } .opt b { font-family: KS; font-weight: 400; font-size: var(--t-lg); display: block; } .opt small { font-size: var(--t-sm); color: var(--mute); }
+.opt .tx { flex: 1; } .opt b { font-family: var(--f-sub); font-weight: 400; font-size: var(--t-lg); display: block; } .opt small { font-size: var(--t-sm); color: var(--mute); }
 .opts-parts { flex-shrink: 0; padding: 0 6px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); justify-content: flex-start !important; }
 .seg { display: flex; gap: var(--s-1); }
 .opt select.opt-list { width: auto; min-width: 200px; max-width: 320px; flex-shrink: 0; }
-.slider { display: flex; align-items: center; gap: var(--s-4); width: 250px; } .slider .bar { flex: 1; } .slider em { font-family: KT; font-style: normal; font-size: var(--t-xl); width: 44px; text-align: right; }
+.slider { display: flex; align-items: center; gap: var(--s-4); width: 250px; } .slider .bar { flex: 1; } .slider em { font-family: var(--f-title); font-style: normal; font-size: var(--t-xl); width: 44px; text-align: right; }
 .usage-bar { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); width: 260px; }
-.usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: KT; font-style: normal; font-size: var(--t-lg); color: var(--white); }
+.usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: var(--f-title); font-style: normal; font-size: var(--t-lg); color: var(--white); }
 .opt .tx { min-width: 0; max-width: 720px; } .opt small.path { display: block; font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .opt small + small { display: block; }
@@ -32,7 +32,7 @@
 .credits .opt { align-items: flex-start; }
 .lic { margin: 6px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px var(--s-5); }
 .lic li { list-style: none; font-size: var(--t-md); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lic li b { display: inline; font-family: KS; font-weight: 400; font-size: var(--t-md); }
+.lic li b { display: inline; font-family: var(--f-sub); font-weight: 400; font-size: var(--t-md); }
 .lic li span { color: var(--mute); font-size: var(--t-sm); }
 .lic li em { font-style: normal; color: var(--cyan); font-size: var(--t-sm); margin-left: 6px; }
 .lic.all { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 0; border-bottom: 1px solid var(--line); }

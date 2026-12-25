@@ -1,6 +1,6 @@
 /* ---------- achievements ---------- */
 .summary { position: absolute; left: 44px; right: 44px; top: 154px; height: 74px; z-index: 3; display: flex; align-items: center; gap: var(--s-6); padding: 0 24px; }
-.summary .big { font-family: KT; font-size: var(--t-hero); line-height: 1; } .summary .big small { font-family: KS; font-size: var(--t-xl); color: var(--mute); margin-left: 4px; }
+.summary .big { font-family: var(--f-title); font-size: var(--t-hero); line-height: 1; } .summary .big small { font-family: var(--f-sub); font-size: var(--t-xl); color: var(--mute); margin-left: 4px; }
 .summary .pb { flex: 1; } .summary .bar { height: 12px; }
 .filters { display: flex; gap: var(--s-2); }
 .agrid { position: absolute; left: 44px; right: 44px; top: 244px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: var(--s-3); z-index: 3;
@@ -18,8 +18,8 @@
 .ach.progress .emblem { color: var(--cyan-soft); --i2: var(--accent-edge); }
 .ach.progress .emblem::before { background: linear-gradient(160deg, var(--cyan-soft), var(--blue)); } .ach.progress .emblem::after { background: var(--accent-edge); }
 .emblem .ic { width: 24px; height: 24px; filter: drop-shadow(0 1px 0 var(--shade)); }
-.ach .tx { flex: 1; min-width: 0; line-height: 1.2; } .ach b { font-family: KT; font-weight: 400; font-size: var(--t-lg); display: block; } .ach small { font-size: var(--t-sm); color: var(--mute); }
-.ach .r { display: flex; align-items: center; gap: var(--s-3); } .ach .r .bar { width: 60px; height: 6px; } .ach .r em { font-family: KS; font-style: normal; font-size: var(--t-sm); color: var(--soft); }
+.ach .tx { flex: 1; min-width: 0; line-height: 1.2; } .ach b { font-family: var(--f-title); font-weight: 400; font-size: var(--t-lg); display: block; } .ach small { font-size: var(--t-sm); color: var(--mute); }
+.ach .r { display: flex; align-items: center; gap: var(--s-3); } .ach .r .bar { width: 60px; height: 6px; } .ach .r em { font-family: var(--f-sub); font-style: normal; font-size: var(--t-sm); color: var(--soft); }
 .okb { display: flex; width: 26px; height: 26px; align-items: center; justify-content: center; background: var(--yellow); color: var(--on-bright); border-radius: var(--r-1); transform: skewX(var(--skew-row)); }
 .okb .ic { width: 16px; height: 16px; transform: none; }
 .ach .r > .ic { width: 18px; height: 18px; color: var(--faint); --i2: var(--cutout); }
@@ -32,17 +32,17 @@
 .ach-totals .big { line-height: .95; font-variant-numeric: tabular-nums; }
 .ach-pts {
   display: inline-flex; align-items: center; gap: var(--s-1);
-  font-family: KS; font-size: var(--t-sm); color: var(--yellow);
+  font-family: var(--f-sub); font-size: var(--t-sm); color: var(--yellow);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .ach-pts .ic { width: 13px; height: 13px; color: var(--yellow); --i2: var(--on-bright); }
-.ach-pts b { font-family: KT; font-weight: 400; font-size: var(--t-lg); color: var(--white); }
+.ach-pts b { font-family: var(--f-title); font-weight: 400; font-size: var(--t-lg); color: var(--white); }
 .ach-pts small { color: var(--mute); font-size: var(--t-sm); }
 
 .ach-summary .row2 { align-items: center; gap: var(--s-3); }
 .ach-breakdown {
   display: inline-flex; align-items: center; gap: var(--s-3); margin-left: 6px;
-  font-family: KS; font-size: var(--t-sm); font-weight: 400; font-variant-numeric: tabular-nums;
+  font-family: var(--f-sub); font-size: var(--t-sm); font-weight: 400; font-variant-numeric: tabular-nums;
 }
 .ach-breakdown em { display: inline-flex; align-items: center; gap: var(--s-1); font-style: normal; }
 .ach-breakdown .ic { width: 12px; height: 12px; --i2: var(--bg); }
@@ -98,7 +98,7 @@
 .ach-prog-col { display: flex; align-items: center; gap: var(--s-2); font-variant-numeric: tabular-nums; }
 .ach-pt {
   padding: 2px 7px; border-radius: var(--r-1);
-  font-family: KS; font-size: var(--t-xs); white-space: nowrap;
+  font-family: var(--f-sub); font-size: var(--t-xs); white-space: nowrap;
   font-variant-numeric: tabular-nums;
   transform: skewX(var(--skew-icon));
   background: var(--lift); border: 1px solid var(--line);

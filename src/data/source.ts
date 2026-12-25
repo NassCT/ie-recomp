@@ -453,8 +453,12 @@ export type OnPlay = "stay" | "minimize" | "close";
  *  `warnOtherVersion`: ask before importing or playing a save made with another version. */
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
+/** The launcher's look (Settings › Launcher, lib/theme.ts); the games keep theirs. */
+export const themes = ["base", "arcade"] as const;
+export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
+  theme?: ThemeId;
   /** Settings › Accessibility (lib/accessibility.ts): the interface's size in percent, no
    *  animations, high contrast. Missing in older files: 100, off, off. */
   uiScale?: number; reduceMotion?: boolean; highContrast?: boolean;
@@ -462,10 +466,19 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
+  theme: launcherParams.get("theme") === "arcade" ? "arcade" : "base",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {
   return inTauri ? invoke<LauncherSettings>("launcher_settings") : { ...mockLauncher };
+}
+
+/** The game's lettering, from the player's cartridge (Rust game_font.rs); empty without one. In the browser, a file of
+ *  public/art/ (ignored by Git), if there is one. */
+export async function gameFont(bold: boolean): Promise<ArrayBuffer | null> {
+  if (inTauri) return invoke<ArrayBuffer>("game_font", { bold });
+  const r = await fetch(`/art/game${bold ? "-bold" : ""}.ttf`);
+  return r.ok && !r.headers.get("content-type")?.includes("html") ? r.arrayBuffer() : null;
 }
 
 /** Saves the launcher's behaviour; the update check (lib/updates.ts) hears it at once. */

@@ -101,6 +101,19 @@ pub(crate) async fn game_cards(codes: Vec<String>) -> Vec<GameCard> {
     blocking_or_default(move || game_cards_in(&dirs(), &root().join("saves"), &codes)).await
 }
 
+/// The game's lettering for the launcher's Arcade look, as a TrueType file: of the first European DS cartridge given.
+/// Empty without one (the page keeps the launcher's fonts).
+#[tauri::command]
+pub(crate) async fn game_font(bold: bool) -> tauri::ipc::Response {
+    let font = blocking_or_default(move || {
+        let d = dirs();
+        let mut given: Vec<_> = cartridge::versions().iter().filter(|v| !v.is_3ds() && v.region != "JP").collect();
+        given.sort_by_key(|v| v.game); // IE1 first: its font is the one of the look
+        given.iter().find_map(|v| game_font::from_cartridge(&mut nds::NdsFile::open(&prepare::cartridge_copy(&d, v)).ok()?, bold)).unwrap_or_default()
+    });
+    tauri::ipc::Response::new(font.await)
+}
+
 /// Best-effort backfill of the cartridge's icon (always) and ending stills (when `want_stills`
 /// is true) into `<local>/art-<stem>/`. Returns whether any art files were written.
 pub(crate) fn backfill_version_art(d: &paths::Paths, v: &cartridge::Version, want_stills: bool) -> bool {

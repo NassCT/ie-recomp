@@ -12,7 +12,7 @@ type Props = {
   /** Friend requests waiting for an answer (the Friends tab). */
   requests?: number;
   menu: string | null; hasUpdate: boolean; music: boolean;
-  onUpdate: () => void; onMusic: () => void; onSearch: () => void;
+  onUpdate: () => void; onMusic: () => void; onLanguage: () => void; onSearch: () => void;
   /** The side shown, and the switch between Solo and Multiplayer (absent: no online server). */
   mode?: LauncherMode; onMode?: (m: LauncherMode) => void;
 };
@@ -25,8 +25,8 @@ function dragWindow(e: React.MouseEvent) {
   else win.startDragging();
 }
 
-/** Top bar: name, tabs, search, website, Discord, music, update, account, settings, window. */
-export function TitleBar({ game, page, onPage, requests, menu, hasUpdate, music, onUpdate, onMusic, onSearch, mode = "solo", onMode }: Props) {
+/** Top bar: name, tabs, search, website, Discord, music, language, update, account, settings, window. */
+export function TitleBar({ game, page, onPage, requests, menu, hasUpdate, music, onUpdate, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
   return (
     <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
@@ -38,6 +38,7 @@ export function TitleBar({ game, page, onPage, requests, menu, hasUpdate, music,
         <button className="sk icb site" title={t("app.site")} onClick={() => { openLink("site", i18n.language).catch(() => {}); }}><Icon name="site" /></button>
         <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
         <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
+        <button className={`sk icb${menu === "lang" ? " on" : ""}`} title={t("app.language")} aria-expanded={menu === "lang"} onClick={onLanguage}><Icon name="language" /></button>
         <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
         {mode === "solo" && <AccountBadge game={game} />}
         <button className={`sk icb${page === "settings" ? " on" : ""}`} title={t("tabs.settings")} aria-pressed={page === "settings"} onClick={() => onPage("settings")}><Icon name="gear" /></button>

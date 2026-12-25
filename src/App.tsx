@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
-import { GameMenu, SaveMenu } from "./components/Menus";
+import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
 import { GameButton } from "./components/GameButton";
 import { GameTiles } from "./components/GameTiles";
 import { News } from "./components/News";
@@ -22,6 +22,7 @@ import { Wiki } from "./pages/Wiki";
 import { Editor3ds } from "./pages/Editor3ds";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility } from "./lib/accessibility";
+import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
 import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
@@ -38,7 +39,7 @@ import { Backdrop, reloadArt } from "./lib/art";
 import { cartridgeLanguages, isOtherVersion } from "./lib/format";
 import { errorCode, errorText } from "./lib/errors";
 import { usePreparation, type Prep } from "./lib/preparation";
-import i18nInstance, { gameLanguageOf, languages } from "./i18n";
+import i18nInstance, { gameLanguageOf, languages, setLanguage } from "./i18n";
 import { DontAsk } from "./app/DontAsk";
 import { NoSave } from "./app/NoSave";
 import { useMods } from "./app/useMods";
@@ -53,7 +54,7 @@ import { mockReportDraft } from "./data/mock";
 const toolParams = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const startTool = inTauri ? null : toolParams.has("logs") ? "logs" : toolParams.has("bug") ? "report" : null;
 
-type Menu = "save" | "game" | "music" | null;
+type Menu = "save" | "lang" | "game" | "music" | null;
 
 /** Before the versions are read (Rust `versions`): IE2 Tempête de Feu. */
 const defaultGame: Game = { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true };
@@ -83,7 +84,7 @@ const hintsPrep: [Hint, string][] = [["LR", "hints.tabs"], ["K", "hints.search"]
 function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   const [p, m] = location.hash.slice(1).split("/");
   const page = ([...pages, ...multiPages].some(([id]) => id === p) ? p : "home") as PageId;
-  return { page, menu: (["save", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
+  return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
 /** The pause menu of the version played speaks the launcher's language (Settings › Language),
@@ -98,6 +99,7 @@ export default function App() {
   const init = useMemo(fromHash, []);
   const [page, setPage] = useState<PageId>(init.page);
   useEffect(followAccessibility, []);
+  useEffect(followTheme, []);
   // The side shown (Solo or Multiplayer), the last one used (launcher settings). The switch is
   // there only when the launcher has an online server (the account is configured).
   const [mode, setModeState] = useState<LauncherMode>("solo");
@@ -460,7 +462,7 @@ export default function App() {
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
       <TitleBar game={game} page={page} onPage={go} requests={hub.requests} menu={menu} hasUpdate={!!upd.available} music={music}
-        onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+        onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
       {/* The home page has its games at the bottom instead, once there is one to play. */}
       {!(home && !prepping) && <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={() => toggleMenu("game")} />}
@@ -505,6 +507,8 @@ export default function App() {
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={searchItems} onClose={() => setSearch(false)} /></>}
       {page === "achievements" && saveMenu({ right: 44, top: 148 })}
       {menu === "music" && <MusicMenu />}
+      {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
+        onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
       {menu === "game" && !(home && !prepping) && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} at={{ right: 44, top: 108 }} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />

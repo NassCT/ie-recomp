@@ -466,10 +466,6 @@
       "portableHint": "Esta cópia não está instalada, então nunca se atualiza sozinha nem procura novas versões.",
       "releases": "Página de versões"
     },
-    "language": {
-      "name": "Idioma",
-      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha."
-    },
     "gameText": {
       "name": "Texto do jogo",
       "cartridge": "Cartucho ({{region}})",
@@ -552,6 +548,14 @@
         "touch_tap": "Um toque curto no cursor do controle."
       },
       "controls3ds": "Nintendo 3DS"
+    },
+    "theme": {
+      "name": "Tema do launcher",
+      "desc": "Só o launcher muda. Os jogos mantêm os próprios menus.",
+      "choices": {
+        "base": "Clássico",
+        "arcade": "Arcade"
+      }
     },
     "onPlay": {
       "name": "Quando o jogo iniciar",

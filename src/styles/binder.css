@@ -14,7 +14,7 @@
 .ds-screen { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2);
   padding: 10px 16px; text-align: center; pointer-events: none; }
 .ds-screen > * { pointer-events: auto; }
-.ds-screen b { font-family: KT; font-size: var(--t-xl); font-weight: 400; color: var(--white); text-transform: uppercase; letter-spacing: .4px;
+.ds-screen b { font-family: var(--f-title); font-size: var(--t-xl); font-weight: 400; color: var(--white); text-transform: uppercase; letter-spacing: .4px;
   text-shadow: 0 0 12px var(--line-cyan); }
 .ds-screen small { font-size: var(--t-sm); color: var(--mute); line-height: 1.35; max-width: 92%; }
 .ds-screen .notice { color: var(--yellow); }
@@ -38,12 +38,12 @@
 .ds-label.chosen::before { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--line-cyan), 0 0 14px var(--accent-glow); }
 .ds-label.waiting::before { border-color: var(--yellow); background: linear-gradient(180deg, var(--tint-yellow), var(--tint-yellow));
   box-shadow: 0 0 14px var(--line-yellow); }
-.ds-name { display: inline-flex; align-items: center; gap: var(--s-1); font-family: KT; font-size: var(--t-xs); color: var(--yellow); letter-spacing: .5px; text-transform: uppercase; }
+.ds-name { display: inline-flex; align-items: center; gap: var(--s-1); font-family: var(--f-title); font-size: var(--t-xs); color: var(--yellow); letter-spacing: .5px; text-transform: uppercase; }
 .ds-mark { width: 12px; height: 12px; flex: none; opacity: .88; }
 .ds-input { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; }
 .ds-input .glyph { width: 22px; height: 22px; }
 .ds-input .key { height: 22px; min-width: 26px; font-size: var(--t-md); }
-.ds-input em { font-style: normal; font-family: KT; color: var(--yellow); }
+.ds-input em { font-style: normal; font-family: var(--f-title); color: var(--yellow); }
 .ds-input .none { font-style: normal; color: var(--mute); }
 .ds-stage.ctr .ds-label { height: 27px; min-width: 134px; padding: 0 12px 0 14px; gap: var(--s-3); }
 .ds-stage.ctr .ds-label.l { padding: 0 14px 0 12px; }
@@ -56,13 +56,13 @@
 .bind-row .tx b { font-size: var(--t-lg); }
 .bind-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-3); }
 .bind-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 30px; padding: 0 12px;
-  isolation: isolate; color: var(--mute); font-family: KT; font-size: var(--t-xl); }
+  isolation: isolate; color: var(--mute); font-family: var(--f-title); font-size: var(--t-xl); }
 .bind-chip::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); background: var(--glass);
   border: 1px solid var(--line-2); border-radius: var(--r-1); }
 .bind-chip:hover::before { border-color: var(--line-hover); }
 .bind-chip.add::before { background: var(--lift); border-color: var(--line); }
 .bind-chip.waiting::before { background: var(--tint-yellow); border-color: var(--yellow); }
-.bind-chip em { font-family: KS; font-style: normal; font-size: var(--t-md); color: var(--yellow); }
+.bind-chip em { font-family: var(--f-sub); font-style: normal; font-size: var(--t-md); color: var(--yellow); }
 .key-nav .bind-chip:focus { outline: 0; }
 .key-nav .bind-chip:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none; }
 

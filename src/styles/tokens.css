@@ -90,6 +90,11 @@
   --accent-title: var(--yellow);
   --accent-icon: #7fb7ff;
 
+  /* ---------- type: three lettering styles (faces: base.css) ---------- */
+  --f-title: KT;
+  --f-sub: KS;
+  --f-text: BR, "Segoe UI", sans-serif;
+
   /* ---------- type: eight sizes ---------- */
   --t-xs: 11px;       /* tags, units, keys */
   --t-sm: 12px;       /* help sentences */
@@ -114,6 +119,7 @@
   --r-1: 3px;         /* everything */
   --r-2: 5px;         /* a ring around it */
   --round: 50%;
+  --r-key: 12px;      /* the Arcade look's keys */
   --skew: -18deg;
   --skew-row: -12deg;
   --skew-icon: -12deg;
@@ -141,6 +147,90 @@
   --accent-title: var(--multi);
   --accent-icon: #8fe6a8;
 }
+
+/* ---------- the Arcade look (Settings › Launcher › Theme; shapes: theme-arcade.css) ----------
+   The DS games' menus: a teal room, blue panels, orange boards, straight shapes, the game's own
+   lettering (lib/theme.ts reads it from the cartridge; the launcher's fonts without one). */
+html.theme-arcade {
+  --bg: #103840;
+  --ink: #fff;
+  --soft: #e4f1ff;
+  --mute: #cfe3ff;
+  --faint: #a4bbe4;
+  --on-bright: #29186b;
+  --cutout: #1c2f63;
+
+  --cyan: #84e0f8;
+  --cyan-soft: #b8f0ff;
+  --blue: #4478f2;
+  --orange: #de5200;
+  --orange-2: #ee7410;
+  --orange-edge: #6b3108;
+  --orange-line: #fff;
+  --yellow: #ffc13d;
+  --red: #b3202c;
+
+  --glass: #29406f;
+  --panel-1: #294a8c;
+  --panel-2: #294a8c;
+  --field: #1c2f63;
+  --bar: #29406f;
+  --veil: rgba(16, 40, 56, .72);
+  --lift: rgba(255, 255, 255, .08);
+  --lift-2: rgba(255, 255, 255, .18);
+  --picked: #4478f2;
+
+  --line: #5a94d6;
+  --line-2: #5a94d6;
+  --line-hover: #cfe3ff;
+  --line-cyan: #84e0f8;
+  --tint-cyan: rgba(132, 224, 248, .16);
+  --tint-danger: rgba(179, 32, 44, .55);
+
+  --solo-fill-1: #4478f2;
+  --solo-fill-2: #4478f2;
+  --solo-edge: #4478f2;
+  --solo-line: #fff;
+  --solo-glow: transparent;
+  --multi-glow: transparent;
+  --accent-notch: var(--accent-fill-1);
+  --accent-icon: #fff;
+
+  --room: #319cb5;            /* the page behind everything */
+  --room-line: #84e0f8;
+  --room-edge: #2a8aa1;
+  --top-1: #29295a;           /* the title bar, from left to right */
+  --top-2: #3158a5;
+  --board: #c84a00;           /* a line of an orange board */
+  --board-side: #b03e00;
+  --board-line: #6b3108;
+  --board-empty: #103840;
+  --board-off: #8c4a2a;
+  --frame: #181818;           /* the black outline of a board, of a key */
+  --keycap: #393939;
+
+  --f-title: "Game Bold", "Game", KT;
+  --f-sub: "Game", BR, sans-serif;
+  --f-text: "Game", BR, "Segoe UI", sans-serif;
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-md: 14px;
+  --t-lg: 15px;
+  --t-xl: 17px;
+  --t-2xl: 21px;
+  --t-3xl: 24px;
+  --t-page: 32px;
+  --t-hero: 36px;
+
+  --r-1: 0;
+  --r-2: 0;
+  --skew: 0deg;
+  --skew-row: 0deg;
+  --skew-icon: 0deg;
+  --cut: 0px;
+}
+
+html.theme-arcade .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
 
 /* Settings › Accessibility › High contrast. */
 html.high-contrast {

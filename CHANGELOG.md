@@ -5,6 +5,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **The launcher's Arcade look** (roadmap 2.3.e, asked by the owner; Settings › Launcher): the colours, boards and keys of the DS games' menus, written with the game's own letters. Nothing of the game ships: the launcher reads the font in the European cartridge of Inazuma Eleven 1 or 2 given by the player (`game_font.rs`), and keeps its own fonts without one. The games' menus do not change.
+- **The language button of the top bar has an « A / 文 » icon**: the globe is the website's.
 - **The home page shows the games** (roadmap 2.3.e, asked by the owner): a card for each game, with its picture, how far the last save is, and the version it opens on. A click plays that game; its version button lists every cartridge given (Firestorm or Blizzard, the editions and languages of Inazuma Eleven 3, the regions). A game without its cartridge opens « Add a cartridge ».
 - **A button to the project's website in the top bar** (roadmap 2.3, asked by the owner): beside Discord; it opens ierecomp.com in the launcher's language when the site has it, in English otherwise. Settings › About gives the address too.
 - **Show the FPS** (roadmap 2.5.a, the three games, asked by the owner; Settings › Display): the pictures per second in the top left corner of the game (`video.show_fps`), off at first, as in the games' pause menu.

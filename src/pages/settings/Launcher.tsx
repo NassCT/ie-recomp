@@ -1,11 +1,10 @@
-// Settings › Launcher: the language and what happens when the game starts; the saves, the folders and what is for when
+// Settings › Launcher: the look and what happens when the game starts; the saves, the folders and what is for when
 // something goes wrong follow (Settings.tsx). The updates are with the versions, in About (on the Multiplayer side, here).
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
-import { currentGame, launcherSettings, loadMods, setLauncherSettings, setTranslation, type GameSettings, type LauncherSettings, type OnPlay } from "../../data/source";
+import { currentGame, launcherSettings, loadMods, setLauncherSettings, setTranslation, themes, type GameSettings, type LauncherSettings, type OnPlay } from "../../data/source";
 import type { Mod } from "../../data/types";
-import { languages, setLanguage } from "../../i18n";
 import { errorText } from "../../lib/errors";
 import { languageName } from "../../lib/format";
 import { Opt, Pick, Seg } from "./rows";
@@ -39,17 +38,16 @@ function GameText({ gameId, fail }: { gameId?: string; fail: (e: unknown) => voi
 export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }: {
   multi: boolean; g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; gameId?: string; onNote: (n: Note) => void; onNews: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [conf, setConf] = useState<LauncherSettings | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
   if (!conf) return null;
   const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
-  const langs = languages();
   return (
     <>
-      <Opt k="language" desc={t("settings.language.note")}><Seg items={langs.map((l) => l.name)}
-        value={langs.findIndex((l) => l.code === i18n.language)} onChange={(i) => setLanguage(langs[i].code)} /></Opt>
+      <Opt k="theme"><Seg items={themes.map((c) => t(`settings.theme.choices.${c}`))} value={themes.indexOf(conf.theme ?? "base")}
+        onChange={(i) => change({ ...conf, theme: themes[i] })} /></Opt>
       {ctr ? g && <Opt k="gameLanguage" desc={t("settings.gameLanguage.note")}>
         <Pick values={ctrLanguages} labels={ctrLanguages.map((l) => (l === "auto" ? t("settings.gameLanguage.auto") : languageName(l)))}
           value={g["game.language"] ?? "auto"} onChange={(v) => save({ "game.language": v })} />

@@ -50,7 +50,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["controls", "binder", "pad"],
   ...["difficulty", "matchStats", "speedrunTimer"].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
-  ...["language", "gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ...["theme", "gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ["about", "checkUpdates", "info"],
   ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["uiScale", "reduceMotion", "highContrast"].map((k): [string, string, FilledName] => ["accessibility", k, "eye"]),

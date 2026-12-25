@@ -573,10 +573,6 @@
       "releases": "Pagina delle versioni",
       "group": "Aggiornamenti"
     },
-    "language": {
-      "name": "Lingua",
-      "note": "Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione possono cambiarlo. Il menu di pausa segue questa scelta."
-    },
     "gameText": {
       "name": "Testo del gioco",
       "cartridge": "Cartuccia ({{region}})",
@@ -665,6 +661,14 @@
         "goal_replay": "In partita, rigioca l'ultimo gol al rallentatore, poi torna alla partita."
       },
       "controls3ds": "Nintendo 3DS"
+    },
+    "theme": {
+      "name": "Tema del launcher",
+      "desc": "Cambia solo il launcher. I giochi mantengono i loro menu.",
+      "choices": {
+        "base": "Classico",
+        "arcade": "Arcade"
+      }
     },
     "onPlay": {
       "name": "All’avvio del gioco",

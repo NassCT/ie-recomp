@@ -19,7 +19,7 @@
 .wk-exit { color: var(--cyan); }
 .wk-chest { color: var(--yellow); }
 .wk-person { color: var(--orange-2); }
-.wk-pin b { font-family: KS; font-weight: 400; font-size: var(--t-xs); }
+.wk-pin b { font-family: var(--f-sub); font-weight: 400; font-size: var(--t-xs); }
 .wk-player.on, .wk-person.on { width: 32px; height: 32px; z-index: 3; border-color: var(--yellow); color: var(--yellow); }
 .wk-player.on .ic, .wk-person.on .ic { width: 18px; height: 18px; }
 .wk-player.on b { font-size: var(--t-md); }

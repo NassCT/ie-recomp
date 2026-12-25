@@ -573,10 +573,6 @@
       "releases": "Releases page",
       "group": "Updates"
     },
-    "language": {
-      "name": "Language",
-      "note": "The game’s own text stays in the language of your cartridge; translation mods can change it. The pause menu follows this choice."
-    },
     "gameText": {
       "name": "Game text",
       "cartridge": "Cartridge ({{region}})",
@@ -665,6 +661,14 @@
         "goal_replay": "In a match, plays the last goal again in slow motion, then goes back to the match."
       },
       "controls3ds": "Nintendo 3DS"
+    },
+    "theme": {
+      "name": "Launcher look",
+      "desc": "Only the launcher changes. The games keep their own menus.",
+      "choices": {
+        "base": "Classic",
+        "arcade": "Arcade"
+      }
     },
     "onPlay": {
       "name": "When the game starts",

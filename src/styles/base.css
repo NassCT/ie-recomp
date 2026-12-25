@@ -15,7 +15,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--ink); font-family: BR, "Segoe UI", sans-serif; font-size: var(--t-md); overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: var(--t-md); overflow: hidden; }
 /* The lists are drawn here: WebKitGTK (Linux) draws its own, white, under our light text. */
 select { appearance: none; color-scheme: dark; cursor: pointer; }
 select, .ed select, .upd-history-bar select, select.field { padding-right: 26px;

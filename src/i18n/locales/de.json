@@ -573,10 +573,6 @@
       "releases": "Releases-Seite",
       "group": "Updates"
     },
-    "language": {
-      "name": "Sprache",
-      "note": "Der Spieltext bleibt in der Sprache deines Moduls; Übersetzungs-Mods können ihn ändern. Das Pausenmenü folgt dieser Auswahl."
-    },
     "gameText": {
       "name": "Spieltext",
       "cartridge": "Modul ({{region}})",
@@ -665,6 +661,14 @@
         "goal_replay": "Im Spiel wird das letzte Tor in Zeitlupe wiederholt, dann geht es zurück zum Spiel."
       },
       "controls3ds": "Nintendo 3DS"
+    },
+    "theme": {
+      "name": "Design des Launchers",
+      "desc": "Nur der Launcher ändert sich. Die Spiele behalten ihre Menüs.",
+      "choices": {
+        "base": "Klassisch",
+        "arcade": "Arcade"
+      }
     },
     "onPlay": {
       "name": "Beim Spielstart",

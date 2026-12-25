@@ -2,7 +2,7 @@
    The chosen item's notch: a band stuck to the left edge (5 px on buttons, 7 px on rows), over the whole
    height, followed by a dark 1 px line (like "Recent"). The content is only pushed by
    2 to 3 px, so as not to leave too much empty space. */
-.sk { position: relative; display: inline-flex; align-items: center; gap: var(--s-3); padding: 0 18px; height: 36px; font-family: KS; font-size: var(--t-lg);
+.sk { position: relative; display: inline-flex; align-items: center; gap: var(--s-3); padding: 0 18px; height: 36px; font-family: var(--f-sub); font-size: var(--t-lg);
   color: var(--soft); white-space: nowrap; isolation: isolate; }
 .sk::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); background: var(--glass);
   border: 2px solid var(--line); border-radius: var(--r-1); z-index: -1; }
@@ -33,7 +33,7 @@
 .act .box { width: 58px; height: 38px; border-radius: var(--r-1); transform: skewX(var(--skew)); background: var(--white); color: var(--orange);
   display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--glint), inset 0 -3px 0 var(--orange-line); --i2: var(--white); }
 .act .box .ic { width: 24px; height: 24px; transform: skewX(6deg) translateX(1px); }
-.act b { white-space: nowrap; font-family: KT; font-weight: 400; font-size: var(--t-3xl); letter-spacing: -.4px; text-shadow: 0 2px 0 var(--shade); }
+.act b { white-space: nowrap; font-family: var(--f-title); font-weight: 400; font-size: var(--t-3xl); letter-spacing: -.4px; text-shadow: 0 2px 0 var(--shade); }
 .act:hover::before { filter: brightness(1.06); }
 .act.busy { cursor: default; }
 .act.busy::before { filter: saturate(.55) brightness(.85); }
@@ -50,8 +50,8 @@
   background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .vp::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .06; border-radius: inherit; background-size: 30px 52px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='41.57' height='72' viewBox='0 0 41.57 72'%3E%3Cpath d='M20.78 0L41.57 12V36L20.78 48L0 36V12Z M20.78 48V72' fill='none' stroke='%23fff' stroke-width='1'/%3E%3C/svg%3E"); }
-.vt { font-family: KT; font-size: var(--t-md); color: var(--accent-title); letter-spacing: .4px; text-transform: uppercase; display: flex; align-items: center; gap: var(--s-3); margin-bottom: 12px; }
-.vt span { margin-left: auto; color: var(--soft); text-transform: none; letter-spacing: 0; font-family: KS; }
+.vt { font-family: var(--f-title); font-size: var(--t-md); color: var(--accent-title); letter-spacing: .4px; text-transform: uppercase; display: flex; align-items: center; gap: var(--s-3); margin-bottom: 12px; }
+.vt span { margin-left: auto; color: var(--soft); text-transform: none; letter-spacing: 0; font-family: var(--f-sub); }
 
 /* ---------- bars ---------- */
 .chapters { display: flex; gap: var(--s-1); }
@@ -60,7 +60,7 @@
 .bar { height: 8px; background: var(--lift-2); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--orange), var(--yellow)); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .row2 { display: flex; font-size: var(--t-sm); font-weight: 700; margin-bottom: 7px; color: var(--soft); }
-.row2 b { margin-left: auto; font-family: KT; font-weight: 400; color: var(--white); }
+.row2 b { margin-left: auto; font-family: var(--f-title); font-weight: 400; color: var(--white); }
 
 /* ---------- slanted switch ---------- */
 .toggle { display: inline-block; flex: none; width: 48px; height: 24px; position: relative; transform: skewX(var(--skew));
@@ -81,7 +81,7 @@
 .row::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: var(--glass);
   border: 2px solid var(--line); border-radius: var(--r-1); z-index: -1; }
 .row:hover::before { border-color: var(--line-hover); }
-.row b { font-family: KT; font-weight: 400; font-size: var(--t-lg); color: var(--white); }
+.row b { font-family: var(--f-title); font-weight: 400; font-size: var(--t-lg); color: var(--white); }
 .row .sub { font-size: var(--t-sm); opacity: .8; }
 .row.picked { color: var(--white); }
 .row.picked, .row.selected { padding-left: 21px; }
@@ -93,7 +93,7 @@
 .row.selected::before { background: linear-gradient(90deg, var(--accent-notch) 0 7px, var(--accent-edge) 7px 8px, transparent 8px), var(--picked);
   border-color: var(--accent-line); }
 .thumb-row { width: 48px; height: 38px; border-radius: var(--r-1); transform: skewX(var(--skew-row)); }
-.drop { position: relative; height: 56px; display: flex; align-items: center; gap: var(--s-4); padding-left: 22px; font-family: KS; color: var(--mute); font-size: var(--t-md); isolation: isolate; }
+.drop { position: relative; height: 56px; display: flex; align-items: center; gap: var(--s-4); padding-left: 22px; font-family: var(--f-sub); color: var(--mute); font-size: var(--t-md); isolation: isolate; }
 .drop::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed var(--line-2); border-radius: var(--r-1); z-index: -1; }
 .drop .ic { width: 18px; height: 18px; color: var(--cyan); --i2: var(--bg); }
 .drop:hover::before { border-color: var(--line-hover); }
@@ -110,8 +110,8 @@
    A card holds one subject, with its title; the lines inside it (a device, a friend, a cloud save,
    a backup) are items, all alike. A state is the item's left edge. */
 .card { position: relative; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--glass); }
-.card h2 { margin: 0 0 8px; font-family: KT; font-size: var(--t-md); font-weight: 400; letter-spacing: .4px; text-transform: uppercase; color: var(--accent-title); }
-.card h3 { margin: 12px 0 6px; font-family: KS; font-size: var(--t-sm); font-weight: 400; color: var(--mute); }
+.card h2 { margin: 0 0 8px; font-family: var(--f-title); font-size: var(--t-md); font-weight: 400; letter-spacing: .4px; text-transform: uppercase; color: var(--accent-title); }
+.card h3 { margin: 12px 0 6px; font-family: var(--f-sub); font-size: var(--t-sm); font-weight: 400; color: var(--mute); }
 .card p { margin: 0 0 8px; font-size: var(--t-md); line-height: 1.45; color: var(--soft); }
 .card p:last-child { margin-bottom: 0; }
 .card-head { display: flex; align-items: center; gap: var(--s-3); margin-bottom: 8px; }
@@ -121,7 +121,7 @@
 .item { display: flex; align-items: center; gap: var(--s-4); padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--lift); }
 .item > .ic { color: var(--accent-icon); }
 .item-tx { flex: 1; min-width: 0; }
-.item-tx b, .item-line b { display: block; font-family: KS; font-size: var(--t-lg); font-weight: 400; color: var(--ink); }
+.item-tx b, .item-line b { display: block; font-family: var(--f-sub); font-size: var(--t-lg); font-weight: 400; color: var(--ink); }
 .item-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
 .item small { font-size: var(--t-sm); color: var(--mute); }
 .item.is-ok { border-left: 3px solid var(--ok); }
@@ -130,7 +130,7 @@
 /* ---------- folded block (components/ui.tsx More) ---------- */
 .more { flex-shrink: 0; margin-top: 12px; }
 .more summary { display: inline-flex; align-items: center; gap: var(--s-3); padding: 6px 0; cursor: pointer; list-style: none; user-select: none;
-  font-family: KS; font-size: var(--t-lg); color: var(--mute); }
+  font-family: var(--f-sub); font-size: var(--t-lg); color: var(--mute); }
 .more summary::-webkit-details-marker { display: none; }
 .more summary:hover { color: var(--white); }
 .more summary .ic { width: 14px; height: 14px; color: var(--accent-icon); transition: transform var(--fast); }
@@ -144,8 +144,8 @@
   border-radius: var(--r-1); background: var(--glass); z-index: -1; }
 .empty-card > .ic { width: 34px; height: 34px; flex: none; color: var(--cyan); --i2: var(--bg); }
 .empty-card .tx { flex: 1; }
-.empty-card b { display: block; font-family: KT; font-weight: 400; font-size: var(--t-xl); color: var(--white); margin-bottom: 4px; }
-.empty-card p { margin: 0; font-family: KS; font-size: var(--t-md); color: var(--mute); line-height: 1.45; max-width: 640px; }
+.empty-card b { display: block; font-family: var(--f-title); font-weight: 400; font-size: var(--t-xl); color: var(--white); margin-bottom: 4px; }
+.empty-card p { margin: 0; font-family: var(--f-sub); font-size: var(--t-md); color: var(--mute); line-height: 1.45; max-width: 640px; }
 
 /* The game could not start (temporary message: the messages are still to be designed, 2.3.e-5). */
 .damaged { display: flex; align-items: center; gap: var(--s-4); margin-bottom: 8px; padding: 8px 12px; border-left: 3px solid var(--orange-2); background: var(--tint-yellow); }
@@ -172,7 +172,7 @@
    The prefix keeps them apart from the page's own classes (.warn is the orange callout). */
 .tag { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; height: 18px; max-width: none;
   margin: 0 4px 0 3px; padding: 0 7px; overflow: visible; white-space: nowrap; vertical-align: middle;
-  font-family: BR; font-style: normal; font-weight: 700; font-size: var(--t-xs); line-height: 16px; letter-spacing: .4px; text-transform: uppercase;
+  font-family: var(--f-text); font-style: normal; font-weight: 700; font-size: var(--t-xs); line-height: 16px; letter-spacing: .4px; text-transform: uppercase;
   color: var(--cyan-soft); background: var(--tint-cyan); border: 1px solid var(--line-cyan); border-radius: var(--r-1);
   transform: skewX(var(--skew-icon)); }
 .tag-ok { color: var(--ok-ink); background: var(--tint-ok); border-color: var(--line-ok); }
