@@ -27,24 +27,20 @@ fn number(v: &Version, id: &str) -> Option<u32> {
     (!n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit())).then(|| n.parse().ok()).flatten()
 }
 
-fn is_folder(p: &Path) -> bool {
-    p.symlink_metadata().is_ok_and(|m| m.is_dir())
-}
-
 /// The folders of an edition's saves: the one played first, then by number.
 pub fn ids(dir: &Path, v: &Version) -> Vec<String> {
     let mut others: Vec<(u32, String)> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .filter(|e| e.path().is_dir()) // a link to one too: a player may keep saves on another disk
         .filter_map(|e| {
             let name = e.file_name().to_str()?.to_string();
             Some((number(v, &name)?, name))
         })
         .collect();
     others.sort();
-    let played = is_folder(&dir.join(v.stem)).then(|| v.stem.to_string());
+    let played = dir.join(v.stem).is_dir().then(|| v.stem.to_string());
     played.into_iter().chain(others.into_iter().map(|(_, n)| n)).collect()
 }
 
@@ -85,7 +81,10 @@ pub(crate) fn has_save_files(folder: &Path, v: &Version) -> bool {
 /// Where a save that arrives goes (imported, put back): the edition's own folder while there is
 /// nothing of a game in it, else beside. Never the edition's own while the game runs.
 pub fn place_for_new(dir: &Path, v: &Version, running: bool) -> String {
-    if running || has_save_files(&dir.join(v.stem), v) {
+    let own = dir.join(v.stem);
+    // Safety copies of a folder removed by hand are another save's.
+    let left = backups_of(dir).join(v.stem).is_dir() && !own.join(saves::IE3_SET_ASIDE).is_dir();
+    if running || left || has_save_files(&own, v) {
         free_id(dir, v)
     } else {
         v.stem.to_string()
@@ -97,24 +96,27 @@ fn beside(folder: &Path) -> [PathBuf; 3] {
     [saves::label_of(folder), saves::marks_of(folder), saves::ie3_origin_of(folder)]
 }
 
-/// Gives a save another name, free: its folder, its safety copies, then the files beside it.
+/// Gives a save another name, free: its safety copies, its folder and the files beside it. When one
+/// cannot be moved, everything is put back: a label or marks left behind would become another save's.
 fn rename(dir: &Path, from: &str, to: &str) -> std::io::Result<()> {
-    let backups = backups_of(dir);
-    let copies = backups.join(from);
-    let moved = copies.is_dir();
-    if moved {
-        std::fs::rename(&copies, backups.join(to))?;
-    }
-    if let Err(e) = std::fs::rename(dir.join(from), dir.join(to)) {
-        if moved {
-            let _ = std::fs::rename(backups.join(to), &copies);
+    for left in beside(&dir.join(to)) {
+        match std::fs::remove_file(&left) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
         }
-        return Err(e);
     }
-    for (a, b) in beside(&dir.join(from)).iter().zip(beside(&dir.join(to))) {
-        let _ = std::fs::remove_file(&b);
-        if a.is_file() {
-            let _ = std::fs::rename(a, &b);
+    let backups = backups_of(dir);
+    let mut moves = vec![(dir.join(from), dir.join(to))];
+    if backups.join(from).is_dir() {
+        moves.insert(0, (backups.join(from), backups.join(to)));
+    }
+    moves.extend(beside(&dir.join(from)).into_iter().zip(beside(&dir.join(to))).filter(|(a, _)| a.is_file()));
+    for (done, (a, b)) in moves.iter().enumerate() {
+        if let Err(e) = std::fs::rename(a, b) {
+            for (a, b) in moves[..done].iter().rev() {
+                let _ = std::fs::rename(b, a);
+            }
+            return Err(e);
         }
     }
     Ok(())
@@ -127,7 +129,7 @@ fn no_files(folder: &Path) -> bool {
 /// Puts a save in the edition's own folder, for the game; the one there takes its name. Not while
 /// the game runs. When a folder cannot be moved, everything is put back.
 pub fn activate(dir: &Path, v: &Version, id: &str) -> Result<Renames, String> {
-    if !is_id(v, id) || !is_folder(&dir.join(id)) {
+    if !is_id(v, id) || !dir.join(id).is_dir() {
         return Err(fail("saves.notASave").with("id", id).into());
     }
     if id == v.stem {
@@ -137,8 +139,13 @@ pub fn activate(dir: &Path, v: &Version, id: &str) -> Result<Renames, String> {
     let there = dir.join(v.stem);
     let mut out = Renames::new();
     let mut aside = None;
-    if there.symlink_metadata().is_ok() {
-        if no_files(&there) {
+    // Safety copies alone go aside too: they are not the arriving save's.
+    let copies = backups_of(dir).join(v.stem).is_dir();
+    if copies || there.symlink_metadata().is_ok() {
+        if copies {
+            std::fs::create_dir_all(&there).map_err(failed)?;
+        }
+        if !copies && no_files(&there) {
             std::fs::remove_dir_all(&there).map_err(failed)?;
         } else {
             let name = free_id(dir, v);
@@ -368,5 +375,57 @@ mod tests {
         let copies: Vec<_> = saves::list_for(&dir, v.code).into_iter().map(|s| (s.id, s.label.copy)).collect();
         assert!(copies.contains(&("ie3ogre-1".into(), Some(1))) && copies.contains(&("ie3ogre-2".into(), Some(2))));
         assert!(duplicate(&dir, v, "ie3ogre-7").is_err());
+    }
+
+    #[test]
+    fn copies_left_without_a_folder_stay_out_of_another_save() {
+        let (_t, dir, v) = setup("left");
+        put(&dir, "ie3ogre", 60);
+        put(&dir, "ie3ogre-1", 120);
+        std::fs::remove_dir_all(dir.join("ie3ogre")).unwrap();
+        assert_eq!(place_for_new(&dir, v, false), "ie3ogre-2");
+        activate(&dir, v, "ie3ogre-1").unwrap();
+        assert!(is(&dir, "ie3ogre", "ie3ogre-1"));
+        assert_eq!(std::fs::read_to_string(backups_of(&dir).join("ie3ogre-1/1/of")).unwrap(), "ie3ogre");
+    }
+
+    #[test]
+    fn a_file_that_cannot_move_puts_everything_back() {
+        let (_t, dir, _) = setup("stuck");
+        put(&dir, "ie3ogre", 60);
+        // A folder where the marks should go.
+        std::fs::create_dir_all(saves::marks_of(&dir.join("ie3ogre-1"))).unwrap();
+        assert!(rename(&dir, "ie3ogre", "ie3ogre-1").is_err());
+        assert!(is(&dir, "ie3ogre", "ie3ogre"));
+    }
+
+    #[test]
+    fn a_save_put_back_beside_leaves_its_date() {
+        let (_t, dir, v) = setup("beside");
+        put(&dir, "ie3ogre", 60);
+        saves::remove_3ds(&dir, "ie3ogre").unwrap();
+        let first = saves::list_deleted_3ds(&dir, v)[0].id.clone();
+        assert!(saves::last_deleted_3ds(&dir, &first));
+        put(&dir, "ie3ogre", 120);
+        saves::remove_3ds(&dir, "ie3ogre").unwrap();
+        assert!(!saves::last_deleted_3ds(&dir, &first), "the cloud link is the second one's");
+        put(&dir, "ie3ogre", 180);
+        assert_eq!(saves::restore_3ds(&dir, v, &first, false).unwrap(), "ie3ogre-1");
+        assert!(dir.join(first.replace('/', "/save-backups/")).is_dir());
+        assert_eq!(saves::list_deleted_3ds(&dir, v).len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_kept_on_another_disk_is_listed() {
+        let (t, dir, v) = setup("link");
+        put(&dir, "ie3ogre", 60);
+        std::fs::rename(dir.join("ie3ogre"), t.0.join("disk")).unwrap();
+        std::os::unix::fs::symlink(t.0.join("disk"), dir.join("ie3ogre")).unwrap();
+        assert_eq!(games(&dir, v), ["ie3ogre"]);
+        make_room(&dir, v).unwrap();
+        assert_eq!(games(&dir, v), ["ie3ogre-1"]);
+        activate(&dir, v, "ie3ogre-1").unwrap();
+        assert_eq!(games(&dir, v), ["ie3ogre"]);
     }
 }

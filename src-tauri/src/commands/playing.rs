@@ -180,6 +180,11 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
     }
     let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("prepare.cartridgeMissing"))?;
     let reserved = OPS.reserve_game().map_err(fail)?;
+    // Started outside this window, a game may be using the folders to move.
+    let moves = save.as_deref().map_or_else(|| saves_3ds::holds_game(&d.saves().join(v.stem), v), |id| id != v.stem);
+    if moves && prepare_3ds::game_open(&d) {
+        return Err(fail("game.alreadyRunning").into());
+    }
     let renames = match &save {
         Some(id) => saves_3ds::activate(&d.saves(), v, id)?,
         None => saves_3ds::make_room(&d.saves(), v)?,

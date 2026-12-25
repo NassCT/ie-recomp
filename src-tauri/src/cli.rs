@@ -645,7 +645,8 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
     if v.is_3ds() {
         // The save played last; when the last new game was never saved, the most recent one.
         let dir = paths.saves();
-        match crate::saves_3ds::activate_latest(&dir, v) {
+        let latest = if crate::prepare_3ds::game_open(paths) { Ok(Vec::new()) } else { crate::saves_3ds::activate_latest(&dir, v) };
+        match latest {
             Ok(renames) => {
                 if let Err(e) = crate::cloud::relink(root, &renames) {
                     crate::saves_3ds::undo(&dir, v, &renames);

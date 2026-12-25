@@ -1464,6 +1464,15 @@ pub fn list_deleted_3ds(dir: &Path, v: &crate::cartridge::Version) -> Vec<SaveFi
     out
 }
 
+/// Whether a set-aside save is the last one its folder held: what is kept elsewhere under the
+/// folder's name (the cloud link) is then still this save's.
+pub fn last_deleted_3ds(dir: &Path, id: &str) -> bool {
+    let Some((save, name)) = id.split_once('/') else { return false };
+    let key = |n: &str| (n.get(..15).unwrap_or(n).to_string(), n.get(16..).and_then(|x| x.parse::<u32>().ok()).unwrap_or(1));
+    let names = std::fs::read_dir(dir.join(save).join(IE3_SET_ASIDE)).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+    names.filter(|n| set_aside_name_ok(n)).all(|n| key(&n) <= key(name))
+}
+
 /// Puts a set-aside Inazuma Eleven 3 save back: in the folder it comes from when no save took its
 /// place there, else beside. Never in the edition's own folder while the game runs. Returns its name.
 pub fn restore_3ds(dir: &Path, v: &crate::cartridge::Version, id: &str, running: bool) -> Result<String, String> {
@@ -1489,16 +1498,25 @@ pub fn restore_3ds(dir: &Path, v: &crate::cartridge::Version, id: &str, running:
         ("origin.json", ie3_origin_of(&folder)),
         ("label.json", label_of(&folder)),
     ];
+    let mut whole = true; // what could not be moved stays set aside
     for (side, dest) in sides {
         // One left there by a game never saved is not this save's.
         let _ = std::fs::remove_file(&dest);
-        if from.join(side).is_file() {
-            let _ = std::fs::rename(from.join(side), dest);
+        let kept = from.join(side);
+        if kept.is_file() && std::fs::rename(&kept, &dest).is_err() && std::fs::copy(&kept, &dest).is_err() {
+            whole = false;
         }
     }
     // Its old secure values stay behind: without one the game takes the save it finds.
     strip_ie3_secure_values(&folder);
-    let _ = std::fs::remove_dir_all(&from);
+    if whole {
+        let _ = std::fs::remove_dir_all(&from);
+        if to != save {
+            // Its safety copies stay under the old name: the date tells that the save there now is
+            // another (save_repair.rs `last_set_aside`).
+            let _ = std::fs::create_dir_all(&from);
+        }
+    }
     Ok(to)
 }
 

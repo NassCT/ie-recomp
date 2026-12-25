@@ -26,7 +26,7 @@ pub(crate) async fn import_save(path: String, force: Option<bool>) -> Result<Str
         let reserved = if v.is_3ds() { OPS.reserve_game().ok() } else { None };
         // A save of another version of the same game asks first (« Import anyway »), like Play.
         let warn = !force.unwrap_or(false) && settings::load(&root()).launcher.warn_other_version;
-        let id = saves::import_checked(&saves_dir, std::path::Path::new(&path), Some(v.code), warn, reserved.is_none())?;
+        let id = saves::import_checked(&saves_dir, std::path::Path::new(&path), Some(v.code), warn, v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&dirs())))?;
         if v.is_3ds() {
             cloud::forget_local(&root(), &id)?; // another save's, deleted from there
         }
@@ -82,6 +82,9 @@ pub(crate) async fn delete_save(id: String) -> Result<(), String> {
             return Err(fail("saves.closeGameToDelete").into());
         }
         if save_3ds(&id).is_some() {
+            if prepare_3ds::game_open(&dirs()) {
+                return Err(fail("saves.closeGameToDelete").into());
+            }
             return saves::remove_3ds(&root().join("saves"), &id);
         }
         saves::remove(&root().join("saves"), &id)
@@ -109,9 +112,16 @@ pub(crate) async fn restore_save(id: String) -> Result<String, String> {
         let v = game::version();
         if v.is_3ds() {
             let reserved = OPS.reserve_game().ok();
-            let to = saves::restore_3ds(&root().join("saves"), v, &id, reserved.is_none())?;
-            if !id.starts_with(&format!("{to}/")) {
+            let dir = root().join("saves");
+            let last = saves::last_deleted_3ds(&dir, &id);
+            let to = saves::restore_3ds(&dir, v, &id, reserved.is_none() || prepare_3ds::game_open(&dirs()))?;
+            // The cloud link follows the folder's name: kept only for the save it was made with.
+            let from = id.split('/').next().unwrap_or_default();
+            if to != from || !last {
                 cloud::forget_local(&root(), &to)?;
+            }
+            if to != from && !saves_3ds::has_save_files(&dir.join(from), v) {
+                cloud::forget_local(&root(), from)?;
             }
             return Ok(to);
         }
@@ -140,6 +150,9 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
         let _reserved = OPS.reserve_game().map_err(fail)?;
         let (d, v) = (dirs(), game::version());
         if v.is_3ds() {
+            if prepare_3ds::game_open(&d) {
+                return Err(fail("game.alreadyRunning").into());
+            }
             let exe = prepare_3ds::clockwork_exe(&d);
             return save_repair::repair_3ds(&d.saves(), &d.backups(), v, &id, |save| save_repair::check_in_engine(&exe, save));
         }
