@@ -9,10 +9,12 @@ import { setLanguage } from "../i18n";
 import { cartridgeSearchText, cartridgeSubtitle, cartridgeTitle, families, family, is3ds, isPreview, regionInUse, regionKey, sideOf, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages, saveName } from "../lib/format";
 import { onlineGameOf } from "../lib/cloud";
-import { multiOnlySettings, searchableSettings, soloOnlySettings } from "../pages/settings/sections";
+import { multiOnlySettings, searchableSettings, sectionOf, soloOnlySettings } from "../pages/settings/sections";
 
 export interface SearchContext {
-  mode: LauncherMode; online: boolean; game: Game; games: Game[]; saves: Save[] | null; mods: Mod[]; langs: Language[];
+  mode: LauncherMode; online: boolean;
+  /** The Randomizer knows the cartridge played. */
+  randomizer: boolean; game: Game; games: Game[]; saves: Save[] | null; mods: Mod[]; langs: Language[];
   /** Changes when starting the game would do something else (preparation, game running). */
   canStart: string;
   go: (page: PageId) => void; goSettings: (section: string) => void;
@@ -22,7 +24,7 @@ export interface SearchContext {
 
 export function useSearchItems(c: SearchContext): SearchItem[] {
   const { t } = useTranslation();
-  const { mode, online, game, games, saves, mods, langs, canStart } = c;
+  const { mode, online, randomizer, game, games, saves, mods, langs, canStart } = c;
   const ctr = is3ds(game);
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** The Solo side's own actions (saves, mods, screenshots): never shown on the Multiplayer side. */
@@ -46,12 +48,12 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       ...(online ? [{ id: "action:mode", group: g("actions"), label: t(solo ? "multi.switch.toMulti" : "multi.switch.toSolo"), icon: "globe", run: () => c.setMode(solo ? "multi" : "solo") } as SearchItem] : []),
       ...(solo ? soloSearch() : []),
       { id: "action:updates", group: g("actions"), label: t("search.updates"), icon: "refresh", run: () => c.openNews() },
-      ...pagesOf(mode).map(([id, icon]): SearchItem => ({ id: `page:${id}`, group: g("pages"), label: t(pageLabel(id, mode)), icon, run: () => c.go(id),
+      ...pagesOf(mode, randomizer).map(([id, icon]): SearchItem => ({ id: `page:${id}`, group: g("pages"), label: t(pageLabel(id, mode)), icon, run: () => c.go(id),
         // The editor is found by what it changes too ("players", "growth"…), for IE3 as for the DS games.
         keywords: id === "wiki" ? ["wiki.places", "wiki.chests", "editor.players", "editor.items", "editor.shops"].map((k) => t(k)).join(" ") : id === "editor" ? (ctr ? ["players", "name", "short", "position", "element", "curve", "techniques", "items", "curves"] : ["players", "techniques", "teams", "matches", "items", "shops"]).map((k) => t(`editor.${k}`)).join(" ") : undefined })),
       // IE3 has no texture smoothing choice.
       ...searchableSettings.filter(([section, k]) => !(ctr && k === "textures") && (solo ? !multiOnlySettings.includes(section) : !soloOnlySettings.includes(section))).map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
-        hint: [t(`settings.sections.${section}`), t(`settings.${k}.desc`, { defaultValue: "" })].filter(Boolean).join(" · "), icon, run: () => c.goSettings(section) })),
+        hint: [t(`settings.sections.${sectionOf(section)}`), t(`settings.${k}.desc`, { defaultValue: "" })].filter(Boolean).join(" · "), icon, run: () => c.goSettings(section) })),
       ...(solo ? (saves ?? []).filter((sv) => !sv.empty).map((sv): SearchItem => ({ id: `save:${sv.id}`, group: g("saves"), label: saveName(t, sv), hint: sv.id, icon: "save",
         run: () => { c.pickSave(sv.id); c.go("saves"); } })) : []),
       ...(solo ? mods.map((m): SearchItem => ({ id: `mod:${m.id}`, group: g("mods"), label: m.name,
@@ -83,5 +85,5 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       { id: "action:addCartridge", group: g("games"), label: t("cartridges.title"), icon: "import", run: () => c.addCartridge({}) },
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, saves, mods, langs, canStart, games, mode, online]);
+  }, [t, saves, mods, langs, canStart, games, mode, online, randomizer]);
 }

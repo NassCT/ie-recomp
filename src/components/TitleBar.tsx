@@ -1,22 +1,18 @@
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
-import { GameThumb } from "../lib/art";
 import { win } from "../lib/backend";
 import { openLink } from "../data/source";
-import { Region, Tag } from "./ui";
-import { cartridgeSubtitle, cartridgeTitle, isPreview } from "../lib/cartridges";
-import { cartridgeLanguages, cartridgeLanguagesCompact } from "../lib/format";
 import type { Game } from "../data/types";
 import { AccountBadge } from "./account/AccountWindow";
-import { ModeSwitch } from "./Nav";
+import { ModeSwitch, Nav, type PageId } from "./Nav";
 import type { LauncherMode } from "../data/source";
 
 type Props = {
-  game: Game;
-  /** No cartridge given yet: "No game yet" instead of the version picked by default. */
-  noGame?: boolean;
-  langName: string; menu: string | null; hasUpdate: boolean; music: boolean;
-  onMenu: (m: "game" | "lang") => void; onUpdate: () => void; onMusic: () => void; onSearch: () => void;
+  game: Game; page: PageId; onPage: (p: PageId) => void;
+  /** Friend requests waiting for an answer (the Friends tab). */
+  requests?: number;
+  menu: string | null; hasUpdate: boolean; music: boolean;
+  onUpdate: () => void; onMusic: () => void; onSearch: () => void;
   /** The side shown, and the switch between Solo and Multiplayer (absent: no online server). */
   mode?: LauncherMode; onMode?: (m: LauncherMode) => void;
 };
@@ -29,38 +25,23 @@ function dragWindow(e: React.MouseEvent) {
   else win.startDragging();
 }
 
-/** Top bar: name, game, search, update, website, Discord, music, language, window. */
-export function TitleBar({ game, noGame = false, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic, onSearch, mode = "solo", onMode }: Props) {
+/** Top bar: name, tabs, search, website, Discord, music, update, account, settings, window. */
+export function TitleBar({ game, page, onPage, requests, menu, hasUpdate, music, onUpdate, onMusic, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
-  const fullLangs = cartridgeLanguages(game.languages);
-  const regionTitle = [t(`regions.${game.region}`, { defaultValue: game.region }), fullLangs].filter(Boolean).join(" · ");
-  const title = cartridgeTitle(game, "short", t);
-  const sub = cartridgeSubtitle(t, game);
-  const preview = isPreview(game);
-  const buttonTip = noGame
-    ? t("games.none")
-    : [cartridgeTitle(game, "full", t), sub, regionTitle, preview ? t("games.preview") : ""].filter(Boolean).join(" · ");
   return (
-    <header className="tbar" onMouseDown={dragWindow}>
+    <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
       <div className="brand">IE <span>RECOMP</span></div>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
-      <button className={`sk gsel${menu === "game" ? " on" : ""}${!noGame && sub ? " has-sub" : ""}`} title={buttonTip} onClick={() => onMenu("game")}>
-        {noGame ? <><i className="thumb none"><Icon name="cart" /></i>{t("games.none")} <LineIcon name="down" /></>
-          : <><GameThumb game={game} className="thumb" />
-            <span className="gsel-tx"><span className="gsel-main">{title}</span>{sub && <span className="gsel-sub">{sub}</span>}</span>
-            <Region code={game.region} title={regionTitle} lang={cartridgeLanguagesCompact(game.languages)} />
-            {preview && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
-            <LineIcon name="down" /></>}
-      </button>
-      <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>
-      <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
-      <button className="sk icb" title={t("app.site")} onClick={() => { openLink("site", i18n.language).catch(() => {}); }}><Icon name="site" /></button>
-      <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
-      <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
-      {mode === "solo" && <AccountBadge game={game} />}
-      <button className={`sk langsel${menu === "lang" ? " on" : ""}`} title={`${t("app.language")} · ${langName}`} onClick={() => onMenu("lang")}>
-        <Icon name="globe" />{i18n.language.toUpperCase()} <LineIcon name="down" />
-      </button>
+      <Nav page={page} mode={mode} requests={requests} onPage={onPage} />
+      <div className="tbar-end">
+        <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>
+        <button className="sk icb site" title={t("app.site")} onClick={() => { openLink("site", i18n.language).catch(() => {}); }}><Icon name="site" /></button>
+        <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
+        <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
+        <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
+        {mode === "solo" && <AccountBadge game={game} />}
+        <button className={`sk icb${page === "settings" ? " on" : ""}`} title={t("tabs.settings")} aria-pressed={page === "settings"} onClick={() => onPage("settings")}><Icon name="gear" /></button>
+      </div>
       <div className="wc">
         <button title={t("app.minimize")} onClick={win.minimize}><LineIcon name="min" /></button>
         <button title={t("app.maximize")} onClick={win.toggleMaximize}><LineIcon name="max" /></button>

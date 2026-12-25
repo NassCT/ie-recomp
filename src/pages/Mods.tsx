@@ -53,7 +53,7 @@ type Props = {
   onMove: (id: string, step: 1 | -1) => void;
   /** How many mods are uninstalled (kept aside), and opens their list. */
   deleted: number; onDeleted: () => void;
-  /** Mods › Randomizer is offered (Solo, an IE1 or IE2 cartridge the editor knows). */
+  /** The Randomizer page is shown instead of the list of mods. */
   randomizer?: boolean;
   /** The version played is Inazuma Eleven 3 (its own randomizer options). */
   ie3?: boolean;
@@ -61,10 +61,8 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, onDeleted, randomizer, ie3, onRandomized, onError }: Props) {
+export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
-  const [view, setView] = useState<"mods" | "randomizer">("mods");
-  const rando = !!randomizer && view === "randomizer";
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
   const [over, setOver] = useState(false);
@@ -159,19 +157,13 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
   return (
     <>
       <div className="ttl">
-        <h1>{t("mods.title")}{rando && <span className="crumb"> › {t("randomizer.title")}</span>}</h1>
+        <h1>{t(rando ? "randomizer.title" : "mods.title")}</h1>
         {!rando && <span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</span>}
         {!rando && conflictCount > 0 && (
           <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>
         )}
       </div>
       <div className="tools">
-        {randomizer && (
-          <div className="seg mods-views" role="tablist">
-            <Sk role="tab" size="sm" icon="mods" on={!rando} onClick={() => setView("mods")}>{t("randomizer.tabMods")}</Sk>
-            <Sk role="tab" size="sm" icon="dice" on={rando} onClick={() => setView("randomizer")}>{t("randomizer.tab")}</Sk>
-          </div>
-        )}
         {!rando && <>
           {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
           <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>

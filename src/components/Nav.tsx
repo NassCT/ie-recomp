@@ -5,20 +5,36 @@ import type { FilledName } from "../icons/Icon";
 import type { LauncherMode } from "../data/source";
 
 /** The Solo side's pages. */
-export type SoloPageId = "home" | "saves" | "mods" | "achievements" | "gallery" | "wiki" | "editor" | "settings";
+export type SoloPageId = "home" | "saves" | "achievements" | "gallery" | "mods" | "randomizer" | "editor" | "wiki" | "settings";
 /** The Multiplayer side's pages (IE1 online); Settings is shared, with only what applies online. */
 export type MultiPageId = "online" | "character" | "friends" | "club" | "account" | "settings";
 export type PageId = SoloPageId | MultiPageId;
 
+/** Every page, in the order Q / E go through them: those of a tab follow each other. */
 export const pages: [SoloPageId, FilledName][] = [
-  ["home", "home"], ["saves", "save"], ["mods", "mods"], ["achievements", "trophy"], ["gallery", "image"], ["wiki", "map"], ["editor", "pen"], ["settings", "sliders"],
+  ["home", "home"], ["saves", "save"], ["achievements", "trophy"], ["gallery", "image"], ["mods", "mods"], ["randomizer", "dice"], ["editor", "pen"], ["wiki", "map"], ["settings", "gear"],
+];
+/** The Solo tabs: four, so that the bar stays short. A tab of several pages opens the first one and shows the others
+ *  under the bar (SubNav). Settings is the gear of the title bar. */
+export const tabs: { label: string; icon: FilledName; pages: SoloPageId[] }[] = [
+  { label: "tabs.home", icon: "home", pages: ["home"] },
+  { label: "tabs.myGame", icon: "save", pages: ["saves", "achievements", "gallery"] },
+  { label: "tabs.mods", icon: "mods", pages: ["mods", "randomizer", "editor"] },
+  { label: "tabs.wiki", icon: "map", pages: ["wiki"] },
 ];
 export const multiPages: [MultiPageId, FilledName][] = [
-  ["online", "home"], ["character", "jersey"], ["friends", "ball"], ["club", "trophy"], ["account", "lock"], ["settings", "sliders"],
+  ["online", "home"], ["character", "jersey"], ["friends", "ball"], ["club", "trophy"], ["account", "lock"], ["settings", "gear"],
 ];
 
-export function pagesOf(mode: LauncherMode): [PageId, FilledName][] {
-  return mode === "multi" ? multiPages : pages;
+/** The side's pages; the Randomizer only for the games it knows. */
+export function pagesOf(mode: LauncherMode, randomizer = true): [PageId, FilledName][] {
+  return mode === "multi" ? multiPages : randomizer ? pages : pages.filter(([id]) => id !== "randomizer");
+}
+
+/** The pages beside this one in its tab; none for a page alone in its tab. */
+export function siblingsOf(page: PageId, mode: LauncherMode, randomizer = true): [PageId, FilledName][] {
+  const tab = mode === "solo" ? tabs.find((g) => (g.pages as PageId[]).includes(page)) : undefined;
+  return tab && tab.pages.length > 1 ? pagesOf(mode, randomizer).filter(([id]) => (tab.pages as PageId[]).includes(id)) : [];
 }
 
 /** A page's name in the tabs: the Multiplayer side has its own names (multi.tabs). */
@@ -26,16 +42,37 @@ export function pageLabel(id: PageId, mode: LauncherMode): string {
   return mode === "multi" && id !== "settings" ? `multi.tabs.${id}` : `tabs.${id}`;
 }
 
-export function Nav({ page, mode, requests = 0, onPage }: {
-  page: PageId; mode: LauncherMode; onPage: (p: PageId) => void;
+type NavProps = { page: PageId; mode: LauncherMode; onPage: (p: PageId) => void };
+
+/** The tabs, in the title bar. */
+export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
   /** Friend requests waiting for an answer: their number on the Friends tab. */
   requests?: number;
 }) {
   const { t } = useTranslation();
+  if (mode === "solo") {
+    return (
+      <nav className="nav">
+        {tabs.map((g) => <Sk key={g.label} icon={g.icon} on={(g.pages as PageId[]).includes(page)} onClick={() => onPage(g.pages[0])}>{t(g.label)}</Sk>)}
+      </nav>
+    );
+  }
   return (
     <nav className="nav">
-      {pagesOf(mode).map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}
+      {multiPages.filter(([id]) => id !== "settings").map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}
         {id === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</Sk>)}
+    </nav>
+  );
+}
+
+/** The pages of the tab shown, under the title bar. */
+export function SubNav({ page, mode, randomizer, onPage }: NavProps & { randomizer: boolean }) {
+  const { t } = useTranslation();
+  const list = siblingsOf(page, mode, randomizer);
+  if (!list.length) return null;
+  return (
+    <nav className="nav subnav" aria-label={t(tabs.find((g) => (g.pages as PageId[]).includes(page))!.label)}>
+      {list.map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}</Sk>)}
     </nav>
   );
 }

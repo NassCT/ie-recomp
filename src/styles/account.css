@@ -1,6 +1,5 @@
 /* The account, the cloud saves and the online side (components/account, components/online). */
 
-.tbar-account { padding: 0 12px; color: var(--ink); }
 .tbar-account.signed .ic { color: var(--ok); }
 .tbar-account.conflict::after { content: ""; position: absolute; right: 5px; top: 4px; width: 7px; height: 7px; border-radius: var(--round); background: var(--orange); box-shadow: 0 0 0 2px var(--bg); }
 
@@ -60,7 +59,6 @@
 .social-grow { flex: 1 1 180px; min-width: 0; }
 
 @media (max-width: 1080px) {
-  .tbar-account { padding: 0 8px; gap: var(--s-1); }
   .cloud-bar { gap: var(--s-3); padding: 6px 10px; }
   .cloud-bar-meta { font-size: var(--t-sm); gap: var(--s-2); }
   .modal.confirm.cloud-modal { width: min(620px, calc(100vw - 32px)); }
@@ -113,8 +111,8 @@
 /* The new side comes in from where the switch's pill went. */
 @keyframes mode-in-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes mode-in-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-.mode-anim.to-multi :is(.nav, .ttl, .page) { animation: mode-in-right var(--slow) var(--ease) both; }
-.mode-anim.to-solo :is(.nav, .ttl, .page) { animation: mode-in-left var(--slow) var(--ease) both; }
+.mode-anim.to-multi :is(.tbar .nav, .ttl, .page) { animation: mode-in-right var(--slow) var(--ease) both; }
+.mode-anim.to-solo :is(.tbar .nav, .ttl, .page) { animation: mode-in-left var(--slow) var(--ease) both; }
 .mode-anim :is(.ttl) { animation-delay: .05s !important; }
 .mode-anim :is(.page) { animation-delay: .1s !important; }
 @media (prefers-reduced-motion: reduce) {

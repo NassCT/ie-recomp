@@ -1,24 +1,47 @@
 /* ---------- home ---------- */
-.hero { position: absolute; left: 44px; top: 140px; z-index: 3; }
+.hero { position: absolute; left: 44px; top: 92px; z-index: 3; }
 .hero .label { font-family: KT; font-size: var(--t-xs); color: var(--yellow); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
 .logo { font-family: KT; font-size: var(--t-hero); line-height: 1; letter-spacing: -1px; }
 .logo span { background: linear-gradient(90deg, var(--cyan), var(--cyan-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 8px;
   text-shadow: 0 0 30px var(--accent-glow); }
 .hero p { color: var(--soft); margin: 10px 0 18px; font-size: var(--t-lg); }
-.strip { position: absolute; left: 44px; right: 44px; bottom: 72px; display: flex; align-items: flex-end; gap: var(--s-5); z-index: 3; }
-.hsave { position: relative; display: flex; align-items: center; gap: var(--s-5); padding: 12px 18px 12px 12px; width: 560px; isolation: isolate; text-align: left; }
-.hsave::before { content: ""; position: absolute; inset: 0; background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-1); z-index: -1; }
-.hsave::after { content: ""; position: absolute; left: 1px; top: 1px; width: 45%; height: 3px; border-top-left-radius: 3px; background: linear-gradient(90deg, var(--orange), var(--orange-2));
-  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-.hsave .hthumb { width: 120px; height: 78px; border-radius: var(--r-1); flex: none; }
-.hsave .in { flex: 1; }
-.hsave .lab { font-family: KS; color: var(--yellow); letter-spacing: 1px; font-size: var(--t-xs); margin-bottom: 3px; text-transform: uppercase; }
-.hsave b { font-family: KT; font-weight: 400; font-size: var(--t-xl); display: block; }
-.hsave small { color: var(--mute); font-size: var(--t-md); display: block; margin: 2px 0 7px; }
+.hero p b { font-family: KT; font-weight: 400; color: var(--white); font-size: var(--t-xl); margin-right: var(--s-2); }
+.hero p .tag { margin-left: var(--s-2); }
+.hero-acts { display: flex; align-items: center; gap: var(--s-5); }
+.hero-acts .sk { height: 42px; padding: 0 20px; }
+.hero-change { position: relative; }
+.hero-damaged { position: absolute; left: 44px; right: 44px; bottom: 244px; z-index: 3; }
 .lv { font-family: KS; color: var(--mute); font-size: var(--t-xs); text-align: right; }
 .lv em { font-family: KT; font-style: normal; font-size: var(--t-3xl); color: var(--white); margin-left: 3px; }
-.side2 { display: flex; flex-direction: column; gap: var(--s-2); }
-.side2 .sk { height: 32px; font-size: var(--t-md); }
+
+/* The games (GameTiles.tsx): a slanted card each, cut by a clip-path (its outline is the same shape, under the picture:
+   WebKitGTK cuts the sides of a filtered or skewed picture). */
+.tiles { position: absolute; left: 44px; right: 44px; bottom: 58px; z-index: 3; }
+.tiles.raised { z-index: 40; }
+.tiles .label { font-family: KT; font-size: var(--t-xs); color: var(--yellow); letter-spacing: 1px; text-transform: uppercase; margin: 0 0 6px var(--cut); }
+.tiles-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-right: 0; }
+.tile { position: relative; height: 144px; margin-right: calc(12px - var(--cut)); }
+.tile:last-child { margin-right: 0; }
+.tile-b { position: absolute; inset: 0; clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); background: var(--line-2); }
+.tile-b:hover, .key-nav .tile-b:focus { background: var(--line-hover); }
+.tile.on .tile-b { background: linear-gradient(90deg, var(--orange), var(--orange-2)); }
+.key-nav .tile-b:focus { background: var(--yellow); outline: none; }
+.tile-pic { position: absolute; inset: 2px 3px; pointer-events: none; background-color: var(--bg); background-size: cover; background-position: 50% 25%;
+  clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, calc(100% - var(--cut) + 1px) 100%, 0 100%); }
+.tile-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 8%, var(--veil) 48%, transparent 82%); }
+.tile.missing .tile-pic { background: repeating-linear-gradient(-72deg, var(--panel-1) 0 24px, var(--panel-2) 24px 48px); }
+.tile-tx { position: absolute; left: 34px; right: calc(var(--cut) + 22px); bottom: 14px; pointer-events: none; }
+.tile-tx b { display: block; font-family: KT; font-weight: 400; font-size: var(--t-2xl); line-height: 1.15; color: var(--white); white-space: nowrap; }
+.tile-tx small { display: block; font-size: var(--t-md); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-tx .chapters { margin-top: 7px; } .tile-tx .chapters i { height: 5px; }
+.tile.missing .tile-tx b { color: var(--mute); }
+.tile-ver, .tile-add { position: absolute; right: 14px; top: 10px; display: inline-flex; align-items: center; gap: var(--s-2); max-width: calc(100% - var(--cut) - 30px); height: 26px; padding: 0 12px;
+  font-family: KS; font-size: var(--t-sm); font-style: normal; color: var(--white); isolation: isolate; }
+.tile-ver span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-ver::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--skew)); border-radius: var(--r-1); background: var(--bar); border: 2px solid var(--line-2); }
+.tile-ver:hover::before, .key-nav .tile-ver:focus::before { border-color: var(--line-hover); }
+.tile-ver.on::before { border-color: var(--yellow); }
+.tile-ver .ic { width: 12px; height: 12px; } .tile-add .ic { width: 20px; height: 20px; color: var(--mute); --i2: var(--bg); }
 
 /* ---------- first launch and game preparation (Preparation.tsx) ---------- */
 /* The first run and the preparation scroll inside the page (which ends above the help line):

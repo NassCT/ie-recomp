@@ -80,5 +80,7 @@
 /* The editor's title shares its line with a long row of tabs: below 1500 px, its subtitle stays on
    one line and is cut with an ellipsis before it reaches them. */
 @media (max-width: 1500px) {
-  .ttl.ed-ttl > span { max-width: max(160px, calc(100vw - 990px)); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app:not(.grouped) .ttl.ed-ttl > span { max-width: calc(100vw - 600px); }
+  .grouped .ttl.ed-ttl > span { max-width: max(160px, calc(100vw - 990px)); }
+  .ttl.ed-ttl > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

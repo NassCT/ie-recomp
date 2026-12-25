@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "Start",
+    "myGame": "Mein Spiel",
     "saves": "Spielstände",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Erfolge",
     "gallery": "Galerie",
     "wiki": "Wiki",
@@ -133,7 +135,8 @@
       "spark": "Kettenblitz"
     },
     "preview": "Vorschau",
-    "previewHint": "Spielbare Vorschau: Die vollständige Geschichte wurde noch nicht von Hand getestet."
+    "previewHint": "Spielbare Vorschau: Die vollständige Geschichte wurde noch nicht von Hand getestet.",
+    "versions": "Versionen"
   },
   "languages": {
     "title": "Launcher-Sprache",
@@ -141,14 +144,14 @@
   },
   "home": {
     "lastPlayed": "Zuletzt gespielt · {{when}}",
-    "summary": "{{player}} · {{team}} · Kapitel {{chapter}}",
     "continue": "Fortsetzen",
     "newGame": "Neues Spiel",
-    "selected": "Ausgewählter Spielstand",
     "cardName": "{{player}} · Kapitel {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} Spieler · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "Wechseln ({{count}})",
+    "change": "Spielstand wechseln",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}} Spieler",
+    "tile": "Kapitel {{chapter}} · {{time}}",
+    "games": "Meine Spiele",
     "import": "Importieren",
     "changeTitle": "Spielstand wechseln",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -164,10 +167,7 @@
     "newFileOk": "Starten",
     "ie3Ready": "Nintendo 3DS · Spielbereit",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Spielstand-Ordner",
-    "ie3HasSave": "Spielstand von {{game}}",
-    "ie3NoSave": "Noch kein Spielstand",
-    "ie3SaveHint": "Das Spiel legt seinen Spielstand automatisch im Spielstand-Ordner an."
+    "ie3HasSave": "Spielstand von {{game}}"
   },
   "saves": {
     "title": "Spielstände",
@@ -515,14 +515,14 @@
     "sections": {
       "controls": "Steuerung",
       "about": "Über",
-      "saves": "Spielstände und Dateien",
       "launcher": "Launcher",
       "display": "Anzeige",
       "advanced": "Erweitert",
       "android": "Android",
       "online": "Online",
       "accessibility": "Barrierefreiheit",
-      "play": "Im Spiel"
+      "play": "Im Spiel",
+      "game": "Spiel"
     },
     "buttonIcons": {
       "name": "Tastensymbole",

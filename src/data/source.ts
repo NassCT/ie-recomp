@@ -329,6 +329,19 @@ export async function loadSaves(): Promise<Save[]> {
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }
 
+/** What the home page shows of a game beside the one played (Rust `game_cards`): the folder of its cartridge's pictures
+ *  and its last save. */
+export interface GameCard { code: string; art: string | null; save: Save | null }
+
+export async function loadGameCards(codes: string[]): Promise<GameCard[]> {
+  if (!inTauri) {
+    return codes.map((code) => ({ code, art: null,
+      save: none ? null : gameOfCode(code)?.platform === "3ds" ? { ...mock.ie3Save, code } : { ...mock.saves[1], code } }));
+  }
+  return (await invoke<{ code: string; art: string | null; save: SaveFile | null }[]>("game_cards", { codes }))
+    .map((c) => ({ ...c, save: c.save && toSave(c.save) }));
+}
+
 /** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
 export async function loadDamagedSaves(): Promise<string[]> {
   if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];

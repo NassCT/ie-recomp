@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "ホーム",
+    "myGame": "マイデータ",
     "saves": "セーブ",
     "mods": "MOD",
+    "randomizer": "ランダマイザー",
     "achievements": "実績",
     "gallery": "ギャラリー",
     "wiki": "Wiki",
@@ -131,7 +133,8 @@
       "spark": "スパーク"
     },
     "preview": "プレビュー",
-    "previewHint": "プレイ可能なプレビュー：ストーリー全編の手動確認はまだ完了していません。"
+    "previewHint": "プレイ可能なプレビュー：ストーリー全編の手動確認はまだ完了していません。",
+    "versions": "バージョン"
   },
   "languages": {
     "title": "ランチャーの言語",
@@ -139,14 +142,14 @@
   },
   "home": {
     "lastPlayed": "最終プレイ · {{when}}",
-    "summary": "{{player}} · {{team}} · 第{{chapter}}章",
     "continue": "つづきから",
     "newGame": "はじめから",
-    "selected": "選択中のセーブ",
     "cardName": "{{player}} · 第{{chapter}}章",
-    "cardInfo": "{{team}} · {{members}}人 · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "変更 ({{count}})",
+    "change": "セーブを変更",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}}人",
+    "tile": "第{{chapter}}章 · {{time}}",
+    "games": "マイゲーム",
     "import": "インポート",
     "changeTitle": "セーブを変更",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -160,10 +163,7 @@
     "newFileOk": "始める",
     "ie3Ready": "ニンテンドー3DS · プレイ準備完了",
     "ie3Subtitle": "{{game}} · ニンテンドー3DS",
-    "ie3SaveFolder": "セーブフォルダー",
-    "ie3HasSave": "{{game}} のセーブデータ",
-    "ie3NoSave": "セーブデータなし",
-    "ie3SaveHint": "ゲーム内でセーブすると、セーブフォルダーに自動保存されます。"
+    "ie3HasSave": "{{game}} のセーブデータ"
   },
   "saves": {
     "title": "セーブ",
@@ -489,14 +489,14 @@
     "sections": {
       "controls": "操作",
       "about": "情報",
-      "saves": "セーブとファイル",
       "launcher": "ランチャー",
       "display": "表示",
       "advanced": "詳細",
       "android": "Android",
       "online": "オンライン",
       "accessibility": "アクセシビリティ",
-      "play": "ゲーム内"
+      "play": "ゲーム内",
+      "game": "ゲーム"
     },
     "buttonIcons": {
       "name": "ボタンアイコン",

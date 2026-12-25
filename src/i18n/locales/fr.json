@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "Accueil",
+    "myGame": "Ma partie",
     "saves": "Sauvegardes",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Succès",
     "gallery": "Galerie",
     "wiki": "Wiki",
@@ -133,7 +135,8 @@
       "spark": "Foudre Céleste"
     },
     "preview": "Aperçu",
-    "previewHint": "Aperçu jouable : l’histoire complète n’a pas encore été testée à la main."
+    "previewHint": "Aperçu jouable : l’histoire complète n’a pas encore été testée à la main.",
+    "versions": "Versions"
   },
   "languages": {
     "title": "Langue du launcher",
@@ -141,14 +144,14 @@
   },
   "home": {
     "lastPlayed": "Dernière partie · {{when}}",
-    "summary": "{{player}} · {{team}} · chapitre {{chapter}}",
     "continue": "Continuer",
     "newGame": "Nouvelle partie",
-    "selected": "Sauvegarde choisie",
     "cardName": "{{player}} · Chapitre {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} joueurs · {{time}} · {{when}}",
     "level": "Niv.",
-    "change": "Changer ({{count}})",
+    "change": "Changer de partie",
+    "saveLine": "Niv. {{level}} · {{time}} · {{members}} joueurs",
+    "tile": "Chapitre {{chapter}} · {{time}}",
+    "games": "Mes jeux",
     "import": "Importer",
     "changeTitle": "Changer de sauvegarde",
     "menuInfo": "{{team}} · Niv. {{level}} · {{when}}",
@@ -164,10 +167,7 @@
     "newFileOk": "Commencer",
     "ie3Ready": "Nintendo 3DS · Prêt à jouer",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Dossier de sauvegarde",
-    "ie3HasSave": "Sauvegarde {{game}}",
-    "ie3NoSave": "Aucune sauvegarde",
-    "ie3SaveHint": "Le jeu crée sa sauvegarde tout seul dans le dossier saves."
+    "ie3HasSave": "Sauvegarde {{game}}"
   },
   "saves": {
     "title": "Sauvegardes",
@@ -515,14 +515,14 @@
     "sections": {
       "controls": "Commandes",
       "about": "À propos",
-      "saves": "Sauvegardes et fichiers",
       "launcher": "Launcher",
       "display": "Affichage",
       "advanced": "Avancé",
       "android": "Android",
       "online": "En ligne",
       "accessibility": "Accessibilité",
-      "play": "En jeu"
+      "play": "En jeu",
+      "game": "Jeu"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",

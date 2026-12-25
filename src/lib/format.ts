@@ -15,7 +15,7 @@ export function ago(t: TFunction, iso: string, lang: string): string {
 
 /** A sentence that names the team. A save whose team has no name yet (IE3 writes « ??? » until the
  *  player gives one, toSave) is told without that part. */
-export function withTeam(t: TFunction, key: "home.summary" | "home.cardInfo" | "home.menuInfo" | "saves.team", team: string, values: Record<string, string | number>): string {
+export function withTeam(t: TFunction, key: "home.menuInfo" | "saves.team", team: string, values: Record<string, string | number>): string {
   if (team) return t(key, { ...values, team });
   const none = "\u0000";
   return t(key, { ...values, team: none }).split(" · ").filter((part) => !part.includes(none)).join(" · ");

@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "Home",
+    "myGame": "My game",
     "saves": "Saves",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Achievements",
     "gallery": "Gallery",
     "wiki": "Wiki",
@@ -133,7 +135,8 @@
       "spark": "Lightning Bolt"
     },
     "preview": "Preview",
-    "previewHint": "Playable preview: not yet manually tested through the full story."
+    "previewHint": "Playable preview: not yet manually tested through the full story.",
+    "versions": "Versions"
   },
   "languages": {
     "title": "Launcher language",
@@ -141,14 +144,14 @@
   },
   "home": {
     "lastPlayed": "Last played · {{when}}",
-    "summary": "{{player}} · {{team}} · chapter {{chapter}}",
     "continue": "Continue",
     "newGame": "New game",
-    "selected": "Selected save",
     "cardName": "{{player}} · Chapter {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} players · {{time}} · {{when}}",
     "level": "Lv.",
-    "change": "Change ({{count}})",
+    "change": "Change save",
+    "saveLine": "Lv. {{level}} · {{time}} · {{members}} players",
+    "tile": "Chapter {{chapter}} · {{time}}",
+    "games": "My games",
     "import": "Import",
     "changeTitle": "Change save",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -164,10 +167,7 @@
     "newFileOk": "Start",
     "ie3Ready": "Nintendo 3DS · Ready to play",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Save folder",
-    "ie3HasSave": "{{game}} save data",
-    "ie3NoSave": "No save yet",
-    "ie3SaveHint": "The game creates its save automatically in the saves folder."
+    "ie3HasSave": "{{game}} save data"
   },
   "saves": {
     "title": "Saves",
@@ -515,14 +515,14 @@
     "sections": {
       "controls": "Controls",
       "about": "About",
-      "saves": "Saves and files",
       "launcher": "Launcher",
       "display": "Display",
       "advanced": "Advanced",
       "android": "Android",
       "online": "Online",
       "accessibility": "Accessibility",
-      "play": "In game"
+      "play": "In game",
+      "game": "Game"
     },
     "buttonIcons": {
       "name": "Button icons",

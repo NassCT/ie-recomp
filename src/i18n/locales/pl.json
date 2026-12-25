@@ -21,8 +21,10 @@
   },
   "tabs": {
     "home": "Strona główna",
+    "myGame": "Moja gra",
     "saves": "Zapisy",
     "mods": "Mody",
+    "randomizer": "Randomizer",
     "achievements": "Osiągnięcia",
     "gallery": "Galeria",
     "editor": "Edytor",
@@ -100,7 +102,8 @@
       "spoilStory": "Mark zbliża się do Nelly w {{fire}}, gdzie ma ona więcej scen; w {{ice}} jest to Silvia.",
       "spoilJoin": "Menedżerka może dołączyć do drużyny jako zawodniczka: Nelly wyłącznie w {{fire}}, Silvia tylko w {{ice}}.",
       "spoilGuest": "Dwóch niespodziewanych graczy: Canon Evans w {{fire}}, Syon Blaze w {{ice}}."
-    }
+    },
+    "versions": "Wersje"
   },
   "languages": {
     "title": "Język launchera",
@@ -108,14 +111,14 @@
   },
   "home": {
     "lastPlayed": "Ostatnio grano · {{when}}",
-    "summary": "{{player}} · {{team}} · rozdział {{chapter}}",
     "continue": "Kontynuuj",
     "newGame": "Nowa gra",
-    "selected": "Wybrany zapis",
     "cardName": "{{player}} · Rozdział {{chapter}}",
-    "cardInfo": "{{team}} · gracze: {{members}} · {{time}} · {{when}}",
     "level": "Pz.",
-    "change": "Zmień ({{count}})",
+    "change": "Zmień zapis",
+    "saveLine": "Pz. {{level}} · {{time}} · {{members}} graczy",
+    "tile": "Rozdział {{chapter}} · {{time}}",
+    "games": "Moje gry",
     "import": "Importuj",
     "changeTitle": "Zmień zapis",
     "menuInfo": "{{team}} · Pz. {{level}} · {{when}}",
@@ -404,11 +407,11 @@
     "sections": {
       "controls": "Sterowanie",
       "about": "O programie",
-      "saves": "Zapisy i pliki",
       "launcher": "Launcher",
       "display": "Obraz",
       "advanced": "Zaawansowane",
-      "android": "Android"
+      "android": "Android",
+      "game": "Gra"
     },
     "buttonIcons": {
       "name": "Ikony przycisków",

@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "Inicio",
+    "myGame": "Mi partida",
     "saves": "Partidas",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Logros",
     "gallery": "Galería",
     "wiki": "Wiki",
@@ -133,7 +135,8 @@
       "spark": "Rayo Celeste"
     },
     "preview": "Vista previa",
-    "previewHint": "Vista previa jugable: la historia completa aún no se ha probado a mano."
+    "previewHint": "Vista previa jugable: la historia completa aún no se ha probado a mano.",
+    "versions": "Versiones"
   },
   "languages": {
     "title": "Idioma del lanzador",
@@ -141,14 +144,14 @@
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
-    "summary": "{{player}} · {{team}} · capítulo {{chapter}}",
     "continue": "Continuar",
     "newGame": "Nueva partida",
-    "selected": "Partida seleccionada",
     "cardName": "{{player}} · Capítulo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} jugadores · {{time}} · {{when}}",
     "level": "Nv.",
-    "change": "Cambiar ({{count}})",
+    "change": "Cambiar de partida",
+    "saveLine": "Nv. {{level}} · {{time}} · {{members}} jugadores",
+    "tile": "Capítulo {{chapter}} · {{time}}",
+    "games": "Mis juegos",
     "import": "Importar",
     "changeTitle": "Cambiar partida guardada",
     "menuInfo": "{{team}} · Nv. {{level}} · {{when}}",
@@ -164,10 +167,7 @@
     "newFileOk": "Empezar",
     "ie3Ready": "Nintendo 3DS · Listo para jugar",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Carpeta de partidas",
-    "ie3HasSave": "Datos guardados de {{game}}",
-    "ie3NoSave": "Aún no hay partida guardada",
-    "ie3SaveHint": "El juego crea su partida guardada automáticamente en la carpeta de partidas."
+    "ie3HasSave": "Datos guardados de {{game}}"
   },
   "saves": {
     "title": "Partidas guardadas",
@@ -515,14 +515,14 @@
     "sections": {
       "controls": "Controles",
       "about": "Acerca de",
-      "saves": "Partidas y archivos",
       "launcher": "Lanzador",
       "display": "Pantalla",
       "advanced": "Avanzado",
       "android": "Android",
       "online": "En línea",
       "accessibility": "Accesibilidad",
-      "play": "En el juego"
+      "play": "En el juego",
+      "game": "Juego"
     },
     "buttonIcons": {
       "name": "Iconos de botones",

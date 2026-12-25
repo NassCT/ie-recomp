@@ -75,6 +75,32 @@ pub(crate) async fn versions() -> Vec<VersionInfo> {
     .await
 }
 
+/// What the home page shows of a game beside the one played: its pictures and its last save.
+#[derive(serde::Serialize)]
+pub(crate) struct GameCard {
+    pub(crate) code: &'static str,
+    /// The folder of the pictures read from its cartridge, once they are there.
+    pub(crate) art: Option<String>,
+    pub(crate) save: Option<saves::SaveFile>,
+}
+
+pub(crate) fn game_cards_in(d: &paths::Paths, saves_dir: &std::path::Path, codes: &[String]) -> Vec<GameCard> {
+    codes
+        .iter()
+        .filter_map(|c| cartridge::version_of(c))
+        .map(|v| GameCard {
+            code: v.code,
+            art: art::ready(&d.art_of(v)).map(|p| p.display().to_string()),
+            save: saves::list_for(saves_dir, v.code).into_iter().next(),
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) async fn game_cards(codes: Vec<String>) -> Vec<GameCard> {
+    blocking_or_default(move || game_cards_in(&dirs(), &root().join("saves"), &codes)).await
+}
+
 /// Best-effort backfill of the cartridge's icon (always) and ending stills (when `want_stills`
 /// is true) into `<local>/art-<stem>/`. Returns whether any art files were written.
 pub(crate) fn backfill_version_art(d: &paths::Paths, v: &cartridge::Version, want_stills: bool) -> bool {

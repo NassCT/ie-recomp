@@ -1347,9 +1347,32 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     const fire = { id: "BEEF", game: "ie2", region: "FR", title: "Fire", stem: "ie2firestorm", ready: true, current: true };
     cartridges.rememberRegion(fire);
     cartridges.rememberRegion(fire);
-    assert.equal(harness.setItemCalls.length, 1);
+    assert.equal(harness.setItemCalls.length, 2, "the region and the version, once");
     cartridges.rememberRegion({ ...fire, id: "BEEP", region: "EU" });
-    assert.equal(harness.setItemCalls.length, 2);
+    assert.equal(harness.setItemCalls.length, 4);
+  });
+
+  test("the home page's card of a game: the version played last, and every cartridge given to choose from", () => {
+    harness.resetStorage();
+    const v = (id, game, over = {}) => ({ id, game, platform: game === "ie3" ? "3ds" : "nds", region: "FR", languages: ["fr"], ready: true, nameKey: "", ...over });
+    const games = [v("YEEF", "ie1", { current: true }), v("BEBF", "ie2"), v("BEEF", "ie2"), v("BEEP", "ie2", { region: "EU", ready: false }),
+      v("AXGZ", "ie3", { region: "EU", languages: ["en", "es", "it"] }), v("AXGP", "ie3", { region: "EU", languages: ["en", "fr", "de"] })];
+    assert.deepEqual(cartridges.versionsOf(games, "ie2").map((g) => g.id), ["BEEF", "BEBF"], "Firestorm then Blizzard, only what was given");
+    assert.deepEqual(cartridges.versionsOf(games, "ie3").map((g) => g.id), ["AXGZ", "AXGP"]);
+    assert.equal(cartridges.versionInUse(games, "ie1").id, "YEEF");
+    cartridges.rememberRegion(games[1]);
+    assert.equal(cartridges.versionInUse(games, "ie2").id, "BEBF", "the half played last");
+    cartridges.rememberRegion(games[5]);
+    assert.equal(cartridges.versionInUse(games, "ie3").id, "AXGP", "the language pack played last");
+    assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
+  });
+
+  test("four tabs hold every Solo page but Settings, in the order of Q / E", async () => {
+    const nav = sources("components/Nav.tsx");
+    const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
+    assert.equal(held.length, 4);
+    const order = [...nav.match(/export const pages[^=]*=\s*\[([\s\S]*?)\n\];/)[1].matchAll(/\["(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual([...held.flat(), "settings"], order);
   });
 
   test("launcher takes the PC's language at the very first start only, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
@@ -2946,7 +2969,7 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
   test("UI components wire local browse tabs, original/subtitle titles, YEEJ preview, and per-edition Compatible", () => {
     const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
     const fireIceSrc = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    const titleBarSrc = readFileSync(join(srcDir, "components", "TitleBar.tsx"), "utf8");
+    const gameButtonSrc = readFileSync(join(srcDir, "components", "GameButton.tsx"), "utf8");
     const homeSrc = readFileSync(join(srcDir, "pages", "Home.tsx"), "utf8");
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
     const cartSrc = readFileSync(join(srcDir, "components", "Cartridges.tsx"), "utf8");
@@ -2955,8 +2978,8 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     assert.ok(!menusSrc.includes("switchTo("), "GameMenu region tabs must not hijack active game via switchTo");
     assert.ok(menusSrc.includes("isPreview("), "GameMenu must render YEEJ Preview pill");
     assert.ok(fireIceSrc.includes("cartridgeSubtitle("), "FireIce must render translated subtitle when different");
-    assert.ok(titleBarSrc.includes("cartridgeSubtitle(") && titleBarSrc.includes("isPreview("), "TitleBar must apply title rule and Preview pill");
-    assert.ok(homeSrc.includes("edition={editionOf(game)}") && homeSrc.includes("isPreview("), "Home must keep RegionSwitch edition-safe and show Preview pill");
+    assert.ok(gameButtonSrc.includes("cartridgeSubtitle(") && gameButtonSrc.includes("isPreview("), "GameButton must apply title rule and Preview pill");
+    assert.ok(homeSrc.includes("isPreview("), "Home must show Preview pill");
     assert.ok(!savesSrc.includes("isPreview("), "the title bar names the cartridge on every page: Saves does not repeat it");
     assert.ok(cartSrc.includes("regionStatus(") && cartSrc.includes("compat-ed"), "Compatible must render per-edition pills and exact ratios");
   });
@@ -3076,14 +3099,14 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     assert.match(menusSrc, /RegionBadge regions=\{regions\} current=\{shown\} activeRegion=\{activeReg\} browse showCounts onPick=\{browseRegion\}/);
   });
 
-  test("(d) Ctrl K, the game menu, Home's region switch and keyboard/gamepad all go through the same picker", () => {
+  test("(d) Ctrl K, the game menu, Home's cards and keyboard/gamepad all go through the same picker", () => {
     const appSrc = sources("App.tsx", "app");
     assert.ok(appSrc.includes("versionPicker({ load: loadGames, set: setGame, show: setGames })"));
     assert.ok(appSrc.includes("picker.choose(id)"), "pickGame chooses through the picker");
     assert.ok(!/if \(id === game\.id\) return/.test(appSrc), "no comparison with a possibly stale render");
     assert.ok(appSrc.includes("run: () => (v.ready ? c.pickGame(v.id)"), "Ctrl K picks the exact version");
     assert.ok(appSrc.includes("onPick={pickGame}"), "game menu picks the exact version");
-    assert.ok(/const pickRegion = [^\n]*switchTo\(games, f, region\); if \(v\) pickGame\(v\.id\)/.test(appSrc));
+    assert.match(appSrc, /<GameTiles [^\n]*onPick=\{pickGame\}/);
     assert.equal((appSrc.match(/\bsetGame\(/g) ?? []).length, 0, "setGame is only called by the picker");
   });
 
@@ -3463,7 +3486,8 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
 
   test("wiring: Solo only, the seed badge on mods and saves, the spoiler only on demand, 6 languages", () => {
     const app = sources("App.tsx", "app");
-    assert.ok(app.includes("randomizer={solo && randomizerFor(game)}"), "Mods › Randomizer is a Solo page");
+    assert.ok(app.includes('page === "randomizer" && games.length && !randomizer'), "the page gives way with a cartridge the randomizer does not know");
+    assert.ok(!sources("components/Nav.tsx").match(/multiPages[^=]*=\s*\[([\s\S]*?)\];/)[1].includes("randomizer"), "Mods › Randomizer is a Solo page");
     const mods = readFileSync(join(srcDir, "pages", "Mods.tsx"), "utf8");
     assert.ok(mods.includes("<Randomizer ") && mods.includes("x.randomizer &&"), "the page and the seed tag in the list");
     const saves = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");

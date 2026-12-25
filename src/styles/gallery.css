@@ -13,10 +13,10 @@
 .shot-big { display: block; height: 500px; background: var(--bg) center / contain no-repeat; border-radius: 0 0 var(--r-1) var(--r-1); }
 
 /* ---------- gallery: filters, previous / next ---------- */
-.gallery-filters { position: absolute; left: 44px; right: 44px; top: 196px; z-index: 3; display: flex; gap: var(--s-2); }
+.gallery-filters { position: absolute; left: 44px; right: 44px; top: 154px; z-index: 3; display: flex; gap: var(--s-2); }
 .gallery-filters .sk em { font-style: normal; color: var(--mute); margin-left: 2px; }
 .gallery-filters .sk.on em { color: inherit; opacity: .75; }
-.page.gallery.filtered { top: 244px; }
+.page.gallery.filtered { top: 200px; }
 .shot-stage { position: relative; }
 .shot-stage .shot-prev, .shot-stage .shot-next { position: absolute; top: 50%; margin-top: -19px; z-index: 2; }
 .shot-stage .shot-prev { left: 14px; }

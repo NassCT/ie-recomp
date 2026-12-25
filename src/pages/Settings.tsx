@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { AndroidSection } from "../components/AndroidExport";
 import { Credits } from "../components/Credits";
 import type { Note } from "../components/Dialogs";
-import { PageTitle, Sk } from "../components/ui";
+import { More, PageTitle, Sk } from "../components/ui";
 import { gameName, gameSettings, setGameSettings, type GameSettings } from "../data/source";
 import type { Game } from "../data/types";
 import { inTauri } from "../lib/backend";
@@ -25,8 +25,8 @@ import { LauncherSection } from "./settings/Launcher";
 import { OnlinePrefsSection } from "./settings/Online";
 import { PlaySection, hasPlayFeatures } from "./settings/Play";
 import { SavesSection } from "./settings/Saves";
-import { DevKitBadge } from "./settings/Updates";
-import { multiOnlySettings, nextSettingsSection, sectionOf, sections, soloOnlySettings } from "./settings/sections";
+import { DevKitBadge, Updates } from "./settings/Updates";
+import { entryOf, gameParts, multiOnlySettings, nextSettingsSection, sectionOf, sections, soloOnlySettings } from "./settings/sections";
 
 export function Settings({ game, open, multi = false, onNote, onNews, onRebuild, onLogs }: {
   /** The Multiplayer side: only what applies online (no solo saves, folders, cheat shortcuts). */
@@ -40,8 +40,8 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   onLogs: () => void }) {
   const { t } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
+  const [asked] = useState(() => open ?? location.hash.split("/")[1]);
   const [section, setSection] = useState(() => {
-    const asked = open ?? location.hash.split("/")[1];
     return asked || !multi ? sectionOf(asked) : "online";
   });
   const [g, setG] = useState<GameSettings | null>(null);
@@ -65,8 +65,11 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     setGameSettings(changes).then(setG).catch((e) => { fail(e); gameSettings().then(setG).catch(() => {}); });
   };
   const ctr = is3ds(game);
-  const visibleSections = sections.filter(([id]) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id) && (id !== "play" || (!!game && hasPlayFeatures(g)))));
-  const activeSection = visibleSections.some(([id]) => id === section) ? section : "display";
+  const shown = (id: string) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id));
+  const visibleSections = sections.filter(([id]) => shown(id));
+  const parts = gameParts.filter(([id]) => shown(id) && (id !== "play" || (!!game && hasPlayFeatures(g))));
+  const activeSection = (entryOf(section) === "game" ? parts : visibleSections).some(([id]) => id === section) ? section : "display";
+  const entry = entryOf(activeSection);
   const optsRef = useRef<HTMLDivElement>(null);
   const sideMenuRef = useRef<HTMLDivElement>(null);
   const sectionIds = visibleSections.map(([id]) => id);
@@ -94,11 +97,11 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
       }
       return;
     }
-    const next = nextSettingsSection(sectionIds, activeSection, e.key);
+    const next = nextSettingsSection(sectionIds, entry, e.key);
     if (!next) return;
     e.preventDefault();
     e.stopPropagation();
-    setSection(next);
+    setSection(sectionOf(next));
     const idx = sectionIds.indexOf(next);
     const btn = sideMenuRef.current?.querySelectorAll<HTMLButtonElement>("button")[idx];
     btn?.focus();
@@ -124,12 +127,16 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     display: () => g && <DisplaySection g={g} save={save} ctr={ctr} family={family} />,
     controls: () => <ControlsSection key={g ? "read" : "reading"} g={g} save={save} ctr={ctr} multi={multi} />,
     play: () => g && <PlaySection g={g} save={save} game={game} />,
-    saves: () => <SavesSection onNote={onNote} />,
-    launcher: () => <LauncherSection g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />,
+    launcher: () => <>
+      <LauncherSection multi={multi} g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />
+      {!multi && <SavesSection onNote={onNote} />}
+      <More label={t("settings.sections.advanced")} open={asked === "advanced"}>
+        <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />
+      </More>
+    </>,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,
     android: () => <AndroidSection onNote={onNote} />,
-    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />,
-    about: () => <Credits version={ver.launcher} kit={ver.kit} kit3ds={ver.kit3ds} badge={ver.dev && <DevKitBadge version={ver.kit} />} />,
+    about: () => <><Updates onNote={onNote} onNews={onNews} /><Credits version={ver.launcher} kit={ver.kit} kit3ds={ver.kit3ds} badge={ver.dev && <DevKitBadge version={ver.kit} />} /></>,
   };
 
   return (
@@ -137,9 +144,12 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
       <PageTitle title={t("settings.title")} className="settings-ttl">{game ? t("settings.forGame", { game: family }) : t("settings.subtitle")}</PageTitle>
       <div className="page settings" onKeyDown={onSettingsKeyDown}>
         <div ref={sideMenuRef} className="side-menu" role="tablist" aria-orientation="vertical" aria-label={t("settings.title")} onKeyDown={onSideKeyDown}>
-          {visibleSections.map(([id, icon]) => <Sk key={id} role="tab" icon={icon} on={activeSection === id} onClick={() => setSection(id)}>{t(`settings.sections.${id}`)}</Sk>)}
+          {visibleSections.map(([id, icon]) => <Sk key={id} role="tab" icon={icon} on={entry === id} onClick={() => setSection(sectionOf(id))}>{t(`settings.sections.${id}`)}</Sk>)}
         </div>
         <div ref={optsRef} className="vp opts" role="region" aria-label={t(`settings.sections.${activeSection}`)} tabIndex={-1}>
+          {entry === "game" && parts.length > 1 && <div className="seg opts-parts" role="tablist" aria-label={t("settings.sections.game")}>
+            {parts.map(([id, icon]) => <Sk key={id} role="tab" size="sm" icon={icon} on={activeSection === id} onClick={() => setSection(id)}>{t(`settings.sections.${id}`)}</Sk>)}
+          </div>}
           {bodies[activeSection]()}
         </div>
       </div>

@@ -1,15 +1,15 @@
-// Settings › Launcher: the language, what happens when the game starts, the updates.
+// Settings › Launcher: the language and what happens when the game starts; the saves, the folders and what is for when
+// something goes wrong follow (Settings.tsx). The updates are with the versions, in About (on the Multiplayer side, here).
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
-import { Toggle } from "../../components/ui";
 import { currentGame, launcherSettings, loadMods, setLauncherSettings, setTranslation, type GameSettings, type LauncherSettings, type OnPlay } from "../../data/source";
 import type { Mod } from "../../data/types";
 import { languages, setLanguage } from "../../i18n";
 import { errorText } from "../../lib/errors";
 import { languageName } from "../../lib/format";
-import { Group, Opt, Pick, Seg } from "./rows";
-import { UpdatesSection } from "./Updates";
+import { Opt, Pick, Seg } from "./rows";
+import { UpdatesGroup } from "./Updates";
 
 const onPlayChoices: OnPlay[] = ["stay", "minimize", "close"];
 const ctrLanguages = ["auto", "en", "fr", "de", "it", "es"];
@@ -36,8 +36,8 @@ function GameText({ gameId, fail }: { gameId?: string; fail: (e: unknown) => voi
   );
 }
 
-export function LauncherSection({ g, save, ctr, gameId, onNote, onNews }: {
-  g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; gameId?: string; onNote: (n: Note) => void; onNews: () => void;
+export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }: {
+  multi: boolean; g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; gameId?: string; onNote: (n: Note) => void; onNews: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [conf, setConf] = useState<LauncherSettings | null>(null);
@@ -56,9 +56,7 @@ export function LauncherSection({ g, save, ctr, gameId, onNote, onNews }: {
       </Opt> : gameId && <GameText gameId={gameId} fail={fail} />}
       <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
         onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>
-      <Group>{t("settings.updates.group")}</Group>
-      <Opt k="checkUpdates"><Toggle on={conf.checkUpdates} onChange={(v) => change({ ...conf, checkUpdates: v })} /></Opt>
-      <UpdatesSection onNews={onNews} />
+      {multi && <UpdatesGroup conf={conf} change={change} onNews={onNews} />}
     </>
   );
 }

@@ -14,19 +14,19 @@
   .gsel-main { font-size: var(--t-sm); }
   .gsel-sub { font-size: var(--t-xs); }
   .gsel .rgl .rl { max-width: 60px; }
-  .search { flex: 1 1 120px; min-width: 84px; padding: 0 10px; }
-  .search .key { display: none; }
   .icb { width: 32px; }
   .wc { margin: 0 6px; }
   .wc button { width: 30px; }
 
-  .nav { left: 20px; right: 20px; gap: var(--s-1); flex-wrap: nowrap; }
-  .nav .sk { padding: 0 11px; gap: var(--s-2); height: 32px; font-size: var(--t-md); }
-  .nav .sk.on { padding: 0 11px 0 15px; }
+  .nav { gap: var(--s-1); }
+  .tbar .nav .sk { padding: 0 11px; font-size: var(--t-lg); }
+  .subnav { left: 20px; } .gamebar { right: 20px; }
+  .subnav .sk { padding: 0 12px; }
 
   .ttl { left: 20px; gap: var(--s-3); max-width: calc(100% - 40px); flex-wrap: wrap; }
   .ttl h1 { font-size: var(--t-3xl); }
   .ttl span { font-size: var(--t-md); }
+  .app:not(.grouped) .tools { left: 20px; }
   .tools { right: 20px; gap: var(--s-1); flex-wrap: wrap; justify-content: flex-end; }
   .tools .sk.sm { padding: 0 10px; gap: var(--s-2); font-size: var(--t-sm); }
   .page { left: 20px; right: 20px; }
@@ -37,11 +37,7 @@
   .hero { left: 20px; right: 20px; }
   .hero .gname-series { font-size: var(--t-xl); }
   .logo { font-size: var(--t-hero); }
-  .strip { left: 20px; right: 20px; gap: var(--s-4); }
-  .hsave { width: auto; flex: 1 1 420px; min-width: 0; gap: var(--s-4); padding: 10px 14px 10px 10px; }
-  .hsave .hthumb { width: 96px; height: 64px; }
-  .hsave .in { min-width: 0; }
-  .hsave b, .hsave small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tiles, .hero-damaged { left: 20px; right: 20px; }
   .game-info { width: min(440px, calc(100vw - 40px)); }
 
   .split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s-4); }
@@ -118,17 +114,18 @@
   .app { min-height: 0; }
   .tbar { height: 42px; }
   .veil { top: 42px; }
-  .nav { top: 52px; }
-  .nav .sk { height: 32px; }
-  .ttl { top: 96px; }
+  .tbar .nav .sk { height: 32px; }
+  .subnav, .gamebar { top: 50px; } .subnav .sk { height: 32px; }
+  .ttl { top: 52px; } .grouped .ttl { top: 88px; }
   .ttl h1 { font-size: var(--t-3xl); }
-  .tools { top: 100px; }
-  .page { top: 152px; bottom: 48px; }
-  .backdrop.banner, .speed.banner { height: 196px; }
+  .tools { top: 88px; }
+  .page.settings, .app:not(:has(.tools > *)) .page { top: 92px; }
+  .page { top: 124px; bottom: 48px; }
+  .backdrop.banner, .speed.banner { height: 170px; }
   .foot { height: 38px; }
   .toast { bottom: 4px; padding: 7px 14px; }
 
-  .hero { top: 96px; }
+  .hero { top: 58px; }
   .hero .gname { gap: 2px; margin-bottom: 4px; }
   .hero .gname-series { font-size: var(--t-lg); }
   .hero .label { margin-bottom: 6px; }
@@ -137,9 +134,8 @@
   .act { height: 46px; }
   .act .box { width: 48px; height: 32px; }
   .act b { font-size: var(--t-2xl); }
-  .strip { bottom: 52px; }
-  .hsave { padding: 8px 14px 8px 10px; }
-  .hsave .hthumb { width: 96px; height: 62px; }
+  .hero-acts .sk { height: 38px; }
+  .tiles { bottom: 48px; } .tile { height: 116px; } .tile-tx { bottom: 10px; } .hero-damaged { bottom: 200px; }
 
   .split > .list:not(.ed-list) { min-height: 0; overflow-y: auto; padding: 2px 10px; }
   .split > .vp { min-height: 0; overflow-y: auto; }
@@ -151,11 +147,11 @@
   .detail .stats b { font-size: var(--t-xl); }
   .detail .actions { padding: 10px 14px 12px; }
 
-  .summary { top: 148px; height: 60px; }
+  .summary { top: 124px; height: 60px; }
   .summary .big { font-size: var(--t-page); }
-  .agrid { top: 220px; bottom: 48px; grid-auto-rows: max-content; gap: var(--s-3); } .ach { min-height: 56px; }
-  .gallery-filters { top: 148px; }
-  .page.gallery.filtered { top: 190px; }
+  .agrid { top: 194px; bottom: 48px; grid-auto-rows: max-content; gap: var(--s-3); } .ach { min-height: 56px; }
+  .gallery-filters { top: 124px; }
+  .page.gallery.filtered { top: 164px; }
 
   .side-menu .sk { height: 32px; flex-shrink: 0; }
   .opt { padding: 5px 0; }
@@ -185,13 +181,13 @@
 /* A small window with a bigger interface (960 px at 125 or 150 %): the title bar keeps every
    button on screen, with less text around them. */
 @media (max-width: 960px) {
-  .brand span, .gsel .rgl, .gsel-sub, .langsel .ic-line { display: none; }
+  .brand span, .gsel .rgl, .gsel-sub { display: none; }
   .gsel.has-sub { height: 30px; }
   .gsel-tx { max-width: 110px; }
-  .search { flex: 0 0 32px; min-width: 0; width: 32px; padding: 0; gap: 0; justify-content: center; margin: 0 0 0 auto; }
+  .search { flex: 0 0 auto; }
   .search span { display: none; }
   .nav .sk > .ic { display: none; }
-  .nav .sk, .nav .sk.on { padding: 0 10px; }
+  .tbar .nav .sk { padding: 0 9px; }
   .foot .foot-preview { display: none; }
 }
 @media (max-width: 720px) {
@@ -200,10 +196,8 @@
   .tbar .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
   .gsel-tx { max-width: 74px; }
   .icb { width: 26px; }
-  .langsel .ic { display: none; }
   .wc button { width: 26px; }
-  .nav .sk, .nav .sk.on { padding: 0 7px; font-size: var(--t-sm); }
-  .tbar-account span { display: none; }
+  .tbar .nav .sk { padding: 0 7px; font-size: var(--t-sm); }
   .side-menu .sk > .ic { display: none; }
   .opt:not(.wide) { flex-wrap: wrap; }
   .opt:not(.wide) .tx { flex: 1 1 240px; }
@@ -224,11 +218,11 @@
 }
 
 @media (max-height: 660px) {
-  .summary.ach-summary { top: 148px; min-height: 58px; padding: 6px 14px; }
+  .summary.ach-summary { top: 124px; min-height: 58px; padding: 6px 14px; }
   .ach-totals .big { font-size: var(--t-3xl); }
   .ach-pts { font-size: var(--t-xs); }
   .ach-pts b { font-size: var(--t-sm); }
-  .agrid { top: 222px; grid-auto-rows: max-content; }
+  .agrid { top: 196px; grid-auto-rows: max-content; }
   .ach { min-height: 58px; padding: 6px 12px 6px 8px; }
 
   .page.split.mods-page > .mod-detail { padding: 11px 16px; gap: var(--s-2); }
@@ -282,3 +276,9 @@
   .detail .img { flex-shrink: 0; height: 96px; }
   .detail .stats { grid-template-columns: repeat(4, auto); }
 }
+
+/* The title bar with the Solo / Multiplayer switch: the tabs lose their icons, then the search its name (Ctrl K stays), then
+   the website and Discord go (they are in Settings, About). */
+@media (max-width: 1400px) { .has-modes .nav .sk > .ic { display: none; } .has-modes .search > span { display: none; } .has-modes .search { flex: none; } }
+@media (max-width: 1240px) { .mode-multi .site, .mode-multi .discord { display: none; } }
+@media (max-width: 1040px) { .has-modes .site, .has-modes .discord { display: none; } }

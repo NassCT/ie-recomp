@@ -17,8 +17,10 @@
   },
   "tabs": {
     "home": "Home",
+    "myGame": "La mia partita",
     "saves": "Salvataggi",
     "mods": "Mod",
+    "randomizer": "Randomizer",
     "achievements": "Obiettivi",
     "gallery": "Galleria",
     "wiki": "Wiki",
@@ -133,7 +135,8 @@
       "spark": "Lampo Folgorante"
     },
     "preview": "Anteprima",
-    "previewHint": "Anteprima giocabile: la storia completa non è ancora stata testata a mano."
+    "previewHint": "Anteprima giocabile: la storia completa non è ancora stata testata a mano.",
+    "versions": "Versioni"
   },
   "languages": {
     "title": "Lingua del launcher",
@@ -141,14 +144,14 @@
   },
   "home": {
     "lastPlayed": "Ultima partita · {{when}}",
-    "summary": "{{player}} · {{team}} · capitolo {{chapter}}",
     "continue": "Continua",
     "newGame": "Nuova partita",
-    "selected": "Salvataggio scelto",
     "cardName": "{{player}} · Capitolo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} giocatori · {{time}} · {{when}}",
     "level": "Liv.",
-    "change": "Cambia ({{count}})",
+    "change": "Cambia partita",
+    "saveLine": "Liv. {{level}} · {{time}} · {{members}} giocatori",
+    "tile": "Capitolo {{chapter}} · {{time}}",
+    "games": "I miei giochi",
     "import": "Importa",
     "changeTitle": "Cambia salvataggio",
     "menuInfo": "{{team}} · Liv. {{level}} · {{when}}",
@@ -164,10 +167,7 @@
     "newFileOk": "Inizia",
     "ie3Ready": "Nintendo 3DS · Pronto per giocare",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Cartella di salvataggio",
-    "ie3HasSave": "Salvataggio {{game}}",
-    "ie3NoSave": "Nessun salvataggio",
-    "ie3SaveHint": "Il gioco crea automaticamente il salvataggio nella cartella saves."
+    "ie3HasSave": "Salvataggio {{game}}"
   },
   "saves": {
     "title": "Salvataggi",
@@ -515,14 +515,14 @@
     "sections": {
       "controls": "Comandi",
       "about": "Informazioni",
-      "saves": "Salvataggi e file",
       "launcher": "Launcher",
       "display": "Schermo",
       "advanced": "Avanzate",
       "android": "Android",
       "online": "Online",
       "accessibility": "Accessibilità",
-      "play": "In gioco"
+      "play": "In gioco",
+      "game": "Gioco"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",

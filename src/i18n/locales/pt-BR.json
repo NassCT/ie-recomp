@@ -21,8 +21,10 @@
   },
   "tabs": {
     "home": "Início",
+    "myGame": "Meu jogo",
     "saves": "Saves",
     "mods": "Mods",
+    "randomizer": "Randomizer",
     "achievements": "Conquistas",
     "gallery": "Galeria",
     "editor": "Editor",
@@ -113,7 +115,8 @@
     },
     "ogre": "Team Ogre Attacks!",
     "bomb": "Bomb Blast",
-    "spark": "Lightning Bolt"
+    "spark": "Lightning Bolt",
+    "versions": "Versões"
   },
   "languages": {
     "title": "Idioma do launcher",
@@ -121,14 +124,14 @@
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
-    "summary": "{{player}} · {{team}} · capítulo {{chapter}}",
     "continue": "Continuar",
     "newGame": "Novo jogo",
-    "selected": "Save selecionado",
     "cardName": "{{player}} · Capítulo {{chapter}}",
-    "cardInfo": "{{team}} · {{members}} jogadores · {{time}} · {{when}}",
     "level": "Nv.",
-    "change": "Trocar ({{count}})",
+    "change": "Trocar de jogo salvo",
+    "saveLine": "Nv. {{level}} · {{time}} · {{members}} jogadores",
+    "tile": "Capítulo {{chapter}} · {{time}}",
+    "games": "Meus jogos",
     "import": "Importar",
     "changeTitle": "Trocar de save",
     "menuInfo": "{{team}} · Nv. {{level}} · {{when}}",
@@ -144,10 +147,7 @@
     "newFileOk": "Começar",
     "ie3Ready": "Nintendo 3DS · Pronto para jogar",
     "ie3Subtitle": "{{game}} · Nintendo 3DS",
-    "ie3SaveFolder": "Pasta de saves",
-    "ie3HasSave": "Save de {{game}}",
-    "ie3NoSave": "Nenhum save ainda",
-    "ie3SaveHint": "O jogo cria o save automaticamente na pasta de saves."
+    "ie3HasSave": "Save de {{game}}"
   },
   "saves": {
     "title": "Saves",
@@ -414,11 +414,11 @@
     "sections": {
       "controls": "Controles",
       "about": "Sobre",
-      "saves": "Saves e arquivos",
       "launcher": "Launcher",
       "display": "Vídeo",
       "advanced": "Avançado",
-      "android": "Android"
+      "android": "Android",
+      "game": "Jogo"
     },
     "buttonIcons": {
       "name": "Ícones dos botões",

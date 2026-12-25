@@ -1,10 +1,10 @@
-// Drop-down menus: change save, language, game.
+// Drop-down menus: change save, game.
 import { Fragment, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Art, GameThumb } from "../lib/art";
 import { ago, cartridgeLanguages, cartridgeLanguagesCompact, isOtherVersion, saveName, saveOrigin, withTeam } from "../lib/format";
-import type { Game, Language, Save } from "../data/types";
+import type { Game, Save } from "../data/types";
 import { FireIce } from "./FireIce";
 import { RegionBadge } from "./Cartridges";
 import { Region, Tag } from "./ui";
@@ -22,17 +22,20 @@ import {
   regionsOf,
   sideOf,
   versionIn,
+  versionsOf,
   type AddFor,
 } from "../lib/cartridges";
 
-/** Under Home's "Change", or (`at`) under another button that opens it. */
-export function SaveMenu({ saves, current, game, at, onPick, onManage, onImport }: { saves: Save[]; current: string; game: string; at?: CSSProperties; onPick: (id: string) => void; onManage: () => void; onImport: () => void }) {
+/** Beside Home's "Change save" (home.css), or (`at`) under another button that opens it. */
+export function SaveMenu({ saves, current, game, at, onPick, onNew, onManage, onImport }: { saves: Save[]; current: string; game: string; at?: CSSProperties; onPick: (id: string) => void;
+  /** Starts a new game in a new save file (not while a game runs). */
+  onNew?: () => void; onManage: () => void; onImport: () => void }) {
   const { t, i18n } = useTranslation();
   // The version's own saves first; those of another cartridge after, under « Other versions ».
   const others = saves.filter((s) => isOtherVersion(s, game));
   const list = [...saves.filter((s) => !isOtherVersion(s, game)), ...others];
   return (
-    <div className="menu saves" role="region" aria-label={t("home.changeTitle")} style={{ ...(at ?? { left: "min(620px, calc(100vw - 416px))", bottom: 150 }), width: 400 }}>
+    <div className="menu saves" role="region" aria-label={t("home.changeTitle")} style={{ ...at, width: 400 }}>
       <div className="vt">{t("home.changeTitle")}<span>{t("home.count", { count: saves.length })}</span></div>
       {list.map((s) => (
         <Fragment key={s.id}>
@@ -46,28 +49,7 @@ export function SaveMenu({ saves, current, game, at, onPick, onManage, onImport 
         </button>
         </Fragment>
       ))}
-      <div className="mfoot"><button onClick={onManage}><Icon name="save" /> {t("home.manage")}</button><button onClick={onImport}><Icon name="import" /> {t("home.import")}</button></div>
-    </div>
-  );
-}
-
-/** Only the names; a community language has a small (i) that opens its credits (Settings › About). */
-export function LangMenu({ langs, current, onPick, onCredits }: { langs: Language[]; current: string; onPick: (c: string) => void; onCredits?: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="menu langs" role="region" aria-label={t("languages.title")} style={{ right: 96, top: 50, width: 330 }}>
-      <div className="vt">{t("languages.title")}</div>
-      {langs.map((l) => (
-        <div key={l.code} className="mi-row">
-          <button className={`mi${l.code === current ? " on" : ""}`} onClick={() => onPick(l.code)}>
-            <div className="tx"><b lang={l.code}>{l.name}</b></div>
-            {l.code === current && <Icon name="check" />}
-          </button>
-          {l.community && onCredits && <button className="info-b" title={t("settings.credits.translations")}
-            aria-label={`${l.name} : ${t("settings.credits.translations")}`} onClick={onCredits}><Icon name="info" /></button>}
-        </div>
-      ))}
-      <p className="note">{t("languages.note")}</p>
+      <div className="mfoot">{onNew && <button onClick={onNew}><Icon name="ball" /> {t("home.newFile")}</button>}<button onClick={onManage}><Icon name="save" /> {t("home.manage")}</button><button onClick={onImport}><Icon name="import" /> {t("home.import")}</button></div>
     </div>
   );
 }
@@ -78,11 +60,36 @@ function status(t: (k: string) => string, g: Game) {
     : showsComingSoon(g) ? t("games.comingSoonReady") : g.playable === false ? t("games.waitsKit") : t("games.ready");
 }
 
+/** The cartridges given of one game, whatever their edition and region, on its tile of the home page (GameTiles). */
+export function VersionMenu({ games, of, current, onPick, onAdd }: { games: Game[]; of: string; current: string; onPick: (id: string) => void; onAdd: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="menu versions" role="region" aria-label={t("games.versions")}>
+      <div className="vt">{t("games.versions")}</div>
+      {versionsOf(games, of).map((g) => {
+        const sub = cartridgeSubtitle(t, g);
+        return (
+          <button key={g.id} className={`mi${g.id === current ? " on" : ""}`} onClick={() => onPick(g.id)}>
+            <GameThumb game={g} className="mthumb" />
+            <div className="tx">
+              <b>{cartridgeTitle(g, "short", t)}</b>
+              <small className="tx-meta"><Region code={g.region} lang={cartridgeLanguages(g.languages)} />{sub && <span className="st">{sub}</span>}
+                {showsComingSoon(g) && <Tag tone="soon" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}</small>
+            </div>
+            {g.id === current && <Icon name="check" />}
+          </button>
+        );
+      })}
+      <div className="mfoot"><button onClick={onAdd}><Icon name="import" /> {t("cartridges.add")}</button></div>
+    </div>
+  );
+}
+
 /** The games, one entry each: Inazuma Eleven, Inazuma Eleven 2 (Firestorm and Blizzard side by
  *  side), then Inazuma Eleven 3 (Team Ogre Attacks!, Bomb Blast, Lightning Bolt). Each card keeps
  *  its own browsed region tab so switching region tabs lets the player inspect cartridges without
  *  hijacking the active game or flipping Fire ↔ Ice. */
-export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; current: string; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
+export function GameMenu({ games, current, at, onPick, onAdd }: { games: Game[]; current: string; at: CSSProperties; onPick: (id: string) => void; onAdd: (asked: AddFor) => void }) {
   const { t } = useTranslation();
   const [browsed, setBrowsed] = useState<Record<string, string>>({});
 
@@ -111,7 +118,7 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
   };
 
   return (
-    <div className="menu gmenu" role="region" aria-label={t("games.choose")} style={{ left: 150, top: 50, width: 580 }}>
+    <div className="menu gmenu" role="region" aria-label={t("games.choose")} style={{ ...at, width: 580 }}>
       <div className="vt">{t("games.choose")}</div>
       {families(games).map((f) => {
         const regions = ownedRegions(games, f);
