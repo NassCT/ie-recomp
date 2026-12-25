@@ -1057,7 +1057,7 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
         std::fs::create_dir_all(&save_dir).map_err(|e| fail("saves.copyFailed").detail(e))?;
         // Remove console secure values so the 3DS engine loads the imported save without rejection.
         strip_ie3_secure_values(&folder);
-        std::fs::write(save_dir.join(filename), &data[..SAVE_SIZE])
+        crate::paths::write_whole(&save_dir.join(filename), &data[..SAVE_SIZE])
             .map_err(|e| fail("saves.copyFailed").detail(e))?;
         mark_imported(&folder)?;
         // The edition that made it, from the file's name (`ina3B_save.dat`); without it, the

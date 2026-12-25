@@ -45,6 +45,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("saves.closeGameToRestore", "Close the game before putting a save back"),
     ("saves.notDeleted", "“{id}” is not a save from the saves/deleted folder"),
     ("saves.restoreFailed", "Could not put {id} back: {detail}"),
+    ("saves.noGoodCopy", "No good copy of {id} was found"),
     // Quick saves
     ("states.notAState", "“{id}” is not a quick save of this version"),
     ("states.deleteFailed", "Could not delete {id}: {detail}"),

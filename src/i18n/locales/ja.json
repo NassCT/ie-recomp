@@ -262,7 +262,14 @@
     "deleteText3ds": "「{{name}}」は {{folder}} フォルダーに移され、ゲームは新しく始まります。このページから戻せます。",
     "deletedHint3ds": "エディションごとにセーブは1つです。よけたセーブ（ここで削除したもの、またはゲーム内のインポートで置き換えられたもの）は {{folder}} フォルダーに残ります。戻すと今のセーブと入れ替わり、今のセーブはよけて保存されるので、何も失われません。",
     "randomizer": "ランダマイザー · {{seed}}",
-    "randomizerTitle": "このシードのランダマイザーでプレイしたセーブ"
+    "randomizerTitle": "このシードのランダマイザーでプレイしたセーブ",
+    "damaged": {
+      "title_other": "破損したセーブ：{{count}}件",
+      "text_other": "ファイルを読み込めませんが、正常なコピーがあります。",
+      "done_other": "セーブを{{count}}件修復しました。一覧に戻りました",
+      "note_other": "破損したセーブが{{count}}件あります。セーブのページで修復できます",
+      "repair": "修復する"
+    }
   },
   "mods": {
     "title": "MOD",
@@ -1528,7 +1535,8 @@
       "closeGameToDelete": "セーブを削除する前にゲームを閉じてください",
       "notDeleted": "「{{id}}」は saves/deleted フォルダーのセーブではありません",
       "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
-      "closeGameToRestore": "セーブを戻す前にゲームを閉じてください"
+      "closeGameToRestore": "セーブを戻す前にゲームを閉じてください",
+      "noGoodCopy": "{{id}} の正常なコピーが見つかりませんでした"
     },
     "backups": {
       "sizeRange": "バックアップの容量は 50 MB から 1 GB まで、または無制限です",

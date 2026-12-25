@@ -127,7 +127,7 @@ pub fn choose_save_of(root: &Path, save: &str, v: &Version) -> Result<(), String
     }
     let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    std::fs::write(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
+    crate::paths::write_whole(&path, ini_set(&text, "game", "save", save)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
 /// A new game: a free file in `saves/` (`ie2firestorm.sav`, otherwise `ie2firestorm-1.sav`…; `ie2blizzard.sav` for
@@ -176,7 +176,7 @@ pub fn new_save_of(root: &Path, v: &Version) -> Result<String, String> {
     let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     std::fs::create_dir_all(root).map_err(|e| fail("fs.createFailed").with("path", root.display()).detail(e))?;
-    std::fs::write(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
+    crate::paths::write_whole(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
     Ok(name)
 }
 

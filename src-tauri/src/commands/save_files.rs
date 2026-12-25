@@ -96,6 +96,36 @@ pub(crate) async fn restore_save(id: String) -> Result<String, String> {
     .await
 }
 
+/// The damaged saves of the version played that a copy can bring back (save_repair.rs), by file name.
+#[tauri::command]
+pub(crate) async fn list_damaged_saves() -> Vec<String> {
+    blocking_or_default(|| {
+        let (d, v) = (dirs(), game::version());
+        if v.is_3ds() {
+            return Vec::new();
+        }
+        save_repair::list(&d.saves(), &d.backups(), v.code)
+    })
+    .await
+}
+
+/// Puts a damaged save back from its best copy. Not while the game runs: it may be using it.
+#[tauri::command]
+pub(crate) async fn repair_save(id: String) -> Result<(), String> {
+    blocking(move || {
+        let _reserved = OPS.reserve_game().map_err(fail)?;
+        let (d, v) = (dirs(), game::version());
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+        let (exe, pak) = (prepare::exe_of(&d, sdk.as_ref(), v), prepare::pak(&d, v));
+        save_repair::repair(&d.saves(), &d.backups(), &id, |save| {
+            if exe.is_file() {
+                save_repair::open_in_game(&exe, &pak, save);
+            }
+        })
+    })
+    .await
+}
+
 /// The quick saves of the version played (`savestates/`, and per set of mods).
 #[tauri::command]
 pub(crate) async fn list_states() -> Vec<states::StateFile> {

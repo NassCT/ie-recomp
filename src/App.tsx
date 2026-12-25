@@ -466,11 +466,11 @@ export default function App() {
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} menuOpen={false} />}
       </>) : save ? (<>
         {home && !prepping && <Home game={game} regions={ownedRegions(games, family(game))} onRegion={(r) => pickRegion(family(game), r)} save={save} count={saves!.length} running={running} error={playError} menuOpen={menu === "save"} onChange={() => toggleMenu("save")} onPlay={play} onNew={() => setConfirmNew(true)} onImport={importSave} />}
-        {page === "saves" && <Saves game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
+        {page === "saves" && <Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
         {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
       </>) : saves && !(home && prepping) && ["home", "saves", "achievements"].includes(page) &&
-        <NoSave running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
+        <NoSave damaged={saved.damaged} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {page === "mods" && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move}
         deleted={mods.deleted} onDeleted={mods.openDeleted}

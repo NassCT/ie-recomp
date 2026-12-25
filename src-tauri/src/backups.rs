@@ -86,7 +86,7 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
     }
     std::fs::create_dir_all(&dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let name = stamp_name(&dir, ".sav");
-    std::fs::write(dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    crate::paths::write_whole(&dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {
         let _ = std::fs::copy(&ach, dir.join(&name).with_extension("achievements.json"));
@@ -330,7 +330,7 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     let save = format!("{stem}.sav");
     backup_save(root, saves, &save)?;
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
-    std::fs::copy(&from, saves.join(&save)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+    std::fs::read(&from).and_then(|data| crate::paths::write_whole(&saves.join(&save), data)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
     crate::saves::sav_replaced(&saves.join(&save));
     let ach = from.with_extension("achievements.json");
     if ach.is_file() {

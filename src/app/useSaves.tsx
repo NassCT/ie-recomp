@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Backups, Confirm, Prompt, type Note } from "../components/Dialogs";
 import { DeletedSaves, QuickSaves, SharedTeams } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { addSharedTeam, currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, exportSharedTeam, importSaveFrom, launcherSettings, listBackups, loadDeletedSaves, loadSaves, loadSharedTeams, loadStates, pickSaveFile, removeSharedTeam, renameSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave, type SharedTeam } from "../data/source";
+import { addSharedTeam, currentGame, currentSave, deleteSave, deleteState, duplicateSave, exportSave, exportSharedTeam, importSaveFrom, launcherSettings, listBackups, loadDamagedSaves, loadDeletedSaves, loadSaves, loadSharedTeams, loadStates, pickSaveFile, removeSharedTeam, renameSave, repairSave, restoreBackup, restoreSave, setLauncherSettings, type Backup, type QuickSave, type SharedTeam } from "../data/source";
 import type { Game, Save } from "../data/types";
 import { is3ds } from "../lib/cartridges";
 import { errorCode, errorParams, errorText } from "../lib/errors";
@@ -53,8 +53,10 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [files, setFiles] = useState<"deleted" | "states" | null>(null);
   const [deletedSaves, setDeletedSaves] = useState<Save[] | null>(null);
   const [states, setStates] = useState<QuickSave[] | null>(null);
+  const [damaged, setDamaged] = useState<string[]>([]);
   const reloadFiles = useCallback(() => {
     loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
+    loadDamagedSaves().then(setDamaged).catch((e) => { console.error("Could not look for damaged saves", e); setDamaged([]); });
     loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
   }, []);
   useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
@@ -115,6 +117,24 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const teamsChanged = (save: Save, text: string) => loadSharedTeams(save.id).then((list) => { showTeams(save, list); setNote({ text }); return reload(); });
   const doRestore = (s: Save) => {
     restoreSave(s.id).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
+  };
+  // Said once, wherever the player is: the list alone would only look shorter.
+  const told = useRef(false);
+  useEffect(() => {
+    if (told.current || !damaged.length || page !== "home") return;
+    told.current = true;
+    setNote({ text: t("saves.damaged.note", { count: damaged.length }), error: true });
+  }, [damaged, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Every damaged save, one after the other: one that cannot be put back does not stop the next.
+  const [repairing, setRepairing] = useState(false);
+  const repair = () => {
+    if (repairing) return;
+    setRepairing(true);
+    let done = 0, last: unknown = null;
+    damaged.reduce((p, id) => p.then(() => repairSave(id)).then(() => { done++; }, (e) => { last = e; }), Promise.resolve())
+      .then(() => reload())
+      .then(() => { if (last) fail(last); else setNote({ text: t("saves.damaged.done", { count: done }) }); }, fail)
+      .finally(() => { setRepairing(false); reloadFiles(); });
   };
   const doDeleteStates = (ids: string[]) => {
     ids.reduce((p, id) => p.then(() => deleteState(id)), Promise.resolve())
@@ -197,6 +217,6 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   );
   return {
     saves, save, pick: setSaveId, reload, readVersion, readAfterGame, actions: saveActions,
-    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, openFiles: setFiles, open, close, dialogs,
+    warnOther, stopAsking, deleted: deletedSaves?.length ?? 0, states: states?.length ?? 0, damaged: repairing ? 0 : damaged.length, repair, openFiles: setFiles, open, close, dialogs,
   };
 }

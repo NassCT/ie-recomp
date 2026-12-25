@@ -221,7 +221,18 @@
       "deleted_other": "{{count}} saves rápidos excluídos",
       "hint": "Os saves rápidos da versão jogada (F5 / F9 no jogo). Cada conjunto de mods que altera os arquivos do jogo tem seus próprios slots: eles voltam quando você ativa os mesmos mods de novo. Cada um ocupa de 6 a 8 MB."
     },
-    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão."
+    "ie3FolderNote": "Os saves do 3DS ficam em {{folder}} e ganham um backup automático antes de cada sessão.",
+    "damaged": {
+      "title_one": "{{count}} save danificado",
+      "title_other": "{{count}} saves danificados",
+      "text_one": "O arquivo não pode mais ser lido, mas existe uma cópia boa.",
+      "text_other": "Os arquivos não podem mais ser lidos, mas existem cópias boas.",
+      "done_one": "Save reparado: ele voltou para a lista",
+      "done_other": "{{count}} saves reparados: eles voltaram para a lista",
+      "note_one": "Um save está danificado: a página Saves pode repará-lo",
+      "note_other": "{{count}} saves estão danificados: a página Saves pode repará-los",
+      "repair": "Reparar"
+    }
   },
   "mods": {
     "title": "Mods",
@@ -1164,7 +1175,8 @@
       "marksFailed": "Não foi possível gravar as marcas do save: {{detail}}",
       "closeGameToDelete": "Feche o jogo antes de excluir um save",
       "notDeleted": "“{{id}}” não é um save da pasta saves/deleted",
-      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}"
+      "restoreFailed": "Não foi possível recuperar {{id}}: {{detail}}",
+      "noGoodCopy": "Nenhuma cópia boa de {{id}} foi encontrada"
     },
     "backups": {
       "sizeRange": "Os backups podem usar de 50 MB a 1 GB, ou ser ilimitados",

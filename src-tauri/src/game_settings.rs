@@ -515,7 +515,7 @@ pub fn write_for(root: &Path, current: &crate::cartridge::Version, changes: &BTr
     let text = std::fs::read_to_string(&path).unwrap_or_default();
     let out = write_text_for(&text, changes, current.is_3ds())?;
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
-    std::fs::write(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
+    crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))?;
     let shared_changes: BTreeMap<String, String> = changes.iter().filter(|(id, _)| shared(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
     propagate(root, current, &shared_changes)?;
     Ok(read_text_for(&out, current.is_3ds()))
@@ -547,7 +547,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
         let out = write_accepted(&text, to_apply, v.is_3ds())?;
         if out != text {
-            std::fs::write(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
+            crate::paths::write_whole(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
         }
     }
     Ok(())
@@ -687,7 +687,7 @@ pub fn seed_shared(root: &Path, current: &crate::cartridge::Version) -> Result<(
     let Some((_, changes)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
     let out = write_accepted(&text, &changes, current.is_3ds())?;
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
-    std::fs::write(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
+    crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
 }
 
 #[cfg(test)]
