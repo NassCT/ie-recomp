@@ -2536,8 +2536,8 @@
         "help": "Raimon wears another team's kit too."
       }
     },
-    "intro3ds": "A seed and a few options shuffle Inazuma Eleven 3: special techniques, elements, stats and power. Share the seed: your friends get the same game from their own cartridge.",
-    "changed3ds": "Changed: {{players}} players, {{techniques}} special techniques",
+    "intro3ds": "A seed and a few options shuffle Inazuma Eleven 3: special techniques, elements, stats, opponents, kits, shops, recruits. Share the seed: your friends get the same game from their own cartridge.",
+    "changed3ds": "Changed: {{players}} players, {{techniques}} special techniques, {{teams}} teams, {{shops}} shops",
     "opt3ds": {
       "elements": {
         "name": "Elements",
@@ -2554,6 +2554,10 @@
       "power": {
         "name": "Power",
         "help": "Special techniques' power moves by −15 % to +20 %."
+      },
+      "chaos_kits": {
+        "name": "Your team's kit",
+        "help": "Inazuma National wears another team's kit too."
       }
     }
   }

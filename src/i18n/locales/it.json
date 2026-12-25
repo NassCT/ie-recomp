@@ -2536,8 +2536,8 @@
         "help": "Anche la Raimon indossa la divisa di un'altra squadra."
       }
     },
-    "intro3ds": "Un seed e qualche opzione rimescolano Inazuma Eleven 3: tecniche speciali, elementi, statistiche e potenza. Condividi il seed: i tuoi amici ottengono lo stesso gioco con la propria cartuccia.",
-    "changed3ds": "Modificati: {{players}} giocatori, {{techniques}} tecniche speciali",
+    "intro3ds": "Un seed e qualche opzione rimescolano Inazuma Eleven 3: tecniche speciali, elementi, statistiche, avversari, divise, negozi e reclute. Condividi il seed: i tuoi amici ottengono lo stesso gioco con la propria cartuccia.",
+    "changed3ds": "Modificati: {{players}} giocatori, {{techniques}} tecniche speciali, {{teams}} squadre, {{shops}} negozi",
     "opt3ds": {
       "elements": {
         "name": "Elementi",
@@ -2554,6 +2554,10 @@
       "power": {
         "name": "Potenza",
         "help": "La potenza delle tecniche speciali varia da −15 % a +20 %."
+      },
+      "chaos_kits": {
+        "name": "Divisa della tua squadra",
+        "help": "Anche l’Inazuma Japan indossa la divisa di un’altra squadra."
       }
     }
   }

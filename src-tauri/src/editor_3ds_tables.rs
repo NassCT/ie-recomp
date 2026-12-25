@@ -13,6 +13,7 @@ use crate::error::fail;
 use crate::save_edit::{ie3_item_name, ie3_lang_order, read_b123_table, IE3_ITEM_RECORD, ITEM_COUNT};
 use crate::saves::from_eu_text;
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Seek};
 
 const ITEM_KIND: usize = 32;
@@ -36,6 +37,11 @@ pub struct Play {
     pub shop_names: Copies,
     /// `itemsortlist.dat`, read only: the order of the items in the game's lists.
     pub sorted: Copies,
+    /// `usearch.dat` and `HeadhuntData.dat`, for the randomizer: the players to recruit and what they ask for.
+    pub search: Copies,
+    pub transfers: Vec<u8>,
+    /// The players each match's script names (world/ie3.rs).
+    pub scenes: HashMap<u32, HashSet<u16>>,
 }
 
 /// What the mod changes of them (`editor.json`), in every language. The names are not changed.
@@ -82,6 +88,9 @@ pub struct PlayData {
     pub game_matches: Vec<Match>,
     pub rules: Vec<Rule>,
     pub game_rules: Vec<Rule>,
+    /// [team number, its players whom the scenes of its matches name]: without one of them the game stops
+    /// (None: a script that is not known). The teams that are no opponent are not in the list.
+    pub scene_players: Vec<(u16, Option<Vec<u16>>)>,
     /// [team number, team name], for the opponents.
     pub team_numbers: Vec<(u16, String)>,
 }
@@ -132,7 +141,7 @@ fn set_item(table: &mut [u8], it: &Item) -> Result<(), String> {
 /// The items a shop can sell: those with a name that are in the game's order of items. Another one
 /// (some boots a team wears, the formations) is an empty line that costs nothing (seen in the game).
 fn goods(items: &[u8], sorted: &[u8]) -> Vec<u16> {
-    let order: std::collections::HashSet<u16> = sorted.chunks_exact(2).map(|b| u16_at(b, 0)).collect();
+    let order: HashSet<u16> = sorted.chunks_exact(2).map(|b| u16_at(b, 0)).collect();
     items_of(items).into_iter().map(|i| i.id).filter(|id| order.is_empty() || order.contains(id)).collect()
 }
 
@@ -156,7 +165,7 @@ const KEEP_SCRIPT: u32 = u32::MAX;
 /// The rules from this one on are those of the matches of four.
 const FOUR_A_SIDE: u16 = 80;
 
-fn small(rule: u16) -> bool {
+pub(crate) fn small(rule: u16) -> bool {
     rule >= FOUR_A_SIDE
 }
 
@@ -175,13 +184,26 @@ impl Play {
             ie3_lang_order(None).into_iter().filter_map(|lang| read_b123_table(b123, romfs, &table_path(lang, tree, name)).map(|t| (lang.to_string(), t))).collect()
         };
         let (rules, items, shops, shop_names, sorted) = (all("gamerule.dat"), all("item.dat"), all("shop.dat"), all("ShopName.dat"), all("itemsortlist.dat"));
+        let search = all("usearch.dat");
         let mut one = |name: &str| read_b123_table(b123, romfs, &table_path("", tree, name)).unwrap_or_default();
-        Play { fmt: one("fmt.pkb"), games: one("games.dat"), rules, items, shops, shop_names, sorted }
+        let (fmt, games, transfers) = (one("fmt.pkb"), one("games.dat"), one("HeadhuntData.dat"));
+        Play { fmt, games, rules, items, shops, shop_names, sorted, search, transfers, scenes: crate::world::ie3::scene_players(b123, romfs, tree) }
     }
 
     fn goods(&self, lang: Option<&str>) -> Vec<u16> {
         let of = |copies| copy_lang(copies, lang).map_or(&[][..], |(_, t)| t.as_slice());
         goods(of(&self.items), of(&self.sorted))
+    }
+
+    /// The players of the team `number` that the scenes of its matches name; None when one of its matches
+    /// has a script that is not known.
+    pub(crate) fn named_in_scenes(&self, matches: &[Match], number: u16) -> Option<HashSet<u16>> {
+        let usual = usual_scripts(matches);
+        let scripts = matches.iter().filter(|m| m.opponent == number && !usual.contains(&Some(m.script)));
+        scripts.map(|m| self.scenes.get(&m.script)).try_fold(HashSet::new(), |mut all, s| {
+            all.extend(s?);
+            Some(all)
+        })
     }
 
     /// The tables Inazuma Eleven 2's code reads, with one language's rules and teams.
@@ -258,6 +280,10 @@ impl Play {
         (d.formations, d.formation_spots, d.formation_places) = (game.formations(), ds.formation_spots(), ds.formation_list());
         d.game_formations = edits.formations.iter().map(|f| game.formation(f.id)).collect();
         (d.matches, d.game_matches) = (ds.matches(), edits.matches.iter().map(|m| game.game_match(m.id)).collect());
+        let members: HashMap<u16, Vec<u16>> = team.chunks_exact(TEAM).map(|r| crate::editor_3ds::team_of(r, 0)).map(|t| (t.number, t.places.iter().map(|p| p[0]).filter(|&u| u != 0).collect())).collect();
+        let ours = game.matches();
+        let opponents: std::collections::BTreeSet<u16> = ours.iter().map(|m| m.opponent).collect();
+        d.scene_players = opponents.into_iter().filter_map(|n| Some((n, members.get(&n)?))).map(|(n, all)| (n, self.named_in_scenes(&ours, n).map(|named| all.iter().copied().filter(|u| named.contains(u)).collect()))).collect();
         // The text is in this console's letters.
         let named = |mut r: Rule| {
             r.objective = from_eu_text(&rule[r.id as usize * editor::RULE..][0x20..editor::RULE]);
@@ -346,7 +372,7 @@ mod tests {
             put16(r, 0x20, number);
         }
         let two = |t: &Vec<u8>| -> Copies { vec![("en".into(), t.clone()), ("fr".into(), t.clone())] };
-        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())], sorted: vec![] }, two(&team))
+        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())], sorted: vec![], ..Default::default() }, two(&team))
     }
 
     fn differ(a: &[u8], b: &[u8]) -> Vec<usize> {

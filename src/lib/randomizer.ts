@@ -10,16 +10,17 @@ export const OPTIONS = [
 
 export type OptionName = (typeof OPTIONS)[number];
 export type Options = Record<OptionName, boolean>;
+export type AnyOption = OptionName | Option3dsName;
 
 /** The tool's defaults: everything but `same_element` and the chaos options. */
 export function defaultOptions(): Options {
   return Object.fromEntries(OPTIONS.map((o) => [o, !o.startsWith("chaos_") && o !== "same_element"])) as Options;
 }
 
-export const isChaos = (o: OptionName) => o.startsWith("chaos_");
+export const isChaos = (o: AnyOption) => o.startsWith("chaos_");
 
 /** An option that only means something with another one on (greyed out without it). */
-export function needs(o: OptionName): OptionName | null {
+export function needs(o: AnyOption): "techniques" | "opponents" | null {
   if (o === "same_element" || o === "raimon_techniques") return "techniques";
   if (o === "keep_captains") return "opponents";
   return null;
@@ -40,11 +41,23 @@ export function seedOk(seed: string): boolean {
   return s.length > 0 && [...s].length <= SEED_MAX && !/[\u0000-\u001f\u007f-\u009f]/.test(s);
 }
 
-/** Inazuma Eleven 3's options (Rust randomizer_3ds.rs, the 3DS engine's `ie3_data.py randomize`): all on. */
-export const OPTIONS_3DS = ["elements", "techniques", "stats", "power"] as const;
+/** Inazuma Eleven 3's options, in its order (Rust randomizer_3ds.rs): the first four are its own, the others work as those above. */
+export const OPTIONS_3DS = [
+  "techniques", "same_element", "elements", "stats", "power", "opponents", "keep_captains", "formations", "kits", "shops", "recruits", "recruit_costs",
+  "chaos_techniques", "chaos_opponents", "chaos_levels", "chaos_kits",
+] as const;
 export type Option3dsName = (typeof OPTIONS_3DS)[number];
 export type Options3ds = Record<Option3dsName, boolean>;
-export const defaultOptions3ds = (): Options3ds => ({ elements: true, techniques: true, stats: true, power: true });
+
+export function defaultOptions3ds(): Options3ds {
+  return Object.fromEntries(OPTIONS_3DS.map((o) => [o, !o.startsWith("chaos_") && o !== "same_element"])) as Options3ds;
+}
+
+/** The options whose words are Inazuma Eleven 3's own. */
+const WORDS_3DS: readonly AnyOption[] = ["techniques", "elements", "stats", "power", "chaos_kits"];
+
+/** Where an option's name and help are in the translations. */
+export const optionWords = (o: AnyOption, ie3: boolean) => `randomizer.${ie3 && WORDS_3DS.includes(o) ? "opt3ds" : "opt"}.${o}`;
 
 /** Whether a game is Inazuma Eleven 3 (its own randomizer and options). */
 export const isIe3 = (game: Game | undefined): boolean => !!game && (game.platform === "3ds" || game.game === "ie3");

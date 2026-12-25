@@ -2536,8 +2536,8 @@
         "help": "Auch Raimon trägt das Trikot eines anderen Teams."
       }
     },
-    "intro3ds": "Ein Seed und ein paar Optionen mischen Inazuma Eleven 3: Spezialtechniken, Elemente, Werte und Stärke. Teile den Seed: Deine Freunde bekommen mit ihrem eigenen Modul dasselbe Spiel.",
-    "changed3ds": "Geändert: {{players}} Spieler, {{techniques}} Spezialtechniken",
+    "intro3ds": "Ein Seed und ein paar Optionen mischen Inazuma Eleven 3: Spezialtechniken, Elemente, Werte, Gegner, Trikots, Läden, Neuzugänge. Teile den Seed: Deine Freunde bekommen mit ihrem eigenen Modul dasselbe Spiel.",
+    "changed3ds": "Geändert: {{players}} Spieler, {{techniques}} Spezialtechniken, {{teams}} Teams, {{shops}} Läden",
     "opt3ds": {
       "elements": {
         "name": "Elemente",
@@ -2554,6 +2554,10 @@
       "power": {
         "name": "Stärke",
         "help": "Die Stärke der Spezialtechniken ändert sich um −15 % bis +20 %."
+      },
+      "chaos_kits": {
+        "name": "Trikot deines Teams",
+        "help": "Auch Inazuma Japan trägt das Trikot eines anderen Teams."
       }
     }
   }
