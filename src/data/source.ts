@@ -469,7 +469,7 @@ export type OnPlay = "stay" | "minimize" | "close";
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
 /** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
-export const themes = ["night", "flame", "snow"] as const;
+export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
@@ -481,7 +481,7 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
-  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "night",
+  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "inazuma",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {

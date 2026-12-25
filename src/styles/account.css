@@ -139,7 +139,7 @@
 .mp-hero-where small { font-family: var(--f-text); font-size: var(--t-sm); color: var(--mute); }
 /* The picture of a character (OnlineFace.tsx), drawn from the player's cartridge, or a letter. */
 .mp-face { width: 38px; height: 38px; margin: -3px 0; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border-radius: var(--r-1); border: 1px solid var(--line);
-  background: radial-gradient(circle at 50% 70%, var(--tint-ok), var(--glass) 70%); color: var(--multi); font-family: var(--f-title); font-size: var(--t-lg); }
+  background: radial-gradient(circle at 50% 70%, var(--tint-ok), var(--glass) 70%); color: var(--ok); font-family: var(--f-title); font-size: var(--t-lg); }
 .mp-face img { display: block; width: 100%; height: 100%; }
 .mp-face.lg { width: 146px; height: 146px; margin: 0; font-size: var(--t-3xl); }
 .mp-face.lg img { width: 128px; height: 128px; image-rendering: pixelated; }

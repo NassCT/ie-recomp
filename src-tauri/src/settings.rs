@@ -75,34 +75,38 @@ pub enum Mode {
 }
 
 /// The look of the launcher and of our menus in Inazuma Eleven 1 and 2, one choice for all (`theme_to_game`).
-/// One this version does not know (a file of a newer launcher) is Night, and the other settings stay.
+/// One this version does not know (a file of a newer launcher) is Inazuma, and the other settings stay.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", from = "String")]
+#[serde(rename_all = "snake_case", from = "String")]
 pub enum Theme {
     #[default]
-    Night,
+    Inazuma,
     /// Orange boards, with the DS games' lettering (game_font.rs).
-    Flame,
-    /// White and blue, slanted bands, cards.
-    Snow,
+    Arcade,
+    /// Blue and gold slanted bands and cards, on anthracite.
+    VictoryDark,
+    /// The same on white.
+    VictoryLight,
 }
 
 impl Theme {
-    /// Its name in launcher.json and in the games' `[video] theme`, or the one it had in launcher.json before.
+    /// Its name in launcher.json and in the games' `[video] theme`, or one it had before.
     fn named(name: &str) -> Option<Theme> {
         match name {
-            "night" | "base" => Some(Theme::Night),
-            "flame" | "arcade" => Some(Theme::Flame),
-            "snow" | "white" => Some(Theme::Snow),
+            "inazuma" | "night" | "base" => Some(Theme::Inazuma),
+            "arcade" | "flame" => Some(Theme::Arcade),
+            "victory_dark" => Some(Theme::VictoryDark),
+            "victory_light" | "snow" | "white" => Some(Theme::VictoryLight),
             _ => None,
         }
     }
 
     pub fn name(self) -> &'static str {
         match self {
-            Theme::Night => "night",
-            Theme::Flame => "flame",
-            Theme::Snow => "snow",
+            Theme::Inazuma => "inazuma",
+            Theme::Arcade => "arcade",
+            Theme::VictoryDark => "victory_dark",
+            Theme::VictoryLight => "victory_light",
         }
     }
 }
@@ -132,8 +136,14 @@ pub fn theme_to_game(data: &Path, v: &Version) -> Result<(), String> {
     let theme = s.launcher.theme;
     let ini = ini_of(data, v);
     let text = std::fs::read_to_string(&ini).unwrap_or_default();
-    if ini_get(&text, "video", "theme").as_deref() != Some(theme.name()) {
-        crate::paths::write_whole(&ini, ini_set(&text, "video", "theme", theme.name())).map_err(|e| String::from(fail("fs.writeFailed").with("path", ini.display()).detail(e)))?;
+    let before = ini_get(&text, "video", "theme");
+    if before.as_deref() != Some(theme.name()) {
+        let mut new = ini_set(&text, "video", "theme", theme.name());
+        // These two names once meant « our menus, in this look »: the menus stay ours under the new name.
+        if matches!(before.as_deref().map(str::trim), Some("orange" | "white")) && ini_get(&text, "video", "game_menus").is_none() {
+            new = ini_set(&new, "video", "game_menus", "modern");
+        }
+        crate::paths::write_whole(&ini, new).map_err(|e| String::from(fail("fs.writeFailed").with("path", ini.display()).detail(e)))?;
     }
     let sent = Some(SentTheme { version: v.code.to_string(), theme });
     if s.sent_theme != sent {
@@ -195,7 +205,7 @@ impl Default for Launcher {
             diagnostic: false,
             warn_other_version: true,
             mode: Mode::Solo,
-            theme: Theme::Night,
+            theme: Theme::Inazuma,
             ui_scale: 100,
             reduce_motion: false,
             high_contrast: false,
@@ -292,14 +302,14 @@ mod tests {
         assert_eq!((l.ui_scale, l.reduce_motion, l.high_contrast), (125, true, true));
         std::fs::write(file(&d), "{\"launcher\":{\"uiScale\":400}}").unwrap();
         assert_eq!(load(&d).launcher.ui_scale, 100);
-        for (name, theme) in [("base", Theme::Night), ("arcade", Theme::Flame), ("white", Theme::Snow), ("night", Theme::Night), ("flame", Theme::Flame), ("snow", Theme::Snow)] {
+        for (name, theme) in [("base", Theme::Inazuma), ("arcade", Theme::Arcade), ("white", Theme::VictoryLight), ("night", Theme::Inazuma), ("flame", Theme::Arcade), ("snow", Theme::VictoryLight), ("inazuma", Theme::Inazuma), ("victory_dark", Theme::VictoryDark), ("victory_light", Theme::VictoryLight)] {
             std::fs::write(file(&d), format!("{{\"launcher\":{{\"theme\":\"{name}\"}}}}")).unwrap();
             assert_eq!(load(&d).launcher.theme, theme, "{name}");
             save(&d, &load(&d)).unwrap();
             assert!(std::fs::read_to_string(file(&d)).unwrap().contains(&format!("\"{}\"", theme.name())), "written under its new name");
         }
         std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"of a newer launcher\",\"uiScale\":125}}").unwrap();
-        assert_eq!((load(&d).launcher.theme, load(&d).launcher.ui_scale), (Theme::Night, 125));
+        assert_eq!((load(&d).launcher.theme, load(&d).launcher.ui_scale), (Theme::Inazuma, 125));
         std::fs::write(file(&d), "not json").unwrap();
         assert_eq!(load(&d), Settings::default());
         std::fs::remove_dir_all(&d).unwrap();
@@ -317,30 +327,35 @@ mod tests {
 
         // The launcher's goes to the game, the rest of its file stays.
         std::fs::write(ini_of(&d, fire), "[video]\nlayout = single\n").unwrap();
-        choose(Theme::Snow);
+        choose(Theme::VictoryLight);
         theme_to_game(&d, fire).unwrap();
-        assert_eq!(says(fire).as_deref(), Some("snow"));
+        assert_eq!(says(fire).as_deref(), Some("victory_light"));
         assert!(std::fs::read_to_string(ini_of(&d, fire)).unwrap().contains("layout = single"));
         // Changed in the launcher while the game runs: the game, which changed nothing, does not undo it.
-        choose(Theme::Night);
+        choose(Theme::Inazuma);
         theme_from_game(&d).unwrap();
-        assert_eq!(load(&d).launcher.theme, Theme::Night);
+        assert_eq!(load(&d).launcher.theme, Theme::Inazuma);
         // Changed in Pause: the launcher follows, once.
-        pause(fire, "flame");
+        pause(fire, "arcade");
         theme_from_game(&d).unwrap();
-        assert_eq!(load(&d).launcher.theme, Theme::Flame);
-        choose(Theme::Snow);
+        assert_eq!(load(&d).launcher.theme, Theme::Arcade);
+        choose(Theme::VictoryLight);
         theme_from_game(&d).unwrap();
-        assert_eq!(load(&d).launcher.theme, Theme::Snow);
+        assert_eq!(load(&d).launcher.theme, Theme::VictoryLight);
         // Changed in Pause while the launcher was closed: the next game played gets it too.
         theme_to_game(&d, fire).unwrap();
-        pause(fire, "night");
+        pause(fire, "inazuma");
         theme_to_game(&d, ie1).unwrap();
-        assert_eq!((load(&d).launcher.theme, says(ie1).as_deref()), (Theme::Night, Some("night")));
+        assert_eq!((load(&d).launcher.theme, says(ie1).as_deref()), (Theme::Inazuma, Some("inazuma")));
+        // The names of the first modern menus: they stay modern. A choice already made is kept.
+        let menus = |text: &str| { std::fs::write(ini_of(&d, ie1), text).unwrap(); theme_to_game(&d, ie1).unwrap(); ini_get(&std::fs::read_to_string(ini_of(&d, ie1)).unwrap(), "video", "game_menus") };
+        assert_eq!(menus("[video]\ntheme = orange\n").as_deref(), Some("modern"));
+        assert_eq!(menus("[video]\ntheme = orange\ngame_menus = original\n").as_deref(), Some("original"));
+        assert_eq!(menus("[video]\ntheme = night\n"), None);
         // A value nobody knows, or none, changes nothing. Inazuma Eleven 3's file is left alone.
         pause(ie1, "purple");
         theme_from_game(&d).unwrap();
-        assert_eq!(load(&d).launcher.theme, Theme::Night);
+        assert_eq!(load(&d).launcher.theme, Theme::Inazuma);
         theme_to_game(&d, ie3).unwrap();
         assert!(!ini_of(&d, ie3).exists());
         std::fs::remove_dir_all(&d).unwrap();

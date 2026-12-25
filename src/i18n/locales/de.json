@@ -675,9 +675,10 @@
       "name": "Design",
       "desc": "Überall dasselbe: Launcher, Pausemenü und die modernen Menüs von Inazuma Eleven 1 und 2.",
       "choices": {
-        "night": "Nacht",
-        "flame": "Flamme",
-        "snow": "Schnee"
+        "inazuma": "Inazuma",
+        "arcade": "Arcade",
+        "victory_dark": "Victory Dark",
+        "victory_light": "Victory Light"
       }
     },
     "onPlay": {

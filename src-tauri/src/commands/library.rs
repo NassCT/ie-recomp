@@ -108,7 +108,7 @@ pub(crate) async fn game_cards(codes: Vec<String>) -> Vec<GameCard> {
     blocking_or_default(move || game_cards_in(&dirs(), &root(), &root().join("saves"), &codes)).await
 }
 
-/// The game's lettering for the launcher's Flame look, as a TrueType file: of the first European DS cartridge given.
+/// The game's lettering for the launcher's Arcade look, as a TrueType file: of the first European DS cartridge given.
 /// Empty without one (the page keeps the launcher's fonts).
 #[tauri::command]
 pub(crate) async fn game_font(bold: bool) -> tauri::ipc::Response {

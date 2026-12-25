@@ -675,9 +675,10 @@
       "name": "Theme",
       "desc": "The same everywhere: the launcher, the Pause menu and the modern menus of Inazuma Eleven 1 and 2.",
       "choices": {
-        "night": "Night",
-        "flame": "Flame",
-        "snow": "Snow"
+        "inazuma": "Inazuma",
+        "arcade": "Arcade",
+        "victory_dark": "Victory Dark",
+        "victory_light": "Victory Light"
       }
     },
     "onPlay": {
