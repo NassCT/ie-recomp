@@ -114,7 +114,7 @@
   },
   "languages": {
     "title": "Idioma do launcher",
-    "note": "O texto do jogo continua no idioma do cartucho; o menu de pausa segue esta escolha, em inglês para um idioma da comunidade."
+    "note": "O texto do jogo continua no idioma do cartucho; o menu de pausa segue esta escolha."
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
@@ -231,7 +231,7 @@
     "compatible": "Compatível",
     "enabled": "Ativado",
     "disabled": "Desativado",
-    "optionsInGame": "As opções de um mod, quando existem, ficam no menu de pausa do jogo: Configurações › Mods.",
+    "optionsInGame": "As opções de um mod, quando existem, ficam no menu de pausa do jogo, na página Mods.",
     "uninstall": "Desinstalar",
     "installed_one": "{{count}} instalado",
     "installed_other": "{{count}} instalados",

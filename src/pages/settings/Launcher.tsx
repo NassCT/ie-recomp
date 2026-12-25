@@ -53,7 +53,7 @@ export function LauncherSection({ g, save, ctr, gameId, onNote, onNews }: {
       {ctr ? g && <Opt k="gameLanguage" desc={t("settings.gameLanguage.note")}>
         <Pick values={ctrLanguages} labels={ctrLanguages.map((l) => (l === "auto" ? t("settings.gameLanguage.auto") : languageName(l)))}
           value={g["game.language"] ?? "auto"} onChange={(v) => save({ "game.language": v })} />
-      </Opt> : <GameText gameId={gameId} fail={fail} />}
+      </Opt> : gameId && <GameText gameId={gameId} fail={fail} />}
       <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
         onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>
       <Group>{t("settings.updates.group")}</Group>

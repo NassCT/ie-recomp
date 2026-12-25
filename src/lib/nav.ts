@@ -185,6 +185,9 @@ const activeInScope = (): HTMLElement | null => {
 };
 /** A list item (a save, a mod, a screenshot): pressing it does the page's main action on it. */
 const onItem = () => document.activeElement instanceof HTMLElement && document.activeElement.matches(".row, .shot");
+/** Enter (A) does the page's main action: nothing is focused, an item of its list is, or the tab
+ *  of the page itself, which keeps the focus after a click on it. */
+const onPage = () => !activeInScope() || onItem() || !!document.activeElement?.matches(".nav .sk.on");
 
 function arrow(dir: Dir) {
   if ((dir === "left" || dir === "right") && pageSide(dir === "left" ? -1 : 1)) return;
@@ -217,7 +220,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
       if (dirs[e.key] && !(e.target instanceof HTMLInputElement && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) {
         e.preventDefault();
         arrow(dirs[e.key]);
-      } else if (!modalOpen() && e.key === "Enter" && (!activeInScope() || onItem()) && page.a) {
+      } else if (!modalOpen() && e.key === "Enter" && onPage() && page.a) {
         e.preventDefault();
         page.a();
       } else if (!modalOpen() && e.key === " " && page.x && !(e.target instanceof HTMLInputElement) && !onSwitch) {
@@ -270,7 +273,7 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
         if (repeats) arrow(name as Dir);
         else if (name === "a") {
           const active = activeInScope();
-          if (!modalOpen() && (!active || onItem()) && page.a) page.a();
+          if (!modalOpen() && onPage() && page.a) page.a();
           else if (settingList(active)) nextChoice(active);
           else if (active) active.click();
           else move("down");

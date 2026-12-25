@@ -75,8 +75,8 @@ const SETTINGS: &[Setting] = &[
     // Unlimited (with interpolate_3d) is of the DS engine only.
     Setting { section: "video", key: "fps_cap", kind: Kind::Choice(&["60", "30", "unlimited"]), default: "60" },
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
-    // (up to 8, the maximum of every game); the default stays 2.
-    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "2" },
+    // (up to 8, the maximum of every game). Every game starts on it.
+    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
     // The font of the game's text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
     Setting { section: "video", key: "interpolate_3d", kind: BOOL, default: "false" },
@@ -1011,11 +1011,11 @@ mod tests {
         let out = write_text("", &one("video.resolution_3d", "8")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "8");
         assert!(write_text("", &one("video.resolution_3d", "9")).is_err());
-        // Auto, besides the numbers; the default stays 2.
+        // Auto, besides the numbers, and where the games start.
         let out = write_text("", &one("video.resolution_3d", "auto")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "auto");
         assert!(write_text("", &one("video.resolution_3d", "automatic")).is_err());
-        assert_eq!(read_text("")["video.resolution_3d"], "2");
+        assert_eq!(read_text("")["video.resolution_3d"], "auto");
         let out = write_text("", &one("video.api", "Metal")).unwrap();
         assert_eq!(read_text(&out)["video.api"], "metal");
         assert_eq!(read_text("[video]\napi = metal\n")["video.api"], "metal");

@@ -65,7 +65,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     setGameSettings(changes).then(setG).catch((e) => { fail(e); gameSettings().then(setG).catch(() => {}); });
   };
   const ctr = is3ds(game);
-  const visibleSections = sections.filter(([id]) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id) && (id !== "play" || hasPlayFeatures(g))));
+  const visibleSections = sections.filter(([id]) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id) && (id !== "play" || (!!game && hasPlayFeatures(g)))));
   const activeSection = visibleSections.some(([id]) => id === section) ? section : "display";
   const optsRef = useRef<HTMLDivElement>(null);
   const sideMenuRef = useRef<HTMLDivElement>(null);
@@ -128,7 +128,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     launcher: () => <LauncherSection g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,
     android: () => <AndroidSection onNote={onNote} />,
-    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} multi={multi} />,
+    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />,
     about: () => <Credits version={ver.launcher} kit={ver.kit} kit3ds={ver.kit3ds} badge={ver.dev && <DevKitBadge version={ver.kit} />} />,
   };
 

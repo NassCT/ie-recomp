@@ -134,7 +134,7 @@
   },
   "languages": {
     "title": "Idioma del lanzador",
-    "note": "El texto del juego mantiene el idioma del cartucho; el menú de pausa sigue esta elección, en inglés para un idioma de la comunidad."
+    "note": "El texto del juego mantiene el idioma del cartucho; el menú de pausa sigue esta elección."
   },
   "home": {
     "lastPlayed": "Última partida · {{when}}",
@@ -281,7 +281,7 @@
     "compatible": "Compatible",
     "enabled": "Activado",
     "disabled": "Desactivado",
-    "optionsInGame": "Las opciones de un mod, cuando tiene, están en el menú de pausa del juego: Ajustes › Mods.",
+    "optionsInGame": "Las opciones de un mod, cuando tiene, están en el menú de pausa del juego, en la página Mods.",
     "uninstall": "Desinstalar",
     "installed_one": "{{count}} instalado",
     "installed_other": "{{count}} instalados",
@@ -2416,6 +2416,8 @@
     "spoilerHide": "Ocultar el spoiler",
     "spoilerWarn": "Revela todos los cambios de esta semilla. Se queda en este PC, nunca en el mod.",
     "current": "Activado: semilla {{seed}}",
+    "defaultOptions": "Opciones por defecto",
+    "notForSharing": "Hecho con tu propio cartucho: no lo compartas.",
     "seedTag": "Semilla {{seed}}",
     "unavailable": "El randomizer necesita un cartucho de Inazuma Eleven o Inazuma Eleven 2 cuyas tablas conozca el editor.",
     "opt": {

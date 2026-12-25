@@ -134,7 +134,7 @@
   },
   "languages": {
     "title": "Launcher language",
-    "note": "The game's text keeps the cartridge's language; the pause menu follows this choice, in English for a community language."
+    "note": "The game's text keeps the cartridge's language; the pause menu follows this choice."
   },
   "home": {
     "lastPlayed": "Last played · {{when}}",
@@ -281,7 +281,7 @@
     "compatible": "Compatible",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "optionsInGame": "A mod's options, when it has some, are in the game's pause menu: Settings › Mods.",
+    "optionsInGame": "A mod's options, when it has some, are in the game's pause menu, on the Mods page.",
     "uninstall": "Uninstall",
     "installed_one": "{{count}} installed",
     "installed_other": "{{count}} installed",
@@ -2416,6 +2416,8 @@
     "spoilerHide": "Hide the spoiler",
     "spoilerWarn": "It reveals every change of this seed. It stays on this PC, never in the mod.",
     "current": "Enabled now: seed {{seed}}",
+    "defaultOptions": "Default options",
+    "notForSharing": "Made from your own cartridge: not for sharing.",
     "seedTag": "Seed {{seed}}",
     "unavailable": "The randomizer needs a cartridge of Inazuma Eleven or Inazuma Eleven 2 whose tables the editor knows.",
     "opt": {

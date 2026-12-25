@@ -275,3 +275,10 @@
   }
   .menu.music .queue { flex: 1 1 auto; min-height: 100px; max-height: calc(100vh - 308px); }
 }
+
+/* A very low window (the interface at 150 % in the window's first size): the save's figures on one
+   line, so that its picture keeps its name. */
+@media (max-height: 560px) {
+  .detail .img { flex-shrink: 0; height: 96px; }
+  .detail .stats { grid-template-columns: repeat(4, auto); }
+}

@@ -20,6 +20,21 @@ export function canMoveModInOrder(mods: Mod[], id: string, step: 1 | -1): boolea
   return target >= 0 && target < order.length;
 }
 
+/** A mod's description. The randomizer writes its own in English ("Randomizer: seed hello, no shops,
+ *  chaos_levels."): the page tells its options in the launcher's language instead (the seed has its tag). */
+export function modDescription(m: Pick<Mod, "description" | "randomizer">, t: (key: string, o?: Record<string, unknown>) => string): string {
+  const head = `Randomizer: seed ${m.randomizer}, `;
+  if (!m.randomizer || !m.description.startsWith(head)) return m.description;
+  const [listed, ...rest] = m.description.slice(head.length).split(".");
+  const options = listed === "default options" ? t("randomizer.defaultOptions") : listed.split(", ").map((o) => {
+    const off = o.startsWith("no "), key = off ? o.slice(3) : o;
+    const name = t(`randomizer.opt.${key}.name`, { defaultValue: t(`randomizer.opt3ds.${key}.name`, { defaultValue: key }) });
+    return `${off ? "✕" : "✓"} ${name}`;
+  }).join(" · ");
+  // Inazuma Eleven 3's holds data of the cartridge, and says so.
+  return rest.join(".").includes("not for sharing") ? `${options}. ${t("randomizer.notForSharing")}` : options;
+}
+
 /** Counts how many installed mods currently report at least one file conflict. */
 export function countConflictingMods(mods: Mod[]): number {
   return mods.filter((x) => !!x.conflicts?.length).length;
@@ -217,7 +232,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
                     {x.randomizer && <Tag tone="info" title={t("randomizer.title")}><Icon name="dice" /> {t("randomizer.seedTag", { seed: x.randomizer })}</Tag>}
                     {hasConflicts && <Tag tone="conflict" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {filesInConflict}</Tag>}
                   </b>
-                  <small>{x.description}</small>
+                  <small>{modDescription(x, t)}</small>
                 </div>
                 <span className="ver">{x.version && `v${x.version}`}</span>
                 <Toggle inert on={x.enabled} onChange={(v) => { if (!v || !nativeBlocked(x)) onToggle(x.id, v); }} />
@@ -235,7 +250,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
         <div className="vp mod-detail">
           <div className="by">{m.enabled ? t("mods.stateOn") : t("mods.stateOff")}</div>
           <h2>{m.name}</h2>
-          {m.description && <p>{m.description}</p>}
+          {m.description && <p>{modDescription(m, t)}</p>}
           <div className="kv">
             {m.author && <><span>{t("mods.author")}</span><b>{m.author}</b></>}
             {m.version && <><span>{t("mods.version")}</span><b>{m.version}</b></>}

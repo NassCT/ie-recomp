@@ -1140,7 +1140,7 @@ mod tests {
         assert_eq!(gen["video.fullscreen"], "true");
         assert_eq!(gen["video.vsync"], "auto");
         assert_eq!(gen["video.widescreen"], "auto");
-        assert_eq!(gen["video.resolution_3d"], "2");
+        assert_eq!(gen["video.resolution_3d"], "auto");
         assert_eq!(gen["video.smooth_textures"], "false");
         assert_eq!(gen["video.post_aa"], "off");
         assert_eq!(gen["video.api"], "auto");
