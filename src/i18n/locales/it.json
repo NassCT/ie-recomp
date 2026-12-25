@@ -718,9 +718,10 @@
     },
     "frameRate": {
       "name": "Immagini al secondo",
-      "desc": "Fluido: il 3D segue il tuo schermo (60, 120, 144 Hz) invece di muoversi 30 volte al secondo. Massimo 30: per strumenti come Lossless Scaling.",
+      "desc": "Fluido: il 3D segue il tuo schermo (60, 120, 144 Hz) invece di muoversi 30 volte al secondo. Senza limite: tutte le immagini che il PC riesce a fare, e lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
       "desc3ds": "Fluido: il 3D si muove 60 volte al secondo invece di 30, un'immagine più tardi. Massimo 30: per strumenti come Lossless Scaling.",
       "smooth": "Fluido",
+      "unlimited": "Senza limite",
       "cap30": "Massimo 30"
     },
     "buttonPlay": {

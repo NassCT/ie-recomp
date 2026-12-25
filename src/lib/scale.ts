@@ -37,22 +37,27 @@ export function resolutionChoices(ctr: boolean, saved: string | undefined): { li
 }
 
 /** « Pictures per second », one choice over two keys of the game's settings (as in the pause
- *  menus): the console's own rate, smooth (pictures between those of the 3D) or 30 at most. */
-export const frameRates = ["original", "smooth", "cap30"] as const;
+ *  menus): the console's own rate, smooth (pictures between those of the 3D), as many of them as the
+ *  PC makes, or 30 at most. */
+export const frameRates = ["original", "smooth", "unlimited", "cap30"] as const;
+/** The 3DS engine has no choice without a limit. */
+export const frameRates3ds = frameRates.filter((r) => r !== "unlimited");
 export type FrameRate = (typeof frameRates)[number];
 
 /** The choice the saved settings make. A DS game draws no pictures between at its own size. */
 export function frameRate(g: Record<string, string>, ctr = false): FrameRate {
   if (g["video.fps_cap"] === "30") return "cap30";
-  return g["video.interpolate_3d"] === "true" && (ctr || g["video.resolution_3d"] !== "1") ? "smooth" : "original";
+  if (g["video.interpolate_3d"] !== "true" || (!ctr && g["video.resolution_3d"] === "1")) return "original";
+  return !ctr && g["video.fps_cap"] === "unlimited" ? "unlimited" : "smooth";
 }
 
-/** What a choice writes. Smooth on a DS game at its own size raises the 3D resolution to Auto. */
+/** What a choice writes. Smooth or Unlimited on a DS game at its own size raises the 3D resolution to Auto. */
 export function frameRateChanges(pick: FrameRate, g: Record<string, string>, ctr = false): Record<string, string> {
+  const smooth = pick === "smooth" || pick === "unlimited";
   return {
-    "video.interpolate_3d": String(pick === "smooth"),
-    "video.fps_cap": pick === "cap30" ? "30" : "60",
-    ...(pick === "smooth" && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}),
+    "video.interpolate_3d": String(smooth),
+    "video.fps_cap": pick === "cap30" ? "30" : pick === "unlimited" ? "unlimited" : "60",
+    ...(smooth && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}),
   };
 }
 
