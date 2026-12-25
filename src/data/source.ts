@@ -458,7 +458,7 @@ export type OnPlay = "stay" | "minimize" | "close";
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
 /** The launcher's look (Settings › Launcher, lib/theme.ts); the games keep theirs. */
-export const themes = ["base", "arcade"] as const;
+export const themes = ["base", "arcade", "white"] as const;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
@@ -470,7 +470,7 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
-  theme: launcherParams.get("theme") === "arcade" ? "arcade" : "base",
+  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "base",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {

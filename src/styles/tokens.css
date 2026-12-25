@@ -63,8 +63,11 @@
   /* ---------- colour: one-off drawings (the pitch, the fire and ice of IE2) ---------- */
   --pitch: #1d5a34;
   --fire-1: #d94a00;
+  --fire-2: #ff7a14;
+  --fire-3: #ffae2e;
   --ice-1: #1c64d8;
   --ice-2: #2aa6f0;
+  --ice-3: #7fe3ff;
 
   /* ---------- the side shown: its accent, and nothing else, changes ---------- */
   --solo-fill-1: #1f5fe8;
@@ -232,6 +235,93 @@ html.theme-arcade {
 
 html.theme-arcade .mode-multi { --accent-notch: var(--multi-fill-1); --accent-edge: var(--multi-fill-1); --accent-icon: var(--white); }
 
+/* ---------- the White look (shapes: theme-white.css) ----------
+   White cards on a light page, slanted bands of blue and gold. `--white` is the text on a panel, navy here; what is
+   written on a blue fill takes --fill-* instead (theme-white.css, « on a fill »). */
+html.theme-white {
+  --bg: #fff;
+  --white: #0c1f5e;
+  --ink: #0c1f5e;
+  --soft: #1f3a7a;
+  --mute: #48618f;
+  --faint: #64799f;
+  --on-bright: #0c1f5e;
+  --cutout: #fff;
+
+  --cyan: #0b63f0;
+  --cyan-soft: #0b5cf0;
+  --blue: #0a45d6;
+  --orange: #0a45d6;
+  --orange-2: #1c78f2;
+  --orange-edge: #ffb400;
+  --orange-line: #0a45d6;
+  --yellow: #0b5cf0;
+  --red: #d42b38;
+
+  --ok: #12854a;
+  --ok-ink: #0d6b3b;
+  --warn-ink: #7a4b00;
+  --danger: #c9283a;
+  --danger-ink: #a01e2e;
+  --violet-ink: #5a2fb0;
+
+  --glass: #fff;
+  --panel-1: #fff;
+  --panel-2: #fff;
+  --field: #eef4fc;
+  --bar: #fff;
+  --veil: rgba(178, 198, 228, .6);
+  --lift: #f0f5fc;
+  --lift-2: #d5e1f1;
+  --well: rgba(255, 255, 255, .22);
+  --shade: rgba(30, 60, 120, .24);
+  --picked: #dceaff;
+
+  --line: #d3deee;
+  --line-2: #b3c6e2;
+  --line-hover: #0b5cf0;
+  --line-cyan: #7fb0f7;
+  --line-yellow: #e6b54a;
+  --line-ok: #7cc9a0;
+  --line-danger: #eba0a8;
+  --tint-cyan: #e4efff;
+  --tint-yellow: #fff3d1;
+  --tint-ok: #e0f6ea;
+  --tint-danger: #fde6e8;
+  --tint-violet: #eee6ff;
+
+  --solo-fill-1: #0a45d6;
+  --solo-fill-2: #1c78f2;
+  --solo-edge: #0a45d6;
+  --solo-line: transparent;
+  --solo-glow: rgba(11, 92, 240, .28);
+  --multi: #0f8a4a;
+  --multi-2: #15803d;
+  --multi-line: transparent;
+  --multi-glow: rgba(15, 138, 74, .28);
+  --accent-notch: #ffb400;
+  --accent-title: var(--accent-fill-1);
+  --accent-icon: #0b5cf0;
+
+  --page-1: #eaf0f8;          /* the page behind everything, top and bottom */
+  --page-2: #cfdcec;
+  --beam: rgba(255, 255, 255, .75); /* the wide slanted stripes of the page */
+  --navy: #0c1f5e;
+  --gold: #ffb400;
+  --gold-2: #ffd265;
+  --fill: #fff;               /* written on a blue fill: titles, help, buttons, lines */
+  --fill-mute: #dbe8ff;
+  --fill-lift: rgba(255, 255, 255, .16);
+  --fill-lift-2: rgba(255, 255, 255, .3);
+  --fill-cut: #1a66e6;
+  --card-shadow: 0 6px 18px rgba(20, 50, 110, .16);
+
+  --r-1: 4px;
+  --r-card: 10px;
+}
+
+html.theme-white .mode-multi { --accent-notch: #ffb400; --accent-title: var(--multi-fill-1); --accent-icon: #15803d; --fill-cut: #15803d; }
+
 /* Settings › Accessibility › High contrast. */
 html.high-contrast {
   --mute: #dfe8f8;
@@ -243,4 +333,18 @@ html.high-contrast {
   --bar: rgba(2, 6, 18, .97);
   --line: rgba(255, 255, 255, .4);
   --line-2: rgba(255, 255, 255, .55);
+}
+html.high-contrast.theme-white {
+  --mute: #14285f;
+  --faint: #14285f;
+  --soft: #0c1f5e;
+  --ink: #0c1f5e;
+  --glass: #fff;
+  --panel-1: #fff;
+  --panel-2: #fff;
+  --bar: #fff;
+  --line: #6b83ad;
+  --line-2: #48618f;
+  --page-1: #fff;
+  --page-2: #fff;
 }

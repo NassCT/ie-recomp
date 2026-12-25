@@ -3,7 +3,7 @@
 .summary .big { font-family: var(--f-title); font-size: var(--t-hero); line-height: 1; } .summary .big small { font-family: var(--f-sub); font-size: var(--t-xl); color: var(--mute); margin-left: 4px; }
 .summary .pb { flex: 1; } .summary .bar { height: 12px; }
 .filters { display: flex; gap: var(--s-2); }
-.agrid { position: absolute; left: 44px; right: 44px; top: 244px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: var(--s-3); z-index: 3;
+.agrid { position: absolute; left: 44px; right: 44px; top: 254px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: var(--s-3); z-index: 3;
   overflow-y: auto; padding-right: 4px; align-content: start; }
 .ach { position: relative; display: flex; align-items: center; gap: var(--s-4); padding: 5px 14px 5px 10px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-1); }
 .ach::before { content: ""; position: absolute; left: 0; top: 0; width: 40%; height: 2px; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }

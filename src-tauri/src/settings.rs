@@ -78,12 +78,15 @@ pub enum Theme {
     Base,
     /// The DS games' menus: teal, orange boards, their lettering (game_font.rs).
     Arcade,
+    /// White and blue, slanted bands, cards.
+    White,
 }
 
 impl From<String> for Theme {
     fn from(name: String) -> Self {
         match name.as_str() {
             "arcade" => Theme::Arcade,
+            "white" => Theme::White,
             _ => Theme::Base,
         }
     }
@@ -223,6 +226,8 @@ mod tests {
         assert_eq!(load(&d).launcher.ui_scale, 100);
         std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"arcade\"}}").unwrap();
         assert_eq!(load(&d).launcher.theme, Theme::Arcade);
+        std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"white\"}}").unwrap();
+        assert_eq!(load(&d).launcher.theme, Theme::White);
         std::fs::write(file(&d), "{\"launcher\":{\"theme\":\"of a newer launcher\",\"uiScale\":125}}").unwrap();
         assert_eq!((load(&d).launcher.theme, load(&d).launcher.ui_scale), (Theme::Base, 125));
         std::fs::write(file(&d), "not json").unwrap();

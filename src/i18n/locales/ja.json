@@ -3,7 +3,6 @@
     "game": "ゲーム",
     "language": "言語",
     "search": "検索…",
-    "update": "アップデート",
     "music": "音楽",
     "minimize": "最小化",
     "maximize": "最大化",
@@ -62,7 +61,6 @@
     "ready": "カートリッジ準備完了",
     "toAdd": "追加するカートリッジ",
     "none": "ゲームなし",
-    "later": "今後、ほかのゲームがここに追加される予定です。",
     "choose": "ゲームを選択",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -149,7 +147,6 @@
     "change": "セーブを変更",
     "saveLine": "Lv. {{level}} · {{time}} · {{members}}人",
     "tile": "第{{chapter}}章 · {{time}}",
-    "games": "マイゲーム",
     "import": "インポート",
     "changeTitle": "セーブを変更",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -637,7 +634,8 @@
       "desc": "変わるのはランチャーだけです。ゲームのメニューはそのままです。",
       "choices": {
         "base": "クラシック",
-        "arcade": "アーケード"
+        "arcade": "アーケード",
+        "white": "ホワイト"
       }
     },
     "onPlay": {

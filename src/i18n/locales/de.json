@@ -3,7 +3,6 @@
     "game": "Spiel",
     "language": "Sprache",
     "search": "Suchen…",
-    "update": "Aktualisieren",
     "music": "Musik",
     "minimize": "Minimieren",
     "maximize": "Maximieren",
@@ -64,7 +63,6 @@
     "ready": "Modul bereit",
     "toAdd": "Modul hinzufügen",
     "none": "Noch kein Spiel",
-    "later": "Weitere Spiele können hier später hinzukommen.",
     "choose": "Spiel wählen",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -151,7 +149,6 @@
     "change": "Spielstand wechseln",
     "saveLine": "Lv. {{level}} · {{time}} · {{members}} Spieler",
     "tile": "Kapitel {{chapter}} · {{time}}",
-    "games": "Meine Spiele",
     "import": "Importieren",
     "changeTitle": "Spielstand wechseln",
     "menuInfo": "{{team}} · Lv. {{level}} · {{when}}",
@@ -664,7 +661,8 @@
       "desc": "Nur der Launcher ändert sich. Die Spiele behalten ihre Menüs.",
       "choices": {
         "base": "Klassisch",
-        "arcade": "Arcade"
+        "arcade": "Arcade",
+        "white": "Weiß"
       }
     },
     "onPlay": {

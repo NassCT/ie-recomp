@@ -3,7 +3,6 @@
     "game": "Juego",
     "language": "Idioma",
     "search": "Buscar…",
-    "update": "Actualizar",
     "music": "Música",
     "minimize": "Minimizar",
     "maximize": "Maximizar",
@@ -64,7 +63,6 @@
     "ready": "Cartucho listo",
     "toAdd": "Cartucho por añadir",
     "none": "Ningún juego todavía",
-    "later": "Más adelante podrán añadirse otros juegos aquí.",
     "choose": "Elegir el juego",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -151,7 +149,6 @@
     "change": "Cambiar de partida",
     "saveLine": "Nv. {{level}} · {{time}} · {{members}} jugadores",
     "tile": "Capítulo {{chapter}} · {{time}}",
-    "games": "Mis juegos",
     "import": "Importar",
     "changeTitle": "Cambiar partida guardada",
     "menuInfo": "{{team}} · Nv. {{level}} · {{when}}",
@@ -664,7 +661,8 @@
       "desc": "Solo cambia el launcher. Los juegos conservan sus menús.",
       "choices": {
         "base": "Clásico",
-        "arcade": "Arcade"
+        "arcade": "Arcade",
+        "white": "Blanco"
       }
     },
     "onPlay": {

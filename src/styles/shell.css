@@ -27,8 +27,8 @@
   font-synthesis: none; letter-spacing: .3px; color: var(--soft); }
 .search .key { margin-left: auto; }
 .icb { width: 38px; padding: 0; justify-content: center; }
-.icb.has-update .ic { color: var(--yellow); }
-.icb.has-update::after { content: ""; position: absolute; right: 6px; top: 4px; width: 7px; height: 7px; border-radius: var(--round); background: var(--orange); box-shadow: 0 0 0 2px var(--bg); }
+.langsel { padding: 0 9px; gap: var(--s-1); flex-shrink: 0; }
+.langsel > .ic:last-child { width: 11px; height: 11px; }
 .icb.muted .ic { opacity: .45; }
 .wc { display: flex; gap: 2px; margin: 0 10px 0 6px; flex-shrink: 0; }
 .wc button { width: 34px; height: 26px; display: flex; align-items: center; justify-content: center; position: relative; color: var(--mute); isolation: isolate; }
@@ -39,13 +39,12 @@
 .wc .ic { width: 14px; height: 14px; transform: none; }
 
 /* ---------- tabs ---------- */
-/* In the title bar; a tab's pages (.subnav) and the cartridge (.gamebar) share the row under it. */
+/* In the title bar; a tab's pages (.subnav) are in the row under it. */
 .nav { display: flex; gap: var(--s-2); flex-shrink: 0; }
 .tbar .nav .sk { height: 36px; padding: 0 14px; font-size: var(--t-xl); }
 .tbar .nav .sk:not(.on)::before { background: transparent; border-color: transparent; }
 .tbar .nav .sk:not(.on):hover::before { background: var(--lift); }
-.subnav, .gamebar { position: absolute; top: 66px; z-index: 30; }
-.subnav { left: 44px; } .gamebar { right: 44px; }
+.subnav { position: absolute; top: 66px; left: 44px; z-index: 30; }
 /* The glow is the fill's own shadow, never a filter on the tab: WebKitGTK cuts a filtered tab's slanted sides. */
 .nav .sk.on::before { box-shadow: inset 0 4px 0 var(--glint), 0 6px 16px var(--accent-glow); }
 
@@ -56,9 +55,11 @@
 .foot::after { content: ""; position: absolute; right: 0; top: 0; width: 300px; height: 2px; background: linear-gradient(90deg, var(--accent-2), var(--accent-1));
   clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%); }
 .foot span { display: flex; align-items: center; gap: var(--s-2); }
-.foot-preview { margin-left: auto; }
-.foot .news { margin-left: auto; color: var(--yellow); }
-.foot .news .ic { color: var(--yellow); }
+.foot-end { margin-left: auto; display: flex; align-items: center; gap: var(--s-5); }
+.foot-end button { display: flex; align-items: center; gap: var(--s-2); color: var(--mute); font-family: var(--f-sub); font-size: var(--t-md); white-space: nowrap; }
+.foot-end button:hover { color: var(--white); }
+.foot-end .ic { width: 15px; height: 15px; color: var(--accent-icon); --i2: var(--cutout); }
+.foot-end .news, .foot-end .news .ic { color: var(--yellow); }
 .glyph { width: 22px; height: 22px; flex: none; display: block; }
 .glyph-sh { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 18px; padding: 0 5px; border-radius: var(--r-1);
   background: var(--bg); border: 1px solid var(--line-2); font-family: var(--f-title); font-style: normal; font-size: var(--t-xs); color: var(--white); }

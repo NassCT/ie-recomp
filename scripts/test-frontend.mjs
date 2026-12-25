@@ -3098,14 +3098,14 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     assert.match(menusSrc, /RegionBadge regions=\{regions\} current=\{shown\} activeRegion=\{activeReg\} browse showCounts onPick=\{browseRegion\}/);
   });
 
-  test("(d) Ctrl K, the game menu, Home's cards and keyboard/gamepad all go through the same picker", () => {
+  test("(d) Ctrl K, the game menu and keyboard/gamepad all go through the same picker", () => {
     const appSrc = sources("App.tsx", "app");
     assert.ok(appSrc.includes("versionPicker({ load: loadGames, set: setGame, show: setGames })"));
     assert.ok(appSrc.includes("picker.choose(id)"), "pickGame chooses through the picker");
     assert.ok(!/if \(id === game\.id\) return/.test(appSrc), "no comparison with a possibly stale render");
     assert.ok(appSrc.includes("run: () => (v.ready ? c.pickGame(v.id)"), "Ctrl K picks the exact version");
     assert.ok(appSrc.includes("onPick={pickGame}"), "game menu picks the exact version");
-    assert.match(appSrc, /<GameTiles [^\n]*onPick=\{pickGame\}/);
+    assert.match(appSrc, /<GameMenu [^\n]*onPick=\{pickGame\}/);
     assert.equal((appSrc.match(/\bsetGame\(/g) ?? []).length, 0, "setGame is only called by the picker");
   });
 

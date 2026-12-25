@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Act, Region, Sk, Tag } from "../components/ui";
+import { Act, Chapters, Region, Sk, Tag } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
 import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin } from "../lib/format";
 import type { Game, Save } from "../data/types";
@@ -127,6 +127,7 @@ function Hero({ game, running, error, label, save, text, play, onPlay, raised = 
         ? <><b>{saveName(t, save)}</b> {t("home.saveLine", { level: save.level, time: playTime(t, save.playMinutes), members: save.members })}
           {isOtherVersion(save, game.id) && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}</>
         : text}</p>
+      {save && <Chapters done={save.chapter} />}
       <div className="hero-acts">
         <Act label={t(running ? "home.playing" : play)} busy={running} onClick={onPlay} />
         {children}

@@ -1,0 +1,164 @@
+/* The White look (colours: tokens.css, html.theme-white). Told apart by its shapes as much as by its colours: the title
+   bar and the page's title are slanted bands, the home page is cut in two by a stripe, what is chosen from is a set of
+   cards with a picture, and the bands slide in when a page opens. */
+
+/* ---------- on a fill ---------- */
+/* What is written on blue: the same tokens, for whatever is inside. */
+.theme-white :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .fi-half.on, .mode-switch .sk.on) {
+  --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
+  --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
+  --accent-icon: var(--fill); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
+
+/* ---------- the page ---------- */
+.theme-white .app { background: linear-gradient(108deg, transparent 0 20%, var(--beam) 20% 34%, transparent 34% 62%, var(--beam) 62% 70%, transparent 70%), linear-gradient(180deg, var(--page-1), var(--page-2)); }
+.theme-white :is(.backdrop, .speed).banner { display: none; }
+.theme-white .tbar { padding-left: 0; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); box-shadow: none; }
+.theme-white .tbar::after { display: none; }
+.theme-white .brand { position: relative; align-self: stretch; display: flex; align-items: center; gap: var(--s-2); margin-right: 0; padding: 0 48px 0 20px; color: var(--navy); background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.theme-white .brand span { color: var(--navy); }
+.theme-white .brand::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(108.1deg, transparent 0 14px, var(--fill) 14px 19px, var(--navy) 19px); }
+.theme-white .tbar .nav { align-self: stretch; gap: 0; }
+.theme-white .tbar .nav .sk { height: 100%; }
+.theme-white .tbar .nav .sk.on { color: var(--navy); }
+.theme-white .tbar .nav .sk.on .ic { color: var(--navy); --i2: var(--fill); }
+.theme-white .tbar .nav .sk.on::before { background: linear-gradient(0deg, var(--gold) 0 5px, var(--fill) 5px); box-shadow: none; border-radius: 0; }
+.theme-white .tbar .nav .sk.on::after { display: none; }
+.theme-white .tbar .sk::before { border-width: 0; }
+.theme-white .tbar .gsel::before { background: var(--navy); }
+.theme-white .tbar .sk:is(.gsel, .icb, .langsel).on { color: var(--navy); --white: var(--navy); --soft: var(--navy); --mute: var(--navy); --line-hover: var(--navy); }
+.theme-white .tbar .sk:is(.gsel, .icb, .langsel).on::before { background: var(--fill); box-shadow: none; }
+.theme-white .tbar .sk:is(.gsel, .icb, .langsel).on .ic { color: var(--navy); --i2: var(--fill); }
+.theme-white .tbar .key { background: var(--fill); border: 0; color: var(--navy); }
+.theme-white .wc button::before { background: var(--navy); opacity: .45; }
+.theme-white .wc button:hover::before { opacity: .8; }
+.theme-white .wc button.close::before { background: var(--red); opacity: 1; }
+.theme-white .foot { box-shadow: 0 -2px 12px var(--shade); }
+.theme-white .foot::before { display: none; }
+.theme-white .foot::after { left: 0; right: auto; width: 30px; height: 100%; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.theme-white .foot { padding-left: 44px; }
+.theme-white .foot .key, .theme-white .glyph-sh { background: var(--navy); border-color: var(--navy); color: var(--fill); }
+
+/* ---------- the page's title: a band under the bar, its end cut on the slant ---------- */
+.theme-white .app:has(> .backdrop.banner)::before, .theme-white .app:has(> .backdrop.banner)::after { content: ""; position: absolute; left: 0; top: 52px; height: 55px; }
+.theme-white .app:has(> .backdrop.banner)::before { width: min(66%, 900px); z-index: 2; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-white .app:has(> .backdrop.banner)::after { width: calc(min(66%, 900px) + 30px); z-index: 1; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-white .app:not(.grouped) .ttl { top: 60px; }
+.theme-white .app:not(.grouped) .ttl h1 { color: var(--fill); }
+.theme-white .app:not(.grouped) .ttl > span:not(.tag) { color: var(--fill-mute); }
+.theme-white .subnav { top: 61px; }
+.theme-white .subnav .sk.on { --accent-notch: var(--gold); }
+
+/* ---------- buttons ---------- */
+.theme-white .sk::before { border-width: 1px; box-shadow: 0 2px 6px var(--shade); }
+.theme-white :is(.tbar, .subnav, .detail) .sk::before, .theme-white .sk.on::before { box-shadow: none; }
+.theme-white .sk.on::after { border-color: transparent; }
+.theme-white .act::before { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border: 0; box-shadow: 0 8px 22px var(--accent-glow); }
+.theme-white .act::after { width: 46px; right: 0; top: 0; bottom: 0; background: var(--gold); -webkit-mask-image: none; mask-image: none; border-radius: var(--r-1); }
+.theme-white .act:not(.compact) { padding-right: 78px; }
+.theme-white .act .box { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-white .act:not(.compact) .box { background: var(--fill); color: var(--accent-fill-1); }
+.theme-white .act b { text-shadow: none; }
+.theme-white .toggle:not(.on) i { background: var(--fill); }
+.theme-white .toggle.on i { background: var(--fill); }
+.theme-white .toggle:not(.on) { background: var(--line-2); }
+
+/* ---------- panels ---------- */
+.theme-white :is(.vp, .card, .menu, .modal) { border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+.theme-white .vp::after { display: none; }
+.theme-white :is(.vp, .menu)::before { width: 100%; height: 5px; border-radius: var(--r-card) var(--r-card) 0 0; clip-path: none; background: linear-gradient(108deg, var(--gold) 0 64px, var(--fill) 64px 70px, var(--accent-fill-1) 70px); }
+.theme-white .menu { border-color: transparent; box-shadow: 0 18px 44px var(--shade); }
+.theme-white .menu .vt { margin-top: 6px; }
+.theme-white .mi::before { border-color: transparent; }
+.theme-white .mi.on:not(.mi-save)::before { border-width: 0; background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-white .row.picked::after, .theme-white .mi.mi-save::after { display: none; }
+.theme-white .row.picked::before, .theme-white .mi.mi-save::before { background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-white .row::before { border-width: 1px; box-shadow: 0 2px 8px var(--shade); }
+.theme-white .row.picked .chapters i.done { background: var(--gold); }
+.theme-white .tag-solid, .theme-white .tag-conflict { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.theme-white .tag-conflict { background: var(--red); border-color: var(--red); color: var(--fill); }
+.theme-white .bar i { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-white .chapters i.done { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+
+/* ---------- home: cut in two by a stripe of gold and blue, the picture on the right ---------- */
+.theme-white .backdrop:not(.banner) { inset: 52px 0 44px 40%; clip-path: polygon(190px 0, 100% 0, 100% 100%, 0 100%); z-index: 1; background-position: 50% 20%; }
+.theme-white .backdrop::after { display: none; }
+.theme-white .speed:not(.banner) { inset: 52px auto 44px calc(40% - 46px); width: 260px; -webkit-mask-image: none; mask-image: none; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); clip-path: polygon(190px 0, 100% 0, 70px 100%, 0 100%); }
+.theme-white .speed:not(.banner)::before { content: ""; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(190px 0, 208px 0, 18px 100%, 0 100%); }
+.theme-white .hero { top: 104px; bottom: auto; right: auto; width: calc(40% + 60px); }
+.theme-white .hero .label { display: inline-block; padding: 4px 22px 4px 44px; margin: 0 0 18px -44px; color: var(--navy); background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.theme-white .logo { color: var(--navy); }
+.theme-white .hero .gname-title { max-width: 100%; text-shadow: none; }
+.theme-white .hero .gname-series { background: none; color: var(--accent-fill-1); }
+.theme-white .hero-acts { flex-direction: column; align-items: flex-start; gap: var(--s-4); margin-top: 26px; }
+.theme-white .hero-acts .act { height: 60px; }
+.theme-white .hero > p, .theme-white .hero > .chapters { width: min(360px, 100%); }
+.theme-white .hero > p b { display: block; font-size: var(--t-2xl); }
+.theme-white .hero-change .menu.saves { bottom: auto; top: 0; left: calc(100% + 14px); transform: translateY(-60%); }
+.theme-white .game-info { right: auto; left: calc(100% - 20px); top: 0; bottom: auto; }
+.theme-white .hero-damaged { left: auto; width: 46%; }
+
+/* ---------- the saves: player cards ---------- */
+.theme-white .saves-page > .list { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-content: start; gap: var(--s-4); padding: 4px 10px 10px 4px; }
+.theme-white .saves-page > .list > :not(.save-row) { grid-column: 1 / -1; }
+.theme-white .save-row { grid-template: "pic" 96px "text" auto "bar" auto / minmax(0, 1fr); gap: var(--s-2); min-height: 0; padding: 0 0 12px; overflow: hidden; border-radius: var(--r-card); background: var(--glass); box-shadow: var(--card-shadow); transition: transform var(--fast) var(--ease); }
+.theme-white .save-row:is(.picked, .selected) { padding: 0 0 12px; outline: 4px solid var(--gold); background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-white .save-row:hover { transform: translateY(-3px); }
+.theme-white .save-row::before { display: none; }
+.theme-white .save-row .thumb-row { grid-area: pic; align-self: stretch; width: auto; height: auto; transform: none; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), 0 100%); }
+.theme-white .save-row > div:nth-of-type(1) { grid-area: text; padding: 0 12px; }
+.theme-white .save-row .nm2 { font-size: var(--t-xl); }
+.theme-white .save-row .chapters { grid-area: bar; margin: 2px 14px 0; }
+/* Its level, as the number of a shirt. */
+.theme-white .save-row .n { grid-area: pic; place-self: end; display: flex; align-items: baseline; gap: var(--s-1); padding: 2px 12px 2px 20px; font-size: var(--t-3xl); line-height: 1.1; color: var(--navy); background: var(--gold); clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
+.theme-white .save-row .n small { font-size: var(--t-sm); opacity: 1; }
+
+/* ---------- the other pages ---------- */
+.theme-white .row.selected::before { background-origin: border-box; background-clip: border-box; border-color: transparent; }
+.theme-white .rsw button.on { color: var(--fill); }
+.theme-white .okb { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-white .mode-pill { background: var(--navy); box-shadow: none; }
+.theme-white .mode-pill::after { display: none; }
+.theme-white .ach { border-radius: var(--r-card); background: var(--glass); border-color: transparent; box-shadow: var(--card-shadow); }
+.theme-white .ach::before { display: none; }
+.theme-white .ach.locked { background: var(--lift); box-shadow: none; }
+.theme-white .ach.unlocked { border-left: 6px solid var(--gold); }
+.theme-white .emblem::before { background: var(--line-2); }
+.theme-white .emblem::after { background: var(--lift-2); }
+.theme-white .ach.unlocked .emblem { color: var(--navy); --i2: var(--gold); }
+.theme-white .ach.unlocked .emblem::before { background: var(--gold); }
+.theme-white .ach.unlocked .emblem::after { background: var(--gold-2); }
+.theme-white .ach.progress .emblem { color: var(--fill); --i2: var(--accent-fill-2); }
+.theme-white .ach.progress .emblem::before { background: var(--accent-fill-1); }
+.theme-white .ach.progress .emblem::after { background: var(--accent-fill-2); }
+.theme-white .detail .nm :is(b, span) { color: var(--navy); }
+
+/* ---------- movement: the bands slide in, what they carry follows ---------- */
+@keyframes w-band { from { transform: translateX(-100%); } }
+@keyframes w-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes w-cut { from { transform: translateX(60px); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-white:not(.reduce-motion) .app:has(> .backdrop.banner)::before { animation: w-band var(--slow) var(--ease); }
+  .theme-white:not(.reduce-motion) .app:has(> .backdrop.banner)::after { animation: w-band .55s var(--ease); }
+  .theme-white:not(.reduce-motion) :is(.backdrop, .speed):not(.banner) { animation: w-cut var(--slow) var(--ease); }
+  .theme-white:not(.reduce-motion) :is(.hero .gname, .hero p, .hero-acts, .page > *) { animation: w-rise var(--slow) var(--ease) backwards; }
+}
+
+@media (max-width: 1080px) {
+  .theme-white .brand { padding: 0 42px 0 12px; }
+  .theme-white .foot { padding-left: 38px; }
+  .theme-white .foot::after { width: 26px; }
+  .theme-white .hero { right: auto; }
+  .theme-white .hero .label { margin-left: -20px; padding-left: 20px; }
+  .theme-white .hero-damaged { left: auto; }
+}
+@media (max-height: 660px) {
+  .theme-white .app:has(> .backdrop.banner)::before, .theme-white .app:has(> .backdrop.banner)::after { top: 42px; height: 44px; }
+  .theme-white .app:not(.grouped) .ttl { top: 49px; }
+  .theme-white .subnav { top: 48px; }
+  .theme-white .backdrop:not(.banner), .theme-white .speed:not(.banner) { top: 42px; bottom: 38px; }
+  .theme-white .hero { top: 62px; }
+  .theme-white .hero .label { margin-bottom: 10px; }
+  .theme-white .hero-acts { margin-top: 14px; }
+  .theme-white .hero-acts .act { height: 50px; }
+}

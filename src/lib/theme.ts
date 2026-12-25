@@ -20,6 +20,7 @@ async function loadLettering() {
 export function applyTheme({ theme }: Pick<LauncherSettings, "theme">) {
   const arcade = theme === "arcade";
   document.documentElement.classList.toggle("theme-arcade", arcade);
+  document.documentElement.classList.toggle("theme-white", theme === "white");
   if (arcade) loadLettering().catch((e) => { lettering = false; console.error("Could not read the game's lettering", e); });
 }
 

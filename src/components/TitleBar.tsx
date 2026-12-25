@@ -1,18 +1,18 @@
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { win } from "../lib/backend";
-import { openLink } from "../data/source";
 import type { Game } from "../data/types";
 import { AccountBadge } from "./account/AccountWindow";
+import { GameButton } from "./GameButton";
 import { ModeSwitch, Nav, type PageId } from "./Nav";
 import type { LauncherMode } from "../data/source";
 
 type Props = {
-  game: Game; page: PageId; onPage: (p: PageId) => void;
+  game: Game; noGame: boolean; page: PageId; onPage: (p: PageId) => void;
   /** Friend requests waiting for an answer (the Friends tab). */
   requests?: number;
-  menu: string | null; hasUpdate: boolean; music: boolean;
-  onUpdate: () => void; onMusic: () => void; onLanguage: () => void; onSearch: () => void;
+  menu: string | null; music: boolean;
+  onGame: () => void; onMusic: () => void; onLanguage: () => void; onSearch: () => void;
   /** The side shown, and the switch between Solo and Multiplayer (absent: no online server). */
   mode?: LauncherMode; onMode?: (m: LauncherMode) => void;
 };
@@ -25,21 +25,20 @@ function dragWindow(e: React.MouseEvent) {
   else win.startDragging();
 }
 
-/** Top bar: name, tabs, search, website, Discord, music, language, update, account, settings, window. */
-export function TitleBar({ game, page, onPage, requests, menu, hasUpdate, music, onUpdate, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
+/** Top bar: name, game, tabs, search, music, language, account, settings, window. */
+export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
   return (
     <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
       <div className="brand">IE <span>RECOMP</span></div>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
+      <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={onGame} />
       <Nav page={page} mode={mode} requests={requests} onPage={onPage} />
       <div className="tbar-end">
         <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>
-        <button className="sk icb site" title={t("app.site")} onClick={() => { openLink("site", i18n.language).catch(() => {}); }}><Icon name="site" /></button>
-        <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
         <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
-        <button className={`sk icb${menu === "lang" ? " on" : ""}`} title={t("app.language")} aria-expanded={menu === "lang"} onClick={onLanguage}><Icon name="language" /></button>
-        <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
+        <button className={`sk langsel${menu === "lang" ? " on" : ""}`} title={t("app.language")} aria-expanded={menu === "lang"} onClick={onLanguage}>
+          <Icon name="language" /><span>{i18n.language.slice(0, 2).toUpperCase()}</span><LineIcon name="down" /></button>
         {mode === "solo" && <AccountBadge game={game} />}
         <button className={`sk icb${page === "settings" ? " on" : ""}`} title={t("tabs.settings")} aria-pressed={page === "settings"} onClick={() => onPage("settings")}><Icon name="gear" /></button>
       </div>

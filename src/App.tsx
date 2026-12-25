@@ -6,8 +6,6 @@ import { TitleBar } from "./components/TitleBar";
 import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
 import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
-import { GameButton } from "./components/GameButton";
-import { GameTiles } from "./components/GameTiles";
 import { News } from "./components/News";
 import { Home, HomeNew } from "./pages/Home";
 import { NoSave3ds, Saves } from "./pages/Saves";
@@ -465,11 +463,9 @@ export default function App() {
     <div className={`app${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
-      <TitleBar game={game} page={page} onPage={go} requests={hub.requests} menu={menu} hasUpdate={!!upd.available} music={music}
-        onUpdate={() => setNews(true)} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+      <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
+        onGame={() => toggleMenu("game")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
-      {/* The home page has its games at the bottom instead, once there is one to play. */}
-      {!(home && !prepping) && <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={() => toggleMenu("game")} />}
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
@@ -488,7 +484,6 @@ export default function App() {
         {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
-      {home && !prepping && games.length > 0 && <GameTiles games={listed} game={game} save={save} open={menu === "game"} onPick={pickGame} onMenu={() => toggleMenu("game")} onAdd={(f) => addCartridge({ family: f })} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {(page === "mods" || page === "randomizer") && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
@@ -513,7 +508,7 @@ export default function App() {
       {menu === "music" && <MusicMenu />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
-      {menu === "game" && !(home && !prepping) && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} at={{ right: 44, top: 108 }} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} save={save} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
         <AddCartridge games={listed} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />
