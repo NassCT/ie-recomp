@@ -794,7 +794,8 @@
     },
     "textures": {
       "name": "Texturfilterung",
-      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS."
+      "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",
+      "desc3ds": "Wie auf dem 3DS: verwischt die Pixel der 3D-Grafik, auch die der Figuren. Aus: Sie bleiben scharf."
     },
     "renderer": {
       "name": "Renderer",
@@ -1023,6 +1024,25 @@
     "wideSide3ds": {
       "name": "Seite des kleinen Bildschirms",
       "desc": "Im Hybrid-Modus die Seite des Fensters für den kleinen Bildschirm."
+    },
+    "swap": {
+      "name": "Bildschirme tauschen",
+      "desc": "Oberer und unterer Bildschirm tauschen den Platz (F4 im Spiel)."
+    },
+    "filter": {
+      "name": "Bildschirmfilter",
+      "desc": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des DS, DS-Raster fügt die Linien seines Bildschirms hinzu.",
+      "desc3ds": "Wie die Pixel des Bildes aussehen: Pixel zeigt die des 3DS, 3DS-Raster fügt die Linien seines Bildschirms hinzu.",
+      "choices": {
+        "nearest": "Pixel",
+        "lcd": "DS-Raster",
+        "lcd3ds": "3DS-Raster"
+      },
+      "unused": "Ohne Wirkung, solange HD-Texturen an ist."
+    },
+    "hdTextures": {
+      "name": "HD-Texturen",
+      "desc": "Zeichnet Bilder und Texturen mit glatten Umrissen neu. Sie sind geraten: Kleine Gesichter ändern sich."
     }
   },
   "logs": {

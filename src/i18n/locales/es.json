@@ -794,7 +794,8 @@
     },
     "textures": {
       "name": "Filtrado de texturas",
-      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original."
+      "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original.",
+      "desc3ds": "Como en la 3DS: difumina los píxeles del 3D, personajes incluidos. Desactivado, se ven nítidos."
     },
     "renderer": {
       "name": "Motor de renderizado",
@@ -1023,6 +1024,25 @@
     "wideSide3ds": {
       "name": "Lado de la pantalla pequeña",
       "desc": "En Híbrido, el lado de la ventana donde se coloca la pantalla pequeña."
+    },
+    "swap": {
+      "name": "Intercambiar pantallas",
+      "desc": "Las pantallas superior e inferior intercambian su posición (F4 durante la partida)."
+    },
+    "filter": {
+      "name": "Filtro de pantalla",
+      "desc": "El aspecto de los píxeles de la imagen: Píxel muestra los de la DS, Rejilla DS añade las líneas de su pantalla.",
+      "desc3ds": "El aspecto de los píxeles de la imagen: Píxel muestra los de la 3DS, Rejilla 3DS añade las líneas de su pantalla.",
+      "choices": {
+        "nearest": "Píxel",
+        "lcd": "Rejilla DS",
+        "lcd3ds": "Rejilla 3DS"
+      },
+      "unused": "Sin efecto mientras Texturas HD está activado."
+    },
+    "hdTextures": {
+      "name": "Texturas HD",
+      "desc": "Redibuja las imágenes y texturas con contornos lisos. Son una suposición: las caras pequeñas cambian."
     }
   },
   "logs": {

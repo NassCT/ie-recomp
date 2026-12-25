@@ -43,7 +43,7 @@ export function nextSettingsSection(ids: readonly string[], current: string, key
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "widescreen", "gameMenus", "secondWindow", "layout", "resolution3d", "frameRate", "showFps", "textures", "vsync", "renderer", "antialiasing"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "widescreen", "gameMenus", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "frameRate", "showFps", "hdTextures", "filter", "vsync", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "buttonPlay", "pad"],
