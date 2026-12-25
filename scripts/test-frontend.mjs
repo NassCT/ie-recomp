@@ -3267,7 +3267,7 @@ describe("Settings: the game's accessibility, In game page and new shortcuts (ro
   test("press instead of hold and the In game page stay off the Multiplayer side; IE3 follows has.*", () => {
     assert.match(settings, /!multi && <Opt k="gameA11y\.holdToggles">/);
     assert.match(settings, /g\["has\.accessibility"\] !== "true"\) return null/);
-    assert.match(settings, /id !== "play" \|\| hasPlayFeatures\(g\)/);
+    assert.match(settings, /id !== "play" \|\| \(!!game && hasPlayFeatures\(g\)\)/);
     assert.match(settings, /has\("match_difficulty"\) && game\?\.id !== "YEEJ"/, "IE1 has the match difficulty too");
     const binder = readFileSync(join(srcDir, "components", "Binder.tsx"), "utf8");
     assert.match(binder, /offlineShortcuts[^\n]*"photo_mode", "goal_replay"/);

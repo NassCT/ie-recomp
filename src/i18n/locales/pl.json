@@ -101,7 +101,7 @@
   },
   "languages": {
     "title": "Język launchera",
-    "note": "Tekst w grze zachowuje język z kartridża; menu pauzy dostosowuje się do tego wyboru (po angielsku w przypadku języka społeczności)."
+    "note": "Tekst w grze zachowuje język z kartridża; menu pauzy dostosowuje się do tego wyboru."
   },
   "home": {
     "lastPlayed": "Ostatnio grano · {{when}}",
@@ -215,7 +215,7 @@
     "compatible": "Kompatybilny",
     "enabled": "Włączony",
     "disabled": "Wyłączony",
-    "optionsInGame": "Opcje modów, o ile takie istnieją, znajdują się w menu pauzy gry: Ustawienia › Mody.",
+    "optionsInGame": "Opcje modów, o ile takie istnieją, znajdują się w menu pauzy gry, na stronie Mody.",
     "uninstall": "Odinstaluj",
     "installed_one": "{{count}} zainstalowany",
     "installed_few": "{{count}} zainstalowane",

@@ -5,8 +5,8 @@
 // offer the same choices with the same names (runtime/ui/ui.cpp of the engine, resolution_name).
 
 // Auto (`resolution_3d = auto`) lets the game pick, while it runs, the highest multiple the
-// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); the launcher's
-// default stays ×2.
+// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); every game
+// starts on it.
 
 /** The choices offered: the value written, its name (a translation key for Auto and the console's
  *  own size) and the multiple (none for Auto, which the game picks). */

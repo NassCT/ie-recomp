@@ -134,7 +134,7 @@
   },
   "languages": {
     "title": "Launcher-Sprache",
-    "note": "Der Spieltext behält die Sprache des Moduls; das Pausenmenü folgt dieser Auswahl, bei einer Community-Sprache auf Englisch."
+    "note": "Der Spieltext behält die Sprache des Moduls; das Pausenmenü folgt dieser Auswahl."
   },
   "home": {
     "lastPlayed": "Zuletzt gespielt · {{when}}",
@@ -281,7 +281,7 @@
     "compatible": "Kompatibel",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
-    "optionsInGame": "Die Optionen einer Mod, falls vorhanden, findest du im Pausenmenü des Spiels: Einstellungen › Mods.",
+    "optionsInGame": "Die Optionen einer Mod, falls vorhanden, findest du im Pausenmenü des Spiels, Seite „Mods“.",
     "uninstall": "Deinstallieren",
     "installed_one": "{{count}} installiert",
     "installed_other": "{{count}} installiert",
@@ -2415,6 +2415,7 @@
     "spoilerHide": "Spoiler ausblenden",
     "spoilerWarn": "Er verrät alle Änderungen dieses Seeds. Er bleibt auf diesem PC, nie im Mod.",
     "current": "Aktiv: Seed {{seed}}",
+    "defaultOptions": "Standardoptionen",
     "seedTag": "Seed {{seed}}",
     "unavailable": "Der Randomizer braucht ein Modul von Inazuma Eleven oder Inazuma Eleven 2, dessen Tabellen der Editor kennt.",
     "opt": {

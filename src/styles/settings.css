@@ -1,7 +1,7 @@
 /* ---------- settings ---------- */
 .settings { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: var(--s-6); }
-.side-menu { display: flex; flex-direction: column; gap: var(--s-1); min-height: 0; overflow-y: auto; padding: 0 8px; }
-.side-menu .sk { height: 38px; flex-shrink: 0; justify-content: flex-start; }
+.side-menu { display: flex; flex-direction: column; gap: var(--s-1); min-height: 0; overflow: hidden auto; padding: 0 8px; }
+.side-menu .sk { height: 38px; flex-shrink: 0; justify-content: flex-start; white-space: normal; line-height: 1.1; text-align: left; }
 .opts { min-height: 0; padding: 14px 22px; display: flex; flex-direction: column; overflow-y: auto; }
 .opt { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-shrink: 0; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .opt:last-child { border: 0; }

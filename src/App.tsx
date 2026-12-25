@@ -478,13 +478,13 @@ export default function App() {
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
       {page === "wiki" && <Wiki key={game.id} game={game} />}
       {page === "editor" && (ctr ? <Editor3ds game={game} onNote={setNote} /> : <Editor game={game} chosenSave={save} running={running} onNote={setNote} />)}
-      {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
+      {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
       </main>
 
       <Footer hints={page === "home" && prepping ? hintsPrep
         : ctr && page === "saves" ? hints3dsSaves
-        : page === "saves" && saves?.length === 0 ? hints3dsSaves
+        : (page === "saves" || page === "achievements") && saves?.length === 0 ? hints3dsSaves
           : (page === "gallery" && shots.length === 0) || (page === "mods" && mods.mods.length === 0) ? hintsEmpty
             : page === "online" && !hub.ready ? multiHints
               : hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />

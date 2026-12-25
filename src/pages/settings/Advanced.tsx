@@ -9,8 +9,8 @@ import { errorText } from "../../lib/errors";
 import { usePageKeys } from "../../lib/nav";
 import { Opt } from "./rows";
 
-export function AdvancedSection({ onNote, onRebuild, onLogs, multi = false }: {
-  onNote: (n: Note) => void; onRebuild: () => Promise<void>; onLogs: () => void; multi?: boolean;
+export function AdvancedSection({ onNote, onRebuild, onLogs, hasGame, multi = false }: {
+  onNote: (n: Note) => void; onRebuild: () => Promise<void>; onLogs: () => void; hasGame: boolean; multi?: boolean;
 }) {
   const { t } = useTranslation();
   const [conf, setConf] = useState<LauncherSettings | null>(null);
@@ -22,7 +22,7 @@ export function AdvancedSection({ onNote, onRebuild, onLogs, multi = false }: {
   const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
   return (
     <>
-      <Opt k="rebuild"><Sk size="sm" icon="refresh" onClick={() => setAsking(true)}>{t("settings.rebuild.button")}</Sk></Opt>
+      {hasGame && <Opt k="rebuild"><Sk size="sm" icon="refresh" onClick={() => setAsking(true)}>{t("settings.rebuild.button")}</Sk></Opt>}
       <Opt k="gameLogs"><Sk size="sm" icon="news" onClick={onLogs}>{t("settings.gameLogs.button")}</Sk></Opt>
       <Opt k="diagnostic"><Toggle on={conf.diagnostic} onChange={(v) => change({ ...conf, diagnostic: v })} /></Opt>
       {!multi && <Opt k="warnOtherVersion"><Toggle on={conf.warnOtherVersion !== false} onChange={(v) => change({ ...conf, warnOtherVersion: v })} /></Opt>}

@@ -134,7 +134,7 @@
   },
   "languages": {
     "title": "Lingua del launcher",
-    "note": "Il testo del gioco resta nella lingua della cartuccia; il menu di pausa segue questa scelta, in inglese per una lingua della comunità."
+    "note": "Il testo del gioco resta nella lingua della cartuccia; il menu di pausa segue questa scelta."
   },
   "home": {
     "lastPlayed": "Ultima partita · {{when}}",
@@ -281,7 +281,7 @@
     "compatible": "Compatibile",
     "enabled": "Attivata",
     "disabled": "Disattivata",
-    "optionsInGame": "Le opzioni di una mod, se ne ha, si trovano nel menu di pausa del gioco: Impostazioni › Mod.",
+    "optionsInGame": "Le opzioni di una mod, se ne ha, si trovano nel menu di pausa del gioco, nella pagina Mod.",
     "uninstall": "Disinstalla",
     "installed_one": "{{count}} installata",
     "installed_other": "{{count}} installate",
@@ -2415,6 +2415,7 @@
     "spoilerHide": "Nascondi lo spoiler",
     "spoilerWarn": "Rivela tutti i cambiamenti di questo seed. Resta su questo PC, mai nella mod.",
     "current": "Attivo ora: seed {{seed}}",
+    "defaultOptions": "Opzioni predefinite",
     "seedTag": "Seed {{seed}}",
     "unavailable": "Il randomizer richiede una cartuccia di Inazuma Eleven o Inazuma Eleven 2 di cui l'editor conosce le tabelle.",
     "opt": {

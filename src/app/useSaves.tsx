@@ -57,7 +57,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
     loadStates().then(setStates).catch((e) => { console.error("Could not read the quick saves", e); setStates([]); });
   }, []);
-  useEffect(() => { if (page) reloadFiles(); }, [page, reloadFiles]);
+  useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.
   useEffect(() => {
