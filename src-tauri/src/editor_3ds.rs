@@ -95,11 +95,11 @@ const TECH_IDS: usize = 0x200;
 /// `team.pkb`: 352 bytes a team.
 pub(crate) const TEAM_RECORD: usize = 352;
 const TEAM_NAME_LEN: usize = 32;
-const TEAM_NUMBER: usize = 0x20;
-const TEAM_FORMATION: usize = 0x22;
-const TEAM_KIT: usize = 0x26;
-const TEAM_CAPTAIN: usize = 0x2E;
-const TEAM_PLACES: usize = 0x40;
+pub(crate) const TEAM_NUMBER: usize = 0x20;
+pub(crate) const TEAM_FORMATION: usize = 0x22;
+pub(crate) const TEAM_KIT: usize = 0x26;
+pub(crate) const TEAM_CAPTAIN: usize = 0x2E;
+pub(crate) const TEAM_PLACES: usize = 0x40;
 pub const PLACES: usize = 36;
 const SHIRT_MAX: u16 = 99;
 

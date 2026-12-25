@@ -158,6 +158,29 @@ fn npc_names(lines: &[u8], numbers: &[u8]) -> HashMap<u16, String> {
     out
 }
 
+/// The players each script of a match (`script/mch`, numbered by the matches of `games.dat`) names: a team without
+/// one of them stops the game when the scene comes. Any number of a record that could be a player's is taken.
+pub(crate) fn scene_players<R: Read + Seek>(archive: &B123Index, romfs: &mut RomFs3ds<R>, tree: &str) -> HashMap<u32, HashSet<u16>> {
+    // The first argument of these two is a line of the script, not a player.
+    const JUMPS: [u16; 2] = [0x6001, 0x6002];
+    let mut out = HashMap::new();
+    for lang in ie3_lang_order(None) {
+        let path = format!("{lang}/{tree}/data_iz/script/mch");
+        let Some(index) = read_b123_table(archive, romfs, &format!("{path}.pkh")).map(|d| entries(&d)) else { continue };
+        let Some((at, length)) = archive.locate(&format!("{path}.pkb")) else { continue };
+        for (number, (start, size)) in index {
+            if size > LARGEST_FILE || start.checked_add(size).is_none_or(|end| end > length as usize) {
+                continue;
+            }
+            let Ok(script) = romfs.read_range(at + start as u64, size).map(unpacked) else { continue };
+            let args = records(&script).0.into_iter().filter(|r| !JUMPS.contains(&r.op)).flat_map(|r| r.args);
+            out.insert(number, args.filter(|&(kind, _)| kind == NUMBER).filter_map(|(_, v)| u16::try_from(v).ok()).collect());
+        }
+        break;
+    }
+    out
+}
+
 /// A name the game keeps for a record without one.
 fn unnamed(name: &str) -> bool {
     name.chars().all(|c| c == '?')

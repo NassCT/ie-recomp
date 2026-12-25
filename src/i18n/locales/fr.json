@@ -2529,8 +2529,8 @@
         "help": "Raimon porte aussi la tenue d'une autre équipe."
       }
     },
-    "intro3ds": "Une graine et quelques options mélangent Inazuma Eleven 3 : supertechniques, éléments, statistiques et puissance. Partage la graine : tes amis obtiennent le même jeu avec leur propre cartouche.",
-    "changed3ds": "Changé : {{players}} joueurs, {{techniques}} supertechniques",
+    "intro3ds": "Une graine et quelques options mélangent Inazuma Eleven 3 : supertechniques, éléments, statistiques, adversaires, tenues, boutiques, recrues. Partage la graine : tes amis obtiennent le même jeu avec leur propre cartouche.",
+    "changed3ds": "Changé : {{players}} joueurs, {{techniques}} supertechniques, {{teams}} équipes, {{shops}} boutiques",
     "opt3ds": {
       "elements": {
         "name": "Éléments",
@@ -2547,6 +2547,10 @@
       "power": {
         "name": "Puissance",
         "help": "La puissance des supertechniques varie de −15 % à +20 %."
+      },
+      "chaos_kits": {
+        "name": "Tenue de ton équipe",
+        "help": "Inazuma Japon porte aussi la tenue d'une autre équipe."
       }
     }
   }

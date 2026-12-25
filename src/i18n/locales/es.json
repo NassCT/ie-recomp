@@ -2529,8 +2529,8 @@
         "help": "El Raimon también lleva la equipación de otro equipo."
       }
     },
-    "intro3ds": "Una semilla y unas opciones mezclan Inazuma Eleven 3: supertécnicas, elementos, estadísticas y potencia. Comparte la semilla: tus amigos obtienen el mismo juego con su propio cartucho.",
-    "changed3ds": "Cambiado: {{players}} jugadores, {{techniques}} supertécnicas",
+    "intro3ds": "Una semilla y unas opciones mezclan Inazuma Eleven 3: supertécnicas, elementos, estadísticas, rivales, equipaciones, tiendas y fichajes. Comparte la semilla: tus amigos obtienen el mismo juego con su propio cartucho.",
+    "changed3ds": "Cambiado: {{players}} jugadores, {{techniques}} supertécnicas, {{teams}} equipos, {{shops}} tiendas",
     "opt3ds": {
       "elements": {
         "name": "Elementos",
@@ -2547,6 +2547,10 @@
       "power": {
         "name": "Potencia",
         "help": "La potencia de las supertécnicas varía de −15 % a +20 %."
+      },
+      "chaos_kits": {
+        "name": "Equipación de tu equipo",
+        "help": "Inazuma Japón también lleva la equipación de otro equipo."
       }
     }
   }

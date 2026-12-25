@@ -3426,10 +3426,12 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
     assert.ok(isIe3({ id: "AXGP", platform: "3ds" }) && !isIe3({ id: "BEEF", platform: "nds" }));
   });
 
-  test("IE3: the tool's four options, all on, sent as they are (Rust randomizer_3ds.rs)", async () => {
-    const { OPTIONS_3DS, defaultOptions3ds } = randomizerLib;
-    assert.deepEqual([...OPTIONS_3DS], ["elements", "techniques", "stats", "power"]);
-    assert.deepEqual(defaultOptions3ds(), { elements: true, techniques: true, stats: true, power: true });
+  test("IE3: its options, sent as they are (Rust randomizer_3ds.rs)", async () => {
+    const { OPTIONS_3DS, defaultOptions3ds, optionWords } = randomizerLib;
+    const rust = readFileSync(join(srcDir, "..", "src-tauri", "src", "randomizer_3ds.rs"), "utf8");
+    const fields = [...rust.split("pub struct Options {")[1].split("\n}")[0].matchAll(/pub (\w+): bool/g)].map((m) => m[1]);
+    assert.deepEqual([...OPTIONS_3DS].sort(), fields.sort());
+    assert.deepEqual(Object.entries(defaultOptions3ds()).filter(([, on]) => !on).map(([o]) => o), ["same_element", "chaos_techniques", "chaos_opponents", "chaos_levels", "chaos_kits"]);
     harness.resetInvoke(async (cmd, args) => (cmd === "randomizer_generate" ? { id: "randomizer-ie3ogre-42", name: `Randomizer ${args.seed}`, seed: args.seed, changed: { players: 2, techniques: 1 } } : null));
     const opts = { ...defaultOptions3ds(), stats: false };
     const r = await source.randomizerGenerate("42", opts);
@@ -3440,7 +3442,7 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
     assert.ok(rando.includes("ie3 ? opt3 : opt") && rando.includes("randomizer.changed3ds"));
     for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
       const l = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
-      for (const o of OPTIONS_3DS) assert.equal(typeof l.randomizer.opt3ds[o]?.help, "string", `${loc}: randomizer.opt3ds.${o}.help`);
+      for (const o of OPTIONS_3DS) assert.equal(typeof optionWords(o, true).split(".").reduce((x, k) => x?.[k], l)?.help, "string", `${loc}: ${optionWords(o, true)}.help`);
       assert.ok(l.randomizer.changed3ds.includes("{{techniques}}") && typeof l.randomizer.intro3ds === "string", loc);
     }
   });

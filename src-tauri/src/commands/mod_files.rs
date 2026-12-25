@@ -114,7 +114,7 @@ pub(crate) async fn uninstall_mod(id: String) -> Result<(), String> {
 pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value) -> Result<randomizer::Generated, String> {
     blocking(move || {
         let v = game::version();
-        // Inazuma Eleven 3 (randomizer_3ds.rs): its own four options.
+        // Inazuma Eleven 3 (randomizer_3ds.rs): its own options.
         if v.is_3ds() {
             let options: randomizer_3ds::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
             let mut romfs = open_3ds_dump(v)?;
