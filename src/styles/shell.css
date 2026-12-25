@@ -1,6 +1,6 @@
 /* ---------- title bar ---------- */
 .tbar { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; align-items: center; gap: var(--s-3); padding-left: 16px; z-index: 40;
-  background: var(--bar); backdrop-filter: blur(14px); box-shadow: inset 0 -1px 0 var(--line); }
+  background: var(--bar); box-shadow: inset 0 -1px 0 var(--line); }
 .tbar::after { content: ""; position: absolute; left: 0; bottom: 0; width: 340px; height: 2px; background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .brand { font-family: KT; font-size: var(--t-xl); margin-right: 12px; padding-right: 4px; user-select: none; white-space: nowrap; flex-shrink: 0; }  /* italic font: room for the last letter */
@@ -43,7 +43,7 @@
 
 /* ---------- footer ---------- */
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: var(--s-6); padding: 0 44px;
-  background: var(--bar); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); z-index: 30; font-family: KS; font-size: var(--t-md); color: var(--mute); }
+  background: var(--bar); z-index: 30; font-family: KS; font-size: var(--t-md); color: var(--mute); }
 .foot::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 1px; background: var(--line); }
 .foot::after { content: ""; position: absolute; right: 0; top: 0; width: 300px; height: 2px; background: linear-gradient(90deg, var(--accent-2), var(--accent-1));
   clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%); }

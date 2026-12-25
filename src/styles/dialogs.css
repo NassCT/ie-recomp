@@ -1,7 +1,7 @@
 /* ---------- What's new window ---------- */
 .modal { position: absolute; left: 50%; top: 84px; width: 620px; transform: translateX(-50%); z-index: 50; padding: 0; }
 .modal .hd { display: flex; align-items: flex-end; gap: var(--s-4); padding: 22px 24px 14px; border-bottom: 1px solid var(--line); border-radius: var(--r-1) var(--r-1) 0 0;
-  background: linear-gradient(180deg, var(--line-2), var(--line)); backdrop-filter: blur(8px); box-shadow: 0 6px 14px -10px var(--shade); }
+  background: linear-gradient(180deg, var(--line-2), var(--line)); box-shadow: 0 6px 14px -10px var(--shade); }
 .modal .bd { background: var(--well); }
 .modal .hd h2 { font-family: KT; font-weight: 400; font-size: var(--t-3xl); line-height: 1; margin: 0; }
 .modal .hd span { font-family: KS; color: var(--yellow); font-size: var(--t-md); margin-bottom: 3px; }

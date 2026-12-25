@@ -5,13 +5,13 @@
 .sk { position: relative; display: inline-flex; align-items: center; gap: var(--s-3); padding: 0 18px; height: 36px; font-family: KS; font-size: var(--t-lg);
   color: var(--soft); white-space: nowrap; isolation: isolate; }
 .sk::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); background: var(--glass);
-  border: 2px solid var(--line); border-radius: var(--r-1); z-index: -1; backdrop-filter: blur(8px); }
+  border: 2px solid var(--line); border-radius: var(--r-1); z-index: -1; }
 .sk .ic { color: var(--accent-icon); --i2: var(--cutout); }
 .sk:hover::before { border-color: var(--line-hover); }
 .sk.on { color: var(--white); padding: 0 16px 0 20px; }
 .sk.sm.on { padding: 0 12px 0 16px; }
 .sk.icon-only.on { padding-left: 0; }
-.sk.on::before { border-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 4px 0 var(--glint);
+.sk.on::before { border-width: 0; box-shadow: inset 0 4px 0 var(--glint);
   background: linear-gradient(90deg, var(--accent-notch) 0 5px, var(--accent-edge) 5px 6px, transparent 6px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
 .sk.on::after { content: ""; position: absolute; inset: 0; z-index: 0; transform: skewX(var(--skew)); border: 2px solid var(--accent-line);
   border-radius: var(--r-1); background: transparent; pointer-events: none; }
@@ -141,7 +141,7 @@
 /* ---------- nothing to show: dotted frame, like the drop area ---------- */
 .empty-card { position: relative; display: flex; align-items: center; gap: var(--s-5); min-height: 96px; padding: 18px 28px; isolation: isolate; }
 .empty-card::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed var(--line-2);
-  border-radius: var(--r-1); background: var(--glass); backdrop-filter: blur(10px); z-index: -1; }
+  border-radius: var(--r-1); background: var(--glass); z-index: -1; }
 .empty-card > .ic { width: 34px; height: 34px; flex: none; color: var(--cyan); --i2: var(--bg); }
 .empty-card .tx { flex: 1; }
 .empty-card b { display: block; font-family: KT; font-weight: 400; font-size: var(--t-xl); color: var(--white); margin-bottom: 4px; }

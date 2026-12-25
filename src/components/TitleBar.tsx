@@ -29,7 +29,7 @@ function dragWindow(e: React.MouseEvent) {
   else win.startDragging();
 }
 
-/** Top bar: name, game, search, update, Discord, music, language, window. */
+/** Top bar: name, game, search, update, website, Discord, music, language, window. */
 export function TitleBar({ game, noGame = false, langName, menu, hasUpdate, music, onMenu, onUpdate, onMusic, onSearch, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
   const fullLangs = cartridgeLanguages(game.languages);
@@ -54,6 +54,7 @@ export function TitleBar({ game, noGame = false, langName, menu, hasUpdate, musi
       </button>
       <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>
       <button className={`sk icb${hasUpdate ? " has-update" : ""}`} title={t("app.update")} onClick={onUpdate}><Icon name="refresh" /></button>
+      <button className="sk icb" title={t("app.site")} onClick={() => { openLink("site", i18n.language).catch(() => {}); }}><Icon name="site" /></button>
       <button className="sk icb discord" title={t("app.discord")} onClick={() => { openLink("discord").catch(() => {}); }}><Icon name="discord" /></button>
       <button className={`sk icb${music ? "" : " muted"}${menu === "music" ? " on" : ""}`} title={t("app.music")} aria-expanded={menu === "music"} onClick={onMusic}><Icon name="music" /></button>
       {mode === "solo" && <AccountBadge game={game} />}

@@ -111,7 +111,7 @@ export function GameMenu({ games, current, onPick, onAdd }: { games: Game[]; cur
   };
 
   return (
-    <div className="menu gmenu" role="region" aria-label={t("games.choose")} style={{ left: 150, top: 50, width: 560 }}>
+    <div className="menu gmenu" role="region" aria-label={t("games.choose")} style={{ left: 150, top: 50, width: 580 }}>
       <div className="vt">{t("games.choose")}</div>
       {families(games).map((f) => {
         const regions = ownedRegions(games, f);

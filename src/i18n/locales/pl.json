@@ -16,6 +16,7 @@
     "cancel": "Anuluj",
     "ok": "OK",
     "open": "Otwórz",
+    "site": "Strona internetowa",
     "discord": "Serwer Discord"
   },
   "tabs": {
@@ -564,7 +565,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Projekt fanowski: Inazuma Eleven 2 i Inazuma Eleven zrekompilowane na PC z twojego własnego kartridża. Kod źródłowy:",
+      "projectText": "Projekt fanowski: Inazuma Eleven, Inazuma Eleven 2 i Inazuma Eleven 3 zrekompilowane na PC z twojego własnego kartridża. Kod źródłowy:",
       "base": "Gdzie to się zaczęło",
       "baseText": "Rekompilacja została rozpoczęta na podstawie projektu ie3ogre-nds-recomp autorstwa matheus2x, na licencji MIT:",
       "game": "W grze",

@@ -101,10 +101,12 @@ export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | 
   await invoke("open_folder", { name });
 }
 
-/** Opens one of the project's pages in the browser (only known names). */
-export async function openLink(name: "discord" | "releases"): Promise<void> {
-  if (!inTauri) { window.open(name === "releases" ? "https://github.com/NassCT/ie-recomp/releases" : "https://discord.gg/wWQhqh8KJU", "_blank"); return; }
-  await invoke("open_link", { name });
+const pageUrls = { site: "https://ierecomp.com/", releases: "https://github.com/NassCT/ie-recomp/releases", discord: "https://discord.gg/wWQhqh8KJU" };
+/** Opens one of the project's pages in the browser (only known names); `lang` picks the
+ *  website's language. */
+export async function openLink(name: keyof typeof pageUrls, lang?: string): Promise<void> {
+  if (!inTauri) { window.open(pageUrls[name], "_blank"); return; }
+  await invoke("open_link", { name, lang });
 }
 
 /** The mods in the game's mods/ folder, enabled ones first. */

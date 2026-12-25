@@ -11,6 +11,7 @@
     "cancel": "キャンセル",
     "ok": "OK",
     "open": "開く",
+    "site": "公式サイト",
     "discord": "Discordサーバー",
     "preview": "ブラウザープレビュー・サンプルデータ"
   },
@@ -664,7 +665,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "ファンプロジェクト: Inazuma Eleven 2 と Inazuma Eleven を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
+      "projectText": "ファンプロジェクト: Inazuma Eleven、Inazuma Eleven 2、Inazuma Eleven 3 を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
       "base": "はじまり",
       "baseText": "この再コンパイルは、matheus2x による ie3ogre-nds-recomp（MIT ライセンス）から始まりました:",
       "game": "ゲーム内",

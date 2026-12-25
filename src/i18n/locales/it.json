@@ -11,6 +11,7 @@
     "cancel": "Annulla",
     "ok": "OK",
     "open": "Apri",
+    "site": "Sito web",
     "discord": "Server Discord",
     "preview": "Anteprima nel browser · dati di esempio"
   },
@@ -691,7 +692,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Un progetto di fan: Inazuma Eleven 2 e Inazuma Eleven ricompilati per PC dalla tua cartuccia. Codice sorgente:",
+      "projectText": "Un progetto di fan: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 ricompilati per PC dalla tua cartuccia. Codice sorgente:",
       "base": "Da dove è partito",
       "baseText": "La ricompilazione è partita da ie3ogre-nds-recomp di matheus2x, con licenza MIT:",
       "game": "Nel gioco",

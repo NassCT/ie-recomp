@@ -1,5 +1,8 @@
 /* ---------- saves ---------- */
-.save-row { grid-template-columns: 52px minmax(0, 1fr) 72px 50px; gap: var(--s-4); height: 56px; }
+.save-row { grid-template-columns: 52px minmax(0, 1fr) 72px 50px; gap: var(--s-4); height: auto; min-height: 56px; padding-block: 5px; }
+/* Several tags on one save: the team, time and date go under them instead of being cut to a letter. */
+.save-row .chips-line { flex-wrap: wrap; row-gap: 1px; }
+.save-row .chips-line .tx-cut { flex: 0 1 auto; }
 /* A name given by the player can be long: one line, cut with "…" (the full name is in the tooltip). */
 .save-row > div:nth-of-type(1) { min-width: 0; }
 .save-row .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

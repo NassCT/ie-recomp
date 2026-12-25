@@ -110,3 +110,5 @@
 .ach.progress .ach-pt {
   background: var(--tint-cyan); border-color: var(--line-2); color: var(--cyan);
 }
+/* The window's first size: the percentage alone, so that the achievement's name stays on one line. */
+@media (max-width: 1240px) { .ach-prog-col .bar { display: none; } }

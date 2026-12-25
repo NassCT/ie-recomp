@@ -7,7 +7,7 @@
 .hero p { color: var(--soft); margin: 10px 0 18px; font-size: var(--t-lg); }
 .strip { position: absolute; left: 44px; right: 44px; bottom: 72px; display: flex; align-items: flex-end; gap: var(--s-5); z-index: 3; }
 .hsave { position: relative; display: flex; align-items: center; gap: var(--s-5); padding: 12px 18px 12px 12px; width: 560px; isolation: isolate; text-align: left; }
-.hsave::before { content: ""; position: absolute; inset: 0; background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-1); backdrop-filter: blur(10px); z-index: -1; }
+.hsave::before { content: ""; position: absolute; inset: 0; background: var(--glass); border: 1px solid var(--line-2); border-radius: var(--r-1); z-index: -1; }
 .hsave::after { content: ""; position: absolute; left: 1px; top: 1px; width: 45%; height: 3px; border-top-left-radius: 3px; background: linear-gradient(90deg, var(--orange), var(--orange-2));
   clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .hsave .hthumb { width: 120px; height: 78px; border-radius: var(--r-1); flex: none; }
@@ -31,7 +31,7 @@
 /* The drop area: the dotted frame of .empty-card, larger, clickable. */
 .prep-drop { position: relative; display: flex; align-items: center; gap: var(--s-6); width: 100%; min-height: 150px; padding: 24px 40px; isolation: isolate; cursor: pointer; }
 .prep-drop::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px dashed var(--line-2);
-  border-radius: var(--r-1); background: var(--glass); backdrop-filter: blur(10px); z-index: -1; transition: border-color var(--fast), background var(--fast); }
+  border-radius: var(--r-1); background: var(--glass); z-index: -1; transition: border-color var(--fast), background var(--fast); }
 .prep-drop:hover::before { border-color: var(--line-hover); }
 .prep-drop.over::before { border-color: var(--yellow); border-style: solid; background: linear-gradient(var(--tint-yellow), var(--tint-yellow)), var(--panel-2); }
 .prep-drop > .ic { width: 64px; height: 64px; color: var(--cyan); --i2: var(--bg); }
@@ -44,7 +44,7 @@
 /* A message (error, missing kit): same frame, red line. */
 .prep-card { position: relative; display: flex; align-items: center; gap: var(--s-5); width: 100%; padding: 16px 28px; isolation: isolate; }
 .prep-card::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 2px solid var(--line-danger);
-  border-radius: var(--r-1); background: linear-gradient(var(--tint-danger), var(--tint-danger)), var(--panel-2); backdrop-filter: blur(10px); z-index: -1; }
+  border-radius: var(--r-1); background: linear-gradient(var(--tint-danger), var(--tint-danger)), var(--panel-2); z-index: -1; }
 .prep-card > .ic { width: 30px; height: 30px; color: var(--danger); --i2: var(--bg); }
 .prep-card .tx { flex: 1; min-width: 0; }
 .prep-card b { display: block; font-family: KT; font-weight: 400; font-size: var(--t-xl); color: var(--white); margin-bottom: 4px; }
@@ -52,7 +52,7 @@
 /* The build: one bar for the whole, then the four phases. */
 .prep-run { position: relative; width: 100%; padding: 22px 34px 18px; isolation: isolate; }
 .prep-run::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); border: 1px solid var(--line-2);
-  border-radius: var(--r-1); background: var(--glass); backdrop-filter: blur(10px); z-index: -1; }
+  border-radius: var(--r-1); background: var(--glass); z-index: -1; }
 .prep-total { display: flex; align-items: center; gap: var(--s-4); margin-bottom: 18px; }
 .prep-total .bar { flex: 1; height: 14px; }
 .prep-total em { width: 56px; text-align: right; font-family: KT; font-style: normal; font-size: var(--t-2xl); color: var(--white); }
