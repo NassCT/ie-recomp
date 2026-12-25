@@ -24,7 +24,12 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Seek};
 use std::path::Path;
 
+mod cgfx;
+pub mod faces;
+pub mod figure;
 pub mod ie3;
+mod nitro;
+pub mod scene;
 
 /// The side of a map's picture, in pixels.
 pub const MAP_SIZE: f32 = 256.0;
@@ -68,8 +73,80 @@ pub struct World {
     pub people: Vec<Person>,
     pub items: Vec<Item>,
     pub shops: Vec<Counter>,
-    /// The special techniques' names, by number.
-    pub techniques: Vec<(u16, String)>,
+    pub techniques: Vec<Move>,
+    /// The teams the player can meet or be, with their line-ups.
+    pub teams: Vec<Side>,
+}
+
+/// A special technique, as the game has it.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Move {
+    pub id: u16,
+    pub name: String,
+    pub kind: String,
+    pub element: String,
+    pub tp: u16,
+    pub power: u16,
+    /// How many players it takes (1 to 3).
+    pub players: u8,
+}
+
+/// A team: who starts and where, then the bench.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Side {
+    pub id: u16,
+    pub name: String,
+    pub captain: u16,
+    /// The name of its formation ("4-4-2"), empty when it is not known.
+    pub formation: String,
+    pub players: Vec<Member>,
+    /// The matches of the game against it: [number, level]. Not known in IE3.
+    pub matches: Vec<[u16; 2]>,
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Member {
+    pub uid: u16,
+    pub name: String,
+    pub position: String,
+    pub element: String,
+    pub shirt: u16,
+    /// Their place in the formation, across the field then toward their own goal (0 to 4 095); none on the bench.
+    pub at: Option<[u16; 2]>,
+}
+
+/// The teams of a game, from its own tables: the places before `STARTERS` are the ones who start.
+fn sides<'a>(teams: impl Iterator<Item = (u16, String, u16, u16, &'a [[u16; 2]])>, fmt: &[u8], who: impl Fn(u16) -> Option<Member>, matches: impl Fn(u16) -> Vec<[u16; 2]>) -> Vec<Side> {
+    const STARTERS: usize = 11;
+    let (names, spots) = (editor::formation_names(fmt), editor::spots_of_formations(fmt));
+    let one = |(id, name, captain, formation, places): (u16, String, u16, u16, &[[u16; 2]])| {
+        let line = (formation as usize).checked_sub(1);
+        let at = |i: usize| spots.get(line?).filter(|s| s.len() == STARTERS)?.get(i).map(|s| [s[1], s[2]]);
+        // A few teams of IE1 list their first eleven out of order (Royal Academy's goalkeeper last): the
+        // shirts, 1 to 11 in every team, are in the order of the formation. Read from the tables, not seen in a match.
+        let mut places = places.to_vec();
+        let mut shirts: Vec<u16> = places.iter().take(STARTERS).map(|p| p[1]).collect();
+        shirts.sort_unstable();
+        if shirts.iter().copied().eq(1..=STARTERS as u16) {
+            places[..STARTERS].sort_unstable_by_key(|p| p[1]);
+        }
+        let players: Vec<Member> = places.iter().enumerate().filter_map(|(i, &[uid, shirt])| Some(Member { shirt, at: at(i), ..who(uid).filter(|_| uid != 0)? })).collect();
+        let formation = line.and_then(|l| names.get(l).cloned()).unwrap_or_default();
+        Side { id, name, captain, formation, players, matches: matches(id) }
+    };
+    // A team without a whole side, or without a name of its own, is a spare of the game.
+    teams.map(one).filter(|t| t.players.len() >= STARTERS && !spare_team(&t.name)).collect()
+}
+
+/// The teams the makers of the games left in: without a name, « OSK-B01 » in IE2, « ÉQUIPE TEST 615 » in IE3.
+fn spare_team(name: &str) -> bool {
+    let number = name.rsplit(' ').next().unwrap_or_default();
+    unnamed(name) || name.starts_with("OSK-") || (number.len() == 3 && number.starts_with('6') && number.bytes().all(|c| c.is_ascii_digit()))
+}
+
+/// A name the game keeps for a record without one.
+fn unnamed(name: &str) -> bool {
+    name.chars().all(|c| c == '?' || c == '？' || c.is_whitespace())
 }
 
 /// A place of the game. A point (`at`) is in pixels of the map's picture, when it is known.
@@ -114,6 +191,8 @@ pub struct Scouted {
     pub search: Option<[u16; 2]>,
     /// The special techniques and the level each is learned at.
     pub techniques: Vec<[u16; 2]>,
+    /// FP, TP, kick, body, control, guard, speed, stamina and guts, at level 1 and at level 99 (empty: not known).
+    pub stats: Vec<[u16; 2]>,
     /// Where the player may wait once found: one of these.
     pub spots: Vec<Spot>,
 }
@@ -174,6 +253,19 @@ impl Record {
     fn point(&self, i: usize) -> Option<[f32; 2]> {
         Some([self.number(i)?, self.number(i + 2)?])
     }
+}
+
+/// `records` reads this script to its end: none of its records has a size that cannot be.
+fn read_whole(d: &[u8]) -> bool {
+    let end = (0x20 + u32_at(d, 0x10).unwrap_or(0) as usize).min(d.len());
+    let mut at = 0x20;
+    while at + 8 <= end {
+        match u16_at(d, at + 2) {
+            Some(size) if size >= 8 && at + size as usize <= d.len() => at += size as usize,
+            _ => return false,
+        }
+    }
+    d.starts_with(b"SSD\0")
 }
 
 /// The records of a script (`SSD`), as far as they can be read, and where they end.
@@ -592,7 +684,12 @@ struct Source {
     /// The shops, and the map each is in.
     shops: Vec<(Shop, Option<String>)>,
     items: Vec<Item>,
-    techniques: Vec<(u16, String)>,
+    techniques: Vec<Move>,
+    teams: Vec<Side>,
+}
+
+fn stats_of(p: &editor::Player) -> Vec<[u16; 2]> {
+    [[p.fp[0], p.fp[1]], [p.tp[0], p.tp[1]]].into_iter().chain(p.stats.iter().map(|s| [s[0] as u16, s[1] as u16])).collect()
 }
 
 /// The world of an IE1 or IE2 cartridge.
@@ -643,6 +740,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
                 female: p.is_some_and(|p| p.female),
                 search: p.and_then(|p| p.search),
                 techniques: p.map(|p| p.techniques.iter().copied().filter(|t| t[0] != 0).collect()).unwrap_or_default(),
+                stats: p.map(stats_of).unwrap_or_default(),
                 spots: Vec::new(),
             };
             players.push((player, Vec::new()));
@@ -679,6 +777,17 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         let map = ie1_shops.get(&shop.id).cloned().or_else(|| ie2_shop_place(shop.id).filter(|_| layout == Layout::Ie2));
         (shop, map)
     });
+    // A match's opponent is a team's own number (0x20), which its first line has.
+    let numbers = tables.numbered_teams();
+    let games = tables.matches();
+    let member = |uid: u16| by_uid.get(&uid).map(|p| Member { uid, name: if p.short.is_empty() { p.name.clone() } else { p.short.clone() }, position: p.position.clone(), element: p.element.clone(), shirt: 0, at: None });
+    let all = tables.teams();
+    let teams = sides(
+        all.iter().map(|t| (t.id, t.name.clone(), t.captain, t.formation.unwrap_or(0), t.places.as_slice())),
+        tables.formation_table(),
+        member,
+        |id| games.iter().filter(|g| numbers.get(&g.opponent) == Some(&id)).map(|g| [g.number, g.level as u16]).collect(),
+    );
     let source = Source {
         game: layout.game(),
         japanese: tables.code.get(3) == Some(&b'J'),
@@ -690,14 +799,15 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         people: standing,
         shops: shops.collect(),
         items: tables.items(),
-        techniques: tables.techniques().into_iter().map(|t| (t.id, t.name)).collect(),
+        techniques: tables.techniques().into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: t.players }).collect(),
+        teams,
     };
     Ok(build(source, region))
 }
 
 /// Puts a world together; `region` names the part of the country a map is in.
 fn build(source: Source, region: impl Fn(&str) -> String) -> World {
-    let Source { game, japanese, maps, labels, mut chests, pictures, players, people, shops, items, mut techniques } = source;
+    let Source { game, japanese, maps, labels, mut chests, pictures, players, people, shops, items, mut techniques, mut teams } = source;
 
     // The game has several maps of some places, one for each part of the story: the same name, scale
     // and chests (the numbers in the game's table) make one place, with the first one's picture.
@@ -777,8 +887,9 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
     }
     let people = by_name.into_iter().map(|((name, uid), spots)| Person { uid, name, spots }).collect();
 
-    techniques.retain(|t| !t.1.is_empty());
-    World { game, shops, items: known_items(items, japanese), techniques, places, players, people }
+    techniques.retain(|t| !t.name.is_empty());
+    teams.retain(|t| !left_over(japanese, &t.name));
+    World { game, shops, items: known_items(items, japanese), techniques, teams, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -894,6 +1005,25 @@ mod tests {
         for wrong in [&b"mr02x02"[..], b"mr0", b"mrabcde", b"\xff\xfe\xff\xfe\xff\xfe\xff"] {
             assert_eq!(map_id(wrong), None);
         }
+    }
+
+    #[test]
+    fn teams_and_their_places() {
+        let who = |uid: u16| (uid != 99).then(|| Member { uid, name: format!("P{uid}"), position: "MF".into(), element: "fire".into(), shirt: 0, at: None });
+        let places: Vec<[u16; 2]> = (1..=11).map(|n| [n, n]).chain([[0, 0], [99, 3], [12, 18]]).collect();
+        let fmt = editor::tests::tables().formation_table().to_vec();
+        let named = |name: &str, places: &[[u16; 2]]| sides([(4, name.to_string(), 10, 1, places)].into_iter(), &fmt, who, |id| vec![[id, 20]]);
+        let all = named("Raimon", &places);
+        assert_eq!((all[0].players.len(), all[0].captain, all[0].matches.clone()), (12, 10, vec![[4, 20]]));
+        assert_eq!((all[0].players[11].uid, all[0].players[11].shirt, all[0].players[11].at), (12, 18, None), "the bench has no place");
+        // Its first eleven out of order: the shirts say who plays where.
+        let mut mixed = places.clone();
+        mixed.swap(0, 10);
+        assert_eq!(named("Raimon", &mixed), all);
+        for spare in ["", "???", "OSK-B01", "ÉQUIPE TEST 615"] {
+            assert!(named(spare, &places).is_empty(), "{spare}");
+        }
+        assert!(named("Raimon", &places[..10]).is_empty(), "not a whole side");
     }
 
     #[test]

@@ -59,12 +59,11 @@ export function AccountBadge({ game }: { game: Game }) {
   return (
     <>
       <button
-        className={`sk tbar-account${status.signedIn ? " signed" : ""}`}
-        title={t("account.title")}
+        className={`sk icb tbar-account${status.signedIn ? " signed" : ""}`}
+        title={`${t("account.title")} · ${status.signedIn ? (status.profile?.email?.split("@")[0] || t("account.signedInShort")) : t("account.signInShort")}`}
         onClick={() => setOpenAccount(true)}
       >
-        <Icon name="lock" />
-        <span>{status.signedIn ? (status.profile?.email?.split("@")[0] || t("account.signedInShort")) : t("account.signInShort")}</span>
+        <Icon name="person" />
       </button>
       {openAccount && (
         <AccountModal status={status} game={game} onClose={() => setOpenAccount(false)} onRefresh={refresh} />

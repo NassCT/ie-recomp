@@ -96,6 +96,22 @@ pub(crate) async fn install_mod(path: String) -> Result<mods::Installed, String>
     blocking(move || mods::install(&root(), std::path::Path::new(&path))).await
 }
 
+/// Writes a mod as the .zip to share; the game's files in it become patches over the player's cartridge.
+#[tauri::command]
+pub(crate) async fn export_mod(id: String, path: String) -> Result<(), String> {
+    blocking(move || {
+        let mut rom = None;
+        let ds = !game::version().is_3ds();
+        mods::export(&root(), &id, std::path::Path::new(&path), |file| {
+            if rom.is_none() && ds {
+                rom = nds::NdsFile::open(&cartridge_file(&dirs())).ok();
+            }
+            rom.as_mut()?.read_file(file).ok().flatten()
+        })
+    })
+    .await
+}
+
 /// Uninstalls a mod (set aside in `mods/.deleted/`).
 #[tauri::command]
 pub(crate) async fn uninstall_mod(id: String) -> Result<(), String> {

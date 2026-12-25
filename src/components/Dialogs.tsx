@@ -108,8 +108,9 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active = true
 }
 
 /** Asks for confirmation before an action that cannot be undone in one click (delete…). */
-export function Confirm({ title, text, ok, danger, safe, onOk, onCancel, children }: {
-  title: string; text: string; ok: string; danger?: boolean; onOk: () => void; onCancel: () => void;
+export function Confirm({ title, text, ok, danger, safe, onOk, onCancel, cancel, children }: {
+  /** Without `ok`, only the button that closes it (a message to read). */
+  title: string; text?: string; ok?: string; danger?: boolean; onOk: () => void; onCancel: () => void; cancel?: string;
   /** Focus Cancel first without the red style (a warning, not a deletion). */
   safe?: boolean;
   /** Shown under the text (a « Don't show this message again » box). */
@@ -131,10 +132,10 @@ export function Confirm({ title, text, ok, danger, safe, onOk, onCancel, childre
   return (
     <div ref={box} tabIndex={-1} className="vp modal confirm" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="hd"><h2 id={titleId}>{title}</h2></div>
-      <div className="bd"><p>{text}</p>{children}</div>
+      <div className="bd">{text && <p>{text}</p>}{children}</div>
       <div className="ft" ref={safeFocus}>
-        <Sk size="lg" red={danger} icon={danger ? "trash" : undefined} onClick={onOk}>{ok}</Sk>
-        <Sk size="lg" onClick={onCancel}>{t("app.cancel")}</Sk>
+        {ok && <Sk size="lg" red={danger} icon={danger ? "trash" : undefined} onClick={onOk}>{ok}</Sk>}
+        <Sk size="lg" onClick={onCancel}>{cancel ?? t("app.cancel")}</Sk>
       </div>
     </div>
   );

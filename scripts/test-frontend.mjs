@@ -254,6 +254,8 @@ const keys = await import("../src/lib/keys.ts");
 const editorRules = await import("../src/lib/editorRules.ts");
 const randomizerLib = await import("../src/lib/randomizer.ts");
 const editor3dsLib = await import("../src/lib/editor3ds.ts");
+const editorBook = await import("../src/lib/editorBook.ts");
+const editorDiff = await import("../src/lib/editorDiff.ts");
 const nativeModsLib = await import("../src/lib/nativeMods.ts");
 const logHygiene = await import("./check-log-hygiene.mjs");
 const i18nCheck = await import("./check-i18n.mjs");
@@ -365,6 +367,26 @@ describe("src/lib/errors.ts", () => {
     assert.equal(errors.errorText(unknownCodeOnly, t), "future.onlyCode");
 
     assert.equal(errors.errorText(new Error("Raw browser error"), t), "Raw browser error");
+  });
+
+  test("a mod of another game is named with its games, never with codes, and goes to a cartridge the player has", async () => {
+    const mock = await import("../src/data/mock.ts");
+    const err = (game) => JSON.stringify({ code: "mods.otherGame", params: { name: "Élite", game, fits: game, current: "YEEF" }, message: "" });
+    const said = errors.errorText(err("BEEF, BEBF"), t);
+    assert.match(said, /Élite/);
+    assert.match(said, /Inazuma Eleven 2/);
+    assert.doesNotMatch(said, /BEEF|BEBF/);
+    assert.doesNotMatch(errors.errorText(err("BOEJ"), t), /BOEJ/);
+
+    const has = (...ids) => mock.games.map((g) => ({ ...g, ready: ids.includes(g.id), current: g.id === ids[0] }));
+    const pair = ["BEEF", "BEBF"];
+    assert.equal(cartridges.modTarget(has("YEEF", "BEBF"), pair, pair)?.id, "BEBF");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEBF"), ["BEEF"], pair)?.id, "BEBF", "one half's mod fits the other");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEEF", "BEBF"), ["BEBF"], pair)?.id, "BEBF", "the half it names first");
+    assert.equal(cartridges.modTarget(has("YEEF", "BEEP"), pair, pair), undefined, "another region is another game");
+    assert.deepEqual(cartridges.madeFor(mock.games, pair).versions.map((g) => g.id).sort(), ["BEBF", "BEEF"]);
+    const ie3 = mock.games.filter((g) => g.game === "ie3").map((g) => g.id);
+    assert.deepEqual(cartridges.madeFor(mock.games, ie3), { all: ["ie3"], versions: [] });
   });
 });
 
@@ -1148,11 +1170,6 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     assert.ok(!glyphSrc.includes('key("Ctrl K")'));
   });
 
-  test("FireIce clears its transition timeout on unmount (LCH-F-06)", () => {
-    const src = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    assert.match(src, /useEffect\(\(\)\s*=>\s*\(\)\s*=>\s*\{[^}]*clearTimeout\(timer\.current\)/);
-  });
-
   test("locales and release notes follow glossary conventions (I18N-22, I18N-23, I18N-26, I18N-27, I18N-30)", () => {
     const enJson = readFileSync(join(srcDir, "i18n", "locales", "en.json"), "utf8");
     const enNotes = readFileSync(join(srcDir, "i18n", "notes", "en.md"), "utf8");
@@ -1333,7 +1350,7 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
   });
 
   test("Editor.tsx and SaveEditor.tsx wire VirtualList without the old 300-row cutoff", () => {
-    const editorSrc = readFileSync(join(srcDir, "pages", "Editor.tsx"), "utf8");
+    const editorSrc = sources("pages/Editor.tsx", "pages/editor");
     const saveEditorSrc = readFileSync(join(srcDir, "components", "SaveEditor.tsx"), "utf8");
     const vlistSrc = readFileSync(join(srcDir, "components", "VirtualList.tsx"), "utf8");
     assert.ok(editorSrc.includes("<VirtualList"), "Editor.tsx must render lists through VirtualList");
@@ -1347,9 +1364,34 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     const fire = { id: "BEEF", game: "ie2", region: "FR", title: "Fire", stem: "ie2firestorm", ready: true, current: true };
     cartridges.rememberRegion(fire);
     cartridges.rememberRegion(fire);
-    assert.equal(harness.setItemCalls.length, 1);
+    assert.equal(harness.setItemCalls.length, 2, "the region and the version, once");
     cartridges.rememberRegion({ ...fire, id: "BEEP", region: "EU" });
-    assert.equal(harness.setItemCalls.length, 2);
+    assert.equal(harness.setItemCalls.length, 4);
+  });
+
+  test("the home page's card of a game: the version played last, and every cartridge given to choose from", () => {
+    harness.resetStorage();
+    const v = (id, game, over = {}) => ({ id, game, platform: game === "ie3" ? "3ds" : "nds", region: "FR", languages: ["fr"], ready: true, nameKey: "", ...over });
+    const games = [v("YEEF", "ie1", { current: true }), v("BEBF", "ie2"), v("BEEF", "ie2"), v("BEEP", "ie2", { region: "EU", ready: false }),
+      v("AXGZ", "ie3", { region: "EU", languages: ["en", "es", "it"] }), v("AXGP", "ie3", { region: "EU", languages: ["en", "fr", "de"] })];
+    assert.deepEqual(cartridges.versionsOf(games, "ie2").map((g) => g.id), ["BEEF", "BEBF"], "Firestorm then Blizzard, only what was given");
+    assert.deepEqual(cartridges.versionsOf(games, "ie3").map((g) => g.id), ["AXGZ", "AXGP"]);
+    assert.equal(cartridges.versionInUse(games, "ie1").id, "YEEF");
+    cartridges.rememberRegion(games[1]);
+    assert.equal(cartridges.versionInUse(games, "ie2").id, "BEBF", "the half played last");
+    cartridges.rememberRegion(games[5]);
+    assert.equal(cartridges.versionInUse(games, "ie3").id, "AXGP", "the language pack played last");
+    assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
+  });
+
+  test("Home comes first on both sides, and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
+    const nav = sources("components/Nav.tsx");
+    const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
+    assert.equal(held.length, 3);
+    assert.equal(nav.match(/<nav className="nav">\s*<HomeTab /g)?.length, 2);
+    assert.match(sources("components/TitleBar.tsx"), /<button className="brand"[\s\S]*?onClick=\{\(\) => onPage\(home\)\}/);
+    const order = [...nav.match(/export const pages[^=]*=\s*\[([\s\S]*?)\n\];/)[1].matchAll(/\["(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(["home", ...held.flat(), "settings"], order);
   });
 
   test("launcher takes the PC's language at the very first start only, ships no non-MIT backgrounds, shows public bug notice, and pins third-party CI actions", () => {
@@ -2066,10 +2108,12 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(settingsSrc.includes('<Opt k="secondWindow">{toggle("video.second_window")}</Opt>'), "the second window is a choice in the three games");
-    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.interface", "ui.pause_menu"]) {
+    for (const key of ["video.interface", "ui.pause_menu"]) {
       assert.ok(!settingsSrc.includes(`"${key}"`), `Settings must not show or write ${key}`);
     }
-    assert.ok(settingsSrc.includes('{!ctr && <Opt k="textures"'), "IE3 has no texture smoothing choice");
+    for (const key of ["video.swap_screens", "video.filter", "video.hd_textures", "video.smooth_textures", "video.post_aa"]) {
+      assert.ok(settingsSrc.includes(`"${key}"`), `${key} is a choice in the three games`);
+    }
     assert.ok(settingsSrc.includes('displayScreenControls(ctr, wide, on("video.second_window"))'), "Settings.tsx must apply shared DS/3DS visibility rules");
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
@@ -2896,7 +2940,7 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     // The kit is published: no more "Coming soon", the page offers its download.
     assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false }), true);
     assert.equal(cartridges.showsComingSoon({ ...ogre, playable: false, kitPublished: true }), false);
-    assert.ok(menusSrc.includes("games.comingSoonReady") && menusSrc.includes('<Tag tone="soon"'), "GameMenu must tag IE3 Coming soon");
+    assert.ok(menusSrc.includes("games.comingSoon"), "GameMenu must tag IE3 Coming soon");
     assert.ok(uiSrc.includes("disabled={busy || disabled}"), "Act must accept disabled");
 
     const expected = {
@@ -2944,18 +2988,15 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
 
   test("UI components wire local browse tabs, original/subtitle titles, YEEJ preview, and per-edition Compatible", () => {
     const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
-    const fireIceSrc = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    const titleBarSrc = readFileSync(join(srcDir, "components", "TitleBar.tsx"), "utf8");
+    const gameButtonSrc = readFileSync(join(srcDir, "components", "GameButton.tsx"), "utf8");
     const homeSrc = readFileSync(join(srcDir, "pages", "Home.tsx"), "utf8");
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
     const cartSrc = readFileSync(join(srcDir, "components", "Cartridges.tsx"), "utf8");
 
-    assert.ok(menusSrc.includes("setBrowsed"), "GameMenu must browse region tabs locally");
-    assert.ok(!menusSrc.includes("switchTo("), "GameMenu region tabs must not hijack active game via switchTo");
+    assert.match(menusSrc, /versions\.map\(\(g\) =>[\s\S]*?<Region code=\{g\.region\}[\s\S]*?lang=/, "GameMenu lists each version once, with its language");
     assert.ok(menusSrc.includes("isPreview("), "GameMenu must render YEEJ Preview pill");
-    assert.ok(fireIceSrc.includes("cartridgeSubtitle("), "FireIce must render translated subtitle when different");
-    assert.ok(titleBarSrc.includes("cartridgeSubtitle(") && titleBarSrc.includes("isPreview("), "TitleBar must apply title rule and Preview pill");
-    assert.ok(homeSrc.includes("edition={editionOf(game)}") && homeSrc.includes("isPreview("), "Home must keep RegionSwitch edition-safe and show Preview pill");
+    assert.ok(gameButtonSrc.includes("cartridgeSubtitle(") && gameButtonSrc.includes("isPreview("), "GameButton must apply title rule and Preview pill");
+    assert.ok(homeSrc.includes("isPreview("), "Home must show Preview pill");
     assert.ok(!savesSrc.includes("isPreview("), "the title bar names the cartridge on every page: Saves does not repeat it");
     assert.ok(cartSrc.includes("regionStatus(") && cartSrc.includes("compat-ed"), "Compatible must render per-edition pills and exact ratios");
   });
@@ -3070,27 +3111,17 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     // From Glace FR, ES lands on Ventisca Eterna; from Glace ES, FR lands on Glace FR (the edition kept).
     assert.equal(cartridges.switchTo(cartridges.markCurrent(games, "BEBF"), "ie2", "ES")?.id, "BEBS");
     assert.equal(cartridges.switchTo(cartridges.markCurrent(games, "BEBS"), "ie2", "FR")?.id, "BEBF");
-    // The game menu's region tabs only browse (they never choose a version).
-    const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
-    assert.match(menusSrc, /RegionBadge regions=\{regions\} current=\{shown\} activeRegion=\{activeReg\} browse showCounts onPick=\{browseRegion\}/);
   });
 
-  test("(d) Ctrl K, the game menu, Home's region switch and keyboard/gamepad all go through the same picker", () => {
+  test("(d) Ctrl K, the game menu and keyboard/gamepad all go through the same picker", () => {
     const appSrc = sources("App.tsx", "app");
     assert.ok(appSrc.includes("versionPicker({ load: loadGames, set: setGame, show: setGames })"));
     assert.ok(appSrc.includes("picker.choose(id)"), "pickGame chooses through the picker");
     assert.ok(!/if \(id === game\.id\) return/.test(appSrc), "no comparison with a possibly stale render");
     assert.ok(appSrc.includes("run: () => (v.ready ? c.pickGame(v.id)"), "Ctrl K picks the exact version");
     assert.ok(appSrc.includes("onPick={pickGame}"), "game menu picks the exact version");
-    assert.ok(/const pickRegion = [^\n]*switchTo\(games, f, region\); if \(v\) pickGame\(v\.id\)/.test(appSrc));
+    assert.match(appSrc, /<GameMenu [^\n]*onPick=\{pickGame\}/);
     assert.equal((appSrc.match(/\bsetGame\(/g) ?? []).length, 0, "setGame is only called by the picker");
-  });
-
-  test("(d') FireIce: a half lit during the transition is played even if the menu closes before the end", () => {
-    const src = readFileSync(join(srcDir, "components", "FireIce.tsx"), "utf8");
-    assert.match(src, /pending\.current = \(\) => onPick\(g\.id\)/);
-    assert.match(src, /useEffect\(\(\)\s*=>\s*\(\)\s*=>\s*\{[^}]*clearTimeout\(timer\.current\);[^}]*pending\.current\?\.\(\)/);
-    assert.match(src, /setTimeout\(\(\) => \{ timer\.current = undefined; pending\.current = null;/);
   });
 
   test("(e) after a restart, the version restored is shown with its own region, whatever the region remembered", async () => {
@@ -3347,17 +3378,18 @@ describe("src/lib/editorRules.ts: match objectives and formation points", () => 
     assert.deepEqual(spotsOfPlaces([1, 2], [[[-40, 5000]], [[300, 2000]]]), [[1, 0, 4095], [2, 300, 2000]]);
   });
 
-  test("Editor.tsx: rules, formations and the experimental opponent filter are wired", () => {
-    const src = readFileSync(join(srcDir, "pages", "Editor.tsx"), "utf8");
-    assert.ok(src.includes("<FormationEditor"), "the formations tab uses the formation editor");
-    assert.ok(src.includes("editorSave(ps, ts, tms, ms, is, ss, rs, fs)"), "rules and formations are saved");
+  test("the editor: every list is saved, the opponent filter is experimental, places move with the keyboard", () => {
+    const src = sources("pages/Editor.tsx", "pages/editor");
+    assert.match(src, /editorSave\(\w+\.players, \w+\.techniques, \w+\.teams, \w+\.matches, \w+\.items, \w+\.shops, \w+\.rules, \w+\.formations\)/, "every list is saved");
     assert.ok(/keepRecruited[\s\S]{0,200}editor\.experimental/.test(src), "the opponent filter is marked experimental");
-    const fe = readFileSync(join(srcDir, "components", "FormationEditor.tsx"), "utf8");
-    assert.ok(fe.includes("usePageKeys") && fe.includes("onKeyDown"), "points move with the keyboard and a controller");
+    assert.ok(readFileSync(join(srcDir, "pages", "editor", "TeamsTab.tsx"), "utf8").includes("onKeyDown"), "places move with the keyboard and a controller");
+    // Every text the editor asks for by its whole key is in the six languages.
+    const asked = new Set([...src.matchAll(/["`](editor\.[A-Za-z0-9]+)["`]/g)].map((m) => m[1].slice(7)));
+    assert.ok(asked.size > 40);
     for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
       const ed = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8")).editor;
       for (const k of ["goals", "lead", "hold", "steal", "other"]) assert.equal(typeof ed.objectives?.[k], "string", `${loc}: editor.objectives.${k}`);
-      for (const k of ["formations", "fmKeys", "fmNote", "experimental", "ruleShared", "firstHalfNote"]) assert.equal(typeof ed[k], "string", `${loc}: editor.${k}`);
+      for (const k of asked) assert.ok(ed[k] !== undefined || ed[`${k}_other`] !== undefined, `${loc}: editor.${k}`);
     }
   });
 });
@@ -3464,7 +3496,8 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
 
   test("wiring: Solo only, the seed badge on mods and saves, the spoiler only on demand, 6 languages", () => {
     const app = sources("App.tsx", "app");
-    assert.ok(app.includes("randomizer={solo && randomizerFor(game)}"), "Mods › Randomizer is a Solo page");
+    assert.ok(app.includes('page === "randomizer" && games.length && !randomizer'), "the page gives way with a cartridge the randomizer does not know");
+    assert.ok(!sources("components/Nav.tsx").match(/multiPages[^=]*=\s*\[([\s\S]*?)\];/)[1].includes("randomizer"), "Mods › Randomizer is a Solo page");
     const mods = readFileSync(join(srcDir, "pages", "Mods.tsx"), "utf8");
     assert.ok(mods.includes("<Randomizer ") && mods.includes("x.randomizer &&"), "the page and the seed tag in the list");
     const saves = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
@@ -3485,7 +3518,7 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
   });
 });
 
-describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (roadmap 7.6)", () => {
+describe("the editor of Inazuma Eleven 3: stats, special techniques and teams (roadmap 7.6)", () => {
   test("a record is changed when it differs from the game's, deep", () => {
     const { sameValue } = editor3dsLib;
     const p = { id: 1, stats: { values: [[1, 2]], techniques: [{ id: 3, level: 1 }] }, name: "A" };
@@ -3510,21 +3543,84 @@ describe("src/pages/Editor3ds.tsx: IE3 stats, special techniques and teams (road
     assert.equal(n, 3);
     assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_save", args: { lang: "fr", players: [d.players[0]], techniques: [d.techniques[0]], teams: [d.teams[0]], textLang: "fr" } });
     harness.resetInvoke();
-    const page = readFileSync(join(srcDir, "pages", "Editor3ds.tsx"), "utf8");
-    for (const s of ["\"teams\"", "m.stats!.values[s][i] = n", "m.stats!.techniques[i].level = n", "editor.ie3FormationNote", "editor.ie3TextNote", "data.text_lang"]) assert.ok(page.includes(s), s);
-    for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
-      const e = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8")).editor;
-      for (const k of ["ie3TextNote", "ie3FormationNote", "formationNo", "ie3StatsNote"]) assert.equal(typeof e[k], "string", `${loc}: editor.${k}`);
-    }
     const fr = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", "fr.json"), "utf8")).editor;
     assert.ok(/choisis-la/.test(fr.ie3LangNote), "French says « tu »");
+  });
+});
+
+describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 7.6)", () => {
+  const player = (id, name = `P${id}`) => ({ id, uid: id + 100, name, short: name, team: 0, position: "GK", element: "wind", female: false, fp: [1, 2, 3], tp: [1, 2, 3], stats: [], techniques: [] });
+  const bookWith = (now, original = []) => editorBook.bookOf({ players: now, game_players: original, teams: [], game_teams: [], techniques: [], game_techniques: [], formations: [] });
+
+  test("Inazuma Eleven 3 records come back from the editor as they were read", async () => {
+    const { editor3ds } = await import("../src/data/mock.ts");
+    const d = structuredClone(editor3ds), book = editorBook.bookOf3ds(d);
+    const back = editorBook.listsTo3ds(book.now);
+    assert.deepEqual(back.players.map((p) => ({ ...p })), d.players);
+    assert.deepEqual(back.techniques, d.techniques);
+    assert.deepEqual(back.teams, d.teams);
+  });
+
+  test("a change is counted, undone and done again; one put back as saved is no change", () => {
+    const { emptyDraft, step, undo, redo, withRecord, pendingCount } = editorBook;
+    const book = bookWith([player(1), player(2)]);
+    const put = (d, name, tag, at) => step(d, withRecord(book, d.edits, "players", player(1, name)), tag, at);
+    let d = put(emptyDraft, "A", "name", 1000);
+    d = put(d, "AB", "name", 1500);
+    assert.equal(d.past.length, 1, "a word typed is one step");
+    d = put(d, "ABC", "name", 9000);
+    assert.equal(d.past.length, 2, "later is another one");
+    assert.equal(pendingCount(d.edits), 1);
+    d = undo(d);
+    assert.equal(d.edits.players.get(1).name, "AB");
+    assert.equal(redo(d).edits.players.get(1).name, "ABC");
+    assert.equal(pendingCount(undo(d).edits), 0);
+    assert.equal(undo(undo(undo(d))).past.length, 0, "nothing left to undo is not an error");
+    assert.equal(pendingCount(put(d, "P1", "", 9999).edits), 0);
+  });
+
+  test("what differs from the game, and what is sent to be saved", () => {
+    const { withRecord, changedIds, savedLists } = editorBook;
+    const book = bookWith([player(1), player(2, "Mod"), player(3)], [player(2)]);
+    assert.deepEqual([...changedIds(book, {}, "players")], [2]);
+    const edits = withRecord(book, withRecord(book, {}, "players", player(2)), "players", player(3, "New"));
+    assert.deepEqual([...changedIds(book, edits, "players")], [3], "put back as the game has it");
+    assert.deepEqual(savedLists(book, edits).players.map((p) => [p.id, p.name]), [[2, "P2"], [3, "New"]]);
+  });
+
+  test("the places of a team: the order of the shirts, a player who comes in, one who is already there", () => {
+    const { lineOf, putPlayer } = editorBook;
+    const places = Array.from({ length: 16 }, (_, i) => (i < 12 ? [i + 1, i < 11 ? 11 - i : 12] : [0, 0]));
+    assert.deepEqual(lineOf(places), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    assert.deepEqual(lineOf(places.map(([u, s], i) => [u, i === 0 ? 20 : s])), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const swapped = putPlayer(places, 0, 5);
+    assert.deepEqual([swapped[0], swapped[4]], [[5, 11], [1, 7]], "they change places, the shirts stay");
+    assert.deepEqual(putPlayer(places, 0, 99)[0], [99, 11]);
+    assert.deepEqual(putPlayer(places, 12, 99)[12], [99, 13], "a free shirt");
+    assert.deepEqual(putPlayer(places, 11, 0)[11], [0, 0]);
+    assert.equal(putPlayer(places, 3, 4), places);
+    assert.equal(putPlayer(places, 12, 4), places, "already in the team: not added again");
+    const hole = places.map((p, i) => (i === 3 ? [0, 0] : p));
+    const filled = putPlayer(hole, 3, 1);
+    assert.deepEqual([filled[3], filled[0]], [[1, 11], [0, 0]], "the shirt goes along to an empty place");
+  });
+
+  test("My changes names only what differs", () => {
+    const names = { player: String, technique: (id) => `T${id}`, item: (id) => `I${id}`, opponent: String, formation: String, kit: String };
+    const t = (k, o) => (o ? `${k} ${Object.values(o).join(" ")}` : k);
+    const a = player(1), b = { ...a, name: "New", fp: [1, 9, 3], techniques: [] };
+    assert.deepEqual(editorDiff.differences("players", a, b, t, names), [
+      { label: "editor.name", before: "P1", after: "New" }, { label: "editor.fp", before: "1 → 2", after: "1 → 9" },
+    ]);
+    assert.deepEqual(editorDiff.differences("players", a, structuredClone(a), t, names), []);
+    assert.deepEqual(editorDiff.differences("shops", { id: 1, name: "", items: [1, 2] }, { id: 1, name: "", items: [2, 3] }, t, names), [{ label: "editor.sells", before: "I1", after: "I3" }]);
   });
 });
 
 describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   const points = { money: "Prestige", friendship: "Friendship" };
   const place = (id, name, region, chests = [], exits = []) => ({ id, name, region, map: true, exits: exits.map((to) => ({ to, at: [1, 1] })), chests: chests.map(([item, count]) => ({ item, count, at: null })) });
-  const player = (uid, name, spots = []) => ({ uid, name, nickname: "", position: "MF", element: "", female: false, search: null, techniques: [], spots: spots.map(([p, at]) => ({ place: p, at })) });
+  const player = (uid, name, spots = []) => ({ uid, name, nickname: "", position: "MF", element: "", female: false, search: null, techniques: [], stats: [], spots: spots.map(([p, at]) => ({ place: p, at })) });
   const item = (id, name, kind = "food") => ({ id, name, kind, value: 0, price: 1 });
   const world = {
     game: "ie2",
@@ -3533,7 +3629,8 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     people: [{ uid: 5, name: "Coach", spots: [{ place: "a", at: [1, 2] }, { place: "a", at: [3, 4] }, { place: "c", at: null }] }],
     items: [item(1, "Bread"), item(2, "Bread"), item(3, "Boots"), item(513, "", "money")],
     shops: [{ id: 7, name: "Shop", items: [3, 3], place: "b" }, { id: 8, name: "Stall", items: [3], place: null }],
-    techniques: [[4, "Wall"]],
+    techniques: [{ id: 4, name: "Wall", kind: "block", element: "", tp: 20, power: 60, players: 1 }],
+    teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
 
   test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
@@ -3561,10 +3658,78 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([region("Shop", "b"), region("Shop - North", "b"), region("Shop", null)], ["North", "", ""]);
   });
 
-  test("the lists: players with a place first, no spare record of an item that is found", async () => {
-    const { indexWorld, listedItems, listedPlayers } = await import("../src/lib/wiki.ts");
-    assert.deepEqual(listedPlayers(world).map((p) => p.name), ["Bob", "Zed", "Abe"]);
+  test("the players' grid: its filters, its orders, and no character of the story", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const strong = { ...player(4, "Dan"), stats: [[1, 200], [1, 200], [5, 40]], search: [3, 10] };
+    const w = { ...world, players: [...world.players, strong, { ...player(6, "Coach"), position: "" }] };
+    const ix = indexWorld(w, points), all = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
+    const names = (change) => listedPlayers(w, ix, { ...all, ...change }, (s) => s.toLowerCase()).map((p) => p.name);
+    assert.deepEqual(names({}), ["Zed", "Abe", "Bob", "Dan"], "in the order of the game");
+    assert.deepEqual(names({ order: "name" }), ["Abe", "Bob", "Dan", "Zed"]);
+    assert.deepEqual(names({ order: "strength" })[0], "Dan");
+    assert.deepEqual(names({ order: "level" })[0], "Dan", "the ones who join by no level come last");
+    assert.deepEqual([names({ recruit: true }), names({ region: "North" }), names({ region: "South" }), names({ query: "be" }), names({ position: "GK" })], [["Zed", "Bob"], ["Zed", "Bob"], [], ["Abe"], []]);
+  });
+
+  test("each player knows their teams, each technique who learns it and its manuals", async () => {
+    const { indexWorld } = await import("../src/lib/wiki.ts");
+    const w = { ...world, players: [{ ...player(1, "Zed"), techniques: [[4, 12]] }, player(2, "Abe")], items: [{ ...item(20, "Wall", "manual"), value: 4 }] };
+    const ix = indexWorld(w, points);
+    assert.deepEqual(ix.teams.get(2).map((x) => x.name), ["Eleven"]);
+    assert.deepEqual(ix.learners.get(4).map((l) => [l.player.name, l.level]), [["Zed", 12]]);
+    assert.deepEqual(ix.manuals.get(4).map((i) => i.id), [20]);
+  });
+
+  test("the pins of a map and the players of a pitch never cover each other, and stay inside", async () => {
+    const { separate } = await import("../src/lib/wiki.ts");
+    const free = (list, [w, h]) => list.every(([x, y], i) => list.every(([u, v], j) => i === j || Math.abs(x - u) >= w - 1 || Math.abs(y - v) >= h - 1));
+    const pins = separate([[100, 100], [100, 100], [102, 98], [300, 300], [0, 400]], [40, 40], [400, 400]);
+    assert.ok(free(pins, [40, 40]), JSON.stringify(pins));
+    assert.deepEqual([pins[3], pins[4]], [[300, 300], [20, 380]]);
+    const line = separate([[200, 50], [210, 60], [220, 70]], [130, 46], [800, 300], "y");
+    assert.ok(free(line, [130, 46]));
+    assert.deepEqual(line.map(([x]) => x), [200, 210, 220], "a line stays in line");
+  });
+
+  test("the search finds the wiki's records by the start of a word, a few of each group", async () => {
+    const { filterItems } = await import("../src/lib/search.ts");
+    const records = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, group: "Players", label: `Mark ${i}`, many: true }));
+    const list = [...records, { id: "t", group: "Techniques", label: "Fire Mark", hint: "Shoot", many: true }, { id: "x", group: "Techniques", label: "Remarkable", many: true }, { id: "page:wiki", group: "Pages", label: "Wiki" }];
+    assert.deepEqual(filterItems(list, "mark").map((i) => i.id), ["p0", "p1", "p2", "p3", "p4", "t"]);
+    assert.deepEqual(filterItems(list, "").map((i) => i.id), ["page:wiki"], "nothing typed: the pages and the actions only");
+  });
+
+  test("no spare record of an item that is found", async () => {
+    const { indexWorld, listedItems } = await import("../src/lib/wiki.ts");
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
+  });
+
+  test("a 3D figure is read as Rust sends it, and its size measured", async () => {
+    const { readFigure, readKits, reach } = await import("../src/lib/figure.ts");
+    const corners = [[0, 1, 2, 0, 1, 0, 0.25, 0.5], [4, 9, 2, 0, 1, 0, 1, 1], [0, 3, 5, 0, 1, 0, 0, 0]].flat();
+    const d = new DataView(new ArrayBuffer(4 + 16 + 4 + corners.length * 4));
+    [1, 1, 1, 0b0110, 3].forEach((n, i) => d.setUint32(4 * i, n, true));
+    [9, 8, 7, 255].forEach((n, i) => d.setUint8(20 + i, n));
+    corners.forEach((n, i) => d.setFloat32(24 + 4 * i, n, true));
+    const [mesh, ...others] = readFigure(d.buffer);
+    assert.equal(others.length, 0);
+    assert.deepEqual([mesh.width, mesh.height, mesh.repeat, mesh.flip, [...mesh.rgba], [...mesh.corners]], [1, 1, [false, true], [true, false], [9, 8, 7, 255], corners]);
+    const kits = new Uint8Array(8 + d.byteLength);
+    kits.set([2, 0, 0, 0, d.byteLength]); kits.set(new Uint8Array(d.buffer), 8);
+    assert.deepEqual(readKits(kits.buffer), [{ kit: 2, figure: [mesh] }]);
+    assert.deepEqual(reach([mesh]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
+  });
+
+  test("a scene is read as Rust sends it, and its moments found", async () => {
+    const { readScene, frameAt } = await import("../src/lib/scene.ts");
+    const real = (v) => new Uint32Array(new Float32Array([v]).buffer)[0], reals = (...v) => v.map(real);
+    const camera = [0, 1, 2].flatMap((k) => reals(k, 0, 0, 0, 0, 0, 0, 1, 0));
+    const corner = [0, ...reals(1, 2, 3, 0.5, 0.25), 0x010000ff], looks = [...reals(1, 1, 1, 0.5, 1, 1, 0, 1, 0, 0), 0];
+    const words = [2, 2, real(0.5), 1, real(0.5), ...camera, 1, 1, 1, 0x80112233, 1, /* object */ 0, 1, 1, 1, 0, 0, 0xffffffff, 0b010001, 1, ...corner, ...reals(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 8, 9), ...looks];
+    const s = readScene(new Uint32Array(words).buffer), [thing] = s.things;
+    assert.deepEqual([s.parts, s.seconds, s.pictures[0].soft], [[{ from: 0, frames: 2, lasts: 0.5 }, { from: 2, frames: 1, lasts: 0.5 }], 0.5, true]);
+    assert.deepEqual([[...thing.shown], [...thing.meshes[0].corners], thing.states[9], thing.pictures[22]], [[0, 0, 0xffffffff], [1, 2, 3, 0.5, 0.25, 1, 0, 0, 1], 7, 0]);
+    assert.deepEqual([frameAt(s, 0.25), frameAt(s, 9)], [[0, 1, 0.5], [2, 2, 0]]);
   });
 
   test("the players waiting at the same point share a pin", async () => {
@@ -3577,7 +3742,8 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const nav = sources("components/Nav.tsx");
     assert.match(nav, /\["wiki", "map"\]/);
     assert.ok(!nav.slice(nav.indexOf("export const multiPages")).includes('"wiki"'));
-    const keys = [...sources("pages/Wiki.tsx").matchAll(/"wiki\.(\w+)"/g)].map((m) => m[1]);
+    const files = ["Wiki.tsx", ...["Map", "Players", "Teams", "Moves", "Items"].map((x) => `wiki/${x}Tab.tsx`)];
+    const keys = files.flatMap((f) => [...sources(`pages/${f}`).matchAll(/"wiki\.(\w+)"/g)]).map((m) => m[1]);
     for (const l of ["en", "fr", "it", "es", "de", "ja"]) {
       const w = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${l}.json`), "utf8")).wiki;
       for (const k of keys) assert.ok(w[k] ?? w[`${k}_other`], `${l}: wiki.${k}`);

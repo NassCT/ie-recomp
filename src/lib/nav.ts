@@ -27,7 +27,7 @@ type ModalCloser = { id: number; close: () => void };
 let nextCloserId = 1;
 const modalClosers: ModalCloser[] = [];
 
-const focusable = "button:not([disabled]), [role=button][tabindex='0'], [role=switch][tabindex='0'], input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select, summary, a[href]";
+const focusable = "button:not([disabled]), [role=button][tabindex='0'], [role=switch][tabindex='0'], [role=slider][tabindex='0'], input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select, summary, a[href]";
 
 const layerSelector = ".modal:not([hidden]), [role='dialog']:not([hidden]), [role='alertdialog']:not([hidden]), .menu:not([hidden]), .game-info:not([hidden])";
 const dialogSelector = ".modal:not([hidden]), [role='dialog']:not([hidden]), [role='alertdialog']:not([hidden]), .game-info:not([hidden])";
@@ -190,6 +190,9 @@ const onItem = () => document.activeElement instanceof HTMLElement && document.a
 const onPage = () => !activeInScope() || onItem() || !!document.activeElement?.matches(".nav .sk.on");
 
 function arrow(dir: Dir) {
+  // Something that turns with left / right (figures in 3D) takes them, from a controller too.
+  const held = dir === "left" || dir === "right" ? activeInScope() : null;
+  if (held?.matches("[role=slider]")) { held.dispatchEvent(new KeyboardEvent("keydown", { key: dir === "left" ? "ArrowLeft" : "ArrowRight", bubbles: true })); return; }
   if ((dir === "left" || dir === "right") && pageSide(dir === "left" ? -1 : 1)) return;
   if ((dir === "up" || dir === "down") && page[dir] && !modalOpen()) page[dir]!();
   else move(dir);

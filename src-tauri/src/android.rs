@@ -820,6 +820,18 @@ fn check_cd_entry_count(file: &mut std::fs::File, parsed_len: usize) -> Result<(
     Ok(())
 }
 
+/// The manifest of a `.iemod`, checked on its own: its files are not read (`verify_module` does).
+pub fn read_manifest(bundle: &Path) -> Result<ModuleManifest, String> {
+    let f = std::fs::File::open(bundle).map_err(|e| e.to_string())?;
+    let mut z = zip::ZipArchive::new(f).map_err(|e| e.to_string())?;
+    let entry = z.by_name(MANIFEST_FILE_NAME).map_err(|e| e.to_string())?;
+    let mut text = String::new();
+    entry.take(MAX_MANIFEST_BYTES).read_to_string(&mut text).map_err(|e| e.to_string())?;
+    let manifest: ModuleManifest = serde_json::from_str(&text).map_err(|e| format!("invalid module.json: {e}"))?;
+    validate_manifest(&manifest, None, Some(ABI))?;
+    Ok(manifest)
+}
+
 /// Verifies a `.iemod` archive's path safety, `module.json` schema, ABI version, `host_only` flag,
 /// required entries, and SHA-256 digests of the library and data package.
 pub fn verify_module(bundle: &Path, expected_engine_version: Option<&str>, expected_abi: Option<&str>) -> Result<ModuleManifest, String> {

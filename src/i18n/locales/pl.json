@@ -8,7 +8,6 @@
     "game": "Gra",
     "language": "Język",
     "search": "Szukaj…",
-    "update": "Zaktualizuj",
     "music": "Muzyka",
     "minimize": "Minimalizuj",
     "maximize": "Zmaksymalizuj",
@@ -16,12 +15,15 @@
     "cancel": "Anuluj",
     "ok": "OK",
     "open": "Otwórz",
+    "site": "Strona internetowa",
     "discord": "Serwer Discord"
   },
   "tabs": {
     "home": "Strona główna",
+    "myGame": "Moja gra",
     "saves": "Zapisy",
     "mods": "Mody",
+    "randomizer": "Randomizer",
     "achievements": "Osiągnięcia",
     "gallery": "Galeria",
     "editor": "Edytor",
@@ -63,7 +65,6 @@
     "ready": "Kartridż gotowy",
     "toAdd": "Kartridż do dodania",
     "none": "Jeszcze nie ma żadnej gry",
-    "later": "W przyszłości może pojawić się tu więcej gier.",
     "choose": "Wybierz grę",
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
@@ -99,7 +100,8 @@
       "spoilStory": "Mark zbliża się do Nelly w {{fire}}, gdzie ma ona więcej scen; w {{ice}} jest to Silvia.",
       "spoilJoin": "Menedżerka może dołączyć do drużyny jako zawodniczka: Nelly wyłącznie w {{fire}}, Silvia tylko w {{ice}}.",
       "spoilGuest": "Dwóch niespodziewanych graczy: Canon Evans w {{fire}}, Syon Blaze w {{ice}}."
-    }
+    },
+    "versions": "Wersje"
   },
   "languages": {
     "title": "Język launchera",
@@ -107,14 +109,13 @@
   },
   "home": {
     "lastPlayed": "Ostatnio grano · {{when}}",
-    "summary": "{{player}} · {{team}} · rozdział {{chapter}}",
     "continue": "Kontynuuj",
     "newGame": "Nowa gra",
-    "selected": "Wybrany zapis",
     "cardName": "{{player}} · Rozdział {{chapter}}",
-    "cardInfo": "{{team}} · gracze: {{members}} · {{time}} · {{when}}",
     "level": "Pz.",
-    "change": "Zmień ({{count}})",
+    "change": "Zmień zapis",
+    "saveLine": "Pz. {{level}} · {{time}} · {{members}} graczy",
+    "tile": "Rozdział {{chapter}} · {{time}}",
     "import": "Importuj",
     "changeTitle": "Zmień zapis",
     "menuInfo": "{{team}} · Pz. {{level}} · {{when}}",
@@ -265,7 +266,19 @@
     "conflictLoses_other": "„{{name}}” również zastępuje te pliki ({{count}}) i jest ładowany później: używane są jego wersje, a nie wersje tego moda.",
     "conflictMore_one": "i {{count}} więcej",
     "conflictMore_other": "i {{count}} więcej",
-    "everyIe2": "Wszystkie wersje Inazumy Eleven 2"
+    "everyIe2": "Wszystkie wersje Inazumy Eleven 2",
+    "otherGame": {
+      "title": "Ten mod jest do innej gry",
+      "text": "„{{name}}” nie działa z otwartą grą. Nie został dodany.",
+      "madeFor": "Przeznaczony do",
+      "opened": "Otwarta gra",
+      "unknown": "Gra, której launcher nie zna",
+      "allOf": "{{game}}, wszystkie wersje",
+      "canAdd": "Masz {{game}}: launcher może otworzyć tę grę i dodać do niej moda.",
+      "needCartridge": "Dodaj kartridż jednej z gier z listy, a potem dodaj moda jeszcze raz.",
+      "noVersion": "Poszukaj wersji moda do swojej gry.",
+      "add": "Otwórz tę grę i dodaj moda"
+    }
   },
   "achievements": {
     "title": "Osiągnięcia",
@@ -403,11 +416,11 @@
     "sections": {
       "controls": "Sterowanie",
       "about": "O programie",
-      "saves": "Zapisy i pliki",
       "launcher": "Launcher",
       "display": "Obraz",
       "advanced": "Zaawansowane",
-      "android": "Android"
+      "android": "Android",
+      "game": "Gra"
     },
     "buttonIcons": {
       "name": "Ikony przycisków",
@@ -456,10 +469,6 @@
       "portable": "Wersja przenośna: aktualizacje są wyłączone. Pobierz nową wersję ze strony z wydaniami.",
       "portableHint": "Ta kopia nie jest zainstalowana, więc nigdy się nie aktualizuje ani nie sprawdza dostępności nowych wersji.",
       "releases": "Strona wydań"
-    },
-    "language": {
-      "name": "Język",
-      "note": "Tekst w grze pozostaje w języku kartridża; mody tłumaczeniowe mogą go zmienić. Menu pauzy dostosowuje się do tego wyboru."
     },
     "gameText": {
       "name": "Tekst gry",
@@ -537,6 +546,15 @@
         "touch_tap": "Krótkie dotknięcie w miejscu kursora kontrolera."
       }
     },
+    "theme": {
+      "name": "Motyw",
+      "desc": "Wszędzie ten sam: launcher, menu pauzy i nowoczesne menu Inazumy Eleven 1 i 2.",
+      "choices": {
+        "night": "Noc",
+        "flame": "Płomień",
+        "snow": "Śnieg"
+      }
+    },
     "onPlay": {
       "name": "Po uruchomieniu gry",
       "desc": "Zminimalizowany launcher powraca po zamknięciu gry. Zamknięty pozostaje zamknięty, dopóki go ponownie nie otworzysz.",
@@ -564,7 +582,7 @@
     },
     "credits": {
       "project": "IE Recomp",
-      "projectText": "Projekt fanowski: Inazuma Eleven 2 i Inazuma Eleven zrekompilowane na PC z twojego własnego kartridża. Kod źródłowy:",
+      "projectText": "Projekt fanowski: Inazuma Eleven, Inazuma Eleven 2 i Inazuma Eleven 3 zrekompilowane na PC z twojego własnego kartridża. Kod źródłowy:",
       "base": "Gdzie to się zaczęło",
       "baseText": "Rekompilacja została rozpoczęta na podstawie projektu ie3ogre-nds-recomp autorstwa matheus2x, na licencji MIT:",
       "game": "W grze",
@@ -724,6 +742,12 @@
         "package": "Tworzenie modułu (.iemod)",
         "sign": "Podpisywanie modułu"
       }
+    },
+    "gameMenus": {
+      "name": "Menu gry",
+      "desc": "Oryginalne: ekrany z DS-a. Nowoczesne: menu, Zawodnicy i Przedmioty na dużych stronach, w twoim motywie.",
+      "original": "Oryginalne (DS)",
+      "modern": "Nowoczesne"
     }
   },
   "logs": {
@@ -1148,7 +1172,7 @@
       "zipDamaged": "{{file}} jest uszkodzony albo nie jest prawdziwym plikiem .zip: pobierz go ponownie",
       "zipPassword": "{{file}} ma hasło: rozpakuj go, a potem dodaj folder",
       "several": "{{file}} zawiera kilka modów: rozpakuj go, a potem dodaj je po kolei",
-      "otherGame": "Ten mod jest przeznaczony do innej gry ({{game}})",
+      "otherGame": "„{{name}}” jest przeznaczony do {{game}}, a nie do otwartej gry",
       "alreadyThere": "{{id}} znajduje się już w folderze mods",
       "copyFailed": "Nie udało się skopiować moda: {{detail}}",
       "unreadable": "Nie można odczytać skopiowanego modu",

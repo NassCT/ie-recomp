@@ -49,11 +49,13 @@ type Props = {
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
+  /** Writes the mod as a .zip to share. */
+  onExport?: (m: Mod) => void;
   /** Moves an enabled mod in the load order. */
   onMove: (id: string, step: 1 | -1) => void;
   /** How many mods are uninstalled (kept aside), and opens their list. */
   deleted: number; onDeleted: () => void;
-  /** Mods › Randomizer is offered (Solo, an IE1 or IE2 cartridge the editor knows). */
+  /** The Randomizer page is shown instead of the list of mods. */
   randomizer?: boolean;
   /** The version played is Inazuma Eleven 3 (its own randomizer options). */
   ie3?: boolean;
@@ -61,10 +63,8 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, onDeleted, randomizer, ie3, onRandomized, onError }: Props) {
+export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
-  const [view, setView] = useState<"mods" | "randomizer">("mods");
-  const rando = !!randomizer && view === "randomizer";
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
   const [over, setOver] = useState(false);
@@ -119,11 +119,11 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
 
   // A native mod that cannot run here is only turned off, never on.
   const toggle = useCallback((x: Mod) => { if (x.enabled || !nativeBlocked(x)) onToggle(x.id, !x.enabled); }, [onToggle]);
-  usePageKeys(m ? { a: () => toggle(m), up: () => step(-1), down: () => step(1) } : {});
+  usePageKeys(m && !rando ? { a: () => toggle(m), up: () => step(-1), down: () => step(1) } : {});
 
   // Keyboard load-order shortcuts: Alt+ArrowUp / Alt+ArrowDown (or [ / ]) reorder the selected enabled mod.
   useEffect(() => {
-    if (!m) return;
+    if (!m || rando) return;
     const onKey = (e: KeyboardEvent) => {
       if (modalOpen()) return;
       const target = e.target;
@@ -143,7 +143,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [m, mods, onMove]);
+  }, [m, mods, onMove, rando]);
 
   const nameOf = (id: string, fallback: string) => mods.find((o) => o.id === id)?.name ?? fallback;
 
@@ -159,19 +159,13 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
   return (
     <>
       <div className="ttl">
-        <h1>{t("mods.title")}{rando && <span className="crumb"> › {t("randomizer.title")}</span>}</h1>
+        <h1>{t(rando ? "randomizer.title" : "mods.title")}</h1>
         {!rando && <span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</span>}
         {!rando && conflictCount > 0 && (
           <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>
         )}
       </div>
       <div className="tools">
-        {randomizer && (
-          <div className="seg mods-views" role="tablist">
-            <Sk role="tab" size="sm" icon="mods" on={!rando} onClick={() => setView("mods")}>{t("randomizer.tabMods")}</Sk>
-            <Sk role="tab" size="sm" icon="dice" on={rando} onClick={() => setView("randomizer")}>{t("randomizer.tab")}</Sk>
-          </div>
-        )}
         {!rando && <>
           {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
           <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
@@ -296,6 +290,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onMove, deleted, 
           })}
           <div className="actions">
             <Sk size="lg" on={m.enabled} disabled={!m.enabled && nativeBlocked(m)} onClick={() => toggle(m)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
+            {!m.builtin && onExport && <Sk size="lg" icon="export" title={t("mods.exportTitle")} onClick={() => onExport(m)}>{t("mods.export")}</Sk>}
             {!m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>

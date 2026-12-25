@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// `randomizer.json` "version": the tool's; bumped when the same seed and options give another result.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 /// The mods this page makes: `randomizer-<game>-<seed>`.
 pub const ID_PREFIX: &str = "randomizer-";
 /// The longest seed taken (a seed is any text a player can share).
@@ -761,6 +761,16 @@ fn randomize_opponents(doc: &Doc, opt: &Options, r: &mut PyRandom, log: &mut Vec
     }
 }
 
+fn role_name(role: u8) -> &'static str {
+    match role {
+        1 => "GK",
+        2 => "DF",
+        3 => "MF",
+        4 => "FW",
+        _ => "",
+    }
+}
+
 /// The game's formations with 11 places, one goalkeeper, and a name of numbers whose first is the defenders.
 fn eleven_a_side(doc: &Doc) -> Vec<u16> {
     doc.formations
@@ -768,13 +778,7 @@ fn eleven_a_side(doc: &Doc) -> Vec<u16> {
         .filter(|f| {
             let b = f.name.as_bytes();
             let named = b.len() >= 3 && b.len() % 2 == 1 && b.iter().enumerate().all(|(i, c)| if i % 2 == 0 { c.is_ascii_digit() } else { *c == b'-' });
-            let roles: Vec<&str> = f.roles.iter().map(|&x| match x {
-                1 => "GK",
-                2 => "DF",
-                3 => "MF",
-                4 => "FW",
-                _ => "",
-            }).collect();
+            let roles: Vec<&str> = f.roles.iter().map(|&x| role_name(x)).collect();
             named
                 && roles.len() == 11
                 && roles.iter().filter(|r| **r == "GK").count() == 1
@@ -783,6 +787,11 @@ fn eleven_a_side(doc: &Doc) -> Vec<u16> {
         })
         .map(|f| f.id)
         .collect()
+}
+
+/// How many of the team's first 11 stand where they play: a member takes the place of his row.
+fn in_position(team: &Tm, formation: &F, position: &HashMap<u16, &str>) -> usize {
+    team.members.iter().zip(&formation.roles).filter(|(m, &role)| position.get(&m.0).is_some_and(|p| *p == role_name(role))).count()
 }
 
 /// The tool's `randomize()`: the edits and the spoiler log.
@@ -834,6 +843,8 @@ fn randomize(doc: &Doc, seed: &str, opt: &Options) -> (Edits, Vec<String>) {
         let mut r = rng(seed, "formations");
         let allowed = eleven_a_side(doc);
         let names: HashMap<u16, &str> = doc.formations.iter().map(|f| (f.id, f.name.as_str())).collect();
+        let roles: HashMap<u16, &F> = doc.formations.iter().map(|f| (f.id, f)).collect();
+        let position: HashMap<u16, &str> = doc.players.iter().filter(|p| is_field(p)).map(|p| (p.uid, p.position)).collect();
         let mut rules: HashMap<u16, Vec<u16>> = HashMap::new();
         for m in &doc.matches {
             rules.entry(m.opponent).or_default().push(m.rule);
@@ -841,7 +852,10 @@ fn randomize(doc: &Doc, seed: &str, opt: &Options) -> (Edits, Vec<String>) {
         for t in opponent_teams(doc) {
             // 4 against 4 matches take their formation from the rule, not the team
             if allowed.contains(&t.formation) && rules.get(&t.number).is_none_or(|v| v.iter().all(|&x| x < FOUR_A_SIDE_RULES)) {
-                let f = *r.choice(&allowed);
+                // those that leave at most one more player out of his position than the team's own
+                let here = in_position(t, roles[&t.formation], &position);
+                let near: Vec<u16> = allowed.iter().copied().filter(|f| in_position(t, roles[f], &position) + 1 >= here).collect();
+                let f = *r.choice(&near);
                 if f != t.formation {
                     edits.formations.insert(t.id, f);
                     log.push(format!("{} ({}): {} ({f})", t.name, t.id, names.get(&f).unwrap_or(&"")));
@@ -1228,7 +1242,7 @@ mod tests {
     const PYTHON_HELLO_RANDOM: f64 = 0.3537754404730722;
     const PYTHON_HELLO_SHUFFLE: [u32; 10] = [6, 4, 3, 9, 0, 2, 7, 1, 8, 5];
     const PYTHON_EMPTY_BELOW_1000: usize = 983;
-    const PYTHON_SECTION_UNIFORM: f64 = 0.813735118391181;
+    const PYTHON_SECTION_UNIFORM: f64 = 1.4772130499571907;
 
     /// The same mod as the engine's tool, on a real cartridge (kept out of the repositories):
     ///   IE_TEST_ROM=…/ie2.nds IE_TEST_RANDO_OUT=/tmp/out IE_TEST_RANDO_SEED=hello \

@@ -1,25 +1,23 @@
 // Settings › Advanced: when something goes wrong (decision 0008), and the question asked before
 // using another version's save.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Confirm, type Note } from "../../components/Dialogs";
 import { Sk, Toggle } from "../../components/ui";
-import { launcherSettings, setLauncherSettings, type LauncherSettings } from "../../data/source";
 import { errorText } from "../../lib/errors";
 import { usePageKeys } from "../../lib/nav";
+import { useLauncherSettings } from "../../lib/theme";
 import { Opt } from "./rows";
 
 export function AdvancedSection({ onNote, onRebuild, onLogs, hasGame, multi = false }: {
   onNote: (n: Note) => void; onRebuild: () => Promise<void>; onLogs: () => void; hasGame: boolean; multi?: boolean;
 }) {
   const { t } = useTranslation();
-  const [conf, setConf] = useState<LauncherSettings | null>(null);
   const [asking, setAsking] = useState(false);
   usePageKeys({ back: () => { if (!asking) return false; setAsking(false); return true; } });
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { launcherSettings().then(setConf).catch(fail); }, [fail]);
+  const [conf, change] = useLauncherSettings(fail);
   if (!conf) return null;
-  const change = (c: LauncherSettings) => { setConf(c); setLauncherSettings(c).catch(fail); };
   return (
     <>
       {hasGame && <Opt k="rebuild"><Sk size="sm" icon="refresh" onClick={() => setAsking(true)}>{t("settings.rebuild.button")}</Sk></Opt>}

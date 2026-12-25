@@ -5,14 +5,26 @@ import { useTranslation } from "react-i18next";
 import { Confirm, type Note } from "../components/Dialogs";
 import { DeletedMods } from "../components/SaveFiles";
 import { DontAsk } from "./DontAsk";
-import { installMod, loadDeletedMods, loadMods, moveMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
-import type { Mod } from "../data/types";
-import { errorText } from "../lib/errors";
+import { exportMod, installMod, loadDeletedMods, loadMods, moveMod, pickMod, restoreMod, setModEnabled, uninstallMod } from "../data/source";
+import type { Game, Mod } from "../data/types";
+import { OtherGameMod, type OtherGame } from "../components/OtherGameMod";
+import { codesOf, type AddFor } from "../lib/cartridges";
+import { errorCode, errorParams, errorText } from "../lib/errors";
+import { inTauri } from "../lib/backend";
 import { needsTrustPrompt, trustNative } from "../lib/nativeMods";
 
+/** In the browser, "?othermod=BEEF,BEBF" shows the window of a mod made for these (screenshots). */
+const startOther = (): OtherGame[] => {
+  const codes = typeof location !== "undefined" && !inTauri ? new URLSearchParams(location.search).get("othermod") : null;
+  return codes === null ? [] : [{ path: "", name: "Mod", game: codes, fits: codes, current: "YEEF" }];
+};
+
 /** `shown`: the Mods page is open (the mods are read again: one may have been dropped into the
- *  folder); `gameId`: the version played. */
-export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: string; setNote: (n: Note) => void }) {
+ *  folder); `gameId`: the version played; `openGame` opens another one, true once it is the one played. */
+export function useMods({ shown, gameId, games, setNote, openGame, addCartridge }: {
+  shown: boolean; gameId: string; games: Game[]; setNote: (n: Note) => void;
+  openGame: (id: string) => Promise<boolean>; addCartridge: (what: AddFor) => void;
+}) {
   const { t } = useTranslation();
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   const [mods, setMods] = useState<Mod[]>([]);
@@ -39,19 +51,42 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
   useEffect(() => { if (shown) void reloadDeletedMods(); }, [shown, gameId]);
   const onMoveMod = (id: string, step: 1 | -1) => moveMod(id, step).then(reloadMods).catch(fail);
   const onRestoreMod = (m: Mod) => restoreMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.restored", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
-  const onInstallMod = useCallback((path?: string) => {
-    installMod(path).then((r) => {
-      if (!r) return;
-      return loadMods().then(setMods).then(() => setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) }));
-    }).catch((e) => setNote({ text: errorText(e, t), error: true }));
+  // A mod of another game: a window says which, and can add it there.
+  // Several dropped at once are said one after the other.
+  const [otherGames, setOtherGames] = useState<OtherGame[]>(startOther);
+  const otherGame = otherGames[0];
+  const nextOther = () => setOtherGames((l) => l.slice(1));
+  const onInstallMod = useCallback(async (given?: string) => {
+    let path: string | null = null;
+    try {
+      path = given ?? await pickMod();
+      if (!path) return;
+      const r = await installMod(path);
+      setMods(await loadMods());
+      setNote({ text: t(r.replaced ? "mods.replacedDone" : "mods.installDone", { name: r.name }) });
+    } catch (e) {
+      if (path && errorCode(e) === "mods.otherGame") {
+        const other = { path, name: "", game: "", fits: "", current: "", ...errorParams(e) };
+        setOtherGames((l) => [...l.filter((o) => o.path !== other.path), other]);
+      }
+      else setNote({ text: errorText(e, t), error: true });
+    }
   }, [setNote, t]);
+  const addToGame = async (g: Game) => {
+    // The others waiting that fit this game go with it.
+    const here = otherGames.filter((o) => o === otherGame || codesOf(o.fits).includes(g.id));
+    setOtherGames((l) => l.filter((o) => !here.includes(o)));
+    if (!await openGame(g.id)) return;
+    for (const o of here) await onInstallMod(o.path);
+  };
+  const onExportMod = (m: Mod) => exportMod(m.id).then((done) => { if (done) setNote({ text: t("mods.exported", { name: m.name }) }); }).catch(fail);
   const doUninstall = (m: Mod) => {
     setUninstalling(null);
     uninstallMod(m.id).then(reloadMods).then(() => { setNote({ text: t("mods.uninstalled", { name: m.name }) }); return reloadDeletedMods(); }).catch(fail);
   };
 
-  const open = !!(trustAsk || uninstalling || modBin);
-  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); };
+  const open = !!(trustAsk || uninstalling || modBin || otherGame);
+  const close = () => { setTrustAsk(null); setUninstalling(null); setModBin(false); setOtherGames([]); };
   const dialogs = (
     <>
       {modBin && <>
@@ -67,6 +102,11 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
           <DontAsk on={trustDont} onChange={setTrustDont} />
         </Confirm>
       </>}
+      {otherGame && <>
+        <div className="veil" onClick={nextOther} />
+        <OtherGameMod key={otherGame.path} mod={otherGame} games={games} onAdd={(g) => void addToGame(g)}
+          onCartridge={(what) => { setOtherGames([]); addCartridge(what); }} onClose={nextOther} />
+      </>}
       {uninstalling && <>
         <div className="veil" onClick={() => setUninstalling(null)} />
         <Confirm danger title={t("mods.uninstallTitle")} ok={t("mods.uninstall")} onOk={() => doUninstall(uninstalling)} onCancel={() => setUninstalling(null)}
@@ -75,7 +115,7 @@ export function useMods({ shown, gameId, setNote }: { shown: boolean; gameId: st
     </>
   );
   return {
-    mods, reload: reloadMods, toggle: toggleMod, install: onInstallMod, uninstall: setUninstalling, move: onMoveMod,
+    mods, reload: reloadMods, toggle: toggleMod, install: onInstallMod, uninstall: setUninstalling, move: onMoveMod, share: onExportMod,
     deleted: deletedMods?.length ?? 0, openDeleted: () => setModBin(true), open, close, dialogs,
   };
 }

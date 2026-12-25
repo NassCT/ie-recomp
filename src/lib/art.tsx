@@ -106,6 +106,14 @@ export function useArt(id: ArtId): CSSProperties {
   return { backgroundImage: `linear-gradient(135deg, ${a}, ${b})` };
 }
 
+/** The background of a picture of another version's cartridge, from its own folder (Rust `game_cards`); its gradient shows
+ *  when the picture is not there. */
+export function folderArt(dir: string | null, id: ArtId): CSSProperties {
+  const [a, b] = tints[id] ?? tints.a02;
+  const plain = `linear-gradient(135deg, ${a}, ${b})`;
+  return { backgroundImage: dir ? `${cssUrl(convertFileSrc(`${dir}/${id}.png`))}, ${plain}` : plain };
+}
+
 /** An illustration redrawn four times larger by the launcher (Rust art_large.rs, once, kept on this
  *  computer) and where its faces are: the place of the band shown, from 0 (top) to 1 (bottom), in a
  *  save's details (`focus`) and behind the pages' tabs (`banner`). */

@@ -1,23 +1,17 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Region, Sk, Tag } from "../components/ui";
 import { Icon, LineIcon } from "../icons/Icon";
-import { Art } from "../lib/art";
-import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin, withTeam } from "../lib/format";
+import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin } from "../lib/format";
 import type { Game, Save } from "../data/types";
-import { gameName, openFolder } from "../data/source";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
-import { RegionSwitch } from "../components/Cartridges";
 import { DamagedSaves } from "../components/SaveFiles";
 import {
   cartridgeSubtitle,
   cartridgeTitle,
-  editionOf,
   ie2PairNames,
   isPreview,
-  regionKey,
-  type RegionOf,
 } from "../lib/cartridges";
 
 /** What the game played is, in a few lines: Inazuma Eleven 1, 2 or 3, and for 2 what differs
@@ -78,12 +72,11 @@ function seriesOf(full: string, short: string): string {
   return full.slice(0, full.length - short.length).replace(/[\s:\-–—]+$/, "").trim();
 }
 
-/** Shared cartridge heading on Home and Home3ds: the original cartridge title in large (the series
+/** Shared cartridge heading of the home page: the original cartridge title in large (the series
  *  above it, small), the small grey translated edition name under it when different,
- *  the exact Region · Language badge always visible, the Preview pill, and the edition-safe region switcher when several
- *  regions were given. */
-function GameHeading({ game, regions, onRegion, info, onToggleInfo }: {
-  game: Game; regions: RegionOf[]; onRegion?: (region: string) => void; info: boolean; onToggleInfo: () => void;
+ *  the exact Region · Language badge always visible, and the Preview pill. */
+function GameHeading({ game, info, onToggleInfo }: {
+  game: Game; info: boolean; onToggleInfo: () => void;
 }) {
   const { t } = useTranslation();
   const title = cartridgeTitle(game, "short", t);
@@ -91,16 +84,13 @@ function GameHeading({ game, regions, onRegion, info, onToggleInfo }: {
   const sub = cartridgeSubtitle(t, game);
   const fullLangs = cartridgeLanguages(game.languages);
   const regionTip = [t(`regions.${game.region}`, { defaultValue: game.region }), fullLangs].filter(Boolean).join(" · ");
-  const hasSwitch = regions.length > 1 && !!onRegion;
   return (
     <div className="gname">
       {series && <span className="gname-series">{series}</span>}
       <h2 className="logo gname-title">{title}</h2>
       {sub && <span className="gname-sub">{sub}</span>}
       <div className="gname-row">
-        {hasSwitch
-          ? <span className="rgl"><RegionSwitch regions={regions} current={regionKey(game)} edition={editionOf(game)} onPick={onRegion} /><span className="rl">{fullLangs}</span></span>
-          : <Region code={game.region} title={regionTip} lang={fullLangs} />}
+        <Region code={game.region} title={regionTip} lang={fullLangs} />
         {isPreview(game) && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
         <button className="info-b" title={t("games.about.title")} aria-label={t("games.about.title")} aria-expanded={info} onClick={onToggleInfo}><Icon name="info" /></button>
       </div>
@@ -108,99 +98,86 @@ function GameHeading({ game, regions, onRegion, info, onToggleInfo }: {
   );
 }
 
-/** Home for 3DS games (Inazuma Eleven 3): launches directly without requiring a DS .sav file. */
-export function Home3ds({ game, regions = [], onRegion, save, damaged, onRepair, running, error, onPlay, onImport, onBackups }: {
-  /** 1 when the save is damaged and a copy can bring it back; what does it. */
-  damaged: number; onRepair: () => void;
-  game: Game; regions?: RegionOf[]; onRegion?: (region: string) => void;
-  save?: Save; running: boolean; error: unknown; onPlay: () => void; onImport?: () => void; onBackups?: (id: string) => void;
+type HomeProps = {
+  game: Game;
+  running: boolean; error: unknown;
+};
+
+/** What every home page says first: when it was last played, the cartridge, the save in one line, and the actions. */
+function Hero({ game, running, error, label, save, text, play, onPlay, raised = false, children }: HomeProps & {
+  /** When it was last played; nothing for a save of another cartridge (its tag names it). */
+  label?: string; save?: Save;
+  /** In place of the save's line, when there is nothing to say of it. */
+  text?: string;
+  play: string; onPlay: () => void;
+  /** A menu of the page is open: over the veil. */
+  raised?: boolean;
+  /** What stands beside the main action. */
+  children?: ReactNode;
 }) {
-  const { t, i18n } = useTranslation();
-  const hasSave = !!save && !save.empty;
-  const hasMetadata = hasSave && save.chapter > 0;
-  const when = hasSave ? ago(t, save.lastPlayed, i18n.language) : null;
+  const { t } = useTranslation();
   const [info, setInfo] = useState(false);
   usePageKeys({ a: onPlay, back: () => { if (!info) return false; setInfo(false); return true; } });
   return (
+    <div className={`hero${info || raised ? " raised" : ""}`}>
+      {label && <div className="label">{label}</div>}
+      <GameHeading game={game} info={info} onToggleInfo={() => setInfo((v) => !v)} />
+      {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
+      <p>{save
+        ? <><b>{saveName(t, save)}</b> {t("home.saveLine", { level: save.level, time: playTime(t, save.playMinutes), members: save.members })}
+          {isOtherVersion(save, game.id) && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}</>
+        : text}</p>
+      {save && <Chapters done={save.chapter} />}
+      <div className="hero-acts">
+        <Act label={t(running ? "home.playing" : play)} busy={running} onClick={onPlay} />
+        {children}
+      </div>
+      {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
+    </div>
+  );
+}
+
+/** A damaged save that a copy can bring back, said on the home page. */
+function Damaged({ damaged, running, onRepair }: { damaged: number; running: boolean; onRepair: () => void }) {
+  return damaged > 0 ? <div className="hero-damaged"><DamagedSaves count={damaged} running={running} onRepair={onRepair} /></div> : null;
+}
+
+/** Home: the large illustration, Continue, and the way to another save. */
+export function Home({ save, menu, onChange, onPlay, damaged, onRepair, ...rest }: HomeProps & {
+  save: Save; onPlay: () => void;
+  damaged: number; onRepair: () => void;
+  /** The list of the saves, when it is open; what opens it. */
+  menu: ReactNode; onChange: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  // The launcher cannot read every Inazuma Eleven 3 save: its name alone, then.
+  const known = !save.empty && save.chapter > 0;
+  return (
     <>
-      <div className={`hero${info ? " raised" : ""}`}>
-        <div className="label">{when ? t("home.lastPlayed", { when }) : t("home.ie3Ready")}</div>
-        <GameHeading game={game} regions={regions} onRegion={onRegion} info={info} onToggleInfo={() => setInfo((v) => !v)} />
-        {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
-        <p>{hasMetadata ? withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter }) : t("home.ie3Subtitle", { game: gameName(t, game) })}</p>
-        <Act label={t(running ? "home.playing" : hasSave ? "home.continue" : "saves.play")} busy={running} onClick={onPlay} />
-        {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
-        <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
-      </div>
-      <div className="strip">
-        <div className="hsave">
-          <Art id={hasMetadata ? save.art : game.art} className="hthumb" />
-          <div className="in">
-            <div className="lab">{hasMetadata ? t("home.selected") : t("home.ie3SaveFolder")}</div>
-            <b>{hasMetadata ? saveName(t, save) : hasSave ? t("home.ie3HasSave", { game: gameName(t, game) }) : t("home.ie3NoSave")}</b>
-            <small>
-              {hasSave && isOtherVersion(save, game.id) && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}
-              {hasMetadata
-                ? [save.location, withTeam(t, "home.cardInfo", save.team, { members: save.members, time: playTime(t, save.playMinutes), when: when! })].filter(Boolean).join(" · ")
-                : when ? t("home.lastPlayed", { when }) : t("home.ie3SaveHint")}
-            </small>
-            {hasMetadata && <Chapters done={save.chapter} />}
-          </div>
-          {hasMetadata && <div className="lv">{t("home.level")}<em>{save.level}</em></div>}
+      <Hero {...rest} label={isOtherVersion(save, rest.game.id) ? undefined : t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })}
+        save={known ? save : undefined} text={saveName(t, save)} play="home.continue" onPlay={onPlay} raised={!!menu}>
+        <div className="hero-change">
+          <Sk icon="save" on={!!menu} onClick={onChange}>{t("home.change")} <LineIcon name="down" /></Sk>
+          {menu}
         </div>
-        <div className="side2">
-          {onImport && <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>}
-          {hasSave && onBackups && <Sk icon="clock" onClick={() => onBackups(save.id)}>{t("backups.title")}</Sk>}
-          <Sk icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
-        </div>
-      </div>
+      </Hero>
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
     </>
   );
 }
 
-/** Home: the large illustration, Continue, and only the chosen save. */
-export function Home({ game, regions = [], onRegion, save, count, running, error, menuOpen, onChange, onPlay, onNew, onImport }: {
-  /** The version played: its name and region above the logo. */
-  game: Game;
-  /** The regions of its game whose cartridge was given: with several, a small switch beside the badge. */
-  regions?: RegionOf[]; onRegion?: (region: string) => void;
-  save: Save; count: number; running: boolean; error: unknown; menuOpen: boolean; onChange: () => void; onPlay: () => void;
-  /** A new game in a new save file (the others are kept). */
-  onNew: () => void; onImport: () => void;
+/** Home of a game without a save: start it, import one, or put back a deleted one. */
+export function HomeNew({ damaged, onRepair, deleted, onPlay, onImport, onDeleted, ...rest }: HomeProps & {
+  damaged: number; onRepair: () => void; deleted: number; onPlay: () => void; onImport: () => void; onDeleted: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const when = ago(t, save.lastPlayed, i18n.language);
-  // Made with another cartridge (Tempête de Feu's under Tempête de Glace): named, as in the lists.
-  const other = isOtherVersion(save, game.id);
-  const [info, setInfo] = useState(false);
-  usePageKeys({ a: onPlay, back: () => { if (!info) return false; setInfo(false); return true; } });
+  const { t } = useTranslation();
   return (
     <>
-      <div className={`hero${info ? " raised" : ""}`}>
-        {!other && <div className="label">{t("home.lastPlayed", { when: when })}</div>}
-        <GameHeading game={game} regions={regions} onRegion={onRegion} info={info} onToggleInfo={() => setInfo((v) => !v)} />
-        {info && <GameInfo game={game} onClose={() => setInfo(false)} />}
-        <p>{withTeam(t, "home.summary", save.team, { player: save.player, chapter: save.chapter })}</p>
-        <Act label={t(running ? "home.playing" : "home.continue")} busy={running} onClick={onPlay} />
-        {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}
-      </div>
-      <div className="strip">
-        <div className="hsave">
-          <Art id={save.art} className="hthumb" />
-          <div className="in">
-            <div className="lab">{t("home.selected")}{other && <Tag tone="region" title={t("saves.originTitle", { code: save.code })}>{saveOrigin(t, save.code, game.id)}</Tag>}</div>
-            <b>{saveName(t, save)}</b>
-            <small>{withTeam(t, "home.cardInfo", save.team, { members: save.members, time: playTime(t, save.playMinutes), when: when })}</small>
-            <Chapters done={save.chapter} />
-          </div>
-          <div className="lv">{t("home.level")}<em>{save.level}</em></div>
-        </div>
-        <div className="side2">
-          {count > 1 && <Sk icon="save" on={menuOpen} onClick={onChange}>{t("home.change", { count })} <LineIcon name="down" /></Sk>}
-          <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
-          <Sk icon="ball" disabled={running} onClick={onNew}>{t("home.newFile")}</Sk>
-        </div>
-      </div>
+      <Hero {...rest} label={t("games.ready")} text={t("empty.savesTitle")} play="home.newGame" onPlay={onPlay}>
+        <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
+        {deleted > 0 && <Sk icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
+      </Hero>
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
     </>
   );
 }

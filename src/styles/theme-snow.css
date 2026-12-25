@@ -1,0 +1,178 @@
+/* The Snow look (colours: tokens.css, html.theme-snow). Told apart by its shapes as much as by its colours: the title
+   bar and the page's title are slanted bands, the home page is cut in two by a stripe, what is chosen from is a set of
+   cards with a picture, and the bands slide in when a page opens. */
+
+/* ---------- on a fill ---------- */
+/* What is written on blue: the same tokens, for whatever is inside. */
+.theme-snow :is(.tbar, .subnav, .sk.on, .act, .mi.on, .row.picked, .chip.on, :is(.mv, .who, .ln).selected, .mode-switch .sk.on) {
+  --white: var(--fill); --ink: var(--fill); --soft: var(--fill); --mute: var(--fill-mute); --faint: var(--fill-mute); --cyan-soft: var(--fill);
+  --glass: var(--fill-lift); --lift: var(--fill-lift); --lift-2: var(--fill-lift-2); --line: transparent; --line-2: var(--fill-lift-2); --line-hover: var(--fill);
+  --accent-icon: var(--fill); --yellow: var(--gold); --cutout: var(--fill-cut); --bg: var(--fill-cut); color: var(--fill); }
+
+/* ---------- the page ---------- */
+.theme-snow .app { background: linear-gradient(108deg, transparent 0 20%, var(--beam) 20% 34%, transparent 34% 62%, var(--beam) 62% 70%, transparent 70%), linear-gradient(180deg, var(--page-1), var(--page-2)); }
+.theme-snow :is(.backdrop, .speed).banner { display: none; }
+.theme-snow .tbar { padding-left: 0; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); box-shadow: none; }
+.theme-snow .tbar::after { display: none; }
+.theme-snow .brand { position: relative; align-self: stretch; display: flex; align-items: center; gap: var(--s-2); margin-right: 0; padding: 0 48px 0 20px; color: var(--navy); background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.theme-snow .brand span { color: var(--navy); }
+.theme-snow .brand::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 40px; background: linear-gradient(108.1deg, transparent 0 14px, var(--fill) 14px 19px, var(--navy) 19px); }
+.theme-snow .tbar .nav { align-self: stretch; gap: 0; }
+.theme-snow .tbar .nav .sk { height: 100%; }
+.theme-snow .tbar .nav .sk.on { color: var(--navy); }
+.theme-snow .tbar .nav .sk.on .ic { color: var(--navy); --i2: var(--fill); }
+.theme-snow .tbar .nav .sk.on::before { background: linear-gradient(0deg, var(--gold) 0 5px, var(--fill) 5px); box-shadow: none; border-radius: 0; }
+.theme-snow .tbar .nav .sk.on::after { display: none; }
+.theme-snow .tbar .sk::before { border-width: 0; }
+.theme-snow .tbar .gsel::before { background: var(--navy); }
+.theme-snow .tbar .sk:is(.gsel, .icb, .langsel).on { color: var(--navy); --white: var(--navy); --soft: var(--navy); --mute: var(--navy); --line-hover: var(--navy); }
+.theme-snow .tbar .sk:is(.gsel, .icb, .langsel).on::before { background: var(--fill); box-shadow: none; }
+.theme-snow .tbar .sk:is(.gsel, .icb, .langsel).on .ic { color: var(--navy); --i2: var(--fill); }
+.theme-snow .tbar .key { background: var(--fill); border: 0; color: var(--navy); }
+.theme-snow .wc button::before { background: var(--navy); opacity: .45; }
+.theme-snow .wc button:hover::before { opacity: .8; }
+.theme-snow .wc button.close::before { background: var(--red); opacity: 1; }
+.theme-snow .foot { box-shadow: 0 -2px 12px var(--shade); }
+.theme-snow .foot::before { display: none; }
+.theme-snow .foot::after { left: 0; right: auto; width: 30px; height: 100%; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.theme-snow .foot { padding-left: 44px; }
+.theme-snow .foot .key, .theme-snow .glyph-sh { background: var(--navy); border-color: var(--navy); color: var(--fill); }
+
+/* ---------- the page's title: a band under the bar, its end cut on the slant ---------- */
+.theme-snow .app:has(> .backdrop.banner)::before, .theme-snow .app:has(> .backdrop.banner)::after { content: ""; position: absolute; left: 0; top: 52px; height: 55px; }
+.theme-snow .app:has(> .backdrop.banner)::before { width: min(66%, 900px); z-index: 2; background: var(--navy); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-snow .app:has(> .backdrop.banner)::after { width: calc(min(66%, 900px) + 30px); z-index: 1; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 19px) 100%, 0 100%); }
+.theme-snow .app:not(.grouped) .ttl { top: 60px; }
+.theme-snow .app:not(.grouped) .ttl h1 { color: var(--fill); }
+.theme-snow .app:not(.grouped) .ttl > span:not(.tag) { color: var(--fill-mute); }
+.theme-snow .subnav { top: 61px; }
+.theme-snow .subnav .sk.on { --accent-notch: var(--gold); }
+
+/* ---------- buttons ---------- */
+.theme-snow .sk::before { border-width: 1px; box-shadow: 0 2px 6px var(--shade); }
+.theme-snow :is(.tbar, .subnav, .detail) .sk::before, .theme-snow .sk.on::before { box-shadow: none; }
+.theme-snow .sk.on::after { border-color: transparent; }
+.theme-snow .act::before { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border: 0; box-shadow: 0 8px 22px var(--accent-glow); }
+.theme-snow .act::after { width: 46px; right: 0; top: 0; bottom: 0; background: var(--gold); -webkit-mask-image: none; mask-image: none; border-radius: var(--r-1); }
+.theme-snow .act:not(.compact) { padding-right: 78px; }
+.theme-snow .act .box { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-snow .act:not(.compact) .box { background: var(--fill); color: var(--accent-fill-1); }
+.theme-snow .act b { text-shadow: none; }
+.theme-snow .toggle:not(.on) i { background: var(--fill); }
+.theme-snow .toggle.on i { background: var(--fill); }
+.theme-snow .toggle:not(.on) { background: var(--line-2); }
+
+/* ---------- panels ---------- */
+.theme-snow :is(.vp, .card, .menu, .modal) { border-radius: var(--r-card); box-shadow: var(--card-shadow); }
+.theme-snow .vp::after { display: none; }
+.theme-snow :is(.vp, .menu)::before { width: 100%; height: 5px; border-radius: var(--r-card) var(--r-card) 0 0; clip-path: none; background: linear-gradient(108deg, var(--gold) 0 64px, var(--fill) 64px 70px, var(--accent-fill-1) 70px); }
+.theme-snow .menu { border-color: transparent; box-shadow: 0 18px 44px var(--shade); }
+.theme-snow .menu .vt { margin-top: 6px; }
+.theme-snow .mi::before { border-color: transparent; }
+.theme-snow .mi.on:not(.mi-save)::before { border-width: 0; background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-snow .row.picked::after, .theme-snow .mi.mi-save::after { display: none; }
+.theme-snow .row.picked::before, .theme-snow .mi.mi-save::before { background: linear-gradient(90deg, var(--gold) 0 7px, transparent 7px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-snow .row::before { border-width: 1px; box-shadow: 0 2px 8px var(--shade); }
+.theme-snow .row.picked .chapters i.done { background: var(--gold); }
+.theme-snow .tag-solid, .theme-snow .tag-conflict { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.theme-snow .tag-conflict { background: var(--red); border-color: var(--red); color: var(--fill); }
+.theme-snow .bar i { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-snow .chapters i.done { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+
+/* ---------- home: cut in two by a stripe of gold and blue, the picture on the right ---------- */
+.theme-snow .backdrop:not(.banner) { inset: 52px 0 44px 40%; clip-path: polygon(190px 0, 100% 0, 100% 100%, 0 100%); z-index: 1; background-position: 50% 20%; }
+.theme-snow .backdrop::after { display: none; }
+.theme-snow .speed:not(.banner) { inset: 52px auto 44px calc(40% - 46px); width: 260px; -webkit-mask-image: none; mask-image: none; background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); clip-path: polygon(190px 0, 100% 0, 70px 100%, 0 100%); }
+.theme-snow .speed:not(.banner)::before { content: ""; position: absolute; inset: 0; background: var(--gold); clip-path: polygon(190px 0, 208px 0, 18px 100%, 0 100%); }
+.theme-snow .hero { top: 104px; bottom: auto; right: auto; width: calc(40% + 60px); }
+.theme-snow .hero .label { display: inline-block; padding: 4px 22px 4px 44px; margin: 0 0 18px -44px; color: var(--navy); background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.theme-snow .logo { color: var(--navy); }
+.theme-snow .hero .gname-title { max-width: 100%; text-shadow: none; }
+.theme-snow .hero .gname-series { background: none; color: var(--accent-fill-1); }
+.theme-snow .hero-acts { flex-direction: column; align-items: flex-start; gap: var(--s-4); margin-top: 26px; }
+.theme-snow .hero-acts .act { height: 60px; }
+.theme-snow .hero > p, .theme-snow .hero > .chapters { width: min(360px, 100%); }
+.theme-snow .hero > p b { display: block; font-size: var(--t-2xl); }
+.theme-snow .hero-change .menu.saves { bottom: auto; top: 0; left: calc(100% + 14px); transform: translateY(-60%); }
+.theme-snow .game-info { right: auto; left: calc(100% - 20px); top: 0; bottom: auto; }
+.theme-snow .hero-damaged { left: auto; width: 46%; }
+
+/* The first launch and the preparation of a game are read on the plain page. */
+.theme-snow .app:has(.prep) :is(.backdrop, .speed):not(.banner) { display: none; }
+
+.theme-snow .prep-h { text-shadow: none; }
+
+/* ---------- the saves: player cards ---------- */
+.theme-snow .saves-page > .list { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); align-content: start; gap: var(--s-4); padding: 4px 10px 10px 4px; }
+.theme-snow .saves-page > .list > :not(.save-row) { grid-column: 1 / -1; }
+.theme-snow .save-row { grid-template: "pic" 96px "text" auto "bar" auto / minmax(0, 1fr); gap: var(--s-2); min-height: 0; padding: 0 0 12px; overflow: hidden; border-radius: var(--r-card); background: var(--glass); box-shadow: var(--card-shadow); transition: transform var(--fast) var(--ease); }
+.theme-snow .save-row:is(.picked, .selected) { padding: 0 0 12px; outline: 4px solid var(--gold); background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.theme-snow .save-row:hover { transform: translateY(-3px); }
+.theme-snow .save-row::before { display: none; }
+.theme-snow .save-row .thumb-row { grid-area: pic; align-self: stretch; width: auto; height: auto; transform: none; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), 0 100%); }
+.theme-snow .save-row > div:nth-of-type(1) { grid-area: text; padding: 0 12px; }
+.theme-snow .save-row .nm2 { font-size: var(--t-xl); }
+.theme-snow .save-row .chapters { grid-area: bar; margin: 2px 14px 0; }
+/* Its level, as the number of a shirt. */
+.theme-snow .save-row .n { grid-area: pic; place-self: end; display: flex; align-items: baseline; gap: var(--s-1); padding: 2px 12px 2px 20px; font-size: var(--t-3xl); line-height: 1.1; color: var(--navy); background: var(--gold); clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
+.theme-snow .save-row .n small { font-size: var(--t-sm); opacity: 1; }
+
+/* ---------- the other pages ---------- */
+.theme-snow .row.selected::before { background-origin: border-box; background-clip: border-box; border-color: transparent; }
+.theme-snow .okb { background: var(--gold); color: var(--navy); box-shadow: none; }
+.theme-snow .mode-pill::before { background: var(--navy); border: 0; box-shadow: none; }
+.theme-snow .mode-pill::after { display: none; }
+.theme-snow .ach { border-radius: var(--r-card); background: var(--glass); border-color: transparent; box-shadow: var(--card-shadow); }
+.theme-snow .ach::before { display: none; }
+.theme-snow .ach.locked { background: var(--lift); box-shadow: none; }
+.theme-snow .ach.unlocked { border-left: 6px solid var(--gold); }
+.theme-snow .emblem::before { background: var(--line-2); }
+.theme-snow .emblem::after { background: var(--lift-2); }
+.theme-snow .ach.unlocked .emblem { color: var(--navy); --i2: var(--gold); }
+.theme-snow .ach.unlocked .emblem::before { background: var(--gold); }
+.theme-snow .ach.unlocked .emblem::after { background: var(--gold-2); }
+.theme-snow .ach.progress .emblem { color: var(--fill); --i2: var(--accent-fill-2); }
+.theme-snow .ach.progress .emblem::before { background: var(--accent-fill-1); }
+.theme-snow .ach.progress .emblem::after { background: var(--accent-fill-2); }
+.theme-snow .detail .nm :is(b, span) { color: var(--navy); }
+
+/* The keyboard's place, on what is chosen too. */
+.theme-snow.key-nav .sk.on:focus::after, .theme-snow.key-nav .mi.on:focus::after { border-color: var(--gold); }
+.theme-snow.key-nav .tbar .nav .sk.on:focus::after, .theme-snow.key-nav .mi.mi-save:focus::after { display: block; border-color: var(--gold); }
+.theme-snow.key-nav .save-row:focus { outline: 4px solid var(--navy); outline-offset: 1px; }
+.theme-snow.key-nav .save-row:focus::after { display: none; }
+
+/* ---------- movement: the bands slide in, what they carry follows ---------- */
+@keyframes w-band { from { transform: translateX(-100%); } }
+@keyframes w-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes w-cut { from { transform: translateX(60px); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-snow:not(.reduce-motion) .app:has(> .backdrop.banner)::before { animation: w-band var(--slow) var(--ease); }
+  .theme-snow:not(.reduce-motion) .app:has(> .backdrop.banner)::after { animation: w-band .55s var(--ease); }
+  .theme-snow:not(.reduce-motion) :is(.backdrop, .speed):not(.banner) { animation: w-cut var(--slow) var(--ease); }
+  .theme-snow:not(.reduce-motion) :is(.hero .gname, .hero p, .hero-acts, .page > *) { animation: w-rise var(--slow) var(--ease) backwards; }
+}
+
+@media (max-width: 1080px) {
+  .theme-snow .brand { padding: 0 42px 0 12px; }
+  .theme-snow .foot { padding-left: 38px; }
+  .theme-snow .foot::after { width: 26px; }
+  .theme-snow .hero { right: auto; }
+  .theme-snow .hero .label { margin-left: -20px; padding-left: 20px; }
+  .theme-snow .hero-damaged { left: auto; }
+}
+@media (max-height: 660px) {
+  .theme-snow .app:has(> .backdrop.banner)::before, .theme-snow .app:has(> .backdrop.banner)::after { top: 42px; height: 44px; }
+  .theme-snow .app:not(.grouped) .ttl { top: 49px; }
+  .theme-snow .subnav { top: 48px; }
+  .theme-snow .backdrop:not(.banner), .theme-snow .speed:not(.banner) { top: 42px; bottom: 38px; }
+  .theme-snow .hero { top: 62px; }
+  .theme-snow .hero .label { margin-bottom: 10px; }
+  .theme-snow .hero-acts { margin-top: 14px; }
+  .theme-snow .hero-acts .act { height: 50px; }
+}
+
+/* ---------- the wiki and the editor ---------- */
+.theme-snow .mv-kind .ic { color: var(--fill); --i2: var(--e); }
+.theme-snow .pitch { background: repeating-linear-gradient(90deg, transparent 0 9.09%, var(--fill-lift) 9.09% 18.18%), var(--pitch); }

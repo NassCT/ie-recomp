@@ -39,3 +39,7 @@ export function spotsOfPlaces(roles: number[], places: [number, number][][]): [n
   const on = (v: number) => Math.max(0, Math.min(4095, v));
   return roles.map((r, i) => [r, on(places[i]?.[0]?.[0] ?? 0), on(places[i]?.[0]?.[1] ?? 0)]);
 }
+
+/** The five growth curves of a statistic and the level each one is at its highest, the earliest first
+ *  (status_up.dat: the same table in the three games). */
+export const GROWTH: readonly (readonly [curve: number, level: number])[] = [[3, 59], [2, 69], [1, 79], [4, 89], [5, 99]];

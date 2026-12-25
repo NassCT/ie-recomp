@@ -4,11 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon, type FilledName } from "../icons/Icon";
+import { Face } from "./game";
+import type { Element } from "../data/types";
 import { useModalClose } from "../lib/nav";
 import { filterItems, type SearchableItem } from "../lib/search";
 
 export { filterItems };
-export type SearchItem = SearchableItem & { icon: FilledName; run: () => void };
+export type SearchItem = SearchableItem & { icon: FilledName; /** A player, shown by their face. */ face?: { uid: number; element: Element }; run: () => void };
 
 export function Search({ items, onClose }: { items: SearchItem[]; onClose: () => void }) {
   const { t } = useTranslation();
@@ -40,7 +42,7 @@ export function Search({ items, onClose }: { items: SearchItem[]; onClose: () =>
             <div key={item.id}>
               {head && <div className="search-group">{head}</div>}
               <button className={`mi${i === sel ? " on" : ""}`} onMouseEnter={() => setSel(i)} onClick={() => go(item)}>
-                <Icon name={item.icon} />
+                {item.face ? <Face {...item.face} /> : <Icon name={item.icon} />}
                 <div className="tx"><b>{item.label}</b>{item.hint && <small>{item.hint}</small>}</div>
               </button>
             </div>

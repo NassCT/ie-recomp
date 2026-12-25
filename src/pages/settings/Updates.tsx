@@ -1,10 +1,13 @@
-// The versions installed and published, in Settings › Launcher.
-import { useEffect, useRef, useState } from "react";
+// The versions installed and published, in Settings › About.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk, Tag } from "../../components/ui";
-import { launcherSettings, newer, openLink, type UpdateStatus } from "../../data/source";
+import type { Note } from "../../components/Dialogs";
+import { Sk, Tag, Toggle } from "../../components/ui";
+import { launcherSettings, newer, openLink, type LauncherSettings, type UpdateStatus } from "../../data/source";
 import { errorText } from "../../lib/errors";
+import { useLauncherSettings } from "../../lib/theme";
 import { getUpdateStatus, getUpdateStatusForSettings, peekUpdateStatus } from "../../lib/updates";
+import { Group, Opt } from "./rows";
 
 /** The kit comes from IE_RECOMP_DEV_KIT (a kit built by hand, docs/development.md). */
 export function DevKitBadge({ version }: { version?: string | null }) {
@@ -12,7 +15,27 @@ export function DevKitBadge({ version }: { version?: string | null }) {
   return <Tag tone="solid" title={t("settings.updates.devKitHint")}>{t("settings.updates.devKit", { version: version ?? "—" })}</Tag>;
 }
 
-export function UpdatesSection({ onNews }: { onNews: () => void }) {
+/** Looking for updates by itself, and the versions. */
+export function UpdatesGroup({ conf, change, onNews }: { conf: LauncherSettings; change: (c: LauncherSettings) => void; onNews: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Group>{t("settings.updates.group")}</Group>
+      <Opt k="checkUpdates"><Toggle on={conf.checkUpdates} onChange={(v) => change({ ...conf, checkUpdates: v })} /></Opt>
+      <UpdatesSection onNews={onNews} />
+    </>
+  );
+}
+
+/** The same, on its own: it reads and saves the choice. */
+export function Updates({ onNote, onNews }: { onNote: (n: Note) => void; onNews: () => void }) {
+  const { t } = useTranslation();
+  const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  const [conf, change] = useLauncherSettings(fail);
+  return conf && <UpdatesGroup conf={conf} change={change} onNews={onNews} />;
+}
+
+function UpdatesSection({ onNews }: { onNews: () => void }) {
   const { t } = useTranslation();
   const [st, setSt] = useState<UpdateStatus | null>(() => peekUpdateStatus());
   const [checking, setChecking] = useState(false);

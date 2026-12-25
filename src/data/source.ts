@@ -101,10 +101,12 @@ export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | 
   await invoke("open_folder", { name });
 }
 
-/** Opens one of the project's pages in the browser (only known names). */
-export async function openLink(name: "discord" | "releases"): Promise<void> {
-  if (!inTauri) { window.open(name === "releases" ? "https://github.com/NassCT/ie-recomp/releases" : "https://discord.gg/wWQhqh8KJU", "_blank"); return; }
-  await invoke("open_link", { name });
+const pageUrls = { site: "https://ierecomp.com/", releases: "https://github.com/NassCT/ie-recomp/releases", discord: "https://discord.gg/wWQhqh8KJU" };
+/** Opens one of the project's pages in the browser (only known names); `lang` picks the
+ *  website's language. */
+export async function openLink(name: keyof typeof pageUrls, lang?: string): Promise<void> {
+  if (!inTauri) { window.open(pageUrls[name], "_blank"); return; }
+  await invoke("open_link", { name, lang });
 }
 
 /** The mods in the game's mods/ folder, enabled ones first. */
@@ -185,17 +187,28 @@ const browserOnly = (what: string) => { throw new Error(`${what}: only in the re
 
 export interface InstalledMod { id: string; name: string; replaced: boolean }
 
-/** Installs a mod: the given path (a dropped folder or .zip), otherwise a .zip asked of the
- *  player; null if they cancelled. Rust side: src-tauri/src/mods.rs. */
-export async function installMod(path?: string): Promise<InstalledMod | null> {
+/** Asks the player for a mod's .zip; null if they cancelled. */
+export async function pickMod(): Promise<string | null> {
   if (!inTauri) return browserOnly("Install a mod");
-  if (!path) {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const picked = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
-    if (typeof picked !== "string") return null;
-    path = picked;
-  }
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
+  return typeof picked === "string" ? picked : null;
+}
+
+/** Installs a mod (a folder or a .zip) for the version played. Rust side: src-tauri/src/mods.rs. */
+export async function installMod(path: string): Promise<InstalledMod> {
+  if (!inTauri) return browserOnly("Install a mod");
   return invoke<InstalledMod>("install_mod", { path });
+}
+
+/** Writes a mod as a .zip to share, where the player chooses; false if they closed the window. */
+export async function exportMod(id: string): Promise<boolean> {
+  if (!inTauri) return browserOnly("Export");
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: `${id.replace(/\.zip$/i, "")}.zip`, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
+  if (!path) return false;
+  await invoke("export_mod", { id, path });
+  return true;
 }
 
 /** Uninstalls a mod (it is set aside in mods/.deleted/). */
@@ -331,6 +344,19 @@ export async function loadSaves(): Promise<Save[]> {
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
 }
 
+/** What the home page shows of a game beside the one played (Rust `game_cards`): the folder of its cartridge's pictures
+ *  and its last save. */
+export interface GameCard { code: string; art: string | null; save: Save | null }
+
+export async function loadGameCards(codes: string[]): Promise<GameCard[]> {
+  if (!inTauri) {
+    return codes.map((code) => ({ code, art: null,
+      save: none ? null : gameOfCode(code)?.platform === "3ds" ? { ...mock.ie3Save, code } : { ...mock.saves[1], code } }));
+  }
+  return (await invoke<{ code: string; art: string | null; save: SaveFile | null }[]>("game_cards", { codes }))
+    .map((c) => ({ ...c, save: c.save && toSave(c.save) }));
+}
+
 /** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
 export async function loadDamagedSaves(): Promise<string[]> {
   if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
@@ -442,8 +468,12 @@ export type OnPlay = "stay" | "minimize" | "close";
  *  `warnOtherVersion`: ask before importing or playing a save made with another version. */
 /** The launcher's two sides (the title bar's switch): Solo, or Multiplayer (IE1 online). */
 export type LauncherMode = "solo" | "multi";
+/** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
+export const themes = ["night", "flame", "snow"] as const;
+export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
+  theme?: ThemeId;
   /** Settings › Accessibility (lib/accessibility.ts): the interface's size in percent, no
    *  animations, high contrast. Missing in older files: 100, off, off. */
   uiScale?: number; reduceMotion?: boolean; highContrast?: boolean;
@@ -451,10 +481,19 @@ export interface LauncherSettings {
 // In the browser, "?mode=multi" opens the Multiplayer side (screenshots).
 const launcherParams = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
 const mockLauncher: LauncherSettings = { onPlay: "stay", checkUpdates: true, diagnostic: launcherParams.has("diag"), warnOtherVersion: true, mode: launcherParams.get("mode") === "multi" ? "multi" : "solo",
+  theme: themes.find((x) => x === launcherParams.get("theme")) ?? "night",
   uiScale: Number(launcherParams.get("scale") ?? 100), reduceMotion: launcherParams.has("still"), highContrast: launcherParams.has("contrast") };
 
 export async function launcherSettings(): Promise<LauncherSettings> {
   return inTauri ? invoke<LauncherSettings>("launcher_settings") : { ...mockLauncher };
+}
+
+/** The game's lettering, from the player's cartridge (Rust game_font.rs); empty without one. In the browser, a file of
+ *  public/art/ (ignored by Git), if there is one. */
+export async function gameFont(bold: boolean): Promise<ArrayBuffer | null> {
+  if (inTauri) return invoke<ArrayBuffer>("game_font", { bold });
+  const r = await fetch(`/art/game${bold ? "-bold" : ""}.ttf`);
+  return r.ok && !r.headers.get("content-type")?.includes("html") ? r.arrayBuffer() : null;
 }
 
 /** Saves the launcher's behaviour; the update check (lib/updates.ts) hears it at once. */
@@ -593,7 +632,7 @@ const mockGame: GameSettings = {
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "false", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
-  "video.smooth_textures": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
+  "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
@@ -733,6 +772,23 @@ export async function worldData(lang: string): Promise<World> {
 /** The map of a place of the wiki, as a picture's address. */
 export async function worldMap(id: string): Promise<string> {
   return inTauri ? invoke<string>("world_map", { id }) : mock.worldMap;
+}
+
+/** The faces of these players in their team's shirt, as pictures' addresses; one without a face is left out (256 at most). */
+export async function worldFaces(uids: number[]): Promise<Record<number, string>> {
+  return inTauri ? invoke<Record<number, string>>("world_faces", { uids }) : mock.worldFaces(uids);
+}
+
+/** The kits of a team in 3D (lib/figure.ts, `readKits`), worn by a field player and a goalkeeper; the
+ *  browser's example has none. */
+export async function worldKits(team: number, player: number, keeper: number): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper }) : new ArrayBuffer(0);
+}
+
+/** The scene of a special technique (lib/scene.ts, `readScene`), empty when it has none: who does it and
+ *  their partners, then who faces them, as [player, team, kit]. */
+export async function worldScene(technique: number, ours: number[][], theirs: number[][]): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_scene", { technique, ours, theirs }) : new ArrayBuffer(0);
 }
 
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */

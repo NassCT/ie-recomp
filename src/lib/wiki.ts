@@ -1,10 +1,16 @@
 // The wiki's index (roadmap 4.10): what each place, player, item and shop leads to.
-import type { World, WorldPerson, WorldPlace, WorldPlayer, WorldShop } from "../data/types";
+import type { Item, World, WorldMove, WorldPerson, WorldPlace, WorldPlayer, WorldShop, WorldTeam } from "../data/types";
 
 export interface WikiIndex {
   places: Map<string, WorldPlace>;
   items: Map<number, string>;
-  techniques: Map<number, string>;
+  moves: Map<number, WorldMove>;
+  /** Who learns each technique, and at what level (100: not by level). */
+  learners: Map<number, { player: WorldPlayer; level: number }[]>;
+  /** The manuals that teach each technique. */
+  manuals: Map<number, Item[]>;
+  /** The teams each player plays in. */
+  teams: Map<number, WorldTeam[]>;
   players: Map<number, WorldPlayer>;
   /** Who may wait in each place. */
   waiting: Map<string, WorldPlayer[]>;
@@ -45,10 +51,17 @@ export function indexWorld(w: World, points: { money: string; friendship: string
   }
   const numbers = new Map<string, number>();
   for (const ids of namesakes.values()) if (ids.length > 1) ids.forEach((id, i) => numbers.set(id, i + 1));
+  const learners: WikiIndex["learners"] = new Map();
+  for (const player of w.players) for (const [id, level] of player.techniques) push(learners, id, { player, level });
+  const manuals = new Map<number, Item[]>();
+  for (const i of w.items) if (i.kind === "manual") push(manuals, i.value, i);
+  const teams = new Map<number, WorldTeam[]>();
+  for (const team of w.teams) for (const uid of new Set(team.players.map((p) => p.uid))) push(teams, uid, team);
   return {
     places: new Map(w.places.map((p) => [p.id, p])),
     items: new Map(w.items.map((i) => [i.id, i.kind === "money" || i.kind === "friendship" ? points[i.kind] : i.name])),
-    techniques: new Map(w.techniques),
+    moves: new Map(w.techniques.map((m) => [m.id, m])),
+    learners, manuals, teams,
     players: new Map(w.players.map((p) => [p.uid, p])),
     waiting, people, counters, chests, sellers, numbers,
   };
@@ -63,6 +76,9 @@ export function placeName(index: WikiIndex, id: string, beside: (place: string) 
   return beside(next ? placeName(index, next.id, beside) : "?");
 }
 
+/** A technique's power; a talent's is a number the game keeps without using it as one. */
+export const powerOf = (m: WorldMove): number => (m.kind === "skill" ? 0 : m.power);
+
 /** The region of a shop, when its name does not say where it is ("Footech - Nara"): IE3 has the same
  *  three shops in each quarter. */
 export function shopRegion(index: WikiIndex, shop: WorldShop): string {
@@ -76,9 +92,67 @@ export function listedItems(w: World, index: WikiIndex): World["items"] {
   return w.items.filter((i) => found(i.id) || !known.has(index.items.get(i.id)));
 }
 
-/** The players in the order the wiki lists them: those with a place first, by name. */
-export function listedPlayers(w: World): WorldPlayer[] {
-  return [...w.players].sort((a, b) => Number(!a.spots.length) - Number(!b.spots.length) || a.name.localeCompare(b.name));
+export type PlayerOrder = "game" | "name" | "level" | "strength";
+export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder }
+
+/** What a player is worth at level 99: the seven statistics together. */
+export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum, [, top]) => sum + top, 0);
+
+/** The players the filter keeps, in its order. Without a position, it is a character of the story: never here.
+ *  `query` is already folded (foldQuery), and `fold` folds the names the same way. */
+export function listedPlayers(w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string): WorldPlayer[] {
+  const list = w.players.filter((p) => p.position
+    && (!f.position || p.position === f.position) && (!f.element || p.element === f.element)
+    && (!f.recruit || p.spots.length > 0) && (!f.region || p.spots.some((s) => index.places.get(s.place)?.region === f.region))
+    && (!f.query || fold(`${p.name} ${p.nickname}`).includes(f.query)));
+  const byName = (a: WorldPlayer, b: WorldPlayer) => a.name.localeCompare(b.name);
+  if (f.order === "game") list.sort((a, b) => a.uid - b.uid);
+  if (f.order === "name") list.sort(byName);
+  if (f.order === "level") list.sort((a, b) => (a.search?.[0] ?? 999) - (b.search?.[0] ?? 999) || byName(a, b));
+  if (f.order === "strength") list.sort((a, b) => strength(b) - strength(a) || byName(a, b));
+  return list;
+}
+
+/** The regions of the game, in its order, each with its places: the ones the game never names last. */
+export function regionsOf(w: World): { name: string; places: WorldPlace[] }[] {
+  const out = new Map<string, WorldPlace[]>();
+  for (const p of w.places) push(out, p.region, p);
+  return [...out].map(([name, places]) => ({ name, places: [...places].sort((a, b) => Number(!a.name) - Number(!b.name)) }))
+    .sort((a, b) => Number(!a.name) - Number(!b.name));
+}
+
+/** The places of a player or a character, each once. */
+export const placesOf = (who: { spots: { place: string }[] }): string[] => [...new Set(who.spots.map((s) => s.place))];
+
+/** The place the map opens on: the first of the game where players wait. */
+export const firstPlace = (w: World, index: WikiIndex): WorldPlace | undefined => w.places.find((p) => p.map && index.waiting.has(p.id)) ?? w.places[0];
+
+/** The average at level 99 of a team's first eleven, for one of the statistics. */
+export function average(index: WikiIndex, team: WorldTeam, stat: number): number {
+  const all = team.players.slice(0, 11).flatMap((p) => index.players.get(p.uid)?.stats[stat]?.[1] ?? []);
+  return all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0;
+}
+
+/** Moves boxes of one size (their centres, in pixels) apart until none covers another, inside `area`.
+ *  "y": only up and down (the lines of a formation stay in line). */
+export function separate(centres: readonly (readonly [number, number])[], box: [number, number], area: [number, number], only?: "y"): [number, number][] {
+  const inside = (v: number, i: 0 | 1) => Math.min(area[i] - box[i] / 2, Math.max(box[i] / 2, v));
+  const out = centres.map(([x, y]): [number, number] => [inside(x, 0), inside(y, 1)]);
+  for (let round = 0; round < 80; round++) {
+    let moved = false;
+    for (let a = 0; a < out.length; a++) for (let b = a + 1; b < out.length; b++) {
+      const dx = out[b][0] - out[a][0], dy = out[b][1] - out[a][1];
+      const over = [box[0] - Math.abs(dx), box[1] - Math.abs(dy)];
+      if (over[0] <= 0.5 || over[1] <= 0.5) continue;
+      moved = true;
+      const i = only === "y" || over[1] <= over[0] ? 1 : 0;
+      const by = (over[i] / 2) * ((i ? dy : dx) < 0 ? -1 : 1);
+      out[a][i] = inside(out[a][i] - by, i);
+      out[b][i] = inside(out[b][i] + by, i);
+    }
+    if (!moved) break;
+  }
+  return out;
 }
 
 /** The points of a place's map where players wait, and who at each: many share the very same one. */
@@ -92,4 +166,17 @@ export function spotsOf(place: string, waiting: readonly WorldPlayer[]): { key: 
     else if (!known.players.includes(p)) known.players.push(p);
   }
   return [...out.values()];
+}
+
+/** Who plays the scene of a technique, as [player, team, kit]: the first of a team's line-up who learns it, their
+ *  teammates (those who learn it too first), and the players of another team. `learners`: the first to learn it first. */
+export function castOf(world: World, technique: number, learners: number[]): { ours: number[][]; theirs: number[][] } | null {
+  const teams = world.teams.filter((t) => t.players.length > 1), learns = new Set(learners);
+  if (!teams.length) return null;
+  const uid = learners.find((u) => teams.some((t) => t.players.some((p) => p.uid === u)));
+  const own = teams.find((t) => t.players.some((p) => p.uid === uid)) ?? teams[0], other = teams.find((t) => t !== own) ?? own;
+  const role = (t: WorldTeam) => (p: WorldTeam["players"][number]) => [p.uid, t.id, p.position === "GK" ? 1 : 0];
+  const keeps = world.techniques.find((m) => m.id === technique)?.kind === "catch";
+  const rank = (p: WorldTeam["players"][number]) => (p.uid === uid ? 0 : uid === undefined && keeps && p.position === "GK" ? 0 : learns.has(p.uid) ? 1 : p.position === "GK" ? 3 : 2);
+  return { ours: [...own.players].sort((a, b) => rank(a) - rank(b)).map(role(own)), theirs: other.players.filter((p) => p.position !== "GK").map(role(other)) };
 }
