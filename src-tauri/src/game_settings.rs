@@ -728,7 +728,7 @@ mod tests {
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 16 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        assert_eq!(got.len(), 2 + 17 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
