@@ -382,7 +382,7 @@
     },
     "language": {
       "name": "Idioma",
-      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha (em inglês quando o jogo ainda não tem esse idioma)."
+      "note": "O texto do próprio jogo continua no idioma do seu cartucho; mods de tradução podem mudá-lo. O menu de pausa segue esta escolha."
     },
     "gameText": {
       "name": "Texto do jogo",

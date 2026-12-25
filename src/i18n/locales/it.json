@@ -534,7 +534,7 @@
     },
     "language": {
       "name": "Lingua",
-      "note": "Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione possono cambiarlo. Il menu di pausa segue questa scelta (in inglese quando il gioco non ha ancora questa lingua)."
+      "note": "Il testo del gioco resta nella lingua della tua cartuccia; le mod di traduzione possono cambiarlo. Il menu di pausa segue questa scelta."
     },
     "gameText": {
       "name": "Testo del gioco",
