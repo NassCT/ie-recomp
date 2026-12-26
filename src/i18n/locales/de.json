@@ -514,7 +514,7 @@
     "deleteText": "Es wird im Ordner .deleted des Bildschirmfoto-Ordners abgelegt: Du kannst es auf dieser Seite wiederherstellen.",
     "deleted": "Bildschirmfoto gelöscht",
     "copy": "Kopieren",
-    "copied": "Bild kopiert: Du kannst es beliebig einfügen",
+    "copied": "Bild kopiert",
     "all": "Alle",
     "other": "Andere Bilder",
     "previous": "Zurück",
@@ -574,11 +574,7 @@
       "done": "Übernommen: {{saves}} Spielstände, {{mods}} Mods, {{shots}} Bildschirmfotos"
     },
     "updates": {
-      "installed": "Installiert: {{version}}",
       "ready": "{{version}} bereit",
-      "latest": "aktuell",
-      "check": "Neue Versionen",
-      "source": "Auf der öffentlichen Seite des Projekts geprüft, ohne Konto",
       "checking": "Wird geprüft…",
       "checked": "Geprüft um {{time}}",
       "devKit": "Entwickler-Kit {{version}}",
@@ -586,8 +582,8 @@
       "managed": "Von deinem Spiele-Launcher verwaltet",
       "managedBy": "Verwaltet von {{name}}",
       "managedHint": "Über Quiver Launcher oder RecompLauncher installiert: Updates kommen von dort und alle Daten liegen in dessen Ordner.",
-      "portable": "Portable Version: Updates sind aus. Lade die neue Version von der Releases-Seite herunter.",
-      "portableHint": "Diese Kopie ist nicht installiert, daher aktualisiert sie sich weder selbst noch sucht sie nach neuen Versionen.",
+      "portable": "Portable Version",
+      "portableHint": "Keine automatischen Updates: Lade die neue Version von der Releases-Seite herunter.",
       "releases": "Releases-Seite",
       "group": "Updates"
     },
@@ -597,7 +593,6 @@
       "note": "Eine Übersetzung ist eine Mod: Die Auswahl aktiviert sie und schaltet andere Übersetzungen aus. Wirkt beim nächsten Spielstart."
     },
     "about": {
-      "versionsValue": "Launcher {{launcher}} · Spiel {{kit}}",
       "legal": "Inazuma Eleven ist eine Marke ihrer jeweiligen Rechteinhaber. IE Recomp ist ein Fanprojekt ohne Verbindung zu ihnen: Es enthält keinerlei Spieldaten, da das Spiel aus deinem eigenen Modul erstellt wird."
     },
     "binder": {
@@ -1184,7 +1179,7 @@
     "discordUser": "Discord-Benutzername (optional)",
     "discordPlaceholder": "Damit wir dir antworten können",
     "logs": "Protokolle anhängen",
-    "noLog": "Noch kein Protokoll",
+    "noLog": "Kein Protokoll",
     "logOf": "Spiel vom {{date}}",
     "seeLogs": "Protokolle",
     "send": "Senden",
@@ -1292,7 +1287,7 @@
     "checking": "Wird geprüft…",
     "checkingLong": "Nach neuen Versionen wird gesucht…",
     "check": "Prüfen",
-    "upToDate": "Alles ist auf dem neuesten Stand",
+    "upToDate": "Aktuell",
     "versions": "Launcher {{launcher}} · Spiel {{kit}}",
     "noNotes": "Keine Hinweise für diese Version.",
     "running": "Wird aktualisiert…",
@@ -1429,7 +1424,7 @@
     "saved_other": "Editor-Mod gespeichert und aktiviert: {{count}} Änderungen",
     "savedNone": "Keine Änderung mehr übrig: Die Editor-Mod wurde deaktiviert",
     "reset": "Spielwerte",
-    "none": "Nichts gefunden",
+    "none": "Keine Ergebnisse",
     "knownEdit": "Techniken in meinem Spielstand",
     "name": "Name",
     "short": "Kurzname",
@@ -1969,7 +1964,7 @@
   "search": {
     "title": "Suche",
     "placeholder": "Eine Seite, eine Einstellung, ein Spielstand, eine Mod…",
-    "none": "Nichts gefunden für „{{query}}“",
+    "none": "Keine Ergebnisse für „{{query}}“",
     "play": "Spielen",
     "updates": "Nach Updates suchen",
     "installMod": "Mod installieren…",
@@ -2037,7 +2032,7 @@
     "compatible": "Kompatible Module",
     "detect": "Der Launcher erkennt ein Modul an seinem Inhalt (Prüfsumme und Spielcode), nicht am Dateinamen.",
     "choose": "Datei wählen",
-    "none": "Noch kein Modul",
+    "none": "Kein Modul",
     "add": "Modul hinzufügen",
     "ready": "{{game}} ist bereit",
     "recognised": "Modul erkannt: {{game}}",
@@ -2546,7 +2541,7 @@
         "stopped": "Senden gestoppt",
         "stoppedDesc": "In dieser Sitzung wird nichts mehr gesendet, damit die Kopie auf dem Server nie überschrieben wird.",
         "lastSent": "Zuletzt gesendet",
-        "notYet": "Noch nicht",
+        "notYet": "Keiner",
         "sent": "Gesendete Spielstände",
         "nextTry": "Nächster Versuch"
       },

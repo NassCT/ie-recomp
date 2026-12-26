@@ -14,7 +14,6 @@ import { inTauri } from "../lib/backend";
 import { is3ds } from "../lib/cartridges";
 import { errorText } from "../lib/errors";
 import { takeGameChoice } from "../lib/pad";
-import { getUpdateStatus } from "../lib/updates";
 import { AccessibilitySection } from "./settings/Accessibility";
 import { AdvancedSection } from "./settings/Advanced";
 import { ControlsSection } from "./settings/Controls";
@@ -24,7 +23,7 @@ import { OnlinePrefsSection } from "./settings/Online";
 import { PlaySection } from "./settings/Play";
 import { SavesSection } from "./settings/Saves";
 import { SoundSection } from "./settings/Sound";
-import { DevKitBadge, Updates } from "./settings/Updates";
+import { Updates } from "./settings/Updates";
 import { headOf, multiOnlySettings, nextSettingsSection, sectionOf, sections, soloOnlySettings } from "./settings/sections";
 
 export function Settings({ game, open, multi = false, onNote, onNews, onRebuild, onLogs }: {
@@ -44,12 +43,10 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     return asked || !multi ? sectionOf(asked) : "online";
   });
   const [g, setG] = useState<GameSettings | null>(null);
-  const [ver, setVer] = useState<{ launcher?: string | null; kit?: string | null; kit3ds?: string | null; dev?: boolean }>({});
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   useEffect(() => {
     let alive = true;
     gameSettings().then((s) => { if (!alive) return; setG(s); takeGameChoice(s["ui.button_icons"]); }).catch(fail);
-    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setVer({ launcher: s.launcher.current, kit: s.kit.current, kit3ds: s.kit3ds?.current, dev: s.kit.dev }); }).catch(() => {});
     // The pause menu may have changed the display, the sound or the controls: read again when the
     // game closes, so the page open behind it shows what the game wrote.
     let off: (() => void) | undefined;
@@ -130,7 +127,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     saves: () => <SavesSection onNote={onNote} />,
     advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />,
     android: () => <AndroidSection onNote={onNote} />,
-    about: () => <><Updates onNote={onNote} onNews={onNews} /><Credits version={ver.launcher} kit={ver.kit} kit3ds={ver.kit3ds} badge={ver.dev && <DevKitBadge version={ver.kit} />} /></>,
+    about: () => <><Updates onNote={onNote} onNews={onNews} /><Credits /></>,
   };
 
   return (

@@ -1,5 +1,5 @@
 // Basic style building blocks: slanted shapes, orange action, bars, switch.
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { Icon, LineIcon, PlayIcon, type FilledName } from "../icons/Icon";
 
@@ -59,6 +59,11 @@ export function Slider({ value, min = 0, max, step, text, label, disabled, onCha
 
 /** The name of the setting a row's switch changes (Settings' Opt), for screen readers. */
 export const ToggleLabel = createContext<string | undefined>(undefined);
+
+/** A list of choices, slanted like the buttons and the pause menu's lists. */
+export function Select({ className, ...props }: ComponentProps<"select">) {
+  return <span className={`pick${className ? ` ${className}` : ""}`}><select {...props} /></span>;
+}
 
 export function Toggle({ on, mini, onChange, label, inert }: {
   on: boolean; mini?: boolean; onChange?: (v: boolean) => void;

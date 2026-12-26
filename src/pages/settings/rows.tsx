@@ -2,7 +2,7 @@
 // the « more settings » block.
 import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Sk, ToggleLabel } from "../../components/ui";
+import { Select, Sk, ToggleLabel } from "../../components/ui";
 
 /** A setting: its name, one plain sentence (`desc` replaces settings.<k>.desc), then its control
  *  beside them, or under them when `wide` (a row of many buttons, as the folders to open). */
@@ -28,10 +28,10 @@ export function Seg({ items, value, onChange, disabled }: { items: string[]; val
   if (items.length < 3) return <div className="seg">{items.map((label, i) => <Sk key={i} size="sm" on={i === value} disabled={disabled} onClick={() => onChange(i)}>{label}</Sk>)}</div>;
   // data-list: the arrows leave it for the next control, A on a controller takes the next choice (lib/nav.ts).
   return (
-    <select className="field sm opt-list" data-list aria-label={name} value={value < 0 ? "" : value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+    <Select data-list aria-label={name} value={value < 0 ? "" : value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
       {value < 0 && <option value="" disabled hidden />}
       {items.map((label, i) => <option key={i} value={i}>{label}</option>)}
-    </select>
+    </Select>
   );
 }
 /** A choice among values of the game's settings, shown with these labels. */

@@ -8,7 +8,8 @@
 .opt .tx { flex: 1; } .opt b { font-family: var(--f-sub); font-weight: 400; font-size: var(--t-lg); display: block; } .opt small { font-size: var(--t-sm); color: var(--mute); }
 .side-head { flex-shrink: 0; padding: 0 0 2px 12px; } .side-menu .sk + .side-head { margin-top: var(--s-5); }
 .seg { display: flex; gap: var(--s-1); }
-.opt select.opt-list { width: auto; min-width: 200px; max-width: 320px; flex-shrink: 0; }
+.opt .pick { min-width: 200px; max-width: 320px; flex-shrink: 0; }
+.opt .tx > .upd-ready { color: var(--yellow); } .opt .tx > .upd-bad { color: var(--danger-ink); }
 .slider { display: flex; align-items: center; gap: var(--s-4); width: 250px; } .slider .bar { flex: 1; } .slider em { font-family: var(--f-title); font-style: normal; font-size: var(--t-xl); width: 44px; text-align: right; }
 .usage-bar { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); width: 260px; }
 .usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: var(--f-title); font-style: normal; font-size: var(--t-lg); color: var(--white); }

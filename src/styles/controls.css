@@ -22,6 +22,16 @@
 .sk.red, .sk.red .ic { color: var(--danger-ink); }
 .sk.icon-only { padding: 0; width: 52px; justify-content: center; }
 
+/* ---------- slanted list of choices (Select): the shape is the frame's, the list on it is bare ---------- */
+.pick { position: relative; display: inline-flex; height: 32px; isolation: isolate; font-family: var(--f-sub); font-size: var(--t-lg); color: var(--white); }
+.pick::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); background: var(--field); border: 2px solid var(--line-2); border-radius: var(--r-1); z-index: -1; }
+.pick:hover::before { border-color: var(--line-hover); }
+.pick:focus-within::before { border-color: var(--cyan); }
+.pick select { flex: 1; min-width: 0; padding: 0 34px 0 18px; border: 0; outline: 0; font: inherit; color: inherit; text-overflow: ellipsis; background-color: transparent;
+  background-position: right 21px center, right 16px center; }
+.pick option { background: var(--panel-2); color: var(--white); }
+.pick:has(select:disabled) { opacity: .45; } .pick select:disabled { opacity: 1; cursor: default; }
+
 /* ---------- main action (orange) ---------- */
 .act { position: relative; display: inline-flex; align-items: center; gap: var(--s-4); height: 52px; padding: 0 110px 0 10px; isolation: isolate; color: var(--white); }
 .act::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew)); border-radius: var(--r-1);
@@ -160,6 +170,8 @@
 /* Slanted buttons get a slanted ring, like the pause menu's. */
 .key-nav .sk:focus { outline: 0; }
 .key-nav .sk:focus::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none; }
+.key-nav .pick select:focus { outline: 0; }
+.key-nav .pick:focus-within::after { content: ""; position: absolute; inset: -4px; transform: skewX(var(--skew)); border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none; }
 .key-nav .row:focus, .key-nav .mi:focus { outline: 0; }
 .key-nav .row:focus::after, .key-nav .mi:focus::after { content: ""; position: absolute; inset: -3px; transform: skewX(var(--skew-row)); border: 2px solid var(--yellow); border-radius: var(--r-2); pointer-events: none; }
 

@@ -18,7 +18,7 @@ html, body, #root { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: var(--t-md); overflow: hidden; }
 /* The lists are drawn here: WebKitGTK (Linux) draws its own, white, under our light text. */
 select { appearance: none; color-scheme: dark; cursor: pointer; }
-select, .ed select, .upd-history-bar select, select.field { padding-right: 26px;
+select, .ed select, select.field { padding-right: 26px;
   background: linear-gradient(45deg, transparent 50%, var(--mute) 50%) right 14px center / 5px 5px no-repeat,
     linear-gradient(135deg, var(--mute) 50%, transparent 50%) right 9px center / 5px 5px no-repeat, var(--field); }
 input { color-scheme: dark; }

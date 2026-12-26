@@ -574,11 +574,7 @@
       "done": "Brought back: {{saves}} saves, {{mods}} mods, {{shots}} screenshots"
     },
     "updates": {
-      "installed": "Installed: {{version}}",
       "ready": "{{version}} ready",
-      "latest": "latest",
-      "check": "New versions",
-      "source": "Checked on the project’s public page, no account needed",
       "checking": "Checking…",
       "checked": "Checked at {{time}}",
       "devKit": "Dev kit {{version}}",
@@ -586,8 +582,8 @@
       "managed": "Managed by your game launcher",
       "managedBy": "Managed by {{name}}",
       "managedHint": "Installed from Quiver Launcher or RecompLauncher: updates come from there, and everything is kept in its data folder.",
-      "portable": "Portable version: updates are off. Download the new version from the releases page.",
-      "portableHint": "This copy is not installed, so it never updates itself or checks for new versions.",
+      "portable": "Portable version",
+      "portableHint": "No automatic updates: download the new version from the releases page.",
       "releases": "Releases page",
       "group": "Updates"
     },
@@ -597,7 +593,6 @@
       "note": "A translation is a mod: picking one turns it on and the other translations off. Takes effect at the next start of the game."
     },
     "about": {
-      "versionsValue": "Launcher {{launcher}} · game {{kit}}",
       "legal": "Inazuma Eleven is a trademark of its owners. IE Recomp is a fan project, with no link to them: it contains nothing from the game, which is built from your own cartridge."
     },
     "binder": {
@@ -1292,7 +1287,7 @@
     "checking": "Checking…",
     "checkingLong": "Looking for new versions…",
     "check": "Check",
-    "upToDate": "Everything is up to date",
+    "upToDate": "Up to date",
     "versions": "Launcher {{launcher}} · game {{kit}}",
     "noNotes": "No details for this version.",
     "running": "Updating…",

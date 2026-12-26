@@ -348,7 +348,7 @@
     "native": {
       "badge": "codice",
       "badgeTitle": "Mod nativa: esegue codice sul tuo PC",
-      "cannotRun": "Non può funzionare",
+      "cannotRun": "Incompatibile",
       "cannotRunTitle": "Questa mod non può funzionare qui.",
       "depsTitle": "Alcune mod di cui ha bisogno mancano o sono disattivate",
       "depsTag_one": "{{count}} dipendenza",
@@ -514,7 +514,7 @@
     "deleteText": "Viene messo da parte nella cartella .deleted della cartella degli screenshot: puoi ripristinarlo da questa pagina.",
     "deleted": "Screenshot eliminato",
     "copy": "Copia",
-    "copied": "Immagine copiata: incollala dove vuoi",
+    "copied": "Immagine copiata",
     "all": "Tutti",
     "other": "Altre immagini",
     "previous": "Precedente",
@@ -574,11 +574,7 @@
       "done": "Recuperati: {{saves}} salvataggi, {{mods}} mod, {{shots}} screenshot"
     },
     "updates": {
-      "installed": "Installata: {{version}}",
       "ready": "{{version}} pronta",
-      "latest": "più recente",
-      "check": "Nuove versioni",
-      "source": "Controllate sulla pagina pubblica del progetto, senza account",
       "checking": "Verifica…",
       "checked": "Verificato alle {{time}}",
       "devKit": "Kit di sviluppo {{version}}",
@@ -586,8 +582,8 @@
       "managed": "Gestito dal tuo launcher di giochi",
       "managedBy": "Gestito da {{name}}",
       "managedHint": "Installato da Quiver Launcher o RecompLauncher: gli aggiornamenti arrivano da lì, e tutto è conservato nella sua cartella dei dati.",
-      "portable": "Versione portatile: aggiornamenti disattivati. Scarica la nuova versione dalla pagina delle versioni.",
-      "portableHint": "Questa copia non è installata, quindi non si aggiorna mai da sola e non cerca nuove versioni.",
+      "portable": "Versione portatile",
+      "portableHint": "Nessun aggiornamento automatico: scarica la nuova versione dalla pagina delle versioni.",
       "releases": "Pagina delle versioni",
       "group": "Aggiornamenti"
     },
@@ -597,7 +593,6 @@
       "note": "Una traduzione è una mod: sceglierne una la attiva e disattiva le altre traduzioni. Ha effetto al prossimo avvio del gioco."
     },
     "about": {
-      "versionsValue": "Launcher {{launcher}} · gioco {{kit}}",
       "legal": "Inazuma Eleven è un marchio dei rispettivi proprietari. IE Recomp è un progetto di fan, senza alcun legame con loro: non contiene nulla del gioco, che viene costruito dalla tua cartuccia."
     },
     "binder": {
@@ -1184,7 +1179,7 @@
     "discordUser": "Nome utente Discord (facoltativo)",
     "discordPlaceholder": "Per poterti rispondere",
     "logs": "Allega i registri",
-    "noLog": "Ancora nessun registro",
+    "noLog": "Nessun registro",
     "logOf": "Partita del {{date}}",
     "seeLogs": "Registri",
     "send": "Invia",
@@ -1292,7 +1287,7 @@
     "checking": "Verifica…",
     "checkingLong": "Ricerca di nuove versioni…",
     "check": "Verifica",
-    "upToDate": "Tutto è aggiornato",
+    "upToDate": "Aggiornato",
     "versions": "Launcher {{launcher}} · gioco {{kit}}",
     "noNotes": "Nessun dettaglio per questa versione.",
     "running": "Aggiornamento…",
@@ -2037,7 +2032,7 @@
     "compatible": "Cartucce compatibili",
     "detect": "Il launcher riconosce una cartuccia dal suo contenuto (checksum e codice del gioco), non dal nome del file.",
     "choose": "Scegli il file",
-    "none": "Ancora nessuna cartuccia",
+    "none": "Nessuna cartuccia",
     "add": "Aggiungi una cartuccia",
     "ready": "{{game}} è pronto",
     "recognised": "Cartuccia riconosciuta: {{game}}",
@@ -2546,7 +2541,7 @@
         "stopped": "Invio interrotto",
         "stoppedDesc": "Durante questa sessione non viene inviato più nulla, così la copia del server non viene mai sovrascritta.",
         "lastSent": "Ultimo invio",
-        "notYet": "Non ancora",
+        "notYet": "Nessuno",
         "sent": "Salvataggi inviati",
         "nextTry": "Prossimo tentativo"
       },

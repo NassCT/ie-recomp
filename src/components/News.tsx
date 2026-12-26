@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
-import { Act, Bar, Sk } from "./ui";
+import { Act, Bar, Select, Sk } from "./ui";
 import { newer, openLink, statesLostByUpdate, type PastVersion, type UpdateStatus, type Versions } from "../data/source";
 import { canSelfUpdate, kit3dsUpdate, notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
@@ -68,9 +68,9 @@ function History({ status }: { status: UpdateStatus }) {
       <h3>{t("update.history")}</h3>
       <div className="upd-history-bar">
         {(["kit", "kit3ds", "launcher"] as const).filter((k) => k !== "kit3ds" || status.kit3ds?.history?.length).map((k) => <Sk key={k} on={target === k} onClick={() => setTarget(k)}>{t(`update.target.${k}`)}</Sk>)}
-        <select aria-label={t("update.historyVersion")} value={version ?? ""} onChange={(e) => setPicked({ ...picked, [target]: e.target.value })}>
+        <Select aria-label={t("update.historyVersion")} value={version ?? ""} onChange={(e) => setPicked({ ...picked, [target]: e.target.value })}>
           {list.map((p) => <option key={p.version} value={p.version}>{p.version}{p.date ? ` · ${date(p.date)}` : ""}</option>)}
-        </select>
+        </Select>
       </div>
       {past ? <NoteList md={past.notes} /> : <p>{t("update.noNotes")}</p>}
     </section>
@@ -123,7 +123,7 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
             {/* A portable copy never looks: no "up to date", only where new versions are. */}
             {portable && (
               <div className="upd-ok"><Icon name="info" /><div><b>{t("settings.updates.portable")}</b>
-                <p>{versionsLine(t, status)}</p></div></div>
+                <p>{t("settings.updates.portableHint")}</p><p>{versionsLine(t, status)}</p></div></div>
             )}
             {selfUpdate && !kit && !kit3ds && !launcher && !status.error && (
               <>

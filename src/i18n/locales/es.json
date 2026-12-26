@@ -105,7 +105,7 @@
     "comingSoon": "Próximamente",
     "comingSoonHint": "Inazuma Eleven 3 llegará pronto en su propia versión.",
     "comingSoonReady": "Cartucho reconocido · próximamente",
-    "notSupported": "Todavía no compatible",
+    "notSupported": "No compatible",
     "about": {
       "title": "Acerca de este juego",
       "ie1": "Inazuma Eleven es el primer juego: Mark Evans revive el club de fútbol del instituto Raimon y lo lleva hasta el torneo nacional, el Fútbol Frontier.",
@@ -348,7 +348,7 @@
     "native": {
       "badge": "código",
       "badgeTitle": "Mod nativo: ejecuta código en tu PC",
-      "cannotRun": "No puede funcionar",
+      "cannotRun": "Incompatible",
       "cannotRunTitle": "Este mod no puede funcionar aquí.",
       "depsTitle": "Faltan o están desactivados mods que necesita",
       "depsTag_one": "{{count}} dependencia",
@@ -514,7 +514,7 @@
     "deleteText": "Se guarda aparte en la carpeta .deleted de la carpeta de capturas: puedes restaurarla desde esta página.",
     "deleted": "Captura borrada",
     "copy": "Copiar",
-    "copied": "Imagen copiada: pégala donde quieras",
+    "copied": "Imagen copiada",
     "all": "Todas",
     "other": "Otras imágenes",
     "previous": "Anterior",
@@ -574,11 +574,7 @@
       "done": "Recuperado: {{saves}} partidas, {{mods}} mods, {{shots}} capturas"
     },
     "updates": {
-      "installed": "Instalada: {{version}}",
       "ready": "{{version}} lista",
-      "latest": "al día",
-      "check": "Nuevas versiones",
-      "source": "Se comprueban en la página pública del proyecto, sin cuenta",
       "checking": "Comprobando…",
       "checked": "Comprobado a las {{time}}",
       "devKit": "Kit de desarrollo {{version}}",
@@ -586,8 +582,8 @@
       "managed": "Gestionado por tu lanzador de juegos",
       "managedBy": "Gestionado por {{name}}",
       "managedHint": "Instalado desde Quiver Launcher o RecompLauncher: las actualizaciones llegan desde allí y todo se guarda en su carpeta de datos.",
-      "portable": "Versión portátil: las actualizaciones están desactivadas. Descarga la nueva versión desde la página de versiones.",
-      "portableHint": "Esta copia no está instalada, así que nunca se actualiza sola ni busca nuevas versiones.",
+      "portable": "Versión portátil",
+      "portableHint": "Sin actualizaciones automáticas: descarga la nueva versión desde la página de versiones.",
       "releases": "Página de versiones",
       "group": "Actualizaciones"
     },
@@ -597,7 +593,6 @@
       "note": "Una traducción es un mod: al elegir una se activa y se desactivan las demás traducciones. Se aplica al iniciar el juego de nuevo."
     },
     "about": {
-      "versionsValue": "Lanzador {{launcher}} · juego {{kit}}",
       "legal": "Inazuma Eleven es una marca registrada de sus propietarios. IE Recomp es un proyecto de fans sin vínculo con ellos: no contiene nada del juego, que se construye a partir de tu propio cartucho."
     },
     "binder": {
@@ -1184,7 +1179,7 @@
     "discordUser": "Usuario de Discord (opcional)",
     "discordPlaceholder": "Para poder responderte",
     "logs": "Adjuntar los registros",
-    "noLog": "Aún no hay registro",
+    "noLog": "Sin registro",
     "logOf": "Partida del {{date}}",
     "seeLogs": "Registros",
     "send": "Enviar",
@@ -1292,7 +1287,7 @@
     "checking": "Comprobando…",
     "checkingLong": "Buscando nuevas versiones…",
     "check": "Comprobar",
-    "upToDate": "Todo está al día",
+    "upToDate": "Al día",
     "versions": "Lanzador {{launcher}} · juego {{kit}}",
     "noNotes": "No hay detalles para esta versión.",
     "running": "Actualizando…",
@@ -1429,7 +1424,7 @@
     "saved_other": "Mod del editor guardado y activado: {{count}} cambios",
     "savedNone": "No quedan cambios: el mod del editor se ha desactivado",
     "reset": "Valores del juego",
-    "none": "No se ha encontrado nada",
+    "none": "Sin resultados",
     "knownEdit": "Sus técnicas en mi partida",
     "name": "Nombre",
     "short": "Nombre corto",
@@ -1969,7 +1964,7 @@
   "search": {
     "title": "Buscar",
     "placeholder": "Una página, un ajuste, una partida, un mod…",
-    "none": "No se ha encontrado nada para «{{query}}»",
+    "none": "Sin resultados para «{{query}}»",
     "play": "Jugar",
     "updates": "Buscar actualizaciones",
     "installMod": "Instalar un mod…",
@@ -2037,7 +2032,7 @@
     "compatible": "Cartuchos compatibles",
     "detect": "El lanzador reconoce cada cartucho por su contenido (suma de comprobación y código de juego), no por el nombre del archivo.",
     "choose": "Elegir archivo",
-    "none": "Ningún cartucho todavía",
+    "none": "Ningún cartucho",
     "add": "Añadir un cartucho",
     "ready": "{{game}} está listo",
     "recognised": "Cartucho reconocido: {{game}}",
@@ -2546,7 +2541,7 @@
         "stopped": "Envío detenido",
         "stoppedDesc": "Ya no se envía nada durante esta sesión, para no sobrescribir nunca la copia del servidor.",
         "lastSent": "Último envío",
-        "notYet": "Todavía no",
+        "notYet": "Ninguno",
         "sent": "Partidas enviadas",
         "nextTry": "Próximo intento"
       },

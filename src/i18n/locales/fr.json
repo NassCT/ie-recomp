@@ -105,7 +105,7 @@
     "comingSoon": "Bientôt disponible",
     "comingSoonHint": "Inazuma Eleven 3 arrive bientôt dans sa propre version.",
     "comingSoonReady": "Cartouche reconnue · bientôt disponible",
-    "notSupported": "Pas encore prise en charge",
+    "notSupported": "Non prise en charge",
     "about": {
       "title": "À propos de ce jeu",
       "ie1": "Inazuma Eleven est le premier jeu : Mark Evans fait renaître le club de foot de Raimon et le mène jusqu’au tournoi national, le Football Frontier.",
@@ -231,7 +231,7 @@
     "imported": "Sauvegarde importée",
     "duplicated": "Sauvegarde dupliquée",
     "exported": "Sauvegarde exportée",
-    "deleted": "Sauvegarde supprimée (elle peut être remise)",
+    "deleted": "Sauvegarde supprimée (restaurable)",
     "deleteTitle": "Supprimer la sauvegarde ?",
     "deleteText": "« {{name}} » sera retirée de la liste. Le fichier est gardé dans le dossier saves/deleted : tu pourras la remettre depuis cette page.",
     "rename": "Renommer",
@@ -248,7 +248,7 @@
     "deletedInfo": "Niv. {{level}} · {{time}} · dernière partie {{when}}",
     "deletedHint": "Une sauvegarde supprimée est gardée dans le dossier saves/deleted tant que tu ne l’y effaces pas. Remise, elle revient dans la liste avec son nom et ses succès ; elle ne remplace jamais une autre sauvegarde.",
     "restore": "Remettre",
-    "restored": "« {{name}} » est de retour dans la liste",
+    "restored": "« {{name}} » restaurée",
     "states": {
       "button_one": "Sauvegarde rapide ({{count}})",
       "button_other": "Sauvegardes rapides ({{count}})",
@@ -318,7 +318,7 @@
     "deletedTitle": "Mods désinstallés",
     "deletedNone": "Aucun mod désinstallé.",
     "deletedHint": "Les mods désinstallés, et les anciennes versions remplacées par une mise à jour, restent dans mods/.deleted tant que tu ne les y effaces pas. Remis, un mod est désactivé ; il ne remplace jamais un autre mod.",
-    "restored": "« {{name}} » est de retour. Active-le pour l’utiliser.",
+    "restored": "« {{name}} » restauré. Active-le pour l’utiliser.",
     "order": "Ordre",
     "orderValue": "{{n}} sur {{count}}",
     "orderTitle": "Place dans l’ordre de chargement : de deux mods qui changent la même chose, le jeu prend le dernier",
@@ -338,7 +338,7 @@
       "text": "« {{name}} » ne marche pas avec le jeu ouvert. Il n’a pas été ajouté.",
       "madeFor": "Fait pour",
       "opened": "Jeu ouvert",
-      "unknown": "Un jeu que le launcher ne connaît pas",
+      "unknown": "Jeu inconnu du launcher",
       "allOf": "{{game}}, toutes les versions",
       "canAdd": "Tu as {{game}} : le launcher peut l’ouvrir et y ajouter le mod.",
       "needCartridge": "Ajoute la cartouche d’un jeu de la liste, puis ajoute de nouveau le mod.",
@@ -348,8 +348,8 @@
     "native": {
       "badge": "code",
       "badgeTitle": "Mod natif : il exécute du code sur ton PC",
-      "cannotRun": "Ne peut pas tourner",
-      "cannotRunTitle": "Ce mod ne peut pas tourner ici.",
+      "cannotRun": "Incompatible",
+      "cannotRunTitle": "Mod incompatible avec ce jeu ou ce PC.",
       "depsTitle": "Des mods dont il a besoin manquent ou sont désactivés",
       "depsTag_one": "{{count}} dépendance",
       "depsTag_other": "{{count}} dépendances",
@@ -514,7 +514,7 @@
     "deleteText": "Elle est mise de côté dans le dossier .deleted du dossier des captures : tu pourras la remettre depuis cette page.",
     "deleted": "Capture supprimée",
     "copy": "Copier",
-    "copied": "Image copiée : colle-la où tu veux",
+    "copied": "Image copiée",
     "all": "Toutes",
     "other": "Autres images",
     "previous": "Précédente",
@@ -574,11 +574,7 @@
       "done": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures"
     },
     "updates": {
-      "installed": "Installée : {{version}}",
       "ready": "{{version}} prête",
-      "latest": "c’est la dernière",
-      "check": "Nouvelles versions",
-      "source": "Vérifiées sur la page publique du projet, sans compte",
       "checking": "Vérification…",
       "checked": "Vérifié à {{time}}",
       "devKit": "Kit de dev {{version}}",
@@ -586,8 +582,8 @@
       "managed": "Géré par ton lanceur de jeux",
       "managedBy": "Géré par {{name}}",
       "managedHint": "Installé depuis Quiver Launcher ou RecompLauncher : les mises à jour viennent de lui, et tout est rangé dans son dossier de données.",
-      "portable": "Version portable : les mises à jour sont désactivées. Télécharge la nouvelle version depuis la page des versions.",
-      "portableHint": "Cette copie n'est pas installée : elle ne se met jamais à jour et ne cherche pas de nouvelle version.",
+      "portable": "Version portable",
+      "portableHint": "Pas de mise à jour automatique : télécharge la nouvelle version depuis la page des versions.",
       "releases": "Page des versions",
       "group": "Mises à jour"
     },
@@ -597,7 +593,6 @@
       "note": "Une traduction est un mod : en choisir une l'active et désactive les autres traductions. Pris en compte au prochain lancement du jeu."
     },
     "about": {
-      "versionsValue": "Launcher {{launcher}} · jeu {{kit}}",
       "legal": "Inazuma Eleven est une marque de ses propriétaires. IE Recomp est un projet de fans, sans lien avec eux : il ne contient rien du jeu, qui est fabriqué à partir de ta propre cartouche."
     },
     "binder": {
@@ -700,8 +695,8 @@
       }
     },
     "checkUpdates": {
-      "name": "Chercher les mises à jour",
-      "desc": "Au démarrage et toutes les 30 minutes. Désactivé : seulement quand tu le demandes."
+      "name": "Rechercher les mises à jour",
+      "desc": "Au démarrage et toutes les 30 minutes. Désactivé : seulement à la demande."
     },
     "rebuild": {
       "name": "Préparer le jeu à nouveau",
@@ -1150,7 +1145,7 @@
   },
   "logs": {
     "title": "Journaux",
-    "subtitle": "Ce que le jeu a écrit, un fichier par partie",
+    "subtitle": "Journal du jeu, un fichier par partie",
     "none": "Pas encore de journal : il s’en écrit un à chaque partie lancée depuis le launcher.",
     "truncated": "[…] Seule la fin du journal est affichée.",
     "hint": "La dernière partie est en haut. La fin du journal, là où se voit un plantage, s’affiche d’abord.",
@@ -1184,7 +1179,7 @@
     "discordUser": "Pseudo Discord (facultatif)",
     "discordPlaceholder": "Pour pouvoir te répondre",
     "logs": "Joindre les journaux",
-    "noLog": "Pas encore de journal",
+    "noLog": "Aucun journal",
     "logOf": "Partie du {{date}}",
     "seeLogs": "Journaux",
     "send": "Envoyer",
@@ -1226,7 +1221,7 @@
   "backups": {
     "title": "Copies de sécurité",
     "titleOf": "Copies de « {{name}} »",
-    "none": "Pas encore de copie : elle se fait avant chaque partie.",
+    "none": "Aucune copie. Une copie est créée avant chaque partie.",
     "latest": "La plus récente",
     "restore": "Remettre",
     "restoreTitle": "Remettre cette copie ?",
@@ -1236,7 +1231,7 @@
   },
   "prep": {
     "start": "Préparer le jeu",
-    "notStarted": "Ce jeu n’est pas encore prêt et rien n’est en cours.",
+    "notStarted": "Jeu non préparé, aucune préparation en cours.",
     "welcome": "Bienvenue dans IE Recomp",
     "intro": "Pour jouer, il faut ta propre cartouche d’Inazuma Eleven, d’Inazuma Eleven 2 (DS) ou d’Inazuma Eleven 3 (3DS Europe). Le launcher prépare le jeu pour ton PC sans toucher à ton fichier d’origine.",
     "missingTitle": "Cartouche introuvable",
@@ -1274,11 +1269,11 @@
       "done": "Terminé"
     },
     "retry": "Réessayer",
-    "errorTitle": "La préparation n’a pas abouti",
+    "errorTitle": "Échec de la préparation",
     "log": "Journal",
     "ready": "Le jeu est prêt",
     "kitDownloading": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
-    "kitError": "Le téléchargement n’a pas abouti",
+    "kitError": "Échec du téléchargement",
     "kit3dsAvailable": "Le kit du jeu Inazuma Eleven 3 ({{version}}) est disponible. Télécharge-le pour préparer le jeu à partir de ta cartouche.",
     "kit3dsDownload": "Télécharger le kit du jeu",
     "download": "Télécharger le jeu",
@@ -1292,9 +1287,9 @@
     "checking": "Vérification…",
     "checkingLong": "Recherche des nouvelles versions…",
     "check": "Vérifier",
-    "upToDate": "Tout est à jour",
+    "upToDate": "À jour",
     "versions": "Launcher {{launcher}} · jeu {{kit}}",
-    "noNotes": "Pas de détail pour cette version.",
+    "noNotes": "Aucune note pour cette version.",
     "running": "Mise à jour…",
     "target": {
       "kit": "Jeu",
@@ -1429,7 +1424,7 @@
     "saved_other": "Mod de l'éditeur enregistré et activé : {{count}} changements",
     "savedNone": "Plus aucun changement : le mod de l'éditeur est désactivé",
     "reset": "Valeurs du jeu",
-    "none": "Rien trouvé",
+    "none": "Aucun résultat",
     "knownEdit": "Ses techniques dans ma partie",
     "name": "Nom",
     "short": "Nom court",
@@ -1538,7 +1533,7 @@
     "resetAll": "Tout comme le jeu",
     "partner": "Partenaire",
     "partnerTechnique": "connaît {{name}}",
-    "regionTitle": "Pas encore disponible pour cette cartouche ({{region}})",
+    "regionTitle": "Non disponible pour cette cartouche ({{region}})",
     "regionText": "L’éditeur n’ouvre que les cartouches dont le format des tables a été vérifié. {{game}} ({{region}}) se joue normalement ; son éditeur viendra une fois ses tables vérifiées.",
     "xpTitle": "Expérience nécessaire",
     "ie3NamesIn": "Noms en",
@@ -1546,7 +1541,7 @@
     "ie3LangNote": "Le nom et le nom court changent seulement en {{lang}} (choisis-la à côté de la recherche). Tout le reste change dans toutes les langues de la cartouche.",
     "formations": "Formations",
     "experimental": "expérimental",
-    "experimentalHint": "Lu dans le code du jeu, pas encore vérifié en jeu.",
+    "experimentalHint": "Lu dans le code du jeu, non vérifié en jeu.",
     "ruleText": "Condition de victoire",
     "sideYou": "Ton équipe",
     "sideOpponent": "Adversaire",
@@ -1969,9 +1964,9 @@
   "search": {
     "title": "Recherche",
     "placeholder": "Une page, un réglage, une sauvegarde, un mod…",
-    "none": "Rien trouvé pour « {{query}} »",
+    "none": "Aucun résultat pour « {{query}} »",
     "play": "Jouer",
-    "updates": "Chercher les mises à jour",
+    "updates": "Rechercher les mises à jour",
     "installMod": "Installer un mod…",
     "openShots": "Ouvrir le dossier des captures",
     "openData": "Ouvrir le dossier des données du joueur",
@@ -2037,7 +2032,7 @@
     "compatible": "Cartouches compatibles",
     "detect": "Le launcher reconnaît une cartouche à son contenu (somme de contrôle et code du jeu), pas au nom du fichier.",
     "choose": "Choisir le fichier",
-    "none": "Pas encore de cartouche",
+    "none": "Aucune cartouche",
     "add": "Ajouter une cartouche",
     "ready": "{{game}} est prêt",
     "recognised": "Cartouche reconnue : {{game}}",
@@ -2046,7 +2041,7 @@
     "cancelled": "Annulé : la cartouche n’a pas été ajoutée.",
     "busy": "Une cartouche est en cours de préparation : suis-la ici, ou annule-la.",
     "browse": "Parcourir les cartouches par région",
-    "editionMissing": "{{edition}} ({{region}}) — cartouche pas encore ajoutée",
+    "editionMissing": "{{edition}} ({{region}}) — cartouche non ajoutée",
     "notGiven": "À ajouter",
     "addedProgress": "Ajoutées : {{have}}/{{total}}"
   },
@@ -2233,7 +2228,7 @@
     "markModified": "Modifiée",
     "markImported": "Importée",
     "syncDone": "Synchronisation terminée ({{pushed}} envoyée(s), {{pulled}} téléchargée(s)).",
-    "alreadyUpToDate": "Déjà à jour avec le cloud.",
+    "alreadyUpToDate": "À jour avec le cloud.",
     "pushed": "Sauvegarde envoyée dans le cloud.",
     "pulled": "Sauvegarde cloud téléchargée sous {{file}}.",
     "resolved": "Conflit résolu.",
@@ -2271,7 +2266,7 @@
       "badSaveId": "Identifiant de sauvegarde cloud invalide.",
       "badChecksum": "Empreinte invalide renvoyée par le serveur.",
       "checksumMismatch": "L’empreinte du fichier téléchargé ne correspond pas ; ta sauvegarde locale n’a pas été touchée.",
-      "emptyRemote": "Cette sauvegarde cloud n’a encore aucune version envoyée.",
+      "emptyRemote": "Cette sauvegarde cloud ne contient aucune version.",
       "conflict": "La sauvegarde cloud a changé sur un autre appareil. Relance une synchronisation pour choisir."
     }
   },
@@ -2541,12 +2536,12 @@
           "pending": "En attente d’envoi",
           "uploading": "Envoi en cours…",
           "uploaded": "Envoyée au serveur",
-          "error": "Pas encore envoyée : nouvel essai"
+          "error": "Échec de l’envoi, nouvel essai"
         },
         "stopped": "Envoi arrêté",
         "stoppedDesc": "Plus rien n’est envoyé pendant cette partie, pour ne jamais écraser la copie du serveur.",
         "lastSent": "Dernier envoi",
-        "notYet": "Pas encore",
+        "notYet": "Aucun",
         "sent": "Sauvegardes envoyées",
         "nextTry": "Prochain essai"
       },
@@ -2581,7 +2576,7 @@
       "title": "Tes personnages",
       "count": "{{count}} sur {{max}}",
       "new": "Nouveau personnage",
-      "fresh": "Aventure pas encore commencée",
+      "fresh": "Aventure non commencée",
       "chapter": "Chapitre {{chapter}}",
       "level": "Niveau {{level}}",
       "inGame": "En jeu",
