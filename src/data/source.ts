@@ -470,6 +470,9 @@ export type OnPlay = "stay" | "minimize" | "close";
 export type LauncherMode = "solo" | "multi";
 /** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
 export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
+/** One switch for the themes. false hides the choice of the theme and « Game menus »: everyone has Inazuma and the DS's menus,
+ *  whatever was chosen (it is kept). The games have the same switch (`kThemesOffered` in host.cpp). */
+export const themesOffered: boolean = true;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;

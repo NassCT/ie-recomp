@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
-import { gameFont, launcherSettings, setLauncherSettings, type LauncherSettings } from "../data/source";
+import { gameFont, launcherSettings, setLauncherSettings, themesOffered, type LauncherSettings } from "../data/source";
 
 let lettering = false;
 /** The Arcade look writes with the game's letters, read from the cartridge; without one, the next fonts of its tokens. */
@@ -18,7 +18,8 @@ async function loadLettering() {
   lettering = faces.some(Boolean); // none yet: asked again once a cartridge is given
 }
 
-export function applyTheme({ theme }: Pick<LauncherSettings, "theme">) {
+export function applyTheme({ theme: chosen }: Pick<LauncherSettings, "theme">) {
+  const theme = themesOffered ? chosen : "inazuma";
   const arcade = theme === "arcade";
   document.documentElement.classList.toggle("theme-arcade", arcade);
   document.documentElement.classList.toggle("theme-victory", theme === "victory_light" || theme === "victory_dark");

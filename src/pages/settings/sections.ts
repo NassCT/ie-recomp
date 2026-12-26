@@ -1,5 +1,6 @@
 // The pages of Settings, and what the search finds in them.
 import type { FilledName } from "../../icons/Icon";
+import { themesOffered } from "../../data/source";
 
 // The Android page stays hidden while the Android app is private (the owner's choice, 2026-12-11):
 // set to true to show it again.
@@ -43,18 +44,19 @@ export function nextSettingsSection(ids: readonly string[], current: string, key
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "widescreen", "gameMenus", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "frameRate", "showFps", "hdTextures", "filter", "vsync", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "widescreen", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "frameRate", "showFps", "hdTextures", "filter", "vsync", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "buttonPlay", "pad"],
   ["controls", "binder", "pad"],
   ...["difficulty", "matchStats", "speedrunTimer"].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
-  ...["theme", "gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ...["gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ["about", "checkUpdates", "info"],
   ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["uiScale", "reduceMotion", "highContrast"].map((k): [string, string, FilledName] => ["accessibility", k, "eye"]),
   ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
   ...["rebuild", "gameLogs", "diagnostic", "warnOtherVersion"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "licences", "info"],
+  ...(themesOffered ? [["display", "gameMenus", "monitor"], ["launcher", "theme", "sliders"]] as [string, string, FilledName][] : []),
 ];
