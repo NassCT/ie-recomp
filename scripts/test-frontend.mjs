@@ -2902,12 +2902,12 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     assert.ok(search.filterItems(frItems, "イナズマイレブン").some((i) => i.id === "game:YEEJ"));
   });
 
-  test("Decision Q2=B: YEEJ and the IE3 3DS editions are marked Preview while European IE1 and IE2 cartridges are not", async () => {
+  test("Decision Q2=B: YEEJ alone is marked Preview: European IE1, IE2 and the IE3 3DS editions are not", async () => {
     const mock = await import("../src/data/mock.ts");
-    for (const id of ["YEEJ", "AXGP", "AXGZ", "AXBP", "AXBZ", "AXSP", "AXSZ"]) {
+    for (const id of ["YEEJ"]) {
       assert.equal(cartridges.isPreview(mock.games.find((g) => g.id === id)), true, `${id} must be marked Preview`);
     }
-    for (const id of ["YEEF", "YEEP", "YEEI", "YEES", "BEEF", "BEBF", "BEEP", "BEBP"]) {
+    for (const id of ["YEEF", "YEEP", "YEEI", "YEES", "BEEF", "BEBF", "BEEP", "BEBP", "AXGP", "AXGZ", "AXBP", "AXBZ", "AXSP", "AXSZ"]) {
       assert.equal(cartridges.isPreview(mock.games.find((g) => g.id === id)), false, `${id} must not be marked Preview`);
     }
     const expectedPreview = { en: "Preview", fr: "Aperçu", it: "Anteprima", ja: "プレビュー", es: "Vista previa", de: "Vorschau" };

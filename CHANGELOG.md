@@ -5,6 +5,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Inazuma Eleven 3 is a full release** (asked by the owner): its six European 3DS cartridges no longer carry the « Preview » tag. Japanese Inazuma Eleven keeps it.
+- **One switch for the themes** (`themesOffered` in `src/data/source.ts`): `false` hides the choice of the theme and « Game menus », and keeps what was chosen.
+- **Fixed: Inazuma Eleven 3 keeps its own letters**: playing Inazuma Eleven 1 or 2 put the DS's pixel letters in its settings.
 - **Settings › Display: the choices taken away are back, in order** (roadmap 2.5.a and 7.6, the three games, asked by the owner), as in the games' pause menus: edge smoothing and texture smoothing (now for Inazuma Eleven 3 too, whose characters are sharp when it is off) beside the 3D resolution, « Swap the screens », and HD textures and the screen filter under « More picture settings ».
 - **One theme for the launcher and for Inazuma Eleven 1 and 2: Inazuma, Arcade, Victory Dark or Victory Light** (roadmap 2.3.e, asked by the owner; Settings › Launcher): the game starts with the launcher's theme (`[video] theme` of its settings file), and one chosen in its Pause menu becomes the launcher's. The names used before (`base`, `night`, `flame`, `white`, `snow`) are still read. It needs the game version that knows the themes.
 - **Settings › Display › Game menus** (Inazuma Eleven 1 and 2, asked by the owner): the DS's own menus, as at first, or modern ones on large pages in the theme (`[video] game_menus`).

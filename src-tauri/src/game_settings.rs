@@ -578,6 +578,8 @@ fn for_other_console(changes: &BTreeMap<String, String>, now: &BTreeMap<String, 
     const DIRECTIONS: [(&str, &str, &str, &str); 4] =
         [("UP", "CIRCLE_UP", "Up", "lefty-"), ("DOWN", "CIRCLE_DOWN", "Down", "lefty+"), ("LEFT", "CIRCLE_LEFT", "Left", "leftx-"), ("RIGHT", "CIRCLE_RIGHT", "Right", "leftx+")];
     let mut out = changes.clone();
+    // The letters have other values and another start there: the DS's `ds` would take IE3's sharp ones away.
+    out.remove("video.text_font");
     for (pad, circle, arrow, stick) in DIRECTIONS {
         for device in ["keyboard", "gamepad"] {
             let (pad_id, circle_id) = (format!("{device}.{pad}"), format!("{device}.{circle}"));
@@ -699,6 +701,15 @@ mod tests {
 
     fn one(id: &str, v: &str) -> BTreeMap<String, String> {
         BTreeMap::from([(id.to_string(), v.to_string())])
+    }
+
+    #[test]
+    fn the_letters_stay_with_their_console() {
+        let changes = BTreeMap::from([("video.text_font".to_string(), "ds".to_string()), ("audio.volume".to_string(), "40".to_string())]);
+        for from_3ds in [false, true] {
+            let out = for_other_console(&changes, &BTreeMap::new(), from_3ds);
+            assert_eq!(out, one("audio.volume", "40"));
+        }
     }
 
     #[test]

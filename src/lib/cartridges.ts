@@ -32,8 +32,8 @@ export function editionOf(g: Pick<Game, "id" | "game" | "nameKey" | "platform">)
 
 /** Decision Q2=B (2026-12-17): IE1 Japan (YEEJ) stays labelled "Preview" until manually verified;
  *  European IE1 cartridges (YEEF, YEEP, YEEI, YEES) have completed story coverage. Inazuma Eleven 3
- *  (3DS) is a preview too, until its own release. */
-export const isPreview = (g?: Pick<Game, "id"> & Partial<Pick<Game, "platform" | "game">>): boolean => g?.id === "YEEJ" || is3ds(g);
+ *  (3DS) is a full release (the owner's choice, 2026-12-26). */
+export const isPreview = (g?: Pick<Game, "id">): boolean => g?.id === "YEEJ";
 
 /** Decision of 2026-12-19: without a 3DS kit (none ships with launcher 0.1.33), Inazuma Eleven 3
  *  is "Coming soon": its cartridge is recognised and kept, but the game cannot be prepared yet.

@@ -141,7 +141,6 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       <div className="page prep soon" hidden={!visible}>
         <h2 className="prep-h">{cartridgeTitle(game, "full", t)} <Region code={game.region} lang={cartridgeLanguages(game.languages)} /></h2>
         <div className="prep-tags">
-          <Tag tone="preview" size="lg" title={t("games.previewHint")}>{t("games.preview")}</Tag>
           {!offer && <Tag tone="soon" size="lg" title={t("games.comingSoonHint")}>{t("games.comingSoon")}</Tag>}
         </div>
         {!offer && <p className="prep-sub">{t("prep.comingSoonText")}</p>}
