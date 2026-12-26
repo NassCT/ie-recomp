@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **A game that ends without a word is noted in its log** (the three games, asked by the owner): when the system stops a game before it can write its crash report, or when it is closed by force, the end of the log and `logs/history.txt` say so, with the exit code and what the commonest ones mean.
 - **Another picture on Home each time the launcher opens** (roadmap 2.3.e, asked by the owner): one of the pictures of the version's own cartridge, for every game, never the title card, framed on the faces.
 - **The game menu is redrawn, a line per game** (roadmap 2.3.e, asked by the owner): the icon of the cartridge, the name of the edition in the launcher's language, and its cartridges by their languages (FR, EN, EN · FR · DE). A game with several editions opens them under its name. The title bar, Home and the messages use the same names.
 - **A short coloured fade when another version is chosen** (roadmap 2.3.e, asked by the owner): ice for Blizzard, flames for Firestorm and Bomb Blast, a violet spirit for the Ogre, lightning for Lightning Bolt. Under a second; nothing with « Reduce motion ».
