@@ -119,7 +119,7 @@
 <p align="center">
   <img src="docs/media/launcher-settings.webp" width="400" alt="Settings, Display">
   <img src="docs/media/launcher-controls.webp" width="400" alt="Settings, Controls: the keys around a DS">
-  <br><sub>Real pictures of the launcher, with its sample saves.</sub>
+  <br><sub>The launcher with a real cartridge of Inazuma Eleven 2.</sub>
 </p>
 
 ## Status

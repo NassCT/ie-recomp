@@ -119,7 +119,7 @@
 <p align="center">
   <img src="../media/launcher-settings.webp" width="400" alt="Paramètres, Affichage">
   <img src="../media/launcher-controls.webp" width="400" alt="Paramètres, Commandes : les touches autour d&#x27;une DS">
-  <br><sub>De vraies captures du launcher (en anglais), avec ses sauvegardes d'exemple.</sub>
+  <br><sub>Le launcher, en anglais, avec une vraie cartouche d'Inazuma Eleven 2.</sub>
 </p>
 
 ## Où en est le projet

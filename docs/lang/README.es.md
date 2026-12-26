@@ -119,7 +119,7 @@
 <p align="center">
   <img src="../media/launcher-settings.webp" width="400" alt="Ajustes, Pantalla">
   <img src="../media/launcher-controls.webp" width="400" alt="Ajustes, Controles: las teclas alrededor de una DS">
-  <br><sub>Imágenes reales del lanzador (en inglés), con sus partidas de ejemplo.</sub>
+  <br><sub>El lanzador, en inglés, con un cartucho real de Inazuma Eleven 2.</sub>
 </p>
 
 ## Estado

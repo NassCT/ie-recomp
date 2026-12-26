@@ -119,7 +119,7 @@
 <p align="center">
   <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige">
   <img src="../media/launcher-controls.webp" width="400" alt="Einstellungen, Steuerung: die Tasten rund um einen DS">
-  <br><sub>Echte Bilder des Launchers (auf Englisch) mit seinen Beispiel-Spielständen.</sub>
+  <br><sub>Der Launcher auf Englisch mit einem echten Modul von Inazuma Eleven 2.</sub>
 </p>
 
 ## Status

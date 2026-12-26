@@ -119,7 +119,7 @@
 <p align="center">
   <img src="../media/launcher-settings.webp" width="400" alt="設定、表示">
   <img src="../media/launcher-controls.webp" width="400" alt="設定、操作：DS のまわりのキー">
-  <br><sub>ランチャーの実際の画面（英語表示、サンプルのセーブ）。</sub>
+  <br><sub>イナズマイレブン2 の本物のカートリッジを使ったランチャー（英語表示）。</sub>
 </p>
 
 ## 開発状況
