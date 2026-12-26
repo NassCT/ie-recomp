@@ -722,15 +722,12 @@
       "hideAll": "Ocultar lista"
     },
     "display": {
-      "note": "Se aplican la próxima vez que inicies el juego. Durante la partida, el menú de pausa (Esc) los cambia al instante; ambos usan los mismos ajustes.",
-      "more": "Más ajustes de imagen"
+      "note": "Se aplican la próxima vez que inicies el juego. Durante la partida, el menú de pausa (Esc) los cambia al instante; ambos usan los mismos ajustes."
     },
     "off": "Desactivado",
     "mode": {
-      "name": "Modo de pantalla",
-      "desc": "Juega en ventana o a pantalla completa (F11 cambia durante la partida).",
-      "window": "Ventana",
-      "fullscreen": "Pantalla completa"
+      "name": "Pantalla completa",
+      "desc": "Desactivado: el juego está en una ventana. F11 lo cambia durante la partida."
     },
     "layout": {
       "name": "Disposición de pantallas",
@@ -760,7 +757,7 @@
       "right": "Derecha"
     },
     "integerScale": {
-      "name": "Escalado exacto de píxeles",
+      "name": "Píxeles exactos",
       "desc": "Amplía solo por múltiplos enteros para que todos los píxeles tengan el mismo tamaño; las bandas negras rellenan el resto."
     },
     "resolution3d": {
@@ -772,7 +769,7 @@
       "ctr": "3DS original"
     },
     "frameRate": {
-      "name": "Imágenes por segundo",
+      "name": "Límite de imágenes por segundo",
       "desc": "Sin límite: el 3D se mueve tan fluido como pueda tu PC, que trabaja más. Máximo 30: para herramientas como Lossless Scaling.",
       "unlimited": "Sin límite",
       "cap30": "Máximo 30"
@@ -844,8 +841,6 @@
       "off": "Desactivada"
     },
     "forGame": "Ajustes para todos los juegos y para {{game}}",
-    "scopeAll": "Todos los juegos",
-    "scopeGame": "{{game}} · todas las versiones",
     "warnOtherVersion": {
       "name": "Preguntar antes de usar una partida de otra versión",
       "desc": "Antes de importar o iniciar una partida creada con otro cartucho (otra región, o Fuego ↔ Ventisca), el launcher pregunta primero. Vuelve a activarlo aquí si marcaste « No volver a mostrar este mensaje »."
@@ -1043,7 +1038,15 @@
     "hdTextures": {
       "name": "Texturas HD",
       "desc": "Redibuja las imágenes y texturas con contornos lisos. Son una suposición: las caras pequeñas cambian."
-    }
+    },
+    "groups": {
+      "window": "Ventana",
+      "quality": "Calidad",
+      "picture": "Imagen",
+      "smoothness": "Fluidez",
+      "appearance": "Aspecto"
+    },
+    "missing": "Todavía no está en este juego."
   },
   "logs": {
     "title": "Registros",

@@ -37,39 +37,45 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   // The graphics card alone draws them on the 3DS; on the DS, twice its size has no room for them (its pause menu does the same).
   const hdOff = ctr && !gpu;
   const small = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 2;
-  // Something in « More picture settings » was changed: it opens on it.
-  const changed = (id: string, base: string) => (g[id] ?? base) !== base;
-  const tuned = apiValue !== "auto" || changed("video.hd_textures", "false") || changed("video.filter", "nearest") || changed("video.integer_scale", "false");
   return (
     <>
-      <Group>{t("settings.scopeAll")}</Group>
-      <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
-      <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? `${t("settings.widescreen.auto")} (${picked === "off" ? t("settings.off") : picked})` : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
-      <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
-      {family && !ctr && <Opt k="gameMenus"><Pick values={themesOffered ? ["original", "modern"] : ["original"]} labels={[t("settings.gameMenus.original"), ...(themesOffered ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>}
       {/* No cartridge yet: only what is common to every game. */}
+      <Group>{t("settings.groups.window")}</Group>
+      <Opt k="mode">{toggle("video.fullscreen")}</Opt>
+      <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? `${t("settings.widescreen.auto")} (${picked === "off" ? t("settings.off") : picked})` : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
       {family && <>
-      <Group>{t("settings.scopeGame", { game: family })}</Group>
-      <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
-        labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
-      <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
-      <Opt k="textures" desc={ctr ? t("settings.textures.desc3ds") : undefined} dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
-      <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
-        value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
-      <Opt k="showFps">{toggle("video.show_fps")}</Opt>
       <Opt k="secondWindow">{toggle("video.second_window")}</Opt>
       {showLayout && <Opt k="layout" desc={ctr ? t("settings.layout.desc3ds") : undefined}><Pick values={layouts}
         labels={layouts.map((l) => (ctr && l === "stacked" ? t("settings.layout.stacked3ds") : t(`settings.layout.choices.${l}`)))} value={layout} onChange={set("video.layout")} /></Opt>}
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
-      <More label={t("settings.display.more")} open={tuned}>
-        <Opt k="hdTextures" dim={hdOff} desc={hdOff ? t("settings.antialiasing.needs") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
-          onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
-        <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
-          labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
+      {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
+      <Group>{t("settings.groups.quality")}</Group>
+      <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
+        labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
+      <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
+      <Opt k="textures" desc={ctr ? t("settings.textures.desc3ds") : undefined} dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
+      <Opt k="hdTextures" dim={hdOff} desc={hdOff ? t("settings.antialiasing.needs") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
+        onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
+      <Group>{t("settings.groups.picture")}</Group>
+      <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
+        labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
+      </>}
+      <Group>{t("settings.groups.smoothness")}</Group>
+      {family && <>
+      <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
+        value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
+      </>}
+      <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
+      {family && <>
+      <Opt k="showFps">{toggle("video.show_fps")}</Opt>
+      <Group>{t("settings.groups.appearance")}</Group>
+      {/* The 3DS game has only its own menus: shown for the day it has others. */}
+      <Opt k="gameMenus" dim={ctr} desc={ctr ? t("settings.missing") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr}
+        labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>
+      <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
         <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
-        {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
       </More>
       </>}
       <p className="opt-note">{t("settings.display.note")}</p>

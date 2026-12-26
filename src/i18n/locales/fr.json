@@ -722,15 +722,12 @@
       "hideAll": "Masquer la liste"
     },
     "display": {
-      "note": "Pris en compte au prochain lancement du jeu. Pendant la partie, le menu pause (Échap) les change tout de suite : les deux utilisent les mêmes réglages.",
-      "more": "Plus de réglages d’image"
+      "note": "Pris en compte au prochain lancement du jeu. Pendant la partie, le menu pause (Échap) les change tout de suite : les deux utilisent les mêmes réglages."
     },
     "off": "Désactivé",
     "mode": {
-      "name": "Mode d’affichage",
-      "desc": "Jouer dans une fenêtre ou sur tout l’écran (F11 bascule pendant la partie).",
-      "window": "Fenêtre",
-      "fullscreen": "Plein écran"
+      "name": "Plein écran",
+      "desc": "Désactivé : le jeu est dans une fenêtre. F11 change pendant la partie."
     },
     "layout": {
       "name": "Disposition des écrans",
@@ -760,7 +757,7 @@
       "right": "Droite"
     },
     "integerScale": {
-      "name": "Agrandissement au pixel près",
+      "name": "Pixels exacts",
       "desc": "N’agrandit que par multiples entiers pour que chaque pixel ait la même taille ; des bandes noires remplissent le reste."
     },
     "resolution3d": {
@@ -772,7 +769,7 @@
       "ctr": "3DS d’origine"
     },
     "frameRate": {
-      "name": "Images par seconde",
+      "name": "Limite d’images par seconde",
       "desc": "Sans limite : la 3D bouge de façon aussi fluide que ton PC le peut, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
       "unlimited": "Sans limite",
       "cap30": "Limité à 30"
@@ -844,8 +841,6 @@
       "off": "Désactivée"
     },
     "forGame": "Réglages pour tous les jeux et pour {{game}}",
-    "scopeAll": "Tous les jeux",
-    "scopeGame": "{{game}} · toutes versions",
     "warnOtherVersion": {
       "name": "Demander avant d’utiliser une sauvegarde d’une autre version",
       "desc": "Avant d’importer ou de lancer une sauvegarde faite avec une autre cartouche (autre région, ou Feu ↔ Glace), le launcher te demande d’abord. Réactive-le ici si tu as coché « Ne plus afficher ce message »."
@@ -1043,7 +1038,15 @@
     "hdTextures": {
       "name": "Textures HD",
       "desc": "Redessine les images et les textures avec des contours lisses. Ils sont approximatifs : les petits visages changent."
-    }
+    },
+    "groups": {
+      "window": "Fenêtre",
+      "quality": "Qualité",
+      "picture": "Image",
+      "smoothness": "Fluidité",
+      "appearance": "Apparence"
+    },
+    "missing": "Pas encore dans ce jeu."
   },
   "logs": {
     "title": "Journaux",

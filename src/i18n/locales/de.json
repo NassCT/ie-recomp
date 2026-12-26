@@ -722,15 +722,12 @@
       "hideAll": "Liste ausblenden"
     },
     "display": {
-      "note": "Gilt beim nächsten Spielstart. Während des Spiels ändert das Pausenmenü (Esc) sie sofort; beide nutzen dieselben Einstellungen.",
-      "more": "Weitere Bildeinstellungen"
+      "note": "Gilt beim nächsten Spielstart. Während des Spiels ändert das Pausenmenü (Esc) sie sofort; beide nutzen dieselben Einstellungen."
     },
     "off": "Aus",
     "mode": {
-      "name": "Anzeigemodus",
-      "desc": "Im Fenster oder im Vollbild spielen (F11 schaltet im Spiel um).",
-      "window": "Fenster",
-      "fullscreen": "Vollbild"
+      "name": "Vollbild",
+      "desc": "Aus: Das Spiel läuft in einem Fenster. F11 schaltet während des Spiels um."
     },
     "layout": {
       "name": "Bildschirmanordnung",
@@ -772,7 +769,7 @@
       "ctr": "Original-3DS"
     },
     "frameRate": {
-      "name": "Bilder pro Sekunde",
+      "name": "Limit für Bilder pro Sekunde",
       "desc": "Unbegrenzt: Das 3D bewegt sich so flüssig, wie dein PC es schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"
@@ -844,8 +841,6 @@
       "off": "Aus"
     },
     "forGame": "Einstellungen für alle Spiele und für {{game}}",
-    "scopeAll": "Alle Spiele",
-    "scopeGame": "{{game}} · alle Versionen",
     "warnOtherVersion": {
       "name": "Vor einem Spielstand einer anderen Version nachfragen",
       "desc": "Bevor ein Spielstand eines anderen Moduls (andere Region, oder Feuer ↔ Eis) importiert oder gespielt wird, fragt der Launcher nach. Schalte es hier wieder ein, wenn du „Diese Meldung nicht mehr anzeigen“ angekreuzt hast."
@@ -1043,7 +1038,15 @@
     "hdTextures": {
       "name": "HD-Texturen",
       "desc": "Zeichnet Bilder und Texturen mit glatten Umrissen neu. Sie sind geraten: Kleine Gesichter ändern sich."
-    }
+    },
+    "groups": {
+      "window": "Fenster",
+      "quality": "Qualität",
+      "picture": "Bild",
+      "smoothness": "Flüssigkeit",
+      "appearance": "Aussehen"
+    },
+    "missing": "In diesem Spiel noch nicht vorhanden."
   },
   "logs": {
     "title": "Protokolle",
