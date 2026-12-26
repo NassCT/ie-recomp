@@ -166,6 +166,96 @@ pub fn create(dir: &Path, stem: &str, header: &str) -> Result<(std::fs::File, Pa
     Ok((file, path))
 }
 
+/// A game that ended without a word of its own: the engine writes `[session] end` when it closes and
+/// when it crashes, but the system ends some crashes before it can (a full stack, a damaged heap), and
+/// a frozen game is closed by force. Its log and `logs/history.txt` then get a line with the exit code.
+pub fn note_unexpected_end(log: &Path, code: Option<i32>) {
+    if matches!(code, Some(0 | crate::process::RESTART_CODE)) {
+        return;
+    }
+    let Some(text) = end_of(log) else { return };
+    // The last session of this log (the game may have restarted): started, and not ended.
+    let Some(start) = text.rfind("[session] start ") else { return };
+    if text[start..].contains("[session] end ") {
+        return;
+    }
+    let what = match code {
+        // Windows gives its own errors as NTSTATUS codes (0xC0000005: a forbidden memory access).
+        Some(c) if c < 0 => format!("exit code: 0x{:08X}{}", c as u32, meaning(c as u32)),
+        Some(c) => format!("exit code: {c}"),
+        None => "ended by a signal (a crash, or closed by force)".into(),
+    };
+    let line = format!("end  reason: stopped without closing  {what}");
+    let append = |path: &Path, text: String| {
+        if let Err(e) = std::fs::OpenOptions::new().append(true).open(path).and_then(|mut f| f.write_all(text.as_bytes())) {
+            eprintln!("[logs] {e}");
+        }
+    };
+    append(log, format!("\n[session] {line}\n"));
+    // The engine's history: `<date time>  <session>  <text>`; this session is the last one started there.
+    let Some(history) = log.parent().and_then(Path::parent).map(|d| d.join("history.txt")) else { return };
+    let Some(past) = end_of(&history) else { return };
+    let fields = |l: &str| l.split("  ").map(str::to_string).collect::<Vec<_>>();
+    if let Some(last) = past.lines().map(fields).rfind(|f| f.len() > 2 && f[2] == "start") {
+        if !past.lines().map(fields).any(|f| f.len() > 2 && f[1] == last[1] && f[2] == "end") {
+            append(&history, format!("{}  {}  {line}\n", local_now(&past, log), last[1]));
+        }
+    }
+}
+
+/// The end of a text file.
+fn end_of(path: &Path) -> Option<String> {
+    let mut file = std::fs::File::open(path).ok()?;
+    // Long enough for the start of a session of hours in diagnostic mode (the engine stops its own log at 16 MiB).
+    const MOST: u64 = 32 * 1024 * 1024;
+    let from = file.metadata().ok()?.len().saturating_sub(MOST);
+    file.seek(SeekFrom::Start(from)).ok()?;
+    let mut buf = Vec::new();
+    file.take(MOST).read_to_end(&mut buf).ok()?;
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
+/// Seconds since 1970 of a `YYYY-MM-DD?HH?MM?SS` date, whatever its time zone.
+fn seconds_of(date: &str) -> Option<i64> {
+    let n: Vec<i64> = date.split(|c: char| !c.is_ascii_digit()).map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    let &[y, m, d, h, min, s] = n.as_slice() else { return None };
+    // Howard Hinnant's algorithm, the other way round from `stamp`.
+    let y = if m <= 2 { y - 1 } else { y };
+    let (era, doy) = (y.div_euclid(400), (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + d - 1);
+    let yoe = y - era * 400;
+    Some((era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468) * 86_400 + h * 3600 + min * 60 + s)
+}
+
+/// Now in the player's local time, as the engine dates its history. The time zone is whole quarters of
+/// an hour: the last session started that far from the date in the log's name (UTC) tells it (a
+/// session restarted later is not).
+fn local_now(history: &str, log: &Path) -> String {
+    let utc = log.file_name().and_then(|n| n.to_str()).and_then(parse_name).and_then(|(_, date)| seconds_of(date));
+    let zone = utc.and_then(|utc| {
+        let starts = history.lines().filter(|l| l.split("  ").nth(2) == Some("start"));
+        let away = starts.filter_map(|l| Some(seconds_of(l.get(..19)?)? - utc));
+        away.filter(|d| d.abs() <= 15 * 3600 && d.rem_euclid(900) < 60).last()
+    });
+    let zone = zone.map_or(0, |d| d.div_euclid(900) * 900);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 + zone;
+    let text = stamp(UNIX_EPOCH + Duration::from_secs(now.max(0) as u64));
+    let (date, time) = text.split_once('_').unwrap_or((&text, ""));
+    format!("{date} {}", time.replace('-', ":"))
+}
+
+/// What the commonest codes mean, in the log's language.
+fn meaning(code: u32) -> &'static str {
+    match code {
+        0xC000_0005 => " (invalid memory access)",
+        0xC000_001D => " (illegal instruction)",
+        0xC000_00FD => " (stack overflow)",
+        0xC000_0374 => " (damaged heap)",
+        0xC000_0409 => " (stopped by a safety check)",
+        0xC000_013A => " (closed from its console)",
+        _ => "",
+    }
+}
+
 /// Keeps the last [`KEPT_LOGS`] logs of a game.
 fn prune(dir: &Path, stem: &str) {
     for old in list(dir).into_iter().filter(|l| l.game == stem).skip(KEPT_LOGS) {
@@ -886,6 +976,56 @@ mod tests {
             shots: vec![],
             log: None,
         }
+    }
+
+    #[test]
+    fn a_game_ended_by_the_system_is_noted_once() {
+        let dir = std::env::temp_dir().join(format!("ie-ended-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let logs = dir.join("logs").join("game");
+        std::fs::create_dir_all(&logs).unwrap();
+        let now = stamp(SystemTime::now());
+        let log = logs.join(format!("ie3spark-{now}.log"));
+        let history = dir.join("logs").join("history.txt");
+        let start = "[session] start  v0.1.0  mods: none\n[audio] late\n";
+        // Two hours ahead of UTC, as the engine writes its local time.
+        let here = stamp(SystemTime::now() + Duration::from_secs(7201));
+        let past = format!("2026-12-26 20:04:45  2026-12-26_20-02-59  end  0h01m46s\n{}  {here}  start  v0.1.0\n", here.replacen('_', " ", 1));
+        let write = |text: &str| {
+            std::fs::write(&log, text).unwrap();
+            std::fs::write(&history, &past).unwrap();
+        };
+        write(start);
+        note_unexpected_end(&log, Some(0xC000_0374_u32 as i32));
+        note_unexpected_end(&log, Some(0xC000_0374_u32 as i32));
+        let line = "end  reason: stopped without closing  exit code: 0xC0000374 (damaged heap)";
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), format!("{start}\n[session] {line}\n"));
+        let text = std::fs::read_to_string(&history).unwrap();
+        let last = text.lines().last().unwrap();
+        assert!(last.ends_with(&format!("  {here}  {line}")), "{last}");
+        assert!((seconds_of(&last[..19]).unwrap() - seconds_of(&here).unwrap()).abs() < 10, "{last}");
+        assert_eq!(text.lines().count(), 3);
+        // Restarted from its menu ten minutes later: the time zone is still the first start's.
+        let later = stamp(SystemTime::now() + Duration::from_secs(7801));
+        std::fs::write(&log, start).unwrap();
+        std::fs::write(&history, format!("{past}{}  {later}  start  v0.1.0\n", later.replacen('_', " ", 1))).unwrap();
+        note_unexpected_end(&log, Some(1));
+        let text = std::fs::read_to_string(&history).unwrap();
+        let last = text.lines().last().unwrap();
+        assert!(last.contains(&later) && (seconds_of(&last[..19]).unwrap() - seconds_of(&here).unwrap()).abs() < 10, "{last}");
+        // A normal end, a restart, and an end the engine wrote: nothing to add.
+        for (text, code) in [(start.to_string(), Some(0)), (start.to_string(), Some(75)), (format!("{start}[session] end  reason: crashed\n"), Some(-1))] {
+            write(&text);
+            note_unexpected_end(&log, code);
+            assert_eq!(std::fs::read_to_string(&log).unwrap(), text);
+            assert_eq!(std::fs::read_to_string(&history).unwrap(), past);
+        }
+        // Closed by force after a restart: the second session is the one that did not end.
+        write(&format!("{start}[session] end  reason: restarted\n{start}"));
+        note_unexpected_end(&log, None);
+        assert!(std::fs::read_to_string(&log).unwrap().ends_with("closed by force)\n"));
+        assert_eq!(seconds_of("1970-01-02_00-00-01"), Some(86_401));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

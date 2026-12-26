@@ -228,7 +228,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         let mut pending_ticket = Some(ticket);
         let (env_scope, env_root, env_base, env_save, env_signal, character_id, env_code) =
             (scope.clone(), root.clone(), base.clone(), save_path.clone(), signal.clone(), character.id.clone(), cartridge_code.clone());
-        let (mut spawn, exe_shown) = ds_spawner(&d, v, sdk.as_ref(), &app_settings, exe, move |cmd| {
+        let (mut spawn, exe_shown, log) = ds_spawner(&d, v, sdk.as_ref(), &app_settings, exe, move |cmd| {
             let ticket = match pending_ticket.take() {
                 Some(t) => t,
                 // A restart from the pause menu: the first ticket is spent, ask for another.
@@ -295,7 +295,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             ONLINE_SAVE_RETRYING.store(true, std::sync::atomic::Ordering::SeqCst);
             std::thread::spawn(move || online_save_final(app, auto, root, base, scope));
         });
-        finish_play(app, on_play, reserved, child, spawn, Some(on_exit));
+        finish_play(app, on_play, reserved, child, spawn, log, Some(on_exit));
         Ok(OnlinePlayState {
             status: "started".into(),
             position: None,

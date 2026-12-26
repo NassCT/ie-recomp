@@ -89,11 +89,11 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
                 eprintln!("[randomizer] {e}");
             }
         }
-        let (mut spawn, exe_shown) = ds_spawner(&d, v, sdk.as_ref(), &app_settings, exe, |_| Ok(()));
+        let (mut spawn, exe_shown, log) = ds_spawner(&d, v, sdk.as_ref(), &app_settings, exe, |_| Ok(()));
         let on_play = app_settings.launcher.on_play;
         let started = chosen.and_then(|name| spawn().map(|c| (c, name)).map_err(|e| fail("game.launchFailed").with("path", exe_shown.display()).detail(e).into()));
         let (child, name) = started?;
-        finish_play(app, on_play, reserved, child, spawn, None);
+        finish_play(app, on_play, reserved, child, spawn, log, None);
         Ok(name)
     })
     .await
@@ -110,7 +110,7 @@ pub(crate) fn ds_spawner(
     app_settings: &settings::Settings,
     exe: PathBuf,
     mut extra: impl FnMut(&mut std::process::Command) -> std::io::Result<()> + Send + 'static,
-) -> (impl FnMut() -> std::io::Result<std::process::Child> + Send + 'static, PathBuf) {
+) -> (impl FnMut() -> std::io::Result<std::process::Child> + Send + 'static, PathBuf, Option<PathBuf>) {
     // The launcher and our menus in the game share one theme.
     if let Err(e) = settings::theme_to_game(&d.data, v) {
         eprintln!("[settings] {e}");
@@ -127,6 +127,7 @@ pub(crate) fn ds_spawner(
     let header = report::header(env!("CARGO_PKG_VERSION"), sdk.map(|s| s.version.as_str()), v, diagnostic);
     let exe_shown = exe.clone();
     let log = report::create(&report::logs_dir(&d.data), v.stem, &header).map_err(|e| eprintln!("[logs] {e}")).ok();
+    let log_file = log.as_ref().map(|(_, path)| path.clone());
     // Builds and starts the game's process; used again when the game asks to be restarted
     // from its pause menu (process::RESTART_ENV), so the session goes on with the same log.
     let game_dir = d.game();
@@ -151,7 +152,7 @@ pub(crate) fn ds_spawner(
         extra(&mut cmd)?;
         cmd.spawn()
     };
-    (spawn, exe_shown)
+    (spawn, exe_shown, log_file)
 }
 
 /// Starts a 3DS game (Inazuma Eleven 3): resolves the dump path, backs up `<data>/saves/<stem>/`,
@@ -227,6 +228,7 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
     let header = report::header(env!("CARGO_PKG_VERSION"), sdk3.as_ref().map(|s| s.version.as_str()), v, diagnostic);
     let exe_shown = exe.clone();
     let log = report::create(&report::logs_dir(&d.data), v.stem, &header).map_err(|e| eprintln!("[logs] {e}")).ok();
+    let log_file = log.as_ref().map(|(_, path)| path.clone());
     let game_dir = d.game();
     let mod_dir = prepare_3ds::module_dir(&d, v);
     let (data_dir, shots_dir) = (d.data.clone(), d.shots.clone());
@@ -253,7 +255,7 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
             return Err(fail("game.launchFailed").with("path", exe_shown.display()).detail(e).into());
         }
     };
-    finish_play(app, on_play, reserved, child, spawn, None);
+    finish_play(app, on_play, reserved, child, spawn, log_file, None);
     Ok(v.stem.to_string())
 }
 
@@ -266,6 +268,7 @@ pub(crate) fn finish_play(
     reserved: process::Starting<'_>,
     child: std::process::Child,
     spawn: impl FnMut() -> std::io::Result<std::process::Child> + Send + 'static,
+    log: Option<PathBuf>,
     on_exit: Option<OnGameExit>,
 ) {
     OPS.game.started(reserved, child);
@@ -289,6 +292,9 @@ pub(crate) fn finish_play(
     }
     std::thread::spawn(move || {
         let code = OPS.game.follow(spawn);
+        if let Some(log) = &log {
+            report::note_unexpected_end(log, code);
+        }
         discord::set_game_running(false);
         if let Some(done) = on_exit {
             done(&app);
