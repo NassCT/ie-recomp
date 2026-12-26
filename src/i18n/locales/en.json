@@ -775,6 +775,7 @@
     "frameRate": {
       "name": "Frame rate limit",
       "desc": "Unlimited: the 3D moves as smoothly as your PC can, which works harder. 30 at most: for tools such as Lossless Scaling.",
+      "desc3ds": "Original 3DS: 30 pictures a second, as on the console. 60 FPS and Unlimited draw others in between, for a smoother picture; Unlimited makes your PC work harder.",
       "unlimited": "Unlimited",
       "cap30": "30 at most"
     },

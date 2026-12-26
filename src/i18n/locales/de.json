@@ -775,6 +775,7 @@
     "frameRate": {
       "name": "Limit für Bilder pro Sekunde",
       "desc": "Unbegrenzt: Das 3D bewegt sich so flüssig, wie dein PC es schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
+      "desc3ds": "Original-3DS: 30 Bilder pro Sekunde, wie auf der Konsole. 60 FPS und Unbegrenzt zeichnen weitere dazwischen, für ein flüssigeres Bild; bei Unbegrenzt arbeitet dein PC mehr.",
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"
     },

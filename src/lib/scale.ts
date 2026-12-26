@@ -36,25 +36,29 @@ export function resolutionChoices(ctr: boolean, saved: string | undefined): { li
   return { list: [auto, ...[...list.slice(1), own].sort((a, b) => a.n! - b.n!)], value };
 }
 
-/** « Pictures per second », one choice over two keys of the game's settings (as in the pause
- *  menus): the console's own rate, as many pictures between
- *  those of the 3D as the PC makes, or 30 at most. */
-export const frameRates = ["original", "unlimited", "cap30"] as const;
-export type FrameRate = (typeof frameRates)[number];
+/** « Frame rate limit », one choice over two keys of the game's settings (as in the pause menus). DS: the console's own
+ *  rate, as many pictures between those of the 3D as the PC makes, or 30 at most. 3DS: the console's 30, 60 or no limit;
+ *  the graphics card alone draws the pictures between. */
+export type FrameRate = "original" | "60" | "unlimited" | "cap30";
+export function frameRates(ctr: boolean, gpu = true): FrameRate[] {
+  if (!ctr) return ["original", "unlimited", "cap30"];
+  return gpu ? ["original", "60", "unlimited"] : ["original"];
+}
 
 /** The choice the saved settings make. A DS game draws no pictures between at its own size. */
-export function frameRate(g: Record<string, string>, ctr = false): FrameRate {
+export function frameRate(g: Record<string, string>, ctr = false, gpu = true): FrameRate {
+  if (ctr) return !gpu || g["video.fps_cap"] === "30" || g["video.interpolate_3d"] !== "true" ? "original" : g["video.fps_cap"] === "unlimited" ? "unlimited" : "60";
   if (g["video.fps_cap"] === "30") return "cap30";
-  if (g["video.interpolate_3d"] !== "true" || (!ctr && g["video.resolution_3d"] === "1")) return "original";
+  if (g["video.interpolate_3d"] !== "true" || g["video.resolution_3d"] === "1") return "original";
   return "unlimited"; // an older file's « Smooth » too, as in the games
 }
 
 /** What a choice writes. Unlimited on a DS game at its own size raises the 3D resolution to ×2. */
 export function frameRateChanges(pick: FrameRate, g: Record<string, string>, ctr = false): Record<string, string> {
-  const smooth = pick === "unlimited";
+  const smooth = pick === "unlimited" || pick === "60";
   return {
     "video.interpolate_3d": String(smooth),
-    "video.fps_cap": pick === "cap30" ? "30" : smooth ? "unlimited" : "60",
+    "video.fps_cap": pick === "cap30" ? "30" : pick === "unlimited" ? "unlimited" : "60",
     ...(smooth && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "2" } : {}),
   };
 }

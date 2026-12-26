@@ -445,10 +445,15 @@ describe("src/lib/scale.ts", () => {
     assert.equal(scale.frameRate(g("true", "60")), "unlimited", "an older file's Smooth");
     assert.equal(scale.frameRate(g("true", "30")), "cap30");
     assert.equal(scale.frameRate(g("true", "60", "1")), "original", "a DS game draws none between at its own size");
-    assert.equal(scale.frameRate(g("true", "60", "1"), true), "unlimited");
+    assert.equal(scale.frameRate(g("true", "60", "1"), true), "60");
     assert.equal(scale.frameRate(g("true", "unlimited")), "unlimited");
     assert.equal(scale.frameRate(g("false", "unlimited")), "original");
     assert.equal(scale.frameRate(g("true", "unlimited", "1"), true), "unlimited");
+    assert.deepEqual(scale.frameRates(true), ["original", "60", "unlimited"]);
+    assert.deepEqual(scale.frameRates(true, false), ["original"], "the processor draws no pictures between");
+    assert.equal(scale.frameRate(g("true", "unlimited"), true, false), "original");
+    assert.equal(scale.frameRate(g("true", "30"), true), "original", "30 stays in the 3DS game's file, without a choice of its own");
+    assert.deepEqual(scale.frameRateChanges("60", g("false", "60", "1"), true), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
     assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "2" });
     assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
     assert.deepEqual(scale.frameRateChanges("cap30", g("true", "60")), { "video.interpolate_3d": "false", "video.fps_cap": "30" });

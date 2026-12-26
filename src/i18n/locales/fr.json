@@ -774,8 +774,9 @@
     },
     "frameRate": {
       "name": "Limite d’images par seconde",
-      "desc": "Sans limite : la 3D bouge de façon aussi fluide que ton PC le peut, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
-      "unlimited": "Sans limite",
+      "desc": "Illimité : la 3D bouge de façon aussi fluide que ton PC le peut, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
+      "desc3ds": "3DS d’origine : 30 images par seconde, comme sur la console. 60 FPS et Illimité en dessinent d’autres entre elles, pour une image plus fluide ; Illimité fait travailler plus ton PC.",
+      "unlimited": "Illimité",
       "cap30": "Limité à 30"
     },
     "gameMenus": {

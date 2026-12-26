@@ -31,7 +31,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const gpu = hasGpuShaders(g["video.api"]);
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
-  const rateNames = { original: native, unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
+  const rates = frameRates(ctr, gpu);
+  const rateNames = { original: ctr ? `${native} (30 FPS)` : native, "60": "60 FPS", unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
   // The redrawn pictures take the place of the screen filter on the DS games.
   const hd = !ctr && on("video.hd_textures");
   // The graphics card alone draws them on the 3DS; on the DS, twice its size has no room for them (its pause menu does the same).
@@ -69,8 +70,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       </>}
       <Group>{t("settings.groups.smoothness")}</Group>
       {family && <>
-      <Opt k="frameRate"><Pick values={[...frameRates]} labels={frameRates.map((r) => rateNames[r])}
-        value={frameRate(g, ctr)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
+      <Opt k="frameRate" desc={ctr ? t("settings.frameRate.desc3ds") : undefined}><Pick values={rates} labels={rates.map((r) => rateNames[r])}
+        value={frameRate(g, ctr, gpu)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
       </>}
       <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
       {family && <>
