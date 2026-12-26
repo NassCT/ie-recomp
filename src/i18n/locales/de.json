@@ -673,7 +673,7 @@
     },
     "theme": {
       "name": "Design",
-      "desc": "Überall dasselbe: Launcher, Pausemenü und die modernen Menüs von Inazuma Eleven 1 und 2.",
+      "desc": "Das Aussehen des Launchers und des Pausemenüs.",
       "choices": {
         "inazuma": "Inazuma",
         "arcade": "Arcade",
@@ -773,14 +773,13 @@
     },
     "frameRate": {
       "name": "Bilder pro Sekunde",
-      "desc": "Flüssig: Das 3D folgt deinem Bildschirm (60, 120, 144 Hz), statt sich 30-mal pro Sekunde zu bewegen. Unbegrenzt: so viele Bilder, wie dein PC schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
-      "smooth": "Flüssig",
+      "desc": "Unbegrenzt: Das 3D bewegt sich so flüssig, wie dein PC es schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
       "unlimited": "Unbegrenzt",
       "cap30": "Höchstens 30"
     },
     "gameMenus": {
       "name": "Spielmenüs",
-      "desc": "Original: die Bildschirme des DS. Modern: Menü, Spieler und Items auf großen Seiten, in deinem Design.",
+      "desc": "Das Menü des Spiels selbst.",
       "original": "Original (DS)",
       "modern": "Modern"
     },
@@ -796,7 +795,7 @@
     "textures": {
       "name": "Texturfilterung",
       "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",
-      "desc3ds": "Wie auf dem 3DS: verwischt die Pixel der 3D-Grafik, auch die der Figuren. Aus: Sie bleiben scharf."
+      "desc3ds": "Wie auf dem 3DS: verwischt die Pixel der Böden und Gebäude. Die Figuren bleiben scharf."
     },
     "renderer": {
       "name": "Renderer",

@@ -1,6 +1,6 @@
 // The pages of Settings, and what the search finds in them.
 import type { FilledName } from "../../icons/Icon";
-import { themesOffered } from "../../data/source";
+import { trialsOffered } from "../../data/source";
 
 // The Android page stays hidden while the Android app is private (the owner's choice, 2026-12-11):
 // set to true to show it again.
@@ -47,9 +47,8 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["mode", "widescreen", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "frameRate", "showFps", "hdTextures", "filter", "vsync", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
-  ["controls", "buttonPlay", "pad"],
   ["controls", "binder", "pad"],
-  ...["difficulty", "matchStats", "speedrunTimer"].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
+  ...["difficulty", ...(trialsOffered ? ["matchStats", "speedrunTimer"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ...["gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
   ["about", "checkUpdates", "info"],
@@ -58,5 +57,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
   ...["rebuild", "gameLogs", "diagnostic", "warnOtherVersion"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "licences", "info"],
-  ...(themesOffered ? [["display", "gameMenus", "monitor"], ["launcher", "theme", "sliders"]] as [string, string, FilledName][] : []),
+  ...(trialsOffered ? [["controls", "buttonPlay", "pad"]] as [string, string, FilledName][] : []),
+  ["display", "gameMenus", "monitor"],
+  ["launcher", "theme", "sliders"],
 ];

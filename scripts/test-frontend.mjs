@@ -442,19 +442,17 @@ describe("src/lib/scale.ts", () => {
   test("Pictures per second is one choice over interpolate_3d and fps_cap", () => {
     const g = (interpolate, cap, res = "2") => ({ "video.interpolate_3d": interpolate, "video.fps_cap": cap, "video.resolution_3d": res });
     assert.equal(scale.frameRate(g("false", "60")), "original");
-    assert.equal(scale.frameRate(g("true", "60")), "smooth");
+    assert.equal(scale.frameRate(g("true", "60")), "unlimited", "an older file's Smooth");
     assert.equal(scale.frameRate(g("true", "30")), "cap30");
     assert.equal(scale.frameRate(g("true", "60", "1")), "original", "a DS game draws none between at its own size");
-    assert.equal(scale.frameRate(g("true", "60", "1"), true), "smooth");
+    assert.equal(scale.frameRate(g("true", "60", "1"), true), "unlimited");
     assert.equal(scale.frameRate(g("true", "unlimited")), "unlimited");
     assert.equal(scale.frameRate(g("false", "unlimited")), "original");
     assert.equal(scale.frameRate(g("true", "unlimited", "1"), true), "unlimited");
-    assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "auto" });
+    assert.deepEqual(scale.frameRateChanges("unlimited", g("false", "60", "1")), { "video.interpolate_3d": "true", "video.fps_cap": "unlimited", "video.resolution_3d": "2" });
     assert.deepEqual(scale.frameRateChanges("original", g("true", "30")), { "video.interpolate_3d": "false", "video.fps_cap": "60" });
-    assert.deepEqual(scale.frameRateChanges("smooth", g("false", "30")), { "video.interpolate_3d": "true", "video.fps_cap": "60" });
     assert.deepEqual(scale.frameRateChanges("cap30", g("true", "60")), { "video.interpolate_3d": "false", "video.fps_cap": "30" });
-    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"))["video.resolution_3d"], "auto");
-    assert.equal(scale.frameRateChanges("smooth", g("false", "60", "1"), true)["video.resolution_3d"], undefined);
+    assert.equal(scale.frameRateChanges("unlimited", g("false", "60", "1"), true)["video.resolution_3d"], undefined);
   });
 });
 
@@ -3316,8 +3314,8 @@ describe("Settings: the game's accessibility, In game page and new shortcuts (ro
   test("press instead of hold and the In game page stay off the Multiplayer side; IE3 follows has.*", () => {
     assert.match(settings, /!multi && <Opt k="gameA11y\.holdToggles">/);
     assert.match(settings, /g\["has\.accessibility"\] !== "true"\) return null/);
-    assert.match(settings, /id !== "play" \|\| \(!!game && hasPlayFeatures\(g\)\)/);
-    assert.match(settings, /has\("match_difficulty"\) && game\?\.id !== "YEEJ"/, "IE1 has the match difficulty too");
+    assert.match(settings, /id !== "play" \|\| \(!!game && hasPlayFeatures\(g, game\)\)/);
+    assert.match(settings, /g\["has\.match_difficulty"\] === "true" && game\?\.id !== "YEEJ"/, "IE1 has the match difficulty too");
     const binder = readFileSync(join(srcDir, "components", "Binder.tsx"), "utf8");
     assert.match(binder, /offlineShortcuts[^\n]*"photo_mode", "goal_replay"/);
     const keys = readFileSync(join(srcDir, "lib", "keys.ts"), "utf8");

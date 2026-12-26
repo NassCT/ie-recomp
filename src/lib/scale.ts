@@ -5,8 +5,8 @@
 // offer the same choices with the same names (runtime/ui/ui.cpp of the engine, resolution_name).
 
 // Auto (`resolution_3d = auto`) lets the game pick, while it runs, the highest multiple the
-// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine); every game
-// starts on it.
+// processor keeps at full speed, up to ×8 (runtime/src/res_auto.h of the engine). Every game starts
+// on ×2.
 
 /** The choices offered: the value written, its name (a translation key for Auto and the console's
  *  own size) and the multiple (none for Auto, which the game picks). */
@@ -37,25 +37,25 @@ export function resolutionChoices(ctr: boolean, saved: string | undefined): { li
 }
 
 /** « Pictures per second », one choice over two keys of the game's settings (as in the pause
- *  menus): the console's own rate, smooth (pictures between those of the 3D), as many of them as the
- *  PC makes, or 30 at most. */
-export const frameRates = ["original", "smooth", "unlimited", "cap30"] as const;
+ *  menus): the console's own rate, as many pictures between
+ *  those of the 3D as the PC makes, or 30 at most. */
+export const frameRates = ["original", "unlimited", "cap30"] as const;
 export type FrameRate = (typeof frameRates)[number];
 
 /** The choice the saved settings make. A DS game draws no pictures between at its own size. */
 export function frameRate(g: Record<string, string>, ctr = false): FrameRate {
   if (g["video.fps_cap"] === "30") return "cap30";
   if (g["video.interpolate_3d"] !== "true" || (!ctr && g["video.resolution_3d"] === "1")) return "original";
-  return g["video.fps_cap"] === "unlimited" ? "unlimited" : "smooth";
+  return "unlimited"; // an older file's « Smooth » too, as in the games
 }
 
-/** What a choice writes. Smooth or Unlimited on a DS game at its own size raises the 3D resolution to Auto. */
+/** What a choice writes. Unlimited on a DS game at its own size raises the 3D resolution to ×2. */
 export function frameRateChanges(pick: FrameRate, g: Record<string, string>, ctr = false): Record<string, string> {
-  const smooth = pick === "smooth" || pick === "unlimited";
+  const smooth = pick === "unlimited";
   return {
     "video.interpolate_3d": String(smooth),
-    "video.fps_cap": pick === "cap30" ? "30" : pick === "unlimited" ? "unlimited" : "60",
-    ...(smooth && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}),
+    "video.fps_cap": pick === "cap30" ? "30" : smooth ? "unlimited" : "60",
+    ...(smooth && !ctr && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "2" } : {}),
   };
 }
 

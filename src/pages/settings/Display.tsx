@@ -31,7 +31,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const gpu = hasGpuShaders(g["video.api"]);
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
-  const rateNames = { original: native, smooth: t("settings.frameRate.smooth"), unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
+  const rateNames = { original: native, unlimited: t("settings.frameRate.unlimited"), cap30: t("settings.frameRate.cap30") };
   // The redrawn pictures take the place of the screen filter on the DS games.
   const hd = !ctr && on("video.hd_textures");
   // The graphics card alone draws them on the 3DS; on the DS, twice its size has no room for them (its pause menu does the same).
@@ -46,7 +46,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
       <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? `${t("settings.widescreen.auto")} (${picked === "off" ? t("settings.off") : picked})` : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
       <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
-      {themesOffered && family && !ctr && <Opt k="gameMenus"><Pick values={["original", "modern"]} labels={[t("settings.gameMenus.original"), t("settings.gameMenus.modern")]} value={g["video.game_menus"]} onChange={set("video.game_menus")} /></Opt>}
+      {family && !ctr && <Opt k="gameMenus"><Pick values={themesOffered ? ["original", "modern"] : ["original"]} labels={[t("settings.gameMenus.original"), ...(themesOffered ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={set("video.game_menus")} /></Opt>}
       {/* No cartridge yet: only what is common to every game. */}
       {family && <>
       <Group>{t("settings.scopeGame", { game: family })}</Group>

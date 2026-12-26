@@ -45,8 +45,8 @@ export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }:
   if (!conf) return null;
   return (
     <>
-      {themesOffered && <Opt k="theme"><Seg items={themes.map((c) => t(`settings.theme.choices.${c}`))} value={themes.indexOf(conf.theme ?? "inazuma")}
-        onChange={(i) => change({ ...conf, theme: themes[i] })} /></Opt>}
+      <Opt k="theme"><Seg items={themes.slice(0, themesOffered ? undefined : 1).map((c) => t(`settings.theme.choices.${c}`))} value={themesOffered ? themes.indexOf(conf.theme ?? "inazuma") : 0}
+        onChange={(i) => themesOffered && change({ ...conf, theme: themes[i] })} /></Opt>
       {ctr ? g && <Opt k="gameLanguage" desc={t("settings.gameLanguage.note")}>
         <Pick values={ctrLanguages} labels={ctrLanguages.map((l) => (l === "auto" ? t("settings.gameLanguage.auto") : languageName(l)))}
           value={g["game.language"] ?? "auto"} onChange={(v) => save({ "game.language": v })} />

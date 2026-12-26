@@ -673,7 +673,7 @@
     },
     "theme": {
       "name": "Tema",
-      "desc": "Lo stesso ovunque: il launcher, il menu Pausa e i menu moderni di Inazuma Eleven 1 e 2.",
+      "desc": "L’aspetto del launcher e del menu Pausa.",
       "choices": {
         "inazuma": "Inazuma",
         "arcade": "Arcade",
@@ -773,14 +773,13 @@
     },
     "frameRate": {
       "name": "Immagini al secondo",
-      "desc": "Fluido: il 3D segue il tuo schermo (60, 120, 144 Hz) invece di muoversi 30 volte al secondo. Senza limite: tutte le immagini che il PC riesce a fare, e lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
-      "smooth": "Fluido",
+      "desc": "Senza limite: il 3D si muove fluido quanto può il tuo PC, che lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
       "unlimited": "Senza limite",
       "cap30": "Massimo 30"
     },
     "gameMenus": {
       "name": "Menu del gioco",
-      "desc": "Originali: le schermate del DS. Moderni: il menu, Giocatori e Oggetti su pagine grandi, nel tuo tema.",
+      "desc": "Il menu del gioco stesso.",
       "original": "Originali (DS)",
       "modern": "Moderni"
     },
@@ -796,7 +795,7 @@
     "textures": {
       "name": "Texture levigate",
       "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",
-      "desc3ds": "Come sul 3DS: sfuma i pixel del 3D, personaggi compresi. Disattivato, restano nitidi."
+      "desc3ds": "Come sul 3DS: sfuma i pixel dei terreni e degli edifici. I personaggi restano nitidi."
     },
     "renderer": {
       "name": "Renderer",
