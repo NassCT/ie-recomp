@@ -16,8 +16,7 @@
 .gsel .thumb.dsicon { width: 24px; height: 24px; }
 .gsel .thumb.none { display: grid; place-items: center; background: var(--tint-cyan); border: 1px solid var(--line-2); }
 .gsel .thumb.none .ic { width: 14px; height: 14px; color: var(--mute); --i2: var(--bg); transform: skewX(18deg); }
-.gsel .rgl { gap: var(--s-1); }
-.gsel .rgl .rl { font-size: var(--t-xs); max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.gsel .gm-lang { font-size: var(--t-xs); padding: 1px 6px; }
 .tbar-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); flex: 1 1 0; min-width: 0; }
 .tbar-end .icb { flex-shrink: 0; }
 .search { flex: 0 1 220px; min-width: 0; padding: 0 12px; color: var(--mute); }
@@ -51,11 +50,11 @@
 /* ---------- the title bar's steps (lib/fit.ts) ----------
    Taken one after the other until everything fits. The tabs keep their icons to the end. */
 .tbar[data-fit~="1"] .search { flex: none; } .tbar[data-fit~="1"] .search > span { display: none; }
-.tbar[data-fit~="2"] .search .key, .tbar[data-fit~="2"] .gsel .rgl .rl { display: none; }
+.tbar[data-fit~="2"] .search .key { display: none; }
 .tbar[data-fit~="3"] .nav { gap: var(--s-1); } .tbar[data-fit~="3"] .nav .sk { padding: 0 11px; font-size: var(--t-lg); }
 .tbar[data-fit~="4"] { gap: var(--s-2); } .tbar[data-fit~="4"] .nav .sk { padding: 0 9px; gap: var(--s-1); font-size: var(--t-md); } .tbar[data-fit~="4"] .gsel-tx { max-width: 126px; }
 .tbar[data-fit~="4"] .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
-.tbar[data-fit~="5"] .brand { margin-right: 4px; } .tbar[data-fit~="5"] .brand span, .tbar[data-fit~="5"] .gsel .tag { display: none; }
+.tbar[data-fit~="5"] .brand { margin-right: 4px; } .tbar[data-fit~="5"] .brand span, .tbar[data-fit~="5"] .gsel :is(.tag, .gm-lang) { display: none; }
 .tbar[data-fit~="6"] .nav .sk:not(.on) > span { display: none; }
 .tbar[data-fit~="7"] .gsel-tx { max-width: 78px; } .tbar[data-fit~="7"] .gsel { padding: 0 8px 0 5px; } .tbar[data-fit~="7"] .nav .sk > span { display: none; }
 .tbar[data-fit~="8"] .gsel-tx { display: none; } .tbar[data-fit~="8"] .langsel :is(span, .ic:last-child) { display: none; } .tbar[data-fit~="8"] .nav { gap: 0; } .tbar[data-fit~="8"] .nav .sk { padding: 0 7px; }

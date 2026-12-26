@@ -8,8 +8,8 @@ import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { DamagedSaves } from "../components/SaveFiles";
 import {
-  cartridgeSubtitle,
-  cartridgeTitle,
+  editionName,
+  family,
   ie2PairNames,
   isPreview,
 } from "../lib/cartridges";
@@ -65,30 +65,20 @@ export function GameInfo({ game, onClose }: { game: Game; onClose: () => void })
   );
 }
 
-/** The series a cartridge belongs to, as written on its box ("Inazuma Eleven 2"), when its full
- *  title has more than the edition's name; empty for "Inazuma Eleven" and the Japanese title. */
-function seriesOf(full: string, short: string): string {
-  if (full === short || !full.endsWith(short)) return "";
-  return full.slice(0, full.length - short.length).replace(/[\s:\-–—]+$/, "").trim();
-}
-
-/** Shared cartridge heading of the home page: the original cartridge title in large (the series
- *  above it, small), the small grey translated edition name under it when different,
- *  the exact Region · Language badge always visible, and the Preview pill. */
+/** Shared cartridge heading of the home page: the edition's name in the launcher's language (the series
+ *  above it, small), the exact Region · Language badge always visible, and the Preview pill. */
 function GameHeading({ game, info, onToggleInfo }: {
   game: Game; info: boolean; onToggleInfo: () => void;
 }) {
   const { t } = useTranslation();
-  const title = cartridgeTitle(game, "short", t);
-  const series = seriesOf(cartridgeTitle(game, "full", t), title);
-  const sub = cartridgeSubtitle(t, game);
+  const title = editionName(t, game);
+  const series = t(`games.family.${family(game)}`, { defaultValue: "" });
   const fullLangs = cartridgeLanguages(game.languages);
   const regionTip = [t(`regions.${game.region}`, { defaultValue: game.region }), fullLangs].filter(Boolean).join(" · ");
   return (
     <div className="gname">
-      {series && <span className="gname-series">{series}</span>}
+      {series !== title && <span className="gname-series">{series}</span>}
       <h2 className="logo gname-title">{title}</h2>
-      {sub && <span className="gname-sub">{sub}</span>}
       <div className="gname-row">
         <Region code={game.region} title={regionTip} lang={fullLangs} />
         {isPreview(game) && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}

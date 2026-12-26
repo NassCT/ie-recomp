@@ -99,7 +99,7 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
     patch({ busy: true, cancelling: false, step: null, detected: null, error: null, asked: opts.asked ?? null, adding: !!cartridge });
     prepareGame(cartridge, opts.any ?? false).catch((e) => {
       // Already running (started from elsewhere, or a second click): follow that one.
-      if (errorCode(e) === "prepare.alreadyRunning") { void sync().then((running) => { if (!running) patch({ busy: false }); }); return; }
+      if (errorCode(e) === "prepare.alreadyRunning") { void sync().then((running) => { if (!running) patch({ busy: false, error: String(e) }); }); return; }
       patch({ busy: false, error: String(e) });
       on.current.failed(String(e), now.current);
     });

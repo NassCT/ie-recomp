@@ -84,7 +84,6 @@
 .theme-arcade .hero-damaged { left: 40px; right: 40px; top: 70px; }
 .theme-arcade .hero > .chapters { width: 300px; margin: 0; }
 /* The list of the games: a board, each line with its picture framed. */
-.theme-arcade .gm-pic { border: 2px solid var(--board-line); }
 @media (max-height: 660px) {
   .theme-arcade .app::before { top: 46px; }
   .theme-arcade .app:not(.grouped) .ttl { top: 54px; }

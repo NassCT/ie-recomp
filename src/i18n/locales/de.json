@@ -64,6 +64,15 @@
     "toAdd": "Modul hinzufügen",
     "none": "Noch kein Spiel",
     "choose": "Spiel wählen",
+    "cartridgeOf": {
+      "FR": "Französisches Modul",
+      "EU": "Europäisches Modul",
+      "IT": "Italienisches Modul",
+      "ES": "Spanisches Modul",
+      "JP": "Japanisches Modul",
+      "DE": "Deutsches Modul",
+      "US": "Nordamerikanisches Modul"
+    },
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
     "fireEs": "Tormenta de Fuego",
@@ -1135,6 +1144,8 @@
     "explanation": "Vor jeder Sitzung wird eine Sicherung erstellt (Einstellungen unter Einstellungen › Spielstände und Dateien)."
   },
   "prep": {
+    "start": "Spiel vorbereiten",
+    "notStarted": "Dieses Spiel ist noch nicht bereit und es läuft gerade nichts.",
     "welcome": "Willkommen bei IE Recomp",
     "intro": "Zum Spielen benötigst du deinen eigenen Dump eines Spielmoduls von Inazuma Eleven, Inazuma Eleven 2 (DS) oder Inazuma Eleven 3 (3DS Europa). Der Launcher bereitet das Spiel für deinen PC vor, während deine Originaldatei unverändert bleibt.",
     "missingTitle": "Modul nicht gefunden",

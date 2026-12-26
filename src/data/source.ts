@@ -4,7 +4,7 @@ import { inTauri } from "../lib/backend";
 import i18n from "../i18n";
 import * as mock from "./mock";
 import { defaults as keyDefaults } from "../lib/keys";
-import { cartridgeTitle } from "../lib/cartridges";
+import { editionName } from "../lib/cartridges";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
@@ -342,19 +342,6 @@ export async function loadSaves(): Promise<Save[]> {
     return mock.saves.map((s, i) => ({ ...s, code: s.code ?? (i === mock.saves.length - 1 ? other : own) }));
   }
   return (await invoke<SaveFile[]>("list_saves")).map(toSave);
-}
-
-/** What the home page shows of a game beside the one played (Rust `game_cards`): the folder of its cartridge's pictures
- *  and its last save. */
-export interface GameCard { code: string; art: string | null; save: Save | null }
-
-export async function loadGameCards(codes: string[]): Promise<GameCard[]> {
-  if (!inTauri) {
-    return codes.map((code) => ({ code, art: null,
-      save: none ? null : gameOfCode(code)?.platform === "3ds" ? { ...mock.ie3Save, code } : { ...mock.saves[1], code } }));
-  }
-  return (await invoke<{ code: string; art: string | null; save: SaveFile | null }[]>("game_cards", { codes }))
-    .map((c) => ({ ...c, save: c.save && toSave(c.save) }));
 }
 
 /** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
@@ -751,10 +738,9 @@ export function regionOfCode(code: string): string {
 /** The version of a game code, when the launcher knows it. */
 export const gameOfCode = (code: string): Game | undefined => knownGames.find((g) => g.id === code);
 
-/** A version's original cartridge name in its own language ("Firestorm", "Tempête de Feu",
- *  "イナズマイレブン", "Team Ogre Attacks!"), regardless of the launcher's UI language. */
-export function gameName(t: (key: string, o?: Record<string, unknown>) => string, g: Pick<Game, "nameKey" | "title" | "id">): string {
-  return cartridgeTitle(g, "short", t);
+/** A version's name in the launcher's language, whatever its cartridge's ("Tempête de Feu" is "Firestorm" in English). */
+export function gameName(t: (key: string, o?: Record<string, unknown>) => string, g: Pick<Game, "id" | "game" | "nameKey" | "platform" | "title">): string {
+  return editionName(t, g);
 }
 
 /** The name of a game code with its region, in one line ("Firestorm · EU"); the code itself if unknown. */

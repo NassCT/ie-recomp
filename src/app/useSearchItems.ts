@@ -6,7 +6,7 @@ import { pageLabel, pagesOf, type PageId } from "../components/Nav";
 import { gameName, openFolder, type LauncherMode } from "../data/source";
 import type { Game, Language, Mod, Save } from "../data/types";
 import { setLanguage } from "../i18n";
-import { cartridgeSearchText, cartridgeSubtitle, cartridgeTitle, families, family, is3ds, isPreview, regionInUse, regionKey, sideOf, type AddFor } from "../lib/cartridges";
+import { cartridgeSearchText, cartridgeTitle, families, family, is3ds, isPreview, regionInUse, regionKey, sideOf, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages, saveName } from "../lib/format";
 import { onlineGameOf } from "../lib/cloud";
 import { multiOnlySettings, searchableSettings, sectionOf, soloOnlySettings } from "../pages/settings/sections";
@@ -69,7 +69,6 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
           group: g("games"),
           label: versionLabel(v),
           hint: [
-            cartridgeSubtitle(t, v),
             cartridgeTitle(v, "full", t),
             t(`regions.${v.region}`, { defaultValue: v.region }),
             v.id,

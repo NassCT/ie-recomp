@@ -225,6 +225,31 @@ export function versionsOf(games: Game[], f: string): Game[] {
     .sort((a, b) => order.indexOf(editionOf(a)) - order.indexOf(editionOf(b)));
 }
 
+/** The same cartridges, an edition at a time. */
+export function editionsOf(games: Game[], f: string): Game[][] {
+  const out: Game[][] = [];
+  for (const g of versionsOf(games, f)) {
+    const last = out.at(-1);
+    if (last && editionOf(last[0]) === editionOf(g)) last.push(g); else out.push([g]);
+  }
+  return out;
+}
+
+/** The cartridge an edition is played with when its language is not chosen: the one last used, else one in the language
+ *  of the cartridge played, else in the launcher's, else the first. */
+export function versionOfEdition(versions: Game[], inUse: Game | undefined, played: Game | undefined, language: string): Game {
+  const speaks = (l?: string) => (l ? versions.find((g) => g.languages?.includes(l)) : undefined);
+  return versions.find((g) => g.id === inUse?.id) ?? versions.find((g) => played && regionKey(g) === regionKey(played))
+    ?? speaks(played?.languages?.[0]) ?? speaks(language) ?? versions[0];
+}
+
+/** A cartridge by its languages ("FR", "EN · FR · DE"), with its region when another of the list has the same. */
+export function cartridgeLabel(g: Pick<Game, "id" | "languages" | "region">, among: Pick<Game, "id" | "languages" | "region">[] = []): string {
+  const of = (v: Pick<Game, "languages" | "region">) => (v.languages ?? []).map((l) => l.toUpperCase()).join(" · ") || v.region;
+  const label = of(g);
+  return among.some((v) => v.id !== g.id && of(v) === label) && label !== g.region ? `${label} (${g.region})` : label;
+}
+
 /** The version a game opens on: the one played, else the one of this game played last (its half of Inazuma Eleven 2, its
  *  edition of Inazuma Eleven 3), else the first given; undefined when no cartridge of this game was given. */
 export function versionInUse(games: Game[], f: string): Game | undefined {

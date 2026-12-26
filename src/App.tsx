@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
-import { GameMenu, LangMenu, SaveMenu } from "./components/Menus";
+import { LangMenu, SaveMenu } from "./components/Menus";
+import { GameMenu } from "./components/GameMenu";
+import { SwitchEffect } from "./components/SwitchEffect";
 import { News } from "./components/News";
 import { Home, HomeNew } from "./pages/Home";
 import { NoSave3ds, Saves } from "./pages/Saves";
@@ -19,14 +21,14 @@ import { Editor } from "./pages/Editor";
 import type { EditorTarget } from "./pages/editor/context";
 import { Wiki } from "./pages/Wiki";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
-import { followAccessibility } from "./lib/accessibility";
+import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
 import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
-import { cartridgeTitle, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor } from "./lib/cartridges";
+import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor, type Edition } from "./lib/cartridges";
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
@@ -250,10 +252,16 @@ export default function App() {
     const chosen = picker.choose(id);
     if (!chosen) return Promise.resolve(true);
     return chosen.then((latest) => {
+      // What the preparation page says is about the version shown until now.
+      prep.clearError();
+      const now = games.find((g) => g.id === id);
+      if (latest && !stay && now && !motionReduced()) setSwitched((s) => ({ edition: editionOf(now), n: (s?.n ?? 0) + 1 }));
       versionChanged();
       return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest && picker.shown() === id; });
     }).catch((e) => { fail(e); return false; });
   };
+  /** The fade of the version just chosen, while it plays. */
+  const [switched, setSwitched] = useState<{ edition: Edition; n: number } | null>(null);
   const pickGameRef = useRef(pickGame);
   pickGameRef.current = pickGame;
   /** The Multiplayer side needed another cartridge by itself: Solo takes its own back. */
@@ -488,6 +496,7 @@ export default function App() {
     <div className={`app${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
+      {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
       <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
         onGame={() => toggleMenu("game")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
@@ -533,7 +542,7 @@ export default function App() {
       {menu === "music" && <MusicMenu />}
       {menu === "lang" && <LangMenu langs={langs} current={i18n.language} onPick={(c) => { setLanguage(c); setMenu(null); }}
         onCredits={solo ? () => { setMenu(null); setPage("settings"); setSettingsAt((a) => ({ section: "about", n: (a?.n ?? 0) + 1 })); } : undefined} />}
-      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} save={save} onPick={pickGame} onAdd={addCartridge} />}
+      {menu === "game" && <GameMenu games={solo ? listed : listed.filter((g) => onlineGameOf(g.id))} current={noGame ? "" : game.id} onPick={pickGame} onAdd={addCartridge} />}
       {addFor && <>
         <div className="veil" onClick={() => setAddFor(null)} />
         <AddCartridge games={listed} asked={addFor} onChoose={chooseCartridge} onClose={() => setAddFor(null)} />
