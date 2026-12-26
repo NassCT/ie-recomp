@@ -10,7 +10,7 @@ const ANDROID_PAGE = false;
 export const sections: [string, FilledName][] = ([
   ["online", "jersey"], ["game", "ball"], ["launcher", "sliders"], ["accessibility", "eye"], ["android", "phone"], ["about", "info"],
 ] as [string, FilledName][]).filter(([id]) => ANDROID_PAGE || id !== "android");
-export const gameParts: [string, FilledName][] = [["display", "monitor"], ["controls", "pad"], ["play", "ball"]];
+export const gameParts: [string, FilledName][] = [["play", "ball"], ["display", "monitor"], ["controls", "pad"]];
 
 /** Pages merged into another one: an address or a link to the old name still opens the setting. */
 const merged: Record<string, string> = { game: "display", language: "launcher", saves: "launcher", folders: "launcher", advanced: "launcher", updates: "about", credits: "about" };
@@ -44,7 +44,7 @@ export function nextSettingsSection(ids: readonly string[], current: string, key
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "widescreen", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "frameRate", "showFps", "hdTextures", "filter", "vsync", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "widescreen", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "hdTextures", "filter", "frameRate", "vsync", "showFps", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],

@@ -722,15 +722,12 @@
       "hideAll": "Hide the list"
     },
     "display": {
-      "note": "Used the next time the game starts. During the game, the pause menu (Esc) changes them at once; both use the same settings.",
-      "more": "More picture settings"
+      "note": "Used the next time the game starts. During the game, the pause menu (Esc) changes them at once; both use the same settings."
     },
     "off": "Off",
     "mode": {
-      "name": "Display mode",
-      "desc": "Play in a window or on the whole screen (F11 switches during the game).",
-      "window": "Window",
-      "fullscreen": "Fullscreen"
+      "name": "Fullscreen",
+      "desc": "Off: the game is in a window. F11 switches during the game."
     },
     "layout": {
       "name": "Screen layout",
@@ -772,7 +769,7 @@
       "ctr": "3DS original"
     },
     "frameRate": {
-      "name": "Pictures per second",
+      "name": "Frame rate limit",
       "desc": "Unlimited: the 3D moves as smoothly as your PC can, which works harder. 30 at most: for tools such as Lossless Scaling.",
       "unlimited": "Unlimited",
       "cap30": "30 at most"
@@ -844,8 +841,6 @@
       "off": "Off"
     },
     "forGame": "Settings for all games and for {{game}}",
-    "scopeAll": "All games",
-    "scopeGame": "{{game}} · all versions",
     "warnOtherVersion": {
       "name": "Ask before using a save from another version",
       "desc": "Before importing or playing a save made with another cartridge (another region, or Firestorm ↔ Blizzard), the launcher asks first. Turn it back on here if you ticked “Don't show this message again”."
@@ -1043,7 +1038,15 @@
     "hdTextures": {
       "name": "HD textures",
       "desc": "Draws the pictures and textures again with smooth outlines. They are guessed: small faces change."
-    }
+    },
+    "groups": {
+      "window": "Window",
+      "quality": "Quality",
+      "picture": "Picture",
+      "smoothness": "Smoothness",
+      "appearance": "Appearance"
+    },
+    "missing": "Not in this game yet."
   },
   "logs": {
     "title": "Logs",

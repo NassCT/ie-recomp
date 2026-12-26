@@ -1200,7 +1200,7 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     assert.equal(esCat.games.ogre, "¡La amenaza del Ogro!");
     assert.equal(esCat.games.full.fireEs, "Inazuma Eleven 2: Tormenta de Fuego");
     assert.equal(esCat.games.full.iceEs, "Inazuma Eleven 2: Ventisca Eterna");
-    assert.equal(esCat.settings.mode.fullscreen, "Pantalla completa");
+    assert.equal(esCat.settings.mode.name, "Pantalla completa");
     assert.equal(esCat.settings.widescreen.name, "Pantalla panorámica");
     assert.equal(esCat.settings.vsync.name, "Sincronización vertical");
     assert.equal(esCat.settings.binder.devices.gamepad, "Mando");
@@ -1217,7 +1217,7 @@ describe("modal isolation, CSS escaping, and i18n regressions", () => {
     assert.equal(deCat.games.full.ogre, "Inazuma Eleven 3: Team Oger greift an!");
     assert.equal(deCat.games.full.bomb, "Inazuma Eleven 3: Explosion");
     assert.equal(deCat.games.full.spark, "Inazuma Eleven 3: Kettenblitz");
-    assert.equal(deCat.settings.mode.fullscreen, "Vollbild");
+    assert.equal(deCat.settings.mode.name, "Vollbild");
     assert.equal(deCat.settings.widescreen.name, "Breitbild");
     assert.equal(deCat.settings.resolution3d.name, "3D-Auflösung");
     assert.equal(deCat.settings.binder.pressKey, "Taste drücken…");
