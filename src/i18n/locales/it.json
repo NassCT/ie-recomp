@@ -348,7 +348,7 @@
     "native": {
       "badge": "codice",
       "badgeTitle": "Mod nativa: esegue codice sul tuo PC",
-      "cannotRun": "Incompatibile",
+      "cannotRun": "Non utilizzabile",
       "cannotRunTitle": "Questa mod non può funzionare qui.",
       "depsTitle": "Alcune mod di cui ha bisogno mancano o sono disattivate",
       "depsTag_one": "{{count}} dipendenza",
@@ -574,7 +574,7 @@
       "done": "Recuperati: {{saves}} salvataggi, {{mods}} mod, {{shots}} screenshot"
     },
     "updates": {
-      "ready": "{{version}} pronta",
+      "ready": "{{version}} disponibile",
       "checking": "Verifica…",
       "checked": "Verificato alle {{time}}",
       "devKit": "Kit di sviluppo {{version}}",

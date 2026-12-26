@@ -348,8 +348,8 @@
     "native": {
       "badge": "code",
       "badgeTitle": "Mod natif : il exécute du code sur ton PC",
-      "cannotRun": "Incompatible",
-      "cannotRunTitle": "Mod incompatible avec ce jeu ou ce PC.",
+      "cannotRun": "Non utilisable",
+      "cannotRunTitle": "Ce mod ne peut pas être lancé.",
       "depsTitle": "Des mods dont il a besoin manquent ou sont désactivés",
       "depsTag_one": "{{count}} dépendance",
       "depsTag_other": "{{count}} dépendances",
@@ -574,7 +574,7 @@
       "done": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures"
     },
     "updates": {
-      "ready": "{{version}} prête",
+      "ready": "{{version}} disponible",
       "checking": "Vérification…",
       "checked": "Vérifié à {{time}}",
       "devKit": "Kit de dev {{version}}",
