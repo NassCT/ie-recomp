@@ -533,14 +533,15 @@
     "sections": {
       "controls": "Commandes",
       "about": "À propos",
-      "launcher": "Launcher",
+      "launcher": "Général",
       "display": "Affichage",
       "advanced": "Avancé",
       "android": "Android",
       "online": "En ligne",
       "accessibility": "Accessibilité",
-      "play": "En jeu",
-      "game": "Jeu"
+      "play": "Jeu",
+      "sound": "Son",
+      "saves": "Sauvegardes et fichiers"
     },
     "buttonIcons": {
       "name": "Icônes des boutons",
@@ -553,7 +554,6 @@
         "keyboard": "Clavier"
       }
     },
-    "inGameNote": "Le son, la vitesse d’accélération et le retour en arrière se règlent dans le menu pause du jeu (Échap).",
     "backups": {
       "name": "Place pour les copies",
       "desc": "Une copie de la sauvegarde et des sauvegardes rapides avant chaque partie. Les plus vieilles partent d’abord ; les 3 dernières de chaque sauvegarde restent toujours.",
@@ -1013,7 +1013,52 @@
       },
       "speedrunNote": "Maintiens L + R + Select une seconde pour lancer une nouvelle run. Le retour en arrière, l'accélération, les sauvegardes rapides et les triches marquent la run comme assistée.",
       "speedrunCombo": "Maintiens L + R + Select une seconde pendant le jeu pour lancer une nouvelle run.",
-      "pauseNote": "La place du chrono se règle dans le menu pause du jeu (Échap)."
+      "pauseNote": "La place du chrono se règle dans le menu pause du jeu (Échap).",
+      "textSpeed": {
+        "name": "Vitesse du texte",
+        "desc": "La vitesse d'apparition des lettres d'un dialogue. Instantané affiche chaque page d'un coup.",
+        "choices": {
+          "game": "Comme dans le jeu",
+          "fast": "Rapide",
+          "instant": "Instantané"
+        }
+      },
+      "fastForward": {
+        "name": "Avance rapide",
+        "desc": "Combien de fois plus vite le jeu tourne quand l’accélération est maintenue ou activée."
+      },
+      "rewind": {
+        "name": "Retour en arrière",
+        "desc": "Garde la touche de retour enfoncée pour revenir en arrière, jusqu'à cette durée ; utilise un peu de processeur et de mémoire."
+      },
+      "skyTime": {
+        "name": "Heure du jeu",
+        "desc": "Dehors et pendant les matchs. Par défaut : l'heure prévue par le jeu. Dynamique : une journée entière passe en 24 minutes. Demande la 3D en ×2.",
+        "choices": {
+          "game": "Par défaut",
+          "cycle": "Dynamique",
+          "evening": "Coucher du soleil",
+          "night": "Nuit",
+          "clock": "L'heure du PC"
+        }
+      },
+      "skyWeather": {
+        "name": "Météo",
+        "desc": "Dehors et pendant les matchs. Par défaut : la météo prévue par le jeu. Dynamique : elle change toutes les dix minutes. Demande la 3D en ×2.",
+        "choices": {
+          "game": "Par défaut",
+          "changing": "Dynamique",
+          "petals": "Fleurs de cerisier",
+          "snow": "Neige",
+          "rain": "Pluie",
+          "storm": "Orage",
+          "fog": "Brume"
+        }
+      },
+      "skySeasons": {
+        "name": "Suivre la saison",
+        "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps. Désactivé : toutes, toute l'année."
+      }
     },
     "folders": {
       "group": "Fichiers",
@@ -1053,9 +1098,55 @@
       "quality": "Qualité",
       "picture": "Image",
       "smoothness": "Fluidité",
-      "appearance": "Apparence"
+      "appearance": "Apparence",
+      "match": "Match",
+      "comfort": "Confort",
+      "atmosphere": "Ambiance",
+      "language": "Langue"
     },
-    "missing": "Pas encore dans ce jeu."
+    "missing": "Pas encore dans ce jeu.",
+    "heads": {
+      "game": "Le jeu",
+      "launcher": "Le launcher"
+    },
+    "sound": {
+      "volume": {
+        "name": "Volume général",
+        "desc": "Le volume du jeu, de 0 (muet) à 100."
+      },
+      "mute": {
+        "name": "Couper le son",
+        "desc": "Aucun son dans le jeu."
+      },
+      "quality": {
+        "name": "Qualité du son",
+        "desc": "DS : la puce sonore de la console. Haute qualité : le portage joue lui-même les mêmes notes ; les voix et les vidéos ne changent pas.",
+        "choices": {
+          "ds": "DS d’origine",
+          "high": "Haute qualité"
+        }
+      },
+      "muteUnfocused": {
+        "name": "Couper le son en arrière-plan",
+        "desc": "Pas de son quand une autre fenêtre est active."
+      },
+      "note": "La sortie audio (haut-parleurs ou casque) est gardée dans ta sauvegarde : elle se règle dans le menu pause du jeu (Échap)."
+    },
+    "cameraZoom": {
+      "name": "Zoom caméra",
+      "desc": "En ville : sous 100, on voit plus de décor ; au-dessus de 100, on se rapproche. 100 est la vue du jeu."
+    },
+    "textFont": {
+      "name": "Police du jeu",
+      "desc": "Original : les lettres du jeu, au pixel près. Barlow : la police de ce launcher, nette à la résolution de ton écran.",
+      "original": "Original",
+      "originalSharp": "Originale, nette",
+      "desc3ds": "Original : les lettres de la 3DS, au pixel près. Original, net : les mêmes, nettes à la taille de ton écran. Barlow : la police de ce menu."
+    },
+    "windowScale": {
+      "name": "Taille de la fenêtre",
+      "desc": "La taille de la fenêtre en multiples des écrans de la console, quand Plein écran est désactivé."
+    }
   },
   "logs": {
     "title": "Journaux",

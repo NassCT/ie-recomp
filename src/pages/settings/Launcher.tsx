@@ -1,40 +1,16 @@
-// Settings › Launcher: the look and what happens when the game starts; the saves, the folders and what is for when
-// something goes wrong follow (Settings.tsx). The updates are with the versions, in About (on the Multiplayer side, here).
-import { useCallback, useEffect, useState } from "react";
+// Settings › General: the look and what happens when the game starts. The updates are with the versions, in About (on the
+// Multiplayer side, here, with the language of the game's text, which Solo has on the Game page).
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
-import { currentGame, loadMods, setTranslation, themes, themesOffered, type GameSettings, type OnPlay } from "../../data/source";
-import type { Mod } from "../../data/types";
+import { themes, themesOffered, type GameSettings, type OnPlay } from "../../data/source";
 import { errorText } from "../../lib/errors";
 import { useLauncherSettings } from "../../lib/theme";
-import { languageName } from "../../lib/format";
-import { Opt, Pick, Seg } from "./rows";
+import { GameLanguage } from "./Language";
+import { Opt, Seg } from "./rows";
 import { UpdatesGroup } from "./Updates";
 
 const onPlayChoices: OnPlay[] = ["stay", "minimize", "close"];
-const ctrLanguages = ["auto", "en", "fr", "de", "it", "es"];
-
-/** The game's text (4.2.b): the cartridge's, or a translation mod's. Shown once one is installed. */
-function GameText({ gameId, fail }: { gameId?: string; fail: (e: unknown) => void }) {
-  const { t } = useTranslation();
-  const [mods, setMods] = useState<Mod[]>([]);
-  useEffect(() => {
-    let alive = true;
-    loadMods().then((list) => { if (alive) setMods(list); }).catch((e) => { if (alive) fail(e); });
-    return () => { alive = false; };
-  }, [fail, gameId]);
-  const translations = mods.filter((m) => m.language);
-  if (!translations.length) return null;
-  const pick = (i: number) => {
-    const id = i ? translations[i - 1].id : null;
-    setMods((all) => all.map((m) => (m.language ? { ...m, enabled: m.id === id } : m)));
-    setTranslation(id).catch((e) => { fail(e); loadMods().then(setMods).catch(() => {}); });
-  };
-  return (
-    <Opt k="gameText" desc={t("settings.gameText.note")}><Seg items={[t("settings.gameText.cartridge", { region: currentGame()?.region ?? "FR" }), ...translations.map((m) => `${m.name} (${m.language})`)]}
-      value={translations.findIndex((m) => m.enabled) + 1} onChange={pick} /></Opt>
-  );
-}
 
 export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }: {
   multi: boolean; g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; gameId?: string; onNote: (n: Note) => void; onNews: () => void;
@@ -47,10 +23,7 @@ export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }:
     <>
       <Opt k="theme"><Seg items={themes.slice(0, themesOffered ? undefined : 1).map((c) => t(`settings.theme.choices.${c}`))} value={themesOffered ? themes.indexOf(conf.theme ?? "inazuma") : 0}
         onChange={(i) => themesOffered && change({ ...conf, theme: themes[i] })} /></Opt>
-      {ctr ? g && <Opt k="gameLanguage" desc={t("settings.gameLanguage.note")}>
-        <Pick values={ctrLanguages} labels={ctrLanguages.map((l) => (l === "auto" ? t("settings.gameLanguage.auto") : languageName(l)))}
-          value={g["game.language"] ?? "auto"} onChange={(v) => save({ "game.language": v })} />
-      </Opt> : gameId && <GameText gameId={gameId} fail={fail} />}
+      {multi && g && <GameLanguage g={g} save={save} ctr={ctr} gameId={gameId} onNote={onNote} />}
       <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
         onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>
       {multi && <UpdatesGroup conf={conf} change={change} onNews={onNews} />}

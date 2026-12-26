@@ -57,7 +57,7 @@ Der Launcher bereitet alle **6 europäischen Nintendo-3DS-Editionen** unter eine
 
 - **Modul-Dump, Symbole, Illustrationen und Soundtrack**: Verwende einen entschlüsselten `.3ds`- oder `.cci`-Dump deines eigenen europäischen Moduls. Der Launcher prüft den Header, ohne die gesamte Datei in den Arbeitsspeicher zu laden, merkt sich den Pfad ohne Duplizierung der 1,6-GB-Datei und extrahiert das **native 48 × 48-Modulsymbol**, **26 Illustrationen** für die Startseite sowie den gestreamten **Soundtrack** (Titelthema, lokalisiertes Intro in der Launcher-Sprache und Abspann) lokal direkt aus deinem Dump.
 - **Vorbereitung und Spielen**: Sobald das 3DS-Spiel-Kit installiert ist, baut der Launcher jede Edition sauber aus deinem Dump auf der Startseite (mit Abbrechen-Schaltfläche) und startet sie mit automatischen Sicherungen (`saves/<Version>/`).
-- **3DS-Einstellungen und Funktionen**: Einstellungen › Anzeige bietet 3DS-spezifische **3D-Auflösung** (`Auto`, Original-3DS 400 × 240 bis 3200 × 1920 `×8`), **Limit für Bilder pro Sekunde** (`Original-3DS` / `Unbegrenzt` / `Höchstens 30`), **Breitbild** (`Auto`, `16:9`, `16:10`, `21:9`, `Aus`), **Bildschirmanordnung**, **Bild-in-Bild**, **Renderer** (`Auto`, Vulkan, Direct3D 11 unter Windows, OpenGL und natives Metal unter macOS — Auto wählt Vulkan oder Metal; Direct3D 12 wird auf dem 3DS nicht genutzt) sowie einen integrierten **3D-Benchmark** im Pausenmenü; Einstellungen › Launcher wählt die **Konsolensprache** (`Auto` folgt der Launcher-Sprache); Einstellungen › Steuerung (und das interaktive 3DS-Diagramm im Pausenmenü des Spiels) ergänzt `ZL`, `ZR`, das Schiebepad und **Vorspulen** (`Tab` / `F2`, rechter Trigger); asynchrone `F12`-Bildschirmfotos landen direkt in der Galerie; und der Reiter Mods installiert und ordnet HD-Texturpakete (`hd/textures/` oder `textures/`) für alle 6 Editionen. Die Seite Erfolge zeigt die 32 Erfolge des Spiels (Kapitel, Story-Spiele, Teamstufe, Kader, erste Male).
+- **3DS-Einstellungen und Funktionen**: Einstellungen › Anzeige bietet 3DS-spezifische **3D-Auflösung** (`Auto`, Original-3DS 400 × 240 bis 3200 × 1920 `×8`), **Limit für Bilder pro Sekunde** (`Original-3DS` / `Unbegrenzt` / `Höchstens 30`), **Breitbild** (`Auto`, `16:9`, `16:10`, `21:9`, `Aus`), **Bildschirmanordnung**, **Bild-in-Bild**, **Renderer** (`Auto`, Vulkan, Direct3D 11 unter Windows, OpenGL und natives Metal unter macOS — Auto wählt Vulkan oder Metal; Direct3D 12 wird auf dem 3DS nicht genutzt) sowie einen integrierten **3D-Benchmark** im Pausenmenü; Einstellungen › Spiel wählt die **Konsolensprache** (`Auto` folgt der Launcher-Sprache); Einstellungen › Steuerung (und das interaktive 3DS-Diagramm im Pausenmenü des Spiels) ergänzt `ZL`, `ZR`, das Schiebepad und **Vorspulen** (`Tab` / `F2`, rechter Trigger); asynchrone `F12`-Bildschirmfotos landen direkt in der Galerie; und der Reiter Mods installiert und ordnet HD-Texturpakete (`hd/textures/` oder `textures/`) für alle 6 Editionen. Die Seite Erfolge zeigt die 32 Erfolge des Spiels (Kapitel, Story-Spiele, Teamstufe, Kader, erste Male).
 
 ## Spielstände und Schnellspeicherungen
 
@@ -121,7 +121,7 @@ Der Reiter Mods installiert Mods (Feld „Mod hier ablegen“ oder Ordner bzw. `
 
 Aktivierte Mods sind in ihrer Ladereihenfolge nummeriert: Ersetzen zwei Mods dieselbe Datei, gewinnt die spätere. Beide zeigen dann „Konflikt“, und die Detailseite listet die betroffenen Dateien sowie die aktive Version auf; „Früher“ und „Später“ ändern die Reihenfolge. „Deinstalliert“ holt eine entfernte Mod (oder eine durch ein Update ersetzte ältere Version) deaktiviert zurück.
 
-Auch eine Übersetzung des Spieltexts ist eine Mod: Nach der Installation wählst du sie unter Einstellungen › Launcher › „Spieltext“ (immer eine gleichzeitig).
+Auch eine Übersetzung des Spieltexts ist eine Mod: Nach der Installation wählst du sie unter Einstellungen › Spiel › „Spieltext“ (immer eine gleichzeitig).
 
 ## Editor
 
@@ -129,7 +129,7 @@ Der Reiter Editor ändert Spieler (Namen, Spitzname in der Spielersuche, Positio
 
 ## Launcher-Einstellungen
 
-Unter Einstellungen › Launcher legst du fest, was der Launcher beim Spielstart tut: offen bleiben, minimieren (kommt nach dem Spiel zurück) oder schließen. Dort lässt sich auch die automatische Update-Suche abschalten (dann prüft der Launcher nur noch auf Klick unter Neuigkeiten oder Einstellungen › Launcher). Einstellungen › Erweitert: „Spiel erneut vorbereiten“ baut das Spiel aus deiner Modulkopie wie beim ersten Mal neu, falls etwas klemmt: Spielstände, Mods und Einstellungen bleiben erhalten. Einstellungen › Über listet alle verwendeten Projekte und Lizenzen auf.
+Unter Einstellungen › Allgemein legst du fest, was der Launcher beim Spielstart tut: offen bleiben, minimieren (kommt nach dem Spiel zurück) oder schließen. Dort lässt sich auch die automatische Update-Suche abschalten (dann prüft der Launcher nur noch auf Klick unter Neuigkeiten oder Einstellungen › Über). Einstellungen › Erweitert: „Spiel erneut vorbereiten“ baut das Spiel aus deiner Modulkopie wie beim ersten Mal neu, falls etwas klemmt: Spielstände, Mods und Einstellungen bleiben erhalten. Einstellungen › Über listet alle verwendeten Projekte und Lizenzen auf.
 
 ## Unter Linux
 
@@ -140,7 +140,7 @@ Der Launcher läuft auf 64-Bit-PCs (x86-64). Er wird unter Ubuntu 22.04 gebaut u
 1. **Download**: Hole dir auf der [Releases-Seite](https://github.com/NassCT/ie-recomp/releases/latest) `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (eine Datei) oder `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (als Ordner). Beide enthalten das Spiel-Kit.
 2. **Start**: Mache das AppImage ausführbar (Dateimanager: Eigenschaften › Berechtigungen › „Datei als Programm ausführen“ oder im Terminal `chmod +x IE-Recomp-*.AppImage`) und starte es. Beim tar.xz: beliebig entpacken und `AppRun` starten.
 3. **C++-Compiler**: Das Spiel wird auf deinem Rechner mit dem C++-Compiler des Systems gebaut (`c++`, Teil von g++); SDL3 liegt dem Spiel-Kit bei, mehr wird nicht benötigt. Fehlt er, meldet der Launcher das: Installiere ihn und klicke „Erneut versuchen“. Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
-4. **Updates**: Die Linux-Pakete sind portabel und aktualisieren sich nicht selbst (Einstellungen › Launcher bietet eine Schaltfläche zur Releases-Seite). Lade einfach die neue Version herunter und starte sie anstelle der alten: Spielstände und Einstellungen bleiben erhalten.
+4. **Updates**: Die Linux-Pakete sind portabel und aktualisieren sich nicht selbst (Einstellungen › Über bietet eine Schaltfläche zur Releases-Seite). Lade einfach die neue Version herunter und starte sie anstelle der alten: Spielstände und Einstellungen bleiben erhalten.
 
 Öffnet das AppImage nicht mit dem Hinweis „No suitable fusermount binary found“, installiere FUSE 3 (Paket `fuse3` deiner Distribution) oder nutze das tar.xz, das kein FUSE benötigt.
 

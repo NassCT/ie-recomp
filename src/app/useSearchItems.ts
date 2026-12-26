@@ -42,6 +42,8 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
   return useMemo((): SearchItem[] => {
     const g = (k: string) => t(`search.groups.${k}`);
     const solo = mode === "solo";
+    // The Multiplayer side has no Game page: the language of the game's text is on General there.
+    const settingsHere = searchableSettings.map(([page, k, icon]): (typeof searchableSettings)[number] => [!solo && ["gameText", "gameLanguage"].includes(k) ? "launcher" : page, k, icon]);
     return [
       solo ? { id: "action:play", group: g("actions"), label: t("search.play"), icon: "ball", run: () => { c.go("home"); c.play(); } } as SearchItem
         : { id: "action:playOnline", group: g("actions"), label: t("multi.play.search"), icon: "bolt", run: () => c.go("online") } as SearchItem,
@@ -52,7 +54,7 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
         // The editor is found by what it changes too ("players", "growth"…), for IE3 as for the DS games.
         keywords: id === "wiki" ? ["wiki.places", "wiki.chests", "editor.players", "editor.items", "editor.shops"].map((k) => t(k)).join(" ") : id === "editor" ? (ctr ? ["players", "techniques", "teams", "name", "position", "element", "formation"] : ["players", "techniques", "teams", "matches", "items", "shops", "formation"]).map((k) => t(`editor.${k}`)).join(" ") : undefined })),
       // IE3 has no texture smoothing choice.
-      ...searchableSettings.filter(([section, k]) => !(ctr && k === "textures") && (solo ? !multiOnlySettings.includes(section) : !soloOnlySettings.includes(section))).map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
+      ...settingsHere.filter(([section, k]) => !(ctr && k === "textures") && (solo ? !multiOnlySettings.includes(section) : !soloOnlySettings.includes(section))).map(([section, k, icon]): SearchItem => ({ id: `setting:${k}`, group: g("settings"), label: t(`settings.${k}.name`),
         hint: [t(`settings.sections.${sectionOf(section)}`), t(`settings.${k}.desc`, { defaultValue: "" })].filter(Boolean).join(" · "), icon, run: () => c.goSettings(section) })),
       ...(solo ? (saves ?? []).filter((sv) => !sv.empty).map((sv): SearchItem => ({ id: `save:${sv.id}`, group: g("saves"), label: saveName(t, sv), hint: sv.id, icon: "save",
         run: () => { c.pickSave(sv.id); c.go("saves"); } })) : []),

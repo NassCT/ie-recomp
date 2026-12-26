@@ -6,9 +6,8 @@
 //! The settings here: the language (of the launcher and of the pause menu), the button icons
 //! (the launcher's hints and the pause menu's), the controls (`[keyboard]` and `[gamepad]`) and the display (`[video]`, Settings >
 //! Display). The pause menu also sets the controls and the display: both read and write the
-//! same file, the pause menu applying them at once, the launcher at the next start. Sound and
-//! the port's features are set in the pause menu only; the volume, the fast-forward speed and
-//! the rewind's length are listed too, for the game catalogs' page (catalog.rs). The Discord presence is not a setting:
+//! same file, the pause menu applying them at once, the launcher at the next start. So are the sound
+//! and the port's features (the text's speed, the fast forward, the rewind, the hour and the weather). The Discord presence is not a setting:
 //! the launcher and the game always show it (an older file's `ui.discord_presence` is not read).
 //!
 //! Which files a setting goes to (owner's rule of 2026-12-21): the player's preferences are
@@ -79,7 +78,8 @@ const SETTINGS: &[Setting] = &[
     // (up to 8, the maximum of every game). Every game starts on ×2 (the owner's choice, 2026-12-26).
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "2" },
     // The font of the game's text: chosen in the pause menu, common to every game.
-    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
+    // Inazuma Eleven 1 and 2: `ds` or `modern`; 3: `ds`, `game_hd` (its default) or `sharp` (`font_of`).
+    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern", "game_hd", "sharp"]), default: "ds" },
     // Inazuma Eleven 1 and 2: the DS's own menus, or ours in the theme. The theme itself is the launcher's
     // choice (settings.rs, `theme_to_game`), not a setting of this list.
     Setting { section: "video", key: "game_menus", kind: Kind::Choice(&["original", "modern"]), default: "original" },
@@ -90,10 +90,19 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "swap_screens", kind: BOOL, default: "false" },
     Setting { section: "video", key: "api", kind: Kind::Choice(&["auto", "d3d11", "d3d12", "vulkan", "metal", "opengl"]), default: "auto" },
     Setting { section: "video", key: "post_aa", kind: Kind::Choice(&["off", "smaa"]), default: "off" },
-    // Sound and speed ([audio] and [game]): set in the pause menu, and on a game catalog's page
-    // (catalog.rs, the catalog's settings).
+    // The hour and the weather of the outdoor places and of the matches (IE1 and IE2).
+    Setting { section: "video", key: "sky_time", kind: Kind::Choice(&["game", "cycle", "evening", "night", "clock"]), default: "game" },
+    Setting { section: "video", key: "sky_weather", kind: Kind::Choice(&["game", "changing", "petals", "snow", "rain", "storm", "fog"]), default: "game" },
+    Setting { section: "video", key: "sky_seasons", kind: BOOL, default: "false" },
+    // Sound and speed ([audio] and [game]); three are on a game catalog's page too (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
+    Setting { section: "audio", key: "mute", kind: BOOL, default: "false" },
+    Setting { section: "audio", key: "mute_unfocused", kind: BOOL, default: "false" },
+    // true: the port plays the notes itself (IE1 and IE2).
+    Setting { section: "audio", key: "native_sound", kind: BOOL, default: "false" },
+    Setting { section: "game", key: "text_speed", kind: Kind::Choice(&["game", "fast", "instant"]), default: "game" },
     Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "3" },
+    Setting { section: "game", key: "rewind", kind: BOOL, default: "true" },
     Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
     // The controller's stylus cursor ([gamepad] of runtime/src/config.cpp): the stick that moves
     // it over the bottom screen, its speed and its acceleration.
@@ -142,7 +151,7 @@ const FEATURES: &[(&str, &str, &str, bool)] = &[
     ("photo", "photo", "size", true),
     ("speedrun", "ui", "speedrun_timer", true),
     ("match_stats", "ui", "match_stats", true),
-    ("match_difficulty", "game", "match_difficulty", false),
+    ("match_difficulty", "game", "match_difficulty", true),
 ];
 
 /// Whether the 3DS engine has a feature: in every kit, or because it wrote its key in this file.
@@ -150,9 +159,12 @@ fn has_3ds(text: &str, name: &str) -> bool {
     FEATURES.iter().any(|(n, section, key, every_kit)| *n == name && (*every_kit || ini_get(text, section, key).is_some()))
 }
 
+/// Settings the 3DS engine does not have.
+const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound"];
+
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
-    !is_3ds || (id != "video.game_menus" && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
+    !is_3ds || (!ONLY_DS.contains(&id) && (id != "game.match_difficulty" || has_3ds(text, "match_difficulty")))
 }
 
 fn find(id: &str) -> Option<&'static Setting> {
@@ -161,7 +173,8 @@ fn find(id: &str) -> Option<&'static Setting> {
 
 /// Whether a setting is common to every game (owner's rule of 2026-12-21): the player's
 /// preferences — the controls, the button icons, the pause menu's language, the sound's volume,
-/// full screen, vsync, widescreen, the game's font, the window's size and the rewind's length.
+/// full screen, vsync, widescreen, the game's font, the window's size and the rewind's length,
+/// the sound cut or not, the text's speed.
 /// Every other setting depends on the PC's power or on the game (3D resolution, anti-aliasing,
 /// texture smoothing, frames in between, the renderer, the frame cap, the screens' layout,
 /// IE3's own options): it is common to the versions of one game (`ie2firestorm.ini` and
@@ -174,6 +187,10 @@ pub fn for_all_games(id: &str) -> bool {
             "ui.language"
                 | "ui.button_icons"
                 | "audio.volume"
+                | "audio.mute"
+                | "audio.mute_unfocused"
+                | "game.text_speed"
+                | "game.rewind"
                 | "video.fullscreen"
                 | "video.vsync"
                 | "video.widescreen"
@@ -432,11 +449,23 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     for (section, key, _, new) in old_defaults(text) {
         out.insert(format!("{section}.{key}"), (*new).into());
     }
+    out.insert("video.text_font".into(), font_of(ini_get(text, "video", "text_font").as_deref(), is_3ds).into());
     for (name, ..) in FEATURES {
         out.insert(format!("has.{name}"), (!is_3ds || has_3ds(text, name)).to_string());
     }
     read_controls(text, &mut out, is_3ds);
     out
+}
+
+/// The font of the game's text, as the game reads the file's value: the two consoles do not have the same ones.
+fn font_of(value: Option<&str>, is_3ds: bool) -> &'static str {
+    match (value.map(str::to_lowercase).as_deref(), is_3ds) {
+        (Some("ds"), _) => "ds",
+        (Some("sharp"), true) => "sharp",
+        (_, true) => "game_hd",
+        (Some("modern"), false) => "modern",
+        (_, false) => "ds",
+    }
 }
 
 /// The widescreen of an older file's layout = wide or ultrawide.
@@ -762,8 +791,8 @@ mod tests {
         // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
-        // keyboard.by_position.
-        assert_eq!(got.len(), 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        // keyboard.by_position; the hour and the weather, the sound cut or not and its quality, the text's speed, the rewind on.
+        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
     }
 
     #[test]
@@ -820,8 +849,16 @@ mod tests {
         assert!(!for_all_games("game.match_difficulty") && !for_all_games("photo.size") && !for_all_games("ui.speedrun_timer"));
     }
 
-    /// Every 3DS kit has the DS games' features but the match difficulty, which waits for the key
-    /// its engine writes. They are taken even before IE3's first start, when its file is not there.
+    #[test]
+    fn the_font_of_each_console() {
+        for (value, ds, ctr) in [("ds", "ds", "ds"), ("modern", "modern", "game_hd"), ("game_hd", "ds", "game_hd"), ("sharp", "ds", "sharp")] {
+            let text = format!("[video]\ntext_font = {value}\n");
+            assert_eq!((read_text_for(&text, false)["video.text_font"].as_str(), read_text_for(&text, true)["video.text_font"].as_str()), (ds, ctr), "{value}");
+        }
+        assert_eq!((read_text("")["video.text_font"].as_str(), read_text_for("", true)["video.text_font"].as_str()), ("ds", "game_hd"));
+    }
+
+    /// Every 3DS kit has the DS games' features, the match difficulty included. They are taken even before IE3's first start, when its file is not there.
     #[test]
     fn features_on_3ds() {
         let bare = read_text_for("", true);
@@ -832,10 +869,13 @@ mod tests {
             let out = write_text_for("", &one(id, value), true).unwrap();
             assert_eq!(read_text_for(&out, true)[id], value);
         }
-        assert!(write_text_for("", &one("game.match_difficulty", "hard"), true).is_err());
-        let with = "[game]\nmatch_difficulty = normal\n";
-        assert_eq!(read_text_for(with, true)["has.match_difficulty"], "true");
-        assert!(write_text_for(with, &one("game.match_difficulty", "hard"), true).is_ok());
+        assert!(write_text_for("", &one("game.match_difficulty", "hard"), true).is_ok());
+        // What it does not have is refused, and read as the DS games' defaults.
+        for id in ONLY_DS {
+            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
+            assert!(write_text_for("", &one(id, value), true).is_err(), "{id}");
+            assert!(write_text_for("", &one(id, value), false).is_ok(), "{id}");
+        }
     }
 
     /// A player's accessibility settings reach IE3 before its first start, and its controls and

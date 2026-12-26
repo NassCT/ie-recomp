@@ -533,14 +533,15 @@
     "sections": {
       "controls": "Steuerung",
       "about": "Über",
-      "launcher": "Launcher",
+      "launcher": "Allgemein",
       "display": "Anzeige",
       "advanced": "Erweitert",
       "android": "Android",
       "online": "Online",
       "accessibility": "Barrierefreiheit",
-      "play": "Im Spiel",
-      "game": "Spiel"
+      "play": "Spiel",
+      "sound": "Ton",
+      "saves": "Spielstände und Dateien"
     },
     "buttonIcons": {
       "name": "Tastensymbole",
@@ -553,7 +554,6 @@
         "keyboard": "Tastatur"
       }
     },
-    "inGameNote": "Ton, Vorspulgeschwindigkeit und Zurückspulen werden im Pausenmenü des Spiels eingestellt (Esc).",
     "backups": {
       "name": "Platz für Sicherungen",
       "desc": "Eine Kopie des Spielstands und der Schnellspeicherungen vor jeder Sitzung. Die ältesten werden zuerst entfernt; die letzten 3 jedes Spielstands bleiben immer erhalten.",
@@ -1013,7 +1013,52 @@
       },
       "speedrunNote": "Halte L + R + Select eine Sekunde lang gedrückt, um einen neuen Lauf zu starten. Zurückspulen, Vorspulen, Schnellspeicherungen und Cheats markieren den Lauf als unterstützt.",
       "speedrunCombo": "Halte L + R + Select während des Spiels eine Sekunde lang gedrückt, um einen neuen Lauf zu starten.",
-      "pauseNote": "Der Platz der Uhr wird im Pausenmenü des Spiels eingestellt (Esc)."
+      "pauseNote": "Der Platz der Uhr wird im Pausenmenü des Spiels eingestellt (Esc).",
+      "textSpeed": {
+        "name": "Textgeschwindigkeit",
+        "desc": "Wie schnell die Buchstaben eines Dialogs erscheinen. Sofort zeigt jede Seite auf einmal.",
+        "choices": {
+          "game": "Wie im Spiel",
+          "fast": "Schnell",
+          "instant": "Sofort"
+        }
+      },
+      "fastForward": {
+        "name": "Vorspul-Geschwindigkeit",
+        "desc": "Um welches Vielfache das Spiel schneller läuft, wenn Vorspulen gehalten oder eingeschaltet ist."
+      },
+      "rewind": {
+        "name": "Zurückspulen",
+        "desc": "Halte die Rückspultaste, um bis zu dieser Dauer in der Zeit zurückzugehen; braucht etwas Prozessor und Speicher."
+      },
+      "skyTime": {
+        "name": "Tageszeit im Spiel",
+        "desc": "Draußen und in den Spielen. Standard: die Tageszeit des Spiels. Dynamisch: Ein ganzer Tag vergeht in 24 Minuten. Braucht 3D in ×2.",
+        "choices": {
+          "game": "Standard",
+          "cycle": "Dynamisch",
+          "evening": "Sonnenuntergang",
+          "night": "Nacht",
+          "clock": "Uhrzeit des PCs"
+        }
+      },
+      "skyWeather": {
+        "name": "Wetter",
+        "desc": "Draußen und in den Spielen. Standard: das Wetter des Spiels. Dynamisch: Es wechselt alle zehn Minuten. Braucht 3D in ×2.",
+        "choices": {
+          "game": "Standard",
+          "changing": "Dynamisch",
+          "petals": "Kirschblüten",
+          "snow": "Schnee",
+          "rain": "Regen",
+          "storm": "Gewitter",
+          "fog": "Nebel"
+        }
+      },
+      "skySeasons": {
+        "name": "Der Jahreszeit folgen",
+        "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling. Aus: alles, das ganze Jahr."
+      }
     },
     "folders": {
       "group": "Dateien",
@@ -1053,9 +1098,55 @@
       "quality": "Qualität",
       "picture": "Bild",
       "smoothness": "Flüssigkeit",
-      "appearance": "Aussehen"
+      "appearance": "Aussehen",
+      "match": "Spiel",
+      "comfort": "Komfort",
+      "atmosphere": "Atmosphäre",
+      "language": "Sprache"
     },
-    "missing": "In diesem Spiel noch nicht vorhanden."
+    "missing": "In diesem Spiel noch nicht vorhanden.",
+    "heads": {
+      "game": "Das Spiel",
+      "launcher": "Der Launcher"
+    },
+    "sound": {
+      "volume": {
+        "name": "Gesamtlautstärke",
+        "desc": "Die Lautstärke des Spiels, von 0 (stumm) bis 100."
+      },
+      "mute": {
+        "name": "Stummschalten",
+        "desc": "Gar kein Ton im Spiel."
+      },
+      "quality": {
+        "name": "Klangqualität",
+        "desc": "DS: der Soundchip der Konsole. Hohe Qualität: Der Port spielt dieselben Noten selbst; Stimmen und Videos bleiben gleich.",
+        "choices": {
+          "ds": "Original-DS",
+          "high": "Hohe Qualität"
+        }
+      },
+      "muteUnfocused": {
+        "name": "Im Hintergrund stummschalten",
+        "desc": "Kein Ton, solange ein anderes Fenster aktiv ist."
+      },
+      "note": "Die Audioausgabe (Lautsprecher oder Kopfhörer) steht in deinem Spielstand: Du stellst sie im Pausenmenü des Spiels ein (Esc)."
+    },
+    "cameraZoom": {
+      "name": "Kamerazoom",
+      "desc": "In den Orten: Unter 100 siehst du mehr von der Umgebung, über 100 kommt die Kamera näher. 100 ist die Ansicht des Spiels."
+    },
+    "textFont": {
+      "name": "Schrift des Spiels",
+      "desc": "Original: die Buchstaben des Spiels, Pixel für Pixel. Barlow: die Schrift dieses Launchers, scharf in der Auflösung deines Bildschirms.",
+      "original": "Original",
+      "originalSharp": "Original, scharf",
+      "desc3ds": "Original: die Buchstaben des 3DS, Pixel für Pixel. Original, scharf: dieselben, scharf in der Auflösung deines Bildschirms. Barlow: die Schrift dieses Menüs."
+    },
+    "windowScale": {
+      "name": "Fenstergröße",
+      "desc": "Die Fenstergröße als Vielfaches der Konsolenbildschirme, wenn Vollbild aus ist."
+    }
   },
   "logs": {
     "title": "Protokolle",

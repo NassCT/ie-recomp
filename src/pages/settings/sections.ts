@@ -6,22 +6,21 @@ import { trialsOffered } from "../../data/source";
 // set to true to show it again.
 const ANDROID_PAGE = false;
 
-/** The list on the left: few entries. « Game » holds the pages of `gameParts`, one beside the other. */
+/** The list on the left: the game's pages, in the order of its pause menu, then the launcher's (`headOf`: the title over each group). */
 export const sections: [string, FilledName][] = ([
-  ["online", "jersey"], ["game", "ball"], ["launcher", "sliders"], ["accessibility", "eye"], ["android", "phone"], ["about", "info"],
+  ["online", "jersey"], ["play", "ball"], ["display", "monitor"], ["sound", "speaker"], ["controls", "pad"], ["accessibility", "eye"],
+  ["launcher", "sliders"], ["saves", "save"], ["advanced", "bolt"], ["android", "phone"], ["about", "info"],
 ] as [string, FilledName][]).filter(([id]) => ANDROID_PAGE || id !== "android");
-export const gameParts: [string, FilledName][] = [["play", "ball"], ["display", "monitor"], ["controls", "pad"]];
+const launcherPages = ["launcher", "saves", "advanced", "android", "about"];
+export const headOf = (page: string): "game" | "launcher" => (launcherPages.includes(page) ? "launcher" : "game");
 
 /** Pages merged into another one: an address or a link to the old name still opens the setting. */
-const merged: Record<string, string> = { game: "display", language: "launcher", saves: "launcher", folders: "launcher", advanced: "launcher", updates: "about", credits: "about" };
-
-/** The entry on the left a page is under. */
-export const entryOf = (page: string) => (gameParts.some(([id]) => id === page) ? "game" : page);
+const merged: Record<string, string> = { game: "play", language: "play", folders: "saves", updates: "about", credits: "about" };
 
 /** The page asked by an address, a link or the search; Display when there is none of that name. */
 export function sectionOf(id: string | undefined): string {
   const now = merged[id ?? ""] ?? id ?? "";
-  return [...sections, ...gameParts].some(([s]) => s === now) ? now : "display";
+  return sections.some(([s]) => s === now) ? now : "display";
 }
 
 /** The Settings pages of the Solo side only: the Multiplayer side has no solo saves, difficulty or
@@ -44,13 +43,15 @@ export function nextSettingsSection(ids: readonly string[], current: string, key
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "widescreen", "secondWindow", "layout", "swap", "resolution3d", "antialiasing", "textures", "hdTextures", "filter", "frameRate", "vsync", "showFps", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "widescreen", "secondWindow", "layout", "swap", "windowScale", "resolution3d", "antialiasing", "textures", "hdTextures", "cameraZoom", "textFont", "filter", "frameRate", "vsync", "showFps", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
-  ...["difficulty", ...(trialsOffered ? ["matchStats", "speedrunTimer"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
+  ...["difficulty", "textSpeed", "fastForward", "rewind", "skyTime", "skyWeather", ...(trialsOffered ? ["matchStats", "speedrunTimer"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
+  ...["volume", "mute", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
-  ...["gameText", "gameLanguage", "onPlay"].map((k): [string, string, FilledName] => ["launcher", k, "sliders"]),
+  ...["gameText", "gameLanguage"].map((k): [string, string, FilledName] => ["play", k, "ball"]),
+  ["launcher", "onPlay", "sliders"],
   ["about", "checkUpdates", "info"],
   ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["uiScale", "reduceMotion", "highContrast"].map((k): [string, string, FilledName] => ["accessibility", k, "eye"]),

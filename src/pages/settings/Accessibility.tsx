@@ -1,4 +1,4 @@
-// Settings › Accessibility: the launcher's, then the game's.
+// Settings › Accessibility: the game's, as in its pause menu, then the launcher's.
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
@@ -19,12 +19,12 @@ export function AccessibilitySection({ onNote, g, save, multi }: { onNote: (n: N
   const scale = conf.uiScale ?? 100;
   return (
     <>
-      {g?.["has.accessibility"] === "true" && <Group>{t("settings.sections.launcher")}</Group>}
+      {g && <GameAccessibility g={g} save={save} multi={multi} />}
+      {g?.["has.accessibility"] === "true" && <Group>{t("settings.heads.launcher")}</Group>}
       <Opt k="uiScale"><Seg items={uiScales.map((s) => `${s} %`)} value={uiScales.indexOf(scale)}
         onChange={(i) => change({ ...conf, uiScale: uiScales[i] })} /></Opt>
       <Opt k="reduceMotion"><Toggle on={!!conf.reduceMotion} onChange={(v) => change({ ...conf, reduceMotion: v })} /></Opt>
       <Opt k="highContrast"><Toggle on={!!conf.highContrast} onChange={(v) => change({ ...conf, highContrast: v })} /></Opt>
-      {g && <GameAccessibility g={g} save={save} multi={multi} />}
       <p className="opt-note">{t(g?.["has.accessibility"] === "true" ? "settings.gameA11y.note" : "settings.accessibilityNote")}</p>
     </>
   );
