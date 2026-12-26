@@ -24,7 +24,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -481,7 +481,7 @@ export default function App() {
   const openWiki = useCallback((to: WikiTarget) => { setWikiAt({ game: game.id, to }); setPage("wiki"); }, [game.id]);
   const openEditor = useCallback((to: EditorTarget) => { setEditorAt({ game: game.id, to }); setPage("editor"); }, [game.id]);
   useEffect(() => { if (page !== "wiki") setWikiAt(null); if (page !== "editor") setEditorAt(null); }, [page]);
-  const wikiItems = useWikiItems(search && mode === "solo" && !noGame && game.ready ? game.id : null, openWiki);
+  const wikiItems = useWikiItems(wikiOffered && search && mode === "solo" && !noGame && game.ready ? game.id : null, openWiki);
   const allItems = useMemo(() => [...searchItems, ...wikiItems], [searchItems, wikiItems]);
 
   const solo = mode === "solo";

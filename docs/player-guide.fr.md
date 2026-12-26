@@ -78,9 +78,11 @@ Lorsque tu lances le jeu depuis **RecompLauncher**, **Recomp Achievements** sync
 
 L'onglet Galerie montre tes captures (F12 dans le jeu). Avec plusieurs versions, filtre-les par version. Un double clic (ou Entrée, A) en montre une en grand : les flèches, ← → ou LB / RB passent à la précédente et à la suivante. « Copier » (Espace, X) met l'image dans le presse-papiers, pour la coller dans un message ; « Supprimer » la met de côté, et « Supprimées » la remet.
 
+<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Le wiki
 
 L'onglet Wiki est lu dans ta propre cartouche. **Lieux** montre la carte du jeu de chaque lieu, avec ses sorties, ses coffres et les joueurs qui y attendent ; clique sur un repère pour le suivre (un nombre : plusieurs joueurs au même endroit), et sur Retour pour revenir. **Joueurs** dit où attend chaque joueur à recruter (et à quel niveau il arrive et son prix, quand on les connaît) ; **Objets**, les coffres et les boutiques où trouver chaque objet ; **Boutiques**, ce que chacune vend.
+-->
 
 ## L'image
 

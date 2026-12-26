@@ -78,9 +78,11 @@ When you launch the game through **RecompLauncher**, **Recomp Achievements** syn
 
 The Gallery tab shows your screenshots (F12 in the game). With several versions, filter them by version. A double click (or Enter, A) shows one large: the arrows, ← → or LB / RB go to the previous and next. "Copy" (Space, X) puts the picture on the clipboard, to paste it in a message; "Delete" sets it aside, and "Deleted" puts it back.
 
+<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Wiki
 
 The Wiki tab is read from your own cartridge. **Places** shows the game's map of each place with its exits, its chests and the players waiting there; click a mark to follow it (a number is several players at the same spot), and Back to return. **Players** says where each player to recruit waits (and the level they join at and their price, when they are known); **Items** the chests and shops that have each item; **Shops** what each one sells.
+-->
 
 ## Picture
 

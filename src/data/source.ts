@@ -462,6 +462,8 @@ export const themesOffered: boolean = false;
 /** What is not ready: the matches with the buttons, their statistics, the speedrun timer. false hides them; the games keep them
  *  off too (NTR_TRIALS in the engines). */
 export const trialsOffered: boolean = false;
+/** The wiki shows in the tabs, in the search and in the keys' round. Hidden until its page is ready (roadmap 4.10): nothing leads to it. */
+export const wikiOffered: boolean = false;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
