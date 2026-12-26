@@ -316,14 +316,14 @@ export function modTarget(games: Game[], codes: string[], fits: string[]): Game 
 }
 
 /** Reading and choosing the version played, safe against slow or out-of-order answers: a choice
- *  shows at once (before the Rust side answers), and a read of the versions started before a
- *  later read or choice is dropped, so a slow answer can never put back the version chosen before
+ *  shows once the Rust side took it (refused while a game runs: nothing on screen moves), and a read of
+ *  the versions started before a later read or choice is dropped, so a slow answer can never put back the version chosen before
  *  (Feu → Glace → Feu landing on Glace). */
 export interface VersionPicker {
   /** Reads the versions again (`loadGames`); only the latest read or choice is shown. */
   reload(): Promise<void>;
-  /** Plays `id`: shown at once, then asked of the Rust side (`setGame`). Resolves with whether
-   *  this choice is still the latest one; null when `id` is already the version shown. A refused
+  /** Plays `id`: asked of the Rust side (`setGame`), then shown. Resolves with whether this choice is
+   *  still the latest one; null when `id` is already the version shown or asked. A refused
    *  choice reads the versions again (the Rust side's) and rejects. */
   choose(id: string): Promise<boolean> | null;
   /** The version shown, as last read or chosen. */
@@ -338,6 +338,8 @@ export function versionPicker(io: {
   let reads = 0;
   let choices = 0;
   let shownId: string | undefined;
+  /** The one asked, until the Rust side answers. */
+  let asked: string | undefined;
   const reload = async () => {
     const mine = ++reads;
     const list = await io.load();
@@ -346,15 +348,20 @@ export function versionPicker(io: {
     io.show(() => list);
   };
   const choose = (id: string) => {
-    if (id === shownId) return null;
+    if (id === (asked ?? shownId)) return null;
     const mine = ++choices;
-    reads++;
-    shownId = id;
-    io.show((list) => markCurrent(list, id));
+    asked = id;
     return io.set(id).then(
-      () => mine === choices,
+      () => {
+        if (mine !== choices) return false;
+        asked = undefined;
+        reads++;
+        shownId = id;
+        io.show((list) => markCurrent(list, id));
+        return true;
+      },
       async (e) => {
-        if (mine === choices) await reload().catch(() => {});
+        if (mine === choices) { asked = undefined; await reload().catch(() => {}); }
         throw e;
       },
     );
