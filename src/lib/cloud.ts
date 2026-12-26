@@ -792,6 +792,19 @@ export const ONLINE_GAME_CARTRIDGES: Record<OnlineGame, readonly string[]> = {
   ie2: ["BEEF", "BEBF"],
 };
 
+/** Whether the Multiplayer side may ask by itself for the cartridge `wanted` in place of `game`: never while a
+ *  game is open, and once. A refused one comes back to `game`, and asking again would go from one to the other
+ *  without end. Asked anew once the game that was open closes. */
+export function oncePerGame(): (game: string, wanted: string | undefined, running: boolean) => boolean {
+  let asked = "";
+  return (game, wanted, running) => {
+    if (running) { asked = ""; return false; }
+    if (!wanted || asked === `${game}>${wanted}`) return false;
+    asked = `${game}>${wanted}`;
+    return true;
+  };
+}
+
 /** The online game of a cartridge code; null when it does not play online. */
 export function onlineGameOf(code: string | null | undefined): OnlineGame | null {
   const c = (code ?? "").toUpperCase();

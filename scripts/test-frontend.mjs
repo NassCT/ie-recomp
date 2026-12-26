@@ -3393,6 +3393,17 @@ describe("src/lib/editorRules.ts: match objectives and formation points", () => 
 });
 
 describe("IE2 online (roadmap 5.8)", () => {
+  test("the Multiplayer side asks once for a cartridge that plays online, never while a game is open", async () => {
+    const { oncePerGame } = await import("../src/lib/cloud.ts");
+    const ask = oncePerGame();
+    assert.equal(ask("AXGP", "YEEF", true), false, "a game is open");
+    assert.equal(ask("AXGP", "YEEF", false), true, "it closed");
+    // Refused: YEEF is shown for a moment, then AXGP again. No second try.
+    assert.equal(ask("YEEF", undefined, false), false);
+    assert.equal(ask("AXGP", "YEEF", false), false);
+    assert.equal(ask("YEEJ", "YEEF", false), true, "another game of the Solo side");
+  });
+
   test("the Multiplayer side offers IE1 / IE2 from the server, scopes account calls and launches IE2 online", () => {
     const cloud = readFileSync(join(srcDir, "lib", "cloud.ts"), "utf8");
     assert.match(cloud, /ie2: \["BEEF", "BEBF"\]/);

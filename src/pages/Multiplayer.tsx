@@ -11,7 +11,7 @@ import { PageTitle, Empty, Sk } from "../components/ui";
 import { CartLabel } from "../components/online/OnlineLook";
 import {
   ONLINE_GAME_CARTRIDGES, onlineGameDetails, onlineGameOf, onlineGamesOf, onlineSetGame, onlineStatus,
-  type AccountStatus, type OnlineGame, type OnlineServerStatus,
+  oncePerGame, type AccountStatus, type OnlineGame, type OnlineServerStatus,
 } from "../lib/cloud";
 import { cartridgeTitle, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages } from "../lib/format";
@@ -76,8 +76,10 @@ function GamePick({ games, value, onChange }: { games: OnlineGame[]; value: Onli
   );
 }
 
-export function Multiplayer({ page, game, games, status, onPage, onPick, onAuto, onAdd, onRefresh, onState }: {
+export function Multiplayer({ page, game, games, running, status, onPage, onPick, onAuto, onAdd, onRefresh, onState }: {
   page: MultiPageId; game: Game; games: Game[];
+  /** A game is open: the cartridge cannot change until it closes. */
+  running: boolean;
   /** The account (null: not read yet). */
   status: AccountStatus | null;
   onPage: (p: MultiPageId) => void; onAdd: (what: AddFor) => void; onRefresh: () => void;
@@ -114,7 +116,8 @@ export function Multiplayer({ page, game, games, status, onPage, onPick, onAuto,
   // The cartridge of the Solo side does not play online (Inazuma Eleven 3, Japan): one that does.
   const auto = server && !(ownGame && openGames.includes(ownGame))
     ? games.find((c) => c.ready && openGames.some((g) => isOnlineGame(c, g)))?.id : undefined;
-  useEffect(() => { if (auto) onAuto(auto); }, [auto, onAuto]);
+  const [autoAsk] = useState(oncePerGame);
+  useEffect(() => { if (autoAsk(game.id, auto, running)) onAuto(auto!); }, [autoAsk, game.id, auto, running, onAuto]);
   // The launcher's account calls follow the chosen game; the hub is shown once it is set.
   const [gameSet, setGameSet] = useState<OnlineGame | null>(null);
   useEffect(() => {
