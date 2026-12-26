@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "./ui";
 import type { FilledName } from "../icons/Icon";
-import type { LauncherMode } from "../data/source";
+import { wikiOffered, type LauncherMode } from "../data/source";
 
 /** The Solo side's pages. */
 export type SoloPageId = "home" | "saves" | "achievements" | "gallery" | "mods" | "randomizer" | "editor" | "wiki" | "settings";
@@ -12,14 +12,15 @@ export type PageId = SoloPageId | MultiPageId;
 
 /** Every page, in the order Q / E go through them: those of a tab follow each other. */
 export const pages: [SoloPageId, FilledName][] = [
-  ["home", "home"], ["saves", "save"], ["achievements", "trophy"], ["gallery", "image"], ["mods", "mods"], ["randomizer", "dice"], ["editor", "pen"], ["wiki", "map"], ["settings", "gear"],
+  ["home", "home"], ["saves", "save"], ["achievements", "trophy"], ["gallery", "image"], ["mods", "mods"], ["randomizer", "dice"], ["editor", "pen"], ...(wikiOffered ? [["wiki", "map"] as [SoloPageId, FilledName]] : []), ["settings", "gear"],
 ];
-/** The Solo tabs beside Home (HomeTab): three, so that the bar stays short. A tab of several pages opens the first one and shows the others
+interface Tab { label: string; icon: FilledName; pages: SoloPageId[] }
+/** The Solo tabs beside Home (HomeTab): few, so that the bar stays short. A tab of several pages opens the first one and shows the others
  *  under the bar (SubNav). Settings is the gear of the title bar. */
-export const tabs: { label: string; icon: FilledName; pages: SoloPageId[] }[] = [
+export const tabs: Tab[] = [
   { label: "tabs.myGame", icon: "save", pages: ["saves", "achievements", "gallery"] },
   { label: "tabs.mods", icon: "mods", pages: ["mods", "randomizer", "editor"] },
-  { label: "tabs.wiki", icon: "map", pages: ["wiki"] },
+  ...(wikiOffered ? [{ label: "tabs.wiki", icon: "map", pages: ["wiki"] }] as Tab[] : []),
 ];
 export const multiPages: [MultiPageId, FilledName][] = [
   ["online", "home"], ["character", "jersey"], ["friends", "ball"], ["club", "trophy"], ["account", "lock"], ["settings", "gear"],

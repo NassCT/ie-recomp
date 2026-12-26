@@ -80,9 +80,11 @@ Wenn du das Spiel über **RecompLauncher** startest, synchronisiert **Recomp Ach
 
 Der Reiter Galerie zeigt deine Bildschirmfotos (F12 im Spiel). Bei mehreren Versionen kannst du nach Version filtern. Ein Doppelklick (oder Eingabe, A) vergrößert ein Bild; Pfeile, ← → oder LB / RB wechseln zum vorherigen oder nächsten. „Kopieren“ (Leertaste, X) kopiert das Bild in die Zwischenablage; „Löschen“ legt es beiseite und „Gelöscht“ holt es zurück.
 
+<!-- The wiki is hidden for now (`wikiOffered` in src/data/source.ts).
 ## Wiki
 
 Der Tab Wiki wird aus deinem eigenen Modul gelesen. **Orte** zeigt die Karte des Spiels für jeden Ort mit Ausgängen, Truhen und den Spielern, die dort warten; klicke auf eine Markierung, um ihr zu folgen (eine Zahl: mehrere Spieler an derselben Stelle), und auf Zurück, um zurückzukehren. **Spieler** sagt, wo jeder Spieler zum Anwerben wartet (und, wenn bekannt, mit welchem Level er kommt und was er kostet); **Items** die Truhen und Läden mit dem jeweiligen Item; **Läden**, was jeder verkauft.
+-->
 
 ## Bild
 

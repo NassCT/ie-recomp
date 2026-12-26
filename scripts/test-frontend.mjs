@@ -1382,7 +1382,7 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(cartridges.versionInUse(games.filter((g) => g.game !== "ie3"), "ie3"), undefined);
   });
 
-  test("Home comes first on both sides, and three tabs hold the other Solo pages but Settings, in the order of Q / E", async () => {
+  test("Home comes first on both sides, and three tabs (the wiki's hidden for now) hold the other Solo pages but Settings, in the order of Q / E", async () => {
     const nav = sources("components/Nav.tsx");
     const held = [...nav.matchAll(/label: "tabs\.\w+", icon: "\w+", pages: \[([^\]]*)\]/g)].map((m) => m[1].match(/\w+/g));
     assert.equal(held.length, 3);
@@ -3781,7 +3781,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
 
   test("the wiki is a Solo page, and every key it uses is there in the six languages", () => {
     const nav = sources("components/Nav.tsx");
-    assert.match(nav, /\["wiki", "map"\]/);
+    assert.match(nav, /wikiOffered \? \[\["wiki", "map"\]/, "one switch shows or hides it");
     assert.ok(!nav.slice(nav.indexOf("export const multiPages")).includes('"wiki"'));
     const files = ["Wiki.tsx", ...["Map", "Players", "Teams", "Moves", "Items"].map((x) => `wiki/${x}Tab.tsx`)];
     const keys = files.flatMap((f) => [...sources(`pages/${f}`).matchAll(/"wiki\.(\w+)"/g)]).map((m) => m[1]);
