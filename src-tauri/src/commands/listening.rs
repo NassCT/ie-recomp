@@ -8,12 +8,14 @@ pub(crate) fn art_dir() -> Option<String> {
     art::ready(&dirs().art_of(game::version())).map(|p| p.display().to_string())
 }
 
-/// An illustration of the version's cartridge redrawn large, and how to frame it (art_large.rs).
+/// An illustration of `dir` (a version's folder, as `art_dir` gave it) redrawn large, and how to frame it (art_large.rs).
+/// The version played may have changed since: `dir` says whose picture it is.
 #[tauri::command]
-pub(crate) async fn art_large(id: String) -> Option<art_large::Large> {
+pub(crate) async fn art_large(dir: String, id: String) -> Option<art_large::Large> {
     blocking_or_default(move || {
-        let v = game::version();
-        art_large::get(&dirs().art_of(v), &id, v.game)
+        let d = dirs();
+        let v = cartridge::versions().iter().find(|v| d.art_of(v).display().to_string() == dir)?;
+        art_large::get(&d.art_of(v), &id, v.game)
     })
     .await
 }

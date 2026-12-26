@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Another picture on Home each time the launcher opens** (roadmap 2.3.e, asked by the owner): one of the pictures of the version's own cartridge, for every game, never the title card, framed on the faces.
 - **The game menu is redrawn, a line per game** (roadmap 2.3.e, asked by the owner): the icon of the cartridge, the name of the edition in the launcher's language, and its cartridges by their languages (FR, EN, EN · FR · DE). A game with several editions opens them under its name. The title bar, Home and the messages use the same names.
 - **A short coloured fade when another version is chosen** (roadmap 2.3.e, asked by the owner): ice for Blizzard, flames for Firestorm and Bomb Blast, a violet spirit for the Ogre, lightning for Lightning Bolt. Under a second; nothing with « Reduce motion ».
 - **Inazuma Eleven 3 is a full release** (asked by the owner): its six European 3DS cartridges no longer carry the « Preview » tag. Japanese Inazuma Eleven keeps it.
@@ -90,6 +91,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The code is split by responsibility** without changing a command: `account.rs`, `cloud.rs` and the commands of `lib.rs` are folders of small modules (`account/`, `cloud/`, `commands/`); `AccountCloud.tsx`, `Settings.tsx` and `App.tsx` too (`components/account`, `components/online`, `pages/settings`, `app`). The Club and Matches pages of the Multiplayer side, which nothing opened, are removed; their server calls stay.
 
 ### Fixed
+- **Home always has its picture** (roadmap 2.3.e, reported by the owner): the large picture was removed when a cartridge was given again, and Home could stay plain dark. It is made again, and the small one shows meanwhile. The last letter of the game's name in the title bar is no longer cut.
 - **A game to prepare no longer shows « Try again » without a reason** (roadmap 2.3.e): after a preparation was cancelled, or when another version was chosen from that page, nothing was started and nothing said so. The preparation now starts by itself once for each version; when it does not run, the page says it and offers « Prepare the game ». « Try again » only follows an error, which is shown.
 - **The tabs keep their icons and their names, and the interface is less zoomed** (roadmap 2.3.e, asked by the owner): the title bar hid them by the width of the window, in every language, even with room left. It now measures itself and folds as little as possible: the search first, the icons of the tabs never. 100 % makes the text less large in a big window (115 % at 1920 × 1080 in place of 125 %), and 80 % is offered.
 - **Another game chosen while one runs: nothing moves** (roadmap 2.3): Home showed the name of the game asked with the save and the picture of the one running, then came back. The launcher checks first and only says that the game is already running.

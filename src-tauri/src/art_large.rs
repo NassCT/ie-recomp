@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 /// In the files' names: raise it when the drawing or the framing changes, they are made again.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const MAX_SIDE: usize = 512;
 
 /// A colour picture, three values from 0 to 1 per point.
@@ -206,6 +206,8 @@ pub struct Large {
     pub focus: f32,
     /// Its place in the band behind the title and the tabs of the pages (5 to 1).
     pub banner: f32,
+    /// Its place behind the home page, whose window is wider than the picture (16 to 9).
+    pub whole: f32,
 }
 
 fn read(path: &Path) -> Option<Pic> {
@@ -238,6 +240,7 @@ pub fn get(dir: &Path, id: &str, game: &str) -> Option<Large> {
         }
     }
     let small = read(&from)?;
+    let whole = small.focus(0.75, &[1.0, 1.0, 1.0, 1.0, 0.8, 0.6, 0.3, 0.1], true);
     let (focus, banner) = match (game, id) {
         ("ie1", "a05") => (0.03, 0.14),
         ("ie1", "a12") => (0.18, 0.2),
@@ -255,8 +258,8 @@ pub fn get(dir: &Path, id: &str, game: &str) -> Option<Large> {
     let tmp = folder.join(format!("{id}.tmp"));
     std::fs::write(&tmp, file).ok()?;
     std::fs::rename(&tmp, &path).ok()?;
-    let large = Large { path, focus, banner };
-    std::fs::write(&note, serde_json::json!({ "focus": focus, "banner": banner }).to_string()).ok()?;
+    let large = Large { path, focus, banner, whole };
+    std::fs::write(&note, serde_json::json!({ "focus": focus, "banner": banner, "whole": whole }).to_string()).ok()?;
     Some(large)
 }
 

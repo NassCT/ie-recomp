@@ -1409,6 +1409,14 @@ describe("src/lib/virtualList.ts & Editor/SaveEditor virtualization", () => {
     assert.equal(existsSync(join(srcDir, "assets", "backgrounds", "fire.webp")), false);
     assert.equal(existsSync(join(srcDir, "assets", "backgrounds", "ice.webp")), false);
     const artSrc = readFileSync(join(srcDir, "lib", "art.tsx"), "utf8");
+    // The home page's picture: never the title card (a00), another than the last time, among those that are there.
+    const pickScene = new Function(`${artSrc.match(/const scenes[^\n]*/)[0].replace(": ArtId[]", "")}
+      ${artSrc.match(/export function pickScene[\s\S]*?\n}/)[0].replace("export ", "").replace("missing: (id: ArtId) => boolean, last: string | null", "missing, last").replace("): ArtId {", ") {")}
+      return pickScene;`)();
+    const all = new Set(Array.from({ length: 100 }, (_, i) => pickScene(() => false, "a07", i / 100)));
+    assert.equal(all.size, 24);
+    assert.ok(!all.has("a00") && !all.has("a07"));
+    assert.equal(pickScene((id) => id !== "a03", "a03", 0.5), "a03", "the only one there");
     const mockSrc = readFileSync(join(srcDir, "data", "mock.ts"), "utf8");
     assert.ok(!artSrc.includes("fire.webp") && !artSrc.includes("ice.webp") && !artSrc.includes("versionBackgrounds"));
     assert.ok(!mockSrc.includes("fire.webp") && !mockSrc.includes("ice.webp"));

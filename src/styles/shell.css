@@ -8,8 +8,8 @@
 .tbar .sk { height: 30px; font-size: var(--t-md); }
 .gsel { padding: 0 14px 0 6px; color: var(--white); }
 .gsel.has-sub { height: 34px; }
-.gsel-tx { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.08; min-width: 0; max-width: 176px; text-align: left; }
-.gsel-main { font-size: var(--t-md); color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gsel-tx { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.08; min-width: 0; max-width: 235px; text-align: left; }
+.gsel-main { font-size: var(--t-md); color: var(--white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-right: 5px; } /* the last letter leans out */
 .gsel-sub { font-family: var(--f-sub); font-size: var(--t-xs); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .gsel.on .gsel-sub { color: var(--ink); }
 .gsel .thumb { width: 22px; height: 22px; border-radius: var(--r-1); transform: skewX(var(--skew)); }
@@ -52,7 +52,7 @@
 .tbar[data-fit~="1"] .search { flex: none; } .tbar[data-fit~="1"] .search > span { display: none; }
 .tbar[data-fit~="2"] .search .key { display: none; }
 .tbar[data-fit~="3"] .nav { gap: var(--s-1); } .tbar[data-fit~="3"] .nav .sk { padding: 0 11px; font-size: var(--t-lg); }
-.tbar[data-fit~="4"] { gap: var(--s-2); } .tbar[data-fit~="4"] .nav .sk { padding: 0 9px; gap: var(--s-1); font-size: var(--t-md); } .tbar[data-fit~="4"] .gsel-tx { max-width: 126px; }
+.tbar[data-fit~="4"] { gap: var(--s-2); } .tbar[data-fit~="4"] .nav .sk { padding: 0 9px; gap: var(--s-1); font-size: var(--t-md); } .tbar[data-fit~="4"] .gsel-tx { max-width: 132px; }
 .tbar[data-fit~="4"] .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
 .tbar[data-fit~="5"] .brand { margin-right: 4px; } .tbar[data-fit~="5"] .brand span, .tbar[data-fit~="5"] .gsel :is(.tag, .gm-lang) { display: none; }
 .tbar[data-fit~="6"] .nav .sk:not(.on) > span { display: none; }
