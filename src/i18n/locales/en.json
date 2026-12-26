@@ -673,7 +673,7 @@
     },
     "theme": {
       "name": "Theme",
-      "desc": "The same everywhere: the launcher, the Pause menu and the modern menus of Inazuma Eleven 1 and 2.",
+      "desc": "The look of the launcher and of the Pause menu.",
       "choices": {
         "inazuma": "Inazuma",
         "arcade": "Arcade",
@@ -773,14 +773,13 @@
     },
     "frameRate": {
       "name": "Pictures per second",
-      "desc": "Smooth: the 3D follows your screen (60, 120, 144 Hz) instead of moving 30 times a second. Unlimited: as many pictures as your PC makes, which works harder. 30 at most: for tools such as Lossless Scaling.",
-      "smooth": "Smooth",
+      "desc": "Unlimited: the 3D moves as smoothly as your PC can, which works harder. 30 at most: for tools such as Lossless Scaling.",
       "unlimited": "Unlimited",
       "cap30": "30 at most"
     },
     "gameMenus": {
       "name": "Game menus",
-      "desc": "Original: the DS screens. Modern: the menu, Players and Items on large pages, in your theme.",
+      "desc": "The menu of the game itself.",
       "original": "Original (DS)",
       "modern": "Modern"
     },
@@ -796,7 +795,7 @@
     "textures": {
       "name": "Texture smoothing",
       "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original.",
-      "desc3ds": "As on the 3DS: blends the pixels of the 3D, the characters included. Off: they stay sharp."
+      "desc3ds": "As on the 3DS: blends the pixels of the grounds and buildings. The characters stay sharp."
     },
     "renderer": {
       "name": "Renderer",

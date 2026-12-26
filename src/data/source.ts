@@ -470,9 +470,11 @@ export type OnPlay = "stay" | "minimize" | "close";
 export type LauncherMode = "solo" | "multi";
 /** The look of the launcher and of our menus in the DS games (Settings › Launcher, lib/theme.ts). */
 export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
-/** One switch for the themes. false hides the choice of the theme and « Game menus »: everyone has Inazuma and the DS's menus,
- *  whatever was chosen (it is kept). The games have the same switch (`kThemesOffered` in host.cpp). */
-export const themesOffered: boolean = true;
+/** One switch for the themes. false leaves Inazuma and the DS's menus alone in their lists, whatever was chosen (it is kept). The games have the same switch (`kThemesOffered` in host.cpp). */
+export const themesOffered: boolean = false;
+/** What is not ready: the matches with the buttons, their statistics, the speedrun timer. false hides them; the games keep them
+ *  off too (NTR_TRIALS in the engines). */
+export const trialsOffered: boolean = false;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;
@@ -634,8 +636,8 @@ const mockGame: GameSettings = {
   "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
-  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "false", "video.resolution_3d": "auto", "video.interpolate_3d": "false",
-  "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "true",
+  "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "true", "video.resolution_3d": "2", "video.interpolate_3d": "false",
+  "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "false",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
@@ -643,7 +645,7 @@ const mockGame: GameSettings = {
   "accessibility.color_filter": "off", "accessibility.color_strength": "100", "accessibility.ui_scale": "100", "accessibility.high_contrast": "false",
   "accessibility.reduce_flashes": "false", "accessibility.hold_toggles": "false",
   "photo.size": "4", "photo.replay_offer": "true", "photo.replay_seconds": "10", "photo.replay_speed": "50",
-  "ui.match_stats": "true", "ui.speedrun_timer": "false", "ui.speedrun_corner": "top_left", "game.match_difficulty": "normal",
+  "ui.match_stats": "false", "ui.speedrun_timer": "false", "ui.speedrun_corner": "top_left", "game.match_difficulty": "normal",
   ...Object.fromEntries(["accessibility", "photo", "speedrun", "match_stats", "match_difficulty"].map((f) => [`has.${f}`, "true"])),
   ...Object.fromEntries((["keyboard", "gamepad"] as const).flatMap((d) => Object.entries(keyDefaults[d]).map(([a, v]) => [`${d}.${a}`, v]))),
 };

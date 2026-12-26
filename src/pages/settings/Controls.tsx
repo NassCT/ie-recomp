@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Binder } from "../../components/Binder";
 import { Slider, Toggle } from "../../components/ui";
-import type { GameSettings } from "../../data/source";
+import { trialsOffered, type GameSettings } from "../../data/source";
 import { getPadChoice, padChoices, setPadChoice } from "../../lib/pad";
 import { Group, Opt, Pick, Seg } from "./rows";
 
@@ -31,7 +31,7 @@ export function ControlsSection({ g, save, ctr, multi }: { g: GameSettings | nul
     <>
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)}
         onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
-      {g && <Opt k="buttonPlay" desc={ctr ? t("settings.buttonPlay.desc3ds") : undefined}><Toggle on={g["game.button_play"] === "true"}
+      {trialsOffered && g && <Opt k="buttonPlay" desc={ctr ? t("settings.buttonPlay.desc3ds") : undefined}><Toggle on={g["game.button_play"] === "true"}
         onChange={(v) => save({ "game.button_play": String(v) })} /></Opt>}
       {g && <Binder settings={g} onChange={save} is3ds={ctr} online={multi} />}
       {g && <StylusSection g={g} save={save} />}

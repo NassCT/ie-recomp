@@ -67,7 +67,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   const ctr = is3ds(game);
   const shown = (id: string) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id));
   const visibleSections = sections.filter(([id]) => shown(id));
-  const parts = gameParts.filter(([id]) => shown(id) && (id !== "play" || (!!game && hasPlayFeatures(g))));
+  const parts = gameParts.filter(([id]) => shown(id) && (id !== "play" || (!!game && hasPlayFeatures(g, game))));
   const activeSection = (entryOf(section) === "game" ? parts : visibleSections).some(([id]) => id === section) ? section : "display";
   const entry = entryOf(activeSection);
   const optsRef = useRef<HTMLDivElement>(null);

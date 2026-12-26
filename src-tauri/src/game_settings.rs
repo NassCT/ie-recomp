@@ -74,10 +74,10 @@ const SETTINGS: &[Setting] = &[
     // « Pictures per second » is this cap and interpolate_3d: 30 at most is 30, Original and Smooth 60.
     // Unlimited goes with interpolate_3d.
     Setting { section: "video", key: "fps_cap", kind: Kind::Choice(&["60", "30", "unlimited"]), default: "60" },
-    Setting { section: "video", key: "show_fps", kind: BOOL, default: "false" },
+    Setting { section: "video", key: "show_fps", kind: BOOL, default: "true" },
     // Auto: the game picks, while it runs, the highest scale the processor keeps at full speed
-    // (up to 8, the maximum of every game). Every game starts on it.
-    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "auto" },
+    // (up to 8, the maximum of every game). Every game starts on ×2 (the owner's choice, 2026-12-26).
+    Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "2" },
     // The font of the game's text: chosen in the pause menu, common to every game.
     Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
     // Inazuma Eleven 1 and 2: the DS's own menus, or ours in the theme. The theme itself is the launcher's
@@ -93,7 +93,7 @@ const SETTINGS: &[Setting] = &[
     // Sound and speed ([audio] and [game]): set in the pause menu, and on a game catalog's page
     // (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
-    Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "4" },
+    Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "3" },
     Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
     // The controller's stylus cursor ([gamepad] of runtime/src/config.cpp): the stick that moves
     // it over the bottom screen, its speed and its acceleration.
@@ -121,12 +121,13 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "photo", key: "replay_offer", kind: BOOL, default: "true" },
     Setting { section: "photo", key: "replay_seconds", kind: Kind::Range(4, 15), default: "10" },
     Setting { section: "photo", key: "replay_speed", kind: Kind::Choice(&["100", "50", "25"]), default: "50" },
+    // Hidden for now, as the buttons' way of playing below: the games keep them off, whatever the file says.
     // Speedrun timer and match statistics (the pause menu's Speedrun and Match pages, [ui]).
-    Setting { section: "ui", key: "match_stats", kind: BOOL, default: "true" },
+    Setting { section: "ui", key: "match_stats", kind: BOOL, default: "false" },
     Setting { section: "ui", key: "speedrun_timer", kind: BOOL, default: "false" },
     Setting { section: "ui", key: "speedrun_corner", kind: Kind::Choice(&["top_left", "top_right", "bottom_left", "bottom_right"]), default: "top_left" },
     // The matches with the buttons (false: with the stylus or the mouse, as on the console).
-    Setting { section: "game", key: "button_play", kind: BOOL, default: "true" },
+    Setting { section: "game", key: "button_play", kind: BOOL, default: "false" },
     // Match difficulty (IE1 and IE2, never online): the rival team presses, marks and makes runs.
     Setting { section: "game", key: "match_difficulty", kind: Kind::Choice(&["normal", "hard", "expert"]), default: "normal" },
 ];
@@ -382,6 +383,17 @@ pub fn read_text(text: &str) -> BTreeMap<String, String> {
     read_text_for(text, false)
 }
 
+/// The defaults of before 2026-12-26 and what the games read them as, once: a file without `defaults_from` was
+/// written with them, chosen or not (`migrate_defaults` of the engine's config.cpp).
+const OLD_DEFAULTS: &[(&str, &str, &str, &str)] =
+    &[("video", "resolution_3d", "auto", "2"), ("video", "show_fps", "false", "true"), ("game", "fast_forward_speed", "4", "3")];
+
+/// The settings an older file still has at an old default, with their new value.
+pub fn old_defaults(text: &str) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> + '_ {
+    let older = ini_get(text, "video", "defaults_from").is_none();
+    OLD_DEFAULTS.iter().filter(move |(section, key, old, _)| older && ini_get(text, section, key).is_some_and(|v| v.eq_ignore_ascii_case(old)))
+}
+
 /// Every setting from the game's text, using Nintendo 3DS defaults when `is_3ds` is true.
 pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     let mut out: BTreeMap<String, String> = SETTINGS
@@ -417,6 +429,9 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     if is_3ds && out.get("video.camera_zoom").map(String::as_str) == Some("90") && ini_get(text, "video", "zoom_starts_at").is_none() {
         out.insert("video.camera_zoom".into(), "100".into());
     }
+    for (section, key, _, new) in old_defaults(text) {
+        out.insert(format!("{section}.{key}"), (*new).into());
+    }
     for (name, ..) in FEATURES {
         out.insert(format!("has.{name}"), (!is_3ds || has_3ds(text, name)).to_string());
     }
@@ -443,6 +458,13 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
 /// The text with these settings changed, using Nintendo 3DS rules when `is_3ds` is true.
 pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bool) -> Result<String, String> {
     let mut out = text.to_string();
+    // Without the mark, the game would take one of these chosen now for the old default.
+    if OLD_DEFAULTS.iter().any(|(section, key, ..)| changes.contains_key(&format!("{section}.{key}"))) {
+        for (section, key, _, new) in old_defaults(text) {
+            out = ini_set(&out, section, key, new);
+        }
+        out = ini_set(&out, "video", "defaults_from", "2");
+    }
     let mut keys_written = false;
     for (id, value) in changes {
         let bad = || String::from(fail("settings.badValue").with("id", id).with("value", value.trim()));
@@ -735,7 +757,7 @@ mod tests {
         assert_eq!(got["video.fullscreen"], "true");
         assert_eq!(got["video.widescreen"], "auto");
         assert_eq!(got["video.fps_cap"], "60");
-        assert_eq!(got["game.button_play"], "true");
+        assert_eq!(got["game.button_play"], "false");
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
         // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
@@ -759,9 +781,9 @@ mod tests {
             assert!(!read.contains_key(id), "{id}");
             assert!(write_text(old, &one(id, "true")).is_err(), "{id}");
         }
-        let out = write_text(old, &one("game.button_play", "false")).unwrap();
+        let out = write_text(old, &one("game.button_play", "true")).unwrap();
         assert!(out.contains("swap_screens = true"), "left alone");
-        assert_eq!(read_text(&out)["game.button_play"], "false");
+        assert_eq!(read_text(&out)["game.button_play"], "true");
         // The picture's choices and the swap are there for every game.
         assert_eq!((read["video.swap_screens"].as_str(), read["video.filter"].as_str(), read["video.hd_textures"].as_str()), ("true", "lcd", "true"));
         for is_3ds in [false, true] {
@@ -1031,7 +1053,7 @@ mod tests {
         let out = write_text("", &one("video.resolution_3d", "auto")).unwrap();
         assert_eq!(read_text(&out)["video.resolution_3d"], "auto");
         assert!(write_text("", &one("video.resolution_3d", "automatic")).is_err());
-        assert_eq!(read_text("")["video.resolution_3d"], "auto");
+        assert_eq!(read_text("")["video.resolution_3d"], "2");
         let out = write_text("", &one("video.api", "Metal")).unwrap();
         assert_eq!(read_text(&out)["video.api"], "metal");
         assert_eq!(read_text("[video]\napi = metal\n")["video.api"], "metal");
@@ -1096,6 +1118,23 @@ mod tests {
     }
 
     #[test]
+    fn older_files_move_to_the_new_defaults_once() {
+        let old = "[video]\nresolution_3d = auto\nshow_fps = false\n[game]\nfast_forward_speed = 4\n";
+        let got = read_text(old);
+        assert_eq!((got["video.resolution_3d"].as_str(), got["video.show_fps"].as_str(), got["game.fast_forward_speed"].as_str()), ("2", "true", "3"));
+        // A choice of now is kept: the mark goes with it, and the other old defaults move.
+        let out = write_text(old, &one("video.show_fps", "false")).unwrap();
+        assert_eq!(ini_get(&out, "video", "defaults_from").as_deref(), Some("2"));
+        let got = read_text(&out);
+        assert_eq!((got["video.resolution_3d"].as_str(), got["video.show_fps"].as_str(), got["game.fast_forward_speed"].as_str()), ("2", "false", "3"));
+        let out = write_text(&out, &one("game.fast_forward_speed", "4")).unwrap();
+        assert_eq!(read_text(&out)["game.fast_forward_speed"], "4");
+        // Another setting leaves the move to the game; what was chosen is not an old default.
+        assert!(!write_text(old, &one("audio.volume", "50")).unwrap().contains("defaults_from"));
+        assert_eq!(read_text("[video]\nresolution_3d = 6\n")["video.resolution_3d"], "6");
+    }
+
+    #[test]
     fn ie3_settings_and_controls() {
         // Every action of `kDefaultBindings`: the DS games' and the buttons only a 3DS has.
         assert_eq!(ACTIONS_3DS.len(), ACTIONS.len());
@@ -1103,7 +1142,7 @@ mod tests {
 
         let got = read_text_for("", true);
         assert_eq!(got["game.language"], "auto");
-        assert_eq!(got["game.fast_forward_speed"], "4");
+        assert_eq!(got["game.fast_forward_speed"], "3");
         assert_eq!(got["video.hud_size"], "80");
         assert_eq!(got["video.camera_zoom"], "100");
         assert_eq!(got["video.pip"], "true");
@@ -1245,7 +1284,7 @@ mod tests {
         assert_eq!(after["video.post_aa"], "off");
         assert_eq!(after["video.api"], "metal");
         assert_eq!(after["audio.volume"], "35");
-        assert_eq!(after["game.fast_forward_speed"], "4");
+        assert_eq!(after["game.fast_forward_speed"], "3");
         assert_eq!(after["game.rewind_seconds"], "30");
         assert_eq!(after["ui.language"], "en");
         assert_eq!(after["ui.button_icons"], "nintendo");
