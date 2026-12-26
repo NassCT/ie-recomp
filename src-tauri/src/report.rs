@@ -234,7 +234,7 @@ fn local_now(history: &str, log: &Path) -> String {
     let zone = utc.and_then(|utc| {
         let starts = history.lines().filter(|l| l.split("  ").nth(2) == Some("start"));
         let away = starts.filter_map(|l| Some(seconds_of(l.get(..19)?)? - utc));
-        away.filter(|d| d.abs() <= 15 * 3600 && d.rem_euclid(900) < 60).last()
+        away.filter(|d| d.abs() <= 15 * 3600 && d.rem_euclid(900) < 60).next_back()
     });
     let zone = zone.map_or(0, |d| d.div_euclid(900) * 900);
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 + zone;
