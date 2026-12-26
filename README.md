@@ -340,7 +340,7 @@ A ⭐ on this repository, a bug report, or a translation helps just as much. Com
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (once the project is accepted: until then the Windows files are not signed; full policy in [CODE_SIGNING.md](CODE_SIGNING.md), maintainer setup in [docs/signing.md](docs/signing.md)).
+The Windows files are **not signed**: Windows may show « Unknown publisher ». The rules that will apply if they are signed one day are in [CODE_SIGNING.md](CODE_SIGNING.md).
 
 - Only the Windows launcher and its installer (`.exe` / `.msi`) built from this repository by [GitHub Actions](.github/workflows/version.yml) are signed, never files built elsewhere or by others.
 - Committers and reviewers: [NassCT](https://github.com/NassCT). Approvers: [NassCT](https://github.com/NassCT), who approves each signing request by hand, for each release.

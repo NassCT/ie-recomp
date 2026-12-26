@@ -1,8 +1,8 @@
 # Code Signing Policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+**The Windows release files are not signed today.**
 
-> **Current status:** This policy and the CI signing pipeline are in place in preparation for SignPath Foundation open-source approval. Until the application is approved and the SignPath credentials are enabled by the maintainer, Windows release files remain unsigned.
+> **Current status (December 2026):** SignPath Foundation did not accept the project yet, as it is not known enough; a new application is possible later. This policy and the signing steps of the CI stay ready, and are skipped without credentials. What follows applies only from the day the files are signed.
 
 ## Team roles
 

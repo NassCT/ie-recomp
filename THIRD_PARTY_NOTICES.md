@@ -1,13 +1,13 @@
 # Third-Party Notices
 
-This document summarizes the third-party open-source components, fonts, and companion engine ecosystems used by **Inazuma Eleven Recomp (IE Recomp) Launcher**, together with license compliance notes for [SignPath Foundation](https://signpath.org) open-source code signing.
+This document summarizes the third-party open-source components, fonts, and companion engine ecosystems used by **Inazuma Eleven Recomp (IE Recomp) Launcher**, together with license compliance notes.
 
-## Project license & SignPath Foundation compliance
+## Project license
 
 - **Launcher license:** All source code and shipped assets in this repository are licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 NassCT`).
 - **No game data or proprietary assets:** This repository and its binary releases contain **no ROMs, no saves, no encryption keys, and no copyrighted LEVEL-5 or Nintendo assets**. Game icons, artwork, and music displayed in the launcher are extracted locally at runtime from the player's own cartridge. Documentation comparison screenshots in `docs/media/` are not bundled into the application.
 - **License compatibility:** Every shipped runtime dependency in the launcher uses an OSI-approved permissive license (MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, Zlib, BSL-1.0, CC0-1.0, Unlicense, Unicode-3.0), weak file-level copyleft (MPL-2.0, unmodified upstream crates), or the SIL Open Font License 1.1. The launcher ships **zero GPL/LGPL/AGPL dependencies**.
-- **Code signing policy:** See [CODE_SIGNING.md](CODE_SIGNING.md) and [SECURITY.md](SECURITY.md) for SignPath Foundation signing scope, maintainer roles, VirusTotal verification, and privacy commitments.
+- **Code signing policy:** See [CODE_SIGNING.md](CODE_SIGNING.md) and [SECURITY.md](SECURITY.md) for the signing policy (the files are not signed today), maintainer roles, VirusTotal verification, and privacy commitments.
 
 ## Complete launcher dependency inventory
 

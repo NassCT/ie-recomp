@@ -18,8 +18,8 @@ Only the latest launcher and game kit are fixed. The **Update** button installs 
 
 ## Code signing and release verification
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (once the project's open-source application is approved; until then, Windows binaries are unsigned).
+The Windows binaries are **not signed**.
 
-- Full code signing policy, roles (committers, reviewers, approvers), and privacy statement: [CODE_SIGNING.md](CODE_SIGNING.md).
+- Code signing policy (for the day they are), roles (committers, reviewers, approvers), and privacy statement: [CODE_SIGNING.md](CODE_SIGNING.md).
 - Every release includes `IE-Recomp-Launcher-<version>-SHA256.txt`, verified automatically by the built-in updater.
 - Every published release artifact is scanned automatically on [VirusTotal](https://www.virustotal.com) once `VIRUSTOTAL_API_KEY` is configured, with SHA-256 hashes and report permalinks added to the release notes and attached as `IE-Recomp-Launcher-<version>-VIRUSTOTAL.txt`.

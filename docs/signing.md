@@ -8,7 +8,7 @@ adds the keys below**: without them a release is published exactly as before.
 | What | Where in the workflow | Needs |
 | --- | --- | --- |
 | Each published file is sent to VirusTotal; a `IE-Recomp-Launcher-X.Y.Z-VIRUSTOTAL.txt` summary file is uploaded and a « VirusTotal » section with each file's SHA-256 and report link is added at the end of the release notes | job `virustotal`, script [`scripts/virustotal_scan.py`](../scripts/virustotal_scan.py) | secret `VIRUSTOTAL_API_KEY` |
-| The Windows launcher (`ie2-launcher.exe`, which becomes `-Portable.exe` and `IE-Recomp.exe` in the catalog zip), its NSIS installer (`-Setup.exe`), and any `.msi` installer are signed by SignPath Foundation before packaging and checksumming | job `windows`, steps « Prepare Windows files for SignPath signing » to « Put the signed files in place and verify signatures » | secret `SIGNPATH_API_TOKEN`, variables (or secrets) `SIGNPATH_ORG_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` |
+| The Windows launcher (`ie2-launcher.exe`, which becomes `-Portable.exe` and `IE-Recomp.exe` in the catalog zip), its NSIS installer (`-Setup.exe`), and any `.msi` installer are signed by SignPath Foundation (once accepted: refused in December 2026) before packaging and checksumming | job `windows`, steps « Prepare Windows files for SignPath signing » to « Put the signed files in place and verify signatures » | secret `SIGNPATH_API_TOKEN`, variables (or secrets) `SIGNPATH_ORG_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG` |
 
 Secrets and variables are added in the repository on GitHub: **Settings › Secrets and variables ›
 Actions**, tab **Secrets** (hidden values) or **Variables** (visible values), **New repository
@@ -97,6 +97,9 @@ service for free. Their conditions (<https://signpath.org/terms>, read in Decemb
   `NassCT/ie-recomp` releases (`game-vX.Y.Z`). Signing the launcher first eliminates the Windows
   SmartScreen warning players see on download and install; engine kit tools can be added to a
   second SignPath project later once the launcher project is approved.
+
+> **December 2026:** the first application was refused: not enough public visibility yet (stars,
+> articles, discussions). Apply again once the project is better known. Until then the files are not signed.
 
 ### Steps for the owner
 

@@ -342,7 +342,7 @@ npm run tauri build                # the full application (and its installer on 
 
 ## コード署名ポリシー（Code signing policy）
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)：SignPath.io による無償のコード署名、証明書は SignPath Foundation（プロジェクトの承認後。それまで Windows 版のファイルは署名されていません）。署名されるのは、このリポジトリから GitHub Actions でビルドされた Windows 版ランチャーとそのインストーラーだけです。コミッター・レビュアー・承認者：[NassCT](https://github.com/NassCT)（署名はリリースごとに手動で承認）。各リリースは [VirusTotal](https://www.virustotal.com) にも送信され、リリースノートにレポートへのリンクがあります。
+Windows 版のファイルは**署名されていません**。Windows に「不明な発行元」と表示されることがあります。将来署名する場合の方針は [CODE_SIGNING.md](../../CODE_SIGNING.md) にあります。各リリースは [VirusTotal](https://www.virustotal.com) に送信され、リリースノートにレポートへのリンクがあります。
 
 **プライバシー：** ランチャーは個人データを送信せず、テレメトリもありません。接続するのは GitHub（アップデートの確認とゲームキットのダウンロード）だけで、PC の Discord アプリが開いているときはそのアプリを通じてプレイ中のゲームを表示し、バグ報告はあなたが自分で送ったときにだけ送信します。詳細：[Code signing policy](../../README.md#code-signing-policy)。
 

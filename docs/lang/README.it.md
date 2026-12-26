@@ -342,7 +342,7 @@ Una ⭐ su questo repository, la segnalazione di un bug o una traduzione aiutano
 
 ## Politica di firma del codice (Code signing policy)
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org): firma gratuita di SignPath.io, certificato della SignPath Foundation (una volta accettato il progetto; fino ad allora i file Windows non sono firmati). Sono firmati solo il launcher Windows e il suo installer compilati da questo repository con GitHub Actions. Autori, revisori e approvatori: [NassCT](https://github.com/NassCT), che approva a mano ogni firma. Ogni versione è anche inviata a [VirusTotal](https://www.virustotal.com); le sue note contengono i link ai rapporti.
+I file Windows **non sono firmati**: Windows può mostrare «Autore sconosciuto». Le regole previste se un giorno lo saranno sono in [CODE_SIGNING.md](../../CODE_SIGNING.md). Ogni versione è inviata a [VirusTotal](https://www.virustotal.com); le sue note contengono i link ai rapporti.
 
 **Privacy:** il launcher non invia dati personali e non ha telemetria. Si collega solo a GitHub (aggiornamenti, kit del gioco), mostra la tua partita su Discord tramite l'app Discord del tuo computer quando è aperta, e invia una segnalazione di bug solo quando la invii tu. Dettagli: [Code signing policy](../../README.md#code-signing-policy).
 
