@@ -347,10 +347,11 @@ fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
             }
         }
     }
-    // Copy the 3DS achievements catalog (achievements/achievements.json) next to clockwork.
+    // The 3DS achievements catalog goes next to clockwork, in a folder of its own: "achievements"
+    // there belongs to Inazuma Eleven 2, whose list an IE3 build used to overwrite.
     let ach_src = sdk.dir.join("achievements").join("achievements.json");
     if ach_src.is_file() {
-        let ach_dir = game.join("achievements");
+        let ach_dir = game.join("achievements-ie3");
         if std::fs::create_dir_all(&ach_dir).is_ok() {
             let _ = std::fs::copy(&ach_src, ach_dir.join("achievements.json"));
         }
@@ -869,13 +870,18 @@ mod tests {
         cartridge_3ds::save_dump_path(&paths.data, ogre, &dump).unwrap();
         assert_eq!(readiness_of(&paths, Some(&sdk), ogre), Readiness::NeedsBuild);
 
+        // Inazuma Eleven 2's own list, in the same prepared folder.
+        std::fs::create_dir_all(paths.game().join("achievements")).unwrap();
+        std::fs::write(paths.game().join("achievements/achievements.json"), b"ie2").unwrap();
+
         build(&paths, &sdk, ogre, &dump, &report, &cancel).unwrap();
 
         assert_eq!(readiness_of(&paths, Some(&sdk), ogre), Readiness::Ready);
         assert!(module_path(&paths, ogre).is_file());
         assert!(clockwork_exe(&paths).is_file());
         assert!(paths.game().join("libSDL3.so.0").is_file());
-        assert!(paths.game().join("achievements/achievements.json").is_file());
+        assert!(paths.game().join("achievements-ie3/achievements.json").is_file());
+        assert_eq!(std::fs::read(paths.game().join("achievements/achievements.json")).unwrap(), b"ie2");
         assert!(stamp_file(&paths, ogre).is_file());
         assert!(!paths.local.join("build-3ds").exists());
         assert_eq!(cartridge_3ds::resolve_dump(&paths, ogre).unwrap(), std::fs::canonicalize(&dump).unwrap());
