@@ -57,7 +57,7 @@ Il launcher prepara e avvia tutte e **6 le edizioni europee per Nintendo 3DS** s
 
 - **Dump della cartuccia, icone, illustrazioni e colonna sonora**: fornisci un file `.3ds` o `.cci` decifrato della tua cartuccia europea. Il launcher controlla l'intestazione senza caricare l'intero file in memoria, salva il percorso senza duplicare gli 1,6 GB ed estrae localmente l'**icona nativa 48 × 48**, **26 illustrazioni** per la home e la **colonna sonora** (tema principale, sigla iniziale nella lingua del launcher e sigla finale) direttamente dalla tua cartuccia.
 - **Preparazione e avvio**: appena installato il kit 3DS, il launcher prepara in modo pulito ogni edizione dal tuo dump nella home (con un pulsante Annulla) e la avvia con copie di backup automatiche dei salvataggi (`saves/<versione>/`).
-- **Impostazioni e funzioni 3DS**: Impostazioni › Schermo offre la **Risoluzione 3D** dedicata al 3DS (`Auto`, 3DS originale 400 × 240 fino a 3200 × 1920 `×8`), **Limite di immagini al secondo** (`3DS originale` / `Senza limite` / `Massimo 30`), **Schermo panoramico** (`Auto`, `16:9`, `16:10`, `21:9`, `Disattivo`), la **Disposizione degli schermi**, lo **Schermo piccolo** sovrapposto, il **Motore di rendering** (`Auto`, Vulkan, Direct3D 11 su Windows, OpenGL e Metal nativo su macOS — Auto sceglie Vulkan o Metal; Direct3D 12 non è usato su 3DS) e un **benchmark 3D** integrato nel menu pausa; Impostazioni › Launcher sceglie la **Lingua della console** (`Auto` segue la lingua del launcher); Impostazioni › Comandi (e lo schema interattivo 3DS nel menu pausa in gioco) aggiunge `ZL`, `ZR`, il pad scorrevole e l'**Avanzamento rapido** (`Tab` / `F2`, grilletto destro); gli screenshot asincroni `F12` vanno direttamente nella Galleria; e la scheda Mod installa e ordina i pacchetti di texture HD (`hd/textures/` o `textures/`) per tutte e 6 le edizioni. La pagina Obiettivi mostra i 32 obiettivi del gioco (capitoli, partite della storia, livello della squadra, rosa, prime volte).
+- **Impostazioni e funzioni 3DS**: Impostazioni › Schermo offre la **Risoluzione 3D** dedicata al 3DS (`Auto`, 3DS originale 400 × 240 fino a 3200 × 1920 `×8`), **Limite di immagini al secondo** (`3DS originale` / `Senza limite` / `Massimo 30`), **Schermo panoramico** (`Auto`, `16:9`, `16:10`, `21:9`, `Disattivo`), la **Disposizione degli schermi**, lo **Schermo piccolo** sovrapposto, il **Motore di rendering** (`Auto`, Vulkan, Direct3D 11 su Windows, OpenGL e Metal nativo su macOS — Auto sceglie Vulkan o Metal; Direct3D 12 non è usato su 3DS) e un **benchmark 3D** integrato nel menu pausa; Impostazioni › Gioco sceglie la **Lingua della console** (`Auto` segue la lingua del launcher); Impostazioni › Comandi (e lo schema interattivo 3DS nel menu pausa in gioco) aggiunge `ZL`, `ZR`, il pad scorrevole e l'**Avanzamento rapido** (`Tab` / `F2`, grilletto destro); gli screenshot asincroni `F12` vanno direttamente nella Galleria; e la scheda Mod installa e ordina i pacchetti di texture HD (`hd/textures/` o `textures/`) per tutte e 6 le edizioni. La pagina Obiettivi mostra i 32 obiettivi del gioco (capitoli, partite della storia, livello della squadra, rosa, prime volte).
 
 ## Salvataggi e salvataggi rapidi
 
@@ -121,7 +121,7 @@ La scheda Mod installa le mod (l’area «Trascina qui una mod», oppure trascin
 
 Le mod attivate sono numerate nel loro ordine di caricamento: quando due mod sostituiscono lo stesso file, il gioco prende l’ultima. Entrambe mostrano allora «Conflitto», e la pagina della mod elenca i file e dice quale versione viene usata; «Prima» e «Dopo» cambiano l’ordine. «Disinstallate» ripristina una mod che hai disinstallato (o la versione precedente sostituita da un aggiornamento), disattivata.
 
-Anche una traduzione del testo del gioco è una mod: una volta installata, sceglila in Impostazioni › Launcher › «Testo del gioco» (una traduzione alla volta).
+Anche una traduzione del testo del gioco è una mod: una volta installata, sceglila in Impostazioni › Gioco › «Testo del gioco» (una traduzione alla volta).
 
 ## L'editor
 
@@ -129,7 +129,7 @@ La scheda Editor cambia i giocatori (nomi, soprannome nella ricerca giocatori, r
 
 ## Le impostazioni del launcher
 
-Impostazioni › Launcher sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Launcher). In Impostazioni › Avanzate, «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Informazioni elenca i progetti su cui si basa IE Recomp e le loro licenze.
+Impostazioni › Generale sceglie cosa fa il launcher quando il gioco parte: resta aperto, si riduce (ricompare quando il gioco si chiude) o si chiude. Disattiva anche la ricerca automatica degli aggiornamenti (il launcher cerca allora solo quando lo chiedi, in Novità o Impostazioni › Informazioni). In Impostazioni › Avanzate, «Prepara di nuovo il gioco» ricostruisce il gioco preparato dalla copia della tua cartuccia, come la prima volta, se il gioco si comporta male: salvataggi, mod e impostazioni restano come sono. Impostazioni › Informazioni elenca i progetti su cui si basa IE Recomp e le loro licenze.
 
 ## Su Linux
 
@@ -140,7 +140,7 @@ Il launcher funziona sui PC a 64 bit (x86-64). È costruito su Ubuntu 22.04, qui
 1. **Scaricare**: nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/releases/latest), prendi `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo file) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (la stessa cosa in una cartella). Entrambi contengono il kit di gioco.
 2. **Avviare**: rendi eseguibile l'AppImage (gestore di file: Proprietà › Permessi › «Consenti l'esecuzione del file come programma», oppure `chmod +x IE-Recomp-*.AppImage` in un terminale), poi aprila. Il tar.xz: estrailo dove vuoi e avvia `AppRun`.
 3. **Il compilatore C++**: il gioco si prepara sul tuo computer con il compilatore C++ del sistema (`c++`, installato con g++); SDL3 è nel kit di gioco, non serve altro. Se manca, il launcher lo dice: installalo, poi «Riprova». Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
-4. **Aggiornamenti**: i file Linux sono portatili, quindi non si aggiornano mai da soli (Impostazioni › Launcher ha un pulsante verso la pagina delle versioni). Scarica la nuova versione e avviala al posto della vecchia: salvataggi e impostazioni restano.
+4. **Aggiornamenti**: i file Linux sono portatili, quindi non si aggiornano mai da soli (Impostazioni › Informazioni ha un pulsante verso la pagina delle versioni). Scarica la nuova versione e avviala al posto della vecchia: salvataggi e impostazioni restano.
 
 Se l'AppImage non si apre e dice «No suitable fusermount binary found», installa FUSE 3 (il pacchetto `fuse3` della tua distribuzione), oppure prendi il tar.xz, che non ha bisogno di FUSE.
 

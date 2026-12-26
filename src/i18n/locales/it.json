@@ -533,14 +533,15 @@
     "sections": {
       "controls": "Comandi",
       "about": "Informazioni",
-      "launcher": "Launcher",
+      "launcher": "Generale",
       "display": "Schermo",
       "advanced": "Avanzate",
       "android": "Android",
       "online": "Online",
       "accessibility": "Accessibilità",
-      "play": "In gioco",
-      "game": "Gioco"
+      "play": "Gioco",
+      "sound": "Audio",
+      "saves": "Salvataggi e file"
     },
     "buttonIcons": {
       "name": "Icone dei pulsanti",
@@ -553,7 +554,6 @@
         "keyboard": "Tastiera"
       }
     },
-    "inGameNote": "L’audio, la velocità dell’avanti veloce e il riavvolgimento si impostano nel menu di pausa del gioco (Esc).",
     "backups": {
       "name": "Spazio per le copie",
       "desc": "Una copia del salvataggio e dei salvataggi rapidi prima di ogni sessione. Le più vecchie vengono eliminate per prime; le ultime 3 di ogni salvataggio restano sempre.",
@@ -1013,7 +1013,52 @@
       },
       "speedrunNote": "Tieni premuti L + R + Select per un secondo per iniziare una nuova run. Riavvolgimento, avanzamento rapido, salvataggi rapidi e trucchi segnano la run come assistita.",
       "speedrunCombo": "Tieni premuti L + R + Select per un secondo durante il gioco per iniziare una nuova run.",
-      "pauseNote": "La posizione del cronometro si imposta nel menu di pausa del gioco (Esc)."
+      "pauseNote": "La posizione del cronometro si imposta nel menu di pausa del gioco (Esc).",
+      "textSpeed": {
+        "name": "Velocità del testo",
+        "desc": "La velocità con cui appaiono le lettere di un dialogo. Istantaneo mostra ogni pagina subito.",
+        "choices": {
+          "game": "Come nel gioco",
+          "fast": "Veloce",
+          "instant": "Istantaneo"
+        }
+      },
+      "fastForward": {
+        "name": "Velocità avanzamento rapido",
+        "desc": "Quante volte più veloce va il gioco mentre l’avanzamento rapido è tenuto premuto o attivo."
+      },
+      "rewind": {
+        "name": "Riavvolgimento",
+        "desc": "Tieni premuto il tasto di riavvolgimento per tornare indietro nel tempo, fino a questa durata; usa un po' di processore e di memoria."
+      },
+      "skyTime": {
+        "name": "Ora del gioco",
+        "desc": "All'aperto e nelle partite. Predefinito: l'ora prevista dal gioco. Dinamico: una giornata intera passa in 24 minuti. Richiede il 3D a ×2.",
+        "choices": {
+          "game": "Predefinito",
+          "cycle": "Dinamico",
+          "evening": "Tramonto",
+          "night": "Notte",
+          "clock": "L'ora del PC"
+        }
+      },
+      "skyWeather": {
+        "name": "Meteo",
+        "desc": "All'aperto e nelle partite. Predefinito: il tempo previsto dal gioco. Dinamico: cambia ogni dieci minuti. Richiede il 3D a ×2.",
+        "choices": {
+          "game": "Predefinito",
+          "changing": "Dinamico",
+          "petals": "Fiori di ciliegio",
+          "snow": "Neve",
+          "rain": "Pioggia",
+          "storm": "Temporale",
+          "fog": "Nebbia"
+        }
+      },
+      "skySeasons": {
+        "name": "Segui la stagione",
+        "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera. Disattivato: tutti, tutto l'anno."
+      }
     },
     "folders": {
       "group": "File",
@@ -1053,9 +1098,53 @@
       "quality": "Qualità",
       "picture": "Immagine",
       "smoothness": "Fluidità",
-      "appearance": "Aspetto"
+      "appearance": "Aspetto",
+      "match": "Partita",
+      "comfort": "Comodità",
+      "atmosphere": "Atmosfera",
+      "language": "Lingua"
     },
-    "missing": "Non ancora in questo gioco."
+    "missing": "Non ancora in questo gioco.",
+    "heads": {
+      "game": "Il gioco",
+      "launcher": "Il launcher"
+    },
+    "sound": {
+      "volume": {
+        "name": "Volume generale",
+        "desc": "Il volume del gioco, da 0 (muto) a 100."
+      },
+      "mute": {
+        "name": "Muto",
+        "desc": "Nessun suono nel gioco."
+      },
+      "quality": {
+        "name": "Qualità del suono",
+        "desc": "DS: il chip audio della console. Alta qualità: il port suona da sé le stesse note; voci e video restano uguali.",
+        "choices": {
+          "ds": "DS originale",
+          "high": "Alta qualità"
+        }
+      },
+      "muteUnfocused": {
+        "name": "Disattiva audio in background",
+        "desc": "Nessun suono quando è attiva un’altra finestra."
+      },
+      "note": "L'uscita audio (altoparlanti o cuffie) resta nel tuo salvataggio: si imposta nel menu pausa del gioco (Esc)."
+    },
+    "cameraZoom": {
+      "name": "Zoom telecamera",
+      "desc": "In città: sotto 100 si vede più scenario, sopra 100 ci si avvicina. 100 è la vista del gioco."
+    },
+    "textFont": {
+      "name": "Carattere del gioco",
+      "desc": "Originale: le lettere del gioco, pixel per pixel. Barlow: il carattere di questo launcher, nitido alla risoluzione del tuo schermo.",
+      "original": "Originale"
+    },
+    "windowScale": {
+      "name": "Dimensione finestra",
+      "desc": "La dimensione della finestra in multipli degli schermi della console, quando Schermo intero è disattivato."
+    }
   },
   "logs": {
     "title": "Registri",

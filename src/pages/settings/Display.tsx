@@ -1,6 +1,6 @@
 // Settings › Display.
 import { useTranslation } from "react-i18next";
-import { More, Toggle } from "../../components/ui";
+import { More, Slider, Toggle } from "../../components/ui";
 import { themesOffered, type GameSettings } from "../../data/source";
 import { autoWide, displayScreenControls, effectiveRendererApi, frameRate, frameRateChanges, frameRates, hasGpuShaders, rendererApis, resolutionChoices, wides, wides3ds, type FrameRate } from "../../lib/scale";
 import { Group, Opt, Pick } from "./rows";
@@ -50,6 +50,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
+      {g["video.fullscreen"] !== "true" && <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>}
       {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
       <Group>{t("settings.groups.quality")}</Group>
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
@@ -59,6 +60,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="hdTextures" dim={hdOff} desc={hdOff ? t("settings.antialiasing.needs") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
         onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
       <Group>{t("settings.groups.picture")}</Group>
+      <Opt k="cameraZoom"><div className="slider"><Slider value={Number(g["video.camera_zoom"] ?? 100)} min={60} max={120} step={5} text={g["video.camera_zoom"] ?? "100"} onChange={(v) => save({ "video.camera_zoom": String(v) })} /></div></Opt>
+      <Opt k="textFont"><Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" && !ctr ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
       <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
         labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
       </>}

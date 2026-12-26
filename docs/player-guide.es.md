@@ -57,7 +57,7 @@ El lanzador prepara y ejecuta las **6 ediciones europeas de Nintendo 3DS** bajo 
 
 - **Dump del cartucho, iconos, ilustraciones y banda sonora**: usa un dump descifrado `.3ds` o `.cci` de tu propio cartucho europeo. El lanzador comprueba la cabecera sin cargar el archivo entero en memoria, recuerda su ruta sin duplicar los 1,6 GB del dump y extrae localmente el **icono nativo de 48 × 48**, **26 ilustraciones** para la página de inicio y la **banda sonora** (tema principal, tema de apertura en el idioma del lanzador y cierre) directamente de tu cartucho.
 - **Preparación y juego**: una vez instalado el kit 3DS, el lanzador compila limpiamente cada edición desde tu dump en la página de inicio (con botón Cancelar) y la inicia con copias de seguridad automáticas (`saves/<versión>/`).
-- **Ajustes y funciones de 3DS**: Ajustes › Pantalla ofrece **Resolución 3D** específica de 3DS (`Auto`, 3DS original 400 × 240 hasta 3200 × 1920 `×8`), **Límite de imágenes por segundo** (`3DS original` / `Sin límite` / `Máximo 30`), **Pantalla panorámica** (`Auto`, `16:9`, `16:10`, `21:9`, `Desactivado`), **Disposición de pantallas**, **Pantalla pequeña**, **Motor de renderizado** (`Auto`, Vulkan, Direct3D 11 en Windows, OpenGL y Metal nativo en macOS — Auto elige Vulkan o Metal; Direct3D 12 no se usa en 3DS) y una **prueba de rendimiento 3D** integrada en el menú de pausa; Ajustes › Lanzador elige el **Idioma de la consola** (`Auto` sigue el idioma del lanzador); Ajustes › Controles (y el esquema interactivo de 3DS en el menú de pausa del juego) añade `ZL`, `ZR`, el Botón deslizante y **Avance rápido** (`Tab` / `F2`, gatillo derecho); las capturas asíncronas con `F12` se guardan directamente en la Galería; y la pestaña Mods instala y ordena packs de texturas HD (`hd/textures/` o `textures/`) para las 6 ediciones. La página Logros muestra los 32 logros del juego (capítulos, partidos de la historia, nivel del equipo, plantilla, primeras veces).
+- **Ajustes y funciones de 3DS**: Ajustes › Pantalla ofrece **Resolución 3D** específica de 3DS (`Auto`, 3DS original 400 × 240 hasta 3200 × 1920 `×8`), **Límite de imágenes por segundo** (`3DS original` / `Sin límite` / `Máximo 30`), **Pantalla panorámica** (`Auto`, `16:9`, `16:10`, `21:9`, `Desactivado`), **Disposición de pantallas**, **Pantalla pequeña**, **Motor de renderizado** (`Auto`, Vulkan, Direct3D 11 en Windows, OpenGL y Metal nativo en macOS — Auto elige Vulkan o Metal; Direct3D 12 no se usa en 3DS) y una **prueba de rendimiento 3D** integrada en el menú de pausa; Ajustes › Juego elige el **Idioma de la consola** (`Auto` sigue el idioma del lanzador); Ajustes › Controles (y el esquema interactivo de 3DS en el menú de pausa del juego) añade `ZL`, `ZR`, el Botón deslizante y **Avance rápido** (`Tab` / `F2`, gatillo derecho); las capturas asíncronas con `F12` se guardan directamente en la Galería; y la pestaña Mods instala y ordena packs de texturas HD (`hd/textures/` o `textures/`) para las 6 ediciones. La página Logros muestra los 32 logros del juego (capítulos, partidos de la historia, nivel del equipo, plantilla, primeras veces).
 
 ## Partidas guardadas y guardados rápidos
 
@@ -121,7 +121,7 @@ La pestaña Mods permite instalar mods (la zona «Suelta un mod aquí», o arras
 
 Los mods activados se numeran según su orden de carga: cuando dos mods sustituyen el mismo archivo, el juego usa el que va más abajo. Ambos muestran entonces «Conflicto», y la ficha del mod enumera los archivos e indica qué versión prevalece; «Antes» y «Después» cambian el orden. «Desinstalados» recupera un mod que hayas desinstalado (o la versión anterior reemplazada por una actualización), inicialmente desactivado.
 
-Una traducción del texto del juego también es un mod: una vez instalada, selecciónala en Ajustes › Lanzador › «Texto del juego» (una traducción a la vez).
+Una traducción del texto del juego también es un mod: una vez instalada, selecciónala en Ajustes › Juego › «Texto del juego» (una traducción a la vez).
 
 ## Editor
 
@@ -129,7 +129,7 @@ La pestaña Editor permite modificar jugadores (nombres, apodo en el buscador, p
 
 ## Ajustes del lanzador
 
-Ajustes › Lanzador elige qué hace el lanzador al iniciar el juego: seguir abierto, minimizarse (vuelve al cerrar el juego) o cerrarse. También permite desactivar la búsqueda automática de actualizaciones (el lanzador solo comprobará cuando tú lo pidas en Novedades o en Ajustes › Lanzador). En Ajustes › Avanzado, «Preparar el juego de nuevo» recompila el juego a partir de tu copia del cartucho, como la primera vez, si algo falla: tus partidas, mods y ajustes quedan intactos. Ajustes › Acerca de muestra los proyectos sobre los que se basa IE Recomp y sus licencias.
+Ajustes › General elige qué hace el lanzador al iniciar el juego: seguir abierto, minimizarse (vuelve al cerrar el juego) o cerrarse. También permite desactivar la búsqueda automática de actualizaciones (el lanzador solo comprobará cuando tú lo pidas en Novedades o en Ajustes › Acerca de). En Ajustes › Avanzado, «Preparar el juego de nuevo» recompila el juego a partir de tu copia del cartucho, como la primera vez, si algo falla: tus partidas, mods y ajustes quedan intactos. Ajustes › Acerca de muestra los proyectos sobre los que se basa IE Recomp y sus licencias.
 
 ## En Linux
 
@@ -140,7 +140,7 @@ El lanzador funciona en ordenadores de 64 bits (x86-64). Se compila en Ubuntu 22
 1. **Descarga**: en la [página de versiones](https://github.com/NassCT/ie-recomp/releases/latest), descarga `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo archivo) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (lo mismo en forma de carpeta). Ambos incluyen el kit del juego.
 2. **Inicio**: haz ejecutable el AppImage (gestor de archivos: Propiedades › Permisos › «Permitir ejecutar el archivo como un programa», o `chmod +x IE-Recomp-*.AppImage` en un terminal) y ábrelo. Con el tar.xz: descomprímelo donde quieras y ejecuta `AppRun`.
 3. **Compilador de C++**: el juego se compila en tu ordenador con el compilador de C++ del sistema (`c++`, incluido con g++); SDL3 viene en el kit del juego y no hace falta nada más. Si falta, el lanzador te avisa: instálalo y pulsa «Reintentar». Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
-4. **Actualizaciones**: los archivos de Linux son portátiles, así que no se actualizan solos (Ajustes › Lanzador tiene un botón a la página de versiones). Descarga la nueva versión y ejecútala en lugar de la anterior: tus partidas y ajustes se conservan.
+4. **Actualizaciones**: los archivos de Linux son portátiles, así que no se actualizan solos (Ajustes › Acerca de tiene un botón a la página de versiones). Descarga la nueva versión y ejecútala en lugar de la anterior: tus partidas y ajustes se conservan.
 
 Si el AppImage no abre y dice «No suitable fusermount binary found», instala FUSE 3 (el paquete `fuse3` de tu distribución) o utiliza el tar.xz, que no necesita FUSE.
 

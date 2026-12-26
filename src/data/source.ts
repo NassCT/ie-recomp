@@ -617,7 +617,7 @@ export function newer(v: Versions): boolean {
 
 /** The game's settings that the launcher keeps (`ie2firestorm.ini`), "section.key" → value
  *  (game_settings.rs): the pause menu's language, Discord, the button icons and the controls
- *  ([keyboard] and [gamepad], "keyboard.A" → "V"). The others are in the game's pause menu. */
+ *  ([keyboard] and [gamepad], "keyboard.A" → "V"). */
 export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
   "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
@@ -626,6 +626,9 @@ const mockGame: GameSettings = {
   "video.window_scale": "2", "video.integer_scale": "false", "video.vsync": "auto", "video.fps_cap": "60", "video.show_fps": "true", "video.resolution_3d": "2", "video.interpolate_3d": "false",
   "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "false",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
+  "video.text_font": "ds", "video.sky_time": "game", "video.sky_weather": "game", "video.sky_seasons": "false",
+  "audio.volume": "35", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
+  "game.text_speed": "game", "game.fast_forward_speed": "3", "game.rewind": "true", "game.rewind_seconds": "30",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
   "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
   // Accessibility, photo mode, speedrun timer, match statistics and difficulty (game_settings.rs).
@@ -638,8 +641,7 @@ const mockGame: GameSettings = {
 };
 
 export async function gameSettings(): Promise<GameSettings> {
-  // The browser's IE3 has the features every 3DS kit has (game_settings.rs FEATURES).
-  if (!inTauri) return currentGame()?.platform === "3ds" ? { ...mockGame, "has.match_difficulty": "false" } : { ...mockGame };
+  if (!inTauri) return { ...mockGame };
   return invoke("game_settings");
 }
 
