@@ -722,15 +722,12 @@
       "hideAll": "Nascondi la lista"
     },
     "display": {
-      "note": "Usate al prossimo avvio del gioco. Durante la partita, il menu di pausa (Esc) le cambia subito: entrambi usano le stesse impostazioni.",
-      "more": "Altre impostazioni dell’immagine"
+      "note": "Usate al prossimo avvio del gioco. Durante la partita, il menu di pausa (Esc) le cambia subito: entrambi usano le stesse impostazioni."
     },
     "off": "No",
     "mode": {
-      "name": "Modalità di visualizzazione",
-      "desc": "Gioca in una finestra o a schermo intero (F11 cambia durante la partita).",
-      "window": "Finestra",
-      "fullscreen": "Schermo intero"
+      "name": "Schermo intero",
+      "desc": "Disattivato: il gioco è in una finestra. F11 cambia durante la partita."
     },
     "layout": {
       "name": "Disposizione degli schermi",
@@ -760,7 +757,7 @@
       "right": "Destra"
     },
     "integerScale": {
-      "name": "Ingrandimento al pixel",
+      "name": "Pixel esatti",
       "desc": "Ingrandisce solo per multipli interi, così ogni pixel ha la stessa dimensione; bande nere riempiono il resto."
     },
     "resolution3d": {
@@ -772,7 +769,7 @@
       "ctr": "3DS originale"
     },
     "frameRate": {
-      "name": "Immagini al secondo",
+      "name": "Limite di immagini al secondo",
       "desc": "Senza limite: il 3D si muove fluido quanto può il tuo PC, che lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
       "unlimited": "Senza limite",
       "cap30": "Massimo 30"
@@ -844,8 +841,6 @@
       "off": "Disattivata"
     },
     "forGame": "Impostazioni per tutti i giochi e per {{game}}",
-    "scopeAll": "Tutti i giochi",
-    "scopeGame": "{{game}} · tutte le versioni",
     "warnOtherVersion": {
       "name": "Chiedi prima di usare un salvataggio di un’altra versione",
       "desc": "Prima di importare o avviare un salvataggio creato con un’altra cartuccia (altra regione, o Fuoco ↔ Neve), il launcher chiede conferma. Riattivalo qui se hai spuntato « Non mostrare più questo messaggio »."
@@ -1043,7 +1038,15 @@
     "hdTextures": {
       "name": "Texture HD",
       "desc": "Ridisegna immagini e texture con contorni lisci. Sono una stima: i visi piccoli cambiano."
-    }
+    },
+    "groups": {
+      "window": "Finestra",
+      "quality": "Qualità",
+      "picture": "Immagine",
+      "smoothness": "Fluidità",
+      "appearance": "Aspetto"
+    },
+    "missing": "Non ancora in questo gioco."
   },
   "logs": {
     "title": "Registri",
