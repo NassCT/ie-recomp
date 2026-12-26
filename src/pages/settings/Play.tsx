@@ -14,6 +14,9 @@ const hasDifficulty = (g: GameSettings, game: Game) => g["has.match_difficulty"]
 const levels = ["normal", "hard", "expert"], speeds = ["game", "fast", "instant"], faster = ["2", "3", "4", "6", "8", "10"], back = ["10", "30", "60", "120"];
 const hours = ["game", "cycle", "evening", "night", "clock"], weathers = ["game", "changing", "petals", "snow", "rain", "storm", "fog"];
 
+/** The choices, and the value of the settings file when it is another one. */
+const withOwn = (list: string[], own?: string) => (!own || list.includes(own) ? list : [...list, own].sort((a, b) => +a - +b));
+
 /** What the game lacks is shown in grey (the owner's rule of 2026-12-26). Nothing here applies online. */
 export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; save: (c: GameSettings) => void; game: Game; ctr: boolean; onNote: (n: Note) => void }) {
   const { t } = useTranslation();
@@ -25,6 +28,7 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
     <Opt k={`play.${k}`} dim={!here} desc={here ? undefined : missing}><Pick values={here ? values : values.slice(0, 1)} disabled={!here} labels={(here ? values : values.slice(0, 1)).map((v) => t(`settings.play.${k}.choices.${v}`))}
       value={g[id]} onChange={(v) => save({ [id]: v })} /></Opt>
   );
+  const fasts = withOwn(faster, g["game.fast_forward_speed"]), backs = withOwn(back, g["game.rewind_seconds"]);
   const dynamic = !ctr && g["video.sky_weather"] === "changing";
   return (
     <>
@@ -33,8 +37,8 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
       {trialsOffered && has("match_stats") && <Opt k="play.matchStats">{toggle("ui.match_stats")}</Opt>}
       <Group>{t("settings.groups.comfort")}</Group>
       {list("textSpeed", "game.text_speed", speeds)}
-      <Opt k="play.fastForward"><Pick values={faster} labels={faster.map((n) => `×${n}`)} value={g["game.fast_forward_speed"]} onChange={(v) => save({ "game.fast_forward_speed": v })} /></Opt>
-      <Opt k="play.rewind"><Pick values={["off", ...back]} labels={[t("settings.off"), ...back.map((s) => `${s} s`)]} value={g["game.rewind"] === "false" ? "off" : g["game.rewind_seconds"]}
+      <Opt k="play.fastForward"><Pick values={fasts} labels={fasts.map((n) => `×${n}`)} value={g["game.fast_forward_speed"]} onChange={(v) => save({ "game.fast_forward_speed": v })} /></Opt>
+      <Opt k="play.rewind"><Pick values={["off", ...backs]} labels={[t("settings.off"), ...backs.map((s) => `${s} s`)]} value={g["game.rewind"] === "false" ? "off" : g["game.rewind_seconds"]}
         onChange={(v) => save(v === "off" ? { "game.rewind": "false" } : { "game.rewind": "true", "game.rewind_seconds": v })} /></Opt>
       <Group>{t("settings.groups.atmosphere")}</Group>
       {list("skyTime", "video.sky_time", hours, !ctr)}

@@ -641,7 +641,7 @@ const mockGame: GameSettings = {
 };
 
 export async function gameSettings(): Promise<GameSettings> {
-  if (!inTauri) return { ...mockGame };
+  if (!inTauri) return { ...mockGame, ...(currentGame()?.platform === "3ds" && mockGame["video.text_font"] === "ds" ? { "video.text_font": "game_hd" } : {}) };
   return invoke("game_settings");
 }
 

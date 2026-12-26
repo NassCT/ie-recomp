@@ -1139,7 +1139,9 @@
     "textFont": {
       "name": "Schrift des Spiels",
       "desc": "Original: die Buchstaben des Spiels, Pixel für Pixel. Barlow: die Schrift dieses Launchers, scharf in der Auflösung deines Bildschirms.",
-      "original": "Original"
+      "original": "Original",
+      "originalSharp": "Original, scharf",
+      "desc3ds": "Original: die Buchstaben des 3DS, Pixel für Pixel. Original, scharf: dieselben, scharf in der Auflösung deines Bildschirms. Barlow: die Schrift dieses Menüs."
     },
     "windowScale": {
       "name": "Fenstergröße",

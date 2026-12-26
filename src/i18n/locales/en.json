@@ -1139,7 +1139,9 @@
     "textFont": {
       "name": "Game font",
       "desc": "Original: the game's own letters, pixel for pixel. Barlow: this launcher's font, sharp at your screen's resolution.",
-      "original": "Original"
+      "original": "Original",
+      "originalSharp": "Original, sharp",
+      "desc3ds": "Original: the 3DS's letters, pixel for pixel. Original, sharp: the same ones, sharp at your screen's resolution. Barlow: this launcher's font."
     },
     "windowScale": {
       "name": "Window size",

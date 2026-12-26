@@ -61,7 +61,9 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
         onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
       <Group>{t("settings.groups.picture")}</Group>
       <Opt k="cameraZoom"><div className="slider"><Slider value={Number(g["video.camera_zoom"] ?? 100)} min={60} max={120} step={5} text={g["video.camera_zoom"] ?? "100"} onChange={(v) => save({ "video.camera_zoom": String(v) })} /></div></Opt>
-      <Opt k="textFont"><Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" && !ctr ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
+      <Opt k="textFont" desc={ctr ? t("settings.textFont.desc3ds") : undefined}>{ctr
+        ? <Pick values={["ds", "game_hd", "sharp"]} labels={[t("settings.textFont.original"), t("settings.textFont.originalSharp"), "Barlow"]} value={g["video.text_font"]} onChange={set("video.text_font")} />
+        : <Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}) })} />}</Opt>
       <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
         labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
       </>}

@@ -1139,7 +1139,9 @@
     "textFont": {
       "name": "Fuente del juego",
       "desc": "Original: las letras del juego, píxel a píxel. Barlow: la fuente de este lanzador, nítida a la resolución de tu pantalla.",
-      "original": "Original"
+      "original": "Original",
+      "originalSharp": "Original, nítida",
+      "desc3ds": "Original: las letras de la 3DS, píxel a píxel. Original, nítida: las mismas, nítidas a la resolución de tu pantalla. Barlow: la fuente de este menú."
     },
     "windowScale": {
       "name": "Tamaño de la ventana",

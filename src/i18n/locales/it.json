@@ -1139,7 +1139,9 @@
     "textFont": {
       "name": "Carattere del gioco",
       "desc": "Originale: le lettere del gioco, pixel per pixel. Barlow: il carattere di questo launcher, nitido alla risoluzione del tuo schermo.",
-      "original": "Originale"
+      "original": "Originale",
+      "originalSharp": "Originale, nitido",
+      "desc3ds": "Originale: le lettere del 3DS, pixel per pixel. Originale, nitido: le stesse, nitide alla risoluzione del tuo schermo. Barlow: il carattere di questo menu."
     },
     "windowScale": {
       "name": "Dimensione finestra",

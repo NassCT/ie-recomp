@@ -1139,7 +1139,9 @@
     "textFont": {
       "name": "Police du jeu",
       "desc": "Original : les lettres du jeu, au pixel près. Barlow : la police de ce launcher, nette à la résolution de ton écran.",
-      "original": "Original"
+      "original": "Original",
+      "originalSharp": "Originale, nette",
+      "desc3ds": "Original : les lettres de la 3DS, au pixel près. Original, net : les mêmes, nettes à la taille de ton écran. Barlow : la police de ce menu."
     },
     "windowScale": {
       "name": "Taille de la fenêtre",

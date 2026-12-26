@@ -78,7 +78,8 @@ const SETTINGS: &[Setting] = &[
     // (up to 8, the maximum of every game). Every game starts on ×2 (the owner's choice, 2026-12-26).
     Setting { section: "video", key: "resolution_3d", kind: Kind::RangeOr(1, MAX_3D_SCALE, "auto"), default: "2" },
     // The font of the game's text: chosen in the pause menu, common to every game.
-    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern"]), default: "ds" },
+    // Inazuma Eleven 1 and 2: `ds` or `modern`; 3: `ds`, `game_hd` (its default) or `sharp` (`font_of`).
+    Setting { section: "video", key: "text_font", kind: Kind::Choice(&["ds", "modern", "game_hd", "sharp"]), default: "ds" },
     // Inazuma Eleven 1 and 2: the DS's own menus, or ours in the theme. The theme itself is the launcher's
     // choice (settings.rs, `theme_to_game`), not a setting of this list.
     Setting { section: "video", key: "game_menus", kind: Kind::Choice(&["original", "modern"]), default: "original" },
@@ -448,11 +449,23 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     for (section, key, _, new) in old_defaults(text) {
         out.insert(format!("{section}.{key}"), (*new).into());
     }
+    out.insert("video.text_font".into(), font_of(ini_get(text, "video", "text_font").as_deref(), is_3ds).into());
     for (name, ..) in FEATURES {
         out.insert(format!("has.{name}"), (!is_3ds || has_3ds(text, name)).to_string());
     }
     read_controls(text, &mut out, is_3ds);
     out
+}
+
+/// The font of the game's text, as the game reads the file's value: the two consoles do not have the same ones.
+fn font_of(value: Option<&str>, is_3ds: bool) -> &'static str {
+    match (value.map(str::to_lowercase).as_deref(), is_3ds) {
+        (Some("ds"), _) => "ds",
+        (Some("sharp"), true) => "sharp",
+        (_, true) => "game_hd",
+        (Some("modern"), false) => "modern",
+        (_, false) => "ds",
+    }
 }
 
 /// The widescreen of an older file's layout = wide or ultrawide.
@@ -834,6 +847,15 @@ mod tests {
         assert!(write_text("", &one("has.photo", "true")).is_err(), "not a setting");
         assert!(for_all_games("accessibility.reduce_flashes"));
         assert!(!for_all_games("game.match_difficulty") && !for_all_games("photo.size") && !for_all_games("ui.speedrun_timer"));
+    }
+
+    #[test]
+    fn the_font_of_each_console() {
+        for (value, ds, ctr) in [("ds", "ds", "ds"), ("modern", "modern", "game_hd"), ("game_hd", "ds", "game_hd"), ("sharp", "ds", "sharp")] {
+            let text = format!("[video]\ntext_font = {value}\n");
+            assert_eq!((read_text_for(&text, false)["video.text_font"].as_str(), read_text_for(&text, true)["video.text_font"].as_str()), (ds, ctr), "{value}");
+        }
+        assert_eq!((read_text("")["video.text_font"].as_str(), read_text_for("", true)["video.text_font"].as_str()), ("ds", "game_hd"));
     }
 
     /// Every 3DS kit has the DS games' features, the match difficulty included. They are taken even before IE3's first start, when its file is not there.
