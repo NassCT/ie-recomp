@@ -129,6 +129,8 @@ pub fn settings_to_game(data: &Path, game_ini: &Path) -> Result<bool, String> {
 /// Version-aware [`settings_to_game`]: omits what IE3 does not take (`video.api = d3d12`) when writing a Nintendo 3DS INI file.
 pub fn settings_to_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Result<bool, String> {
     let Ok(picked) = std::fs::read_to_string(data.join(SETTINGS_FILE)) else { return Ok(false) };
+    // Without the mark, the file holds the old defaults as the game last gave them, not choices.
+    let picked = crate::game_settings::old_defaults(&picked).fold(picked.clone(), |text, (section, key, _, new)| crate::game::ini_set(&text, section, key, new));
     let before = std::fs::read_to_string(game_ini).unwrap_or_default();
     let mut text = before.clone();
     for id in SETTINGS_KEYS {
@@ -166,6 +168,9 @@ pub fn settings_from_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Res
             }
         }
     }
+    if crate::game::ini_get(&text, "video", "defaults_from").is_none() {
+        text = crate::game::ini_set(&text, "video", "defaults_from", "2");
+    }
     if text == before {
         return Ok(());
     }
@@ -175,6 +180,27 @@ pub fn settings_from_game_for(data: &Path, game_ini: &Path, is_3ds: bool) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The old defaults the catalog's file kept do not come back over the new ones; a choice made since does.
+    #[test]
+    fn old_defaults_move_once() {
+        let d = std::env::temp_dir().join(format!("ie-catalog-defaults-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let game = d.join("ie1.ini");
+        let old = "[video]\nresolution_3d = auto\n[game]\nfast_forward_speed = 4\n";
+        std::fs::write(d.join(SETTINGS_FILE), old).unwrap();
+        std::fs::write(&game, old).unwrap();
+        let read = || crate::game_settings::read_text(&std::fs::read_to_string(&game).unwrap());
+        settings_to_game(&d, &game).unwrap();
+        assert_eq!((read()["video.resolution_3d"].as_str(), read()["game.fast_forward_speed"].as_str()), ("2", "3"));
+        settings_from_game(&d, &game).unwrap();
+        let back = std::fs::read_to_string(d.join(SETTINGS_FILE)).unwrap();
+        std::fs::write(d.join(SETTINGS_FILE), crate::game::ini_set(&back, "video", "resolution_3d", "auto")).unwrap();
+        settings_to_game(&d, &game).unwrap();
+        assert_eq!((read()["video.resolution_3d"].as_str(), read()["game.fast_forward_speed"].as_str()), ("auto", "3"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// The catalog's picks reach the played version's file, a bad value is left out, and the
     /// game's own changes come back to the catalog's file.

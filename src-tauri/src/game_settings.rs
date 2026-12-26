@@ -389,7 +389,7 @@ const OLD_DEFAULTS: &[(&str, &str, &str, &str)] =
     &[("video", "resolution_3d", "auto", "2"), ("video", "show_fps", "false", "true"), ("game", "fast_forward_speed", "4", "3")];
 
 /// The settings an older file still has at an old default, with their new value.
-fn old_defaults(text: &str) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> + '_ {
+pub fn old_defaults(text: &str) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> + '_ {
     let older = ini_get(text, "video", "defaults_from").is_none();
     OLD_DEFAULTS.iter().filter(move |(section, key, old, _)| older && ini_get(text, section, key).is_some_and(|v| v.eq_ignore_ascii_case(old)))
 }

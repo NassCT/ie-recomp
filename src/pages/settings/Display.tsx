@@ -46,7 +46,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="mode"><Pick values={["false", "true"]} labels={[t("settings.mode.window"), t("settings.mode.fullscreen")]} value={g["video.fullscreen"]} onChange={set("video.fullscreen")} /></Opt>
       <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? `${t("settings.widescreen.auto")} (${picked === "off" ? t("settings.off") : picked})` : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
       <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
-      {family && !ctr && <Opt k="gameMenus"><Pick values={themesOffered ? ["original", "modern"] : ["original"]} labels={[t("settings.gameMenus.original"), ...(themesOffered ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={set("video.game_menus")} /></Opt>}
+      {family && !ctr && <Opt k="gameMenus"><Pick values={themesOffered ? ["original", "modern"] : ["original"]} labels={[t("settings.gameMenus.original"), ...(themesOffered ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>}
       {/* No cartridge yet: only what is common to every game. */}
       {family && <>
       <Group>{t("settings.scopeGame", { game: family })}</Group>
