@@ -494,7 +494,7 @@ export default function App() {
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
-      {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} status={account} onPage={setPage}
+      {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>
         {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}

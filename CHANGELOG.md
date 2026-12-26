@@ -88,6 +88,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The code is split by responsibility** without changing a command: `account.rs`, `cloud.rs` and the commands of `lib.rs` are folders of small modules (`account/`, `cloud/`, `commands/`); `AccountCloud.tsx`, `Settings.tsx` and `App.tsx` too (`components/account`, `components/online`, `pages/settings`, `app`). The Club and Matches pages of the Multiplayer side, which nothing opened, are removed; their server calls stay.
 
 ### Fixed
+- **Multiplayer side: no more flicker between two games** (roadmap 5.8): opened while a game that does not play online was running, it asked for another cartridge again and again. It asks once, and not before the game closes.
 - **Inazuma Eleven 2: Home names the version of a save made with the other cartridge** (roadmap 2.3): just after adding Tempête de Glace beside Tempête de Feu, Home offered a Feu save without saying so. The badge of the lists is on the card, and « Last played » no longer shows for a version never played.
 - **Achievements: the end of the story bears the name of the version played**, not always « Tempête de Feu ».
 - **Randomizer of Inazuma Eleven 1 and 2: techniques of the right strength, shops always shuffled.** 38 techniques were sorted by a power read with the byte beside it, and one seed in three left Inazuma Eleven 2's manuals where they were. A seed therefore gives another game than before. The page also says what a save in progress gets for good (the free technique slots fill up).
