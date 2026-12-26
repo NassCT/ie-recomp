@@ -14,7 +14,7 @@ import { cartridgeLanguages } from "../lib/format";
 import { Compatible } from "./Cartridges";
 import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges";
 import type { Prep, PrepActions } from "../lib/preparation";
-import { gameName, gameOfCode, openFolder, pickCartridge, type Kit3dsStatus, type PrepStep, type Readiness } from "../data/source";
+import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type PrepStep, type Readiness } from "../data/source";
 
 /** The four phases of the preparation, and the share of each in the bar. */
 const phases = [
@@ -106,7 +106,11 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   const auto = useRef<string | null>(null);
   const shown = game?.id ?? "";
   useEffect(() => {
-    if (state === "needsBuild" && inTauri && auto.current !== shown && !busy && !error) { auto.current = shown; start(); }
+    if (state !== "needsBuild" || !inTauri || auto.current === shown || busy || error) return;
+    let alive = true;
+    // `state` may still be the version's shown before: the Rust side says for this one.
+    readiness().then((now) => { if (alive && now === "needsBuild") { auto.current = shown; start(); } }).catch(() => {});
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, shown, busy, error]);
 

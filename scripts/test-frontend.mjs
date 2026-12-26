@@ -3006,7 +3006,8 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
 
   test("a version not prepared starts by itself once per version, and « Try again » only follows an error", () => {
     const prep = readFileSync(join(srcDir, "components", "Preparation.tsx"), "utf8");
-    assert.ok(prep.includes("auto.current !== shown && !busy && !error"));
+    assert.ok(prep.includes("auto.current === shown || busy || error) return;"));
+    assert.match(prep, /readiness\(\)\.then\(\(now\) => \{ if \(alive && now === "needsBuild"\)/, "asked again: the state shown may be another version's");
     assert.ok(prep.includes('t(error ? "prep.retry" : "prep.start")'));
   });
 
