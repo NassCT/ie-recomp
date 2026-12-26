@@ -866,7 +866,7 @@
       "name": "Hoher Kontrast",
       "desc": "Undurchsichtige Flächen, hellerer Text und dickere Umrisse um das Gewählte."
     },
-    "accessibilityNote": "Das Spiel bietet mehr in seinem Pausenmenü (Allgemein › Barrierefreiheit): Farbfilter bei Farbenblindheit, gedämpfte Blitze, Drücken statt Halten.",
+    "accessibilityNote": "Das Spiel bietet mehr in seinem Pausenmenü (Barrierefreiheit): Farbfilter bei Farbenblindheit, gedämpfte Blitze, Drücken statt Halten.",
     "advancedNote": "Protokolle enthalten niemals deine Spielstände oder dein Modul: nur das, was das Spiel während des Laufs ausgibt.",
     "android": {
       "name": "Android-Spielmodul",
@@ -953,7 +953,7 @@
     },
     "gameA11y": {
       "title": "Im Spiel",
-      "note": "Die Spieleinstellungen oben sind dieselben wie im Pausenmenü (Allgemein › Barrierefreiheit) und gelten für alle Spiele.",
+      "note": "Die Spieleinstellungen oben sind dieselben wie im Pausenmenü (Barrierefreiheit) und gelten für alle Spiele.",
       "colorFilter": {
         "name": "Farbfilter",
         "desc": "Färbt das Bild um, damit Farben, die diese Farbsehschwäche verwechselt, leichter zu unterscheiden sind.",

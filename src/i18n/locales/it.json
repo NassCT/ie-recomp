@@ -866,7 +866,7 @@
       "name": "Alto contrasto",
       "desc": "Pannelli opachi, testo più chiaro e contorni più spessi intorno a ciò che è scelto."
     },
-    "accessibilityNote": "Il gioco ne ha di più nel menu di pausa (Generale › Accessibilità): filtri colore per il daltonismo, lampi attenuati, una pressione invece di un tasto tenuto premuto.",
+    "accessibilityNote": "Il gioco ne ha di più nel menu di pausa (Accessibilità): filtri colore per il daltonismo, lampi attenuati, una pressione invece di un tasto tenuto premuto.",
     "advancedNote": "I registri non contengono mai i tuoi salvataggi né la tua cartuccia: solo ciò che il gioco stampa mentre gira.",
     "android": {
       "name": "Modulo di gioco Android",
@@ -953,7 +953,7 @@
     },
     "gameA11y": {
       "title": "Nel gioco",
-      "note": "Le impostazioni del gioco qui sopra sono le stesse del suo menu di pausa (Generale › Accessibilità) e valgono per tutti i giochi.",
+      "note": "Le impostazioni del gioco qui sopra sono le stesse del suo menu di pausa (Accessibilità) e valgono per tutti i giochi.",
       "colorFilter": {
         "name": "Filtro colori",
         "desc": "Ricolora l'immagine perché i colori che questa visione dei colori confonde si distinguano meglio.",

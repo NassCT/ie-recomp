@@ -866,7 +866,7 @@
       "name": "High contrast",
       "desc": "Opaque panels, brighter text and thicker outlines around what is chosen."
     },
-    "accessibilityNote": "The game has more in its pause menu (General › Accessibility): colour filters for colour blindness, softer flashes, a press instead of a held key.",
+    "accessibilityNote": "The game has more in its pause menu (Accessibility): colour filters for colour blindness, softer flashes, a press instead of a held key.",
     "advancedNote": "The logs never hold your saves or your cartridge: only what the game prints while it runs.",
     "android": {
       "name": "Android game module",
@@ -953,7 +953,7 @@
     },
     "gameA11y": {
       "title": "In the game",
-      "note": "The game's settings above are the same as in its pause menu (General › Accessibility) and are shared by every game.",
+      "note": "The game's settings above are the same as in its pause menu (Accessibility) and are shared by every game.",
       "colorFilter": {
         "name": "Colour filter",
         "desc": "Recolours the picture so that the colours this colour vision mixes up are easier to tell apart.",

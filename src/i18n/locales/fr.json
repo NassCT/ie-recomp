@@ -866,7 +866,7 @@
       "name": "Contraste élevé",
       "desc": "Panneaux opaques, texte plus clair et contours plus épais autour de ce qui est choisi."
     },
-    "accessibilityNote": "Le jeu en a plus dans son menu pause (Général › Accessibilité) : filtres de couleurs pour le daltonisme, éclairs adoucis, un appui au lieu d’une touche maintenue.",
+    "accessibilityNote": "Le jeu en a plus dans son menu pause (Accessibilité) : filtres de couleurs pour le daltonisme, éclairs adoucis, un appui au lieu d’une touche maintenue.",
     "advancedNote": "Les journaux ne contiennent jamais tes sauvegardes ni ta cartouche : seulement ce que le jeu affiche pendant qu’il tourne.",
     "android": {
       "name": "Module de jeu Android",
@@ -953,7 +953,7 @@
     },
     "gameA11y": {
       "title": "Dans le jeu",
-      "note": "Les réglages du jeu ci-dessus sont les mêmes que dans son menu pause (Général › Accessibilité) et valent pour tous les jeux.",
+      "note": "Les réglages du jeu ci-dessus sont les mêmes que dans son menu pause (Accessibilité) et valent pour tous les jeux.",
       "colorFilter": {
         "name": "Filtre de couleurs",
         "desc": "Recolore l'image pour que les couleurs que cette vision des couleurs confond se distinguent mieux.",
