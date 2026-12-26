@@ -66,6 +66,15 @@
     "toAdd": "Kartridż do dodania",
     "none": "Jeszcze nie ma żadnej gry",
     "choose": "Wybierz grę",
+    "cartridgeOf": {
+      "FR": "Francuski kartridż",
+      "EU": "Europejski kartridż",
+      "IT": "Włoski kartridż",
+      "ES": "Hiszpański kartridż",
+      "JP": "Japoński kartridż",
+      "DE": "Niemiecki kartridż",
+      "US": "Północnoamerykański kartridż"
+    },
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
     "ie1Eu": "Inazuma Eleven",
@@ -834,6 +843,8 @@
     "explanation": "Przed każdą sesją tworzona jest kopia zapasowa (ustawienia w sekcji Ustawienia › Zapisy i pliki)."
   },
   "prep": {
+    "start": "Przygotuj grę",
+    "notStarted": "Ta gra nie jest jeszcze gotowa i nic się teraz nie dzieje.",
     "welcome": "Witamy w IE Recomp",
     "intro": "Aby zagrać, potrzebujesz zrzutu własnego kartridża Inazuma Eleven, Inazuma Eleven 2 (DS) lub Inazuma Eleven 3 (3DS, Europa). Launcher przygotowuje grę dla twojego komputera, a oryginalny plik pozostaje nienaruszony.",
     "missingTitle": "Nie znaleziono kartridża",

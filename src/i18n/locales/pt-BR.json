@@ -67,6 +67,15 @@
     "toAdd": "Cartucho a adicionar",
     "none": "Nenhum jogo ainda",
     "choose": "Escolha o jogo",
+    "cartridgeOf": {
+      "FR": "Cartucho francês",
+      "EU": "Cartucho europeu",
+      "IT": "Cartucho italiano",
+      "ES": "Cartucho espanhol",
+      "JP": "Cartucho japonês",
+      "DE": "Cartucho alemão",
+      "US": "Cartucho norte-americano"
+    },
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
     "ie1Eu": "Inazuma Eleven",
@@ -866,6 +875,8 @@
     "explanation": "Um backup é feito antes de cada sessão (ajuste em Configurações › Saves e arquivos)."
   },
   "prep": {
+    "start": "Preparar o jogo",
+    "notStarted": "Este jogo ainda não está pronto e nada está em andamento.",
     "welcome": "Boas-vindas ao IE Recomp",
     "intro": "Para jogar, você precisa do dump do seu próprio cartucho de Inazuma Eleven, Inazuma Eleven 2 (DS) ou Inazuma Eleven 3 (3DS europeu). O launcher prepara o jogo para o seu PC, e o arquivo original não é alterado.",
     "missingTitle": "Cartucho não encontrado",

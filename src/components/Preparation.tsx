@@ -14,7 +14,7 @@ import { cartridgeLanguages } from "../lib/format";
 import { Compatible } from "./Cartridges";
 import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges";
 import type { Prep, PrepActions } from "../lib/preparation";
-import { gameName, gameOfCode, openFolder, pickCartridge, type Kit3dsStatus, type PrepStep, type Readiness } from "../data/source";
+import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type PrepStep, type Readiness } from "../data/source";
 
 /** The four phases of the preparation, and the share of each in the bar. */
 const phases = [
@@ -102,12 +102,17 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   }, [state, busy, visible]);
 
   // The game must be rebuilt (kit update): start right away, the cartridge is already there.
-  // Only once: after a failure, the player starts it again.
-  const auto = useRef(false);
+  // Once for the version shown: after a failure or a Cancel, the player starts it again.
+  const auto = useRef<string | null>(null);
+  const shown = game?.id ?? "";
   useEffect(() => {
-    if (state === "needsBuild" && inTauri && !auto.current && !error) { auto.current = true; start(); }
+    if (state !== "needsBuild" || !inTauri || auto.current === shown || busy || error) return;
+    let alive = true;
+    // `state` may still be the version's shown before: the Rust side says for this one.
+    readiness().then((now) => { if (alive && now === "needsBuild") { auto.current = shown; start(); } }).catch(() => {});
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, shown, busy, error]);
 
   // No kit yet: download it right away (only once on its own).
   const autoKit = useRef(false);
@@ -220,7 +225,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.title" : returning ? "prep.missingTitle" : "prep.welcome")}</h2>
       {/* Once a version is installed, the cartridge asked for is the version shown's. */}
       {state === "needsCartridge" && game && asks && <p className="prep-for">{t("prep.forVersion", { game: gameName(t, game) })} <Region code={game.region} lang={cartridgeLanguages(game.languages)} /></p>}
-      <p className="prep-sub">{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>
+      <p className="prep-sub">{state !== "needsCartridge" && !error && `${t("prep.notStarted")} `}{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>
       {error && (
         <div className="prep-card err">
           <Icon name="info" />
@@ -238,7 +243,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
           <Sk size="lg" on icon="import">{t("prep.choose")}</Sk>
         </div>
       ) : (
-        <Act label={t("prep.retry")} icon="refresh" onClick={() => start()} />
+        <Act label={t(error ? "prep.retry" : "prep.start")} icon={error ? "refresh" : "ball"} onClick={() => start()} />
       )}
       {state === "needsCartridge" && !returning && cartridges.length > 0 && (
         <div className="prep-carts">

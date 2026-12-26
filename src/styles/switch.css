@@ -1,0 +1,12 @@
+/* Another version is chosen (SwitchEffect.tsx): its colours cover the page while the pictures change, then clear. Once, under
+   a second, no blinking; nothing at all with « Reduce motion ». */
+.switch-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 25; pointer-events: none; }
+.switch-fx.plain { animation: fx-cover var(--switch) ease-out both; }
+@keyframes fx-cover { 0% { opacity: 0; } 14%, 34% { opacity: 1; } 100% { opacity: 0; } }
+.fx-ie1 { background: linear-gradient(115deg, var(--fx-ie1-3), var(--fx-ie1-2), var(--fx-ie1-1)); }
+.fx-ice { background: radial-gradient(var(--fx-ice-1), var(--fx-ice-2) 55%, var(--fx-ice-3)); }
+.fx-fire, .fx-bomb { background: linear-gradient(0deg, var(--fx-fire-1), var(--fx-fire-2) 45%, var(--fx-fire-3)); }
+.fx-ogre { background: radial-gradient(var(--fx-ogre-1), var(--fx-ogre-2) 50%, var(--fx-ogre-3)); }
+.fx-spark { background: linear-gradient(115deg, var(--fx-spark-3), var(--fx-spark-1), var(--fx-spark-2)); }
+@media (prefers-reduced-motion: reduce) { .switch-fx { display: none; } }
+html.reduce-motion .switch-fx { display: none; }

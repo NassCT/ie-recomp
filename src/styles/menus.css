@@ -107,22 +107,37 @@
 .chips-line { display: flex !important; align-items: center; gap: 0; min-width: 0; overflow: visible !important; white-space: nowrap; }
 .chips-line .tx-cut { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- game menu: a line per game (Menus.tsx, Cartridges.tsx) ---------- */
+/* ---------- game menu: a line per game (GameMenu.tsx) ---------- */
 .gmenu { max-height: calc(100vh - 116px); overflow: hidden auto; }
-.gm-card { margin-bottom: 7px; }
-.gm-card > .mi { min-height: 56px; margin: 0; padding: 5px 16px 5px 12px; }
-.gm-pic { flex: none; width: 74px; height: 46px; border-radius: var(--r-1); background-color: var(--bg); background-size: cover; background-position: 50% 25%; }
-.mi.dim .gm-pic { background: repeating-linear-gradient(-72deg, var(--panel-1) 0 12px, var(--panel-2) 12px 24px); }
-.gm-card > .mi .tx { min-width: 0; }
-.gm-card > .mi b { font-size: var(--t-xl); }
-.gm-card > .mi small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-line { position: relative; display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: 0 18px 0 0; margin: 0 4px 7px; isolation: isolate; }
+.gm-line::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: var(--lift); border: 2px solid var(--line); border-radius: var(--r-1); z-index: -1; }
+.gm-line:hover::before { border-color: var(--line-hover); }
+.gm-line.on::before { border-color: var(--accent-line); background: linear-gradient(90deg, var(--accent-notch) 0 7px, var(--accent-edge) 7px 8px, transparent 8px), linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
+.gm-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: var(--s-4); padding: 6px 0 6px 20px; text-align: left; }
+.gm-main > .ic { width: 18px; height: 18px; --i2: var(--orange); }
+.gm-icon { flex: none; width: 42px; height: 42px; border-radius: var(--r-1); transform: skewX(var(--skew-row)); box-shadow: 0 0 0 1px var(--line-2); }
+.gm-icon.none { display: grid; place-items: center; background: var(--panel-2); color: var(--mute); }
+.gm-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.gm-name b { font-family: var(--f-title); font-weight: 400; font-size: var(--t-xl); line-height: 1.15; color: var(--white); overflow-wrap: anywhere; }
+.gm-name small { font-family: var(--f-sub); font-size: var(--t-sm); color: var(--mute); }
+.gm-line.on .gm-name small { color: var(--white); }
+.gm-line.dim b { color: var(--mute); }
+.gm-langs { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-1); max-width: 230px; }
+.gm-lang { position: relative; min-width: 30px; padding: 3px 8px; font-family: var(--f-sub); font-size: var(--t-sm); text-align: center; white-space: nowrap; color: var(--white); isolation: isolate; }
+.gm-lang::before { content: ""; position: absolute; inset: 0; transform: skewX(var(--skew-row)); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r-1); z-index: -1; }
+.gm-lang:hover::before { border-color: var(--line-hover); }
+.gm-lang.on { color: var(--bg); } .gm-lang.on::before { background: var(--white); border-color: var(--white); }
+.gm-others { display: flex; gap: var(--s-2); } .gm-others .gm-icon { width: 28px; height: 28px; }
 .gm-more { display: flex; transition: transform var(--fast); }
 .gm-more.open { transform: rotate(180deg); }
 .gm-more .ic { width: 14px; height: 14px; }
-/* The versions, a line each, set in under their game. */
-.gm-versions { margin: 5px 0 12px 34px; }
-.gm-versions .mi { min-height: 38px; margin-bottom: 4px; gap: var(--s-3); }
-.gm-versions .mi b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A game's editions, in one block under its name: lines without a frame of their own, only the one played stands out. */
+.gm-head { min-height: 42px; margin-bottom: 0; }
+.gm-editions { margin: 0 4px 10px 22px; padding: 4px 0; border-left: 2px solid var(--line-2); }
+.gm-editions .gm-line { min-height: 50px; margin: 2px 0 2px 6px; }
+.gm-editions .gm-line:not(.on, :hover)::before { background: none; border-color: transparent; }
+.gm-editions .gm-icon { width: 36px; height: 36px; }
+.gm-editions .gm-name b { font-size: var(--t-lg); }
 .mfoot .gm-addone:hover { color: var(--white); }
 .tx-title { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .tx-title b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -188,7 +203,6 @@
 .hero .gname-row .rgl { align-items: center; gap: var(--s-2); }
 .hero .gname-series { font-family: var(--f-title); font-size: var(--t-xl); line-height: 1.1; letter-spacing: .2px; background: linear-gradient(90deg, var(--cyan), var(--cyan-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 6px; }
 .hero .gname-title { margin: 0; max-width: min(820px, calc(100vw - 120px)); font-weight: 400; text-shadow: 0 4px 22px var(--shade); overflow-wrap: anywhere; }
-.hero .gname-sub { font-family: var(--f-sub); font-size: var(--t-md); color: var(--mute); letter-spacing: .1px; }
 .info-b { display: inline-grid; place-items: center; width: 22px; height: 20px; margin-left: 2px; border: 1px solid var(--line-cyan); border-radius: var(--r-1);
   transform: skewX(var(--skew-icon)); color: var(--cyan-soft); background: var(--lift); }
 .info-b:hover, .info-b[aria-expanded="true"] { border-color: var(--orange-line); color: var(--white); background: var(--lift-2); }

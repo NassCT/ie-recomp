@@ -64,6 +64,15 @@
     "toAdd": "Cartouche à ajouter",
     "none": "Aucun jeu",
     "choose": "Choisir le jeu",
+    "cartridgeOf": {
+      "FR": "Cartouche française",
+      "EU": "Cartouche européenne",
+      "IT": "Cartouche italienne",
+      "ES": "Cartouche espagnole",
+      "JP": "Cartouche japonaise",
+      "DE": "Cartouche allemande",
+      "US": "Cartouche américaine"
+    },
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
     "fireEs": "Tormenta de Fuego",
@@ -1135,6 +1144,8 @@
     "explanation": "Une copie est faite avant chaque partie (réglages dans Paramètres › Sauvegardes et fichiers)."
   },
   "prep": {
+    "start": "Préparer le jeu",
+    "notStarted": "Ce jeu n’est pas encore prêt et rien n’est en cours.",
     "welcome": "Bienvenue dans IE Recomp",
     "intro": "Pour jouer, il faut ta propre cartouche d’Inazuma Eleven, d’Inazuma Eleven 2 (DS) ou d’Inazuma Eleven 3 (3DS Europe). Le launcher prépare le jeu pour ton PC sans toucher à ton fichier d’origine.",
     "missingTitle": "Cartouche introuvable",

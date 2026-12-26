@@ -45,6 +45,13 @@
   --glint: rgba(255, 255, 255, .35);
   --picked: rgba(20, 50, 120, .6);        /* the row chosen in a list */
 
+  /* ---------- colour: the fade of a version (switch.css): light, middle, dark ---------- */
+  --fx-ie1-1: #ffe08a; --fx-ie1-2: #2f8ef0; --fx-ie1-3: #0d2f9e;
+  --fx-ice-1: #c9f3ff; --fx-ice-2: #3aa8f0; --fx-ice-3: #0d3f9e;
+  --fx-fire-1: #ffb02e; --fx-fire-2: #ee4a14; --fx-fire-3: #7d0f14;
+  --fx-ogre-1: #b67cff; --fx-ogre-2: #5f2bb0; --fx-ogre-3: #1d0b45;
+  --fx-spark-1: #f6ff9a; --fx-spark-2: #b4d91c; --fx-spark-3: #2f7a2c;
+
   /* ---------- colour: lines and tints ---------- */
   --line: rgba(120, 190, 255, .16);
   --line-2: rgba(120, 190, 255, .3);
@@ -143,6 +150,7 @@
   /* ---------- motion ---------- */
   --fast: .15s;
   --slow: .4s;
+  --switch: .9s ;            /* the fade from a version to another */
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 

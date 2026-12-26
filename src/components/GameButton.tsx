@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { GameThumb } from "../lib/art";
-import { Region, Tag } from "./ui";
-import { cartridgeSubtitle, cartridgeTitle, isPreview } from "../lib/cartridges";
-import { cartridgeLanguages, cartridgeLanguagesCompact } from "../lib/format";
+import { Tag } from "./ui";
+import { cartridgeLabel, editionName, family, isPreview } from "../lib/cartridges";
+import { cartridgeLanguages } from "../lib/format";
 import type { Game } from "../data/types";
 
 /** The game every page is about, in the title bar, and the way to another one (GameMenu). */
@@ -15,15 +15,17 @@ export function GameButton({ game, noGame = false, open, onClick }: {
 }) {
   const { t } = useTranslation();
   const regionTitle = [t(`regions.${game.region}`, { defaultValue: game.region }), cartridgeLanguages(game.languages)].filter(Boolean).join(" · ");
-  const sub = cartridgeSubtitle(t, game);
+  const name = editionName(t, game);
+  const series = t(`games.family.${family(game)}`, { defaultValue: "" });
+  const sub = series !== name && series;
   const preview = isPreview(game);
-  const tip = noGame ? t("games.none") : [cartridgeTitle(game, "full", t), sub, regionTitle, preview ? t("games.preview") : ""].filter(Boolean).join(" · ");
+  const tip = noGame ? t("games.none") : [sub, name, regionTitle, preview ? t("games.preview") : ""].filter(Boolean).join(" · ");
   return (
     <button className={`sk gsel${open ? " on" : ""}${!noGame && sub ? " has-sub" : ""}`} title={tip} aria-expanded={open} onClick={onClick}>
       {noGame ? <><i className="thumb none"><Icon name="cart" /></i>{t("games.none")} <LineIcon name="down" /></>
         : <><GameThumb game={game} className="thumb" />
-          <span className="gsel-tx"><span className="gsel-main">{cartridgeTitle(game, "short", t)}</span>{sub && <span className="gsel-sub">{sub}</span>}</span>
-          <Region code={game.region} title={regionTitle} lang={cartridgeLanguagesCompact(game.languages)} />
+          <span className="gsel-tx"><span className="gsel-main">{name}</span>{sub && <span className="gsel-sub">{sub}</span>}</span>
+          <span className="gm-lang">{cartridgeLabel(game)}</span>
           {preview && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
           <LineIcon name="down" /></>}
     </button>

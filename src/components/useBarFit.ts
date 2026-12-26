@@ -4,7 +4,13 @@ import { firstFit } from "../lib/fit";
 
 /** The parts of the bar one after the other, without one over the next or out of the window. */
 function barFits(bar: HTMLElement): boolean {
-  const boxes = [...bar.querySelectorAll<HTMLElement>(".brand, button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
+  // The tabs slide in when the side changes (account.css): measured where they will stop.
+  const nav = bar.querySelector(".nav");
+  const slid = nav ? new DOMMatrix(getComputedStyle(nav).transform).m41 : 0;
+  const boxes = [...bar.querySelectorAll<HTMLElement>(".brand, button")].map((b) => {
+    const r = b.getBoundingClientRect(); const by = nav?.contains(b) ? slid : 0;
+    return { left: r.left - by, right: r.right - by, width: r.width };
+  }).filter((r) => r.width);
   // The search shrinks by itself: its name whole, or not at all.
   const name = bar.querySelector<HTMLElement>(".search > span");
   if (name && name.scrollWidth > name.clientWidth + 1) return false;

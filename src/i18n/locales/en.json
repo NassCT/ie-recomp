@@ -64,6 +64,15 @@
     "toAdd": "Cartridge to add",
     "none": "No game yet",
     "choose": "Choose the game",
+    "cartridgeOf": {
+      "FR": "French cartridge",
+      "EU": "European cartridge",
+      "IT": "Italian cartridge",
+      "ES": "Spanish cartridge",
+      "JP": "Japanese cartridge",
+      "DE": "German cartridge",
+      "US": "North American cartridge"
+    },
     "fireEu": "Firestorm",
     "iceEu": "Blizzard",
     "fireEs": "Tormenta de Fuego",
@@ -1135,6 +1144,8 @@
     "explanation": "A backup is made before each session (settings in Settings › Saves and files)."
   },
   "prep": {
+    "start": "Prepare the game",
+    "notStarted": "This game is not ready yet and nothing is running.",
     "welcome": "Welcome to IE Recomp",
     "intro": "To play, you need your own Inazuma Eleven, Inazuma Eleven 2 (DS) or Inazuma Eleven 3 (3DS Europe) cartridge dump. The launcher prepares the game for your PC while your original file stays untouched.",
     "missingTitle": "Cartridge not found",

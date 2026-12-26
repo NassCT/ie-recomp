@@ -306,7 +306,7 @@ describe("src/lib/format.ts", () => {
     assert.equal(format.saveOrigin(t, undefined, "BEEF"), null);
     assert.equal(format.saveOrigin(t, "SHORT", "BEEF"), null);
     assert.equal(format.saveOrigin(t, "BEEP", "BEEF"), "Firestorm · EU");
-    assert.equal(format.saveOrigin(t, "BEBS", "BEEF"), "Ventisca Eterna · ES");
+    assert.equal(format.saveOrigin(t, "BEBS", "BEEF"), "Blizzard · ES", "in the launcher's language");
     assert.equal(format.saveOrigin(t, "BEBD", "BEEF"), "Blizzard · DE");
     assert.equal(format.saveOrigin(t, "YEEI", "YEEF"), "Inazuma Eleven · IT");
     assert.equal(format.saveOrigin(t, "ZZZZ", "BEEF"), "ZZZZ");
@@ -345,7 +345,7 @@ describe("src/lib/errors.ts", () => {
     });
     const rendered = errors.errorText(otherVersion, t);
     assert.match(rendered, /Firestorm · EU/);
-    assert.match(rendered, /Tempête de Feu · FR/);
+    assert.match(rendered, /Firestorm · FR/);
 
     // A save of another version names it exactly: original title, region · language, code.
     const otherSave = JSON.stringify({
@@ -2816,8 +2816,8 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
       assert.equal(cartridges.cartridgeTitle(byId("YEEJ"), "short", tr), "イナズマイレブン");
       assert.equal(cartridges.cartridgeTitle(byId("AXGP"), "short", tr), "Team Ogre Attacks!");
       assert.equal(cartridges.cartridgeTitle(byId("AXGP"), "full", tr), "Inazuma Eleven 3: Team Ogre Attacks!");
-      assert.equal(source.gameName(tr, byId("BEEF")), "Tempête de Feu");
-      assert.equal(source.gameName(tr, byId("BEEP")), "Firestorm");
+      // The name shown is the launcher's language's, the same for every region.
+      assert.equal(source.gameName(tr, byId("BEEF")), source.gameName(tr, byId("BEEP")));
     }
 
     // French UI subtitles: shown when different, hidden (null) when identical.
@@ -2931,7 +2931,7 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     assert.equal(cartridges.isComingSoon({ ...mock.games.find((g) => g.id === "YEEJ"), playable: false }), false);
 
     const prepSrc = readFileSync(join(srcDir, "components", "Preparation.tsx"), "utf8");
-    const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
+    const menusSrc = readFileSync(join(srcDir, "components", "GameMenu.tsx"), "utf8");
     const uiSrc = readFileSync(join(srcDir, "components", "ui.tsx"), "utf8");
     assert.ok(prepSrc.includes("isComingSoon(game)") && prepSrc.includes("prep.comingSoonText") && /<Act [^>]*disabled/.test(prepSrc),
       "Preparation must show the Coming soon screen with a disabled (not hidden) Play button");
@@ -2984,16 +2984,43 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     assert.equal(unsupported.state, "unsupported");
   });
 
+  test("the game menu groups the cartridges by edition and names each by its languages", async () => {
+    const mock = await import("../src/data/mock.ts");
+    const mine = (...ids) => mock.games.map((g) => ({ ...g, ready: ids.includes(g.id), current: g.id === ids[0] }));
+    const ids = (list) => list.map((e) => e.map((g) => g.id).join("+"));
+    const games = mine("BEEP", "BEBF", "BEBP", "BEEF", "AXGP", "AXGZ", "AXSP");
+    assert.deepEqual(ids(cartridges.editionsOf(games, "ie2")), ["BEEF+BEEP", "BEBF+BEBP"]);
+    assert.deepEqual(ids(cartridges.editionsOf(games, "ie3")), ["AXGP+AXGZ", "AXSP"]);
+    assert.deepEqual(ids(cartridges.editionsOf(games, "ie1")), []);
+    const [, ice] = cartridges.editionsOf(games, "ie2");
+    const by = (id) => games.find((g) => g.id === id);
+    // The language of the cartridge played, before the launcher's.
+    assert.equal(cartridges.versionOfEdition(ice, by("BEEP"), by("BEEP"), "fr").id, "BEBP");
+    assert.equal(cartridges.versionOfEdition(ice, by("BEBF"), by("BEEP"), "en").id, "BEBF", "the one last used first");
+    assert.equal(cartridges.versionOfEdition(ice, undefined, undefined, "en").id, "BEBP");
+    assert.equal(cartridges.cartridgeLabel(by("BEBF"), ice), "FR");
+    assert.equal(cartridges.cartridgeLabel(by("AXGP")), "EN · FR · DE");
+    const twins = [{ id: "A", region: "EU", languages: ["en"] }, { id: "B", region: "US", languages: ["en"] }];
+    assert.equal(cartridges.cartridgeLabel(twins[1], twins), "EN (US)");
+  });
+
+  test("a version not prepared starts by itself once per version, and « Try again » only follows an error", () => {
+    const prep = readFileSync(join(srcDir, "components", "Preparation.tsx"), "utf8");
+    assert.ok(prep.includes("auto.current === shown || busy || error) return;"));
+    assert.match(prep, /readiness\(\)\.then\(\(now\) => \{ if \(alive && now === "needsBuild"\)/, "asked again: the state shown may be another version's");
+    assert.ok(prep.includes('t(error ? "prep.retry" : "prep.start")'));
+  });
+
   test("UI components wire local browse tabs, original/subtitle titles, YEEJ preview, and per-edition Compatible", () => {
-    const menusSrc = readFileSync(join(srcDir, "components", "Menus.tsx"), "utf8");
+    const menusSrc = readFileSync(join(srcDir, "components", "GameMenu.tsx"), "utf8");
     const gameButtonSrc = readFileSync(join(srcDir, "components", "GameButton.tsx"), "utf8");
     const homeSrc = readFileSync(join(srcDir, "pages", "Home.tsx"), "utf8");
     const savesSrc = readFileSync(join(srcDir, "pages", "Saves.tsx"), "utf8");
     const cartSrc = readFileSync(join(srcDir, "components", "Cartridges.tsx"), "utf8");
 
-    assert.match(menusSrc, /versions\.map\(\(g\) =>[\s\S]*?<Region code=\{g\.region\}[\s\S]*?lang=/, "GameMenu lists each version once, with its language");
-    assert.ok(menusSrc.includes("isPreview("), "GameMenu must render YEEJ Preview pill");
-    assert.ok(gameButtonSrc.includes("cartridgeSubtitle(") && gameButtonSrc.includes("isPreview("), "GameButton must apply title rule and Preview pill");
+    assert.match(menusSrc, /versions\.map\(\(g\) =>[\s\S]*?onPick\(g\.id\)[\s\S]*?cartridgeLabel\(g, versions\)/, "GameMenu lists each version once, by its language");
+    assert.ok(menusSrc.includes("isPreview"), "GameMenu must render YEEJ Preview pill");
+    assert.ok(gameButtonSrc.includes("editionName(") && gameButtonSrc.includes("cartridgeLabel(") && gameButtonSrc.includes("isPreview("), "GameButton must apply title rule and Preview pill");
     assert.ok(homeSrc.includes("isPreview("), "Home must show Preview pill");
     assert.ok(!savesSrc.includes("isPreview("), "the title bar names the cartridge on every page: Saves does not repeat it");
     assert.ok(cartSrc.includes("regionStatus(") && cartSrc.includes("compat-ed"), "Compatible must render per-edition pills and exact ratios");
