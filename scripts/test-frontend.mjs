@@ -3165,7 +3165,7 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
     assert.equal(cartridges.switchTo(cartridges.markCurrent(ie3.shown, "AXBP"), "ie3", "EU:en,es,it"), undefined);
   });
 
-  test("a refused choice (game running) shows the Rust side's version again", async () => {
+  test("a refused choice (game running) never shows, and can be asked again", async () => {
     const games = await ownerSet();
     let rust = "BEEF";
     let shown = games;
@@ -3175,9 +3175,14 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
       show: (update) => { shown = update(shown); },
     });
     await picker.reload();
-    await assert.rejects(picker.choose("BEBF"), /alreadyRunning/);
+    const seen = [];
+    const pending = picker.choose("BEBF");
+    seen.push(shown.find((g) => g.current).id, picker.shown());
+    await assert.rejects(pending, /alreadyRunning/);
+    assert.deepEqual(seen, ["BEEF", "BEEF"], "nothing moves while it is asked");
     assert.equal(shown.find((g) => g.current).id, "BEEF");
     assert.equal(picker.shown(), "BEEF");
+    await assert.rejects(picker.choose("BEBF"), /alreadyRunning/);
   });
 });
 

@@ -143,7 +143,7 @@ export default function App() {
   /** Solo's cartridge, while the Multiplayer side launches another one (it only plays some). */
   const soloGame = useRef<string | null>(null);
   const [hub, setHub] = useState({ requests: 0, ready: false });
-  // Choosing a version shows it at once; a slow read of the versions started before a later
+  // Choosing a version shows it once the Rust side took it; a slow read of the versions started before a later
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
   const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames }));
   const reloadGames = useCallback(() => picker.reload().catch((e) => console.error("Could not read the versions", e)), [picker]);
