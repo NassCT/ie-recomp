@@ -2,6 +2,26 @@
 
 Übersetzung von en.md: gleiche Versionen, gleiche Einträge und gleiche Abschnittsüberschriften (übersetzt). Versionen vor 0.1.30 sind nur auf Englisch verfügbar. Neue Übersetzung: Korrekturen von deutschen Muttersprachlern sind willkommen.
 
+## 0.1.34
+
+### Hinzugefügt
+- **Inazuma Eleven 3 (3DS)**: Der Launcher bereitet das Spiel aus deinem Modul vor und hält es aktuell, mit Spielständen, Editor und Randomizer (noch im Test).
+- **Randomizer** (Seite Mods): mischt Spezialtechniken, Gegner, Formationen, Trikots, Läden und Neuzugänge aus deinem Modul.
+- **Teams von Freunden** (Spielstände › Mehr): Füge das Team eines Freundes deinem Spielstand hinzu und spiele dagegen, ohne Internet.
+- **Editor**: ändert jetzt auch Spielregeln und Formationen.
+- **Eine lebendigere Startseite**: bei jedem Öffnen ein zufälliges Bild aus deinem Modul und ein neues Spielmenü.
+- **Barrierefreiheit**: Größe der Oberfläche, hoher Kontrast, weniger Animationen und Farbfilter.
+- **Polnisch und brasilianisches Portugiesisch**, übersetzt von Spielern, die unter Einstellungen › Über genannt werden.
+
+### Geändert
+- **Einfachere Einstellungen**, geordnet wie im Pausenmenü der Spiele.
+- **Vor einem Update** sagt dir der Launcher, wie viele Schnellspeicherungen nicht mehr funktionieren werden.
+- **Die Windows-Dateien sind nicht signiert**: Windows kann „Unbekannter Herausgeber“ anzeigen (Weitere Informationen › Trotzdem ausführen).
+
+### Behoben
+- **Spielstand-Editor von Inazuma Eleven 2**: Ein Spieler, der gegangen und zurückgekommen ist, erscheint nicht mehr doppelt.
+- **Auswahllisten unter Linux** sind wieder lesbar.
+
 ## 0.1.33
 
 ### Hinzugefügt

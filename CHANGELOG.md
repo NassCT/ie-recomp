@@ -4,6 +4,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-27
+
 ### Added
 - **Fixed: preparing Inazuma Eleven 3 removed Inazuma Eleven 2's achievements** (« 0 defined » in its log): its list was written over theirs. It now has a folder of its own, `achievements-ie3`.
 - **A game that ends without a word is noted in its log** (the three games, asked by the owner): when the system stops a game before it can write its crash report, or when it is closed by force, the end of the log and `logs/history.txt` say so, with the exit code and what the commonest ones mean.

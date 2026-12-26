@@ -2,6 +2,26 @@
 
 Traducción de en.md: mismas versiones, mismas entradas y mismos títulos de sección (traducidos). Las versiones anteriores a la 0.1.30 solo están en inglés. Traducción nueva: las correcciones de hablantes nativos de español son bienvenidas.
 
+## 0.1.34
+
+### Añadido
+- **Inazuma Eleven 3 (3DS)**: el launcher prepara el juego a partir de tu cartucho y lo mantiene al día, con sus partidas, el Editor y el Randomizer (en pruebas).
+- **Randomizer** (página Mods): mezcla supertécnicas, rivales, formaciones, equipaciones, tiendas y fichajes a partir de tu cartucho.
+- **Equipos de amigos** (Partidas › Más): añade el equipo de un amigo a tu partida y juega contra él, sin internet.
+- **Editor**: cambia también las reglas de los partidos y las formaciones.
+- **Un inicio más vivo**: una imagen de tu cartucho al azar cada vez que se abre, y un menú de juegos renovado.
+- **Accesibilidad**: tamaño de la interfaz, alto contraste, menos animaciones y filtros de color.
+- **Polaco y portugués de Brasil**, traducidos por jugadores acreditados en Ajustes › Acerca de.
+
+### Cambiado
+- **Ajustes más sencillos**, ordenados como en el menú de pausa de los juegos.
+- **Antes de una actualización**, el launcher te dice cuántos guardados rápidos dejarán de funcionar.
+- **Los archivos de Windows no están firmados**: Windows puede mostrar «Editor desconocido» (Más información › Ejecutar de todas formas).
+
+### Corregido
+- **Editor de partidas de Inazuma Eleven 2**: un jugador que se fue y volvió ya no aparece dos veces.
+- **Las listas desplegables en Linux** vuelven a leerse.
+
 ## 0.1.33
 
 ### Añadido

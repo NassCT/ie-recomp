@@ -4,6 +4,26 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.34
+
+### Added
+- **Inazuma Eleven 3 (3DS)**: the launcher prepares the game from your cartridge and keeps it up to date, with its saves, the Editor and the Randomizer (still being tested).
+- **Randomizer** (Mods page): shuffles special techniques, opponents, formations, kits, shops and recruits from your cartridge.
+- **Friends' teams** (Saves › More): add a friend's team to your save and play against it, without the internet.
+- **Editor**: also change match rules and formations.
+- **A livelier Home**: a random picture from your cartridge each time it opens, and a new game menu.
+- **Accessibility**: interface size, high contrast, less motion and colour filters.
+- **Polish and Brazilian Portuguese**, translated by players credited in Settings › About.
+
+### Changed
+- **Simpler settings**, laid out as in the games' pause menu.
+- **Before an update**, the launcher tells you how many quick saves will stop working.
+- **The Windows files are not signed**: Windows may show "Unknown publisher" (More info › Run anyway).
+
+### Fixed
+- **Inazuma Eleven 2 save editor**: a player who left and came back no longer shows twice.
+- **Drop-down lists on Linux** can be read again.
+
 ## 0.1.33
 
 ### Added
