@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { win } from "../lib/backend";
+import { useBarFit } from "./useBarFit";
 import type { Game } from "../data/types";
 import { AccountBadge } from "./account/AccountWindow";
 import { GameButton } from "./GameButton";
@@ -30,8 +32,10 @@ export function TitleBar({ game, noGame, page, onPage, requests, menu, music, on
   const { t, i18n } = useTranslation();
   // The launcher's name leads home too, as on a web site.
   const home: PageId = mode === "multi" ? "online" : "home";
+  const bar = useRef<HTMLElement>(null);
+  useBarFit(bar, [i18n.language, mode, !!onMode, game.id, noGame, page, requests].join());
   return (
-    <header className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
+    <header ref={bar} className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
       <button className="brand" tabIndex={-1} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`}
         onClick={() => onPage(home)}>IE <span>RECOMP</span></button>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}

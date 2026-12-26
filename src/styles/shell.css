@@ -48,6 +48,18 @@
 /* The glow is the fill's own shadow, never a filter on the tab: WebKitGTK cuts a filtered tab's slanted sides. */
 .nav .sk.on::before { box-shadow: inset 0 4px 0 var(--glint), 0 6px 16px var(--accent-glow); }
 
+/* ---------- the title bar's steps (lib/fit.ts) ----------
+   Taken one after the other until everything fits. The tabs keep their icons to the end. */
+.tbar[data-fit~="1"] .search { flex: none; } .tbar[data-fit~="1"] .search > span { display: none; }
+.tbar[data-fit~="2"] .search .key, .tbar[data-fit~="2"] .gsel .rgl .rl { display: none; }
+.tbar[data-fit~="3"] .nav { gap: var(--s-1); } .tbar[data-fit~="3"] .nav .sk { padding: 0 11px; font-size: var(--t-lg); }
+.tbar[data-fit~="4"] { gap: var(--s-2); } .tbar[data-fit~="4"] .nav .sk { padding: 0 9px; gap: var(--s-1); font-size: var(--t-md); } .tbar[data-fit~="4"] .gsel-tx { max-width: 126px; }
+.tbar[data-fit~="4"] .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
+.tbar[data-fit~="5"] .brand { margin-right: 4px; } .tbar[data-fit~="5"] .brand span, .tbar[data-fit~="5"] .gsel .tag { display: none; }
+.tbar[data-fit~="6"] .nav .sk:not(.on) > span { display: none; }
+.tbar[data-fit~="7"] .gsel-tx { max-width: 78px; } .tbar[data-fit~="7"] .gsel { padding: 0 8px 0 5px; } .tbar[data-fit~="7"] .nav .sk > span { display: none; }
+.tbar[data-fit~="8"] .gsel-tx { display: none; } .tbar[data-fit~="8"] .langsel :is(span, .ic:last-child) { display: none; } .tbar[data-fit~="8"] .nav { gap: 0; } .tbar[data-fit~="8"] .nav .sk { padding: 0 7px; }
+
 /* ---------- footer ---------- */
 .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: var(--s-6); padding: 0 44px;
   background: var(--bar); z-index: 30; font-family: var(--f-sub); font-size: var(--t-md); color: var(--mute); }

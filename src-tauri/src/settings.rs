@@ -195,7 +195,7 @@ pub struct Launcher {
 }
 
 /// The interface sizes offered (Settings › Accessibility), in percent.
-pub const UI_SCALES: [u16; 5] = [90, 100, 110, 125, 150];
+pub const UI_SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];
 
 impl Default for Launcher {
     fn default() -> Self {

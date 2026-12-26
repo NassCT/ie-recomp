@@ -1,0 +1,36 @@
+// Folds the title bar step by step until it fits (lib/fit.ts).
+import { useLayoutEffect, type RefObject } from "react";
+import { firstFit } from "../lib/fit";
+
+/** The parts of the bar one after the other, without one over the next or out of the window. */
+function barFits(bar: HTMLElement): boolean {
+  const boxes = [...bar.querySelectorAll<HTMLElement>(".brand, button")].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
+  // The search shrinks by itself: its name whole, or not at all.
+  const name = bar.querySelector<HTMLElement>(".search > span");
+  if (name && name.scrollWidth > name.clientWidth + 1) return false;
+  return boxes.every((r, i) => !i || r.left >= boxes[i - 1].right - 3) && (!boxes.length || boxes[boxes.length - 1].right <= bar.getBoundingClientRect().right + 1);
+}
+
+/** Folds the bar as little as possible, again whenever its width or what it says (`says`) changes. */
+export function useBarFit(ref: RefObject<HTMLElement | null>, says: string) {
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar) return;
+    const fit = () => { firstFit((step) => { bar.dataset.fit = Array.from({ length: step }, (_, i) => i + 1).join(" "); }, () => barFits(bar)); };
+    fit();
+    let frame = 0;
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+    const width = new ResizeObserver(later);
+    width.observe(bar);
+    // A part that comes late (the account's badge), another theme, its letters.
+    const parts = new MutationObserver(later);
+    parts.observe(bar, { childList: true, subtree: true });
+    window.addEventListener("launcher-settings", later);
+    document.fonts?.addEventListener("loadingdone", later);
+    return () => {
+      cancelAnimationFrame(frame); width.disconnect(); parts.disconnect();
+      window.removeEventListener("launcher-settings", later);
+      document.fonts?.removeEventListener("loadingdone", later);
+    };
+  }, [ref, says]);
+}
