@@ -83,6 +83,26 @@ pub(crate) const STAT_PAIRS: [(usize, usize); 9] = [(1, 5), (3, 9), (15, 16), (2
 pub(crate) const STAT_CURVES: [usize; 9] = [11, 7, 17, 21, 31, 23, 39, 43, 33];
 /// The 4 special techniques: (id low byte, id high byte, level it is learnt at).
 pub(crate) const STAT_TECHS: [(usize, usize, usize); 4] = [(49, 40, 45), (51, 52, 47), (57, 44, 53), (59, 60, 55)];
+/// The stage each of them starts at (0: the first; 2, 3 or 5: already V2, V3 or L5), in the same order.
+const STAT_STAGES: [usize; 4] = [46, 48, 56, 58];
+/// `command.dat`: how the technique evolves, its group in `lvup_command.dat` (0: it does not).
+const CMD_EVOLVES: usize = 0x14;
+
+/// A record of `unitstat.dat` starts no technique at a stage it does not have: the game reads the uses of that stage
+/// and stops ("+2" given to a technique that does not evolve).
+pub(crate) fn fit_stages(rec: &mut [u8], commands: &[u8]) {
+    for ((lo, hi, _), at) in STAT_TECHS.into_iter().zip(STAT_STAGES) {
+        let id = stat_byte(rec[lo]) as usize | (stat_byte(rec[hi]) as usize) << 8;
+        let most = match commands.get(id * IE3_COMMAND_RECORD + CMD_EVOLVES) {
+            None | Some(0) => 0,
+            Some(1..=99) => 5, // L2 to L5
+            Some(_) => 3,      // V2 and V3, +1 and +2
+        };
+        if stat_byte(rec[at]) > most {
+            rec[at] = stat_raw(most);
+        }
+    }
+}
 /// A technique learnt by an event or a manual, not by level.
 pub const LEARN_EVENT: u8 = 100;
 /// `command.dat` field offsets.
@@ -729,6 +749,9 @@ impl Units {
                 let Some(s) = &c.stats else { continue };
                 let rec = rec_mut(&mut now, STAT_RECORD, c.id).ok_or_else(|| bad("player", c.id))?;
                 apply_stats(rec, s, techs)?;
+                if let Some((_, commands)) = copy_lang(&self.commands, Some(lang)) {
+                    fit_stages(rec, commands);
+                }
             }
             out.push(Edited { file: "unitstat.dat", lang: lang.clone(), game: table.as_slice(), now });
         }
@@ -1696,6 +1719,21 @@ mod tests {
     /// also writes there an editor mod that renames Nathan Swift (record 2) in English and makes
     /// him a fire forward in every language.
     ///   IE3_ROM=... cargo test --lib editor_3ds::tests::real_ie3 -- --ignored --nocapture
+    #[test]
+    fn a_technique_never_starts_at_a_stage_it_does_not_have() {
+        let mut commands = vec![0u8; 4 * IE3_COMMAND_RECORD];
+        commands[2 * IE3_COMMAND_RECORD + CMD_EVOLVES] = 101; // V2, V3
+        commands[3 * IE3_COMMAND_RECORD + CMD_EVOLVES] = 1; // L2 to L5
+        let stage_of = |id: u8, stage: u8| {
+            let mut rec = vec![stat_raw(0); STAT_RECORD];
+            rec[STAT_TECHS[1].0] = stat_raw(id);
+            rec[STAT_STAGES[1]] = stat_raw(stage);
+            fit_stages(&mut rec, &commands);
+            stat_byte(rec[STAT_STAGES[1]])
+        };
+        assert_eq!([stage_of(1, 3), stage_of(2, 5), stage_of(2, 2), stage_of(3, 5), stage_of(9, 2)], [0, 3, 2, 5, 0]);
+    }
+
     #[test]
     #[ignore]
     fn real_ie3() {

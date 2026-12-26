@@ -30,7 +30,7 @@
 
 use crate::editor::{self, Match, Shop};
 use crate::editor_3ds::{
-    copy_lang, stat_byte, stat_raw, table_path, team_of, u16_at, write_file, Edited, Team, Units, CMD_ELEMENT, CMD_PARTNERS, CMD_POWER, ELEMENT_OFFSET, STAT_CURVES,
+    copy_lang, fit_stages, stat_byte, stat_raw, table_path, team_of, u16_at, write_file, Edited, Team, Units, CMD_ELEMENT, CMD_PARTNERS, CMD_POWER, ELEMENT_OFFSET, STAT_CURVES,
     STAT_PAIRS, STAT_RECORD, STAT_TECHS, TEAM_CAPTAIN, TEAM_FORMATION, TEAM_KIT, TEAM_PLACES, TEAM_RECORD,
 };
 use crate::editor_3ds_tables::{small, PlayData, PlayEdits, SHOP_ITEMS};
@@ -651,6 +651,9 @@ pub fn apply<'a>(units: &'a Units, run: &Run) -> Result<Vec<Edited<'a>>, String>
                     for (&(lo, hi, _), t) in STAT_TECHS.iter().zip(ts) {
                         rec[lo] = stat_raw((t & 0xFF) as u8);
                         rec[hi] = stat_raw((t >> 8) as u8);
+                    }
+                    if let Some(commands) = find(&units.commands, lang) {
+                        fit_stages(rec, commands);
                     }
                 }
                 for &(o, v) in &e.stats {
