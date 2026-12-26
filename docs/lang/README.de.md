@@ -1,22 +1,19 @@
 <p align="center">
-  <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="Unterstütztes Spiel: Inazuma Eleven 2: Feuersturm und Eissturm (Firestorm und Blizzard)">
-  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Unterstütztes Spiel: Inazuma Eleven">
-</p>
-<p align="center">
-  <img src="../../assets/badges/game-languages.svg" alt="Modulsprachen: Französisch, Englisch, Italienisch">
-  <img src="../../assets/badges/interface-languages.svg" alt="Oberflächensprachen: Englisch, Französisch, Italienisch, Japanisch, Spanisch, Deutsch">
-</p>
-
-<p align="center">
   <img src="../media/logo.png" alt="IE Recomp" width="140">
 </p>
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
-
-<p align="center">Offizielle Website: <a href="https://ierecomp.com/de/"><b>ierecomp.com</b></a></p>
-
 <h3 align="center">Inazuma Eleven, nativ auf dem PC.</h3>
-<p align="center">Spiele <b>Inazuma Eleven 2: Feuersturm und Eissturm</b> sowie <b>Inazuma Eleven</b> nativ auf dem PC (Windows, Linux, macOS): die Nintendo-DS-Spiele aus deinem eigenen Modul neu gebaut, in HD, Breitbild und 60 fps, mit Mods. Ein inoffizieller, kostenloser und quelloffener nativer Port (statische Neukompilierung, kein Emulator).</p>
+<p align="center">Spiele <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> und <b>Inazuma Eleven 3</b> auf Windows, Linux und macOS, neu gebaut aus deinem eigenen Modul: HD, Breitbild, Bilder pro Sekunde bis „Unbegrenzt“ und Mods. Kostenlos, quelloffen, inoffiziell: eine native Portierung, kein Emulator.</p>
+
+<p align="center">
+  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Unterstütztes Spiel: Inazuma Eleven">
+  <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="Unterstütztes Spiel: Inazuma Eleven 2: Feuersturm und Eissturm (Firestorm und Blizzard)">
+  <img src="../../assets/badges/game-inazuma-eleven-3.svg" alt="Unterstütztes Spiel: Inazuma Eleven 3 (Nintendo 3DS)">
+  <br>
+  <img src="../../assets/badges/game-languages.svg" alt="Sprachen der Module: Französisch, Englisch, Italienisch, Spanisch, Deutsch, Japanisch">
+  <img src="../../assets/badges/interface-languages.svg" alt="Oberflächensprachen: Englisch, Französisch, Italienisch, Japanisch, Spanisch, Deutsch">
+</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp herunterladen"></a>
@@ -28,8 +25,12 @@
 </p>
 
 <p align="center">
-  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
-  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Mit Decomp Buddy installieren"></a>
+  <a href="https://github.com/NassCT/ie-recomp/releases/latest#:~:text=Assets"><img src="../../assets/badges/release-github.svg" alt="Release Github" height="28"></a>
+  <a href="https://recomplauncher.com/game/ie-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/../../assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/../../assets/press/launcher/badge-dark.svg" height="28"></picture></a>
+  <a href="https://inazuma-eleven.fr/mods/mod.html?slug=ie-recomp-inazuma-eleven-native-on-pc"><img src="../../assets/badges/inazuma-eleven-france.svg" alt="Inazuma Eleven France" height="28"></a>
+  <a href="https://quiverlauncher.com/apps/inazuma-eleven-2-firestorm-blizzard-inazuma-eleven-recomp"><img src="../../assets/badges/quiver-launcher.svg" alt="Quiver Launcher" height="28"></a>
+  <a href="https://playported.com/ports/3552-inazuma-eleven/"><img src="../../assets/badges/playported.svg" alt="PlayPorted" height="28"></a>
+  <a href="https://decompbuddy.com/games/inazuma-eleven-ie-recomp-nintendo-ds"><img src="https://decompbuddy.com/install-button.svg" alt="Install with Decomp Buddy"></a>
 </p>
 
 <p align="center">
@@ -42,80 +43,43 @@
 
 <p align="center"><sub><a href="../../README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.ja.md">日本語</a> · <a href="README.es.md">Español</a> · <b>Deutsch</b></sub></p>
 
-> Neue Übersetzung: Korrekturen von deutschen Muttersprachlern sind willkommen (per Issue oder Pull Request). Im Zweifel gilt die [englische Fassung](../../README.md).
-
 <p align="center">
   <img src="../media/compare-field-ds.png" width="200" alt="Ehimes Weststraße auf dem DS: Karte auf dem oberen Bildschirm, die Stadt in 3D auf dem unteren, in DS-Auflösung">
   <img src="../media/compare-field-recomp.webp" width="533" alt="Derselbe Moment in IE Recomp: die Stadt in scharfem 3D in einem 16:9-Fenster, die Karte in einer Ecke">
-  <br><sub><b>Links:</b> der DS (×1, beide Bildschirme wie auf der Konsole). <b>Rechts:</b> IE Recomp im selben Moment: 3D ×4, SMAA, HD-Text, 16:9-Breitbild mit Breitbild-3D.</sub>
+  <br><sub>Links: der DS. Rechts: IE Recomp im selben Moment.</sub>
 </p>
 
-**Kostenlos, ohne Konto, keine Spieldateien zum Herunterladen.** Gib dem Launcher dein eigenes Modul, und er baut das Spiel in wenigen Minuten für deinen PC. Danach ist er deine Zentrale für das Spiel: Spielstände, Mods, Editor, Erfolge, Bildschirmfotos, Steuerung und Musik — auf Englisch, Französisch, Italienisch, Japanisch, Spanisch oder Deutsch.
+## Was es kann
 
-- **Ein schärferes Bild**: 3D bis ×8 der DS-Auflösung, Texturfilterung, Kantenglättung (SMAA) und HD-Text.
-- **Dein Bildschirm, deine Anordnung**: 16:9-, 16:10- oder 21:9-Ultrawide-Breitbild mit dem zweiten Bildschirm in einer Ecke, Zweites Fenster, Hybrid, Gestapelt, Nebeneinander oder Einzelbildschirm; Breitbild-3D (experimentell).
-- **Spiele, wie du möchtest**: Tastatur, Maus auf dem Touchscreen oder nur per Controller; Vorspulen, Zurückspulen und Schnellspeicherungen.
-- **Ein Launcher eigens für das Spiel**: Spielstände mit Sicherungen, Spielstand-Editor, Mods, Spieleditor, Erfolge, Galerie, die Spielmusik und Discord.
-
-## Vorher und nachher
+- **Keine Spieldatei zum Herunterladen**: Du gibst dein Modul, der Launcher baut das Spiel in wenigen Minuten auf deinem PC. Ohne Konto.
+- **Ein schärferes Bild**: 3D bis ×8, Breitbild 16:9, 16:10 oder 21:9, zweites Fenster, 60 Bilder pro Sekunde oder „Unbegrenzt“.
+- **In deinem Tempo**: Schnellspeicherungen, Zurückspulen, Vorspulen und Spiele auf Normal, Schwer oder Experte.
+- **Eine lebendigere Stadt**: Schnee, Regen, Gewitter, Nebel, Abend oder Nacht (*Inazuma Eleven* und *Inazuma Eleven 2*).
+- **Nintendos Online-Geschenke sind zurück**, ohne Verbindung: Items und Spieler der eingestellten Dienste.
+- **Barrierefreiheit**: Farbfilter, hoher Kontrast, weniger Blitze, größere Menüs.
 
 <p align="center">
-  <img src="../media/compare-match-ds.png" width="200" alt="Ein Spiel gegen Epsilon auf dem DS: eine Spezialtechnik auf dem unteren Bildschirm">
-  <img src="../media/compare-match-recomp.webp" width="533" alt="Dieselbe Technik in IE Recomp in scharfem 3D in einem 16:9-Fenster">
-  <br><sub>Eine Spezialtechnik im Spiel („Pluie de météores“ in der französischen Fassung).</sub>
+  <img src="../media/game-ie2-snow.webp" width="400" alt="Schnee in einem Spiel von Inazuma Eleven 2.">
+  <img src="../media/game-ie3.webp" width="400" alt="Inazuma Eleven 3 vom 3DS im Breitbild.">
+  <br><sub>Schnee in einem Spiel von Inazuma Eleven 2. Inazuma Eleven 3 vom 3DS im Breitbild.</sub>
 </p>
-
 <p align="center">
-  <img src="../media/compare-dialogue-ds.png" width="200" alt="Ein Dialog in Ehime auf dem DS mit den kleinen Buchstaben des Spiels">
-  <img src="../media/compare-dialogue-recomp.webp" width="533" alt="Derselbe Dialog in IE Recomp: die Buchstaben in hoher Auflösung neu gezeichnet">
-  <br><sub>Ein Dialog: Mit einer in den Optionen gewählten Schriftart (hier Atkinson Hyperlegible) zeichnet die HD-Text-Mod den Spieltext in Bildschirmauflösung neu. Standardmäßig ändert sie nichts.</sub>
+  <img src="../media/compare-match-recomp.webp" width="400" alt="Dieselbe Technik in IE Recomp in scharfem 3D in einem 16:9-Fenster">
+  <img src="../media/game-ie1-snow.webp" width="400" alt="Eine verschneite Nacht in Inazuma Eleven.">
+  <br><sub>Eine Spezialtechnik in einem Spiel von Inazuma Eleven 2. Eine verschneite Nacht in Inazuma Eleven.</sub>
 </p>
-
-<p align="center">
-  <img src="../media/widescreen-21-9.webp" width="740" alt="Ehime in IE Recomps 21:9-Ultrawide-Anordnung: 3D zu beiden Seiten erweitert, Karte in der Ecke">
-  <br><sub>Ultrawide 21:9 mit Breitbild-3D (experimentell).</sub>
-</p>
-
-### Aus der Nähe
-
-<p align="center"><sub>Jedes farbige Pixel ohne Weichzeichnung vergrößert: links der DS (×1), rechts IE Recomp (3D ×4, SMAA).</sub></p>
-
-<p align="center">
-  <img src="../media/zoom-match.webp" width="740" alt="Ein Spiel gegen Epsilon, drei Ausschnitte vergrößert: DS gegen IE Recomp">
-  <br><sub>Eine Spezialtechnik im Spiel.</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-field.webp" width="740" alt="Ehimes Weststraße, drei Ausschnitte vergrößert: DS gegen IE Recomp">
-  <br><sub>Ehime mit Breitbild-3D.</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-caravan-relations.webp" width="740" alt="Die Beziehungsübersicht im Bus, drei Ausschnitte vergrößert: DS gegen IE Recomp">
-  <br><sub>Die Beziehungsübersicht (2D).</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-caravan-consoles.webp" width="740" alt="Im Inazuma-Bus, die beiden Konsolen und ein Sitz vergrößert: DS gegen IE Recomp">
-  <br><sub>Im Inazuma-Bus: Konsolen und Sitze.</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-trophy.webp" width="740" alt="Die Mannschaft rund um die Football-Frontier-Trophäe, vergrößert: DS gegen IE Recomp">
-  <br><sub>Die Football-Frontier-Trophäe zu Beginn des Spiels.</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-shop-wide.webp" width="740" alt="Ein Sportgeschäft in Osaka in 16:9, Bälle und Schuhe vergrößert: DS gegen IE Recomp">
-  <br><sub>Ein Sportgeschäft in Osaka in 16:9 mit Breitbild-3D.</sub>
-</p>
-
-> [!NOTE]
-> **Grenzen.** 3D wird vom Prozessor gezeichnet: Oberhalb von 1024 × 768 (×4) werden mehrere Kerne benötigt — senke die Stufe zuerst, falls das Spiel langsamer wird. Die Kantenglättung (SMAA) setzt Direct3D 12 (DS unter Windows), Vulkan oder Metal unter macOS voraus (der Auto-Renderer wählt nach Möglichkeit eines davon). Breitbild-3D ist experimentell: Nur 3D wird breiter, 2D (Menüs, Text, Karte) bleibt in 4:3, und was das Spiel außerhalb seiner 4:3-Ansicht nicht zeichnet (Figuren, Teile der Kulisse), fehlt an den Rändern. Details: [Spielerhandbuch](../player-guide.de.md#bild).
 
 ## So spielst du
 
 **Was du brauchst**: deinen eigenen Dump eines DS-Moduls als `.nds`-Datei (auch als `.zip`) oder einen entschlüsselten `.3ds`- / `.cci`-Dump für das europäische *Inazuma Eleven 3*. IE Recomp liefert keine Spieldateien mit und lädt keine herunter.
+
+1. **Lade den Launcher** von der [Releases-Seite](https://github.com/NassCT/ie-recomp/releases/latest) herunter: Für die meisten Spieler empfiehlt sich das Installationsprogramm, `IE-Recomp-Launcher-<Version>-Windows-x64-Setup.exe` ([weitere Dateien](#downloads); unter Linux das AppImage: siehe [Unter Linux](../player-guide.de.md#unter-linux); auf dem Mac die `.dmg`-Datei: siehe [Auf dem Mac](../player-guide.de.md#auf-dem-mac)).
+2. **Starte ihn.** Windows meldet möglicherweise „Der Computer wurde durch Windows geschützt“, weil die Datei nicht signiert ist: Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
+3. **Wähle dein Modul**: Ziehe die `.nds`-Datei (oder einen entschlüsselten `.3ds`- / `.cci`-Dump) auf das Fenster. Der Launcher prüft sie, kopiert sie in seinen Ordner (oder merkt sich den Pfad bei 3DS-Dumps) und baut das Spiel für deinen PC. Beim ersten Mal dauert das einige Minuten (unter Windows wird einmalig der Compiler heruntergeladen, ca. 190 MB).
+4. **Spiele**: „Neues Spiel“, „Fortsetzen“ oder importiere einen Spielstand (`.sav`) von deinem DS oder einem Emulator.
+
+<details>
+<summary><b>Die 19 unterstützten Module</b></summary>
 
 | Spiel | Modul | Region | Sprache | Code |
 | --- | --- | --- | --- | --- |
@@ -136,52 +100,41 @@
 | *Inazuma Eleven 3* (3DS) | *Explosion* | EU | EN/FR/DE · EN/ES/IT | `AXBP`, `AXBZ` |
 | *Inazuma Eleven 3* (3DS) | *Kettenblitz* | EU | EN/FR/DE · EN/ES/IT | `AXSP`, `AXSZ` |
 
-Die französischen, europäischen englischen und italienischen Module von *Inazuma Eleven* sowie die französischen und europäischen englischen von *Inazuma Eleven 2* sind spielbar, ebenso die spanischen DS-Editionen, das italienische *Inazuma Eleven 2*, das japanische *Inazuma Eleven* (`YEEJ`, 2008, als Vorschau) und alle 6 europäischen Nintendo-3DS-Editionen von *Inazuma Eleven 3* (insgesamt 19 Module). Jede Region ist eine eigene Version mit eigenen Spielständen, Einstellungen und Mods: Das Menü **Spiel** oben schaltet zwischen ihnen um.
-
-1. **Lade den Launcher** von der [Releases-Seite](https://github.com/NassCT/ie-recomp/releases/latest) herunter: Für die meisten Spieler empfiehlt sich das Installationsprogramm, `IE-Recomp-Launcher-<Version>-Windows-x64-Setup.exe` ([weitere Dateien](#downloads); unter Linux das AppImage: siehe [Unter Linux](../player-guide.de.md#unter-linux); auf dem Mac die `.dmg`-Datei: siehe [Auf dem Mac](../player-guide.de.md#auf-dem-mac)).
-2. **Starte ihn.** Windows meldet möglicherweise „Der Computer wurde durch Windows geschützt“, weil die Datei noch nicht signiert ist: Klicke auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.
-3. **Wähle dein Modul**: Ziehe die `.nds`-Datei (oder einen entschlüsselten `.3ds`- / `.cci`-Dump) auf das Fenster. Der Launcher prüft sie, kopiert sie in seinen Ordner (oder merkt sich den Pfad bei 3DS-Dumps) und baut das Spiel für deinen PC. Beim ersten Mal dauert das einige Minuten (unter Windows wird einmalig der Compiler heruntergeladen, ca. 190 MB).
-4. **Spiele**: „Neues Spiel“, „Fortsetzen“ oder importiere einen Spielstand (`.sav`) von deinem DS oder einem Emulator.
+</details>
 
 ## Der Launcher
 
+- **Spielstände**: Sicherheitskopien, Import und Export, ein Spielstand-Editor und das Team eines Freundes als Gegner, ohne Internet.
+- **Mods**: mit einem Klick installieren, das Spiel mit dem **Editor** ändern oder mit dem **Randomizer** mischen (bei *Inazuma Eleven 3* noch im Test).
+- **Der Rest**: Erfolge, Galerie, die Musik des Spiels, Discord und alle Einstellungen und Tasten an einem Ort.
+
 <p align="center">
-  <img src="../media/launcher-home.webp" width="400" alt="Startseite: Fortsetzen, gewählter Spielstand und Hintergrund">
-  <img src="../media/launcher-saves.webp" width="400" alt="Reiter Spielstände: Liste der Spielstände mit Level, Kader, Spielzeit und Erfolgen">
-  <br><sub>Start und Spielstände: mit einem Klick weiterspielen; jeder Spielstand mit Kapitel, Team und Erfolgen.</sub>
+  <img src="../media/launcher-home.webp" width="400" alt="Startseite: das Spiel, der letzte Spielstand und Fortsetzen">
+  <img src="../media/launcher-saves.webp" width="400" alt="Mein Spiel: die Liste der Spielstände">
 </p>
 <p align="center">
-  <img src="../media/launcher-editor.webp" width="400" alt="Reiter Editor: ein Spieler mit Name, Position, Element und Werten">
-  <img src="../media/launcher-controls.webp" width="400" alt="Einstellungen, Steuerung: geöffneter DS mit den Tastenbelegungen">
-  <br><sub>Der Editor (Spieler, Techniken, Teams, Spiele, Items, Läden) und die Steuerung direkt auf einer DS-Grafik.</sub>
+  <img src="../media/launcher-editor.webp" width="400" alt="Der Editor: ein Spieler mit Werten und Techniken">
+  <img src="../media/launcher-randomizer.webp" width="400" alt="Der Randomizer: ein Seed und seine Optionen">
 </p>
 <p align="center">
-  <img src="../media/launcher-music.webp" width="400" alt="Musikplayer: Hauptthema, Intro und Abspann jedes Spiels">
-  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige: Vollbild, Breitbild, 3D-Auflösung von Original-DS bis ×8">
-  <br><sub>Die aus deinem Modul gelesene Spielmusik und die Anzeigeeinstellungen, auch im Pausenmenü des Spiels. (Beispiel-Spielstände des Launchers.)</sub>
+  <img src="../media/launcher-settings.webp" width="400" alt="Einstellungen, Anzeige">
+  <img src="../media/launcher-controls.webp" width="400" alt="Einstellungen, Steuerung: die Tasten rund um einen DS">
+  <br><sub>Echte Bilder des Launchers (auf Englisch) mit seinen Beispiel-Spielständen.</sub>
 </p>
 
-<details>
-<summary><b>Alles, was der Launcher kann</b></summary>
+## Status
 
-| | |
-| --- | --- |
-| 🏠 **Start** | Mit einem Klick den letzten Spielstand fortsetzen oder ein neues Spiel in einer neuen Datei starten. Zeigt Kapitel, Team, Level und Spielzeit; ein eigenes Hintergrundbild aus `backgrounds/` wird automatisch genutzt. **Strg K** durchsucht den gesamten Launcher (Seiten, Einstellungen, Spielstände, Aktionen). |
-| 💾 **Spielstände** | Alle Spielstände der Version mit Level, Kader, Zeit, Kapitel und Erfolgen; sortieren, importieren, duplizieren, umbenennen, exportieren und löschen (gelöschte Spielstände lassen sich wiederherstellen). Schnellspeicherungen mit Vorschau und Ort. Automatische Sicherung vor jeder Sitzung. |
-| ✏️ **Spielstand-Editor** | Ändert Elan- und Freundschaftspunkte, Item-Mengen, Spielerlevel und die 6 erlernten Spezialtechniken jedes Spielers in geprüften europäischen DS-Spielständen (alle 8 europäischen IE2- und alle 4 europäischen IE1-Module; japanisches `YEEJ` bleibt schreibgeschützt). Alle Werte werden geprüft, Prüfsummen neu berechnet und eine Sicherung angelegt („Vorherige Version wiederherstellen“). |
-| 🏆 **Erfolge** | Pro Spielstand: freigeschaltet, in Arbeit und gesperrt, jeweils mit Fortschritt. |
-| 🖼️ **Galerie** | Deine Bildschirmfotos aus dem Spiel (F12): Großansicht, vor/zurück, Versionsfilter, in die Zwischenablage kopieren, löschen und wiederherstellen. |
-| 🧩 **Mods** | Aus Ordner oder `.zip` installieren, ein-/ausschalten und Ladereihenfolge festlegen (Konflikte werden angezeigt); Mod-Optionen liegen im Pausenmenü des Spiels. HD-Text liegt *Inazuma Eleven 2* bei (aus, bis du eine Schriftart wählst); HD-Texturpakete und Übersetzungen sind ebenfalls Mods. [Your first mod in 5 minutes](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
-| 🛠️ **Editor** | Spieler, Spezialtechniken, Teams, Trikots, Story-Spiele, Items und Läden aus deinem Modul lesen und als teilbare Mod speichern (alle 8 europäischen IE2- und alle 4 europäischen IE1-Module; `YEEJ` bleibt schreibgeschützt). |
-| ⚙️ **Einstellungen** | Tastensymbole (Auto, Xbox, PlayStation, Nintendo, Tastatur), Sicherungen, Launcher- und Spieltext-Sprache, Verhalten beim Spielen, Updates, Ordner, Mitwirkende. |
-| 🎮 **Steuerung** | Einstellungen › Steuerung zeigt einen geöffneten DS oder 3DS mit der Taste bzw. Controller-Taste an jedem Knopf: anklicken und neue Taste drücken. Außerdem Kurzbefehle des Ports (Vorspulen, Zurückspulen, Schnellspeichern/-laden, Bildschirmfoto, Vollbild…) für Tastatur und Controller. Das Pausenmenü liest dieselben Einstellungen und zeigt dasselbe interaktive DS- / 3DS-Konsolendiagramm direkt im Spiel. **Mit den Tasten spielen** (standardmäßig an): Die Tasten tun, was der Stift tut, auch in Spielen. |
-| 🎵 **Musik** | Hauptthema, Intro und Abspann jedes hinzugefügten Moduls, direkt aus deinem Modul decodiert: Warteschlange, Zufall, Wiederholung und Lautstärke. Verstummt während des Spiels. |
-| 💬 **Discord** | Dein Profil zeigt, dass du spielst, samt Kapitel, Ort und Spielstand des Matches. |
-| ⌨️ **Tastatur und Controller** | Der gesamte Launcher lässt sich mit Pfeiltasten oder Steuerkreuz, Eingabe (A), Esc (B) und Q / E (LB / RB) bedienen. |
+| Spiel | Module | Fortschritt | Stand |
+| --- | --- | --- | --- |
+| **Inazuma Eleven** | Französisch, Englisch, Italienisch, Spanisch | **Spielbar** | Geschichte auf Französisch bis zum Abspann gespielt; die anderen Sprachen nutzen dasselbe Programm und wurden weniger gespielt. |
+| **Inazuma Eleven** | Japanisch (2008) | **Spielbar** | Als Vorschau: weniger gespielt, und die Editoren lesen es nur. |
+| **Inazuma Eleven 2** (Firestorm / Blizzard) | Französisch, Englisch, Italienisch, Spanisch | **Spielbar** | Geschichte auf Französisch bis zum Abspann gespielt; die anderen Sprachen nutzen dasselbe Programm und wurden weniger gespielt. |
+| **Inazuma Eleven 3** (Team Oger greift an! / Explosion / Kettenblitz) | 3DS, die sechs europäischen Module | **Spielbar** | Geschichte von *Team Oger greift an!* bis zum Abspann gespielt; *Explosion* und *Kettenblitz* wurden weniger gespielt. |
+| Weitere *Inazuma-Eleven*-Spiele |  | **Später** |  |
 
-Im Spiel stellt das Pausenmenü (Esc) Bild (einschließlich 16:10-Breitbild, Bilder pro Sekunde, Modus Zweites Fenster und Metal unter macOS), Bildschirmanordnung, Ton, Steuerung, Vorspulen, Zurückspulen und Schnellspeicherungen ein.
+**Windows 10 / 11**: ✅ Installationsprogramm, portable Einzeldatei, portables Archiv. **Linux**: ✅ AppImage und Archiv, getestet (Fedora; [Unter Linux](../player-guide.de.md#unter-linux)). **macOS**: ✅ Universal-App (ab macOS 11), getestet auf Apple Silicon (native Metal-GPU-Shader); Intel-Macs sollten funktionieren ([Auf dem Mac](../player-guide.de.md#auf-dem-mac)). **Android**: derzeit noch keine öffentliche Version.
 
-</details>
+Fehler gefunden? [Melde ihn](https://github.com/NassCT/ie-recomp/issues/new) mit einer kurzen Beschreibung und gern einem Bildschirmfoto, oder sag uns auf [Discord](https://discord.gg/wWQhqh8KJU) Bescheid.
 
 ## Downloads
 
@@ -224,25 +177,6 @@ IE-Recomp --help
 `--ie2firestorm`, `--ie2blizzard`, `--ie1` und `--ie3ogre`, `--ie3bomb`, `--ie3spark` akzeptieren das Modul des jeweiligen Spiels aus jeder unterstützten Region (der Header zeigt welche); für mehrere Regionen nebeneinander hat jede auch ihre eigene Option (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie2firestorm-it`, `--ie2blizzard-it`, `--ie2firestorm-es`, `--ie2blizzard-es`, `--ie1en`, `--ie1it`, `--ie1es`, `--ie1jp`, `--ie3ogre-esit`, `--ie3bomb-esit`, `--ie3spark-esit`). `--prepare` baut das Spiel ohne Fenster und gibt Fortschrittszeilen aus; `--play` startet die gewählte Version mit ihrem letzten Spielstand und gibt den Exit-Code zurück. Details: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (Englisch).
 
 </details>
-
-## Status
-
-| Spiel | Version | Fortschritt | Stand |
-| --- | --- | --- | --- |
-| **Inazuma Eleven 2: Tempête de Feu** und **Tempête de Glace** | Französisch (`BEEF`, `BEBF`) | **100 %** | ✅ Von A bis Z spielbar: gesamte Geschichte bis zum Abspann sowie Post-Game. Automatisierte Tests spielen Story-Szenen bei jeder Änderung erneut durch. |
-| **Inazuma Eleven** | Französisch (`YEEF`) | **100 %** | ✅ Von A bis Z spielbar: gesamte Geschichte bis zum Abspann sowie Post-Game. Spielstand-Editor und Spieleditor inklusive. |
-| **Inazuma Eleven 2: Firestorm** und **Blizzard** | Europa, Englisch (`BEEP`, `BEBP`) | **Getestet** | ✅ Spielbar (dasselbe Programm wie die französische Version). Mit Spielstand getestet: Laden, Karte, Menüs, Speichern und Match. Editoren inklusive. |
-| **Inazuma Eleven** | Europa, Englisch (`YEEP`), Italienisch (`YEEI`) | **Getestet** | ✅ Spielbar (dasselbe Programm wie die französische Version). Mit Spielstand getestet: Laden, Karte, Menüs, Speichern und Story-Fortschritt. Editoren inklusive. |
-| **Inazuma Eleven** | Spanisch (`YEES`), Japanisch (`YEEJ`, 2008) | **Spielbar** | ✅ Spielbar (`YEES` mit Spielstand-Editor und Spieleditor; japanisches `YEEJ` als **Vorschau**, Editoren schreibgeschützt). |
-| **Inazuma Eleven 2** | Italienisch (`BEEI`, `BEBI`), Spanisch (`BEES`, `BEBS`) | **Spielbar** | ✅ Spielbar (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, mit Spielstand-Editor und Spieleditor). |
-| **Inazuma Eleven 3** (*Team Oger greift an!*, *Explosion*, *Kettenblitz*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Spielbar** | ✅ Spielbar: alle 6 europäischen Editionen unter einem Eintrag, mit nativen 48 × 48-Modulsymbolen, Modus Zweites Fenster, 3D-Benchmark, Vorspulen und asynchronen `F12`-Bildschirmfotos. |
-| Weitere *Inazuma-Eleven*-Spiele | | — | 🔜 Später |
-
-*Fortschritt*: wie weit diese Version durchgespielt wurde (Geschichte und Post-Game). „Getestet“: mit einem Spielstand einer anderen Region geprüft (Erkundung, Menüs, Speichern, Match); der Rest ist dasselbe Programm wie eine 100-%-Version. Bei einem Spielstand einer anderen Region bleibt das laufende Ziel bis zum nächsten Ziel in der Sprache des Spielstands.
-
-**Windows 10 / 11**: ✅ Installationsprogramm, portable Einzeldatei, portables Archiv. **Linux**: ✅ AppImage und Archiv, getestet (Fedora; [Unter Linux](../player-guide.de.md#unter-linux)). **macOS**: ✅ Universal-App (ab macOS 11), getestet auf Apple Silicon (native Metal-GPU-Shader); Intel-Macs sollten funktionieren ([Auf dem Mac](../player-guide.de.md#auf-dem-mac)). **Android**: derzeit noch keine öffentliche Version.
-
-Fehler gefunden? [Melde ihn](https://github.com/NassCT/ie-recomp/issues/new) mit einer kurzen Beschreibung und gern einem Bildschirmfoto, oder sag uns auf [Discord](https://discord.gg/wWQhqh8KJU) Bescheid.
 
 ## Wie es funktioniert
 

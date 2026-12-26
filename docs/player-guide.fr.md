@@ -41,7 +41,9 @@ Le **clic gauche** de la souris touche l'écran du bas (le stylet).
 
 Les boutons suivent leur **position**, comme sur une manette Nintendo : A de la DS = bouton de droite, B = bas, X = haut, Y = gauche. L et R sont les gâchettes hautes, Start et Select les boutons Start et Back, la croix et le stick gauche déplacent. Le **stick droit** déplace un curseur de stylet sur l'écran du bas (clique sur le stick gauche pour maintenir et glisser, sur le stick droit pour une touche brève ; le stick, la **Vitesse du curseur** et l'accélération se règlent dans Paramètres › Commandes). La **gâchette droite** active l'accélération (maintenue), la **gâchette gauche** le retour en arrière (maintenue), le bouton Guide (Home) ouvre le menu pause.
 
+<!-- Hidden for now (`trialsOffered` in src/data/source.ts).
 **Jouer avec les boutons** (Paramètres › Commandes, ou menu pause ; activé par défaut) : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la console, un match se joue au stylet ou à la souris.
+-->
 
 ## Les régions
 

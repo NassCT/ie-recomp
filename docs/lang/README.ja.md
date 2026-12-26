@@ -1,22 +1,19 @@
 <p align="center">
-  <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="対応ゲーム：イナズマイレブン2 ファイア / ブリザード（Firestorm / Blizzard、Tempête de Feu / Tempête de Glace）">
-  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="対応ゲーム：イナズマイレブン">
-</p>
-<p align="center">
-  <img src="../../assets/badges/game-languages.svg" alt="カートリッジの言語：フランス語、英語、イタリア語">
-  <img src="../../assets/badges/interface-languages.svg" alt="インターフェースの言語：英語、フランス語、イタリア語、日本語、スペイン語、ドイツ語">
-</p>
-
-<p align="center">
   <img src="../media/logo.png" alt="IE Recomp" width="140">
 </p>
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
-
-<p align="center">公式サイト：<a href="https://ierecomp.com/ja/"><b>ierecomp.com</b></a></p>
-
 <h3 align="center">イナズマイレブンを、PC でネイティブに。</h3>
-<p align="center">あなた自身のカートリッジから、DS のゲームを PC 向けに再構築。よりくっきり、よりなめらかに、改造もできます。</p>
+<p align="center"><b>イナズマイレブン</b>、<b>イナズマイレブン2</b>、<b>イナズマイレブン3</b> を Windows、Linux、macOS で。あなたのカートリッジから作り直した、HD、ワイド画面、なめらかな動き、MOD 対応のゲームです。無料、オープンソース、非公式。エミュレーターではなくネイティブ移植です。</p>
+
+<p align="center">
+  <img src="../../assets/badges/game-inazuma-eleven.svg" alt="対応ゲーム：イナズマイレブン">
+  <img src="../../assets/badges/game-inazuma-eleven-2.svg" alt="対応ゲーム：イナズマイレブン2 ファイア / ブリザード（Firestorm / Blizzard、Tempête de Feu / Tempête de Glace）">
+  <img src="../../assets/badges/game-inazuma-eleven-3.svg" alt="対応ゲーム：イナズマイレブン3（ニンテンドー3DS）">
+  <br>
+  <img src="../../assets/badges/game-languages.svg" alt="カートリッジの言語：フランス語、英語、イタリア語、スペイン語、ドイツ語、日本語">
+  <img src="../../assets/badges/interface-languages.svg" alt="インターフェースの言語：英語、フランス語、イタリア語、日本語、スペイン語、ドイツ語">
+</p>
 
 <p align="center">
   <a href="https://github.com/NassCT/ie-recomp/releases/latest"><img src="../../assets/badges/download.svg" alt="IE Recomp をダウンロード"></a>
@@ -46,80 +43,43 @@
 
 <p align="center"><sub><a href="../../README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <b>日本語</b> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a></sub></p>
 
-> 新しい翻訳のため、見直しを歓迎します。日本語ネイティブの方からの修正（Issue または Pull Request）をお待ちしています。内容に迷ったときは[英語版](../../README.md)が基準です。
-
 <p align="center">
   <img src="../media/compare-field-ds.png" width="200" alt="DS の愛媛・西通り: 上画面にマップ、下画面に 3D の町、DS の解像度で">
   <img src="../media/compare-field-recomp.webp" width="533" alt="IE Recomp の同じ場面: 16:9 のウィンドウいっぱいにくっきりした 3D の町、隅にマップ">
-  <br><sub><b>左:</b> DS（×1、本体と同じ2画面）。<b>右:</b> 同じ瞬間の IE Recomp: 3D ×4、SMAA、HD テキスト、16:9 のワイド配置とワイドスクリーン 3D。</sub>
+  <br><sub>左：DS。右：同じ瞬間の IE Recomp。</sub>
 </p>
 
-**無料、アカウント不要、ゲームファイルのダウンロードなし。** 自分のカートリッジをランチャーに渡すと、数分で PC 用のゲームを構築します。その後はゲームの拠点として、セーブ、MOD、エディター、実績、スクリーンショット、操作設定、音楽を、日本語、英語、フランス語、イタリア語、スペイン語、ドイツ語で使えます。
+## できること
 
-- **よりくっきりした画面**: DS の最大 ×8 の解像度の 3D、なめらかなテクスチャ、輪郭のなめらかさ（SMAA）、HD テキスト。
-- **画面に合わせた配置**：もう一方の画面を隅に置く 16:9 や 16:10、21:9 のウルトラワイド、別ウィンドウ、ハイブリッド、上下、左右、1画面。ワイドスクリーン 3D（実験的）。
-- **好きな操作で**：キーボード、タッチスクリーンにはマウス、またはコントローラーだけでも。早送り、巻き戻し、クイックセーブ。
-- **ゲームのためのランチャー**: バックアップ付きのセーブ、セーブエディター、MOD、ゲームエディター、実績、ギャラリー、ゲームの音楽、Discord。
-
-## ビフォー・アフター
+- **ゲームファイルのダウンロードは不要**：カートリッジを渡すと、ランチャーが数分で PC 用のゲームを作ります。アカウントも不要です。
+- **よりくっきりした画像**：3D は最大 ×8、16:9・16:10・21:9 のワイド画面、2つ目のウィンドウ、1秒60枚またはそれ以上。
+- **自分のペースで**：クイックセーブ、巻き戻し、早送り、試合はノーマル、ハード、エキスパート。
+- **にぎやかな町**：雪、雨、嵐、霧、夕方や夜（*イナズマイレブン* と *イナズマイレブン2*）。
+- **任天堂の配信アイテムと選手が復活**：終了したサービスの内容を、接続なしで。
+- **アクセシビリティ**：カラーフィルター、ハイコントラスト、点滅の軽減、大きなメニュー。
 
 <p align="center">
-  <img src="../media/compare-match-ds.png" width="200" alt="DS のエイリア学園イプシロン戦: 下画面の必殺技">
-  <img src="../media/compare-match-recomp.webp" width="533" alt="IE Recomp の同じ必殺技、16:9 のウィンドウでくっきりした 3D">
-  <br><sub>試合中の必殺技（フランス版の « Pluie de météores »）。</sub>
+  <img src="../media/game-ie2-snow.webp" width="400" alt="イナズマイレブン2 の雪の試合。">
+  <img src="../media/game-ie3.webp" width="400" alt="3DS のイナズマイレブン3 をワイド画面で。">
+  <br><sub>イナズマイレブン2 の雪の試合。 3DS のイナズマイレブン3 をワイド画面で。</sub>
 </p>
-
 <p align="center">
-  <img src="../media/compare-dialogue-ds.png" width="200" alt="DS の愛媛での会話、ゲームの小さな文字">
-  <img src="../media/compare-dialogue-recomp.webp" width="533" alt="IE Recomp の同じ会話: 高解像度で描き直した文字">
-  <br><sub>会話: オプションでフォント（ここでは Atkinson Hyperlegible）を選ぶと、HD テキストの MOD がゲームの文字を画面の解像度で描き直します。標準では何も変わりません。</sub>
+  <img src="../media/compare-match-recomp.webp" width="400" alt="IE Recomp の同じ必殺技、16:9 のウィンドウでくっきりした 3D">
+  <img src="../media/game-ie1-snow.webp" width="400" alt="イナズマイレブンの雪の夜。">
+  <br><sub>イナズマイレブン2 の試合中の必殺技。 イナズマイレブンの雪の夜。</sub>
 </p>
-
-<p align="center">
-  <img src="../media/widescreen-21-9.webp" width="740" alt="IE Recomp の 21:9 ウルトラワイド配置の愛媛: 左右に広がった 3D、隅にマップ">
-  <br><sub>21:9 のウルトラワイドとワイドスクリーン 3D（実験的）。</sub>
-</p>
-
-### 拡大して見る
-
-<p align="center"><sub>色の枠をなめらかにせずに拡大: 左が DS（×1）、右が IE Recomp（3D ×4、SMAA）。</sub></p>
-
-<p align="center">
-  <img src="../media/zoom-match.webp" width="740" alt="エイリア学園イプシロンとの試合、3 か所を拡大: DS と IE Recomp">
-  <br><sub>試合中の必殺技。</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-field.webp" width="740" alt="愛媛の西通り、3 か所を拡大: DS と IE Recomp">
-  <br><sub>愛媛（ワイドスクリーン 3D）。</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-caravan-relations.webp" width="740" alt="キャラバンの人間関係の画面、3 か所を拡大: DS と IE Recomp">
-  <br><sub>人間関係の画面（2D）。</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-caravan-consoles.webp" width="740" alt="キャラバンの中、2 台のコンソールと座席を拡大: DS と IE Recomp">
-  <br><sub>イナズマキャラバンの中: コンソールと座席。</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-trophy.webp" width="740" alt="フットボールフロンティアのトロフィーを囲むチーム、トロフィー・ゴール・照明を拡大: DS と IE Recomp">
-  <br><sub>ゲーム冒頭、フットボールフロンティアのトロフィー。</sub>
-</p>
-
-<p align="center">
-  <img src="../media/zoom-shop-wide.webp" width="740" alt="16:9 の大阪のスポーツ用品店、ボールと靴を拡大: DS と IE Recomp">
-  <br><sub>大阪のスポーツ用品店（16:9、ワイドスクリーン 3D）。</sub>
-</p>
-
-> [!NOTE]
-> **制限。** 3D はプロセッサーが描きます。1024 × 768（×4）を超えるとマルチコアが必要なので、ゲームが重いときはまずこれを下げてください。輪郭のなめらかさ（SMAA）には Direct3D 12（Windows 版 DS）、Vulkan、または macOS の Metal が必要です（レンダラーの「自動」は使えるときにいずれかを選びます）。ワイドスクリーン 3D は実験的です。広がるのは 3D だけで、2D（メニュー、文字、マップ）は 4:3 のまま、ゲームが 4:3 の視野の外に描かないもの（キャラクター、背景の一部）は左右に表示されません。詳しくは[プレイヤーガイド](../player-guide.ja.md#画面)へ。
 
 ## 遊び方
 
 **必要なもの**：自分で吸い出した DS カートリッジの `.nds` ファイル（zip でも可）、または欧州版 *イナズマイレブン3* 用の復号済み `.3ds` / `.cci` ダンプ。IE Recomp にはゲームのファイルは含まれず、ダウンロードもされません。
+
+1. **ランチャーを入手**：[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)。Linux では AppImage：[Linux 版](../player-guide.ja.md#linux-版)、Mac では .dmg：[Mac 版](../player-guide.ja.md#mac-版)を参照）。
+2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。
+3. **カートリッジを渡す**：`.nds` ファイル（または復号済み `.3ds` / `.cci` ダンプ）をウィンドウにドラッグします。ランチャーはファイルをチェックし、自分のフォルダーにコピーして（3DS ダンプはパスのみ記憶して）PC 用のゲームを構築します。初回は数分かかります（Windows ではコンパイラーを一度だけダウンロードします。約 190 MB）。
+4. **遊ぶ**：「はじめから」「つづきから」、または DS やエミュレーターのセーブデータ（`.sav`）をインポートします。
+
+<details>
+<summary><b>対応カートリッジ 19 種類</b></summary>
 
 | ゲーム | カートリッジ | 地域 | 言語 | コード |
 | --- | --- | --- | --- | --- |
@@ -140,52 +100,41 @@
 | *イナズマイレブン3*（3DS） | *ボンバー* | EU | EN/FR/DE · EN/ES/IT | `AXBP`、`AXBZ` |
 | *イナズマイレブン3*（3DS） | *スパーク* | EU | EN/FR/DE · EN/ES/IT | `AXSP`、`AXSZ` |
 
-フランス版・ヨーロッパ英語版・イタリア版の *イナズマイレブン* とフランス版・ヨーロッパ英語版の *イナズマイレブン2* がプレイ可能です。スペイン版 DS、イタリア版 *イナズマイレブン2*、日本版 *イナズマイレブン*（`YEEJ`、2008 年・プレビュー）、欧州向けニンテンドー3DS版 *イナズマイレブン3* 全 6 エディションもプレイ可能です（全 19 カートリッジ）。地域ごとに別のバージョンとなり、それぞれ専用のセーブデータ、設定、MOD があります。上部の **ゲーム** メニューで切り替えます。
-
-1. **ランチャーを入手**：[リリースページ](https://github.com/NassCT/ie-recomp/releases/latest)から。ほとんどの方はインストーラー `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` を選んでください（[ほかのファイル](#ダウンロード)。Linux では AppImage：[Linux 版](../player-guide.ja.md#linux-版)、Mac では .dmg：[Mac 版](../player-guide.ja.md#mac-版)を参照）。
-2. **起動する。** ファイルに署名がないため、Windows が「Windows によって PC が保護されました」と表示することがあります。「詳細情報」をクリックしてから「実行」をクリックしてください。
-3. **カートリッジを渡す**：`.nds` ファイル（または復号済み `.3ds` / `.cci` ダンプ）をウィンドウにドラッグします。ランチャーはファイルをチェックし、自分のフォルダーにコピーして（3DS ダンプはパスのみ記憶して）PC 用のゲームを構築します。初回は数分かかります（Windows ではコンパイラーを一度だけダウンロードします。約 190 MB）。
-4. **遊ぶ**：「はじめから」「つづきから」、または DS やエミュレーターのセーブデータ（`.sav`）をインポートします。
+</details>
 
 ## ランチャー
 
+- **セーブ**：安全コピー、インポートとエクスポート、セーブエディター、インターネットなしで友だちのチームと対戦。
+- **MOD**：ワンクリックで追加。**エディター** でゲームを変更、**ランダマイザー** でシャッフル（*イナズマイレブン3* ではテスト中）。
+- **そのほか**：実績、ギャラリー、ゲームの音楽、Discord、すべての設定とキーを一か所に。
+
 <p align="center">
-  <img src="../media/launcher-home.webp" width="400" alt="ホーム画面: つづきから、選択中のセーブ、Firestorm の背景">
-  <img src="../media/launcher-saves.webp" width="400" alt="セーブタブ: セーブの一覧と、レベル、メンバー、時間、実績を表示した選択中のセーブ">
-  <br><sub>ホームとセーブ: ワンクリックで再開。各セーブの章、チーム、実績。</sub>
+  <img src="../media/launcher-home.webp" width="400" alt="ホーム：ゲーム、最後のセーブ、つづきから">
+  <img src="../media/launcher-saves.webp" width="400" alt="マイゲーム：セーブの一覧">
 </p>
 <p align="center">
-  <img src="../media/launcher-editor.webp" width="400" alt="エディタータブ: 名前、ポジション、属性、能力値を表示した選手">
-  <img src="../media/launcher-controls.webp" width="400" alt="設定の操作: 開いた DS 本体と、各ボタンのキー">
-  <br><sub>エディター（選手、必殺技、チーム、試合、アイテム、ショップ）と、DS の絵の上で設定する操作。</sub>
+  <img src="../media/launcher-editor.webp" width="400" alt="エディター：選手の能力と必殺技">
+  <img src="../media/launcher-randomizer.webp" width="400" alt="ランダマイザー：シードとオプション">
 </p>
 <p align="center">
-  <img src="../media/launcher-music.webp" width="400" alt="音楽プレイヤー: 各ゲームのメインテーマ、オープニング、エンディング">
-  <img src="../media/launcher-settings.webp" width="400" alt="設定の画面: 全画面、ワイド画面、DSオリジナルから ×8 までの 3D 解像度">
-  <br><sub>カートリッジから読み込むゲームの音楽と、画面の設定（ゲームのポーズメニューにもあります）。（ランチャーのサンプルのセーブ、英語の画面。）</sub>
+  <img src="../media/launcher-settings.webp" width="400" alt="設定、表示">
+  <img src="../media/launcher-controls.webp" width="400" alt="設定、操作：DS のまわりのキー">
+  <br><sub>ランチャーの実際の画面（英語表示、サンプルのセーブ）。</sub>
 </p>
 
-<details>
-<summary><b>ランチャーでできること</b></summary>
+## 開発状況
 
-| | |
-| --- | --- |
-| 🏠 **ホーム** | 最後のセーブをワンクリックで再開、または新しいセーブファイルで最初から始めます。選択中のセーブの章、チーム、レベル、プレイ時間を表示します。`backgrounds/` に画像を置くと背景になります。**Ctrl K** でランチャー全体（ページ、設定、セーブ、操作）を検索できます。 |
-| 💾 **セーブ** | バージョンのすべてのセーブデータを、レベル、メンバー、時間、章、実績とともに表示。並べ替え、インポート、複製、名前の変更、エクスポート、削除ができます（削除したセーブは元に戻せます）。クイックセーブを画像と場所つきで表示します。毎回プレイ前にセーブデータのバックアップを作成します。 |
-| ✏️ **セーブエディター** | 検証済みの欧州版 DS セーブデータ（欧州版 IE2 全 8 種および欧州版 IE1 全 4 種に対応。日本版 `YEEJ` は読み取り専用）の熱血ポイントと友情ポイント、アイテム個数、選手レベル、各選手の習得済み必殺技 6 枠を変更します。すべての値を検証し、チェックサムを再計算し、バックアップを残します（「以前のバージョンに戻す」）。 |
-| 🏆 **実績** | セーブごとに、解除済み、進行中、未解除を進行状況とともに表示。 |
-| 🖼️ **ギャラリー** | ゲーム中のスクリーンショット（F12）：拡大表示、前へ・次へ、バージョンで絞り込み、クリップボードへのコピー、削除と復元。 |
-| 🧩 **MOD** | フォルダーまたは `.zip` からインストール、オン・オフ、読み込み順の指定（競合も表示）。MOD のオプションはゲームのポーズメニューにあります。HD テキストは *Inazuma Eleven 2* に付属します（フォントを選ぶまでは効果なし）。HD テクスチャのパックやゲームのテキストの翻訳も MOD です。[5 分で初めての MOD](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes)（英語）。 |
-| 🛠️ **エディター** | 選手、必殺技、チーム、ユニフォーム、ストーリーの試合、アイテム、ショップを、あなたのカートリッジから読み込み、共有できる MOD として保存します（欧州版 IE2 全 8 種および欧州版 IE1 全 4 種に対応。`YEEJ` は読み取り専用）。 |
-| ⚙️ **設定** | ボタンアイコン（自動、Xbox、PlayStation、Nintendo、キーボード）、バックアップ、ランチャーとゲームのテキストの言語、プレイ中のランチャーの動作、アップデート、フォルダー、クレジット。 |
-| 🎮 **操作** | 設定 › 操作では、開いた DS または 3DS の各ボタンの横に、割り当てられたキーやコントローラーのボタンを表示します。クリックして新しいキーを押すだけです。早送り、巻き戻し、クイックセーブとクイックロード、スクリーンショット、フルスクリーンなどのショートカットも、キーボードとコントローラーの両方で設定できます。ゲームのポーズメニューも同じ設定を読み込み、ゲーム内でも同じインタラクティブな DS / 3DS 本体の図を表示します。**ボタンで遊ぶ**（標準はオン）では、試合でもタッチペンの操作をボタンで行えます。 |
-| 🎵 **音楽** | カートリッジを渡した各ゲームのメインテーマ、オープニング、エンディングを、あなたのカートリッジからデコードして再生します。キュー、シャッフル、リピート、音量。ゲーム中は鳴りません。 |
-| 💬 **Discord** | プロフィールにプレイ中であることを表示し、章、場所、試合のスコアも表示します。 |
-| ⌨️ **キーボードとコントローラー** | ランチャー全体を、矢印キーまたは十字ボタン、Enter（A）、Esc（B）、Q / E（LB / RB）で操作できます。 |
+| ゲーム | カートリッジ | 進み具合 | 状態 |
+| --- | --- | --- | --- |
+| **Inazuma Eleven** | フランス語、英語、イタリア語、スペイン語 | **プレイ可能** | フランス語版でエンディングまでプレイ済み。ほかの言語は同じプログラムで、プレイした時間は短めです。 |
+| **Inazuma Eleven** | 日本語（2008） | **プレイ可能** | プレビュー：プレイした時間は短めで、エディターは読み取り専用です。 |
+| **Inazuma Eleven 2** (ファイア / ブリザード) | フランス語、英語、イタリア語、スペイン語 | **プレイ可能** | フランス語版でエンディングまでプレイ済み。ほかの言語は同じプログラムで、プレイした時間は短めです。 |
+| **Inazuma Eleven 3** (ジ・オーガ / ボンバー / スパーク) | 3DS、ヨーロッパ版 6 種類 | **プレイ可能** | *ジ・オーガ* の物語はエンディングまでプレイ済み。*ボンバー* と *スパーク* はプレイした時間が短めです。 |
+| その他の *イナズマイレブン* シリーズ |  | **今後** |  |
 
-ゲーム内では、ポーズメニュー（Esc）で画面（16:10 ワイドスクリーン、1秒あたりの画像数、別ウィンドウモード、macOS の Metal にも対応）、画面レイアウト、サウンド、操作、早送り、巻き戻し、クイックセーブを設定します。
+**Windows 10 / 11**：✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**：✅ AppImage とアーカイブ、テスト済み（Fedora。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**：✅ ユニバーサルアプリ（macOS 11 以降）、Apple シリコンでテスト済み（ネイティブ Metal GPU シェーダー対応）。Intel の Mac でも動くはずです（[Mac 版](../player-guide.ja.md#mac-版)）。**Android**：今のところ公開版はありません。
 
-</details>
+バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 
 ## ダウンロード
 
@@ -236,25 +185,6 @@ IE-Recomp --help
 `--ie2firestorm`、`--ie2blizzard`、`--ie1`、および `--ie3ogre`、`--ie3bomb`、`--ie3spark` は、そのゲームの対応するどの地域のカートリッジも受け付けます（ヘッダーで判別します）。複数の地域を並べて使うため、それぞれ専用のオプションもあります（`--ie2firestorm-en`、`--ie2blizzard-en`、`--ie2firestorm-it`、`--ie2blizzard-it`、`--ie2firestorm-es`、`--ie2blizzard-es`、`--ie1en`、`--ie1it`、`--ie1es`、`--ie1jp`、`--ie3ogre-esit`、`--ie3bomb-esit`、`--ie3spark-esit`）。`--prepare` はウィンドウなしでゲームを構築して進行状況を出力し、`--play` は選んだバージョンを最後のセーブで起動してゲームの終了コードを返します。詳細：[docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher)（英語）。
 
 </details>
-
-## 開発状況
-
-| ゲーム | バージョン | 進み具合 | 状態 |
-| --- | --- | --- | --- |
-| **Inazuma Eleven 2: Tempête de Feu** / **Tempête de Glace** | フランス版（`BEEF`、`BEBF`） | **100 %** | ✅ 最初から最後までプレイ可能：エンディングまでのストーリー全体と、クリア後のやり込み。変更のたびに自動テストがストーリーの場面を再生します。 |
-| **Inazuma Eleven** | フランス版（`YEEF`） | **100 %** | ✅ 最初から最後までプレイ可能：エンディングまでのストーリー全体と、クリア後のやり込み。セーブエディターとゲームエディターに対応。 |
-| **Inazuma Eleven 2: Firestorm** / **Blizzard** | ヨーロッパ版・英語（`BEEP`、`BEBP`） | **テスト済み** | ✅ プレイ可能（フランス版と同じプログラム）。セーブデータでテスト済み：ロード、マップ移動、メニュー、セーブ、試合 1 回。エディターに対応。 |
-| **Inazuma Eleven** | ヨーロッパ版・英語（`YEEP`）、イタリア版（`YEEI`） | **テスト済み** | ✅ プレイ可能（フランス版と同じプログラム）。セーブデータでテスト済み：ロード、移動、メニュー、セーブ、ストーリー進行。エディターに対応。 |
-| **イナズマイレブン** | スペイン版（`YEES`）、日本版（`YEEJ`、2008 年） | **プレイ可能** | ✅ プレイ可能（`YEES` はセーブエディター・ゲームエディター対応。日本版 `YEEJ` は**プレビュー**、エディターは読み取り専用）。 |
-| **イナズマイレブン2** | イタリア版（`BEEI`、`BEBI`）、スペイン版（`BEES`、`BEBS`） | **プレイ可能** | ✅ プレイ可能（*Tempesta di Fuoco* / *Bufera di Neve*、*Tormenta de Fuego* / *Ventisca Eterna*。セーブエディター・ゲームエディター対応）。 |
-| **イナズマイレブン3**（*ジ・オーガ*、*ボンバー*、*スパーク*） | 3DS・欧州版（`AXGP`/`AXGZ`、`AXBP`/`AXBZ`、`AXSP`/`AXSZ`） | **プレイ可能** | ✅ プレイ可能：欧州 6 エディションすべてを 1 項目に統合、ネイティブ 48 × 48 カートリッジアイコン、別ウィンドウモード、3D ベンチマーク、早送り、非同期 `F12` スクリーンショット対応。 |
-| その他の *イナズマイレブン* シリーズ | | — | 🔜 今後 |
-
-*進み具合*：そのバージョンですでにプレイした割合（ストーリーとクリア後）。「テスト済み」：別の地域のセーブで確認済み（移動、メニュー、セーブ、試合）。残りは 100 % のバージョンと同じプログラムです。別の地域のセーブでは、現在の目的は次の目的までセーブの言語のままです。
-
-**Windows 10 / 11**：✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**：✅ AppImage とアーカイブ、テスト済み（Fedora。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**：✅ ユニバーサルアプリ（macOS 11 以降）、Apple シリコンでテスト済み（ネイティブ Metal GPU シェーダー対応）。Intel の Mac でも動くはずです（[Mac 版](../player-guide.ja.md#mac-版)）。**Android**：今のところ公開版はありません。
-
-バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 
 ## しくみ
 

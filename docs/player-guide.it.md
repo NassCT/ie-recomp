@@ -43,7 +43,9 @@ Il **tasto sinistro del mouse** tocca lo schermo inferiore (lo stilo).
 
 I pulsanti seguono la loro **posizione**, come su un controller Nintendo: A del DS = pulsante destro, B = in basso, X = in alto, Y = a sinistra. L e R sono i dorsali, Start e Select i pulsanti Start e Back, la croce e la levetta sinistra muovono. La **levetta destra** muove un cursore dello stilo sullo schermo inferiore (premi la levetta sinistra per tenere premuto e trascinare, la levetta destra per un tocco breve; levetta, **Velocità del cursore** e accelerazione si regolano in Impostazioni › Comandi). Il **grilletto destro** attiva l'avanzamento rapido (tenuto premuto), il **grilletto sinistro** il riavvolgimento (tenuto premuto), il pulsante Guide (Home) apre il menu pausa.
 
+<!-- Hidden for now (`trialsOffered` in src/data/source.ts).
 **Giocare con i pulsanti** (Impostazioni › Comandi, o menu pausa; attivo di base): i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sulla console, una partita si gioca con lo stilo o il mouse.
+-->
 
 ## Le regioni
 

@@ -41,7 +41,9 @@ The **left mouse button** touches the bottom screen (the stylus).
 
 The buttons follow their **position**, as on a Nintendo controller: DS A = right button, B = bottom, X = top, Y = left. L and R are the shoulder buttons, Start and Select the Start and Back buttons, the D-pad and the left stick move. The **right stick** moves a stylus cursor over the bottom screen (click the left stick to hold and drag, click the right stick for a short tap; stick, **Cursor speed** and acceleration can be changed in Settings › Controls). The **right trigger** fast-forwards (held), the **left trigger** rewinds (held), the Guide (Home) button opens the pause menu.
 
+<!-- Hidden for now (`trialsOffered` in src/data/source.ts).
 **Play with the buttons** (Settings › Controls, or the pause menu; on by default): the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the console, a match is played with the stylus or the mouse.
+-->
 
 ## Regions
 

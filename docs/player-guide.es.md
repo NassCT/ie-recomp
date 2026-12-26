@@ -43,7 +43,9 @@ El **botón izquierdo del ratón** toca la pantalla inferior (lápiz táctil).
 
 Los botones siguen su **posición**, como en un mando de Nintendo: A de la DS = botón derecho, B = inferior, X = superior, Y = izquierdo. L y R son los botones superiores, Start y Select los botones Start y Back, y la cruceta o el stick izquierdo mueven al personaje. El **stick derecho** mueve un cursor de lápiz táctil sobre la pantalla inferior (pulsa el stick izquierdo para mantener y arrastrar, o el stick derecho para un toque rápido; el stick, la **Velocidad del cursor** y la aceleración se cambian en Ajustes › Controles). El **gatillo derecho** activa el avance rápido (manteniendo), el **gatillo izquierdo** rebobina (manteniendo) y el botón Guía (Home) abre el menú de pausa.
 
+<!-- Hidden for now (`trialsOffered` in src/data/source.ts).
 **Jugar con los botones** (Ajustes › Controles, o menú de pausa; activado por defecto): los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la consola, un partido se juega con el lápiz o el ratón.
+-->
 
 ## Regiones
 

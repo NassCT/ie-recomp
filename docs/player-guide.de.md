@@ -43,7 +43,9 @@ Die **linke Maustaste** berührt den unteren Bildschirm (Touchpen).
 
 Die Tasten folgen ihrer **Position**, wie bei einem Nintendo-Controller: DS A = rechte Taste, B = untere, X = obere, Y = linke. L und R sind die Schultertasten, Start und Select sind Start und Back, Steuerkreuz und linker Stick steuern die Bewegung. Der **rechte Stick** bewegt einen Touchpen-Zeiger über den unteren Bildschirm (linken Stick drücken zum Halten und Ziehen, rechten Stick drücken für ein kurzes Tippen; Stick, **Zeigergeschwindigkeit** und Beschleunigung lassen sich unter Einstellungen › Steuerung ändern). Der **rechte Trigger** spult vor (gehalten), der **linke Trigger** spult zurück (gehalten) und die Guide-Taste (Home) öffnet das Pausenmenü.
 
+<!-- Hidden for now (`trialsOffered` in src/data/source.ts).
 **Mit den Tasten spielen** (Einstellungen › Steuerung oder Pausenmenü; standardmäßig an): Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf der Konsole wird ein Spiel mit dem Stift oder der Maus gespielt.
+-->
 
 ## Regionen
 
