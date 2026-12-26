@@ -53,7 +53,7 @@
 **Gratis, sin cuenta y sin archivos del juego que descargar.** Dale tu propio cartucho al lanzador y compilará el juego para tu ordenador en unos minutos. Después será tu centro de juego: partidas guardadas, mods, editor, logros, capturas de pantalla, controles y música, en inglés, francés, italiano, japonés, español o alemán.
 
 - **Una imagen más nítida**: 3D hasta ×8 la resolución de la DS, filtrado de texturas, suavizado de bordes (SMAA) y texto HD.
-- **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 (próxima versión) o ultrapanorámica 21:9 con la otra pantalla en una esquina, segunda ventana (próxima versión), híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
+- **Tu pantalla, tu disposición**: panorámica 16:9, 16:10 o ultrapanorámica 21:9 con la otra pantalla en una esquina, segunda ventana, híbrido, apiladas, lado a lado o una sola pantalla; 3D en pantalla panorámica (experimental).
 - **Juega a tu manera**: teclado, ratón en la pantalla táctil o solo con mando; avance rápido, rebobinado y guardados rápidos.
 - **Un lanzador hecho para el juego**: partidas con copias de seguridad, editor de partidas, mods, editor del juego, logros, galería, la música del juego y Discord.
 
@@ -111,36 +111,36 @@
 </p>
 
 > [!NOTE]
-> **Límites.** El 3D lo dibuja el procesador: por encima de 1024 × 768 (×4) necesita varios núcleos, así que bájalo primero si el juego va lento. El suavizado de bordes (SMAA) requiere Direct3D 12 (DS en Windows), Vulkan o (en la próxima versión) Metal en macOS (el motor de renderizado Auto elige uno cuando puede). El 3D en pantalla panorámica es experimental: solo se amplía el 3D, el 2D (menús, texto, mapa) sigue en 4:3, y lo que el juego no dibuja fuera de su vista 4:3 (personajes, partes del escenario) puede faltar en los lados. Detalles: [guía del jugador](../player-guide.es.md#imagen).
+> **Límites.** El 3D lo dibuja el procesador: por encima de 1024 × 768 (×4) necesita varios núcleos, así que bájalo primero si el juego va lento. El suavizado de bordes (SMAA) requiere Direct3D 12 (DS en Windows), Vulkan o Metal en macOS (el motor de renderizado Auto elige uno cuando puede). El 3D en pantalla panorámica es experimental: solo se amplía el 3D, el 2D (menús, texto, mapa) sigue en 4:3, y lo que el juego no dibuja fuera de su vista 4:3 (personajes, partes del escenario) puede faltar en los lados. Detalles: [guía del jugador](../player-guide.es.md#imagen).
 
 ## Cómo jugar
 
-**Lo que necesitas**: tu propio dump de un cartucho de DS en archivo `.nds` (o en `.zip`), o — en la próxima versión — un dump descifrado `.3ds` / `.cci` para *Inazuma Eleven 3* europeo. IE Recomp no incluye ni descarga ningún archivo del juego.
+**Lo que necesitas**: tu propio dump de un cartucho de DS en archivo `.nds` (o en `.zip`), o un dump descifrado `.3ds` / `.cci` para *Inazuma Eleven 3* europeo. IE Recomp no incluye ni descarga ningún archivo del juego.
 
 | Juego | Cartucho | Región | Idioma | Código |
 | --- | --- | --- | --- | --- |
 | *Inazuma Eleven* | *Inazuma Eleven* | FR | Français | `YEEF` |
 | *Inazuma Eleven* | *Inazuma Eleven* | EU | English | `YEEP` |
 | *Inazuma Eleven* | *Inazuma Eleven* | IT | Italiano | `YEEI` |
-| *Inazuma Eleven* | *Inazuma Eleven* | ES | Español | `YEES` *(próxima versión)* |
-| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` *(próxima versión — Vista previa)* |
+| *Inazuma Eleven* | *Inazuma Eleven* | ES | Español | `YEES` |
+| *Inazuma Eleven* | *イナズマイレブン* | JP | 日本語 | `YEEJ` *(Vista previa)* |
 | *Inazuma Eleven 2* | *Tempête de Feu* | FR | Français | `BEEF` |
 | *Inazuma Eleven 2* | *Tempête de Glace* | FR | Français | `BEBF` |
 | *Inazuma Eleven 2* | *Firestorm* | EU | English | `BEEP` |
 | *Inazuma Eleven 2* | *Blizzard* | EU | English | `BEBP` |
-| *Inazuma Eleven 2* | *Tempesta di Fuoco* | IT | Italiano | `BEEI` *(próxima versión)* |
-| *Inazuma Eleven 2* | *Bufera di Neve* | IT | Italiano | `BEBI` *(próxima versión)* |
-| *Inazuma Eleven 2* | *Tormenta de Fuego* | ES | Español | `BEES` *(próxima versión)* |
-| *Inazuma Eleven 2* | *Ventisca Eterna* | ES | Español | `BEBS` *(próxima versión)* |
-| *Inazuma Eleven 3* (3DS) | *¡La amenaza del Ogro!* | EU | EN/FR/DE · EN/ES/IT | `AXGP`, `AXGZ` *(próxima versión — Vista previa)* |
-| *Inazuma Eleven 3* (3DS) | *Fuego Explosivo* | EU | EN/FR/DE · EN/ES/IT | `AXBP`, `AXBZ` *(próxima versión — Vista previa)* |
-| *Inazuma Eleven 3* (3DS) | *Rayo Celeste* | EU | EN/FR/DE · EN/ES/IT | `AXSP`, `AXSZ` *(próxima versión — Vista previa)* |
+| *Inazuma Eleven 2* | *Tempesta di Fuoco* | IT | Italiano | `BEEI` |
+| *Inazuma Eleven 2* | *Bufera di Neve* | IT | Italiano | `BEBI` |
+| *Inazuma Eleven 2* | *Tormenta de Fuego* | ES | Español | `BEES` |
+| *Inazuma Eleven 2* | *Ventisca Eterna* | ES | Español | `BEBS` |
+| *Inazuma Eleven 3* (3DS) | *¡La amenaza del Ogro!* | EU | EN/FR/DE · EN/ES/IT | `AXGP`, `AXGZ` |
+| *Inazuma Eleven 3* (3DS) | *Fuego Explosivo* | EU | EN/FR/DE · EN/ES/IT | `AXBP`, `AXBZ` |
+| *Inazuma Eleven 3* (3DS) | *Rayo Celeste* | EU | EN/FR/DE · EN/ES/IT | `AXSP`, `AXSZ` |
 
-Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los franceses y europeos (EN) de *Inazuma Eleven 2* ya son jugables; las ediciones españolas de DS, *Inazuma Eleven 2* italiano, *Inazuma Eleven* japonés (`YEEJ`, 2008, en Vista previa) y las 6 ediciones europeas de Nintendo 3DS de *Inazuma Eleven 3* (en Vista previa) llegan con la próxima versión (19 cartuchos en total). Cada región es una versión independiente, con sus propias partidas, ajustes y mods: el menú **Juego** de arriba cambia entre ellas.
+Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los franceses y europeos (EN) de *Inazuma Eleven 2* son jugables, igual que las ediciones españolas de DS, *Inazuma Eleven 2* italiano, *Inazuma Eleven* japonés (`YEEJ`, 2008, en Vista previa) y las 6 ediciones europeas de Nintendo 3DS de *Inazuma Eleven 3* (19 cartuchos en total). Cada región es una versión independiente, con sus propias partidas, ajustes y mods: el menú **Juego** de arriba cambia entre ellas.
 
 1. **Consigue el lanzador** en la [página de versiones](https://github.com/NassCT/ie-recomp/releases/latest): la mayoría de jugadores prefieren el instalador, `IE-Recomp-Launcher-<versión>-Windows-x64-Setup.exe` ([otros archivos](#descargas); en Linux, el AppImage: consulta [En Linux](../player-guide.es.md#en-linux); en Mac, el `.dmg`: consulta [En Mac](../player-guide.es.md#en-mac)).
 2. **Ábrelo.** Windows puede mostrar «Windows protegió tu PC» porque el archivo aún no está firmado: haz clic en «Más información» y luego en «Ejecutar de todas formas».
-3. **Indica tu cartucho**: arrastra el archivo `.nds` (o, en la próxima versión, un dump descifrado `.3ds` / `.cci`) sobre la ventana. El lanzador lo comprueba, lo copia en su carpeta (o recuerda su ruta en los dumps de 3DS) y compila el juego para tu ordenador. La primera vez tarda unos minutos (en Windows descarga el compilador una sola vez, unos 190 MB).
+3. **Indica tu cartucho**: arrastra el archivo `.nds` (o un dump descifrado `.3ds` / `.cci`) sobre la ventana. El lanzador lo comprueba, lo copia en su carpeta (o recuerda su ruta en los dumps de 3DS) y compila el juego para tu ordenador. La primera vez tarda unos minutos (en Windows descarga el compilador una sola vez, unos 190 MB).
 4. **Juega**: «Nueva partida», «Continuar» o importa una partida (`.sav`) de tu DS o de un emulador.
 
 ## El lanzador
@@ -168,18 +168,18 @@ Los cartuchos francés, europeo (EN) e italiano de *Inazuma Eleven* y los france
 | --- | --- |
 | 🏠 **Inicio** | Continúa la última partida en un clic o empieza una nueva partida en un nuevo archivo. Muestra capítulo, equipo, nivel y tiempo de juego; puedes poner tu propia imagen de fondo en `backgrounds/`. **Ctrl K** busca en todo el lanzador (páginas, ajustes, partidas, acciones). |
 | 💾 **Partidas** | Todas las partidas de la versión con su nivel, plantilla, tiempo, capítulo y logros; ordena, importa, duplica, renombra, exporta y borra (las partidas borradas se pueden restaurar). Guardados rápidos con su miniatura y lugar. Copia de seguridad automática antes de cada sesión. |
-| ✏️ **Editor de partidas** | Cambia puntos de pasión y amistad, cantidades de objetos, niveles de jugadores y las 6 supertécnicas aprendidas de cada jugador en partidas europeas de DS verificadas (IE2 francés ya ahora; los 8 cartuchos europeos de IE2 y los 4 de IE1 en la próxima versión; el japonés `YEEJ` permanece en solo lectura). Comprueba cada valor, recalcula las sumas de comprobación y guarda una copia previa («Restaurar versión anterior»). |
+| ✏️ **Editor de partidas** | Cambia puntos de pasión y amistad, cantidades de objetos, niveles de jugadores y las 6 supertécnicas aprendidas de cada jugador en partidas europeas de DS verificadas (los 8 cartuchos europeos de IE2 y los 4 de IE1; el japonés `YEEJ` permanece en solo lectura). Comprueba cada valor, recalcula las sumas de comprobación y guarda una copia previa («Restaurar versión anterior»). |
 | 🏆 **Logros** | Por partida guardada: desbloqueados, en curso y bloqueados, con su progreso. |
 | 🖼️ **Galería** | Tus capturas de pantalla del juego (F12): vista ampliada, anterior y siguiente, filtro por versión, copiar al portapapeles, borrar y restaurar. |
 | 🧩 **Mods** | Instala desde una carpeta o un `.zip`, activa o desactiva y elige el orden de carga (se muestran los conflictos); las opciones de un mod están en el menú de pausa del juego. El texto HD viene con *Inazuma Eleven 2* (desactivado hasta que elijas una fuente); los paquetes de texturas HD y las traducciones también son mods. [Tu primer mod en 5 minutos](https://github.com/NassCT/ie-recomp-engine/blob/main/docs/modding/MODS.md#your-first-mod-in-5-minutes). |
-| 🛠️ **Editor** | Jugadores, supertécnicas, equipos, equipaciones, partidos de historia, objetos y tiendas, leídos desde tu cartucho y guardados como un mod que puedes compartir (IE2 francés ya ahora; los 8 cartuchos europeos de IE2 y los 4 de IE1 en la próxima versión; `YEEJ` en solo lectura). |
+| 🛠️ **Editor** | Jugadores, supertécnicas, equipos, equipaciones, partidos de historia, objetos y tiendas, leídos desde tu cartucho y guardados como un mod que puedes compartir (los 8 cartuchos europeos de IE2 y los 4 de IE1; `YEEJ` en solo lectura). |
 | ⚙️ **Ajustes** | Iconos de botones (Auto, Xbox, PlayStation, Nintendo, teclado), copias de seguridad, idioma del lanzador y texto del juego, comportamiento al jugar, actualizaciones, carpetas y créditos. |
-| 🎮 **Controles** | Ajustes › Controles dibuja la consola DS o 3DS con cada botón junto a su tecla o botón de mando: haz clic y pulsa la nueva tecla. También los atajos del port (avance rápido, rebobinado, guardado y carga rápida, captura, pantalla completa…) para teclado y mando. El menú de pausa lee los mismos ajustes y (en la próxima versión) muestra el mismo esquema interactivo de DS / 3DS directamente en el juego. **Jugar con los botones** (activado por defecto): los botones hacen lo que hace el lápiz, también en los partidos. |
+| 🎮 **Controles** | Ajustes › Controles dibuja la consola DS o 3DS con cada botón junto a su tecla o botón de mando: haz clic y pulsa la nueva tecla. También los atajos del port (avance rápido, rebobinado, guardado y carga rápida, captura, pantalla completa…) para teclado y mando. El menú de pausa lee los mismos ajustes y muestra el mismo esquema interactivo de DS / 3DS directamente en el juego. **Jugar con los botones** (activado por defecto): los botones hacen lo que hace el lápiz, también en los partidos. |
 | 🎵 **Música** | Tema principal, apertura y créditos finales de cada juego cuyo cartucho hayas añadido, decodificados desde tu propio cartucho: cola, aleatorio, repetición y volumen. Se silencia mientras juegas. |
 | 💬 **Discord** | Tu perfil muestra que estás jugando, junto con el capítulo, el lugar y el marcador de tu partido. |
 | ⌨️ **Teclado y mando** | Todo el lanzador funciona con las flechas o la cruceta, Intro (A), Esc (B) y Q / E (LB / RB). |
 
-Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, Imágenes por segundo, modo Segunda ventana y Metal en macOS en la próxima versión), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
+Durante la partida, el menú de pausa (Esc) ajusta la imagen (incluidos pantalla panorámica 16:10, Imágenes por segundo, modo Segunda ventana y Metal en macOS), la disposición de pantallas, el sonido, los controles, el avance rápido, el rebobinado y los guardados rápidos.
 
 </details>
 
@@ -221,7 +221,7 @@ IE-Recomp --play --data <dir> [--game=ie2firestorm|ie2blizzard|ie1|ie3ogre|ie3bo
 IE-Recomp --help
 ```
 
-`--ie2firestorm`, `--ie2blizzard`, `--ie1` y (en la próxima versión) `--ie3ogre`, `--ie3bomb`, `--ie3spark` aceptan el cartucho de ese juego de cualquier región compatible (su cabecera indica cuál); para mantener varias regiones a la vez, cada una tiene también su propia opción (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie2firestorm-it`, `--ie2blizzard-it`, `--ie2firestorm-es`, `--ie2blizzard-es`, `--ie1en`, `--ie1it`, `--ie1es`, `--ie1jp`, `--ie3ogre-esit`, `--ie3bomb-esit`, `--ie3spark-esit`). `--prepare` compila el juego sin ventana e imprime líneas de progreso; `--play` inicia la versión elegida con su última partida y devuelve el código de salida del juego. Detalles: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (en inglés).
+`--ie2firestorm`, `--ie2blizzard`, `--ie1` y `--ie3ogre`, `--ie3bomb`, `--ie3spark` aceptan el cartucho de ese juego de cualquier región compatible (su cabecera indica cuál); para mantener varias regiones a la vez, cada una tiene también su propia opción (`--ie2firestorm-en`, `--ie2blizzard-en`, `--ie2firestorm-it`, `--ie2blizzard-it`, `--ie2firestorm-es`, `--ie2blizzard-es`, `--ie1en`, `--ie1it`, `--ie1es`, `--ie1jp`, `--ie3ogre-esit`, `--ie3bomb-esit`, `--ie3spark-esit`). `--prepare` compila el juego sin ventana e imprime líneas de progreso; `--play` inicia la versión elegida con su última partida y devuelve el código de salida del juego. Detalles: [docs/development.md](../development.md#game-catalogs-quiver-launcher-recomplauncher) (en inglés).
 
 </details>
 
@@ -230,23 +230,23 @@ IE-Recomp --help
 | Juego | Versión | Progreso | Estado |
 | --- | --- | --- | --- |
 | **Inazuma Eleven 2: Tempête de Feu** y **Tempête de Glace** | Francés (`BEEF`, `BEBF`) | **100 %** | ✅ Jugable de principio a fin: historia completa hasta los créditos finales y después del final. Pruebas automáticas repiten escenas de la historia en cada cambio. |
-| **Inazuma Eleven** | Francés (`YEEF`) | **100 %** | ✅ Jugable de principio a fin: historia completa hasta los créditos finales y después del final. El editor de partidas y el editor del juego llegan en la próxima versión. |
-| **Inazuma Eleven 2: Firestorm** y **Blizzard** | Europa, inglés (`BEEP`, `BEBP`) | **Probado** | ✅ Jugable (el mismo programa que el francés). Probado con partida guardada: carga, exploración, menús, guardado y partido. Editores en la próxima versión. |
-| **Inazuma Eleven** | Europa, inglés (`YEEP`), italiano (`YEEI`) | **Probado** | ✅ Jugable (el mismo programa que el francés). Probado con partida guardada: carga, exploración, menús, guardado y avance de historia. Editores en la próxima versión. |
-| **Inazuma Eleven** | Español (`YEES`), japonés (`YEEJ`, 2008) | **Próxima versión** | 🔜 En la próxima versión (`YEES` con editor de partidas y editor del juego; japonés `YEEJ` en **Vista previa**, editores en solo lectura). |
-| **Inazuma Eleven 2** | Italiano (`BEEI`, `BEBI`), español (`BEES`, `BEBS`) | **Próxima versión** | 🔜 En la próxima versión (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, con editor de partidas y editor del juego). |
-| **Inazuma Eleven 3** (*¡La amenaza del Ogro!*, *Fuego Explosivo*, *Rayo Celeste*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Próxima versión (Vista previa)** | 🔜 En la próxima versión (**Vista previa**): las 6 ediciones europeas bajo una sola entrada, con iconos nativos de 48 × 48, modo Segunda ventana, prueba de rendimiento 3D, avance rápido y capturas `F12` asíncronas. |
+| **Inazuma Eleven** | Francés (`YEEF`) | **100 %** | ✅ Jugable de principio a fin: historia completa hasta los créditos finales y después del final. Editor de partidas y editor del juego incluidos. |
+| **Inazuma Eleven 2: Firestorm** y **Blizzard** | Europa, inglés (`BEEP`, `BEBP`) | **Probado** | ✅ Jugable (el mismo programa que el francés). Probado con partida guardada: carga, exploración, menús, guardado y partido. Editores incluidos. |
+| **Inazuma Eleven** | Europa, inglés (`YEEP`), italiano (`YEEI`) | **Probado** | ✅ Jugable (el mismo programa que el francés). Probado con partida guardada: carga, exploración, menús, guardado y avance de historia. Editores incluidos. |
+| **Inazuma Eleven** | Español (`YEES`), japonés (`YEEJ`, 2008) | **Jugable** | ✅ Jugable (`YEES` con editor de partidas y editor del juego; japonés `YEEJ` en **Vista previa**, editores en solo lectura). |
+| **Inazuma Eleven 2** | Italiano (`BEEI`, `BEBI`), español (`BEES`, `BEBS`) | **Jugable** | ✅ Jugable (*Tempesta di Fuoco* / *Bufera di Neve*, *Tormenta de Fuego* / *Ventisca Eterna*, con editor de partidas y editor del juego). |
+| **Inazuma Eleven 3** (*¡La amenaza del Ogro!*, *Fuego Explosivo*, *Rayo Celeste*) | 3DS, Europa (`AXGP`/`AXGZ`, `AXBP`/`AXBZ`, `AXSP`/`AXSZ`) | **Jugable** | ✅ Jugable: las 6 ediciones europeas bajo una sola entrada, con iconos nativos de 48 × 48, modo Segunda ventana, prueba de rendimiento 3D, avance rápido y capturas `F12` asíncronas. |
 | Otros juegos de *Inazuma Eleven* | | — | 🔜 Más adelante |
 
 *Progreso*: cuánto se ha jugado de esa versión (historia y postjuego). «Probado»: verificado con una partida de otra región (exploración, menús, guardado, partido); el resto es el mismo programa que una versión al 100 %. Con una partida de otra región, el objetivo actual mantiene el idioma de esa partida hasta el siguiente objetivo.
 
-**Windows 10 / 11**: ✅ instalador, archivo portátil único y archivo portátil. **Linux**: ✅ AppImage y archivo comprimido, probados (Fedora; [En Linux](../player-guide.es.md#en-linux)). **macOS**: ✅ aplicación universal (macOS 11 o posterior), probada en Apple Silicon (shaders GPU nativos de Metal en la próxima versión); los Mac Intel deberían funcionar ([En Mac](../player-guide.es.md#en-mac)). **Android**: sin versión pública por ahora.
+**Windows 10 / 11**: ✅ instalador, archivo portátil único y archivo portátil. **Linux**: ✅ AppImage y archivo comprimido, probados (Fedora; [En Linux](../player-guide.es.md#en-linux)). **macOS**: ✅ aplicación universal (macOS 11 o posterior), probada en Apple Silicon (shaders GPU nativos de Metal); los Mac Intel deberían funcionar ([En Mac](../player-guide.es.md#en-mac)). **Android**: sin versión pública por ahora.
 
 ¿Has encontrado un error? [Infórmanos](https://github.com/NassCT/ie-recomp/issues/new) indicando qué estabas haciendo y, si puedes, una captura de pantalla, o cuéntanoslo en [Discord](https://discord.gg/wWQhqh8KJU).
 
 ## Cómo funciona
 
-El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) se **recompila de forma estática**: cada una de sus funciones se traduce una sola vez de código ARM a C/C++ y luego el lanzador la compila en tu ordenador. El hardware de la consola con el que interactúa el juego (pantallas 2D y 3D, sonido, pantalla táctil, partidas guardadas) se reconstruye en el [motor DS](https://github.com/NassCT/ie-recomp-engine) y el [motor 3DS](https://github.com/NassCT/ie-recomp-engine-3ds), que añaden lo que la consola original no puede hacer: alta resolución, filtros y mods.
+El juego de DS (y *Inazuma Eleven 3* europeo de 3DS) se **recompila de forma estática**: cada una de sus funciones se traduce una sola vez de código ARM a C/C++ y luego el lanzador la compila en tu ordenador. El hardware de la consola con el que interactúa el juego (pantallas 2D y 3D, sonido, pantalla táctil, partidas guardadas) se reconstruye en el [motor DS](https://github.com/NassCT/ie-recomp-engine) y el [motor 3DS](https://github.com/NassCT/ie-recomp-engine-3ds), que añaden lo que la consola original no puede hacer: alta resolución, filtros y mods.
 
 **El juego nunca se descarga.** Se construye en tu ordenador a partir de tu cartucho. Este repositorio no contiene ninguna ROM ni partida; las ilustraciones, iconos y música que muestra el lanzador se leen de tu propio cartucho. El **kit del juego** compilado del motor (el traductor y el entorno de ejecución, sin datos del juego) se publica en las versiones de este repositorio.
 
@@ -257,7 +257,7 @@ El juego de DS (y, en la próxima versión, *Inazuma Eleven 3* europeo de 3DS) s
 | --- | --- | --- | --- |
 | Cómo funciona | La consola | Un programa imita toda la DS, procesador incluido | **El propio código del juego, traducido para tu ordenador** |
 | Imagen | 256 × 192 por pantalla | Depende del emulador | **3D hasta ×8, filtrado de texturas, texto HD, SMAA** |
-| Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, segunda ventana (próxima versión), híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
+| Pantallas | Dos, una encima de otra | Normalmente lado a lado o apiladas | **Panorámica 16:9, 16:10 o 21:9, segunda ventana, híbrido, apiladas, lado a lado; 3D panorámico (experimental)** |
 | Partidas guardadas | En el juego | En el juego, guardados rápidos | **En el juego, guardados rápidos, rebobinado, copia de seguridad antes de cada partida, editor de partidas** |
 | Mods y traducciones | — | Parchear archivos a mano | **Pestaña Mods, texto HD, texturas HD y traducciones del texto del juego** |
 | Modificar el juego | — | Herramientas externas | **Editor integrado: jugadores, supertécnicas, equipos, partidos, objetos y tiendas** |
