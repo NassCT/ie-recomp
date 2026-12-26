@@ -583,23 +583,34 @@ describe("SaveEditor 6-technique state, diff, filtering, and serialization", () 
 
 
 describe("Settings › Accessibility (roadmap 2.3.e)", () => {
+  test("the title bar folds as little as possible, and the tabs keep their icons", async () => {
+    const { firstFit, lastStep } = await import(pathToFileURL(join(srcDir, "lib", "fit.ts")).href);
+    let at = -1;
+    assert.equal(firstFit((s) => { at = s; }, () => true), 0);
+    assert.equal(firstFit((s) => { at = s; }, () => at >= 3), 3);
+    assert.equal(firstFit((s) => { at = s; }, () => false), lastStep);
+    const css = readdirSync(join(srcDir, "styles")).map((f) => readFileSync(join(srcDir, "styles", f), "utf8")).join("\n");
+    assert.doesNotMatch(css, /\.nav \.sk[^,{}]*\.ic[^{}]*\{ display: none/);
+    for (let s = 1; s <= lastStep; s++) assert.ok(css.includes(`[data-fit~="${s}"]`), `step ${s}`);
+  });
+
   test("sizes, zoom and the switches' classes", async () => {
     const a11y = await import(pathToFileURL(join(srcDir, "lib", "accessibility.ts")).href);
-    assert.deepEqual(a11y.uiScales, [90, 100, 110, 125, 150]);
+    assert.deepEqual(a11y.uiScales, [80, 90, 100, 110, 125, 150]);
     assert.equal(a11y.zoomOf(undefined), 1);
     assert.equal(a11y.zoomOf(125), 1.25);
     assert.equal(a11y.zoomOf(400), 1, "a size not offered gives 100 %");
-    // The window gives the first size: 100 % up to 1280 × 720, 125 % at 1080p, never over 150 %.
+    // The window gives the first size: 100 % up to 1280 × 720, 115 % at 1080p, never over 150 %.
     assert.equal(a11y.windowZoom(1100, 680), 1);
     assert.equal(a11y.windowZoom(1280, 720), 1);
-    assert.equal(a11y.windowZoom(1920, 1080), 1.25);
+    assert.equal(a11y.windowZoom(1920, 1080), 1.15);
     assert.equal(a11y.windowZoom(3440, 720), 1, "a wide but low window keeps its size");
     assert.equal(a11y.windowZoom(3840, 2160), 1.5);
-    assert.equal(a11y.launcherZoom(90, 1920, 1080), 1.13);
-    assert.equal(a11y.launcherZoom(150, 1920, 1080), 1.75);
+    assert.equal(a11y.launcherZoom(90, 1920, 1080), 1.03);
+    assert.equal(a11y.launcherZoom(150, 1920, 1080), 1.73);
     assert.equal(a11y.motionReduced({ reduceMotion: true }), true);
     const rust = readFileSync(join(root, "src-tauri", "src", "settings.rs"), "utf8");
-    assert.ok(rust.includes("pub const UI_SCALES: [u16; 5] = [90, 100, 110, 125, 150];"), "the Rust list must match lib/accessibility.ts");
+    assert.ok(rust.includes("pub const UI_SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];"), "the Rust list must match lib/accessibility.ts");
   });
 
   test("styles, settings page, capability and landmarks", () => {

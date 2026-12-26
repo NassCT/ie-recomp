@@ -10,16 +10,13 @@
   .tbar .sk { padding: 0 10px; gap: var(--s-2); font-size: var(--t-sm); }
   .gsel { padding: 0 10px 0 6px; }
   .gsel.has-sub { height: 32px; }
-  .gsel-tx { max-width: 126px; }
   .gsel-main { font-size: var(--t-sm); }
   .gsel-sub { font-size: var(--t-xs); }
-  .gsel .rgl .rl { max-width: 60px; }
   .icb { width: 32px; }
   .wc { margin: 0 6px; }
   .wc button { width: 30px; }
 
   .nav { gap: var(--s-1); }
-  .tbar .nav .sk { padding: 0 11px; font-size: var(--t-lg); }
   .subnav { left: 20px; }
   .subnav .sk { padding: 0 12px; }
 
@@ -177,25 +174,10 @@
   .menu.music .queue { max-height: calc(100vh - 300px); min-height: 120px; }
 }
 
-/* A small window with a bigger interface (960 px at 125 or 150 %): the title bar keeps every
-   button on screen, with less text around them. */
-@media (max-width: 960px) {
-  .has-modes .brand span, .gsel .rgl, .gsel-sub { display: none; }
-  .gsel.has-sub { height: 30px; }
-  .gsel-tx { max-width: 110px; }
-  .search { flex: 0 0 auto; }
-  .search span { display: none; }
-  .nav .sk > .ic { display: none; }
-  .tbar .nav .sk { padding: 0 9px; }
-}
 @media (max-width: 720px) {
-  .brand span { display: none; }
   .tbar { gap: var(--s-1); padding-left: 14px; }
-  .tbar .mode-switch .sk { padding: 0 7px 0 10px; letter-spacing: 0; }
-  .gsel-tx { max-width: 74px; }
   .icb { width: 26px; }
   .wc button { width: 26px; }
-  .tbar .nav .sk { padding: 0 7px; font-size: var(--t-sm); }
   .side-menu .sk > .ic { display: none; }
   .opt:not(.wide) { flex-wrap: wrap; }
   .opt:not(.wide) .tx { flex: 1 1 240px; }
@@ -275,19 +257,5 @@
   .detail .stats { grid-template-columns: repeat(4, auto); }
 }
 
-/* The title bar holds the game and the tabs: the search loses its name (Ctrl K stays), then the tabs their icons, then the
-   search its key. With the Solo / Multiplayer switch, earlier, and the game keeps only its name. */
-@media (max-width: 1360px) { .search > span { display: none; } .search { flex: none; } }
-@media (max-width: 1240px) { .tbar .nav .sk > .ic, .search .key { display: none; } }
-@media (max-width: 1640px) { .has-modes .nav .sk > .ic, .has-modes .search > span, .has-modes .gsel .rgl .rl { display: none; } .has-modes .search { flex: none; } }
-@media (max-width: 1480px) { .has-modes .search .key { display: none; } .has-modes .nav .sk { padding: 0 9px; font-size: var(--t-md); } .has-modes .nav .sk.on { padding: 0 9px 0 13px; } }
-@media (max-width: 1240px) { .has-modes .gsel .rgl, .has-modes .gsel .tag { display: none; } .has-modes .gsel-tx { max-width: 104px; } .foot .foot-preview { display: none; } .foot, .foot-end { gap: var(--s-4); } }
+@media (max-width: 1240px) { .foot .foot-preview { display: none; } .foot, .foot-end { gap: var(--s-4); } }
 @media (max-width: 1099px) { .foot-end button:not(.news) span { display: none; } }
-@media (max-width: 1100px) { .has-modes .brand span { display: none; } .has-modes .tbar .mode-switch .sk { padding: 0 7px 0 10px; } .mode-multi .gsel-tx { display: none; } .has-modes .nav .sk, .has-modes .nav .sk.on { padding: 0 6px; font-size: var(--t-sm); } }
-@media (max-width: 1160px) { .gsel .rgl .rl { display: none; } }
-@media (max-width: 1000px) { .has-modes .gsel-tx { max-width: 78px; } .has-modes .gsel { padding: 0 8px 0 5px; } }
-/* Home keeps its house in every window, and loses its name before the other tabs lose theirs. */
-.tbar .nav .home-tab > .ic { display: block; }
-@media (max-width: 1240px) { .home-tab span { display: none; } }
-@media (max-width: 1480px) { .has-modes .home-tab span { display: none; } }
-@media (max-width: 1640px) { .mode-multi .home-tab span, .mode-multi .search .key { display: none; } }

@@ -43,7 +43,7 @@ export function pageLabel(id: PageId, mode: LauncherMode): string {
 
 type NavProps = { page: PageId; mode: LauncherMode; onPage: (p: PageId) => void };
 
-/** The way home, first of the tabs on both sides, lit there: its house always shows, its name where there is room. */
+/** The way home, first of the tabs on both sides, lit there: its house always shows, its name where there is room (lib/fit.ts). */
 function HomeTab({ page, mode, onPage }: NavProps) {
   const { t } = useTranslation();
   const home: PageId = mode === "multi" ? "online" : "home";
@@ -60,14 +60,14 @@ export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
     return (
       <nav className="nav">
         <HomeTab page={page} mode={mode} onPage={onPage} />
-        {tabs.map((g) => <Sk key={g.label} icon={g.icon} on={(g.pages as PageId[]).includes(page)} onClick={() => onPage(g.pages[0])}>{t(g.label)}</Sk>)}
+        {tabs.map((g) => <Sk key={g.label} icon={g.icon} on={(g.pages as PageId[]).includes(page)} title={t(g.label)} onClick={() => onPage(g.pages[0])}><span>{t(g.label)}</span></Sk>)}
       </nav>
     );
   }
   return (
     <nav className="nav">
       <HomeTab page={page} mode={mode} onPage={onPage} />
-      {multiPages.filter(([id]) => id !== "settings" && id !== "online").map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} onClick={() => onPage(id)}>{t(pageLabel(id, mode))}
+      {multiPages.filter(([id]) => id !== "settings" && id !== "online").map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} title={t(pageLabel(id, mode))} onClick={() => onPage(id)}><span>{t(pageLabel(id, mode))}</span>
         {id === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</Sk>)}
     </nav>
   );

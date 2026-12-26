@@ -7,7 +7,7 @@ import { launcherSettings, type LauncherSettings } from "../data/source";
 import { inTauri } from "./backend";
 
 /** The sizes offered, in percent (the same list as src-tauri/src/settings.rs UI_SCALES). */
-export const uiScales = [90, 100, 110, 125, 150];
+export const uiScales = [80, 90, 100, 110, 125, 150];
 
 /** The page's zoom for a size in percent: a size not offered gives 1. */
 export function zoomOf(scale: number | undefined): number {
@@ -15,12 +15,12 @@ export function zoomOf(scale: number | undefined): number {
 }
 
 /** The size the launcher takes by itself: the pages are drawn for a window of 1280 × 720; in a larger
- *  one, half of the extra room goes to the text and the other half to the content (125 % in a full
+ *  one, a quarter of the extra room goes to the text and the rest to the content (115 % in a full
  *  screen window at 1920 × 1080), up to 150 %. `width` and `height` are the window's, at zoom 1. */
 export function windowZoom(width: number, height: number): number {
   const room = Math.min(width / 1280, height / 720);
   if (!(room > 1)) return 1;
-  return Math.min(1.5, Math.round((1 + (room - 1) / 2) * 20) / 20);
+  return Math.min(1.5, Math.round((1 + (room - 1) / 4) * 20) / 20);
 }
 
 /** The zoom applied: the window's size, times the player's choice, up to 175 %. */

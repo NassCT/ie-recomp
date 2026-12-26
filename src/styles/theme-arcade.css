@@ -93,10 +93,3 @@
 }
 .theme-arcade .gname-series { display: none; } /* said by the title bar */
 .theme-arcade .menu.saves .mfoot { background: var(--panel-1); }
-/* The game's letters are wider: less around them in the title bar of a small window. */
-@media (max-width: 1300px) { .theme-arcade .mode-multi .nav .sk, .theme-arcade .mode-multi .nav .sk.on { padding: 0 6px; font-size: var(--t-sm); } }
-@media (max-width: 1160px) { .theme-arcade .tbar:not(.has-modes) .nav .sk { padding: 0 9px; font-size: var(--t-lg); } .theme-arcade .tbar { gap: var(--s-2); } .theme-arcade .brand { margin-right: 6px; } }
-@media (max-width: 1040px) { .theme-arcade .has-modes .brand span { display: none; } .theme-arcade .mode-multi .nav .sk, .theme-arcade .mode-multi .nav .sk.on { padding: 0 4px; font-size: var(--t-xs); } .theme-arcade .mode-multi .nav { gap: 2px; } }
-@media (max-width: 1160px) { .theme-arcade .foot { gap: var(--s-4); font-size: var(--t-sm); } .theme-arcade .search { padding: 0 8px; gap: var(--s-1); } .theme-arcade .sk.sm, .theme-arcade .tools .sk { padding: 0 9px; font-size: var(--t-sm); letter-spacing: .03em; } }
-@media (max-width: 1340px) { .theme-arcade .search .key { display: none; } .theme-arcade .gsel .rgl .rl { display: none; } }
-@media (max-width: 1000px) { .theme-arcade .has-modes .gsel-tx { max-width: 56px; } }
