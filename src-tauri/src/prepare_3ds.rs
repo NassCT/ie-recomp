@@ -316,10 +316,7 @@ fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
     let game = paths.game();
     std::fs::create_dir_all(&game).map_err(|e| fail("fs.createFailed").with("path", game.display()).detail(e))?;
     let target = clockwork_exe(paths);
-    let tmp = target.with_extension("tmp");
-    std::fs::copy(sdk.clockwork(), &tmp).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
-    let _ = std::fs::remove_file(&target);
-    std::fs::rename(&tmp, &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
+    prepare::copy_replace(&sdk.clockwork(), &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
 
     // Copy shared libraries shipped in `lib/` or `sdl3/lib/`.
     for sub in ["lib", "sdl3/lib"] {
@@ -327,7 +324,7 @@ fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             let p = e.path();
             if p.is_file() {
-                let _ = std::fs::copy(&p, game.join(e.file_name()));
+                let _ = prepare::copy_replace(&p, &game.join(e.file_name()));
             }
         }
     }
@@ -343,7 +340,7 @@ fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
             let is_sdl = lower.starts_with("sdl3") || lower.starts_with("libsdl3");
             let is_win_dll = cfg!(windows) && lower.ends_with(".dll");
             if is_sdl || is_win_dll {
-                let _ = std::fs::copy(&p, game.join(e.file_name()));
+                let _ = prepare::copy_replace(&p, &game.join(e.file_name()));
             }
         }
     }
@@ -353,7 +350,7 @@ fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
     if ach_src.is_file() {
         let ach_dir = game.join("achievements-ie3");
         if std::fs::create_dir_all(&ach_dir).is_ok() {
-            let _ = std::fs::copy(&ach_src, ach_dir.join("achievements.json"));
+            let _ = prepare::copy_replace(&ach_src, &ach_dir.join("achievements.json"));
         }
     }
     Ok(())
@@ -1200,6 +1197,75 @@ mod tests {
         game.kill().unwrap();
         game.wait().unwrap();
         assert!(!game_open(&paths));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn copy_runtime_replaces_binaries_with_fresh_inodes() {
+        let root = std::env::temp_dir().join(format!("ie-copy-rt-3ds-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let paths = Paths { data: root.join("data"), shots: root.join("shots"), local: root.join("local"), single: false };
+        let kit = root.join("kit");
+        std::fs::create_dir_all(kit.join("bin")).unwrap();
+        std::fs::create_dir_all(kit.join("lib")).unwrap();
+        std::fs::create_dir_all(kit.join("achievements")).unwrap();
+        std::fs::create_dir_all(paths.game().join("achievements-ie3")).unwrap();
+
+        std::fs::write(kit.join(format!("bin/clockwork{EXE}")), b"new-cw").unwrap();
+        std::fs::write(kit.join("lib/libSDL3.0.dylib"), b"new-sdl3-dylib").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink("libSDL3.0.dylib", kit.join("lib/libSDL3.dylib")).unwrap();
+        std::fs::write(kit.join("libSDL3.so.0"), b"new-sdl3-so").unwrap();
+        std::fs::write(kit.join("achievements/achievements.json"), b"new-ach").unwrap();
+
+        let existing_cw = clockwork_exe(&paths);
+        let existing_dylib = paths.game().join("libSDL3.0.dylib");
+        let existing_so = paths.game().join("libSDL3.so.0");
+        let existing_ach = paths.game().join("achievements-ie3/achievements.json");
+        std::fs::write(&existing_cw, b"old-cw").unwrap();
+        std::fs::write(&existing_dylib, b"old-sdl3-dylib").unwrap();
+        std::fs::write(&existing_so, b"old-sdl3-so").unwrap();
+        std::fs::write(&existing_ach, b"old-ach").unwrap();
+
+        #[cfg(unix)]
+        let old_inodes = {
+            use std::os::unix::fs::MetadataExt;
+            (
+                std::fs::metadata(&existing_cw).unwrap().ino(),
+                std::fs::metadata(&existing_dylib).unwrap().ino(),
+                std::fs::metadata(&existing_so).unwrap().ino(),
+                std::fs::metadata(&existing_ach).unwrap().ino(),
+            )
+        };
+
+        let sdk = Sdk3ds { dir: kit, version: "0.1.0".into() };
+        copy_runtime(&paths, &sdk).unwrap();
+
+        assert_eq!(std::fs::read(&existing_cw).unwrap(), b"new-cw");
+        assert_eq!(std::fs::read(&existing_dylib).unwrap(), b"new-sdl3-dylib");
+        #[cfg(unix)]
+        assert_eq!(std::fs::read(paths.game().join("libSDL3.dylib")).unwrap(), b"new-sdl3-dylib");
+        assert_eq!(std::fs::read(&existing_so).unwrap(), b"new-sdl3-so");
+        assert_eq!(std::fs::read(&existing_ach).unwrap(), b"new-ach");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_ne!(std::fs::metadata(&existing_cw).unwrap().ino(), old_inodes.0);
+            assert_ne!(std::fs::metadata(&existing_dylib).unwrap().ino(), old_inodes.1);
+            assert_ne!(std::fs::metadata(&existing_so).unwrap().ino(), old_inodes.2);
+            assert_ne!(std::fs::metadata(&existing_ach).unwrap().ino(), old_inodes.3);
+        }
+
+        for dir in [paths.game(), paths.game().join("achievements-ie3")] {
+            let leftovers: Vec<_> = std::fs::read_dir(&dir)
+                .unwrap()
+                .flatten()
+                .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+                .collect();
+            assert!(leftovers.is_empty(), "leftover temp files in {}: {leftovers:?}", dir.display());
+        }
+
         let _ = std::fs::remove_dir_all(&root);
     }
 }
