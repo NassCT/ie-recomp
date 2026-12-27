@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">イナズマイレブンを、PC でネイティブに。</h3>
-<p align="center"><b>イナズマイレブン</b>、<b>イナズマイレブン2</b>、<b>イナズマイレブン3</b> を Windows、Linux、macOS で（<i>イナズマイレブン3</i> は現在 Windows と Linux のみ）。あなたのカートリッジから作り直した、HD、ワイド画面、なめらかな動き、MOD 対応のゲームです。無料、オープンソース、非公式。エミュレーターではなくネイティブ移植です。</p>
+<p align="center"><b>イナズマイレブン</b>と<b>イナズマイレブン2</b>を Windows、Linux、macOS で、<b>イナズマイレブン3</b>を Windows と Linux で。あなたのカートリッジから作り直した、HD、ワイド画面、なめらかな動き、MOD 対応のゲームです。無料、オープンソース、非公式。エミュレーターではなくネイティブ移植です。</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="対応ゲーム：イナズマイレブン">

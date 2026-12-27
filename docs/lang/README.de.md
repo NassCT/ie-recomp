@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, nativ auf dem PC.</h3>
-<p align="center">Spiele <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> und <b>Inazuma Eleven 3</b> auf Windows, Linux und macOS (<i>Inazuma Eleven 3</i>: vorerst Windows und Linux), neu gebaut aus deinem eigenen Modul: HD, Breitbild, Bilder pro Sekunde bis „Unbegrenzt“ und Mods. Kostenlos, quelloffen, inoffiziell: eine native Portierung, kein Emulator.</p>
+<p align="center">Spiele <b>Inazuma Eleven</b> und <b>Inazuma Eleven 2</b> auf Windows, Linux und macOS und <b>Inazuma Eleven 3</b> auf Windows und Linux, neu gebaut aus deinem eigenen Modul: HD, Breitbild, Bilder pro Sekunde bis „Unbegrenzt“ und Mods. Kostenlos, quelloffen, inoffiziell: eine native Portierung, kein Emulator.</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Unterstütztes Spiel: Inazuma Eleven">

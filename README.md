@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, native on PC.</h3>
-<p align="center">Play <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> and <b>Inazuma Eleven 3</b> on Windows, Linux and macOS (<i>Inazuma Eleven 3</i>: Windows and Linux for now), rebuilt from your own cartridge: HD, widescreen, up to unlimited frames per second, with mods. Free, open source, unofficial: a native port, not an emulator.</p>
+<p align="center">Play <b>Inazuma Eleven</b> and <b>Inazuma Eleven 2</b> on Windows, Linux and macOS, and <b>Inazuma Eleven 3</b> on Windows and Linux, rebuilt from your own cartridge: HD, widescreen, up to unlimited frames per second, with mods. Free, open source, unofficial: a native port, not an emulator.</p>
 
 <p align="center">
   <img src="assets/badges/game-inazuma-eleven.svg" alt="Supported game: Inazuma Eleven">
