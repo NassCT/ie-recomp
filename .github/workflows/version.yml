@@ -266,7 +266,8 @@ jobs:
           PYTHON: python
         run: |
           kit=$(scripts/catalog-package.sh kit windows build-kit)
-          echo "Game kit in the Windows archive: $kit" >> "$GITHUB_STEP_SUMMARY"
+          kit3ds=$(scripts/catalog-package.sh kit3ds windows build-kit)
+          echo "Game kits in the Windows archive: $kit, 3DS $kit3ds" >> "$GITHUB_STEP_SUMMARY"
 
       - name: The installer, the single file, the portable archive and their checksums
         shell: bash
@@ -289,7 +290,7 @@ jobs:
           # The single file: a portable copy, which never updates itself (updates.rs, "portable");
           # launchers up to 0.1.30 without the installer still update to it once.
           cp src-tauri/target/release/ie2-launcher.exe "version/$N-Windows-x64-Portable.exe"
-          # The catalogs' archive: IE-Recomp.exe, sdk/, recomplauncher.json (no "Launcher" in the name).
+          # The catalogs' archive: IE-Recomp.exe, sdk/, sdk-3ds/, recomplauncher.json (no "Launcher" in the name).
           scripts/catalog-package.sh windows "$V" src-tauri/target/release/ie2-launcher.exe build-kit/sdk version
           cd version
           checksum_files=( *.exe *.msi *.zip )
@@ -391,7 +392,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           kit=$(scripts/catalog-package.sh kit linux build-kit)
-          echo "Game kit in the Linux archives: $kit" >> "$GITHUB_STEP_SUMMARY"
+          kit3ds=$(scripts/catalog-package.sh kit3ds linux build-kit)
+          echo "Game kits in the Linux archives: $kit, 3DS $kit3ds" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build the launcher and its AppImage
         run: npx tauri build --bundles appimage
@@ -403,7 +405,7 @@ jobs:
         run: |
           appdir=$(ls -d src-tauri/target/release/bundle/appimage/*.AppDir | head -1)
           cp recomplauncher.json "$appdir/"
-          rm -rf "$appdir/sdk" && cp -R build-kit/sdk "$appdir/sdk"
+          rm -rf "$appdir/sdk" "$appdir/sdk-3ds" && cp -R build-kit/sdk build-kit/sdk-3ds "$appdir/"
           # GStreamer's AppRun hook runs before GTK's, which is the one that sets APPDIR when the
           # AppImage is run unpacked (the tarball, the catalogs): without this line GStreamer
           # would look for its plugins on the host (/usr/lib/gstreamer-1.0).
@@ -504,6 +506,7 @@ jobs:
           V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
           app=$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)
           scripts/catalog-package.sh kit macos "$RUNNER_TEMP/kit"
+          scripts/catalog-package.sh kit3ds macos "$RUNNER_TEMP/kit"
           scripts/catalog-package.sh macos "$V" "$app" "$RUNNER_TEMP/kit/sdk" version
           cd version && shasum -a 256 -- IE-Recomp-*-macOS-universal.zip
 
