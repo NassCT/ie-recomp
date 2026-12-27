@@ -5,7 +5,7 @@ Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tra
 ## 0.1.35
 
 ### Aggiunte
-- **Inazuma Eleven 3 in RecompLauncher e Quiver**: *Fuoco Esplosivo*, *Lampo Folgorante* e *Ogre all'attacco!* hanno ora una propria voce, con il kit 3DS incluso negli archivi Windows e Linux (e su macOS appena il kit 3DS per macOS sarà pubblicato).
+- **Inazuma Eleven 3 in RecompLauncher e Quiver**: *Fuoco Esplosivo*, *Lampo Folgorante* e *Ogre all'attacco!* hanno ora una propria voce, con il kit 3DS incluso negli archivi Windows, Linux e macOS.
 
 ### Correzioni
 - **Requisito Linux**: il manifest dei cataloghi richiede ora glibc 2.39, in linea con i kit di gioco inclusi, così i sistemi più vecchi vengono avvisati prima della preparazione.

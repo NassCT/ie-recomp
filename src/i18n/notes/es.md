@@ -5,7 +5,7 @@ Traducción de en.md: mismas versiones, mismas entradas y mismos títulos de sec
 ## 0.1.35
 
 ### Añadido
-- **Inazuma Eleven 3 en RecompLauncher y Quiver**: *Fuego Explosivo*, *Rayo Celeste* y *¡La amenaza del Ogro!* ya tienen su propia entrada, con el kit de 3DS incluido en los archivos de Windows y Linux (y en macOS en cuanto se publique el kit de 3DS para macOS).
+- **Inazuma Eleven 3 en RecompLauncher y Quiver**: *Fuego Explosivo*, *Rayo Celeste* y *¡La amenaza del Ogro!* ya tienen su propia entrada, con el kit de 3DS incluido en los archivos de Windows, Linux y macOS.
 
 ### Corregido
 - **Requisito de Linux**: el manifiesto de los catálogos pide ahora glibc 2.39, igual que los kits de juego incluidos, para avisar a los sistemas más antiguos antes de preparar el juego.

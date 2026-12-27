@@ -7,7 +7,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [0.1.35] - 2026-12-27
 
 ### Added
-- **RecompLauncher and Quiver: Inazuma Eleven 3's three versions** (Bomb Blast, Lightning Bolt, Team Ogre Attacks!): each has its own entry in `recomplauncher.json`, and the Windows and Linux archives carry the 3DS kit (`sdk-3ds/`), without which these games could not be set up there. The macOS archive leaves them out until a macOS kit is published.
+- **RecompLauncher and Quiver: Inazuma Eleven 3's three versions** (Bomb Blast, Lightning Bolt, Team Ogre Attacks!): each has its own entry in `recomplauncher.json`, and the Windows, Linux and macOS archives carry the 3DS kit (`sdk-3ds/`), without which these games could not be set up there.
 
 ### Fixed
 - **`recomplauncher.json` asked for glibc 2.35 on Linux**, enough for the launcher but not for the game kits it carries, whose tools need 2.39 (`dsd`) and 2.38: on an older system the game could not be prepared.

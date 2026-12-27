@@ -5,7 +5,7 @@
 ## 0.1.35
 
 ### Hinzugefügt
-- **Inazuma Eleven 3 in RecompLauncher und Quiver**: *Explosion*, *Kettenblitz* und *Team Oger greift an!* haben jetzt eigene Einträge; das 3DS-Kit ist in den Windows- und Linux-Archiven enthalten (und auf macOS, sobald das macOS-3DS-Kit veröffentlicht ist).
+- **Inazuma Eleven 3 in RecompLauncher und Quiver**: *Explosion*, *Kettenblitz* und *Team Oger greift an!* haben jetzt eigene Einträge; das 3DS-Kit ist in den Windows-, Linux- und macOS-Archiven enthalten.
 
 ### Behoben
 - **Linux-Systemanforderung**: Das Katalog-Manifest verlangt jetzt glibc 2.39 passend zu den enthaltenen Spiel-Kits, damit ältere Systeme vor der Vorbereitung gewarnt werden.

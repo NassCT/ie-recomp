@@ -7,7 +7,7 @@ Translations: one file per language next to this one (fr.md…), same versions a
 ## 0.1.35
 
 ### Added
-- **Inazuma Eleven 3 in RecompLauncher and Quiver**: *Bomb Blast*, *Lightning Bolt* and *Team Ogre Attacks!* now have their own entries, with the 3DS kit included in the Windows and Linux archives (and on macOS once the macOS 3DS kit is published).
+- **Inazuma Eleven 3 in RecompLauncher and Quiver**: *Bomb Blast*, *Lightning Bolt* and *Team Ogre Attacks!* now have their own entries, with the 3DS kit included in the Windows, Linux and macOS archives.
 
 ### Fixed
 - **Linux system requirement**: the catalog manifest now asks for glibc 2.39, matching the included game kits so older systems are warned before setup.
