@@ -4,6 +4,15 @@ One section per version, newest first: `## X.Y.Z`, then `### Added`, `### Change
 Each entry: `- **Short title**: one or two plain sentences on what changes for the player.`
 Translations: one file per language next to this one (fr.md…), same versions and entries.
 
+## 0.1.35
+
+### Added
+- **Inazuma Eleven 3 in RecompLauncher and Quiver**: *Bomb Blast*, *Lightning Bolt* and *Team Ogre Attacks!* now have their own entries, with the 3DS kit included in the Windows and Linux archives (and on macOS once the macOS 3DS kit is published).
+
+### Fixed
+- **Linux system requirement**: the catalog manifest now asks for glibc 2.39, matching the included game kits so older systems are warned before setup.
+- **Safer game preparation on macOS**: shared runtime libraries are replaced by copy-then-rename instead of being overwritten in place, keeping macOS signatures intact.
+
 ## 0.1.34
 
 ### Added

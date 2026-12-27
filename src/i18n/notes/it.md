@@ -2,6 +2,15 @@
 
 Traduzione di en.md: stesse versioni, stesse voci, stessi titoli di sezione (tradotti). Le versioni precedenti alla 0.1.30 sono solo in inglese. Traduzione nuova: le correzioni di chi parla italiano sono benvenute.
 
+## 0.1.35
+
+### Aggiunte
+- **Inazuma Eleven 3 in RecompLauncher e Quiver**: *Fuoco Esplosivo*, *Lampo Folgorante* e *Ogre all'attacco!* hanno ora una propria voce, con il kit 3DS incluso negli archivi Windows e Linux (e su macOS appena il kit 3DS per macOS sarà pubblicato).
+
+### Correzioni
+- **Requisito Linux**: il manifest dei cataloghi richiede ora glibc 2.39, in linea con i kit di gioco inclusi, così i sistemi più vecchi vengono avvisati prima della preparazione.
+- **Preparazione più sicura su macOS**: le librerie condivise del motore vengono sostituite tramite copia e rinomina invece di essere sovrascritte sul posto, preservando le firme di macOS.
+
 ## 0.1.34
 
 ### Aggiunte

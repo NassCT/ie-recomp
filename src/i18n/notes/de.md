@@ -2,6 +2,15 @@
 
 Übersetzung von en.md: gleiche Versionen, gleiche Einträge und gleiche Abschnittsüberschriften (übersetzt). Versionen vor 0.1.30 sind nur auf Englisch verfügbar. Neue Übersetzung: Korrekturen von deutschen Muttersprachlern sind willkommen.
 
+## 0.1.35
+
+### Hinzugefügt
+- **Inazuma Eleven 3 in RecompLauncher und Quiver**: *Explosion*, *Kettenblitz* und *Team Oger greift an!* haben jetzt eigene Einträge; das 3DS-Kit ist in den Windows- und Linux-Archiven enthalten (und auf macOS, sobald das macOS-3DS-Kit veröffentlicht ist).
+
+### Behoben
+- **Linux-Systemanforderung**: Das Katalog-Manifest verlangt jetzt glibc 2.39 passend zu den enthaltenen Spiel-Kits, damit ältere Systeme vor der Vorbereitung gewarnt werden.
+- **Sicherere Spielvorbereitung auf macOS**: Gemeinsame Laufzeitbibliotheken werden per Kopieren und Umbenennen ersetzt statt direkt überschrieben, damit die macOS-Signaturen gültig bleiben.
+
 ## 0.1.34
 
 ### Hinzugefügt

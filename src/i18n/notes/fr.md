@@ -2,6 +2,15 @@
 
 Traduction de en.md : mêmes versions, mêmes entrées, mêmes titres de section (traduits).
 
+## 0.1.35
+
+### Ajouts
+- **Inazuma Eleven 3 dans RecompLauncher et Quiver** : *Feu Explosif*, *Foudre Céleste* et *Les Ogres attaquent !* ont désormais leur propre entrée, avec le kit 3DS inclus dans les archives Windows et Linux (et sur macOS dès que le kit 3DS macOS sera publié).
+
+### Corrigé
+- **Prérequis Linux** : le manifeste des catalogues demande maintenant glibc 2.39, comme les kits de jeu inclus, afin de prévenir les systèmes plus anciens avant la préparation.
+- **Préparation plus sûre sur macOS** : les bibliothèques partagées du moteur sont remplacées par copie puis renommage au lieu d'être écrasées sur place, ce qui préserve les signatures macOS.
+
 ## 0.1.34
 
 ### Ajouts

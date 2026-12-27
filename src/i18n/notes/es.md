@@ -2,6 +2,15 @@
 
 Traducción de en.md: mismas versiones, mismas entradas y mismos títulos de sección (traducidos). Las versiones anteriores a la 0.1.30 solo están en inglés. Traducción nueva: las correcciones de hablantes nativos de español son bienvenidas.
 
+## 0.1.35
+
+### Añadido
+- **Inazuma Eleven 3 en RecompLauncher y Quiver**: *Fuego Explosivo*, *Rayo Celeste* y *¡La amenaza del Ogro!* ya tienen su propia entrada, con el kit de 3DS incluido en los archivos de Windows y Linux (y en macOS en cuanto se publique el kit de 3DS para macOS).
+
+### Corregido
+- **Requisito de Linux**: el manifiesto de los catálogos pide ahora glibc 2.39, igual que los kits de juego incluidos, para avisar a los sistemas más antiguos antes de preparar el juego.
+- **Preparación más segura en macOS**: las bibliotecas compartidas del motor se sustituyen copiando y renombrando en lugar de sobrescribirlas directamente, manteniendo intactas las firmas de macOS.
+
 ## 0.1.34
 
 ### Añadido
