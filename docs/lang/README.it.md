@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, nativo su PC.</h3>
-<p align="center">Gioca a <b>Inazuma Eleven</b> e <b>Inazuma Eleven 2</b> su Windows, Linux e macOS, e a <b>Inazuma Eleven 3</b> su Windows e Linux, ricostruiti dalla tua cartuccia: HD, schermo panoramico, immagini al secondo fino a «Illimitato», e mod. Gratuito, open source, non ufficiale: un port nativo, non un emulatore.</p>
+<p align="center">Gioca a <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> e <b>Inazuma Eleven 3</b> su Windows, Linux e macOS, ricostruiti dalla tua cartuccia: HD, schermo panoramico, immagini al secondo fino a «Illimitato», e mod. Gratuito, open source, non ufficiale: un port nativo, non un emulatore.</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Gioco supportato: Inazuma Eleven">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (Ogre all’attacco! / Fuoco Esplosivo / Lampo Folgorante) | 3DS, le sei cartucce europee | **Giocabile** | Storia di *Ogre all’attacco!* giocata fino ai titoli di coda; *Fuoco Esplosivo* e *Lampo Folgorante* sono stati giocati meno. |
 | Altri giochi *Inazuma Eleven* |  | **Più avanti** |  |
 
-**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: ✅ AppImage e archivio, testati (Fedora; [Su Linux](../player-guide.it.md#su-linux)). **macOS**: ✅ app universale (macOS 11 o successivo), testata su Apple silicon (shader GPU Metal nativi); i Mac Intel dovrebbero funzionare ([Su Mac](../player-guide.it.md#su-mac)). Per ora solo *Inazuma Eleven 1* e *2*; *Inazuma Eleven 3* più avanti. **Android**: nessuna versione pubblica per ora.
+**Windows 10 / 11**: ✅ programma di installazione, file unico portatile, archivio portatile. **Linux**: ✅ AppImage e archivio, testati (Fedora; [Su Linux](../player-guide.it.md#su-linux)). **macOS**: ✅ app universale (macOS 11 o successivo), testata su Apple silicon (shader GPU Metal nativi); i Mac Intel dovrebbero funzionare ([Su Mac](../player-guide.it.md#su-mac)). **Android**: nessuna versione pubblica per ora.
 
 Hai trovato un bug? [Segnalalo](https://github.com/NassCT/ie-recomp/issues/new) con quello che stavi facendo e, se puoi, uno screenshot, oppure parlane su [Discord](https://discord.gg/wWQhqh8KJU).
 

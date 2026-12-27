@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, native on PC.</h3>
-<p align="center">Play <b>Inazuma Eleven</b> and <b>Inazuma Eleven 2</b> on Windows, Linux and macOS, and <b>Inazuma Eleven 3</b> on Windows and Linux, rebuilt from your own cartridge: HD, widescreen, up to unlimited frames per second, with mods. Free, open source, unofficial: a native port, not an emulator.</p>
+<p align="center">Play <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> and <b>Inazuma Eleven 3</b> on Windows, Linux and macOS, rebuilt from your own cartridge: HD, widescreen, up to unlimited frames per second, with mods. Free, open source, unofficial: a native port, not an emulator.</p>
 
 <p align="center">
   <img src="assets/badges/game-inazuma-eleven.svg" alt="Supported game: Inazuma Eleven">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (Team Ogre Attacks! / Bomb Blast / Lightning Bolt) | 3DS, the six European cartridges | **Playable** | Story of *Team Ogre Attacks!* played to the credits; *Bomb Blast* and *Lightning Bolt* were played less. |
 | Other *Inazuma Eleven* games |  | **Later** |  |
 
-**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: ✅ AppImage and archive, tested (Fedora; [On Linux](docs/player-guide.md#on-linux)). **macOS**: ✅ universal app (macOS 11 or later), tested on Apple silicon (native Metal GPU shaders); Intel Macs should work ([On Mac](docs/player-guide.md#on-a-mac)). *Inazuma Eleven 1* and *2* only for now, *Inazuma Eleven 3* later. **Android**: no public version for now.
+**Windows 10 / 11**: ✅ installer, portable single file, portable archive. **Linux**: ✅ AppImage and archive, tested (Fedora; [On Linux](docs/player-guide.md#on-linux)). **macOS**: ✅ universal app (macOS 11 or later), tested on Apple silicon (native Metal GPU shaders); Intel Macs should work ([On Mac](docs/player-guide.md#on-a-mac)). **Android**: no public version for now.
 
 Found a bug? [Report it](https://github.com/NassCT/ie-recomp/issues/new) with what you were doing and, if you can, a screenshot, or tell us on [Discord](https://discord.gg/wWQhqh8KJU).
 

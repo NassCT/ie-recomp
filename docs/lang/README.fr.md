@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, en natif sur PC.</h3>
-<p align="center">Joue à <b>Inazuma Eleven</b> et <b>Inazuma Eleven 2</b> sur Windows, Linux et macOS, et à <b>Inazuma Eleven 3</b> sur Windows et Linux, reconstruits à partir de ta propre cartouche : HD, écran large, images par seconde jusqu'à « Illimité », et mods. Gratuit, open source, non officiel : un portage natif, pas un émulateur.</p>
+<p align="center">Joue à <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> et <b>Inazuma Eleven 3</b> sur Windows, Linux et macOS, reconstruits à partir de ta propre cartouche : HD, écran large, images par seconde jusqu'à « Illimité », et mods. Gratuit, open source, non officiel : un portage natif, pas un émulateur.</p>
 
 <p align="center">
   <img src="../../assets/badges/jeu-inazuma-eleven.svg" alt="Jeu pris en charge : Inazuma Eleven">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (Les Ogres attaquent ! / Feu Explosif / Foudre Céleste) | 3DS, les six cartouches européennes | **Jouable** | Histoire des *Ogres attaquent !* jouée jusqu'au générique ; *Feu Explosif* et *Foudre Céleste* ont été moins joués. |
 | Autres jeux *Inazuma Eleven* |  | **Plus tard** |  |
 
-**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : ✅ AppImage et archive, testées (Fedora ; [Sur Linux](../player-guide.fr.md#sur-linux)). **macOS** : ✅ appli universelle (macOS 11 ou plus récent), testée sur Apple silicon (shaders GPU Metal natifs) ; les Mac Intel devraient marcher ([Sur Mac](../player-guide.fr.md#sur-mac)). *Inazuma Eleven 1* et *2* seulement pour l'instant, *Inazuma Eleven 3* plus tard. **Android** : pas de version publique pour l'instant.
+**Windows 10 / 11** : ✅ installateur, portable en un seul fichier, archive portable. **Linux** : ✅ AppImage et archive, testées (Fedora ; [Sur Linux](../player-guide.fr.md#sur-linux)). **macOS** : ✅ appli universelle (macOS 11 ou plus récent), testée sur Apple silicon (shaders GPU Metal natifs) ; les Mac Intel devraient marcher ([Sur Mac](../player-guide.fr.md#sur-mac)). **Android** : pas de version publique pour l'instant.
 
 Un bug ? [Signale-le](https://github.com/NassCT/ie-recomp/issues/new) avec ce que tu faisais et, si tu peux, une capture d'écran, ou dis-le-nous sur [Discord](https://discord.gg/wWQhqh8KJU).
 
