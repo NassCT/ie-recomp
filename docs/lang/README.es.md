@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, nativo en PC.</h3>
-<p align="center">Juega a <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> e <b>Inazuma Eleven 3</b> en Windows, Linux y macOS, reconstruidos a partir de tu propio cartucho: HD, pantalla panorámica, imágenes por segundo hasta «Ilimitado», y mods. Gratis, de código abierto, no oficial: un port nativo, no un emulador.</p>
+<p align="center">Juega a <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> e <b>Inazuma Eleven 3</b> en Windows, Linux y macOS (<i>Inazuma Eleven 3</i>: por ahora Windows y Linux), reconstruidos a partir de tu propio cartucho: HD, pantalla panorámica, imágenes por segundo hasta «Ilimitado», y mods. Gratis, de código abierto, no oficial: un port nativo, no un emulador.</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Juego compatible: Inazuma Eleven">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (¡La amenaza del Ogro! / Fuego Explosivo / Rayo Celeste) | 3DS, los seis cartuchos europeos | **Jugable** | Historia de *¡La amenaza del Ogro!* jugada hasta los créditos; *Fuego Explosivo* y *Rayo Celeste* se han jugado menos. |
 | Otros juegos de *Inazuma Eleven* |  | **Más adelante** |  |
 
-**Windows 10 / 11**: ✅ instalador, archivo portátil único y archivo portátil. **Linux**: ✅ AppImage y archivo comprimido, probados (Fedora; [En Linux](../player-guide.es.md#en-linux)). **macOS**: ✅ aplicación universal (macOS 11 o posterior), probada en Apple Silicon (shaders GPU nativos de Metal); los Mac Intel deberían funcionar ([En Mac](../player-guide.es.md#en-mac)). **Android**: sin versión pública por ahora.
+**Windows 10 / 11**: ✅ instalador, archivo portátil único y archivo portátil. **Linux**: ✅ AppImage y archivo comprimido, probados (Fedora; [En Linux](../player-guide.es.md#en-linux)). **macOS**: ✅ aplicación universal (macOS 11 o posterior), probada en Apple Silicon (shaders GPU nativos de Metal); los Mac Intel deberían funcionar ([En Mac](../player-guide.es.md#en-mac)). Por ahora solo *Inazuma Eleven 1* y *2*; *Inazuma Eleven 3*, más adelante. **Android**: sin versión pública por ahora.
 
 ¿Has encontrado un error? [Infórmanos](https://github.com/NassCT/ie-recomp/issues/new) indicando qué estabas haciendo y, si puedes, una captura de pantalla, o cuéntanoslo en [Discord](https://discord.gg/wWQhqh8KJU).
 

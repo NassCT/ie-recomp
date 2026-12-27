@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">イナズマイレブンを、PC でネイティブに。</h3>
-<p align="center"><b>イナズマイレブン</b>、<b>イナズマイレブン2</b>、<b>イナズマイレブン3</b> を Windows、Linux、macOS で。あなたのカートリッジから作り直した、HD、ワイド画面、なめらかな動き、MOD 対応のゲームです。無料、オープンソース、非公式。エミュレーターではなくネイティブ移植です。</p>
+<p align="center"><b>イナズマイレブン</b>、<b>イナズマイレブン2</b>、<b>イナズマイレブン3</b> を Windows、Linux、macOS で（<i>イナズマイレブン3</i> は現在 Windows と Linux のみ）。あなたのカートリッジから作り直した、HD、ワイド画面、なめらかな動き、MOD 対応のゲームです。無料、オープンソース、非公式。エミュレーターではなくネイティブ移植です。</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="対応ゲーム：イナズマイレブン">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (ジ・オーガ / ボンバー / スパーク) | 3DS、ヨーロッパ版 6 種類 | **プレイ可能** | *ジ・オーガ* の物語はエンディングまでプレイ済み。*ボンバー* と *スパーク* はプレイした時間が短めです。 |
 | その他の *イナズマイレブン* シリーズ |  | **今後** |  |
 
-**Windows 10 / 11**：✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**：✅ AppImage とアーカイブ、テスト済み（Fedora。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**：✅ ユニバーサルアプリ（macOS 11 以降）、Apple シリコンでテスト済み（ネイティブ Metal GPU シェーダー対応）。Intel の Mac でも動くはずです（[Mac 版](../player-guide.ja.md#mac-版)）。**Android**：今のところ公開版はありません。
+**Windows 10 / 11**：✅ インストーラー、ポータブル単一ファイル、ポータブルアーカイブ。**Linux**：✅ AppImage とアーカイブ、テスト済み（Fedora。[Linux 版](../player-guide.ja.md#linux-版)）。**macOS**：✅ ユニバーサルアプリ（macOS 11 以降）、Apple シリコンでテスト済み（ネイティブ Metal GPU シェーダー対応）。Intel の Mac でも動くはずです（[Mac 版](../player-guide.ja.md#mac-版)）。現在は *イナズマイレブン1*・*2* のみで、*3* は後日対応します。**Android**：今のところ公開版はありません。
 
 バグを見つけたら、何をしていたかと、できればスクリーンショットを添えて[報告](https://github.com/NassCT/ie-recomp/issues/new)するか、[Discord](https://discord.gg/wWQhqh8KJU) で教えてください。
 

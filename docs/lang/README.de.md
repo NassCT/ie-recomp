@@ -4,7 +4,7 @@
 
 <h1 align="center">Inazuma Eleven Recomp</h1>
 <h3 align="center">Inazuma Eleven, nativ auf dem PC.</h3>
-<p align="center">Spiele <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> und <b>Inazuma Eleven 3</b> auf Windows, Linux und macOS, neu gebaut aus deinem eigenen Modul: HD, Breitbild, Bilder pro Sekunde bis „Unbegrenzt“ und Mods. Kostenlos, quelloffen, inoffiziell: eine native Portierung, kein Emulator.</p>
+<p align="center">Spiele <b>Inazuma Eleven</b>, <b>Inazuma Eleven 2</b> und <b>Inazuma Eleven 3</b> auf Windows, Linux und macOS (<i>Inazuma Eleven 3</i>: vorerst Windows und Linux), neu gebaut aus deinem eigenen Modul: HD, Breitbild, Bilder pro Sekunde bis „Unbegrenzt“ und Mods. Kostenlos, quelloffen, inoffiziell: eine native Portierung, kein Emulator.</p>
 
 <p align="center">
   <img src="../../assets/badges/game-inazuma-eleven.svg" alt="Unterstütztes Spiel: Inazuma Eleven">
@@ -132,7 +132,7 @@
 | **Inazuma Eleven 3** (Team Oger greift an! / Explosion / Kettenblitz) | 3DS, die sechs europäischen Module | **Spielbar** | Geschichte von *Team Oger greift an!* bis zum Abspann gespielt; *Explosion* und *Kettenblitz* wurden weniger gespielt. |
 | Weitere *Inazuma-Eleven*-Spiele |  | **Später** |  |
 
-**Windows 10 / 11**: ✅ Installationsprogramm, portable Einzeldatei, portables Archiv. **Linux**: ✅ AppImage und Archiv, getestet (Fedora; [Unter Linux](../player-guide.de.md#unter-linux)). **macOS**: ✅ Universal-App (ab macOS 11), getestet auf Apple Silicon (native Metal-GPU-Shader); Intel-Macs sollten funktionieren ([Auf dem Mac](../player-guide.de.md#auf-dem-mac)). **Android**: derzeit noch keine öffentliche Version.
+**Windows 10 / 11**: ✅ Installationsprogramm, portable Einzeldatei, portables Archiv. **Linux**: ✅ AppImage und Archiv, getestet (Fedora; [Unter Linux](../player-guide.de.md#unter-linux)). **macOS**: ✅ Universal-App (ab macOS 11), getestet auf Apple Silicon (native Metal-GPU-Shader); Intel-Macs sollten funktionieren ([Auf dem Mac](../player-guide.de.md#auf-dem-mac)). Vorerst nur *Inazuma Eleven 1* und *2*, *Inazuma Eleven 3* später. **Android**: derzeit noch keine öffentliche Version.
 
 Fehler gefunden? [Melde ihn](https://github.com/NassCT/ie-recomp/issues/new) mit einer kurzen Beschreibung und gern einem Bildschirmfoto, oder sag uns auf [Discord](https://discord.gg/wWQhqh8KJU) Bescheid.
 
