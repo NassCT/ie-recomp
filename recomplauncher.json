@@ -40,12 +40,33 @@
         { "name": "Spain", "size": 268435456, "crc32": "fb0ffbdc" },
         { "name": "Japan", "size": 134217728, "crc32": "edcfa217" }
       ]
+    },
+    {
+      "id": "ie3bomb",
+      "label": "Your Inazuma Eleven 3: Bomb Blast cartridge dump (.3ds or .cci, decrypted): European release, English/French/German (AXBP) or English/Spanish/Italian (AXBZ).",
+      "formats": [{ "type": "file", "extensions": ["3ds", "cci"] }],
+      "check": { "ids": ["00040000000F7B00", "00040000000F7C00"] }
+    },
+    {
+      "id": "ie3spark",
+      "label": "Your Inazuma Eleven 3: Lightning Bolt cartridge dump (.3ds or .cci, decrypted): European release, English/French/German (AXSP) or English/Spanish/Italian (AXSZ).",
+      "formats": [{ "type": "file", "extensions": ["3ds", "cci"] }],
+      "check": { "ids": ["00040000000F7D00", "00040000000F7E00"] }
+    },
+    {
+      "id": "ie3ogre",
+      "label": "Your Inazuma Eleven 3: Team Ogre Attacks! cartridge dump (.3ds or .cci, decrypted): European release, English/French/German (AXGP) or English/Spanish/Italian (AXGZ).",
+      "formats": [{ "type": "file", "extensions": ["3ds", "cci"] }],
+      "check": { "ids": ["00040000000F7F00", "00040000000F8000"] }
     }
   ],
   "games": [
-    { "id": "ie2firestorm", "name": "Inazuma Eleven 2: Fire Storm", "args": ["--game=ie2firestorm"], "inputs": ["ie2firestorm"] },
-    { "id": "ie2blizzard", "name": "Inazuma Eleven 2: Blizzard", "args": ["--game=ie2blizzard"], "inputs": ["ie2blizzard"] },
-    { "id": "ie1", "name": "Inazuma Eleven", "args": ["--game=ie1"], "inputs": ["ie1"] }
+    { "id": "ie2firestorm", "name": "Inazuma Eleven 2: Fire Storm", "console": "ds", "args": ["--game=ie2firestorm"], "inputs": ["ie2firestorm"] },
+    { "id": "ie2blizzard", "name": "Inazuma Eleven 2: Blizzard", "console": "ds", "args": ["--game=ie2blizzard"], "inputs": ["ie2blizzard"] },
+    { "id": "ie1", "name": "Inazuma Eleven", "console": "ds", "args": ["--game=ie1"], "inputs": ["ie1"] },
+    { "id": "ie3bomb", "name": "Inazuma Eleven 3: Bomb Blast", "console": "3ds", "args": ["--game=ie3bomb"], "inputs": ["ie3bomb"] },
+    { "id": "ie3spark", "name": "Inazuma Eleven 3: Lightning Bolt", "console": "3ds", "args": ["--game=ie3spark"], "inputs": ["ie3spark"] },
+    { "id": "ie3ogre", "name": "Inazuma Eleven 3: Team Ogre Attacks!", "console": "3ds", "args": ["--game=ie3ogre"], "inputs": ["ie3ogre"] }
   ],
   "start": {
     "program": ["IE-Recomp.exe", "IE-Recomp-Linux-x64.AppImage", "AppRun", "IE-Recomp.app"],
@@ -58,7 +79,10 @@
       "--data", "{data}",
       "--ie2firestorm={input:ie2firestorm}",
       "--ie2blizzard={input:ie2blizzard}",
-      "--ie1={input:ie1}"
+      "--ie1={input:ie1}",
+      "--ie3bomb={input:ie3bomb}",
+      "--ie3spark={input:ie3spark}",
+      "--ie3ogre={input:ie3ogre}"
     ],
     "label": "Building the game from your cartridge (a few minutes, first time only; on Windows it downloads the compiler once, about 190 MB)",
     "done": ["{data}/game/prepared.txt"]
@@ -90,7 +114,7 @@
   },
   "system": {
     "windows": { "version": "10" },
-    "linux": { "glibc": "2.35" },
+    "linux": { "glibc": "2.39" },
     "macos": { "version": "11" }
   }
 }

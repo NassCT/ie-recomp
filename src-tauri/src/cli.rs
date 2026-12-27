@@ -1152,6 +1152,15 @@ mod tests {
             let input = m["inputs"].as_array().unwrap().iter().find(|i| i["id"] == id).unwrap();
             // The cartridges it checks are those the option takes, each with its dump.
             let ids: Vec<&str> = input["check"]["ids"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
+            if v.is_3ds() {
+                // RecompLauncher tells 3DS dumps apart by their title ID; the launcher reads .3ds and .cci only.
+                assert_eq!(g["console"], "3ds");
+                let codes: Vec<&str> = ids.iter().map(|t| crate::cartridge_3ds::KNOWN_3DS.iter().find(|k| format!("{:016X}", k.0) == **t).unwrap().2).collect();
+                assert_eq!(codes, accepted_by(v).iter().map(|x| x.code).collect::<Vec<_>>(), "{id}");
+                assert_eq!(input["formats"][0]["extensions"], serde_json::json!(["3ds", "cci"]));
+                continue;
+            }
+            assert_eq!(g["console"], "ds");
             assert_eq!(ids, accepted_by(v).iter().map(|x| x.code).collect::<Vec<_>>());
             let sizes: Vec<u64> = input["dumps"].as_array().unwrap().iter().map(|x| x["size"].as_u64().unwrap()).collect();
             let known: Vec<u64> = ids.iter().map(|c| cartridge::KNOWN.iter().find(|k| k.code == *c).unwrap().size).collect();

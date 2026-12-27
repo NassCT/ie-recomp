@@ -134,10 +134,10 @@ The format has one list of settings per release, but each version reads its own 
 
 | File | Contents |
 |---|---|
-| `IE-Recomp-X.Y.Z-Windows-x64.zip` | `IE-Recomp.exe` (the launcher), `sdk/` (the Windows game kit of the latest `game-v*` release), `recomplauncher.json` |
-| `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, packed again with `sdk/` (the Linux kit) and `recomplauncher.json` at its root (Tauri's `appimage.files` setting copied nothing with tauri-cli 2.13) |
-| `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` | The same AppImage, unpacked (`AppRun`, `usr/`, `sdk/`, `recomplauncher.json`) |
-| `IE-Recomp-X.Y.Z-macOS-universal.zip` | `IE-Recomp.app` (the universal app), `sdk/` (the macOS game kit beside the app, keeping the app's ad-hoc signature intact) and `recomplauncher.json` |
+| `IE-Recomp-X.Y.Z-Windows-x64.zip` | `IE-Recomp.exe` (the launcher), `sdk/` (the Windows game kit of the latest `game-v*` release), `sdk-3ds/` (the one of the latest `game3ds-v*`), `recomplauncher.json` |
+| `IE-Recomp-X.Y.Z-Linux-x64.AppImage` | Tauri's AppImage, built on Ubuntu 22.04, packed again with `sdk/`, `sdk-3ds/` (the Linux kits) and `recomplauncher.json` at its root (Tauri's `appimage.files` setting copied nothing with tauri-cli 2.13) |
+| `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` | The same AppImage, unpacked (`AppRun`, `usr/`, `sdk/`, `sdk-3ds/`, `recomplauncher.json`) |
+| `IE-Recomp-X.Y.Z-macOS-universal.zip` | `IE-Recomp.app` (the universal app), `sdk/` (the macOS game kit beside the app, keeping the app's ad-hoc signature intact) and `recomplauncher.json`; `sdk-3ds/` too once a macOS 3DS kit is published, and until then the manifest leaves Inazuma Eleven 3 out |
 
 ### Linux AppImage: the media framework
 
@@ -159,7 +159,7 @@ bwrap --dev-bind / / --tmpfs /usr/lib/x86_64-linux-gnu/gstreamer-1.0 --tmpfs /us
 
 The window must stay alive (no `autoaudiosink not found`), and the plugins loaded must all come from `squashfs-root/`. On Fedora: `coredumpctl list WebKitWebProcess` shows nothing new after a few minutes with the music on.
 
-The names never contain "Launcher" (the catalogs' pattern is `IE-Recomp-*-Windows-x64.zip`, which must not take `IE-Recomp-Launcher-…-Setup.exe`) and only the version changes. The kit inside is the one published when the launcher release is built: a new kit alone reaches catalog players with the next launcher release. To make an archive by hand: `scripts/catalog-package.sh kit windows build-kit`, then `scripts/catalog-package.sh windows 0.1.31 <ie2-launcher.exe> build-kit/sdk out`.
+The names never contain "Launcher" (the catalogs' pattern is `IE-Recomp-*-Windows-x64.zip`, which must not take `IE-Recomp-Launcher-…-Setup.exe`) and only the version changes. The kit inside is the one published when the launcher release is built: a new kit alone reaches catalog players with the next launcher release. To make an archive by hand: `scripts/catalog-package.sh kit windows build-kit`, `scripts/catalog-package.sh kit3ds windows build-kit`, then `scripts/catalog-package.sh windows 0.1.31 <ie2-launcher.exe> build-kit/sdk out`.
 
 **The command line** (`src-tauri/src/cli.rs`): one program, as the catalogs ask.
 
