@@ -114,7 +114,7 @@
   },
   "system": {
     "windows": { "version": "10" },
-    "linux": { "glibc": "2.35" },
+    "linux": { "glibc": "2.39" },
     "macos": { "version": "11" }
   }
 }
