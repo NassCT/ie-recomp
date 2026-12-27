@@ -701,6 +701,28 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Copies `from` to a temporary file next to `to` and renames it into place.
+/// On macOS, overwriting a signed Mach-O binary or library in place can invalidate
+/// the kernel's cached code signature on the existing inode; renaming replaces the
+/// directory entry with a fresh inode instead.
+pub(crate) fn copy_replace(from: &Path, to: &Path) -> std::io::Result<()> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let Some(name) = to.file_name() else {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "destination has no file name"));
+    };
+    let mut tmp_name = std::ffi::OsString::from(".");
+    tmp_name.push(name);
+    tmp_name.push(format!(".{}.{seq}.tmp", std::process::id()));
+    let tmp = to.with_file_name(tmp_name);
+    let _ = std::fs::remove_file(&tmp);
+    let result = std::fs::copy(from, &tmp).and_then(|_| std::fs::rename(&tmp, to));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
+}
+
 /// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
 /// reporting the `compile` step; the first failure stops the others (in logs/preparation.log).
 pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], report: Report, cancel: &AtomicBool) -> Result<(), String> {
@@ -919,13 +941,13 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let parent = sdk.dir.parent().map(Path::to_path_buf).unwrap_or_default();
     let find = |name: &str| [sdk.dir.join(name), parent.join(name)].into_iter().find(|p| p.exists());
     if let Some(dll) = find("SDL3.dll") {
-        std::fs::copy(dll, game.join("SDL3.dll")).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
+        copy_replace(&dll, &game.join("SDL3.dll")).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
     }
     if own_sdl && !cfg!(windows) {
         for e in std::fs::read_dir(sdk.dir.join("sdl3/lib")).into_iter().flatten().flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
             if name.starts_with("libSDL3.so") || (name.starts_with("libSDL3") && name.ends_with(".dylib")) {
-                std::fs::copy(e.path(), game.join(e.file_name())).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
+                copy_replace(&e.path(), &game.join(e.file_name())).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
             }
         }
     }
@@ -1418,5 +1440,83 @@ mod tests {
         assert!(mac.iter().any(|a| a == "-pthread"));
         assert!(mac.iter().any(|a| a == "-Wl,-rpath,@executable_path"));
         assert!(!mac.iter().any(|a| a == "-no-pie"));
+    }
+
+    #[test]
+    fn copy_replace_swaps_atomically_and_cleans_up() {
+        let dir = std::env::temp_dir().join(format!("ie-copy-replace-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let src = dir.join("src.dylib");
+        let dst = dir.join("libSDL3.0.dylib");
+        std::fs::write(&src, b"new-lib").unwrap();
+        std::fs::write(&dst, b"old-lib").unwrap();
+
+        #[cfg(unix)]
+        let old_ino = {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            let mut perms = std::fs::metadata(&src).unwrap().permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&src, perms).unwrap();
+            std::fs::metadata(&dst).unwrap().ino()
+        };
+
+        copy_replace(&src, &dst).unwrap();
+        assert_eq!(std::fs::read(&dst).unwrap(), b"new-lib");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            let meta = std::fs::metadata(&dst).unwrap();
+            assert_ne!(meta.ino(), old_ino, "must replace directory entry with a fresh inode");
+            assert_eq!(meta.permissions().mode() & 0o777, 0o755);
+        }
+
+        // Missing source fails and leaves existing destination intact with no leftover temp file.
+        #[cfg(unix)]
+        let after_ok_ino = {
+            use std::os::unix::fs::MetadataExt;
+            std::fs::metadata(&dst).unwrap().ino()
+        };
+        let missing = dir.join("does-not-exist.dylib");
+        assert!(copy_replace(&missing, &dst).is_err());
+        assert_eq!(std::fs::read(&dst).unwrap(), b"new-lib");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(std::fs::metadata(&dst).unwrap().ino(), after_ok_ino);
+        }
+
+        // Directory target fails rename and cleans up temp file.
+        let target_dir = dir.join("dir-target");
+        std::fs::create_dir(&target_dir).unwrap();
+        assert!(copy_replace(&src, &target_dir).is_err());
+        assert!(target_dir.is_dir());
+
+        // Replacing a symlink replaces the symlink itself without mutating its target.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let real_target = dir.join("real-target.dylib");
+            let link_dst = dir.join("libSDL3.dylib");
+            std::fs::write(&real_target, b"keep-me").unwrap();
+            let target_ino = std::fs::metadata(&real_target).unwrap().ino();
+            std::os::unix::fs::symlink(&real_target, &link_dst).unwrap();
+
+            copy_replace(&src, &link_dst).unwrap();
+            assert!(!std::fs::symlink_metadata(&link_dst).unwrap().file_type().is_symlink());
+            assert_eq!(std::fs::read(&link_dst).unwrap(), b"new-lib");
+            assert_eq!(std::fs::read(&real_target).unwrap(), b"keep-me");
+            assert_eq!(std::fs::metadata(&real_target).unwrap().ino(), target_ino);
+        }
+
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .collect();
+        assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
