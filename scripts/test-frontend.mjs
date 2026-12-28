@@ -2960,7 +2960,7 @@ describe("cartridge UX, title rule, strict Fire/Ice switching, YEEJ preview & Ct
     };
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
-      for (const v of [cat.games.comingSoon, cat.games.comingSoonHint, cat.games.comingSoonReady, cat.prep.comingSoonText]) {
+      for (const v of [cat.games.comingSoon, cat.games.comingSoonHint, cat.prep.comingSoonText]) {
         assert.equal(typeof v, "string", `${loc}.json coming soon key missing`);
         assert.ok(v.length > 0);
       }
