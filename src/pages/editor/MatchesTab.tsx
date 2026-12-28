@@ -54,6 +54,20 @@ export function MatchesTab() {
   };
   const tracks = [...new Set([m.music, ...all.map((x) => original(x).music)])].map((n) => [n, book.music.find(([k]) => k === n)?.[1] ?? t("editor.likeMatch", { number: original(all.find((x) => original(x).music === n) ?? m).number, opponent: nameOf(original(all.find((x) => original(x).music === n) ?? m).opponent) })] as const);
   const more = m.field !== was.field || m.script !== was.script || m.rule !== was.rule || m.music_sr !== was.music_sr || m.keep_recruited !== was.keep_recruited;
+  // Match editor_3ds_tables.rs: saving switches the script only if the player kept the game's (or KEEP_SCRIPT) and a friendly script exists.
+  const autoScript = (() => {
+    if (book.game !== "ie3" || m.opponent === was.opponent) return false;
+    if (m.script !== was.script && m.script !== 0xffffffff) return false;
+    const four = m.rule >= 80;
+    const counts = new Map<number, number>();
+    for (const x of all) {
+      const g = original(x);
+      if ((g.rule >= 80) === four) counts.set(g.script, (counts.get(g.script) ?? 0) + 1);
+    }
+    let usual: number | undefined, best = 1;
+    for (const [s, n] of counts) if (n > best || (n === best && usual !== undefined && s > usual)) { usual = s; best = n; }
+    return usual !== undefined && usual !== m.script;
+  })();
 
   return (
     <div className="wk-body ed-body">
@@ -66,7 +80,7 @@ export function MatchesTab() {
           {foe && <Sk size="sm" icon="pen" onClick={() => go({ tab: "teams", id: foe.id })}>{t("editor.openTeam")}</Sk>}
           <Reset kind="matches" id={m.id} />
         </div>
-        {book.game === "ie3" && m.opponent !== was.opponent && <p className="ed-note">{t("editor.ie3OpponentScript")}</p>}
+        {autoScript && <p className="ed-note">{t("editor.ie3OpponentScript")}</p>}
         <div className="ed-halves">
           <div className="vp ed-panel">
             <Group title={t("editor.opponentLevel")}>
