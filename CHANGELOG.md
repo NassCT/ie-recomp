@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- **Only quick saves (F5), and no save made in the game: the launcher says so** (roadmap 2.3.c, a player's report): it only offered « New game », which looked like a lost game. The home and Saves pages now say that a quick save does not replace the game's own save and how to get the game back (load it from the pause menu, then save in the game's menu), with a button to the list. Damaged quick saves and those of an older version are not counted.
 - **No stray console window when launching games on Windows** (roadmap 2.7.c and 7.8): launching Inazuma Eleven 1, 2 or 3 from the launcher now uses `CREATE_NO_WINDOW` while keeping output redirected to the session log, so closing an empty console window can no longer terminate the game with `0xC000013A`.
 - **Runtime copy cleanup** (roadmap 2.7.c and 7.8): `ie3_eur.{dll,so,dylib}` now uses `copy_replace` too, and DS `sdl3/lib` copying skips non-file entries (directories and broken symlinks).
 

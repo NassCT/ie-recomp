@@ -10,7 +10,7 @@ import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 import { openFolder } from "../data/source";
 import { is3ds } from "../lib/cartridges";
-import { DamagedSaves } from "../components/SaveFiles";
+import { DamagedSaves, QuickSavesOnly } from "../components/SaveFiles";
 import { SaveEditButton } from "../components/SaveEditor";
 import { CloudSaves } from "../components/account/CloudSaves";
 
@@ -116,10 +116,12 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
 }
 
 /** Saves tab of a Nintendo 3DS game without a save: a new game, an import, what was deleted. */
-export function NoSave3ds({ game, damaged, onRepair, running, onPlay, onImport, states, deleted, onFiles }: {
+export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onImport, states, deleted, onFiles }: {
   game: Game; running: boolean; onPlay: () => void; onImport: () => void;
   /** Damaged saves that a copy can bring back, and what does it. */
   damaged: number; onRepair: () => void;
+  /** The quick saves the game still loads (`QuickSavesOnly`). */
+  quick: number;
   /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
   deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
 }) {
@@ -130,6 +132,7 @@ export function NoSave3ds({ game, damaged, onRepair, running, onPlay, onImport, 
       <PageTitle title={t("saves.title")} />
       <div className="page nosave">
         <DamagedSaves count={damaged} running={running} onRepair={onRepair} />
+        <QuickSavesOnly count={quick} onOpen={() => onFiles("states")} />
         <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves3ds")}
           action={<div className="empty-actions">
             <Act compact label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onPlay} />

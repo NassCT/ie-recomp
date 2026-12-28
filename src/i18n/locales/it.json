@@ -277,6 +277,11 @@
     "setAsideHint": "I salvataggi messi da parte (con Elimina qui, o sostituiti da un’importazione nel gioco) restano nella loro cartella, come {{folder}}. Ripristinane uno e torna nell’elenco, senza toccare gli altri.",
     "randomizer": "Randomizer · {{seed}}",
     "randomizerTitle": "Giocato con il randomizer di questo seed",
+    "quickOnly": {
+      "title_one": "{{count}} salvataggio rapido, ma nessun salvataggio fatto nel gioco",
+      "title_other": "{{count}} salvataggi rapidi, ma nessun salvataggio fatto nel gioco",
+      "text": "Un salvataggio rapido non sostituisce il salvataggio del gioco. Per ritrovare la tua partita, fai clic su «Nuova partita», poi carica il salvataggio rapido dal menu di pausa (o premi F9 per lo slot 1) e salva dal menu del gioco."
+    },
     "damaged": {
       "title_one": "{{count}} salvataggio danneggiato",
       "title_other": "{{count}} salvataggi danneggiati",
