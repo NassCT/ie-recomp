@@ -90,7 +90,7 @@ impl Sdk3ds {
     }
 
     pub fn supports(&self, v: &Version) -> bool {
-        v.is_3ds() && v.config == "ie3_eur"
+        v.is_3ds() && (v.config == "ie3_eur" || prepare::value(&prepare::read(&self.dir.join("game.txt")), "experimental").split(',').any(|c| c == v.config))
     }
 
     pub fn clockwork(&self) -> PathBuf {
@@ -640,6 +640,11 @@ mod tests {
         assert_eq!(sdk.version, "0.1.0");
         assert!(sdk.supports(ogre));
         assert!(!sdk.supports(fire));
+        // Inazuma Eleven GO: only with a kit whose engine knows it.
+        let go = cartridge::version_of("AE4P").unwrap();
+        assert!(!sdk.supports(go));
+        std::fs::write(kit_dir.join("game.txt"), "engine=3ds\ngame=ie3_eur\nexperimental=iego_eur\n").unwrap();
+        assert!(sdk.supports(go) && sdk.supports(ogre));
 
         // No dump yet: NeedsCartridge (with or without kit).
         assert_eq!(readiness_of(&paths, None, ogre), Readiness::NeedsCartridge);

@@ -5,7 +5,7 @@
 import type { Game } from "../data/types";
 
 export type Side = "fire" | "ice";
-export type Edition = "ie1" | "fire" | "ice" | "ogre" | "bomb" | "spark";
+export type Edition = "ie1" | "fire" | "ice" | "ogre" | "bomb" | "spark" | "goLight" | "goShadow";
 type Translate = (key: string, o?: Record<string, unknown>) => string;
 
 /** The game a version is of: "ie2" (Firestorm, Blizzard), "ie1" or "ie3". */
@@ -22,6 +22,7 @@ export const sideOf = (g: Pick<Game, "id" | "game">): Side | null => (family(g) 
 export function editionOf(g: Pick<Game, "id" | "game" | "nameKey" | "platform">): Edition {
   const f = family(g);
   if (f === "ie1") return "ie1";
+  if (f === "iego") return g.id === "AEDP" ? "goShadow" : "goLight";
   if (f === "ie3" || is3ds(g)) {
     if (g.nameKey === "games.bomb" || g.id.startsWith("AXB")) return "bomb";
     if (g.nameKey === "games.spark" || g.id.startsWith("AXS")) return "spark";
@@ -33,7 +34,7 @@ export function editionOf(g: Pick<Game, "id" | "game" | "nameKey" | "platform">)
 /** Decision Q2=B (2026-12-17): IE1 Japan (YEEJ) stays labelled "Preview" until manually verified;
  *  European IE1 cartridges (YEEF, YEEP, YEEI, YEES) have completed story coverage. Inazuma Eleven 3
  *  (3DS) is a full release (the owner's choice, 2026-12-26). */
-export const isPreview = (g?: Pick<Game, "id">): boolean => g?.id === "YEEJ";
+export const isPreview = (g?: Pick<Game, "id">): boolean => g?.id === "YEEJ" || g?.id === "AE4P" || g?.id === "AEDP";
 
 /** Decision of 2026-12-19: without a 3DS kit (none ships with launcher 0.1.33), Inazuma Eleven 3
  *  is "Coming soon": its cartridge is recognised and kept, but the game cannot be prepared yet.
@@ -66,6 +67,8 @@ const ORIGINAL_TITLES: Record<string, { short: string; full: string }> = {
   AXBZ: { short: "Bomb Blast", full: "Inazuma Eleven 3: Bomb Blast" },
   AXSP: { short: "Lightning Bolt", full: "Inazuma Eleven 3: Lightning Bolt" },
   AXSZ: { short: "Lightning Bolt", full: "Inazuma Eleven 3: Lightning Bolt" },
+  AE4P: { short: "Light", full: "Inazuma Eleven GO: Light" },
+  AEDP: { short: "Shadow", full: "Inazuma Eleven GO: Shadow" },
 };
 
 const stripSeriesPrefix = (title: string) =>
@@ -220,7 +223,7 @@ export function regionInUse(games: Game[], f: string): string | null {
 
 /** The cartridges given of a game, one edition after the other (Firestorm, Blizzard; Ogre, Bomb, Spark), each in its regions. */
 export function versionsOf(games: Game[], f: string): Game[] {
-  const order: Edition[] = ["ie1", "fire", "ice", "ogre", "bomb", "spark"];
+  const order: Edition[] = ["ie1", "fire", "ice", "ogre", "bomb", "spark", "goLight", "goShadow"];
   return games.filter((g) => family(g) === f && g.ready && g.supported !== false)
     .sort((a, b) => order.indexOf(editionOf(a)) - order.indexOf(editionOf(b)));
 }

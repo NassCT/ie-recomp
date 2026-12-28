@@ -58,7 +58,8 @@
     "family": {
       "ie2": "Inazuma Eleven 2",
       "ie1": "Inazuma Eleven",
-      "ie3": "Inazuma Eleven 3"
+      "ie3": "Inazuma Eleven 3",
+      "iego": "Inazuma Eleven GO"
     },
     "ready": "Cartuccia pronta",
     "toAdd": "Cartuccia da aggiungere",
@@ -99,7 +100,9 @@
       "ie1Jp": "イナズマイレブン",
       "ogre": "Inazuma Eleven 3: Ogre all’attacco!",
       "bomb": "Inazuma Eleven 3: Fuoco Esplosivo",
-      "spark": "Inazuma Eleven 3: Lampo Folgorante"
+      "spark": "Inazuma Eleven 3: Lampo Folgorante",
+      "goLight": "Inazuma Eleven GO: Luce",
+      "goShadow": "Inazuma Eleven GO: Ombra"
     },
     "waitsKit": "Cartuccia conservata · in attesa del suo kit di gioco",
     "comingSoon": "Prossimamente",
@@ -132,13 +135,17 @@
     "ogre": "Ogre all’attacco!",
     "bomb": "Fuoco Esplosivo",
     "spark": "Lampo Folgorante",
+    "goLight": "Luce",
+    "goShadow": "Ombra",
     "edition": {
       "ie1": "Inazuma Eleven",
       "fire": "Tempesta di Fuoco",
       "ice": "Bufera di Neve",
       "ogre": "Ogre all’attacco!",
       "bomb": "Fuoco Esplosivo",
-      "spark": "Lampo Folgorante"
+      "spark": "Lampo Folgorante",
+      "goLight": "Luce",
+      "goShadow": "Ombra"
     },
     "preview": "Anteprima",
     "previewHint": "Anteprima giocabile: la storia completa non è ancora stata testata a mano.",

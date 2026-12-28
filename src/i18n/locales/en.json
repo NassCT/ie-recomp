@@ -58,7 +58,8 @@
     "family": {
       "ie2": "Inazuma Eleven 2",
       "ie1": "Inazuma Eleven",
-      "ie3": "Inazuma Eleven 3"
+      "ie3": "Inazuma Eleven 3",
+      "iego": "Inazuma Eleven GO"
     },
     "ready": "Cartridge ready",
     "toAdd": "Cartridge to add",
@@ -99,7 +100,9 @@
       "ie1Jp": "イナズマイレブン",
       "ogre": "Inazuma Eleven 3: Team Ogre Attacks!",
       "bomb": "Inazuma Eleven 3: Bomb Blast",
-      "spark": "Inazuma Eleven 3: Lightning Bolt"
+      "spark": "Inazuma Eleven 3: Lightning Bolt",
+      "goLight": "Inazuma Eleven GO: Light",
+      "goShadow": "Inazuma Eleven GO: Shadow"
     },
     "waitsKit": "Cartridge kept · waits for its game kit",
     "comingSoon": "Coming soon",
@@ -132,13 +135,17 @@
     "ogre": "Team Ogre Attacks!",
     "bomb": "Bomb Blast",
     "spark": "Lightning Bolt",
+    "goLight": "Light",
+    "goShadow": "Shadow",
     "edition": {
       "ie1": "Inazuma Eleven",
       "fire": "Firestorm",
       "ice": "Blizzard",
       "ogre": "Team Ogre Attacks!",
       "bomb": "Bomb Blast",
-      "spark": "Lightning Bolt"
+      "spark": "Lightning Bolt",
+      "goLight": "Light",
+      "goShadow": "Shadow"
     },
     "preview": "Preview",
     "previewHint": "Playable preview: not yet manually tested through the full story.",

@@ -46,7 +46,7 @@ pub const SMDH_LARGE_ICON_SIZE: usize = SMDH_LARGE_ICON_DIM * SMDH_LARGE_ICON_DI
 /// Number of 16-byte file entries in an ExeFS header.
 const EXEFS_MAX_ENTRIES: usize = 10;
 
-/// Supported Inazuma Eleven 3 (Europe) dumps: `(program_id, product_code, game_code, region)`.
+/// Supported Inazuma Eleven 3 and (experimental) Inazuma Eleven GO dumps, Europe: `(program_id, product_code, game_code, region)`.
 pub const KNOWN_3DS: &[(u64, &str, &str, &str)] = &[
     (0x0004_0000_000F_7F00, "CTR-P-AXGP", "AXGP", "EU"), // Team Ogre Attacks! (EN/FR/DE)
     (0x0004_0000_000F_8000, "CTR-P-AXGZ", "AXGZ", "EU"), // Team Ogre Attacks! (EN/ES/IT)
@@ -54,6 +54,8 @@ pub const KNOWN_3DS: &[(u64, &str, &str, &str)] = &[
     (0x0004_0000_000F_7C00, "CTR-P-AXBZ", "AXBZ", "EU"), // Bomb Blast (EN/ES/IT)
     (0x0004_0000_000F_7D00, "CTR-P-AXSP", "AXSP", "EU"), // Lightning Bolt (EN/FR/DE)
     (0x0004_0000_000F_7E00, "CTR-P-AXSZ", "AXSZ", "EU"), // Lightning Bolt (EN/ES/IT)
+    (0x0004_0000_0011_2F00, "CTR-P-AE4P", "AE4P", "EU"), // Inazuma Eleven GO: Light
+    (0x0004_0000_0011_3000, "CTR-P-AEDP", "AEDP", "EU"), // Inazuma Eleven GO: Shadow
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -671,7 +671,7 @@ interface VersionInfo {
 const versionArt: Record<string, Game["art"]> = {
   fire: "a18", ice: "a05", fireEu: "a18", iceEu: "a05", fireEs: "a18", iceEs: "a05", fireIt: "a18", iceIt: "a05",
   ie1: "a12", ie1Eu: "a12", ie1It: "a12", ie1Es: "a12", ie1Jp: "a12",
-  ogre: "a25", bomb: "a12", spark: "a02",
+  ogre: "a25", bomb: "a12", spark: "a02", goLight: "a25", goShadow: "a25",
 };
 /** In the browser, `?game=ie1` shows Inazuma Eleven 1 as the game played (its editor's music);
  *  `?game=ie3` shows IE3 Team Ogre Attacks!; `?game=<code>` (BEEP, YEEI, AXBP...) any other version;

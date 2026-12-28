@@ -107,6 +107,9 @@ pub const BUILTIN: &[Version] = &[
     version_3ds("AXBZ", "ie3bomb-esit", "bomb", "ie3", "ie3_eur", "EU", "Inazuma Eleven 3: Bomb Blast", false, &["en", "es", "it"]),
     version_3ds("AXSP", "ie3spark", "spark", "ie3", "ie3_eur", "EU", "Inazuma Eleven 3: Lightning Bolt", false, &["en", "fr", "de"]),
     version_3ds("AXSZ", "ie3spark-esit", "spark", "ie3", "ie3_eur", "EU", "Inazuma Eleven 3: Lightning Bolt", false, &["en", "es", "it"]),
+    // Experimental: prepared and started like Inazuma Eleven 3, not checked in play.
+    version_3ds("AE4P", "iegolight", "goLight", "iego", "iego_eur", "EU", "Inazuma Eleven GO: Light", true, &["en", "fr", "de", "it", "es"]),
+    version_3ds("AEDP", "iegoshadow", "goShadow", "iego", "iego_eur", "EU", "Inazuma Eleven GO: Shadow", false, &["en", "fr", "de", "it", "es"]),
 ];
 
 /// The recognised cartridges (the `dumps` of the engine's `config/<game>/dumps.json`; keep in step).
@@ -1101,6 +1104,8 @@ mod tests {
                 ("AXBZ", "EU", "ie3_eur", "ie3bomb-esit"),
                 ("AXSP", "EU", "ie3_eur", "ie3spark"),
                 ("AXSZ", "EU", "ie3_eur", "ie3spark-esit"),
+                ("AE4P", "EU", "iego_eur", "iegolight"),
+                ("AEDP", "EU", "iego_eur", "iegoshadow"),
             ]
         );
         for v in BUILTIN {
@@ -1120,7 +1125,7 @@ mod tests {
             );
         }
         // One canonical dump per engine game (the others need code_variants.tsv).
-        for c in ["ie2fr", "ie2en", "ie2es", "ie2it", "ie1", "ie1en", "ie1it", "ie1es", "ie1jp", "ie3_eur"] {
+        for c in ["ie2fr", "ie2en", "ie2es", "ie2it", "ie1", "ie1en", "ie1it", "ie1es", "ie1jp", "ie3_eur", "iego_eur"] {
             assert_eq!(BUILTIN.iter().filter(|v| v.config == c && v.canonical).count(), 1, "{c}");
         }
         assert_eq!(same_config(version_of("BEBP").unwrap()).map(|v| v.code).collect::<Vec<_>>(), ["BEEP", "BEBP"]);

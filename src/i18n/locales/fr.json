@@ -58,7 +58,8 @@
     "family": {
       "ie2": "Inazuma Eleven 2",
       "ie1": "Inazuma Eleven",
-      "ie3": "Inazuma Eleven 3"
+      "ie3": "Inazuma Eleven 3",
+      "iego": "Inazuma Eleven GO"
     },
     "ready": "Cartouche prête",
     "toAdd": "Cartouche à ajouter",
@@ -99,7 +100,9 @@
       "ie1Jp": "イナズマイレブン",
       "ogre": "Inazuma Eleven 3 : Les Ogres attaquent !",
       "bomb": "Inazuma Eleven 3 : Feu Explosif",
-      "spark": "Inazuma Eleven 3 : Foudre Céleste"
+      "spark": "Inazuma Eleven 3 : Foudre Céleste",
+      "goLight": "Inazuma Eleven GO : Lumière",
+      "goShadow": "Inazuma Eleven GO : Ombre"
     },
     "waitsKit": "Cartouche gardée · attend son kit du jeu",
     "comingSoon": "Bientôt disponible",
@@ -132,13 +135,17 @@
     "ogre": "Les Ogres attaquent !",
     "bomb": "Feu Explosif",
     "spark": "Foudre Céleste",
+    "goLight": "Lumière",
+    "goShadow": "Ombre",
     "edition": {
       "ie1": "Inazuma Eleven",
       "fire": "Tempête de Feu",
       "ice": "Tempête de Glace",
       "ogre": "Les Ogres attaquent !",
       "bomb": "Feu Explosif",
-      "spark": "Foudre Céleste"
+      "spark": "Foudre Céleste",
+      "goLight": "Lumière",
+      "goShadow": "Ombre"
     },
     "preview": "Aperçu",
     "previewHint": "Aperçu jouable : l’histoire complète n’a pas encore été testée à la main.",
