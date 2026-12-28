@@ -3905,3 +3905,40 @@ describe("community languages", () => {
     }
   });
 });
+
+// ---------- Saves race guards and quick-saves deduplication ----------
+
+describe("saves race guards and quick-saves UI", () => {
+  test("useSaves guards deleted, damaged, and quick-save loads against stale responses and resets on game switch", () => {
+    const src = sources("app/useSaves.tsx");
+    for (const [loader, setter] of [
+      ["loadDeletedSaves", "setDeletedSaves"],
+      ["loadDamagedSaves", "setDamaged"],
+      ["loadStates", "setStates"],
+    ]) {
+      const block = src.match(new RegExp(`${loader}\\(\\)\\.then\\([^\\n]*\\n\\s*\\.catch\\([^\\n]*\\}\\);`));
+      assert.ok(block, `${loader} call missing`);
+      assert.equal((block[0].match(/mine === filesRead\.current/g) ?? []).length, 2, `${loader} must guard both .then and .catch`);
+      assert.equal((block[0].match(new RegExp(`\\b${setter}\\(`, "g")) ?? []).length, 2, `${loader} must update ${setter} in both .then and .catch`);
+    }
+    const reset = src.match(/useEffect\(\(\) => \{[\s\S]*?\}, \[game\.id\]\);/);
+    assert.ok(reset, "game.id reset effect missing");
+    assert.match(reset[0], /filesRead\.current\+\+/);
+    assert.match(reset[0], /setStates\(null\)/);
+    assert.match(reset[0], /setDamaged\(\[\]\)/);
+    assert.match(reset[0], /setDeletedSaves\(null\)/);
+  });
+
+  test("NoSave3ds avoids rendering saves.states.button twice when quick > 0", () => {
+    const src = sources("pages/Saves.tsx");
+    const noSave3ds = src.slice(src.indexOf("export function NoSave3ds"));
+    assert.match(noSave3ds, /<QuickSavesOnly count=\{quick\} onOpen=\{\(\) => onFiles\("states"\)\} \/>/);
+    assert.match(noSave3ds, /\{!quick && states > 0 && <Sk[^>]*onClick=\{\(\) => onFiles\("states"\)\}>\{t\("saves\.states\.button"/);
+    assert.equal((noSave3ds.match(/saves\.states\.button/g) ?? []).length, 1);
+  });
+
+  test("MatchesTab autoScript checks the IE3 4-a-side rule bucket threshold", () => {
+    const src = sources("pages/editor/MatchesTab.tsx");
+    assert.match(src, /m\.opponent === was\.opponent && \(m\.rule >= 80\) === \(was\.rule >= 80\)/);
+  });
+});

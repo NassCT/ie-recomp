@@ -56,14 +56,21 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const [damaged, setDamaged] = useState<string[]>([]);
   const filesRead = useRef(0);
   const reloadFiles = useCallback(() => {
-    // Only the latest read: another game's quick saves never replace those of the game shown.
+    // Only the latest read: another game's files never replace those of the game shown.
     const mine = ++filesRead.current;
-    loadDeletedSaves().then(setDeletedSaves).catch((e) => { console.error("Could not read the deleted saves", e); setDeletedSaves([]); });
-    loadDamagedSaves().then(setDamaged).catch((e) => { console.error("Could not look for damaged saves", e); setDamaged([]); });
+    loadDeletedSaves().then((list) => { if (mine === filesRead.current) setDeletedSaves(list); })
+      .catch((e) => { console.error("Could not read the deleted saves", e); if (mine === filesRead.current) setDeletedSaves([]); });
+    loadDamagedSaves().then((list) => { if (mine === filesRead.current) setDamaged(list); })
+      .catch((e) => { console.error("Could not look for damaged saves", e); if (mine === filesRead.current) setDamaged([]); });
     loadStates().then((list) => { if (mine === filesRead.current) setStates(list); })
       .catch((e) => { console.error("Could not read the quick saves", e); if (mine === filesRead.current) setStates([]); });
   }, []);
-  useEffect(() => setStates(null), [game.id]);
+  useEffect(() => {
+    filesRead.current++;
+    setStates(null);
+    setDamaged([]);
+    setDeletedSaves(null);
+  }, [game.id]);
   useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
   const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
   // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.

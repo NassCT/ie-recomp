@@ -137,7 +137,7 @@ export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onI
           action={<div className="empty-actions">
             <Act compact label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onPlay} />
             <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
-            {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
+            {!quick && states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
             <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
           </div>} />
