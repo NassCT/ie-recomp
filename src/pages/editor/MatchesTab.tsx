@@ -56,7 +56,7 @@ export function MatchesTab() {
   const more = m.field !== was.field || m.script !== was.script || m.rule !== was.rule || m.music_sr !== was.music_sr || m.keep_recruited !== was.keep_recruited;
   // Match editor_3ds_tables.rs: saving switches the script only if the player kept the game's (or KEEP_SCRIPT) and a friendly script exists.
   const autoScript = (() => {
-    if (book.game !== "ie3" || m.opponent === was.opponent) return false;
+    if (book.game !== "ie3" || (m.opponent === was.opponent && (m.rule >= 80) === (was.rule >= 80))) return false;
     if (m.script !== was.script && m.script !== 0xffffffff) return false;
     const four = m.rule >= 80;
     const counts = new Map<number, number>();
