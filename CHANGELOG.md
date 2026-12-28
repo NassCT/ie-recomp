@@ -5,7 +5,8 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
-- **Runtime libraries and binaries are replaced via copy-then-rename** (roadmap 2.7.c and 7.8): preparing Inazuma Eleven 1, 2 or 3 no longer overwrites shared `libSDL3` libraries (or `clockwork` and IE3's achievements catalog) in place, avoiding macOS rejecting a signed `.dylib` whose inode was modified in place.
+- **No stray console window when launching games on Windows** (roadmap 2.7.c and 7.8): launching Inazuma Eleven 1, 2 or 3 from the launcher now uses `CREATE_NO_WINDOW` while keeping output redirected to the session log, so closing an empty console window can no longer terminate the game with `0xC000013A`.
+- **Runtime libraries and binaries are replaced via copy-then-rename** (roadmap 2.7.c and 7.8): preparing Inazuma Eleven 1, 2 or 3 no longer overwrites shared `libSDL3` libraries (or `clockwork`, `ie3_eur`, and IE3's achievements catalog) in place, avoiding macOS rejecting a signed `.dylib` whose inode was modified in place, and skipping non-file entries when copying DS `libSDL3` libraries.
 
 ## [0.1.34] - 2026-12-27
 

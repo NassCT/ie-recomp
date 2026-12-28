@@ -723,6 +723,20 @@ pub(crate) fn copy_replace(from: &Path, to: &Path) -> std::io::Result<()> {
     result
 }
 
+fn copy_sdl3_libs(lib_dir: &Path, game: &Path) -> std::io::Result<()> {
+    for e in std::fs::read_dir(lib_dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if !p.is_file() {
+            continue;
+        }
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with("libSDL3.so") || (name.starts_with("libSDL3") && name.ends_with(".dylib")) {
+            copy_replace(&p, &game.join(e.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
 /// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
 /// reporting the `compile` step; the first failure stops the others (in logs/preparation.log).
 pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], report: Report, cancel: &AtomicBool) -> Result<(), String> {
@@ -944,12 +958,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         copy_replace(&dll, &game.join("SDL3.dll")).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
     }
     if own_sdl && !cfg!(windows) {
-        for e in std::fs::read_dir(sdk.dir.join("sdl3/lib")).into_iter().flatten().flatten() {
-            let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with("libSDL3.so") || (name.starts_with("libSDL3") && name.ends_with(".dylib")) {
-                copy_replace(&e.path(), &game.join(e.file_name())).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
-            }
-        }
+        copy_sdl3_libs(&sdk.dir.join("sdl3/lib"), &game).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
     }
     let ach = if sdk.files != sdk.dir { Some(sdk.files.join("achievements")) } else { find("achievements") };
     if let Some(ach) = ach.filter(|p| p.is_dir()) {
@@ -1516,6 +1525,40 @@ mod tests {
             .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
             .collect();
         assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn copy_sdl3_libs_skips_non_files() {
+        let dir = std::env::temp_dir().join(format!("ie-copy-sdl3-libs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let src = dir.join("sdl3/lib");
+        let dst = dir.join("game");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::create_dir_all(&dst).unwrap();
+
+        std::fs::write(src.join("libSDL3.so.0"), b"new-so").unwrap();
+        std::fs::write(src.join("libSDL3.0.dylib"), b"new-dylib").unwrap();
+        std::fs::write(src.join("unrelated.so"), b"skip").unwrap();
+        std::fs::create_dir(src.join("libSDL3.so.dir")).unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("libSDL3.0.dylib", src.join("libSDL3.dylib")).unwrap();
+            std::os::unix::fs::symlink("missing.dylib", src.join("libSDL3.broken.dylib")).unwrap();
+        }
+
+        copy_sdl3_libs(&src, &dst).unwrap();
+
+        assert_eq!(std::fs::read(dst.join("libSDL3.so.0")).unwrap(), b"new-so");
+        assert_eq!(std::fs::read(dst.join("libSDL3.0.dylib")).unwrap(), b"new-dylib");
+        assert!(!dst.join("unrelated.so").exists());
+        assert!(!dst.join("libSDL3.so.dir").exists());
+        #[cfg(unix)]
+        {
+            assert_eq!(std::fs::read(dst.join("libSDL3.dylib")).unwrap(), b"new-dylib");
+            assert!(!dst.join("libSDL3.broken.dylib").exists());
+        }
 
         let _ = std::fs::remove_dir_all(&dir);
     }

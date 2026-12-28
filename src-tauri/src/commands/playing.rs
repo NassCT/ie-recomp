@@ -23,6 +23,18 @@ pub(crate) fn configure_restart_env(cmd: &mut std::process::Command, on_play: se
     }
 }
 
+/// Prevents console-subsystem game binaries from opening a stray console window on Windows
+/// (closing that console kills the game with `0xC000013A`). Explicit stdout/stderr handles
+/// redirected to the session log file stay wired, and SDL creates the game window normally.
+#[cfg(windows)]
+pub(crate) fn hide_console(cmd: &mut std::process::Command) {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+}
+
+#[cfg(not(windows))]
+pub(crate) fn hide_console(_cmd: &mut std::process::Command) {}
+
 /// Starts the game with the chosen save; none: a new game in a new save file (`game::new_save`,
 /// a free name: the existing saves are never touched). Returns the save used. Sends
 /// `game-exited` to the interface when it closes. A save made by another cartridge (another
@@ -150,6 +162,7 @@ pub(crate) fn ds_spawner(
             }
         }
         extra(&mut cmd)?;
+        hide_console(&mut cmd);
         cmd.spawn()
     };
     (spawn, exe_shown, log_file)
@@ -241,6 +254,7 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
                 cmd.stdout(out).stderr(err);
             }
         }
+        hide_console(&mut cmd);
         cmd.spawn()
     };
     let child = match spawn() {
