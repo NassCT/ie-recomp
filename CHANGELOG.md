@@ -4,6 +4,10 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- **No stray console window when launching games on Windows** (roadmap 2.7.c and 7.8): launching Inazuma Eleven 1, 2 or 3 from the launcher now uses `CREATE_NO_WINDOW` while keeping output redirected to the session log, so closing an empty console window can no longer terminate the game with `0xC000013A`.
+- **Runtime copy cleanup** (roadmap 2.7.c and 7.8): `ie3_eur.{dll,so,dylib}` now uses `copy_replace` too, and DS `sdl3/lib` copying skips non-file entries (directories and broken symlinks).
+
 ## [0.1.35] - 2026-12-27
 
 ### Added

@@ -593,8 +593,8 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
         let _ = std::fs::remove_file(&staged);
         return Err(prepare::cancelled());
     }
-    let _ = std::fs::remove_file(&target);
-    std::fs::rename(&staged, &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
+    prepare::copy_replace(&staged, &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
+    let _ = std::fs::remove_file(&staged);
 
     // 5. Copy clockwork runtime + runtime libraries, write stamp, clean temp directory.
     copy_runtime(paths, sdk)?;

@@ -177,6 +177,16 @@ fn play_reuses_single_loaded_settings() {
 }
 
 #[test]
+fn game_spawners_hide_console_on_windows() {
+    let src = include_str!("playing.rs");
+    let ds_body = src.split("fn ds_spawner(").nth(1).unwrap().split("fn play_3ds(").next().unwrap();
+    let n3ds_body = src.split("fn play_3ds(").nth(1).unwrap().split("fn finish_play(").next().unwrap();
+    assert!(ds_body.contains("hide_console(&mut cmd);"), "playing.rs: ds_spawner() must call hide_console()");
+    assert!(n3ds_body.contains("hide_console(&mut cmd);"), "playing.rs: play_3ds() must call hide_console()");
+    assert!(src.contains("0x0800_0000"), "playing.rs: hide_console() must set CREATE_NO_WINDOW");
+}
+
+#[test]
 fn version_icon_backfills_all_six_3ds_editions() {
     let dir = std::env::temp_dir().join(format!("ie-lib-3ds-icons-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
