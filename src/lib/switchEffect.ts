@@ -5,7 +5,7 @@ import type { Edition } from "./cartridges";
 /** How long it lasts, in milliseconds (tokens.css, --switch, for the plain fade). */
 export const switchTime = 900;
 
-const kinds: Record<Edition, number> = { ie1: 0, ice: 1, fire: 2, bomb: 3, ogre: 4, spark: 5 };
+const kinds: Record<Edition, number> = { ie1: 0, ice: 1, fire: 2, bomb: 3, ogre: 4, spark: 5, goLight: 5, goShadow: 4 };
 
 const vertex = "attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }";
 const fragment = `precision highp float;
@@ -81,7 +81,7 @@ export function playSwitch(canvas: HTMLCanvasElement, edition: Edition, end: () 
   canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale)); canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.uniform2f(at("size"), canvas.width, canvas.height); gl.uniform1i(at("kind"), kinds[edition]);
-  const colours = getComputedStyle(canvas); const of = edition === "bomb" ? "fire" : edition;
+  const colours = getComputedStyle(canvas); const of = edition === "bomb" ? "fire" : edition === "goLight" ? "spark" : edition === "goShadow" ? "ogre" : edition;
   ["light", "middle", "dark"].forEach((name, i) => gl.uniform3fv(at(name), rgb(colours.getPropertyValue(`--fx-${of}-${i + 1}`))));
   const time = at("t");
   let frame = 0; let start: number | undefined;
