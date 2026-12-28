@@ -187,7 +187,7 @@ fn game_spawners_hide_console_on_windows() {
 }
 
 #[test]
-fn version_icon_backfills_all_six_3ds_editions() {
+fn version_icon_backfills_every_3ds_edition() {
     let dir = std::env::temp_dir().join(format!("ie-lib-3ds-icons-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let p = paths::Paths::single(dir.clone());
@@ -211,7 +211,7 @@ fn version_icon_backfills_all_six_3ds_editions() {
         assert!(expected.is_file());
         assert!(icon_paths.insert(expected), "{code}: duplicate art_of icon path");
     }
-    assert_eq!(icon_paths.len(), 6);
+    assert_eq!(icon_paths.len(), cartridge_3ds::KNOWN_3DS.len());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
