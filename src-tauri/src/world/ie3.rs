@@ -276,6 +276,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             uid: p.uid,
             name: p.name,
             nickname: p.short,
+            aliases: Vec::new(),
             position: p.position,
             element: p.element,
             female: p.female,

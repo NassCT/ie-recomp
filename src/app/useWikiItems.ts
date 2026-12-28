@@ -30,7 +30,7 @@ export function useWikiItems(game: string | null, open: (to: WikiTarget) => void
     const item = (id: string, group: string, label: string, hint: string, to: WikiTarget, more: Partial<SearchItem>): SearchItem => ({ id: `wiki:${id}`, group, label, hint, many: true, icon: "map", run: () => open(to), ...more });
     const teams = (uid: number) => (index.teams.get(uid) ?? []).slice(0, 2).map((x) => x.name);
     return [
-      ...world.players.filter((p) => p.position).sort((a, b) => a.uid - b.uid).map((p) => item(`player:${p.uid}`, t("editor.players"), p.name, [t(`editor.positions.${p.position}`), ...teams(p.uid)].join(" · "), { tab: "players", id: p.uid }, { face: { uid: p.uid, element: p.element }, keywords: p.nickname })),
+      ...index.roster.filter((p) => p.position).sort((a, b) => a.uid - b.uid).map((p) => item(`player:${p.uid}`, t("editor.players"), p.name, [t(`editor.positions.${p.position}`), ...teams(p.uid)].join(" · "), { tab: "players", id: p.uid }, { face: { uid: p.uid, element: p.element }, keywords: [p.nickname, ...(p.aliases ?? [])].filter(Boolean).join(" ") })),
       ...world.people.filter((p) => p.spots.length).map((p) => item(`person:${p.uid}`, t("wiki.people"), p.name, placesOf(p).map(nameOf).join(" · "), { tab: "map", id: p.spots[0].place, who: p.uid }, { face: { uid: p.uid, element: "" } })),
       ...world.teams.map((x) => item(`team:${x.id}`, t("editor.teams"), x.name, x.formation, { tab: "teams", id: x.id }, { icon: "pitch" })),
       ...world.techniques.map((m) => item(`move:${m.id}`, t("wiki.moves"), m.name, t(`editor.kinds.${m.kind}`), { tab: "moves", id: m.id }, { icon: moveIcons[m.kind] ?? "technique" })),

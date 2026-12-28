@@ -5,7 +5,7 @@ import { Chip, Face, FaceTile, Find, itemIcons } from "../../components/game";
 import { Icon, LineIcon } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
 import { foldQuery } from "../../lib/virtualList";
-import { firstPlace, placesOf, regionsOf, spotsOf } from "../../lib/wiki";
+import { firstPlace, placesOf, playerLabel, regionsOf, spotsOf } from "../../lib/wiki";
 import type { WorldPlace } from "../../data/types";
 import { Group, Line, PlaceMap, type Pin } from "./parts";
 import { useKept, useWiki } from "./context";
@@ -72,7 +72,7 @@ export function MapTab() {
       ...(show("player") ? here.spots.map(({ key, at: point, players }): Pin => {
         const one = players.find((p) => p.uid === at.who) ?? players[0];
         const on = near === key || players.some((p) => p.uid === at.who);
-        return players.length === 1 ? { key, kind: "player", at: point, title: one.name, uid: one.uid, element: one.element, on, act: () => go({ tab: "players", id: one.uid }) }
+        return players.length === 1 ? { key, kind: "player", at: point, title: playerLabel(one.name, index.teams.get(one.uid)?.[0]?.name), uid: one.uid, element: one.element, on, act: () => go({ tab: "players", id: one.uid }) }
           : { key, kind: "player", at: point, count: players.length, uid: one.uid, element: one.element, title: t("editor.members", { count: players.length }), on, act: () => setNear(near === key ? null : key) };
       }) : []),
       ...(show("person") ? here.people.flatMap((p) => p.spots.filter((s) => s.place === place.id).map((s, i): Pin => ({ key: `p${i}-${p.uid}`, kind: "person", at: s.at, title: p.name, uid: p.uid, on: p.uid === at.who, act: () => pick({ ...at, id: place.id, who: p.uid === at.who ? undefined : p.uid }) }))) : []),
@@ -107,7 +107,7 @@ export function MapTab() {
         {looked && <div className="wk-looked"><Face uid={looked.uid} /><div><b>{looked.name}</b><small>{t(lookedPlaces.length > 1 ? "wiki.personOneOf" : "wiki.personHere")}</small>
           {lookedPlaces.length > 1 && <div className="chips">{lookedPlaces.map((id) => <Chip key={id} on={id === place.id} onClick={() => pick({ tab: "map", id, who: looked.uid })}>{nameOf(id)}</Chip>)}</div>}</div></div>}
         {here.waiting.length > 0 && <Group title={t("wiki.waiting")} count={(spot?.players ?? here.waiting).length} side={spot && <Chip onClick={() => setNear(null)}>{t("wiki.showAll")}</Chip>}>
-          <div className="tiles">{(spot?.players ?? here.waiting).map((p) => <FaceTile key={p.uid} player={p} corner={p.search ? t("wiki.lv", { level: p.search[0] }) : null} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
+          <div className="tiles">{(spot?.players ?? here.waiting).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} corner={p.search ? t("wiki.lv", { level: p.search[0] }) : null} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
         {here.people.length > 0 && <Group title={t("wiki.people")} count={here.people.length}>
           <div className="lns two">{here.people.map((p) => <button key={p.uid} type="button" className={`who${p.uid === at.who ? " selected" : ""}`} onClick={() => pick({ tab: "map", id: place.id, who: p.uid === at.who ? undefined : p.uid })}><Face uid={p.uid} /><b>{p.name}</b></button>)}</div></Group>}
         {here.shops.length > 0 && <Group title={t("editor.shops")}><div className="lns">{here.shops.map((s) => <Line key={s.id} icon="shop" note={t("editor.itemCount", { count: s.items.length })} onClick={() => go({ tab: "items", shop: s.id })}>{s.name || `#${s.id}`}</Line>)}</div></Group>}

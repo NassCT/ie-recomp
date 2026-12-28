@@ -3810,6 +3810,53 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(spotsOf("b", world.players), [], "no pin without a position");
   });
 
+  test("playerLabel appends team name in parentheses only when present", async () => {
+    const { playerLabel } = await import("../src/lib/wiki.ts");
+    assert.equal(playerLabel("Axel Blaze", "Raimon"), "Axel Blaze (Raimon)");
+    assert.equal(playerLabel("Axel Blaze", "Kirkwood"), "Axel Blaze (Kirkwood)");
+    assert.equal(playerLabel("Axel Blaze", ""), "Axel Blaze");
+    assert.equal(playerLabel("Axel Blaze"), "Axel Blaze");
+  });
+
+  test("empty duplicate player merges cleanly into unique move-bearing record without collapsing distinct players", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const teamA = { id: 1, name: "Raimon", captain: 10, formation: "4-4-2", players: [{ uid: 10, name: "Nelly", position: "FW", element: "fire", shirt: 1, at: null }], matches: [] };
+    const teamB = { id: 2, name: "Kirkwood", captain: 21, formation: "4-4-2", players: [{ uid: 21, name: "Axel", position: "FW", element: "fire", shirt: 10, at: null }], matches: [] };
+    const teamC = { id: 3, name: "NPC Club", captain: 11, formation: "4-4-2", players: [{ uid: 11, name: "Nelly", position: "FW", element: "fire", shirt: 2, at: null }], matches: [] };
+    const w = {
+      ...world,
+      teams: [teamA, teamB, teamC],
+      players: [
+        // Nelly: one playable with moves, one empty duplicate with extra spot, nickname, alias and team (no stats)
+        { ...player(10, "Nelly Raimon", [["a", [1, 2]]]), position: "FW", element: "fire", female: true, techniques: [[4, 5]] },
+        { ...player(11, "Nelly Raimon", [["b", [3, 4]]]), position: "FW", element: "fire", female: true, nickname: "Manager", aliases: ["Natsumi"], techniques: [], stats: [] },
+        // Axel: two move-bearing versions on different teams -> must NOT merge
+        { ...player(20, "Axel Blaze"), position: "FW", element: "fire", techniques: [[4, 1]] },
+        { ...player(21, "Axel Blaze"), position: "FW", element: "fire", techniques: [[4, 10]] },
+        // Two empty duplicates with same name -> must NOT merge
+        { ...player(30, "Scout"), position: "MF", techniques: [] },
+        { ...player(31, "Scout"), position: "MF", techniques: [] },
+        // Incompatible duplicate (different gender/position) -> must NOT merge
+        { ...player(40, "Sam"), position: "GK", element: "earth", techniques: [[4, 3]] },
+        { ...player(41, "Sam"), position: "FW", element: "wind", techniques: [] },
+      ],
+    };
+    const ix = indexWorld(w, points);
+    assert.deepEqual(ix.roster.map((p) => p.uid), [10, 20, 21, 30, 31, 40, 41]);
+    // Deep link to duplicate uid resolves to merged primary
+    const merged = ix.players.get(11);
+    assert.equal(merged.uid, 10);
+    assert.equal(merged.nickname, "Manager");
+    assert.deepEqual(merged.aliases, ["Natsumi"]);
+    assert.deepEqual(merged.spots.map((s) => s.place), ["a", "b"]);
+    assert.deepEqual(ix.teams.get(10).map((t) => t.name), ["Raimon", "NPC Club"]);
+    assert.deepEqual(ix.waiting.get("b").map((p) => p.uid), [10]);
+    // Search matches by alias and nickname
+    const all = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
+    assert.deepEqual(listedPlayers(w, ix, { ...all, query: "natsumi" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
+    assert.deepEqual(listedPlayers(w, ix, { ...all, query: "manager" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
+  });
+
   test("the wiki is a Solo page, and every key it uses is there in the six languages", () => {
     const nav = sources("components/Nav.tsx");
     assert.match(nav, /wikiOffered \? \[\["wiki", "map"\]/, "one switch shows or hides it");

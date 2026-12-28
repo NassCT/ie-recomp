@@ -249,7 +249,10 @@ export interface WorldChest { item: number; count: number; at: MapPoint }
 /** `name` is empty when the game never names the place; `map`: it has a picture. */
 export interface WorldPlace { id: string; name: string; region: string; map: boolean; exits: WorldExit[]; chests: WorldChest[] }
 export interface WorldPlayer {
-  uid: number; name: string; nickname: string; position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
+  uid: number; name: string; nickname: string;
+  /** Alternate names from the cartridge (e.g. unitbase full/short name when different from usearch). */
+  aliases?: string[];
+  position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
   /** What the game's player search asks for: a level and points. */
   search: [number, number] | null;
   /** [special technique, the level it is learnt at]. */

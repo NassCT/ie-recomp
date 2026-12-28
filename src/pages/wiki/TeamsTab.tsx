@@ -10,7 +10,7 @@ import type { WorldTeam } from "../../data/types";
 import { errorText } from "../../lib/errors";
 import { readKits } from "../../lib/figure";
 import { foldQuery } from "../../lib/virtualList";
-import { average, separate } from "../../lib/wiki";
+import { average, playerLabel, separate } from "../../lib/wiki";
 import { EditLink } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -28,7 +28,7 @@ function LineUp({ team }: { team: WorldTeam }) {
   return (
     <div className="pitch" ref={ref}><PitchLines />
       {eleven.map((p, i) => centres[i] && (
-        <button key={i} type="button" className="pcard" title={p.name} style={{ left: centres[i][0], top: centres[i][1], width: card[0], height: card[1] }} disabled={!index.players.has(p.uid)} onClick={() => go({ tab: "players", id: p.uid })}>
+        <button key={i} type="button" className="pcard" title={playerLabel(p.name, team.name)} style={{ left: centres[i][0], top: centres[i][1], width: card[0], height: card[1] }} disabled={!index.players.has(p.uid)} onClick={() => go({ tab: "players", id: p.uid })}>
           <Face uid={p.uid} element={p.element} />{team.captain === p.uid && <u title={t("editor.captain")}>C</u>}
           <span><b>{p.name}</b><small><ElementIcon element={p.element} />{p.position && t(`wiki.pos.${p.position}`)}<i>{p.shirt || ""}</i></small></span>
         </button>
@@ -88,7 +88,7 @@ export function TeamsTab() {
           <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div><EditLink to={{ tab: "teams", id: team.id }} /></div>
         {kits ? <Kits team={team} /> : <LineUp key={team.id} team={team} />}
         {(bench.length > 0 || levels.length > 0) && <div className="vp wk-bench">
-          {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
+          {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} team={team.name} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
           {levels.length > 0 && <section><h3>{t("wiki.against")}</h3><div className="wk-matches">{levels.map((level) => <span key={level}>{t("wiki.learnt", { level })}</span>)}</div></section>}
         </div>}
       </div>

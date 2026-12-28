@@ -184,6 +184,9 @@ pub struct Scouted {
     pub uid: u16,
     pub name: String,
     pub nickname: String,
+    /// Alternate names from unitbase (full or short name) when different from `name`/`nickname`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
     pub position: String,
     pub element: String,
     pub female: bool,
@@ -731,10 +734,13 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         }
         let n = *seen.entry(uid).or_insert_with(|| {
             let p = by_uid.get(&uid);
+            let nickname = decode(&r[..16]);
+            let aliases = p.map(|p| player_aliases(&name, &nickname, &p.name, &p.short)).unwrap_or_default();
             let player = Scouted {
                 uid,
                 name,
-                nickname: decode(&r[..16]),
+                nickname,
+                aliases,
                 position: p.map(|p| p.position.clone()).unwrap_or_default(),
                 element: p.map(|p| p.element.clone()).unwrap_or_default(),
                 female: p.is_some_and(|p| p.female),
@@ -895,6 +901,28 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
 fn left_over(japanese: bool, name: &str) -> bool {
     !japanese && name.chars().any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}'))
+}
+
+/// Alternate names from `unitbase.dat` that differ from the search entry's `name`/`nickname`.
+fn player_aliases(name: &str, nickname: &str, unit_name: &str, unit_short: &str) -> Vec<String> {
+    let mut seen: Vec<String> = [name, nickname]
+        .into_iter()
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    for candidate in [unit_name, unit_short] {
+        let trimmed = candidate.trim();
+        if trimmed.is_empty() || trimmed == "???" {
+            continue;
+        }
+        let key = trimmed.to_lowercase();
+        if !seen.contains(&key) {
+            seen.push(key);
+            out.push(trimmed.to_string());
+        }
+    }
+    out
 }
 
 /// The items a player can know: the points found in chests, which the game keeps as nameless items,
@@ -1135,6 +1163,14 @@ mod tests {
         assert_eq!(ie2_shop_place(25).as_deref(), Some("mr15i03"));
         assert_eq!(ie2_shop_place(26), None);
         assert!(left_over(false, "\u{7194}\u{8840}") && !left_over(true, "\u{7194}\u{8840}") && !left_over(false, "Épée"));
+    }
+
+    #[test]
+    fn player_aliases_keeps_distinct_names() {
+        assert_eq!(player_aliases("Mark Evans", "Mark", "mark evans", "Endou"), vec!["Endou"]);
+        assert_eq!(player_aliases("Mark Evans", "", "Mamoru Endou", "Endou"), vec!["Mamoru Endou", "Endou"]);
+        assert!(player_aliases("Mark Evans", "Mark", "???", "").is_empty());
+        assert_eq!(player_aliases("A", "B", "C", "c"), vec!["C"]);
     }
 
     #[test]

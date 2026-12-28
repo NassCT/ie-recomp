@@ -36,9 +36,10 @@ export function Face({ uid, element = "" }: { uid: number; element?: Element }) 
 type Someone = { uid: number; name: string; element: Element };
 
 /** A player in a grid: the face, the element, a short word in the corner and the name. */
-export function FaceTile({ player, corner, on, onClick }: { player: Someone; corner?: ReactNode; on?: boolean; onClick?: () => void }) {
+export function FaceTile({ player, team, corner, on, onClick }: { player: Someone; team?: string; corner?: ReactNode; on?: boolean; onClick?: () => void }) {
+  const label = team ? `${player.name} (${team})` : player.name;
   return (
-    <button type="button" className={`tile ${elementClass(player.element)}${on ? " selected" : ""}`} title={player.name} onClick={onClick}>
+    <button type="button" className={`tile ${elementClass(player.element)}${on ? " selected" : ""}`} title={label} onClick={onClick}>
       <Face uid={player.uid} element={player.element} /><ElementIcon element={player.element} />{corner != null && corner !== "" && <i>{corner}</i>}<b>{player.name}</b>
     </button>
   );

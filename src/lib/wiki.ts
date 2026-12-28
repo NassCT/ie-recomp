@@ -12,6 +12,8 @@ export interface WikiIndex {
   /** The teams each player plays in. */
   teams: Map<number, WorldTeam[]>;
   players: Map<number, WorldPlayer>;
+  /** Players after safely merging empty/no-move duplicates into their unique move-bearing record. */
+  roster: WorldPlayer[];
   /** Who may wait in each place. */
   waiting: Map<string, WorldPlayer[]>;
   /** The characters of the story who stand in each place. */
@@ -26,11 +28,98 @@ export interface WikiIndex {
 }
 
 const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+const normName = (s: string) => s.trim().toLocaleLowerCase();
+
+/** Display label for a player with their team in parentheses when known ("Axel Blaze (Raimon)"). */
+export function playerLabel(name: string, team?: string): string {
+  return team ? `${name} (${team})` : name;
+}
+
+/** Merges empty/no-move duplicate entries (e.g. IE1 NPC Nelly duplicate) into the single
+ *  move-bearing record sharing the same name when compatible and unambiguous. Leaves distinct
+ *  versions (e.g. two players with moves) and conflicting records separate. */
+function mergeDuplicatePlayers(
+  rawPlayers: readonly WorldPlayer[],
+  teams: Map<number, WorldTeam[]>,
+): { roster: WorldPlayer[]; players: Map<number, WorldPlayer> } {
+  const groups = new Map<string, WorldPlayer[]>();
+  for (const p of rawPlayers) {
+    const key = normName(p.name);
+    if (!key || key === "???") continue;
+    push(groups, key, p);
+  }
+  const mergedByUid = new Map<number, WorldPlayer>();
+  const dropped = new Map<number, number>(); // dup uid -> primary uid
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const withMoves = group.filter((p) => p.position && p.techniques.length > 0);
+    if (withMoves.length !== 1) continue;
+    const primary = withMoves[0];
+    const primaryTeams = teams.get(primary.uid) ?? [];
+    const primaryTeamIds = new Set(primaryTeams.map((t) => t.id));
+    let merged: WorldPlayer = primary;
+    let changed = false;
+    for (const dup of group) {
+      if (dup === primary || dup.techniques.length > 0) continue;
+      const compatible = !dup.position
+        || (dup.position === primary.position
+          && (!dup.element || !primary.element || dup.element === primary.element)
+          && dup.female === primary.female);
+      if (!compatible) continue;
+      const dupTeams = teams.get(dup.uid) ?? [];
+      if (dupTeams.length > 0 && dup.stats.length > 0 && !dupTeams.every((t) => primaryTeamIds.has(t.id))) continue;
+      // Merge useful fields from the empty duplicate into the playable primary record.
+      const spots = [...merged.spots];
+      for (const s of dup.spots) {
+        if (!spots.some((x) => x.place === s.place && x.at?.[0] === s.at?.[0] && x.at?.[1] === s.at?.[1])) {
+          spots.push(s);
+        }
+      }
+      const nickname = merged.nickname || dup.nickname;
+      const seenAlias = new Set([merged.name, nickname].map(normName).filter(Boolean));
+      const aliases: string[] = [];
+      for (const a of [...(merged.aliases ?? []), ...(dup.aliases ?? []), dup.nickname]) {
+        const trimmed = a.trim();
+        const k = normName(trimmed);
+        if (!trimmed || trimmed === "???" || seenAlias.has(k)) continue;
+        seenAlias.add(k);
+        aliases.push(trimmed);
+      }
+      merged = {
+        ...merged,
+        nickname,
+        ...(aliases.length ? { aliases } : {}),
+        search: merged.search ?? dup.search,
+        stats: merged.stats.length ? merged.stats : dup.stats,
+        spots,
+      };
+      for (const t of dupTeams) {
+        if (!primaryTeamIds.has(t.id)) {
+          primaryTeamIds.add(t.id);
+          push(teams, primary.uid, t);
+        }
+      }
+      dropped.set(dup.uid, primary.uid);
+      changed = true;
+    }
+    if (changed) mergedByUid.set(primary.uid, merged);
+  }
+  const roster = rawPlayers.filter((p) => !dropped.has(p.uid)).map((p) => mergedByUid.get(p.uid) ?? p);
+  const players = new Map(roster.map((p) => [p.uid, p]));
+  for (const [dupUid, primaryUid] of dropped) {
+    const primary = players.get(primaryUid);
+    if (primary) players.set(dupUid, primary);
+  }
+  return { roster, players };
+}
 
 /** `points`: the names of the points found in chests, which the game keeps as items without a name. */
 export function indexWorld(w: World, points: { money: string; friendship: string }): WikiIndex {
+  const teams = new Map<number, WorldTeam[]>();
+  for (const team of w.teams) for (const uid of new Set(team.players.map((p) => p.uid))) push(teams, uid, team);
+  const { roster, players } = mergeDuplicatePlayers(w.players, teams);
   const waiting = new Map<string, WorldPlayer[]>();
-  for (const p of w.players) for (const place of new Set(p.spots.map((s) => s.place))) push(waiting, place, p);
+  for (const p of roster) for (const place of new Set(p.spots.map((s) => s.place))) push(waiting, place, p);
   const people = new Map<string, WorldPerson[]>();
   for (const p of w.people) for (const place of new Set(p.spots.map((s) => s.place))) push(people, place, p);
   const counters = new Map<string, WorldShop[]>();
@@ -52,17 +141,15 @@ export function indexWorld(w: World, points: { money: string; friendship: string
   const numbers = new Map<string, number>();
   for (const ids of namesakes.values()) if (ids.length > 1) ids.forEach((id, i) => numbers.set(id, i + 1));
   const learners: WikiIndex["learners"] = new Map();
-  for (const player of w.players) for (const [id, level] of player.techniques) push(learners, id, { player, level });
+  for (const player of roster) for (const [id, level] of player.techniques) push(learners, id, { player, level });
   const manuals = new Map<number, Item[]>();
   for (const i of w.items) if (i.kind === "manual") push(manuals, i.value, i);
-  const teams = new Map<number, WorldTeam[]>();
-  for (const team of w.teams) for (const uid of new Set(team.players.map((p) => p.uid))) push(teams, uid, team);
   return {
     places: new Map(w.places.map((p) => [p.id, p])),
     items: new Map(w.items.map((i) => [i.id, i.kind === "money" || i.kind === "friendship" ? points[i.kind] : i.name])),
     moves: new Map(w.techniques.map((m) => [m.id, m])),
     learners, manuals, teams,
-    players: new Map(w.players.map((p) => [p.uid, p])),
+    players, roster,
     waiting, people, counters, chests, sellers, numbers,
   };
 }
@@ -100,11 +187,11 @@ export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum
 
 /** The players the filter keeps, in its order. Without a position, it is a character of the story: never here.
  *  `query` is already folded (foldQuery), and `fold` folds the names the same way. */
-export function listedPlayers(w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string): WorldPlayer[] {
-  const list = w.players.filter((p) => p.position
+export function listedPlayers(_w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string): WorldPlayer[] {
+  const list = index.roster.filter((p) => p.position
     && (!f.position || p.position === f.position) && (!f.element || p.element === f.element)
     && (!f.recruit || p.spots.length > 0) && (!f.region || p.spots.some((s) => index.places.get(s.place)?.region === f.region))
-    && (!f.query || fold(`${p.name} ${p.nickname}`).includes(f.query)));
+    && (!f.query || fold([p.name, p.nickname, ...(p.aliases ?? [])].join(" ")).includes(f.query)));
   const byName = (a: WorldPlayer, b: WorldPlayer) => a.name.localeCompare(b.name);
   if (f.order === "game") list.sort((a, b) => a.uid - b.uid);
   if (f.order === "name") list.sort(byName);

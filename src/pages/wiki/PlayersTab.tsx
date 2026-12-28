@@ -33,7 +33,7 @@ function PlayerGrid() {
   // Back from a player's page: the grid shows them again.
   const last = kept.get("players.last");
   const reveal = useMemo(() => { const i = list.findIndex((p) => p.uid === last); return i < 0 || !width ? null : { index: Math.floor(i / across) }; }, [list, across, last, width]);
-  const filtered = list.length !== world.players.filter((p) => p.position).length;
+  const filtered = list.length !== index.roster.filter((p) => p.position).length;
   return (
     <div className="wk-body wk-people">
       <div className="wk-filters">
@@ -50,7 +50,7 @@ function PlayerGrid() {
           resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.order}`} getKey={(r) => r[0].uid} empty={<p className="note">{t("editor.none")}</p>}
           renderItem={(row) => (
             <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
-              {row.map((p) => <FaceTile key={p.uid} player={p} corner={filter.order === "level" && p.search ? t("wiki.lv", { level: p.search[0] }) : t(`wiki.pos.${p.position}`)} on={p.uid === last} onClick={() => go({ tab: "players", id: p.uid })} />)}
+              {row.map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} corner={filter.order === "level" && p.search ? t("wiki.lv", { level: p.search[0] }) : t(`wiki.pos.${p.position}`)} on={p.uid === last} onClick={() => go({ tab: "players", id: p.uid })} />)}
             </div>
           )} />
       </div>
@@ -96,8 +96,8 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
             </div>
           </div>
         </Group>
-        {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length}><div className="tiles">{same.slice(0, 24).map((p) => <FaceTile key={p.uid} player={p} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
-        {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
+        {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length}><div className="tiles">{same.slice(0, 24).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
+        {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} team={teams[0].name} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
       </div>
     </div>
   );
