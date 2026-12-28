@@ -20,7 +20,7 @@ import { TeamsTab } from "./editor/TeamsTab";
 
 // The editor (roadmap 4.3.b, 7.6): players, teams, matches, special techniques and shops of the player's
 // own cartridge, changed here and kept as a mod (Rust editor.rs, editor_3ds.rs). The three games share
-// these pages (lib/editorBook.ts); Inazuma Eleven 3 has no matches nor shops yet.
+// these pages (lib/editorBook.ts).
 
 const tabs: [EditorTab, FilledName, string, Kind | null][] = [
   ["players", "player", "editor.players", "players"], ["teams", "pitch", "editor.teams", "teams"], ["matches", "ball", "editor.matches", "matches"],
@@ -110,7 +110,14 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
     try {
       const l = savedLists(book, edits);
       let n: number;
-      if (book.names) { const x = listsTo3ds(l); n = await editor3dsSave(book.names.lang, x.players, x.techniques, x.teams, book.names.text); }
+      if (book.names) {
+        const x = listsTo3ds(l);
+        const opt = <T,>(k: Kind, v: T[]) => (book.can[k] ? v : undefined);
+        n = await editor3dsSave(book.names.lang, x.players, x.techniques, x.teams, book.names.text, {
+          items: opt("items", x.items), shops: opt("shops", x.shops), formations: opt("formations", x.formations),
+          matches: opt("matches", x.matches), rules: opt("rules", x.rules),
+        });
+      }
       else n = await editorSave(l.players, l.techniques, l.teams, l.matches, l.items, l.shops, l.rules, l.formations);
       const b = await read();
       drafts.delete(key); setBook(b); setDraft(emptyDraft);

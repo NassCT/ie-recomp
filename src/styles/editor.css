@@ -53,6 +53,7 @@
 .ed-reset { margin-left: auto; }
 .ed .ed-reset:disabled { visibility: hidden; }
 .ed-note { margin: 0; font-size: var(--t-md); line-height: 1.4; color: var(--mute); }
+.ed-note.ed-warn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); color: var(--warn-ink); }
 .ed .wk-group .ed-note { margin-top: 9px; }
 .ed-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 30px; font-size: var(--t-lg); color: var(--soft); }
 .ed-with { display: inline-flex; align-items: center; gap: 6px; }

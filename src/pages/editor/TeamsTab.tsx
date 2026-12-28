@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementIcon, Face, FaceTile, PitchLines, useSize } from "../../components/game";
-import { Sk } from "../../components/ui";
+import { Sk, Tag } from "../../components/ui";
 import { lineOf, putPlayer, swapPlaces, type EditedTeam } from "../../lib/editorBook";
 import { movePoints, spotsOfPlaces, STEP } from "../../lib/editorRules";
 import { usePageKeys } from "../../lib/nav";
@@ -53,6 +53,12 @@ export function TeamsTab() {
       options={[...(items.some((o) => o.id === team.equipment![i] && o.kind === kind) ? [] : [[team.equipment[i], items.find((o) => o.id === team.equipment![i])?.name ?? "–"] as const]), ...items.filter((o) => o.kind === kind).map((o) => [o.id, o.name] as const)]} /></Field>
   );
   const sharing = shaping ? all.filter((x) => x.formation === team.formation && x.id !== team.id && !unnamed(x.name)) : [];
+  // IE3 cutscenes name specific opponent players; removing them from the team can crash the match.
+  const sceneNeeded = team.number !== undefined ? book.scenePlayers?.get(team.number) : undefined;
+  const present = new Set(team.places.map(([u]) => u).filter(Boolean));
+  const missingScene = sceneNeeded ? sceneNeeded.filter((u) => !present.has(u)) : [];
+  const removedUnknown = sceneNeeded === null ? [...new Set(was.places.map(([u]) => u).filter((u) => u && !present.has(u)))] : [];
+  const slotScene = place !== null && !!sceneNeeded?.includes(team.places[place][0]);
 
   return (
     <div className="wk-body ed-body">
@@ -64,6 +70,7 @@ export function TeamsTab() {
               <Chip on={team.captain === team.places[place][0]} onClick={() => set("", (x) => { x.captain = x.places[place][0]; })}>{t("editor.captain")}</Chip>
               {who(team.places[place][0]) && <Chip icon="pen" title={t("editor.openPlayer")} onClick={() => go({ tab: "players", id: who(team.places[place][0])!.id })} />}
               {place > 10 && <Chip onClick={() => { put(place, 0); choose(null); }}>{t("editor.remove")}</Chip>}
+              {slotScene && <p className="ed-note ed-warn" role="alert"><Tag tone="warn" size="sm">{t("editor.sceneWarning")}</Tag> {t("editor.scenePlayerSlot")}</p>}
             </div>) }} />}
       <div className="ed-club" key={team.id}>
         <div className="vp ed-panel ed-fields ed-many">
@@ -84,6 +91,8 @@ export function TeamsTab() {
             {form && spots.length === 11 && <><Sk size="sm" icon="pitch" on={!!shaping} onClick={() => { choose(null); setShaping(shaping ? null : true); }}>{t(shaping ? "editor.shapeDone" : "editor.shape")}</Sk>
               {changed.formations.has(form.id) && <Sk size="sm" icon="refresh" onClick={() => reset("formations", form.id)}>{t("editor.shapeReset")}</Sk>}</>}
           </div>
+          {missingScene.length > 0 && <p className="ed-note ed-warn" role="alert"><Tag tone="warn" size="sm">{t("editor.sceneWarning")}</Tag> {t("editor.scenePlayerMissing", { players: missingScene.map(nameOf).join(", "), count: missingScene.length })}</p>}
+          {missingScene.length === 0 && removedUnknown.length > 0 && <p className="ed-note ed-warn" role="alert"><Tag tone="warn" size="sm">{t("editor.sceneWarning")}</Tag> {t("editor.sceneUnknownMissing", { players: removedUnknown.map(nameOf).join(", "), count: removedUnknown.length })}</p>}
           {bench.length > 0 && <div className="wk-strip">{bench.map((i) => (team.places[i][0]
             ? tile(i)
             : <button key={i} type="button" className={`ed-add${place === i ? " selected" : ""}`} title={t("editor.addPlayer")} aria-label={t("editor.addPlayer")} disabled={locked} onClick={() => choose(place === i ? null : i)}>+</button>))}</div>}

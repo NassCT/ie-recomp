@@ -1622,7 +1622,14 @@
     "toWin": "Para ganar",
     "unsaved": "por guardar",
     "was": "antes: {{value}}",
-    "xpAt99": "{{xp}} puntos hasta el nivel 99"
+    "xpAt99": "{{xp}} puntos hasta el nivel 99",
+    "sceneWarning": "escena",
+    "scenePlayerSlot": "Aparece en una escena de partido: quitar a este jugador del equipo puede colgar el juego.",
+    "scenePlayerMissing_one": "Falta en este equipo (aparece en una escena de partido): {{players}}. Quitarlo puede colgar el juego.",
+    "scenePlayerMissing_other": "Faltan en este equipo (aparecen en una escena de partido): {{players}}. Quitarlos puede colgar el juego.",
+    "sceneUnknownMissing_one": "Quitado de un equipo con un script de partido desconocido: {{players}}. Esto puede colgar el juego al saque inicial.",
+    "sceneUnknownMissing_other": "Quitados de un equipo con un script de partido desconocido: {{players}}. Esto puede colgar el juego al saque inicial.",
+    "ie3OpponentScript": "Al cambiar de rival, la charla previa pasa automáticamente al script de amistosos para que el juego no se cuelgue."
   },
   "saveEdit": {
     "button": "Editar esta partida",

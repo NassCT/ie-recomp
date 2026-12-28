@@ -11,8 +11,6 @@ import { Line } from "../wiki/parts";
 import { useEditing, useKept } from "./context";
 import { EntryColumn, Num, Reset, unnamed, useChoosing } from "./parts";
 
-/** The most items a shop sells (Rust editor.rs). */
-const MOST = 32;
 const kindsOf = ["drink", "food", "meal", "manual", "boots", "gloves", "bracelet", "pendant", "formation", "tactic", "shirt", "key", "story", "other"];
 /** Kinds whose value is what they give back (FP or TP); a manual's is the technique it teaches. */
 const gives = ["drink", "food", "meal"];
@@ -21,7 +19,8 @@ const EVERY = -1;
 
 export function ShopsTab() {
   const { t } = useTranslation();
-  const { list, get, before, edit, reset, changed, at, pick } = useEditing();
+  const { book, list, get, before, edit, reset, changed, at, pick } = useEditing();
+  const most = book.most.shopItems;
   const shops = list("shops"), items = list("items");
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const entries = useMemo(() => shops.map((s) => ({ id: s.id, name: unnamed(s.name) ? `#${s.id}` : s.name, note: s.items.length, mine: changed.shops.has(s.id), hidden: unnamed(s.name) })), [shops, changed]);
@@ -31,8 +30,9 @@ export function ShopsTab() {
   const [filter, setFilter] = useKept("items", { query: "", kind: "", mine: false });
   const q = foldQuery(filter.query.trim());
   const kinds = useMemo(() => kindsOf.filter((k) => items.some((i) => i.kind === k)), [items]);
-  const matching = items.filter((i) => !unnamed(i.name) && (!q || foldQuery(i.name).includes(q)) && (!filter.kind || i.kind === filter.kind) && (slot !== null || !filter.mine || changed.items.has(i.id)));
   const was = shop && before("shops", shop.id);
+  const canSell = (id: number) => !book.shopItems || book.shopItems.has(id) || !!was?.items.includes(id);
+  const matching = items.filter((i) => !unnamed(i.name) && (!q || foldQuery(i.name).includes(q)) && (!filter.kind || i.kind === filter.kind) && (slot !== null ? canSell(i.id) : !filter.mine || changed.items.has(i.id)));
   const note = (i: Item) => { const m = i.kind === "manual" ? get("techniques", i.value) : undefined; return m ? <><ElementIcon element={m.element} />{t(`editor.kinds.${m.kind}`)}</> : t(`editor.itemKinds.${i.kind}`); };
   const card = (i: Item | undefined, id: number, key: string, n?: number) => {
     const g = i && (before("items", i.id) ?? i);
@@ -60,10 +60,10 @@ export function ShopsTab() {
       {slot === null || !shop ? <EntryColumn name="shops" kind="shops" label={t("editor.findShop")} entries={entries} on={shop?.id} first={<Line icon="chest" on={every} note={items.length} onClick={() => pick(EVERY)}>{t("editor.everyItem")}</Line>} onPick={pick} />
         : <div className="vp wk-list"><div className="ed-choosing"><b>{t(slot < shop.items.length ? "editor.replaceItem" : "editor.addItem")}</b><button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => choose(null)}>×</button></div>{filters}
           <VirtualList items={matching} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${q}|${filter.kind}`} empty={<p className="note">{t("editor.none")}</p>} getKey={(i) => i.id}
-            renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[Math.min(slot, x.items.length)] = i.id; }); if (slot < shop.items.length || slot + 1 >= MOST) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
+            renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[Math.min(slot, x.items.length)] = i.id; }); if (slot < shop.items.length || slot + 1 >= most) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
       <div className="ed-shop" key={shop?.id ?? EVERY}>
-        <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{t("editor.stock", { count: shop.items.length, most: MOST })}</small>
-          <Sk size="sm" on={slot === shop.items.length} icon="shop" disabled={shop.items.length >= MOST} onClick={() => choose(slot === null ? shop.items.length : null)}>{t("editor.addItem")}</Sk><Reset kind="shops" id={shop.id} /></>
+        <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{t("editor.stock", { count: shop.items.length, most })}</small>
+          <Sk size="sm" on={slot === shop.items.length} icon="shop" disabled={shop.items.length >= most} onClick={() => choose(slot === null ? shop.items.length : null)}>{t("editor.addItem")}</Sk><Reset kind="shops" id={shop.id} /></>
           : <div className="wk-filters">{filters}</div>}</div>
         <div className="vp ed-fill"><div className="its">{shop ? shop.items.map((id, n) => card(byId.get(id), id, `${n}-${id}`, n)) : matching.map((i) => card(i, i.id, `${i.id}`))}</div>
           {!shop && !matching.length && <p className="note">{t("editor.none")}</p>}</div>

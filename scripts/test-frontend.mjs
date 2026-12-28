@@ -3613,6 +3613,24 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     assert.deepEqual(back.players.map((p) => ({ ...p })), d.players);
     assert.deepEqual(back.techniques, d.techniques);
     assert.deepEqual(back.teams, d.teams);
+    assert.deepEqual(back.items, d.items);
+    assert.deepEqual(back.shops, d.shops);
+    assert.deepEqual(back.formations, d.formation_places);
+    assert.deepEqual(back.matches, d.matches);
+    assert.deepEqual(back.rules, d.rules);
+    assert.deepEqual(book.opponents, d.team_numbers);
+    assert.deepEqual([...book.shopItems], d.shop_items);
+    assert.deepEqual(book.scenePlayers.get(1), [1]);
+    assert.equal(book.scenePlayers.get(3), null);
+    assert.equal(book.most.shopItems, 35);
+    assert.ok(book.can.matches && book.can.shops && book.can.items && book.can.rules && book.can.formations);
+    harness.resetInvoke(async (cmd) => (cmd === "editor_3ds_save" ? 2 : null));
+    await source.editor3dsSave("en", [], [], [], "en", { matches: [d.matches[0]], shops: [d.shops[0]] });
+    assert.deepEqual(harness.invokeCalls.at(-1), {
+      cmd: "editor_3ds_save",
+      args: { lang: "en", players: [], techniques: [], teams: [], textLang: "en", matches: [d.matches[0]], shops: [d.shops[0]] },
+    });
+    harness.resetInvoke();
   });
 
   test("a change is counted, undone and done again; one put back as saved is no change", () => {

@@ -1622,7 +1622,14 @@
     "toWin": "To win",
     "unsaved": "to save",
     "was": "was {{value}}",
-    "xpAt99": "{{xp}} points to level 99"
+    "xpAt99": "{{xp}} points to level 99",
+    "sceneWarning": "cutscene",
+    "scenePlayerSlot": "Named by a match cutscene: removing this player from the team can crash the game.",
+    "scenePlayerMissing_one": "Missing from this team (named by a match cutscene): {{players}}. Removing them can crash the game.",
+    "scenePlayerMissing_other": "Missing from this team (named by a match cutscene): {{players}}. Removing them can crash the game.",
+    "sceneUnknownMissing_one": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
+    "sceneUnknownMissing_other": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
+    "ie3OpponentScript": "Changing the opponent automatically switches the pre-match talk to the friendly script so the game does not crash."
   },
   "saveEdit": {
     "button": "Edit this save",

@@ -401,7 +401,22 @@ export interface Editor3dsData {
   formation_spots: [number, number, number][][];
   /** The language the techniques' and teams' names are in. */
   text_lang: string;
-  items: { id: number; name: string }[];
+  items: Item[];
+  game_items?: Item[];
+  shops?: Shop[];
+  game_shops?: Shop[];
+  /** Items a shop can sell (itemsortlist.dat). Absent: any named item. */
+  shop_items?: number[];
+  formation_places?: Formation[];
+  game_formations?: Formation[];
+  matches?: Match[];
+  game_matches?: Match[];
+  rules?: Rule[];
+  game_rules?: Rule[];
+  /** [team number, player uids named by its matches' scenes] (null: an unknown script). */
+  scene_players?: [number, number[] | null][];
+  /** [team number, team name] for match opponents. */
+  team_numbers?: [number, string][];
   /** Experience needed for levels 2 to 99, and how many players use the curve. */
   curves: { id: number; xp: number[]; players: number }[];
   /** The archive paths read (`<lang>/<tree>/data_iz/logic/...`). */

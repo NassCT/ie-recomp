@@ -17,11 +17,16 @@ export function MatchesTab() {
   const { t } = useTranslation();
   const { book, list, get, before, edit, reset, changed, at, pick, go } = useEditing();
   const all = list("matches"), teams = list("teams");
-  // The team of each number: team_numbers and teams name the same records.
+  // The team of each number: IE3 teams carry their number directly; DS lists align with teams.
   const teamOf = useMemo(() => {
+    const byNumber = new Map<number, (typeof teams)[number]>();
+    for (const x of teams) if (x.number !== undefined && !byNumber.has(x.number)) byNumber.set(x.number, x);
     const byName = new Map(teams.map((x) => [before("teams", x.id)?.name ?? x.name, x]));
     const m = new Map<number, (typeof teams)[number]>();
-    book.opponents.forEach(([n, name], i) => { const x = book.opponents.length === teams.length ? teams[i] : teams.find((y) => y.name === name) ?? byName.get(name); if (x && !m.has(n)) m.set(n, x); });
+    book.opponents.forEach(([n, name], i) => {
+      const x = byNumber.get(n) ?? (book.opponents.length === teams.length ? teams[i] : teams.find((y) => y.name === name) ?? byName.get(name));
+      if (x && !m.has(n)) m.set(n, x);
+    });
     return m;
   }, [book, teams, before]);
   const named = useMemo(() => new Map([...book.opponents].reverse().map(([n, name]) => [n, teamOf.get(n)?.name ?? name])), [book, teamOf]);
@@ -61,6 +66,7 @@ export function MatchesTab() {
           {foe && <Sk size="sm" icon="pen" onClick={() => go({ tab: "teams", id: foe.id })}>{t("editor.openTeam")}</Sk>}
           <Reset kind="matches" id={m.id} />
         </div>
+        {book.game === "ie3" && m.opponent !== was.opponent && <p className="ed-note">{t("editor.ie3OpponentScript")}</p>}
         <div className="ed-halves">
           <div className="vp ed-panel">
             <Group title={t("editor.opponentLevel")}>

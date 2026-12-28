@@ -1622,7 +1622,14 @@
     "toWin": "Pour gagner",
     "unsaved": "à enregistrer",
     "was": "avant : {{value}}",
-    "xpAt99": "{{xp}} points jusqu'au niveau 99"
+    "xpAt99": "{{xp}} points jusqu'au niveau 99",
+    "sceneWarning": "cinématique",
+    "scenePlayerSlot": "Appelé par une cinématique de match : retirer ce joueur de l'équipe peut faire planter le jeu.",
+    "scenePlayerMissing_one": "Absent de l'équipe (appelé par une cinématique de match) : {{players}}. Le retirer peut faire planter le jeu.",
+    "scenePlayerMissing_other": "Absents de l'équipe (appelés par une cinématique de match) : {{players}}. Les retirer peut faire planter le jeu.",
+    "sceneUnknownMissing_one": "Retiré d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
+    "sceneUnknownMissing_other": "Retirés d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
+    "ie3OpponentScript": "Changer d'adversaire bascule automatiquement la discussion d'avant-match sur le script des matchs amicaux pour éviter un plantage."
   },
   "saveEdit": {
     "button": "Modifier cette sauvegarde",

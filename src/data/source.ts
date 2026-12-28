@@ -797,9 +797,19 @@ export async function editor3dsData(lang: string): Promise<Editor3dsData> {
 /** Saves the IE3 editor's changes in its mod, enabled; returns how many records it changes. Players'
  *  names are in `lang`, techniques' and teams' in `textLang`; each list holds every record of its kind
  *  the mod changes or that was changed (Rust editor_3ds.rs `edits_from_all`). */
-export async function editor3dsSave(lang: string, players: Player3ds[], techniques: Technique3ds[] = [], teams: Team3ds[] = [], textLang: string = lang): Promise<number> {
-  if (!inTauri) { console.info("Browser: save the IE3 editor mod", lang, players, techniques, teams); return players.length + techniques.length + teams.length; }
-  return invoke<number>("editor_3ds_save", { lang, players, techniques, teams, textLang });
+export async function editor3dsSave(
+  lang: string,
+  players: Player3ds[],
+  techniques: Technique3ds[] = [],
+  teams: Team3ds[] = [],
+  textLang: string = lang,
+  play?: { items?: Item[]; shops?: Shop[]; formations?: Formation[]; matches?: Match[]; rules?: Rule[] },
+): Promise<number> {
+  if (!inTauri) {
+    console.info("Browser: save the IE3 editor mod", lang, players, techniques, teams, play);
+    return players.length + techniques.length + teams.length + (play?.items?.length ?? 0) + (play?.shops?.length ?? 0) + (play?.formations?.length ?? 0) + (play?.matches?.length ?? 0) + (play?.rules?.length ?? 0);
+  }
+  return invoke<number>("editor_3ds_save", { lang, players, techniques, teams, textLang, ...play });
 }
 
 /** Saves the edited records in the editor mod (mods/editor), enabled; returns how many it changes. */

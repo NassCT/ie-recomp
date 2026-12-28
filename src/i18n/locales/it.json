@@ -1622,7 +1622,14 @@
     "toWin": "Per vincere",
     "unsaved": "da salvare",
     "was": "prima: {{value}}",
-    "xpAt99": "{{xp}} punti fino al livello 99"
+    "xpAt99": "{{xp}} punti fino al livello 99",
+    "sceneWarning": "filmato",
+    "scenePlayerSlot": "Richiamato da un filmato di partita: togliere questo giocatore dalla squadra può far bloccare il gioco.",
+    "scenePlayerMissing_one": "Assente da questa squadra (richiamato da un filmato di partita): {{players}}. Toglierlo può far bloccare il gioco.",
+    "scenePlayerMissing_other": "Assenti da questa squadra (richiamati da un filmato di partita): {{players}}. Toglierli può far bloccare il gioco.",
+    "sceneUnknownMissing_one": "Tolto da una squadra con uno script di partita sconosciuto: {{players}}. Può far bloccare il gioco al calcio d’inizio.",
+    "sceneUnknownMissing_other": "Tolti da una squadra con uno script di partita sconosciuto: {{players}}. Può far bloccare il gioco al calcio d’inizio.",
+    "ie3OpponentScript": "Cambiando avversario il dialogo pre-partita passa automaticamente allo script delle amichevoli per evitare blocchi."
   },
   "saveEdit": {
     "button": "Modifica questo salvataggio",
