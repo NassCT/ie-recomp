@@ -79,7 +79,7 @@ export function MapTab() {
       ...(show("exit") ? place.exits.map((e, i): Pin => ({ key: `e${i}`, kind: "exit", at: e.at, title: nameOf(e.to), act: () => go({ tab: "map", id: e.to }) })) : []),
       ...(show("chest") ? place.chests.map((c, i): Pin => ({ key: `c${i}`, kind: "chest", at: c.at, title: itemName(c.item) + times(c.count), act: () => go({ tab: "items", id: c.item }) })) : []),
     ];
-  }, [place, here, hidden, near, at, go, pick, nameOf, itemName, t]);
+  }, [place, here, hidden, near, at, index, go, pick, nameOf, itemName, t]);
 
   if (!place || !here) return null;
   const counts = { player: here.waiting.length, person: here.people.length, chest: place.chests.length, exit: here.exits.length };

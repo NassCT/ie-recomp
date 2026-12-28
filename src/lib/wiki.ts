@@ -68,6 +68,9 @@ function mergeDuplicatePlayers(
       if (!compatible) continue;
       const dupTeams = teams.get(dup.uid) ?? [];
       if (dupTeams.length > 0 && dup.stats.length > 0 && !dupTeams.every((t) => primaryTeamIds.has(t.id))) continue;
+      const sameStats = merged.stats.length === dup.stats.length
+        && merged.stats.every(([a, b], i) => a === dup.stats[i][0] && b === dup.stats[i][1]);
+      if (dup.stats.length > 0 && merged.stats.length > 0 && !sameStats) continue;
       // Merge useful fields from the empty duplicate into the playable primary record.
       const spots = [...merged.spots];
       for (const s of dup.spots) {
@@ -75,7 +78,8 @@ function mergeDuplicatePlayers(
           spots.push(s);
         }
       }
-      const nickname = merged.nickname || dup.nickname;
+      const cleanNick = (s: string) => { const t = s.trim(); return t === "???" ? "" : t; };
+      const nickname = cleanNick(merged.nickname) || cleanNick(dup.nickname);
       const seenAlias = new Set([merged.name, nickname].map(normName).filter(Boolean));
       const aliases: string[] = [];
       for (const a of [...(merged.aliases ?? []), ...(dup.aliases ?? []), dup.nickname]) {

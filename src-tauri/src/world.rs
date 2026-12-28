@@ -721,6 +721,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         _ => String::new(),
     };
 
+    let japanese = tables.code.get(3) == Some(&b'J');
     // The players: a line of usearch.dat each, or two.
     let by_uid: HashMap<u16, editor::Player> = tables.players().into_iter().rev().map(|p| (p.uid, p)).collect();
     let mut players: Vec<(Scouted, Vec<RawSpot>)> = Vec::new();
@@ -735,7 +736,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         let n = *seen.entry(uid).or_insert_with(|| {
             let p = by_uid.get(&uid);
             let nickname = decode(&r[..16]);
-            let aliases = p.map(|p| player_aliases(&name, &nickname, &p.name, &p.short)).unwrap_or_default();
+            let aliases = p.map(|p| player_aliases(japanese, &name, &nickname, &p.name, &p.short)).unwrap_or_default();
             let player = Scouted {
                 uid,
                 name,
@@ -796,7 +797,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     );
     let source = Source {
         game: layout.game(),
-        japanese: tables.code.get(3) == Some(&b'J'),
+        japanese,
         maps,
         labels,
         chests,
@@ -904,7 +905,7 @@ fn left_over(japanese: bool, name: &str) -> bool {
 }
 
 /// Alternate names from `unitbase.dat` that differ from the search entry's `name`/`nickname`.
-fn player_aliases(name: &str, nickname: &str, unit_name: &str, unit_short: &str) -> Vec<String> {
+fn player_aliases(japanese: bool, name: &str, nickname: &str, unit_name: &str, unit_short: &str) -> Vec<String> {
     let mut seen: Vec<String> = [name, nickname]
         .into_iter()
         .map(|s| s.trim().to_lowercase())
@@ -913,7 +914,7 @@ fn player_aliases(name: &str, nickname: &str, unit_name: &str, unit_short: &str)
     let mut out = Vec::new();
     for candidate in [unit_name, unit_short] {
         let trimmed = candidate.trim();
-        if trimmed.is_empty() || trimmed == "???" {
+        if trimmed.is_empty() || trimmed == "???" || left_over(japanese, trimmed) {
             continue;
         }
         let key = trimmed.to_lowercase();
@@ -1167,10 +1168,12 @@ mod tests {
 
     #[test]
     fn player_aliases_keeps_distinct_names() {
-        assert_eq!(player_aliases("Mark Evans", "Mark", "mark evans", "Endou"), vec!["Endou"]);
-        assert_eq!(player_aliases("Mark Evans", "", "Mamoru Endou", "Endou"), vec!["Mamoru Endou", "Endou"]);
-        assert!(player_aliases("Mark Evans", "Mark", "???", "").is_empty());
-        assert_eq!(player_aliases("A", "B", "C", "c"), vec!["C"]);
+        assert_eq!(player_aliases(false, "Mark Evans", "Mark", "mark evans", "Endou"), vec!["Endou"]);
+        assert_eq!(player_aliases(false, "Mark Evans", "", "Mamoru Endou", "Endou"), vec!["Mamoru Endou", "Endou"]);
+        assert!(player_aliases(false, "Mark Evans", "Mark", "???", "").is_empty());
+        assert_eq!(player_aliases(false, "A", "B", "C", "c"), vec!["C"]);
+        assert!(player_aliases(false, "Mark Evans", "Mark", "円堂守", "円堂").is_empty());
+        assert_eq!(player_aliases(true, "Mark Evans", "Mark", "円堂守", "円堂"), vec!["円堂守", "円堂"]);
     }
 
     #[test]

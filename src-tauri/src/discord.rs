@@ -50,6 +50,8 @@ const RATE_LIMIT: Duration = Duration::from_secs(4);
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 /// Maximum accepted IPC frame payload size.
 const MAX_FRAME_LEN: usize = 64 * 1024;
+/// Maximum incoming IPC frames drained per loop tick so floods cannot starve `rx`.
+const MAX_FRAMES_PER_TICK: usize = 16;
 
 /// What the interface gives, in the player's language.
 #[derive(Clone, Default, PartialEq, Debug)]
@@ -158,7 +160,7 @@ pub fn start(on_join: impl Fn() + Send + 'static) {
                             ok = c.set_activity(&activity(&text, started)).is_ok();
                             if ok {
                                 sent = text.clone();
-                                limiter.mark_sent(now);
+                                limiter.mark_sent(Instant::now());
                             }
                         } else {
                             // Flush the latest state as soon as the 4s window expires.
@@ -169,17 +171,22 @@ pub fn start(on_join: impl Fn() + Send + 'static) {
                         }
                     }
                     // Discord's answers and events: errors, pings, close, or a friend's "Join".
-                    while ok {
+                    // Cap per tick so a ping flood cannot starve incoming launcher updates.
+                    let mut drained = 0usize;
+                    while ok && drained < MAX_FRAMES_PER_TICK {
                         match c.pending() {
                             Some(true) => match c.read_raw() {
-                                Some((op, raw)) => match c.handle_frame(op, &raw) {
-                                    FrameOutcome::Continue => {}
-                                    FrameOutcome::Join => on_join(),
-                                    FrameOutcome::Close => {
-                                        peer_closed = true;
-                                        ok = false;
+                                Some((op, raw)) => {
+                                    drained += 1;
+                                    match c.handle_frame(op, &raw) {
+                                        FrameOutcome::Continue => {}
+                                        FrameOutcome::Join => on_join(),
+                                        FrameOutcome::Close => {
+                                            peer_closed = true;
+                                            ok = false;
+                                        }
                                     }
-                                },
+                                }
                                 None => ok = false,
                             },
                             Some(false) => break,
@@ -345,16 +352,37 @@ impl Conn {
     #[cfg(windows)]
     fn configure_timeouts(_stream: &Stream) {
         // Windows named pipes opened via std::fs::File do not support set_read_timeout /
-        // set_write_timeout; reads are gated by PeekNamedPipe below so they do not hang.
+        // set_write_timeout; reads wait via PeekNamedPipe for the exact byte count below,
+        // while synchronous write_all calls remain blocking without overlapped I/O.
     }
 
     #[cfg(windows)]
-    fn wait_readable(&mut self, timeout: Duration) -> bool {
+    fn peek_avail(&mut self) -> Option<usize> {
+        use std::os::windows::io::AsRawHandle;
+        let mut avail = 0u32;
+        let ok = unsafe {
+            windows_sys::Win32::System::Pipes::PeekNamedPipe(
+                self.stream.as_raw_handle() as _,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                &mut avail,
+                std::ptr::null_mut(),
+            )
+        };
+        (ok != 0).then_some(avail as usize)
+    }
+
+    #[cfg(windows)]
+    fn wait_available(&mut self, needed: usize, timeout: Duration) -> bool {
+        if needed == 0 {
+            return true;
+        }
         let deadline = Instant::now() + timeout;
         loop {
-            match self.pending() {
-                Some(true) => return true,
-                Some(false) => {
+            match self.peek_avail() {
+                Some(avail) if avail >= needed => return true,
+                Some(_) => {
                     if Instant::now() >= deadline {
                         return false;
                     }
@@ -369,10 +397,6 @@ impl Conn {
         Self::configure_timeouts(&stream);
         let mut c = Conn { stream, nonce: 0, peeked: None };
         c.stream.write_all(&frame(OP_HANDSHAKE, &json!({ "v": 1, "client_id": APP_ID }))).ok()?;
-        #[cfg(windows)]
-        if !c.wait_readable(IO_TIMEOUT) {
-            return None;
-        }
         let (op, body) = c.read()?;
         if op != OP_FRAME || body["evt"] != "READY" {
             return None;
@@ -401,26 +425,14 @@ impl Conn {
                 self.peeked = Some(b[0]);
                 Some(true)
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Some(false),
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::Interrupted) => Some(false),
             Err(_) => None,
         }
     }
 
     #[cfg(windows)]
     fn pending(&mut self) -> Option<bool> {
-        use std::os::windows::io::AsRawHandle;
-        let mut avail = 0u32;
-        let ok = unsafe {
-            windows_sys::Win32::System::Pipes::PeekNamedPipe(
-                self.stream.as_raw_handle() as _,
-                std::ptr::null_mut(),
-                0,
-                std::ptr::null_mut(),
-                &mut avail,
-                std::ptr::null_mut(),
-            )
-        };
-        (ok != 0).then_some(avail > 0)
+        self.peek_avail().map(|avail| avail > 0)
     }
 
     fn command(&mut self, mut cmd: Value) -> Result<(), ()> {
@@ -430,6 +442,10 @@ impl Conn {
     }
 
     fn read_raw(&mut self) -> Option<(u32, Vec<u8>)> {
+        #[cfg(windows)]
+        if !self.wait_available(8, IO_TIMEOUT) {
+            return None;
+        }
         let mut head = [0u8; 8];
         match self.peeked.take() {
             Some(b) => {
@@ -441,6 +457,10 @@ impl Conn {
         let op = u32::from_le_bytes(head[0..4].try_into().ok()?);
         let len = u32::from_le_bytes(head[4..8].try_into().ok()?) as usize;
         if len > MAX_FRAME_LEN {
+            return None;
+        }
+        #[cfg(windows)]
+        if !self.wait_available(len, IO_TIMEOUT) {
             return None;
         }
         let mut body = vec![0u8; len];

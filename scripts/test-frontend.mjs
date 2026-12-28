@@ -3839,10 +3839,16 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
         // Incompatible duplicate (different gender/position) -> must NOT merge
         { ...player(40, "Sam"), position: "GK", element: "earth", techniques: [[4, 3]] },
         { ...player(41, "Sam"), position: "FW", element: "wind", techniques: [] },
+        // Conflicting non-empty stats with no teams -> must NOT merge
+        { ...player(50, "Jude"), position: "MF", element: "wind", techniques: [[4, 8]], stats: [[10, 99]] },
+        { ...player(51, "Jude"), position: "MF", element: "wind", techniques: [], stats: [[20, 80]] },
+        // Empty primary nickname + "???" duplicate nickname -> must NOT propagate "???"
+        { ...player(60, "Celia"), position: "MF", element: "wind", female: true, nickname: "", techniques: [[4, 2]], stats: [[5, 50]] },
+        { ...player(61, "Celia"), position: "MF", element: "wind", female: true, nickname: "???", techniques: [], stats: [[5, 50]] },
       ],
     };
     const ix = indexWorld(w, points);
-    assert.deepEqual(ix.roster.map((p) => p.uid), [10, 20, 21, 30, 31, 40, 41]);
+    assert.deepEqual(ix.roster.map((p) => p.uid), [10, 20, 21, 30, 31, 40, 41, 50, 51, 60]);
     // Deep link to duplicate uid resolves to merged primary
     const merged = ix.players.get(11);
     assert.equal(merged.uid, 10);
@@ -3851,6 +3857,10 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(merged.spots.map((s) => s.place), ["a", "b"]);
     assert.deepEqual(ix.teams.get(10).map((t) => t.name), ["Raimon", "NPC Club"]);
     assert.deepEqual(ix.waiting.get("b").map((p) => p.uid), [10]);
+    // Placeholder nickname must not leak into merged primary or aliases
+    assert.equal(ix.players.get(60).nickname, "");
+    assert.equal(ix.players.get(60).aliases, undefined);
+    assert.equal(ix.players.get(61).uid, 60);
     // Search matches by alias and nickname
     const all = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
     assert.deepEqual(listedPlayers(w, ix, { ...all, query: "natsumi" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
