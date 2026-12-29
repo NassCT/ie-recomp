@@ -1,0 +1,106 @@
+/* The same launcher, laid out for a phone, without changing its pages or data.
+   Compact desktop stays unchanged. Safe areas matter inside the Android WebView. */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 480px) {
+  .app {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .tbar {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand actions" "game game" "nav nav";
+    align-items: center;
+    gap: var(--s-2);
+    padding: 8px 12px;
+  }
+  .tbar.has-modes { grid-template-areas: "brand actions" "modes modes" "game game" "nav nav"; }
+  .tbar::after { width: 54%; }
+  .tbar .brand { grid-area: brand; justify-self: start; font-size: var(--t-xl); }
+  .tbar[data-fit] .brand span { display: inline; }
+  .tbar .mode-switch { grid-area: modes; justify-self: start; }
+  .tbar .gsel { grid-area: game; min-width: 0; width: 100%; justify-content: flex-start; }
+  .tbar[data-fit] .gsel-tx { display: inline-flex; max-width: none; flex: 1 1 0; }
+  .tbar .gsel .gm-lang { display: none; }
+  .tbar .nav { grid-area: nav; }
+  .tbar-end { grid-area: actions; gap: var(--s-1); min-width: 0; }
+  .tbar .wc { display: none; }
+  .tbar .sk, .tbar .gsel.has-sub, .tbar .nav .sk { min-height: 44px; height: auto; }
+  .tbar-end .sk { min-width: 40px; padding: 0 8px; }
+  .tbar-end .search { flex: none; }
+  .tbar-end .search span, .tbar-end .search .key { display: none; }
+  .tbar[data-fit] .langsel span { display: inline; }
+  .tbar .nav, .subnav { overflow-x: auto; overflow-y: hidden; min-width: 0; max-width: 100%; padding: 4px 10px 6px; scrollbar-width: thin; }
+  .tbar .nav .sk, .subnav .sk { flex-shrink: 0; min-height: 44px; height: auto; font-size: var(--t-md); }
+  .tbar[data-fit] .nav .sk > span { display: inline; }
+  .subnav { position: relative; inset: auto; flex: none; width: 100%; z-index: 20; }
+  .main {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    padding: 12px 16px 18px;
+  }
+  .app .main > :is(.ttl, .tools, .page, .hero, .hero-damaged, .summary, .agrid, .gallery-filters) {
+    position: relative;
+    inset: auto;
+    flex: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .main > .page { width: 100%; min-height: 0; }
+  .main > .ttl { flex-wrap: wrap; gap: var(--s-2); align-items: flex-start; }
+  .main > .tools { justify-content: flex-start; flex-wrap: wrap; }
+  .main > .ttl h1 { font-size: var(--t-3xl); }
+  .main > .hero { margin-top: auto; width: 100%; }
+  .hero .logo { font-size: var(--t-mobile-hero); overflow-wrap: anywhere; }
+  .hero > .chapters { width: 100%; }
+  .hero-acts, .prep-more, .detail .actions { flex-wrap: wrap; }
+  .hero-acts > .act { max-width: 100%; }
+  .prep { margin: 0; padding: 0 3px 4px; overflow: visible; }
+  .prep-drop, .prep-card { flex-direction: column; align-items: flex-start; padding: 18px; gap: var(--s-3); }
+  .prep-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .prep-steps small { white-space: normal; }
+  .split, .settings, .work, .ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .split > .list, .ed-list { min-height: 160px; max-height: 46vh; overflow-y: auto; }
+  .split > .vp, .work-main, .opts, .ed-detail { min-height: 0; max-height: none; overflow: visible; min-width: 0; }
+  .side-menu { flex-direction: row; overflow-x: auto; overflow-y: hidden; align-items: center; padding: 4px 10px; }
+  .side-menu .sk, .side-menu .sk.on { flex: none; min-height: 44px; height: auto; padding: 0 12px; }
+  .side-head { white-space: nowrap; padding: 0; }
+  .side-menu .sk + .side-head { margin: 0 4px; }
+  .opt { flex-wrap: wrap; gap: var(--s-3); }
+  .opt .tx { flex: 1 1 100%; }
+  .opt .pick, .slider, .usage-bar { min-width: 0; max-width: 100%; width: 100%; }
+  .opts .seg { justify-content: flex-start; }
+  .opts { padding: 10px 14px; }
+  .summary.ach-summary { height: auto; flex-wrap: wrap; padding: 12px; }
+  .agrid { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .gallery-filters { flex-wrap: wrap; }
+  .page.gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 130px; overflow: visible; }
+  .footer, .foot { position: relative; inset: auto; flex: none; height: auto; min-height: 44px; padding: 8px 12px; gap: var(--s-2); }
+  .foot > span:not(.foot-preview) { display: none; }
+  .foot-end { flex-wrap: wrap; justify-content: flex-end; gap: var(--s-3); }
+  .foot-end button { min-height: 32px; }
+  .foot-end button span { display: none; }
+  .veil { inset: 0; }
+  .menu, .search-box, .modal { max-width: calc(100vw - 24px); }
+  .menu:not(.more-actions .menu), .modal { max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .menu.game, .menu.lang, .menu.music { position: absolute; top: 10px !important; left: 12px !important; right: 12px !important; width: auto !important; z-index: 70; }
+  .modal { top: 16px !important; }
+  .shot-big { height: 45vh; }
+}
+
+@media (max-width: 350px) {
+  .tbar .brand span, .tbar[data-fit] .brand span { display: none; }
+}

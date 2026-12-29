@@ -124,6 +124,7 @@
   --t-3xl: 26px;      /* the chosen save, the main action */
   --t-page: 40px;     /* the page's title */
   --t-hero: 56px;     /* the game's title */
+  --t-mobile-hero: clamp(30px, 9vw, 52px);
   --mono: ui-monospace, Consolas, "DejaVu Sans Mono", monospace;
 
   /* ---------- space ---------- */
