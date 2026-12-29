@@ -5,7 +5,7 @@ import { ElementIcon, Find, itemIcons, MoveRow } from "../../components/game";
 import { Icon } from "../../icons/Icon";
 import type { Item } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
-import { listedItems, powerOf, shopRegion } from "../../lib/wiki";
+import { itemPicture, listedItems, powerOf, shopRegion } from "../../lib/wiki";
 import { Group, Line } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -32,6 +32,10 @@ export function ItemsTab() {
   const item = shown.find((i) => i.id === at.id) ?? shown[0];
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.querySelector(".selected")?.scrollIntoView({ block: "nearest" }); }, [item, shop, kind]);
+  const artOf = (i: Item) => {
+    const src = itemPicture(world, i.id);
+    return src ? <img className="wk-item-art" src={src} alt="" /> : <Icon name={itemIcons[i.kind] ?? "chest"} />;
+  };
   const moveOf = (i: Item) => (i.kind === "manual" ? index.moves.get(i.value) : undefined);
   const note = (i: Item) => { const m = moveOf(i); return m ? <><ElementIcon element={m.element} />{t(`editor.kinds.${m.kind}`)}</> : ["drink", "food", "meal"].includes(i.kind) && i.value ? <>{t("editor.gives")} {i.value === 999 ? t("wiki.all") : i.value}</> : kindName(i.kind); };
   const move = item && moveOf(item);
@@ -49,11 +53,11 @@ export function ItemsTab() {
         {shop && !q && <div className="wk-head"><h2>{shop.name || `#${shop.id}`}</h2>{shop.place ? <Line icon="map" note={regionOf(shop.place)} onClick={() => go({ tab: "map", id: shop.place! })}>{nameOf(shop.place)}</Line> : <small>{t("wiki.shopNowhere")}</small>}</div>}
         <div className="its" ref={box}>{shown.map((i, n) => (
           <button key={`${i.id}-${n}`} type="button" className={`it it-${i.kind}${i === item ? " selected" : ""}`} title={itemName(i.id)} onClick={() => pick({ tab: "items", id: i.id, shop: q ? undefined : at.shop })}>
-            <span><Icon name={itemIcons[i.kind] ?? "chest"} /></span><div><b>{itemName(i.id)}</b><small>{note(i)}{(shop || index.sellers.has(i.id)) && <em>{i.price}</em>}</small></div></button>
+            <span>{artOf(i)}</span><div><b>{itemName(i.id)}</b><small>{note(i)}{(shop || index.sellers.has(i.id)) && <em>{i.price}</em>}</small></div></button>
         ))}{!shown.length && <p className="note">{t("editor.none")}</p>}</div>
       </div>
       {item && <div className="vp wk-side" key={item.id}>
-        <div className={`wk-item it-${item.kind}`}><span><Icon name={itemIcons[item.kind] ?? "chest"} /></span><div><h2>{itemName(item.id)}</h2><small>{note(item)}</small></div></div>
+        <div className={`wk-item it-${item.kind}`}><span>{artOf(item)}</span><div><h2>{itemName(item.id)}</h2><small>{note(item)}</small></div></div>
         {sellers.length > 0 && <div className="wk-figures"><div><b>{item.price}</b>{t("editor.price")}</div></div>}
         {move && <Group title={t("editor.teaches")}><MoveRow move={move} onClick={() => go({ tab: "moves", id: move.id })}><small>{t("editor.power")}</small><strong>{powerOf(move) || "–"}</strong></MoveRow></Group>}
         {sellers.length > 0 && <Group title={t("wiki.soldAt")}><div className="lns">{sellers.map((s) => <Line key={s.id} icon="shop" note={shopRegion(index, s)} onClick={() => (s.place ? go({ tab: "map", id: s.place }) : (setQuery(""), pick({ tab: "items", shop: s.id, id: item.id })))}>{s.name || `#${s.id}`}</Line>)}</div></Group>}

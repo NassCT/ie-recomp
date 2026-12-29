@@ -28,6 +28,7 @@ mod cgfx;
 pub mod faces;
 pub mod figure;
 pub mod ie3;
+mod item_art;
 mod nitro;
 pub mod scene;
 
@@ -72,6 +73,8 @@ pub struct World {
     /// The characters of the story who stand somewhere.
     pub people: Vec<Person>,
     pub items: Vec<Item>,
+    #[serde(rename = "itemArt", skip_serializing_if = "Option::is_none")]
+    pub item_art: Option<item_art::Artwork>,
     pub shops: Vec<Counter>,
     pub techniques: Vec<Move>,
     /// The teams the player can meet or be, with their line-ups.
@@ -836,7 +839,13 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         techniques: tables.techniques().into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: t.players }).collect(),
         teams,
     };
-    Ok(build(source, region))
+    let mut world = build(source, region);
+    world.item_art = files.nds.langs().into_iter().chain([""]).find_map(|lang| {
+        let file = |suffix| art::join_lang_path("data_iz/pic3d", lang, suffix);
+        let (header, body) = (files.file(&file("io.pkh"))?, files.file(&file("io.pkb"))?);
+        item_art::artwork(&tables.item, &header, &body, false)
+    });
+    Ok(world)
 }
 
 /// Puts a world together; `region` names the part of the country a map is in.
@@ -923,7 +932,7 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
 
     techniques.retain(|t| !t.name.is_empty());
     teams.retain(|t| !left_over(japanese, &t.name));
-    World { game, shops, items: known_items(items, japanese), techniques, teams, places, players, people }
+    World { game, shops, items: known_items(items, japanese), item_art: None, techniques, teams, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -1264,6 +1273,11 @@ mod tests {
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
         assert!(w.people.len() > 20, "the characters of the story");
+        let art = w.item_art.as_ref().expect("item icons from the cartridge");
+        let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();
+        assert!(shown > 100 && shown * 100 >= w.items.len() * 95, "named items have actual icons");
+        println!("{shown} items with cartridge icons ({} distinct images)", art.images.len());
+
         if nds.code().starts_with(b"BE") {
             let from = w.players.iter().find(|p| p.uid == 1308).expect("story identity");
             let to = w.players.iter().find(|p| p.uid == 2151).expect("playable identity");

@@ -176,6 +176,12 @@ export function shopRegion(index: WikiIndex, shop: WorldShop): string {
   return (!shop.name.includes(" - ") && shop.place && index.places.get(shop.place)?.region) || "";
 }
 
+/** The real cartridge icon, if this item has a decoded image. */
+export function itemPicture(world: World, id: number): string | undefined {
+  const number = world.itemArt?.byItem[id];
+  return number === undefined ? undefined : world.itemArt?.images[number];
+}
+
 /** The items the wiki lists: a record in no chest and no shop, under the name of one that is, is a spare of the game. */
 export function listedItems(w: World, index: WikiIndex): World["items"] {
   const found = (id: number) => index.chests.has(id) || index.sellers.has(id);

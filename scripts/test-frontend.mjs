@@ -3705,6 +3705,15 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
 
+  test("wiki item pictures use the shared cartridge icon and leave missing sprites alone", async () => {
+    const { itemPicture } = await import("../src/lib/wiki.ts");
+    const art = { ...world, itemArt: { byItem: { 1: 9, 2: 9, 3: 10 }, images: { 9: "data:image/png;base64,test" } } };
+    assert.equal(itemPicture(art, 1), itemPicture(art, 2));
+    assert.equal(itemPicture(art, 1), "data:image/png;base64,test");
+    assert.equal(itemPicture(art, 3), undefined);
+    assert.equal(itemPicture(world, 1), undefined);
+  });
+
   test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
     const { indexWorld } = await import("../src/lib/wiki.ts");
     const ix = indexWorld(world, points);

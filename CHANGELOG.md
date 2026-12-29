@@ -7,6 +7,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Changed
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
+### Added
+- **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
+
 ### Fixed
 - **IE3 wiki techniques** (roadmap 4.10): use a complete matching command/name table when a translation is incomplete, so the list never disappears merely because that language has no names.
 - **Wiki player search and editions** (roadmap 4.10): the two forms of a story character can be found by either localized name; the exclusive recruitments and story teams carry their edition in the list and details. Player map pins use the same team-aware labels as the grid. The wiki stays hidden.

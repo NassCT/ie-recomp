@@ -290,7 +290,8 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     }
 
     let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
-    let (items, goods, names, areas) = (items_of(&text("item.dat")), text("shop.dat"), text("ShopName.dat"), text("BinderData_AREA.dat"));
+    let (item_table, goods, names, areas) = (text("item.dat"), text("shop.dat"), text("ShopName.dat"), text("BinderData_AREA.dat"));
+    let items = items_of(&item_table);
     let area_names: HashMap<u16, String> = areas.chunks_exact(AREA_LINE).filter_map(|l| Some((u16_at(l, 2)?, from_eu_text(&l[4..36])))).collect();
     let source = Source {
         game: "ie3",
@@ -306,10 +307,18 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         techniques: tables.techniques.into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: 1 + t.partners.min(2) }).collect(),
         teams,
     };
-    Ok(build(source, |map| match area_of(map) {
+    let mut world = build(source, |map| match area_of(map) {
         0 => String::new(),
         n => area_names.get(&n).cloned().unwrap_or_default(),
-    }))
+    });
+    world.item_art = std::iter::once(tree).chain(trees).flat_map(|tree| {
+        ie3_lang_order(Some(lang)).into_iter().map(move |lang| (tree, lang))
+    }).find_map(|(tree, lang)| {
+        let folder = format!("{lang}/{tree}/data_iz/pic3d");
+        let (header, body) = (files.file(&format!("{folder}/io.pkh"))?, files.file(&format!("{folder}/io.pkb"))?);
+        super::item_art::artwork(&item_table, &header, &body, true)
+    });
+    Ok(world)
 }
 
 /// The picture of a place's map, as a PNG.
@@ -534,6 +543,10 @@ mod tests {
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");
         assert!(w.techniques.iter().any(|m| m.kind == "shoot"));
         println!("{} named techniques", w.techniques.len());
+        let art = w.item_art.as_ref().expect("item icons from the cartridge");
+        let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();
+        assert!(shown > 100 && shown * 100 >= w.items.len() * 95, "named items have actual icons");
+        println!("{shown} items with cartridge icons ({} distinct images)", art.images.len());
 
         for p in w.places.iter().filter(|p| p.map) {
             assert!(picture(&mut romfs, &p.id).is_some(), "{}", p.id);

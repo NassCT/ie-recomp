@@ -5,7 +5,7 @@ import { Chip, Face, FaceTile, Find, itemIcons } from "../../components/game";
 import { Icon, LineIcon } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
 import { foldQuery } from "../../lib/virtualList";
-import { firstPlace, placesOf, playerLabel, regionsOf, spotsOf } from "../../lib/wiki";
+import { firstPlace, itemPicture, placesOf, playerLabel, regionsOf, spotsOf } from "../../lib/wiki";
 import type { WorldPlace } from "../../data/types";
 import { Group, Line, PlaceMap, type Pin } from "./parts";
 import { useKept, useWiki } from "./context";
@@ -111,7 +111,7 @@ export function MapTab() {
         {here.people.length > 0 && <Group title={t("wiki.people")} count={here.people.length}>
           <div className="lns two">{here.people.map((p) => <button key={p.uid} type="button" className={`who${p.uid === at.who ? " selected" : ""}`} onClick={() => pick({ tab: "map", id: place.id, who: p.uid === at.who ? undefined : p.uid })}><Face uid={p.uid} /><b>{p.name}</b></button>)}</div></Group>}
         {here.shops.length > 0 && <Group title={t("editor.shops")}><div className="lns">{here.shops.map((s) => <Line key={s.id} icon="shop" note={t("editor.itemCount", { count: s.items.length })} onClick={() => go({ tab: "items", shop: s.id })}>{s.name || `#${s.id}`}</Line>)}</div></Group>}
-        {place.chests.length > 0 && <Group title={t("wiki.chests")} count={place.chests.length}><div className="lns">{place.chests.map((c, i) => <Line key={i} icon={itemIcons[kindOf(c.item)] ?? "chest"} note={c.count > 1 ? `× ${c.count}` : ""} onClick={() => go({ tab: "items", id: c.item })}>{itemName(c.item)}</Line>)}</div></Group>}
+        {place.chests.length > 0 && <Group title={t("wiki.chests")} count={place.chests.length}><div className="lns">{place.chests.map((c, i) => <Line key={i} icon={itemIcons[kindOf(c.item)] ?? "chest"} picture={itemPicture(world, c.item)} note={c.count > 1 ? `× ${c.count}` : ""} onClick={() => go({ tab: "items", id: c.item })}>{itemName(c.item)}</Line>)}</div></Group>}
         {here.exits.length > 0 && <Group title={t("wiki.exits")}><div className="lns">{here.exits.map((id) => <Line key={id} icon="exit" note={regionOf(id) !== place.region && regionOf(id)} onClick={() => go({ tab: "map", id })}>{nameOf(id)}</Line>)}</div></Group>}
       </div>
     </div>

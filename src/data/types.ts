@@ -272,7 +272,8 @@ export interface WorldMove { id: number; name: string; kind: string; element: El
 export interface WorldMember { uid: number; name: string; position: WorldPlayer["position"]; element: Element; shirt: number; at: [number, number] | null }
 /** A team; `matches`: [match number, level] of the matches against it. */
 export interface WorldTeam { id: number; name: string; captain: number; formation: string; players: WorldMember[]; matches: [number, number][]; edition?: "fire" | "ice" }
-export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
+export interface WorldItemArt { byItem: Record<number, number>; images: Record<number, string> }
+export interface World { itemArt?: WorldItemArt; game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];

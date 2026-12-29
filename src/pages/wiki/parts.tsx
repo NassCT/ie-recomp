@@ -59,6 +59,6 @@ export function Group({ title, count, side, children }: { title: string; count?:
 }
 
 /** A line that leads to a place, a shop, an item… */
-export function Line({ icon, on, note, children, onClick }: { icon?: FilledName; on?: boolean; note?: ReactNode; children: ReactNode; onClick: () => void }) {
-  return <button type="button" className={`ln${on ? " selected" : ""}`} onClick={onClick}>{icon && <Icon name={icon} />}<span>{children}</span>{note != null && note !== "" && <small>{note}</small>}</button>;
+export function Line({ icon, picture, on, note, children, onClick }: { icon?: FilledName; picture?: string; on?: boolean; note?: ReactNode; children: ReactNode; onClick: () => void }) {
+  return <button type="button" className={`ln${on ? " selected" : ""}`} onClick={onClick}>{picture ? <img className="wk-item-art" src={picture} alt="" /> : icon && <Icon name={icon} />}<span>{children}</span>{note != null && note !== "" && <small>{note}</small>}</button>;
 }
