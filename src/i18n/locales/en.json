@@ -900,6 +900,24 @@
       "done": "The module is ready: {{path}}",
       "openFolder": "Open the folder",
       "howTo": "Copy the .iemod file to your phone (Wi-Fi, cable…) and import it inside the IE Recomp Android app. Game modules only run inside that single host app, where your saves stay intact across updates.",
+      "phone": {
+        "title": "Send to phone",
+        "send": "Send by QR code",
+        "note": "Send this prepared game to your phone over the same Wi-Fi.",
+        "opening": "Opening the local connection…",
+        "qrAlt": "Temporary transfer QR code",
+        "scan": "In IE Recomp on your phone, choose Receive from PC and scan this code.",
+        "secret": "Keep this QR code private. It expires automatically.",
+        "close": "Close",
+        "phase": {
+          "waiting": "Waiting for your phone…",
+          "connected": "Phone connected.",
+          "sending": "Sending game…",
+          "checking": "The phone is checking and installing the game…",
+          "installed": "Game installed on your phone.",
+          "expired": "The code is no longer valid. Close and start again."
+        }
+      },
       "steps": {
         "addon": "Downloading the Android part of the game",
         "ndkDownload": "Downloading Android's NDK",

@@ -3999,3 +3999,34 @@ describe("saves race guards and quick-saves UI", () => {
     assert.match(src, /m\.opponent === was\.opponent && \(m\.rule >= 80\) === \(was\.rule >= 80\)/);
   });
 });
+
+describe("Android phone transfer (roadmap 2.7.e)", () => {
+  test("opens, reads and closes only the temporary offer selected in the window", async () => {
+    const offer = { id: 17, title: "Test", size: 100, sent: 0, phase: "waiting", qrSvg: "<svg/>" };
+    harness.resetInvoke(async (cmd) => cmd === "android_phone_start" ? offer
+      : cmd === "android_phone_status" ? { ...offer, sent: 100, phase: "checking", qrSvg: null }
+      : true);
+    try {
+      assert.deepEqual(await source.androidPhoneStart(), offer);
+      const checking = await source.androidPhoneStatus(offer.id);
+      assert.equal(checking.phase, "checking", "sent is not installed");
+      await source.androidPhoneClose(offer.id);
+      assert.deepEqual(harness.invokeCalls, [
+        { cmd: "android_phone_start", args: undefined },
+        { cmd: "android_phone_status", args: { id: 17 } },
+        { cmd: "android_phone_close", args: { id: 17 } },
+      ]);
+    } finally {
+      harness.resetInvoke();
+    }
+  });
+
+  test("the modal closes its port when leaving the page and keeps Android hidden", () => {
+    const ui = sources("components/AndroidPhoneTransfer.tsx");
+    assert.match(ui, /androidPhoneClose\(old\)/);
+    assert.match(ui, /androidPhoneClose\(next.id\)/, "close a late start even after leaving");
+    assert.match(ui, /encodeURIComponent\(transfer.qrSvg\)/);
+    assert.doesNotMatch(ui, /localStorage|console\.|dangerouslySetInnerHTML/);
+    assert.match(sources("pages/settings/sections.ts"), /ANDROID_PAGE = false/);
+  });
+});

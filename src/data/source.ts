@@ -967,6 +967,23 @@ export async function androidCancel(): Promise<boolean> {
   return inTauri ? invoke<boolean>("android_cancel") : false;
 }
 
+/** One explicitly opened local transfer to the player's phone. */
+export type AndroidPhoneTransfer = {
+  id: number; title: string; size: number; sent: number;
+  phase: "waiting" | "connected" | "sending" | "checking" | "installed" | "expired";
+  qrSvg: string | null;
+};
+export async function androidPhoneStart(): Promise<AndroidPhoneTransfer> {
+  if (!inTauri) throw new Error("android.noNetwork");
+  return invoke<AndroidPhoneTransfer>("android_phone_start");
+}
+export async function androidPhoneStatus(id: number): Promise<AndroidPhoneTransfer | null> {
+  return inTauri ? invoke<AndroidPhoneTransfer | null>("android_phone_status", { id }) : null;
+}
+export async function androidPhoneClose(id: number): Promise<void> {
+  if (inTauri) await invoke("android_phone_close", { id });
+}
+
 /** Listens to the steps and the end of the making; returns the function that stops listening. */
 export function onAndroidEvents(onStep: (s: AndroidStep) => void, onDone: (d: AndroidDone) => void): () => void {
   if (!inTauri) return () => {};

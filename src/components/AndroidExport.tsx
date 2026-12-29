@@ -11,6 +11,7 @@ import { useModalClose } from "../lib/nav";
 import { androidAcceptLicence, androidBuild, androidCancel, androidLicence, androidStatus, onAndroidEvents, openFolder,
   type AndroidStatus, type AndroidStep } from "../data/source";
 import type { Note } from "./Dialogs";
+import { AndroidPhoneTransfer } from "./AndroidPhoneTransfer";
 
 export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
   const { t, i18n } = useTranslation();
@@ -74,6 +75,7 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
           <Sk size="sm" icon="folder" onClick={() => { openFolder("android").catch(fail); }}>{t("settings.android.openFolder")}</Sk>
         </div>
       )}
+      {modulePath && !running && <AndroidPhoneTransfer onNote={onNote} />}
       {asking && (
         <>
           <div className="veil" />

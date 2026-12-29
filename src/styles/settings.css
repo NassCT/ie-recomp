@@ -43,3 +43,8 @@
 .opt.wide { flex-direction: column; align-items: stretch; gap: var(--s-3); } .opt.wide .seg { justify-content: flex-start; flex-wrap: wrap; }
 .sk em.times { font-style: normal; font-size: var(--t-xs); opacity: .65; margin-left: 4px; letter-spacing: .2px; }
 .opts .seg { flex-wrap: wrap; justify-content: flex-end; }
+
+/* The one-game Android offer. The code is shown only while waiting for the phone. */
+.modal.confirm.phone-transfer .bd { max-height: calc(100vh - 180px); overflow: auto; }
+.phone-qr { text-align: center; }
+.phone-qr img { display: block; width: min(240px, 100%); height: auto; margin: 8px auto; padding: 6px; background: var(--white); }

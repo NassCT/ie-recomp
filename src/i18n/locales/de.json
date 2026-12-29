@@ -900,6 +900,24 @@
       "done": "Das Modul ist bereit: {{path}}",
       "openFolder": "Ordner öffnen",
       "howTo": "Kopiere die .iemod-Datei auf dein Smartphone (WLAN, Kabel…) und importiere sie in der IE-Recomp-App für Android. Spielmodule laufen nur innerhalb dieser einen App, in der deine Spielstände über Updates hinweg erhalten bleiben.",
+      "phone": {
+        "title": "Ans Smartphone senden",
+        "send": "Per QR-Code senden",
+        "note": "Sende dieses vorbereitete Spiel über das gleiche WLAN an dein Smartphone.",
+        "opening": "Lokale Verbindung wird geöffnet…",
+        "qrAlt": "Temporärer QR-Code zur Übertragung",
+        "scan": "Wähle in IE Recomp auf deinem Smartphone „Vom PC empfangen“ und scanne diesen Code.",
+        "secret": "Halte diesen QR-Code geheim. Er läuft automatisch ab.",
+        "close": "Schließen",
+        "phase": {
+          "waiting": "Warte auf dein Smartphone…",
+          "connected": "Smartphone verbunden.",
+          "sending": "Spiel wird gesendet…",
+          "checking": "Das Smartphone prüft und installiert das Spiel…",
+          "installed": "Spiel auf deinem Smartphone installiert.",
+          "expired": "Der Code ist nicht mehr gültig. Schließe das Fenster und versuche es erneut."
+        }
+      },
       "steps": {
         "addon": "Android-Teil des Spiels wird heruntergeladen",
         "ndkDownload": "Android NDK wird heruntergeladen",
