@@ -80,10 +80,6 @@
 .toggle i { position: absolute; left: 3px; top: 3px; width: 18px; height: 16px; background: var(--faint); border-radius: var(--r-1); transition: left var(--fast); }
 .toggle.on { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border-color: var(--accent-line); }
 .toggle.on i { left: 25px; background: var(--white); }
-.toggle.mini { width: 34px; height: 18px; }
-.toggle.mini i { width: 12px; height: 10px; top: 3px; }
-.toggle.mini.on i { left: 17px; }
-.sk.on .toggle.mini { background: var(--well); border-color: var(--line-hover); }
 
 /* ---------- list rows ---------- */
 .list { display: flex; flex-direction: column; gap: var(--s-2); padding: 0 8px; }

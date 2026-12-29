@@ -42,7 +42,7 @@ if (typeof globalThis.navigator === "undefined") {
 const STUBS = {
   "comfort-stub:react": `
     export const useState = (init) => [typeof init === "function" ? init() : init, () => {}];
-    export const useEffect = () => {};
+    export const useEffect = () => {}; export const useLayoutEffect = () => {};
     export const useCallback = (fn) => fn;
     export const Fragment = Symbol.for("react.fragment"); export const useRef = (v) => ({ current: v });
     export const useMemo = (fn) => fn();

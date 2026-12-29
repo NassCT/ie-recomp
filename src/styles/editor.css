@@ -112,6 +112,7 @@
 .ed-versus .face { width: 92px; height: 78px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
 .ed-versus > div { flex: 1; min-width: 0; }
 .ed-versus h2, .ed-shop-head h2, .ed-title h2 { margin: 0; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); overflow-wrap: anywhere; }
+.ed-versus h2 { font-size: var(--t-2xl); }
 .ed-versus small { font: 400 var(--t-md) var(--f-sub); color: var(--mute); }
 .ed-versus .ed-reset { margin-left: 0; }
 .ed-halves { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }

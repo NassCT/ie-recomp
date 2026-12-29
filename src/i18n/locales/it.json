@@ -311,8 +311,6 @@
     "author": "Autore",
     "version": "Versione",
     "compatible": "Compatibile",
-    "enabled": "Attivata",
-    "disabled": "Disattivata",
     "optionsInGame": "Le opzioni di una mod, se ne ha, si trovano nel menu di pausa del gioco, nella pagina Mod.",
     "uninstall": "Disinstalla",
     "installed_one": "{{count}} installata",

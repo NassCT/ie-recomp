@@ -1,5 +1,5 @@
 // The list of a page's parts, on its left: Settings, the wiki, and the three pages of the Mods tab.
-import { Fragment, useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { SoloPageId } from "./Nav";
 import { Sk } from "./ui";
@@ -12,9 +12,25 @@ export interface SidePart { id: string; icon: FilledName; label: string; /** The
 /** Where the list keeps its icons only (settings.css). */
 const NARROW = "(max-width: 1240px)";
 
+/** The focus was in a list that goes away: the one that takes its place in the same step has it. */
+let held = false;
+
 /** `into`: what the right arrow enters, the panel beside the list. */
 export function SideMenu({ label, parts, on, onPick, into }: { label: string; parts: SidePart[]; on: string; onPick: (id: string) => void; into: RefObject<HTMLElement | null> }) {
   const menu = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const at = matchMedia(NARROW), read = () => setNarrow(at.matches);
+    read();
+    at.addEventListener("change", read);
+    return () => at.removeEventListener("change", read);
+  }, []);
+  useLayoutEffect(() => {
+    const list = menu.current;
+    if (held) list?.querySelector<HTMLElement>(".sk.on")?.focus();
+    held = false;
+    return () => { held = !!list?.contains(document.activeElement); queueMicrotask(() => { held = false; }); };
+  }, []);
   useEffect(() => { menu.current?.querySelector(".sk.on")?.scrollIntoView?.({ block: "nearest" }); }, [on]);
   const onKeyDown = (e: KeyboardEvent) => {
     let to: HTMLElement | null | undefined;
@@ -34,7 +50,7 @@ export function SideMenu({ label, parts, on, onPick, into }: { label: string; pa
     <div ref={menu} className="side-menu" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onKeyDown}>
       {parts.map((p) => <Fragment key={p.id}>
         {p.head && <span className="vt side-head" role="presentation">{p.head}</span>}
-        <Sk role="tab" icon={p.icon} aria-label={p.label} title={matchMedia(NARROW).matches ? p.label : undefined} on={on === p.id} onClick={() => onPick(p.id)}><span>{p.label}</span>{!!p.count && <em className="side-count">{p.count}</em>}</Sk>
+        <Sk role="tab" icon={p.icon} label={p.count ? `${p.label} (${p.count})` : p.label} title={narrow ? p.label : undefined} on={on === p.id} onClick={() => onPick(p.id)}><span>{p.label}</span>{!!p.count && <em className="side-count">{p.count}</em>}</Sk>
       </Fragment>)}
     </div>
   );

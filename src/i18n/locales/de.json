@@ -311,8 +311,6 @@
     "author": "Autor",
     "version": "Version",
     "compatible": "Kompatibel",
-    "enabled": "Aktiviert",
-    "disabled": "Deaktiviert",
     "optionsInGame": "Die Optionen einer Mod, falls vorhanden, findest du im Pausenmenü des Spiels, Seite „Mods“.",
     "uninstall": "Deinstallieren",
     "installed_one": "{{count}} installiert",

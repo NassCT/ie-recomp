@@ -194,7 +194,8 @@ function arrow(dir: Dir) {
   const held = dir === "left" || dir === "right" ? activeInScope() : null;
   if (held?.matches("[role=slider]")) { held.dispatchEvent(new KeyboardEvent("keydown", { key: dir === "left" ? "ArrowLeft" : "ArrowRight", bubbles: true })); return; }
   if ((dir === "left" || dir === "right") && pageSide(dir === "left" ? -1 : 1)) return;
-  if ((dir === "up" || dir === "down") && page[dir] && !modalOpen()) page[dir]!();
+  // In the list of a page's parts, up and down go through it.
+  if ((dir === "up" || dir === "down") && page[dir] && !modalOpen() && !activeInScope()?.closest(".side-menu")) page[dir]!();
   else move(dir);
 }
 

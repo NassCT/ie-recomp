@@ -171,7 +171,7 @@
   .tbar { gap: var(--s-1); padding-left: 14px; }
   .icb { width: 26px; }
   .wc button { width: 26px; }
-  .side-menu .sk > .ic { display: none; }
+  .settings > .side-menu .sk > .ic { display: none; }
   .opt:not(.wide) { flex-wrap: wrap; }
   .opt:not(.wide) .tx { flex: 1 1 240px; }
 }
@@ -204,7 +204,6 @@
   .mods-page > .mod-detail .kv { gap: var(--s-1) var(--s-3); font-size: var(--t-sm); }
   .mods-page > .mod-detail .warn { padding: 7px 12px; font-size: var(--t-sm); }
   .mods-page > .mod-detail .conflict-actions { margin-top: 5px; }
-  .mods-page > .mod-detail .actions .sk.lg { height: 38px; }
 
   .modal.shot-view,
   .modal.confirm.logs,

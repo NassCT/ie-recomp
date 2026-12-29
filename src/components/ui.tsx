@@ -8,13 +8,15 @@ type SkProps = {
   className?: string; title?: string; type?: "button" | "submit"; onClick?: () => void; disabled?: boolean;
   /** "tab" inside a role="tablist": the chosen one is aria-selected instead of aria-pressed. */
   role?: "tab";
+  /** Its name for screen readers, when what it shows is not enough. */
+  label?: string;
 };
 /** Slanted button or tab. `on` = chosen item (inner yellow notch). */
-export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick, disabled, role }: SkProps) {
+export function Sk({ children, icon, on, size, red, className = "", title, type = "button", onClick, disabled, role, label }: SkProps) {
   const cls = ["sk", on && "on", size, red && "red", className].filter(Boolean).join(" ");
   const state = role === "tab" ? { role, "aria-selected": !!on } : { "aria-pressed": on };
   return (
-    <button type={type} className={cls} title={title} {...state} disabled={disabled} onClick={onClick}>
+    <button type={type} className={cls} title={title} aria-label={label} {...state} disabled={disabled} onClick={onClick}>
       {icon && <Icon name={icon} />}{children}
     </button>
   );
@@ -65,8 +67,8 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return <span className={`pick${className ? ` ${className}` : ""}`}><select {...props} /></span>;
 }
 
-export function Toggle({ on, mini, onChange, label, inert }: {
-  on: boolean; mini?: boolean; onChange?: (v: boolean) => void;
+export function Toggle({ on, onChange, label, inert }: {
+  on: boolean; onChange?: (v: boolean) => void;
   /** Its name for screen readers (else the row's, ToggleLabel). */
   label?: string;
   /** Inside a row that already toggles with Space (a list option): a plain shape clicked with the
@@ -74,10 +76,7 @@ export function Toggle({ on, mini, onChange, label, inert }: {
   inert?: boolean;
 }) {
   const rowLabel = useContext(ToggleLabel);
-  const cls = `toggle${on ? " on" : ""}${mini ? " mini" : ""}`;
-  if (mini && !onChange) {
-    return <span aria-hidden="true" className={cls}><i /></span>;
-  }
+  const cls = `toggle${on ? " on" : ""}`;
   if (inert) {
     return <span aria-hidden="true" className={cls} onClick={(e) => { e.stopPropagation(); onChange?.(!on); }}><i /></span>;
   }

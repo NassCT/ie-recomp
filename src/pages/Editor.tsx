@@ -72,9 +72,13 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   const { edits } = draft;
   const byId = useMemo(() => book && Object.fromEntries(kinds.map((k) => [k, { now: new Map(book.now[k].map((x) => [x.id, x])), game: new Map(book.original[k].map((x) => [x.id, x])) }])) as unknown as { [K in Kind]: { now: Map<number, Tables[K]>; game: Map<number, Tables[K]> } }, [book]);
+  // What the launcher asked to open is opened once: not again when the names are read in another language.
+  const opened = useRef<EditorTarget | null | undefined>(null);
   const go = useCallback((to: EditorTarget) => { kept.set("at", to); kept.set(`last.${to.tab}`, to); setAt(to); setJump((n) => n + 1); }, [kept]);
+  const choose = (tab: EditorTab) => { opened.current = open; go((kept.get(`last.${tab}`) as EditorTarget | undefined) ?? { tab }); };
   useEffect(() => {
-    if (!open || !book) return;
+    if (!open || !book || opened.current === open) return;
+    opened.current = open;
     const id = open.uid !== undefined ? book.now.players.find((p) => p.uid === open.uid)?.id : open.id;
     go(id === undefined ? (kept.get(`last.${open.tab}`) as EditorTarget | undefined) ?? { tab: open.tab } : { tab: open.tab, id });
   }, [open, book === null, go]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,7 +158,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   const title = t("editor.title");
   // What stands in the place of the records: the other pages stay one press away.
-  const page = (what: ReactNode) => <><PageTitle title={title} /><div className="page work"><ModsMenu on={at.tab} ways={ways} into={main} /><div className="vp work-main work-note" ref={main}>{what}</div></div></>;
+  const page = (what: ReactNode) => <><PageTitle title={title} /><div className="page work"><ModsMenu on={at.tab} ways={{ ...ways, onEditor: choose }} into={main} /><div className="vp work-main work-note" ref={main}>{what}</div></div></>;
   if (!ctr && game.editor === false) return (
     page(<Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} />)
   );
@@ -163,10 +167,9 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   const shown = editorTabs.filter(([k]) => !kindOf[k] || book.now[kindOf[k]].length > 0), tab = shown.some(([k]) => k === at.tab) ? at.tab : shown[0][0];
   const total = kinds.reduce((n, k) => n + context.changed[k].size, 0);
-  const choose = (k: EditorTab) => go((kept.get(`last.${k}`) as EditorTarget | undefined) ?? { tab: k });
   return (
     <Editing.Provider value={context}>
-      <PageTitle title={title} className="settings-ttl ed-ttl">{book.names && book.names.langs.length > 1 && <label className="ed-lang" title={pending ? t("editor.ie3LangPending") : t("editor.ie3LangNote", { lang: languageName(book.names.lang) })}>{t("editor.ie3NamesIn")}
+      <PageTitle title={title} className="settings-ttl">{book.names && book.names.langs.length > 1 && <label className="ed-lang" title={pending ? t("editor.ie3LangPending") : t("editor.ie3LangNote", { lang: languageName(book.names.lang) })}>{t("editor.ie3NamesIn")}
         <select data-list value={book.names.lang} disabled={pending > 0 || busy} onChange={(e) => { kept.set("lang", e.target.value); setLang(e.target.value); }}>{book.names.langs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</select></label>}</PageTitle>
       <div className="page work"><ModsMenu on={tab} ways={{ ...ways, onEditor: choose }} tabs={shown} changes={total} into={main} />
       <div className="vp work-main" ref={main}>

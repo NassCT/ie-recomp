@@ -5,7 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
-- **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The wiki is still hidden (`wikiOffered`).
+- **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Fixed
 - **Wiki: the techniques in 3D, checked against the game picture by picture** (roadmap 4.10, seen by the owner): the pitch and its stands had the wrong size, so God Hand was cut by the school and the goal was missing; the speed lines of Solar Eruption were flattened across the picture; God Hand played twice, with a second hand over the first; an effect put away by a scene stayed there. The length of 57 techniques of Inazuma Eleven 2 is now the game's.

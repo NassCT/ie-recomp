@@ -297,8 +297,6 @@
     "author": "作者",
     "version": "バージョン",
     "compatible": "対応",
-    "enabled": "オン",
-    "disabled": "オフ",
     "optionsInGame": "MODのオプションがある場合は、ゲームのポーズメニューの「MOD」ページにあります。",
     "uninstall": "アンインストール",
     "installed_other": "{{count}}個インストール済み",

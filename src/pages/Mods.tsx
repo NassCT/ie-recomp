@@ -159,6 +159,13 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
     else rowElsRef.current.delete(id);
   };
 
+  const top = (
+    <div className="mods-top">
+      <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
+      {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
+      {conflictCount > 0 && <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>}
+    </div>
+  );
   return (
     <>
       <PageTitle title={t(rando ? "randomizer.title" : "mods.title")} className="settings-ttl">{!rando && mods.length > 0 && <>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</>}</PageTitle>
@@ -168,6 +175,7 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
         <Randomizer mods={mods} ie3={ie3} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
       ) : !m ? (
         <div className="mods-empty">
+          {top}
           <button type="button" className={`empty-card drop-empty${over ? " over" : ""}`} onClick={() => onInstall()}
             onDragOver={onDropZoneDragOver} onDragLeave={onDropZoneDragLeave} onDrop={onDropZoneDrop}>
             <Icon name="mods" />
@@ -177,18 +185,14 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
       ) : (
       <div className="mods-page">
         <div className="mods-list">
-          <div className="mods-top">
-            <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
-            {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
-            {conflictCount > 0 && <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>}
-          </div>
+          {top}
           <div className="list-options" role="listbox" aria-label={t("mods.title")}>
           {mods.map((x) => {
             const filesInConflict = totalConflictFiles(x);
             const hasConflicts = filesInConflict > 0;
             const selected = x.id === m.id;
             return (
-              <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} tabIndex={0}
+              <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} aria-label={`${x.name}, ${t(x.enabled ? "mods.stateOn" : "mods.stateOff")}`} tabIndex={0}
                 className={`row mod-row${selected ? " selected" : ""}${x.enabled ? "" : " off"}${hasConflicts ? " has-conflict" : ""}`}
                 onClick={() => setSel(x.id)}
                 onFocus={() => setSel(x.id)}

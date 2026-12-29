@@ -238,8 +238,6 @@
     "author": "Autor",
     "version": "Wersja",
     "compatible": "Kompatybilny",
-    "enabled": "Włączony",
-    "disabled": "Wyłączony",
     "optionsInGame": "Opcje modów, o ile takie istnieją, znajdują się w menu pauzy gry, na stronie Mody.",
     "uninstall": "Odinstaluj",
     "installed_one": "{{count}} zainstalowany",
