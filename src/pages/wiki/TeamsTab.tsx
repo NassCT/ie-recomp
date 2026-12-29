@@ -28,7 +28,7 @@ function LineUp({ team }: { team: WorldTeam }) {
   return (
     <div className="pitch" ref={ref}><PitchLines />
       {eleven.map((p, i) => centres[i] && (
-        <button key={i} type="button" className="pcard" title={playerLabel(p.name, team.name)} style={{ left: centres[i][0], top: centres[i][1], width: card[0], height: card[1] }} disabled={!index.players.has(p.uid)} onClick={() => go({ tab: "players", id: p.uid })}>
+        <button key={i} type="button" className="pcard" title={playerLabel(index.players.get(p.uid)?.name || p.name, team.name)} style={{ left: centres[i][0], top: centres[i][1], width: card[0], height: card[1] }} disabled={!index.players.has(p.uid)} onClick={() => go({ tab: "players", id: p.uid })}>
           <Face uid={p.uid} element={p.element} />{team.captain === p.uid && <u title={t("editor.captain")}>C</u>}
           <span><b>{p.name}</b><small><ElementIcon element={p.element} />{p.position && t(`wiki.pos.${p.position}`)}<i>{p.shirt || ""}</i></small></span>
         </button>
@@ -81,14 +81,14 @@ export function TeamsTab() {
       <div className="vp wk-list">
         <Find value={query} label={t("wiki.findTeam")} onChange={setQuery} />
         <VirtualList items={list} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={query} reveal={query ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(x) => x.id}
-          renderItem={(x) => <button type="button" className={`who${x === team ? " selected" : ""}`} onClick={() => pick({ tab: "teams", id: x.id })}><Face uid={x.captain || x.players[0]?.uid} /><b>{x.name}</b><small>{x.formation}</small></button>} />
+          renderItem={(x) => <button type="button" className={`who${x === team ? " selected" : ""}`} onClick={() => pick({ tab: "teams", id: x.id })}><Face uid={x.captain || x.players[0]?.uid} /><b>{x.name}</b><small>{[x.formation, x.edition && t(`games.${x.edition}`)].filter(Boolean).join(" · ")}</small></button>} />
       </div>
       <div className="wk-club">
-        <div className="vp wk-bar"><h2>{team.name}</h2><strong>{team.formation}</strong><Chip icon="player" on={kits} onClick={() => setKits(!kits)}>{t("wiki.kits")}</Chip>{captain && <span>{t("editor.captain")}{t("editor.colon")}{captain.name}</span>}
+        <div className="vp wk-bar"><h2>{team.name}</h2>{team.edition && <span>{t(`games.${team.edition}`)}</span>}<strong>{team.formation}</strong><Chip icon="player" on={kits} onClick={() => setKits(!kits)}>{t("wiki.kits")}</Chip>{captain && <span>{t("editor.captain")}{t("editor.colon")}{captain.name}</span>}
           <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div><EditLink to={{ tab: "teams", id: team.id }} /></div>
         {kits ? <Kits team={team} /> : <LineUp key={team.id} team={team} />}
         {(bench.length > 0 || levels.length > 0) && <div className="vp wk-bench">
-          {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} team={team.name} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
+          {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} team={team.name} titleName={index.players.get(p.uid)?.name} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
           {levels.length > 0 && <section><h3>{t("wiki.against")}</h3><div className="wk-matches">{levels.map((level) => <span key={level}>{t("wiki.learnt", { level })}</span>)}</div></section>}
         </div>}
       </div>

@@ -102,6 +102,9 @@ pub struct Side {
     pub players: Vec<Member>,
     /// The matches of the game against it: [number, level]. Not known in IE3.
     pub matches: Vec<[u16; 2]>,
+    /// A version-exclusive IE2 team, using the game's story team number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edition: Option<&'static str>,
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
@@ -132,7 +135,7 @@ fn sides<'a>(teams: impl Iterator<Item = (u16, String, u16, u16, &'a [[u16; 2]])
         }
         let players: Vec<Member> = places.iter().enumerate().filter_map(|(i, &[uid, shirt])| Some(Member { shirt, at: at(i), ..who(uid).filter(|_| uid != 0)? })).collect();
         let formation = line.and_then(|l| names.get(l).cloned()).unwrap_or_default();
-        Side { id, name, captain, formation, players, matches: matches(id) }
+        Side { id, name, captain, formation, players, matches: matches(id), edition: None }
     };
     // A team without a whole side, or without a name of its own, is a spare of the game.
     teams.map(one).filter(|t| t.players.len() >= STARTERS && !spare_team(&t.name)).collect()
@@ -187,6 +190,9 @@ pub struct Scouted {
     /// Alternate names from unitbase (full or short name) when different from `name`/`nickname`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
+    /// The IE2 edition in which this version of the player can be recruited.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edition: Option<&'static str>,
     pub position: String,
     pub element: String,
     pub female: bool,
@@ -736,12 +742,24 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         let n = *seen.entry(uid).or_insert_with(|| {
             let p = by_uid.get(&uid);
             let nickname = decode(&r[..16]);
-            let aliases = p.map(|p| player_aliases(japanese, &name, &nickname, &p.name, &p.short)).unwrap_or_default();
+            let mut aliases = p.map(|p| player_aliases(japanese, &name, &nickname, &p.name, &p.short)).unwrap_or_default();
+            if layout == Layout::Ie2 {
+                // Both forms of this story character use different UIDs. Keep names localized by
+                // reading the other record, rather than shipping a translation or matching appearances.
+                if let Some(other) = story_identity(uid).and_then(|id| {
+                    tables.uids.chunks_exact(2).position(|r| u16_at(r, 0) == Some(id))
+                }).filter(|&i| i < tables.unit.len() / editor::UNIT) {
+                    // One identity is an NPC, so it is absent from Tables::players().
+                    let other = tables.player(other as u16);
+                    extend_aliases(japanese, &name, &nickname, &mut aliases, [&other.name[..], &other.short[..]]);
+                }
+            }
             let player = Scouted {
                 uid,
-                name,
+                name: name.clone(),
                 nickname,
                 aliases,
+                edition: (layout == Layout::Ie2).then(|| player_edition(uid, p.map(|p| p.team))).flatten(),
                 position: p.map(|p| p.position.clone()).unwrap_or_default(),
                 element: p.map(|p| p.element.clone()).unwrap_or_default(),
                 female: p.is_some_and(|p| p.female),
@@ -753,6 +771,10 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
             players.push((player, Vec::new()));
             players.len() - 1
         });
+        // Later search rows for the same UID may use another name, not just another spot.
+        let player = &mut players[n].0;
+        let nickname = decode(&r[..16]);
+        extend_aliases(japanese, &player.name, &player.nickname, &mut player.aliases, [name.as_str(), nickname.as_str()]);
         let number = u32_at(r, 0x34).unwrap_or(0);
         if number != 0 {
             let found = read_scripts.entry(number).or_insert_with(|| {
@@ -789,12 +811,17 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let games = tables.matches();
     let member = |uid: u16| by_uid.get(&uid).map(|p| Member { uid, name: if p.short.is_empty() { p.name.clone() } else { p.short.clone() }, position: p.position.clone(), element: p.element.clone(), shirt: 0, at: None });
     let all = tables.teams();
-    let teams = sides(
+    let mut teams = sides(
         all.iter().map(|t| (t.id, t.name.clone(), t.captain, t.formation.unwrap_or(0), t.places.as_slice())),
         tables.formation_table(),
         member,
         |id| games.iter().filter(|g| numbers.get(&g.opponent) == Some(&id)).map(|g| [g.number, g.level as u16]).collect(),
     );
+    if layout == Layout::Ie2 {
+        for team in &mut teams {
+            team.edition = numbers.iter().find(|(_, id)| **id == team.id).and_then(|(&number, _)| team_edition(number));
+        }
+    }
     let source = Source {
         game: layout.game(),
         japanese,
@@ -904,26 +931,47 @@ fn left_over(japanese: bool, name: &str) -> bool {
     !japanese && name.chars().any(|c| matches!(c, '\u{3040}'..='\u{30FF}' | '\u{4E00}'..='\u{9FFF}'))
 }
 
+/// The two story identities share no UID or portrait. Their names are still read from the cartridge.
+fn story_identity(uid: u16) -> Option<u16> {
+    match uid { 1308 => Some(2151), 2151 => Some(1308), _ => None }
+}
+
+/// The two exclusive story teams (the same tables exist in both cartridges; match availability is
+/// selected by game code). Team numbers, not language-specific names or table row indices.
+fn team_edition(number: u16) -> Option<&'static str> {
+    match number { 47 => Some("fire"), 48 => Some("ice"), _ => None }
+}
+
+/// Other edition-exclusive recruitments checked in the game. Generic team variants are inferred
+/// from the original team number, not the name. The linked-version team is intentionally untagged.
+fn player_edition(uid: u16, team: Option<u8>) -> Option<&'static str> {
+    match uid {
+        2470 | 2473 => Some("fire"),
+        2471 | 2475 => Some("ice"),
+        _ => team_edition(u16::from(team?)),
+    }
+}
+
 /// Alternate names from `unitbase.dat` that differ from the search entry's `name`/`nickname`.
 fn player_aliases(japanese: bool, name: &str, nickname: &str, unit_name: &str, unit_short: &str) -> Vec<String> {
-    let mut seen: Vec<String> = [name, nickname]
-        .into_iter()
-        .map(|s| s.trim().to_lowercase())
-        .filter(|s| !s.is_empty())
-        .collect();
     let mut out = Vec::new();
-    for candidate in [unit_name, unit_short] {
+    extend_aliases(japanese, name, nickname, &mut out, [unit_name, unit_short]);
+    out
+}
+
+fn extend_aliases<'a>(japanese: bool, name: &str, nickname: &str, out: &mut Vec<String>, candidates: impl IntoIterator<Item = &'a str>) {
+    let mut seen: HashSet<String> = [name, nickname].into_iter().chain(out.iter().map(String::as_str))
+        .map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()).collect();
+    for candidate in candidates {
         let trimmed = candidate.trim();
         if trimmed.is_empty() || trimmed == "???" || left_over(japanese, trimmed) {
             continue;
         }
         let key = trimmed.to_lowercase();
-        if !seen.contains(&key) {
-            seen.push(key);
+        if seen.insert(key) {
             out.push(trimmed.to_string());
         }
     }
-    out
 }
 
 /// The items a player can know: the points found in chests, which the game keeps as nameless items,
@@ -1177,6 +1225,21 @@ mod tests {
     }
 
     #[test]
+    fn edition_and_story_variants_are_not_confused() {
+        assert_eq!(team_edition(47), Some("fire"));
+        assert_eq!(team_edition(48), Some("ice"));
+        assert_eq!(team_edition(49), None);
+        assert_eq!(player_edition(2270, Some(48)), Some("ice"));
+        assert_eq!(player_edition(2089, Some(49)), None);
+        assert_eq!(player_edition(2470, Some(1)), Some("fire"));
+        assert_eq!(story_identity(2151), Some(1308));
+        assert_eq!(story_identity(1308), Some(2151));
+        let mut aliases = vec!["Second name".into()];
+        extend_aliases(false, "First name", "Short", &mut aliases, ["second name", "Third name", "???"]);
+        assert_eq!(aliases, vec!["Second name", "Third name"]);
+    }
+
+    #[test]
     fn a_map_name_is_checked_before_reading() {
         let rom = vec![0u8; 0x400];
         let mut nds = NdsFile::from_bytes(&rom).unwrap();
@@ -1201,6 +1264,13 @@ mod tests {
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
         assert!(w.people.len() > 20, "the characters of the story");
+        if nds.code().starts_with(b"BE") {
+            let from = w.players.iter().find(|p| p.uid == 1308).expect("story identity");
+            let to = w.players.iter().find(|p| p.uid == 2151).expect("playable identity");
+            assert!(to.aliases.contains(&from.name), "search uses either story identity");
+            assert_eq!(w.players.iter().find(|p| p.uid == 2270).and_then(|p| p.edition), Some("ice"));
+            assert_eq!(w.players.iter().find(|p| p.uid == 2089).and_then(|p| p.edition), None);
+        }
         for p in w.places.iter().filter(|p| p.map) {
             assert!(picture(&mut nds, &p.id).is_some(), "{}", p.id);
         }

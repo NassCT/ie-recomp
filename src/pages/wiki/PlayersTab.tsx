@@ -6,7 +6,7 @@ import { Icon, type FilledName } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
-import { listedPlayers, placesOf, regionsOf, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
+import { listedPlayers, placesOf, playerLabel, regionsOf, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -50,7 +50,7 @@ function PlayerGrid() {
           resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.order}`} getKey={(r) => r[0].uid} empty={<p className="note">{t("editor.none")}</p>}
           renderItem={(row) => (
             <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
-              {row.map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} corner={filter.order === "level" && p.search ? t("wiki.lv", { level: p.search[0] }) : t(`wiki.pos.${p.position}`)} on={p.uid === last} onClick={() => go({ tab: "players", id: p.uid })} />)}
+              {row.map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} corner={p.edition ? t(`saves.versionShort.${p.edition}`) : filter.order === "level" && p.search ? t("wiki.lv", { level: p.search[0] }) : t(`wiki.pos.${p.position}`)} on={p.uid === last} onClick={() => go({ tab: "players", id: p.uid })} />)}
             </div>
           )} />
       </div>
@@ -75,7 +75,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
       <div className={`wk-hero el-${player.element || "none"}`}>
         <Face uid={player.uid} element={player.element} />
         <div className="wk-who"><h2>{player.name}</h2>
-          <p><ElementIcon element={player.element} />{player.position && t(`editor.positions.${player.position}`)}{player.nickname && player.nickname !== "???" && player.nickname !== player.name && <small>« {player.nickname} »</small>}</p></div>
+          <p><ElementIcon element={player.element} />{player.position && t(`editor.positions.${player.position}`)}{player.edition && <small>{t(`games.${player.edition}`)}</small>}{player.nickname && player.nickname !== "???" && player.nickname !== player.name && <small>« {player.nickname} »</small>}</p></div>
         <div className="chips wk-teams">{teams.slice(0, 6).map((x) => <Chip key={x.id} icon="pitch" onClick={() => go({ tab: "teams", id: x.id })}>{x.name}</Chip>)}</div>
         <EditLink to={{ tab: "players", uid: player.uid }} />
       </div>
@@ -88,7 +88,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
       <div className="vp wk-side">
         <Group title={t("wiki.where")}>
           <div className={shown ? "wk-where" : undefined}>
-            {shown && <PlaceMap id={shown} name={nameOf(shown)} pins={player.spots.filter((s) => s.place === shown).map((s, i) => ({ key: `${i}`, kind: "player", at: s.at, title: player.name, uid: player.uid, element: player.element, on: true, act: () => go({ tab: "map", id: shown, who: player.uid }) }))} />}
+            {shown && <PlaceMap id={shown} name={nameOf(shown)} pins={player.spots.filter((s) => s.place === shown).map((s, i) => ({ key: `${i}`, kind: "player", at: s.at, title: playerLabel(player.name, teams[0]?.name), uid: player.uid, element: player.element, on: true, act: () => go({ tab: "map", id: shown, who: player.uid }) }))} />}
             <div>
               {places.length > 0 && <div className="lns">{places.map((id) => <Line key={id} icon="map" note={regionOf(id)} onClick={() => go({ tab: "map", id, who: player.uid })}>{nameOf(id)}</Line>)}</div>}
               <p className="wk-note">{t(hint)}</p>
@@ -97,7 +97,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
           </div>
         </Group>
         {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length}><div className="tiles">{same.slice(0, 24).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
-        {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} team={teams[0].name} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
+        {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} team={teams[0].name} titleName={index.players.get(p.uid)?.name} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
       </div>
     </div>
   );

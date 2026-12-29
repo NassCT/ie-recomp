@@ -252,6 +252,7 @@ export interface WorldPlayer {
   uid: number; name: string; nickname: string;
   /** Alternate names from the cartridge (e.g. unitbase full/short name when different from usearch). */
   aliases?: string[];
+  edition?: "fire" | "ice";
   position: "" | "GK" | "DF" | "MF" | "FW"; element: Element; female: boolean;
   /** What the game's player search asks for: a level and points. */
   search: [number, number] | null;
@@ -270,7 +271,7 @@ export interface WorldMove { id: number; name: string; kind: string; element: El
 /** A player of a team; `at`: the place in the formation (0 to 4 095, y toward the own goal), null on the bench. */
 export interface WorldMember { uid: number; name: string; position: WorldPlayer["position"]; element: Element; shirt: number; at: [number, number] | null }
 /** A team; `matches`: [match number, level] of the matches against it. */
-export interface WorldTeam { id: number; name: string; captain: number; formation: string; players: WorldMember[]; matches: [number, number][] }
+export interface WorldTeam { id: number; name: string; captain: number; formation: string; players: WorldMember[]; matches: [number, number][]; edition?: "fire" | "ice" }
 export interface World { game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
 
 export interface EditorData {

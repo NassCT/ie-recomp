@@ -60,7 +60,7 @@ function mergeDuplicatePlayers(
     let merged: WorldPlayer = primary;
     let changed = false;
     for (const dup of group) {
-      if (dup === primary || dup.techniques.length > 0) continue;
+      if (dup === primary || dup.techniques.length > 0 || dup.edition !== primary.edition) continue;
       const compatible = !dup.position
         || (dup.position === primary.position
           && (!dup.element || !primary.element || dup.element === primary.element)
