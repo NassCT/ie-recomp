@@ -3,6 +3,7 @@ import { music as musicPlayer, useMusicPause, useMusicState } from "./lib/music"
 import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
+import type { ModsWays } from "./components/SideMenu";
 import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { Footer, type Hint } from "./components/Footer";
 import { LangMenu, SaveMenu } from "./components/Menus";
@@ -488,6 +489,7 @@ export default function App() {
   const home = solo && page === "home";
   const go = (p: PageId) => { setPage(p); setMenu(null); };
   // The pages of a tab share the row under the title bar: the chosen one is their title.
+  const ways: ModsWays = { randomizer, onPage: go, onEditor: (tab) => openEditor({ tab }) };
   const grouped = siblingsOf(page, mode, randomizer).length > 0;
   const saveMenu = (at?: CSSProperties) => menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={at}
     onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); setConfirmNew(true); }} onManage={() => go("saves")} onImport={importSave} />;
@@ -519,12 +521,12 @@ export default function App() {
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
-      {(page === "mods" || page === "randomizer") && <Mods mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
+      {(page === "mods" || page === "randomizer") && <Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={page === "randomizer"} ie3={isIe3(game)} onError={fail}
         onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
       {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} />}
-      {page === "editor" && <Editor key={game.id} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
+      {page === "editor" && <Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
       </main>

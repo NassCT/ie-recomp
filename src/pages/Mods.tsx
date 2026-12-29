@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { inTauri } from "../lib/backend";
 import { useTranslation } from "react-i18next";
-import { Region, Sk, Tag, Toggle } from "../components/ui";
+import { ModsMenu, type ModsWays } from "../components/SideMenu";
+import { PageTitle, Region, Sk, Tag, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
 import { gameName, gameOfCode, openFolder } from "../data/source";
 import { cartridgeLanguages, cartridgeLanguagesCompact } from "../lib/format";
@@ -46,6 +47,7 @@ export function totalConflictFiles(mod: Mod): number {
 }
 
 type Props = {
+  ways: ModsWays;
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
@@ -63,11 +65,12 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
+export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
   const [over, setOver] = useState(false);
+  const main = useRef<HTMLDivElement>(null);
   const rowElsRef = useRef<Map<string, HTMLElement>>(new Map());
   useEffect(() => {
     if (!inTauri) return;
@@ -158,23 +161,13 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove,
 
   return (
     <>
-      <div className="ttl">
-        <h1>{t(rando ? "randomizer.title" : "mods.title")}</h1>
-        {!rando && <span>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</span>}
-        {!rando && conflictCount > 0 && (
-          <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>
-        )}
-      </div>
-      <div className="tools">
-        {!rando && <>
-          {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
-          <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
-        </>}
-      </div>
+      <PageTitle title={t(rando ? "randomizer.title" : "mods.title")} className="settings-ttl">{!rando && mods.length > 0 && <>{t("mods.installed", { count: mods.length })} · {t("mods.active", { count: order.length })}</>}</PageTitle>
+      <div className="page work"><ModsMenu on={rando ? "randomizer" : "mods"} ways={ways} into={main} />
+      <div className="vp work-main" ref={main}>
       {rando ? (
         <Randomizer mods={mods} ie3={ie3} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
       ) : !m ? (
-        <div className="page mods-empty">
+        <div className="mods-empty">
           <button type="button" className={`empty-card drop-empty${over ? " over" : ""}`} onClick={() => onInstall()}
             onDragOver={onDropZoneDragOver} onDragLeave={onDropZoneDragLeave} onDrop={onDropZoneDrop}>
             <Icon name="mods" />
@@ -182,8 +175,13 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove,
           </button>
         </div>
       ) : (
-      <div className="page split mods-page">
-        <div className="list">
+      <div className="mods-page">
+        <div className="mods-list">
+          <div className="mods-top">
+            <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
+            {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
+            {conflictCount > 0 && <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>}
+          </div>
           <div className="list-options" role="listbox" aria-label={t("mods.title")}>
           {mods.map((x) => {
             const filesInConflict = totalConflictFiles(x);
@@ -241,7 +239,7 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove,
           <div className="tip"><Icon name="lock" /> {t("mods.cartridge")}</div>
           <div className="tip"><Icon name="sliders" /> {t("mods.optionsInGame")}</div>
         </div>
-        <div className="vp mod-detail">
+        <div className="mod-detail">
           <div className="by">{m.enabled ? t("mods.stateOn") : t("mods.stateOff")}</div>
           <h2>{m.name}</h2>
           {m.description && <p>{modDescription(m, t)}</p>}
@@ -289,13 +287,13 @@ export function Mods({ mods, onToggle, onInstall, onUninstall, onExport, onMove,
             );
           })}
           <div className="actions">
-            <Sk size="lg" on={m.enabled} disabled={!m.enabled && nativeBlocked(m)} onClick={() => toggle(m)}><Toggle mini on={m.enabled} /> {m.enabled ? t("mods.enabled") : t("mods.disabled")}</Sk>
-            {!m.builtin && onExport && <Sk size="lg" icon="export" title={t("mods.exportTitle")} onClick={() => onExport(m)}>{t("mods.export")}</Sk>}
-            {!m.builtin && <Sk size="lg" red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
+            {!m.builtin && onExport && <Sk icon="export" title={t("mods.exportTitle")} onClick={() => onExport(m)}>{t("mods.export")}</Sk>}
+            {!m.builtin && <Sk red icon="trash" onClick={() => onUninstall(m)}>{t("mods.uninstall")}</Sk>}
           </div>
         </div>
       </div>
       )}
+      </div></div>
     </>
   );
 }

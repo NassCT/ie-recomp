@@ -57,13 +57,6 @@
   .mod-detail { padding: 14px 16px; }
   .mod-detail .actions { flex-wrap: wrap; }
 
-  .ed { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.15fr); gap: var(--s-4); }
-  .ed-row { grid-template-columns: 60px minmax(0, 1fr) auto; gap: var(--s-3); padding: 0 12px 0 14px; }
-  .ed-detail { padding: 14px 16px; }
-  .ed-grid { gap: var(--s-2) var(--s-3); }
-  .ed-num { width: 62px; }
-  .ed-place { grid-template-columns: minmax(0, 1fr) 62px; gap: var(--s-3); }
-
   .settings { grid-template-columns: 176px minmax(0, 1fr); gap: var(--s-4); }
   .side-menu .sk { height: 34px; padding: 0 12px; gap: var(--s-3); font-size: var(--t-md); flex-shrink: 0; }
   .side-menu .sk.on { padding: 0 10px 0 15px; }
@@ -205,13 +198,13 @@
   .agrid { top: 196px; grid-auto-rows: max-content; }
   .ach { min-height: 58px; padding: 6px 12px 6px 8px; }
 
-  .page.split.mods-page > .mod-detail { padding: 11px 16px; gap: var(--s-2); }
-  .page.split.mods-page > .mod-detail h2 { font-size: var(--t-2xl); }
-  .page.split.mods-page > .mod-detail p { font-size: var(--t-md); line-height: 1.38; }
-  .page.split.mods-page > .mod-detail .kv { gap: var(--s-1) var(--s-3); font-size: var(--t-sm); }
-  .page.split.mods-page > .mod-detail .warn { padding: 7px 12px; font-size: var(--t-sm); }
-  .page.split.mods-page > .mod-detail .conflict-actions { margin-top: 5px; }
-  .page.split.mods-page > .mod-detail .actions .sk.lg { height: 38px; }
+  .mods-page > .mod-detail { padding: 11px 16px; gap: var(--s-2); }
+  .mods-page > .mod-detail h2 { font-size: var(--t-2xl); }
+  .mods-page > .mod-detail p { font-size: var(--t-md); line-height: 1.38; }
+  .mods-page > .mod-detail .kv { gap: var(--s-1) var(--s-3); font-size: var(--t-sm); }
+  .mods-page > .mod-detail .warn { padding: 7px 12px; font-size: var(--t-sm); }
+  .mods-page > .mod-detail .conflict-actions { margin-top: 5px; }
+  .mods-page > .mod-detail .actions .sk.lg { height: 38px; }
 
   .modal.shot-view,
   .modal.confirm.logs,

@@ -302,6 +302,7 @@
   },
   "mods": {
     "title": "Mods",
+    "listed": "Instalados",
     "folder": "Abrir carpeta",
     "drop": "Suelta un mod aquí o haz clic para instalarlo",
     "cartridge": "Los mods nunca modifican tu cartucho: se aplican al iniciar.",
@@ -1350,6 +1351,10 @@
     "pictureFilter": "Imagen"
   },
   "wiki": {
+    "heads": {
+      "world": "El mundo",
+      "football": "El fútbol"
+    },
     "places": "Lugares",
     "people": "Personajes",
     "personHere": "Este personaje está aquí en algún momento de la historia.",

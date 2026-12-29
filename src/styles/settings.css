@@ -7,6 +7,7 @@
 .opt:last-child { border: 0; }
 .opt .tx { flex: 1; } .opt b { font-family: var(--f-sub); font-weight: 400; font-size: var(--t-lg); display: block; } .opt small { font-size: var(--t-sm); color: var(--mute); }
 .side-head { flex-shrink: 0; padding: 0 0 2px 12px; } .side-menu .sk + .side-head { margin-top: var(--s-5); }
+.side-count { min-width: 16px; margin-left: auto; padding: 0 5px; box-sizing: border-box; border-radius: var(--r-2); background: var(--yellow); color: var(--on-bright); font: 400 var(--t-sm)/1.4 var(--f-title); text-align: center; }
 .seg { display: flex; gap: var(--s-1); }
 .opt .pick { min-width: 200px; max-width: 320px; flex-shrink: 0; }
 .opt .tx > .upd-ready { color: var(--yellow); } .opt .tx > .upd-bad { color: var(--danger-ink); }
@@ -20,6 +21,25 @@
 /* A group of settings: its title keeps its distance from the group before it. */
 .opt-group { margin: 20px 0 2px; font-weight: 400; flex-shrink: 0; }
 .opt-group:first-child { margin-top: 0; }
+
+/* The wiki and the Mods tab: the same list on the left, and one panel, its parts set apart by thin lines. */
+.work { display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: var(--s-5); }
+.work > .side-menu .sk > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vp.work-main { min-width: 0; min-height: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.work-main > .opts { flex: 1; }
+.work-note { justify-content: center; align-items: center; }
+.work-bar { flex: none; display: flex; align-items: center; gap: var(--s-3); min-height: 56px; padding: 0 var(--s-5); border-top: 1px solid var(--line); }
+.work-bar p { margin: 0 auto 0 0; display: flex; align-items: center; gap: var(--s-3); min-width: 0; font: 400 var(--t-lg) var(--f-sub); color: var(--soft); }
+.work-bar p b { font-weight: 400; color: var(--ok-ink); } .work-bar p small { color: var(--mute); } .work-bar p > .ic { flex: none; width: 16px; height: 16px; color: var(--ok-ink); }
+.work-bar p.err { color: var(--danger-ink); }
+.work-bar .act { flex: none; height: 42px; margin-left: var(--s-3); }
+/* In a narrow window, the list keeps its icons only. */
+@media (max-width: 1240px) {
+  .work { grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-4); }
+  .work > .side-menu .sk { justify-content: center; padding: 0; }
+  .work > .side-menu .sk > span, .work > .side-menu .side-head { display: none; }
+  .work > .side-menu .side-count { position: absolute; right: -4px; top: -4px; }
+}
 
 /* Settings: a slider drawn like the bars (an invisible range input on top), and the notes under a page. */
 .slider .range { flex: 1; position: relative; display: flex; align-items: center; height: 20px; }

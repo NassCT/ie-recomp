@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SideMenu } from "../components/SideMenu";
 import { Empty, PageTitle, Sk } from "../components/ui";
 import type { FilledName } from "../icons/Icon";
 import type { Game, World } from "../data/types";
@@ -21,7 +22,7 @@ import { TeamsTab } from "./wiki/TeamsTab";
 // techniques and the items. Everything is read from the player's own cartridge (Rust world.rs), and
 // every record leads to the others.
 
-const tabs: [WikiTab, FilledName][] = [["map", "map"], ["players", "player"], ["teams", "pitch"], ["moves", "technique"], ["items", "chest"]];
+const tabs: [WikiTab, FilledName, string?][] = [["map", "map", "world"], ["items", "chest"], ["players", "player", "football"], ["teams", "pitch"], ["moves", "technique"]];
 const views: Record<WikiTab, () => React.ReactNode> = { map: MapTab, players: PlayersTab, teams: TeamsTab, moves: MovesTab, items: ItemsTab };
 
 /** `open`: the record the search (Ctrl K) leads to, a new object each time. */
@@ -34,6 +35,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   const [jump, setJump] = useState(0);
   const [searched, setSearched] = useState(0);
   const [kept] = useState(() => new Map<string, unknown>());
+  const main = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -97,11 +99,12 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   };
   return (
     <Context.Provider value={context}>
-      <PageTitle title={t("tabs.wiki")} className="wk-ttl">{(trail.length > 0 || (at.tab === "players" && at.id !== undefined)) && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
-      <div className="tools wk-tools" role="tablist" aria-label={t("tabs.wiki")}>
-        {tabs.map(([k, icon]) => <Sk key={k} role="tab" icon={icon} on={at.tab === k} onClick={() => choose(k)}>{t(k === "map" ? "wiki.map" : k === "moves" ? "wiki.moves" : `editor.${k}`)}</Sk>)}
+      <PageTitle title={t("tabs.wiki")} className="settings-ttl wk-ttl">{(trail.length > 0 || (at.tab === "players" && at.id !== undefined)) && <Sk size="sm" onClick={back}>{t("hints.back")}</Sk>}</PageTitle>
+      <div className="page work">
+        <SideMenu label={t("tabs.wiki")} on={at.tab} onPick={(k) => choose(k as WikiTab)} into={main}
+          parts={tabs.map(([id, icon, head]) => ({ id, icon, label: t(id === "map" || id === "moves" ? `wiki.${id}` : `editor.${id}`), head: head && t(`wiki.heads.${head}`) }))} />
+        <div className="vp work-main" ref={main}><div className="wk"><View key={`${at.tab}:${searched}:${i18n.language}`} /></div></div>
       </div>
-      <div className="page wk"><View key={`${at.tab}:${searched}:${i18n.language}`} /></div>
     </Context.Provider>
   );
 }

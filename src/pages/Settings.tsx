@@ -1,13 +1,14 @@
 // The Settings page: the list of its pages on the left, the one chosen on the right
 // (pages/settings/). The game's pages are those of its pause menu, in the same order: both read and
 // write the same settings file, with the same names and the same one-sentence explanations.
-import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { AndroidSection } from "../components/AndroidExport";
 import { Credits } from "../components/Credits";
 import type { Note } from "../components/Dialogs";
-import { PageTitle, Sk } from "../components/ui";
+import { SideMenu } from "../components/SideMenu";
+import { PageTitle } from "../components/ui";
 import { gameName, gameSettings, setGameSettings, type GameSettings } from "../data/source";
 import type { Game } from "../data/types";
 import { inTauri } from "../lib/backend";
@@ -24,7 +25,7 @@ import { PlaySection } from "./settings/Play";
 import { SavesSection } from "./settings/Saves";
 import { SoundSection } from "./settings/Sound";
 import { Updates } from "./settings/Updates";
-import { headOf, multiOnlySettings, nextSettingsSection, sectionOf, sections, soloOnlySettings } from "./settings/sections";
+import { headOf, multiOnlySettings, sectionOf, sections, soloOnlySettings } from "./settings/sections";
 
 export function Settings({ game, open, multi = false, onNote, onNews, onRebuild, onLogs }: {
   /** The Multiplayer side: only what applies online (no solo saves, folders, cheat shortcuts). */
@@ -65,14 +66,10 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   const visibleSections = sections.filter(([id]) => shown(id) && (id !== "play" || !!game));
   const activeSection = visibleSections.some(([id]) => id === section) ? section : "display";
   const optsRef = useRef<HTMLDivElement>(null);
-  const sideMenuRef = useRef<HTMLDivElement>(null);
-  const sectionIds = visibleSections.map(([id]) => id);
 
-  // Reset options scroll and keep the active sidebar item visible whenever switching section.
+  // Reset options scroll whenever switching section.
   useEffect(() => {
     if (optsRef.current) optsRef.current.scrollTop = 0;
-    const activeBtn = sideMenuRef.current?.querySelector<HTMLElement>(".sk.on");
-    if (activeBtn && typeof activeBtn.scrollIntoView === "function") activeBtn.scrollIntoView({ block: "nearest" });
   }, [activeSection]);
 
   // Jumping straight to a section from Search (Ctrl+K) moves focus cleanly into its options panel.
@@ -80,27 +77,6 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     if (!open) return;
     optsRef.current?.focus({ preventScroll: true });
   }, [open]);
-
-  const onSideKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowRight") {
-      const firstControl = optsRef.current?.querySelector<HTMLElement>("button:not([disabled]), [role='switch'][tabindex='0'], input:not([disabled]), select:not([disabled])");
-      if (firstControl) {
-        e.preventDefault();
-        e.stopPropagation();
-        firstControl.focus();
-      }
-      return;
-    }
-    const next = nextSettingsSection(sectionIds, activeSection, e.key);
-    if (!next) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setSection(next);
-    const idx = sectionIds.indexOf(next);
-    const btn = sideMenuRef.current?.querySelectorAll<HTMLButtonElement>("button")[idx];
-    btn?.focus();
-    btn?.scrollIntoView({ block: "nearest" });
-  };
 
   const onSettingsKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!optsRef.current) return;
@@ -134,12 +110,8 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     <>
       <PageTitle title={t("settings.title")} className="settings-ttl">{game ? t("settings.forGame", { game: family }) : t("settings.subtitle")}</PageTitle>
       <div className="page settings" onKeyDown={onSettingsKeyDown}>
-        <div ref={sideMenuRef} className="side-menu" role="tablist" aria-orientation="vertical" aria-label={t("settings.title")} onKeyDown={onSideKeyDown}>
-          {visibleSections.map(([id, icon], i) => <Fragment key={id}>
-            {(!i || headOf(visibleSections[i - 1][0]) !== headOf(id)) && <span className="vt side-head" role="presentation">{t(`settings.heads.${headOf(id)}`)}</span>}
-            <Sk role="tab" icon={icon} on={activeSection === id} onClick={() => setSection(id)}>{t(`settings.sections.${id}`)}</Sk>
-          </Fragment>)}
-        </div>
+        <SideMenu label={t("settings.title")} on={activeSection} onPick={setSection} into={optsRef} parts={visibleSections.map(([id, icon], i) => ({
+          id, icon, label: t(`settings.sections.${id}`), head: !i || headOf(visibleSections[i - 1][0]) !== headOf(id) ? t(`settings.heads.${headOf(id)}`) : undefined }))} />
         <div ref={optsRef} className="vp opts" role="region" aria-label={t(`settings.sections.${activeSection}`)} tabIndex={-1}>
           {bodies[activeSection]()}
         </div>

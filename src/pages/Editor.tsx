@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Empty, PageTitle, Sk } from "../components/ui";
-import { LineIcon, type FilledName } from "../icons/Icon";
+import { editorTabs, ModsMenu, type ModsWays } from "../components/SideMenu";
+import { LineIcon } from "../icons/Icon";
 import { editor3dsData, editor3dsSave, editorData, editorSave, gameName } from "../data/source";
 import type { Game, Save } from "../data/types";
 import { sameValue } from "../lib/editor3ds";
@@ -22,10 +23,8 @@ import { TeamsTab } from "./editor/TeamsTab";
 // own cartridge, changed here and kept as a mod (Rust editor.rs, editor_3ds.rs). The three games share
 // these pages (lib/editorBook.ts).
 
-const tabs: [EditorTab, FilledName, string, Kind | null][] = [
-  ["players", "player", "editor.players", "players"], ["teams", "pitch", "editor.teams", "teams"], ["matches", "ball", "editor.matches", "matches"],
-  ["moves", "technique", "wiki.moves", "techniques"], ["shops", "shop", "editor.shops", "shops"], ["changes", "pen", "editor.changes", null],
-];
+/** The records of a page of the editor: one without any is not listed. */
+const kindOf: Partial<Record<EditorTab, Kind>> = { players: "players", teams: "teams", matches: "matches", moves: "techniques", shops: "shops" };
 
 /** Changes not saved yet stay while the player looks at another page of the launcher. */
 const drafts = new Map<string, Draft>();
@@ -33,8 +32,9 @@ const drafts = new Map<string, Draft>();
 const visits = new Map<string, Map<string, unknown>>();
 
 /** `open`: the record the wiki leads to, a new object each time. */
-export function Editor({ game, chosenSave, running = false, onNote, open }: {
+export function Editor({ game, chosenSave, running = false, onNote, open, ways }: {
   game: Game;
+  ways: ModsWays;
   /** The save chosen on the Saves page: the techniques a player already knows are changed there. */
   chosenSave?: Save | null;
   running?: boolean;
@@ -67,6 +67,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   }, [ctr, game.id, game.editor, key, read]);
   // Nothing changes while a save runs: what it reads back takes the place of the draft.
   const saving = useRef(false);
+  const main = useRef<HTMLDivElement>(null);
   const put = useCallback((change: (d: Draft) => Draft) => { if (!saving.current) setDraft((d) => { const n = change(d); drafts.set(key, n); return n; }); }, [key]);
 
   const { edits } = draft;
@@ -75,7 +76,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   useEffect(() => {
     if (!open || !book) return;
     const id = open.uid !== undefined ? book.now.players.find((p) => p.uid === open.uid)?.id : open.id;
-    go({ tab: open.tab, id });
+    go(id === undefined ? (kept.get(`last.${open.tab}`) as EditorTarget | undefined) ?? { tab: open.tab } : { tab: open.tab, id });
   }, [open, book === null, go]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const context = useMemo((): EditorContext | null => {
@@ -152,23 +153,24 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
   });
 
   const title = t("editor.title");
+  // What stands in the place of the records: the other pages stay one press away.
+  const page = (what: ReactNode) => <><PageTitle title={title} /><div className="page work"><ModsMenu on={at.tab} ways={ways} into={main} /><div className="vp work-main work-note" ref={main}>{what}</div></div></>;
   if (!ctr && game.editor === false) return (
-    <><PageTitle title={title} /><div className="page"><Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} /></div></>
+    page(<Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} />)
   );
-  if (error != null) return <><PageTitle title={title} /><div className="page"><Empty icon="pen" title={t("editor.unavailable")} text={errorText(error, t)} /></div></>;
-  if (!book || !context) return <PageTitle title={title}>{t("editor.loading")}</PageTitle>;
+  if (error != null) return page(<Empty icon="pen" title={t("editor.unavailable")} text={errorText(error, t)} />);
+  if (!book || !context) return page(<p className="note">{t("editor.loading")}</p>);
 
-  const shown = tabs.filter(([, , , kind]) => !kind || book.now[kind].length > 0), tab = shown.some(([k]) => k === at.tab) ? at.tab : shown[0][0];
+  const shown = editorTabs.filter(([k]) => !kindOf[k] || book.now[kindOf[k]].length > 0), tab = shown.some(([k]) => k === at.tab) ? at.tab : shown[0][0];
   const total = kinds.reduce((n, k) => n + context.changed[k].size, 0);
   const choose = (k: EditorTab) => go((kept.get(`last.${k}`) as EditorTarget | undefined) ?? { tab: k });
   return (
     <Editing.Provider value={context}>
-      <PageTitle title={title} className="ed-ttl">{book.names && book.names.langs.length > 1 && <label className="ed-lang" title={pending ? t("editor.ie3LangPending") : t("editor.ie3LangNote", { lang: languageName(book.names.lang) })}>{t("editor.ie3NamesIn")}
+      <PageTitle title={title} className="settings-ttl ed-ttl">{book.names && book.names.langs.length > 1 && <label className="ed-lang" title={pending ? t("editor.ie3LangPending") : t("editor.ie3LangNote", { lang: languageName(book.names.lang) })}>{t("editor.ie3NamesIn")}
         <select data-list value={book.names.lang} disabled={pending > 0 || busy} onChange={(e) => { kept.set("lang", e.target.value); setLang(e.target.value); }}>{book.names.langs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</select></label>}</PageTitle>
-      <div className="tools ed-tools" role="tablist" aria-label={title}>
-        {shown.map(([k, icon, label]) => <Sk key={k} role="tab" icon={icon} on={tab === k} onClick={() => choose(k)}>{t(label)}{k === "changes" && total > 0 && <em className="ed-count">{total}</em>}</Sk>)}
-      </div>
-      <div className="page wk ed">
+      <div className="page work"><ModsMenu on={tab} ways={{ ...ways, onEditor: choose }} tabs={shown} changes={total} into={main} />
+      <div className="vp work-main" ref={main}>
+      <div className="wk ed">
         {tab === "players" && <PlayersTab save={chosenSave} running={running} />}
         {tab === "teams" && <TeamsTab />}
         {tab === "matches" && <MatchesTab />}
@@ -176,12 +178,13 @@ export function Editor({ game, chosenSave, running = false, onNote, open }: {
         {tab === "shops" && <ShopsTab />}
         {tab === "changes" && <ChangesTab onResetAll={resetAll} />}
       </div>
-      <div className="ed-bar">
+      <div className="work-bar">
         <p className={saveError ? "err" : undefined} role={saveError ? "alert" : "status"}>{saveError ?? (pending ? t("editor.toSave", { count: pending }) : t("editor.allSaved"))}{saveError && <button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => setSaveError(null)}><LineIcon name="x" /></button>}</p>
         <Sk size="sm" title="Ctrl Z" disabled={!draft.past.length || busy} onClick={() => put(undo)}>{t("editor.undo")}</Sk>
         <Sk size="sm" title="Ctrl Y" disabled={!draft.future.length || busy} onClick={() => put(redo)}>{t("editor.redo")}</Sk>
         <Act compact icon="save" label={t("editor.saveAct")} busy={busy} disabled={!pending} onClick={() => void save()} />
       </div>
+      </div></div>
     </Editing.Provider>
   );
 }

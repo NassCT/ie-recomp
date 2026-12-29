@@ -302,6 +302,7 @@
   },
   "mods": {
     "title": "Mods",
+    "listed": "Installiert",
     "folder": "Ordner öffnen",
     "drop": "Mod hier ablegen oder zum Installieren klicken",
     "cartridge": "Mods verändern dein Modul niemals: Sie werden beim Start angewendet.",
@@ -1350,6 +1351,10 @@
     "pictureFilter": "Bild"
   },
   "wiki": {
+    "heads": {
+      "world": "Die Welt",
+      "football": "Fußball"
+    },
     "places": "Orte",
     "people": "Figuren",
     "personHere": "Diese Figur steht zu einem bestimmten Zeitpunkt der Geschichte hier.",

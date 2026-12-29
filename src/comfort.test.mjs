@@ -44,7 +44,7 @@ const STUBS = {
     export const useState = (init) => [typeof init === "function" ? init() : init, () => {}];
     export const useEffect = () => {};
     export const useCallback = (fn) => fn;
-    export const useRef = (v) => ({ current: v });
+    export const Fragment = Symbol.for("react.fragment"); export const useRef = (v) => ({ current: v });
     export const useMemo = (fn) => fn();
     export const useId = () => ":r0:";
     export const useSyncExternalStore = (_sub, get) => get();
@@ -283,7 +283,7 @@ describe("Settings section jump focus, sidebar navigation, and compact diagrams"
     const src = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(src.includes("optsRef.current.scrollTop = 0"), "switching section must reset options scroll position");
     assert.ok(src.includes("if (!open) return;"), "Search section jump must move focus cleanly");
-    assert.ok(src.includes('role="tablist" aria-orientation="vertical"'), "Settings sidebar must expose vertical tablist semantics");
+    assert.ok(src.includes("<SideMenu") && sources("components/SideMenu.tsx").includes('role="tablist" aria-orientation="vertical"'), "Settings sidebar must expose vertical tablist semantics");
     assert.ok(src.includes('e.key === "PageDown"') && src.includes('e.key === "PageUp"'), "Settings must support PageUp/PageDown scrolling");
     assert.ok(src.includes("<Binder settings={g} onChange={save} is3ds={ctr} online={multi} />"), "Settings must render both DS and 3DS controls diagrams");
   });

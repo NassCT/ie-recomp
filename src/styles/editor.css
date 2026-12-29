@@ -1,17 +1,8 @@
 /* Editor (roadmap 4.3.b): what can be changed on the left, what is being changed beside it, and one bar
    at the bottom to save. It shares its lists, faces and filters with the wiki (game.css, wiki.css). */
-.wk.ed { bottom: 112px; }
-.ed-body { grid-template-columns: 296px minmax(0, 1fr); }
+.ed-body { grid-template-columns: 272px minmax(0, 1fr); }
 .ed-body.ed-wide { grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); }
-.ed-count { min-width: 16px; padding: 0 5px; box-sizing: border-box; border-radius: var(--r-2); background: var(--yellow); color: var(--on-bright); font: 400 var(--t-sm)/1.4 var(--f-title); text-align: center; }
 .ed-lang { display: flex; align-items: center; gap: var(--s-3); white-space: nowrap; }
-.ed-tools .sk { gap: var(--s-2); }
-
-/* The bar at the bottom: how much is left to save. */
-.ed-bar { position: absolute; left: 44px; right: 44px; bottom: 54px; z-index: 3; display: flex; align-items: center; gap: var(--s-3); height: 48px; }
-.ed-bar p { margin: 0 auto 0 0; display: flex; align-items: center; gap: var(--s-3); min-width: 0; font: 400 var(--t-lg) var(--f-sub); color: var(--soft); }
-.ed-bar p.err { color: var(--danger-ink); }
-.ed-bar .act { height: 42px; margin-left: var(--s-3); }
 
 /* The column where something is chosen. */
 .ed-choosing { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
@@ -73,8 +64,9 @@
 .ed-rg input:disabled::-webkit-slider-thumb { background: var(--mute); cursor: default; }
 
 /* A player. */
-.ed-sheet { min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s-4); }
-.wk.ed .ed-hero { grid-column: 1 / -1; display: flex; padding: 0; overflow: hidden; background: linear-gradient(105deg, var(--e) 0 118px, var(--panel-1) 119px); }
+.ed-sheet { min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
+.ed-sheet > .ed-panel:not(.ed-learnt) { border-right: 1px solid var(--line); }
+.wk.ed .ed-hero { grid-column: 1 / -1; display: flex; padding: 0; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(105deg, var(--e) 0 118px, transparent 119px); }
 .ed-hero > .face { width: 112px; background: none; }
 .ed-hero > .face img { height: 104%; }
 .ed-who { flex: 1; min-width: 0; padding: 12px 16px 12px 22px; }
@@ -85,7 +77,7 @@
 .ed-st > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-st select { width: 100%; height: 26px; padding-left: 8px; }
 .ed-st-head { min-height: 20px; margin-bottom: 4px; }
-.ed-st-head b { grid-column: 1 / 3; font: 400 var(--t-lg)/1 var(--f-title); color: var(--accent-title); }
+.ed-st-head b { grid-column: 1 / 3; font: 400 var(--t-md)/1 var(--f-title); letter-spacing: .4px; text-transform: uppercase; color: var(--accent-title); }
 .ed-st-head small { font-size: var(--t-sm); color: var(--mute); text-align: center; white-space: nowrap; }
 .ed-move { display: grid; grid-template-columns: minmax(0, 1fr) 30px 50px; align-items: center; gap: 6px; }
 .ed-move > .mv:only-child { grid-column: 1 / -1; }
@@ -100,12 +92,14 @@
 .ed-learnt select { width: 100%; }
 
 /* A team. */
-.ed-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: max-content minmax(240px, 1fr) max-content; gap: var(--s-4); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.ed-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: max-content minmax(240px, 1fr) max-content; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .ed .ed-club .pitch .pcard { touch-action: none; cursor: grab; }
 .pcard.dragged { z-index: 4; opacity: .9; cursor: grabbing; }
 .pitch.shaping { box-shadow: inset 0 0 0 2px var(--yellow); }
 .pcard > .face:empty { opacity: .5; }
-.ed .ed-bench { padding: 9px 14px; display: grid; gap: 8px; }
+.ed-club > .pitch { margin: 14px 16px; }
+.ed .ed-club > .ed-panel, .ed .ed-shop-head, .ed-stack > .ed-panel:not(.ed-fill), .wk.ed .ed-versus { border-bottom: 1px solid var(--line); }
+.ed .ed-bench { border-top: 1px solid var(--line); padding: 9px 14px; display: grid; gap: 8px; }
 .ed-tip { display: flex; align-items: center; gap: var(--s-3); min-height: 28px; }
 .ed-tip p { margin: 0 auto 0 0; font-size: var(--t-md); line-height: 1.35; color: var(--mute); }
 .ed-bench .wk-strip { height: 78px; }
@@ -113,14 +107,15 @@
 .ed-add:hover, .ed-add.selected, .key-nav .ed-add:focus { border-color: var(--yellow); color: var(--yellow); outline: 0; }
 
 /* A match, a technique. */
-.ed-stack { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+.ed-stack { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .wk.ed .ed-versus { flex: none; display: flex; align-items: center; gap: var(--s-4); padding: 0 16px 0 0; overflow: hidden; }
 .ed-versus .face { width: 92px; height: 78px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-.ed-versus > div { margin-right: auto; min-width: 0; }
+.ed-versus > div { flex: 1; min-width: 0; }
 .ed-versus h2, .ed-shop-head h2, .ed-title h2 { margin: 0; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); overflow-wrap: anywhere; }
 .ed-versus small { font: 400 var(--t-md) var(--f-sub); color: var(--mute); }
 .ed-versus .ed-reset { margin-left: 0; }
-.ed-halves { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-4); }
+.ed-halves { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ed-halves > .vp + .vp { border-left: 1px solid var(--line); }
 .ed-halves > .vp { display: flex; flex-direction: column; gap: var(--s-5); }
 .ed-halves .wk-group > .fd, .ed-halves .more-body > .fd { margin-bottom: 11px; }
 .ed-level { display: grid; grid-template-columns: 62px minmax(0, 1fr) 74px; align-items: center; gap: 14px; }
@@ -140,12 +135,13 @@
 .ed-stack > .ed-panel:not(.ed-fill) { flex: none; }
 
 /* Shops and items. */
-.ed-shop { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s-4); }
+.ed-shop { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .ed .ed-shop-head { display: flex; align-items: center; gap: var(--s-4); overflow: visible; }
 .ed-shop-head > small { margin-right: auto; font: 400 var(--t-lg) var(--f-sub); color: var(--mute); }
 .ed-shop-head .ed-reset { margin-left: 0; }
 .ed-shop-head .ed-filters { flex: 1; }
 .ed-shop-head .wk-filters { flex: 1; }
+.ed-shop > .ed-note { padding: 8px 16px; }
 .ed-shop .its { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 .ed-it { cursor: default; }
 .ed-it.added { box-shadow: inset 0 0 0 1px var(--line-ok); }
@@ -160,7 +156,7 @@
 .ed-changes { grid-template-rows: auto minmax(0, 1fr); }
 .ed-changes .ed-note { flex: 1; }
 .ed-changes .wk-group + .wk-group { margin-top: 18px; }
-.ed-change { display: flex; align-items: center; gap: var(--s-4); min-height: 52px; padding-right: 10px; overflow: hidden; border-radius: var(--r-1); background: var(--lift); }
+.ed-change { display: flex; align-items: center; gap: var(--s-4); min-height: 52px; padding-right: 10px; overflow: hidden; border-radius: var(--r-1); box-shadow: 0 1px 0 var(--line); }
 .ed-change .face { align-self: stretch; width: 56px; min-height: 52px; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .ed-change-who { width: 170px; flex: none; }
 .ed-change-who b { display: block; font: 400 var(--t-xl) var(--f-sub); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -185,10 +181,3 @@
   .ed-filters > .chip, .ed-filters .chips .chip { min-width: 26px; padding: 0 5px; }
 }
 
-/* The editor's title shares its line with a long row of tabs: below 1500 px, its subtitle stays on
-   one line and is cut with an ellipsis before it reaches them. */
-@media (max-width: 1500px) {
-  .app:not(.grouped) .ttl.ed-ttl > span { max-width: calc(100vw - 600px); }
-  .grouped .ttl.ed-ttl > span { max-width: max(160px, calc(100vw - 990px)); }
-  .ttl.ed-ttl > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}

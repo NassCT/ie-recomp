@@ -98,12 +98,12 @@ export function MapTab() {
           ))} />
       </div>
       <div className="wk-view">
+        <div className="wk-head"><h2>{nameOf(place.id)}</h2>{place.region && <small>{place.region}</small>}
+          {place.map && <div className="chips">{layers.filter((k) => counts[k] > 0).map((k) => <Chip key={k} on={!hidden.includes(k)} icon={layerIcons[k]} title={t(`wiki.layers.${k}`)}
+          onClick={() => setHidden(hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k])}>{counts[k]}</Chip>)}</div>}</div>
         {place.map ? <PlaceMap id={place.id} name={nameOf(place.id)} pins={pins} /> : <div className="wk-map wk-nomap"><Icon name="map" />{t("wiki.noMap")}</div>}
       </div>
       <div className="vp wk-side" key={place.id}>
-        <div className="wk-head"><h2>{nameOf(place.id)}</h2>{place.region && <small>{place.region}</small>}</div>
-        {place.map && <div className="chips">{layers.filter((k) => counts[k] > 0).map((k) => <Chip key={k} on={!hidden.includes(k)} icon={layerIcons[k]} title={t(`wiki.layers.${k}`)}
-          onClick={() => setHidden(hidden.includes(k) ? hidden.filter((h) => h !== k) : [...hidden, k])}>{counts[k]}</Chip>)}</div>}
         {looked && <div className="wk-looked"><Face uid={looked.uid} /><div><b>{looked.name}</b><small>{t(lookedPlaces.length > 1 ? "wiki.personOneOf" : "wiki.personHere")}</small>
           {lookedPlaces.length > 1 && <div className="chips">{lookedPlaces.map((id) => <Chip key={id} on={id === place.id} onClick={() => pick({ tab: "map", id, who: looked.uid })}>{nameOf(id)}</Chip>)}</div>}</div></div>}
         {here.waiting.length > 0 && <Group title={t("wiki.waiting")} count={(spot?.players ?? here.waiting).length} side={spot && <Chip onClick={() => setNear(null)}>{t("wiki.showAll")}</Chip>}>

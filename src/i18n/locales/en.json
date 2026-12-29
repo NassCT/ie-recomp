@@ -302,6 +302,7 @@
   },
   "mods": {
     "title": "Mods",
+    "listed": "Installed",
     "folder": "Open folder",
     "drop": "Drop a mod here or click to install it",
     "cartridge": "Mods never change your cartridge: they apply at launch.",
@@ -1350,6 +1351,10 @@
     "pictureFilter": "Picture"
   },
   "wiki": {
+    "heads": {
+      "world": "The world",
+      "football": "Football"
+    },
     "places": "Places",
     "people": "Characters",
     "personHere": "This character stands here at some point of the story.",

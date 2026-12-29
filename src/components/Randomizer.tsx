@@ -54,55 +54,47 @@ export function Randomizer({ mods, ie3 = false, onGenerated, onError }: Props) {
     const need = needs(o);
     const off = !!need && !on[need];
     return (
-      <label key={o} className={`rando-opt${off ? " off" : ""}`}>
+      <label key={o} className={`opt${off ? " dim" : ""}`}>
+        <span className="tx"><b>{t(`${optionWords(o, ie3)}.name`)}</b><small>{t(`${optionWords(o, ie3)}.help`)}</small></span>
         <Toggle on={on[o]} onChange={(v) => set(o, v)} />
-        <span><b>{t(`${optionWords(o, ie3)}.name`)}</b><small>{t(`${optionWords(o, ie3)}.help`)}</small></span>
       </label>
     );
   };
 
   return (
-    <div className="page rando-page">
-      <div className="rando-main">
-        <p className="rando-intro">{t(ie3 ? "randomizer.intro3ds" : "randomizer.intro")}</p>
-        <div className="rando-seed">
-          <label htmlFor="rando-seed"><b>{t("randomizer.seed")}</b></label>
-          <div className="rando-seed-line">
-            <input id="rando-seed" className={`field${ok ? "" : " bad"}`} value={seed} maxLength={SEED_MAX * 2} spellCheck={false} autoComplete="off"
-              aria-invalid={!ok} onChange={(e) => { setSeed(e.target.value); setDone(null); }} onKeyDown={(e) => { if (e.key === "Enter") generate(); }} />
-            <Sk icon="dice" className="icon-only" title={t("randomizer.dice")} onClick={() => { setSeed(randomSeed()); setDone(null); }} />
-            <Sk icon={copied ? "check" : "copy"} className="icon-only" title={t(copied ? "randomizer.copied" : "randomizer.copy")} disabled={!ok} onClick={copy} />
-          </div>
+    <>
+      <div className="opts rando">
+        <h2 className="vt opt-group">{t("randomizer.seed")}</h2>
+        <p className="opt-note">{t(ie3 ? "randomizer.intro3ds" : "randomizer.intro")}</p>
+        <div className="rando-seed-line">
+          <input id="rando-seed" className={`field${ok ? "" : " bad"}`} aria-label={t("randomizer.seed")} value={seed} maxLength={SEED_MAX * 2} spellCheck={false} autoComplete="off"
+            aria-invalid={!ok} onChange={(e) => { setSeed(e.target.value); setDone(null); }} onKeyDown={(e) => { if (e.key === "Enter") generate(); }} />
+          <Sk icon="dice" className="icon-only" title={t("randomizer.dice")} onClick={() => { setSeed(randomSeed()); setDone(null); }} />
+          <Sk icon={copied ? "check" : "copy"} className="icon-only" title={t(copied ? "randomizer.copied" : "randomizer.copy")} disabled={!ok} onClick={copy} />
           <small className={ok ? "" : "bad"}>{ok ? t("randomizer.seedHelp", { max: SEED_MAX }) : t("randomizer.badSeed", { max: SEED_MAX })}</small>
         </div>
-        <h2>{t("randomizer.options")}</h2>
+        <h2 className="vt opt-group">{t("randomizer.options")}</h2>
         <div className="rando-opts">{options.filter((o) => !isChaos(o)).map(row)}</div>
         <More tone="warn" label={<>{t("randomizer.chaos")}{options.some((o) => isChaos(o) && on[o]) && <Tag tone="warn" size="sm">{options.filter((o) => isChaos(o) && on[o]).length}</Tag>}</>}>
           <div className="warn rando-chaos-warn"><Icon name="bolt" /> {t("randomizer.chaosWarn")}</div>
           <div className="rando-opts">{options.filter(isChaos).map(row)}</div>
         </More>
-      </div>
-      <aside className="rando-side">
-        {current && <div className="rando-current"><Icon name="check" /> {t("randomizer.current", { seed: current.randomizer })}</div>}
-        <Act compact icon="dice" label={t(busy ? "randomizer.generating" : "randomizer.generate")} busy={busy} disabled={!ok} onClick={generate} />
-        <p className="rando-note"><Icon name="info" /> {t("randomizer.newGame")}</p>
-        <p className="rando-note"><Icon name="mods" /> {t("randomizer.othersOff")}</p>
-        {done && (
-          <div className="rando-done" role="status">
-            <b>{t("randomizer.done", { name: done.name })}</b>
-            <small>{ie3
-              ? t("randomizer.changed3ds", { players: done.changed.players ?? 0, techniques: done.changed.techniques ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })
-              : t("randomizer.changed", { players: done.changed.players ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })}</small>
-          </div>
-        )}
         {spoilerOf && (
-          <div className="rando-spoiler">
+          <div className="opt">
+            <div className="tx"><b>{t("randomizer.spoiler")}</b><small>{t("randomizer.spoilerWarn")}</small></div>
             <Sk size="sm" icon="news" on={spoiler !== null} onClick={toggleSpoiler}>{spoiler !== null ? t("randomizer.spoilerHide") : t("randomizer.spoilerShow")}</Sk>
-            <small>{t("randomizer.spoilerWarn")}</small>
-            {spoiler !== null && <pre className="rando-spoiler-text" tabIndex={0} aria-label={t("randomizer.spoiler")}>{spoiler}</pre>}
           </div>
         )}
-      </aside>
-    </div>
+        {spoiler !== null && <pre className="rando-spoiler-text" tabIndex={0} aria-label={t("randomizer.spoiler")}>{spoiler}</pre>}
+        <p className="opt-note">{t("randomizer.newGame")} {t("randomizer.othersOff")}</p>
+      </div>
+      <div className="work-bar">
+        <p role="status">{done ? <><Icon name="check" /><b>{t("randomizer.done", { name: done.name })}</b> <small>{ie3
+          ? t("randomizer.changed3ds", { players: done.changed.players ?? 0, techniques: done.changed.techniques ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })
+          : t("randomizer.changed", { players: done.changed.players ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })}</small></>
+          : current && <><Icon name="check" />{t("randomizer.current", { seed: current.randomizer })}</>}</p>
+        <Act compact icon="dice" label={t(busy ? "randomizer.generating" : "randomizer.generate")} busy={busy} disabled={!ok} onClick={generate} />
+      </div>
+    </>
   );
 }

@@ -1,18 +1,21 @@
 /* Wiki (roadmap 4.10): a list, what is chosen, and its details; one line of filters at most. */
-.wk { top: 184px; bottom: 56px; container-type: size; }
+.wk { flex: 1; min-height: 0; container-type: size; }
 .wk-ttl .sk { margin-bottom: 2px; }
-.wk-body { height: 100%; display: grid; gap: var(--s-4); }
-.wk-atlas { grid-template-columns: minmax(190px, 260px) min(100cqh, 52cqw) minmax(0, 1fr); }
-.wk-clubs { grid-template-columns: minmax(190px, 270px) minmax(0, 1fr); }
-.wk-things { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr) minmax(250px, 340px); }
+.wk-body { height: 100%; display: grid; }
+.wk-atlas { grid-template-columns: minmax(212px, 240px) min(100cqh - 56px, 45cqw) minmax(0, 1fr); }
+.wk-clubs { grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); }
+.wk-things { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) minmax(240px, 300px); }
 .wk-moves { grid-template: auto minmax(0, 1fr) / minmax(0, 1.05fr) minmax(0, 1fr); }
 .wk-people { grid-template-rows: auto minmax(0, 1fr); }
 .wk-card { grid-template: auto minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); }
-.wk .vp { min-width: 0; min-height: 0; padding: 14px; box-sizing: border-box; }
+/* The parts of the panel: no box of their own, a line between two of them. */
+.wk .vp { min-width: 0; min-height: 0; padding: 14px 16px; box-sizing: border-box; background: none; border-radius: 0; }
+.wk .vp::before, .wk .vp::after { display: none; }
+.wk .wk-list, .wk .wk-stock, .wk-card > .wk-side:not(:last-child) { border-right: 1px solid var(--line); }
+.wk-filters, .wk .wk-bar { border-bottom: 1px solid var(--line); }
 
 .wk-list { display: flex; flex-direction: column; gap: var(--s-3); }
 .wk-rows { flex: 1; min-height: 0; overflow-y: auto; margin-right: -8px; padding-right: 8px; }
-.wk-moves > .wk-list { padding: 10px 14px 10px 10px; }
 .wk-side, .wk-stock { overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-5); }
 .wk-list .ln { height: 34px; background: none; }
 .wk-list .ln:hover { background: var(--lift-2); }
@@ -26,9 +29,9 @@
 .wk-region:focus { outline: 0; }
 .key-nav .wk-region:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
 
-.wk-group h3, .wk-bench h3 { display: flex; align-items: center; min-height: 16px; gap: var(--s-3); margin: 0 0 9px; font: 400 var(--t-lg)/1 var(--f-title); color: var(--accent-title); }
+.wk-group h3, .wk-bench h3 { display: flex; align-items: center; min-height: 16px; gap: var(--s-3); margin: 0 0 9px; font: 400 var(--t-md)/1 var(--f-title); letter-spacing: .4px; text-transform: uppercase; color: var(--accent-title); }
 .wk-group h3 em, .wk-bench h3 em { font: 400 var(--t-md) var(--f-sub); color: var(--mute); }
-.wk-group h3 > span { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); font: 400 var(--t-sm) var(--f-sub); color: var(--mute); }
+.wk-group h3 > span { margin-left: auto; letter-spacing: 0; text-transform: none; display: flex; align-items: center; gap: var(--s-2); font: 400 var(--t-sm) var(--f-sub); color: var(--mute); }
 .wk-group h3 .chip { height: 24px; font-size: var(--t-sm); }
 .wk-head h2, .wk-who h2, .wk-move h2, .wk-item h2, .wk-bar h2 { margin: 0; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); overflow-wrap: anywhere; }
 .wk-head small { display: block; margin-top: 4px; font: 400 var(--t-lg) var(--f-sub); color: var(--mute); }
@@ -36,7 +39,8 @@
 .wk .note { color: var(--mute); }
 
 /* The map and its pins. */
-.wk-view { min-width: 0; min-height: 0; }
+.wk-view { min-width: 0; min-height: 0; padding: 14px 0 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-4); }
+.wk-view .wk-head { display: flex; align-items: baseline; gap: var(--s-4); min-height: 32px; } .wk-view .wk-head h2 { font-size: var(--t-2xl); } .wk-view .wk-head .chips { margin-left: auto; flex-wrap: nowrap; align-self: center; }
 .wk-map { position: relative; width: 100%; aspect-ratio: 1; box-sizing: border-box; background: var(--field); border-radius: var(--r-1); }
 .wk-map > img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; image-rendering: pixelated; }
 .wk-nomap { display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: 20px; text-align: center; color: var(--mute); }
@@ -59,19 +63,19 @@
 .wk-looked .chip { height: 26px; }
 
 /* Filters on one line. */
-.wk-filters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.wk-filters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; }
 .wk-filters .find { width: 200px; }
 .wk-filters .wk-count { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); font: 400 var(--t-md) var(--f-sub); color: var(--mute); }
 .wk-clear { width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--r-1); background: var(--lift-2); color: var(--soft); font: 400 var(--t-xl)/1.25 var(--f-sub); cursor: pointer; }
 .wk-filters select { height: 32px; max-width: 190px; padding: 0 26px 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-1); background-color: var(--glass); color: var(--soft); font: 400 var(--t-md) var(--f-sub); }
 
-.wk-grid { min-height: 0; display: flex; margin: 0 -8px; }
+.wk-grid { min-height: 0; display: flex; padding: 12px 8px 0; }
 .wk-grid .wk-rows { margin: 0; padding: 0 8px; }
 .wk-grid-rows { display: flex; flex-direction: column; gap: 8px; }
 .wk-grid-row { display: grid; gap: 8px; height: 108px; flex: none; }
 
 /* A player's page. */
-.wk-hero { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: var(--s-5); height: 104px; padding-right: 16px; overflow: hidden; border-radius: var(--r-1); background: linear-gradient(105deg, var(--e) 0 150px, var(--panel-1) 151px); }
+.wk-hero { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: var(--s-5); height: 104px; padding-right: 16px; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(105deg, var(--e) 0 150px, transparent 151px); }
 .wk-hero > .face { width: 140px; height: 100%; background: none; }
 .wk-hero > .face img { height: 118%; }
 .wk-who { min-width: 0; padding-left: 14px; }
@@ -93,7 +97,8 @@
 .wk-figures b { display: block; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); }
 
 /* Teams. */
-.wk-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s-4); }
+.wk-club { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.wk-club > .pitch { margin: 14px 16px; }
 /* The kits in 3D. */
 .wk .wk-kits { padding: 12px 14px; display: flex; }
 .figures { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -116,7 +121,7 @@
 .wk-avg span { display: flex; align-items: center; gap: 5px; }
 .wk-avg .ic { width: 16px; height: 16px; color: var(--accent-title); --i2: var(--cutout); }
 .wk-avg b { font: 400 var(--t-xl) var(--f-title); color: var(--ink); }
-.wk .wk-bench { display: flex; gap: 24px; padding: 11px 16px; }
+.wk .wk-bench { display: flex; gap: 24px; padding: 11px 16px; border-top: 1px solid var(--line); }
 .wk-bench section { min-width: 0; }
 .wk-bench section:first-child:not(:last-child) { flex: 1; }
 .wk-strip { display: grid; grid-auto-flow: column; grid-auto-columns: 78px; gap: 7px; height: 82px; overflow-x: auto; }
@@ -134,7 +139,7 @@
 .wk-stock .wk-head { display: flex; align-items: center; gap: var(--s-5); }
 .wk-stock .wk-head .ln { width: auto; }
 .its { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
-.it { --c: var(--accent-icon); display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 10px 0 6px; border: 0; border-radius: var(--r-1); background: var(--lift); color: var(--soft); text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 52px; }
+.it { --c: var(--accent-icon); display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 10px 0 6px; border: 0; border-radius: var(--r-1); background: none; color: var(--soft); text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 52px; }
 .it:hover { background: var(--lift-2); }
 .it:focus { outline: 0; }
 .it.selected, .key-nav .it:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
@@ -163,8 +168,8 @@
   .wk-filters .chip { padding: 0 8px; }
   .wk-filters select { max-width: 150px; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
-  .wk-atlas { grid-template-columns: 200px min(100cqh, 46cqw) minmax(0, 1fr); }
-  .wk-things { grid-template-columns: 200px minmax(0, 1fr) 270px; }
+  .wk-atlas { grid-template-columns: 200px min(100cqh - 56px, 45cqw) minmax(0, 1fr); }
+  .wk-things { grid-template-columns: 180px minmax(0, 1fr) 250px; }
   .wk-where { grid-template-columns: 1fr; }
   .wk-where .wk-map { max-width: 300px; }
 }

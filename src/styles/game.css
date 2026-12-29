@@ -26,7 +26,7 @@
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); grid-auto-rows: 96px; gap: 7px; }
 
 /* A technique, a character or a link in a line; the chosen one is filled like a chosen button. */
-.mv, .who, .ln { display: flex; align-items: center; width: 100%; min-width: 0; box-sizing: border-box; border: 0; border-radius: var(--r-1); background: var(--lift); color: var(--soft); font: 400 var(--t-lg) var(--f-sub); text-align: left; cursor: pointer; overflow: hidden; }
+.mv, .who, .ln { display: flex; align-items: center; width: 100%; min-width: 0; box-sizing: border-box; border: 0; border-radius: var(--r-1); background: none; color: var(--soft); font: 400 var(--t-lg) var(--f-sub); text-align: left; cursor: pointer; overflow: hidden; }
 .mv:hover, .who:hover, .ln:hover { background: var(--lift-2); }
 .mv:focus, .who:focus, .ln:focus { outline: 0; }
 .key-nav .mv:focus, .key-nav .who:focus, .key-nav .ln:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
@@ -48,7 +48,8 @@
 .ln > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ln small span { display: inline-flex; align-items: center; gap: 3px; }
 .ln small .ic { width: 12px; height: 12px; color: inherit; }
-.lns { display: grid; gap: 5px; }
+.lns { display: grid; gap: 2px; }
+.lns:not(.two) > * + * { box-shadow: 0 -1px 0 var(--line); }
 .lns.two { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 
 .meter { position: relative; flex: none; height: 9px; background: var(--lift-2); transform: skewX(var(--skew)); border-radius: var(--r-1); overflow: hidden; }

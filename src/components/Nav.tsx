@@ -14,12 +14,12 @@ export type PageId = SoloPageId | MultiPageId;
 export const pages: [SoloPageId, FilledName][] = [
   ["home", "home"], ["saves", "save"], ["achievements", "trophy"], ["gallery", "image"], ["mods", "mods"], ["randomizer", "dice"], ["editor", "pen"], ...(wikiOffered ? [["wiki", "map"] as [SoloPageId, FilledName]] : []), ["settings", "gear"],
 ];
-interface Tab { label: string; icon: FilledName; pages: SoloPageId[] }
+interface Tab { label: string; icon: FilledName; pages: SoloPageId[]; /** Its pages are listed on their left (SideMenu.tsx), not under the bar. */ side?: true }
 /** The Solo tabs beside Home (HomeTab): few, so that the bar stays short. A tab of several pages opens the first one and shows the others
  *  under the bar (SubNav). Settings is the gear of the title bar. */
 export const tabs: Tab[] = [
   { label: "tabs.myGame", icon: "save", pages: ["saves", "achievements", "gallery"] },
-  { label: "tabs.mods", icon: "mods", pages: ["mods", "randomizer", "editor"] },
+  { label: "tabs.mods", icon: "mods", pages: ["mods", "randomizer", "editor"], side: true },
   ...(wikiOffered ? [{ label: "tabs.wiki", icon: "map", pages: ["wiki"] }] as Tab[] : []),
 ];
 export const multiPages: [MultiPageId, FilledName][] = [
@@ -31,10 +31,10 @@ export function pagesOf(mode: LauncherMode, randomizer = true): [PageId, FilledN
   return mode === "multi" ? multiPages : randomizer ? pages : pages.filter(([id]) => id !== "randomizer");
 }
 
-/** The pages beside this one in its tab; none for a page alone in its tab. */
+/** The pages beside this one in its tab, under the title bar; none for a page alone in its tab. */
 export function siblingsOf(page: PageId, mode: LauncherMode, randomizer = true): [PageId, FilledName][] {
   const tab = mode === "solo" ? tabs.find((g) => (g.pages as PageId[]).includes(page)) : undefined;
-  return tab && tab.pages.length > 1 ? pagesOf(mode, randomizer).filter(([id]) => (tab.pages as PageId[]).includes(id)) : [];
+  return tab && !tab.side && tab.pages.length > 1 ? pagesOf(mode, randomizer).filter(([id]) => (tab.pages as PageId[]).includes(id)) : [];
 }
 
 /** A page's name in the tabs: the Multiplayer side has its own names (multi.tabs). */
