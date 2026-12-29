@@ -41,6 +41,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub const ABI: &str = "arm64-v8a";
 pub const MODULE_FORMAT_VERSION: u32 = 1;
 pub const MODULE_ABI_VERSION: u32 = 1;
+pub const MODULE_ABI_VERSION_3DS: u32 = 3;
 pub const DEFAULT_SDL3_VERSION: &str = "3.4.18";
 pub const MANIFEST_FILE_NAME: &str = "module.json";
 const MAX_MANIFEST_BYTES: u64 = 256 * 1024;
@@ -171,7 +172,12 @@ pub fn status(paths: &Paths, sdk: Option<&Sdk>, running: bool) -> Status {
     let ndk = sdk.as_ref().filter(|k| addon_matches(paths, k)).and_then(|_| Ndk::of(paths));
     let module = module_path(paths, v);
     Status {
-        game_ready: sdk.as_ref().is_some_and(|k| k.supports(v) && k.has_modules(paths)) && prepare::pak(paths, v).is_file(),
+        game_ready: if v.is_3ds() {
+            v.config == "ie3_eur" && crate::cartridge_3ds::has_dump(paths, v)
+                && crate::prepare_3ds::Sdk3ds::open(crate::prepare_3ds::sdk_dir(paths)).is_some_and(|k| k.supports(v))
+        } else {
+            sdk.as_ref().is_some_and(|k| k.supports(v) && k.has_modules(paths)) && prepare::pak(paths, v).is_file()
+        },
         addon: ndk.is_some(),
         accepted: accepted(paths),
         ndk_installed: ndk.as_ref().is_some_and(|n| n.installed(paths)),
@@ -560,6 +566,14 @@ pub struct ModuleManifest {
     pub signer_fingerprint: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub signature: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub engine: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub cartridge_sha256: String,
+}
+
+impl ModuleManifest {
+    pub fn is_3ds(&self) -> bool { self.engine == "3ds" }
 }
 
 /// Inputs used to construct a validated [`ModuleManifest`].
@@ -607,8 +621,12 @@ pub fn validate_manifest(m: &ModuleManifest, expected_engine_version: Option<&st
     if m.format_version != MODULE_FORMAT_VERSION {
         return Err(format!("unsupported module format_version {}", m.format_version));
     }
-    if m.abi_version != MODULE_ABI_VERSION {
-        return Err(format!("incompatible module abi_version {} (host expects {MODULE_ABI_VERSION})", m.abi_version));
+    if !m.engine.is_empty() && m.engine != "ds" && !m.is_3ds() {
+        return Err("unknown module engine".into());
+    }
+    let expected_module_abi = if m.is_3ds() { MODULE_ABI_VERSION_3DS } else { MODULE_ABI_VERSION };
+    if m.abi_version != expected_module_abi {
+        return Err(format!("incompatible module abi_version {} (host expects {expected_module_abi})", m.abi_version));
     }
     if !m.host_only {
         return Err("module must set host_only=true (standalone execution is disabled)".into());
@@ -647,6 +665,18 @@ pub fn validate_manifest(m: &ModuleManifest, expected_engine_version: Option<&st
     if !is_valid_sha256_hex(&m.library_sha256) {
         return Err("module.json: invalid library_sha256".into());
     }
+    if m.is_3ds() {
+        let v = crate::cartridge::version_of(&m.game_code)
+            .filter(|v| v.is_3ds() && v.config == "ie3_eur").ok_or("unknown 3DS cartridge")?;
+        if m.module_id != v.stem || m.game_id != "ie3_eur" || m.library != "libie3_eur.so"
+            || !m.pak.is_empty() || !m.pak_sha256.is_empty() || !is_valid_sha256_hex(&m.cartridge_sha256)
+            || (!m.achievements.is_empty() && m.achievements != "achievements/achievements.json")
+        {
+            return Err("invalid 3DS module descriptor".into());
+        }
+    } else if !m.cartridge_sha256.is_empty() {
+        return Err("cartridge_sha256 is for 3DS modules".into());
+    }
     if !m.pak.is_empty() {
         if !is_safe_relative_path(&m.pak) {
             return Err(format!("module.json: invalid pak path: {}", m.pak));
@@ -666,6 +696,10 @@ pub fn validate_manifest(m: &ModuleManifest, expected_engine_version: Option<&st
 
 /// Canonical payload signed by the player's PC ECDSA P-256 key.
 fn manifest_signing_payload(m: &ModuleManifest) -> String {
+    if m.is_3ds() {
+        return format!("ie-recomp-module-3ds-v1\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n",
+            m.module_id, m.game_id, m.game_code, m.engine_version, m.abi, m.library_sha256, m.cartridge_sha256);
+    }
     format!(
         "ie-recomp-module-v1\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n",
         m.module_id, m.game_id, m.game_code, m.engine_version, m.abi, m.library_sha256, m.pak_sha256
@@ -711,6 +745,8 @@ pub fn build_module_manifest(spec: &ModuleSpec<'_>, lib: &Path, pak: &Path, achi
         achievements: if has_achievements { "game/achievements/achievements.json".to_string() } else { String::new() },
         signer_fingerprint: String::new(),
         signature: String::new(),
+        engine: String::new(),
+        cartridge_sha256: String::new(),
     };
     validate_manifest(&manifest, Some(spec.engine_version), Some(spec.abi))?;
     Ok(manifest)
@@ -735,20 +771,20 @@ fn dump_meta_from_kit(sdk: &Sdk, code: &str) -> (Option<String>, String, Option<
 /// `lib/<abi>/lib<stem>.so` (stored), `game/<module_id>.pak` (stored), and optional achievements (deflated).
 pub fn package_module(out: &Path, manifest: &ModuleManifest, lib: &Path, pak: &Path, achievements: &Path) -> Result<(), String> {
     validate_manifest(manifest, None, None)?;
-    if manifest.pak.is_empty() {
+    if !manifest.is_3ds() && manifest.pak.is_empty() {
         return Err("module.json must specify a data package (pak)".into());
     }
     if !lib.is_file() {
         return Err(format!("module library is absent: {}", lib.display()));
     }
     verify_elf_magic_file(lib)?;
-    if !pak.is_file() {
+    if !manifest.is_3ds() && !pak.is_file() {
         return Err(format!("data package is absent: {}", pak.display()));
     }
     if sha256_file(lib)? != manifest.library_sha256.to_ascii_lowercase() {
         return Err("library SHA-256 does not match manifest".into());
     }
-    if sha256_file(pak)? != manifest.pak_sha256.to_ascii_lowercase() {
+    if !manifest.is_3ds() && sha256_file(pak)? != manifest.pak_sha256.to_ascii_lowercase() {
         return Err("data package SHA-256 does not match manifest".into());
     }
     if let Some(parent) = out.parent() {
@@ -766,10 +802,17 @@ pub fn package_module(out: &Path, manifest: &ModuleManifest, lib: &Path, pak: &P
     z.start_file(&manifest.library, stored).map_err(|e| e.to_string())?;
     std::io::copy(&mut std::fs::File::open(lib).map_err(|e| e.to_string())?, &mut z).map_err(|e| e.to_string())?;
 
-    z.start_file(&manifest.pak, stored).map_err(|e| e.to_string())?;
-    std::io::copy(&mut std::fs::File::open(pak).map_err(|e| e.to_string())?, &mut z).map_err(|e| e.to_string())?;
+    if !manifest.pak.is_empty() {
+        z.start_file(&manifest.pak, stored).map_err(|e| e.to_string())?;
+        std::io::copy(&mut std::fs::File::open(pak).map_err(|e| e.to_string())?, &mut z).map_err(|e| e.to_string())?;
+    }
 
-    if !manifest.achievements.is_empty() && achievements.join("achievements.json").is_file() {
+    if manifest.is_3ds() {
+        if !manifest.achievements.is_empty() {
+            z.start_file(&manifest.achievements, deflated).map_err(|e| e.to_string())?;
+            std::io::copy(&mut std::fs::File::open(achievements.join("achievements.json")).map_err(|e| e.to_string())?, &mut z).map_err(|e| e.to_string())?;
+        }
+    } else if !manifest.achievements.is_empty() && achievements.join("achievements.json").is_file() {
         let mut files = Vec::new();
         collect(achievements, achievements, &mut files);
         files.sort();
@@ -888,6 +931,10 @@ pub fn verify_module(bundle: &Path, expected_engine_version: Option<&str>, expec
     manifest.pak_sha256 = manifest.pak_sha256.to_ascii_lowercase();
     manifest.signer_fingerprint = manifest.signer_fingerprint.to_ascii_lowercase();
     validate_manifest(&manifest, expected_engine_version, expected_abi)?;
+    if manifest.is_3ds() && names.iter().any(|name| name != MANIFEST_FILE_NAME
+        && name != &manifest.library && name != &manifest.achievements) {
+        return Err("unexpected file in 3DS module bundle".into());
+    }
 
     if !names.contains(&manifest.library) {
         return Err(format!("declared module library is absent from bundle: {}", manifest.library));
@@ -928,9 +975,16 @@ pub fn verify_module(bundle: &Path, expected_engine_version: Option<&str>, expec
 pub fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<PathBuf, String> {
     let v = crate::game::version();
     let sdk = sdk.for_version(v);
-    if !(sdk.supports(v) && sdk.has_modules(paths) && prepare::pak(paths, v).is_file()) {
-        return Err(fail("android.gameNotReady").into());
-    }
+    let sdk3ds = if v.is_3ds() {
+        Some(crate::prepare_3ds::Sdk3ds::open(crate::prepare_3ds::sdk_dir(paths))
+            .filter(|k| v.config == "ie3_eur" && k.supports(v) && crate::cartridge_3ds::has_dump(paths, v))
+            .ok_or(fail("android.gameNotReady"))?)
+    } else {
+        if !(sdk.supports(v) && sdk.has_modules(paths) && prepare::pak(paths, v).is_file()) {
+            return Err(fail("android.gameNotReady").into());
+        }
+        None
+    };
     ensure_addon(paths, &sdk, report)?;
     let ndk = Ndk::of(paths).ok_or(fail("android.addonUnreadable").detail("ndk.txt"))?;
     ensure_ndk(paths, &ndk, report, cancel)?;
@@ -939,9 +993,95 @@ pub fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> R
     let work = root(paths).join("build");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
-    let result = build_in(paths, &sdk, v, &ndk, &work, report, cancel);
+    let result = if let Some(sdk3ds) = sdk3ds.as_ref() {
+        build_3ds_in(paths, sdk3ds, v, &ndk, &work, report, cancel)
+    } else {
+        build_in(paths, &sdk, v, &ndk, &work, report, cancel)
+    };
     let _ = std::fs::remove_dir_all(&work);
     result
+}
+
+fn build_3ds_in(paths: &Paths, sdk: &crate::prepare_3ds::Sdk3ds, v: &crate::cartridge::Version,
+                ndk: &Ndk, work: &Path, report: Report, cancel: &AtomicBool) -> Result<PathBuf, String> {
+    let dump = crate::cartridge_3ds::resolve_dump(paths, v).ok_or(fail("android.gameNotReady"))?;
+    if crate::cartridge_3ds::check_file(&dump)?.code != v.code {
+        return Err(fail("android.gameNotReady").into());
+    }
+    // Hash the original file, not just its code: the phone must select the same cartridge.
+    step(report, "verify", -1.0);
+    let digest = || -> Result<String, String> {
+        let f = std::fs::File::open(&dump).map_err(|e| e.to_string())?;
+        Ok(sha256_and_head_limited(f, 8 * 1024 * 1024 * 1024)?.0)
+    };
+    let cartridge_sha256 = digest()?;
+    go_on(cancel)?;
+    let modules = work.join("extracted");
+    let gen = work.join("gen");
+    let run = |args: &[String], name: &str, error: &'static str| {
+        run_or_cancel(args, cancel).map_err(|e| match e {
+            Stop::Cancelled => prepare::cancelled(),
+            Stop::Failed(out) => { log(paths, &format!("[android 3ds {name}] {out}")); String::from(fail(error)) }
+        })
+    };
+    step(report, "extract", -1.0);
+    run(&[s(&sdk.ctrx()), "--code-only".into(), s(&dump), s(&modules)], "ctrx", "prepare.extractFailed")?;
+    step(report, "recompile", -1.0);
+    run(&[s(&sdk.recomp()), "emit".into(), s(&modules), s(&gen)], "recomp", "prepare.recompileFailed")?;
+    // Refuse to package if the original changed during extraction.
+    if digest()? != cartridge_sha256 {
+        return Err(fail("prepare.cartridgeReadFailed").detail("cartridge changed during preparation").into());
+    }
+    go_on(cancel)?;
+    let cc = ndk.toolchain(paths).join("bin").join(format!("clang{EXE}"));
+    let target = format!("--target=aarch64-linux-android{}", ndk.api);
+    let sdk_dir = sdk.sdk();
+    let mut sources: Vec<PathBuf> = std::fs::read_dir(&gen).map_err(|e| e.to_string())?
+        .flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "c")).collect();
+    if sources.is_empty() { return Err(fail("prepare.recompileFailed").into()); }
+    sources.sort();
+    sources.extend([sdk_dir.join("module.c"), sdk_dir.join("arm_ops.c")]);
+    let mut jobs = Vec::new();
+    let mut objects = Vec::new();
+    for (i, source) in sources.into_iter().enumerate() {
+        let obj = work.join("obj").join(format!("part-{i}.o"));
+        jobs.push((vec![s(&cc), target.clone(), "-O2".into(), "-fPIC".into(), "-fvisibility=hidden".into(),
+            "-ffp-contract=off".into(), "-fwrapv".into(), "-w".into(),
+            format!("-I{}", s(&sdk_dir)), format!("-I{}", s(&gen)), "-c".into(), s(&source), "-o".into(), s(&obj)], source));
+        objects.push(obj);
+    }
+    compile_jobs(paths, &jobs, report, cancel)?;
+    let lib = work.join("libie3_eur.so");
+    let rsp = work.join("objects.rsp");
+    let args: String = objects.iter().map(|o| format!("\"{}\"\n", s(o).replace('\\', "/"))).collect();
+    std::fs::write(&rsp, args).map_err(|e| e.to_string())?;
+    step(report, "link", -1.0);
+    run(&[s(&cc), target, "-shared".into(), "-Wl,-z,defs,-z,relro,-z,now,-soname,libie3_eur.so,-z,max-page-size=16384".into(),
+        "-o".into(), s(&lib), format!("@{}", s(&rsp)), "-lm".into()], "link", "prepare.linkFailed")?;
+    go_on(cancel)?;
+    let achievements = sdk.dir.join("achievements");
+    let mut manifest = ModuleManifest {
+        format_version: MODULE_FORMAT_VERSION, abi_version: MODULE_ABI_VERSION_3DS, host_only: true,
+        engine_version: sdk.version.clone(), sdl_version: ndk.sdl3.clone(), abi: ABI.into(),
+        module_id: v.stem.into(), game_id: "ie3_eur".into(), game_code: v.code.into(), region: v.region.into(),
+        languages: v.languages.iter().map(|l| (*l).into()).collect(), title: v.title.into(), subtitle: String::new(),
+        library: "libie3_eur.so".into(), library_sha256: sha256_file(&lib)?, pak: String::new(), pak_sha256: String::new(),
+        achievements: if achievements.join("achievements.json").is_file() { "achievements/achievements.json".into() } else { String::new() },
+        signer_fingerprint: String::new(), signature: String::new(), engine: "3ds".into(), cartridge_sha256,
+    };
+    step(report, "sign", -1.0);
+    let (key, cert) = signing(paths)?;
+    sign_manifest(&key, &cert, &mut manifest);
+    step(report, "package", -1.0);
+    let out = module_path(paths, v);
+    std::fs::create_dir_all(output_dir(paths)).map_err(|e| e.to_string())?;
+    let tmp = out.with_extension("iemod.tmp");
+    package_module(&tmp, &manifest, &lib, Path::new(""), &achievements)
+        .and_then(|()| verify_module(&tmp, Some(&sdk.version), Some(ABI)).map(|_| ()))
+        .map_err(|e| fail("android.packageFailed").detail(e))?;
+    prepare::copy_replace(&tmp, &out).map_err(|e| fail("android.packageFailed").detail(e))?;
+    log(paths, &format!("[android 3ds] {} built", out.display()));
+    Ok(out)
 }
 
 fn build_in(paths: &Paths, sdk: &Sdk, v: &crate::cartridge::Version, ndk: &Ndk, work: &Path, report: Report, cancel: &AtomicBool) -> Result<PathBuf, String> {
@@ -1227,6 +1367,82 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Private integration check. Run only with an owner-supplied dump, a local
+    /// SDK and an already accepted/installed NDK, never in the public CI.
+    #[cfg(unix)]
+    #[test]
+    #[ignore]
+    fn real_3ds_android_module_from_cartridge() {
+        let path = |name| PathBuf::from(std::env::var_os(name).expect(name));
+        let paths = Paths::single(path("IE_RECOMP_3DS_ANDROID_TEST_DIR"));
+        let dump = path("IE_RECOMP_3DS_ANDROID_TEST_DUMP");
+        let sdk = crate::prepare_3ds::Sdk3ds::open(path("IE_RECOMP_3DS_ANDROID_TEST_SDK")).unwrap();
+        let ndk = Ndk::parse(NDK_TXT, "linux").unwrap();
+        let v = crate::cartridge::version_of(&crate::cartridge_3ds::check_file(&dump).unwrap().code).unwrap();
+        assert_eq!(v.config, "ie3_eur");
+        crate::cartridge_3ds::save_dump_path(&paths.data, v, &dump).unwrap();
+        let ndk_root = root(&paths).join("ndk");
+        std::fs::create_dir_all(&ndk_root).unwrap();
+        let ndk_link = ndk_root.join(&ndk.dir);
+        if !ndk_link.exists() {
+            std::os::unix::fs::symlink(path("IE_RECOMP_3DS_ANDROID_TEST_NDK"), ndk_link).unwrap();
+        }
+        let work = root(&paths).join("test-build");
+        std::fs::create_dir_all(work.join("obj")).unwrap();
+        let report = |s: prepare::Step| eprintln!("{} {:.0}%", s.step, 100.0 * s.progress);
+        let bundle = build_3ds_in(&paths, &sdk, v, &ndk, &work, &report, &AtomicBool::new(false)).unwrap();
+        let verified = verify_module(&bundle, Some(&sdk.version), Some(ABI)).unwrap();
+        assert!(verified.is_3ds());
+        assert_eq!(verified.module_id, v.stem);
+        assert!(verified.pak.is_empty());
+    }
+
+    #[test]
+    fn three_ds_bundle_contains_only_code_and_descriptor() {
+        let dir = std::env::temp_dir().join(format!("android-3ds-rt-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let lib = dir.join("libie3_eur.so");
+        std::fs::write(&lib, [0x7Fu8, b'E', b'L', b'F', 2, 1, 1, 0]).unwrap();
+        let hash = sha256_bytes(b"synthetic cartridge");
+        let mut m = ModuleManifest {
+            format_version: MODULE_FORMAT_VERSION, abi_version: MODULE_ABI_VERSION_3DS, host_only: true,
+            engine_version: "0.1.0".into(), sdl_version: DEFAULT_SDL3_VERSION.into(), abi: ABI.into(),
+            module_id: "ie3ogre".into(), game_id: "ie3_eur".into(), game_code: "AXGP".into(), region: "EU".into(),
+            languages: vec!["en".into(), "fr".into(), "de".into()], title: "IE3".into(), subtitle: String::new(),
+            library: "libie3_eur.so".into(), library_sha256: sha256_file(&lib).unwrap(), pak: String::new(),
+            pak_sha256: String::new(), achievements: String::new(), signer_fingerprint: String::new(),
+            signature: String::new(), engine: "3ds".into(), cartridge_sha256: hash.clone(),
+        };
+        let bundle = dir.join("ie3ogre.iemod");
+        package_module(&bundle, &m, &lib, Path::new(""), &dir).unwrap();
+        let verified = verify_module(&bundle, Some("0.1.0"), Some(ABI)).unwrap();
+        assert_eq!(verified.cartridge_sha256, hash);
+        let z = zip::ZipArchive::new(std::fs::File::open(&bundle).unwrap()).unwrap();
+        assert_eq!(z.len(), 2);
+        assert!(z.file_names().any(|n| n == "libie3_eur.so"));
+        assert!(verify_module(&bundle, Some("0.1.65"), Some(ABI)).is_err());
+        assert_eq!(crate::phone_send::modules(&dir, Some("0.1.0")).len(), 1);
+        assert!(crate::phone_send::modules(&dir, Some("0.1.65")).is_empty());
+        m.module_id = "ie1".into();
+        assert!(validate_manifest(&m, None, Some(ABI)).is_err());
+        m.module_id = "ie3ogre".into();
+        m.pak = "game.3ds".into();
+        assert!(validate_manifest(&m, None, Some(ABI)).is_err());
+        // The extra-file check must reject a bundle containing a raw dump even with valid code.
+        m.pak.clear();
+        let bad = dir.join("extra.iemod");
+        let file = std::fs::File::create(&bad).unwrap();
+        let mut zip = zip::ZipWriter::new(file);
+        let options = zip::write::SimpleFileOptions::default();
+        for (name, contents) in [("module.json", serde_json::to_vec(&m).unwrap()),
+            ("libie3_eur.so", std::fs::read(&lib).unwrap()), ("game.3ds", vec![0, 0, 0])] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(&contents).unwrap();
+        }
+        zip.finish().unwrap();
+        assert!(verify_module(&bad, None, Some(ABI)).is_err());
+    }
+
     #[test]
     fn iemod_rejects_malformed_and_tampered_bundles() {
         let dir = std::env::temp_dir().join(format!("android-iemod-bad-{}", std::process::id()));
@@ -1258,6 +1474,8 @@ mod tests {
             achievements: String::new(),
             signer_fingerprint: String::new(),
             signature: String::new(),
+            engine: String::new(),
+            cartridge_sha256: String::new(),
         };
 
         let write_zip = |name: &str, entries: &[(&str, &[u8])]| -> PathBuf {

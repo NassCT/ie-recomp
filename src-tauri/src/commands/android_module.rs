@@ -168,7 +168,9 @@ mod phone {
         let v = game::version();
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d)).map(|k| k.for_version(v));
         let path = android::module_path(&d, v);
-        let items: Vec<_> = crate::phone_send::modules(&android::output_dir(&d), sdk.as_ref().map(|k| k.version.as_str()))
+        let sdk3ds = v.is_3ds().then(|| crate::prepare_3ds::Sdk3ds::open(crate::prepare_3ds::sdk_dir(&d))).flatten();
+        let version = if v.is_3ds() { sdk3ds.as_ref().map(|k| k.version.as_str()) } else { sdk.as_ref().map(|k| k.version.as_str()) };
+        let items: Vec<_> = crate::phone_send::modules(&android::output_dir(&d), version)
             .into_iter().filter(|item| item.path == path).collect();
         let item = items.first().ok_or_else(|| fail("android.noModule"))?;
         let mut active = lock(&ACTIVE);
