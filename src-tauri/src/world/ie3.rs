@@ -402,6 +402,14 @@ mod tests {
         let mut npc = vec![0u8; 3 * NPC_LINE];
         npc[NPC_LINE + 16..NPC_LINE + 22].copy_from_slice(b"Pedlar");
         npc[2 * NPC_LINE + 16] = b' ';
+        let mut commands = vec![0; 2 * crate::save_edit::IE3_COMMAND_RECORD];
+        let command = &mut commands[crate::save_edit::IE3_COMMAND_RECORD..];
+        command[0] = 7; // a special shot
+        command[4] = 12;
+        command[6] = 60;
+        command[crate::save_edit::IE3_COMMAND_NAME_IDX_OFFSET] = 1;
+        let mut command_names = vec![0; 2 * crate::save_edit::IE3_COMMAND_STR_RECORD];
+        command_names[crate::save_edit::IE3_COMMAND_STR_RECORD..][..9].copy_from_slice(b"Test shot");
         let items = [item(b"", &[]), item(b"Juice", &[(32, 1), (35, 45)]), item(b"Shot", &[(32, 15), (31, 72), (34, 1), (35, 64), (30, 6)]), item(b"Plan", &[(32, 18)])].concat();
         // 70 bytes a shop, as in the game: the first shop with something to sell is at 70, not at 64.
         let mut shops = vec![0u8; 4 * 70];
@@ -419,6 +427,8 @@ mod tests {
                 (format!("{tree}/script/treasurebox.dat"), [vec![0; 16], u16s(&[2, 3]), vec![0; 12]].concat()),
                 (format!("{text}/logic/unitbase.dat"), unitbase),
                 (format!("{text}/logic/unitno.dat"), u16s(&[0, 7, 8, 9])),
+                (format!("{text}/logic/command.dat"), commands),
+                (format!("{text}/logic/command.STR"), command_names),
                 (format!("{text}/logic/unitbase_npc.dat"), npc),
                 (format!("{text}/logic/unitno_npc.dat"), u16s(&[0, 1732, 1733])),
                 (format!("{text}/logic/item.dat"), items),
@@ -453,6 +463,7 @@ mod tests {
             assert_eq!(w.places, [street, shop], "the shop has no picture");
             assert_eq!(w.players.iter().map(|p| (p.uid, p.name.as_str(), p.spots.clone())).collect::<Vec<_>>(), [(7, "Ann", vec![Spot { place: "mr09b01".into(), at: Some([106.0, 40.0]) }]), (9, "Bob", vec![])]);
             assert_eq!(w.players.iter().map(|p| p.search).collect::<Vec<_>>(), [Some(if maps == "mr" { [5, 60] } else { [12, 0] }), None], "a transfer, then a player of the relations map; Bob waits nowhere");
+            assert_eq!(w.techniques.iter().map(|m| (m.id, m.name.as_str(), m.kind.as_str(), m.tp, m.power)).collect::<Vec<_>>(), [(1, "Test shot", "shoot", 12, 60)], "techniques are available in the wiki");
             assert_eq!(w.items.iter().map(|i| (i.id, i.name.as_str(), i.kind.as_str(), i.value, i.price)).collect::<Vec<_>>(), [(1, "Juice", "drink", 0, 45), (2, "Shot", "manual", 328, 1600), (3, "Plan", "tactic", 0, 0)]);
             assert_eq!(w.shops, [Counter { shop: Shop { id: 1, name: "Corner shop".into(), items: vec![1, 2, 3] }, place: Some("mr09i01".into()) }, Counter { shop: Shop { id: 2, name: "Pedlar".into(), items: vec![1] }, place: Some("mr09b01".into()) }]);
             let at = |place: &str, at| Spot { place: place.into(), at };
@@ -520,6 +531,10 @@ mod tests {
         let spots: usize = w.players.iter().map(|p| p.spots.len()).sum();
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests", w.game, start.elapsed(), w.places.len(), w.players.len());
+        assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");
+        assert!(w.techniques.iter().any(|m| m.kind == "shoot"));
+        println!("{} named techniques", w.techniques.len());
+
         for p in w.places.iter().filter(|p| p.map) {
             assert!(picture(&mut romfs, &p.id).is_some(), "{}", p.id);
         }

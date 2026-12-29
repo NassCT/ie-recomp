@@ -417,6 +417,16 @@ pub(crate) fn copy_lang<'a>(copies: &'a Copies, lang: Option<&str>) -> Option<&'
     ie3_lang_order(lang).into_iter().find_map(|l| copies.iter().find(|(c, _)| c == l))
 }
 
+/// A command table can only name its records with the matching string table. In particular,
+/// a partial localization must not hide every technique when another complete language exists.
+fn named_commands<'a>(commands: &'a Copies, strs: &'a Copies, lang: Option<&str>) -> Option<(&'a (String, Vec<u8>), &'a (String, Vec<u8>))> {
+    ie3_lang_order(lang).into_iter().find_map(|l| {
+        let cmd = commands.iter().find(|(c, bytes)| c == l && !bytes.is_empty())?;
+        let text = strs.iter().find(|(c, bytes)| c == l && !bytes.is_empty())?;
+        Some((cmd, text))
+    })
+}
+
 /// A player as a `unitbase.dat` record has it (without stats).
 pub fn player_of(rec: &[u8], id: u16, uid: u16) -> Player {
     let pos = rec[POSITION_OFFSET] >> 4;
@@ -968,18 +978,16 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>, edits: 
             }
         }
         // Techniques and teams named in the first language (in `lang`'s order) that has them.
-        if let Some((tl, cmd)) = copy_lang(&u.commands, lang) {
-            if let Some((sl, strs)) = u.strs.iter().find(|(l, _)| l == tl) {
-                let cmd_now = &edited(&tables, "command.dat", tl).expect("every copy").now;
-                let strs_now = &edited(&tables, "command.STR", sl).expect("every copy").now;
-                techniques = techniques_of(cmd_now, strs_now);
-                let changed = edits.technique_ids();
-                game_techniques = techniques_of(cmd, strs).into_iter().filter(|t| changed.contains(&t.id)).collect();
-                techniques_editable = true;
-                text_lang = Some(tl.clone());
-                sources.push(table_path(tl, u.tree, "command.dat"));
-                sources.push(table_path(sl, u.tree, "command.STR"));
-            }
+        if let Some(((tl, cmd), (sl, strs))) = named_commands(&u.commands, &u.strs, lang) {
+            let cmd_now = &edited(&tables, "command.dat", tl).expect("every copy").now;
+            let strs_now = &edited(&tables, "command.STR", sl).expect("every copy").now;
+            techniques = techniques_of(cmd_now, strs_now);
+            let changed = edits.technique_ids();
+            game_techniques = techniques_of(cmd, strs).into_iter().filter(|t| changed.contains(&t.id)).collect();
+            techniques_editable = true;
+            text_lang = Some(tl.clone());
+            sources.push(table_path(tl, u.tree, "command.dat"));
+            sources.push(table_path(sl, u.tree, "command.STR"));
         }
         let team_lang = text_lang.clone().or_else(|| used_lang.clone());
         if let Some((ml, game)) = copy_lang(&u.teams, team_lang.as_deref().or(lang)) {
@@ -1390,6 +1398,7 @@ mod tests {
             ("en/inazuma3_ogre/data_iz/logic/command.STR", &strs_en),
             ("en/inazuma3_ogre/data_iz/logic/item.dat", &item),
             ("de/inazuma3_ogre/data_iz/logic/unitbase.dat", &ub_de),
+            ("de/inazuma3_ogre/data_iz/logic/command.dat", &cmd), // no strings in this language
             ("fr/inazuma3_ogre/data_iz/logic/command.dat", &cmd),
             ("fr/inazuma3_ogre/data_iz/logic/command.STR", &strs_fr),
         ]);
@@ -1399,6 +1408,10 @@ mod tests {
         assert_eq!(d.players.iter().map(|p| (p.id, p.uid, p.name.as_str())).collect::<Vec<_>>(), [(1, 7, "Mark Evans"), (2, 9, "Groß")]);
         assert_eq!(d.techniques, vec![Technique { id: 1, name: "Main Celeste".into(), kind: "catch".into(), element: String::new(), tp: 0, power: 0, partners: 0 }]);
         assert_eq!(d.text_lang, "fr");
+        let fallback = read(&mut RomFs3ds::from_bytes(&img).unwrap(), Some("de"), &Edits::default()).unwrap().unwrap();
+        assert_eq!(fallback.text_lang, "en");
+        assert_eq!(fallback.techniques.len(), 1);
+
         assert_eq!(d.play.items.iter().map(|i| (i.id, i.name.as_str())).collect::<Vec<_>>(), [(2, "Rice Ball")], "an item record without a name is not listed");
         assert_eq!(d.curves.iter().map(|c| (c.id, c.players, c.xp[0], c.xp.len())).collect::<Vec<_>>(), [(2, 2, 20, LEVELS), (3, 0, 30, LEVELS)]);
         assert_eq!(d.lang, "en", "the players' names come from the English tables (no French copy)");
