@@ -239,7 +239,8 @@ mod tests {
             _ => return,
         };
         let (mut made, mut missing, mut size, start) = (0, vec![], 0, std::time::Instant::now());
-        for t in &world.teams {
+        let limit = var("IE_TEST_FIGURE_TEAMS").and_then(|n| n.parse::<usize>().ok()).unwrap_or(usize::MAX);
+        for t in world.teams.iter().take(limit) {
             let who = t.players[1].uid;
             for other in 0..4 {
                 let worn = [(who, other)];

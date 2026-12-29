@@ -111,9 +111,9 @@ struct Script {
     user: i32,
 }
 
-fn script(d: &[u8], scene: u32) -> Option<Script> {
+fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
     let (lines, end) = records(d);
-    let words: HashMap<(u16, u16), &[u8]> = strings(d.get(end..)?, Header::Long).into_iter().map(|(r, a, t)| ((r, a), t)).collect();
+    let words: HashMap<(u16, u16), &[u8]> = strings(d.get(end..)?, header).into_iter().map(|(r, a, t)| ((r, a), t)).collect();
     let mut out = Script { user: 1, ..Default::default() };
     let (mut at, mut choice): (f32, Option<bool>) = (0., None); // `choice`: inside one, whether its first case was read
     let mut skip = false;
@@ -426,7 +426,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         return None;
     }
     let scene = u32_at(&row, 0x18).filter(|&n| n <= LAST_SCENE)?;
-    let script = script(&packed(&mut read, "script/act", scene)?, scene)?;
+    let script = script(&packed(&mut read, "script/act", scene)?, scene, Header::Long)?;
     let camera = {
         let pack = packed(&mut read, "model/pac/cmr", scene * 100)?;
         let files = inside(&pack);
@@ -602,6 +602,67 @@ impl Scene {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    /// IE3 camera tracks and effect textures, without enabling an incomplete scene in the wiki.
+    #[test]
+    #[ignore]
+    fn real_ie3_camera_tracks() {
+        use crate::cartridge_3ds::{B123Index, RomFs3ds};
+        use crate::save_edit::{ie3_tree_order, read_b123_table};
+        use super::super::cgfx::{self, CameraTrack};
+        let path = std::env::var("IE_TEST_3DS").expect("real IE3 cartridge path");
+        let mut romfs = RomFs3ds::open(Path::new(&path)).unwrap();
+        let archive = B123Index::open(&mut romfs).unwrap().unwrap();
+        let tree = ie3_tree_order(romfs.product_code())[0];
+        let folder = format!("{tree}/data_iz");
+        let header = archive.read_file(&mut romfs, &format!("{folder}/model/pac/cmr.pkh")).unwrap().unwrap();
+        let (base, whole) = archive.locate(&format!("{folder}/model/pac/cmr.pkb")).unwrap();
+        let index = super::super::entries(&header);
+        let mut read = 0;
+        for &(start, size) in index.values() {
+            if start + size > whole as usize || size > 1 << 20 { continue; }
+            let Ok(bytes) = romfs.read_range(base + start as u64, size) else { continue };
+            let pack = super::super::unpacked(bytes);
+            let Some(data) = one(&inside(&pack), b"BCA0") else { continue };
+            let Some(camera) = CameraTrack::read(data) else { continue };
+            for i in [0, camera.frames / 2, camera.frames - 1] {
+                assert!(camera.at(i as f32).iter().flatten().all(|f| f.is_finite()));
+            }
+            read += 1;
+        }
+        println!("{read}/{} original camera tracks decoded", index.len());
+        assert!(read > 300 && read * 100 >= index.len() * 95);
+        // The command row supplies the 3DS scene number at 0x1C (rather than the DS's 0x18).
+        let cmd = read_b123_table(&archive, &mut romfs, &format!("fr/{folder}/logic/command.dat"))
+            .or_else(|| read_b123_table(&archive, &mut romfs, &format!("en/{folder}/logic/command.dat"))).unwrap();
+        let data_header = read_b123_table(&archive, &mut romfs, &format!("{folder}/script/act.pkh")).unwrap();
+        let (script_base, script_size) = archive.locate(&format!("{folder}/script/act.pkb")).unwrap();
+        let script_index = super::super::entries(&data_header);
+        let mut scripts = 0;
+        for row in cmd.chunks_exact(crate::save_edit::IE3_COMMAND_RECORD).filter(|r| (5..=8).contains(&r[0])) {
+            let Some(number) = u32_at(row, 0x1C) else { continue };
+            let Some(&(start, size)) = script_index.get(&number) else { continue };
+            if start + size > script_size as usize || size > 1 << 20 { continue; }
+            let Ok(bytes) = romfs.read_range(script_base + start as u64, size) else { continue };
+            let data = super::super::unpacked(bytes);
+            if script(&data, number, Header::Short).is_some() { scripts += 1; }
+        }
+        println!("{scripts} active techniques with readable scene scripts");
+        assert!(scripts > 200);
+        let header = read_b123_table(&archive, &mut romfs, &format!("{folder}/effect3d/eff.pkh")).unwrap();
+        let (base, whole) = archive.locate(&format!("{folder}/effect3d/eff.pkb")).unwrap();
+        let mut textured = 0;
+        for &(start, size) in super::super::entries(&header).values() {
+            if start + size > whole as usize || size > 1 << 20 { continue; }
+            let Ok(bytes) = romfs.read_range(base + start as u64, size) else { continue };
+            let pack = super::super::unpacked(bytes);
+            if let Some(model) = one(&inside(&pack), b"BMD0") {
+                if cgfx::textures(model, &[]).is_some_and(|p| !p.is_empty()) { textured += 1; }
+            }
+        }
+        println!("{textured} effect packs with readable textures");
+        assert!(textured > 100);
+    }
 
     /// With a real cartridge: IE_TEST_ROM=….nds cargo test --lib real_scenes -- --ignored --nocapture
     /// Every scene; writes that of IE_TEST_TECHNIQUE to IE_TEST_OUT.

@@ -10,8 +10,10 @@ use std::collections::HashMap;
 const MODELS: usize = 0;
 const TEXTURES: usize = 1;
 const MOVES: usize = 9;
-/// The colours of a texture: 5 bits each, then 1 for clear. The players' files have no other.
+/// The 3DS uses RGB5A1 on the players, and RGBA4 on many techniques' effects.
 const RGB5A1: u32 = 2;
+const RGBA4: u32 = 4;
+const CAMERA_MOVES: usize = 12;
 /// The fields of a corner.
 const PLACE: u32 = 0;
 const NORMAL: u32 = 1;
@@ -84,7 +86,8 @@ pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture
         .take(MOST_TEXTURES)
         .map(|(name, o)| {
             let (height, width) = (number(d, o + 0x18)?, number(d, o + 0x1C)?);
-            if u32_at(d, o + 0x34)? != RGB5A1 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
+            let format = u32_at(d, o + 0x34)?;
+            if !matches!(format, RGB5A1 | RGBA4) || width == 0 || height == 0 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
                 return None;
             }
             let from = to(d, to(d, o + 0x38)? + 12)?;
@@ -95,10 +98,15 @@ pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture
                 let part = |s: usize| (i >> s & 1) | (i >> (s + 2) & 1) << 1 | (i >> (s + 4) & 1) << 2;
                 let (x, y) = (i / 64 % (width / 8) * 8 + part(0), i / 64 / (width / 8) * 8 + part(1));
                 let v = u16::from_le_bytes([p[0], p[1]]);
-                let colour = v >> 11 | (v >> 6 & 31) << 5 | (v >> 1 & 31) << 10; // as the DS has them
-                let colour = skin.iter().find(|s| s.0 == colour).map_or(colour, |s| s.1);
-                let [r, g, b] = super::nitro::colour(colour);
-                rgba[(y * width + x) * 4..][..4].copy_from_slice(&[r, g, b, 255 * (v & 1) as u8]);
+                let pixel = if format == RGBA4 {
+                    [12, 8, 4, 0].map(|shift| ((v >> shift & 15) as u8) * 17)
+                } else {
+                    let colour = v >> 11 | (v >> 6 & 31) << 5 | (v >> 1 & 31) << 10; // as the DS has them
+                    let colour = skin.iter().find(|s| s.0 == colour).map_or(colour, |s| s.1);
+                    let [r, g, b] = super::nitro::colour(colour);
+                    [r, g, b, 255 * (v & 1) as u8]
+                };
+                rgba[(y * width + x) * 4..][..4].copy_from_slice(&pixel);
             }
             Some((name, Picture { width, height, rgba }))
         })
@@ -134,8 +142,13 @@ impl Field {
 /// A model standing in a pose: where the nodes stand from the one above them, by name.
 pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
     let o = content(d, MODELS)?.first()?.1;
-    // The texture of a material is the start of its name: "uni00_0101".
-    let materials: Vec<Material> = records(d, to(d, o + 0xC0)?)?.into_iter().map(|(name, _)| Material { texture: name.split('_').next().unwrap_or_default().to_string(), ..Default::default() }).collect();
+    // A material refers to its texture by name. Player materials also encode the name in
+    // their own label, but effects do not (and the texture names may contain underscores).
+    let materials: Vec<Material> = records(d, to(d, o + 0xC0)?)?.into_iter().map(|(name, mat)| Material {
+        texture: to(d, mat + 0x3A0).and_then(|at| text(d, at)).filter(|n| !n.is_empty())
+            .unwrap_or_else(|| name.split('_').next().unwrap_or_default().to_string()),
+        ..Default::default()
+    }).collect();
     let mut out = Model { corners: vec![vec![]; materials.len()], materials, nodes: vec![], world: vec![] };
     // How far each node moved from where the model was made.
     let mut moved_by = vec![];
@@ -231,6 +244,81 @@ pub fn pose(d: &[u8], frame: usize) -> Option<HashMap<String, Matrix>> {
         .collect()
 }
 
+/// A camera channel is either constant, or sampled float keys in the only scalar curve format
+/// used by the IE3 camera files (linear interpolation, one segment). Unsupported or malformed
+/// formats return None rather than fabricating a movement.
+#[derive(Clone, Debug)]
+pub(super) enum CameraChannel {
+    Constant(f32),
+    Keys(Vec<(f32, f32)>),
+}
+
+impl CameraChannel {
+    fn read(d: &[u8], at: usize, constant: bool) -> Option<Self> {
+        if constant { return Some(Self::Constant(float(d, at)?)); }
+        let group = to(d, at)?;
+        if u32_at(d, group + 0x0C)? != 4 || u32_at(d, group + 0x10)? != 1 { return None; }
+        let segment = to(d, group + 0x14)?;
+        if u32_at(d, segment + 8)? != 0xC4 { return None; }
+        let count = number(d, segment + 12)?;
+        if count == 0 { return None; }
+        let keys: Vec<(f32, f32)> = (0..count).map(|i| {
+            let at = segment + 0x14 + 8 * i;
+            Some((float(d, at)?, float(d, at + 4)?))
+        }).collect::<Option<_>>()?;
+        if keys.windows(2).any(|p| p[0].0 >= p[1].0) { return None; }
+        Some(Self::Keys(keys))
+    }
+
+    fn at(&self, frame: f32) -> f32 {
+        match self {
+            Self::Constant(v) => *v,
+            Self::Keys(keys) => {
+                let i = keys.partition_point(|&(f, _)| f < frame);
+                if i == 0 { return keys[0].1; }
+                if i == keys.len() { return keys[i - 1].1; }
+                let ((a, v), (b, w)) = (keys[i - 1], keys[i]);
+                v + (w - v) * (frame - a) / (b - a)
+            }
+        }
+    }
+}
+
+/// The camera animation stores its eye's translation, target, and upward vector separately:
+/// unlike a player animation (list 9), it lives in the camera-animation list (12).
+/// Keep this independent of scene rendering until animated effect materials are also supported.
+#[allow(dead_code)]
+pub(super) struct CameraTrack {
+    pub frames: usize,
+    eye: [CameraChannel; 3],
+    target: [CameraChannel; 3],
+    up: [CameraChannel; 3],
+}
+
+#[allow(dead_code)]
+impl CameraTrack {
+    pub fn read(d: &[u8]) -> Option<Self> {
+        let anim = content(d, CAMERA_MOVES)?.first()?.1;
+        let frames = float(d, anim + 0x14)? as usize;
+        if frames == 0 || frames > MOST { return None; }
+        let elements = records(d, to(d, anim + 0x1C)?)?;
+        let get = |name| elements.iter().find(|(n, _)| n == name).map(|&(_, o)| o);
+        let channels = |o: usize, first: usize, bit: usize| {
+            let flags = u32_at(d, o)?;
+            (0..3).map(|i| CameraChannel::read(d, o + first + i * 4, flags & (1 << (bit + i)) != 0))
+                .collect::<Option<Vec<_>>>()?.try_into().ok()
+        };
+        let (eye, target, up) = (get("Transform")?, get("ViewUpdater.TargetPosition")?, get("ViewUpdater.UpwardVector")?);
+        if u32_at(d, eye + 8)? != 5 || u32_at(d, target + 8)? != 4 || u32_at(d, up + 8)? != 4 { return None; }
+        Some(Self { frames, eye: channels(eye, 0x28, 12)?, target: channels(target, 12, 0)?, up: channels(up, 12, 0)? })
+    }
+
+    pub fn at(&self, frame: f32) -> [[f32; 3]; 3] {
+        let f = frame.clamp(0., self.frames.saturating_sub(1) as f32);
+        [&self.eye, &self.target, &self.up].map(|axis| std::array::from_fn(|i| axis[i].at(f)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,6 +356,18 @@ mod tests {
         assert_eq!((p.width, p.height), (8, 8));
         assert_eq!((&p.rgba[..4], &p.rgba[4..8]), (&[255, 0, 0, 255][..], &[0, 0, 0, 0][..]));
         assert_eq!(textures(&file(), &[(31, 31 << 10)]).unwrap()["uni00"].rgba[..4], [0, 0, 255, 255]);
+    }
+
+    #[test]
+    fn reads_translucent_effect_texture_and_camera_channel() {
+        let mut d = file();
+        put(&mut d, 0x140 + 0x34, RGBA4);
+        d[0x280..0x282].copy_from_slice(&0xF84Au16.to_le_bytes());
+        assert_eq!(&textures(&d, &[]).unwrap()["uni00"].rgba[..4], &[255, 136, 68, 170]);
+        let curve = CameraChannel::Keys(vec![(0., 2.), (2., 6.)]);
+        assert_eq!(curve.at(1.), 4.);
+        assert_eq!(curve.at(-1.), 2.);
+        assert_eq!(curve.at(3.), 6.);
     }
 
     #[test]
