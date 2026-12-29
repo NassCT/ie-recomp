@@ -20,8 +20,8 @@ use std::io::{Read, Seek};
 const ROW: usize = 28;
 /// The field of the player's own school (`mv01g01`: 1 600 + 3 600 * 1 + 1), and in IE2, once built again.
 const SCHOOL: [u32; 2] = [5201, 8801];
-/// The fields are made three times smaller than the players (IE2's `fieldinf.dat` gives their lines at the players' size).
-const AROUND: f32 = 3.;
+/// The fields are made five times smaller than the players of the scenes: the goal is then where the game shows it.
+const AROUND: f32 = 5.;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -87,6 +87,8 @@ enum Thing {
 #[derive(Clone, Debug, PartialEq)]
 enum Act {
     Move(Thing, String, bool),
+    /// An effect put away.
+    Gone(Thing),
     /// The field put elsewhere, for the scenes with a background of their own.
     Away([f32; 3]),
 }
@@ -118,6 +120,11 @@ fn script(d: &[u8], scene: u32) -> Option<Script> {
     for r in &lines {
         let n = |i: usize| r.int(i).unwrap_or(0);
         let word = |i: u16| words.get(&(r.index, i)).map(|t| String::from_utf8_lossy(t).to_string());
+        // Its effects loaded again: another version of the scene follows, the one a match shows ("Main céleste" of IE2, first
+        // with a second hand, blue, over its own).
+        if r.op == 0x3031 && !skip && out.parts.iter().any(|p| !p.camera.is_empty()) && out.effects.iter().any(|e| e.0 == n(0)) {
+            (out.parts, out.effects) = (vec![], vec![]);
+        }
         match r.op {
             // What follows depends on how the action ends: the first outcome with a movement is played.
             0x600B => choice = Some(false),
@@ -139,6 +146,7 @@ fn script(d: &[u8], scene: u32) -> Option<Script> {
                     0x3026 => word(3).map(|w| Act::Move(Thing::Player(n(0), n(1)), w, false)),
                     0x302E if n(0) == 0 => word(2).map(|w| Act::Move(Thing::Ball, w, false)),
                     0x3038 => word(2).map(|w| Act::Move(Thing::Effect(n(0)), w, n(2) == 1)),
+                    0x3032 => Some(Act::Gone(Thing::Effect(n(0)))),
                     0x3071 => Some(Act::Away([r.number(0)?, r.number(1)?, r.number(2)?])),
                     _ => None,
                 };
@@ -255,6 +263,7 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
             while let Some((_, act)) = acts.next_if(|(at, _)| *at <= k as f32 * lasts * TICKS + 0.5) {
                 match act {
                     Act::Move(t, name, looped) if *t == thing => (clip, since, again) = (clips.get(name).copied().or(clip), 0., *looped),
+                    Act::Gone(t) if *t == thing => clip = None,
                     Act::Away(to) if thing == Thing::Around => by = *to,
                     _ => {}
                 }
@@ -278,12 +287,12 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
 }
 
 impl Actor {
-    fn object(&self, number: usize, track: &Track, frames: &[Frame], pictures: &mut Pictures) -> Option<Object> {
+    fn object(&self, number: usize, flat: bool, track: &Track, frames: &[Frame], pictures: &mut Pictures) -> Option<Object> {
         let files = inside(&self.pack);
         let moves = one(&files, b"BCA0");
         let rigs: Vec<Rig> = self.pieces.iter().map(|p| Rig::read(&p.model)).collect::<Option<_>>()?;
-        let turned = rigs.iter().any(|r| r.faces_eye);
-        let mut out = Object { flat: false, meshes: vec![], joints: 0, states: vec![], shown: vec![] };
+        let turned = !flat && rigs.iter().any(|r| r.faces_eye);
+        let mut out = Object { flat, meshes: vec![], joints: 0, states: vec![], shown: vec![] };
         // (the piece, its material) of each mesh; those without a picture are not drawn.
         let (mut paints, mut first) = (vec![], 0u16);
         for (i, rig) in rigs.iter().enumerate() {
@@ -314,7 +323,8 @@ impl Actor {
             }
             let pose = moves.and_then(|d| nitro::pose(d, frame)).unwrap_or_default();
             let stand = |i: usize| pose.get(i).copied().flatten();
-            let eye = frames[k].axes();
+            // What is flat over the picture has the screen before it, not the camera of the scene.
+            let eye = if flat { [STILL[0], STILL[1], STILL[2]] } else { frames[k].axes() };
             let (mut joints, mut hold) = (Vec::with_capacity(out.joints), STILL);
             for (i, rig) in rigs.iter().enumerate() {
                 let held = self.pieces[i].held;
@@ -500,8 +510,8 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
 
     let (mut pictures, mut objects) = (Pictures::default(), vec![]);
     for (i, actor) in actors.iter().enumerate() {
-        if let Some(mut o) = actor.object(i, &track(&parts, actor.thing, &actor.clips), &frames, &mut pictures) {
-            o.flat = script.effects.iter().any(|e| actor.thing == Thing::Effect(e.0) && e.1 < scene);
+        let flat = script.effects.iter().any(|e| actor.thing == Thing::Effect(e.0) && e.1 < scene);
+        if let Some(o) = actor.object(i, flat, &track(&parts, actor.thing, &actor.clips), &frames, &mut pictures) {
             objects.push(o);
         }
     }
