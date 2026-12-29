@@ -10,6 +10,9 @@
 //! Read from the files, and compared with pictures of the game, not followed in its code.
 
 use super::faces::Faces;
+use super::cgfx;
+use crate::cartridge_3ds::{B123Index, RomFs3ds};
+use crate::save_edit::{ie3_lang_order, ie3_tree_order, read_b123_table, IE3_COMMAND_RECORD};
 use super::figure::{self, packed, tanned, File};
 use super::nitro::{self, then, Change, Corner, Material, Matrix, Picture, Placed, Rig, Textures, STILL};
 use super::{records, strings, u32_at, Header};
@@ -367,6 +370,115 @@ impl Actor {
     }
 }
 
+/// A 3DS piece and its already decoded textures. Keep the rig as unposed geometry so that
+/// a whole scene needs only one copy of its triangles.
+struct CtrPiece {
+    rig: cgfx::Rig,
+    pictures: HashMap<String, Picture>,
+    held: bool,
+}
+
+impl CtrPiece {
+    fn read(model: &[u8], cloth: &[u8], skin: &[(u16, u16)], held: bool) -> Option<Self> {
+        Some(Self { rig: cgfx::Rig::read(model)?, pictures: cgfx::textures(cloth, skin)?, held })
+    }
+}
+
+struct CtrActor {
+    thing: Thing,
+    pieces: Vec<CtrPiece>,
+    pack: Vec<u8>,
+    clips: HashMap<String, Clip>,
+}
+
+impl CtrActor {
+    fn object(&self, track: &Track, pictures: &mut Pictures, flat: bool) -> Option<Object> {
+        let files = inside(&self.pack);
+        let moves = one(&files, b"BCA0");
+        let animations = cgfx::MaterialTrack::read(&files)?;
+        let mut out = Object { flat, meshes: vec![], joints: 0, states: vec![], shown: vec![] };
+        let mut paints = vec![];
+        let mut first = 0u16;
+        for (i, p) in self.pieces.iter().enumerate() {
+            let rig = &p.rig;
+            let next = first.checked_add(u16::try_from(rig.joints()).ok()?)?;
+            let mut ids = HashMap::<String, u32>::new();
+            for (m, paint) in rig.materials.iter().enumerate().filter(|(m, _)| !rig.corners[*m].is_empty()) {
+                let mut register = |name: &str| {
+                    if let Some(&id) = ids.get(name) { return Some(id); }
+                    let picture = p.pictures.get(name)?;
+                    if pictures.points + picture.width * picture.height > MOST_POINTS { return None; }
+                    pictures.points += picture.width * picture.height;
+                    let id = pictures.all.len() as u32;
+                    pictures.all.push(picture.clone());
+                    ids.insert(name.to_string(), id);
+                    Some(id)
+                };
+                let Some(id) = register(&paint.texture) else { continue; };
+                let mut patterns = HashMap::new();
+                if let Some(track) = animations.get(&rig.paints[m]) {
+                    for name in track.pictures() {
+                        if let Some(id) = register(name) { patterns.insert(name.to_string(), id); }
+                    }
+                }
+                out.meshes.push(Mesh { paint: paint.clone(), corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
+                paints.push((i, m, id, patterns));
+            }
+            first = next;
+        }
+        out.joints = first as usize;
+        let mut known = HashMap::new();
+        let empty = HashMap::new();
+        for now in track {
+            let Some((frame, by)) = *now else { out.shown.push(NONE); continue; };
+            let key = (frame, by.map(f32::to_bits));
+            if let Some(&n) = known.get(&key) { out.shown.push(n); continue; }
+            if (out.states.len() + 1) * out.joints > MOST_JOINTS { return None; }
+            let pose = match moves { Some(d) => cgfx::pose(d, frame)?, None => empty.clone() };
+            let mut joints = Vec::with_capacity(out.joints);
+            let mut hold = STILL;
+            for (i, p) in self.pieces.iter().enumerate() {
+                let stance = p.rig.stand(if p.held { &empty } else { &pose })?;
+                if i == 0 {
+                    hold = p.rig.names.iter().position(|n| n == "head").map_or(STILL, |n| stance.world[n]);
+                }
+                for m in stance.joints {
+                    let mut m = m?;
+                    if p.held { m = then(&m, &hold); }
+                    if self.thing == Thing::Around { m = m.map(|r| r.map(|v| v * AROUND)); }
+                    m[3] = std::array::from_fn(|i| m[3][i] + by[i]);
+                    if m.iter().flatten().any(|v| !v.is_finite()) { return None; }
+                    joints.push(m);
+                }
+            }
+            let looks = out.meshes.iter().zip(&paints).map(|(mesh, (i, m, picture, patterns))| {
+                let track = animations.get(&self.pieces[*i].rig.paints[*m]);
+                let (colour, placed) = track.map_or((mesh.paint.colour, mesh.paint.placed), |a| a.at(frame as f32, &mesh.paint));
+                let picture = track.and_then(|a| a.picture(frame as f32)).and_then(|n| patterns.get(n)).copied().unwrap_or(*picture);
+                Look { colour, placed, picture }
+            }).collect();
+            let id = out.states.len() as u32;
+            out.states.push((joints, looks));
+            out.shown.push(id);
+            known.insert(key, id);
+        }
+        if out.meshes.is_empty() || out.states.is_empty() { return None; }
+        out.merge();
+        Some(out)
+    }
+}
+
+fn ctr_player(faces: &Faces, (uid, team, kit): Role, read: &mut File) -> Option<(Vec<CtrPiece>, u32)> {
+    let f = figure::Files::read(faces, uid, team, kit, read).or_else(|| figure::Files::read(faces, uid, team, 0, read))?;
+    let colours = |n: usize| f.skins.get(n * 16..(n + 1) * 16).unwrap_or_default().chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]));
+    let skin: Vec<_> = colours(0).zip(colours(f.skin)).collect();
+    let mut pieces = vec![CtrPiece::read(&f.body, &f.cloth, &skin, false)?,
+        CtrPiece::read(&f.head, &f.head, &skin, false)?, CtrPiece::read(&f.face, &f.face, &skin, true)?];
+    if let Some(boots) = f.boots { pieces.push(CtrPiece::read(&boots, &boots, &skin, false)?); }
+    Some((pieces, faces.body(uid)?.build))
+}
+
 impl Object {
     /// Joints that always stand together become one.
     fn merge(&mut self) {
@@ -417,6 +529,41 @@ impl Camera {
     }
 }
 
+fn cast(script: &Script, ours: &[Role], theirs: &[Role]) -> Option<Vec<(Thing, Role)>> {
+    // The players, in the order the script names them, and their side: `at` or `df` in their movements' names
+    // (a few of the second also borrow one of the first).
+    let mut who: Vec<(Thing, bool)> = vec![];
+    for (_, act) in script.parts.iter().flat_map(|p| &p.acts) {
+        if let Act::Move(t @ Thing::Player(..), name, _) = act {
+            let defends = name.contains("_df_");
+            match who.iter_mut().find(|w| w.0 == *t) {
+                Some(w) => w.1 |= defends,
+                None => who.push((*t, defends)),
+            }
+        }
+    }
+    who.truncate(MOST_PLAYERS);
+    let own = who.iter().find(|(t, _)| matches!(t, Thing::Player(n, 0) if *n == script.user)).or(who.first()).copied()?;
+    let (mut partners, mut rivals, mut given) = (ours.iter().skip(1).chain(ours).cycle(), theirs.iter().cycle(), HashMap::new());
+    let mut roles = vec![];
+    for (thing, side) in &who {
+        let Thing::Player(n, _) = *thing else {
+            continue;
+        };
+        let is_user = matches!(own.0, Thing::Player(u, _) if u == n);
+        let role = match given.get(&n) {
+            Some(role) => *role,
+            None if is_user => *ours.first()?,
+            None if *side == own.1 => *partners.next()?,
+            None => *rivals.next()?,
+        };
+        given.insert(n, role);
+        roles.push((*thing, role));
+    }
+    Some(roles)
+}
+
+
 /// The scene of a technique of an IE1 or IE2 cartridge, played by `ours` (who does it, then their partners)
 /// and `theirs`. `None`: the technique has no scene of its own.
 pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, ours: &[Role], theirs: &[Role]) -> Option<Scene> {
@@ -449,33 +596,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     }
 
     let mut actors = vec![];
-    // The players, in the order the script names them, and their side: `at` or `df` in their movements' names
-    // (a few of the second also borrow one of the first).
-    let mut who: Vec<(Thing, bool)> = vec![];
-    for (_, act) in script.parts.iter().flat_map(|p| &p.acts) {
-        if let Act::Move(t @ Thing::Player(..), name, _) = act {
-            let defends = name.contains("_df_");
-            match who.iter_mut().find(|w| w.0 == *t) {
-                Some(w) => w.1 |= defends,
-                None => who.push((*t, defends)),
-            }
-        }
-    }
-    who.truncate(MOST_PLAYERS);
-    let own = who.iter().find(|(t, _)| matches!(t, Thing::Player(n, 0) if *n == script.user)).or(who.first()).copied()?;
-    let (mut partners, mut rivals, mut given) = (ours.iter().skip(1).chain(ours).cycle(), theirs.iter().cycle(), HashMap::new());
-    for (thing, side) in &who {
-        let Thing::Player(n, _) = *thing else {
-            continue;
-        };
-        let is_user = matches!(own.0, Thing::Player(u, _) if u == n);
-        let role = match given.get(&n) {
-            Some(role) => *role,
-            None if is_user => *ours.first()?,
-            None if *side == own.1 => *partners.next()?,
-            None => *rivals.next()?,
-        };
-        given.insert(n, role);
+    for (thing, role) in cast(&script, ours, theirs)? {
         let Some((pieces, build)) = player(faces, role, &mut read) else {
             continue;
         };
@@ -485,7 +606,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         let Some(clips) = one(&inside(&pack), b"CTB\0").and_then(clips) else {
             continue;
         };
-        actors.push(Actor { thing: *thing, pieces, pack, clips });
+        actors.push(Actor { thing, pieces, pack, clips });
     }
     let ball = [scene * 100, scene * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
     if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
@@ -516,6 +637,92 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         }
     }
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
+}
+
+/// Assemble the same scene protocol from the 3DS cartridge. Missing original components
+/// are not replaced with invented movements or effects.
+pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u16, ours: &[Role], theirs: &[Role]) -> Option<Scene> {
+    let archive = B123Index::open(romfs).ok()??;
+    let trees = ie3_tree_order(romfs.product_code());
+    let command = trees.iter().flat_map(|tree| ie3_lang_order(None).into_iter().map(move |lang| format!("{lang}/{tree}/data_iz/logic/command.dat")))
+        .find_map(|name| read_b123_table(&archive, romfs, &name))?;
+    let row = command.get(technique as usize * IE3_COMMAND_RECORD..)?.get(..IE3_COMMAND_RECORD)?;
+    if !(5..=8).contains(&row[0]) { return None; }
+    let scene = u32_at(row, 0x1C).filter(|&n| n <= LAST_SCENE)?;
+    let mut index_cache = HashMap::<String, Vec<u8>>::new();
+    let mut read = |path: &str, part: Option<(usize, usize)>| {
+        let mut names = trees.iter().map(|tree| format!("{tree}/data_iz/{path}"));
+        let Some((start, size)) = part else {
+            if let Some(bytes) = index_cache.get(path) { return Some(bytes.clone()); }
+            let bytes = names.find_map(|name| read_b123_table(&archive, romfs, &name))?;
+            if path.ends_with(".pkh") { index_cache.insert(path.into(), bytes.clone()); }
+            return Some(bytes);
+        };
+        let (at, whole) = names.find_map(|name| archive.locate(&name))?;
+        (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?
+    };
+    let script = script(&packed(&mut read, "script/act", scene)?, scene, Header::Short)?;
+    let camera = packed(&mut read, "model/pac/cmr", scene * 100)?;
+    let files = inside(&camera);
+    let moves = cgfx::CameraTrack::read(one(&files, b"BCA0")?)?;
+    let camera_clips = clips(one(&files, b"CTB\0")?)?;
+    let (mut parts, mut frames) = (vec![], vec![]);
+    for p in &script.parts {
+        let c = *camera_clips.get(&p.camera)?;
+        let count = (c.last - c.first).max(0.) as usize + 1;
+        if frames.len() + count > MOST_FRAMES { return None; }
+        for k in 0..count {
+            let [eye, look, up] = moves.at(c.first + k as f32);
+            frames.push(Frame { eye, look, up });
+        }
+        parts.push((p, count, 1. / (RATE * c.speed.max(0.05))));
+    }
+
+    let mut actors = vec![];
+    for (thing, role) in cast(&script, ours, theirs)? {
+        let (pieces, build) = ctr_player(faces, role, &mut read)?;
+        // IE3 uses neck/build variants of the same pack numbers, just as the DS does.
+        let pack = [build, 0].into_iter().find_map(|b| packed(&mut read, "model/char/pcm", scene * 100 + b))?;
+        let clips = clips(one(&inside(&pack), b"CTB\0")?)?;
+        actors.push(CtrActor { thing, pieces, pack, clips });
+    }
+    let ball = [scene * 100, scene * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
+    if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
+        if let (Some(clips), Some(piece)) = (one(&inside(&pack), b"CTB\0").and_then(clips), CtrPiece::read(&model, &model, &[], false)) {
+            actors.push(CtrActor { thing: Thing::Ball, pieces: vec![piece], pack, clips });
+        }
+    }
+    for &(slot, number) in &script.effects {
+        let Some(pack) = packed(&mut read, "effect3d/eff", number) else { continue; };
+        let files = inside(&pack);
+        let Some(piece) = one(&files, b"BMD0").and_then(|d| CtrPiece::read(d, d, &[], false)) else { continue; };
+        let Some(clips) = one(&files, b"CTB\0").and_then(clips) else { continue; };
+        actors.push(CtrActor { thing: Thing::Effect(slot), pieces: vec![piece], pack, clips });
+    }
+    // The scene renderer uses the same scene protocol for both generations; the arena is
+    // read from the cartridge, not generated.
+    if let Some(piece) = (|| {
+        let model = packed(&mut read, "model/obj/mv_nsbmd", 12401)?;
+        let cloth = packed(&mut read, "model/obj/mv_nsbtx", 12401)?;
+        CtrPiece::read(&model, &cloth, &[], false)
+    })() {
+        actors.push(CtrActor { thing: Thing::Around, pieces: vec![piece], pack: vec![], clips: HashMap::new() });
+    }
+
+    let (mut pictures, mut objects) = (Pictures::default(), vec![]);
+    let mut animated_player = false;
+    for actor in &actors {
+        let flat = script.effects.iter().any(|e| actor.thing == Thing::Effect(e.0) && e.1 < scene);
+        let track = track(&parts, actor.thing, &actor.clips);
+        if track.iter().all(Option::is_none) { continue; }
+        let o = actor.object(&track, &mut pictures, flat);
+        if matches!(actor.thing, Thing::Player(..)) {
+            let o = o.as_ref()?;
+            animated_player |= o.states.windows(2).any(|s| s[0].0 != s[1].0);
+        }
+        if let Some(o) = o { objects.push(o); }
+    }
+    animated_player.then_some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 
 /// The field of the scenes, with its stands and its goals.
@@ -603,7 +810,7 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    /// IE3 camera tracks and effect textures, without enabling an incomplete scene in the wiki.
+    /// IE3 camera tracks and effect textures, independently of scene assembly.
     #[test]
     #[ignore]
     fn real_ie3_camera_tracks() {
@@ -651,17 +858,58 @@ mod tests {
         assert!(scripts > 200);
         let header = read_b123_table(&archive, &mut romfs, &format!("{folder}/effect3d/eff.pkh")).unwrap();
         let (base, whole) = archive.locate(&format!("{folder}/effect3d/eff.pkb")).unwrap();
-        let mut textured = 0;
+        let (mut textured, mut animated) = (0, 0);
         for &(start, size) in super::super::entries(&header).values() {
             if start + size > whole as usize || size > 1 << 20 { continue; }
             let Ok(bytes) = romfs.read_range(base + start as u64, size) else { continue };
             let pack = super::super::unpacked(bytes);
             if let Some(model) = one(&inside(&pack), b"BMD0") {
                 if cgfx::textures(model, &[]).is_some_and(|p| !p.is_empty()) { textured += 1; }
+                let files = inside(&pack);
+                if cgfx::Rig::read(model).is_some() && one(&files, b"BCA0").and_then(|d| cgfx::pose(d, 1)).is_some()
+                    && cgfx::MaterialTrack::read(&files).is_some() { animated += 1; }
             }
         }
-        println!("{textured} effect packs with readable textures");
-        assert!(textured > 100);
+        println!("{textured} effect packs with readable textures; {animated} with animation and rig");
+        assert!(textured > 100 && animated > 100);
+    }
+
+    #[test]
+    #[ignore]
+    fn real_ie3_scenes() {
+        let path = std::env::var("IE_TEST_3DS").expect("real IE3 cartridge path");
+        let mut romfs = RomFs3ds::open(Path::new(&path)).unwrap();
+        let faces = Faces::ie3(&mut romfs).unwrap();
+        let world = super::super::ie3::read(&mut romfs, Some("fr")).unwrap();
+        let teams: Vec<_> = world.teams.iter().filter(|t| t.players.len() > 1).collect();
+        let only = std::env::var("IE_TEST_TECHNIQUE").ok().and_then(|s| s.parse::<u16>().ok());
+        let limit = std::env::var("IE_TEST_SCENE_LIMIT").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
+        let mut made = 0;
+        for t in world.techniques.iter().filter(|t| t.kind != "skill" && only.is_none_or(|o| o == t.id)).take(limit) {
+            // Match the wiki's castOf: the learner first, their teammates and an opposing team.
+            let mut learners: Vec<_> = world.players.iter().filter(|p| !p.position.is_empty())
+                .filter_map(|p| p.techniques.iter().find(|m| m[0] == t.id).map(|m| (p.uid, m[1]))).collect();
+            learners.sort_by_key(|l| l.1);
+            let uid = learners.iter().map(|l| l.0).find(|u| teams.iter().any(|t| t.players.iter().any(|p| p.uid == *u)));
+            let own = teams.iter().copied().find(|t| t.players.iter().any(|p| Some(p.uid) == uid)).unwrap_or(teams[0]);
+            let other = teams.iter().copied().find(|t| t.id != own.id).unwrap_or(own);
+            let mut members = own.players.iter().collect::<Vec<_>>();
+            members.sort_by_key(|p| if Some(p.uid) == uid || (uid.is_none() && t.kind == "catch" && p.position == "GK") { 0 }
+                else if learners.iter().any(|l| l.0 == p.uid) { 1 } else if p.position == "GK" { 3 } else { 2 });
+            let ours: Vec<Role> = members.into_iter().map(|p| (p.uid, own.id, u16::from(p.position == "GK"))).collect();
+            let theirs: Vec<Role> = other.players.iter().filter(|p| p.position != "GK").map(|p| (p.uid, other.id, 0)).collect();
+            let Some(s) = ie3(&mut romfs, &faces, t.id, &ours, &theirs) else { println!("{}: missing", t.id); continue; };
+            assert!(s.frames.len() > 1);
+            assert!(s.objects.iter().any(|o| o.states.len() > 1 && o.states.windows(2).any(|s| s[0].0 != s[1].0)));
+            assert!(s.objects.iter().all(|o| o.shown.len() == s.frames.len() && o.shown.iter().all(|&id| id == NONE || (id as usize) < o.states.len())));
+            println!("{}: {:.1}s, {} objects, {} textures, {} bytes", t.id, s.seconds(), s.objects.len(), s.pictures.len(), s.bytes().len());
+            if let Ok(out) = std::env::var("IE_TEST_OUT") {
+                std::fs::write(out, s.bytes()).unwrap();
+            }
+            made += 1;
+        }
+        println!("{made} animated scenes");
+        assert!(made > 0);
     }
 
     /// With a real cartridge: IE_TEST_ROM=….nds cargo test --lib real_scenes -- --ignored --nocapture

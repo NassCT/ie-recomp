@@ -13,10 +13,13 @@ const MOVES: usize = 9;
 /// The 3DS uses RGB5A1 on the players, and RGBA4 on many techniques' effects.
 const RGB5A1: u32 = 2;
 const RGBA4: u32 = 4;
+const ETC1: u32 = 12;
+const ETC1A4: u32 = 13;
 const CAMERA_MOVES: usize = 12;
 /// The fields of a corner.
 const PLACE: u32 = 0;
 const NORMAL: u32 = 1;
+const COLOUR: u32 = 3;
 const ON_TEXTURE: u32 = 4;
 const BONES: u32 = 7;
 const SHARES: u32 = 8;
@@ -79,6 +82,30 @@ fn matrix(d: &[u8], at: usize) -> Option<Matrix> {
     Some(out)
 }
 
+/// ETC1 blocks in the PICA layout: four 4x4 blocks in each 8x8 tile, the colour word
+/// little-endian, and (ETC1A4) the sixteen alpha nibbles before it.
+fn etc_texture(points: &[u8], width: usize, height: usize, alpha: bool) -> Option<Vec<u8>> {
+    let mut rgba = vec![0; width * height * 4];
+    let step = if alpha { 16 } else { 8 };
+    if points.len() != width.checked_mul(height)?.checked_mul(step)? / 16 { return None; }
+    for (i, block) in points.chunks_exact(step).enumerate() {
+        let c = u64::from_le_bytes(block[step - 8..].try_into().ok()?);
+        let a = if alpha { u64::from_le_bytes(block[..8].try_into().ok()?) } else { u64::MAX };
+        let (left, top) = (i / 4 % (width / 8) * 8 + (i % 2) * 4,
+            i / 4 / (width / 8) * 8 + (i / 2 % 2) * 4);
+        for x in 0..4 {
+            for y in 0..4 {
+                let p = x * 4 + y;
+                let into = (top + y) * width + left + x;
+                let rgb = crate::art::decode_etc1_texel(c, x, y);
+                rgba[4 * into..4 * into + 3].copy_from_slice(&rgb);
+                rgba[4 * into + 3] = ((a >> (p * 4)) & 15) as u8 * 17;
+            }
+        }
+    }
+    Some(rgba)
+}
+
 /// The textures of a file, `skin`: colours to change (from, to).
 pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture>> {
     content(d, TEXTURES)?
@@ -87,11 +114,17 @@ pub fn textures(d: &[u8], skin: &[(u16, u16)]) -> Option<HashMap<String, Picture
         .map(|(name, o)| {
             let (height, width) = (number(d, o + 0x18)?, number(d, o + 0x1C)?);
             let format = u32_at(d, o + 0x34)?;
-            if !matches!(format, RGB5A1 | RGBA4) || width == 0 || height == 0 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
+            if !matches!(format, RGB5A1 | RGBA4 | ETC1 | ETC1A4) || width == 0 || height == 0 || width % 8 != 0 || height % 8 != 0 || width.max(height) > 1024 {
                 return None;
             }
             let from = to(d, to(d, o + 0x38)? + 12)?;
-            let points = d.get(from..from + width * height * 2)?;
+            let pixels = width * height;
+            if matches!(format, ETC1 | ETC1A4) {
+                let size = if format == ETC1 { pixels / 2 } else { pixels };
+                let rgba = etc_texture(d.get(from..from.checked_add(size)?)?, width, height, format == ETC1A4)?;
+                return Some((name, Picture { width, height, rgba }));
+            }
+            let points = d.get(from..from + pixels * 2)?;
             let mut rgba = vec![0; width * height * 4];
             for (i, p) in points.chunks_exact(2).enumerate() {
                 // Squares of 8 points, and in them the bits of across and down in turn.
@@ -139,83 +172,153 @@ impl Field {
     }
 }
 
-/// A model standing in a pose: where the nodes stand from the one above them, by name.
-pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
-    let o = content(d, MODELS)?.first()?.1;
-    // A material refers to its texture by name. Player materials also encode the name in
-    // their own label, but effects do not (and the texture names may contain underscores).
-    let materials: Vec<Material> = records(d, to(d, o + 0xC0)?)?.into_iter().map(|(name, mat)| Material {
-        texture: to(d, mat + 0x3A0).and_then(|at| text(d, at)).filter(|n| !n.is_empty())
-            .unwrap_or_else(|| name.split('_').next().unwrap_or_default().to_string()),
-        ..Default::default()
-    }).collect();
-    let mut out = Model { corners: vec![vec![]; materials.len()], materials, nodes: vec![], world: vec![] };
-    // How far each node moved from where the model was made.
-    let mut moved_by = vec![];
-    for (name, bone) in records(d, to(d, to(d, o + 0xE0)? + 0x1C)?)? {
-        let own = pose.get(&name).copied().map_or_else(|| matrix(d, bone + 0x44), Some)?;
-        let above = u32_at(d, bone + 12)? as i32;
-        let world = if above < 0 { own } else { then(&own, out.world.get(above as usize)?) };
-        moved_by.push(then(&matrix(d, bone + 0xA4)?, &world));
-        out.nodes.push(name);
-        out.world.push(world);
-    }
-    let (shapes, mut corners) = (list(d, o + 0xC4)?, 0);
-    for mesh in list(d, o + 0xB4)? {
-        let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
-        let into = out.corners.get_mut(paint)?;
-        let buffer = *list(d, shape + 0x38)?.first()?;
-        let (bytes, from, step) = (u32_at(d, buffer + 0x14)? as usize, to(d, buffer + 0x18)?, number(d, buffer + 0x24)?);
-        let mut fields = HashMap::new();
-        for f in list(d, buffer + 0x28)? {
-            fields.insert(u32_at(d, f + 4)?, Field { kind: u32_at(d, f + 0x24)?, count: number(d, f + 0x28)?, scale: float(d, f + 0x2C)?, at: number(d, f + 0x30)? });
+/// A joint either carries a rigid vertex in bone-local coordinates or blends inverse-bind
+/// transforms for a vertex in model coordinates. Identical sets share the same scene joint.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Joint {
+    Rigid(usize),
+    Blended(Vec<(usize, u32)>),
+}
+
+struct Bone {
+    parent: Option<usize>,
+    local: Matrix,
+    inverse: Matrix,
+}
+
+/// Geometry and binding, parsed only once for a whole movement.
+pub(super) struct Rig {
+    pub materials: Vec<Material>,
+    pub paints: Vec<String>,
+    pub corners: Vec<Vec<(u16, Corner)>>,
+    pub names: Vec<String>,
+    bones: Vec<Bone>,
+    joints: Vec<Joint>,
+}
+
+impl Rig {
+    pub fn read(d: &[u8]) -> Option<Self> {
+        let o = content(d, MODELS)?.first()?.1;
+        // A material refers to its texture by name. Player materials also encode the name in
+        // their own label, but effects do not (and the texture names may contain underscores).
+        let paint = records(d, to(d, o + 0xC0)?)?;
+        let materials: Vec<Material> = paint.iter().map(|(name, mat)| Material {
+            texture: to(d, mat + 0x3A0).and_then(|at| text(d, at)).filter(|n| !n.is_empty())
+                .unwrap_or_else(|| name.split('_').next().unwrap_or_default().to_string()),
+            colour: std::array::from_fn(|i| float(d, mat + 0x40 + 4 * i).unwrap_or(1.).clamp(0., 1.)),
+            sides: [true; 2],
+            ..Default::default()
+        }).collect();
+        let mut out = Rig { corners: vec![vec![]; materials.len()], materials,
+            paints: paint.into_iter().map(|(name, _)| name).collect(),
+            names: vec![], bones: vec![], joints: vec![] };
+        for (name, bone) in records(d, to(d, to(d, o + 0xE0)? + 0x1C)?)? {
+            let above = u32_at(d, bone + 12)? as i32;
+            let parent = (above >= 0).then_some(above as usize);
+            if parent.is_some_and(|p| p >= out.bones.len()) { return None; }
+            out.bones.push(Bone { parent, local: matrix(d, bone + 0x44)?, inverse: matrix(d, bone + 0xA4)? });
+            out.names.push(name);
         }
-        for part in list(d, shape + 0x2C)? {
-            let held = number(d, part)?;
-            let held: Vec<usize> = if held == 0 { vec![0] } else { let at = to(d, part + 4)?; (0..held).map(|i| number(d, at + 4 * i)).collect::<Option<_>>()? };
-            let soft = u32_at(d, part + 8)? == 2;
-            let corner = |i: usize| -> Option<Corner> {
-                let c = from + i * step;
-                if (i + 1) * step > bytes {
-                    return None;
-                }
-                // Made where the model was, and carried by several nodes; or made where its only node is.
-                let by = if soft {
-                    let (bones, shares) = (fields.get(&BONES)?, fields.get(&SHARES)?);
-                    let mut mixed = [[0.; 3]; 4];
-                    for (&bone, share) in bones.read::<4>(d, c)?.iter().zip(shares.read::<4>(d, c)?).filter(|(_, s)| *s != 0.) {
-                        for (m, v) in mixed.as_flattened_mut().iter_mut().zip(moved_by.get(*held.get(bone as usize)?)?.as_flattened()) {
-                            *m += v * share;
+        let mut known = HashMap::<Joint, u16>::new();
+        let (shapes, mut corners) = (list(d, o + 0xC4)?, 0);
+        for mesh in list(d, o + 0xB4)? {
+            let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
+            let into = out.corners.get_mut(paint)?;
+            let buffer = *list(d, shape + 0x38)?.first()?;
+            let (bytes, from, step) = (u32_at(d, buffer + 0x14)? as usize, to(d, buffer + 0x18)?, number(d, buffer + 0x24)?);
+            let mut fields = HashMap::new();
+            for f in list(d, buffer + 0x28)? {
+                fields.insert(u32_at(d, f + 4)?, Field { kind: u32_at(d, f + 0x24)?, count: number(d, f + 0x28)?, scale: float(d, f + 0x2C)?, at: number(d, f + 0x30)? });
+            }
+            for part in list(d, shape + 0x2C)? {
+                let held = number(d, part)?;
+                let held: Vec<usize> = if held == 0 { vec![0] } else { let at = to(d, part + 4)?; (0..held).map(|i| number(d, at + 4 * i)).collect::<Option<_>>()? };
+                let soft = u32_at(d, part + 8)? == 2;
+                let mut corner = |i: usize| -> Option<(u16, Corner)> {
+                    if step == 0 || (i + 1).checked_mul(step)? > bytes { return None; }
+                    let c = from.checked_add(i.checked_mul(step)?)?;
+                    let joint = if soft {
+                        let (bones, shares) = (fields.get(&BONES)?, fields.get(&SHARES)?);
+                        let mut weighted = vec![];
+                        for (&bone, share) in bones.read::<4>(d, c)?.iter().zip(shares.read::<4>(d, c)?).filter(|(_, s)| *s != 0.) {
+                            let bone = *held.get(bone as usize)?;
+                            if bone >= out.bones.len() || !share.is_finite() { return None; }
+                            weighted.push((bone, share.to_bits()));
                         }
-                    }
-                    mixed
-                } else {
-                    *out.world.get(held[0])?
-                };
-                let [u, v] = fields.get(&ON_TEXTURE)?.read(d, c)?;
-                Some(Corner { at: fields.get(&PLACE)?.read(d, c)?, normal: fields.get(&NORMAL)?.read(d, c)?, uv: [u, 1. - v], colour: None }.carried(&by))
-            };
-            for face in list(d, part + 12)? {
-                for run in list(d, face)? {
-                    let (wide, size, at) = (u32_at(d, run)? == 0x1403, u32_at(d, run + 8)? as usize, to(d, run + 12)?);
-                    let names: Vec<usize> = d.get(at..at.checked_add(size)?)?.chunks_exact(if wide { 2 } else { 1 }).map(|c| c.iter().rev().fold(0, |n, &b| n << 8 | b as usize)).collect();
-                    let triangles: Vec<[usize; 3]> = match d.get(run + 4)? {
-                        0 => names.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect(),
-                        1 => names.windows(3).enumerate().map(|(i, t)| if i % 2 == 0 { [t[0], t[1], t[2]] } else { [t[1], t[0], t[2]] }).collect(),
-                        _ => return None,
+                        if weighted.is_empty() { return None; }
+                        Joint::Blended(weighted)
+                    } else {
+                        if held[0] >= out.bones.len() { return None; }
+                        Joint::Rigid(held[0])
                     };
-                    corners += 3 * triangles.len();
-                    if corners > MOST_CORNERS {
-                        return None;
-                    }
-                    for &i in triangles.as_flattened() {
-                        into.push(corner(i)?);
+                    let n = if let Some(&j) = known.get(&joint) { j } else {
+                        let n = u16::try_from(out.joints.len()).ok()?;
+                        known.insert(joint.clone(), n);
+                        out.joints.push(joint);
+                        n
+                    };
+                    let [u, v] = fields.get(&ON_TEXTURE)?.read(d, c)?;
+                    Some((n, Corner { at: fields.get(&PLACE)?.read(d, c)?,
+                        normal: fields.get(&NORMAL).map_or(Some([0., 1., 0.]), |f| f.read(d, c))?,
+                        uv: [u, 1. - v], colour: fields.get(&COLOUR).and_then(|f| f.read::<3>(d, c)).map(|rgb| rgb.map(|v| (v.clamp(0., 1.) * 255.).round() as u8)) }))
+                };
+                for face in list(d, part + 12)? {
+                    for run in list(d, face)? {
+                        let (wide, size, at) = (u32_at(d, run)? == 0x1403, u32_at(d, run + 8)? as usize, to(d, run + 12)?);
+                        let names: Vec<usize> = d.get(at..at.checked_add(size)?)?.chunks_exact(if wide { 2 } else { 1 }).map(|c| c.iter().rev().fold(0, |n, &b| n << 8 | b as usize)).collect();
+                        let triangles: Vec<[usize; 3]> = match d.get(run + 4)? {
+                            0 => names.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect(),
+                            1 => names.windows(3).enumerate().map(|(i, t)| if i % 2 == 0 { [t[0], t[1], t[2]] } else { [t[1], t[0], t[2]] }).collect(),
+                            _ => return None,
+                        };
+                        corners += 3 * triangles.len();
+                        if corners > MOST_CORNERS {
+                            return None;
+                        }
+                        for &i in triangles.as_flattened() {
+                            into.push(corner(i)?);
+                        }
                     }
                 }
             }
         }
+        Some(out)
     }
-    Some(out)
+    pub fn joints(&self) -> usize { self.joints.len() }
+
+    pub fn stand(&self, pose: &HashMap<String, Matrix>) -> Option<super::nitro::Stance> {
+        let mut world = Vec::with_capacity(self.bones.len());
+        let mut moved_by = Vec::with_capacity(self.bones.len());
+        for (bone, name) in self.bones.iter().zip(&self.names) {
+            let own = pose.get(name).unwrap_or(&bone.local);
+            let at = if let Some(parent) = bone.parent { then(own, world.get(parent)?) } else { *own };
+            world.push(at);
+            moved_by.push(then(&bone.inverse, &at));
+        }
+        let joints = self.joints.iter().map(|joint| match joint {
+            Joint::Rigid(n) => world.get(*n).copied(),
+            Joint::Blended(bones) => {
+                let mut mixed = [[0.; 3]; 4];
+                for &(bone, share) in bones {
+                    for (m, v) in mixed.as_flattened_mut().iter_mut().zip(moved_by.get(bone)?.as_flattened()) {
+                        *m += v * f32::from_bits(share);
+                    }
+                }
+                Some(mixed)
+            }
+        }).collect();
+        Some(super::nitro::Stance { joints, world })
+    }
+}
+
+/// A model standing in one pose. Figures and animated scenes use identical bindings.
+pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
+    let rig = Rig::read(d)?;
+    let stance = rig.stand(pose)?;
+    let corners = rig.corners.iter().map(|mesh| mesh.iter().map(|(j, c)| {
+        Some(c.carried(stance.joints.get(*j as usize)?.as_ref()?))
+    }).collect::<Option<Vec<_>>>()).collect::<Option<Vec<_>>>()?;
+    Some(Model { materials: rig.materials, corners, nodes: rig.names, world: stance.world })
 }
 
 /// Where each node of a skeleton stands from the one above it, at a frame of a movement.
@@ -244,13 +347,14 @@ pub fn pose(d: &[u8], frame: usize) -> Option<HashMap<String, Matrix>> {
         .collect()
 }
 
-/// A camera channel is either constant, or sampled float keys in the only scalar curve format
-/// used by the IE3 camera files (linear interpolation, one segment). Unsupported or malformed
+/// A scalar animation channel is constant or uses sampled float keys (linear or step, one segment).
+/// Unsupported or malformed
 /// formats return None rather than fabricating a movement.
 #[derive(Clone, Debug)]
 pub(super) enum CameraChannel {
     Constant(f32),
     Keys(Vec<(f32, f32)>),
+    Steps(Vec<(f32, f32)>),
 }
 
 impl CameraChannel {
@@ -259,7 +363,8 @@ impl CameraChannel {
         let group = to(d, at)?;
         if u32_at(d, group + 0x0C)? != 4 || u32_at(d, group + 0x10)? != 1 { return None; }
         let segment = to(d, group + 0x14)?;
-        if u32_at(d, segment + 8)? != 0xC4 { return None; }
+        let kind = u32_at(d, segment + 8)?;
+        if !matches!(kind, 0xC0 | 0xC4) { return None; }
         let count = number(d, segment + 12)?;
         if count == 0 { return None; }
         let keys: Vec<(f32, f32)> = (0..count).map(|i| {
@@ -267,12 +372,13 @@ impl CameraChannel {
             Some((float(d, at)?, float(d, at + 4)?))
         }).collect::<Option<_>>()?;
         if keys.windows(2).any(|p| p[0].0 >= p[1].0) { return None; }
-        Some(Self::Keys(keys))
+        Some(if kind == 0xC0 { Self::Steps(keys) } else { Self::Keys(keys) })
     }
 
     fn at(&self, frame: f32) -> f32 {
         match self {
             Self::Constant(v) => *v,
+            Self::Steps(keys) => keys[keys.partition_point(|&(f, _)| f <= frame).saturating_sub(1)].1,
             Self::Keys(keys) => {
                 let i = keys.partition_point(|&(f, _)| f < frame);
                 if i == 0 { return keys[0].1; }
@@ -284,10 +390,101 @@ impl CameraChannel {
     }
 }
 
+/// Animated material channels target a named material. The absent flags are independent
+/// of the constant flags; an absent component must preserve the material's original value.
+#[derive(Default)]
+pub(super) struct MaterialTrack {
+    diffuse: [Option<CameraChannel>; 4],
+    constant: [Option<CameraChannel>; 4],
+    scale: [Option<CameraChannel>; 2],
+    rotate: [Option<CameraChannel>; 2],
+    translate: [Option<CameraChannel>; 2],
+    pattern: Vec<(f32, String)>,
+}
+
+fn channels<const N: usize>(d: &[u8], at: usize) -> Option<[Option<CameraChannel>; N]> {
+    let flags = u32_at(d, at)?;
+    (0..N).map(|i| {
+        if flags & (1 << (i + N)) != 0 { Some(None) }
+        else { Some(Some(CameraChannel::read(d, at + 12 + i * 4, flags & (1 << i) != 0)?)) }
+    }).collect::<Option<Vec<_>>>()?.try_into().ok()
+}
+
+/// Texture pattern curves hold indices into a local list of texture references; the
+/// keys are step changes, not interpolated colours.
+fn texture_pattern(d: &[u8], e: usize) -> Option<Vec<(f32, String)>> {
+    let count = number(d, e + 16)?;
+    if count == 0 { return Some(vec![]); }
+    let table = to(d, e + 20)?;
+    let names = (0..count).map(|i| text(d, to(d, to(d, table + 4 * i)? + 0x18)?))
+        .collect::<Option<Vec<_>>>()?;
+    let group = to(d, e + 12)?;
+    if u32_at(d, group + 0x0C)? != 4 || u32_at(d, group + 0x10)? != 1 { return None; }
+    let segment = to(d, group + 0x14)?;
+    if u32_at(d, segment + 8)? != 0xC0 { return None; }
+    let keys = (0..number(d, segment + 12)?).map(|i| {
+        let at = segment + 0x14 + 8 * i;
+        let index = float(d, at + 4)?;
+        if index < 0. || index.fract() != 0. { return None; }
+        Some((float(d, at)?, names.get(index as usize)?.clone()))
+    }).collect::<Option<Vec<_>>>()?;
+    if keys.windows(2).any(|p| p[0].0 >= p[1].0) { return None; }
+    Some(keys)
+}
+
+impl MaterialTrack {
+    pub fn read(files: &[&[u8]]) -> Option<HashMap<String, Self>> {
+        let mut out = HashMap::<String, Self>::new();
+        for d in files.iter().filter(|d| d.starts_with(b"BMA0") || d.starts_with(b"BTA0") || d.starts_with(b"BTP0")) {
+            for (_, anim) in content(d, 10)? {
+                for (target, e) in records(d, to(d, anim + 0x1C)?)? {
+                    let Some((name, field)) = target.strip_prefix("Materials[\"").and_then(|n| n.split_once("\"].")) else { continue; };
+                    let track = out.entry(name.into()).or_default();
+                    match (field, u32_at(d, e + 8)?) {
+                        ("MaterialColor.Diffuse", 6) => track.diffuse = channels(d, e)?,
+                        ("MaterialColor.Constant0", 6) => track.constant = channels(d, e)?,
+                        ("TextureCoordinators[0].Scale", 3) => track.scale = channels(d, e)?,
+                        ("TextureCoordinators[0].Rotate", 3) => track.rotate = channels(d, e)?,
+                        ("TextureCoordinators[0].Translate", 3) => track.translate = channels(d, e)?,
+                        ("TextureMappers[0].Texture", 7) => track.pattern = texture_pattern(d, e)?,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Some(out)
+    }
+
+    pub fn picture(&self, frame: f32) -> Option<&str> {
+        let i = self.pattern.partition_point(|(at, _)| *at <= frame);
+        self.pattern.get(i.saturating_sub(1)).map(|(_, n)| n.as_str())
+    }
+
+    pub fn pictures(&self) -> impl Iterator<Item = &str> {
+        self.pattern.iter().map(|(_, n)| n.as_str())
+    }
+
+    pub fn at(&self, frame: f32, material: &Material) -> ([f32; 4], super::nitro::Placed) {
+        let mut colour = material.colour;
+        let mut placed = material.placed;
+        for (i, c) in colour.iter_mut().enumerate() {
+            if let Some(v) = &self.diffuse[i] { *c = v.at(frame).clamp(0., 1.); }
+            if let Some(v) = &self.constant[i] { *c *= v.at(frame).clamp(0., 1.); }
+        }
+        for i in 0..2 {
+            if let Some(v) = &self.scale[i] { placed.scale[i] = v.at(frame); }
+            if let Some(v) = &self.translate[i] { placed.by[i] = v.at(frame); }
+        }
+        if let Some(v) = &self.rotate[0] {
+            let angle = v.at(frame);
+            placed.turn = [angle.sin(), angle.cos()];
+        }
+        (colour, placed)
+    }
+}
+
 /// The camera animation stores its eye's translation, target, and upward vector separately:
 /// unlike a player animation (list 9), it lives in the camera-animation list (12).
-/// Keep this independent of scene rendering until animated effect materials are also supported.
-#[allow(dead_code)]
 pub(super) struct CameraTrack {
     pub frames: usize,
     eye: [CameraChannel; 3],
@@ -295,7 +492,6 @@ pub(super) struct CameraTrack {
     up: [CameraChannel; 3],
 }
 
-#[allow(dead_code)]
 impl CameraTrack {
     pub fn read(d: &[u8]) -> Option<Self> {
         let anim = content(d, CAMERA_MOVES)?.first()?.1;
@@ -368,6 +564,47 @@ mod tests {
         assert_eq!(curve.at(1.), 4.);
         assert_eq!(curve.at(-1.), 2.);
         assert_eq!(curve.at(3.), 6.);
+    }
+
+    #[test]
+    fn rig_blends_bones_and_keeps_rigid_vertices() {
+        let translated = |x: f32| { let mut m = STILL; m[3][0] = x; m };
+        let rig = Rig { materials: vec![], paints: vec![], corners: vec![],
+            names: vec!["root".into(), "child".into()],
+            bones: vec![Bone { parent: None, local: STILL, inverse: STILL },
+                Bone { parent: Some(0), local: translated(2.), inverse: translated(-2.) }],
+            joints: vec![Joint::Rigid(1), Joint::Blended(vec![(0, 0.25f32.to_bits()), (1, 0.75f32.to_bits())])] };
+        let rest = rig.stand(&HashMap::new()).unwrap();
+        assert_eq!(rest.joints, vec![Some(translated(2.)), Some(STILL)]);
+        let pose = HashMap::from([("root".into(), translated(4.)), ("child".into(), translated(6.))]);
+        let moved = rig.stand(&pose).unwrap();
+        assert_eq!(moved.joints, vec![Some(translated(10.)), Some(translated(7.))]);
+    }
+
+    #[test]
+    fn material_tracks_preserve_missing_channels() {
+        let mut d = vec![0; 28];
+        put(&mut d, 0, 0x78); // RGB absent; alpha constant
+        put(&mut d, 24, 0.5f32.to_bits());
+        let track = MaterialTrack { constant: channels(&d, 0).unwrap(), ..Default::default() };
+        let material = Material { colour: [0.2, 0.4, 0.6, 1.], ..Default::default() };
+        assert_eq!(track.at(5., &material).0, [0.2, 0.4, 0.6, 0.5]);
+    }
+
+    #[test]
+    fn etc_blocks_keep_the_alpha_channel() {
+        let colour = 0xF000000000000000u64;
+        let mut encoded = vec![];
+        for _ in 0..4 {
+            encoded.extend_from_slice(&0xFu64.to_le_bytes());
+            encoded.extend_from_slice(&colour.to_le_bytes());
+        }
+        let rgba = etc_texture(&encoded, 8, 8, true).unwrap();
+        assert_eq!(rgba.len(), 8 * 8 * 4);
+        assert_eq!(&rgba[..4], &[255, 2, 2, 255]);
+        assert_eq!(rgba[7], 0);
+        assert_eq!(rgba[4 * 4 + 3], 255);
+        assert!(etc_texture(&encoded[..63], 8, 8, true).is_none());
     }
 
     #[test]

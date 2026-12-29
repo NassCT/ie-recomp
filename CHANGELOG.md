@@ -5,7 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
-- **IE3 technique scene groundwork** (roadmap 4.10): read the short script strings, the native camera tracks and effect textures, including translucent RGBA4. The full 3D scene is not enabled yet.
+- **IE3 technique scenes** (roadmap 4.10): assemble cartridge camera tracks, skinned characters, effects, ball and pitch textures with the existing scene player. Material colour/alpha, texture transforms and texture pattern tracks are read from the cartridge. Unsupported scenes can still be absent; the wiki remains hidden pending visual validation.
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Added

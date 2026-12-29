@@ -99,17 +99,20 @@ pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<ta
 }
 
 /// The scene of a special technique (world/scene.rs, for the interface's `scene.ts`), empty when it has none.
-/// `ours`, `theirs`: who plays it, as [player, team, kit]; the first does the technique. Not read yet in IE3.
+/// `ours`, `theirs`: who plays it, as [player, team, kit]; the first does the technique.
 #[tauri::command]
 pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec<[u16; 3]>) -> Result<tauri::ipc::Response, String> {
     blocking(move || {
-        if game::version().is_3ds() {
-            return Ok(tauri::ipc::Response::new(vec![]));
-        }
+        let v = game::version();
         let (faces, cartridge) = faces()?;
-        let mut nds = nds::NdsFile::open(&cartridge).map_err(|_| fail("world.unreadable"))?;
         let roles = |all: Vec<[u16; 3]>| all.into_iter().map(|[uid, team, kit]| (uid, team, kit)).collect::<Vec<_>>();
-        let scene = world::scene::ds(&mut nds, &faces, technique, &roles(ours), &roles(theirs));
+        let (ours, theirs) = (roles(ours), roles(theirs));
+        let scene = if v.is_3ds() {
+            world::scene::ie3(&mut world_dump(v)?, &faces, technique, &ours, &theirs)
+        } else {
+            let mut nds = nds::NdsFile::open(&cartridge).map_err(|_| fail("world.unreadable"))?;
+            world::scene::ds(&mut nds, &faces, technique, &ours, &theirs)
+        };
         Ok(tauri::ipc::Response::new(scene.map_or(vec![], |s| s.bytes())))
     })
     .await

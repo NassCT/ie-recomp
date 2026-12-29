@@ -456,7 +456,7 @@ fn crop_opaque_rgb(w: usize, h: usize, rgba: &[u8]) -> Option<(usize, usize, Vec
     Some((cw, ch, rgb))
 }
 
-fn decode_etc1_texel(blk: u64, lx: usize, ly: usize) -> [u8; 3] {
+pub(crate) fn decode_etc1_texel(blk: u64, lx: usize, ly: usize) -> [u8; 3] {
     let texel = (4 * lx + ly) as u32;
     let flip = ((blk >> 32) & 1) != 0;
     let second = if flip { ly >= 2 } else { lx >= 2 };
