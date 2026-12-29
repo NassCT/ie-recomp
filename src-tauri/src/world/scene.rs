@@ -639,6 +639,79 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 
+/// Assign distinct players to the script's numbered participants. Each list has
+/// the original choice first, then compatible teammates. Moving a less constrained
+/// choice out of the way allows a participant with only one possible build to play.
+fn match_roles(choices: &[Vec<Role>]) -> Option<Vec<Role>> {
+    fn place(i: usize, choices: &[Vec<Role>], seen: &mut std::collections::HashSet<u16>, occupied: &mut HashMap<u16, usize>, selected: &mut [Option<Role>]) -> bool {
+        for &role in &choices[i] {
+            if !seen.insert(role.0) { continue; }
+            if occupied.get(&role.0).copied().is_none_or(|old| place(old, choices, seen, occupied, selected)) {
+                occupied.insert(role.0, i);
+                selected[i] = Some(role);
+                return true;
+            }
+        }
+        false
+    }
+    let mut occupied = HashMap::new();
+    let mut selected = vec![None; choices.len()];
+    let mut order: Vec<_> = (0..choices.len()).collect();
+    order.sort_by_key(|&i| choices[i].len());
+    for i in order {
+        if !place(i, choices, &mut std::collections::HashSet::new(), &mut occupied, &mut selected) { return None; }
+    }
+    selected.into_iter().collect()
+}
+
+/// The exact movement pack for a build, with the original plain-build fallback.
+fn ctr_movement(scene: u32, build: u32, read: &mut File) -> Option<(Vec<u8>, HashMap<String, Clip>)> {
+    let pack = [build, 0].into_iter().find_map(|b| packed(read, "model/char/pcm", scene * 100 + b))?;
+    let clips = clips(one(&inside(&pack), b"CTB\0")?)?;
+    Some((pack, clips))
+}
+
+/// Some scenes only contain movements for certain body builds. Keep the technique
+/// user, and recast the other numbered participants with real players of their side
+/// whose cartridge animation has every clip they need. The original cast is used
+/// unchanged when its movement packs exist.
+fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &[Role], read: &mut File) -> Option<(Vec<(Thing, Role)>, HashMap<u32, (Vec<u8>, HashMap<String, Clip>)>)> {
+    let mut cast = cast(script, ours, theirs)?;
+    let builds: Vec<_> = cast.iter().map(|(_, role)| faces.body(role.0).map(|look| look.build)).collect::<Option<_>>()?;
+    let mut packs = HashMap::new();
+    for &build in &builds {
+        packs.entry(build).or_insert_with(|| ctr_movement(scene, build, read));
+    }
+    if builds.iter().any(|b| packs.get(b).is_none_or(Option::is_none)) {
+        // Both scripted doubles and the original actor must retain the same player.
+        let mut groups: Vec<(i32, Role, Vec<Thing>)> = vec![];
+        for &(thing, role) in &cast {
+            let Thing::Player(n, _) = thing else { continue; };
+            if let Some(group) = groups.iter_mut().find(|g| g.0 == n) { group.2.push(thing); }
+            else { groups.push((n, role, vec![thing])); }
+        }
+        let choices: Vec<Vec<Role>> = groups.iter().map(|(_, preferred, things)| {
+            let primary = Some(preferred) == ours.first();
+            let side = if ours.contains(preferred) { ours } else { theirs };
+            std::iter::once(*preferred).chain(side.iter().copied().filter(|r| !primary && r.0 != preferred.0 && r.1 == preferred.1))
+                .filter(|role| {
+                    let Some(build) = faces.body(role.0).map(|look| look.build) else { return false; };
+                    let Some((_, clips)) = packs.entry(build).or_insert_with(|| ctr_movement(scene, build, read)).as_ref() else { return false; };
+                    script.parts.iter().flat_map(|p| &p.acts).all(|(_, action)| match action {
+                        Act::Move(thing, name, _) if things.contains(thing) => clips.contains_key(name),
+                        _ => true,
+                    })
+                }).collect()
+        }).collect();
+        let picked = match_roles(&choices)?;
+        for (thing, role) in &mut cast {
+            let Thing::Player(n, _) = thing else { continue; };
+            *role = picked[groups.iter().position(|g| g.0 == *n)?];
+        }
+    }
+    Some((cast, packs.into_iter().filter_map(|(build, pack)| Some((build, pack?))).collect()))
+}
+
 /// Assemble the same scene protocol from the 3DS cartridge. Missing original components
 /// are not replaced with invented movements or effects.
 pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u16, ours: &[Role], theirs: &[Role]) -> Option<Scene> {
@@ -679,11 +752,10 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
     }
 
     let mut actors = vec![];
-    for (thing, role) in cast(&script, ours, theirs)? {
+    let (roles, movements) = ctr_cast(&script, faces, scene, ours, theirs, &mut read)?;
+    for (thing, role) in roles {
         let (pieces, build) = ctr_player(faces, role, &mut read)?;
-        // IE3 uses neck/build variants of the same pack numbers, just as the DS does.
-        let pack = [build, 0].into_iter().find_map(|b| packed(&mut read, "model/char/pcm", scene * 100 + b))?;
-        let clips = clips(one(&inside(&pack), b"CTB\0")?)?;
+        let (pack, clips) = movements.get(&build)?.clone();
         actors.push(CtrActor { thing, pieces, pack, clips });
     }
     let ball = [scene * 100, scene * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
@@ -809,6 +881,16 @@ impl Scene {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn original_user_and_compatible_partners_are_kept_distinct() {
+        let user = (1, 2, 1);
+        let common = (2, 2, 0);
+        let rare = (3, 2, 0);
+        let choices = vec![vec![user], vec![rare, common], vec![rare]];
+        assert_eq!(match_roles(&choices), Some(vec![user, common, rare]));
+        assert!(match_roles(&[vec![user], vec![user]]).is_none());
+    }
 
     /// IE3 camera tracks and effect textures, independently of scene assembly.
     #[test]

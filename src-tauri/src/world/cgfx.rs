@@ -180,6 +180,26 @@ enum Joint {
     Blended(Vec<(usize, u32)>),
 }
 
+/// A soft-skinned shape can omit per-vertex indices when its weights refer to the
+/// palette in order, or omit both weights and indices when the palette holds one bone.
+fn blended_joint(held: &[usize], indices: Option<[f32; 4]>, shares: Option<[f32; 4]>, bone_count: usize) -> Option<Joint> {
+    if indices.is_none() && held.len() > 4 { return None; }
+    let indices = indices.unwrap_or([0., 1., 2., 3.]);
+    let shares = match shares {
+        Some(shares) => shares,
+        None if held.len() == 1 => [1., 0., 0., 0.],
+        None => return None,
+    };
+    let mut weighted = Vec::new();
+    for (index, share) in indices.into_iter().zip(shares).filter(|(_, s)| *s != 0.) {
+        if !index.is_finite() || index < 0. || index.fract() != 0. || !share.is_finite() { return None; }
+        let bone = *held.get(index as usize)?;
+        if bone >= bone_count { return None; }
+        weighted.push((bone, share.to_bits()));
+    }
+    (!weighted.is_empty()).then_some(Joint::Blended(weighted))
+}
+
 struct Bone {
     parent: Option<usize>,
     local: Matrix,
@@ -238,15 +258,9 @@ impl Rig {
                     if step == 0 || (i + 1).checked_mul(step)? > bytes { return None; }
                     let c = from.checked_add(i.checked_mul(step)?)?;
                     let joint = if soft {
-                        let (bones, shares) = (fields.get(&BONES)?, fields.get(&SHARES)?);
-                        let mut weighted = vec![];
-                        for (&bone, share) in bones.read::<4>(d, c)?.iter().zip(shares.read::<4>(d, c)?).filter(|(_, s)| *s != 0.) {
-                            let bone = *held.get(bone as usize)?;
-                            if bone >= out.bones.len() || !share.is_finite() { return None; }
-                            weighted.push((bone, share.to_bits()));
-                        }
-                        if weighted.is_empty() { return None; }
-                        Joint::Blended(weighted)
+                        let indices = match fields.get(&BONES) { Some(f) => Some(f.read::<4>(d, c)?), None => None };
+                        let shares = match fields.get(&SHARES) { Some(f) => Some(f.read::<4>(d, c)?), None => None };
+                        blended_joint(&held, indices, shares, out.bones.len())?
                     } else {
                         if held[0] >= out.bones.len() { return None; }
                         Joint::Rigid(held[0])
@@ -564,6 +578,16 @@ mod tests {
         assert_eq!(curve.at(1.), 4.);
         assert_eq!(curve.at(-1.), 2.);
         assert_eq!(curve.at(3.), 6.);
+    }
+
+    #[test]
+    fn soft_skin_can_use_implicit_palette_indices_and_single_bone_weights() {
+        assert_eq!(blended_joint(&[13, 10], None, Some([0.5, 0.5, 0., 0.]), 20),
+            Some(Joint::Blended(vec![(13, 0.5f32.to_bits()), (10, 0.5f32.to_bits())])));
+        assert_eq!(blended_joint(&[10], None, None, 20), Some(Joint::Blended(vec![(10, 1f32.to_bits())])));
+        assert!(blended_joint(&[13, 10], None, None, 20).is_none());
+        assert!(blended_joint(&[10], None, Some([0., 1., 0., 0.]), 20).is_none());
+        assert!(blended_joint(&[10], Some([0.5, 0., 0., 0.]), Some([1., 0., 0., 0.]), 20).is_none());
     }
 
     #[test]
