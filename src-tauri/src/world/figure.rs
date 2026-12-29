@@ -225,6 +225,42 @@ mod tests {
     use super::*;
     use std::path::Path;
 
+    /// The player page requests every kit on the selected player, including recruits with no team.
+    #[test]
+    #[ignore]
+    fn real_player_previews() {
+        let var = |name: &str| std::env::var(name).ok();
+        let mut nds = var("IE_TEST_ROM").and_then(|p| NdsFile::open(Path::new(&p)).ok());
+        let mut romfs = var("IE_TEST_3DS").and_then(|p| RomFs3ds::open(Path::new(&p)).ok());
+        let (faces, world) = match (&mut nds, &mut romfs) {
+            (Some(n), _) => (Faces::ds(n).unwrap(), crate::world::read(n).unwrap()),
+            (_, Some(r)) => (Faces::ie3(r).unwrap(), crate::world::ie3::read(r, None).unwrap()),
+            _ => panic!("a cartridge path is required"),
+        };
+        let team = world.teams.iter().find(|t| t.players.iter().any(|p| p.position == "GK") && t.players.iter().any(|p| p.position != "GK" && p.uid != t.captain)).unwrap();
+        let keeper = team.players.iter().find(|p| p.position == "GK").unwrap().uid;
+        let field = team.players.iter().find(|p| p.position != "GK" && p.uid != team.captain).unwrap().uid;
+        let free = world.players.iter().find(|p| !p.position.is_empty() && faces.body(p.uid).is_some() && !world.teams.iter().any(|t| t.players.iter().any(|m| m.uid == p.uid))).unwrap().uid;
+        let mut seen = Vec::new();
+        for uid in [field, keeper, free] {
+            let worn = [(uid, 0), (uid, 1), (uid, 2), (uid, 3)];
+            let figures = match (&mut nds, &mut romfs) {
+                (Some(n), _) => ds(n, &faces, team.id, &worn),
+                (_, Some(r)) => ie3(r, &faces, team.id, &worn),
+                _ => None,
+            }.unwrap();
+            let figure = &figures.first().expect("at least one cartridge kit is readable").1;
+            let bytes = figure.bytes();
+            assert!(bytes.len() > 1024);
+            assert!(!seen.contains(&bytes), "each selected player has their own figure");
+            if seen.is_empty() {
+                if let Some(out) = var("IE_TEST_OUT") { std::fs::write(out, &bytes).unwrap(); }
+            }
+            seen.push(bytes);
+        }
+        println!("field, goalkeeper and free recruit figures read from their cartridge");
+    }
+
     /// With real cartridges: IE_TEST_ROM=….nds (or IE_TEST_3DS=….3ds) cargo test --lib figure -- --ignored --nocapture
     /// Every kit of every team on its captain; writes the first to IE_TEST_OUT.
     #[test]

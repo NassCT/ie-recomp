@@ -15,6 +15,12 @@ export function readKits(buffer: ArrayBuffer): { kit: number; figure: Figure }[]
   return out;
 }
 
+/** Prefer the player's home kit, including a goalkeeper's separate kit when present. */
+export function playerKit(kits: ReturnType<typeof readKits>, keeper: boolean) {
+  const order = keeper ? [1, 3, 0, 2] : [0, 2, 1, 3];
+  return order.map((kit) => kits.find((entry) => entry.kit === kit && entry.figure.length > 0)).find(Boolean);
+}
+
 export function readFigure(buffer: ArrayBuffer, from = 0): Figure {
   const d = new DataView(buffer);
   let at = from;

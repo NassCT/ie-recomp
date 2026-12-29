@@ -3785,6 +3785,15 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
   });
 
+  test("player 3D uses their appropriate kit and falls back only to a readable kit", async () => {
+    const { playerKit } = await import("../src/lib/figure.ts");
+    const entries = [{ kit: 0, figure: [{}] }, { kit: 1, figure: [] }, { kit: 3, figure: [{}] }];
+    assert.equal(playerKit(entries, false).kit, 0);
+    assert.equal(playerKit(entries, true).kit, 3);
+    assert.equal(playerKit(entries.slice(0, 2), true).kit, 0);
+    assert.equal(playerKit([], false), undefined);
+  });
+
   test("a 3D figure is read as Rust sends it, and its size measured", async () => {
     const { readFigure, readKits, reach } = await import("../src/lib/figure.ts");
     const corners = [[0, 1, 2, 0, 1, 0, 0.25, 0.5], [4, 9, 2, 0, 1, 0, 1, 1], [0, 3, 5, 0, 1, 0, 0, 0]].flat();
