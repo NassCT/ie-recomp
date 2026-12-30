@@ -228,6 +228,15 @@
     "note": "El texto del juego mantiene el idioma del cartucho; el menú de pausa sigue esta elección."
   },
   "home": {
+    "launchStarting": "Abriendo el juego…",
+    "launchAccepted": "Inicio aceptado…",
+    "launchActive": "Juego abierto",
+    "launchClosing": "Cerrando…",
+    "launchChecking": "Comprobando el juego…",
+    "launchUnknown": "No se pudo verificar el estado del juego. No se puede abrir otro juego hasta conocerlo.",
+    "launchRetry": "Comprobar de nuevo",
+    "launchUnconfirmed": "Android aceptó el inicio, pero no se pudo confirmar ninguna actividad del juego. Comprueba el juego o sus registros e inténtalo de nuevo.",
+    "launchFailed": "No se pudo iniciar el juego. Intenta abrirlo de nuevo.",
     "lastPlayed": "Última partida · {{when}}",
     "continue": "Continuar",
     "newGame": "Nueva partida",

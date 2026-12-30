@@ -226,6 +226,15 @@
     "note": "ゲーム本編のテキストはカートリッジの言語のままです。ポーズメニューはこの設定に従います。"
   },
   "home": {
+    "launchStarting": "ゲームを開いています…",
+    "launchAccepted": "起動を受け付けました…",
+    "launchActive": "ゲーム起動中",
+    "launchClosing": "終了処理中…",
+    "launchChecking": "ゲームの状態を確認中…",
+    "launchUnknown": "ゲームの状態を確認できませんでした。状態が不明な間は新しいゲームを起動できません。",
+    "launchRetry": "再確認",
+    "launchUnconfirmed": "Androidは起動を受け付けましたが、ゲームのアクティビティを確認できませんでした。ゲームまたはログを確認してから再試行してください。",
+    "launchFailed": "ゲームの起動に失敗しました。もう一度開いてください。",
     "lastPlayed": "最終プレイ · {{when}}",
     "continue": "つづきから",
     "newGame": "はじめから",

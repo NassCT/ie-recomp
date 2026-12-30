@@ -1708,3 +1708,123 @@ describe("Tablet editor and randomizer cartridge capability", () => {
     assert.match(sources("data/source.ts"), /export const wikiOffered: boolean = false/);
   });
 });
+
+describe("Game launch lifecycle", () => {
+  async function launchHarness(native = true) {
+    const { gameLaunchLifecycle } = await import("./lib/gameLaunch.ts");
+    const phases = [], closed = [], reads = [];
+    const lifecycle = gameLaunchLifecycle({
+      native, publish: (phase) => phases.push(phase), closed: (...args) => closed.push(args),
+      read: () => new Promise((resolve, reject) => reads.push({ resolve, reject })),
+    });
+    lifecycle.attach();
+    const status = (phase) => { const read = lifecycle.reconcile(); reads.at(-1).resolve(phase); return read; };
+    const finishRead = async (phase) => { reads.at(-1).resolve(phase); await Promise.resolve(); };
+    return { lifecycle, phases, closed, reads, status, finishRead };
+  }
+  test("one synchronous slot prevents a second start; accepted is not active and only the lease opens play", async () => {
+    const h = await launchHarness();
+    assert.equal(h.lifecycle.begin("BEEF"), null); // initial WebView verification
+    await h.status("idle");
+    const token = h.lifecycle.begin("BEEF");
+    assert.ok(token);
+    assert.equal(h.lifecycle.begin("BEEF"), null);
+    h.lifecycle.settle(token, true, "new.sav");
+    await h.finishRead("accepted");
+    assert.equal(h.phases.at(-1), "accepted");
+    assert.equal(h.lifecycle.busy(), true);
+    await h.status("active");
+    assert.equal(h.phases.at(-1), "active");
+    await h.status("closing");
+    assert.equal(h.lifecycle.busy(), true);
+    await h.status("idle");
+    assert.deepEqual(h.closed, [["new.sav", "BEEF"]]);
+    assert.equal(h.lifecycle.busy(), false);
+  });
+  test("a fast exit before the reply does not reopen the game or lose the fresh save", async () => {
+    const h = await launchHarness();
+    await h.status("idle");
+    const token = h.lifecycle.begin("BEEF");
+    await h.status("active");
+    await h.status("idle");
+    assert.equal(h.lifecycle.busy(), true);
+    assert.deepEqual(h.closed, []);
+    h.lifecycle.settle(token, true, "fresh.sav");
+    await h.finishRead("idle");
+    assert.equal(h.phases.at(-1), "idle");
+    assert.deepEqual(h.closed, [["fresh.sav", "BEEF"]]);
+    await h.status("idle"); // delayed duplicate event only rechecks
+    assert.deepEqual(h.closed, [["fresh.sav", "BEEF"]]);
+    assert.ok(h.lifecycle.begin("BEBF"));
+    h.lifecycle.settle(token, true, "stale.sav");
+    assert.equal(h.lifecycle.busy(), true);
+  });
+  test("mount/focus recovery and unknown status are conservative, not a local countdown", async () => {
+    const h = await launchHarness();
+    const first = h.lifecycle.reconcile();
+    h.reads.at(-1).reject(new Error("lease unavailable"));
+    await first;
+    assert.equal(h.phases.at(-1), "unknown");
+    assert.equal(h.lifecycle.begin("BEEF"), null);
+    await h.status("active");
+    assert.equal(h.lifecycle.busy(), true);
+    const stale = h.lifecycle.reconcile();
+    const late = h.reads.at(-1);
+    await h.status("idle");
+    late.resolve("active"); await stale;
+    assert.equal(h.phases.at(-1), "idle");
+    assert.deepEqual(h.closed, [[null, undefined]]);
+    assert.equal(h.lifecycle.busy(), false);
+    h.lifecycle.detach();
+    h.lifecycle.attach();
+    await h.status("active");
+    assert.equal(h.lifecycle.busy(), true);
+  });
+  test("failure and an accepted-but-unconfirmed activity never claim gameplay", async () => {
+    const h = await launchHarness();
+    await h.status("idle");
+    const failed = h.lifecycle.begin("BEEF");
+    h.lifecycle.settle(failed, false, null);
+    await h.finishRead("failed");
+    assert.equal(h.phases.at(-1), "failed");
+    assert.equal(h.lifecycle.busy(), false);
+    assert.deepEqual(h.closed, []);
+    const accepted = h.lifecycle.begin("BEEF");
+    h.lifecycle.settle(accepted, true, null);
+    await h.finishRead("unconfirmed");
+    assert.equal(h.phases.at(-1), "unconfirmed");
+    assert.equal(h.lifecycle.busy(), false);
+    assert.ok(!h.phases.includes("active"));
+    await h.status({ running: false }); // old/invalid bridge response is not proof of idle
+    assert.equal(h.phases.at(-1), "unknown");
+    assert.equal(h.lifecycle.busy(), true);
+  });
+  test("an actual online acceptance is rechecked even when the child already exited", async () => {
+    const h = await launchHarness();
+    await h.status("idle");
+    const remote = h.lifecycle.remoteAccepted();
+    h.reads.at(-1).resolve("idle");
+    await remote;
+    assert.equal(h.phases.at(-1), "idle");
+    assert.deepEqual(h.closed, [[null, undefined]]);
+    await h.status("idle");
+    assert.equal(h.closed.length, 1);
+  });
+  test("native command binds edition before any backup or rename; reattachment uses the lease", () => {
+    const app = sources("App.tsx"), hook = sources("app/useGameLaunch.ts");
+    const rust = readFileSync(join(import.meta.dirname, "../src-tauri/src/commands/playing.rs"), "utf8");
+    const mobile = readFileSync(join(import.meta.dirname, "../src-tauri/src/mobile.rs"), "utf8");
+    const wrapper = sources("data/source.ts");
+    assert.ok(app.includes("startGame(id, force, expectedCode)"));
+    assert.ok(app.includes("gameLaunch.begin(expectedCode)"));
+    assert.ok(wrapper.includes('invoke<string>("play", { save: save ?? null, force, expectedCode })'));
+    assert.match(rust, /PLAY_SELECTION\.lock\(\)[\s\S]*?game::require_edition\(v, expected_code\.as_deref\(\)\)\?[\s\S]*?OPS\.reserve_game\(\)/);
+    assert.match(rust, /reserve_play_expected\(expected_code\.as_deref\(\)\)\?[\s\S]*?backups::backup_dir/);
+    assert.match(mobile, /fn reserve_play_expected[\s\S]*?VERSION_SELECTED.lock\(\)[\s\S]*?require_edition\(v, expected\)\?[\s\S]*?OPS.reserve_game\(\)/);
+    assert.match(mobile, /Err\(_\) => watch.set\("unknown"\)/);
+    assert.ok(hook.includes('["game-launch-status", "game-exited"]'));
+    assert.ok(hook.includes('window.addEventListener("focus", read)'));
+    assert.ok(hook.includes('document.addEventListener("visibilitychange", visible)'));
+    assert.ok(!app.includes("setRunning(inTauri)"));
+  });
+});

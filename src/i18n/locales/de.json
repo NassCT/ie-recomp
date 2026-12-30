@@ -228,6 +228,15 @@
     "note": "Der Spieltext behält die Sprache des Moduls; das Pausenmenü folgt dieser Auswahl."
   },
   "home": {
+    "launchStarting": "Spiel wird geöffnet…",
+    "launchAccepted": "Start angenommen…",
+    "launchActive": "Spiel geöffnet",
+    "launchClosing": "Wird beendet…",
+    "launchChecking": "Spiel wird geprüft…",
+    "launchUnknown": "Der Spielstatus konnte nicht überprüft werden. Solange er unbekannt ist, kann kein neues Spiel geöffnet werden.",
+    "launchRetry": "Erneut prüfen",
+    "launchUnconfirmed": "Android hat den Start angenommen, aber eine Spielaktivität konnte nicht bestätigt werden. Prüfe das Spiel oder seine Protokolle und versuche es erneut.",
+    "launchFailed": "Der Spielstart ist fehlgeschlagen. Versuche es erneut.",
     "lastPlayed": "Zuletzt gespielt · {{when}}",
     "continue": "Fortsetzen",
     "newGame": "Neues Spiel",

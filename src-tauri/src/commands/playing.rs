@@ -41,9 +41,9 @@ pub(crate) fn hide_console(_cmd: &mut std::process::Command) {}
 /// region or the other half of IE2) is refused with `saves.otherVersion` unless `force`: the
 /// player chose « Play anyway ».
 #[tauri::command]
-pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
+pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>, expected_code: Option<String>) -> Result<String, String> {
     #[cfg(target_os = "android")]
-    return mobile_play(app, save, force).await;
+    return mobile_play(app, save, force, expected_code).await;
     #[cfg(not(target_os = "android"))]
     blocking(move || {
         if let Some(s) = &save {
@@ -51,15 +51,21 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
                 return Err(fail("saves.notASave").with("id", s).into());
             }
         }
-        let d = dirs();
+        let (reserved, v, d) = {
+            let _selection = PLAY_SELECTION.lock().unwrap_or_else(|e| e.into_inner());
+            let v = game::version();
+            game::require_edition(v, expected_code.as_deref())?;
+            let reserved = OPS.reserve_game().map_err(fail)?;
+            reserved.mark_launch();
+            (reserved, v, dirs())
+        };
         let root = d.data.clone();
-        let v = game::version();
         // A version never chosen through the menu (the one picked at start) gets its game's controls.
         if let Err(e) = game_settings::seed_shared(&root, v) {
             eprintln!("[settings] {e}");
         }
         if v.is_3ds() {
-            return play_3ds(app, d, v, save, force.unwrap_or(false));
+            return play_3ds(app, d, v, save, force.unwrap_or(false), reserved);
         }
         let mut app_settings = settings::load(&d.data);
         // Asked in the window first (« Play anyway »), unless the player turned the warning off.
@@ -81,8 +87,6 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
         if !exe.is_file() {
             return Err(fail("game.notFound").with("path", exe.display()).into());
         }
-        // Reserved atomically against preparation, Android export, updates, and another game start.
-        let reserved = OPS.reserve_game().map_err(fail)?;
         cloud::recover_pending_bundle(&d.saves())?;
         sync_builtin_mods_with(&d, &mut app_settings); // a kit update may bring new ones
         // A safety copy before playing (decision 0005); a failure does not prevent playing.
@@ -96,8 +100,8 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
             backups::recycle(&dir, &conf);
         }
         let chosen = match &save {
-            Some(s) => game::choose_save(&root, s).map(|()| s.clone()),
-            None => game::new_save(&root),
+            Some(s) => game::choose_save_of(&root, s, v).map(|()| s.clone()),
+            None => game::new_save_of(&root, v),
         };
         // A save played with a randomizer mod keeps its seed (a badge in the saves).
         if let (Ok(name), Some(seed)) = (&chosen, randomizer::enabled_seed(&root, v)) {
@@ -177,7 +181,7 @@ pub(crate) fn ds_spawner(
 /// An edition's save made by another IE3 cartridge (its origin marker, `saves.rs`) is refused with
 /// `saves.otherVersion` unless `force`, as on DS; otherwise this cartridge claims the save. The save
 /// chosen takes the edition's own folder; none: a new game, the save there goes beside (saves_3ds.rs).
-pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartridge::Version, save: Option<String>, force: bool) -> Result<String, String> {
+pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartridge::Version, save: Option<String>, force: bool, reserved: process::Starting<'_>) -> Result<String, String> {
     let app_settings = settings::load(&d.data);
     // Asked in the window first (« Play anyway »), unless the player turned the warning off.
     if let (Some(id), true) = (&save, !force && app_settings.launcher.warn_other_version) {
@@ -201,7 +205,6 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
         return Err(fail("game.notFound").with("path", module.display()).into());
     }
     let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("prepare.cartridgeMissing"))?;
-    let reserved = OPS.reserve_game().map_err(fail)?;
     cloud::recover_pending_bundle(&d.saves())?;
     // Started outside this window, a game may be using the folders to move.
     let moves = save.as_deref().map_or_else(|| saves_3ds::holds_game(&d.saves().join(v.stem), v), |id| id != v.stem);
@@ -290,10 +293,10 @@ pub(crate) fn finish_play(
     log: Option<PathBuf>,
     on_exit: Option<OnGameExit>,
 ) {
-    OPS.game.started(reserved, child);
-    discord::set_game_running(true); // the game shows its own presence
-    // The version played and its folder: the game cannot change version while it runs.
+    // Capture while the launch reservation still owns this edition.
     let (data, played) = (root(), game::version());
+    OPS.game.started_followed(reserved, child);
+    discord::set_game_running(true); // the game shows its own presence
     let window = app.get_webview_window("main");
     match (on_play, &window) {
         (settings::OnPlay::Minimize, Some(w)) => {
@@ -338,8 +341,9 @@ pub(crate) fn finish_play(
 /// Android has a native activity, not a desktop child process. Its separate
 /// settings/data roots need their own launch transaction.
 #[cfg(target_os = "android")]
-async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
-    let (guard, v) = crate::mobile::reserve_play()?;
+async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>, expected_code: Option<String>) -> Result<String, String> {
+    let (guard, v) = crate::mobile::reserve_play_expected(expected_code.as_deref())?;
+    let launch = crate::mobile::LaunchWatch::start(&app);
     let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
     let mut game_prefs = crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)?;
     if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
@@ -416,6 +420,19 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
     if let Some(seed) = randomizer::enabled_seed(&data, v) {
         let _ = saves::write_randomizer(&d.saves().join(&chosen), &seed);
     }
-    crate::mobile::follow_game(app, guard, false, Some(game_prefs));
+    crate::mobile::follow_game(app, guard, false, Some(game_prefs), launch);
     return Ok(chosen);
+}
+
+/// This status describes a real child process or Android activity lease, not
+/// an optimistic UI flag or a promise that gameplay has finished loading.
+#[tauri::command]
+pub(crate) async fn game_launch_status(app: tauri::AppHandle) -> &'static str {
+    #[cfg(target_os = "android")]
+    return crate::mobile::launch_status(&app).await;
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        OPS.game.launch_status()
+    }
 }

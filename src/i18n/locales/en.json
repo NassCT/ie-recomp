@@ -228,6 +228,15 @@
     "note": "The game's text keeps the cartridge's language; the pause menu follows this choice."
   },
   "home": {
+    "launchStarting": "Opening game…",
+    "launchAccepted": "Launch accepted…",
+    "launchActive": "Game open",
+    "launchClosing": "Finishing…",
+    "launchChecking": "Checking game…",
+    "launchUnknown": "The game's status could not be verified. No new game can be opened until it is known.",
+    "launchRetry": "Check again",
+    "launchUnconfirmed": "Android accepted the launch but no game activity could be confirmed. Check the game or its logs, then try again.",
+    "launchFailed": "The game launch failed. Try opening it again.",
     "lastPlayed": "Last played · {{when}}",
     "continue": "Continue",
     "newGame": "New game",
