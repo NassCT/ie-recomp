@@ -19,10 +19,13 @@ export function readKits(buffer: ArrayBuffer): { kit: number; figure: Figure }[]
   return out;
 }
 
-/** Prefer the player's home kit, including a goalkeeper's separate kit when present. */
-export function playerKit(kits: ReturnType<typeof readKits>, keeper: boolean) {
+export const kitNames = ["wiki.kitHome", "wiki.kitKeeper", "wiki.kitAway", "wiki.kitAwayKeeper"] as const;
+
+/** A valid explicit choice wins; otherwise keep the player's usual home/goalkeeper preference. */
+export function playerKit(kits: ReturnType<typeof readKits>, keeper: boolean, requested?: number) {
   const order = keeper ? [1, 3, 0, 2] : [0, 2, 1, 3];
-  return order.map((kit) => kits.find((entry) => entry.kit === kit && entry.figure.length > 0)).find(Boolean);
+  const readable = (kit: number) => kits.find((entry) => entry.kit === kit && entry.figure.length > 0);
+  return (requested === undefined ? undefined : readable(requested)) ?? order.map(readable).find(Boolean);
 }
 
 export function readFigure(buffer: ArrayBuffer, from = 0, size = buffer.byteLength - from): Figure {
