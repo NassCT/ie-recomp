@@ -2889,6 +2889,20 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Spielzentrale",
+      "intro": "Live-Ergebnisse und die Saisonrangliste, ohne einem Spiel beizutreten.",
+      "live": "Live",
+      "ranks": "Rangliste",
+      "refresh": "Aktualisieren",
+      "ranked": "Ranglistenspiel",
+      "friendly": "Freundschaftsspiel",
+      "spectators": "{{count}} / {{max}} Zuschauer",
+      "noLive": "Gerade laufen keine Spiele.",
+      "noRanks": "Noch keine Spieler in der Rangliste.",
+      "season": "Saison {{season}}",
+      "you": "Du"
+    },
     "switch": {
       "label": "Launcher-Bereich",
       "hint": "Einzelspieler oder Mehrspieler (M auf der Tastatur, Ansicht-Taste am Controller)",

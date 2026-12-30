@@ -196,7 +196,7 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
             <CreateCharacter game={game} looks={details?.looks} oneLook={oneLook} slot={newSlot ?? freeSlot(characters, onlineGame) ?? 1}
               onCreated={(c) => void loadCharacter(c.id)} onCancel={character ? () => setNewSlot(null) : undefined} />
           )
-          : section === "play" ? needCartridge ?? <OnlineHome game={game} onlineGame={onlineGame} character={character} characters={characters} friends={friends} club={club} server={server} status={status}
+          : section === "play" ? needCartridge ?? <OnlineHome game={game} onlineGame={onlineGame} pvp={pvp} character={character} characters={characters} friends={friends} club={club} server={server} status={status}
               myMatches={myMatches}
               play={play} onOwnCartridge={own ? () => onCartridge(own) : undefined} onSection={onSection} onChoose={(id) => void loadCharacter(id)} onNew={setNewSlot} onChanged={() => loadCharacter(character.id)} />
             : section === "friends" ? <OnlineFriendsPage cartridge={character.cartridge} friends={friends} onFriends={setFriends} />

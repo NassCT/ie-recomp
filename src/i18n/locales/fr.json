@@ -2889,6 +2889,20 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Centre des matchs",
+      "intro": "Les scores en direct et le classement de la saison, sans rejoindre de match.",
+      "live": "En direct",
+      "ranks": "Classement",
+      "refresh": "Actualiser",
+      "ranked": "Classé",
+      "friendly": "Amical",
+      "spectators": "{{count}} / {{max}} spectateurs",
+      "noLive": "Aucun match en cours pour le moment.",
+      "noRanks": "Aucun joueur classé pour le moment.",
+      "season": "Saison {{season}}",
+      "you": "Toi"
+    },
     "switch": {
       "label": "Côté du launcher",
       "hint": "Solo ou Multijoueur (M au clavier, Affichage à la manette)",

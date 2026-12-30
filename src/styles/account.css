@@ -163,6 +163,23 @@
 .mp-match { flex-wrap: nowrap; }
 .mp-match > .tag:first-child { min-width: 74px; }
 .mp-match .mp-score { font-family: var(--f-title); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Read-only live scoreboard and seasonal standings, collapsed by default.
+ * Names can wrap on a phone; the score and rank stay legible. */
+.mp-arena-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-3) 0; }
+.mp-arena-tools > :last-child { margin-inline-start: auto; }
+.mp-arena-list { display: flex; flex-direction: column; gap: var(--s-2); }
+.mp-arena-match { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); }
+.mp-arena-scoreboard { display: grid; grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); align-items: center; gap: var(--s-3); }
+.mp-arena-team { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.mp-arena-team.away { align-items: flex-end; text-align: end; }
+.mp-arena-scoreboard > strong { font-family: var(--f-title); font-size: var(--t-xl); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-arena-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; color: var(--mute); }
+.mp-arena-rank { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--s-2); align-items: center; }
+.mp-arena-rank.own { border-color: var(--multi-edge); background: var(--tint-ok); }
+.mp-arena-rank > strong { font-family: var(--f-title); font-variant-numeric: tabular-nums; }
+.mp-arena-player { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.mp-arena-player small, .mp-arena-rank small { color: var(--mute); }
+.mp-arena-season { margin: 0 0 var(--s-2); }
 .mp-line { display: flex; align-items: center; gap: var(--s-3); font-family: var(--f-sub); font-size: var(--t-md); color: var(--mute); padding: 0 4px; }
 .mp-dot { display: inline-flex; align-items: center; gap: var(--s-3); }
 .mp-dot::before { content: ""; width: 8px; height: 8px; border-radius: var(--round); background: var(--faint); }
