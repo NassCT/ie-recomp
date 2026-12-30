@@ -9,6 +9,8 @@ export type WikiTab = "map" | "players" | "teams" | "moves" | "items";
 export interface WikiTarget { tab: WikiTab; id?: string | number; who?: number; shop?: number }
 
 export interface WikiContext {
+  /** Game code of the cartridge these records were read from. */
+  version: string;
   world: World;
   index: WikiIndex;
   at: WikiTarget;

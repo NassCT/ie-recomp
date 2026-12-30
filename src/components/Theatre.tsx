@@ -6,7 +6,7 @@ import { worldScene } from "../data/source";
 import { PlayIcon } from "../icons/Icon";
 import { readScene, theatre, type Scene } from "../lib/scene";
 
-export function Theatre({ move, ours, theirs }: { move: WorldMove; ours: number[][]; theirs: number[][] }) {
+export function Theatre({ version, move, ours, theirs }: { version: string; move: WorldMove; ours: number[][]; theirs: number[][] }) {
   const { t } = useTranslation();
   const place = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<Scene | null>(null), [on, setOn] = useState(true), [broken, setBroken] = useState(false);
@@ -14,10 +14,10 @@ export function Theatre({ move, ours, theirs }: { move: WorldMove; ours: number[
     let alive = true;
     // Going through the list fast reads only the technique one stops at.
     const wait = setTimeout(() => {
-      worldScene(move.id, ours, theirs).then((b) => { if (alive && b.byteLength) setScene(readScene(b)); }, () => { /* a scene that cannot be read is not shown */ });
+      worldScene(move.id, ours, theirs, version).then((b) => { if (alive && b.byteLength) setScene(readScene(b)); }, () => { /* a scene that cannot be read is not shown */ });
     }, 200);
     return () => { alive = false; clearTimeout(wait); };
-  }, [move, ours, theirs]);
+  }, [move, ours, theirs, version]);
   const played = useRef<{ play: () => void } | null>(null);
   useEffect(() => {
     const at = place.current;

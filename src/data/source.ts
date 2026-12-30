@@ -762,30 +762,30 @@ export async function editorData(): Promise<EditorData> {
 }
 
 /** The wiki's places, players, items and shops (Rust world.rs), read from the copied cartridge. */
-export async function worldData(lang: string): Promise<World> {
-  return inTauri ? invoke<World>("world_data", { lang }) : structuredClone(mock.world);
+export async function worldData(lang: string, version?: string): Promise<World> {
+  return inTauri ? invoke<World>("world_data", { lang, version }) : structuredClone(mock.world);
 }
 
 /** The map of a place of the wiki, as a picture's address. */
-export async function worldMap(id: string): Promise<string> {
-  return inTauri ? invoke<string>("world_map", { id }) : mock.worldMap;
+export async function worldMap(id: string, version?: string): Promise<string> {
+  return inTauri ? invoke<string>("world_map", { id, version }) : mock.worldMap;
 }
 
 /** The faces of these players in their team's shirt, as pictures' addresses; one without a face is left out (256 at most). */
-export async function worldFaces(uids: number[]): Promise<Record<number, string>> {
-  return inTauri ? invoke<Record<number, string>>("world_faces", { uids }) : mock.worldFaces(uids);
+export async function worldFaces(uids: number[], version?: string): Promise<Record<number, string>> {
+  return inTauri ? invoke<Record<number, string>>("world_faces", { uids, version }) : mock.worldFaces(uids);
 }
 
 /** The kits of a team in 3D (lib/figure.ts, `readKits`), worn by a field player and a goalkeeper; the
  *  browser's example has none. */
-export async function worldKits(team: number, player: number, keeper: number): Promise<ArrayBuffer> {
-  return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper }) : new ArrayBuffer(0);
+export async function worldKits(team: number, player: number, keeper: number, version?: string): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper, version }) : new ArrayBuffer(0);
 }
 
 /** The scene of a special technique (lib/scene.ts, `readScene`), empty when it has none: who does it and
  *  their partners, then who faces them, as [player, team, kit]. */
-export async function worldScene(technique: number, ours: number[][], theirs: number[][]): Promise<ArrayBuffer> {
-  return inTauri ? invoke<ArrayBuffer>("world_scene", { technique, ours, theirs }) : new ArrayBuffer(0);
+export async function worldScene(technique: number, ours: number[][], theirs: number[][], version?: string): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_scene", { technique, ours, theirs, version }) : new ArrayBuffer(0);
 }
 
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */

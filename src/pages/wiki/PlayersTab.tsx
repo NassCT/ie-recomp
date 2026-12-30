@@ -69,7 +69,7 @@ function PlayerGrid() {
 /** The selected player, not the team's captain, in the chosen cartridge kit. */
 function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam[] }) {
   const { t } = useTranslation();
-  const { world } = useWiki();
+  const { world, version } = useWiki();
   // A free recruit can wear a kit as a preview, but is not assigned to that team.
   const options = teams.length ? teams : world.teams.filter((team) => team.players.length > 0);
   const [chosen, setChosen] = useState<number>();
@@ -80,13 +80,13 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
     if (teamId === undefined) return;
     let alive = true;
     const timer = setTimeout(() => {
-      worldKits(teamId, player.uid, player.uid).then(readKits).then((kits) => {
+      worldKits(teamId, player.uid, player.uid, version).then(readKits).then((kits) => {
         const kit = playerKit(kits, player.position === "GK");
         if (alive) setShown({ team: teamId, figures: kit ? [kit.figure] : [] });
       }).catch((e) => { if (alive) setShown({ team: teamId, figures: [], error: errorText(e, t) }); });
     }, 120);
     return () => { alive = false; clearTimeout(timer); };
-  }, [player.uid, player.position, teamId, t]);
+  }, [player.uid, player.position, teamId, t, version]);
   if (!team) return null;
   const result = shown?.team === teamId ? shown : undefined;
   return <Group title={t("wiki.player3d")}>
