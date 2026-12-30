@@ -1067,6 +1067,8 @@
       }
     },
     "folders": {
+      "artwork": "Spielgrafiken",
+      "cartridge": "Spielmodule",
       "group": "Dateien",
       "name": "Ordner öffnen",
       "desc": "Hier bewahrt der Launcher deine Dateien auf. Eine Sicherung wird auf der Seite Spielstände wiederhergestellt.",

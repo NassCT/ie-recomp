@@ -38,8 +38,8 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
   const importOld = () => importInstall().then((r) => {
     if (r) onNote({ text: t("settings.importInstall.done", { saves: r.saves, mods: r.mods, shots: r.shots }) });
   }).catch(fail);
-  const places: ["data" | "shots" | "game" | "backups" | "logs", string | undefined][] = [
-    ["data", paths?.data], ["shots", paths?.shots], ["game", paths?.game], ["backups", undefined], ["logs", undefined],
+  const places: ["data" | "shots" | "game" | "artwork" | "cartridge" | "backups" | "logs", string | undefined | null][] = [
+    ["data", paths?.data], ["shots", paths?.shots], ["game", paths?.game], ["artwork", paths?.artwork], ["cartridge", paths?.cartridge], ["backups", undefined], ["logs", undefined],
   ];
   return (
     <>
@@ -56,7 +56,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
       <Group>{t("settings.folders.group")}</Group>
       <Opt k="folders" wide>
         <div className="seg">
-          {places.map(([id, path]) => <Sk key={id} size="sm" icon="folder" title={path} onClick={() => void openFolder(id).catch(fail)}>{t(`settings.folders.${id}`)}</Sk>)}
+          {places.filter(([id, path]) => (id !== "artwork" && id !== "cartridge") || !!path).map(([id, path]) => <Sk key={id} size="sm" icon="folder" title={path ?? undefined} onClick={() => void openFolder(id).catch(fail)}>{t(`settings.folders.${id}`)}</Sk>)}
         </div>
       </Opt>
       <Opt k="importInstall"><Sk size="sm" icon="import" onClick={importOld}>{t("settings.importInstall.button")}</Sk></Opt>

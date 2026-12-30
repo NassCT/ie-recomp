@@ -12,11 +12,14 @@
 # Pictures\IE Recomp Dev (screenshots); never the player's real folders.
 # The game's interface is the one chosen in its own menu (Display); $env:NTR_INTERFACE = "original",
 # "original_hd" or "new" before the script forces one for the test.
-# -Dir: everything in this single folder instead (IE_RECOMP_DIR), for a throwaway test.
+# -Dir: everything in this directory (IE_RECOMP_DIR), with prepared binaries grouped in game/
+#       and edition artwork in artwork/. Existing player data stays where it is.
+# -LegacyLayout: keep the previous flat development layout, even with -Dir.
 param(
     [string]$Kit = "",
     [string]$Dir = "",
-    [switch]$Built
+    [switch]$Built,
+    [switch]$LegacyLayout
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -42,9 +45,15 @@ Write-Host "Screens: $screens"
 if ($Dir) {
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     $env:IE_RECOMP_DIR = (Resolve-Path -LiteralPath $Dir).ProviderPath
+    if ($LegacyLayout) {
+        Remove-Item Env:IE_RECOMP_LAYOUT -ErrorAction SilentlyContinue
+    } else {
+        $env:IE_RECOMP_LAYOUT = "organized"
+    }
     Write-Host "Folder:  $env:IE_RECOMP_DIR"
 } else {
     Remove-Item Env:IE_RECOMP_DIR -ErrorAction SilentlyContinue
+    Remove-Item Env:IE_RECOMP_LAYOUT -ErrorAction SilentlyContinue
     Write-Host "Folders: $(Join-Path $env:APPDATA 'IE Recomp Dev'), $(Join-Path $env:LOCALAPPDATA 'IE Recomp Dev')"
 }
 

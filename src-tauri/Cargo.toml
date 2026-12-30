@@ -43,6 +43,10 @@ crc32fast = "1"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 
+# Free-space preflight for the copy-only desktop layout migration.
+[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
+libc = "0.2"
+
 # The launcher's music on Linux (music.rs, `player`): played by the launcher itself through ALSA
 # (PulseAudio and PipeWire through their ALSA plugins), never by the web view, whose media
 # framework (GStreamer) a distribution may lack.

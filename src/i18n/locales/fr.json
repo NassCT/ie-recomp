@@ -1067,6 +1067,8 @@
       }
     },
     "folders": {
+      "artwork": "Illustrations du jeu",
+      "cartridge": "Cartouches",
       "group": "Fichiers",
       "name": "Ouvrir un dossier",
       "desc": "L’endroit où le launcher garde tes fichiers. Une copie se remet depuis la page Sauvegardes.",

@@ -1067,6 +1067,8 @@
       }
     },
     "folders": {
+      "artwork": "Ilustraciones del juego",
+      "cartridge": "Cartuchos",
       "group": "Archivos",
       "name": "Abrir una carpeta",
       "desc": "Donde el lanzador guarda tus archivos. Las copias se restauran desde la página Partidas.",

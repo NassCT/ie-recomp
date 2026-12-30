@@ -13,7 +13,7 @@
 //! | data `savestates/`       | `ie2-slotN.state`, `mods-*/ie2-slotN.state` | `ie2firestorm-slotN.state`…  |
 //! | local `cartridge/`       | `ie2.nds`                                 | `ie2firestorm.nds`             |
 //! | game folder              | `ie2.pak`                                 | `ie2firestorm.pak`             |
-//! | local                    | `art/` (`art-ie2glace/`)                  | `art-ie2firestorm/` (`art-ie2blizzard/`) |
+//! | local                    | `art/` (`art-ie2glace/`)                  | `artwork/ie2firestorm/` (`artwork/ie2blizzard/`) |
 //!
 //! and the same for Tempête de Glace (`ie2glace` → `ie2blizzard`). The `[game] save` of the
 //! settings follows a save renamed. Nothing is deleted, and nothing is overwritten: when the new
@@ -21,7 +21,8 @@
 //! changes nothing. The executable keeps its name (`ie2`, `ie2.exe`), shared by both versions;
 //! the screenshots keep theirs (new ones are named after the version). What was done goes to
 //! `logs/rename.log`. Both layouts (paths.rs) are covered: the system folders and the single
-//! folder of `IE_RECOMP_DIR`.
+//! folder of `IE_RECOMP_DIR`. Desktop artwork is copied and verified before the grouped path is
+//! selected; the original artwork is kept (desktop_layout.rs).
 
 use crate::cartridge::{versions, Version};
 use crate::game;
@@ -142,6 +143,16 @@ pub fn rename_old_files(paths: &Paths) -> Report {
 /// [`rename_old_files`] over an explicit version table (including kit-renamed stems).
 pub(crate) fn rename_old_files_for(paths: &Paths, list: &[Version]) -> Report {
     let mut r = Report::default();
+    #[cfg(not(target_os = "android"))]
+    if !paths.single {
+        for v in list {
+            match crate::desktop_layout::copy_artwork(paths, v) {
+                Ok(Some(line)) => r.renamed.push(line),
+                Ok(None) => {},
+                Err(e) => r.kept.push(format!("Artwork for {} kept in its old directory: {e}", v.code)),
+            }
+        }
+    }
     // A version that never had another name (IE1) has nothing to rename.
     for v in list.iter().filter(|v| v.old_stem != v.stem) {
         r.rename(&paths.data.join(format!("{}.ini", v.old_stem)), &game::ini_of(&paths.data, v));
@@ -151,7 +162,7 @@ pub(crate) fn rename_old_files_for(paths: &Paths, list: &[Version]) -> Report {
         follow_save(paths, v, &mut r);
         r.rename(&paths.cartridge().join(format!("{}.nds", v.old_stem)), &crate::prepare::cartridge_copy(paths, v));
         r.rename(&paths.game().join(format!("{}.pak", v.old_stem)), &crate::prepare::pak(paths, v));
-        r.rename(&paths.old_art_of(v), &paths.art_of(v));
+        if paths.single { r.rename(&paths.old_art_of(v), &paths.art_of(v)); }
     }
     r
 }
@@ -260,7 +271,11 @@ mod tests {
         assert!(p.game().join("ie2firestorm.pak").is_file() && !p.game().join("ie2.pak").exists());
         assert!(game::exe_of(&p.game(), fire).is_file()); // the executable keeps its name
         assert!(p.art_of(fire).join("ready").is_file() && p.art_of(ice).join("ready").is_file());
-        assert!(p.local.join("art-ie2firestorm").is_dir() && !p.local.join("art").exists());
+        if p.single {
+            assert!(p.local.join("art-ie2firestorm").is_dir() && !p.local.join("art").exists());
+        } else {
+            assert!(p.local.join("artwork/ie2firestorm").is_dir() && p.local.join("art").is_dir());
+        }
         assert!(p.shots.join("ie2-20261206-101500.png").is_file()); // screenshots keep their names
     }
 

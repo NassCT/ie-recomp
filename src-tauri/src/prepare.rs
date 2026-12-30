@@ -12,7 +12,7 @@
 //!                             (modules-ie1/ for IE1: each game has its own)
 //! game/                       ie2(.exe), ie2firestorm.pak (and ie2blizzard.pak), SDL3, achievements/: the ready game
 //!                             (ie1(.exe), ie1.pak and achievements-ie1/ next to them for IE1)
-//! art-ie2firestorm/           the pictures read from the cartridge (art-ie2blizzard/ for Tempête de Glace)
+//! artwork/ie2firestorm/       pictures read from the cartridge (legacy single-folder: art-ie2firestorm/)
 //! tools/                      the compiler (Windows)
 //! build/                      the work in progress (erased at the end)
 //! game.version                the kit and compiler that built game/ (game-ie1.version for IE1)

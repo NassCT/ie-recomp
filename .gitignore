@@ -15,6 +15,21 @@ __pycache__/
 *.sav
 *.dsv
 public/art/
+# Organised local development data must never be published.
+/game/
+/artwork/
+/art-*/
+/cartridge/
+/*.exe
+*.pak
+*.pak.*
+*.state
+*.state.*
+*.sav.*
+*.dsv.*
+*.nds.*
+*.3ds.*
+*.cci.*
 captures/
 *.tsbuildinfo
 

@@ -13,6 +13,8 @@ pub mod cartridge_3ds;
 pub mod catalog;
 pub mod cli;
 pub mod cloud;
+#[cfg(not(target_os = "android"))]
+pub mod desktop_layout;
 mod commands;
 pub mod editor;
 pub mod randomizer;
@@ -98,6 +100,8 @@ async fn blocking_or_default<T: Default + Send + 'static>(f: impl FnOnce() -> T 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(not(target_os = "android"))]
+    desktop_layout::prepare_requested();
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(mobile::init());
@@ -164,7 +168,17 @@ pub fn run() {
             // And the illustrations read from the cartridge (art.rs). A cartridge prepared by an
             // older launcher, without them: they are read now, in the background.
             for v in cartridge::versions() {
-                let _ = app.asset_protocol_scope().allow_directory(dirs().art_of(v), true);
+                let _ = app.asset_protocol_scope().allow_directory(d.art_of(v), true);
+                // The WebView may have requested an icon during startup before
+                // its verified grouped artwork copy became active. Both known
+                // legacy artwork paths remain read-only valid sources.
+                if !d.single {
+                    for old in [d.legacy_art_of(v), d.old_art_of(v)] {
+                        if std::fs::symlink_metadata(&old).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink()) {
+                            let _ = app.asset_protocol_scope().allow_directory(old, true);
+                        }
+                    }
+                }
             }
             // And the quick saves' pictures (`.state.png`, in `savestates/` and its `mods-*/`).
             let _ = app.asset_protocol_scope().allow_directory(dirs().data.join("savestates"), true);

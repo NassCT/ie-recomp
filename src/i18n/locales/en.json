@@ -1067,6 +1067,8 @@
       }
     },
     "folders": {
+      "artwork": "Game artwork",
+      "cartridge": "Cartridges",
       "group": "Files",
       "name": "Open a folder",
       "desc": "Where the launcher keeps your files. A backup is restored from the Saves page.",

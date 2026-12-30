@@ -14,7 +14,8 @@ param(
     [string]$BranchDs = "dev",
     [string]$Branch3ds = "ie3-parity",
     [string]$Server = "https://api.ierecomp.com",
-    [switch]$NoPull
+    [switch]$NoPull,
+    [switch]$LegacyLayout
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
@@ -81,5 +82,7 @@ $env:IE_SERVER_URL = $Server
 Write-Host "== DS kit:  $($kitDs.FullName)"
 Write-Host "== 3DS kit: $($kit3.FullName)"
 Write-Host "== Server:  $Server"
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "dev.ps1") -Kit $kitDs.FullName -Dir $Dir
+$devArgs = @("-Kit", $kitDs.FullName, "-Dir", $Dir)
+if ($LegacyLayout) { $devArgs += "-LegacyLayout" }
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "dev.ps1") @devArgs
 exit $LASTEXITCODE

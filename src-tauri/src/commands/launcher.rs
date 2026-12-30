@@ -102,12 +102,20 @@ pub(crate) struct Folders {
     pub(crate) data: String,
     pub(crate) shots: String,
     pub(crate) game: String,
+    pub(crate) artwork: Option<String>,
+    pub(crate) cartridge: Option<String>,
 }
 
 #[tauri::command]
 pub(crate) fn folders() -> Folders {
     let d = dirs();
-    Folders { data: d.data.display().to_string(), shots: d.shots.display().to_string(), game: d.local.display().to_string() }
+    Folders {
+        data: d.data.display().to_string(),
+        shots: d.shots.display().to_string(),
+        game: d.game().display().to_string(),
+        artwork: (!cfg!(target_os = "android")).then(|| d.art_of(game::version()).display().to_string()),
+        cartridge: (!cfg!(target_os = "android")).then(|| d.cartridge().display().to_string()),
+    }
 }
 
 /// Takes over the saves, mods, screenshots and settings of an old installation.
@@ -117,14 +125,18 @@ pub(crate) async fn import_install(path: String) -> Result<migrate::Report, Stri
 }
 
 /// Opens one of the player's folders in the file explorer: `shots`, `saves`, `mods`, `backups`,
-/// `logs`, `data` or `game` (the local folder: cartridge, kit, prepared game).
+/// `logs`, `data`, `game`, `artwork` or `cartridge` (actual prepared/runtime files and source data).
 #[tauri::command]
 pub(crate) fn open_folder(name: String) -> Result<(), String> {
     match name.as_str() {
         "shots" => shots::open_folder(&dirs().shots),
         "saves" | "mods" | "backups" | "logs" => shots::open_folder(&root().join(name)),
         "data" => shots::open_folder(&dirs().data),
-        "game" => shots::open_folder(&dirs().local),
+        "game" => shots::open_folder(&dirs().game()),
+        #[cfg(not(target_os = "android"))]
+        "artwork" => shots::open_folder(&dirs().art_of(game::version())),
+        #[cfg(not(target_os = "android"))]
+        "cartridge" => shots::open_folder(&dirs().cartridge()),
         "android" => {
             let dir = android::output_dir(&dirs());
             let _ = std::fs::create_dir_all(&dir);

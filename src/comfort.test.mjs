@@ -626,3 +626,18 @@ describe("Settings › Accessibility (roadmap 2.3.e)", () => {
     assert.ok(app.includes('<main className="main"') && app.includes("useEffect(followAccessibility, [])"), "App must have a main landmark and follow the settings");
   });
 });
+
+describe("Organised desktop file shortcuts", () => {
+  test("prepared game, artwork and cartridge shortcuts resolve to their actual directories", () => {
+    const native = readFileSync(join(root, "src-tauri/src/commands/launcher.rs"), "utf8");
+    assert.ok(native.includes('game: d.game().display().to_string()'));
+    assert.ok(native.includes('"game" => shots::open_folder(&dirs().game())'));
+    assert.ok(native.includes('"artwork" => shots::open_folder(&dirs().art_of(game::version()))'));
+    assert.ok(native.includes('"cartridge" => shots::open_folder(&dirs().cartridge())'));
+    const settings = sources("pages/settings/Saves.tsx");
+    assert.ok(settings.includes('["artwork", paths?.artwork]'));
+    assert.ok(settings.includes('["cartridge", paths?.cartridge]'));
+    assert.ok(settings.includes('title={path ?? undefined}'));
+    assert.ok(native.includes('(!cfg!(target_os = "android")).then('), "private Android folders are not exposed");
+  });
+});
