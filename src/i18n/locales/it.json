@@ -2081,6 +2081,7 @@
     },
     "backups": {
       "sizeRange": "Le copie di sicurezza possono occupare da 50 MB a 1 GB, oppure essere illimitate",
+      "integrityFailed": "Questa copia di sicurezza è incompleta o danneggiata. Nessun salvataggio attivo è stato modificato: {{detail}}",
       "copyFailed": "Impossibile fare la copia di sicurezza: {{detail}}",
       "notACopy": "“{{id}}” non è una copia di sicurezza",
       "restoreFailed": "Impossibile ripristinare la copia: {{detail}}",

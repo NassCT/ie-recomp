@@ -2043,6 +2043,7 @@
     },
     "backups": {
       "sizeRange": "バックアップの容量は 50 MB から 1 GB まで、または無制限です",
+      "integrityFailed": "このバックアップは不完全か破損しています。使用中のセーブデータは変更されていません：{{detail}}",
       "copyFailed": "バックアップを作成できませんでした: {{detail}}",
       "notACopy": "「{{id}}」はバックアップではありません",
       "restoreFailed": "バックアップを復元できませんでした: {{detail}}",
