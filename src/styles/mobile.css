@@ -265,6 +265,9 @@
   .wk-filters { padding: 10px 12px; }
   .wk-filters .find { flex: 1 1 100%; }
   .wk-filters select { max-width: 100%; min-height: 44px; }
+  .figures-tools .sk { min-width: 44px; min-height: 44px; }
+  .wk-kits .figures-stage { min-height: clamp(180px, 32dvh, 320px); }
+  .figure-names > span { min-width: 0; overflow-wrap: anywhere; }
   /* The editor's picker has its own measured list viewport. Its search,
      filters and choosing header must never be squeezed into that height. */
   .ed .wk-list { min-height: 0; max-height: none; }

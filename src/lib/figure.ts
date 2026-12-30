@@ -1,6 +1,8 @@
 // A player in 3D, as Rust's world/figure.rs sends it, and its drawing with WebGL. Drawn only when
 // something moves: a figure at rest costs nothing.
 
+import { figureZoomForCount } from "./figureGesture";
+
 export interface Mesh { width: number; height: number; repeat: [boolean, boolean]; flip: [boolean, boolean]; rgba: Uint8Array; /** place, normal, place on the texture */ corners: Float32Array }
 export type Figure = Mesh[];
 
@@ -111,8 +113,8 @@ export function stage(canvas: HTMLCanvasElement) {
         }) };
       });
     },
-    /** `angle`: how far they are turned, in radians. */
-    draw(angle: number) {
+    /** `angle`: how far they are turned, in radians. Magnification is for one figure only. */
+    draw(angle: number, magnification = 1) {
       const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -120,7 +122,7 @@ export function stage(canvas: HTMLCanvasElement) {
       gl.useProgram(program); gl.enable(gl.DEPTH_TEST);
       const tall = Math.max(...drawn.map((f) => f.tall)), wide = Math.max(...drawn.map((f) => f.wide)), room = w / drawn.length;
       // The same size for all: the tallest fills the height, or the widest the width of a place.
-      const size = Math.min((h * 0.9) / tall, (room * 0.92) / wide);
+      const size = Math.min((h * 0.9) / tall, (room * 0.92) / wide) * figureZoomForCount(magnification, drawn.length);
       drawn.forEach((f, i) => {
         gl.uniform2f(where.turn, Math.cos(angle), Math.sin(angle));
         gl.uniform4f(where.fit, (2 * size) / w, (2 * size) / h, (2 * (i + 0.5)) / drawn.length - 1, -(size * tall) / h);

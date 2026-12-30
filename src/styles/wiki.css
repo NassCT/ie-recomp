@@ -147,7 +147,12 @@
 .wk .wk-kits { padding: 12px 14px; display: flex; }
 .figures { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .figures-stage { flex: 1; min-height: 0; position: relative; border-radius: var(--r-1); cursor: grab; touch-action: pan-y; }
+/* Only the inspected single player consumes both fingers; comparison kits keep page scrolling. */
+.figures-stage.figure-zoomable { touch-action: none; overflow: hidden; }
 .figures-stage:active { cursor: grabbing; }
+.figures-tools { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.figures-tools .sk { min-width: 32px; }
+.figures-tools .figures-zoom-value { min-width: 66px; font-variant-numeric: tabular-nums; }
 .figures-stage:focus { outline: 0; }
 .key-nav .figures-stage:focus { box-shadow: 0 0 0 2px var(--yellow); }
 .figures-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

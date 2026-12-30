@@ -5267,6 +5267,59 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
   });
 
+  test("figure gestures keep rotation continuous across one, two and one touch pointers", async () => {
+    const { FigureGesture } = await import("../src/lib/figureGesture.ts");
+    const gesture = new FigureGesture(true);
+    assert.equal(gesture.start(1, 100, 100, "touch", 1), true);
+    assert.equal(gesture.move(1, 110, 100).turn, 10 / 90);
+    assert.equal(gesture.start(2, 250, 100, "touch", 1), true);
+    assert.equal(gesture.start(3, 300, 100, "touch", 1), false);
+    assert.deepEqual(gesture.move(1, 120, 100), { turn: 0, zoom: 130 / 140 });
+    assert.deepEqual(gesture.move(2, 260, 100), { turn: 0, zoom: 1 });
+    assert.equal(gesture.move(3, 0, 0), null, "untracked fingers cannot jump the rotation");
+    gesture.end(2); // up, cancel, or lost capture releases this pointer only
+    assert.equal(gesture.active, true);
+    assert.deepEqual(gesture.move(1, 125, 100), { turn: 5 / 90 });
+    gesture.end(2); // capture loss may follow a pointer-up
+    assert.equal(gesture.active, true);
+    gesture.end(1);
+    assert.equal(gesture.active, false);
+    assert.equal(gesture.move(1, 180, 100), null);
+  });
+
+  test("figure pinch zoom is bounded and four team kits cannot overlap through zoom", async () => {
+    const { FigureGesture, clampFigureZoom, figureZoomForCount, MIN_FIGURE_ZOOM, MAX_FIGURE_ZOOM } = await import("../src/lib/figureGesture.ts");
+    const gesture = new FigureGesture(true);
+    gesture.start(1, 0, 0, "touch", 1);
+    gesture.start(2, 100, 0, "touch", 1);
+    assert.deepEqual(gesture.move(2, 400, 0), { turn: 0, zoom: MAX_FIGURE_ZOOM });
+    assert.deepEqual(gesture.move(2, 150, 0), { turn: 0, zoom: 1.5 });
+    assert.deepEqual(gesture.move(2, 10, 0), { turn: 0, zoom: MIN_FIGURE_ZOOM });
+    gesture.clear();
+    assert.equal(gesture.active, false);
+    gesture.start(4, 10, 10, "touch", 1.2);
+    gesture.start(5, 10, 10, "touch", 1.2);
+    assert.deepEqual(gesture.move(5, 20, 10), { turn: 0 }, "a coincident pinch establishes its baseline without jumping");
+    assert.deepEqual(gesture.move(5, 22, 10), { turn: 0, zoom: 1.44 });
+    assert.equal(clampFigureZoom(NaN), 1);
+    assert.equal(figureZoomForCount(10, 1), MAX_FIGURE_ZOOM);
+    assert.equal(figureZoomForCount(MAX_FIGURE_ZOOM, 4), 1);
+    const compare = new FigureGesture(false);
+    assert.equal(compare.start(1, 100, 100, "touch", 1), true);
+    assert.equal(compare.start(2, 250, 100, "touch", 1), false);
+    compare.end(2);
+    assert.deepEqual(compare.move(1, 110, 100), { turn: 10 / 90 });
+    compare.clear();
+    assert.equal(compare.active, false);
+    const viewer = sources("components/Figures.tsx");
+    assert.match(viewer, /onLostPointerCapture=\{drop\}/);
+    assert.match(viewer, /onPointerCancel=\{drop\}/);
+    assert.match(viewer, /ArrowLeft/);
+    assert.match(sources("pages/wiki/PlayersTab.tsx"), /<Figures[^>]+zoomable/);
+    assert.doesNotMatch(sources("pages/wiki/TeamsTab.tsx"), /<Figures[^>]+zoomable/);
+    assert.match(sources("styles/wiki.css"), /\.figures-stage\.figure-zoomable\s*\{[^}]*touch-action: none/);
+  });
+
   test("player 3D uses their appropriate kit and falls back only to a readable kit", async () => {
     const { playerKit } = await import("../src/lib/figure.ts");
     const entries = [{ kit: 0, figure: [{}] }, { kit: 1, figure: [] }, { kit: 3, figure: [{}] }];
