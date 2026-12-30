@@ -646,6 +646,8 @@
       }
     },
     "backups": {
+      "unavailable": "Prepare a game first to manage its safety copies.",
+      "deferred": "The limit was saved. Old eligible copies will be recycled at the next safe game start.",
       "name": "Space for backups",
       "desc": "A copy of the save and of the quick saves before each session. The oldest go first; the last 3 of each save always stay.",
       "group": "Backups",

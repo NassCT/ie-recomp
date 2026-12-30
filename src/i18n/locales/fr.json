@@ -646,6 +646,8 @@
       }
     },
     "backups": {
+      "unavailable": "Prépare d’abord un jeu pour gérer ses copies de sécurité.",
+      "deferred": "La limite est enregistrée. Les anciennes copies éligibles seront recyclées au prochain lancement sûr.",
       "name": "Place pour les copies",
       "desc": "Une copie de la sauvegarde et des sauvegardes rapides avant chaque partie. Les plus vieilles partent d’abord ; les 3 dernières de chaque sauvegarde restent toujours.",
       "group": "Copies de sécurité",

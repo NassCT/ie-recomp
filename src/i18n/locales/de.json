@@ -646,6 +646,8 @@
       }
     },
     "backups": {
+      "unavailable": "Bereite zuerst ein Spiel vor, um seine Sicherungskopien zu verwalten.",
+      "deferred": "Das Limit wurde gespeichert. Geeignete ältere Kopien werden beim nächsten sicheren Spielstart bereinigt.",
       "name": "Platz für Sicherungen",
       "desc": "Eine Kopie des Spielstands und der Schnellspeicherungen vor jeder Sitzung. Die ältesten werden zuerst entfernt; die letzten 3 jedes Spielstands bleiben immer erhalten.",
       "group": "Sicherungen",

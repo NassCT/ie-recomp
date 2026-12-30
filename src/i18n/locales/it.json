@@ -646,6 +646,8 @@
       }
     },
     "backups": {
+      "unavailable": "Prepara prima un gioco per gestire le sue copie di sicurezza.",
+      "deferred": "Il limite è stato salvato. Le copie meno recenti idonee saranno riciclate al prossimo avvio sicuro del gioco.",
       "name": "Spazio per le copie",
       "desc": "Una copia del salvataggio e dei salvataggi rapidi prima di ogni sessione. Le più vecchie vengono eliminate per prime; le ultime 3 di ogni salvataggio restano sempre.",
       "group": "Copie di sicurezza",

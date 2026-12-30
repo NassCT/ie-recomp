@@ -456,14 +456,16 @@ export interface ImportReport {
 
 const mockBackup: BackupSettings = { enabled: true, maxMb: 250 };
 
-export async function backupSettings(): Promise<[BackupSettings, BackupUsage]> {
-  if (!inTauri) return [mockBackup, { bytes: 23_400_000, copies: 312, maxMb: mockBackup.maxMb }];
-  return invoke("backup_settings");
+export interface BackupSettingsApplied { conf: BackupSettings; usage: BackupUsage; rotationDeferred: boolean }
+
+export async function backupSettings(expectedCode: string | null = currentGame()?.id ?? null): Promise<[BackupSettings, BackupUsage]> {
+  if (!inTauri) return [{ ...mockBackup }, { bytes: 23_400_000, copies: 312, maxMb: mockBackup.maxMb }];
+  return invoke("backup_settings", { expectedCode });
 }
 
-export async function setBackupSettings(conf: BackupSettings): Promise<BackupUsage> {
-  if (!inTauri) { Object.assign(mockBackup, conf); return { bytes: 23_400_000, copies: 312, maxMb: conf.maxMb }; }
-  return invoke("set_backup_settings", { conf });
+export async function setBackupSettings(conf: BackupSettings, expectedCode: string | null = currentGame()?.id ?? null): Promise<BackupSettingsApplied> {
+  if (!inTauri) { Object.assign(mockBackup, conf); return { conf: { ...mockBackup }, usage: { bytes: 23_400_000, copies: 312, maxMb: conf.maxMb }, rotationDeferred: false }; }
+  return invoke("set_backup_settings", { conf, expectedCode });
 }
 
 export async function listBackups(save: string, expectedCode = currentGame()?.id ?? null): Promise<Backup[]> {
