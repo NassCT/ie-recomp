@@ -36,7 +36,7 @@ pub struct NativeMod {
     pub hooks: Vec<NativeHooks>,
     pub dependencies: Vec<NativeDep>,
     /// Why it cannot run here: `zip`, `manifest`, `noLibrary`, `libraryMissing`, `apiNewer`,
-    /// `kitTooOld`.
+    /// `kitTooOld`, `androidUnsupported`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
     /// A short fingerprint of `mod.json` and the library: the trust warning is shown again when
@@ -77,6 +77,18 @@ pub fn platform() -> &'static str {
     }
 }
 
+/// The shipped DS runtime returns before loading native code on Android
+/// (runtime/src/mods_native.cpp, `mods_native_load`). 3DS has no native-code
+/// loader either. A manifest claiming an Android library does not make the
+/// capability available. Data-only mods are not affected.
+pub fn platform_problem(os: &str) -> Option<&'static str> {
+    (os == "android").then_some("androidUnsupported")
+}
+
+pub fn check_platform(m: &mut NativeMod, os: &str) {
+    if let Some(problem) = platform_problem(os) { m.problem = Some(problem.into()); }
+}
+
 /// A mod's `id`: 1-64 letters, digits, `-`, `_`, `.` (the engine's rule).
 fn valid_mod_id(id: &str) -> bool {
     (1..=64).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
@@ -104,10 +116,16 @@ fn fingerprint(parts: &[&[u8]]) -> String {
 /// Reads a mod folder's `mod.json` for the OS `os` (`platform()`); None when there is none.
 pub fn read_folder(dir: &Path, os: &str) -> Option<NativeMod> {
     let path = dir.join("mod.json");
-    let file = std::fs::File::open(&path).ok()?;
+    let file = match std::fs::File::open(&path) {
+        Ok(file) => file,
+        Err(_) if platform_problem(os).is_some() && path.symlink_metadata().is_ok() => {
+            return Some(NativeMod { problem: platform_problem(os).map(String::from), ..Default::default() });
+        }
+        Err(_) => return None,
+    };
     let mut bytes = Vec::new();
     if file.take(MAX_MANIFEST_BYTES).read_to_end(&mut bytes).is_err() {
-        return Some(NativeMod { problem: Some("manifest".into()), hash: fingerprint(&[]), ..Default::default() });
+        return Some(NativeMod { problem: Some(platform_problem(os).unwrap_or("manifest").into()), hash: fingerprint(&[]), ..Default::default() });
     }
     Some(parse(&bytes, os, |rel| std::fs::read(dir.join(rel)).ok()))
 }
@@ -119,7 +137,7 @@ pub fn zipped(id: &str) -> NativeMod {
 
 /// Parses `mod.json`; `read` gives the bytes of a file of the folder (the library).
 pub fn parse(bytes: &[u8], os: &str, read: impl Fn(&str) -> Option<Vec<u8>>) -> NativeMod {
-    let bad = || NativeMod { problem: Some("manifest".into()), hash: fingerprint(&[bytes]), ..Default::default() };
+    let bad = || NativeMod { problem: Some(platform_problem(os).unwrap_or("manifest").into()), hash: fingerprint(&[bytes]), ..Default::default() };
     let Ok(json) = serde_json::from_slice::<serde_json::Value>(bytes) else { return bad() };
     let id = json.get("id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
     let Some(api_version) = json.get("api_version").and_then(|v| v.as_u64()).and_then(|v| u32::try_from(v).ok()) else { return bad() };
@@ -160,12 +178,15 @@ pub fn parse(bytes: &[u8], os: &str, read: impl Fn(&str) -> Option<Vec<u8>>) -> 
                 .collect()
         })
         .unwrap_or_default();
-    let lib_bytes = library.as_deref().filter(|l| safe_rel(l)).and_then(&read);
-    let problem = match (&library, &lib_bytes) {
+    // Unsupported native code needs no library bytes or trust fingerprint:
+    // show its declared metadata but never read its executable on Android.
+    let unsupported = platform_problem(os);
+    let lib_bytes = if unsupported.is_none() { library.as_deref().filter(|l| safe_rel(l)).and_then(&read) } else { None };
+    let problem = unsupported.or(match (&library, &lib_bytes) {
         (None, _) => Some("noLibrary"),
         (Some(_), None) => Some("libraryMissing"),
         _ => None,
-    };
+    });
     let hash = fingerprint(&[bytes, lib_bytes.as_deref().unwrap_or_default()]);
     let games = str_list(&json["games"]);
     NativeMod { id, version, api_version, kit_api_version: None, games, library, platforms, hooks, dependencies, problem: problem.map(String::from), hash }
@@ -250,7 +271,7 @@ mod tests {
     #[test]
     fn refuses_what_cannot_run() {
         let no_lib = parse(MANIFEST.as_bytes(), "android", |_| Some(vec![1]));
-        assert_eq!(no_lib.problem.as_deref(), Some("noLibrary"));
+        assert_eq!(no_lib.problem.as_deref(), Some("androidUnsupported"));
         let missing = parse(MANIFEST.as_bytes(), "windows", |_| None);
         assert_eq!(missing.problem.as_deref(), Some("libraryMissing"));
         let escape = parse(br#"{"id":"x","api_version":1,"library":{"linux":"../x.so"}}"#, "linux", |_| Some(vec![1]));
@@ -271,6 +292,22 @@ mod tests {
         check_kit(&mut m, None);
         assert_eq!(m.problem, None);
         assert_eq!(zipped("a.zip").problem.as_deref(), Some("zip"));
+    }
+
+    #[test]
+    fn android_manifest_is_blocked_without_reading_any_library() {
+        let manifest = br#"{"id":"demo","api_version":1,"games":["YEEF"],"library":{"android":"native/demo.so"}}"#;
+        let mut m = parse(manifest, "android", |_| panic!("unsupported executable must not be read"));
+        assert_eq!(m.library.as_deref(), Some("native/demo.so"));
+        assert_eq!(m.problem.as_deref(), Some("androidUnsupported"));
+        check_kit(&mut m, Some(99));
+        assert_eq!(m.problem.as_deref(), Some("androidUnsupported"));
+        let mut zip = zipped("code.zip");
+        check_platform(&mut zip, "android");
+        assert_eq!(zip.problem.as_deref(), Some("androidUnsupported"));
+        assert_eq!(platform_problem("windows"), None);
+        assert_eq!(platform_problem("linux"), None);
+        assert_eq!(platform_problem("macos"), None);
     }
 
     #[test]

@@ -202,8 +202,10 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
             const filesInConflict = totalConflictFiles(x);
             const hasConflicts = filesInConflict > 0;
             const selected = x.id === m.id;
+            const blocked = nativeBlocked(x);
+            const androidBlocked = x.native?.problem === "androidUnsupported";
             return (
-              <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} aria-label={`${x.name}, ${t(x.enabled ? "mods.stateOn" : "mods.stateOff")}`} tabIndex={0}
+              <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} aria-label={`${x.name}, ${t(x.enabled ? "mods.stateOn" : "mods.stateOff")}${androidBlocked ? `, ${t("mods.native.androidUnsupportedShort")}` : ""}`} tabIndex={0}
                 className={`row mod-row${selected ? " selected" : ""}${x.enabled ? "" : " off"}${hasConflicts ? " has-conflict" : ""}`}
                 onClick={() => selectAndReveal(x.id, false, true)}
                 onFocus={() => setSel(x.id)}
@@ -234,7 +236,7 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
                     {x.name}
                     {x.builtin && <Tag tone="solid">{t("mods.builtin")}</Tag>}
                     {x.native && <Tag tone="code" title={t("mods.native.badgeTitle")}>{"</>"} {t("mods.native.badge")}</Tag>}
-                    {x.native?.problem && <Tag tone="danger" title={t(`mods.native.problem.${x.native.problem}`)}>{t("mods.native.cannotRun")}</Tag>}
+                    {x.native?.problem && <Tag tone="danger" title={t(`mods.native.problem.${x.native.problem}`)}>{t(androidBlocked ? "mods.native.androidUnsupportedShort" : "mods.native.cannotRun")}</Tag>}
                     {x.native && !x.native.problem && unmetDependencies(x).length > 0 && <Tag tone="warn" title={t("mods.native.depsTitle")}>{t("mods.native.depsTag", { count: unmetDependencies(x).length })}</Tag>}
                     {x.randomizer && <Tag tone="info" title={t("randomizer.title")}><Icon name="dice" /> {t("randomizer.seedTag", { seed: x.randomizer })}</Tag>}
                     {hasConflicts && <Tag tone="conflict" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {filesInConflict}</Tag>}
@@ -242,7 +244,7 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
                   <small>{modDescription(x, t)}</small>
                 </div>
                 <span className="ver">{x.version && `v${x.version}`}</span>
-                <Toggle inert on={x.enabled} onChange={(v) => { if (!v || !nativeBlocked(x)) onToggle(x.id, v); }} />
+                {blocked && !x.enabled ? <span className="mod-toggle-blocked" aria-hidden="true"><Icon name="lock" /></span> : <Toggle inert on={x.enabled} onChange={(v) => { if (!v || !blocked) onToggle(x.id, v); }} />}
               </div>
             );
           })}
@@ -324,7 +326,7 @@ function NativeDetails({ mod, mods, onJump }: { mod: Mod; mods: Mod[]; onJump: (
   const hookCount = n.hooks.reduce((sum, h) => sum + h.targets.length, 0);
   return (
     <div className="native-mod">
-      <div className="warn native-trust"><Icon name="lock" /> {t("mods.native.trustShort")}</div>
+      {n.problem !== "androidUnsupported" && <div className="warn native-trust"><Icon name="lock" /> {t("mods.native.trustShort")}</div>}
       {n.problem && (
         <div className="warn native-problem"><Icon name="bolt" />
           <div><b>{t("mods.native.cannotRunTitle")}</b> {t(`mods.native.problem.${n.problem}`)}

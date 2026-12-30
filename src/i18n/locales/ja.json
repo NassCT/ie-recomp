@@ -403,6 +403,7 @@
       "add": "このゲームを開いてMODを追加"
     },
     "native": {
+      "androidUnsupportedShort": "Androidでは未対応",
       "badge": "コード",
       "badgeTitle": "ネイティブMOD：PCでコードを実行します",
       "cannotRun": "実行できません",
@@ -433,6 +434,7 @@
         "macos": "macOS"
       },
       "problem": {
+        "androidUnsupported": "Android版のゲーム実行環境はコードMODにまだ対応していません。データのみのMODは引き続き利用できます。既存のコードMODは無効化できますが、新しいコードMODの取り込みや有効化はできません。",
         "zip": "コードMODはフォルダーである必要があります：mods/ に展開してください。",
         "manifest": "mod.json を読み込めません。",
         "noLibrary": "このシステム用のライブラリがありません。",

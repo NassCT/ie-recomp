@@ -384,6 +384,32 @@ fn zip_has_manifest(path: &Path) -> bool {
     archive.is_some_and(|a| zip_manifest_name(&a, 1).is_some())
 }
 
+/// Presence, not successful JSON parsing, decides whether the archive/folder
+/// contains a native-code manifest. Check the same mod root the installer
+/// will use, including nested archive wrappers.
+fn contains_native_manifest(path: &Path, dir: bool) -> bool {
+    if dir { return path.join("mod.json").symlink_metadata().is_ok(); }
+    std::fs::File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok())
+        .is_some_and(|a| zip_manifest_name(&a, MAX_MOD_DEPTH).is_some())
+}
+
+fn reject_native_platform(path: &Path, dir: bool, id: &str, os: &str) -> Result<(), String> {
+    if let Some(problem) = crate::native_mods::platform_problem(os) {
+        if contains_native_manifest(path, dir) {
+            return Err(fail("mods.nativeBlocked").with("id", id).with("problem", problem).into());
+        }
+    }
+    Ok(())
+}
+
+fn native_metadata(path: &Path, zip: bool, id: &str) -> Option<crate::native_mods::NativeMod> {
+    let os = crate::native_mods::platform();
+    let mut native = if zip { zip_has_manifest(path).then(|| crate::native_mods::zipped(id)) }
+        else { crate::native_mods::read_folder(path, os) }?;
+    crate::native_mods::check_platform(&mut native, os);
+    Some(native)
+}
+
 /// The manifest of a native mod still in its `.zip` (what it says, not whether its library is there).
 fn zip_manifest(path: &Path) -> Option<crate::native_mods::NativeMod> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path).ok()?).ok()?;
@@ -435,7 +461,7 @@ pub fn list_all_for(root: &Path, v: &crate::cartridge::Version) -> Vec<ModInfo> 
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
             let language = if get("type") == "translation" { get("language") } else { String::new() };
             let randomizer = if zip { None } else { crate::randomizer::manifest_of(&e.path()).map(|m| m.seed) };
-            let native = if zip { zip_has_manifest(&e.path()).then(|| crate::native_mods::zipped(&id)) } else { crate::native_mods::read_folder(&e.path(), crate::native_mods::platform()) };
+            let native = native_metadata(&e.path(), zip, &id);
             let games = games_of(&get("game"), native.as_ref());
             Some(ModInfo { enabled: enabled.contains(&id), name, version: get("version"), author: get("author"), description: get("description"), id, builtin: false, language, games, conflicts: Vec::new(), randomizer, native, off_online: false })
         })
@@ -451,10 +477,16 @@ pub fn set_enabled(root: &Path, id: &str, on: bool) -> Result<(), String> {
 
 /// Version-explicit [`set_enabled`] operating on `v`'s INI file.
 pub fn set_enabled_for(root: &Path, v: &crate::cartridge::Version, id: &str, on: bool) -> Result<(), String> {
+    set_enabled_for_platform(root, v, id, on, crate::native_mods::platform())
+}
+
+fn set_enabled_for_platform(root: &Path, v: &crate::cartridge::Version, id: &str, on: bool, os: &str) -> Result<(), String> {
     let Some(m) = list_for(root, v).into_iter().find(|m| m.id == id) else {
         return Err(fail("mods.notInFolder").with("id", id).into());
     };
     if on {
+        let path = root.join("mods").join(id);
+        reject_native_platform(&path, path.is_dir(), id, os)?;
         if let Some(problem) = m.native.and_then(|n| n.problem) {
             return Err(fail("mods.nativeBlocked").with("id", id).with("problem", problem).into());
         }
@@ -721,11 +753,17 @@ pub fn set_translation(root: &Path, id: Option<&str>) -> Result<(), String> {
 
 /// Version-explicit [`set_translation`] operating on `v`'s INI file.
 pub fn set_translation_for(root: &Path, v: &crate::cartridge::Version, id: Option<&str>) -> Result<(), String> {
+    set_translation_for_platform(root, v, id, crate::native_mods::platform())
+}
+
+fn set_translation_for_platform(root: &Path, v: &crate::cartridge::Version, id: Option<&str>, os: &str) -> Result<(), String> {
     let all = list_for(root, v);
     if let Some(id) = id {
         if !all.iter().any(|m| m.id == id && !m.language.is_empty()) {
             return Err(fail("mods.notInFolder").with("id", id).into());
         }
+        let path = root.join("mods").join(id);
+        reject_native_platform(&path, path.is_dir(), id, os)?;
     }
     let others: Vec<&str> = all.iter().filter(|m| !m.language.is_empty() && Some(m.id.as_str()) != id).map(|m| m.id.as_str()).collect();
     let ini = game::ini_of(root, v);
@@ -767,6 +805,10 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
 
 /// Version-explicit [`install`] targeting `v` without depending on global `game::version()`.
 pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> Result<Installed, String> {
+    install_for_platform(root, v, from, crate::native_mods::platform())
+}
+
+fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path, os: &str) -> Result<Installed, String> {
     let file = from.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = from.is_dir();
     if !dir && !is_zip(&file) {
@@ -780,6 +822,7 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
             return Err(problem.into());
         }
     }
+    reject_native_platform(from, dir, &file, os)?;
     let ini = mod_ini_bytes(from, !dir, MAX_MOD_DEPTH).ok_or_else(|| fail(if dir { "mods.noModIni" } else { "mods.zipDamaged" }).with("file", &file))?;
     let text = ini_text(&ini);
     let game = game::ini_get(&text, "mod", "game").unwrap_or_default();
@@ -836,6 +879,13 @@ pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> R
         let says = e.to_string();
         let inside = !dir && (matches!(e.kind(), std::io::ErrorKind::InvalidInput | std::io::ErrorKind::UnexpectedEof) || ["checksum", "deflate"].iter().any(|w| says.contains(w)));
         return Err(if inside { fail("mods.zipDamaged").with("file", &file) } else { fail("mods.copyFailed").detail(e) }.into());
+    }
+    // Recheck the staged copy before replacing anything; even a source that
+    // changed while being copied cannot introduce an unsupported manifest.
+    if let Err(error) = reject_native_platform(&tmp, tmp.is_dir(), &id, os) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
     }
     let mut replaced = target.exists();
     if replaced {
@@ -1081,8 +1131,11 @@ fn retire_builtin(root: &Path, builtin: &[(String, PathBuf)]) -> Result<(), Stri
 /// the ones made for it that it never had; returns whether `seen` changed.
 pub fn sync_builtin(root: &Path, kit_dirs: &[PathBuf], v: &crate::cartridge::Version, seen: &mut Vec<String>) -> Result<bool, String> {
     let _guard = SYNC_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let builtin = builtin_mods(kit_dirs);
+    let mut builtin = builtin_mods(kit_dirs);
     retire_builtin(root, &builtin)?;
+    if crate::native_mods::platform_problem(crate::native_mods::platform()).is_some() {
+        builtin.retain(|(_, path)| !contains_native_manifest(path, true));
+    }
     if builtin.is_empty() {
         return Ok(false);
     }
@@ -1164,9 +1217,12 @@ pub fn list_deleted_for(root: &Path, v: &crate::cartridge::Version) -> Vec<ModIn
             }
             let text = read_mod_ini(&e.path(), zip)?;
             let get = |k: &str| game::ini_get(&text, "mod", k).unwrap_or_default();
-            let games: Vec<String> = codes(&get("game")).into_iter().map(String::from).collect();
+            let native = if crate::native_mods::platform_problem(crate::native_mods::platform()).is_some() {
+                native_metadata(&e.path(), zip, &id)
+            } else { None };
+            let games = games_of(&get("game"), native.as_ref());
             let name = Some(get("name")).filter(|n| !n.is_empty()).unwrap_or_else(|| first_name(&id).to_string());
-            Some(ModInfo { name, version: get("version"), author: get("author"), description: get("description"), id, games, ..Default::default() })
+            Some(ModInfo { name, version: get("version"), author: get("author"), description: get("description"), id, games, native, ..Default::default() })
         })
         .filter(|m| fits_game(&m.games, v))
         .collect();
@@ -1190,14 +1246,22 @@ pub fn restore(root: &Path, id: &str) -> Result<String, String> {
 
 /// Version-explicit [`restore`] operating on `v`.
 pub fn restore_for(root: &Path, v: &crate::cartridge::Version, id: &str) -> Result<String, String> {
+    restore_for_platform(root, v, id, crate::native_mods::platform())
+}
+
+fn restore_for_platform(root: &Path, v: &crate::cartridge::Version, id: &str, os: &str) -> Result<String, String> {
     let mods = root.join("mods");
     if !valid_id(id) || !list_deleted_for(root, v).iter().any(|m| m.id == id) {
         return Err(fail("mods.notDeleted").with("id", id).into());
     }
     let first = first_name(id);
     let (stem, ext) = if is_zip(first) { (&first[..first.len() - 4], &first[first.len() - 4..]) } else { (first, "") };
-    let name = (1..).map(|n| if n == 1 { first.to_string() } else { format!("{stem}-{n}{ext}") }).find(|n| !mods.join(n).exists()).unwrap();
-    std::fs::rename(mods.join(".deleted").join(id), mods.join(&name)).map_err(|e| fail("mods.restoreFailed").with("id", id).detail(e))?;
+    let from = mods.join(".deleted").join(id);
+    let blocked = crate::native_mods::platform_problem(os).is_some() && contains_native_manifest(&from, from.is_dir());
+    let enabled = if blocked { enabled_in(&game::ini_of(root, v)) } else { Vec::new() };
+    let name = (1..).map(|n| if n == 1 { first.to_string() } else { format!("{stem}-{n}{ext}") })
+        .find(|n| !mods.join(n).exists() && !enabled.contains(n)).unwrap();
+    std::fs::rename(from, mods.join(&name)).map_err(|e| fail("mods.restoreFailed").with("id", id).detail(e))?;
     Ok(name)
 }
 
@@ -1378,6 +1442,75 @@ mod tests {
         assert_eq!(install_for(&r, v, &z).unwrap().id, "Shared Mod");
         assert!(r.join("mods/Shared Mod/native/s.bin").is_file());
         set_enabled_for(&r, v, "Shared Mod", true).unwrap();
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn android_rejects_code_import_before_destination_or_existing_mod_changes() {
+        let r = root("android-native-import");
+        let v = version("YEEF");
+        folder_mod(&r, "existing", "[mod]\nname = Existing data\ngame = YEEF\n");
+        let old_ini = std::fs::read(r.join("mods/existing/mod.ini")).unwrap();
+        let source = r.join("incoming/existing");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::write(source.join("mod.ini"), "[mod]\nname = Incoming\ngame = YEEF\n").unwrap();
+        // A broken mod.json is still a native manifest, not a data-only mod.
+        std::fs::write(source.join("mod.json"), "broken manifest").unwrap();
+        let e = install_for_platform(&r, v, &source, "android").unwrap_err();
+        assert_eq!(code_of(&e).as_deref(), Some("mods.nativeBlocked"));
+        assert!(e.contains("androidUnsupported"));
+        assert_eq!(std::fs::read(r.join("mods/existing/mod.ini")).unwrap(), old_ini);
+        assert!(!r.join("mods/.copy").exists());
+        assert!(!r.join("mods/.deleted").exists());
+        assert!(source.join("mod.json").is_file());
+        let archive = r.join("wrapped.zip");
+        let mut w = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+        for (name, text) in [("outer/inner/mod.ini", "[mod]\nname = Wrapped\ngame = YEEF\n"), ("outer/inner/mod.json", "{}") ] {
+            w.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            w.write_all(text.as_bytes()).unwrap();
+        }
+        w.finish().unwrap();
+        assert!(contains_native_manifest(&archive, false));
+        assert_eq!(code_of(&install_for_platform(&r, v, &archive, "android").unwrap_err()).as_deref(), Some("mods.nativeBlocked"));
+        assert!(!r.join("mods/wrapped").exists());
+        // Data-only folders remain importable; no actual game assets involved.
+        let data = r.join("incoming/data");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("mod.ini"), "[mod]\nname = Data\ngame = YEEF\n").unwrap();
+        assert_eq!(install_for_platform(&r, v, &data, "android").unwrap().id, "data");
+        assert!(r.join("mods/data/mod.ini").is_file());
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
+    #[test]
+    fn android_code_cannot_enable_via_switch_or_translation_and_restore_is_off() {
+        let r = root("android-native-enable");
+        let v = version("YEEF");
+        folder_mod(&r, "code", "[mod]\nname = Code\ngame = YEEF\ntype = translation\nlanguage = en\n");
+        std::fs::write(r.join("mods/code/mod.json"), r#"{"id":"demo","api_version":1,"library":{"android":"native/demo.so"}}"#).unwrap();
+        folder_mod(&r, "data", "[mod]\nname = Data\ngame = YEEF\ntype = translation\nlanguage = fr\n");
+        let ini = game::ini_of(&r, v);
+        write_enabled_in(&ini, &["data".into()]).unwrap();
+        for err in [set_enabled_for_platform(&r, v, "code", true, "android").unwrap_err(), set_translation_for_platform(&r, v, Some("code"), "android").unwrap_err()] {
+            assert_eq!(code_of(&err).as_deref(), Some("mods.nativeBlocked"));
+            assert!(err.contains("androidUnsupported"));
+        }
+        assert_eq!(enabled_in(&ini), ["data"]);
+        // An existing enabled record can be disabled. Its files remain.
+        write_enabled_in(&ini, &["data".into(), "code".into()]).unwrap();
+        set_enabled_for_platform(&r, v, "code", false, "android").unwrap();
+        assert_eq!(enabled_in(&ini), ["data"]);
+        assert!(r.join("mods/code/mod.json").is_file());
+        set_translation_for_platform(&r, v, Some("data"), "android").unwrap();
+        assert_eq!(enabled_in(&ini), ["data"]);
+        uninstall_for(&r, v, "code").unwrap(); // synthetic fixture only
+        let deleted = list_deleted_for(&r, v).into_iter().find(|m| m.name == "Code").unwrap();
+        write_enabled_in(&ini, &["data".into(), "code".into()]).unwrap(); // stale older setting
+        let restored = restore_for_platform(&r, v, &deleted.id, "android").unwrap();
+        assert_ne!(restored, "code");
+        assert!(r.join("mods").join(&restored).join("mod.json").is_file());
+        assert!(!list_for(&r, v).into_iter().find(|m| m.id == restored).unwrap().enabled);
+        assert_eq!(enabled_in(&ini), ["data", "code"]);
         std::fs::remove_dir_all(&r).unwrap();
     }
 
