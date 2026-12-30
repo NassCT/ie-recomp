@@ -73,6 +73,12 @@ pub async fn inventory(app: &tauri::AppHandle) -> Result<Inventory, String> {
             }
         }
     }
+    // A verified inventory also reflects relinks and re-prepared sources.
+    // Revoke only old exact music grants; failure must not invalidate the
+    // real module inventory. Any next grant retries this check as well.
+    if crate::commands::revoke_changed_mobile_music(app).is_err() {
+        eprintln!("[music] Could not revoke the previous private cache grant");
+    }
     Ok(result)
 }
 
@@ -191,6 +197,14 @@ pub(crate) fn settings_snapshot(expected: Option<&str>) -> Result<crate::game_se
         .or_else(|| crate::paths::mobile_storage().map(std::path::Path::to_path_buf))
         .ok_or(crate::error::fail("android.gameNotReady"))?;
     crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)
+}
+
+/// Music uses only privately associated cartridge sources. Capture the
+/// selected edition and launcher's private settings directory together.
+pub(crate) fn music_snapshot() -> Result<(&'static crate::cartridge::Version, std::path::PathBuf), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let global = crate::paths::mobile_storage().ok_or(crate::error::fail("android.gameNotReady"))?;
+    Ok((crate::game::version(), global.to_path_buf()))
 }
 
 /// Settings are saved only while the launcher and the independent Android game

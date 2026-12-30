@@ -42,6 +42,8 @@ mod preparation_provenance;
 #[cfg(any(target_os = "android", test))]
 mod preparation_measurement;
 pub mod music;
+#[cfg(any(target_os = "android", test))]
+mod music_asset;
 pub mod native_mods;
 pub mod name_pictures;
 pub mod nds;
