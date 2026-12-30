@@ -12,7 +12,7 @@
     "i18n:record": "node scripts/record-i18n.mjs",
     "licenses": "node scripts/licenses.mjs",
     "check-style": "node scripts/check-style.mjs",
-    "test": "node scripts/check-i18n.mjs && node scripts/check-style.mjs && node scripts/check-log-hygiene.mjs && node --test scripts/test-frontend.mjs && node --test src/comfort.test.mjs && tsc -b && node scripts/check-version-notes.mjs",
+    "test": "node scripts/check-i18n.mjs && node scripts/check-style.mjs && node scripts/check-log-hygiene.mjs && node --test scripts/test-frontend.mjs && node --test src/comfort.test.mjs && node --test scripts/test-locales.mjs && tsc -b && node scripts/check-version-notes.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
