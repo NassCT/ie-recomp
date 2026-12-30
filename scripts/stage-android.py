@@ -81,6 +81,13 @@ def stage(args):
             dst = MAIN / "res" / dirname / source.name
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, dst)
+    # Explicit system-backup allowlists from the native host. Do not copy the
+    # whole resource tree, which would broaden the staged input set.
+    for relative in ("xml/backup_rules.xml", "xml-v28/backup_rules.xml", "xml/data_extraction_rules.xml"):
+        src = need(origin / "res" / relative)
+        target = MAIN / "res" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, target)
     manifest_path = MAIN / "AndroidManifest.xml"
     manifest = ET.parse(manifest_path)
     native = ET.parse(origin / "AndroidManifest.xml").getroot()
