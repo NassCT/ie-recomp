@@ -60,6 +60,8 @@ pub struct Args {
     pub play: bool,
     /// Shows the QR code that sends the Android modules to a phone (phone_send.rs).
     pub send_to_phone: bool,
+    /// A read-only audit of root executable files, without initialising a kit or layout.
+    pub audit_layout: bool,
     pub help: bool,
     pub dry_run: bool,
     pub game: Option<&'static Version>,
@@ -177,6 +179,7 @@ pub fn parse(raw: Vec<OsString>) -> Args {
             "--prepare" => a.prepare = true,
             "--play" => a.play = true,
             "--send-to-phone" => a.send_to_phone = true,
+            "--audit-layout" => a.audit_layout = true,
             "--dry-run" => a.dry_run = true,
             "--help" | "-h" => a.help = true,
             "--data" => a.data = value(&mut a).filter(|p| !p.as_os_str().is_empty()),
@@ -207,6 +210,7 @@ const USAGE: &str = "Usage:
   IE-Recomp --prepare --data <folder> [--ie2firestorm=<cartridge>] [--ie2blizzard=<cartridge>] [--ie1=<cartridge>] [--ie3ogre=<dump>] [--dry-run]
   IE-Recomp --play --data <folder> [--game=ie2firestorm|ie2blizzard|ie1|ie3ogre|ie3bomb|ie3spark]
   IE-Recomp --send-to-phone --data <folder>   (the Android modules made here, to the phone on the same Wi-Fi)
+  IE-Recomp --audit-layout [--data <folder>]   (read-only root executable inventory; JSON, no migration)
   IE-Recomp [--data <folder>]   (the launcher's window)
 A cartridge is your own dump (.nds or zipped for DS, decrypted .3ds/.cci for 3DS): Firestorm and
 Blizzard from France, Europe, Spain or Italy (BEEF, BEBF, BEEP, BEBP, BEES, BEBS, BEEI, BEBI);
@@ -232,13 +236,37 @@ pub fn main() -> Option<i32> {
         let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.clone());
         catalog::set_data_arg(dir);
     }
-    if !(args.prepare || args.play || args.send_to_phone || args.help) {
+    if !(args.prepare || args.play || args.send_to_phone || args.audit_layout || args.help) {
         return None;
     }
     attach_console();
     if args.help {
         println!("{USAGE}");
         return Some(EXIT_OK);
+    }
+    // This exit must precede Sdk::open, layout activation and every operation
+    // that can create a folder, log, prepare, update or start the game.
+    if args.audit_layout {
+        if args.prepare || args.play || args.send_to_phone || args.game.is_some() || !args.inputs.is_empty() || !args.errors.is_empty() {
+            eprintln!("--audit-layout is read-only and cannot be combined with preparation, play or transfer.");
+            return Some(EXIT_USAGE);
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            // Match the actual launcher's path precedence. If two root
+            // overrides were given, fail rather than audit the wrong folder.
+            if args.data.is_some() && std::env::var_os("IE_RECOMP_DIR").is_some() {
+                eprintln!("Choose either --data or IE_RECOMP_DIR for the audit.");
+                return Some(EXIT_USAGE);
+            }
+            let audit = crate::desktop_layout::audit_runtime(&Paths::system());
+            match serde_json::to_string_pretty(&audit) {
+                Ok(text) => { println!("{text}"); return Some(EXIT_OK); },
+                Err(_) => { eprintln!("Could not report the runtime inventory."); return Some(EXIT_FAILED); }
+            }
+        }
+        #[cfg(target_os = "android")]
+        { eprintln!("Use the Android storage page instead."); return Some(EXIT_USAGE); }
     }
     // The kit may know more versions than the launcher (a region added since): read again with them.
     let paths = Paths::system();
@@ -874,6 +902,9 @@ mod tests {
         // Mistakes are kept for --prepare and --play to report; the window ignores other words.
         assert_eq!(parse(os(&["--play", "--game=ie3"])).errors.len(), 1);
         assert_eq!(parse(os(&["--data"])).errors.len(), 1);
+        let audit = parse(os(&["--audit-layout", "--data=/d"]));
+        assert!(audit.audit_layout && !audit.prepare && !audit.play && !audit.send_to_phone && audit.errors.is_empty());
+        assert_eq!(audit.data, Some(PathBuf::from("/d")));
         let a = parse(os(&["--no-launcher", "-psn_0_1", "discord-1579259552942260304://join?--prepare"]));
         assert!(!a.prepare && !a.play && a.errors.is_empty() && a.data.is_none());
         assert_eq!(fmt_fraction(0.0), "0");

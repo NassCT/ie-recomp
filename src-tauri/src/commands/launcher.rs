@@ -145,6 +145,22 @@ pub(crate) fn folders() -> Folders {
     }
 }
 
+/// A bounded, read-only audit of executable entries at the desktop roots.
+/// No preparation, layout activation, cleanup or traversal of player saves.
+#[tauri::command]
+pub(crate) async fn audit_runtime_layout() -> Option<serde_json::Value> {
+    #[cfg(not(target_os = "android"))]
+    {
+        blocking_or_default(|| {
+            static AUDIT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _guard = AUDIT.try_lock().ok()?;
+            serde_json::to_value(crate::desktop_layout::audit_runtime(&dirs())).ok()
+        }).await
+    }
+    #[cfg(target_os = "android")]
+    { None } // Android uses the existing private module/storage inventory.
+}
+
 /// Read-only inventory of an old installation before the player confirms its import.
 #[tauri::command]
 pub(crate) async fn inventory_install(path: String) -> Result<migrate::Inventory, String> {

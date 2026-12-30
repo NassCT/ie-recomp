@@ -74,6 +74,39 @@ test-latest/
 
 Close any running legacy game before the initial migration. An old flat directory is handled before the launcher or CLI selects its game: it checks free space, copies only recognised runtime files, preserves executable permissions, and checks each copy (SHA-256). The new game directory becomes active only when its copy is complete. Old files, including executables and art, stay at their original paths; player settings, saves, backups and cartridges are not migrated at all. An existing conflicting destination, an unrecognised runtime dependency or a failed copy keeps the flat layout active; see `logs/startup.log`. An interrupted copy can reuse matching files on retry. Do not remove the legacy files unless you have checked the new layout and made the backups you need. To roll back, run the development script (or `dev-latest.ps1`) with `-LegacyLayout`; the same saves and settings are used, and the original prepared runtime stays available. A game built only in the new layout may need rebuilding when switching back. On the regular desktop layout, existing `art-<stem>/` artwork is copied into `artwork/<stem>/` without erasing the former folder; a failed migration uses the existing artwork. None of these layout changes affects Android.
 
+### Read-only root executable audit
+
+In Settings › Saves and files, **Check root files** reads the actual layout selected by the launcher,
+without preparing a game, switching a layout, moving files or opening saves. The same check is available
+from the desktop command line (English JSON):
+
+```text
+IE-Recomp --audit-layout
+IE-Recomp --audit-layout --data <catalog-folder>
+```
+
+For an explicitly selected development folder, use its existing `IE_RECOMP_DIR` and `IE_RECOMP_LAYOUT`
+values without `--data`. The command exits before kit loading or layout activation. A flat layout's
+recognised root executable entries are in the active runtime folder, not cleanup candidates. With a
+grouped layout, old binaries intentionally left at the data/local roots can be compared with the same
+name in `game/`: exact identical bytes and executable permissions, different, missing counterpart or
+unchecked. Only built-in known runtime names are compared; custom or unrelated executables are counted
+without opening them or returning their names. The bounded check may be partial. Even a matching
+copy is not a deletion recommendation: older originals support rollback, and a later build may differ.
+
+Windows normally separates `%APPDATA%\IE Recomp` (player data and settings) and
+`%LOCALAPPDATA%\IE Recomp` (cartridge, game, artwork, kits, downloads). Linux/macOS and an explicit
+catalog/development folder may combine them. Never move saves, marks, recovery journals, cloud links,
+account metadata or the old runtime automatically just to tidy the root.
+
+Android has no desktop `.exe` to move. Its existing private storage page reads the known categories:
+`files/modules/` (installed native modules), `files/rollback/` (retained module generations),
+`files/kit/` and `files/prepare/` (preparation), `files/data/<edition>/` (each edition's saves,
+settings, art, backups and logs), `files/mobile-ui/` (launcher settings),
+`no_backup/ie-recomp-cartridges/` (local cartridge access/copies), and `cache/`.
+It does not scan account secrets or arbitrary paths. Keeping these locations separate avoids mixing
+editions or moving player data when a module is rebuilt.
+
 ### Android game preferences
 
 Android stores a separate edition's INI in its existing private module data directory. Display and touch settings in the launcher use the same validated keys as the DS and 3DS pause menus; the DS phone default is native resolution (×1) and the phone layout, while the 3DS Android frontend owns the phone geometry separately. The optional hidden trials are not launcher choices.

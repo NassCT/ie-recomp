@@ -435,6 +435,19 @@ export interface Folders {
   data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null;
   layoutStatus?: LayoutStatus | null;
 }
+export interface RuntimeRootAudit {
+  role: "combined" | "data" | "local";
+  active: boolean; absent: boolean; known: number; other: number; bytes: number;
+  matching: number; different: number; missingCopy: number; unchecked: number; partial: boolean;
+}
+export interface RuntimeAudit {
+  layout: "flat" | "grouped"; gameFolderPresent: boolean; roots: RuntimeRootAudit[];
+}
+export async function auditRuntimeLayout(): Promise<RuntimeAudit | null> {
+  // No invented inventory in browser previews; Android has its private storage page.
+  if (!inTauri) return null;
+  return invoke<RuntimeAudit | null>("audit_runtime_layout");
+}
 export interface ImportReport {
   saves: number; mods: number; shots: number; settings: boolean; settingsCount: number;
   backups: number; states: number; duplicates: number; conflicts: number; skipped: number; failed: number; bytes: number;

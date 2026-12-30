@@ -1192,6 +1192,28 @@
         "desc": "For the dynamic weather: snow in winter only, cherry blossom in spring only. Off: all of them, all year."
       }
     },
+    "layoutAudit": {
+      "name": "Root executable audit",
+      "desc": "Checks recognised game executable files without moving or deleting anything.",
+      "scan": "Check files",
+      "reading": "Checking…",
+      "unavailable": "Audit unavailable here.",
+      "flat": "Current game location: the legacy root folder.",
+      "grouped": "Current game location: the grouped game/ folder.",
+      "gameMissing": "The current game folder is missing or not verifiable.",
+      "active": "Known files in the active root: {{n}} ({{size}}).",
+      "retained": "Known root files outside game/: {{n}} ({{size}}).",
+      "comparison": "Identical {{matching}} · Different {{different}} · No counterpart {{missing}} · Unchecked {{unchecked}}",
+      "other": "Other executables: {{n}} (not opened).",
+      "absent": "Folder not created yet.",
+      "partial": "Partial check; counts may be incomplete.",
+      "keep": "Even identical originals may be needed for rollback. This audit never recommends deleting them.",
+      "roles": {
+        "combined": "Combined root",
+        "data": "Player data root",
+        "local": "Local runtime root"
+      }
+    },
     "layoutStatus": {
       "name": "Folder organisation",
       "states": {

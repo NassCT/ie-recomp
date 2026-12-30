@@ -1192,6 +1192,28 @@
         "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera. Disattivato: tutti, tutto l'anno."
       }
     },
+    "layoutAudit": {
+      "name": "Verifica degli eseguibili nella radice",
+      "desc": "Controlla gli eseguibili noti del gioco senza spostare o eliminare nulla.",
+      "scan": "Verifica file",
+      "reading": "Verifica…",
+      "unavailable": "Verifica non disponibile qui.",
+      "flat": "Posizione attuale del gioco: la radice precedente.",
+      "grouped": "Posizione attuale del gioco: la cartella game/.",
+      "gameMissing": "La cartella attuale del gioco manca o non è verificabile.",
+      "active": "File noti nella radice attiva: {{n}} ({{size}}).",
+      "retained": "File noti fuori da game/: {{n}} ({{size}}).",
+      "comparison": "Identici {{matching}} · Diversi {{different}} · Senza copia {{missing}} · Non verificati {{unchecked}}",
+      "other": "Altri eseguibili: {{n}} (non aperti).",
+      "absent": "Cartella non ancora creata.",
+      "partial": "Verifica parziale; i conteggi possono essere incompleti.",
+      "keep": "Anche gli originali identici possono servire per tornare indietro. Questa verifica non consiglia mai di eliminarli.",
+      "roles": {
+        "combined": "Radice condivisa",
+        "data": "Radice dei dati del giocatore",
+        "local": "Radice locale del gioco"
+      }
+    },
     "layoutStatus": {
       "name": "Organizzazione delle cartelle",
       "states": {
