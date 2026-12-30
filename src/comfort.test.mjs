@@ -987,7 +987,7 @@ describe("Latest game session diagnostics", () => {
     stopD();
     const source = sources("components/Dialogs.tsx");
     assert.ok(source.includes("loaded?.name === sel"));
-    assert.ok(source.includes("return readWhileSelected(sel, readLog"));
+    assert.ok(source.includes("return readWhileSelected(sel, (name) => readLog(name, log.game)"));
   });
 
   test("the summary labels preview data, exposes real counts and stays beside the raw log", async () => {
@@ -1397,5 +1397,32 @@ describe("Verified runtime display and notification settings parity", () => {
     assert.match(controls, /save\(\{ "ui.button_icons": choice \}\)/);
     assert.match(controls, /setPad\(savedPad as PadChoice\)/);
     assert.match(controls, /value=\{padChoices.indexOf\(pad\)\} disabled=\{!g\}/);
+  });
+});
+
+describe("Local session comparison", () => {
+  const end = "[session] end  0h01m30s  5000 frames  reason: closed the window  game saves: 0  seconds with FPS drops: 15  last screen: example";
+  const audio = "[audio] 9 underruns (120 ms of silence), 0 frames dropped, 0 device events; queue target 75 ms";
+  test("compares distinct logs of the exact edition only", async () => {
+    const { comparableLogs } = await import("./lib/sessionHealth.ts");
+    const first = { name: "A", game: "ie1" }, second = { name: "B", game: "ie1" };
+    assert.deepEqual(comparableLogs(first, [first, second, { name: "C", game: "ie1jp" }, { name: "A", game: "ie2firestorm" }]), [second]);
+  });
+  test("wall-clock underruns per minute only when duration and final audio are known", async () => {
+    const { sessionHealth, sessionRates } = await import("./lib/sessionHealth.ts");
+    assert.deepEqual(sessionRates(sessionHealth(`${audio}\n${end}`)), { duration: 90, fpsDrops: 15, underruns: 9, underrunsPerMinute: 6, silenceMs: 120 });
+    assert.equal(sessionRates(sessionHealth(end)).underrunsPerMinute, null);
+    assert.equal(sessionRates(sessionHealth(audio)).underrunsPerMinute, null);
+    assert.equal(sessionRates(sessionHealth(`${audio}\n${end.replace("01m30s", "00m00s")}`)).underrunsPerMinute, null);
+    assert.equal(sessionRates(sessionHealth(`${audio.replace("9 underruns", "0 underruns")}\n${end}`)).underrunsPerMinute, 0);
+  });
+  test("scale only from explicit DS and 3DS log events, never inferred fixed settings", async () => {
+    const { recordedResolution } = await import("./lib/sessionHealth.ts");
+    assert.equal(recordedResolution(end), null);
+    assert.deepEqual(recordedResolution(`[video] 3D resolution: auto, from x2\n[session] start  test\n[video] 3D resolution (auto): x2 -> x1 (a frame's work 7.0 ms, 5.0 ms of it at the 3D resolution, frame 16.7 ms)\n[3d] resolution: x1\n${end}`), { scale: 1, autoObserved: true });
+    assert.deepEqual(recordedResolution(`[session] start  test\n 0 12:00:00| video: 3D resolution: auto, starting at x3\nvideo: 3D resolution (auto): x3 -> x2 (work 1.0 ms, scaled 0.1 ms, budget 16.6 ms)\n${end}`), { scale: 2, autoObserved: true });
+    assert.deepEqual(recordedResolution(`[3d] resolution: x2\n${end}`), { scale: 2, autoObserved: false });
+    assert.equal(recordedResolution(`[3d] resolution: x2\n${end}\n[session] start  different`), null);
+    assert.equal(recordedResolution(`[3d] resolution: x2\n${end}\n[session] log 2026-01-01_00-00-00-2`), null);
   });
 });

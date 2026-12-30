@@ -1357,6 +1357,18 @@
     }
   },
   "logs": {
+    "compare": {
+      "title": "Compare two sessions",
+      "choose": "Choose another session",
+      "updated": "Updated at",
+      "measure": "Measure",
+      "status": "End status",
+      "degraded": "Seconds with FPS drops",
+      "underrunsMinute": "Audio interruptions / min",
+      "scale": "Last recorded 3D scale",
+      "autoObserved": "Auto observed",
+      "note": "Use the same route, duration and other settings. Rates use total session time, including menus or pauses, not just active play. A scale is only shown if the log recorded it; the current setting is not inferred. These figures do not establish a cause. — means not reported."
+    },
     "health": {
       "title": "Last session",
       "duration": "Duration",

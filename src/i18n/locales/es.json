@@ -1357,6 +1357,18 @@
     }
   },
   "logs": {
+    "compare": {
+      "title": "Comparar dos sesiones",
+      "choose": "Elegir otra sesión",
+      "updated": "Última actualización",
+      "measure": "Medida",
+      "status": "Fin de sesión",
+      "degraded": "Segundos con caídas de FPS",
+      "underrunsMinute": "Cortes de audio / min",
+      "scale": "Última escala 3D registrada",
+      "autoObserved": "Auto observado",
+      "note": "Usa el mismo recorrido, duración y otros ajustes. Las tasas se basan en el tiempo total de sesión, incluidos menús y pausas, no solo el juego activo. La escala solo aparece si se registró; no se deduce el ajuste actual. Las cifras no demuestran una causa. — significa no registrado."
+    },
     "health": {
       "title": "Última sesión",
       "duration": "Duración",

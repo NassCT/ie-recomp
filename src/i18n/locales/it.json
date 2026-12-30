@@ -1357,6 +1357,18 @@
     }
   },
   "logs": {
+    "compare": {
+      "title": "Confronta due sessioni",
+      "choose": "Scegli un’altra sessione",
+      "updated": "Ultimo aggiornamento",
+      "measure": "Misura",
+      "status": "Fine sessione",
+      "degraded": "Secondi con cali di FPS",
+      "underrunsMinute": "Interruzioni audio / min",
+      "scale": "Ultima scala 3D registrata",
+      "autoObserved": "Auto osservato",
+      "note": "Usa lo stesso percorso, durata e altre impostazioni. Le frequenze si basano sul tempo totale della sessione, inclusi menu e pause, non solo sul gioco attivo. La scala appare solo se registrata; l’impostazione attuale non viene dedotta. I dati non dimostrano una causa. — significa non registrato."
+    },
     "health": {
       "title": "Ultima sessione",
       "duration": "Durata",

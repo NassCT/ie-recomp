@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { sessionHealth } from "../lib/sessionHealth";
@@ -12,7 +12,7 @@ function Metric({ label, value, unknown }: { label: string; value: string | null
 
 /** A local, read-only view of the actual selected log. It doesn't diagnose a
  * cause, invent a performance score, or infer missing end-of-session data. */
-export function SessionHealth({ log, preview = false }: { log: LogText; preview?: boolean }) {
+export function SessionHealth({ log, preview = false, children }: { log: LogText; preview?: boolean; children?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const result = useMemo(() => sessionHealth(log.text, log.truncated), [log.text, log.truncated]);
   const { summary, audio, status } = result;
@@ -53,6 +53,7 @@ export function SessionHealth({ log, preview = false }: { log: LogText; preview?
       </details>
       <p className="health-note">{t("logs.health.note")}</p>
     </> : <p className="health-note">{t("logs.health.noSummary")}</p>}
+    {children}
     {result.truncated && <p className="health-note truncated">{t("logs.health.truncated")}</p>}
   </section>;
 }

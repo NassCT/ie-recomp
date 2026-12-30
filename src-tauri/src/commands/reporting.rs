@@ -5,13 +5,39 @@ use super::*;
 /// The game's logs (`logs/game/`), most recent first.
 #[tauri::command]
 pub(crate) async fn list_logs() -> Vec<report::LogFile> {
+    #[cfg(target_os = "android")]
+    {
+        let Ok((edition, data)) = edition_paths(None) else { return Vec::new() };
+        return blocking_or_default(move || {
+            let mut list = report::list(&report::logs_dir(&data.data));
+            // Native filenames have no stem; bind metadata to the captured directory.
+            for log in &mut list { log.game = edition.stem.to_string(); }
+            list
+        }).await;
+    }
+    #[cfg(not(target_os = "android"))]
     blocking_or_default(|| report::list(&report::logs_dir(&root()))).await
 }
 
 /// A log's text: its end when it is long.
 #[tauri::command]
-pub(crate) async fn read_log(name: String) -> Result<report::LogText, String> {
-    blocking(move || report::read(&report::logs_dir(&root()), &name, report::SHOWN_LOG_BYTES)).await
+pub(crate) async fn read_log(name: String, expected_game: Option<String>) -> Result<report::LogText, String> {
+    #[cfg(target_os = "android")]
+    let data = {
+        let (edition, data) = edition_paths(None)?;
+        if expected_game.as_deref().is_some_and(|stem| stem != edition.stem) {
+            return Err(fail("settings.editionChanged").into());
+        }
+        data.data
+    };
+    #[cfg(not(target_os = "android"))]
+    let data = {
+        if expected_game.as_deref().is_some_and(|stem| !name.starts_with(&format!("{stem}-"))) {
+            return Err(fail("logs.notALog").with("name", &name).into());
+        }
+        root()
+    };
+    blocking(move || report::read(&report::logs_dir(&data), &name, report::SHOWN_LOG_BYTES)).await
 }
 
 /// Copies a log where the player chose.

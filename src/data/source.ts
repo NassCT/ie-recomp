@@ -922,9 +922,9 @@ export async function listLogs(): Promise<LogFile[]> {
   return invoke<LogFile[]>("list_logs");
 }
 
-export async function readLog(name: string): Promise<LogText> {
+export async function readLog(name: string, expectedGame?: string): Promise<LogText> {
   if (!inTauri) { const l = mock.logs.find((x) => x.name === name); return { text: l?.text ?? "", truncated: false, size: l?.text.length ?? 0 }; }
-  return invoke<LogText>("read_log", { name });
+  return invoke<LogText>("read_log", { name, expectedGame });
 }
 
 export async function copyLog(name: string): Promise<void> {
