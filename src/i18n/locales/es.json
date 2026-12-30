@@ -1511,6 +1511,14 @@
     "explanation": "Se crea una copia de seguridad antes de cada sesión (ajustes en Ajustes › Partidas y archivos)."
   },
   "prep": {
+    "nativeRetry": "Recompilando",
+    "nativeUnits": "Unidades C listas: {{done}} / {{total}}",
+    "nativeSourceBytes": "Código fuente procesado: {{done}} / {{total}}",
+    "nativeCacheVerified_one": "{{count}} objeto verificado reutilizado",
+    "nativeCacheVerified_other": "{{count}} objetos verificados reutilizados",
+    "nativeCacheAccepted_one": "{{count}} objeto de caché aceptado (comprobación estructural)",
+    "nativeCacheAccepted_other": "{{count}} objetos de caché aceptados (comprobación estructural)",
+    "nativeElapsedTime": "Tiempo medido en el teléfono: {{time}}",
     "originTitle": "Preparación del juego",
     "origin": {
       "current": "Kit actual",

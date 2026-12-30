@@ -1511,6 +1511,14 @@
     "explanation": "A backup is made before each session (settings in Settings › Saves and files)."
   },
   "prep": {
+    "nativeRetry": "Retrying compilation",
+    "nativeUnits": "C units ready: {{done}} / {{total}}",
+    "nativeSourceBytes": "Source processed: {{done}} / {{total}}",
+    "nativeCacheVerified_one": "{{count}} verified cache object reused",
+    "nativeCacheVerified_other": "{{count}} verified cache objects reused",
+    "nativeCacheAccepted_one": "{{count}} cache object accepted (structural check)",
+    "nativeCacheAccepted_other": "{{count}} cache objects accepted (structural check)",
+    "nativeElapsedTime": "Phone preparation time: {{time}}",
     "originTitle": "Game preparation",
     "origin": {
       "current": "Current kit",

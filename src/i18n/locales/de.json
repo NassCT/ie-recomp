@@ -1511,6 +1511,14 @@
     "explanation": "Vor jeder Sitzung wird eine Sicherung erstellt (Einstellungen unter Einstellungen › Spielstände und Dateien)."
   },
   "prep": {
+    "nativeRetry": "Erneute Kompilierung",
+    "nativeUnits": "C-Einheiten bereit: {{done}} / {{total}}",
+    "nativeSourceBytes": "Verarbeitete Quellen: {{done}} / {{total}}",
+    "nativeCacheVerified_one": "{{count}} geprüftes Cache-Objekt wiederverwendet",
+    "nativeCacheVerified_other": "{{count}} geprüfte Cache-Objekte wiederverwendet",
+    "nativeCacheAccepted_one": "{{count}} Cache-Objekt akzeptiert (Strukturprüfung)",
+    "nativeCacheAccepted_other": "{{count}} Cache-Objekte akzeptiert (Strukturprüfung)",
+    "nativeElapsedTime": "Gemessene Vorbereitungszeit: {{time}}",
     "originTitle": "Spielvorbereitung",
     "origin": {
       "current": "Aktuelles Kit",

@@ -1511,6 +1511,14 @@
     "explanation": "Une copie est faite avant chaque partie (réglages dans Paramètres › Sauvegardes et fichiers)."
   },
   "prep": {
+    "nativeRetry": "Nouvelle compilation",
+    "nativeUnits": "Unités C prêtes : {{done}} / {{total}}",
+    "nativeSourceBytes": "Sources traitées : {{done}} / {{total}}",
+    "nativeCacheVerified_one": "{{count}} objet du cache vérifié réutilisé",
+    "nativeCacheVerified_other": "{{count}} objets du cache vérifiés réutilisés",
+    "nativeCacheAccepted_one": "{{count}} objet du cache accepté (contrôle structurel)",
+    "nativeCacheAccepted_other": "{{count}} objets du cache acceptés (contrôle structurel)",
+    "nativeElapsedTime": "Temps mesuré sur téléphone : {{time}}",
     "originTitle": "Préparation du jeu",
     "origin": {
       "current": "Kit actuel",

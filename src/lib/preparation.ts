@@ -3,11 +3,16 @@
 // only source of truth when an Android activity/window is recreated.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inTauri } from "./backend";
+import { isAndroidLauncher } from "./mobile";
 import { errorCode } from "./errors";
 import type { AddFor } from "./cartridges";
-import { cancelPrepare, mockDetected, mockPrepError, mockPrepStep, prepareGame, prepareStatus, type PrepDone, type PrepStatus, type PrepStep } from "../data/source";
+import { cancelPrepare, mockDetected, mockPrepError, mockPrepStep, prepareGame, prepareStatus, type PrepDone, type PrepStatus, type PrepStep, type NativeCompileMeasurement } from "../data/source";
 
-export interface PrepClock { baseMs: number; at: number; observedOnly: boolean }
+export interface PrepClock {
+  baseMs: number; at: number; observedOnly: boolean;
+  /** Exact service time at its last native record; do not extrapolate. */
+  native?: boolean;
+}
 
 export interface Prep {
   busy: boolean;
@@ -40,7 +45,7 @@ export interface PrepEvents {
 
 export function monotonicNow(): number { return typeof performance !== "undefined" ? performance.now() : Date.now(); }
 export function elapsedMs(clock: PrepClock | null, now: number): number | null {
-  return clock ? Math.max(0, clock.baseMs + Math.max(0, now - clock.at)) : null;
+  return clock ? Math.max(0, clock.native ? clock.baseMs : clock.baseMs + Math.max(0, now - clock.at)) : null;
 }
 export function elapsedLabel(ms: number): string {
   const s = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(s / 3600);
@@ -48,9 +53,32 @@ export function elapsedLabel(ms: number): string {
   return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
 
-/** Only an actual measured PC step can have a fraction or compiler count.
- * Native Android reports the current stage from a weighted service estimate.
- * It cannot provide an overall measured percent or an ETA. */
+/** Exact native duration is an elapsed service observation, not an estimate.
+ * Missing/unsafe values remain unknown; an earlier native sample cannot
+ * overwrite a later one during reconnect. */
+export function nativeClock(value: unknown, at: number, previous?: PrepClock | null): PrepClock | null {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || !Number.isFinite(at)) return null;
+  if (previous?.native && previous.baseMs > value) return null;
+  return { baseMs: value, at, observedOnly: false, native: true };
+}
+
+/** Android count is optional and is never converted to an overall percent.
+ * Byte lengths refer to completed generated C units, not elapsed time. */
+export function androidCompileMeasurement(step: PrepStep | null, android: boolean, unknown: boolean): NativeCompileMeasurement | null {
+  if (!android || unknown || step?.step !== "compile") return null;
+  const m = step.compileMeasurement;
+  if (!m || typeof m !== "object" || typeof m.cacheVerified !== "boolean") return null;
+  const numbers = [m.attempt, m.completed, m.total, m.reused, m.sourceBytesDone, m.sourceBytesTotal];
+  if (!numbers.every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
+  if (m.attempt < 1 || m.attempt > 2 || m.total < 1 || m.total > 0x7fffffff
+      || m.completed > m.total || m.reused > m.completed || m.sourceBytesDone > m.sourceBytesTotal
+      || (m.completed === 0 && m.sourceBytesDone !== 0)
+      || (m.completed === m.total && m.sourceBytesDone !== m.sourceBytesTotal)) return null;
+  return m;
+}
+
+/** PC reports measured bytes/files through its established Step contract.
+ * Android's exact unit count is separate; no native percentage or ETA. */
 export function measuredPreparation(step: PrepStep | null, android: boolean): { fraction: number | null; files: { done: number; total: number; threads: number } | null } {
   if (android || !step || step.step === "done" || !Number.isFinite(step.progress) || step.progress < 0 || step.progress > 1)
     return { fraction: null, files: null };
@@ -169,6 +197,10 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
     const id = done.jobId;
     if (!attach(id) || !order.current.finish(id)) return;
     const ended = { ...now.current, detected: detected ?? now.current.detected };
+    if (done.ok) {
+      const measured = nativeClock(done.nativeElapsedMs, monotonicNow(), ended.clock);
+      if (measured) ended.clock = measured;
+    }
     pending.current = null;
     patch({ ...idle, ...(done.ok || done.cancelled ? {} : { error: done.error ?? "?" }) });
     if (done.recovered) on.current.recovered();
@@ -189,10 +221,21 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
       case "attach": {
         if (!validId(s.jobId)) return;
         const at = monotonicNow(), old = now.current;
+        const previous = old.jobId === s.jobId ? old.clock : null;
+        const native = nativeClock(s.step?.nativeElapsedMs, at, previous);
+        if (!native && previous?.native && typeof s.step?.nativeElapsedMs === "number"
+            && Number.isSafeInteger(s.step.nativeElapsedMs) && s.step.nativeElapsedMs >= 0
+            && s.step.nativeElapsedMs < previous.baseMs) {
+          if (s.unknown) patch({ unknown: true }); // hide the previous live metrics
+          return; // stale phase/count sample
+        }
         const measured = s.elapsedMs;
-        const clock = measured !== null && Number.isFinite(measured) && measured >= 0
-          ? { baseMs: Math.max(measured, old.jobId === s.jobId ? elapsedMs(old.clock, at) ?? 0 : 0), at, observedOnly: s.observedOnly }
+        const observed = measured !== null && Number.isFinite(measured) && measured >= 0
+          ? { baseMs: Math.max(measured, previous?.native ? 0 : elapsedMs(previous, at) ?? 0), at,
+              observedOnly: s.observedOnly || isAndroidLauncher() }
           : null;
+        // A missing phase/status must not reset an already observed service time.
+        const clock = native ?? (previous?.native ? previous : observed);
         if (attach(s.jobId, clock)) patch({ busy: true, cancelling: s.cancelling || now.current.cancelling,
           unknown: s.unknown, step: s.step ?? now.current.step, detected: s.detected ?? now.current.detected });
         return;
@@ -250,7 +293,14 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
         listen<PrepStep>("prepare-step", ({ payload }) => {
           if (!live || !validId(payload.jobId) || !attach(payload.jobId)) return;
           if (payload.step === "detected") patch({ busy: true, unknown: false, detected: payload.detail });
-          else patch({ busy: true, unknown: false, step: payload });
+          else {
+            const previous = now.current.clock;
+            const clock = nativeClock(payload.nativeElapsedMs, monotonicNow(), previous);
+            if (!clock && previous?.native && typeof payload.nativeElapsedMs === "number"
+                && Number.isSafeInteger(payload.nativeElapsedMs) && payload.nativeElapsedMs >= 0
+                && payload.nativeElapsedMs < previous.baseMs) return;
+            patch({ busy: true, unknown: false, step: payload, ...(clock ? { clock } : {}) });
+          }
         }).then(keep),
         listen<PrepDone>("prepare-done", ({ payload }) => { if (live) finish(payload); }).then(keep),
       ]);
@@ -274,7 +324,7 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
     const intent = Symbol();
     pending.current = intent;
     patch({ ...idle, busy: true, asked: opts.asked ?? null, adding: !!cartridge,
-      clock: { baseMs: 0, at: monotonicNow(), observedOnly: false } });
+      clock: { baseMs: 0, at: monotonicNow(), observedOnly: isAndroidLauncher() } });
     prepareGame(cartridge, opts.any ?? false, opts.reprepareCode).then((id) => {
       if (pending.current !== intent || !mounted.current) return;
       if (validId(id)) attach(id);

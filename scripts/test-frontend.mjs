@@ -865,6 +865,38 @@ describe("trustworthy preparation state and progress", () => {
     ]) assert.deepEqual(prepPolicy.measuredPreparation(step, false), { fraction: null, files: null });
     assert.equal(prepPolicy.measuredPreparation({ step: "verify", detail: "", progress: 0.2 }, false).fraction, 0.2);
   });
+  test("Android exact compile units are strictly optional and never become a game percentage", () => {
+    const sample = { attempt: 1, completed: 3, total: 10, reused: 2, sourceBytesDone: 400, sourceBytesTotal: 1000, cacheVerified: true };
+    const step = { step: "compile", detail: "", progress: -1, compileMeasurement: sample };
+    assert.deepEqual(prepPolicy.androidCompileMeasurement(step, true, false), sample);
+    assert.deepEqual(prepPolicy.measuredPreparation(step, true), { fraction: null, files: null });
+    assert.equal(prepPolicy.androidCompileMeasurement(step, true, true), null, "lost status hides live counters");
+    assert.equal(prepPolicy.androidCompileMeasurement(step, false, false), null);
+    assert.equal(prepPolicy.androidCompileMeasurement({ step: "compile", detail: "", progress: 0.9 }, true, false), null, "legacy kit has no denominator");
+    assert.equal(prepPolicy.androidCompileMeasurement({ ...step, step: "link" }, true, false), null);
+    for (const bad of [
+      { attempt: 0 }, { attempt: 3 }, { completed: 11 }, { reused: 4 }, { total: 0 },
+      { total: 0x80000000 }, { sourceBytesDone: 1001 }, { sourceBytesTotal: Infinity },
+      { completed: 0, reused: 0 }, { completed: 10 }, { cacheVerified: "yes" },
+      { sourceBytesDone: -1 }, { sourceBytesDone: 3.5 }, { sourceBytesTotal: Number.MAX_SAFE_INTEGER + 1 },
+    ]) assert.equal(prepPolicy.androidCompileMeasurement({ ...step, compileMeasurement: { ...sample, ...bad } }, true, false), null);
+    const retry = { ...sample, attempt: 2, completed: 0, reused: 0, sourceBytesDone: 0, cacheVerified: false };
+    assert.deepEqual(prepPolicy.androidCompileMeasurement({ ...step, compileMeasurement: retry }, true, false), retry);
+    const ready = { ...sample, completed: 10, sourceBytesDone: 1000 };
+    assert.deepEqual(prepPolicy.androidCompileMeasurement({ ...step, compileMeasurement: ready }, true, false), ready);
+    assert.equal(prepPolicy.measuredPreparation({ ...step, compileMeasurement: ready }, true).fraction, null);
+  });
+  test("actual service elapsed samples are finite, monotone and never extrapolated", () => {
+    const clock = prepPolicy.nativeClock(1234, 100);
+    assert.deepEqual(clock, { baseMs: 1234, at: 100, observedOnly: false, native: true });
+    assert.equal(prepPolicy.elapsedMs(clock, 99999), 1234, "actual last service report, not timer estimate");
+    assert.equal(prepPolicy.nativeClock(1200, 200, clock), null, "stale sample");
+    assert.equal(prepPolicy.nativeClock(1500, 200, clock).baseMs, 1500);
+    for (const bad of [null, undefined, -1, NaN, Infinity, 1.5, "12", Number.MAX_SAFE_INTEGER + 1]) {
+      assert.equal(prepPolicy.nativeClock(bad, 100), null);
+    }
+    assert.equal(prepPolicy.nativeClock(12, Infinity), null);
+  });
   test("elapsed time is monotone and phase selection never fills skipped steps", () => {
     assert.equal(prepPolicy.elapsedMs({ baseMs: 1000, at: 20, observedOnly: true }, 10), 1000);
     assert.equal(prepPolicy.elapsedMs({ baseMs: 1000, at: 20, observedOnly: true }, 1020), 2000);
@@ -882,6 +914,14 @@ describe("trustworthy preparation state and progress", () => {
     assert.match(ui, /now.shown !== askedVersion/);
     assert.match(ui, /disabled=\{cancelling \|\| prep.jobId === null\}/);
     assert.doesNotMatch(ui, /Math.round\(value \* 100\)/);
+    assert.match(ui, /androidCompileMeasurement\(step, android, unknown \|\| cancelling\)/);
+    assert.match(ui, /nativeCacheVerified.*nativeCacheAccepted/);
+    const nativeBridge = readFileSync(join(root, "src-tauri/mobile/android/MobileHostPlugin.kt"), "utf8");
+    const nativeAdapter = readFileSync(join(root, "src-tauri/src/commands/preparing.rs"), "utf8");
+    assert.match(nativeBridge, /put\("compileMeasurement"/);
+    assert.match(nativeAdapter, /stage_label\(status.stage\)/);
+    assert.doesNotMatch(nativeAdapter, /percent < 4/);
+
     assert.doesNotMatch(app, /setReady\("ready"\)/);
     assert.match(app, /ready !== "ready" \|\| prep.busy \|\| prep.unknown/);
   });

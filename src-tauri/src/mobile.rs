@@ -208,12 +208,45 @@ pub async fn launch(app: &tauri::AppHandle, code: &str, diagnostic: bool) -> Res
 #[serde(rename_all = "camelCase")]
 pub struct PreparationStarted { pub game_code: String }
 
+/// Malformed optional detail must not prevent the lease/status from being
+/// observed. Only correctly typed, separately validated measurements survive.
+fn soft_optional<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where D: serde::Deserializer<'de>, T: serde::de::DeserializeOwned {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(serde_json::from_value(value).ok())
+}
+
+#[derive(Clone, Debug, Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompileMeasurement {
+    pub attempt: u8,
+    pub completed: u32,
+    pub total: u32,
+    pub reused: u32,
+    pub source_bytes_done: u64,
+    pub source_bytes_total: u64,
+    pub cache_verified: bool,
+}
+impl CompileMeasurement {
+    pub fn valid(&self, stage: Option<u8>) -> bool {
+        crate::preparation_measurement::valid_compile(stage, self.attempt, self.completed,
+            self.total, self.reused, self.source_bytes_done, self.source_bytes_total)
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PreparationStatus {
     pub running: bool,
     pub code: i32,
-    pub percent: u8,
+    #[allow(dead_code)]
+    pub percent: u8, // legacy estimate, never displayed as actual progress
+    #[serde(default, deserialize_with = "soft_optional")]
+    pub stage: Option<u8>,
+    #[serde(default, deserialize_with = "soft_optional")]
+    pub compile_measurement: Option<CompileMeasurement>,
+    #[serde(default, deserialize_with = "soft_optional")]
+    pub native_elapsed_ms: Option<u64>,
     #[serde(default)]
     pub committed_code: Option<String>,
     #[serde(default)]
