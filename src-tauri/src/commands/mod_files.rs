@@ -195,18 +195,18 @@ pub(crate) async fn uninstall_mod(id: String, expected_code: Option<String>) -> 
 pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value, expected_code: Option<String>) -> Result<randomizer::Generated, String> {
     blocking(move || {
         let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        if !v.supports_table_tools() { return Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into()); }
         // Inazuma Eleven 3 (randomizer_3ds.rs): its own options and exact dump.
         if v.is_3ds() {
             let options: randomizer_3ds::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
-            let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("editor.noCartridge"))?;
+            let dump = table_cartridge_of(&d, v)?;
             let mut romfs = cartridge_3ds::RomFs3ds::open(&dump).map_err(|e| String::from(fail("fs.readFailed").with("path", dump.display()).detail(e)))?;
             let b123 = cartridge_3ds::B123Index::open(&mut romfs).ok().flatten().ok_or_else(|| fail("editor.ie3Tables"))?;
             let units = editor_3ds::Units::read(&b123, &mut romfs).ok_or_else(|| fail("editor.ie3Tables"))?;
             return randomizer_3ds::generate(&units, &d.data, v, &seed, &options);
         }
-        if !v.editor { return Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into()); }
         let options: randomizer::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
-        let tables = editor::load_tables(&cartridge_file_of(&d, v))?;
+        let tables = editor::load_tables(&table_cartridge_of(&d, v)?)?;
         randomizer::generate(&tables, &d.data, v, &seed, &options)
     })
     .await

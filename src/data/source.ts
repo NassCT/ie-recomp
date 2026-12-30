@@ -738,7 +738,7 @@ export async function discordText(text: string, game?: string, buttons?: [string
 
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
 interface VersionInfo {
-  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean; built?: boolean;
+  code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; tableEditor?: boolean; cartridgeLinked?: boolean; playable?: boolean; built?: boolean;
   ready: boolean; current: boolean; icon: string | null; lastSession?: number; preparationOrigin?: unknown;
   /** Older launchers' Rust sends neither (every version listed was supported). */
   languages?: string[]; supported?: boolean;
@@ -802,7 +802,7 @@ export async function loadGames(): Promise<Game[]> {
   const list: Game[] = (await invoke<VersionInfo[]>("versions")).map((v) => ({
     id: v.code, nameKey: `games.${v.id}`, game: v.game, platform: v.platform ?? (v.game === "ie3" ? "3ds" : "nds"),
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
-    editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
+    editor: v.editor ?? true, tableEditor: v.tableEditor, cartridgeLinked: v.cartridgeLinked, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
     ready: v.ready, current: v.current, preparationOrigin: readPreparationOrigin(v.preparationOrigin), icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true, lastSession: v.lastSession,
   }));
@@ -1171,6 +1171,6 @@ export async function onMobileTransferProgress(onProgress: (progress: MobileTran
 
 /** Associate a player's actual cartridge with the current mobile game for
  * artwork, table editors and wiki. The app keeps its private local cache. */
-export async function linkMobileCartridge(): Promise<boolean> {
-  return inTauri ? invoke<boolean>("mobile_link_cartridge") : browserOnly("Associate cartridge");
+export async function linkMobileCartridge(expectedCode: string): Promise<boolean> {
+  return inTauri ? invoke<boolean>("mobile_link_cartridge", { expectedCode }) : browserOnly("Associate cartridge");
 }

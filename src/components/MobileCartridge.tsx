@@ -14,7 +14,7 @@ export function MobileCartridgeAction({ game, busy, disabled, onLink }: MobileCa
   const { t } = useTranslation();
   return <button type="button" className="mobile-cartridge-link" aria-busy={busy} disabled={disabled || busy} onClick={onLink}>
     <Icon name="cart" />
-    <span><b>{t("mobileCartridge.link")}</b>
+    <span><b>{t(game.cartridgeLinked === true ? "mobileCartridge.relink" : "mobileCartridge.link")}</b>
       <small>{t(is3ds(game) ? "mobileCartridge.detailLarge" : "mobileCartridge.detail", { game: cartridgeTitle(game, "short", t) })}</small>
     </span>
     <LineIcon name="chev" />

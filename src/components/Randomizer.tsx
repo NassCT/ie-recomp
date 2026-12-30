@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, More, Sk, Tag, Toggle } from "./ui";
 import { Icon } from "../icons/Icon";
+import { TableToolsNotice } from "./TableToolsNotice";
+import type { MobileCartridgeLink } from "./MobileCartridge";
 import type { Mod } from "../data/types";
 import { randomizerGenerate, randomizerSpoiler, type RandomizerResult } from "../data/source";
-import { OPTIONS, OPTIONS_3DS, SEED_MAX, defaultOptions, defaultOptions3ds, isChaos, needs, optionWords, randomSeed, seedOk, type AnyOption, type Options, type Options3ds } from "../lib/randomizer";
+import { OPTIONS, OPTIONS_3DS, SEED_MAX, defaultOptions, defaultOptions3ds, isChaos, needs, optionWords, randomSeed, seedOk, type AnyOption, type Options, type Options3ds, type TableToolState } from "../lib/randomizer";
 
 type Props = {
   /** The exact edition selected when this Randomizer was mounted. */
@@ -15,13 +17,13 @@ type Props = {
   /** The mods of the version played: the randomizer mod turned on, if any, is shown. */
   mods: Mod[];
   /** Inazuma Eleven 3: its own options (Rust randomizer_3ds.rs). */
-  ie3?: boolean;
+  ie3?: boolean; toolState?: TableToolState; cartridgeLink?: MobileCartridgeLink; onPrepare?: () => void;
   /** A mod was made: the list is read again. */
   onGenerated: (r: RandomizerResult) => void;
   onError: (e: unknown) => void;
 };
 
-export function Randomizer({ gameCode, mods, ie3 = false, onGenerated, onError }: Props) {
+export function Randomizer({ gameCode, mods, ie3 = false, toolState = "ready", cartridgeLink, onPrepare, onGenerated, onError }: Props) {
   const { t } = useTranslation();
   const current = mods.find((m) => m.enabled && m.randomizer);
   const [seed, setSeed] = useState(() => current?.randomizer ?? randomSeed());
@@ -61,7 +63,7 @@ export function Randomizer({ gameCode, mods, ie3 = false, onGenerated, onError }
   };
   const generate = () => {
     // React's busy state may not have committed yet after a tap/IME action.
-    if (!ok || generating.current) return;
+    if (toolState !== "ready" || !ok || generating.current) return;
     generating.current = true;
     setBusy(true); clearSpoiler(); setDone(null);
     randomizerGenerate(seed.trim(), { ...(ie3 ? opt3 : opt) }, gameCode)
@@ -112,9 +114,11 @@ export function Randomizer({ gameCode, mods, ie3 = false, onGenerated, onError }
     );
   };
 
+  if (toolState === "unsupported") return <TableToolsNotice state={toolState} randomizer />;
   return (
     <>
       <div className="opts rando" aria-busy={busy}>
+        {toolState !== "ready" && <TableToolsNotice state={toolState} link={cartridgeLink} onPrepare={onPrepare} randomizer />}
         <h2 className="vt opt-group">{t("randomizer.seed")}</h2>
         <p className="opt-note">{t(ie3 ? "randomizer.intro3ds" : "randomizer.intro")}</p>
         <p className="opt-note rando-scope">{t("randomizer.newGame")} {t("randomizer.othersOff")}</p>
@@ -147,7 +151,7 @@ export function Randomizer({ gameCode, mods, ie3 = false, onGenerated, onError }
           ? t("randomizer.changed3ds", { players: done.changed.players ?? 0, techniques: done.changed.techniques ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })
           : t("randomizer.changed", { players: done.changed.players ?? 0, teams: done.changed.teams ?? 0, shops: done.changed.shops ?? 0 })}</small></>
           : current && <><Icon name="check" />{t("randomizer.current", { seed: current.randomizer })}</>}</p>
-        <Act compact icon="dice" label={t(busy ? "randomizer.generating" : "randomizer.generate")} busy={busy} disabled={!ok} onClick={generate} />
+        <Act compact icon="dice" label={t(busy ? "randomizer.generating" : "randomizer.generate")} busy={busy} disabled={!ok || toolState !== "ready"} onClick={generate} />
       </div>
     </>
   );

@@ -145,6 +145,10 @@ export interface Game {
   stem?: string;
   /** Its save and tables are known to the editors (French IE2 and European IE1 cartridges). */
   editor?: boolean;
+  /** Checked table editor/randomizer layout; distinct from save editing. */
+  tableEditor?: boolean;
+  /** Android alone: a verified private original cartridge is associated. */
+  cartridgeLinked?: boolean;
   /** The kit builds it (otherwise its cartridge is kept and waits). */
   playable?: boolean;
   /** Its game was made once (3DS): the next build is an update, not the first preparation. */

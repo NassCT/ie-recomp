@@ -119,10 +119,10 @@ pub(crate) async fn mobile_cancel_transfer(app: tauri::AppHandle) -> bool {
 }
 
 #[tauri::command]
-pub(crate) async fn mobile_link_cartridge(app: tauri::AppHandle) -> Result<bool, String> {
+pub(crate) async fn mobile_link_cartridge(app: tauri::AppHandle, expected_code: Option<String>) -> Result<bool, String> {
     #[cfg(target_os = "android")]
     {
-        let v = game::version();
+        let (v, _) = edition_paths(expected_code.as_deref())?;
         let job = OPS.start_android().map_err(fail)?;
         let linked = crate::mobile::link_cartridge(&app, v).await?;
         if linked {
@@ -137,7 +137,7 @@ pub(crate) async fn mobile_link_cartridge(app: tauri::AppHandle) -> Result<bool,
         return Ok(linked);
     }
     #[cfg(not(target_os = "android"))]
-    { let _ = app; Ok(false) }
+    { let _ = (app, expected_code); Ok(false) }
 }
 
 /// Read the preparation kit's bounded, authenticated notices without installing or downloading it.

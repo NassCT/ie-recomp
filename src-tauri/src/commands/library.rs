@@ -19,6 +19,11 @@ pub(crate) struct VersionInfo {
     pub(crate) stem: &'static str,
     /// Its save and tables are known to the editors (otherwise they are read only).
     pub(crate) editor: bool,
+    /// The edition's table editor / randomizer layout has been checked.
+    pub(crate) table_editor: bool,
+    /// Android alone: a verified, exact private source cartridge is available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) cartridge_linked: Option<bool>,
     /// The kit plays it (otherwise its cartridge is kept and waits for a kit that does).
     pub(crate) playable: bool,
     /// Its game was made once (3DS): the next build is an update, not the first preparation.
@@ -63,7 +68,8 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, 
         let current = crate::mobile::select_current(&app, &inv).code;
         return Ok(cartridge::versions().iter().map(|v| VersionInfo {
             code: v.code, id: v.id, game: v.game, platform: v.platform, region: v.region,
-            title: v.title, stem: v.stem, editor: v.editor && crate::mobile::cartridge_source(v).is_some(),
+            title: v.title, stem: v.stem, editor: v.editor, table_editor: v.supports_table_tools(),
+            cartridge_linked: Some(crate::mobile::cartridge_source(v).is_some()),
             playable: if v.is_3ds() { v.config == "ie3_eur" && !inv.engine_3ds_version.is_empty() }
                 else { !inv.engine_version.is_empty() && cartridge::supported(v) },
             built: inv.modules.iter().any(|m| m.game_code == v.code), ready: ready(v),
@@ -98,6 +104,8 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, 
                 title: v.title,
                 stem: v.stem,
                 editor: v.editor,
+                table_editor: v.supports_table_tools(),
+                cartridge_linked: None,
                 playable: if v.is_3ds() { sdk3.as_ref().is_some_and(|s| s.supports(v)) } else { sdk.as_ref().is_some_and(|s| s.supports(v)) },
                 built: !v.is_3ds() || prepare_3ds::module_path(&d, v).is_file(),
                 ready: prepare::has_cartridge(&d, v),
@@ -192,4 +200,17 @@ pub(crate) fn cartridge_file_of(d: &paths::Paths, v: &cartridge::Version) -> Pat
         return own;
     }
     cartridge::same_config(v).map(|v| prepare::cartridge_source(d, v)).find(|p| p.is_file()).unwrap_or(own)
+}
+
+/// Table tools on Android need the selected edition's own verified private
+/// source, not a compatible sibling or a prepared game module. The desktop
+/// keeps its established same-config DS fallback and 3DS linked dump lookup.
+pub(crate) fn table_cartridge_of(d: &paths::Paths, v: &cartridge::Version) -> Result<PathBuf, String> {
+    #[cfg(target_os = "android")]
+    { let _ = d; crate::mobile::cartridge_source(v).ok_or_else(|| fail("editor.cartridgeNotLinked").into()) }
+    #[cfg(not(target_os = "android"))]
+    {
+        if v.is_3ds() { cartridge_3ds::resolve_dump(d, v).ok_or_else(|| fail("editor.noCartridge").into()) }
+        else { Ok(cartridge_file_of(d, v)) }
+    }
 }

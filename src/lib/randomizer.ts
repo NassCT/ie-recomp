@@ -60,13 +60,28 @@ const WORDS_3DS: readonly AnyOption[] = ["techniques", "elements", "stats", "pow
 export const optionWords = (o: AnyOption, ie3: boolean) => `randomizer.${ie3 && WORDS_3DS.includes(o) ? "opt3ds" : "opt"}.${o}`;
 
 /** Whether a game is Inazuma Eleven 3 (its own randomizer and options). */
-export const isIe3 = (game: Game | undefined): boolean => !!game && (game.platform === "3ds" || game.game === "ie3");
+export const isIe3 = (game: Game | undefined): boolean => !!game && (game.game === "ie3"
+  // Older version metadata omitted the family; only the six known IE3 codes.
+  || (game.game === undefined && /^(AXG[PZ]|AXB[PZ]|AXS[PZ])$/.test(game.id) && game.platform !== "nds"));
 
 /** The randomizer serves the DS games whose tables the editor knows (IE2 and IE1), and IE3. */
 export function randomizerFor(game: Game | undefined): boolean {
   if (!game) return false;
-  if (isIe3(game)) return true;
-  return !!game.editor;
+  if (isIe3(game)) return game.tableEditor ?? true;
+  if (game.platform === "3ds" || game.game === "iego") return false;
+  return game.tableEditor ?? !!game.editor;
+}
+
+export type TableToolState = "ready" | "unsupported" | "needsGame" | "needsCartridge" | "checking";
+
+/** Support is independent of the installed module and the exact local source.
+ * Desktop keeps its original cartridge handling and backend error paths. */
+export function tableToolState(game: Game | undefined, android: boolean, inventoryUnknown = false): TableToolState {
+  if (android && inventoryUnknown) return "checking";
+  if (!randomizerFor(game)) return "unsupported";
+  if (android && !game?.ready) return "needsGame";
+  if (android && game?.cartridgeLinked !== true) return "needsCartridge";
+  return "ready";
 }
 
 /** The options that differ from the defaults, as the mod's description says them. */

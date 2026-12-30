@@ -1672,3 +1672,39 @@ describe("Verified Android library inventory", () => {
     assert.equal(canSelfUpdate({ ...status, inventoryUnknown: false }), true);
   });
 });
+
+describe("Tablet editor and randomizer cartridge capability", () => {
+  const ds = { id: "YEEF", game: "ie1", platform: "nds", editor: true, tableEditor: true, ready: true };
+  const ie3 = { id: "AXGP", game: "ie3", platform: "3ds", editor: false, tableEditor: true, ready: true };
+  test("supported tables stay supported without a private source; GO is never the IE3 route", async () => {
+    const { isIe3, randomizerFor, tableToolState } = await import("./lib/randomizer.ts");
+    for (const game of [ds, ie3]) {
+      assert.equal(randomizerFor(game), true);
+      assert.equal(tableToolState({ ...game, cartridgeLinked: false }, true), "needsCartridge");
+      assert.equal(tableToolState({ ...game, cartridgeLinked: true }, true), "ready");
+      assert.equal(tableToolState({ ...game, cartridgeLinked: true }, true, true), "checking");
+      assert.equal(tableToolState(game, false), "ready"); // desktop keeps its established source handling
+    }
+    for (const id of ["AE4P", "AEDP"]) {
+      const go = { id, platform: "3ds", game: "iego", editor: true, tableEditor: true, ready: true, cartridgeLinked: true };
+      assert.equal(isIe3(go), false);
+      assert.equal(randomizerFor(go), false);
+      assert.equal(tableToolState(go, true), "unsupported");
+      assert.equal(isIe3({ id, platform: "3ds" }), false);
+    }
+    assert.equal(tableToolState({ ...ds, ready: false, cartridgeLinked: true }, true), "needsGame");
+    assert.equal(isIe3({ id: "AXGP", platform: "3ds" }), true);
+    assert.equal(tableToolState({ id: "YEEJ", platform: "nds", editor: false }, true), "unsupported");
+  });
+  test("no editor read/write or randomizer generation is offered before the exact source is linked", () => {
+    const editor = sources("pages/Editor.tsx"), randomizer = sources("components/Randomizer.tsx"), notice = sources("components/TableToolsNotice.tsx"), app = sources("App.tsx");
+    assert.match(editor, /if \(toolState !== "ready"\) return;/);
+    assert.match(editor, /if \(toolState !== "ready" \|\| !book/);
+    assert.match(editor, /<TableToolsNotice state=\{toolState\} link=\{cartridgeLink\}/);
+    assert.match(randomizer, /if \(toolState !== "ready" \|\| !ok \|\| generating.current\) return/);
+    assert.match(randomizer, /disabled=\{!ok \|\| toolState !== "ready"\}/);
+    assert.match(notice, /link \? <MobileCartridgeAction \{\.\.\.link\} \/>/);
+    assert.match(app, /linkMobileCartridge\(game.id\)/);
+    assert.match(sources("data/source.ts"), /export const wikiOffered: boolean = false/);
+  });
+});

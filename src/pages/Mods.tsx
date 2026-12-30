@@ -13,6 +13,8 @@ import type { Mod } from "../data/types";
 import { nativeBlocked, unmetDependencies } from "../lib/nativeMods";
 import { modalOpen, usePageKeys } from "../lib/nav";
 import { Randomizer } from "../components/Randomizer";
+import type { MobileCartridgeLink } from "../components/MobileCartridge";
+import type { TableToolState } from "../lib/randomizer";
 import type { RandomizerResult } from "../data/source";
 
 /** Checks whether an enabled mod can move earlier (-1) or later (+1) in load order. */
@@ -64,12 +66,12 @@ type Props = {
   /** The Randomizer page is shown instead of the list of mods. */
   randomizer?: boolean;
   /** The version played is Inazuma Eleven 3 (its own randomizer options). */
-  ie3?: boolean;
+  ie3?: boolean; toolState?: TableToolState; cartridgeLink?: MobileCartridgeLink; onPrepare?: () => void;
   /** A randomizer mod was made and enabled; an error to show. */
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
+export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, toolState, cartridgeLink, onPrepare, onRandomized, onError }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
@@ -183,7 +185,7 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
       <div className="page work"><ModsMenu on={rando ? "randomizer" : "mods"} ways={ways} into={main} />
       <div className="vp work-main" ref={main}>
       {rando ? (
-        <Randomizer gameCode={gameCode} mods={mods} ie3={ie3} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
+        <Randomizer gameCode={gameCode} mods={mods} ie3={ie3} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={onPrepare} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
       ) : !m ? (
         <div className="mods-empty">
           {top}

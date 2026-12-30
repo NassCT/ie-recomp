@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// The editors read and write only the versions whose layout was checked (`Version::editor`).
+/// DS editor reads and writes only the checked table layouts; 3DS uses its separate guard.
 fn editor_checked(v: &cartridge::Version) -> Result<(), String> {
-    if v.editor {
+    if !v.is_3ds() && v.supports_table_tools() {
         Ok(())
     } else {
         Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into())
@@ -17,7 +17,7 @@ pub(crate) async fn editor_data(expected_code: Option<String>) -> Result<editor:
     blocking(move || {
         let (v, d) = edition_paths(expected_code.as_deref())?;
         editor_checked(v)?;
-        editor::data(&cartridge_file_of(&d, v), &d.data)
+        editor::data(&table_cartridge_of(&d, v)?, &d.data)
     })
     .await
 }
@@ -194,10 +194,10 @@ pub(crate) fn open_3ds_dump(v: &cartridge::Version) -> Result<cartridge_3ds::Rom
 }
 
 fn open_3ds_dump_in(d: &paths::Paths, v: &cartridge::Version) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
-    if !v.is_3ds() {
-        return Err(fail("editor.ie3Tables").into());
+    if !v.is_3ds() || !v.supports_table_tools() {
+        return Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into());
     }
-    let dump = cartridge_3ds::resolve_dump(d, v).ok_or_else(|| fail("editor.noCartridge"))?;
+    let dump = table_cartridge_of(d, v)?;
     cartridge_3ds::RomFs3ds::open(&dump).map_err(|e| fail("fs.readFailed").with("path", dump.display()).detail(e).into())
 }
 
@@ -238,7 +238,7 @@ pub(crate) async fn editor_save(players: Vec<editor::Player>, techniques: Vec<ed
         editor_checked(v)?;
         let (matches, items, shops) = (matches.unwrap_or_default(), items.unwrap_or_default(), shops.unwrap_or_default());
         let (rules, formations) = (rules.unwrap_or_default(), formations.unwrap_or_default());
-        editor::save_for(&cartridge_file_of(&d, v), &d.data, v, editor::Edits { players, techniques, teams, matches, items, shops, rules, formations })
+        editor::save_for(&table_cartridge_of(&d, v)?, &d.data, v, editor::Edits { players, techniques, teams, matches, items, shops, rules, formations })
     })
     .await
 }
