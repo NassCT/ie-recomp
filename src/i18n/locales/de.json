@@ -2902,6 +2902,8 @@
       "club": "Club"
     },
     "loading": "Wird geladen…",
+    "selectionFailed": "Das Onlinespiel konnte nicht ausgewählt werden. Dein Charakter wurde nicht geöffnet.",
+    "selectionRetry": "Erneut versuchen",
     "unavailableTitle": "Mehrspieler nicht verfügbar",
     "unavailable": "Dieser Launcher ist nicht mit dem Online-Server verbunden.",
     "signIn": {

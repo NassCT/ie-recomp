@@ -3910,10 +3910,66 @@ describe("IE2 online (roadmap 5.8)", () => {
     assert.equal(ask("YEEJ", "YEEF", false), true, "another game of the Solo side");
   });
 
+  test("online selections are serialized across remounts; exact acknowledgements only", async () => {
+    const { onlineSetGame } = await import("../src/lib/cloud.ts");
+    const requests = [];
+    let nativeGame = null;
+    harness.resetInvoke((cmd, args) => {
+      assert.equal(cmd, "online_set_game");
+      return new Promise((resolve, reject) => {
+        requests.push({ game: args.game, finish: (reply = args.game) => { nativeGame = reply; resolve(reply); }, reject });
+      });
+    });
+    try {
+      const first = onlineSetGame("ie1");
+      const second = onlineSetGame("ie2");
+      const third = onlineSetGame("ie1");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1"]);
+      requests[0].finish();
+      await first;
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1", "ie2"]);
+      requests[1].finish("ie1"); // acknowledgement of the wrong game is not a success
+      await assert.rejects(second, /not confirmed/);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1", "ie2", "ie1"]);
+      requests[2].finish();
+      await third;
+      assert.equal(nativeGame, "ie1");
+      const failed = onlineSetGame("ie2");
+      await new Promise(resolve => setImmediate(resolve));
+      requests[3].reject(Error("local IPC unavailable"));
+      await assert.rejects(failed, /unavailable/);
+      const retry = onlineSetGame("ie2");
+      await new Promise(resolve => setImmediate(resolve));
+      requests[4].finish();
+      await retry;
+      assert.equal(nativeGame, "ie2");
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("failed scope selection keeps the hub unmounted and exposes a retry", () => {
+    const multi = sources("pages/Multiplayer.tsx");
+    assert.match(multi, /setGameSet\(null\);[\s\S]*?if \(!canSelect\) return/);
+    assert.match(multi, /onlineSetGame\(onlineGame\)\.then[\s\S]*?\.catch\(\(\) => \{ if \(alive\) setGameError\(onlineGame\); \}\)/);
+    assert.match(multi, /const ready = canSelect && gameSet === onlineGame/);
+    assert.match(multi, /\{ready && \([\s\S]*?<OnlineHub/);
+    assert.match(multi, /setSelectionRetry\(\(n\) => n \+ 1\)/);
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /await onlineCharacters\(\).catch\(\(\) => null\);\s*if \(!mounted.current\) return/);
+    assert.match(hub, /await onlineChooseCharacter[^\n]*\n\s*if \(!mounted.current\) return/);
+    for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.multi.selectionFailed, "string");
+      assert.equal(typeof cat.multi.selectionRetry, "string");
+    }
+  });
+
   test("the Multiplayer side offers IE1 / IE2 from the server, scopes account calls and launches IE2 online", () => {
     const cloud = readFileSync(join(srcDir, "lib", "cloud.ts"), "utf8");
     assert.match(cloud, /ie2: \["BEEF", "BEBF"\]/);
-    assert.match(cloud, /invoke\("online_set_game", \{ game \}\)/);
+    assert.match(cloud, /invoke<OnlineGame>\("online_set_game", \{ game \}\)/);
     assert.match(cloud, /export function isOtherIe2Edition/);
     const multi = readFileSync(join(srcDir, "pages", "Multiplayer.tsx"), "utf8");
     // The choice only when the server opens more than one game; the hub waits for the game to be set.

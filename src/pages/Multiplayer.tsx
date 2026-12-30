@@ -65,12 +65,12 @@ function isOnlineGame(g: Game, online: OnlineGame): boolean {
 }
 
 /** IE1 / IE2: which game's online character the side is about (only when the server opens both). */
-function GamePick({ games, value, onChange }: { games: OnlineGame[]; value: OnlineGame; onChange: (g: OnlineGame) => void }) {
+function GamePick({ games, value, onChange, disabled }: { games: OnlineGame[]; value: OnlineGame; onChange: (g: OnlineGame) => void; disabled: boolean }) {
   const { t } = useTranslation();
   return (
     <div className="mp-games seg" role="group" aria-label={t("multi.games.label")}>
       {games.map((g) => (
-        <Sk key={g} size="sm" on={g === value} icon="cart" onClick={() => onChange(g)}>{t(`multi.games.${g}`)}</Sk>
+        <Sk key={g} size="sm" on={g === value} icon="cart" disabled={disabled} onClick={() => onChange(g)}>{t(`multi.games.${g}`)}</Sk>
       ))}
     </div>
   );
@@ -118,15 +118,23 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
     ? games.find((c) => c.ready && openGames.some((g) => isOnlineGame(c, g)))?.id : undefined;
   const [autoAsk] = useState(oncePerGame);
   useEffect(() => { if (autoAsk(game.id, auto, running)) onAuto(auto!); }, [autoAsk, game.id, auto, running, onAuto]);
-  // The launcher's account calls follow the chosen game; the hub is shown once it is set.
+  // The launcher's account calls follow the chosen game. Never mount a
+  // hub on a rejected or superseded selection; native scope is process-wide.
   const [gameSet, setGameSet] = useState<OnlineGame | null>(null);
+  const [gameError, setGameError] = useState<OnlineGame | null>(null);
+  const [selectionRetry, setSelectionRetry] = useState(0);
+  const canSelect = !!status?.configured && status.signedIn;
   useEffect(() => {
+    setGameSet(null);
+    setGameError(null);
+    if (!canSelect) return;
     let alive = true;
-    onlineSetGame(onlineGame).then(() => { if (alive) setGameSet(onlineGame); }).catch(() => { if (alive) setGameSet(onlineGame); });
+    onlineSetGame(onlineGame).then(() => { if (alive) setGameSet(onlineGame); })
+      .catch(() => { if (alive) setGameError(onlineGame); });
     return () => { alive = false; };
-  }, [onlineGame]);
+  }, [onlineGame, canSelect, selectionRetry]);
   const eligible = isOnlineGame(game, onlineGame);
-  const ready = !!status?.configured && status.signedIn && gameSet === onlineGame;
+  const ready = canSelect && gameSet === onlineGame;
 
   let body: React.ReactNode = null;
   if (!status) body = <div className="card"><p className="cloud-muted">{t("multi.loading")}</p></div>;
@@ -134,6 +142,13 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
   else if (page === "account") body = <AccountPanel status={status} onRefresh={onRefresh} />;
   else if (!status.signedIn) body = (
     <AccountPanel online status={status} onRefresh={onRefresh} />
+  );
+
+  else if (section && !ready) body = (
+    <div className="card" role={gameError === onlineGame ? "alert" : "status"}>
+      <p className="cloud-muted">{t(gameError === onlineGame ? "multi.selectionFailed" : "multi.loading")}</p>
+      {gameError === onlineGame && <Sk size="sm" on onClick={() => { setGameError(null); setSelectionRetry((n) => n + 1); }}>{t("multi.selectionRetry")}</Sk>}
+    </div>
   );
 
   // Only playing and making a character need the cartridge; friends, club and character do not.
@@ -146,7 +161,7 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
       )}
       {shown && (
         <div className="tools">
-          {openGames.length > 1 && !!status?.signedIn && !!section && <GamePick games={openGames} value={onlineGame} onChange={pickOnlineGame} />}
+          {openGames.length > 1 && !!status?.signedIn && !!section && <GamePick games={openGames} value={onlineGame} onChange={pickOnlineGame} disabled={running} />}
         </div>
       )}
       {shown && body && <div className="page mp-page">{body}</div>}

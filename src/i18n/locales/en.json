@@ -2902,6 +2902,8 @@
       "club": "Club"
     },
     "loading": "Loading…",
+    "selectionFailed": "Couldn’t select this online game. Your character has not been opened.",
+    "selectionRetry": "Try again",
     "unavailableTitle": "Multiplayer unavailable",
     "unavailable": "This launcher is not linked to the online server.",
     "signIn": {

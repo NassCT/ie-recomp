@@ -2902,6 +2902,8 @@
       "club": "Club"
     },
     "loading": "Chargement…",
+    "selectionFailed": "Impossible de choisir ce jeu en ligne. Ton personnage n’a pas été ouvert.",
+    "selectionRetry": "Réessayer",
     "unavailableTitle": "Multijoueur indisponible",
     "unavailable": "Ce launcher n’est pas relié au serveur en ligne.",
     "signIn": {

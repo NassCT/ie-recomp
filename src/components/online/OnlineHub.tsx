@@ -76,11 +76,13 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   /** Reads the character `id` (none: one of the cartridge launched, the last played first) and what goes with it. */
   const loadCharacter = useCallback(async (id: string | null) => {
     const list = await onlineCharacters().catch(() => null);
+    if (!mounted.current) return;
     const alive = charactersOf(list, onlineGame).filter((c) => !c.deleteAfter);
     const fits = (c: { cartridge: string }) => Number(c.cartridge.toUpperCase() === launched.current.toUpperCase());
     const last = [...alive].sort((a, b) => fits(b) - fits(a) || (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""))[0];
     const wanted = alive.find((c) => c.id === id) ?? last;
     await onlineChooseCharacter(onlineGame, wanted?.id ?? null).catch(() => {});
+    if (!mounted.current) return;
     let ch: OnlineCharacter | null;
     // No answer is not « no character »: the page waits and asks again.
     try { ch = await onlineCharacterMe(); } catch (e) {
