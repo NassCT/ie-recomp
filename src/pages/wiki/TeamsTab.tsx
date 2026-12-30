@@ -8,7 +8,7 @@ import { VirtualList } from "../../components/VirtualList";
 import { worldKits } from "../../data/source";
 import type { WorldTeam } from "../../data/types";
 import { errorText } from "../../lib/errors";
-import { readKits } from "../../lib/figure";
+import { kitNames, readKits } from "../../lib/figure";
 import { foldQuery } from "../../lib/virtualList";
 import { visibleWikiRecord } from "../../lib/wikiNav";
 import { average, playerLabel, separate } from "../../lib/wiki";
@@ -39,7 +39,6 @@ function LineUp({ team }: { team: WorldTeam }) {
 }
 
 const none: ReturnType<typeof readKits> = [];
-const kitNames = ["wiki.kitHome", "wiki.kitKeeper", "wiki.kitAway", "wiki.kitAwayKeeper"];
 
 /** The kits of a team in 3D, on two of its players. */
 function Kits({ team }: { team: WorldTeam }) {
