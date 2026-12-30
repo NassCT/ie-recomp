@@ -31,7 +31,18 @@ pub(crate) async fn kit3ds_status() -> updates::Kit3dsStatus {
 
 /// Where the game stands: `noSdk`, `needsCartridge`, `needsBuild` or `ready`.
 #[tauri::command]
-pub(crate) async fn readiness() -> prepare::Readiness {
+pub(crate) async fn readiness(app: tauri::AppHandle) -> prepare::Readiness {
+    #[cfg(target_os = "android")]
+    {
+        let v = game::version();
+        let ready = crate::mobile::inventory(&app).await.ok().is_some_and(|inv| {
+            inv.modules.iter().any(|m| m.game_code == v.code && m.compatible)
+        });
+        return if ready { prepare::Readiness::Ready } else { prepare::Readiness::NeedsCartridge };
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    #[cfg(not(target_os = "android"))]
     tauri::async_runtime::spawn_blocking(|| {
         let d = dirs();
         prepare::readiness(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref())
@@ -63,6 +74,14 @@ pub(crate) struct Done {
 /// version is installed, a cartridge of the wrong version is refused.
 #[tauri::command]
 pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        // The mobile service must own compilation; never spawn the desktop toolchain.
+        let _ = (app, cartridge, any);
+        return Err(fail("prepare.noKit").into());
+    }
+    #[cfg(not(target_os = "android"))]
+    {
     OPS.check_idle("prepare.closeGame", "prepare.alreadyRunning").map_err(fail)?;
     let d = dirs();
     let from = cartridge.map(PathBuf::from);
@@ -116,6 +135,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
         let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err(), cancelled });
     });
     Ok(())
+    }
 }
 
 /// Stops the preparation: at once for a running program, else at the next step. What was being

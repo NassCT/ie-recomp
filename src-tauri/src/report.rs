@@ -586,9 +586,15 @@ pub fn export(dir: &Path, name: &str, to: &Path) -> Result<(), String> {
 }
 
 /// Puts a log's text on the clipboard.
+#[cfg(not(target_os = "android"))]
 pub fn copy(dir: &Path, name: &str) -> Result<(), String> {
     let text = read(dir, name, MAX_LOG_BYTES)?.text;
     crate::shots::with_clipboard("logs.copyFailed", |c| c.set_text(text))
+}
+
+#[cfg(target_os = "android")]
+pub fn copy(_dir: &Path, _name: &str) -> Result<(), String> {
+    Err(fail("logs.copyFailed").detail("Android clipboard bridge not available").into())
 }
 
 // ---------- the platform and the install ----------

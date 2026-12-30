@@ -42,6 +42,37 @@ pub(crate) fn hide_console(_cmd: &mut std::process::Command) {}
 /// player chose « Play anyway ».
 #[tauri::command]
 pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let v = game::version();
+        let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
+        if let Some(s) = &save {
+            if !saves::valid_name(s) && !v.is_3ds() {
+                return Err(fail("saves.notASave").with("id", s).into());
+            }
+        }
+        let chosen = if v.is_3ds() {
+            v.stem.to_string()
+        } else if let Some(name) = save.as_deref() {
+            if !force.unwrap_or(false) {
+                if let Some(code) = saves::other_version(&data.join("saves"), name, v.code) {
+                    let of = cartridge::version_of_save(&code);
+                    return Err(fail("saves.otherVersion")
+                        .with("game", of.map_or("Inazuma Eleven", |o| o.title))
+                        .with("region", of.map_or("", |o| o.region))
+                        .with("code", &code).with("version", of.map_or(code.as_str(), |o| o.code))
+                        .with("current", v.code).into());
+                }
+            }
+            game::choose_save_of(&data, name, v)?;
+            name.to_string()
+        } else {
+            game::new_save_of(&data, v)?
+        };
+        crate::mobile::launch(&app, v.code).await?;
+        return Ok(chosen);
+    }
+    #[cfg(not(target_os = "android"))]
     blocking(move || {
         if let Some(s) = &save {
             if !saves::valid_name(s) {
@@ -292,6 +323,7 @@ pub(crate) fn finish_play(
     let window = app.get_webview_window("main");
     match (on_play, &window) {
         (settings::OnPlay::Minimize, Some(w)) => {
+            #[cfg(not(target_os = "android"))]
             let _ = w.minimize();
         }
         (settings::OnPlay::Close, _) => {
@@ -321,6 +353,7 @@ pub(crate) fn finish_play(
             eprintln!("[settings] {e}");
         }
         if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {
+            #[cfg(not(target_os = "android"))]
             let _ = w.unminimize();
             let _ = w.set_focus();
         }

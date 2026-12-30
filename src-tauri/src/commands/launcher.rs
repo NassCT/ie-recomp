@@ -43,6 +43,8 @@ pub(crate) fn version() -> &'static str {
 /// How the launcher behaves (Settings › Launcher).
 #[tauri::command]
 pub(crate) fn launcher_settings() -> settings::Launcher {
+    #[cfg(target_os = "android")]
+    if let Some(d) = paths::mobile_storage() { return settings::load(d).launcher; }
     let d = dirs();
     // The game's Pause menu may have changed the theme while the launcher was closed.
     if let Err(e) = settings::theme_from_game(&d.data) {
@@ -53,6 +55,12 @@ pub(crate) fn launcher_settings() -> settings::Launcher {
 
 #[tauri::command]
 pub(crate) fn set_launcher_settings(conf: settings::Launcher) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if let Some(d) = paths::mobile_storage() {
+        let mut s = settings::load(d);
+        s.launcher = conf;
+        return settings::save(d, &s);
+    }
     let d = dirs();
     let mut s = settings::load(&d.data);
     s.launcher = conf;

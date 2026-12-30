@@ -1,0 +1,13 @@
+{
+  "identifier": "io.github.nassct.ierecomp",
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "Inazuma Eleven Recomp",
+      "create": true
+    }]
+  },
+  "bundle": {
+    "android": { "minSdkVersion": 24 }
+  }
+}

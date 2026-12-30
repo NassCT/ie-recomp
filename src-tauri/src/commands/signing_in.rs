@@ -38,6 +38,7 @@ pub(crate) async fn account_sign_in(app: tauri::AppHandle, provider: String, pag
     .map_err(|e| e.to_string())??;
     // The player is in the browser: the launcher comes back in front.
     if let Some(w) = app.get_webview_window("main") {
+        #[cfg(not(target_os = "android"))]
         let _ = w.unminimize();
         let _ = w.set_focus();
     }

@@ -49,6 +49,25 @@ pub struct Paths {
     pub single: bool,
 }
 
+#[cfg(target_os = "android")]
+static MOBILE_STORAGE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "android")]
+pub fn set_mobile_storage(path: PathBuf) {
+    let _ = MOBILE_STORAGE.set(path);
+}
+
+#[cfg(target_os = "android")]
+pub fn mobile_storage() -> Option<&'static Path> {
+    MOBILE_STORAGE.get().map(PathBuf::as_path)
+}
+
+#[cfg(target_os = "android")]
+pub fn mobile_game_storage(v: &crate::cartridge::Version) -> Option<PathBuf> {
+    let dir = mobile_storage()?.parent()?.join("data").join(v.stem);
+    dir.is_dir().then_some(dir)
+}
+
 impl Paths {
     /// Everything in a single folder, like the old launcher (development, tests).
     pub fn single(dir: PathBuf) -> Paths {
@@ -56,6 +75,12 @@ impl Paths {
     }
 
     pub fn system() -> Paths {
+        #[cfg(target_os = "android")]
+        if let Some(dir) = mobile_storage() {
+            // The Android game activity already stores each game's player data
+            // in files/data/<module_id>. Reuse it instead of creating parallel saves.
+            return Paths::single(mobile_game_storage(crate::game::version()).unwrap_or_else(|| dir.to_path_buf()));
+        }
         if let Some(dir) = std::env::var_os("IE_RECOMP_DIR") {
             return Paths::single(PathBuf::from(dir));
         }

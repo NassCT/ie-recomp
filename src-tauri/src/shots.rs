@@ -94,11 +94,13 @@ pub fn restore(dir: &Path, id: &str) -> Result<String, String> {
 }
 
 /// The clipboard, kept open: on Linux (X11), what was copied stays only while it is.
+#[cfg(not(target_os = "android"))]
 static CLIPBOARD: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
 
 /// Runs `f` with the shared system clipboard (kept open so Linux X11 keeps what was copied).
 /// If an operation fails (e.g. a broken display connection), the cached handle is dropped so the
 /// next attempt opens a fresh clipboard connection.
+#[cfg(not(target_os = "android"))]
 pub(crate) fn with_clipboard<T>(err_code: &'static str, f: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>) -> Result<T, String> {
     let mut slot = CLIPBOARD.lock().unwrap_or_else(|e| e.into_inner());
     if slot.is_none() {
@@ -114,6 +116,7 @@ pub(crate) fn with_clipboard<T>(err_code: &'static str, f: impl FnOnce(&mut arbo
 }
 
 /// Copies a screenshot (PNG or BMP) to the system's clipboard, as a picture.
+#[cfg(not(target_os = "android"))]
 pub fn copy(dir: &Path, id: &str) -> Result<(), String> {
     let Some(path) = checked_shot(dir, id) else {
         return Err(fail("shots.notAShot").with("id", id).into());
@@ -122,6 +125,12 @@ pub fn copy(dir: &Path, id: &str) -> Result<(), String> {
     let (width, height) = (picture.width() as usize, picture.height() as usize);
     let data = arboard::ImageData { width, height, bytes: picture.into_raw().into() };
     with_clipboard("shots.copyFailed", |c| c.set_image(data))
+}
+
+// A native Android clipboard action is wired by the mobile host, not arboard.
+#[cfg(target_os = "android")]
+pub fn copy(_dir: &Path, _id: &str) -> Result<(), String> {
+    Err(fail("shots.copyFailed").detail("Android clipboard bridge not available").into())
 }
 
 /// Opens a folder in the system's file explorer (created if it does not exist yet).
