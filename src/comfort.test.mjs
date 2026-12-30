@@ -1446,3 +1446,41 @@ describe("Edition-bound log export and report attachments", () => {
     assert.match(dialogs, /disabled=\{busy \|\| mismatchedLog\}/);
   });
 });
+
+describe("Touch account profile and one-time code handling", () => {
+  test("birth-year validation rejects partial and future input instead of parsing a different irreversible year", async () => {
+    const { birthYearInput } = await import("./lib/accountInputs.ts");
+    assert.equal(birthYearInput("2005", 2026), 2005);
+    assert.equal(birthYearInput(" ２００５ ", 2026), 2005);
+    for (const bad of ["", "200x", "2005.5", "2005a", "2e03", "0000", "2027", "05"]) assert.equal(birthYearInput(bad, 2026), null);
+  });
+  test("authenticator code retains leading zeros, grouped and fullwidth digits, rejects partial/non-code input", async () => {
+    const { totpCodeInput } = await import("./lib/accountInputs.ts");
+    assert.equal(totpCodeInput(" ００１ ２３４ "), "001234");
+    assert.equal(totpCodeInput("000000"), "000000");
+    for (const bad of ["", "12345", "1234567", "123-456", "a123456"]) assert.equal(totpCodeInput(bad), null);
+  });
+  test("request gate rejects duplicate touch submits and releases after completion", async () => {
+    const { requestGate } = await import("./lib/accountInputs.ts");
+    const gate = requestGate(), separate = requestGate();
+    assert.equal(gate.enter(), true);
+    assert.equal(gate.enter(), false);
+    assert.equal(separate.enter(), true);
+    gate.leave();
+    assert.equal(gate.enter(), true);
+    assert.match(sources("components/account/useRequest.ts"), /if \(!gate.enter\(\)\) return;/);
+    assert.match(sources("components/account/useRequest.ts"), /finally \{\n +gate.leave\(\)/);
+  });
+  test("account dialog focuses/restores, same-phone secret has explicit copy and selectable fallback, responsive QR", () => {
+    const modal = sources("components/account/AccountWindow.tsx"), profile = sources("components/account/Profile.tsx");
+    assert.match(modal, /useDialogFocus\(box, true\)/);
+    assert.match(modal, /ref=\{box\} tabIndex=\{-1\}/);
+    assert.match(profile, /readOnly value=\{value\}/);
+    assert.match(profile, /navigator.clipboard.writeText\(value\)/);
+    assert.match(profile, /field\?\.focus\(\); field\?\.select\(\)/);
+    assert.match(profile, /account.twoFactor.copyManual/);
+    assert.match(sources("styles/account.css"), /\.cloud-qr \{ box-sizing: border-box; width: min\(192px, 100%\)/);
+    assert.match(sources("styles/mobile.css"), /\.modal.confirm.cloud-modal \.bd \{ flex: 1 1 auto; min-height: 0; max-height: none/);
+    assert.match(sources("styles/mobile.css"), /\.cloud-kv \{ grid-template-columns: minmax\(0, 1fr\)/);
+  });
+});

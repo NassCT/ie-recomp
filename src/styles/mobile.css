@@ -390,7 +390,7 @@
   .support-actions .news .ic:last-child { margin-left: auto; }
   .menu.music { display: flex; flex-direction: column; }
   .menu.music .queue { min-height: 80px; max-height: min(40dvh, 300px); }
-  .modal, .modal.confirm, .modal.confirm.backups, .modal.confirm.addcart, .modal.confirm.save-edit, .modal.confirm.logs, .modal.confirm.report, .modal.shot-view {
+  .modal, .modal.confirm, .modal.confirm.backups, .modal.confirm.addcart, .modal.confirm.save-edit, .modal.confirm.logs, .modal.confirm.report, .modal.confirm.cloud-modal, .modal.shot-view {
     position: fixed; top: auto !important; bottom: calc(var(--touch-vp-bottom, 0px) + max(8px, env(safe-area-inset-bottom))) !important;
     left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; max-width: none; transform: none;
     max-height: calc(var(--touch-vp-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px); min-height: 0;
@@ -398,7 +398,7 @@
   }
   .modal .hd { flex: none; padding: 14px 16px 10px; align-items: baseline; flex-wrap: wrap; gap: var(--s-2); }
   .modal .hd h2 { font-size: var(--t-3xl); overflow-wrap: anywhere; }
-  .modal .bd, .modal.confirm .bd { flex: 1 1 auto; min-height: 0; max-height: none; padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; }
+  .modal .bd, .modal.confirm .bd, .modal.confirm.cloud-modal .bd { flex: 1 1 auto; min-height: 0; max-height: none; padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; }
   .modal .ft { flex: none; flex-wrap: wrap; padding: 12px 14px; gap: var(--s-3); }
   .modal .ft > .sk, .modal .ft > .act { min-height: 46px; }
   .modal .ft .push { margin-left: 0; }
@@ -420,7 +420,7 @@
   /* On landscape keyboards even the header and footer can exceed the remaining
      viewport. Scroll the whole sheet in this exceptional case, not a 0px body. */
   html[data-compact-touch-viewport] .modal { overflow-y: auto; overscroll-behavior: contain; }
-  html[data-compact-touch-viewport] .modal .bd { flex: none; max-height: none; overflow-y: visible; }
+  html[data-compact-touch-viewport] .modal .bd, html[data-compact-touch-viewport] .modal.confirm.cloud-modal .bd { flex: none; max-height: none; overflow-y: visible; }
   html[data-compact-touch-viewport] .modal .ft { flex: none; }
   .shot-big, .modal.shot-view .shot-big { height: 43dvh; max-height: none; }
   .modal.shot-view { overflow-y: auto; overscroll-behavior: contain; }
@@ -466,7 +466,7 @@
   :where(html:not([data-touch-portrait])) .saves-page .mobile-detail-back { display: none; }
   :where(html:not([data-touch-portrait])) .page.gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   :where(html:not([data-touch-portrait])) .toast { bottom: calc(var(--touch-vp-bottom, 0px) + 14px + env(safe-area-inset-bottom)); right: calc(100px + env(safe-area-inset-right)); }
-  :where(html:not([data-touch-portrait])) .modal, :where(html:not([data-touch-portrait])) .modal.confirm, :where(html:not([data-touch-portrait])) .modal.confirm.backups, :where(html:not([data-touch-portrait])) .modal.confirm.addcart, :where(html:not([data-touch-portrait])) .modal.confirm.save-edit, :where(html:not([data-touch-portrait])) .modal.confirm.logs, :where(html:not([data-touch-portrait])) .modal.confirm.report, :where(html:not([data-touch-portrait])) .modal.shot-view { left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); }
+  :where(html:not([data-touch-portrait])) .modal, :where(html:not([data-touch-portrait])) .modal.confirm, :where(html:not([data-touch-portrait])) .modal.confirm.backups, :where(html:not([data-touch-portrait])) .modal.confirm.addcart, :where(html:not([data-touch-portrait])) .modal.confirm.save-edit, :where(html:not([data-touch-portrait])) .modal.confirm.logs, :where(html:not([data-touch-portrait])) .modal.confirm.report, :where(html:not([data-touch-portrait])) .modal.confirm.cloud-modal, :where(html:not([data-touch-portrait])) .modal.shot-view { left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); }
   :where(html:not([data-touch-portrait])) .shot-big, :where(html:not([data-touch-portrait])) .modal.shot-view .shot-big { height: 42dvh; }
   :where(html:not([data-touch-portrait])) .modal.confirm.logs .logs-body { grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); }
   :where(html:not([data-touch-portrait])) .log-view { max-height: 42dvh; }
@@ -549,3 +549,13 @@
 .mobile-preparation-state > div { flex: 1 1 180px; min-width: 0; }
 .mobile-preparation-state p { margin: 4px 0 0; font-size: .85em; line-height: 1.4; }
 .mobile-preparation-state .reprepare-action { flex: 0 0 auto; min-height: 44px; white-space: normal; }
+
+/* Account profile and one-time recovery codes use the whole touch sheet. */
+@media (max-width: 700px), (pointer: coarse) and (hover: none) {
+  .cloud-kv { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+  .cloud-kv dt:not(:first-child) { margin-top: var(--s-3); }
+  .cloud-totp .card-actions, .cloud-secret .card-actions { width: 100%; flex-wrap: wrap; }
+  .cloud-totp .sk, .cloud-secret .sk { min-height: 44px; height: auto; white-space: normal; }
+  .cloud-secret .cloud-recovery { min-height: 120px; }
+  .modal.confirm.cloud-modal .bd > .card { min-width: 0; }
+}

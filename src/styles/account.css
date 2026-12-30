@@ -227,3 +227,15 @@
 
 /* The online game (IE1 / IE2), shown only when the server opens more than one (roadmap 5.8). */
 .mp-games { display: flex; align-items: center; gap: var(--s-2); }
+
+/* The secret is selectable text, never an obscured or offscreen-only copy
+   target. Constrain the QR and key to the profile column. */
+.cloud-kv > dd { min-width: 0; overflow-wrap: anywhere; }
+.cloud-totp { min-width: 0; }
+.cloud-secret, .cloud-totp-code, .cloud-totp > .cloud-field-label { width: 100%; min-width: 0; }
+.cloud-secret { display: grid; gap: var(--s-2); }
+.cloud-secret .cloud-code { width: 100%; min-width: 0; -webkit-user-select: text; user-select: text; font-family: var(--mono); }
+.cloud-secret .cloud-recovery { height: auto; min-height: 80px; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.cloud-secret .cloud-field-label span { overflow-wrap: anywhere; }
+.cloud-qr { box-sizing: border-box; width: min(192px, 100%); max-width: 100%; }
+.cloud-qr svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }

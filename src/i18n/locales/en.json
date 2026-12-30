@@ -2442,6 +2442,9 @@
     "twoFactorHint": "Recommended: it protects your account and cloud saves.",
     "noEmail": "No e-mail on this account",
     "twoFactor": {
+      "recoveryLabel": "Recovery codes",
+      "copied": "Copied to clipboard.",
+      "copyManual": "Automatic copy is unavailable. Select and copy the code(s) manually.",
       "start": "Turn on two-factor",
       "scan": "Scan this QR code with an authenticator app (Google Authenticator, Aegis, 2FAS…).",
       "orKey": "Or type this key:",

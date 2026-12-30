@@ -2404,6 +2404,9 @@
     "twoFactorHint": "おすすめ：アカウントとクラウドセーブを守ります。",
     "noEmail": "このアカウントにはメールアドレスがありません",
     "twoFactor": {
+      "recoveryLabel": "リカバリーコード",
+      "copied": "クリップボードにコピーしました。",
+      "copyManual": "自動コピーが利用できません。コードを手動で選択してコピーしてください。",
       "start": "二段階認証をオンにする",
       "scan": "認証アプリ（Google Authenticator、Aegis、2FAS など）でこのQRコードを読み取ってください。",
       "orKey": "またはこのキーを入力：",

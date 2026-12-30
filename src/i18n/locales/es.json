@@ -2442,6 +2442,9 @@
     "twoFactorHint": "Recomendado: protege tu cuenta y tus partidas en la nube.",
     "noEmail": "Esta cuenta no tiene correo",
     "twoFactor": {
+      "recoveryLabel": "Códigos de recuperación",
+      "copied": "Copiado al portapapeles.",
+      "copyManual": "La copia automática no está disponible. Selecciona y copia los códigos manualmente.",
       "start": "Activar la verificación en dos pasos",
       "scan": "Escanea este código QR con una app de autenticación (Google Authenticator, Aegis, 2FAS…).",
       "orKey": "O escribe esta clave:",

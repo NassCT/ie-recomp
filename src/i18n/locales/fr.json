@@ -2442,6 +2442,9 @@
     "twoFactorHint": "Conseillé : elle protège ton compte et tes sauvegardes cloud.",
     "noEmail": "Pas d'e-mail sur ce compte",
     "twoFactor": {
+      "recoveryLabel": "Codes de récupération",
+      "copied": "Copié dans le presse-papiers.",
+      "copyManual": "La copie automatique est indisponible. Sélectionnez et copiez le ou les codes manuellement.",
       "start": "Activer la double authentification",
       "scan": "Scanne ce QR code avec une appli d'authentification (Google Authenticator, Aegis, 2FAS…).",
       "orKey": "Ou tape cette clé :",
