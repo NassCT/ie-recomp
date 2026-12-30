@@ -35,6 +35,14 @@ export function playerLabel(name: string, team?: string): string {
   return team ? `${name} (${team})` : name;
 }
 
+/** Resolve direct connection nodes through the merged roster, without self-links or duplicates. */
+export function relatedPlayers(index: WikiIndex, player: WorldPlayer): WorldPlayer[] {
+  return Array.from(new Map((player.relationLinks ?? []).flatMap((uid) => {
+    const other = index.players.get(uid);
+    return other && other.uid !== player.uid ? [[other.uid, other] as const] : [];
+  })).values());
+}
+
 /** Merges empty/no-move duplicate entries (e.g. IE1 NPC Nelly duplicate) into the single
  *  move-bearing record sharing the same name when compatible and unambiguous. Leaves distinct
  *  versions (e.g. two players with moves) and conflicting records separate. */
@@ -95,6 +103,8 @@ function mergeDuplicatePlayers(
         ...(aliases.length ? { aliases } : {}),
         search: merged.search ?? dup.search,
         recruitment: merged.recruitment ?? dup.recruitment,
+        relationLinks: [...new Set([...(merged.relationLinks ?? []), ...(dup.relationLinks ?? [])])],
+        relationConditions: [...new Set([...(merged.relationConditions ?? []), ...(dup.relationConditions ?? [])])],
         stats: merged.stats.length ? merged.stats : dup.stats,
         spots,
       };

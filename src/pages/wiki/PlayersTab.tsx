@@ -10,7 +10,7 @@ import { playerKit, readKits, type Figure } from "../../lib/figure";
 import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
-import { listedPlayers, placesOf, playerLabel, regionsOf, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
+import { listedPlayers, placesOf, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -107,6 +107,8 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const same = places.length ? (index.waiting.get(shown ?? places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
   const [allNearby, setAllNearby] = useState(false);
   const teams = index.teams.get(player.uid) ?? [];
+  const related = relatedPlayers(index, player);
+  const conditions = player.relationConditions ?? [];
   // Relation recruits have their own method, even when their price is now known.
   const hint = places.length === 0 ? "wiki.playerNowhere" : player.recruitment === "relations" || player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
   const stat = (icon: FilledName, name: string, i: number, max: number) => player.stats[i] && (
@@ -139,6 +141,10 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
             </div>
           </div>
         </Group>
+        {(related.length > 0 || conditions.length > 0) && <Group title={t("wiki.relationLinks")}>
+          {related.length > 0 && <div className="tiles">{related.map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div>}
+          {conditions.length > 0 && <div className="lns" aria-label={t("wiki.relationConditions")}>{conditions.map((condition) => <p key={condition} className="wk-note">{condition}</p>)}</div>}
+        </Group>}
         {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length} side={same.length > 24 && !allNearby && <Chip onClick={() => setAllNearby(true)}>{t("wiki.showAll")}</Chip>}><div className="tiles">{(allNearby ? same : same.slice(0, 24)).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
         {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} team={teams[0].name} titleName={index.players.get(p.uid)?.name} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
       </div>
