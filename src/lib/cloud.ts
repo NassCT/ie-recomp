@@ -9,6 +9,7 @@ import { inTauri } from "./backend";
 import { errorText } from "./errors";
 import { versionText } from "./format";
 import * as preview from "./onlinePreview";
+import type { OnlineSaveScope, OnlineSaveStamp, OnlineSaveTarget } from "./onlineSaveScope";
 
 export const CLOUD_CHANGED = "ie-cloud-changed";
 export const SAVES_CHANGED = "ie-saves-changed";
@@ -386,6 +387,7 @@ export interface OnlineQueueState {
 
 /** What « Play online » did (`online_play`): the game started, or the server is full. */
 export interface OnlinePlayState {
+  scope: OnlineSaveScope | null;
   status: "started" | "queued";
   position: number | null;
   queueLen: number | null;
@@ -395,7 +397,7 @@ export interface OnlinePlayState {
 }
 
 /** Sent after an online session (`online-save-synced`): was the online save sent back. */
-export interface OnlineSaveSynced {
+export interface OnlineSaveResult {
   ok: boolean;
   unchanged: boolean;
   version: number | null;
@@ -404,8 +406,11 @@ export interface OnlineSaveSynced {
   retryInSecs?: number | null;
 }
 
+export interface OnlineSaveSynced extends OnlineSaveResult, OnlineSaveStamp {}
+
 /** The online save of the current (or last) online session (`online-save-progress`). */
-export interface OnlineSaveProgress {
+export interface OnlineSaveProgress extends OnlineSaveStamp {
+  finalResult: OnlineSaveResult | null;
   running: boolean;
   state: "idle" | "pending" | "uploading" | "uploaded" | "error";
   version: number | null;
@@ -1591,9 +1596,9 @@ export async function onlinePlay(expected?: { cartridge: string; characterId: st
 }
 
 /** The online save of the current (or last) online session; null before any. */
-export async function onlineSaveProgress(): Promise<OnlineSaveProgress | null> {
+export async function onlineSaveProgress(expected: OnlineSaveTarget): Promise<OnlineSaveProgress | null> {
   if (!inTauri) return null;
-  return invoke<OnlineSaveProgress | null>("online_save_progress");
+  return invoke<OnlineSaveProgress | null>("online_save_progress", { ...expected });
 }
 
 /** Called only after the user confirmed the native active-online-session close warning. */
