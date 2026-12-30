@@ -250,6 +250,8 @@ export interface WorldChest { item: number; count: number; at: MapPoint }
 export interface WorldPlace { id: string; name: string; region: string; map: boolean; exits: WorldExit[]; chests: WorldChest[] }
 export interface WorldPlayer {
   uid: number; name: string; nickname: string;
+  /** The descriptive text from the player's cartridge. */
+  profile?: string;
   /** Alternate names from the cartridge (e.g. unitbase full/short name when different from usearch). */
   aliases?: string[];
   edition?: "fire" | "ice";

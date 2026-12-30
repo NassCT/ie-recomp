@@ -1430,6 +1430,7 @@
     "powerBonus": "威力 +{{points}}",
     "moveCapability": "特殊効果",
     "allCapabilities": "すべての特殊効果",
+    "playerProfile": "プロフィール",
     "playerOneOf": "ゲーム内の選手検索でこの選手を探してから、ここに来てください。このうちのどこか1か所にいます。",
     "playerNowhere": "ゲーム内の選手検索では、この選手の場所は出てきません。ストーリーなど、別の方法で仲間になることがあります。",
     "inChests": "宝箱",

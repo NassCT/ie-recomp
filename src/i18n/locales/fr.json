@@ -1459,6 +1459,7 @@
     "powerBonus": "Puissance +{{points}}",
     "moveCapability": "Capacité",
     "allCapabilities": "Toutes les capacités",
+    "playerProfile": "Profil",
     "playerOneOf": "Cherche ce joueur avec la recherche de joueurs du jeu, puis viens ici : il est à l'un de ces endroits.",
     "playerNowhere": "La recherche de joueurs du jeu ne donne aucun lieu pour ce joueur. Il peut rejoindre l'équipe autrement, par exemple dans l'histoire.",
     "inChests": "Dans les coffres",

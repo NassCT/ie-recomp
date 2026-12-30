@@ -31,6 +31,7 @@ pub mod ie3;
 mod item_art;
 mod item_details;
 mod move_details;
+mod profiles;
 mod nitro;
 pub mod scene;
 
@@ -200,6 +201,9 @@ pub struct Scouted {
     pub uid: u16,
     pub name: String,
     pub nickname: String,
+    /// The player's own descriptive text in the cartridge language.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub profile: String,
     /// Alternate names from unitbase (full or short name) when different from `name`/`nickname`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
@@ -749,6 +753,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     };
 
     let japanese = tables.code.get(3) == Some(&b'J');
+    let profile_words = files.file(&format!("{}/unitbase.STR", tables.logic_dir())).unwrap_or_default();
     // The players: a line of usearch.dat each, or two.
     let by_uid: HashMap<u16, editor::Player> = tables.players().into_iter().rev().map(|p| (p.uid, p)).collect();
     let mut players: Vec<(Scouted, Vec<RawSpot>)> = Vec::new();
@@ -779,6 +784,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
                 uid,
                 name: name.clone(),
                 nickname,
+                profile: p.map(|p| profiles::profile(p.id, uid, &tables.unit, &tables.uids, &profile_words, false)).unwrap_or_default(),
                 aliases,
                 edition: (layout == Layout::Ie2).then(|| player_edition(uid, p.map(|p| p.team))).flatten(),
                 position: p.map(|p| p.position.clone()).unwrap_or_default(),
@@ -1296,6 +1302,9 @@ mod tests {
         let start = std::time::Instant::now();
         let w = read(&mut nds).unwrap();
         let spots: usize = w.players.iter().map(|p| p.spots.len()).sum();
+        let profiles = w.players.iter().filter(|p| !p.position.is_empty() && !p.profile.is_empty()).count();
+        let named_players = w.players.iter().filter(|p| !p.position.is_empty()).count();
+        assert!(profiles * 100 >= named_players * 95, "profiles from unitbase.STR");
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
         assert!(w.people.len() > 20, "the characters of the story");

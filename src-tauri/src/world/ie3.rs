@@ -362,6 +362,9 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
 
     let prices = files.file(&format!("{tree}/data_iz/logic/HeadhuntData.dat")).unwrap_or_default();
     let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
+    let profile_units = text("unitbase.dat");
+    let profile_uids = text("unitno.dat");
+    let profile_words = text("unitbase.STR");
     let relation_levels = text("JinmyakuLV.dat");
     let relation_data = text("JinmyakuData.dat");
     let relations: HashSet<u16> = pairs(&relation_levels).into_iter().filter(|[uid, level]| *uid != 0 && (1..=99).contains(level)).map(|[uid, _]| uid).collect();
@@ -386,6 +389,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             uid: p.uid,
             name: p.name,
             nickname: p.short,
+            profile: super::profiles::profile(p.id, p.uid, &profile_units, &profile_uids, &profile_words, true),
             aliases: Vec::new(),
             edition: None,
             position: p.position,
@@ -688,7 +692,7 @@ mod tests {
     #[test]
     fn story_forms_keep_their_records_but_share_cartridge_names() {
         let form = |uid, name: &str, nickname: &str, technique| Scouted {
-            uid, name: name.into(), nickname: nickname.into(), aliases: vec![], edition: None,
+            uid, name: name.into(), nickname: nickname.into(), profile: String::new(), aliases: vec![], edition: None,
             position: "FW".into(), element: "fire".into(), female: false, search: None, recruitment: None, relation_links: Vec::new(), relation_conditions: Vec::new(),
             techniques: vec![[technique, 1]], stats: vec![], spots: vec![],
         };
@@ -714,6 +718,9 @@ mod tests {
         let start = std::time::Instant::now();
         let w = read(&mut romfs, std::env::var("IE_TEST_LANG").ok().as_deref()).unwrap();
         let spots: usize = w.players.iter().map(|p| p.spots.len()).sum();
+        let profiles = w.players.iter().filter(|p| !p.position.is_empty() && !p.profile.is_empty()).count();
+        let named_players = w.players.iter().filter(|p| !p.position.is_empty()).count();
+        assert!(profiles * 100 >= named_players * 95, "profiles from unitbase.STR");
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests", w.game, start.elapsed(), w.places.len(), w.players.len());
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");

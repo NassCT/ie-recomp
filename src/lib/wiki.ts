@@ -100,6 +100,7 @@ function mergeDuplicatePlayers(
       merged = {
         ...merged,
         nickname,
+        profile: merged.profile || dup.profile,
         ...(aliases.length ? { aliases } : {}),
         search: merged.search ?? dup.search,
         recruitment: merged.recruitment ?? dup.recruitment,
