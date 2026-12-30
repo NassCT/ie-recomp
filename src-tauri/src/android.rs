@@ -1002,6 +1002,34 @@ pub fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> R
     result
 }
 
+fn hash_3ds_cartridge(path: &Path, report: Report, cancel: &AtomicBool) -> Result<String, String> {
+    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    if size == 0 || size > 8 * 1024 * 1024 * 1024 {
+        return Err(fail("prepare.cartridgeReadFailed").detail("invalid cartridge size").into());
+    }
+    let mut hash = Sha256::new();
+    let mut buf = vec![0u8; 1 << 20];
+    let mut total = 0u64;
+    let mut last_percent = 0u64;
+    step(report, "verify", 0.0);
+    loop {
+        go_on(cancel)?;
+        let n = file.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 { break; }
+        total += n as u64;
+        if total > size { return Err(fail("prepare.cartridgeReadFailed").detail("cartridge changed").into()); }
+        hash.update(&buf[..n]);
+        let percent = 100 * total / size;
+        if percent != last_percent {
+            step(report, "verify", percent as f64 / 100.0);
+            last_percent = percent;
+        }
+    }
+    if total != size { return Err(fail("prepare.cartridgeReadFailed").detail("cartridge changed").into()); }
+    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
 fn build_3ds_in(paths: &Paths, sdk: &crate::prepare_3ds::Sdk3ds, v: &crate::cartridge::Version,
                 ndk: &Ndk, work: &Path, report: Report, cancel: &AtomicBool) -> Result<PathBuf, String> {
     let dump = crate::cartridge_3ds::resolve_dump(paths, v).ok_or(fail("android.gameNotReady"))?;
@@ -1009,11 +1037,7 @@ fn build_3ds_in(paths: &Paths, sdk: &crate::prepare_3ds::Sdk3ds, v: &crate::cart
         return Err(fail("android.gameNotReady").into());
     }
     // Hash the original file, not just its code: the phone must select the same cartridge.
-    step(report, "verify", -1.0);
-    let digest = || -> Result<String, String> {
-        let f = std::fs::File::open(&dump).map_err(|e| e.to_string())?;
-        Ok(sha256_and_head_limited(f, 8 * 1024 * 1024 * 1024)?.0)
-    };
+    let digest = || hash_3ds_cartridge(&dump, report, cancel);
     let cartridge_sha256 = digest()?;
     go_on(cancel)?;
     let modules = work.join("extracted");
@@ -1076,10 +1100,12 @@ fn build_3ds_in(paths: &Paths, sdk: &crate::prepare_3ds::Sdk3ds, v: &crate::cart
     let out = module_path(paths, v);
     std::fs::create_dir_all(output_dir(paths)).map_err(|e| e.to_string())?;
     let tmp = out.with_extension("iemod.tmp");
-    package_module(&tmp, &manifest, &lib, Path::new(""), &achievements)
+    let result = package_module(&tmp, &manifest, &lib, Path::new(""), &achievements)
         .and_then(|()| verify_module(&tmp, Some(&sdk.version), Some(ABI)).map(|_| ()))
-        .map_err(|e| fail("android.packageFailed").detail(e))?;
-    prepare::copy_replace(&tmp, &out).map_err(|e| fail("android.packageFailed").detail(e))?;
+        .and_then(|()| go_on(cancel))
+        .and_then(|()| prepare::copy_replace(&tmp, &out).map_err(|e| e.to_string()));
+    let _ = std::fs::remove_file(&tmp);
+    result.map_err(|e| if prepare::is_cancelled(&e) { e } else { fail("android.packageFailed").detail(e).into() })?;
     log(paths, &format!("[android 3ds] {} built", out.display()));
     Ok(out)
 }
@@ -1395,6 +1421,19 @@ mod tests {
         assert!(verified.is_3ds());
         assert_eq!(verified.module_id, v.stem);
         assert!(verified.pak.is_empty());
+    }
+
+    #[test]
+    fn cartridge_hash_can_be_cancelled() {
+        let dir = std::env::temp_dir().join(format!("android-3ds-hash-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let cart = dir.join("synthetic.3ds");
+        let bytes = vec![42; (1 << 20) + 10];
+        std::fs::write(&cart, &bytes).unwrap();
+        let cancelled = AtomicBool::new(false);
+        assert_eq!(hash_3ds_cartridge(&cart, &|_| {}, &cancelled).unwrap(), sha256_bytes(&bytes));
+        let report = |s: prepare::Step| { if s.progress > 0.0 { cancelled.store(true, Ordering::SeqCst); } };
+        assert!(prepare::is_cancelled(&hash_3ds_cartridge(&cart, &report, &cancelled).unwrap_err()));
     }
 
     #[test]
