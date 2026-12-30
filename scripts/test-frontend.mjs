@@ -154,7 +154,7 @@ const STUBS = {
   `,
   "test-stub:tauri-dialog": `
     export const open = async () => globalThis.__TEST_HARNESS__.dialogPath;
-    export const save = async () => null;
+    export const save = async () => globalThis.__TEST_HARNESS__.dialogSavePath ?? null;
     export const confirm = async (text, options) => globalThis.__TEST_HARNESS__.dialogConfirm(text, options);
   `,
   "test-stub:react": `
@@ -965,6 +965,58 @@ describe("read-only runtime root audit", () => {
       assert.equal(typeof cat.settings.layoutAudit.keep, "string");
       assert.equal(typeof cat.settings.layoutAudit.comparison, "string");
       assert.equal(typeof cat.settings.layoutAudit.roles.combined, "string");
+    }
+  });
+});
+
+describe("edition-bound save picker operations", () => {
+  const versions = (code) => [
+    { code: "BEEF", id: "fire", current: code === "BEEF", ready: true },
+    { code: "BEBF", id: "ice", current: code === "BEBF", ready: true },
+  ];
+  let selected = "BEEF";
+  beforeEach(async () => {
+    selected = "BEEF";
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "versions") return versions(selected);
+      if (args?.expectedCode !== selected) throw Error("game.editionChanged");
+      return "synthetic.sav";
+    });
+    await source.loadGames();
+  });
+  test("switching while the import picker is open cannot import into the other edition", async () => {
+    let finish;
+    harness.dialogPath = new Promise(resolve => { finish = resolve; });
+    const pending = source.importSave();
+    selected = "BEBF";
+    await source.loadGames();
+    finish("content://synthetic/save");
+    await assert.rejects(pending, /game.editionChanged/);
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "import_save", args: { path: "content://synthetic/save", force: false, expectedCode: "BEEF" } });
+    // The warning retry likewise carries the original edition, even if force was chosen.
+    await assert.rejects(() => source.importSaveFrom("content://synthetic/save", true, "BEEF"), /game.editionChanged/);
+    harness.dialogPath = null;
+  });
+  test("switching while the export picker is open cannot export a same-name save from the other edition", async () => {
+    let finish;
+    harness.dialogSavePath = new Promise(resolve => { finish = resolve; });
+    const pending = source.exportSave("synthetic.sav", "BEEF", "BEEF");
+    selected = "BEBF";
+    await source.loadGames();
+    finish("content://synthetic/export");
+    await assert.rejects(pending, /game.editionChanged/);
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "export_save", args: { id: "synthetic.sav", path: "content://synthetic/export", expectedCode: "BEEF" } });
+    harness.dialogSavePath = null;
+  });
+  test("native import validates after staging; ordinary writes use the selected path", () => {
+    const rust = readFileSync(join(root, "src-tauri/src/commands/save_files.rs"), "utf8");
+    const importCmd = rust.slice(rust.indexOf("fn import_save("), rust.indexOf("fn duplicate_save("));
+    assert.match(importCmd, /edition_paths\(expected_code.as_deref\(\)\)\?[\s\S]*?read_document[\s\S]*?reserve_edition_paths\(expected\)\?[\s\S]*?import_checked/);
+    assert.match(rust, /fn export_save\([\s\S]*?edition_paths\(expected_code.as_deref\(\)\)\?[\s\S]*?export_save_to\(&d, v/);
+    for (const command of ["duplicate_save", "rename_save", "delete_save", "restore_save", "repair_save", "delete_state"]) {
+      const body = rust.slice(rust.indexOf("fn " + command + "(")).split("#[tauri::command]")[0];
+      assert.match(body, /reserve_edition_paths\(expected_code.as_deref\(\)\)\?/);
+      assert.doesNotMatch(body, /root\(\)|game::version\(\)/);
     }
   });
 });
@@ -4699,7 +4751,7 @@ describe("saves race guards and quick-saves UI", () => {
       ["loadDamagedSaves", "setDamaged"],
       ["loadStates", "setStates"],
     ]) {
-      const block = src.match(new RegExp(`${loader}\\(\\)\\.then\\([^\\n]*\\n\\s*\\.catch\\([^\\n]*\\}\\);`));
+      const block = src.match(new RegExp(`${loader}\\(code\\)\\.then\\([^\\n]*\\n\\s*\\.catch\\([^\\n]*\\}\\);`));
       assert.ok(block, `${loader} call missing`);
       assert.equal((block[0].match(/mine === filesRead\.current/g) ?? []).length, 2, `${loader} must guard both .then and .catch`);
       assert.equal((block[0].match(new RegExp(`\\b${setter}\\(`, "g")) ?? []).length, 2, `${loader} must update ${setter} in both .then and .catch`);

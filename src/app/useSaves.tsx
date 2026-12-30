@@ -30,18 +30,15 @@ function firstSave(list: Save[], cur: string | null | undefined): string {
 export function useSaves({ page, game, setNote }: { page: string | null; game: Game; setNote: (n: Note) => void }) {
   const { t } = useTranslation();
   const ctr = is3ds(game);
+  const edition = game.id;
+  const editionRef = useRef(edition);
+  editionRef.current = edition;
+  const sameEdition = () => editionRef.current === edition;
   // Where an IE3 save set aside is kept (saves.rs `remove_3ds`, the 3DS engine's own place).
   const setAside3ds = (id: string) => `saves/${id}/save-backups/`;
-  const [saves, setSaves] = useState<Save[] | null>(null);
+  const [saveList, setSaveList] = useState<{ edition: string; list: Save[] } | null>(null);
+  const saves = saveList?.edition === edition ? saveList.list : null;
   const [saveId, setSaveId] = useState("");
-  useEffect(() => {
-    // The save from ie2firestorm.ini (the game's) if it is in the list, otherwise the most recent.
-    Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
-      setSaves(list);
-      setSaveId((id) => id || firstSave(list, cur));
-    })
-      .catch((e) => { console.error("Could not read the saves", e); setSaves([]); });
-  }, []);
   const save = saves?.find((s) => s.id === saveId) ?? saves?.[0];
   const [confirmDelete, setConfirmDelete] = useState<Save | null>(null);
   const [renaming, setRenaming] = useState<Save | null>(null);
@@ -58,12 +55,13 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
   const reloadFiles = useCallback(() => {
     // Only the latest read: another game's files never replace those of the game shown.
     const mine = ++filesRead.current;
-    loadDeletedSaves().then((list) => { if (mine === filesRead.current) setDeletedSaves(list); })
-      .catch((e) => { console.error("Could not read the deleted saves", e); if (mine === filesRead.current) setDeletedSaves([]); });
-    loadDamagedSaves().then((list) => { if (mine === filesRead.current) setDamaged(list); })
-      .catch((e) => { console.error("Could not look for damaged saves", e); if (mine === filesRead.current) setDamaged([]); });
-    loadStates().then((list) => { if (mine === filesRead.current) setStates(list); })
-      .catch((e) => { console.error("Could not read the quick saves", e); if (mine === filesRead.current) setStates([]); });
+    const code = editionRef.current;
+    loadDeletedSaves(code).then((list) => { if (mine === filesRead.current && code === editionRef.current) setDeletedSaves(list); })
+      .catch((e) => { console.error("Could not read the deleted saves", e); if (mine === filesRead.current && code === editionRef.current) setDeletedSaves([]); });
+    loadDamagedSaves(code).then((list) => { if (mine === filesRead.current && code === editionRef.current) setDamaged(list); })
+      .catch((e) => { console.error("Could not look for damaged saves", e); if (mine === filesRead.current && code === editionRef.current) setDamaged([]); });
+    loadStates(code).then((list) => { if (mine === filesRead.current && code === editionRef.current) setStates(list); })
+      .catch((e) => { console.error("Could not read the quick saves", e); if (mine === filesRead.current && code === editionRef.current) setStates([]); });
   }, []);
   useEffect(() => {
     filesRead.current++;
@@ -72,13 +70,22 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     setDeletedSaves(null);
   }, [game.id]);
   useEffect(() => { if (page) reloadFiles(); }, [page, game.id, reloadFiles]);
-  const reload = (pick?: string) => loadSaves().then((list) => { setSaves(list); if (pick) setSaveId(pick); });
-  // The save editor (components/SaveEditor.tsx) changed a save: its summary is read again.
+  const reads = useRef(0);
+  const reload = (pick?: string) => {
+    if (!sameEdition()) return Promise.resolve();
+    const mine = ++reads.current;
+    return loadSaves(edition).then((list) => {
+      if (!sameEdition() || mine !== reads.current) return;
+      setSaveList({ edition, list });
+      if (pick) setSaveId(pick);
+    });
+  };
+  // The save editor changed a save; refresh only the edition shown.
   useEffect(() => {
-    const f = () => { loadSaves().then(setSaves).catch(fail); };
+    const f = () => { void reload().catch(fail); };
     window.addEventListener("ie-saves-changed", f);
     return () => window.removeEventListener("ie-saves-changed", f);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [edition]); // eslint-disable-line react-hooks/exhaustive-deps
   // A save of another version (Ventisca Eterna while Tempête de Feu is played) asks first, on import
   // as on play, unless the player ticked « Don't show this message again » (Settings › Advanced
   // turns it back on). The Rust side checks the same setting.
@@ -91,48 +98,48 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     return () => window.removeEventListener("launcher-settings", f);
   }, []);
   const stopAsking = () => { setWarnOther(false); launcherSettings().then((c) => setLauncherSettings({ ...c, warnOtherVersion: false })).catch(fail); };
-  const [otherImport, setOtherImport] = useState<{ path: string; code: string } | null>(null);
-  const importFrom = (path: string, force = false) => {
-    importSaveFrom(path, force || !warnOther)
+  const [otherImport, setOtherImport] = useState<{ path: string; code: string; edition: string } | null>(null);
+  const importFrom = (path: string, expectedCode: string, force = false) => {
+    importSaveFrom(path, force || !warnOther, expectedCode)
       .then(async (id) => {
         await reload(id);
         setNote({ text: t("saves.imported") });
         reloadFiles();
       })
-      .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherImport({ path, code: errorParams(e).code ?? "" }); } else fail(e); });
+      .catch((e) => { if (errorCode(e) === "saves.otherVersion") { setDontAsk(false); if (sameEdition()) setOtherImport({ path, code: errorParams(e).code ?? "", edition: expectedCode }); } else fail(e); });
   };
   // Only where the dialog still shows this save: it may have been closed, or opened on another one.
-  const showTeams = (save: Save, list: SharedTeam[]) => setTeams((x) => (x?.save.id === save.id ? { save, list } : x));
+  const showTeams = (save: Save, list: SharedTeam[]) => sameEdition() && setTeams((x) => (x?.save.id === save.id ? { save, list } : x));
   // One action at a time: each one reads the save, then writes it.
   const [teamsBusy, setTeamsBusy] = useState(false);
   const onTeamsOf = (work: Promise<unknown>) => { setTeamsBusy(true); work.catch(fail).finally(() => setTeamsBusy(false)); };
   const saveActions = {
-    onImport: () => { pickSaveFile().then((path) => { if (path) importFrom(path); }).catch(fail); },
-    onDuplicate: (id: string) => duplicateSave(id).then((nid) => reload(nid).then(() => setNote({ text: t("saves.duplicated") }))).catch(fail),
+    onImport: () => { pickSaveFile(game.platform).then((path) => { if (path) importFrom(path, edition); }).catch(fail); },
+    onDuplicate: (id: string) => duplicateSave(id, edition).then((nid) => reload(nid).then(() => setNote({ text: t("saves.duplicated") }))).catch(fail),
     onRename: (id: string) => setRenaming(saves?.find((s) => s.id === id) ?? null),
     onBackups: (id: string) => {
       const save = saves?.find((s) => s.id === id);
       if (!save) return;
       setBackups({ save, list: null });
-      listBackups(id).then((list) => setBackups({ save, list })).catch((e) => { setBackups(null); fail(e); });
+      listBackups(id, edition).then((list) => { if (sameEdition()) setBackups(x => x?.save.id === id ? { save, list } : x); }).catch((e) => { setBackups(null); fail(e); });
     },
     onTeams: (id: string) => {
       const save = saves?.find((s) => s.id === id);
       if (!save) return;
       setTeams({ save, list: null });
-      loadSharedTeams(id).then((list) => showTeams(save, list)).catch((e) => { setTeams((x) => (x?.save.id === id ? null : x)); fail(e); });
+      loadSharedTeams(id, edition).then((list) => showTeams(save, list)).catch((e) => { setTeams((x) => (x?.save.id === id ? null : x)); fail(e); });
     },
-    onExport: (id: string) => exportSave(id, saves?.find((x) => x.id === id)?.code).then((done) => { if (done) setNote({ text: t("saves.exported") }); }).catch(fail),
+    onExport: (id: string) => exportSave(id, saves?.find((x) => x.id === id)?.code, edition).then((done) => { if (done) setNote({ text: t("saves.exported") }); }).catch(fail),
     onDelete: (id: string) => setConfirmDelete(saves?.find((s) => s.id === id) ?? null),
   };
   const doDelete = (s: Save) => {
     setConfirmDelete(null);
-    deleteSave(s.id).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); reloadFiles(); })).catch(fail);
+    deleteSave(s.id, edition).then(() => reload().then(() => { setSaveId(""); setNote({ text: t("saves.deleted") }); reloadFiles(); })).catch(fail);
   };
   // The teams changed: read again, with the save's mark (« Modified »).
-  const teamsChanged = (save: Save, text: string) => loadSharedTeams(save.id).then((list) => { showTeams(save, list); setNote({ text }); return reload(); });
+  const teamsChanged = (save: Save, text: string) => loadSharedTeams(save.id, edition).then((list) => { showTeams(save, list); setNote({ text }); return reload(); });
   const doRestore = (s: Save) => {
-    restoreSave(s.id).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
+    restoreSave(s.id, edition).then((id) => reload(id)).then(() => { setNote({ text: t("saves.restored", { name: saveName(t, s) }) }); reloadFiles(); }).catch(fail);
   };
   // Said once, wherever the player is: the list alone would only look shorter.
   const told = useRef(false);
@@ -147,34 +154,44 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
     if (repairing) return;
     setRepairing(true);
     let done = 0, last: unknown = null;
-    damaged.reduce((p, id) => p.then(() => repairSave(id)).then(() => { done++; }, (e) => { last = e; }), Promise.resolve())
+    damaged.reduce((p, id) => p.then(() => repairSave(id, edition)).then(() => { done++; }, (e) => { last = e; }), Promise.resolve())
       .then(() => reload())
       .then(() => { if (last) fail(last); else setNote({ text: t("saves.damaged.done", { count: done }) }); }, fail)
       .finally(() => { setRepairing(false); reloadFiles(); });
   };
   const doDeleteStates = (ids: string[]) => {
-    ids.reduce((p, id) => p.then(() => deleteState(id)), Promise.resolve())
+    ids.reduce((p, id) => p.then(() => deleteState(id, edition)), Promise.resolve())
       .then(() => setNote({ text: t("saves.states.deleted", { count: ids.length }) })).catch(fail).finally(reloadFiles);
   };
 
   /** Another version is played: its saves. Only the latest read counts: the saves of the version
    *  chosen before never replace the new one's. */
-  const reads = useRef(0);
   const readVersion = useCallback(() => {
     const mine = ++reads.current;
-    Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
-      if (mine !== reads.current) return;
-      setSaves(list);
+    const code = editionRef.current;
+    Promise.all([loadSaves(code), currentSave(code)]).then(([list, cur]) => {
+      if (mine !== reads.current || code !== editionRef.current) return;
+      setSaveList({ edition: code, list });
       setSaveId(firstSave(list, cur));
     }).catch(() => {});
   }, []);
+  useEffect(() => { readVersion(); setSaveId(""); }, [edition, readVersion]);
   /** The game closed (it just wrote): the list again, and the save a new game created if any. */
   const readAfterGame = useCallback((fresh: string | null) => {
-    Promise.all([loadSaves(), currentSave()]).then(([list, cur]) => {
-      setSaves(list);
+    const mine = ++reads.current;
+    const code = editionRef.current;
+    Promise.all([loadSaves(code), currentSave(code)]).then(([list, cur]) => {
+      if (mine !== reads.current || code !== editionRef.current) return;
+      setSaveList({ edition: code, list });
       setSaveId((id) => (fresh && list.some((s) => s.id === fresh) ? fresh : list.some((s) => s.id === id) ? id : firstSave(list, cur)));
     }).catch(() => {}).finally(reloadFiles); // the game may have made quick saves only
   }, [reloadFiles]);
+
+  // Never reuse a confirmation or a file list from the previous edition.
+  useEffect(() => {
+    setConfirmDelete(null); setRenaming(null); setBackups(null); setRestoring(null);
+    setTeams(null); setOtherImport(null); setFiles(null);
+  }, [edition]);
 
   const open = !!(confirmDelete || renaming || backups || teams || files);
   const close = () => {
@@ -192,7 +209,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       {otherImport && <>
         <div className="veil" onClick={() => setOtherImport(null)} />
         <Confirm safe title={t("saves.otherImportTitle")} ok={t("saves.importAnyway")}
-          onOk={() => { const { path } = otherImport; setOtherImport(null); if (dontAsk) stopAsking(); importFrom(path, true); }} onCancel={() => setOtherImport(null)}
+          onOk={() => { const { path, edition: originalEdition } = otherImport; setOtherImport(null); if (dontAsk) stopAsking(); importFrom(path, originalEdition, true); }} onCancel={() => setOtherImport(null)}
           text={t("saves.otherImportText", { save: versionOf(t, otherImport.code), game: versionOf(t, game.id) })}>
           <DontAsk on={dontAsk} onChange={setDontAsk} />
         </Confirm>
@@ -209,7 +226,7 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
         <div className="veil" onClick={() => setRenaming(null)} />
         <Prompt title={t("saves.renameTitle")} text={t("saves.renameText")} value={renaming.name ?? ""}
           placeholder={saveName(t, { ...renaming, name: undefined, copy: undefined })} onCancel={() => setRenaming(null)}
-          onOk={(v) => { const id = renaming.id; setRenaming(null); renameSave(id, v).then(() => reload(id)).then(() => setNote({ text: t("saves.renamed") })).catch(fail); }} />
+          onOk={(v) => { const id = renaming.id; setRenaming(null); renameSave(id, v, edition).then(() => reload(id)).then(() => setNote({ text: t("saves.renamed") })).catch(fail); }} />
       </>}
       {backups && !restoring && <>
         <div className="veil" onClick={() => setBackups(null)} />
@@ -218,16 +235,16 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       {teams && <>
         <div className="veil" onClick={() => setTeams(null)} />
         <SharedTeams list={teams.list} busy={teamsBusy} onClose={() => setTeams(null)}
-          onShare={() => onTeamsOf(exportSharedTeam(teams.save.id, teams.save.team ?? "team").then((done) => { if (done) setNote({ text: t("saves.teams.shared") }); }))}
-          onAdd={() => { const { save } = teams; onTeamsOf(addSharedTeam(save.id).then((done) => (done ? teamsChanged(save, t("saves.teams.added")) : undefined))); }}
-          onRemove={(place) => { const { save } = teams; onTeamsOf(removeSharedTeam(save.id, place).then(() => teamsChanged(save, t("saves.teams.removed")))); }} />
+          onShare={() => onTeamsOf(exportSharedTeam(teams.save.id, teams.save.team ?? "team", edition).then((done) => { if (done) setNote({ text: t("saves.teams.shared") }); }))}
+          onAdd={() => { const { save } = teams; onTeamsOf(addSharedTeam(save.id, edition).then((done) => (done ? teamsChanged(save, t("saves.teams.added")) : undefined))); }}
+          onRemove={(place) => { const { save } = teams; onTeamsOf(removeSharedTeam(save.id, place, edition).then(() => teamsChanged(save, t("saves.teams.removed")))); }} />
       </>}
       {restoring && <>
         <div className="veil" onClick={() => setRestoring(null)} />
         <Confirm title={t("backups.restoreTitle")} ok={t("backups.restore")} onCancel={() => setRestoring(null)}
           text={t("backups.restoreText", { name: backups ? saveName(t, backups.save) : "" })}
           onOk={() => { const b = restoring; setRestoring(null); setBackups(null);
-            restoreBackup(b.id).then((id) => reload(id)).then(() => setNote({ text: t("backups.restored") })).catch(fail); }} />
+            restoreBackup(b.id, edition).then((id) => reload(id)).then(() => setNote({ text: t("backups.restored") })).catch(fail); }} />
       </>}
     </>
   );
