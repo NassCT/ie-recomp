@@ -9,7 +9,7 @@ import { facesOf } from "../lib/faces";
 import { usePageKeys } from "../lib/nav";
 import { indexWorld, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
-import { favoritePlayers, readNotebook, saveNotebook, toggleNotebook } from "../lib/recruitNotebook";
+import { favoritePlayers, readNotebook, saveNotebook, toggleNotebook, markedRecruits, readRecruitMarks, saveRecruitMarks, toggleRecruitMark } from "../lib/recruitNotebook";
 import { rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
 import type { EditorTarget } from "./editor/context";
 import { Wiki as Context, type WikiContext, type WikiTab, type WikiTarget } from "./wiki/context";
@@ -39,6 +39,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   const [jump, setJump] = useState(0);
   const [kept] = useState(() => new Map<string, unknown>());
   const [notebook, setNotebook] = useState(() => ({ version: game.id, ids: readNotebook(game.id) }));
+  const [marks, setMarks] = useState(() => ({ version: game.id, ids: readRecruitMarks(game.id) }));
   const main = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,6 +59,12 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
     setNotebook((old) => ({ version: game.id, ids: toggleNotebook(index, old.version === game.id ? old.ids : readNotebook(game.id), uid) }));
   }, [game.id, index]);
   useEffect(() => { if (notebook.version === game.id) saveNotebook(game.id, notebook.ids); }, [game.id, notebook]);
+  const marked = useMemo(() => index ? markedRecruits(index, marks.version === game.id ? marks.ids : readRecruitMarks(game.id)) : new Set<number>(), [index, marks, game.id]);
+  const toggleMarked = useCallback((uid: number) => {
+    if (!index) return;
+    setMarks((old) => ({ version: game.id, ids: toggleRecruitMark(index, old.version === game.id ? old.ids : readRecruitMarks(game.id), uid) }));
+  }, [game.id, index]);
+  useEffect(() => { if (marks.version === game.id) saveRecruitMarks(game.id, marks.ids); }, [game.id, marks]);
 
   const show = useCallback((to: WikiTarget) => {
     setAt(to);
@@ -100,11 +107,11 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   }, [jump, world]);
 
   const context = useMemo((): WikiContext | null => world && index && {
-    version: game.id, world, index, favorites, toggleFavorite, at, go, pick, jump, kept, onEdit,
+    version: game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, onEdit,
     nameOf: (id) => placeName(index, id, (place) => t("wiki.beside", { place })),
     regionOf: (id) => index.places.get(id)?.region ?? "",
     itemName: (id) => index.items.get(id) || `#${id}`,
-  }, [game.id, world, index, favorites, toggleFavorite, at, go, pick, jump, kept, onEdit, t]);
+  }, [game.id, world, index, favorites, toggleFavorite, marked, toggleMarked, at, go, pick, jump, kept, onEdit, t]);
 
   if (error != null) return (
     <>

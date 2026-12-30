@@ -4270,6 +4270,45 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedPlayers(w, ix, { ...filter, recruit: false }, (s) => s, favorites).map((p) => p.uid), [10, 12, 20]);
   });
 
+  test("recruit planner marks are manual, edition-local, aliased and budget the pending roles only", async () => {
+    const { readNotebook, saveNotebook, favoritePlayers, readRecruitMarks, saveRecruitMarks, markedRecruits, toggleRecruitMark, recruitmentPlan } = await import("../src/lib/recruitNotebook.ts");
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const data = new Map(), storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    saveNotebook("BEBF", [10, 11, 12, 20], storage);
+    saveRecruitMarks("BEBF", [11, 11, -1, 0, 1.5, 65536, 20, 99], storage);
+    saveRecruitMarks("BEEF", [12], storage);
+    assert.deepEqual(readRecruitMarks("BEBF", storage), [11, 20, 99]);
+    assert.deepEqual(readRecruitMarks("BEEF", storage), [12]);
+    assert.deepEqual(readRecruitMarks("YEEF", storage), []);
+    data.set("ie.wiki.recruitMarks.bad", "{invalid JSON");
+    assert.deepEqual(readRecruitMarks("bad", storage), []);
+    assert.deepEqual(readNotebook("BEBF", storage), [10, 11, 12, 20], "marks do not rewrite favorites");
+    const w = { ...world, players: [
+      { ...player(10, "Recruit", [["a", [1, 2]]]), position: "FW", techniques: [[4, 5]], search: [8, 65] },
+      { ...player(11, "Recruit", [["a", [1, 2]]]), position: "FW", techniques: [], stats: [] },
+      { ...player(12, "Mystery", [["b", null]]), position: "GK", search: [8, 0] },
+      { ...player(13, "Another", [["a", [3, 4]]]), position: "DF", search: [3, 20] },
+      player(20, "Story starter"),
+    ] };
+    const ix = indexWorld(w, points), favorites = favoritePlayers(ix, [10, 11, 12, 13, 20]);
+    const marked = markedRecruits(ix, readRecruitMarks("BEBF", storage));
+    assert.deepEqual([...marked], [10], "alias resolves, story member and missing UID ignored");
+    assert.deepEqual(recruitmentPlan(ix, new Set([10, 11, 12, 13, 20]), marked), {
+      total: 3, completed: 1, remaining: 2, knownCost: 20, unknownCost: 1, positions: { GK: 1, DF: 1, MF: 0, FW: 0 },
+    });
+    assert.deepEqual(toggleRecruitMark(ix, [10, 11, 20], 11), [20], "unmark removes aliases together");
+    assert.deepEqual(toggleRecruitMark(ix, [10, 11], 20), [10, 11], "unmapped story member does not become a recruit mark");
+    assert.deepEqual(toggleRecruitMark(ix, [], 99), []);
+    const filter = { query: "", position: "", element: "", region: "", recruit: false, favoriteOnly: true, order: "game" };
+    assert.deepEqual(listedPlayers(w, ix, { ...filter, plan: "pending" }, (s) => s, favorites, marked).map((p) => p.uid), [12, 13]);
+    assert.deepEqual(listedPlayers(w, ix, { ...filter, plan: "done" }, (s) => s, favorites, marked).map((p) => p.uid), [10]);
+    assert.deepEqual(listedPlayers(w, ix, { ...filter, favoriteOnly: false, plan: "done" }, (s) => s, favorites, marked).map((p) => p.uid), [10, 12, 13, 20]);
+    assert.deepEqual(recruitmentPlan(ix, new Set([12, 13]), marked).completed, 0, "unbookmark does not delete or count a mark");
+    assert.equal(recruitmentPlan(ix, favorites, marked).completed, 1, "rebookmark keeps the mark");
+    assert.match(sources("pages/wiki/PlayersTab.tsx"), /checked=\{marked.has\(player.uid\)\}/);
+    assert.match(sources("data/source.ts"), /wikiOffered: boolean = false/);
+  });
+
   test("direct relations keep condition text and resolve merged players without self or duplicate links", async () => {
     const { indexWorld, relatedPlayers } = await import("../src/lib/wiki.ts");
     const w = { ...world, players: [
