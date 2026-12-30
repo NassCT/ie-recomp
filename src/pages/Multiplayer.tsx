@@ -168,7 +168,7 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
       {/* The hub stays mounted on every page of the side (Account and Settings included). */}
       {ready && (
         <div className="page mp-page" hidden={!shown || !section}>
-          <OnlineHub key={onlineGame} game={game} onlineGame={onlineGame} details={onlineGameDetails(server, onlineGame)}
+          <OnlineHub key={`${onlineGame}:${status?.profile?.id ?? ""}`} game={game} onlineGame={onlineGame} details={onlineGameDetails(server, onlineGame)}
             status={status!} section={section ?? null} needCartridge={needCartridge} owned={owned} onCartridge={onAuto}
             onAccount={onRefresh} onSection={onPage} onState={onState} />
         </div>

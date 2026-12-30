@@ -1406,10 +1406,42 @@ export async function onlineCharacters(): Promise<OnlineCharacters | null> {
   return invoke<OnlineCharacters | null>("online_characters");
 }
 
-/** The account calls that follow are about this character of `game` (null: the server's first). */
-export async function onlineChooseCharacter(game: OnlineGame, id: string | null): Promise<void> {
-  if (!inTauri) return;
-  await invoke("online_choose_character", { game, id });
+/** The account calls that follow are about this character of `game` (null: the server's first).
+ *  Scope writes use the same serial queue as game selection. A superseded
+ *  choice waiting in that queue never changes the native scope. */
+export function onlineChooseCharacter(game: OnlineGame, id: string | null, current = () => true): Promise<boolean> {
+  const request = onlineGameSelection.then(async () => {
+    if (!current()) return false;
+    if (!inTauri) preview.setPreviewCharacter(game, id);
+    else await invoke("online_choose_character", { game, id });
+    return true;
+  });
+  onlineGameSelection = request.then(() => {}, () => {});
+  return request;
+}
+
+/** Resolve one actual roster/slot, or nothing if the hub superseded the request.
+ *  Native choose is acknowledged before the implicit-scope read. The returned
+ *  character must be of the requested game and, when known, the precise slot. */
+export async function selectOnlineCharacter(game: OnlineGame, id: string | null, cartridge: string, current: () => boolean):
+    Promise<{ list: OnlineCharacters | null; character: OnlineCharacter | null } | undefined> {
+  if (!current()) return;
+  const list = await onlineCharacters(); // null is the older-server contract, not a network error
+  if (!current()) return;
+  const alive = (list?.characters ?? []).filter((c) => c.game === game && !c.deleteAfter);
+  const fits = (c: { cartridge: string }) => Number(c.cartridge.toUpperCase() === cartridge.toUpperCase());
+  const last = [...alive].sort((a, b) => fits(b) - fits(a)
+    || (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? "") || a.slot - b.slot)[0];
+  const mismatch = () => new Error(JSON.stringify({ code: "online.errors.characterNotFound", message: "Selected online character was not confirmed" }));
+  if (id && list && !alive.some((c) => c.id === id)) throw mismatch();
+  const wanted = id ?? last?.id ?? null;
+  if (!await onlineChooseCharacter(game, wanted, current) || !current()) return;
+  const character = await onlineCharacterMe();
+  if (!current()) return;
+  if ((character && character.game !== game) ||
+    (wanted && character?.id !== wanted) ||
+    (list && !wanted && character !== null)) throw mismatch();
+  return { list, character };
 }
 
 export async function onlineDeleteCharacter(id: string, name: string): Promise<void> {

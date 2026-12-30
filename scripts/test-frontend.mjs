@@ -2809,6 +2809,7 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
     // The live matches and the leaderboard have no page yet: nothing is fetched for them.
     for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
     assert.ok(modalSrc.includes("onlineMyMatches()"), "OnlineHub must fetch personal matches");
+    assert.match(sources("lib/cloud.ts"), /selectOnlineCharacter[\s\S]*?await onlineChooseCharacter/);
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
 
@@ -3021,7 +3022,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
       "onlineMyTrades()",
       "onlineMyCoopMilestones()",
       "onlineCharacters()",
-      "onlineChooseCharacter(",
+      "selectOnlineCharacter(",
       "onlineDeleteCharacter(",
       "onlineRestoreCharacter(",
       "onlineFindClubs(",
@@ -3035,6 +3036,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
     ]) {
       assert.ok(modalSrc.includes(fn), `OnlineHub must wire ${fn}`);
     }
+    assert.match(sources("lib/cloud.ts"), /selectOnlineCharacter[\s\S]*?await onlineChooseCharacter/);
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
     // A blocked player's account id only names who to unblock: never a text of the page.
@@ -3957,13 +3959,103 @@ describe("IE2 online (roadmap 5.8)", () => {
     assert.match(multi, /\{ready && \([\s\S]*?<OnlineHub/);
     assert.match(multi, /setSelectionRetry\(\(n\) => n \+ 1\)/);
     const hub = sources("components/online/OnlineHub.tsx");
-    assert.match(hub, /await onlineCharacters\(\).catch\(\(\) => null\);\s*if \(!mounted.current\) return/);
-    assert.match(hub, /await onlineChooseCharacter[^\n]*\n\s*if \(!mounted.current\) return/);
+    assert.match(hub, /selectOnlineCharacter\(onlineGame, id, launched.current, current\)/);
+    assert.match(hub, /if \(!current\(\) \|\| !result\) return/);
     for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       assert.equal(typeof cat.multi.selectionFailed, "string");
       assert.equal(typeof cat.multi.selectionRetry, "string");
     }
+  });
+
+  test("character selection drops late roster responses before they can alter native scope", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const slot = (id, slot) => ({ id, slot, game: "ie1", cartridge: "YEEF", deleteAfter: null, lastPlayedAt: null });
+    const list = { characters: [slot("a", 1), slot("b", 2)], maxPerGame: 3, deletionDays: 7 };
+    let mine = 1, rosterReads = 0, scope = null, finishOld;
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "online_characters") return ++rosterReads === 1 ? new Promise(resolve => { finishOld = resolve; }) : list;
+      if (cmd === "online_choose_character") { scope = args.id; return null; }
+      if (cmd === "online_character_me") return { id: scope, game: "ie1", cartridge: "YEEF" };
+      assert.fail(cmd);
+    });
+    try {
+      const first = selectOnlineCharacter("ie1", "a", "YEEF", () => mine === 1);
+      await new Promise(resolve => setImmediate(resolve));
+      mine = 2;
+      const second = selectOnlineCharacter("ie1", "b", "YEEF", () => mine === 2);
+      assert.equal((await second).character.id, "b");
+      finishOld(list);
+      assert.equal(await first, undefined);
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["b"]);
+      assert.equal(harness.invokeCalls.filter(c => c.cmd === "online_character_me").length, 1);
+      const calls = harness.invokeCalls.length;
+      assert.equal(await selectOnlineCharacter("ie1", "a", "YEEF", () => false), undefined);
+      assert.equal(harness.invokeCalls.length, calls);
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("rapid A→B slot changes wait for native acknowledgement; stale A never reads or publishes", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const list = { characters: ["a", "b"].map((id, i) => ({ id, slot: i + 1, game: "ie1", cartridge: "YEEF", deleteAfter: null })), maxPerGame: 3, deletionDays: 7 };
+    let mine = 1, scope = null, finishA;
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "online_characters") return list;
+      if (cmd === "online_choose_character") {
+        if (args.id === "a") return new Promise(resolve => { finishA = () => { scope = "a"; resolve(null); }; });
+        scope = "b"; return null;
+      }
+      if (cmd === "online_character_me") return { id: scope, game: "ie1", cartridge: "YEEF" };
+      assert.fail(cmd);
+    });
+    try {
+      const a = selectOnlineCharacter("ie1", "a", "YEEF", () => mine === 1);
+      await new Promise(resolve => setImmediate(resolve));
+      mine = 2;
+      const b = selectOnlineCharacter("ie1", "b", "YEEF", () => mine === 2);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["a"]);
+      finishA();
+      assert.equal(await a, undefined);
+      assert.equal((await b).character.id, "b");
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["a", "b"]);
+      assert.equal(harness.invokeCalls.filter(c => c.cmd === "online_character_me").length, 1);
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("failed roster or choose never becomes a default slot; mismatch is rejected and retry stays on the exact character", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const list = { characters: [{ id: "b", slot: 2, game: "ie1", cartridge: "YEEF", deleteAfter: null }], maxPerGame: 3, deletionDays: 7 };
+    const select = () => selectOnlineCharacter("ie1", "b", "YEEF", () => true);
+    try {
+      harness.resetInvoke(async () => { throw Error("offline roster"); });
+      await assert.rejects(select, /offline roster/);
+      assert.deepEqual(harness.invokeCalls.map(c => c.cmd), ["online_characters"]);
+      harness.resetInvoke(async (cmd) => { if (cmd === "online_characters") return list; throw Error("native choose failed"); });
+      await assert.rejects(select, /native choose failed/);
+      assert.deepEqual(harness.invokeCalls.map(c => c.cmd), ["online_characters", "online_choose_character"]);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "a", game: "ie1" });
+      await assert.rejects(select, /characterNotFound/);
+      await assert.rejects(() => selectOnlineCharacter("ie1", "deleted", "YEEF", () => true), /characterNotFound/);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "b", game: "ie2" });
+      await assert.rejects(select, /characterNotFound/);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "b", game: "ie1" });
+      assert.equal((await select()).character.id, "b");
+      assert.equal(harness.invokeCalls.find(c => c.cmd === "online_choose_character").args.id, "b");
+      // Real older-server null roster is distinct from a network failure.
+      harness.resetInvoke(async (cmd) => cmd === "online_character_me" ? { id: "legacy", game: "ie1" } : null);
+      assert.equal((await selectOnlineCharacter("ie1", null, "YEEF", () => true)).character.id, "legacy");
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("hub clears ready and private slot details until exact roster choice succeeds; explicit retry preserves the requested id", () => {
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /onState\(\{ requests: 0, ready: false \}\);\s*setCharacter\(undefined\)/);
+    assert.match(hub, /setFriends\(null\); setClub\(undefined\); setMyMatches\(null\)/);
+    assert.match(hub, /if \(!current\(\) \|\| !result\) return;[\s\S]*?setCharacter\(result.character\)/);
+    assert.match(hub, /loadCharacter\(requested.current\)/);
+    assert.match(hub, /mine === selection.current/);
+    assert.doesNotMatch(hub, /onlineChooseCharacter[^\n]*\.catch\(\(\) => \{\}\)/);
   });
 
   test("the Multiplayer side offers IE1 / IE2 from the server, scopes account calls and launches IE2 online", () => {
