@@ -1146,6 +1146,56 @@
       "name": "HD-Texturen",
       "desc": "Zeichnet Bilder und Texturen mit glatten Umrissen neu. Sie sind geraten: Kleine Gesichter ändern sich."
     },
+    "mobile": {
+      "fullscreenNote": "Das Spiel nutzt auf Android immer den ganzen Bildschirm.",
+      "chooseEdition": "Wähle eine Edition, um ihre Anzeige auf dem Telefon einzustellen.",
+      "phone": "Telefon",
+      "controllerLayout": "Dieses PC-Layout verwendet keine Touch-Tasten. Nutze einen Controller oder kehre zum Telefonmodus zurück.",
+      "widescreen3ds": "Verbreitert die 3D-Ansicht, ohne den Touchscreen zu verdecken. Auto folgt der Bildschirmform des Telefons.",
+      "touchGroup": "Touch-Steuerung",
+      "stylusHint": "Tippe auf den unteren Bildschirm, um den Stift zu nutzen. Die Menütaste oder Zurück öffnet das Pausenmenü.",
+      "soloShortcuts": "In Solo: A* wiederholt A; << spult bei aktiviertem Zurückspulen zurück; >> beschleunigt das Spiel.",
+      "physicalBindings": "Die Tastatur- und Controller-Einstellungen unten gelten für angeschlossene Geräte, nicht für die Touch-Tasten.",
+      "layout": {
+        "name": "Telefon-Layout",
+        "desc": "Der Telefonmodus zeigt beide Bildschirme und die Touch-Steuerung. Die anderen Layouts entsprechen denen am PC."
+      },
+      "arrangement": {
+        "name": "Bildschirmanordnung",
+        "desc": "Auto stapelt im Hochformat und stellt im Querformat ohne Touch-Steuerung beide Bildschirme nebeneinander (mit Touch-Steuerung bleiben sie übereinander).",
+        "desc3ds": "Auto stapelt im Hochformat und stellt im Querformat ohne Touch-Steuerung beide Bildschirme nebeneinander (mit Touch-Steuerung bleiben sie übereinander).",
+        "choices": {
+          "auto": "Auto",
+          "stacked": "Übereinander",
+          "side-by-side": "Nebeneinander"
+        }
+      },
+      "touchMode": {
+        "name": "Touch-Steuerung anzeigen",
+        "desc": "Auto blendet die Tasten bei angeschlossenem Controller aus; Ein lässt sie sichtbar, Aus blendet sie aus.",
+        "choices": {
+          "auto": "Auto",
+          "on": "Ein",
+          "off": "Aus"
+        }
+      },
+      "opacity": {
+        "name": "Deckkraft",
+        "desc": "Stelle ein, wie deutlich die Bildschirmtasten sichtbar sind."
+      },
+      "size": {
+        "name": "Größe der Steuerung",
+        "desc": "Vergrößere oder verkleinere die virtuellen Tasten."
+      },
+      "autohide": {
+        "name": "Ausblenden nach",
+        "desc": "Die Tasten verschwinden nach dieser Zeit ohne Berührung und erscheinen bei der nächsten Berührung; 0 lässt sie sichtbar."
+      },
+      "suspendState": {
+        "name": "Automatisch fortsetzen",
+        "desc": "Im Hintergrund speichert die DS-Engine einen Ruhezustand, um fortzufahren, falls Android das Spiel schließt. Behalte auch normale Spielstände."
+      }
+    },
     "groups": {
       "window": "Fenster",
       "quality": "Qualität",

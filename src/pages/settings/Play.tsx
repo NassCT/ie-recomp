@@ -5,6 +5,7 @@ import { Toggle } from "../../components/ui";
 import { trialsOffered, type GameSettings } from "../../data/source";
 import type { Game } from "../../data/types";
 import { GameLanguage } from "./Language";
+import { isAndroidLauncher } from "../../lib/mobile";
 import { Group, Opt, Pick } from "./rows";
 
 /** The rivals' orders need the match addresses of the cartridge (the engine's match_ai_supported): every IE1 and IE2 one but the
@@ -40,6 +41,7 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
       <Opt k="play.fastForward"><Pick values={fasts} labels={fasts.map((n) => `×${n}`)} value={g["game.fast_forward_speed"]} onChange={(v) => save({ "game.fast_forward_speed": v })} /></Opt>
       <Opt k="play.rewind"><Pick values={["off", ...backs]} labels={[t("settings.off"), ...backs.map((s) => `${s} s`)]} value={g["game.rewind"] === "false" ? "off" : g["game.rewind_seconds"]}
         onChange={(v) => save(v === "off" ? { "game.rewind": "false" } : { "game.rewind": "true", "game.rewind_seconds": v })} /></Opt>
+      {isAndroidLauncher() && !ctr && <Opt k="mobile.suspendState">{toggle("game.suspend_state")}</Opt>}
       <Group>{t("settings.groups.atmosphere")}</Group>
       {list("skyTime", "video.sky_time", hours, !ctr)}
       {list("skyWeather", "video.sky_weather", weathers, !ctr)}

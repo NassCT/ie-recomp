@@ -1146,6 +1146,56 @@
       "name": "Textures HD",
       "desc": "Redessine les images et les textures avec des contours lisses. Ils sont approximatifs : les petits visages changent."
     },
+    "mobile": {
+      "fullscreenNote": "Le jeu utilise toujours tout l’écran sur Android.",
+      "chooseEdition": "Choisis une édition pour régler son affichage sur téléphone.",
+      "phone": "Téléphone",
+      "controllerLayout": "Cette disposition PC n’utilise pas les commandes tactiles. Utilise une manette ou reviens au mode Téléphone.",
+      "widescreen3ds": "Élargit la 3D sans cacher l’écran tactile. Auto suit la forme de l’écran du téléphone.",
+      "touchGroup": "Commandes tactiles",
+      "stylusHint": "Touche l’écran du bas pour utiliser le stylet. Le bouton menu ou Retour ouvre la pause.",
+      "soloShortcuts": "En Solo : A* répète A ; << remonte le temps si le retour arrière est activé ; >> accélère le jeu.",
+      "physicalBindings": "Les réglages clavier et manette ci-dessous servent aux périphériques connectés, pas aux boutons tactiles.",
+      "layout": {
+        "name": "Disposition sur téléphone",
+        "desc": "Le mode Téléphone garde les deux écrans et les commandes tactiles. Les autres dispositions sont celles du PC."
+      },
+      "arrangement": {
+        "name": "Disposition des écrans",
+        "desc": "Auto : écrans superposés en portrait, et en paysage côte à côte sans commandes tactiles (avec les commandes, les écrans restent superposés).",
+        "desc3ds": "Auto : écrans superposés en portrait, et en paysage côte à côte sans commandes tactiles (avec les commandes, les écrans restent superposés).",
+        "choices": {
+          "auto": "Auto",
+          "stacked": "Superposés",
+          "side-by-side": "Côte à côte"
+        }
+      },
+      "touchMode": {
+        "name": "Affichage des commandes",
+        "desc": "Auto masque les commandes lorsqu’une manette est connectée ; Activé les garde, Désactivé les masque.",
+        "choices": {
+          "auto": "Auto",
+          "on": "Activé",
+          "off": "Désactivé"
+        }
+      },
+      "opacity": {
+        "name": "Opacité",
+        "desc": "Règle la visibilité des boutons à l’écran."
+      },
+      "size": {
+        "name": "Taille des commandes",
+        "desc": "Agrandis ou réduis les boutons tactiles."
+      },
+      "autohide": {
+        "name": "Masquer après",
+        "desc": "Les commandes disparaissent après ce délai sans toucher l’écran et reviennent au prochain contact ; 0 les garde affichées."
+      },
+      "suspendState": {
+        "name": "Reprise automatique",
+        "desc": "En arrière-plan, le moteur DS conserve un état de suspension pour reprendre si Android ferme le jeu. Garde aussi tes sauvegardes normales."
+      }
+    },
     "groups": {
       "window": "Fenêtre",
       "quality": "Qualité",

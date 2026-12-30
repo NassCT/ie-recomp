@@ -62,3 +62,11 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["display", "gameMenus", "monitor"],
   ["launcher", "theme", "sliders"],
 ];
+
+/** Search entries for real Android game settings, not the hidden PC Android exporter. */
+export const mobileSearchableSettings: [string, string, FilledName][] = [
+  ["display", "mobile.layout", "monitor"],
+  ["display", "mobile.arrangement", "monitor"],
+  ...["touchMode", "opacity", "size", "autohide"].map((k): [string, string, FilledName] => ["controls", `mobile.${k}`, "pad"]),
+  ["play", "mobile.suspendState", "ball"],
+];
