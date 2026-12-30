@@ -13,6 +13,7 @@ export function useMobileTransfer(onRefresh: () => void) {
   const [transfer] = useState(mobileTransfer);
   const busy = useRef(false);
   const stopping = useRef(false);
+  const generation = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -23,24 +24,25 @@ export function useMobileTransfer(onRefresh: () => void) {
   const begin = async (scan: boolean) => {
     if (!available || busy.current) return;
     busy.current = true;
+    const job = ++generation.current;
     setActive({ scan, progress: null, cancelling: false, cancelError: null });
     setResult(null);
     try {
-      const received = await transfer.begin(scan, (p) => setActive((a) => a ? { ...a, progress: p } : a));
-      if (received) setResult(received);
+      const received = await transfer.begin(scan, (p) => setActive((a) => generation.current === job && a ? { ...a, progress: p } : a));
+      if (generation.current === job && received) setResult(received);
     } catch (e) {
-      setResult({ installed: [], errors: [e instanceof Error ? e.message : String(e)], cancelled: false });
+      if (generation.current === job) setResult({ installed: [], errors: [e instanceof Error ? e.message : String(e)], cancelled: false });
     } finally {
       // Even if some files failed, another may have installed successfully.
-      onRefresh();
-      busy.current = false;
-      stopping.current = false;
-      setActive(null);
+      try { onRefresh(); } finally {
+        if (generation.current === job) { busy.current = false; stopping.current = false; setActive(null); }
+      }
     }
   };
 
   const cancel = async () => {
     if (!busy.current || stopping.current) return;
+    const job = generation.current;
     stopping.current = true;
     setActive((a) => a ? { ...a, cancelling: true, cancelError: null } : a);
     let cancelError: string | null = null;
@@ -48,8 +50,8 @@ export function useMobileTransfer(onRefresh: () => void) {
       if (!(await transfer.cancel())) cancelError = "";
     } catch (e) { cancelError = e instanceof Error ? e.message : String(e); }
     finally {
-      if (cancelError !== null) {
-        setActive((a) => a ? { ...a, cancelling: false, cancelError } : a);
+      if (cancelError !== null && generation.current === job && busy.current) {
+        setActive((a) => generation.current === job && a ? { ...a, cancelling: false, cancelError } : a);
         stopping.current = false;
       }
     }

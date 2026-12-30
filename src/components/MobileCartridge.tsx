@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { is3ds, cartridgeTitle } from "../lib/cartridges";
 import { useModalClose } from "../lib/nav";
+import { useDialogFocus } from "./Dialogs";
 import type { Game } from "../data/types";
 
 export type MobileCartridgeLink = { game: Game; busy: boolean; disabled: boolean; onLink: () => void };
@@ -25,7 +26,7 @@ export function MobileCartridgeAction({ game, busy, disabled, onLink }: MobileCa
 export function MobileCartridgeBusy() {
   const { t } = useTranslation();
   const focus = useRef<HTMLDivElement>(null);
-  useEffect(() => { focus.current?.focus(); }, []);
+  useDialogFocus(focus, true, { initialFocus: focus });
   useModalClose(() => {}); // The document picker's own Back action can cancel it.
   return <>
     <div className="veil transfer-veil" />
