@@ -15,7 +15,12 @@ export const SAVES_CHANGED = "ie-saves-changed";
 /** The game was started from somewhere else than the Play button (online play). */
 export const GAME_STARTED = "ie-game-started";
 
+// Only an outstanding IPC read is shared. Never cache a private profile or
+// reuse a request begun before sign-out, sign-in or a connection opt-out.
+let accountStatusInFlight: Promise<AccountStatus> | null = null;
+
 export function notifyCloudChanged() {
+  accountStatusInFlight = null;
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CLOUD_CHANGED));
 }
 
@@ -1058,7 +1063,12 @@ export async function setMobileAccountConsent(enabled: boolean): Promise<MobileA
 
 export async function accountStatus(): Promise<AccountStatus> {
   if (!inTauri) return preview.previewOnline !== null ? preview.previewStatus() : unconfiguredStatus;
-  return invoke<AccountStatus>("account_status");
+  if (accountStatusInFlight) return accountStatusInFlight;
+  const request = invoke<AccountStatus>("account_status");
+  accountStatusInFlight = request;
+  const release = () => { if (accountStatusInFlight === request) accountStatusInFlight = null; };
+  void request.then(release, release);
+  return request;
 }
 
 /** What the browser shows at the end of the sign-in, in the launcher's language. */
