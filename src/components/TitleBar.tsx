@@ -16,7 +16,7 @@ type Props = {
   menu: string | null; music: boolean;
   onGame: () => void; onMusic: () => void; onLanguage: () => void; onSearch: () => void;
   /** The side shown, and the switch between Solo and Multiplayer (absent: no online server). */
-  mode?: LauncherMode; onMode?: (m: LauncherMode) => void;
+  mode?: LauncherMode; modeLocked?: boolean; onMode?: (m: LauncherMode) => void;
 };
 
 /** The bar moves the window from anywhere that is not a button (logo and text included);
@@ -28,7 +28,7 @@ function dragWindow(e: React.MouseEvent) {
 }
 
 /** Top bar: name, game, tabs, search, music, language, account, settings, window. */
-export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, mode = "solo", onMode }: Props) {
+export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, mode = "solo", modeLocked = false, onMode }: Props) {
   const { t, i18n } = useTranslation();
   // The launcher's name leads home too, as on a web site.
   const home: PageId = mode === "multi" ? "online" : "home";
@@ -38,8 +38,8 @@ export function TitleBar({ game, noGame, page, onPage, requests, menu, music, on
     <header ref={bar} className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
       <button className="brand" tabIndex={-1} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`}
         onClick={() => onPage(home)}>IE <span>RECOMP</span></button>
-      {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
-      <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={onGame} />
+      {onMode && <ModeSwitch mode={mode} locked={modeLocked} onMode={onMode} />}
+      <GameButton game={game} noGame={noGame} locked={modeLocked} open={menu === "game"} onClick={onGame} />
       <Nav page={page} mode={mode} requests={requests} onPage={onPage} />
       <div className="tbar-end">
         <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>

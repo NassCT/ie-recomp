@@ -3,7 +3,7 @@
 // a choice IE1 / IE2 at the top; each game has its own online character). Its pages are parts of one online hub (AccountCloud.tsx,
 // OnlineHub), kept mounted while the side is shown so the queue and the game started online keep
 // going from one page to the next.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountPanel } from "../components/account/AccountPanel";
 import { OnlineHub, type OnlineSection, type OnlineStateSetter } from "../components/online/OnlineHub";
@@ -11,12 +11,16 @@ import { PageTitle, Empty, Sk } from "../components/ui";
 import { CartLabel } from "../components/online/OnlineLook";
 import {
   ONLINE_GAME_CARTRIDGES, onlineGameDetails, onlineGameOf, onlineGamesOf, onlineSetGame, onlineStatus,
-  oncePerGame, type AccountStatus, type OnlineGame, type OnlineServerStatus,
+  cloudErrorText, oncePerGame, type AccountStatus, type OnlineGame, type OnlineServerStatus,
 } from "../lib/cloud";
 import { cartridgeTitle, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages } from "../lib/format";
 import type { Game } from "../data/types";
 import type { MultiPageId } from "../components/Nav";
+import { serialLatest } from "../lib/serialLatest";
+
+// The native online game is a launcher-wide choice, not a component-local one.
+const gameSelection = serialLatest();
 
 /** The cartridges the online server accepts (regions mixed). */
 export const ONLINE_CARTRIDGES = ONLINE_GAME_CARTRIDGES.ie1;
@@ -65,21 +69,21 @@ function isOnlineGame(g: Game, online: OnlineGame): boolean {
 }
 
 /** IE1 / IE2: which game's online character the side is about (only when the server opens both). */
-function GamePick({ games, value, onChange }: { games: OnlineGame[]; value: OnlineGame; onChange: (g: OnlineGame) => void }) {
+function GamePick({ games, value, locked, onChange }: { games: OnlineGame[]; value: OnlineGame; locked: boolean; onChange: (g: OnlineGame) => void }) {
   const { t } = useTranslation();
   return (
     <div className="mp-games seg" role="group" aria-label={t("multi.games.label")}>
       {games.map((g) => (
-        <Sk key={g} size="sm" on={g === value} icon="cart" onClick={() => onChange(g)}>{t(`multi.games.${g}`)}</Sk>
+        <Sk key={g} size="sm" on={g === value} disabled={locked && g !== value} icon="cart" onClick={() => onChange(g)}>{t(`multi.games.${g}`)}</Sk>
       ))}
     </div>
   );
 }
 
-export function Multiplayer({ page, game, games, running, status, onPage, onPick, onAuto, onAdd, onRefresh, onState }: {
+export function Multiplayer({ page, game, games, running, busy, status, onPage, onPick, onAuto, onAdd, onRefresh, onState }: {
   page: MultiPageId; game: Game; games: Game[];
   /** A game is open: the cartridge cannot change until it closes. */
-  running: boolean;
+  running: boolean; busy: boolean;
   /** The account (null: not read yet). */
   status: AccountStatus | null;
   onPage: (p: MultiPageId) => void; onAdd: (what: AddFor) => void; onRefresh: () => void;
@@ -89,6 +93,8 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
   onState: OnlineStateSetter;
 }) {
   const { t } = useTranslation();
+  const translate = useRef(t);
+  translate.current = t;
   const section = sections[page];
   const shown = page !== "settings";
   // The games the server opens online: the choice IE1 / IE2 shows only when there are two.
@@ -109,6 +115,7 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
   const owned = games.filter((g) => g.ready && isOnlineGame(g, onlineGame));
   /** IE1 or IE2: the cartridge launched follows, when there is one. */
   const pickOnlineGame = (g: OnlineGame) => {
+    if (busy || running) return;
     setChosen(g);
     const cart = games.find((c) => c.ready && isOnlineGame(c, g));
     if (g !== ownGame && cart) onPick(cart.id);
@@ -117,14 +124,30 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
   const auto = server && !(ownGame && openGames.includes(ownGame))
     ? games.find((c) => c.ready && openGames.some((g) => isOnlineGame(c, g)))?.id : undefined;
   const [autoAsk] = useState(oncePerGame);
-  useEffect(() => { if (autoAsk(game.id, auto, running)) onAuto(auto!); }, [autoAsk, game.id, auto, running, onAuto]);
+  useEffect(() => { if (autoAsk(game.id, auto, running || busy)) onAuto(auto!); }, [autoAsk, game.id, auto, running, busy, onAuto]);
   // The launcher's account calls follow the chosen game; the hub is shown once it is set.
   const [gameSet, setGameSet] = useState<OnlineGame | null>(null);
+  const [gameError, setGameError] = useState<string | null>(null);
   useEffect(() => {
+    if (!status?.configured) return;
     let alive = true;
-    onlineSetGame(onlineGame).then(() => { if (alive) setGameSet(onlineGame); }).catch(() => { if (alive) setGameSet(onlineGame); });
-    return () => { alive = false; };
-  }, [onlineGame]);
+    let retry: number | undefined;
+    setGameSet(null);
+    setGameError(null);
+    const choose = () => void gameSelection.run(async (current) => {
+      try {
+        await onlineSetGame(onlineGame);
+        if (alive && current()) { setGameSet(onlineGame); setGameError(null); }
+      } catch (e) {
+        if (alive && current()) {
+          setGameError(cloudErrorText(e, translate.current));
+          retry = window.setTimeout(choose, 5000);
+        }
+      }
+    });
+    choose();
+    return () => { alive = false; gameSelection.cancel(); window.clearTimeout(retry); };
+  }, [onlineGame, status?.configured]);
   const eligible = isOnlineGame(game, onlineGame);
   const ready = !!status?.configured && status.signedIn && gameSet === onlineGame;
 
@@ -146,10 +169,11 @@ export function Multiplayer({ page, game, games, running, status, onPage, onPick
       )}
       {shown && (
         <div className="tools">
-          {openGames.length > 1 && !!status?.signedIn && !!section && <GamePick games={openGames} value={onlineGame} onChange={pickOnlineGame} />}
+          {openGames.length > 1 && !!status?.signedIn && !!section && <GamePick games={openGames} value={onlineGame} locked={running || busy} onChange={pickOnlineGame} />}
         </div>
       )}
       {shown && body && <div className="page mp-page">{body}</div>}
+      {shown && !!section && !body && !ready && <div className="page mp-page"><div className="card">{gameError ? <p className="cloud-bar-err" role="alert">{gameError}</p> : <p className="cloud-muted">{t("multi.loading")}</p>}</div></div>}
       {/* The hub stays mounted on every page of the side (Account and Settings included). */}
       {ready && (
         <div className="page mp-page" hidden={!shown || !section}>
