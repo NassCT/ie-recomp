@@ -2539,6 +2539,87 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.ok(!settingsSrc.includes("AccountPanel"), "the account has its window and its page, not a third place in Settings");
   });
 
+  test("online selection serializes native writes, drops obsolete requests and survives a failure", async () => {
+    const { serialLatest } = await import("../src/lib/serialLatest.ts");
+    const serial = serialLatest();
+    let release, native = "";
+    const shown = [];
+    const first = serial.run(async current => {
+      await new Promise(resolve => { release = resolve; });
+      native = "ie1-A";
+      if (current()) shown.push(native);
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    const second = serial.run(async () => { throw new Error("must be skipped"); });
+    const third = serial.run(async current => {
+      native = "ie2-C";
+      if (current()) shown.push(native);
+    });
+    release(); await Promise.all([first, second, third]);
+    assert.equal(native, "ie2-C"); assert.deepEqual(shown, ["ie2-C"]);
+    await assert.rejects(serial.run(async () => { throw new Error("failed"); }), /failed/);
+    await serial.run(async current => { if (current()) shown.push("retry"); });
+    assert.deepEqual(shown, ["ie2-C", "retry"]);
+  });
+
+  test("online queue cancellation waits for an in-flight retry, leaves once and never joins again", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    const events = [];
+    let answer, retry, requests = 0;
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const run = onlineQueueRun({
+      request: () => { requests++; return new Promise(resolve => { answer = resolve; }); },
+      leave: async () => { events.push("leave"); },
+      schedule: (f) => { retry = () => { retry = undefined; f(); }; return () => { retry = undefined; }; },
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"),
+      failed: (e) => events.push(e),
+    });
+    run.start(); run.start(); // rapid double-click still has one native request
+    await flush(); assert.equal(requests, 1);
+    answer({ status: "queued" }); await flush();
+    retry(); await flush(); assert.equal(requests, 2);
+    const cancelled = run.cancel(); const cancelledAgain = run.cancel();
+    await flush(); assert.deepEqual(events, ["queued", "cancelling"]);
+    answer({ status: "queued" }); await cancelled; await cancelledAgain;
+    assert.deepEqual(events, ["queued", "cancelling", "leave", "cancelled"]);
+    assert.equal(run.active(), false); assert.equal(retry, undefined);
+  });
+
+  test("admission that wins the cancellation race is reported as playing, never as left", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    let answer;
+    const events = [];
+    const run = onlineQueueRun({
+      request: () => new Promise(resolve => { answer = resolve; }),
+      leave: async () => events.push("leave"), schedule: () => () => {},
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"), failed: () => events.push("failed"),
+    });
+    run.start(); await new Promise(resolve => setImmediate(resolve));
+    const cancel = run.cancel(); answer({ status: "started" }); await cancel;
+    assert.deepEqual(events, ["cancelling", "started"]);
+  });
+
+  test("failed leave is not a successful cancellation; dispose cleans a queued place", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    const events = [];
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    let fail = true;
+    const ops = {
+      request: async () => ({ status: "queued" }),
+      leave: async () => { events.push("leave"); if (fail) throw new Error("offline"); },
+      schedule: () => () => events.push("cleared"),
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"), failed: () => events.push("failed"),
+    };
+    let run = onlineQueueRun(ops); run.start(); await flush(); await run.cancel();
+    assert.deepEqual(events, ["queued", "cleared", "cancelling", "leave", "failed"]);
+    events.length = 0; fail = false;
+    run = onlineQueueRun(ops); run.start(); await flush(); run.dispose(); await flush();
+    assert.deepEqual(events, ["queued", "cleared", "leave"]);
+  });
+
   test("onlinePlayBlocker names the first thing to fix before « Play online », and the old ticket buttons are gone", async () => {
     const cloud = await import("../src/lib/cloud.ts");
     const ok = { ageDeclared: true, emailVerified: true };
@@ -2550,7 +2631,7 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.equal(cloud.onlinePlayBlocker(null, "YEES", "YEES"), null);
     const src = sources("components/account", "components/online");
     assert.doesNotMatch(src, /online\.(requestTicket|joinQueue|ticketAdmitted)/, "no raw ticket or manual queue in the window");
-    assert.match(src, /onlinePlay\(\)/);
+    assert.match(src, /onlinePlay\(\{ cartridge: game.id, characterId: character.id \}\)/);
   });
 
   test("isOnlineIe1Game includes YEES and cloudGroupForGame covers all 13 DS and 6 EU 3DS codes", async () => {

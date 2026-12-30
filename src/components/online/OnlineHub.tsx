@@ -7,6 +7,7 @@ import { Card } from "../account/parts";
 import { errorCode } from "../../lib/errors";
 import { Sk } from "../ui";
 import { useMounted } from "../account/useRequest";
+import { serialLatest } from "../../lib/serialLatest";
 import { BeforePlaying } from "./BeforePlaying";
 import { CreateCharacter } from "./CreateCharacter";
 import { charactersOf, freeSlot } from "./OnlineCharacters";
@@ -22,7 +23,7 @@ export type OnlineSection = "play" | "profile" | "friends" | "club";
 
 /** What the window around the pages says: friend requests waiting for an answer (on the tab), and
  *  whether the home has its « Play online » button (Enter plays). */
-export type OnlineStateSetter = (s: { requests: number; ready: boolean }) => void;
+export type OnlineStateSetter = (s: { requests: number; ready: boolean; busy: boolean }) => void;
 
 /** What is shown is read again this often, and each time the window comes back in front. */
 const REFRESH_MS = 20_000;
@@ -49,6 +50,8 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   onState: OnlineStateSetter;
 }) {
   const { t } = useTranslation();
+  const translate = useRef(t);
+  translate.current = t;
   const mounted = useMounted();
   const [server, setServer] = useState<OnlineServerStatus | null>(null);
   const [character, setCharacter] = useState<OnlineCharacter | null | undefined>(undefined);
@@ -73,28 +76,47 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
 
   const launched = useRef(game.id);
   launched.current = game.id;
-  /** Reads the character `id` (none: one of the cartridge launched, the last played first) and what goes with it. */
-  const loadCharacter = useCallback(async (id: string | null) => {
-    const list = await onlineCharacters().catch(() => null);
-    const alive = charactersOf(list, onlineGame).filter((c) => !c.deleteAfter);
-    const fits = (c: { cartridge: string }) => Number(c.cartridge.toUpperCase() === launched.current.toUpperCase());
-    const last = [...alive].sort((a, b) => fits(b) - fits(a) || (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""))[0];
-    const wanted = alive.find((c) => c.id === id) ?? last;
-    await onlineChooseCharacter(onlineGame, wanted?.id ?? null).catch(() => {});
-    let ch: OnlineCharacter | null;
-    // No answer is not « no character »: the page waits and asks again.
-    try { ch = await onlineCharacterMe(); } catch (e) {
-      if (mounted.current) { setError(cloudErrorText(e, t)); setBanned(errorCode(e) === "online.errors.banned"); }
-      return;
-    }
-    if (!mounted.current) return;
+  const [selection] = useState(serialLatest);
+  const requested = useRef<string | null>(null);
+  const selectionStamp = useRef(0);
+  /** Reads the character requested. Never show a previous character while the
+   * native selection is changing, or accept a stale response from another one. */
+  const loadCharacter = useCallback((id: string | null) => {
+    requested.current = id;
+    const stamp = ++selectionStamp.current;
     setError(null);
-    setCharacters(list);
-    setNewSlot(null);
+    setCharacter(undefined);
+    setFriends(null);
     setClub(undefined);
     setMyMatches(null);
-    setCharacter(ch);
-  }, [mounted, onlineGame, t]);
+    setTrades(null);
+    setCoopMilestones(null);
+    return selection.run(async (current) => {
+      try {
+        const list = await onlineCharacters();
+        if (!mounted.current || !current()) return;
+        const alive = charactersOf(list, onlineGame).filter((c) => !c.deleteAfter);
+        const fits = (c: { cartridge: string }) => Number(c.cartridge.toUpperCase() === launched.current.toUpperCase());
+        const last = [...alive].sort((a, b) => fits(b) - fits(a) || (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""))[0];
+        const explicit = alive.find((c) => c.id === id);
+        if (id && list && !explicit) throw new Error(translate.current("online.errors.noCharacter"));
+        const wanted = explicit ?? last;
+        await onlineChooseCharacter(onlineGame, wanted?.id ?? null);
+        if (!mounted.current || !current()) return;
+        const ch = await onlineCharacterMe();
+        if (!mounted.current || !current() || stamp !== selectionStamp.current) return;
+        if ((wanted || id) && ch?.id !== (wanted?.id ?? id)) throw new Error(translate.current("online.errors.noCharacter"));
+        setError(null);
+        setBanned(false);
+        setCharacters(list);
+        setNewSlot(null);
+        setCharacter(ch);
+      } catch (e) {
+        if (mounted.current && current()) { setError(cloudErrorText(e, translate.current)); setBanned(errorCode(e) === "online.errors.banned"); }
+      }
+    });
+  }, [mounted, onlineGame, selection]);
+  useEffect(() => () => selection.cancel(), [selection]);
 
   useEffect(() => {
     if (!status.configured) return;
@@ -105,7 +127,7 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   const unread = !!error && character === undefined;
   useEffect(() => {
     if (!unread) return;
-    const id = window.setInterval(() => void loadCharacter(null), RETRY_MS);
+    const id = window.setInterval(() => void loadCharacter(requested.current), RETRY_MS);
     return () => window.clearInterval(id);
   }, [unread, loadCharacter]);
 
@@ -114,10 +136,13 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   // comes back in front, and every few seconds; an answer that fails keeps what is shown.
   useEffect(() => {
     if (!section || !status.configured || !status.signedIn) return;
-    const read = <T,>(asked: Promise<T>, set: (v: T) => void) => { asked.then((v) => { if (mounted.current) set(v); }).catch(() => {}); };
+    let alive = true;
+    const stamp = selectionStamp.current;
+    const current = () => alive && mounted.current && selectionStamp.current === stamp;
+    const read = <T,>(asked: Promise<T>, set: (v: T) => void) => { asked.then((v) => { if (current()) set(v); }).catch(() => {}); };
     const refresh = () => {
       if (document.hidden) return;
-      if (section === "play") onlineStatus().then((st) => { if (mounted.current) setServer(st); }).catch(() => { if (mounted.current) setServer(null); });
+      if (section === "play") onlineStatus().then((st) => { if (current()) setServer(st); }).catch(() => { if (current()) setServer(null); });
       if (!characterId) return;
       read(onlineFriends(), setFriends);
       if (section === "play" || section === "club") read(onlineMyClub(), setClub);
@@ -127,13 +152,8 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
     refresh();
     const id = window.setInterval(refresh, REFRESH_MS);
     window.addEventListener("focus", refresh);
-    return () => { window.clearInterval(id); window.removeEventListener("focus", refresh); };
+    return () => { alive = false; window.clearInterval(id); window.removeEventListener("focus", refresh); };
   }, [section, status.configured, status.signedIn, characterId, pvp, mounted]);
-
-  const requests = friends?.incomingRequests.length ?? 0;
-  const ready = !blocked && !!character && newSlot === null && !needCartridge;
-  useEffect(() => { onState({ requests, ready }); }, [requests, ready, onState]);
-  useEffect(() => () => onState({ requests: 0, ready: false }), [onState]);
 
   // A character belongs to one cartridge (the two IE2 editions share one world: either plays, with
   // a warning). Choosing the character launches its cartridge, when the player has it…
@@ -152,10 +172,17 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   }, [game.id]);
 
   const onSaved = useCallback(() => {
-    void onlineCharacterMe().then((ch) => { if (mounted.current) setCharacter(ch); }).catch(() => {});
-    void onlineCharacters().then((l) => { if (mounted.current && l) setCharacters(l); }).catch(() => {});
-  }, [mounted]);
+    const stamp = selectionStamp.current;
+    if (!characterId) return;
+    void onlineCharacterMe().then((ch) => { if (mounted.current && stamp === selectionStamp.current && ch?.id === characterId) setCharacter(ch); }).catch(() => {});
+    void onlineCharacters().then((l) => { if (mounted.current && stamp === selectionStamp.current && l) setCharacters(l); }).catch(() => {});
+  }, [mounted, characterId]);
   const play = useOnlinePlay({ game, character, onSaved });
+  const busy = play.phase !== "idle" || !!play.terms.notice || play.edition.ask;
+  const requests = friends?.incomingRequests.length ?? 0;
+  const ready = !busy && !blocked && !!character && newSlot === null && !needCartridge;
+  useEffect(() => { onState({ requests, ready, busy }); }, [requests, ready, busy, onState]);
+  useEffect(() => () => onState({ requests: 0, ready: false, busy: false }), [onState]);
 
   if (!status.configured || !status.signedIn || !section) return null;
   return (

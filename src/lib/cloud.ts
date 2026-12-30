@@ -1543,9 +1543,9 @@ export function onlinePlayBlocker(
 }
 
 /** One step « Play online »: account checks, online save, queue place and ticket, then the game. */
-export async function onlinePlay(): Promise<OnlinePlayState> {
+export async function onlinePlay(expected?: { cartridge: string; characterId: string }): Promise<OnlinePlayState> {
   if (!inTauri) throw new Error("Online play is only available in the desktop launcher");
-  return invoke<OnlinePlayState>("online_play");
+  return invoke<OnlinePlayState>("online_play", expected);
 }
 
 /** The online save of the current (or last) online session; null before any. */
