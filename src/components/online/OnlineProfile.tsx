@@ -48,7 +48,7 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
   const summary = (character.save?.summary ?? {}) as Record<string, unknown>;
   const num = (k: string) => (typeof summary[k] === "number" ? (summary[k] as number) : null);
   const frames = num("play_frames");
-  const beside = !!character.save || saveFailing || !!myMatches?.matches.length || !!trades?.length || !!coopMilestones?.length;
+  const beside = !!character.save || saveFailing || !!myMatches || !!trades?.length || !!coopMilestones?.length;
   return (
     <div className={beside ? "mp-cols" : undefined}>
       <div className="mp-col">
@@ -117,7 +117,7 @@ export function OnlineProfile({ character, oneLook, hasAvatar, myMatches, trades
         <p className="opt-note">{t("multi.save.rules")}</p>
       </Card>}
 
-      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} />
+      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} rating={myMatches?.rating} />
 
       {!!trades?.length && (
         <Card title={t("online.social.tradesTitle")} side={<Tag count>{trades.length}</Tag>}>

@@ -2904,6 +2904,25 @@
       "season": "Saison {{season}}",
       "you": "Du"
     },
+    "career": {
+      "rankedOnly": "Ranglistenspiele",
+      "winRate": "Siegquote",
+      "seasonRecord": "Saisonbilanz",
+      "noRanked": "Noch keine Ranglistenspiele erfasst.",
+      "form": "Letzte Form · ältester bis neuester",
+      "streak": "Aktuelle Serie",
+      "streakBoundary": "Diese Serie kann vor dem verfügbaren Verlauf begonnen haben.",
+      "goalsFor": "Erzielte Tore",
+      "goalsAgainst": "Gegentore",
+      "historyScope": "{{n}} erfasste Ergebnisse im verfügbaren Verlauf (Ranglisten- und Freundschaftsspiele).",
+      "noHistory": "Noch keine Spiele erfasst.",
+      "unknownResult": "Ergebnis nicht erfasst",
+      "short": {
+        "win": "S",
+        "draw": "U",
+        "loss": "N"
+      }
+    },
     "switch": {
       "label": "Launcher-Bereich",
       "hint": "Einzelspieler oder Mehrspieler (M auf der Tastatur, Ansicht-Taste am Controller)",

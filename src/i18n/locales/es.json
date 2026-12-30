@@ -2904,6 +2904,25 @@
       "season": "Temporada {{season}}",
       "you": "Tú"
     },
+    "career": {
+      "rankedOnly": "Partidos clasificatorios",
+      "winRate": "Porcentaje de victorias",
+      "seasonRecord": "Balance de la temporada",
+      "noRanked": "Todavía no hay partidos clasificatorios registrados.",
+      "form": "Racha reciente · de más antiguo a más reciente",
+      "streak": "Racha actual",
+      "streakBoundary": "Esta racha puede haber empezado antes del historial disponible.",
+      "goalsFor": "Goles a favor",
+      "goalsAgainst": "Goles en contra",
+      "historyScope": "{{n}} resultados registrados en el historial disponible (clasificatorios y amistosos).",
+      "noHistory": "Todavía no hay partidos registrados.",
+      "unknownResult": "Resultado no registrado",
+      "short": {
+        "win": "V",
+        "draw": "E",
+        "loss": "D"
+      }
+    },
     "switch": {
       "label": "Modo del launcher",
       "hint": "Un jugador o Multijugador (M en el teclado, Vista en el mando)",
