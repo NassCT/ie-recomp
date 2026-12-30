@@ -192,8 +192,16 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
         let id = prep_state().begin(false).ok_or(fail("prepare.alreadyRunning"))?;
         std::thread::spawn(move || {
             let expected = if any.unwrap_or(false) { None } else {
-                tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok()
-                    .filter(|inv| inv.modules.iter().any(|m| m.compatible)).map(|_| requested_code)
+                match tauri::async_runtime::block_on(crate::mobile::inventory(&app)) {
+                    Ok(inv) => inv.modules.iter().any(|m| m.compatible).then_some(requested_code),
+                    Err(_) => {
+                        // Failure to check the library is not permission to
+                        // prepare another edition than the one the player chose.
+                        finish(&app, job, Done { job_id: id, ok: false,
+                            error: Some(fail("prepare.statusUnavailable").into()), cancelled: false, recovered: false });
+                        return;
+                    }
+                }
             };
             match tauri::async_runtime::block_on(crate::mobile::prepare(&app, cartridge, expected)) {
                 Ok(started) => {
@@ -307,12 +315,18 @@ fn finish_mobile_preparation(
         match native_state(status.as_ref().map(|s| s.running), lease) {
             NativeState::Running => {
                 retries = 0;
-                let percent = status.as_ref().map_or(0, |s| s.percent);
-                // The service's integer is a weighted estimate, not a measured
-                // total. It tells us only which stage it has reported.
-                let label = if percent < 4 { "read" } else if percent < 8 { "recompile" }
-                    else if percent < 95 { "compile" } else { "link" };
-                emit_step(&app, id, prepare::Step { step: label, progress: -1.0, detail: String::new() });
+                if let Some(status) = status.as_ref().filter(|s| s.running) {
+                    let percent = status.percent;
+                    // The service's integer is a weighted estimate, not a measured
+                    // total. It tells us only which stage it has reported.
+                    let label = if percent < 4 { "read" } else if percent < 8 { "recompile" }
+                        else if percent < 95 { "compile" } else { "link" };
+                    emit_step(&app, id, prepare::Step { step: label, progress: -1.0, detail: String::new() });
+                } else {
+                    // The OS sees an active compiler but its progress report is
+                    // unavailable/stale. Preserve its last reported stage.
+                    prep_state().unknown(id);
+                }
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
             NativeState::Idle if !observed_running && std::time::Instant::now() < grace => {
