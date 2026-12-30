@@ -185,6 +185,11 @@ export interface SyncConflict {
   group: string;
   localSha256: string;
   remoteSha256: string;
+  reviewBundle: boolean;
+  localAchievementsSha256: string | null;
+  remoteAchievementsSha256: string | null;
+  localLabelSha256: string | null;
+  remoteLabelSha256: string | null;
   localModified: number;
   remoteModified: string;
   remoteVersion: string;

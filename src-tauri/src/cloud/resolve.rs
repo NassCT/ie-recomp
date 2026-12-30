@@ -22,46 +22,30 @@ fn current_state(data_dir: &Path, conflict: &SyncConflict, original_link: &SyncL
     Ok(state)
 }
 
+fn reviewed_local_hashes(conflict: &SyncConflict) -> BundleHashes { BundleHashes { sav: Some(conflict.local_sha256.clone()), achievements: conflict.local_achievements_sha256.clone(), label: conflict.local_label_sha256.clone() } }
+fn reviewed_bundle_matches(conflict: &SyncConflict, actual: &BundleHashes) -> bool {
+    conflict.review_bundle && actual.sav.as_deref().is_some_and(|s| reviewed_sha_matches(&conflict.local_sha256, s))
+        && actual.achievements == conflict.local_achievements_sha256 && actual.label == conflict.local_label_sha256
+}
 fn current_local(saves_dir: &Path, conflict: &SyncConflict) -> Result<saves::Marks, String> {
-    let (sha, _, summary, marks) = read_local_sha_and_meta(&conflict.group, saves_dir, &conflict.local_id)
-        .ok_or_else(changed_conflict)?;
-    if !reviewed_sha_matches(&conflict.local_sha256, &sha) { return Err(changed_conflict()); }
+    let local = read_local_snapshot(&conflict.group, saves_dir, &conflict.local_id).map_err(|_| changed_conflict())?;
+    if !reviewed_bundle_matches(conflict, &local.hashes) { return Err(changed_conflict()); }
     // A damaged reviewed copy may still be replaced by its valid cloud version. But a valid
     // save belonging to a different game group must never be treated as this conflict.
-    if summary.valid && !summary.unknown && group_for_save_code(&summary.code) != Some(conflict.group.as_str()) {
-        return Err(changed_conflict());
-    }
-    Ok(marks)
+    if local.summary.valid && !local.summary.unknown && group_for_save_code(&local.summary.code) != Some(conflict.group.as_str()) { return Err(changed_conflict()); }
+    Ok(local.marks)
 }
 
 fn current_remote(data_dir: &Path, base_url: &str, conflict: &SyncConflict) -> Result<RemoteSave, String> {
     let remote = get_remote_save(data_dir, base_url, &conflict.save_id)?;
     if remote.id != conflict.save_id || remote.group != conflict.group { return Err(changed_conflict()); }
     let head = remote.head.as_ref().ok_or_else(changed_conflict)?;
-    if (!head.save_id.is_empty() && head.save_id != remote.id) || !reviewed_head_matches(
+    if !conflict.review_bundle || head.achievements_sha256 != conflict.remote_achievements_sha256 || head.label_sha256 != conflict.remote_label_sha256
+        || (!head.save_id.is_empty() && head.save_id != remote.id) || !reviewed_head_matches(
         (&conflict.remote_version, &conflict.remote_sha256, conflict.remote_seq),
         (&head.id, &head.sav_sha256, head.seq),
     ) { return Err(changed_conflict()); }
     Ok(remote)
-}
-
-/// A skipped identical backup is fine, but a failed read must never masquerade as one.
-fn backup_reviewed_local(backups_dir: &Path, saves_dir: &Path, conflict: &SyncConflict) -> Result<Option<String>, String> {
-    let backup_id = backup_local_save(&conflict.group, backups_dir, saves_dir, &conflict.local_id)?;
-    let matches = |id: &str| {
-        let path = backups_dir.join(id);
-        let file = if is_3ds_group(&conflict.group) { find_ie3_dat_file(&path, &conflict.local_id) }
-            else { Some(path) };
-        file.and_then(|p| std::fs::read(p).ok()).is_some_and(|bytes| reviewed_sha_matches(&conflict.local_sha256, &sha256_hex(&bytes)))
-    };
-    let verified = match &backup_id {
-        Some(id) => matches(id),
-        None => backups::list(backups_dir, &conflict.local_id).iter().any(|copy| matches(&copy.id)),
-    };
-    if !verified {
-        return Err(api_err_with("cloud.errors.storageFailed", &[("detail", "backup_not_verified".into())], "Could not verify the local safety copy"));
-    }
-    Ok(backup_id)
 }
 
 fn remote_marks(remote: &RemoteSave, head: &CloudVersion) -> saves::Marks {
@@ -97,7 +81,7 @@ pub fn resolve_conflict(
     match choice {
         ConflictChoice::KeepLocal => {
             let bundle = read_local_bundle(&conflict.group, &saves_dir, &conflict.local_id)?;
-            if !reviewed_sha_matches(&conflict.local_sha256, &bundle.sav_sha256)
+            if !reviewed_bundle_matches(conflict, &bundle.hashes())
                 || group_for_save_code(&bundle.summary.code) != Some(conflict.group.as_str()) {
                 return Err(changed_conflict());
             }
@@ -157,6 +141,9 @@ pub fn resolve_conflict(
             }
             current_local(&saves_dir, conflict)?;
             current_state(data_dir, conflict, &initial_link)?;
+            // Confirm the complete local safety copy before attempting even a best-effort
+            // non-head cloud history snapshot. Failure leaves files and cloud untouched.
+            let (backup_id, backup_anchor) = backup_verified_bundle(&conflict.group, &backups_dir, &saves_dir, &conflict.local_id, &reviewed_local_hashes(conflict), current_local(&saves_dir, conflict)?)?;
             preserve_local_conflict_snapshot(data_dir, base_url, &saves_dir, conflict);
             // Snapshot upload is best-effort; do not overwrite if the head or local file changed meanwhile.
             let latest = current_remote(data_dir, base_url, conflict)?;
@@ -166,11 +153,13 @@ pub fn resolve_conflict(
             }
             current_local(&saves_dir, conflict)?;
             current_state(data_dir, conflict, &initial_link)?;
-            let backup_id = backup_reviewed_local(&backups_dir, &saves_dir, conflict)?;
             let kept_copy_id = if choice == ConflictChoice::KeepBoth {
                 let copy = duplicate_local_save(&conflict.group, &saves_dir, &conflict.local_id)?;
-                let (sha, _, _, _) = read_local_sha_and_meta(&conflict.group, &saves_dir, &copy).ok_or_else(changed_conflict)?;
-                if !reviewed_sha_matches(&conflict.local_sha256, &sha) { return Err(changed_conflict()); }
+                let snapshot = read_local_snapshot(&conflict.group, &saves_dir, &copy).map_err(|_| changed_conflict())?;
+                if !snapshot.hashes.sav.as_deref().is_some_and(|s| reviewed_sha_matches(&conflict.local_sha256, s)) || snapshot.hashes.achievements != conflict.local_achievements_sha256
+                    || (is_3ds_group(&conflict.group) && snapshot.hashes.label != conflict.local_label_sha256) { return Err(changed_conflict()); }
+                // DS duplicates intentionally get a new copy number; the
+                // exact original label remains in the verified backup.
                 Some(copy)
             } else { None };
             // Revalidate after copies, immediately before installing the already verified bytes.
@@ -183,7 +172,11 @@ pub fn resolve_conflict(
             let local_marks = current_local(&saves_dir, conflict)?;
             let mut state = current_state(data_dir, conflict, &initial_link)?;
             let marks = reviewed_marks.merge(local_marks).merge(remote_marks(&final_remote, final_head));
-            write_prepared_save(&conflict.group, &saves_dir, &conflict.local_id, &bytes, &sidecars, marks)?;
+            let moved = retain_absent_sidecars(&conflict.group, &saves_dir, &conflict.local_id, &sidecars, &backup_anchor)?;
+            if let Err(e) = write_prepared_save(&conflict.group, &saves_dir, &conflict.local_id, &bytes, &sidecars, marks) {
+                rollback_retained_sidecars(&moved);
+                return Err(e);
+            }
             state.upsert_link(SyncLink {
                 group: conflict.group.clone(), local_id: conflict.local_id.clone(), remote_id: conflict.save_id.clone(),
                 last_version_id: Some(head.id.clone()), last_sav_sha256: Some(head.sav_sha256.clone()),
@@ -205,7 +198,7 @@ pub(super) fn preserve_local_conflict_snapshot(
     let Ok(bundle) = read_local_bundle(&conflict.group, saves_dir, &conflict.local_id) else {
         return;
     };
-    if !reviewed_sha_matches(&conflict.local_sha256, &bundle.sav_sha256)
+    if !reviewed_bundle_matches(conflict, &bundle.hashes())
         || group_for_save_code(&bundle.summary.code) != Some(conflict.group.as_str())
         || upload_bundle_blobs(data_dir, base_url, &bundle).is_err() {
         return;

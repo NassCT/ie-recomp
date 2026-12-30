@@ -38,16 +38,16 @@ pub fn push_save(
             imported: remote.imported || remote.head.as_ref().is_some_and(|h| h.imported),
         };
         if let Some(head) = &remote.head {
-            let local_changed = link.last_sav_sha256.as_deref() != Some(bundle.sav_sha256.as_str());
-            let remote_changed = link.last_version_id.as_deref() != Some(head.id.as_str())
-                && link.last_sav_sha256.as_deref() != Some(head.sav_sha256.as_str());
-            if local_changed && remote_changed && bundle.sav_sha256 != head.sav_sha256 {
+            let hashes = bundle.hashes();
+            // Manual upload may not silently overwrite a remote-ahead bundle.
+            let difference = divergence(link, &hashes, head);
+            if matches!(difference, Divergence::Conflict | Divergence::RemoteAhead) {
                 let conflict = build_conflict(
                     group,
                     &remote.id,
                     LocalSide {
                         id: local_id,
-                        sha: bundle.sav_sha256,
+                        hashes: bundle.hashes(),
                         mtime: bundle.mtime_ms,
                         summary: Some(ConflictSummary::from_local(&bundle.summary)),
                         marks: bundle.marks,
@@ -63,12 +63,10 @@ pub fn push_save(
                     conflict: Some(conflict),
                 });
             }
-            let same_sav = bundle.sav_sha256 == head.sav_sha256;
-            let same_ach = bundle.achievements.as_ref().map(|(_, h)| h.as_str()) == head.achievements_sha256.as_deref();
-            let same_lbl = bundle.label.as_ref().map(|(_, h)| h.as_str()) == head.label_sha256.as_deref();
+            let same_bundle = difference == Divergence::Synced;
             let marks_newly_added = (bundle.marks.modified && !remote_marks.modified)
                 || (bundle.marks.imported && !remote_marks.imported);
-            if same_sav && same_ach && same_lbl && !marks_newly_added {
+            if same_bundle && !marks_newly_added {
                 let mut state = current_link_state(data_dir, group, local_id, &remote.id, Some(link))?;
                 // Propagate sticky marks back locally if remote had marks local lacked.
                 if !remote_marks.is_empty() && local_bytes_still_match(group, &saves_dir, local_id, &bundle.sav_sha256) {
@@ -97,7 +95,7 @@ pub fn push_save(
         upload_bundle_blobs(data_dir, base_url, &bundle)?;
         (
             remote.id.clone(),
-            link.last_version_id.clone().or_else(|| remote.head.as_ref().map(|h| h.id.clone())),
+            remote.head.as_ref().map(|h| h.id.clone()).or_else(|| link.last_version_id.clone()),
             remote_marks,
             Some(link.clone()),
         )
@@ -187,7 +185,7 @@ pub fn push_save(
                 &remote_id,
                 LocalSide {
                     id: local_id,
-                    sha: bundle.sav_sha256,
+                    hashes: bundle.hashes(),
                     mtime: bundle.mtime_ms,
                     summary: Some(ConflictSummary::from_local(&bundle.summary)),
                     marks: bundle.marks,

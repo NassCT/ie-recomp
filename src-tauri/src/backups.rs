@@ -54,7 +54,8 @@ fn stamp_name(dir: &Path, ext: &str) -> String {
     let mut t = now_ms();
     loop {
         let name = format!("{t}{ext}");
-        if !dir.join(&name).exists() {
+        let path = dir.join(&name);
+        if !path.exists() && ["achievements.json", "label.json", "marks.json", "bundle.json", "retained"].iter().all(|ext| !path.with_extension(ext).exists()) {
             return name;
         }
         t += 1;
@@ -69,6 +70,61 @@ fn size_of(path: &Path) -> u64 {
     }
 }
 
+const BUNDLE_MARKER: &[u8] = b"ie-recomp-backup-bundle-v1";
+const FILE_SIDECARS: [&str; 3] = ["achievements.json", "label.json", "marks.json"];
+const FOLDER_SIDECARS: [&str; 2] = ["label.json", "marks.json"];
+
+fn optional_regular(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    match path.symlink_metadata() {
+        Ok(m) if m.file_type().is_file() => std::fs::read(path).map(Some),
+        Ok(_) => Err(std::io::Error::other("backup sidecar is not a regular file")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn sibling_snapshot<'a>(from: &Path, extensions: &[&'a str]) -> std::io::Result<Vec<(&'a str, Option<Vec<u8>>)>> {
+    extensions.iter().map(|&ext| optional_regular(&from.with_extension(ext)).map(|b| (ext, b))).collect()
+}
+
+fn siblings_match(copy: &Path, sidecars: &[(&str, Option<Vec<u8>>)]) -> bool {
+    sidecars.iter().all(|(ext, bytes)| optional_regular(&copy.with_extension(ext)).is_ok_and(|found| found == *bytes))
+}
+
+pub(crate) fn complete_bundle_backup(copy: &Path) -> bool {
+    optional_regular(&copy.with_extension("bundle.json")).is_ok_and(|b| b.as_deref() == Some(BUNDLE_MARKER))
+}
+
+fn write_bundle_siblings(copy: &Path, sidecars: &[(&str, Option<Vec<u8>>)]) -> std::io::Result<()> {
+    for (ext, bytes) in sidecars {
+        if let Some(bytes) = bytes { crate::paths::write_whole(&copy.with_extension(ext), bytes)?; }
+    }
+    crate::paths::write_whole(&copy.with_extension("bundle.json"), BUNDLE_MARKER)
+}
+
+fn clean_unfinished_siblings(copy: &Path, extensions: &[&str]) {
+    // These are only files created for a new, uncommitted backup timestamp.
+    for ext in extensions.iter().copied().chain(std::iter::once("bundle.json")) { let _ = std::fs::remove_file(copy.with_extension(ext)); }
+}
+
+/// Move an active sidecar out of the selected save only if an exact complete
+/// safety copy of that file exists. Keep the original file beside the backup;
+/// never delete it or follow symlinks. The returned path can be used to undo
+/// a partially applied operation.
+pub(crate) fn retain_verified_sidecar(active: &Path, backup_file: &Path, anchor: &Path) -> Result<Option<PathBuf>, String> {
+    let Some(bytes) = optional_regular(active).map_err(|e| fail("backups.copyFailed").detail(e))? else { return Ok(None); };
+    if !complete_bundle_backup(anchor) || !optional_regular(backup_file).is_ok_and(|b| b.as_deref() == Some(bytes.as_slice())) {
+        return Err(fail("backups.copyFailed").detail("unverified sidecar backup").into());
+    }
+    let retained = anchor.with_extension("retained");
+    std::fs::create_dir_all(&retained).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    if !retained.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) { return Err(fail("backups.copyFailed").detail("invalid retained sidecar folder").into()); }
+    let name = active.file_name().ok_or_else(|| fail("backups.copyFailed").detail("sidecar name missing"))?.to_string_lossy();
+    let destination = (0..10000).map(|n| retained.join(format!("{n}-{name}"))).find(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)).ok_or_else(|| fail("backups.copyFailed").detail("no free retained filename"))?;
+    std::fs::rename(active, &destination).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    Ok(Some(destination))
+}
+
 /// Copies the save before a game. Nothing if it has not changed since the last copy.
 /// Returns the name of the copy made.
 pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<String>, String> {
@@ -76,24 +132,28 @@ pub fn backup_save(root: &Path, saves: &Path, save: &str) -> Result<Option<Strin
         return Err(fail("saves.notASave").with("id", save).into());
     }
     let from = saves.join(save);
-    let Ok(data) = std::fs::read(&from) else { return Ok(None) }; // new game: nothing to copy
+    match from.symlink_metadata() {
+        Ok(m) if m.file_type().is_file() => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        _ => return Err(fail("backups.copyFailed").detail("save is not a regular file").into()),
+    }
+    let data = std::fs::read(&from).map_err(|e| fail("backups.copyFailed").detail(e))?;
+    let sidecars = sibling_snapshot(&from, &FILE_SIDECARS).map_err(|e| fail("backups.copyFailed").detail(e))?;
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = root.join(&stem);
     if let Some(last) = list_of(&dir, save).last() {
-        if std::fs::read(root.join(&last.id)).ok().as_deref() == Some(&data[..]) {
+        let copy = root.join(&last.id);
+        if complete_bundle_backup(&copy) && std::fs::read(&copy).ok().as_deref() == Some(&data[..]) && siblings_match(&copy, &sidecars) {
             return Ok(None);
         }
     }
     std::fs::create_dir_all(&dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let name = stamp_name(&dir, ".sav");
-    crate::paths::write_whole(&dir.join(&name), &data).map_err(|e| fail("backups.copyFailed").detail(e))?;
-    let ach = from.with_extension("achievements.json");
-    if ach.is_file() {
-        let _ = std::fs::copy(&ach, dir.join(&name).with_extension("achievements.json"));
-    }
-    let marks = from.with_extension("marks.json");
-    if marks.is_file() {
-        let _ = std::fs::copy(&marks, dir.join(&name).with_extension("marks.json"));
+    let copy = dir.join(&name);
+    // The .sav appears only after every sidecar has been safely copied.
+    if let Err(e) = write_bundle_siblings(&copy, &sidecars).and_then(|()| crate::paths::write_whole(&copy, &data)) {
+        clean_unfinished_siblings(&copy, &FILE_SIDECARS);
+        return Err(fail("backups.copyFailed").detail(e).into());
     }
     Ok(Some(format!("{stem}/{name}")))
 }
@@ -123,7 +183,7 @@ fn same_dir_contents(a: &Path, b: &Path) -> bool {
     if fa != fb {
         return false;
     }
-    fa.iter().all(|rel| std::fs::read(a.join(rel)).ok() == std::fs::read(b.join(rel)).ok())
+    fa.iter().all(|rel| matches!((std::fs::read(a.join(rel)), std::fs::read(b.join(rel))), (Ok(x), Ok(y)) if x == y))
 }
 
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -142,13 +202,17 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 /// Does nothing when the folder is absent, empty, or identical to the latest copy.
 pub fn backup_dir(root: &Path, saves: &Path, stem: &str) -> Result<Option<String>, String> {
     let from = saves.join(stem);
-    if !from.is_dir() || dir_files(&from).is_empty() {
-        return Ok(None);
+    match from.symlink_metadata() {
+        Ok(m) if m.file_type().is_dir() => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        _ => return Err(fail("backups.copyFailed").detail("save folder is not a regular directory").into()),
     }
+    if dir_files(&from).is_empty() { return Ok(None); }
+    let sidecars = sibling_snapshot(&from, &FOLDER_SIDECARS).map_err(|e| fail("backups.copyFailed").detail(e))?;
     let dir = root.join(stem);
     if let Some(last) = list_of(&dir, stem).last() {
         let last_path = root.join(&last.id);
-        if last_path.is_dir() && same_dir_contents(&from, &last_path) {
+        if last_path.is_dir() && complete_bundle_backup(&last_path) && same_dir_contents(&from, &last_path) && siblings_match(&last_path, &sidecars) {
             return Ok(None);
         }
     }
@@ -156,8 +220,9 @@ pub fn backup_dir(root: &Path, saves: &Path, stem: &str) -> Result<Option<String
     let name = stamp_name(&dir, "");
     let tmp = dir.join(format!(".tmp-{name}"));
     let dst = dir.join(&name);
-    if let Err(e) = copy_tree(&from, &tmp).and_then(|()| std::fs::rename(&tmp, &dst)) {
+    if let Err(e) = copy_tree(&from, &tmp).and_then(|()| write_bundle_siblings(&dst, &sidecars)).and_then(|()| std::fs::rename(&tmp, &dst)) {
         let _ = std::fs::remove_dir_all(&tmp);
+        clean_unfinished_siblings(&dst, &FOLDER_SIDECARS);
         return Err(fail("backups.copyFailed").detail(e).into());
     }
     Ok(Some(format!("{stem}/{name}")))
@@ -224,12 +289,15 @@ fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
                     if let Some(taken) = name.strip_suffix(".sav").and_then(|t| t.parse().ok()) {
                         let size = size_of(&path)
                             + size_of(&path.with_extension("achievements.json"))
-                            + size_of(&path.with_extension("marks.json"));
+                            + size_of(&path.with_extension("label.json"))
+                            + size_of(&path.with_extension("marks.json"))
+                            + size_of(&path.with_extension("bundle.json"))
+                            + size_of(&path.with_extension("retained"));
                         return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size });
                     }
                     if path.is_dir() {
                         let taken = name.parse().ok()?;
-                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size: size_of(&path) });
+                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size: size_of(&path) + size_of(&path.with_extension("label.json")) + size_of(&path.with_extension("marks.json")) + size_of(&path.with_extension("bundle.json")) + size_of(&path.with_extension("retained")) });
                     }
                     None
                 })
@@ -253,7 +321,7 @@ pub fn list(root: &Path, save: &str) -> Vec<Copy> {
 
 pub fn usage(root: &Path, settings: &Settings) -> Usage {
     let count = std::fs::read_dir(root)
-        .map(|r| r.flatten().map(|e| std::fs::read_dir(e.path()).map(|d| d.flatten().filter(|f| !f.file_name().to_string_lossy().ends_with(".json")).count()).unwrap_or(0)).sum())
+        .map(|r| r.flatten().map(|e| std::fs::read_dir(e.path()).map(|d| d.flatten().filter(|f| { let name = f.file_name(); let name = name.to_string_lossy(); !name.ends_with(".json") && !name.ends_with(".retained") }).count()).unwrap_or(0)).sum())
         .unwrap_or(0);
     Usage { bytes: size_of(root), copies: count, max_mb: settings.max_mb }
 }
@@ -295,12 +363,47 @@ pub fn recycle(root: &Path, settings: &Settings) -> usize {
         } else {
             let _ = std::fs::remove_file(&path);
             let _ = std::fs::remove_file(path.with_extension("achievements.json"));
-            let _ = std::fs::remove_file(path.with_extension("marks.json"));
         }
+        // Siblings and explicitly retained originals are part of this old
+        // backup, governed by the same configured retention policy.
+        for ext in ["label.json", "marks.json", "bundle.json"] { let _ = std::fs::remove_file(path.with_extension(ext)); }
+        let _ = std::fs::remove_dir_all(path.with_extension("retained"));
         total = total.saturating_sub(size);
         removed += 1;
     }
     removed
+}
+
+fn current_backup_anchor(root: &Path, id: &str, created: Option<String>) -> Option<PathBuf> {
+    created.map(|id| root.join(id)).or_else(|| list(root, id).first().map(|copy| root.join(&copy.id)))
+        .filter(|p| complete_bundle_backup(p))
+}
+
+/// A new complete backup describes absence; an older one may simply have
+/// omitted this sidecar. Retain the active original only in the former case.
+fn restore_absent_sibling(from: &Path, target: &Path, ext: &str, anchor: Option<&Path>) -> Result<Option<(PathBuf, PathBuf)>, String> {
+    if !complete_bundle_backup(from) { return Ok(None); }
+    let source = from.with_extension(ext);
+    let active = target.with_extension(ext);
+    if optional_regular(&source).map_err(|e| fail("backups.restoreFailed").detail(e))?.is_none()
+        && optional_regular(&active).map_err(|e| fail("backups.restoreFailed").detail(e))?.is_some() {
+        let anchor = anchor.ok_or_else(|| fail("backups.copyFailed").detail("complete current backup required"))?;
+        return Ok(retain_verified_sidecar(&active, &anchor.with_extension(ext), anchor)?.map(|retained| (active, retained)));
+    }
+    Ok(None)
+}
+
+fn return_retained(moved: &[(PathBuf, PathBuf)]) {
+    for (active, retained) in moved.iter().rev() {
+        if active.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) { let _ = std::fs::rename(retained, active); }
+    }
+}
+
+fn restore_present_sibling(from: &Path, target: &Path, ext: &str) -> Result<(), String> {
+    if let Some(bytes) = optional_regular(&from.with_extension(ext)).map_err(|e| fail("backups.restoreFailed").detail(e))? {
+        crate::paths::write_whole(&target.with_extension(ext), bytes).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+    }
+    Ok(())
 }
 
 /// Puts a copy back in place of the save (file or 3DS save folder). The current save is copied
@@ -312,35 +415,51 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     }
     let from = root.join(stem).join(name);
     if from.is_dir() {
-        backup_dir(root, saves, stem)?;
+        let current = backup_dir(root, saves, stem)?;
+        let anchor = current_backup_anchor(root, stem, current);
         std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
         let target = saves.join(stem);
         let staging = saves.join(format!(".{stem}.restoring"));
         let _ = std::fs::remove_dir_all(&staging);
         copy_tree(&from, &staging).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        // An older copy did not attest absence of optional progress files.
+        if !complete_bundle_backup(&from) && !staging.join("achievements.json").exists() && target.join("achievements.json").is_file() {
+            std::fs::copy(target.join("achievements.json"), staging.join("achievements.json")).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        }
         // The saves set aside since that copy (deleted, or replaced by an import) stay where they are.
         let (aside, kept) = (target.join(crate::saves::IE3_SET_ASIDE), staging.join(crate::saves::IE3_SET_ASIDE));
         for e in std::fs::read_dir(&aside).into_iter().flatten().flatten().filter(|e| !kept.join(e.file_name()).exists()) {
             std::fs::create_dir_all(&kept).and_then(|()| copy_tree(&e.path(), &kept.join(e.file_name()))).map_err(|e| fail("backups.restoreFailed").detail(e))?;
         }
+        let moved: Vec<_> = restore_absent_sibling(&from, &target, "label.json", anchor.as_deref())?.into_iter().collect();
         if target.exists() {
-            std::fs::remove_dir_all(&target).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+            if let Err(e) = std::fs::remove_dir_all(&target) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
         }
-        std::fs::rename(&staging, &target).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        if let Err(e) = std::fs::rename(&staging, &target) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
+        restore_present_sibling(&from, &target, "label.json")?;
+        let backed_marks = crate::saves::read_marks(&from);
+        if !backed_marks.is_empty() { crate::saves::write_marks(&target, backed_marks)?; }
         return Ok(stem.to_string());
     }
     if !from.is_file() {
         return Err(fail("backups.notACopy").with("id", id).into());
     }
     let save = format!("{stem}.sav");
-    backup_save(root, saves, &save)?;
+    let current = backup_save(root, saves, &save)?;
+    let anchor = current_backup_anchor(root, &save, current);
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
-    std::fs::read(&from).and_then(|data| crate::paths::write_whole(&saves.join(&save), data)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
-    crate::saves::sav_replaced(&saves.join(&save));
-    let ach = from.with_extension("achievements.json");
-    if ach.is_file() {
-        let _ = std::fs::copy(&ach, saves.join(&save).with_extension("achievements.json"));
+    let target = saves.join(&save);
+    let bytes = std::fs::read(&from).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+    let mut moved = Vec::new();
+    for ext in ["achievements.json", "label.json"] {
+        match restore_absent_sibling(&from, &target, ext, anchor.as_deref()) {
+            Ok(Some(paths)) => moved.push(paths), Ok(None) => (),
+            Err(e) => { return_retained(&moved); return Err(e); }
+        }
     }
+    if let Err(e) = crate::paths::write_whole(&target, bytes) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
+    crate::saves::sav_replaced(&target);
+    for ext in ["achievements.json", "label.json"] { restore_present_sibling(&from, &target, ext)?; }
     // Permanent marks never clear on restore: merge monotonically with any backed-up marks (decision 0011).
     let backed_marks = crate::saves::read_marks(&from);
     if !backed_marks.is_empty() {
@@ -397,6 +516,76 @@ mod tests {
         assert!(restore(&backups, &saves, "../saves/mark-1.sav").is_err());
         assert!(restore(&backups, &saves, "states/1").is_err());
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn complete_backup_tracks_same_save_with_new_sidecars_and_retains_absent_on_restore() {
+        let d = dir("bundle-sidecars");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let save = saves.join("mark-1.sav");
+        std::fs::write(&save, b"synthetic same save").unwrap();
+        let first = backup_save(&backups, &saves, "mark-1.sav").unwrap().unwrap();
+        assert!(complete_bundle_backup(&backups.join(&first)));
+        let ach = br#"{"first":true}"#;
+        let label = br#"{"name":"Synthetic"}"#;
+        std::fs::write(save.with_extension("achievements.json"), ach).unwrap();
+        std::fs::write(save.with_extension("label.json"), label).unwrap();
+        crate::saves::write_marks(&save, crate::saves::Marks { modified: true, imported: false }).unwrap();
+        let latest = backup_save(&backups, &saves, "mark-1.sav").unwrap().unwrap();
+        let copy = backups.join(&latest);
+        assert_eq!(std::fs::read(copy.with_extension("achievements.json")).unwrap(), ach);
+        assert_eq!(std::fs::read(copy.with_extension("label.json")).unwrap(), label);
+        assert!(crate::saves::read_marks(&copy).modified);
+        assert_eq!(backup_save(&backups, &saves, "mark-1.sav").unwrap(), None);
+        restore(&backups, &saves, &first).unwrap();
+        assert!(!save.with_extension("achievements.json").exists());
+        assert!(!save.with_extension("label.json").exists());
+        assert!(crate::saves::read_marks(&save).modified);
+        let retained: Vec<_> = std::fs::read_dir(copy.with_extension("retained")).unwrap().flatten().map(|e| std::fs::read(e.path()).unwrap()).collect();
+        assert!(retained.contains(&ach.to_vec()) && retained.contains(&label.to_vec()));
+        assert_eq!(std::fs::read(&save).unwrap(), b"synthetic same save");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn legacy_backup_does_not_assert_sidecar_absence() {
+        let d = dir("legacy-sidecars");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let save = saves.join("mark-1.sav");
+        std::fs::write(&save, b"current").unwrap();
+        std::fs::write(save.with_extension("label.json"), b"{\"name\":\"current\"}").unwrap();
+        std::fs::write(save.with_extension("achievements.json"), b"{}").unwrap();
+        let legacy = backups.join("mark-1/1.sav");
+        std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
+        std::fs::write(&legacy, b"older").unwrap();
+        assert!(!complete_bundle_backup(&legacy));
+        assert!(retain_verified_sidecar(&save.with_extension("label.json"), &legacy.with_extension("label.json"), &legacy).is_err());
+        restore(&backups, &saves, "mark-1/1.sav").unwrap();
+        assert_eq!(std::fs::read(save.with_extension("label.json")).unwrap(), b"{\"name\":\"current\"}");
+        assert_eq!(std::fs::read(save.with_extension("achievements.json")).unwrap(), b"{}");
+        assert_eq!(std::fs::read(save).unwrap(), b"older");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn folder_backup_copies_sibling_label_and_marks_even_when_game_bytes_match() {
+        let d = dir("folder-bundle");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let folder = saves.join("ie3ogre");
+        std::fs::create_dir_all(folder.join("save")).unwrap();
+        std::fs::write(folder.join("save/fixture.dat"), b"same").unwrap();
+        let old = backup_dir(&backups, &saves, "ie3ogre").unwrap().unwrap();
+        let label = br#"{"name":"Synthetic"}"#;
+        std::fs::write(folder.with_extension("label.json"), label).unwrap();
+        crate::saves::write_marks(&folder, crate::saves::Marks { modified: false, imported: true }).unwrap();
+        let latest = backup_dir(&backups, &saves, "ie3ogre").unwrap().unwrap();
+        assert_eq!(std::fs::read(backups.join(&latest).with_extension("label.json")).unwrap(), label);
+        assert!(crate::saves::read_marks(&backups.join(&latest)).imported);
+        restore(&backups, &saves, &old).unwrap();
+        assert!(!folder.with_extension("label.json").exists());
+        assert!(crate::saves::read_marks(&folder).imported);
+        assert!(backups.join(&latest).with_extension("retained").read_dir().unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

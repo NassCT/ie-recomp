@@ -46,6 +46,15 @@ export function ConflictModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const differences = [
+    conflict.localSha256 !== conflict.remoteSha256 && t("cloud.conflictDataGame"),
+    conflict.localAchievementsSha256 !== conflict.remoteAchievementsSha256 && t("cloud.conflictDataAchievements"),
+    conflict.localLabelSha256 !== conflict.remoteLabelSha256 && t("cloud.conflictDataLabel"),
+  ].filter(Boolean).join(" · ");
+  const absentRemote = [
+    conflict.localAchievementsSha256 && !conflict.remoteAchievementsSha256 && t("cloud.conflictDataAchievements"),
+    conflict.localLabelSha256 && !conflict.remoteLabelSha256 && t("cloud.conflictDataLabel"),
+  ].filter(Boolean).join(" · ");
   return (
     <Portal onClose={onClose}>
       <div className="vp modal confirm cloud-modal" role="alertdialog" aria-modal="true" aria-label={t("cloud.conflictTitle")}>
@@ -55,6 +64,8 @@ export function ConflictModal({
         <div className="bd">
           {error && <div className="cloud-bar-err">{error}</div>}
           <p>{t("cloud.conflictDesc", { file: conflict.localId })}</p>
+          {conflict.reviewBundle && differences && <p className="hint">{t("cloud.conflictDataChanged", { parts: differences })}</p>}
+          {conflict.reviewBundle && absentRemote && <p className="hint">{t("cloud.conflictRemoteAbsence", { parts: absentRemote })}</p>}
           <div className="conflict-grid">
             <Side title={t("cloud.conflictLocal")} summary={conflict.localSummary} at={conflict.localModified} marks={conflict.localMarks} />
             <Side title={t("cloud.conflictRemote")} summary={conflict.remoteSummary} at={conflict.remoteModified} marks={conflict.remoteMarks} />

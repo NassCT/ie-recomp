@@ -1930,6 +1930,21 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     }
   });
 
+  test("cloud conflict review carries both exact sidecar hashes and explains remote absence", () => {
+    const api = sources("lib/cloud.ts");
+    for (const key of ["reviewBundle", "localAchievementsSha256", "remoteAchievementsSha256", "localLabelSha256", "remoteLabelSha256"]) assert.ok(api.includes(key));
+    const modal = sources("components/account/ConflictWindow.tsx");
+    assert.match(modal, /conflict.localAchievementsSha256 !== conflict.remoteAchievementsSha256/);
+    assert.match(modal, /conflict.localLabelSha256 !== conflict.remoteLabelSha256/);
+    assert.match(modal, /conflict.localLabelSha256 && !conflict.remoteLabelSha256/);
+    assert.match(modal, /conflict.reviewBundle && absentRemote[\s\S]*?cloud.conflictRemoteAbsence/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      for (const key of ["conflictDataGame", "conflictDataAchievements", "conflictDataLabel", "conflictDataChanged", "conflictRemoteAbsence"]) assert.equal(typeof cat.cloud[key], "string");
+      assert.equal(typeof cat.cloud.errors.invalidSidecar, "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 

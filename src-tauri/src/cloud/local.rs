@@ -110,14 +110,14 @@ pub(super) fn backup_local_save(
     }
 }
 
-pub(super) fn free_3ds_folder_name(saves_dir: &Path, base: &str) -> String {
-    if let Some(v) = crate::saves_3ds::version_of_id(base) {
-        return crate::saves_3ds::free_id(saves_dir, v); // "ie3ogre-1" copied: "ie3ogre-2"
-    }
-    (1..)
-        .map(|n| format!("{base}-{n}"))
-        .find(|name| !saves_dir.join(name).exists())
-        .unwrap()
+pub(super) fn free_3ds_folder_name(saves_dir: &Path, base: &str) -> Result<String, String> {
+    let stem = crate::saves_3ds::version_of_id(base).map(|v| v.stem).unwrap_or(base);
+    let backups = saves_dir.with_file_name("backups");
+    (1..=10000).map(|n| format!("{stem}-{n}")).find(|name| {
+        let folder = saves_dir.join(name);
+        [folder.clone(), folder.with_extension("label.json"), saves::marks_of(&folder), backups.join(name)].iter()
+            .all(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound))
+    }).ok_or_else(|| api_err_with("cloud.errors.storageFailed", &[("detail", "no_free_folder".into())], "Could not choose a free local save folder"))
 }
 
 pub(super) fn copy_regular_tree(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -151,6 +151,23 @@ pub(super) fn copy_regular_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// A complete verified backup protects every synced file, including the
+/// exact absence/presence of sidecars. A legacy or incomplete SAV-only copy
+/// is never accepted as permission to replace a bundle.
+pub(super) fn backup_verified_bundle(group: &str, backups_dir: &Path, saves_dir: &Path, id: &str, expected: &BundleHashes, marks: saves::Marks) -> Result<(Option<String>, PathBuf), String> {
+    let made = backup_local_save(group, backups_dir, saves_dir, id)?;
+    let candidates: Vec<String> = match &made { Some(id) => vec![id.clone()], None => backups::list(backups_dir, id).into_iter().map(|copy| copy.id).collect() };
+    for id in candidates {
+        let copy = backups_dir.join(id);
+        if !backups::complete_bundle_backup(&copy) { continue; }
+        let (Some(dir), Some(name)) = (copy.parent(), copy.file_name().and_then(|n| n.to_str())) else { continue; };
+        if read_local_snapshot(group, dir, name).is_ok_and(|s| s.hashes == *expected && s.marks.merge(marks) == s.marks) {
+            return Ok((made, copy));
+        }
+    }
+    Err(api_err_with("cloud.errors.storageFailed", &[("detail", "backup_not_verified".into())], "Could not verify complete local safety copy"))
+}
+
 /// Duplicates a 3DS save folder (`saves/<stem>/` plus sibling marks and label) for `keep_both`.
 pub(super) fn duplicate_3ds_folder(saves_dir: &Path, local_id: &str) -> Result<String, String> {
     if !saves::valid_name(local_id) {
@@ -160,19 +177,17 @@ pub(super) fn duplicate_3ds_folder(saves_dir: &Path, local_id: &str) -> Result<S
     if !from.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) {
         return Err(api_err("cloud.errors.invalidLocalSave", "Local 3DS save folder does not exist"));
     }
-    let copy_id = free_3ds_folder_name(saves_dir, local_id);
+    let copy_id = free_3ds_folder_name(saves_dir, local_id)?;
     let to = saves_dir.join(&copy_id);
     copy_regular_tree(&from, &to).map_err(|e| {
         let _ = std::fs::remove_dir_all(&to);
         api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], &e.to_string())
     })?;
-    let marks = saves::read_marks(&from);
-    if !marks.is_empty() {
-        let _ = saves::write_marks(&to, marks);
-    }
-    let lbl = from.with_extension("label.json");
-    if lbl.symlink_metadata().is_ok_and(|m| m.file_type().is_file()) {
-        let _ = std::fs::copy(&lbl, to.with_extension("label.json"));
+    for ext in ["marks.json", "label.json"] {
+        let sibling = from.with_extension(ext);
+        if sibling.symlink_metadata().is_ok_and(|m| m.file_type().is_file()) {
+            std::fs::copy(&sibling, to.with_extension(ext)).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not duplicate local sidecar"))?;
+        }
     }
     Ok(copy_id)
 }
@@ -198,23 +213,23 @@ pub(super) fn choose_3ds_local_id(
     state: &SyncState,
     remote: &RemoteSave,
     preferred: Option<&str>,
-) -> String {
+) -> Result<String, String> {
     // Free: nothing of another save there, on this computer or in the cloud.
     let is_unlinked = |stem: &str| {
-        !local_save_exists(&remote.group, saves_dir, stem) &&
-        state
+        let (ach, label) = sidecar_paths(&remote.group, saves_dir, stem);
+        !local_save_exists(&remote.group, saves_dir, stem) && [ach, label, saves::marks_of(&saves_dir.join(stem))].iter().all(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)) && state
             .link_for_local(&remote.group, stem)
             .is_none_or(|l| l.remote_id == remote.id)
     };
     let preferred = preferred.filter(|s| ie3_version_for_stem(s).is_some());
     if let Some(stem) = preferred.filter(|s| is_unlinked(s)) {
-        return stem.to_string();
+        return Ok(stem.to_string());
     }
     let label = remote.label.trim();
     // Another save is in the way: beside it (saves_3ds.rs), never over it. The edition is the one
     // an unnamed save's label says, else the one played.
     if let Some(v) = crate::saves_3ds::version_of_id(label) {
-        return if is_unlinked(v.stem) { v.stem.to_string() } else { free_3ds_folder_name(saves_dir, v.stem) };
+        return if is_unlinked(v.stem) { Ok(v.stem.to_string()) } else { free_3ds_folder_name(saves_dir, v.stem) };
     }
     if let Some(stem) = preferred {
         return free_3ds_folder_name(saves_dir, stem);
@@ -223,10 +238,10 @@ pub(super) fn choose_3ds_local_id(
         .iter()
         .find(|&&s| is_3ds_edition_installed(data_dir, s) && is_unlinked(s))
     {
-        return stem.to_string();
+        return Ok(stem.to_string());
     }
     if let Some(&stem) = IE3_CANONICAL_STEMS.iter().find(|&&s| is_unlinked(s)) {
-        return stem.to_string();
+        return Ok(stem.to_string());
     }
     free_3ds_folder_name(saves_dir, "ie3ogre")
 }
@@ -261,11 +276,49 @@ pub(super) fn validate_ie3_cloud_container(bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) fn read_regular_file_if_present(path: &Path) -> Option<Vec<u8>> {
-    if !path.symlink_metadata().is_ok_and(|m| m.file_type().is_file()) {
-        return None;
+pub(super) fn sidecar_paths(group: &str, saves_dir: &Path, id: &str) -> (PathBuf, PathBuf) {
+    let target = saves_dir.join(id);
+    (if is_3ds_group(group) { target.join("achievements.json") } else { target.with_extension("achievements.json") }, target.with_extension("label.json"))
+}
+
+fn read_optional_sidecar(path: &Path, max: usize) -> Result<Option<Vec<u8>>, String> {
+    let m = match path.symlink_metadata() {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local sidecar")),
+    };
+    if !m.file_type().is_file() || m.len() == 0 || m.len() > max as u64 {
+        return Err(api_err("cloud.errors.invalidSidecar", "Local sidecar is invalid or too large"));
     }
-    std::fs::read(path).ok()
+    let bytes = std::fs::read(path).map_err(|e| api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local sidecar"))?;
+    if bytes.is_empty() || bytes.len() > max { return Err(api_err("cloud.errors.invalidSidecar", "Local sidecar is invalid or too large")); }
+    Ok(Some(bytes))
+}
+
+struct CheckedSidecars { achievements: Option<(Vec<u8>, String)>, label: Option<(Vec<u8>, String)>, label_name: Option<String> }
+fn checked_sidecars(ach_path: &Path, label_path: &Path) -> Result<CheckedSidecars, String> {
+    let invalid = || api_err("cloud.errors.invalidSidecar", "Local sidecar is not valid for cloud sync");
+    let achievements = read_optional_sidecar(ach_path, MAX_ACHIEVEMENTS_BYTES)?.map(|b| {
+        if !serde_json::from_slice::<serde_json::Value>(&b).is_ok_and(|v| v.is_object()) { return Err(invalid()); }
+        let sha = sha256_hex(&b); Ok((b, sha))
+    }).transpose()?;
+    let mut label_name = None;
+    let label = read_optional_sidecar(label_path, MAX_LABEL_BYTES)?.map(|b| {
+        let parsed: saves::Label = serde_json::from_slice(&b).map_err(|_| invalid())?;
+        if parsed.name.as_ref().is_some_and(|n| n.chars().count() > 40 || n.chars().any(char::is_control)) { return Err(invalid()); }
+        label_name = parsed.name;
+        let sha = sha256_hex(&b); Ok((b, sha))
+    }).transpose()?;
+    Ok(CheckedSidecars { achievements, label, label_name })
+}
+
+pub(super) struct LocalSnapshot { pub hashes: BundleHashes, pub mtime: u64, pub summary: saves::Summary, pub marks: saves::Marks }
+pub(super) fn read_local_snapshot(group: &str, saves_dir: &Path, id: &str) -> Result<LocalSnapshot, String> {
+    let (sav, mtime, summary, marks) = read_local_sha_and_meta(group, saves_dir, id)
+        .ok_or_else(|| api_err_with("cloud.errors.readFailed", &[("detail", "not_found".into())], "Could not read local save"))?;
+    let (ach, label) = sidecar_paths(group, saves_dir, id);
+    let side = checked_sidecars(&ach, &label)?;
+    Ok(LocalSnapshot { hashes: BundleHashes { sav: Some(sav), achievements: side.achievements.map(|(_, h)| h), label: side.label.map(|(_, h)| h) }, mtime, summary, marks })
 }
 
 pub(super) struct LocalSaveBundle {
@@ -277,6 +330,10 @@ pub(super) struct LocalSaveBundle {
     pub(super) achievements: Option<(Vec<u8>, String)>,
     pub(super) label: Option<(Vec<u8>, String)>,
     pub(super) label_name: Option<String>,
+}
+
+impl LocalSaveBundle {
+    pub(super) fn hashes(&self) -> BundleHashes { BundleHashes { sav: Some(self.sav_sha256.clone()), achievements: self.achievements.as_ref().map(|(_, h)| h.clone()), label: self.label.as_ref().map(|(_, h)| h.clone()) } }
 }
 
 pub(super) fn read_local_bundle(group: &str, saves_dir: &Path, local_id: &str) -> Result<LocalSaveBundle, String> {
@@ -355,28 +412,7 @@ pub(super) fn read_local_bundle(group: &str, saves_dir: &Path, local_id: &str) -
     let marks = saves::read_marks(&marks_target);
     let sav_sha256 = sha256_hex(&sav_bytes);
 
-    let achievements = read_regular_file_if_present(&ach_path)
-        .filter(|b| !b.is_empty() && b.len() <= MAX_ACHIEVEMENTS_BYTES)
-        .filter(|b| serde_json::from_slice::<serde_json::Value>(b).is_ok_and(|v| v.is_object()))
-        .map(|b| {
-            let h = sha256_hex(&b);
-            (b, h)
-        });
-
-    let mut label_name = None;
-    let label = read_regular_file_if_present(&label_path)
-        .filter(|b| !b.is_empty() && b.len() <= MAX_LABEL_BYTES)
-        .and_then(|b| {
-            let parsed: saves::Label = serde_json::from_slice(&b).ok()?;
-            if let Some(ref name) = parsed.name {
-                if name.chars().count() > 40 || name.chars().any(char::is_control) {
-                    return None;
-                }
-            }
-            label_name = parsed.name.clone();
-            let h = sha256_hex(&b);
-            Some((b, h))
-        });
+    let CheckedSidecars { achievements, label, label_name } = checked_sidecars(&ach_path, &label_path)?;
 
     Ok(LocalSaveBundle {
         sav_bytes,
