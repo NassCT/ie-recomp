@@ -832,8 +832,9 @@ describe("Mobile usability and honest platform capabilities", () => {
     const settings = sources("pages/settings/Saves.tsx");
     assert.ok(settings.includes('desc={android ? t("mobileFiles.oldInstall")'));
     assert.ok(settings.includes('disabled={android || importing} onClick={importOld}'));
-    assert.ok(sources("pages/settings/Advanced.tsx").includes("disabled={android && ctr}"));
-    assert.ok(sources("App.tsx").includes("prep.start(p, { any: false, asked: { from: game.id } })"));
+    assert.ok(sources("pages/settings/Advanced.tsx").includes('android ? onRebuild().catch(fail)'));
+    assert.ok(sources("App.tsx").includes("setReprepareFor(game)"));
+    assert.ok(sources("App.tsx").includes("start(path, { any: false, reprepareCode: target.id })"));
   });
 
   test("Gallery uses a single touch tap, native sharing and pointer panning, without changing desktop double-click", () => {

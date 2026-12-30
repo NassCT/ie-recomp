@@ -122,6 +122,8 @@ export interface Shot {
 
 /** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF, BEEP,
  *  BEBP, BEES, BEBS, BEEI, BEBI for IE2; YEEF, YEEP, YEEI, YEES, YEEJ for IE1; AXGP, AXGZ, AXBP, AXBZ, AXSP, AXSZ for IE3 3DS). */
+export type PreparationOrigin = "current" | "different" | "unknown";
+
 export interface Game {
   id: string;
   /** Its name in the interface (`games.<id>`); a version the launcher does not know yet (added by
@@ -147,6 +149,8 @@ export interface Game {
   playable?: boolean;
   /** Its game was made once (3DS): the next build is an update, not the first preparation. */
   built?: boolean;
+  /** Android-only advisory preparation kit provenance of an installed module. */
+  preparationOrigin?: PreparationOrigin;
   /** 3DS without its kit: that kit is published for this computer, its page offers the download. */
   kitPublished?: boolean;
   art: ArtId;

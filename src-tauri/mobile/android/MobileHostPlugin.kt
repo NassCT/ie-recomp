@@ -40,6 +40,8 @@ class LaunchGameArgs {
 class PrepareArgs {
     lateinit var cartridge: String
     var expected: String? = null
+    // Set only by the explicit warning/confirmation path, for one edition.
+    var reprepareCode: String? = null
 }
 
 @InvokeArg
@@ -93,6 +95,9 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
     @Volatile private var activePc: PcLink? = null
     @Volatile private var startingUntil = 0L
     private var pendingCartridge: Uri? = null
+    private val preparationGuard = MobilePreparationGuard(activity.noBackupFilesDir, activity.filesDir)
+    @Volatile private var preparationAttempt: MobilePreparationGuard.Attempt? = null
+    private var committedPreparation: String? = null
 
     @Command
     fun prepareGame(invoke: Invoke) {
@@ -114,9 +119,14 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 val code = activity.contentResolver.openInputStream(uri)?.use { PrepareKit.codeOf(it) }
                     ?: throw IllegalArgumentException("prepare.noGameKit")
                 require(GameCatalog.lookup(code) != null || ModuleManifest.is3dsGameCode(code)) { "prepare.noGameKit" }
-                require(args.expected == null || args.expected == code) { "prepare.cartridgeReadFailed" }
+                require(args.expected == null || args.expected == code) {
+                    if (args.reprepareCode != null) "prepare.wrongReprepareEdition" else "prepare.cartridgeReadFailed"
+                }
                 if (GameSession.running(activity.filesDir)) throw IllegalStateException("prepare.closeGame")
                 if (PrepareStatus(activity.filesDir).read().active) throw IllegalStateException("prepare.alreadyRunning")
+                val store = ModuleBridge.openStore(activity)
+                store.recoverPendingReplacements()
+                checkedReplacement(args, code, store)
                 val kit = ModuleBridge.openKit(activity)
                 if (!kit.isInstalled || (ModuleManifest.is3dsGameCode(code) && !kit.has3ds())) {
                     if (BuildConfig.EMBEDDED_PREPARATION_KIT) {
@@ -163,8 +173,10 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                     ?: throw IllegalArgumentException("prepare.cartridgeMissing")
                 val code = activity.contentResolver.openInputStream(cartridge)?.use { PrepareKit.codeOf(it) }
                     ?: throw IllegalArgumentException("prepare.noGameKit")
-                val expected = invoke.parseArgs(PrepareArgs::class.java).expected
-                require(expected == null || expected == code) { "prepare.cartridgeReadFailed" }
+                val args = invoke.parseArgs(PrepareArgs::class.java)
+                require(args.expected == null || args.expected == code) {
+                    if (args.reprepareCode != null) "prepare.wrongReprepareEdition" else "prepare.cartridgeReadFailed"
+                }
                 startCompiler(invoke, cartridge, code, head)
             } catch (ex: Exception) { abortPreparation(invoke, ex.message) }
         }
@@ -177,25 +189,104 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.reject(safe ?: "prepare.extractFailed")
     }
 
+    private fun checkedReplacement(args: PrepareArgs, code: String, store: ModuleStore): ModuleStore.InstalledModule? {
+        val old = store.listInstalled().firstOrNull { it.manifest.gameCode == code }
+        if (old != null) {
+            require(args.expected == code && args.reprepareCode == code) { "prepare.reprepareRequired" }
+        } else {
+            // A confirmation for a disappeared/changed edition isn't permission
+            // to install some other edition.
+            require(args.reprepareCode == null) { "prepare.reprepareRequired" }
+        }
+        return old
+    }
+
     private fun startCompiler(invoke: Invoke, uri: Uri, code: String, head: ByteArray) {
-        val game = ModuleBridge.openKit(activity).gameOf(head)
-            ?: throw IllegalArgumentException("prepare.noGameKit")
-        // Keep a private local DS copy for the shared launcher's data screens.
-        // Lack of cache space must not prevent a legitimate game preparation.
-        if (!ModuleManifest.is3dsGameCode(code)) {
+        val kit = ModuleBridge.openKit(activity)
+        val game = kit.gameOf(head) ?: throw IllegalArgumentException("prepare.noGameKit")
+        if (GameSession.running(activity.filesDir)) throw IllegalStateException("prepare.closeGame")
+        if (PrepareStatus(activity.filesDir).read().active) throw IllegalStateException("prepare.alreadyRunning")
+        val store = ModuleBridge.openStore(activity)
+        store.recoverPendingReplacements()
+        val old = checkedReplacement(invoke.parseArgs(PrepareArgs::class.java), code, store)
+        // Do not change the existing edition's editor cache on a replacement
+        // before the compiler has verified the full selected cartridge.
+        if (old == null && !ModuleManifest.is3dsGameCode(code)) {
             try { cartridgeAccess.associate(uri, code) { cancelled.get() } } catch (_: Exception) { }
         }
+        val attempt = preparationGuard.begin(PreparationRequest(kit.fingerprint(), code), old)
+        preparationAttempt?.close()
+        preparationAttempt = attempt
+        committedPreparation = null
         activity.runOnUiThread {
             try {
                 if (cancelled.get()) throw IllegalStateException("prepare.cancelled")
                 startingUntil = SystemClock.elapsedRealtime() + 10_000
                 ModuleBridge.startPreparing(activity, game, uri)
+                attempt.started = true
                 preparing.set(false)
                 invoke.resolve(JSObject().apply { put("gameCode", code) })
                 if (Build.VERSION.SDK_INT >= 33) {
                     activity.requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 23)
                 }
-            } catch (ex: Exception) { abortPreparation(invoke, ex.message) }
+            } catch (ex: Exception) {
+                attempt.close()
+                if (preparationAttempt === attempt) preparationAttempt = null
+                preparationGuard.invalidateLocal()
+                worker.execute { try { preparationGuard.invalidate() } catch (_: Exception) { } }
+                abortPreparation(invoke, ex.message)
+            }
+        }
+    }
+
+    /** Consume only exact edition output from the current authenticated kit.
+     * Recover first-time preparation after activity recreation; a replacement
+     * needs fresh DONE and the live, explicitly confirmed attempt. */
+    private fun commitReadyModule(store: ModuleStore, status: PrepareStatus.Snapshot): String? {
+        if (cancelled.get() || status.active || status.code != PhonePreparer.DONE || preparing.get()
+            || SystemClock.elapsedRealtime() < startingUntil || GameSession.running(activity.filesDir)) return null
+        store.recoverPendingReplacements()
+        val kit = ModuleBridge.openKit(activity)
+        val request = preparationGuard.request() ?: return null
+        if (!kit.isInstalled || request.kitSha != kit.fingerprint()) return null
+        val attempt = preparationAttempt
+        if (attempt != null && !attempt.freshDone(status, cancelled.get())) return "prepare.mobileInterrupted"
+        // Never install another edition just because it has a ready directory.
+        val ready = ModuleBridge.openPreparer(activity).readyModules().mapNotNull { module ->
+            try {
+                val manifest = ModuleManifest.readFile(File(module, ModuleStore.MANIFEST_FILE))
+                if (request.matches(kit, manifest)) module to manifest else null
+            } catch (_: Exception) { null }
+        }
+        if (ready.isEmpty()) return if (attempt != null && committedPreparation != request.code) "prepare.mobileInterrupted" else null
+        if (ready.size != 1) return "prepare.mobileInterrupted"
+        val (module, manifest) = ready.single()
+        // Check the actual target folder too, including a corrupted manifest
+        // that listInstalled() deliberately skips. No silent replacement.
+        val target = File(store.modulesRoot, manifest.moduleId)
+        val priorDigest = if (target.exists()) {
+            val installed = store.listInstalled().firstOrNull {
+                it.manifest.moduleId == manifest.moduleId && it.manifest.gameCode == request.code
+            }
+            attempt?.replacementDigest(kit, manifest, installed, status, cancelled.get())
+                ?: return "prepare.reprepareConfirmAgain"
+        } else {
+            if (attempt != null && attempt.replacement) return "prepare.reprepareConfirmAgain"
+            null
+        }
+        return try {
+            // The native store repeats exact code and prior-manifest checks
+            // under the game-session lease; another import cannot race this.
+            val installed = store.installPrepared(module, kit, request.code, priorDigest)
+            if (installed.manifest.gameCode != request.code || !installed.compatible)
+                throw java.io.IOException("Unexpected prepared module")
+            committedPreparation = installed.manifest.gameCode
+            attempt?.close()
+            preparationAttempt = null
+            null
+        } catch (error: Exception) {
+            error.message?.takeIf { it == "prepare.reprepareRequired" || it == "prepare.reprepareConfirmAgain" }
+                ?: "prepare.mobileInstallFailed"
         }
     }
 
@@ -206,16 +297,22 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 val status = PrepareStatus(activity.filesDir).read()
                 if (status.active) startingUntil = 0
                 val running = status.active || preparing.get() || SystemClock.elapsedRealtime() < startingUntil
-                if (!running && status.code == PhonePreparer.DONE && !GameSession.running(activity.filesDir)) {
-                    // Validate and install completed output using the same ModuleStore as the
-                    // native host. Never copy or delete a player's existing save directory.
+                var commitError: String? = null
+                if (!running && !GameSession.running(activity.filesDir)) {
                     val store = ModuleBridge.openStore(activity)
-                    for (module in ModuleBridge.openPreparer(activity).readyModules()) store.installPrepared(module)
+                    store.recoverPendingReplacements()
+                    if (status.code == PhonePreparer.DONE) commitError = commitReadyModule(store, status)
+                    else {
+                        preparationAttempt?.close()
+                        preparationAttempt = null
+                    }
                 }
                 invoke.resolve(JSObject().apply {
                     put("running", running)
-                    put("code", status.code)
+                    put("code", if (commitError != null) PhonePreparer.FAILED else status.code)
                     put("percent", if (status.active || !running) status.percent else 0)
+                    put("committedCode", committedPreparation ?: org.json.JSONObject.NULL)
+                    put("commitError", commitError ?: org.json.JSONObject.NULL)
                 })
             } catch (ex: Exception) { invoke.reject("prepare.replaceFailed") }
         }
@@ -224,6 +321,9 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun cancelPreparation(invoke: Invoke) {
         cancelled.set(true)
+        preparationAttempt?.close()
+        preparationGuard.invalidateLocal()
+        worker.execute { try { preparationGuard.invalidate() } catch (_: Exception) { } }
         activity.runOnUiThread {
             try {
                 if (PrepareStatus(activity.filesDir).read().active || SystemClock.elapsedRealtime() < startingUntil) {
@@ -857,17 +957,21 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         worker.execute {
             try {
                 val store = ModuleBridge.openStore(activity)
-                // Recover a completed compiler output if Android ended the UI
-                // process before it received the completion event.
-                if (!PrepareStatus(activity.filesDir).read().active && !GameSession.running(activity.filesDir) && !preparing.get() && SystemClock.elapsedRealtime() >= startingUntil) {
-                    for (module in ModuleBridge.openPreparer(activity).readyModules()) store.installPrepared(module)
+                val status = PrepareStatus(activity.filesDir).read()
+                if (!status.active && !GameSession.running(activity.filesDir) && !preparing.get() && SystemClock.elapsedRealtime() >= startingUntil) {
+                    store.recoverPendingReplacements()
+                    // A recovered result without replacement authorization stays
+                    // pending; the working library remains visible.
+                    commitReadyModule(store, status)
                 }
+                val kit = ModuleBridge.openKit(activity)
                 val result = JSArray()
                 for (module in store.listInstalled()) {
                     result.put(JSObject().apply {
                         put("gameCode", module.manifest.gameCode)
                         put("moduleId", module.manifest.moduleId)
                         put("compatible", module.compatible)
+                        put("preparationOrigin", store.preparationOriginStatus(module.manifest.moduleId, kit))
                     })
                 }
                 val cartridges = JSArray()

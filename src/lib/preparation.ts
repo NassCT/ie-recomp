@@ -24,7 +24,7 @@ export interface Prep {
 }
 
 export interface PrepActions {
-  start: (cartridge?: string, opts?: { any?: boolean; asked?: AddFor | null }) => void;
+  start: (cartridge?: string, opts?: { any?: boolean; asked?: AddFor | null; reprepareCode?: string }) => void;
   cancel: () => void;
   clearError: () => void;
   refresh: () => void;
@@ -269,13 +269,13 @@ export function usePreparation(events: PrepEvents): Prep & PrepActions {
     };
   }, [attach, finish, patch, sync]);
 
-  const start = useCallback((cartridge?: string, opts: { any?: boolean; asked?: AddFor | null } = {}) => {
+  const start = useCallback((cartridge?: string, opts: { any?: boolean; asked?: AddFor | null; reprepareCode?: string } = {}) => {
     if (now.current.busy || now.current.unknown || pending.current) return;
     const intent = Symbol();
     pending.current = intent;
     patch({ ...idle, busy: true, asked: opts.asked ?? null, adding: !!cartridge,
       clock: { baseMs: 0, at: monotonicNow(), observedOnly: false } });
-    prepareGame(cartridge, opts.any ?? false).then((id) => {
+    prepareGame(cartridge, opts.any ?? false, opts.reprepareCode).then((id) => {
       if (pending.current !== intent || !mounted.current) return;
       if (validId(id)) attach(id);
       pending.current = null;

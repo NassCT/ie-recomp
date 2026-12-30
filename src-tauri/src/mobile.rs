@@ -21,6 +21,8 @@ pub struct InstalledModule {
     pub game_code: String,
     pub module_id: String,
     pub compatible: bool,
+    #[serde(default)]
+    pub preparation_origin: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -179,15 +181,20 @@ pub async fn launch(app: &tauri::AppHandle, code: &str, diagnostic: bool) -> Res
 pub struct PreparationStarted { pub game_code: String }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PreparationStatus {
     pub running: bool,
     pub code: i32,
     pub percent: u8,
+    #[serde(default)]
+    pub committed_code: Option<String>,
+    #[serde(default)]
+    pub commit_error: Option<String>,
 }
 
-pub async fn prepare(app: &tauri::AppHandle, cartridge: String, expected: Option<&str>) -> Result<PreparationStarted, String> {
+pub async fn prepare(app: &tauri::AppHandle, cartridge: String, expected: Option<&str>, reprepare_code: Option<&str>) -> Result<PreparationStarted, String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
-    host.0.run_mobile_plugin_async("prepareGame", serde_json::json!({"cartridge": cartridge, "expected": expected}))
+    host.0.run_mobile_plugin_async("prepareGame", serde_json::json!({"cartridge": cartridge, "expected": expected, "reprepareCode": reprepare_code}))
         .await.map_err(|e| e.to_string())
 }
 

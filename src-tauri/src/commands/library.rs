@@ -25,6 +25,9 @@ pub(crate) struct VersionInfo {
     pub(crate) built: bool,
     /// Its cartridge was given: it can be played (after a preparation if needed).
     pub(crate) ready: bool,
+    /// Android's advisory origin of an installed module; never a compatibility rule.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) preparation_origin: Option<&'static str>,
     pub(crate) current: bool,
     /// Its cartridge's icon (DS 32 × 32 banner or 3DS 48 × 48 SMDH), once read from the cartridge (art.rs).
     pub(crate) icon: Option<String>,
@@ -64,6 +67,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
             playable: if v.is_3ds() { v.config == "ie3_eur" && !inv.engine_3ds_version.is_empty() }
                 else { !inv.engine_version.is_empty() && cartridge::supported(v) },
             built: inv.modules.iter().any(|m| m.game_code == v.code), ready: ready(v),
+            preparation_origin: inv.modules.iter().find(|m| m.game_code == v.code).map(|m| crate::preparation_provenance::origin(&m.preparation_origin)),
             current: current == v.code, icon: paths::mobile_game_storage(v).and_then(|data| {
                 let d = paths::Paths::single(data);
                 backfill_version_art(&d, v, false);
@@ -97,6 +101,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
                 playable: if v.is_3ds() { sdk3.as_ref().is_some_and(|s| s.supports(v)) } else { sdk.as_ref().is_some_and(|s| s.supports(v)) },
                 built: !v.is_3ds() || prepare_3ds::module_path(&d, v).is_file(),
                 ready: prepare::has_cartridge(&d, v),
+                preparation_origin: None,
                 current: v.code == current,
                 icon: version_icon(&d, v),
                 languages: v.languages,

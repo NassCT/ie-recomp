@@ -1456,6 +1456,22 @@
     "explanation": "A backup is made before each session (settings in Settings › Saves and files)."
   },
   "prep": {
+    "originTitle": "Game preparation",
+    "origin": {
+      "current": "Current kit",
+      "different": "Different kit",
+      "unknown": "Unknown origin"
+    },
+    "originDetail": {
+      "current": "This module was prepared with the installed kit.",
+      "different": "This module is from another known kit. You do not need to prepare it again if it works.",
+      "unknown": "The original kit cannot be confirmed (older preparation, PC import, or kit not installed)."
+    },
+    "reprepare": "Prepare again",
+    "reprepareSettings": "Choose the exact same edition. The previous module and automatic resume state are archived.",
+    "reprepareTitle": "Prepare this edition again?",
+    "repreparePick": "Choose cartridge",
+    "reprepareWarning": "Only this edition will be accepted: {{game}} ({{code}}). The current module stays intact until the new one is verified. The previous module and automatic resume state will be archived privately. In-game saves and manual states are retained, but state compatibility is not guaranteed. The archive uses storage; restoring it is not yet available in the launcher.",
     "mobileIntro": "Choose your own Inazuma Eleven cartridge file. The launcher prepares the game on your phone without changing the original.",
     "mobileWait": "Preparation time depends on the phone, game and cached work. There is no reliable time remaining estimate. If the phone gets hot, let it cool before resuming.",
     "desktopWait": "Preparation time depends on the game, computer and cached work. Leave the launcher open; there is no reliable time remaining estimate.",
@@ -2121,6 +2137,10 @@
       "unreadable": "The places of this cartridge could not be read"
     },
     "prepare": {
+      "reprepareRequired": "This edition is already installed. Use “Prepare again” to confirm its replacement.",
+      "reprepareConfirmAgain": "Replacement confirmation is no longer valid. Your existing module is kept. Confirm again and choose the same cartridge.",
+      "wrongReprepareEdition": "This cartridge is not the edition you confirmed.",
+      "mobileInstallFailed": "The new module could not be installed. Check storage and close the game, then try again.",
       "statusUnavailable": "The preparation status could not be verified. Check it again before starting another job.",
       "mobileInterrupted": "The phone preparation stopped without a confirmed result. Select the same cartridge to reuse any work that was kept.",
       "mobileCartridgeUnknown": "This cartridge was not recognised by the installed phone kit. Choose a supported original cartridge or update the kit.",

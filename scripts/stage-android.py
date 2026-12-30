@@ -58,13 +58,14 @@ def stage(args):
     # A finite set of host source files. Do not copy any build outputs or game data.
     names = ("DiagnosticReport GameActivity GameCatalog GameLaunchConfig KitDownload LauncherActivity "
              "ModuleBridge ModuleError ModuleManifest ModuleStore GameSession PcLink PhonePreparer PrepareKit RememberedCartridge "
-             "PrepareService PrepareStatus SaveBackupManager ScanActivity CartridgeHash CartridgeVerificationOverlay PendingCartridgeFd PreparationNotices").split()
+             "PrepareService PrepareStatus SaveBackupManager ScanActivity CartridgeHash CartridgeVerificationOverlay PendingCartridgeFd PreparationNotices PreparationOrigin ModuleReplacement").split()
     for name in names:
         shutil.copyfile(need(origin / "java" / PACKAGE.replace(".", "/") / f"{name}.java"), package / f"{name}.java")
     # The compiler notification returns to the shared launcher, not the legacy library.
     replace(package / "PrepareService.java", [("new Intent(this, LauncherActivity.class)", "new Intent(this, MainActivity.class)")])
     shutil.copyfile(ROOT / "src-tauri/mobile/android/MobileHostPlugin.kt", package / "MobileHostPlugin.kt")
     shutil.copyfile(ROOT / "src-tauri/mobile/android/MobileCartridgeAccess.kt", package / "MobileCartridgeAccess.kt")
+    shutil.copyfile(ROOT / "src-tauri/mobile/android/MobilePreparationGuard.kt", package / "MobilePreparationGuard.kt")
 
     # Keep the generated Tauri theme/provider; reuse the native host's translations
     # and project icon, and make the desktop launcher activity the sole entry point.

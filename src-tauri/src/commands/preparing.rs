@@ -176,7 +176,7 @@ pub(crate) struct Done {
 /// menu, any version is welcome; otherwise it was given for the version shown, and once another
 /// version is installed, a cartridge of the wrong version is refused.
 #[tauri::command]
-pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<u64, String> {
+pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>, reprepare_code: Option<String>) -> Result<u64, String> {
     #[cfg(target_os = "android")]
     {
         // A launcher process can restart while the native compiler holds its
@@ -189,9 +189,16 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
         }
         let (job, version) = crate::mobile::reserve_preparation()?;
         let requested_code = version.code; // snapshot before any await
+        if let Some(code) = reprepare_code.as_deref() {
+            if !crate::preparation_provenance::valid_reprepare_request(requested_code, code, any.unwrap_or(false)) {
+                return Err(fail("prepare.wrongReprepareEdition").into());
+            }
+        }
         let id = prep_state().begin(false).ok_or(fail("prepare.alreadyRunning"))?;
         std::thread::spawn(move || {
-            let expected = if any.unwrap_or(false) { None } else {
+            let expected = if reprepare_code.is_some() {
+                Some(requested_code)
+            } else if any.unwrap_or(false) { None } else {
                 match tauri::async_runtime::block_on(crate::mobile::inventory(&app)) {
                     Ok(inv) => inv.modules.iter().any(|m| m.compatible).then_some(requested_code),
                     Err(_) => {
@@ -203,7 +210,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
                     }
                 }
             };
-            match tauri::async_runtime::block_on(crate::mobile::prepare(&app, cartridge, expected)) {
+            match tauri::async_runtime::block_on(crate::mobile::prepare(&app, cartridge, expected, reprepare_code.as_deref())) {
                 Ok(started) => {
                     let code = started.game_code;
                     emit_step(&app, id, prepare::Step { step: "detected", progress: 0.0, detail: code.clone() });
@@ -211,7 +218,8 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
                 }
                 Err(error) => {
                     let cancelled = OPS.prepare.cancelling() || error.contains("prepare.cancelled");
-                    let key = ["prepare.noGameKit", "prepare.noKit", "prepare.cartridgeMissing", "prepare.cartridgeReadFailed", "prepare.alreadyRunning", "prepare.closeGame"]
+                    let key = ["prepare.noGameKit", "prepare.noKit", "prepare.cartridgeMissing", "prepare.cartridgeReadFailed", "prepare.alreadyRunning", "prepare.closeGame",
+                        "prepare.reprepareRequired", "prepare.reprepareConfirmAgain", "prepare.wrongReprepareEdition"]
                         .into_iter().find(|k| error.contains(k)).unwrap_or("prepare.extractFailed");
                     let key = match key { "prepare.cartridgeReadFailed" | "prepare.extractFailed" => "prepare.mobileReadFailed", _ => key };
                     let error = String::from(fail(key));
@@ -226,6 +234,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
     }
     #[cfg(not(target_os = "android"))]
     {
+    if reprepare_code.is_some() { return Err(fail("prepare.wrongReprepareEdition").into()); }
     let job = OPS.start_prepare().map_err(fail)?;
     let d = dirs();
     let from = cartridge.map(PathBuf::from);
@@ -333,7 +342,7 @@ fn finish_mobile_preparation(
                 prep_state().unknown(id);
                 std::thread::sleep(std::time::Duration::from_millis(500));
             }
-            NativeState::Idle => break status.expect("idle status is present").code,
+            NativeState::Idle => break status.expect("idle status is present"),
             NativeState::Unknown => {
                 prep_state().unknown(id);
                 retries = (retries + 1).min(5);
@@ -349,17 +358,20 @@ fn finish_mobile_preparation(
         // compilation because the native status file still contains yesterday's
         // completion. A duplicate-start response may have followed an existing
         // job; its completion is a library refresh, not a cartridge attribution.
-        if !observed_lease && !(done.recovered && observed_running && result == 0) {
+        if !observed_lease && !(done.recovered && observed_running && result.code == 0) {
             done.recovered = false;
             finish(&app, job, done);
             return;
         }
     }
-    let end = native_end(result, observed_running, OPS.prepare.cancelling());
-    let mut ok = end == NativeEnd::Ready;
+    let confirmed = crate::preparation_provenance::committed_edition(code.as_deref(), result.committed_code.as_deref());
+    let end = native_end(result.code, observed_running || confirmed.is_some(), OPS.prepare.cancelling());
+    let mut ok = end == NativeEnd::Ready && confirmed.is_some();
     if ok {
         let installed = tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok();
-        ok = installed.as_ref().is_some_and(|inv| inv.modules.iter().any(|m| m.compatible && code.as_ref().is_none_or(|c| c == &m.game_code)));
+        // An older compatible module of the same edition is not evidence that
+        // this preparation replaced it. Require the native verified commit.
+        ok = installed.as_ref().is_some_and(|inv| inv.modules.iter().any(|m| m.compatible && confirmed == Some(m.game_code.as_str())));
         if ok {
             if let Some(v) = code.as_deref().and_then(cartridge::version_of) {
                 let _ = crate::mobile::choose_after_preparing(&app, v);
@@ -372,13 +384,13 @@ fn finish_mobile_preparation(
         }
     }
     let cancelled = !ok && end == NativeEnd::Stopped;
-    let key = match end {
+    let key = crate::preparation_provenance::commit_error(result.commit_error.as_deref()).unwrap_or(match end {
         NativeEnd::Interrupted | NativeEnd::Ready => "prepare.mobileInterrupted",
         NativeEnd::UnknownCartridge => "prepare.mobileCartridgeUnknown",
         NativeEnd::DiskFull => "prepare.mobileDiskFull",
         NativeEnd::KitTooOld => "prepare.kitTooOld",
         NativeEnd::LocalFileRequired => "prepare.mobileLocalFileRequired",
         _ => "prepare.mobileCompileFailed",
-    };
-    finish(&app, job, Done { job_id: id, ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled, recovered: ok && code.is_none() });
+    });
+    finish(&app, job, Done { job_id: id, ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled, recovered: code.is_none() && result.commit_error.is_none() });
 }

@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import type { ModsWays } from "./components/SideMenu";
 import { MobileNav, SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
-import { MobileLibrary } from "./components/MobileLibrary";
+import { MobileLibrary, MobilePreparationState } from "./components/MobileLibrary";
+import { canReprepare, reprepareSelectionMatches } from "./lib/preparationOrigin";
 import { MobileTransfer } from "./components/MobileTransfer";
 import { MobileCartridgeBusy, type MobileCartridgeLink } from "./components/MobileCartridge";
 import { useMobileTransfer } from "./app/useMobileTransfer";
@@ -180,6 +181,7 @@ export default function App() {
 
   useEffect(syncGameLanguage, []);
   const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
+  const [reprepareFor, setReprepareFor] = useState<Game | null>(null);
   const ctr = is3ds(game);
   useEffect(resetMobileScroll, [page, game.id]);
   const [note, setNote] = useState<Note | null>(null);
@@ -341,6 +343,23 @@ export default function App() {
       currentPrep.current.start(p, { any: true, asked: what ?? {} });
     }).catch(fail).finally(() => { choosingCartridge.current = false; });
   };
+  /** Opt-in replacement: warn first, choose the original exact edition,
+   * and recheck selection after the asynchronous document picker. */
+  const chooseReprepare = () => {
+    const target = reprepareFor;
+    setReprepareFor(null);
+    if (!target || !canReprepare(target, isAndroidLauncher()) || choosingCartridge.current
+      || !reprepareSelectionMatches(target.id, picker.shown(), prep.busy || prep.unknown || running || linking || !!mobile.active)) return;
+    choosingCartridge.current = true;
+    pickCartridge().then((path) => {
+      if (!path) return;
+      if (!reprepareSelectionMatches(target.id, picker.shown(), currentPrep.current.busy || currentPrep.current.unknown)) {
+        setNote({ text: t("errors.prepare.wrongReprepareEdition"), error: true }); return;
+      }
+      setPage("home");
+      currentPrep.current.start(path, { any: false, reprepareCode: target.id });
+    }).catch(fail).finally(() => { choosingCartridge.current = false; });
+  };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
   const updateAll = () => upd.runAll(() => { onRefresh(); void upd.refresh(true); });
@@ -493,12 +512,12 @@ export default function App() {
   modsRef.current = mods;
   // Something drawn over the page (a menu, a dialog, the search): Back closes it first.
   const overlayOpen = useRef(false);
-  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || saved.open || mods.open);
+  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || reprepareFor || saved.open || mods.open);
   const back = useCallback(() => {
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
     if (overlayOpen.current) {
-      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(false); modsRef.current.close();
+      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(false); setReprepareFor(null); modsRef.current.close();
       return;
     }
     // Nothing open: Back leaves a text field, then a settings panel for its list of sections,
@@ -573,6 +592,8 @@ export default function App() {
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
       {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
+      {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null}
+        onReprepare={() => setReprepareFor(game)} />}
       {prepping && <Preparation visible={home} state={ready ?? "needsCartridge"} readinessUnknown={ready === null} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
@@ -600,8 +621,9 @@ export default function App() {
       {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={async () => {
           if (isAndroidLauncher()) {
-            const p = await pickCartridge();
-            if (p) { setPage("home"); prep.start(p, { any: false, asked: { from: game.id } }); }
+            if (canReprepare(game, true) && !prep.busy && !prep.unknown && !running && !linking && !mobile.active)
+              setReprepareFor(game);
+            else setNote({ text: t("errors.prepare.statusUnavailable"), error: true });
           } else { await rebuildGame(); setPage("home"); onRefresh(); }
         }} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} /></LazyPage>}
       </main>
@@ -634,6 +656,12 @@ export default function App() {
           text={t(ctr ? "saves.otherVersionText3ds" : "saves.otherVersionText", { save: versionOf(t, otherSave.code ?? ""), game: versionOf(t, game.id) })}>
           <DontAsk on={dontAsk} onChange={setDontAsk} />
         </Confirm>
+      </>}
+      {reprepareFor && <>
+        <div className="veil" onClick={() => setReprepareFor(null)} />
+        <Confirm safe title={t("prep.reprepareTitle")} ok={t("prep.repreparePick")}
+          text={t("prep.reprepareWarning", { game: versionLabel(reprepareFor), code: reprepareFor.id })}
+          onOk={chooseReprepare} onCancel={() => setReprepareFor(null)} />
       </>}
       {confirmNew && <>
         <div className="veil" onClick={() => setConfirmNew(false)} />
