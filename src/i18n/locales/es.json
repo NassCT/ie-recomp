@@ -2820,7 +2820,11 @@
       "saved": "Progreso guardado en el servidor.",
       "saveFailed": "No se pudo enviar tu partida en línea al servidor: {{error}}",
       "wrongGame": "Tu personaje en línea usa el cartucho {{character}} y este juego es {{current}}. Elige la edición {{character}} en el launcher para jugar en línea.",
-      "saveRetry": "La conexión con el servidor no está disponible: se reintentará el envío en {{seconds}} s. Deja el launcher abierto."
+      "saveRetry": "La conexión con el servidor no está disponible: se reintentará el envío en {{seconds}} s. Deja el launcher abierto.",
+      "closeTitle": "¿Cerrar el lanzador ahora?",
+      "closeText": "Hay una partida en línea o un envío de guardado activo. Cerrar el lanzador puede cortar la conexión y dejar progreso sin enviar. Termina la partida o espera al envío.",
+      "closeAnyway": "Cerrar de todos modos",
+      "stayOpen": "Mantener abierto"
     },
     "look": {
       "title": "Aspecto",

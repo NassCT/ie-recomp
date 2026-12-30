@@ -2820,7 +2820,11 @@
       "saved": "Progress saved on the server.",
       "saveFailed": "Your online save could not be sent to the server: {{error}}",
       "wrongGame": "Your online character uses the {{character}} cartridge, and this game is {{current}}. Pick the {{character}} edition in the launcher to play online.",
-      "saveRetry": "The server connection is unavailable: your online save will be retried in {{seconds}} s. Keep the launcher open."
+      "saveRetry": "The server connection is unavailable: your online save will be retried in {{seconds}} s. Keep the launcher open.",
+      "closeTitle": "Close the launcher now?",
+      "closeText": "An online game or a save upload is still active. Closing the launcher may disconnect the game and leave progress unsent. Finish playing or wait for the upload.",
+      "closeAnyway": "Close anyway",
+      "stayOpen": "Keep open"
     },
     "look": {
       "title": "Look",

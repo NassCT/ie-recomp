@@ -2820,7 +2820,11 @@
       "saved": "Progression enregistrée sur le serveur.",
       "saveFailed": "Ta sauvegarde en ligne n’a pas pu être envoyée au serveur : {{error}}",
       "wrongGame": "Ton personnage en ligne utilise la cartouche {{character}}, et ce jeu est {{current}}. Choisis l’édition {{character}} dans le launcher pour jouer en ligne.",
-      "saveRetry": "La connexion au serveur est interrompue : ta sauvegarde en ligne sera renvoyée dans {{seconds}} s. Laisse le launcher ouvert."
+      "saveRetry": "La connexion au serveur est interrompue : ta sauvegarde en ligne sera renvoyée dans {{seconds}} s. Laisse le launcher ouvert.",
+      "closeTitle": "Fermer le launcher maintenant ?",
+      "closeText": "Une partie en ligne ou un envoi de sauvegarde est encore actif. Fermer le launcher peut couper la connexion et laisser une sauvegarde non envoyée. Termine le jeu ou attends l’envoi.",
+      "closeAnyway": "Fermer quand même",
+      "stayOpen": "Garder ouvert"
     },
     "look": {
       "title": "Apparence",

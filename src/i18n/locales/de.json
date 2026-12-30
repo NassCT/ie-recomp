@@ -2820,7 +2820,11 @@
       "saved": "Fortschritt auf dem Server gespeichert.",
       "saveFailed": "Dein Online-Spielstand konnte nicht an den Server gesendet werden: {{error}}",
       "wrongGame": "Deine Online-Figur nutzt das Modul {{character}}, und dieses Spiel ist {{current}}. Wähle die Edition {{character}} im Launcher, um online zu spielen.",
-      "saveRetry": "Die Serververbindung ist unterbrochen: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher offen."
+      "saveRetry": "Die Serververbindung ist unterbrochen: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher offen.",
+      "closeTitle": "Launcher jetzt schließen?",
+      "closeText": "Ein Online-Spiel oder ein Spielstand-Upload läuft noch. Beim Schließen kann die Verbindung abbrechen und Fortschritt ungesendet bleiben. Beende das Spiel oder warte auf den Upload.",
+      "closeAnyway": "Trotzdem schließen",
+      "stayOpen": "Offen lassen"
     },
     "look": {
       "title": "Aussehen",

@@ -2539,6 +2539,20 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.ok(!settingsSrc.includes("AccountPanel"), "the account has its window and its page, not a third place in Settings");
   });
 
+  test("active online save ownership is protected by the native close request and a safe confirmation", async () => {
+    const cloud = await import("../src/lib/cloud.ts");
+    harness.resetInvoke(async () => null);
+    await cloud.onlineCloseApproved();
+    assert.deepEqual(harness.invokeCalls.map(c => [c.cmd,c.args]), [["online_close_approved", undefined]]);
+    const app = sources("App.tsx");
+    assert.match(app, /listen\("online-close-requested"/);
+    assert.match(app, /<Confirm safe title=\{t\("online.play.closeTitle"\)\}/);
+    const native = readFileSync(join(srcDir, "../src-tauri/src/lib.rs"), "utf8");
+    assert.match(native, /WindowEvent::CloseRequested/);
+    assert.match(native, /api.prevent_close\(\)/);
+    assert.match(native, /online_close_approved/);
+  });
+
   test("account and social request claims ignore repeated clicks and unlock after failure", async () => {
     const { singleFlight } = await import("../src/lib/singleFlight.ts");
     const run = singleFlight();

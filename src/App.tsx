@@ -31,7 +31,7 @@ import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, version
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
-import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineGameOf, type AccountStatus } from "./lib/cloud";
+import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineCloseApproved, onlineGameOf, type AccountStatus } from "./lib/cloud";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
@@ -424,6 +424,17 @@ export default function App() {
       }).catch(fail).finally(() => { linkRunning.current = false; setLinking(false); });
     },
   } : undefined;
+  const [confirmOnlineClose, setConfirmOnlineClose] = useState(false);
+  const onlineCloseOpen = useRef(false);
+  onlineCloseOpen.current = confirmOnlineClose;
+  useEffect(() => {
+    if (!inTauri || isAndroidLauncher()) return;
+    let alive = true;
+    let off: (() => void) | null = null;
+    void listen("online-close-requested", () => { if (alive) setConfirmOnlineClose(true); })
+      .then((f) => { if (alive) off = f; else f(); }).catch(() => {});
+    return () => { alive = false; off?.(); };
+  }, []);
   // The game's music in the launcher, silent while the game runs.
   useMusicPause(running);
   const [playError, setPlayError] = useState<unknown>(null);
@@ -516,8 +527,9 @@ export default function App() {
   modsRef.current = mods;
   // Something drawn over the page (a menu, a dialog, the search): Back closes it first.
   const overlayOpen = useRef(false);
-  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || reprepareFor || saved.open || mods.open);
+  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || saved.open || mods.open);
   const back = useCallback(() => {
+    if (onlineCloseOpen.current) { setConfirmOnlineClose(false); return; }
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
     if (overlayOpen.current) {
@@ -686,6 +698,13 @@ export default function App() {
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
         onUpdate={updateAll} onCheck={() => upd.refresh(true)} onClose={() => { setNews(false); upd.setError(null); }} />}
+      {confirmOnlineClose && <>
+        <div className="veil" onClick={() => setConfirmOnlineClose(false)} />
+        <Confirm safe title={t("online.play.closeTitle")} text={t("online.play.closeText")}
+          ok={t("online.play.closeAnyway")} cancel={t("online.play.stayOpen")}
+          onOk={() => { setConfirmOnlineClose(false); void onlineCloseApproved().catch(fail); }}
+          onCancel={() => setConfirmOnlineClose(false)} />
+      </>}
     </div>
   );
 }
