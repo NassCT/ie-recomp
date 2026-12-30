@@ -1444,6 +1444,8 @@
     "playerRelations": "Sblocca questo giocatore con la rete di conoscenze del gioco, poi vieni qui.",
     "relationLinks": "Collegamenti diretti",
     "relationConditions": "Condizioni collegate",
+    "equipmentBonus": "Bonus equipaggiamento",
+    "noEquipmentBonus": "Nessun bonus alle statistiche",
     "playerOneOf": "Cerca questo giocatore con la ricerca giocatori del gioco, poi vieni qui: è in uno di questi punti.",
     "playerNowhere": "La ricerca giocatori del gioco non dà nessun luogo per questo giocatore. Può unirsi in un altro modo, per esempio nella storia.",
     "inChests": "Nei forzieri",

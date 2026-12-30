@@ -95,6 +95,14 @@
 .wk-side > .wk-figures { margin-top: 0; }
 .wk-figures b { display: block; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); }
 
+/* Item descriptions and the actual signed equipment effects. */
+.wk-item-description { white-space: pre-line; line-height: 1.5; color: var(--soft); margin: 0; overflow-wrap: anywhere; }
+.wk-item-bonuses { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px 12px; }
+.wk-item-bonuses > div { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--soft); }
+.wk-item-bonuses .ic { width: 14px; height: 14px; color: var(--accent-title); flex: 0 0 auto; }
+.wk-item-bonuses span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wk-item-bonuses b { color: var(--ink); font: 400 var(--t-lg) var(--f-title); }
+
 /* A selected player's figure, within the same plain details panel. */
 .wk-player-model { display: flex; flex-direction: column; gap: 8px; }
 .wk-player-model label { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: var(--t-md); }

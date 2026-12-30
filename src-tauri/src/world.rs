@@ -29,6 +29,7 @@ pub mod faces;
 pub mod figure;
 pub mod ie3;
 mod item_art;
+mod item_details;
 mod nitro;
 pub mod scene;
 
@@ -75,6 +76,8 @@ pub struct World {
     pub items: Vec<Item>,
     #[serde(rename = "itemArt", skip_serializing_if = "Option::is_none")]
     pub item_art: Option<item_art::Artwork>,
+    #[serde(rename = "itemDetails", skip_serializing_if = "BTreeMap::is_empty")]
+    pub item_details: BTreeMap<u16, item_details::ItemDetail>,
     pub shops: Vec<Counter>,
     pub techniques: Vec<Move>,
     /// The teams the player can meet or be, with their line-ups.
@@ -851,6 +854,9 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         teams,
     };
     let mut world = build(source, region);
+    let words = files.file(&format!("{}/item.STR", tables.logic_dir())).unwrap_or_default();
+    let effects = files.file(&format!("{}/i_detail.dat", tables.logic_dir())).unwrap_or_default();
+    world.item_details = item_details::details(&world.items, &tables.item, &words, &effects, false);
     world.item_art = files.nds.langs().into_iter().chain([""]).find_map(|lang| {
         let file = |suffix| art::join_lang_path("data_iz/pic3d", lang, suffix);
         let (header, body) = (files.file(&file("io.pkh"))?, files.file(&file("io.pkb"))?);
@@ -944,7 +950,7 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
 
     techniques.retain(|t| !t.name.is_empty());
     teams.retain(|t| !left_over(japanese, &t.name));
-    World { game, shops, items: known_items(items, japanese), item_art: None, techniques, teams, places, players, people }
+    World { game, shops, items: known_items(items, japanese), item_art: None, item_details: BTreeMap::new(), techniques, teams, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -1289,6 +1295,11 @@ mod tests {
         let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();
         assert!(shown > 100 && shown * 100 >= w.items.len() * 95, "named items have actual icons");
         println!("{shown} items with cartridge icons ({} distinct images)", art.images.len());
+        let descriptions = w.item_details.values().filter(|d| !d.description.is_empty()).count();
+        let equipment = w.item_details.values().filter(|d| d.bonuses.is_some()).count();
+        assert!(descriptions * 100 >= w.items.len() * 95, "the descriptions in the cartridge's item text table");
+        assert!(equipment > 100, "the signed statistics in the equipment table");
+        println!("{descriptions} descriptions, {equipment} equipment bonus rows");
 
         if nds.code().starts_with(b"BE") {
             let from = w.players.iter().find(|p| p.uid == 1308).expect("story identity");
