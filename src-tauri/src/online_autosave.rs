@@ -489,6 +489,10 @@ mod tests {
         (url, seen, join)
     }
 
+    fn receipt(version: i32, data: &[u8]) -> MockResp {
+        MockResp::json("201 Created", serde_json::json!({"version": version, "sha256": crate::account::sha256_hex(data)}))
+    }
+
     fn uploader(dir: &Path, url: &str) -> impl FnMut(i32, &[u8]) -> Result<i32, String> {
         let (dir, url) = (dir.to_path_buf(), url.to_string());
         move |base, data| crate::account::online_save_upload(&dir, &url, base, data)
@@ -513,8 +517,8 @@ mod tests {
     fn a_new_seq_uploads_and_keeps_the_returned_version() {
         let env = Env::new("seq");
         let (url, seen, join) = server(vec![
-            MockResp::json("200 OK", serde_json::json!({ "version": 8 })),
-            MockResp::json("200 OK", serde_json::json!({ "version": 9 })),
+            receipt(8, &save(1)),
+            receipt(9, &save(2)),
         ]);
         seed_session(&env.dir, &url, crate::account::now_secs() + 600);
         std::fs::write(&env.save, save(0)).unwrap();
@@ -540,8 +544,8 @@ mod tests {
     fn uploads_wait_three_minutes_and_send_the_newest_file() {
         let env = Env::new("throttle");
         let (url, seen, join) = server(vec![
-            MockResp::json("200 OK", serde_json::json!({ "version": 2 })),
-            MockResp::json("200 OK", serde_json::json!({ "version": 3 })),
+            receipt(2, &save(1)),
+            receipt(3, &save(3)),
         ]);
         seed_session(&env.dir, &url, crate::account::now_secs() + 600);
         let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 1, None);
@@ -569,7 +573,7 @@ mod tests {
         let env = Env::new("429");
         let (url, seen, join) = server(vec![
             MockResp::json("429 Too Many Requests", serde_json::json!({ "error": "rate_limited" })).with_retry_after("600"),
-            MockResp::json("200 OK", serde_json::json!({ "version": 5 })),
+            receipt(5, &save(1)),
         ]);
         seed_session(&env.dir, &url, crate::account::now_secs() + 600);
         let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 4, None);
@@ -608,6 +612,27 @@ mod tests {
             assert_eq!(seen.lock().unwrap().len(), 1, "{code}: nothing more is sent");
             assert_eq!(a.base_version(), 3);
         }
+    }
+
+    #[test]
+    fn a_wrong_online_save_receipt_never_confirms_or_replaces_local_progress() {
+        let env = Env::new("bad-receipt");
+        let (url, seen, join) = server(vec![
+            MockResp::json("201 Created", serde_json::json!({"version": 6, "sha256": "wrong"})),
+        ]);
+        seed_session(&env.dir, &url, crate::account::now_secs() + 600);
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 5, Some(save(0)));
+        let mut up = uploader(&env.dir, &url);
+        let local = save(1);
+        env.game_saves(&local, 1);
+        assert!(matches!(a.finish(2_000, &mut up), Final::Failed(e) if e.contains("account.errors.badResponse")));
+        assert_eq!(a.base_version(), 5);
+        assert_eq!(a.progress().uploads, 0);
+        assert_eq!(a.progress().last_upload_ms, None);
+        assert_eq!(env.status()["state"], "error");
+        assert_eq!(std::fs::read(&env.save).unwrap(), local);
+        join.join().unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
     #[test]

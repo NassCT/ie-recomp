@@ -1,6 +1,9 @@
 //! Joining: the queue, the ticket, and the online save that goes with them.
 
 use super::*;
+use super::online_receipt::{downloaded_version, uploaded_version, ONLINE_SAVE_BYTES};
+
+const _: () = assert!(ONLINE_SAVE_BYTES == crate::saves::SAVE_SIZE);
 
 /// What the launcher answers the game's ticket refresh with (engine `docs/online/IE1-RECONNECT.md`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,11 +151,12 @@ pub fn online_save_download_in(data_dir: &Path, base_url: &str, scope: &OnlineSc
         let retry = headers.get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok());
         return Err(map_http_error(status, retry, &String::from_utf8_lossy(&bytes)));
     }
-    let version = headers
-        .get("x-online-version")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.trim().parse::<i32>().ok())
-        .ok_or_else(|| api_err("account.errors.badResponse", "Online save without version"))?;
+    let version = downloaded_version(
+        headers.get("x-online-version").and_then(|v| v.to_str().ok()),
+        headers.get(reqwest::header::ETAG).and_then(|v| v.to_str().ok()),
+        &bytes,
+        sha256_hex,
+    ).ok_or_else(|| api_err("account.errors.badResponse", "Online save length, version or SHA-256 does not match"))?;
     Ok(Some(OnlineSaveCopy { version, data: bytes }))
 }
 
@@ -200,8 +204,10 @@ pub fn online_save_upload_in(data_dir: &Path, base_url: &str, scope: &OnlineScop
     }
     let v: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| api_err_with("account.errors.badResponse", &[("detail", e.to_string())], "Unreadable save response"))?;
-    v.get("version")
-        .and_then(|x| x.as_i64())
-        .map(|x| x as i32)
-        .ok_or_else(|| api_err("account.errors.badResponse", "Online save response without version"))
+    uploaded_version(
+        base_version,
+        v.get("version").and_then(|x| x.as_i64()),
+        v.get("sha256").and_then(|x| x.as_str()),
+        &sha,
+    ).ok_or_else(|| api_err("account.errors.badResponse", "Online save receipt does not confirm the supplied SHA-256 and version"))
 }

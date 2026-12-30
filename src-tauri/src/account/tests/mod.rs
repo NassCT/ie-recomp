@@ -64,6 +64,14 @@ pub(crate) fn spawn_mock(
     max_requests: usize,
     handler: impl Fn(MockReq) -> MockResp + Send + 'static,
 ) -> (String, std::thread::JoinHandle<()>) {
+    spawn_mock_with_headers(max_requests, move |req| (handler(req), String::new()))
+}
+
+/// A local test response with extra wire headers, e.g. a save's ETag and version.
+pub(crate) fn spawn_mock_with_headers(
+    max_requests: usize,
+    handler: impl Fn(MockReq) -> (MockResp, String) + Send + 'static,
+) -> (String, std::thread::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let url = format!("http://127.0.0.1:{}", addr.port());
@@ -72,13 +80,13 @@ pub(crate) fn spawn_mock(
             let Ok((mut stream, _)) = listener.accept() else { break };
             let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
             let req = read_http_req(&mut stream);
-            let resp = handler(req);
+            let (resp, extra_headers) = handler(req);
             let retry_line = resp
                 .retry_after
                 .map(|s| format!("Retry-After: {s}\r\n"))
                 .unwrap_or_default();
             let head = format!(
-                "HTTP/1.1 {}\r\nContent-Type: {}\r\n{}Content-Length: {}\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 {}\r\nContent-Type: {}\r\n{}{extra_headers}Content-Length: {}\r\nConnection: close\r\n\r\n",
                 resp.status,
                 resp.content_type,
                 retry_line,
