@@ -103,17 +103,25 @@ pub(crate) struct Folders {
     pub(crate) game: String,
     pub(crate) artwork: Option<String>,
     pub(crate) cartridge: Option<String>,
+    /// Only for an explicitly overridden desktop data directory.
+    #[serde(rename = "layoutStatus", skip_serializing_if = "Option::is_none")]
+    pub(crate) layout_status: Option<&'static str>,
 }
 
 #[tauri::command]
 pub(crate) fn folders() -> Folders {
     let d = dirs();
+    #[cfg(not(target_os = "android"))]
+    let layout_status = crate::desktop_layout::override_status().map(|status| status.as_str());
+    #[cfg(target_os = "android")]
+    let layout_status = None;
     Folders {
         data: d.data.display().to_string(),
         shots: d.shots.display().to_string(),
         game: d.game().display().to_string(),
         artwork: (!cfg!(target_os = "android")).then(|| d.art_of(game::version()).display().to_string()),
         cartridge: (!cfg!(target_os = "android")).then(|| d.cartridge().display().to_string()),
+        layout_status,
     }
 }
 

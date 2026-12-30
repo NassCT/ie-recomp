@@ -68,6 +68,9 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
           {places.filter(([id, path]) => (id !== "artwork" && id !== "cartridge") || !!path).map(([id, path]) => <Sk key={id} size="sm" icon="folder" title={path ?? undefined} onClick={() => void openFolder(id).catch(fail)}>{t(`settings.folders.${id}`)}</Sk>)}
         </div>
       </Opt>}
+      {!android && paths?.layoutStatus && <Opt k="layoutStatus" wide desc={t(`settings.layoutStatus.states.${paths.layoutStatus}.desc`)}>
+        <p className="opt-note">{t(`settings.layoutStatus.states.${paths.layoutStatus}.name`)}</p>
+      </Opt>}
       <Opt k="importInstall" desc={android ? t("mobileFiles.oldInstall") : undefined}><Sk size="sm" icon="import" disabled={android || importing} onClick={importOld}>{t(importing ? "settings.importInstall.working" : "settings.importInstall.button")}</Sk></Opt>
     </>
   );

@@ -413,7 +413,11 @@ export async function deleteState(id: string): Promise<void> {
 export interface BackupSettings { enabled: boolean; maxMb: number }
 export interface BackupUsage { bytes: number; copies: number; maxMb: number }
 export interface Backup { id: string; save: string; taken: number; size: number }
-export interface Folders { data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null }
+export type LayoutStatus = "organized" | "legacy" | "incomplete" | "refused";
+export interface Folders {
+  data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null;
+  layoutStatus?: LayoutStatus | null;
+}
 export interface ImportReport {
   saves: number; mods: number; shots: number; settings: boolean; settingsCount: number;
   backups: number; states: number; duplicates: number; conflicts: number; skipped: number; failed: number; bytes: number;

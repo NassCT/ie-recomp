@@ -71,6 +71,37 @@ pub fn override_paths(root: PathBuf) -> Paths {
     select_paths(root, requested())
 }
 
+/// Status of an explicitly overridden desktop directory, not of a normal
+/// installation. Use the same marker and opt-in as Paths selects, not whether
+/// an arbitrary game/ directory happens to exist.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OverrideLayoutStatus { Organised, Legacy, Incomplete, Refused }
+
+impl OverrideLayoutStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Organised => "organized",
+            Self::Legacy => "legacy",
+            Self::Incomplete => "incomplete",
+            Self::Refused => "refused",
+        }
+    }
+}
+
+pub fn override_layout_status(root: &Path, want_organised: bool) -> OverrideLayoutStatus {
+    if !want_organised { return OverrideLayoutStatus::Legacy; }
+    if organised(root) { OverrideLayoutStatus::Organised }
+    else if copy_in_progress(&root.join("game")) { OverrideLayoutStatus::Incomplete }
+    else { OverrideLayoutStatus::Refused }
+}
+
+/// No status is shown for the standard desktop layout; only an explicit
+/// IE_RECOMP_DIR uses this optional migration and can fall back to the old one.
+pub fn override_status() -> Option<OverrideLayoutStatus> {
+    let root = std::env::var_os("IE_RECOMP_DIR").map(PathBuf::from)?;
+    Some(override_layout_status(&root, requested()))
+}
+
 fn create_marker(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut f = OpenOptions::new().write(true).create_new(true).open(path)?;
     f.write_all(contents)?;
@@ -798,6 +829,38 @@ mod tests {
         file(&dest, READY, b"not a valid ready marker");
         assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
         assert!(!organised(&root));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn override_status_reports_the_same_layout_as_readers() {
+        let root = temp();
+        assert_eq!(override_layout_status(&root, false), OverrideLayoutStatus::Legacy);
+        // Requested but not activated (e.g. unavailable source or free space).
+        assert_eq!(override_layout_status(&root, true), OverrideLayoutStatus::Refused);
+        assert!(select_paths(root.clone(), true).single);
+        let target = root.join("game");
+        fs::create_dir(&target).unwrap();
+        // An arbitrary unmarked folder is not a successful migration.
+        assert_eq!(override_layout_status(&root, true), OverrideLayoutStatus::Refused);
+        assert!(select_paths(root.clone(), true).single);
+        fs::remove_dir(&target).unwrap(); // synthetic empty test directory only
+        assert!(begin(&target).unwrap());
+        assert_eq!(override_layout_status(&root, true), OverrideLayoutStatus::Incomplete);
+        assert!(select_paths(root.clone(), true).single);
+        finish(&target).unwrap();
+        assert_eq!(override_layout_status(&root, true), OverrideLayoutStatus::Organised);
+        assert!(!select_paths(root.clone(), true).single);
+        // Explicit legacy selection still reads the root even when a verified
+        // alternative exists. The status must describe the active selection.
+        assert_eq!(override_layout_status(&root, false), OverrideLayoutStatus::Legacy);
+        assert!(select_paths(root.clone(), false).single);
+        fs::remove_dir_all(&root).unwrap();
+
+        let root = temp();
+        file(&root, "game/.ie-recomp-copy-v1", b"partial marker");
+        assert_eq!(override_layout_status(&root, true), OverrideLayoutStatus::Incomplete);
+        assert!(select_paths(root.clone(), true).single);
         fs::remove_dir_all(&root).unwrap();
     }
 

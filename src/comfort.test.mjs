@@ -1015,4 +1015,17 @@ describe("Organised desktop file shortcuts", () => {
     assert.ok(settings.includes('title={path ?? undefined}'));
     assert.ok(native.includes('(!cfg!(target_os = "android")).then('), "private Android folders are not exposed");
   });
+  test("layout status is read only from the actual desktop override; normal installations make no claim", () => {
+    const native = readFileSync(join(root, "src-tauri/src/commands/launcher.rs"), "utf8");
+    const backend = readFileSync(join(root, "src-tauri/src/desktop_layout.rs"), "utf8");
+    const settings = sources("pages/settings/Saves.tsx");
+    assert.ok(native.includes("desktop_layout::override_status()"));
+    assert.ok(native.includes('serde(rename = "layoutStatus", skip_serializing_if = "Option::is_none")'));
+    assert.ok(backend.includes('var_os("IE_RECOMP_DIR")'));
+    assert.ok(backend.includes("if organised(root)"));
+    assert.ok(backend.includes('copy_in_progress(&root.join("game"))'));
+    assert.ok(settings.includes("!android && paths?.layoutStatus"));
+    assert.doesNotMatch(sources("data/source.ts").split("export async function folders()")[1].split("export async function importInstall")[0],
+      /layoutStatus:\s*"/, "the browser never invents a real migration status");
+  });
 });
