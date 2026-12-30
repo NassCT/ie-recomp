@@ -146,3 +146,50 @@ export function readWhileSelected<T>(name: string, read: (name: string) => Promi
     .catch((error) => { if (selected) onError(name, error); });
   return () => { selected = false; };
 }
+
+/** Comparison is by exact edition stem, never by title/region prefix. */
+export function comparableLogs<T extends { name: string; game: string }>(selected: T, logs: readonly T[]): T[] {
+  return logs.filter(log => log.name !== selected.name && log.game === selected.game);
+}
+
+/** Counts per wall-clock minute, not a gameplay/audio-quality score. Zero
+ * duration and missing summaries are unknown; a measured zero is valid. */
+export function sessionRates(health: SessionHealth) {
+  const duration = health.summary?.durationSeconds ?? null;
+  const rate = (count: number | null | undefined) => count == null || duration == null || duration <= 0 ? null : count / duration * 60;
+  return {
+    duration,
+    fpsDrops: health.summary?.fpsDropSeconds ?? null,
+    underruns: health.audio?.underruns ?? null,
+    underrunsPerMinute: rate(health.audio?.underruns),
+    silenceMs: health.audio?.silenceMs ?? null,
+  };
+}
+
+/** Only explicit resolution records, not the current launcher setting or a
+ * guessed x1 when no changes were logged. Restrict to the latest process. */
+export function recordedResolution(text: string): { scale: number; autoObserved: boolean } | null {
+  let value: { scale: number; autoObserved: boolean } | null = null;
+  let ended = false;
+  let started = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(prefix, "").trim();
+    if (/^\[session\] log \d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:-\d+)?$/.test(line) || /^\[boot\] ARM9 [0-9A-Fa-f]+\.\.[0-9A-Fa-f]+, entry [0-9A-Fa-f]+$/.test(line)) {
+      value = null; ended = false; started = false;
+    }
+    if (/^\[session\] start  \S/.test(line)) {
+      if (ended || started) value = null;
+      ended = false; started = true;
+    }
+    if (line.startsWith("[session] end ")) { if (ended) value = null; ended = true; continue; }
+    const auto = /^(?:\[video\] 3D resolution: auto, from|video: 3D resolution: auto, starting at) x(\d+)$/.exec(line)
+      ?? /^(?:\[video\]|video:) 3D resolution \(auto\): x\d+ -> x(\d+) \(/.exec(line);
+    const scale = auto ?? /^\[3d\] resolution: x(\d+)$/.exec(line);
+    if (!scale) continue;
+    const n = integer(scale[1]);
+    if (n == null || n < 1 || n > 16) continue;
+    if (ended) { value = null; ended = false; started = false; }
+    value = { scale: n, autoObserved: !!auto || !!value?.autoObserved };
+  }
+  return value;
+}

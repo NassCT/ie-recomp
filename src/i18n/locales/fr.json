@@ -1357,6 +1357,18 @@
     }
   },
   "logs": {
+    "compare": {
+      "title": "Comparer deux sessions",
+      "choose": "Choisir une autre session",
+      "updated": "Dernière mise à jour",
+      "measure": "Mesure",
+      "status": "Fin de session",
+      "degraded": "Secondes avec baisses de FPS",
+      "underrunsMinute": "Coupures audio / min",
+      "scale": "Dernière échelle 3D enregistrée",
+      "autoObserved": "Auto observé",
+      "note": "Faites le même parcours, avec une durée et les autres réglages identiques. Les taux utilisent le temps total de session, menus et pauses compris, et non le seul temps de jeu. L’échelle apparaît uniquement si le journal l’a enregistrée ; le réglage actuel n’est pas déduit. Ces chiffres ne prouvent pas une cause. — signifie non renseigné."
+    },
     "health": {
       "title": "Dernière session",
       "duration": "Durée",

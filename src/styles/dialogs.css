@@ -138,3 +138,11 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
 .health-note, .health-preview { margin: 6px 0 0; color: var(--mute); font: 400 var(--t-xs)/1.35 var(--f-sub); overflow-wrap: anywhere; }
 .health-note.truncated, .health-preview { color: var(--warn-ink); }
 .log-read-error { margin: 0; color: var(--danger-ink); overflow-wrap: anywhere; }
+/* Optional local log comparison: never require horizontal scrolling. */
+.health-compare-picker { display: grid; gap: var(--s-2); color: var(--soft); font-size: var(--t-sm); }
+.health-compare-picker select { min-width: 0; width: 100%; min-height: 44px; background: var(--well); border: 1px solid var(--line-2); color: var(--white); border-radius: var(--r-1); padding: 5px 8px; font: inherit; }
+.health-compare-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: var(--s-2); font: 400 var(--t-sm)/1.35 var(--f-sub); }
+.health-compare-table caption { color: var(--mute); text-align: left; padding-bottom: 5px; }
+.health-compare-table th, .health-compare-table td { border-bottom: 1px solid var(--line); text-align: left; padding: 5px; overflow-wrap: anywhere; vertical-align: top; }
+.health-compare-table th { font-weight: 400; color: var(--soft); }
+.health-compare-table td { color: var(--white); }

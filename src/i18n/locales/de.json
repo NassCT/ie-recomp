@@ -1357,6 +1357,18 @@
     }
   },
   "logs": {
+    "compare": {
+      "title": "Zwei Sitzungen vergleichen",
+      "choose": "Andere Sitzung auswählen",
+      "updated": "Letzte Änderung",
+      "measure": "Messwert",
+      "status": "Sitzungsende",
+      "degraded": "Sekunden mit FPS-Einbrüchen",
+      "underrunsMinute": "Audiounterbrechungen / Min.",
+      "scale": "Letzte protokollierte 3D-Skalierung",
+      "autoObserved": "Auto beobachtet",
+      "note": "Dieselbe Strecke, Dauer und sonstigen Einstellungen verwenden. Die Raten beziehen sich auf die gesamte Sitzungszeit, einschließlich Menüs und Pausen. Die Skalierung erscheint nur, wenn sie protokolliert wurde; die aktuelle Einstellung wird nicht abgeleitet. Die Zahlen belegen keine Ursache. — bedeutet nicht erfasst."
+    },
     "health": {
       "title": "Letzte Sitzung",
       "duration": "Dauer",
