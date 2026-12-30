@@ -121,6 +121,33 @@ pub fn reserve_play() -> Result<(crate::process::Starting<'static>, &'static cra
     Ok((guard, crate::game::version()))
 }
 
+/// Capture a consistent edition/path pair under the same lock as the picker.
+pub(crate) fn settings_snapshot() -> Result<crate::game_settings::mobile_sync::MobileSettings, String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let v = crate::game::version();
+    let data = crate::paths::mobile_game_storage(v)
+        .or_else(|| crate::paths::mobile_storage().map(std::path::Path::to_path_buf))
+        .ok_or(crate::error::fail("android.gameNotReady"))?;
+    crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)
+}
+
+/// Settings are saved only while the launcher and the independent Android game
+/// process are idle. Hold the exclusive operation reservation through the write;
+/// a late picker response or Play cannot redirect the selected edition.
+pub(crate) fn reserve_settings_snapshot() -> Result<(crate::process::Running<'static>, crate::game_settings::mobile_sync::MobileSettings), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = crate::OPS.start_prepare().map_err(crate::error::fail)?;
+    let global = crate::paths::mobile_storage().ok_or(crate::error::fail("android.gameNotReady"))?;
+    let lease = global.parent().ok_or(crate::error::fail("android.gameNotReady"))?.join("game.lock");
+    if crate::mobile_lease::game_running(&lease).map_err(|e| crate::error::fail("fs.readFailed").with("path", lease.display()).detail(e))? {
+        return Err(crate::error::fail("game.alreadyRunning").into());
+    }
+    let v = crate::game::version();
+    let data = crate::paths::mobile_game_storage(v).unwrap_or_else(|| global.to_path_buf());
+    let snapshot = crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)?;
+    Ok((guard, snapshot))
+}
+
 pub async fn launch(app: &tauri::AppHandle, code: &str, diagnostic: bool) -> Result<(), String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
     host.0.run_mobile_plugin_async::<()>("launchGame", serde_json::json!({ "gameCode": code, "diagnostic": diagnostic }))
@@ -175,7 +202,7 @@ pub async fn game_running(app: &tauri::AppHandle) -> Result<bool, String> {
 /// The Java activity owns a process-independent file lock. Hold the shared
 /// launcher's existing operation reservation while that real game is alive.
 /// No save operation can race a live game, and a killed game releases its lock.
-pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool, v: Option<&'static crate::cartridge::Version>) {
+pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool, settings: Option<crate::game_settings::mobile_sync::MobileSettings>) {
     use tauri::Emitter;
     std::thread::spawn(move || {
         let mut started = already_running;
@@ -190,7 +217,17 @@ pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'stati
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
-        if let Some(data) = v.and_then(crate::paths::mobile_game_storage) { let _ = theme_after_play(&data); }
+        if let Some(snapshot) = settings.filter(|_| started) {
+            // The original reservation still holds. Confirm the OS lease itself
+            // is idle immediately before writing any sibling settings file.
+            // Never infer the played edition from the current UI selection.
+            let idle = crate::paths::mobile_storage().and_then(std::path::Path::parent)
+                .is_some_and(|files| matches!(crate::mobile_lease::game_running(&files.join("game.lock")), Ok(false)));
+            if idle {
+                if snapshot.sync_after_play().is_err() { eprintln!("[settings] Could not sync game preferences"); }
+                let _ = theme_after_play(snapshot.data());
+            }
+        }
         drop(guard);
         let _ = app.emit("game-exited", ());
     });

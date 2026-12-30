@@ -4,13 +4,22 @@ use super::*;
 
 /// The game's settings kept by the launcher (`ie2firestorm.ini`: language, controls, display), `"section.key" → value`.
 #[tauri::command]
-pub(crate) fn game_settings() -> std::collections::BTreeMap<String, String> {
-    game_settings::read(&root())
+pub(crate) fn game_settings() -> Result<std::collections::BTreeMap<String, String>, String> {
+    #[cfg(target_os = "android")]
+    return crate::mobile::settings_snapshot()?.read();
+    #[cfg(not(target_os = "android"))]
+    Ok(game_settings::read(&root()))
 }
 
 /// Changes some of the game's settings; returns them all.
 #[tauri::command]
 pub(crate) fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Result<std::collections::BTreeMap<String, String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let (_guard, snapshot) = crate::mobile::reserve_settings_snapshot()?;
+        return snapshot.write(&changes);
+    }
+    #[cfg(not(target_os = "android"))]
     game_settings::write(&root(), &changes)
 }
 

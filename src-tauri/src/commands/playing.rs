@@ -338,8 +338,9 @@ pub(crate) fn finish_play(
 #[cfg(target_os = "android")]
 async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
     let (guard, v) = crate::mobile::reserve_play()?;
-    if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
     let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
+    let mut game_prefs = crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)?;
+    if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
     let d = paths::Paths::single(data.clone());
     let global = paths::mobile_storage().map(settings::load).unwrap_or_default();
     let warning = !force.unwrap_or(false) && global.launcher.warn_other_version;
@@ -356,6 +357,7 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
             }
         }
     }
+    if game_prefs.seed().is_err() { eprintln!("[settings] Could not seed game preferences"); }
     let conf = settings::load(&data).backups;
     let mut renames = saves_3ds::Renames::new();
     let chosen = if v.is_3ds() {
@@ -398,6 +400,7 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
     if !v.is_3ds() {
         let _ = crate::mobile::theme_before_play(&data, v, global.launcher.theme);
     }
+    if game_prefs.remember_before_play().is_err() { eprintln!("[settings] Could not read game preferences"); }
     if let Err(e) = crate::mobile::launch(&app, v.code, global.launcher.diagnostic).await {
         if v.is_3ds() && !renames.is_empty() {
             saves_3ds::undo(&d.saves(), v, &renames);
@@ -410,6 +413,6 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
     if let Some(seed) = randomizer::enabled_seed(&data, v) {
         let _ = saves::write_randomizer(&d.saves().join(&chosen), &seed);
     }
-    crate::mobile::follow_game(app, guard, false, Some(v));
+    crate::mobile::follow_game(app, guard, false, Some(game_prefs));
     return Ok(chosen);
 }
