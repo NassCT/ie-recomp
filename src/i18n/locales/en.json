@@ -1,4 +1,20 @@
 {
+  "mobileFiles": {
+    "backToList": "Back to list",
+    "folderExport": "Private storage · use Export",
+    "folderShare": "Private storage · use Share",
+    "folderSave": "Private storage · use Save",
+    "privateDetail": "Android keeps the launcher’s files in private storage, outside the system file browser.",
+    "exportHint": "Import and export saves or mods, share screenshots, or save logs directly from their pages.",
+    "oldInstall": "Importing an entire PC installation is not available on Android. You can import your individual saves and mods instead.",
+    "onPlay": "The game opens separately on Android; the launcher stays available when you return.",
+    "rebuild": "Select the original cartridge again to rebuild this game. Your launcher’s saves stay in place.",
+    "rebuild3ds": "Rebuild this 3DS version on your PC, then import the new module.",
+    "share": "Share",
+    "shareOpened": "Share menu opened.",
+    "viewShots": "View screenshots",
+    "viewFiles": "Storage and files"
+  },
   "mobileCartridge": {
     "link": "Associate cartridge",
     "detail": "Choose your original {{game}} cartridge for artwork and game data. It stays private on this phone.",

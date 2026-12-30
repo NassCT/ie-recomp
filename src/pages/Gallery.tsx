@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PageTitle, Empty, Region, Sk } from "../components/ui";
 import { Confirm, useDialogFocus, type Note } from "../components/Dialogs";
 import { LineIcon } from "../icons/Icon";
+import { PrivateFolder } from "../components/PrivateFolder";
+import { isMobileLayout, isAndroidLauncher } from "../lib/mobile";
 import { Art } from "../lib/art";
 import { ago, cartridgeLanguages, cartridgeLanguagesCompact, cssUrl } from "../lib/format";
 import { errorText } from "../lib/errors";
@@ -43,6 +45,7 @@ function Picture({ shot, className, children, elemRef, style, ...rest }: {
  *  (Y) sets it aside after a confirmation. The deleted ones can be put back. */
 export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged: () => void; onNote: (n: Note) => void }) {
   const { t, i18n } = useTranslation();
+  const android = isAndroidLauncher();
   const lightboxTitleId = useId();
   const binTitleId = useId();
   const [filter, setFilter] = useState("all");
@@ -70,6 +73,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const binRef = useRef<HTMLDivElement>(null);
   const wasLargeRef = useRef(false);
   const shotElsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   const readBin = useCallback(() => loadDeletedShots().then(setDeleted).catch(() => setDeleted([])), []);
   useEffect(() => { void readBin(); }, [readBin]);
@@ -130,8 +134,17 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
     setZoom((z) => toggleZoomLevel(z));
   }, [zoom]);
 
-  const onStageMove = (e: MouseEvent<HTMLDivElement>) => {
+  const onStagePointer = (e: PointerEvent<HTMLDivElement>) => {
+    swipe.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, moved: false } : null;
+    if (zoom > 1 && e.pointerType === "touch") e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onStageMove = (e: PointerEvent<HTMLDivElement>) => {
     if (zoom <= 1) return;
+    if (e.pointerType === "touch" && swipe.current) {
+      if (Math.hypot(e.clientX - swipe.current.x, e.clientY - swipe.current.y) < 6 && !swipe.current.moved) return;
+      swipe.current.moved = true;
+    }
     const r = e.currentTarget.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
     setPan({
@@ -141,7 +154,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   };
 
   const fail = (e: unknown) => onNote({ text: errorText(e, t), error: true });
-  const copy = () => { if (shot) copyShot(shot.id).then(() => onNote({ text: t("gallery.copied") })).catch(fail); };
+  const copy = () => { if (shot) copyShot(shot.id).then(() => onNote({ text: t(android ? "mobileFiles.shareOpened" : "gallery.copied") })).catch(fail); };
 
   useModalClose(() => setLarge(false), large && !asking);
   useModalClose(() => setBinOpen(false), binOpen);
@@ -213,10 +226,10 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
     <>
       <PageTitle title={t("gallery.title")}>{t("gallery.count", { count: shots.length })}</PageTitle>
       <div className="tools">
-        {shot && <Sk size="sm" icon="copy" onClick={copy}>{t("gallery.copy")}</Sk>}
+        {shot && <Sk size="sm" icon={android ? "export" : "copy"} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>}
         {shot && <Sk size="sm" icon="trash" onClick={() => setAsking(true)}>{t("gallery.delete")}</Sk>}
         {!!deleted?.length && <Sk size="sm" icon="refresh" onClick={() => setBinOpen(true)}>{t("gallery.deletedButton", { count: deleted.length })}</Sk>}
-        <Sk size="sm" icon="folder" onClick={() => openFolder("shots")}>{t("gallery.folder")}</Sk>
+        <PrivateFolder label={t("gallery.folder")} onOpen={() => void openFolder("shots")} alternative="share" />
       </div>
       {shots.length === 0 ? (
         <div className="page"><Empty icon="image" title={t("empty.shotsTitle")} text={t("empty.shots")} /></div>
@@ -236,7 +249,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
               <Picture key={s.id} shot={s} elemRef={(el) => registerShotEl(s.id, el)}
                 className={`shot${s.id === shot?.id ? " on" : ""}`} role="button" tabIndex={0}
                 aria-pressed={s.id === shot?.id}
-                onClick={() => setSel(s.id)} onFocus={() => setSel(s.id)}
+                onClick={() => { setSel(s.id); if (isMobileLayout()) setLarge(true); }} onFocus={() => setSel(s.id)}
                 onDoubleClick={() => { setSel(s.id); setLarge(true); }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); setSel(s.id); setLarge(true); }
@@ -266,7 +279,10 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
             <button ref={closeBtnRef} type="button" className="sk icb" title={t("app.close")} aria-label={t("app.close")} onClick={() => setLarge(false)}><LineIcon name="x" /></button>
           </div>
           <div className="shot-stage">
-            <div className={`shot-viewport${zoom > 1 ? " zoomed" : ""}`} onClick={toggleZoom} onMouseMove={onStageMove}>
+            <div className={`shot-viewport${zoom > 1 ? " zoomed" : ""}`} onClick={(e) => {
+              if (swipe.current?.moved) { swipe.current = null; return; }
+              toggleZoom(e);
+            }} onPointerDown={onStagePointer} onPointerMove={onStageMove}>
               <Picture shot={shot} className={`shot-big${zoom > 1 ? " zoomed" : ""}`}
                 style={{ transform: zoom > 1 ? `scale(${zoom})` : undefined, transformOrigin: `${pan.x}% ${pan.y}%` }} />
             </div>
@@ -276,7 +292,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
             </>}
           </div>
           <div className="ft shot-ft">
-            <Sk size="lg" icon="copy" onClick={copy}>{t("gallery.copy")}</Sk>
+            <Sk size="lg" icon={android ? "export" : "copy"} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>
             <Sk size="lg" red icon="trash" onClick={() => setAsking(true)}>{t("gallery.delete")}</Sk>
             <div className="push shot-meta">
               <span className="shot-file" title={shot.id}>{shot.id}</span>

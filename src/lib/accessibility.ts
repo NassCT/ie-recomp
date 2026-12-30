@@ -5,6 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { launcherSettings, type LauncherSettings } from "../data/source";
 import { inTauri } from "./backend";
+import { isAndroidHost, isAndroidLauncher } from "./mobile";
 
 /** The sizes offered, in percent (the same list as src-tauri/src/settings.rs UI_SCALES). */
 export const uiScales = [80, 90, 100, 110, 125, 150];
@@ -49,13 +50,20 @@ async function applyZoom() {
 }
 const followZoom = () => { applyZoom().catch(() => {}); };
 
+/** Android's WebView does not expose the desktop window zoom path consistently.
+ *  Scale the design's text tokens there, retaining its touch breakpoints and
+ *  minimum target sizes; desktop browsers keep their own zoom. */
+export const usesNativeTextScale = isAndroidHost;
+const nativeTextScale = isAndroidLauncher;
+
 export function applyAccessibility(conf: Pick<LauncherSettings, "uiScale" | "reduceMotion" | "highContrast">) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   chosen = conf.uiScale;
   // The browser preview leaves the size to the browser's own zoom (Ctrl +): CSS zoom would not
   // bring the compact layouts the way the webview's zoom does.
-  if (inTauri) followZoom();
+  if (nativeTextScale()) root.style.setProperty("--text-scale", String(zoomOf(conf.uiScale)));
+  else if (inTauri) followZoom();
   root.classList.toggle("reduce-motion", !!conf.reduceMotion);
   root.classList.toggle("high-contrast", !!conf.highContrast);
 }
@@ -68,6 +76,6 @@ export function followAccessibility(): () => void {
   window.addEventListener("launcher-settings", on);
   let timer: number | undefined;
   const onResize = () => { window.clearTimeout(timer); timer = window.setTimeout(followZoom, 150); };
-  if (inTauri) window.addEventListener("resize", onResize);
+  if (inTauri && !nativeTextScale()) window.addEventListener("resize", onResize);
   return () => { window.removeEventListener("launcher-settings", on); window.removeEventListener("resize", onResize); window.clearTimeout(timer); };
 }

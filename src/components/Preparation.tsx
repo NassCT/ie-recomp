@@ -7,6 +7,7 @@ import { Icon, LineIcon } from "../icons/Icon";
 import { UpdateProgress } from "./News";
 import type { Running } from "../lib/updates";
 import { inTauri } from "../lib/backend";
+import { isAndroidLauncher } from "../lib/mobile";
 import { errorText } from "../lib/errors";
 import type { Game } from "../data/types";
 import { Region } from "./ui";
@@ -58,6 +59,7 @@ type Props = {
    *  the screen says when the launcher recognised another version and filed it there. */
   prep: Prep & PrepActions;
   onImportInstall: () => void;
+  onOpenLogs?: () => void;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
   /** Inazuma Eleven 3 without its kit: the 3DS kit, once published (updates.rs, `kit3ds_status`).
@@ -65,9 +67,10 @@ type Props = {
   kit3ds?: { status: Kit3dsStatus | null; running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, kit, kit3ds }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, onOpenLogs, kit, kit3ds }: Props) {
   const { t } = useTranslation();
   const { busy, step, error, detected, asked, cancelling } = prep;
+  const android = isAndroidLauncher();
   const [over, setOver] = useState(false);
   // The list of the cartridges taken, on the first run: closed until the player opens it.
   const [showAccepted, setShowAccepted] = useState(false);
@@ -230,7 +233,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
         <div className="prep-card err">
           <Icon name="info" />
           <div className="tx"><b>{t("prep.errorTitle")}</b><p>{errorText(error, t)}</p></div>
-          <Sk size="sm" icon="folder" onClick={() => openFolder("logs").catch(() => {})}>{t("prep.log")}</Sk>
+          <Sk size="sm" icon={android ? "news" : "folder"} onClick={android ? onOpenLogs : () => void openFolder("logs").catch(() => {})}>{t(android ? "logs.title" : "prep.log")}</Sk>
         </div>
       )}
       {state === "needsCartridge" ? (
@@ -259,8 +262,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       )}
       {state === "needsCartridge" && !returning && (
         <div className="prep-more">
-          <p>{t("prep.oldInstall")}</p>
-          <Sk size="sm" icon="folder" onClick={onImportInstall}>{t("settings.importInstall.button")}</Sk>
+          <p>{t(android ? "mobileFiles.oldInstall" : "prep.oldInstall")}</p>
+          <Sk size="sm" icon="folder" disabled={android} onClick={onImportInstall}>{t("settings.importInstall.button")}</Sk>
         </div>
       )}
     </div>

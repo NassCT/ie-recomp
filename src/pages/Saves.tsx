@@ -1,7 +1,10 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Empty, PageTitle, Sk, Tag } from "../components/ui";
 import { Icon } from "../icons/Icon";
+import { PrivateFolder } from "../components/PrivateFolder";
+import { MobileDetailBack } from "../components/MobileDetailBack";
+import { isMobileLayout, revealMobile } from "../lib/mobile";
 import { Art } from "../lib/art";
 import { MoreActions } from "../components/MoreActions";
 import { ago, isOtherVersion, playTime, saveName, saveNameParts, saveOrigin, withTeam } from "../lib/format";
@@ -42,7 +45,20 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
   const others = all.filter((x) => isOtherVersion(x, game.id));
   const sorted = [...all.filter((x) => !isOtherVersion(x, game.id)), ...others];
   // The list scrolls: the chosen save stays in sight when the keys or the controller move it.
-  useEffect(() => { document.querySelector(".save-row.picked")?.scrollIntoView({ block: "nearest" }); }, [s.id, sort]);
+  const tapDetail = useRef<string | null>(null);
+  useEffect(() => {
+    if (tapDetail.current === s.id) {
+      tapDetail.current = null;
+      revealMobile(".saves-page > .detail");
+    } else document.querySelector(".save-row.picked")?.scrollIntoView({ block: "nearest" });
+  }, [s.id, sort]);
+  const pick = (x: Save) => {
+    if (isMobileLayout()) {
+      if (x.id === s.id) revealMobile(".saves-page > .detail");
+      else tapDetail.current = x.id;
+    }
+    onPick(x.id);
+  };
   const step = (d: number) => { const i = sorted.findIndex((x) => x.id === s.id); onPick(sorted[Math.min(sorted.length - 1, Math.max(0, i + d))].id); };
   usePageKeys({ a: onPlay, x: () => actions.onDuplicate(s.id), up: () => step(-1), down: () => step(1) });
   const tag = (x: Save) => (
@@ -68,7 +84,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           {sorted.map((x) => (
             <Fragment key={x.id}>
             {x === others[0] && <div className="list-sep" title={t("saves.otherVersionsHint")}>{t("saves.otherVersions")}</div>}
-            <button className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => onPick(x.id)} onDoubleClick={onPlay}>
+            <button className={`row save-row${x.id === s.id ? " picked" : ""}`} onClick={() => pick(x)} onDoubleClick={onPlay}>
               <Art id={x.art} className="thumb-row" />
               <div><b className="nm2" title={name(x)}><span>{saveNameParts(t, x)[0]}</span>{saveNameParts(t, x)[1] && <em>{saveNameParts(t, x)[1]}</em>}</b><div className="sub chips-line">{tag(x)}<span className="tx-cut">{[x.team, x.location, playTime(t, x.playMinutes), when(x)].filter(Boolean).join(" · ")}</span></div></div>
               <Chapters done={x.chapter} />
@@ -78,7 +94,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           ))}
           <button className="drop" onClick={actions.onImport}><Icon name="import" /> {t(ctr ? "saves.import" : "saves.importSav")}</button>
           <div className="list-tools">
-            <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
+            <PrivateFolder label={t("saves.openFolder")} onOpen={() => void openFolder("saves")} />
             {states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
           </div>
@@ -86,6 +102,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           <CloudSaves game={game} selected={s} running={running} />
         </div>
         <div className="vp detail">
+          <MobileDetailBack target=".saves-page > .list" />
           <Art id={s.art} className="img" sharp="focus">
             <div className="nm"><span>{[t("saves.selected"), s.location].filter(Boolean).join(" · ")}</span><b>{name(s)}</b>{tag(s)}</div>
           </Art>
@@ -139,7 +156,7 @@ export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onI
             <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
             {!quick && states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
-            <Sk size="sm" icon="folder" onClick={() => void openFolder("saves")}>{t("saves.openFolder")}</Sk>
+            <PrivateFolder label={t("saves.openFolder")} onOpen={() => void openFolder("saves")} />
           </div>} />
         <CloudSaves game={game} selected={undefined} running={running} />
       </div>

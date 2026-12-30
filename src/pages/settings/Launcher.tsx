@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { Note } from "../../components/Dialogs";
 import { themes, themesOffered, type GameSettings, type OnPlay } from "../../data/source";
+import { isAndroidLauncher } from "../../lib/mobile";
 import { errorText } from "../../lib/errors";
 import { useLauncherSettings } from "../../lib/theme";
 import { GameLanguage } from "./Language";
@@ -24,8 +25,8 @@ export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }:
       <Opt k="theme"><Seg items={themes.slice(0, themesOffered ? undefined : 1).map((c) => t(`settings.theme.choices.${c}`))} value={themesOffered ? themes.indexOf(conf.theme ?? "inazuma") : 0}
         onChange={(i) => themesOffered && change({ ...conf, theme: themes[i] })} /></Opt>
       {multi && g && <GameLanguage g={g} save={save} ctr={ctr} gameId={gameId} onNote={onNote} />}
-      <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
-        onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>
+      {isAndroidLauncher() ? <Opt k="onPlay" desc={t("mobileFiles.onPlay")}><span className="opt-note">{t("settings.onPlay.choices.stay")}</span></Opt> : <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
+        onChange={(i) => change({ ...conf, onPlay: onPlayChoices[i] })} /></Opt>}
       {multi && <UpdatesGroup conf={conf} change={change} onNews={onNews} />}
     </>
   );

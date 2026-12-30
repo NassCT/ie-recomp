@@ -2,7 +2,7 @@
    components remain the source of truth; these four surfaces are only shown on touch
    and narrow displays. Keep the query in sync with lib/mobile.ts. */
 .mobile-dock, .mobile-library, .mobile-section, .tbar .support-button, .mobile-support,
-.prep-mobile-copy { display: none; }
+.prep-mobile-copy, .mobile-preview, .mobile-detail-back { display: none; }
 
 @media (max-width: 700px), (pointer: coarse) and (hover: none) {
   .app {
@@ -73,6 +73,7 @@
   .app .main > :is(.ttl, .tools, .page, .hero, .hero-damaged, .summary, .agrid, .gallery-filters) {
     position: relative; inset: auto; flex: none; min-width: 0; max-width: 100%; }
   .app .main > .page { width: 100%; min-height: 0; height: auto; top: auto; bottom: auto; }
+  .main > .mobile-preview { display: block; position: relative; z-index: 4; flex: none; margin: 0; padding: 6px 10px; border: 1px solid var(--line-yellow); border-radius: var(--r-2); background: var(--tint-yellow); color: var(--warn-ink); font: 400 var(--t-sm)/1.3 var(--f-sub); }
   .main > .ttl, .ttl.settings-ttl { flex-wrap: wrap; align-items: baseline; gap: var(--s-2); max-width: 100%; overflow: visible; }
   .main > .ttl h1 { font-size: var(--t-3xl); }
   .main > .tools { justify-content: flex-start; flex-wrap: wrap; }
@@ -106,6 +107,7 @@
   .library-head h2 { font: 400 var(--t-xl)/1.2 var(--f-title); color: var(--white); margin: 0; }
   .library-add { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); color: var(--cyan-soft); text-align: right; font: 400 var(--t-md)/1.2 var(--f-sub); }
   .library-add .ic { width: 18px; height: 18px; }
+  .app :is(.dock-tab, .library-add, .library-card, .mobile-section select):focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
   .library-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(186px, 74%); gap: var(--s-3); overflow-x: auto; padding: 3px 2px 6px; scroll-snap-type: x proximity; scrollbar-width: thin; }
   .library-cards:has(.library-card:only-child) { grid-auto-columns: minmax(0, 1fr); }
   .library-card { display: flex; align-items: center; gap: var(--s-3); min-height: 88px; padding: 10px; text-align: left; min-width: 0; color: var(--soft);
@@ -175,11 +177,14 @@
   .opts .seg .sk { min-height: 44px; }
   .slider .range { min-height: 44px; height: 44px; }
   .slider .knob { top: 14px; }
-  button.toggle { width: 56px; height: 44px; border: 0; background: none; isolation: isolate; }
-  button.toggle::before { content: ""; position: absolute; inset: 9px 0; z-index: -1; background: var(--lift-2); border: 1px solid var(--line-2); border-radius: var(--r-1); }
-  button.toggle.on::before { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border-color: var(--accent-line); }
-  button.toggle i { top: 13px; }
-  button.toggle.on i { left: 34px; }
+  button.toggle, .mod-row .toggle { width: 56px; height: 44px; border: 0; background: none; isolation: isolate; }
+  button.toggle::before, .mod-row .toggle::before { content: ""; position: absolute; inset: 9px 0; z-index: -1; background: var(--lift-2); border: 1px solid var(--line-2); border-radius: var(--r-1); }
+  button.toggle.on::before, .mod-row .toggle.on::before { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); border-color: var(--accent-line); }
+  button.toggle i, .mod-row .toggle i { top: 13px; }
+  button.toggle.on i, .mod-row .toggle.on i { left: 34px; }
+  button.toggle.on, .mod-row .toggle.on { background: none; }
+  .mobile-detail-back { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; margin-bottom: var(--s-2); align-self: flex-start; font: 400 var(--t-md)/1.2 var(--f-sub); color: var(--cyan-soft); }
+  .mobile-detail-back .ic { width: 18px; height: 18px; transform: rotate(180deg); }
   .more summary { min-height: 44px; line-height: 1.25; }
   .lic.all, .lic { grid-template-columns: minmax(0, 1fr); }
 
@@ -323,6 +328,8 @@
   .shot-big, .modal.shot-view .shot-big { height: 43dvh; max-height: none; }
   .modal.shot-view .shot-stage { flex: none; }
   .modal.shot-view .ft.shot-ft { flex-wrap: wrap; }
+  .shot-viewport.zoomed { touch-action: none; }
+  .shot-keys { display: none; }
   .shot-meta { max-width: 100%; flex: 1 1 100%; align-items: flex-start; }
   .toast { position: fixed; left: 14px; right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); max-width: none; z-index: 90; }
 }
@@ -356,6 +363,7 @@
   .hero-acts > .act { min-height: 52px; }
   .saves-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .saves-page > .list { max-height: none; }
+  .saves-page .mobile-detail-back { display: none; }
   .page.gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .toast { bottom: 14px; right: 100px; }
   .modal, .modal.confirm, .modal.confirm.backups, .modal.confirm.addcart, .modal.confirm.save-edit, .modal.confirm.logs, .modal.confirm.report, .modal.shot-view { left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); }
@@ -417,3 +425,8 @@
 .mobile-cartridge-link small { font: 400 var(--t-md)/1.4 var(--f-sub); color: var(--mute); overflow-wrap: anywhere; }
 .cartridge-link-status { display: flex; align-items: center; gap: var(--s-3); font: 400 var(--t-xl)/1.4 var(--f-sub); color: var(--soft); }
 .cartridge-link-status > .ic { width: 30px; height: 30px; flex: none; color: var(--cyan-soft); }
+
+/* An Android private folder is informational, never a fake file-explorer button. */
+.private-folder { min-width: 0; min-height: 36px; display: inline-flex; align-items: center; gap: var(--s-2); color: var(--mute); font: 400 var(--t-md)/1.3 var(--f-sub); }
+.private-folder > .ic { width: 16px; height: 16px; flex: none; color: var(--accent-icon); }
+.private-folder > span { min-width: 0; overflow-wrap: anywhere; }

@@ -1,4 +1,20 @@
 {
+  "mobileFiles": {
+    "backToList": "Volver a la lista",
+    "folderExport": "Almacenamiento privado · usa Exportar",
+    "folderShare": "Almacenamiento privado · usa Compartir",
+    "folderSave": "Almacenamiento privado · usa Guardar",
+    "privateDetail": "Android guarda los archivos del lanzador en almacenamiento privado, fuera del explorador de archivos del sistema.",
+    "exportHint": "Importa o exporta partidas y mods, comparte capturas o guarda registros desde sus páginas.",
+    "oldInstall": "No se puede importar una instalación completa de PC en Android. Puedes importar tus partidas y mods por separado.",
+    "onPlay": "El juego se abre por separado en Android; el lanzador permanece disponible al volver.",
+    "rebuild": "Selecciona de nuevo el cartucho original para recompilar este juego. Tus partidas guardadas se conservan.",
+    "rebuild3ds": "Recompila esta versión de 3DS en tu PC e importa el nuevo módulo.",
+    "share": "Compartir",
+    "shareOpened": "Menú de compartir abierto.",
+    "viewShots": "Ver capturas",
+    "viewFiles": "Almacenamiento y archivos"
+  },
   "mobileCartridge": {
     "link": "Asociar cartucho",
     "detail": "Elige tu cartucho original de {{game}} para las imágenes y los datos del juego. Se guarda de forma privada en este teléfono.",

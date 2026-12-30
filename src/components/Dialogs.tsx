@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Sk, Toggle } from "./ui";
 import { Icon } from "../icons/Icon";
+import { PrivateFolder } from "./PrivateFolder";
 import { copyLog, exportLog, gameName, listLogs, loadPicture, maxShotBytes, maxShots, openFolder, openLink, pickPictures, readLog, reportInfo, saveReport, sendReport, shotTypes,
   type Backup, type LogFile, type LogText, type Report, type ReportInfo, type ReportShot } from "../data/source";
 import type { UpdateStatus } from "../data/source";
@@ -290,7 +291,7 @@ export function Logs({ games, start, onAttach, onClose, onNote }: {
         <Sk size="sm" icon="copy" disabled={!log} onClick={() => log && copyLog(log.name).then(() => onNote({ text: t("logs.copied") })).catch(fail)}>{t("logs.copy")}</Sk>
         <Sk size="sm" icon="save" disabled={!log} onClick={() => log && exportLog(log).then((done) => { if (done) onNote({ text: t("logs.saved") }); }).catch(fail)}>{t("logs.save")}</Sk>
         <Sk size="sm" icon="bug" on disabled={!log} onClick={() => log && onAttach(log)}>{t("logs.attach")}</Sk>
-        <Sk size="sm" icon="folder" className="push" onClick={() => openFolder("logs").catch(fail)}>{t("logs.folder")}</Sk>
+        <PrivateFolder label={t("logs.folder")} onOpen={() => void openFolder("logs").catch(fail)} alternative="save" className="push" />
         <Sk size="sm" onClick={onClose}>{t("app.close")}</Sk>
       </div>
     </div>
