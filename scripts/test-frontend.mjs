@@ -2590,6 +2590,18 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.match(src, /loading \? "multi.arena.noCachedLive"/, "a cached empty board must not claim there are no live matches now");
   });
 
+  test("online privacy list reports failed reads and unblocking does not regress after refresh failure", () => {
+    const src = sources("components/online/OnlineFriendsPage.tsx");
+    assert.match(src, /useState<OnlineBlock\[\] \| null>\(null\)/);
+    assert.match(src, /const reload = useCallback\(\(\) => run/);
+    assert.match(src, /req.error && <div[^>]*><Sk[^>]*onClick=\{\(\) => void reload\(\)\}/);
+    assert.match(src, /await onlineUnblock\(b.accountId\);[\s\S]*?setBlocks\(\(current\) => current\?\.filter[\s\S]*?const next = await onlineBlocks\(\)/);
+    assert.match(src, /friends === null \? "multi.loading" : "online.social.friendsEmpty"/);
+    const home = sources("components/online/OnlineHome.tsx");
+    assert.match(home, /friends === null \? "multi.loading" : "multi.home.noFriend"/);
+    assert.match(home, /club === undefined \? t\("multi.loading"\)/);
+  });
+
   test("online polling is single-flight and a mutation invalidates older reads before rendering", async () => {
     const { refreshGate } = await import("../src/lib/refreshGate.ts");
     const gate = refreshGate();
