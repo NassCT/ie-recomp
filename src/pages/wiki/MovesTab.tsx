@@ -18,7 +18,7 @@ interface Filter { query: string; kind: string; element: Element; order: Order }
 
 export function MovesTab() {
   const { t, i18n } = useTranslation();
-  const { world, index, at, go, pick, jump, nameOf, regionOf } = useWiki();
+  const { version, world, index, at, go, pick, jump, nameOf, regionOf } = useWiki();
   const [filter, setFilter] = useKept<Filter>("moves", { query: "", kind: "", element: "", order: "power" });
   // A filter changed since the last link: the list starts again from the top.
   const [touched, setTouched] = useState(-1);
@@ -52,7 +52,7 @@ export function MovesTab() {
       {move && <div className="vp wk-side" key={move.id}>
         <div className={`wk-move el-${move.element || "none"}`}><span><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
           <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}</p></div><EditLink to={{ tab: "moves", id: move.id }} /></div>
-        {cast && move.kind !== "skill" && <Theatre move={move} {...cast} />}
+        {cast && move.kind !== "skill" && <Theatre version={version} move={move} {...cast} />}
         <Group title={t("wiki.learners")} count={learners.length}>{learners.length ? <div className="tiles">{learners.map(({ player, level }) => <FaceTile key={player.uid} player={player} team={index.teams.get(player.uid)?.[0]?.name} corner={level < 100 ? t("wiki.lv", { level }) : null} onClick={() => go({ tab: "players", id: player.uid })} />)}</div> : <p className="wk-note">{t("wiki.noLearner")}</p>}</Group>
         <Group title={t("editor.itemKinds.manual")}>{chests.length + sellers.length > 0 ? <div className="lns">
           {chests.map((c, i) => <Line key={`c${i}`} icon="chest" note={regionOf(c.place)} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}

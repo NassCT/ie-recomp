@@ -91,11 +91,11 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   }, [jump, world]);
 
   const context = useMemo((): WikiContext | null => world && index && {
-    world, index, at, go, pick, jump, kept, onEdit,
+    version: game.id, world, index, at, go, pick, jump, kept, onEdit,
     nameOf: (id) => placeName(index, id, (place) => t("wiki.beside", { place })),
     regionOf: (id) => index.places.get(id)?.region ?? "",
     itemName: (id) => index.items.get(id) || `#${id}`,
-  }, [world, index, at, go, pick, jump, kept, onEdit, t]);
+  }, [game.id, world, index, at, go, pick, jump, kept, onEdit, t]);
 
   if (error != null) return (
     <>

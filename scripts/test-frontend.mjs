@@ -3752,6 +3752,42 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([names({ recruit: true }), names({ region: "North" }), names({ region: "South" }), names({ query: "be" }), names({ position: "GK" })], [["Zed", "Bob"], ["Zed", "Bob"], [], ["Abe"], []]);
   });
 
+  test("a portrait pending for the old cartridge cannot populate the new cartridge's cache", async () => {
+    const { FaceCache } = await import("../src/lib/faceCache.ts");
+    const calls = [];
+    const cache = new FaceCache((uids, version) => new Promise((resolve) => calls.push({ uids, version, resolve })));
+    let old = 0, current = 0, changes = 0;
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    const unsubscribe = cache.subscribe(() => changes++);
+    cache.select("old");
+    const cancel = cache.request(10, () => old++);
+    await tick();
+    assert.equal(calls[0].version, "old");
+    cache.select("new");
+    assert.equal(cache.get(10), undefined);
+    cache.request(10, () => current++);
+    cancel(); // cleanup of the previous view cannot cancel the new subscriber
+    calls[0].resolve({10: "old face"});
+    await tick();
+    assert.equal(cache.get(10), undefined);
+    assert.equal(old, 0);
+    assert.equal(calls[1].version, "new");
+    calls[1].resolve({10: "new face"});
+    await tick();
+    assert.equal(cache.get(10), "new face");
+    assert.equal(current, 1);
+    assert.equal(changes, 2);
+    unsubscribe();
+  });
+
+  test("wiki requests carry their cartridge code across every delayed reading", () => {
+    assert.match(sources("lib/world.ts"), /worldData\(lang, game\)/);
+    assert.match(sources("pages/wiki/parts.tsx"), /worldMap\(id, version\)/);
+    assert.match(sources("pages/wiki/PlayersTab.tsx"), /worldKits\(teamId, player.uid, player.uid, version\)/);
+    assert.match(sources("pages/wiki/TeamsTab.tsx"), /worldKits\(team.id, player.uid, keeper.uid, version\)/);
+    assert.match(sources("components/Theatre.tsx"), /worldScene\(move.id, ours, theirs, version\)/);
+  });
+
   test("visible wiki details follow filters and never show a record outside the list", async () => {
     const { visibleWikiRecord } = await import("../src/lib/wikiNav.ts");
     const a = { id: 1 }, b = { id: 2 };

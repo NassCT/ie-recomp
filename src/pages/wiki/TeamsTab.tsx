@@ -44,6 +44,7 @@ const kitNames = ["wiki.kitHome", "wiki.kitKeeper", "wiki.kitAway", "wiki.kitAwa
 /** The kits of a team in 3D, on two of its players. */
 function Kits({ team }: { team: WorldTeam }) {
   const { t } = useTranslation();
+  const { version } = useWiki();
   const [shown, setShown] = useState<{ of: WorldTeam; kits: ReturnType<typeof readKits>; error?: string } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -52,10 +53,10 @@ function Kits({ team }: { team: WorldTeam }) {
     const player = field.find((p) => p.uid === team.captain) ?? field[Math.min(9, field.length - 1)] ?? keeper;
     // Going through the list fast reads only the team one stops at.
     const wait = setTimeout(() => {
-      worldKits(team.id, player.uid, keeper.uid).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
+      worldKits(team.id, player.uid, keeper.uid, version).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
     }, 120);
     return () => { alive = false; clearTimeout(wait); };
-  }, [team, t]);
+  }, [team, t, version]);
   const kits = shown?.of === team ? shown.kits : none, figures = useMemo(() => kits.map((k) => k.figure), [kits]);
   return (
     <div className="vp wk-kits">

@@ -172,9 +172,13 @@ pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), Str
 /// share, such as the tables; never another game's or region's: IE1's tables are not IE2's, the
 /// European text is not the French one).
 pub(crate) fn cartridge_file(d: &paths::Paths) -> PathBuf {
-    let own = prepare::cartridge_source(d, game::version());
+    cartridge_file_of(d, game::version())
+}
+
+pub(crate) fn cartridge_file_of(d: &paths::Paths, v: &cartridge::Version) -> PathBuf {
+    let own = prepare::cartridge_source(d, v);
     if own.is_file() {
         return own;
     }
-    cartridge::same_config(game::version()).map(|v| prepare::cartridge_source(d, v)).find(|p| p.is_file()).unwrap_or(own)
+    cartridge::same_config(v).map(|v| prepare::cartridge_source(d, v)).find(|p| p.is_file()).unwrap_or(own)
 }

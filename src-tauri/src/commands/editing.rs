@@ -22,29 +22,78 @@ pub(crate) async fn editor_data() -> Result<editor::Data, String> {
     .await
 }
 
-/// The wiki's places, players, items and shops, from the cartridge of the version played (world.rs).
+/// Capture the requested cartridge once, before the blocking job. A delayed request
+/// must never read another version merely because the player switched the launcher.
+struct WikiCartridge {
+    version: &'static cartridge::Version,
+    path: PathBuf,
+}
+
+impl WikiCartridge {
+    fn resolve(code: Option<&str>) -> Result<Self, String> {
+        Self::resolve_in(&dirs(), code)
+    }
+
+    fn resolve_in(dir: &paths::Paths, code: Option<&str>) -> Result<Self, String> {
+        let version = match code {
+            Some(code) => cartridge::version_of(code).ok_or_else(|| fail("world.unreadable"))?,
+            None => game::version(), // for older callers without a version argument
+        };
+        let path = if version.is_3ds() {
+            cartridge_3ds::resolve_dump(dir, version).ok_or_else(|| fail("world.noCartridge"))?
+        } else {
+            cartridge_file_of(dir, version)
+        };
+        Ok(Self { version, path })
+    }
+
+    fn dump(&self) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
+        cartridge_3ds::RomFs3ds::open(&self.path).map_err(|e| fail("fs.readFailed").with("path", self.path.display()).detail(e).into())
+    }
+}
+
+#[cfg(test)]
+mod wiki_tests {
+    use super::*;
+
+    #[test]
+    fn versioned_wiki_requests_keep_their_own_cartridge_paths() {
+        let dir = paths::Paths::single(std::env::temp_dir().join(format!("ie-wiki-versions-{}", std::process::id())));
+        let fire = WikiCartridge::resolve_in(&dir, Some("BEEF")).unwrap();
+        let ice = WikiCartridge::resolve_in(&dir, Some("BEBF")).unwrap();
+        let one = WikiCartridge::resolve_in(&dir, Some("YEEF")).unwrap();
+        assert_eq!(fire.version.code, "BEEF");
+        assert_eq!(ice.version.code, "BEBF");
+        assert_eq!(one.version.code, "YEEF");
+        assert_eq!(fire.path, prepare::cartridge_copy(&dir, fire.version));
+        assert_eq!(ice.path, prepare::cartridge_copy(&dir, ice.version));
+        assert_eq!(one.path, prepare::cartridge_copy(&dir, one.version));
+        assert_ne!(fire.path, ice.path);
+        assert!(WikiCartridge::resolve_in(&dir, Some("not a version")).is_err());
+    }
+}
+
+/// The wiki's places, players, items and shops, from the requested cartridge (world.rs).
 #[tauri::command]
-pub(crate) async fn world_data(lang: Option<String>) -> Result<world::World, String> {
-    blocking(move || match game::version() {
-        v if v.is_3ds() => world::ie3::read(&mut world_dump(v)?, lang.as_deref()),
-        _ => world::data(&cartridge_file(&dirs())),
+pub(crate) async fn world_data(lang: Option<String>, version: Option<String>) -> Result<world::World, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
+    blocking(move || if source.version.is_3ds() {
+        world::ie3::read(&mut source.dump()?, lang.as_deref())
+    } else {
+        world::data(&source.path)
     })
     .await
 }
 
-/// The IE3 cartridge the wiki reads; without one, the wiki's own message.
-fn world_dump(v: &cartridge::Version) -> Result<cartridge_3ds::RomFs3ds<std::fs::File>, String> {
-    cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))?;
-    open_3ds_dump(v)
-}
-
 /// The map of a place of the wiki, as a `data:` address.
 #[tauri::command]
-pub(crate) async fn world_map(id: String) -> Result<String, String> {
+pub(crate) async fn world_map(id: String, version: Option<String>) -> Result<String, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
     blocking(move || {
-        let picture = match game::version() {
-            v if v.is_3ds() => world::ie3::picture(&mut world_dump(v)?, &id).ok_or_else(|| fail("world.unreadable"))?,
-            _ => world::picture_of(&cartridge_file(&dirs()), &id)?,
+        let picture = if source.version.is_3ds() {
+            world::ie3::picture(&mut source.dump()?, &id).ok_or_else(|| fail("world.unreadable"))?
+        } else {
+            world::picture_of(&source.path, &id)?
         };
         Ok(avatar::data_url(picture))
     })
@@ -54,25 +103,28 @@ pub(crate) async fn world_map(id: String) -> Result<String, String> {
 /// The portraits already read from a cartridge, and which one: the pages ask for them a screen at a time.
 static FACES: std::sync::Mutex<Option<(std::path::PathBuf, std::sync::Arc<world::faces::Faces>)>> = std::sync::Mutex::new(None);
 
-/// The portraits of the cartridge played, read once, and where it is.
-fn faces() -> Result<(std::sync::Arc<world::faces::Faces>, std::path::PathBuf), String> {
-    let v = game::version();
-    let cartridge = if v.is_3ds() { cartridge_3ds::resolve_dump(&dirs(), v).ok_or_else(|| fail("world.noCartridge"))? } else { cartridge_file(&dirs()) };
+/// The portraits of that same cartridge; use the very same path for kits and scenes.
+fn faces(source: &WikiCartridge) -> Result<std::sync::Arc<world::faces::Faces>, String> {
     let mut kept = FACES.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, faces)) = kept.as_ref().filter(|(of, _)| *of == cartridge) {
-        return Ok((faces.clone(), cartridge));
+    if let Some((_, faces)) = kept.as_ref().filter(|(of, _)| *of == source.path) {
+        return Ok(faces.clone());
     }
-    let read = if v.is_3ds() { world::faces::Faces::ie3(&mut world_dump(v)?) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut n| world::faces::Faces::ds(&mut n)) };
+    let read = if source.version.is_3ds() {
+        world::faces::Faces::ie3(&mut source.dump()?)
+    } else {
+        nds::NdsFile::open(&source.path).ok().and_then(|mut n| world::faces::Faces::ds(&mut n))
+    };
     let faces = std::sync::Arc::new(read.ok_or_else(|| fail("world.unreadable"))?);
-    *kept = Some((cartridge.clone(), faces.clone()));
-    Ok((faces, cartridge))
+    *kept = Some((source.path.clone(), faces.clone()));
+    Ok(faces)
 }
 
 /// The portraits of these players, as `data:` addresses; a player without one is left out.
 #[tauri::command]
-pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::HashMap<u16, String>, String> {
+pub(crate) async fn world_faces(uids: Vec<u16>, version: Option<String>) -> Result<std::collections::HashMap<u16, String>, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
     blocking(move || {
-        let (faces, _) = faces()?;
+        let faces = faces(&source)?;
         Ok(uids.into_iter().take(256).filter_map(|uid| Some((uid, avatar::data_url(faces.picture(uid)?)))).collect())
     })
     .await
@@ -81,12 +133,16 @@ pub(crate) async fn world_faces(uids: Vec<u16>) -> Result<std::collections::Hash
 /// The kits of a team in 3D (world/figure.rs), worn by a field player and a goalkeeper: for each one the
 /// team has, which it is, the size of its figure and the figure, for the interface's `figure.ts`.
 #[tauri::command]
-pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<tauri::ipc::Response, String> {
+pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16, version: Option<String>) -> Result<tauri::ipc::Response, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
     blocking(move || {
-        let v = game::version();
-        let (faces, cartridge) = faces()?;
+        let faces = faces(&source)?;
         let worn = [(player, 0), (keeper, 1), (player, 2), (keeper, 3)];
-        let figures = if v.is_3ds() { world::figure::ie3(&mut world_dump(v)?, &faces, team, &worn) } else { nds::NdsFile::open(&cartridge).ok().and_then(|mut nds| world::figure::ds(&mut nds, &faces, team, &worn)) };
+        let figures = if source.version.is_3ds() {
+            world::figure::ie3(&mut source.dump()?, &faces, team, &worn)
+        } else {
+            nds::NdsFile::open(&source.path).ok().and_then(|mut nds| world::figure::ds(&mut nds, &faces, team, &worn))
+        };
         let mut out = vec![];
         for (kit, figure) in figures.ok_or_else(|| fail("world.unreadable"))? {
             let bytes = figure.bytes();
@@ -101,16 +157,16 @@ pub(crate) async fn world_kits(team: u16, player: u16, keeper: u16) -> Result<ta
 /// The scene of a special technique (world/scene.rs, for the interface's `scene.ts`), empty when it has none.
 /// `ours`, `theirs`: who plays it, as [player, team, kit]; the first does the technique.
 #[tauri::command]
-pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec<[u16; 3]>) -> Result<tauri::ipc::Response, String> {
+pub(crate) async fn world_scene(technique: u16, ours: Vec<[u16; 3]>, theirs: Vec<[u16; 3]>, version: Option<String>) -> Result<tauri::ipc::Response, String> {
+    let source = WikiCartridge::resolve(version.as_deref())?;
     blocking(move || {
-        let v = game::version();
-        let (faces, cartridge) = faces()?;
+        let faces = faces(&source)?;
         let roles = |all: Vec<[u16; 3]>| all.into_iter().map(|[uid, team, kit]| (uid, team, kit)).collect::<Vec<_>>();
         let (ours, theirs) = (roles(ours), roles(theirs));
-        let scene = if v.is_3ds() {
-            world::scene::ie3(&mut world_dump(v)?, &faces, technique, &ours, &theirs)
+        let scene = if source.version.is_3ds() {
+            world::scene::ie3(&mut source.dump()?, &faces, technique, &ours, &theirs)
         } else {
-            let mut nds = nds::NdsFile::open(&cartridge).map_err(|_| fail("world.unreadable"))?;
+            let mut nds = nds::NdsFile::open(&source.path).map_err(|_| fail("world.unreadable"))?;
             world::scene::ds(&mut nds, &faces, technique, &ours, &theirs)
         };
         Ok(tauri::ipc::Response::new(scene.map_or(vec![], |s| s.bytes())))

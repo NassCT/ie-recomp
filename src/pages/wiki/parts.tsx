@@ -21,15 +21,17 @@ export const forgetMaps = () => pictures.clear();
 
 /** A place's map with who and what is on it. The pins never cover each other. */
 export function PlaceMap({ id, name, pins, children }: { id: string; name: string; pins: Pin[]; children?: ReactNode }) {
-  const [src, setSrc] = useState(pictures.get(id) ?? null);
+  const { version } = useWiki();
+  const key = `${version}:${id}`;
+  const [src, setSrc] = useState(pictures.get(key) ?? null);
   const [ref, size] = useSize();
   useEffect(() => {
     let alive = true;
-    const known = pictures.get(id) ?? null;
+    const known = pictures.get(key) ?? null;
     setSrc(known);
-    if (!known) worldMap(id).then((s) => { if (alive) { pictures.set(id, s); setSrc(s); } }).catch((e) => console.error("Could not read the map", e));
+    if (!known) worldMap(id, version).then((s) => { if (alive) { pictures.set(key, s); setSrc(s); } }).catch((e) => console.error("Could not read the map", e));
     return () => { alive = false; };
-  }, [id]);
+  }, [id, key, version]);
   const placed = useMemo(() => pins.filter((p) => p.at), [pins]);
   const centres = useMemo(() => (size[0] ? separate(placed.map((p) => [(p.at![0] * size[0]) / MAP_SIZE, (p.at![1] * size[1]) / MAP_SIZE]), [PIN, PIN], size) : []), [placed, size]);
   return (
