@@ -1043,3 +1043,23 @@ describe("Mobile library actual last session", () => {
     }
   });
 });
+
+describe("Real graphics profiles", () => {
+  test("light preserves the DS modern font and never changes gameplay or frame pacing", async () => {
+    const { graphicsPresetChanges } = await import("./lib/graphicsPresets.ts");
+    const input = { "video.text_font": "modern", "video.fps_cap": "60", "audio.volume": "20" };
+    const light = graphicsPresetChanges("light", input, false, true);
+    assert.deepEqual(light, { "video.resolution_3d": "2", "video.smooth_textures": "false", "video.hd_textures": "false", "video.post_aa": "off" });
+    assert.equal(graphicsPresetChanges("light", input, true, true)["video.resolution_3d"], "1");
+    assert.equal(graphicsPresetChanges("light", {}, false, false)["video.resolution_3d"], "1");
+  });
+  test("adaptive stays within real renderer capabilities and custom is honest", async () => {
+    const { graphicsPresetChanges, activeGraphicsPreset, graphicsPresets } = await import("./lib/graphicsPresets.ts");
+    for (const ctr of [false, true]) for (const gpu of [false, true]) for (const p of graphicsPresets) {
+      const values = graphicsPresetChanges(p, {}, ctr, gpu);
+      assert.equal(activeGraphicsPreset(values, ctr, gpu), p);
+      assert.equal(values["video.post_aa"], p === "adaptive" && gpu ? "smaa" : "off");
+      assert.equal(activeGraphicsPreset({ ...values, "video.hd_textures": "true" }, ctr, gpu), null);
+    }
+  });
+});

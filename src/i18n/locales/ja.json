@@ -744,6 +744,18 @@
       "name": "クレジットとライセンス",
       "desc": "IE Recomp のもとになっているプロジェクトとオープンソースのコンポーネント"
     },
+    "graphicsPresets": {
+      "name": "グラフィックプロファイル",
+      "desc": "4つの描画設定を一度に適用します。フォント、ゲーム速度、レンダラーは変更しません。",
+      "light": "軽量",
+      "balanced": "バランス",
+      "adaptive": "自動画質",
+      "custom": "カスタム設定",
+      "active": "現在：{{profile}}",
+      "apply": "適用",
+      "on": "オン",
+      "preview": "解像度 {{scale}}・テクスチャ補間 {{smoothing}}・輪郭 {{edges}}・HDテクスチャ オフ"
+    },
     "preparationNotices": {
       "title": "準備キットのライセンス",
       "description": "ローカルキットに含まれるライセンス表示を確認できます。ダウンロードは行いません。",

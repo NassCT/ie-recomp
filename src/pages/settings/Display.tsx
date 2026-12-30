@@ -6,6 +6,7 @@ import { autoWide, displayScreenControls, effectiveRendererApi, frameRate, frame
 import { isAndroidLauncher } from "../../lib/mobile";
 import { mobileLayoutChanges, phoneDisplay } from "../../lib/mobileSettings";
 import { Group, Opt, Pick } from "./rows";
+import { GraphicsPresets } from "./GraphicsPresets";
 
 const userAgent = typeof navigator !== "undefined" ? (navigator.userAgent ?? "") : "";
 
@@ -88,6 +89,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       </>}
       {family && <>
       <Group>{t("settings.groups.quality")}</Group>
+      <GraphicsPresets key={`${family}-${ctr}`} g={g} ctr={ctr} gpu={gpu} save={save} />
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
       <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>

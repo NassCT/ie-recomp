@@ -772,6 +772,18 @@
       "name": "Créditos y licencias",
       "desc": "Los proyectos y componentes de código abierto sobre los que se construye IE Recomp"
     },
+    "graphicsPresets": {
+      "name": "Perfiles gráficos",
+      "desc": "Aplica cuatro ajustes de renderizado a la vez. No cambia la fuente, velocidad de juego ni el renderizador.",
+      "light": "Ligero",
+      "balanced": "Equilibrado",
+      "adaptive": "Detalle adaptable",
+      "custom": "Ajustes personalizados",
+      "active": "Actual: {{profile}}",
+      "apply": "Aplicar",
+      "on": "Activado",
+      "preview": "Resolución {{scale}} · suavizado de texturas {{smoothing}} · bordes {{edges}} · texturas HD desactivadas"
+    },
     "preparationNotices": {
       "title": "Licencias del kit de preparación",
       "description": "Lee los avisos incluidos en el kit local. No se descarga nada.",

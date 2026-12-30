@@ -70,3 +70,8 @@
 .preparation-notice-body label, .preparation-notice-body summary { color: var(--soft); font-size: var(--t-sm); }
 .preparation-notice-body ul { padding-inline-start: 1.4em; overflow-wrap: anywhere; color: var(--soft); }
 .preparation-notice-body pre { margin: 0; padding: 12px; max-height: 55vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); color: var(--ink); font-size: var(--t-sm); line-height: 1.5; }
+
+.graphics-profile { width: 100%; min-width: 0; }
+.graphics-profile-choice { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.graphics-profile-choice select { flex: 1 1 140px; min-width: 0; max-width: 100%; }
+.graphics-profile .opt-note { display: block; margin-top: 6px; }

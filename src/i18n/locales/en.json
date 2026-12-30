@@ -772,6 +772,18 @@
       "name": "Credits and licences",
       "desc": "The projects and open-source components IE Recomp is built on"
     },
+    "graphicsPresets": {
+      "name": "Graphics profiles",
+      "desc": "Apply four rendering settings at once. The font, game speed and renderer stay unchanged.",
+      "light": "Light",
+      "balanced": "Balanced",
+      "adaptive": "Adaptive detail",
+      "custom": "Custom settings",
+      "active": "Current: {{profile}}",
+      "apply": "Apply",
+      "on": "On",
+      "preview": "Resolution {{scale}} · texture smoothing {{smoothing}} · edges {{edges}} · HD textures off"
+    },
     "preparationNotices": {
       "title": "Preparation kit licences",
       "description": "Read the notices included in the local kit. Nothing is downloaded.",
