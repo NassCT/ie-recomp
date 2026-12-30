@@ -118,6 +118,8 @@
     "play": "{{h}} Std. {{m}}"
   },
   "games": {
+    "inventoryUnknown": "Bibliothek nicht geprüft",
+    "inventoryUnknownShort": "Nicht geprüft",
     "lastSession": "Letzte Sitzung: {{date}}",
     "fire": "Feuersturm",
     "ice": "Eissturm",
@@ -2116,6 +2118,7 @@
       "badValue": "Die Einstellung {{id}} akzeptiert „{{value}}“ nicht"
     },
     "game": {
+      "inventoryUnavailable": "Die installierten Spiele konnten nicht überprüft werden. Prüfe erneut, bevor du spielst oder eine Cartridge auswählst.",
       "editionChanged": "Die ausgewählte Edition wurde vor dieser Aktion gewechselt. Versuche es erneut.",
       "notFound": "Das Spiel wurde nicht gefunden: {{path}}",
       "alreadyRunning": "Das Spiel läuft bereits",

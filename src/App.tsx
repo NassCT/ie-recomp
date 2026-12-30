@@ -27,7 +27,7 @@ import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCar
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
-import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor, type Edition } from "./lib/cartridges";
+import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor, type Edition, type InventoryState } from "./lib/cartridges";
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
@@ -167,12 +167,17 @@ export default function App() {
   const [hub, setHub] = useState({ requests: 0, ready: false });
   // Choosing a version shows it once the Rust side took it; a slow read of the versions started before a later
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
-  const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames }));
-  const reloadGames = useCallback(() => picker.reload().catch((e) => console.error("Could not read the versions", e)), [picker]);
+  const [inventory, setInventory] = useState<InventoryState>({ phase: "checking" });
+  const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames, onState: setInventory }));
+  const reloadGames = useCallback(() => picker.reload().catch(() => false), [picker]);
+  const android = isAndroidLauncher();
+  const inventoryUnknown = android && inventory.phase !== "ready";
+  const inventoryUnverified = () => android && !picker.verified();
   useEffect(() => { void reloadGames(); }, [reloadGames]);
   const music = useMusicState().playing;
   const langs = useMemo(languages, []);
   const [search, setSearch] = useState(false);
+  useEffect(() => { if (inventoryUnknown) setMenu((m) => m === "game" ? null : m); }, [inventoryUnknown]);
   // A settings page asked from outside (search): Settings opens on it.
   // The wiki's record the search leads to.
   const [wikiAt, setWikiAt] = useState<{ game: string; to: WikiTarget } | null>(null);
@@ -233,27 +238,30 @@ export default function App() {
   // Another version: its saves, mods, pictures and state (the preparation may have chosen it too).
   const readSaves = saved.readVersion, reloadMods = mods.reload;
   const versionChanged = useCallback(() => {
-    void reloadGames();
+    const listed = reloadGames();
     syncGameLanguage();
     reloadArt();
     void musicPlayer.load();
     readSaves();
     void reloadMods().catch(() => {});
+    return listed;
   }, [reloadGames, readSaves, reloadMods]);
   // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
   const onReady = (p: Prep) => {
     const revision = ++readinessRevision.current;
-    versionChanged();
+    if (android) setReady(null);
+    const listed = versionChanged();
     // A cartridge just added: the version it was recognised as (the Rust side chose it).
-    Promise.all([readiness(), loadGames()]).then(([r]) => {
+    Promise.all([readiness(), listed]).then(([r, listedOk]) => {
       if (revision !== readinessRevision.current) return;
       setReady(r);
       const g = currentGame();
-      if (r === "ready") setNote({ text: p.adding && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
+      if (r === "ready" && (!android || listedOk)) setNote({ text: p.adding && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
     }).catch(() => { if (revision === readinessRevision.current) setReady(null); });
   };
   const onRefresh = useCallback(() => {
     const revision = ++readinessRevision.current;
+    if (isAndroidLauncher()) setReady(null);
     readiness().then((r) => { if (revision === readinessRevision.current) setReady(r); })
       .catch(() => { if (revision === readinessRevision.current) setReady(null); });
     versionChanged();
@@ -267,6 +275,7 @@ export default function App() {
     // cartridge added beside it): then a message says it and the home page stays.
     failed: (error) => {
       const revision = ++readinessRevision.current;
+      if (android) setReady(null);
       versionChanged();
       readiness().then((r) => {
         if (revision !== readinessRevision.current) return;
@@ -279,18 +288,20 @@ export default function App() {
     recovered: onRefresh,
   });
   // Unknown is not ready. Never offer Play before the actual readiness/status is verified.
-  const prepping = ready !== "ready" || prep.busy || prep.unknown;
+  const effectiveReady = android && ready === "ready" && !game.ready ? "needsCartridge" : ready;
+  const prepping = ready !== "ready" || prep.busy || prep.unknown || inventoryUnknown || effectiveReady !== "ready";
   /** "Firestorm · EU · English": a version's name, region and language. */
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** Plays a version; true once it is the one played (false: another was chosen since, or it was refused). */
   const pickGame = (id: string, stay = false): Promise<boolean> => {
     setMenu(null);
-    if (prep.busy || prep.unknown) { setPage("home"); setNote({ text: t(prep.unknown ? "prep.checkingText" : "cartridges.busy") }); return Promise.resolve(false); }
+    if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return Promise.resolve(false); }
     if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
     const chosen = picker.choose(id);
     if (!chosen) return Promise.resolve(true);
     const revision = ++readinessRevision.current;
+    if (android) setReady(null);
     return chosen.then((latest) => {
       // What the preparation page says is about the version shown until now.
       prep.clearError();
@@ -299,7 +310,15 @@ export default function App() {
       versionChanged();
       return readiness().then((r) => { if (latest && picker.shown() === id && revision === readinessRevision.current) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest && picker.shown() === id && revision === readinessRevision.current; })
         .catch((e) => { if (revision === readinessRevision.current) setReady(null); throw e; });
-    }).catch((e) => { fail(e); return false; });
+    }).catch((e) => {
+      if (android && revision === readinessRevision.current) {
+        // A refused selection leaves the prior edition in place; verify its
+        // readiness again rather than leaving the launcher frozen at checking.
+        readiness().then((r) => { if (revision === readinessRevision.current) setReady(r); })
+          .catch(() => { if (revision === readinessRevision.current) setReady(null); });
+      }
+      fail(e); return false;
+    });
   };
   /** The fade of the version just chosen, while it plays. */
   const [switched, setSwitched] = useState<{ edition: Edition; n: number } | null>(null);
@@ -323,7 +342,7 @@ export default function App() {
   const addCartridge = (what: AddFor = {}) => {
     setMenu(null);
     // One preparation at a time: the home page shows the one running.
-    if (prep.busy || prep.unknown) { setPage("home"); setNote({ text: t(prep.unknown ? "prep.checkingText" : "cartridges.busy") }); return; }
+    if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return; }
     setAddFor(what);
   };
   /** The file chosen in the dialog: the same preparation as a cartridge dropped on the home
@@ -332,13 +351,13 @@ export default function App() {
   const currentPrep = useRef(prep);
   currentPrep.current = prep;
   const chooseCartridge = () => {
-    if (choosingCartridge.current || prep.busy || prep.unknown) return;
+    if (choosingCartridge.current || prep.busy || prep.unknown || inventoryUnverified()) return;
     choosingCartridge.current = true;
     const what = addFor;
     setAddFor(null);
     pickCartridge().then((p) => {
       if (!p) return;
-      if (currentPrep.current.busy || currentPrep.current.unknown) { setNote({ text: t("cartridges.busy") }); return; }
+      if (currentPrep.current.busy || currentPrep.current.unknown || inventoryUnverified()) { setNote({ text: t("cartridges.busy") }); return; }
       setPage("home");
       currentPrep.current.start(p, { any: true, asked: what ?? {} });
     }).catch(fail).finally(() => { choosingCartridge.current = false; });
@@ -349,11 +368,11 @@ export default function App() {
     const target = reprepareFor;
     setReprepareFor(null);
     if (!target || !canReprepare(target, isAndroidLauncher()) || choosingCartridge.current
-      || !reprepareSelectionMatches(target.id, picker.shown(), prep.busy || prep.unknown || running || linking || !!mobile.active)) return;
+      || !reprepareSelectionMatches(target.id, picker.shown(), prep.busy || prep.unknown || running || linking || !!mobile.active || inventoryUnverified())) return;
     choosingCartridge.current = true;
     pickCartridge().then((path) => {
       if (!path) return;
-      if (!reprepareSelectionMatches(target.id, picker.shown(), currentPrep.current.busy || currentPrep.current.unknown)) {
+      if (!reprepareSelectionMatches(target.id, picker.shown(), currentPrep.current.busy || currentPrep.current.unknown || inventoryUnverified())) {
         setNote({ text: t("errors.prepare.wrongReprepareEdition"), error: true }); return;
       }
       setPage("home");
@@ -412,7 +431,7 @@ export default function App() {
   const cartridgeLink: MobileCartridgeLink | undefined = mobile.available && game.ready && ready === "ready" && !noGame ? {
     game, busy: linking, disabled: linkBlocked,
     onLink: () => {
-      if (linkRunning.current || linkBlocked) return;
+      if (linkRunning.current || linkBlocked || inventoryUnverified()) return;
       linkRunning.current = true;
       setLinking(true);
       linkMobileCartridge().then((linked) => {
@@ -438,7 +457,7 @@ export default function App() {
   const [otherSave, setOtherSave] = useState<Save | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
   const start = (id?: string, force = false) => {
-    if (prepping) { setPage("home"); return; }
+    if (prepping || inventoryUnverified()) { setPage("home"); return; }
     if (running) return;
     const chosen = id ? saves?.find((x) => x.id === id) : undefined;
     if (!force && saved.warnOther && chosen && isOtherVersion(chosen, game.id)) { setDontAsk(false); setOtherSave(chosen); return; }
@@ -585,16 +604,17 @@ export default function App() {
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
       {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
-      <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
+      <TitleBar game={game} noGame={noGame} inventoryUnknown={inventoryUnknown} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
         onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
-      {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
-      {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null}
+      {home && (!prepping || inventoryUnknown) && !noGame && <MobileLibrary games={games} current={game.id} disabled={inventoryUnknown} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
+      {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null || inventoryUnknown}
         onReprepare={() => setReprepareFor(game)} />}
-      {prepping && <Preparation visible={home} state={ready ?? "needsCartridge"} readinessUnknown={ready === null} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {home && inventoryUnknown && inventory.phase === "unknown" && <p className="msg-err inventory-err" role="alert">{errorText(inventory.error ?? t("errors.game.inventoryUnavailable"), t)}</p>}
+      {prepping && <Preparation visible={home} state={effectiveReady ?? "needsCartridge"} readinessUnknown={ready === null || inventoryUnknown} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
       {solo && save && (<>
@@ -610,7 +630,7 @@ export default function App() {
         {page === "achievements" && ctr && <LazyPage><Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} /></LazyPage>}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
-      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking} />}
+      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking || inventoryUnknown} />}
       {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
       {(page === "mods" || page === "randomizer") && <LazyPage><Mods key={game.id} gameCode={game.id} ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
@@ -621,7 +641,7 @@ export default function App() {
       {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={async () => {
           if (isAndroidLauncher()) {
-            if (canReprepare(game, true) && !prep.busy && !prep.unknown && !running && !linking && !mobile.active)
+            if (canReprepare(game, true) && !prep.busy && !prep.unknown && !running && !linking && !mobile.active && !inventoryUnverified())
               setReprepareFor(game);
             else setNote({ text: t("errors.prepare.statusUnavailable"), error: true });
           } else { await rebuildGame(); setPage("home"); onRefresh(); }

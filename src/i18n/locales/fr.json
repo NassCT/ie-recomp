@@ -118,6 +118,8 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "inventoryUnknown": "Bibliothèque non vérifiée",
+    "inventoryUnknownShort": "Non vérifié",
     "lastSession": "Dernière session : {{date}}",
     "fire": "Tempête de Feu",
     "ice": "Tempête de Glace",
@@ -2116,6 +2118,7 @@
       "badValue": "Le réglage {{id}} n’accepte pas « {{value}} »"
     },
     "game": {
+      "inventoryUnavailable": "Impossible de vérifier les jeux installés. Vérifiez à nouveau avant de jouer ou de choisir une cartouche.",
       "editionChanged": "L’édition sélectionnée a changé avant cette action. Réessaie.",
       "notFound": "Le jeu est introuvable : {{path}}",
       "alreadyRunning": "Le jeu est déjà lancé",

@@ -1603,3 +1603,72 @@ describe("Android native-code mod capability", () => {
     assert.match(language, /chosen\?\.native\?\.problem === "androidUnsupported"/);
   });
 });
+
+describe("Verified Android library inventory", () => {
+  const first = [{ id: "YEEF", current: true, ready: true }, { id: "BEEF", current: false, ready: true }];
+  test("a failed inventory preserves the last verified list and selection but closes the safety gate", async () => {
+    const { versionPicker } = await import("./lib/cartridges.ts");
+    let next = first, shown = [], states = [];
+    const picker = versionPicker({ load: async () => { if (next instanceof Error) throw next; return next; }, set: async () => {}, show: f => { shown = f(shown); }, onState: s => states.push(s.phase) });
+    assert.equal(picker.verified(), false);
+    assert.equal(await picker.reload(), true);
+    assert.equal(picker.verified(), true);
+    next = Error("inventory unavailable");
+    await assert.rejects(picker.reload(), /unavailable/);
+    assert.equal(picker.verified(), false);
+    assert.equal(picker.shown(), "YEEF");
+    assert.deepEqual(shown, first);
+    assert.deepEqual(states, ["checking", "ready", "checking", "unknown"]);
+    next = first.map(g => ({ ...g, ready: false }));
+    assert.equal(await picker.reload(), true);
+    assert.equal(picker.verified(), true);
+    assert.ok(shown.every(g => !g.ready)); // genuinely no installed games
+  });
+  test("stale inventory success and failure cannot verify or invalidate a later snapshot", async () => {
+    const { versionPicker } = await import("./lib/cartridges.ts");
+    const requests = [], states = []; let shown = [];
+    const picker = versionPicker({ load: () => new Promise((resolve, reject) => requests.push({ resolve, reject })), set: async () => {}, show: f => { shown = f(shown); }, onState: s => states.push(s.phase) });
+    const a = picker.reload(), b = picker.reload();
+    requests[1].resolve(first); assert.equal(await b, true);
+    requests[0].reject(Error("old error")); assert.equal(await a, false);
+    assert.equal(picker.verified(), true);
+    const c = picker.reload(), d = picker.reload();
+    requests[3].reject(Error("new error")); await assert.rejects(d, /new error/);
+    requests[2].resolve([]); assert.equal(await c, false);
+    assert.equal(picker.verified(), false);
+    assert.deepEqual(shown, first);
+    assert.equal(picker.shown(), "YEEF");
+    assert.deepEqual(states, ["checking", "checking", "ready", "checking", "checking", "unknown"]);
+  });
+  test("read completing during a pending edition choice cannot reopen Play", async () => {
+    const { versionPicker } = await import("./lib/cartridges.ts");
+    let finishChoice, shown = [];
+    const picker = versionPicker({ load: async () => first, set: () => new Promise(resolve => { finishChoice = resolve; }), show: f => { shown = f(shown); } });
+    await picker.reload();
+    const choice = picker.choose("BEEF");
+    assert.equal(picker.verified(), false);
+    assert.equal(await picker.reload(), false);
+    assert.equal(picker.verified(), false);
+    finishChoice(); assert.equal(await choice, true);
+    assert.equal(picker.shown(), "BEEF");
+    assert.equal(picker.verified(), false);
+    await picker.reload(); assert.equal(picker.verified(), true);
+  });
+  test("unknown inventory blocks launch and selection, keeps disabled mobile cards and a retry path", () => {
+    const app = sources("App.tsx"), library = sources("components/MobileLibrary.tsx"), title = sources("components/GameButton.tsx");
+    assert.match(app, /inventoryUnverified = \(\) => android && !picker.verified\(\)/);
+    assert.match(app, /if \(prepping \|\| inventoryUnverified\(\)\)/);
+    assert.match(app, /readinessUnknown=\{ready === null \|\| inventoryUnknown\} onRetry=\{onRefresh\}/);
+    assert.match(app, /\(!prepping \|\| inventoryUnknown\).*<MobileLibrary.*disabled=\{inventoryUnknown\}/);
+    assert.match(library, /disabled=\{disabled \|\| link\?\.busy\}/);
+    assert.match(title, /disabled=\{inventoryUnknown\}/);
+    assert.match(sources("data/source.ts"), /let knownGames: Game\[\] = inTauri \? \[\] : mock.games/);
+  });
+  test("unknown update inventory is not portable and not eligible for self-update", async () => {
+    const { canSelfUpdate, availableUpdate } = await import("./lib/updates.ts");
+    const status = { launcher: { current: "1", latest: "2" }, kit: {}, inventoryUnknown: true, portable: false, error: "inventory" };
+    assert.equal(canSelfUpdate(status), false);
+    assert.equal(availableUpdate(status), null);
+    assert.equal(canSelfUpdate({ ...status, inventoryUnknown: false }), true);
+  });
+});

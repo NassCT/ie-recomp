@@ -626,7 +626,7 @@ export interface Versions { current?: string | null; latest?: string | null; not
  *  name, or "" when it does not say it. `portable`: a portable copy (updates.rs, `portable`), which
  *  never updates itself nor asks GitHub. `kit3ds`: Inazuma Eleven 3's kit, without `current` until
  *  the player downloads it. */
-export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean }
+export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean; inventoryUnknown?: boolean }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "kit3ds" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 /** The Inazuma Eleven 3 (3DS) kit (Rust `kit3ds_status`, updates.rs): installed, published as
@@ -784,31 +784,44 @@ const fallbackLanguages: Record<string, string[]> = {
 };
 
 /** The versions last read (`loadGames`): names and regions of game codes, stems of screenshots. */
-let knownGames: Game[] = mock.games;
+let knownGames: Game[] = inTauri ? [] : mock.games;
+let gamesRead = 0;
+let gameSelection = 0;
 
 /** The games and versions (IE2 Firestorm and Blizzard, IE1, IE3 3DS; each in its regions): which
  *  cartridges were given, which is played. */
 export async function loadGames(): Promise<Game[]> {
+  const read = ++gamesRead;
   // "?empty": no cartridge given yet (the first run).
   if (!inTauri) {
     const list = mock.games.map((g) => (none ? { ...g, ready: false } : { ...g }));
     if (mockLatency > 0) await new Promise((r) => setTimeout(r, mockLatency));
-    return (knownGames = list);
+    if (read === gamesRead) knownGames = list;
+    return list;
   }
-  knownGames = (await invoke<VersionInfo[]>("versions")).map((v) => ({
+  const list: Game[] = (await invoke<VersionInfo[]>("versions")).map((v) => ({
     id: v.code, nameKey: `games.${v.id}`, game: v.game, platform: v.platform ?? (v.game === "ie3" ? "3ds" : "nds"),
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
     editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
     ready: v.ready, current: v.current, preparationOrigin: readPreparationOrigin(v.preparationOrigin), icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true, lastSession: v.lastSession,
   }));
-  return knownGames;
+  if (read === gamesRead) knownGames = list;
+  return list;
 }
 
 /** Plays another version: its saves, settings and mods (without its cartridge, the home page asks for it). */
 export async function setGame(code: string): Promise<void> {
-  if (inTauri) await invoke("set_version", { code });
-  else mock.games.forEach((g) => { g.current = g.id === code; });
+  const selection = ++gameSelection;
+  ++gamesRead; // a read started before the choice is no longer current
+  try {
+    if (inTauri) await invoke("set_version", { code });
+    else mock.games.forEach((g) => { g.current = g.id === code; });
+  } finally {
+    // Also invalidate a read started during this choice, but never let an
+    // older choice's delayed completion invalidate a newer choice's read.
+    if (selection === gameSelection) ++gamesRead;
+  }
 }
 
 /** The region of a game code's last letter (BEEF FR, BEEP EU, YEEI IT, YEES ES, YEEJ JP, AXGZ EU...). */

@@ -118,6 +118,8 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "inventoryUnknown": "Raccolta non verificata",
+    "inventoryUnknownShort": "Non verificata",
     "lastSession": "Ultima sessione: {{date}}",
     "fire": "Tempesta di Fuoco",
     "ice": "Bufera di Neve",
@@ -2116,6 +2118,7 @@
       "badValue": "L’impostazione {{id}} non accetta \"{{value}}\""
     },
     "game": {
+      "inventoryUnavailable": "Impossibile verificare i giochi installati. Controlla di nuovo prima di giocare o scegliere una cartuccia.",
       "editionChanged": "L’edizione selezionata è cambiata prima di questa azione. Riprova.",
       "notFound": "Impossibile trovare il gioco: {{path}}",
       "alreadyRunning": "Il gioco è già in esecuzione",

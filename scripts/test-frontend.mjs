@@ -927,6 +927,29 @@ describe("trustworthy preparation state and progress", () => {
   });
 });
 
+describe("Android inventory IPC freshness", () => {
+  const versions = code => [
+    { code: "BEEF", id: "fire", ready: true, current: code === "BEEF" },
+    { code: "BEBF", id: "ice", ready: true, current: code === "BEBF" },
+  ];
+  test("a failed inventory IPC and older delayed response leave the last confirmed edition intact", async () => {
+    harness.resetInvoke(async () => versions("BEEF"));
+    await source.loadGames();
+    assert.equal(source.currentGame()?.id, "BEEF");
+    const pending = [];
+    harness.resetInvoke(() => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+    const old = source.loadGames(), latest = source.loadGames();
+    pending[1].resolve(versions("BEBF")); await latest;
+    pending[0].resolve(versions("BEEF")); await old;
+    assert.equal(source.currentGame()?.id, "BEBF");
+    harness.resetInvoke(async () => { throw Error("game.inventoryUnavailable"); });
+    await assert.rejects(source.loadGames(), /inventoryUnavailable/);
+    assert.equal(source.currentGame()?.id, "BEBF");
+    // Restore a verified fixture for unrelated source tests.
+    harness.resetInvoke(async () => versions("BEEF")); await source.loadGames(); harness.resetInvoke();
+  });
+});
+
 describe("Android preparation origin and explicit replacement", () => {
   test("unknown or different origin never changes compatible readiness", async () => {
     harness.resetInvoke(async (cmd) => cmd === "versions" ? [
@@ -1202,6 +1225,21 @@ describe("src/lib/updates.ts", () => {
     harness.resetInvoke(async () => ({ launcher: { current: "0.1.32", latest: "0.1.34" }, kit: { current: "0.1.63", latest: "0.1.63" } }));
     const fresh = await updates.getUpdateStatus({ force: true });
     assert.equal(fresh.launcher.latest, "0.1.34");
+    assert.equal(harness.invokeCalls.length, 1);
+  });
+
+  test("an unknown Android update inventory is not cached or offered as portable; retry reads it again", async () => {
+    const ready = { launcher: { current: "0.1.1", latest: "0.1.2" }, kit: { current: "x" } };
+    harness.resetInvoke(async () => ready);
+    await updates.getUpdateStatus();
+    assert.equal(updates.availableUpdate(updates.peekUpdateStatus()), "0.1.2");
+    const unknown = { launcher: { current: "0.1.1" }, kit: {}, inventoryUnknown: true, portable: false, error: "inventory" };
+    harness.resetInvoke(async () => unknown);
+    assert.equal(await updates.getUpdateStatus({ force: true }), unknown);
+    assert.equal(updates.peekUpdateStatus(), null);
+    assert.equal(updates.availableUpdate(unknown), null);
+    harness.resetInvoke(async () => ready);
+    assert.equal(await updates.getUpdateStatus(), ready);
     assert.equal(harness.invokeCalls.length, 1);
   });
 
@@ -3706,7 +3744,7 @@ describe("cartridge switching: Feu FR → Glace → Feu FR always lands on the v
 
   test("(d) Ctrl K, the game menu and keyboard/gamepad all go through the same picker", () => {
     const appSrc = sources("App.tsx", "app");
-    assert.ok(appSrc.includes("versionPicker({ load: loadGames, set: setGame, show: setGames })"));
+    assert.ok(appSrc.includes("versionPicker({ load: loadGames, set: setGame, show: setGames, onState: setInventory })"));
     assert.ok(appSrc.includes("picker.choose(id)"), "pickGame chooses through the picker");
     assert.ok(!/if \(id === game\.id\) return/.test(appSrc), "no comparison with a possibly stale render");
     assert.ok(appSrc.includes("run: () => (v.ready ? c.pickGame(v.id)"), "Ctrl K picks the exact version");

@@ -347,9 +347,13 @@ export function modTarget(games: Game[], codes: string[], fits: string[]): Game 
  *  shows once the Rust side took it (refused while a game runs: nothing on screen moves), and a read of
  *  the versions started before a later read or choice is dropped, so a slow answer can never put back the version chosen before
  *  (Feu → Glace → Feu landing on Glace). */
+export type InventoryState = { phase: "checking" | "ready" | "unknown"; error?: unknown };
+
 export interface VersionPicker {
-  /** Reads the versions again (`loadGames`); only the latest read or choice is shown. */
-  reload(): Promise<void>;
+  /** Reads versions again. True only when this latest read was adopted. */
+  reload(): Promise<boolean>;
+  /** Synchronous safety gate: a failed or pending read is not verified. */
+  verified(): boolean;
   /** Plays `id`: asked of the Rust side (`setGame`), then shown. Resolves with whether this choice is
    *  still the latest one; null when `id` is already the version shown or asked. A refused
    *  choice reads the versions again (the Rust side's) and rejects. */
@@ -362,23 +366,38 @@ export function versionPicker(io: {
   load: () => Promise<Game[]>;
   set: (id: string) => Promise<void>;
   show: (update: (games: Game[]) => Game[]) => void;
+  onState?: (state: InventoryState) => void;
 }): VersionPicker {
   let reads = 0;
   let choices = 0;
   let shownId: string | undefined;
   /** The one asked, until the Rust side answers. */
   let asked: string | undefined;
+  let phase: InventoryState["phase"] = "checking";
+  const state = (next: InventoryState) => { phase = next.phase; io.onState?.(next); };
   const reload = async () => {
     const mine = ++reads;
-    const list = await io.load();
-    if (mine !== reads) return;
-    shownId = list.find((g) => g.current)?.id;
-    io.show(() => list);
+    state({ phase: "checking" });
+    try {
+      const list = await io.load();
+      if (mine !== reads || asked !== undefined) return false;
+      shownId = list.find((g) => g.current)?.id;
+      io.show(() => list);
+      state({ phase: "ready" });
+      return true;
+    } catch (error) {
+      if (mine !== reads || asked !== undefined) return false;
+      // Keep the last confirmed list and selection. Unknown is not empty.
+      state({ phase: "unknown", error });
+      throw error;
+    }
   };
   const choose = (id: string) => {
     if (id === (asked ?? shownId)) return null;
     const mine = ++choices;
     asked = id;
+    reads++;
+    state({ phase: "checking" });
     return io.set(id).then(
       () => {
         if (mine !== choices) return false;
@@ -389,10 +408,11 @@ export function versionPicker(io: {
         return true;
       },
       async (e) => {
-        if (mine === choices) { asked = undefined; await reload().catch(() => {}); }
+        if (mine !== choices) return false;
+        asked = undefined; await reload().catch(() => {});
         throw e;
       },
     );
   };
-  return { reload, choose, shown: () => shownId };
+  return { reload, choose, shown: () => shownId, verified: () => phase === "ready" };
 }

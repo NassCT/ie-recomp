@@ -11,7 +11,7 @@ import { ModeSwitch, Nav, pageLabel, type PageId } from "./Nav";
 import type { LauncherMode } from "../data/source";
 
 type Props = {
-  game: Game; noGame: boolean; page: PageId; onPage: (p: PageId) => void;
+  game: Game; noGame: boolean; inventoryUnknown?: boolean; page: PageId; onPage: (p: PageId) => void;
   /** Friend requests waiting for an answer (the Friends tab). */
   requests?: number;
   menu: string | null; music: boolean;
@@ -29,18 +29,18 @@ function dragWindow(e: React.MouseEvent) {
 }
 
 /** Top bar: name, game, tabs, search, music, language, account, settings, window. */
-export function TitleBar({ game, noGame, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, onSupport, mode = "solo", onMode }: Props) {
+export function TitleBar({ game, noGame, inventoryUnknown, page, onPage, requests, menu, music, onGame, onMusic, onLanguage, onSearch, onSupport, mode = "solo", onMode }: Props) {
   const { t, i18n } = useTranslation();
   // The launcher's name leads home too, as on a web site.
   const home: PageId = mode === "multi" ? "online" : "home";
   const bar = useRef<HTMLElement>(null);
-  useBarFit(bar, [i18n.language, mode, !!onMode, game.id, noGame, page, requests].join());
+  useBarFit(bar, [i18n.language, mode, !!onMode, game.id, noGame, inventoryUnknown, page, requests].join());
   return (
     <header ref={bar} className={`tbar${onMode ? " has-modes" : ""}`} onMouseDown={dragWindow}>
       <button className="brand" tabIndex={-1} title={t(pageLabel(home, mode))} aria-label={`IE Recomp : ${t(pageLabel(home, mode))}`}
         onClick={() => onPage(home)}>IE <span>RECOMP</span></button>
       {onMode && <ModeSwitch mode={mode} onMode={onMode} />}
-      <GameButton game={game} noGame={noGame} open={menu === "game"} onClick={onGame} />
+      <GameButton game={game} noGame={noGame} inventoryUnknown={inventoryUnknown} open={menu === "game"} onClick={onGame} />
       <Nav page={page} mode={mode} requests={requests} onPage={onPage} />
       <div className="tbar-end">
         <button className="sk search" title={t("app.search")} onClick={onSearch}><LineIcon name="search" /> <span>{t("app.search")}</span><i className="key">{t("keys.ctrlK")}</i></button>

@@ -37,7 +37,11 @@ export function getUpdateStatus(opts?: { force?: boolean; localOnly?: boolean })
     if (!force && localCache) return Promise.resolve(localCache);
     if (localInflight) return localInflight;
     const req = updateStatus({ localOnly: true })
-      .then((s) => { localCache = s; return s; })
+      .then((s) => {
+        if (s.inventoryUnknown) { clearUpdateStatusCache(); statusListeners.forEach((f) => f(s)); }
+        else localCache = s;
+        return s;
+      })
       .finally(() => { if (localInflight === req) localInflight = null; });
     localInflight = req;
     return req;
@@ -48,9 +52,8 @@ export function getUpdateStatus(opts?: { force?: boolean; localOnly?: boolean })
   if (onlineInflight) return onlineInflight;
   const req = updateStatus({ localOnly: false })
     .then((s) => {
-      onlineCache = s;
-      localCache = s;
-      onlineCachedAt = Date.now();
+      if (s.inventoryUnknown) clearUpdateStatusCache();
+      else { onlineCache = s; localCache = s; onlineCachedAt = Date.now(); }
       statusListeners.forEach((f) => f(s));
       return s;
     })
@@ -61,7 +64,7 @@ export function getUpdateStatus(opts?: { force?: boolean; localOnly?: boolean })
 
 /** Whether this installation manages its own updates (not catalog-managed and not portable). */
 export function canSelfUpdate(status: UpdateStatus | null): boolean {
-  return status != null && status.managed == null && !status.portable;
+  return status != null && status.managed == null && !status.portable && !status.inventoryUnknown;
 }
 
 /** A newer Inazuma Eleven 3 kit is published. Only for a kit already installed: the first one is
@@ -130,7 +133,7 @@ export function useUpdates() {
   const busy = useRef(false);
   busy.current = !!running;
   const externalUpdates = useRef(false);
-  externalUpdates.current = status != null && !canSelfUpdate(status);
+  externalUpdates.current = status != null && (status.managed != null || !!status.portable);
   useEffect(() => {
     const check = (minAge: number) => {
       if (!auto.current || externalUpdates.current || busy.current || Date.now() - lastCheck.current < minAge) return;

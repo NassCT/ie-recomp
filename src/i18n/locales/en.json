@@ -118,6 +118,8 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "inventoryUnknown": "Library not verified",
+    "inventoryUnknownShort": "Not verified",
     "lastSession": "Last session: {{date}}",
     "fire": "Firestorm",
     "ice": "Blizzard",
@@ -2116,6 +2118,7 @@
       "badValue": "The setting {{id}} does not accept \"{{value}}\""
     },
     "game": {
+      "inventoryUnavailable": "Could not verify the installed games. Check again before playing or choosing a cartridge.",
       "editionChanged": "The selected edition changed before this action. Try again.",
       "notFound": "The game cannot be found: {{path}}",
       "alreadyRunning": "The game is already running",

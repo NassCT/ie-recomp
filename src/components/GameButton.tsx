@@ -7,10 +7,10 @@ import { cartridgeLanguages } from "../lib/format";
 import type { Game } from "../data/types";
 
 /** The game every page is about, in the title bar, and the way to another one (GameMenu). */
-export function GameButton({ game, noGame = false, open, onClick }: {
+export function GameButton({ game, noGame = false, inventoryUnknown = false, open, onClick }: {
   game: Game;
   /** No cartridge given yet: "No game yet" instead of the version picked by default. */
-  noGame?: boolean;
+  noGame?: boolean; inventoryUnknown?: boolean;
   open: boolean; onClick: () => void;
 }) {
   const { t } = useTranslation();
@@ -19,14 +19,15 @@ export function GameButton({ game, noGame = false, open, onClick }: {
   const series = t(`games.family.${family(game)}`, { defaultValue: "" });
   const sub = series !== name && series;
   const preview = isPreview(game);
-  const tip = noGame ? t("games.none") : [sub, name, regionTitle, preview ? t("games.preview") : ""].filter(Boolean).join(" · ");
+  const tip = inventoryUnknown ? t("games.inventoryUnknown") : noGame ? t("games.none") : [sub, name, regionTitle, preview ? t("games.preview") : ""].filter(Boolean).join(" · ");
   return (
-    <button className={`sk gsel${open ? " on" : ""}${!noGame && sub ? " has-sub" : ""}`} title={tip} aria-expanded={open} onClick={onClick}>
-      {noGame ? <><i className="thumb none"><Icon name="cart" /></i>{t("games.none")} <LineIcon name="down" /></>
+    <button className={`sk gsel${open ? " on" : ""}${!noGame && sub ? " has-sub" : ""}`} title={tip} aria-expanded={open} disabled={inventoryUnknown} aria-label={inventoryUnknown ? (noGame ? tip : `${name} · ${tip}`) : undefined} onClick={onClick}>
+      {noGame ? <><i className="thumb none"><Icon name="cart" /></i>{t(inventoryUnknown ? "games.inventoryUnknown" : "games.none")} <LineIcon name="down" /></>
         : <><GameThumb game={game} className="thumb" />
           <span className="gsel-tx"><span className="gsel-main">{name}</span>{sub && <span className="gsel-sub">{sub}</span>}</span>
           <span className="gm-lang">{cartridgeLabel(game)}</span>
-          {preview && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
+          {inventoryUnknown && <Tag tone="warn">{t("games.inventoryUnknownShort")}</Tag>}
+          {preview && !inventoryUnknown && <Tag tone="preview" title={t("games.previewHint")}>{t("games.preview")}</Tag>}
           <LineIcon name="down" /></>}
     </button>
   );

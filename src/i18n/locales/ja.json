@@ -116,6 +116,8 @@
     "play": "{{h}}時間{{m}}分"
   },
   "games": {
+    "inventoryUnknown": "ライブラリ未確認",
+    "inventoryUnknownShort": "未確認",
     "lastSession": "最終セッション：{{date}}",
     "fire": "ファイア",
     "ice": "ブリザード",
@@ -2076,6 +2078,7 @@
       "badValue": "設定 {{id}} に \"{{value}}\" は使えません"
     },
     "game": {
+      "inventoryUnavailable": "インストール済みゲームを確認できませんでした。ゲームを開始するかカートリッジを選ぶ前に再確認してください。",
       "editionChanged": "操作前に選択したエディションが変わりました。もう一度お試しください。",
       "notFound": "ゲームが見つかりません: {{path}}",
       "alreadyRunning": "ゲームはすでに起動しています",
