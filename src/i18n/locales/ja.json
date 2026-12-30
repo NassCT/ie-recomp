@@ -2682,6 +2682,25 @@
       "season": "シーズン {{season}}",
       "you": "あなた"
     },
+    "career": {
+      "rankedOnly": "ランクマッチ",
+      "winRate": "勝率",
+      "seasonRecord": "シーズン成績",
+      "noRanked": "ランクマッチの記録はまだありません。",
+      "form": "最近の成績（古い順）",
+      "streak": "現在の連続記録",
+      "streakBoundary": "この連続記録は表示されている履歴より前から続いている可能性があります。",
+      "goalsFor": "得点",
+      "goalsAgainst": "失点",
+      "historyScope": "表示可能な履歴に{{n}}件の結果があります（ランク・親善試合）。",
+      "noHistory": "試合記録はまだありません。",
+      "unknownResult": "結果未記録",
+      "short": {
+        "win": "勝",
+        "draw": "分",
+        "loss": "敗"
+      }
+    },
     "switch": {
       "label": "ランチャーのモード",
       "hint": "ソロまたはマルチプレイ（キーボードは M、コントローラーはビューボタン）",

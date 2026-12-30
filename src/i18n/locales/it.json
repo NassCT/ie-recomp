@@ -2722,6 +2722,25 @@
       "season": "Stagione {{season}}",
       "you": "Tu"
     },
+    "career": {
+      "rankedOnly": "Partite classificate",
+      "winRate": "Percentuale di vittorie",
+      "seasonRecord": "Bilancio stagionale",
+      "noRanked": "Nessuna partita classificata registrata.",
+      "form": "Forma recente · dalla meno recente alla più recente",
+      "streak": "Serie attuale",
+      "streakBoundary": "Questa serie potrebbe essere iniziata prima dello storico disponibile.",
+      "goalsFor": "Gol segnati",
+      "goalsAgainst": "Gol subiti",
+      "historyScope": "{{n}} risultati registrati nello storico disponibile (classificate e amichevoli).",
+      "noHistory": "Nessuna partita registrata.",
+      "unknownResult": "Risultato non registrato",
+      "short": {
+        "win": "V",
+        "draw": "N",
+        "loss": "S"
+      }
+    },
     "switch": {
       "label": "Lato del launcher",
       "hint": "Giocatore singolo o Multigiocatore (M sulla tastiera, Visualizza sul controller)",

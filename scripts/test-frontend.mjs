@@ -2507,6 +2507,28 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
 // ---------- 15. Roadmap 5.3 Online PvP Hub (Live Matches, Seasonal Leaderboard & Personal History) ----------
 
 describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () => {
+  test("career progress uses only recorded official scores and marks bounded streaks honestly", async () => {
+    const { careerHistory, careerSeason } = await import("../src/lib/onlineCareer.ts");
+    const m = (id, status, myScore, opponentScore) => ({ id, status, myScore, opponentScore, mode: "ranked" });
+    const history = [m("a", "completed", 3, 1), m("b", "disputed", 9, 0), m("c", "completed", 2, 0),
+      m("c", "completed", 2, 0), m("d", "completed", 1, 1), m("e", "cancelled", 4, 0), m("f", "completed", 0, 3)];
+    const recap = careerHistory(history);
+    assert.deepEqual(recap.record, { wins: 2, draws: 1, losses: 1 });
+    assert.equal(recap.recorded, 4); assert.equal(recap.scored, 6); assert.equal(recap.conceded, 5);
+    assert.deepEqual(recap.form.map(x => x.match.id), ["f", "d", "c", "a"]);
+    assert.deepEqual(recap.streak, { outcome: "win", count: 2, atLeast: false });
+    assert.deepEqual(careerHistory(history.slice(0, 3)).streak, { outcome: "win", count: 2, atLeast: true });
+    assert.equal(careerHistory([m("x", "completed", null, 0), ...history]).streak, null);
+    assert.equal(careerHistory([m("x", "completed", -1, 0), m("y", "completed", 2.5, 0), m("z", "completed", 101, 0)]).recorded, 0);
+    assert.equal(careerHistory([]).recorded, 0);
+    assert.equal(careerSeason({ season: 2, elo: 1000, wins: 0, draws: 0, losses: 0 }).winRate, null);
+    assert.equal(careerSeason({ season: 2, elo: 1234, wins: 7, draws: 1, losses: 2 }).winRate, .7);
+    assert.equal(careerSeason({ season: 2, elo: 1234, wins: -1, draws: 1, losses: 2 }), null);
+    assert.equal(careerSeason(null), null);
+    const profileSrc = sources("components/online/OnlineProfile.tsx", "components/online/OnlineHome.tsx");
+    assert.equal((profileSrc.match(/rating=\{myMatches\?\.rating\}/g) ?? []).length, 2, "same real rating on both online pages");
+  });
+
   test("matchRecord counts wins, draws and losses, and leaves out the matches without a result", async () => {
     const cloud = await import("../src/lib/cloud.ts");
     const m = (status, myScore, opponentScore) => ({ status, myScore, opponentScore });
