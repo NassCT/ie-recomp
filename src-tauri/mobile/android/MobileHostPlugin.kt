@@ -746,11 +746,21 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         try {
             val launch = config(invoke)
             if (launch.is3ds()) {
-                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                }
-                startActivityForResult(invoke, pick, "cartridgeChosen")
+                val remembered = ModuleBridge.rememberedCartridge(activity, launch)
+                if (remembered != null) {
+                    // GameActivity still checks the exact cartridge SHA before
+                    // loading the module. A missing/revoked URI uses the picker.
+                    activity.runOnUiThread {
+                        try {
+                            activity.startActivity(ModuleBridge.buildLaunchIntent(activity, launch, remembered)
+                                .putExtra(GameActivity.EXTRA_DIAGNOSTIC, invoke.parseArgs(LaunchGameArgs::class.java).diagnostic))
+                            invoke.resolve()
+                        } catch (_: Exception) {
+                            ModuleBridge.forgetRememberedCartridge(activity, launch)
+                            choosePlayCartridge(invoke)
+                        }
+                    }
+                } else choosePlayCartridge(invoke)
             } else {
                 activity.runOnUiThread {
                     try {
@@ -765,12 +775,27 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    private fun choosePlayCartridge(invoke: Invoke) {
+        try {
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                type = "*/*"
+            }
+            startActivityForResult(invoke, pick, "cartridgeChosen")
+        } catch (_: Exception) { invoke.reject("Unable to select cartridge") }
+    }
+
     @ActivityCallback
     fun cartridgeChosen(invoke: Invoke, result: ActivityResult) {
         try {
-            val uri = result.data?.data
-            if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            val data = result.data
+            if (result.resultCode != Activity.RESULT_OK || data?.data == null) {
                 invoke.reject("Cartridge selection cancelled")
+                return
+            }
+            val uri = ModuleBridge.persistSelectedCartridge(activity, data) ?: run {
+                invoke.reject("Cartridge selection unavailable")
                 return
             }
             activity.startActivity(ModuleBridge.buildLaunchIntent(activity, config(invoke), uri)

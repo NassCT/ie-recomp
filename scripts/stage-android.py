@@ -57,7 +57,7 @@ def stage(args):
     package.mkdir(parents=True, exist_ok=True)
     # A finite set of host source files. Do not copy any build outputs or game data.
     names = ("DiagnosticReport GameActivity GameCatalog GameLaunchConfig KitDownload LauncherActivity "
-             "ModuleBridge ModuleError ModuleManifest ModuleStore GameSession PcLink PhonePreparer PrepareKit "
+             "ModuleBridge ModuleError ModuleManifest ModuleStore GameSession PcLink PhonePreparer PrepareKit RememberedCartridge "
              "PrepareService PrepareStatus SaveBackupManager ScanActivity").split()
     for name in names:
         shutil.copyfile(need(origin / "java" / PACKAGE.replace(".", "/") / f"{name}.java"), package / f"{name}.java")
