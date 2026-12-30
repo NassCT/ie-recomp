@@ -1409,6 +1409,7 @@
       "game": "Game order",
       "name": "Name",
       "level": "Joining level",
+      "cost": "Recruitment cost",
       "strength": "Strongest"
     },
     "pos": {

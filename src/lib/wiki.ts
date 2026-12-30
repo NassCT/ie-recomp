@@ -200,7 +200,7 @@ export function listedItems(w: World, index: WikiIndex): World["items"] {
   return w.items.filter((i) => found(i.id) || !known.has(index.items.get(i.id)));
 }
 
-export type PlayerOrder = "game" | "name" | "level" | "strength";
+export type PlayerOrder = "game" | "name" | "level" | "cost" | "strength";
 export type PlayerEdition = "" | "fire" | "ice" | "shared";
 export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder; edition?: PlayerEdition }
 
@@ -219,6 +219,10 @@ export function listedPlayers(_w: World, index: WikiIndex, f: PlayerFilter, fold
   if (f.order === "game") list.sort((a, b) => a.uid - b.uid);
   if (f.order === "name") list.sort(byName);
   if (f.order === "level") list.sort((a, b) => (a.search?.[0] ?? 999) - (b.search?.[0] ?? 999) || byName(a, b));
+  if (f.order === "cost") {
+    const cost = (p: WorldPlayer) => p.search?.[1] || Number.MAX_SAFE_INTEGER;
+    list.sort((a, b) => cost(a) - cost(b) || byName(a, b));
+  }
   if (f.order === "strength") list.sort((a, b) => strength(b) - strength(a) || byName(a, b));
   return list;
 }

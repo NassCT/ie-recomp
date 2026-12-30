@@ -1409,6 +1409,7 @@
       "game": "Orden del juego",
       "name": "Nombre",
       "level": "Nivel de llegada",
+      "cost": "Coste de fichaje",
       "strength": "Los más fuertes"
     },
     "pos": {

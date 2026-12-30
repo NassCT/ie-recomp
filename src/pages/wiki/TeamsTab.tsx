@@ -10,6 +10,7 @@ import type { WorldTeam } from "../../data/types";
 import { errorText } from "../../lib/errors";
 import { readKits } from "../../lib/figure";
 import { foldQuery } from "../../lib/virtualList";
+import { visibleWikiRecord } from "../../lib/wikiNav";
 import { average, playerLabel, separate } from "../../lib/wiki";
 import { EditLink } from "./parts";
 import { useKept, useWiki } from "./context";
@@ -47,6 +48,7 @@ function Kits({ team }: { team: WorldTeam }) {
   useEffect(() => {
     let alive = true;
     const keeper = team.players.find((p) => p.position === "GK") ?? team.players[0], field = team.players.filter((p) => p.position !== "GK");
+    if (!keeper) return;
     const player = field.find((p) => p.uid === team.captain) ?? field[Math.min(9, field.length - 1)] ?? keeper;
     // Going through the list fast reads only the team one stops at.
     const wait = setTimeout(() => {
@@ -57,6 +59,7 @@ function Kits({ team }: { team: WorldTeam }) {
   const kits = shown?.of === team ? shown.kits : none, figures = useMemo(() => kits.map((k) => k.figure), [kits]);
   return (
     <div className="vp wk-kits">
+      {!team.players.length && <p className="note">{t("wiki.noKit")}</p>}
       {shown?.of === team && (figures.length ? <Figures key={team.id} figures={figures} labels={kits.map((k) => t(kitNames[k.kit]))} title={t("wiki.kitsOf", { team: team.name })} /> : <p className="note">{shown.error ?? t("wiki.noKit")}</p>)}
     </div>
   );
@@ -64,18 +67,15 @@ function Kits({ team }: { team: WorldTeam }) {
 
 export function TeamsTab() {
   const { t } = useTranslation();
-  const { world, index, at, go, pick, jump } = useWiki();
+  const { world, at, pick, jump } = useWiki();
   const [query, setQuery] = useKept("teams.query", "");
   const [kits, setKits] = useKept("teams.kits", false);
   const q = foldQuery(query);
   const list = useMemo(() => (q ? world.teams.filter((x) => foldQuery(x.name).includes(q)) : world.teams), [world, q]);
-  const team = world.teams.find((x) => x.id === at.id) ?? list[0] ?? world.teams[0];
+  const team = visibleWikiRecord(list, at.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const reveal = useMemo(() => ({ index: Math.max(0, list.indexOf(team)) }), [jump]);
-  if (!team) return <p className="note">{t("editor.none")}</p>;
-  const bench = team.players.filter((p) => !p.at), captain = team.players.find((p) => p.uid === team.captain);
-  // Level 0: a match whose level the story decides.
-  const levels = [...new Set(team.matches.map(([, level]) => level))].filter((l) => l > 0).sort((a, b) => a - b);
+  const reveal = useMemo(() => team ? { index: Math.max(0, list.indexOf(team)) } : null, [jump]);
+
   return (
     <div className="wk-body wk-clubs">
       <div className="vp wk-list">
@@ -83,15 +83,26 @@ export function TeamsTab() {
         <VirtualList items={list} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={query} reveal={query ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(x) => x.id}
           renderItem={(x) => <button type="button" className={`who${x === team ? " selected" : ""}`} onClick={() => pick({ tab: "teams", id: x.id })}><Face uid={x.captain || x.players[0]?.uid} /><b>{x.name}</b><small>{[x.formation, x.edition && t(`games.${x.edition}`)].filter(Boolean).join(" · ")}</small></button>} />
       </div>
-      <div className="wk-club">
-        <div className="vp wk-bar"><h2>{team.name}</h2>{team.edition && <span>{t(`games.${team.edition}`)}</span>}<strong>{team.formation}</strong><Chip icon="player" on={kits} onClick={() => setKits(!kits)}>{t("wiki.kits")}</Chip>{captain && <span>{t("editor.captain")}{t("editor.colon")}{captain.name}</span>}
-          <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div><EditLink to={{ tab: "teams", id: team.id }} /></div>
-        {kits ? <Kits team={team} /> : <LineUp key={team.id} team={team} />}
-        {(bench.length > 0 || levels.length > 0) && <div className="vp wk-bench">
-          {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} team={team.name} titleName={index.players.get(p.uid)?.name} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
-          {levels.length > 0 && <section><h3>{t("wiki.against")}</h3><div className="wk-matches">{levels.map((level) => <span key={level}>{t("wiki.learnt", { level })}</span>)}</div></section>}
-        </div>}
-      </div>
+      {team && <TeamDetail team={team} kits={kits} setKits={setKits} />}
+    </div>
+  );
+}
+
+function TeamDetail({ team, kits, setKits }: { team: WorldTeam; kits: boolean; setKits: (kits: boolean) => void }) {
+  const { t } = useTranslation();
+  const { index, go } = useWiki();
+  const bench = team.players.filter((p) => !p.at), captain = team.players.find((p) => p.uid === team.captain);
+  // Level 0: a match whose level the story decides.
+  const levels = [...new Set(team.matches.map(([, level]) => level))].filter((l) => l > 0).sort((a, b) => a - b);
+  return (
+    <div className="wk-club">
+      <div className="vp wk-bar"><h2>{team.name}</h2>{team.edition && <span>{t(`games.${team.edition}`)}</span>}<strong>{team.formation}</strong><Chip icon="player" on={kits} onClick={() => setKits(!kits)}>{t("wiki.kits")}</Chip>{captain && <span>{t("editor.captain")}{t("editor.colon")}{captain.name}</span>}
+        <div className="wk-avg" title={t("wiki.average")}>{shownStats.map((i) => <span key={i} title={t(`editor.stats.${statKeys[i]}`)}><Icon name={statIcons[i]} /><b>{average(index, team, i + 2)}</b></span>)}</div><EditLink to={{ tab: "teams", id: team.id }} /></div>
+      {kits ? <Kits team={team} /> : <LineUp key={team.id} team={team} />}
+      {(bench.length > 0 || levels.length > 0) && <div className="vp wk-bench">
+        {bench.length > 0 && <section><h3>{t("wiki.bench")}<em>{bench.length}</em></h3><div className="wk-strip">{bench.map((p, i) => <FaceTile key={i} player={p} team={team.name} titleName={index.players.get(p.uid)?.name} corner={p.shirt || null} onClick={index.players.has(p.uid) ? () => go({ tab: "players", id: p.uid }) : undefined} />)}</div></section>}
+        {levels.length > 0 && <section><h3>{t("wiki.against")}</h3><div className="wk-matches">{levels.map((level) => <span key={level}>{t("wiki.learnt", { level })}</span>)}</div></section>}
+      </div>}
     </div>
   );
 }

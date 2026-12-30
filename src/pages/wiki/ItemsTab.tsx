@@ -5,6 +5,7 @@ import { ElementIcon, Find, itemIcons, MoveRow } from "../../components/game";
 import { Icon } from "../../icons/Icon";
 import type { Item } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
+import { visibleWikiRecord } from "../../lib/wikiNav";
 import { itemPicture, listedItems, powerOf, shopRegion } from "../../lib/wiki";
 import { Group, Line } from "./parts";
 import { useKept, useWiki } from "./context";
@@ -29,7 +30,7 @@ export function ItemsTab() {
   const kindName = (k: string) => t(points(k) ? "saveEdit.tabs.money" : `editor.itemKinds.${k}`);
   const q = foldQuery(query);
   const shown = q ? items.filter((i) => foldQuery(itemName(i.id)).includes(q)) : shop ? shop.items.flatMap((id) => byId.get(id) ?? []) : items.filter((i) => shelf(i.kind) === kind);
-  const item = shown.find((i) => i.id === at.id) ?? shown[0];
+  const item = visibleWikiRecord(shown, at.id);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.querySelector(".selected")?.scrollIntoView({ block: "nearest" }); }, [item, shop, kind]);
   const artOf = (i: Item) => {
