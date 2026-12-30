@@ -646,6 +646,23 @@ describe("Mobile launcher shell and navigation", () => {
     assert.equal(online.props.children.filter((b) => b.props["aria-current"] === "page").length, 1);
   });
 
+  test("the game selector is locked independently by unknown inventory or an active online operation", async () => {
+    const { GameButton } = await import("./components/GameButton.tsx");
+    for (const inventoryUnknown of [false, true]) {
+      for (const locked of [false, true]) {
+        const button = GameButton({ game: game("BEEF", "ie2"), open: false, onClick() {}, inventoryUnknown, locked });
+        assert.equal(button.props.disabled, inventoryUnknown || locked);
+        if (inventoryUnknown) {
+          assert.equal(button.props.title, "games.inventoryUnknown");
+          assert.match(button.props["aria-label"], /games.inventoryUnknown/);
+        }
+      }
+    }
+    const nav = sources("components/TitleBar.tsx");
+    assert.match(nav, /<ModeSwitch mode=\{mode\} locked=\{modeLocked\}/);
+    assert.match(nav, /<GameButton[^\n]*inventoryUnknown=\{inventoryUnknown\} locked=\{modeLocked\}/);
+  });
+
   test("the mobile library contains only ready supported games, one installed edition per family", async () => {
     const { MobileLibrary } = await import("./components/MobileLibrary.tsx");
     const games = [game("YEEF", "ie1"), game("BEEF", "ie2"), game("BEBF", "ie2", true, true), game("AXGP", "ie3", false), { ...game("YEEJ", "ie1"), supported: false }];
@@ -1661,7 +1678,7 @@ describe("Verified Android library inventory", () => {
     assert.match(app, /readinessUnknown=\{ready === null \|\| inventoryUnknown\} onRetry=\{onRefresh\}/);
     assert.match(app, /\(!prepping \|\| inventoryUnknown\).*<MobileLibrary.*disabled=\{inventoryUnknown\}/);
     assert.match(library, /disabled=\{disabled \|\| link\?\.busy\}/);
-    assert.match(title, /disabled=\{inventoryUnknown\}/);
+    assert.match(title, /disabled=\{inventoryUnknown \|\| locked\}/);
     assert.match(sources("data/source.ts"), /let knownGames: Game\[\] = inTauri \? \[\] : mock.games/);
   });
   test("unknown update inventory is not portable and not eligible for self-update", async () => {

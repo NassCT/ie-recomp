@@ -18,7 +18,7 @@
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
 const MAX_HEAD_BYTES: usize = 8 * 1024;
@@ -146,19 +146,25 @@ pub fn answer_ticket_refresh(head: &[u8], refresher: &TicketRefresher) -> Vec<u8
     if !refresher.knows(text) {
         return http_answer(401, b"", "");
     }
-    {
-        let mut last = refresher.last.lock().unwrap_or_else(|e| e.into_inner());
-        let now = Instant::now();
-        if last.is_some_and(|t| now.duration_since(t) < TICKET_REFRESH_INTERVAL) {
-            return http_answer(429, b"", "Retry-After: 1\r\n");
-        }
-        *last = Some(now);
+    // A one-time ticket request can take several seconds on a weak connection.
+    // Do not request another while it is outstanding, even after the cooldown.
+    // A concurrent retry gets the existing retry response, rather than queueing
+    // behind a request whose ticket it could inadvertently replace.
+    let mut last = match refresher.last.try_lock() {
+        Ok(lock) => lock,
+        Err(TryLockError::Poisoned(e)) => e.into_inner(),
+        Err(TryLockError::WouldBlock) => return http_answer(429, b"", "Retry-After: 1\r\n"),
+    };
+    if last.is_some_and(|t| t.elapsed() < TICKET_REFRESH_INTERVAL) {
+        return http_answer(429, b"", "Retry-After: 1\r\n");
     }
-    match (refresher.fetch)() {
+    let answer = match (refresher.fetch)() {
         TicketRefresh::Server { status, body } => http_answer(status, &body, ""),
         TicketRefresh::SignedOut => http_answer(401, b"", ""),
         TicketRefresh::Unavailable => http_answer(503, b"", ""),
-    }
+    };
+    *last = Some(Instant::now());
+    answer
 }
 
 /// The length of a request's body, from its head.
@@ -494,7 +500,10 @@ fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) 
     let mut game_open = true;
     loop {
         let mut idle = true;
-        if game_open {
+        // Let pending encrypted bytes drain first. If the upstream is slow,
+        // applying TCP backpressure to the game keeps rustls' bounded send
+        // buffer from filling and rejecting an otherwise valid write.
+        if game_open && !conn.wants_write() {
             match game.read(&mut buf) {
                 Ok(0) => {
                     game_open = false;
@@ -686,6 +695,39 @@ mod tests {
         let a = String::from_utf8(answer_ticket_refresh(get("Authorization: Bearer k3y\r\n").as_bytes(), &r)).unwrap();
         assert!(a.starts_with("HTTP/1.1 429 "), "{a}");
         assert_eq!(*calls.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn ticket_refresh_is_single_flight_and_cools_down_after_completion() {
+        use std::sync::mpsc;
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let release_rx = Mutex::new(release_rx);
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = calls.clone();
+        let r = TicketRefresher::with_key("k".into(), move || {
+            count.fetch_add(1, Ordering::SeqCst);
+            entered_tx.send(()).unwrap();
+            release_rx.lock().unwrap().recv_timeout(Duration::from_secs(5)).unwrap();
+            TicketRefresh::Unavailable
+        });
+        let get = b"GET /v1/online/ticket-refresh HTTP/1.1\r\nAuthorization: Bearer k\r\n\r\n";
+        let ongoing = r.clone();
+        let first = std::thread::spawn(move || answer_ticket_refresh(get, &ongoing));
+        entered_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        // A slow request lasts beyond the normal cooldown, but is still in flight.
+        std::thread::sleep(TICKET_REFRESH_INTERVAL + Duration::from_millis(10));
+        let another = answer_ticket_refresh(get, &r);
+        assert!(String::from_utf8(another).unwrap().starts_with("HTTP/1.1 429 "));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        release_tx.send(()).unwrap();
+        assert!(String::from_utf8(first.join().unwrap()).unwrap().starts_with("HTTP/1.1 503 "));
+        // A failed request can be retried, after the cooldown measured from completion.
+        assert!(String::from_utf8(answer_ticket_refresh(get, &r)).unwrap().starts_with("HTTP/1.1 429 "));
+        *r.last.lock().unwrap() = Some(Instant::now() - TICKET_REFRESH_INTERVAL);
+        release_tx.send(()).unwrap();
+        assert!(String::from_utf8(answer_ticket_refresh(get, &r)).unwrap().starts_with("HTTP/1.1 503 "));
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
     }
 
     #[test]

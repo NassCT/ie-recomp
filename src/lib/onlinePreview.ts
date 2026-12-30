@@ -52,7 +52,7 @@ export const previewServer: OnlineServerStatus = previewIe2 === null ? {
   onlinePlayers: 37, maxPlayers: 50, queueLen: 0, reservedSlots: 2,
 };
 
-export function previewCharacter(): OnlineCharacter | null {
+function basePreviewCharacter(): OnlineCharacter | null {
   if (previewOnline === "new" || previewOnline === "out") return null;
   if (previewGame === "ie2") {
     if (previewIe2 === "new") return null;
@@ -69,6 +69,18 @@ export function previewCharacter(): OnlineCharacter | null {
   };
 }
 
+const previewSlots: Partial<Record<"ie1" | "ie2", string | null>> = {};
+export function setPreviewCharacter(game: "ie1" | "ie2", id: string | null) {
+  previewSlots[game] = id;
+}
+export function previewCharacter(): OnlineCharacter | null {
+  const base = basePreviewCharacter();
+  return base && previewSlots[previewGame] === "c-me2" ? {
+    ...base, id: "c-me2", name: "Nelly", teamName: "Occult", look: 1,
+    save: { version: 1, sha256: "", savedAt: hoursAgo(70), summary: { player: "Nelly", team: "Occult", chapter: 2, level: 9, members: 11, play_frames: 3600 * 60 * 4 } },
+  } : base;
+}
+
 export function previewCreate(cartridge: string, name: string, teamName: string, look: number): OnlineCharacter {
   return {
     id: "c-me", game: previewGame, cartridge, name, teamName, mapId: 0, createdAt: new Date().toISOString(), save: null,
@@ -77,7 +89,7 @@ export function previewCreate(cartridge: string, name: string, teamName: string,
 }
 
 export function previewCharacters(): OnlineCharacters | null {
-  const c = previewCharacter();
+  const c = basePreviewCharacter();
   if (!c) return null;
   const slot = (id: string, n: number, name: string, teamName: string, chapter: number, level: number, hours: number) => ({
     id, game: c.game, slot: n, cartridge: c.cartridge, name, teamName, look: 1, lastPlayedAt: hoursAgo(hours), deleteAfter: null, connected: false,

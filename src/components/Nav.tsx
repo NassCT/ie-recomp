@@ -116,7 +116,7 @@ export function SubNav({ page, mode, randomizer, onPage }: NavProps & { randomiz
 /** The switch between the two sides, in the title bar: two slanted buttons, reachable with Tab and
  *  the arrows, M on the keyboard and View (Select) on a controller. The chosen side is marked by
  *  one slanted pill that slides from one button to the other. */
-export function ModeSwitch({ mode, onMode }: { mode: LauncherMode; onMode: (m: LauncherMode) => void }) {
+export function ModeSwitch({ mode, locked = false, onMode }: { mode: LauncherMode; locked?: boolean; onMode: (m: LauncherMode) => void }) {
   const { t, i18n } = useTranslation();
   const refs = useRef<Record<LauncherMode, HTMLButtonElement | null>>({ solo: null, multi: null });
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
@@ -136,7 +136,7 @@ export function ModeSwitch({ mode, onMode }: { mode: LauncherMode; onMode: (m: L
       {pill && <i className="mode-pill" aria-hidden="true" style={{ transform: `translateX(${pill.left}px)`, width: pill.width }} />}
       {(["solo", "multi"] as const).map((m) => (
         <button key={m} ref={(el) => { refs.current[m] = el; }} type="button" role="radio" aria-checked={mode === m}
-          className={`sk mode-${m}${mode === m ? " on" : ""}`} onClick={() => onMode(m)}>
+          className={`sk mode-${m}${mode === m ? " on" : ""}`} disabled={locked && mode !== m} onClick={() => onMode(m)}>
           {t(`multi.switch.${m}`)}
         </button>
       ))}

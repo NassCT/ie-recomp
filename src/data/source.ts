@@ -520,6 +520,8 @@ export const themesOffered: boolean = false;
 export const trialsOffered: boolean = false;
 /** The wiki shows in the tabs, in the search and in the keys' round. Hidden until its page is ready (roadmap 4.10): nothing leads to it. */
 export const wikiOffered: boolean = false;
+/** The private multiplayer work stays inaccessible in normal launcher builds. Account and cloud saves are independent. */
+export const multiplayerOffered: boolean = false;
 export type ThemeId = (typeof themes)[number];
 export interface LauncherSettings {
   onPlay: OnPlay; checkUpdates: boolean; diagnostic: boolean; warnOtherVersion: boolean; mode?: LauncherMode;

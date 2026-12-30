@@ -51,9 +51,28 @@ pub(crate) struct OnlineSaveSynced {
 
 /// The online save of the current (or last) online session, for the Multiplayer page.
 pub(crate) static ONLINE_SAVE: std::sync::Mutex<Option<online_autosave::Progress>> = std::sync::Mutex::new(None);
-/// The final upload of a session is not done yet (it may wait for the server after a `429`): a
-/// new session must not replace the local save with the server's older copy meanwhile.
+/// A session still owns its local save, including its final upload after the game exits. A new
+/// session must not replace the local save with the server's older copy in between.
 pub(crate) static ONLINE_SAVE_RETRYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ONLINE_CLOSE_GATE: crate::online_close::OnlineCloseGate = crate::online_close::OnlineCloseGate::new();
+
+/// The tunnel and final save upload need a running launcher. The native window handler also
+/// sees an OS close request, not just the custom title bar button.
+pub(crate) fn online_close_should_hold() -> bool {
+    ONLINE_CLOSE_GATE.should_hold(ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+/// The player confirmed the warning: allow just the next close request, without modifying prefs.
+#[tauri::command]
+pub(crate) fn online_close_approved(window: tauri::Window) -> Result<(), String> {
+    if cfg!(target_os = "android") || window.label() != "main" { return Ok(()); }
+    ONLINE_CLOSE_GATE.approve_once();
+    window.close().map_err(|e| {
+        ONLINE_CLOSE_GATE.cancel_approval();
+        e.to_string()
+    })
+}
+
 
 pub(crate) fn publish_online_save(app: &tauri::AppHandle, p: &online_autosave::Progress) {
     *ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(p.clone());
@@ -66,8 +85,8 @@ pub(crate) fn online_save_progress() -> Option<online_autosave::Progress> {
     ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// The final upload after an online session; a `429` is tried again after `Retry-After` (at most
-/// six times) on its own thread, so the launcher stays usable meanwhile.
+/// The final upload after an online session; temporary network/server failures are retried
+/// (respecting Retry-After, at most six retries) on its own thread.
 pub(crate) fn online_save_final(
     app: tauri::AppHandle,
     auto: std::sync::Arc<std::sync::Mutex<online_autosave::Autosave>>,
@@ -123,13 +142,19 @@ pub(crate) fn online_save_final(
 /// save is sent to the server (`online-save-synced`). A restart from the pause menu asks for a
 /// fresh ticket, the first one being spent.
 #[tauri::command]
-pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState, String> {
+pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>, character_id: Option<String>) -> Result<OnlinePlayState, String> {
     blocking(move || {
         if cfg!(target_os = "android") { return Err(account::api_err("account.errors.notConfigured", "Online play is not offered on Android")); }
         let base = account::require_server_url()?;
+        // Reserve before looking at the selected version or its save. Any
+        // queued or failed request drops the reservation automatically.
+        let reserved = OPS.reserve_game().map_err(fail)?;
         let d = dirs();
         let root = d.data.clone();
         let v = game::version();
+        if let Some(expected) = cartridge.as_deref().filter(|c| !c.eq_ignore_ascii_case(v.code)) {
+            return Err(account::api_err_with("online.errors.wrongCartridge", &[("character", expected.to_string()), ("current", v.code.to_string())], "The cartridge changed before joining"));
+        }
         // The game played online is the launched cartridge's (IE1 or IE2, roadmap 5.8).
         let Some(online_game) = account::online_game_of(v.code).filter(|_| !v.is_3ds()) else {
             return Err(account::api_err(
@@ -138,15 +163,16 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             ));
         };
         let ie2 = online_game == account::ONLINE_GAME_IE2;
-        if OPS.game.running() {
-            return Err(fail("game.alreadyRunning").into());
-        }
         if ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(account::api_err("online.errors.savePending", "The last online save is still waiting for the server"));
         }
         let mut scope = account::online_scope_of(online_game);
         let character = account::online_character_me_in(&root, &base, &scope)?
             .ok_or_else(|| account::api_err("online.errors.noCharacter", "Create your online character first"))?;
+        // A delayed UI retry must not start a different character's adventure.
+        if character_id.as_deref().is_some_and(|id| id != character.id) {
+            return Err(account::api_err("online.errors.noCharacter", "The selected character changed before joining"));
+        }
         // The whole session is about this character, whatever is chosen in the launcher meanwhile.
         scope.character = Some(character.id.clone());
         // Feu and Glace are one game: an IE2 character plays on either (the launcher warns first).
@@ -162,26 +188,34 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         if !exe.is_file() {
             return Err(fail("game.notFound").with("path", exe.display()).into());
         }
-        // The server's copy is the reference: it replaces the local file (kept once as .previous).
+        // The server's copy is the reference: preserve any different local file before replacing it.
         let save_path = online_save_path(&root, v.code, &character.id);
         if let Some(dir) = save_path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
         }
-        let base_version = match account::online_save_download_in(&root, &base, &scope)? {
+        let (base_version, before) = match account::online_save_download_in(&root, &base, &scope)? {
             Some(copy) => {
-                if std::fs::read(&save_path).ok().as_deref() != Some(copy.data.as_slice()) {
-                    if save_path.is_file() {
-                        let _ = std::fs::copy(&save_path, save_path.with_extension("previous.sav"));
+                let local = match std::fs::read(&save_path) {
+                    Ok(data) => Some(data),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                    Err(e) => return Err(fail("fs.readFailed").with("path", save_path.display()).detail(e).into()),
+                };
+                if local.as_deref() != Some(copy.data.as_slice()) {
+                    if let Some(data) = local {
+                        // Never overwrite the local file if its recovery copy could not be made.
+                        online_autosave::preserve_previous(&save_path, &data)
+                            .map_err(|e| fail("fs.writeFailed").with("path", save_path.display()).detail(e))?;
                     }
                     crate::paths::write_whole(&save_path, &copy.data)
                         .map_err(|e| fail("fs.writeFailed").with("path", save_path.display()).detail(e))?;
                     crate::saves::sav_replaced(&save_path);
                 }
-                copy.version
+                (copy.version, Some(copy.data))
             }
-            None => 0,
+            // A local file may be left from a first upload interrupted by a network failure.
+            // Until the server accepts it, it is not the server's copy.
+            None => (0, None),
         };
-        let before = std::fs::read(&save_path).ok();
         // The game's « saved » signal and the launcher's status (engine docs/online/IE1-ONLINE-SAVE.md):
         // a status left by an earlier session must not be shown as current.
         let signal = online_autosave::signal_path(&save_path);
@@ -224,8 +258,13 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         // The player's preferences for the game (names, chat, friend notices): the defaults if the
         // server cannot be read now; playing is never blocked for them.
         let prefs_env = account::online_preferences(&root, &base).unwrap_or_default().engine_env();
-        let reserved = OPS.reserve_game().map_err(fail)?;
-        let app_settings = settings::load(&d.data);
+        let mut app_settings = settings::load(&d.data);
+        // Unlike solo, the online game needs the launcher's tunnel, token refresh and autosave.
+        // Closing the launcher on start would disconnect it. Honour the setting by minimising
+        // only for online play, without altering the player's stored solo preference.
+        if app_settings.launcher.on_play == settings::OnPlay::Close {
+            app_settings.launcher.on_play = settings::OnPlay::Minimize;
+        }
         let mut pending_ticket = Some(ticket);
         let (env_scope, env_root, env_base, env_save, env_signal, character_id, env_code) =
             (scope.clone(), root.clone(), base.clone(), save_path.clone(), signal.clone(), character.id.clone(), cartridge_code.clone());
@@ -263,6 +302,8 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         });
         let child = spawn().map_err(|e| fail("game.launchFailed").with("path", exe_shown.display()).detail(e))?;
         let on_play = app_settings.launcher.on_play;
+        // Hold the save across the gap between process exit and final-upload scheduling.
+        ONLINE_SAVE_RETRYING.store(true, std::sync::atomic::Ordering::SeqCst);
         // While the game runs, each save it writes goes to the server (at most every 3 minutes).
         let auto = std::sync::Arc::new(std::sync::Mutex::new(online_autosave::Autosave::new(save_path, signal, base_version, before)));
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -293,7 +334,6 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             let _ = watcher.join();
             // The last save at once, only if it changed since the last one sent.
             let app = app.clone();
-            ONLINE_SAVE_RETRYING.store(true, std::sync::atomic::Ordering::SeqCst);
             std::thread::spawn(move || online_save_final(app, auto, root, base, scope));
         });
         finish_play(app, on_play, reserved, child, spawn, log, Some(on_exit));
