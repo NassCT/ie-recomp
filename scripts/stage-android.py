@@ -58,7 +58,7 @@ def stage(args):
     # A finite set of host source files. Do not copy any build outputs or game data.
     names = ("DiagnosticReport GameActivity GameCatalog GameLaunchConfig KitDownload LauncherActivity "
              "ModuleBridge ModuleError ModuleManifest ModuleStore GameSession PcLink PhonePreparer PrepareKit RememberedCartridge "
-             "PrepareService PrepareStatus SaveBackupManager ScanActivity CartridgeHash CartridgeVerificationOverlay").split()
+             "PrepareService PrepareStatus SaveBackupManager ScanActivity CartridgeHash CartridgeVerificationOverlay PendingCartridgeFd").split()
     for name in names:
         shutil.copyfile(need(origin / "java" / PACKAGE.replace(".", "/") / f"{name}.java"), package / f"{name}.java")
     # The compiler notification returns to the shared launcher, not the legacy library.
