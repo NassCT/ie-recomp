@@ -858,3 +858,15 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.doesNotMatch(JSON.stringify(dialog), /progressbar|aria-valuenow/);
   });
 });
+
+describe("Cloud confirmation is tied to current cartridge", () => {
+  test("edition changes remount local save view and ignore stale refreshes", () => {
+    const saves = sources("pages/Saves.tsx");
+    assert.equal((saves.match(/<CloudSaves key=\{game.id\}/g) || []).length, 2);
+    assert.ok(sources("components/account/AccountPanel.tsx").includes("<CloudOnly key={game?.id}"));
+    const cloud = sources("components/account/CloudSaves.tsx");
+    assert.ok(cloud.includes("turn === refreshTurn.current"));
+    assert.ok(cloud.includes("active.current = false; ++refreshTurn.current"));
+    assert.ok(cloud.includes('errorCode(e) === "cloud.errors.conflictChanged"'));
+  });
+});

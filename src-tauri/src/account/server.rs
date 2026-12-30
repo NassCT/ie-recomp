@@ -133,6 +133,19 @@ pub fn launcher_language(data_dir: &Path) -> &'static str {
     "en"
 }
 
+/// Android hands the sign-in or legal page to another application. Permit
+/// exactly the configured HTTPS server origin and these three routes, not an
+/// arbitrary URL or a redirected/encoded path. Kotlin checks this again.
+pub fn mobile_account_link_allowed(base: &str, link: &str) -> bool {
+    let (Ok(base), Ok(link)) = (reqwest::Url::parse(base), reqwest::Url::parse(link)) else { return false; };
+    if base.scheme() != "https" || link.scheme() != "https" || base.host_str().is_none()
+        || base.origin() != link.origin() || !base.username().is_empty() || base.password().is_some()
+        || !link.username().is_empty() || link.password().is_some() || base.query().is_some()
+        || base.fragment().is_some() || link.fragment().is_some() { return false; }
+    let prefix = base.path().trim_end_matches('/');
+    ["/oauth/authorize", "/terms", "/privacy"].iter().any(|route| link.path() == format!("{prefix}{route}"))
+}
+
 /// Builds the server URL for a public legal document (`terms` or `privacy`) in the requested UI language.
 pub fn legal_doc_url(base_url: &str, doc_kind: &str, lang: &str) -> Result<String, String> {
     let kind = doc_kind.trim();

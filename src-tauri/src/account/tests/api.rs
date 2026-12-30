@@ -615,3 +615,15 @@ fn legal_doc_native_opener_receives_only_valid_language_and_document() {
         panic!("Invalid legal document opened")
     }).is_err());
 }
+
+#[test]
+fn mobile_account_browser_only_opens_configured_https_routes() {
+    let base = "https://example.test/base";
+    for link in ["https://example.test/base/oauth/authorize?state=synthetic", "https://example.test/base/terms?lang=fr", "https://example.test/base/privacy"] {
+        assert!(mobile_account_link_allowed(base, link));
+    }
+    for link in ["http://example.test/base/terms", "https://example.test.evil.test/base/terms", "https://user@example.test/base/privacy", "https://example.test:444/base/terms", "https://example.test/base/private", "https://example.test/base/terms#token", "https://example.test/base/%74erms"] {
+        assert!(!mobile_account_link_allowed(base, link));
+    }
+    assert!(!mobile_account_link_allowed("http://example.test/base", "http://example.test/base/terms"));
+}
