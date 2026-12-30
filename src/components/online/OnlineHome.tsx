@@ -6,6 +6,7 @@ import { Face } from "./OnlineFace";
 import { CharacterPlaces, charactersOf, freeSlot, useProgress } from "./OnlineCharacters";
 import { sortClubMembers } from "./OnlineClubPage";
 import { OnlineMatches } from "./OnlineMatches";
+import { OnlineArena } from "./OnlineArena";
 import { Card, Portal } from "../account/parts";
 import { Confirm } from "../Dialogs";
 import { DontAsk } from "../../app/DontAsk";
@@ -21,8 +22,8 @@ import type { OnlinePlay } from "./useOnlinePlay";
 const HOME_ROWS = 5;
 
 /** The Multiplayer side's home: who plays and where they are, « Play online », the friends. */
-export function OnlineHome({ game, onlineGame, character, characters, friends, club, server, status, myMatches, play, onOwnCartridge, onSection, onChoose, onNew, onChanged }: {
-  game: Game; onlineGame: OnlineGame; character: OnlineCharacter; characters: OnlineCharacters | null; club: OnlineClub | null | undefined; friends: OnlineFriends | null; server: OnlineServerStatus | null; status: AccountStatus;
+export function OnlineHome({ game, onlineGame, pvp, character, characters, friends, club, server, status, myMatches, play, onOwnCartridge, onSection, onChoose, onNew, onChanged }: {
+  game: Game; onlineGame: OnlineGame; pvp: boolean; character: OnlineCharacter; characters: OnlineCharacters | null; club: OnlineClub | null | undefined; friends: OnlineFriends | null; server: OnlineServerStatus | null; status: AccountStatus;
   myMatches: OnlineMyMatches | null; play: OnlinePlay; onSection: (page: "character" | "friends" | "club") => void;
   /** Another cartridge than the character's is launched, and the player has that one. */
   onOwnCartridge?: () => void;
@@ -118,6 +119,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
       {play.note && play.phase === "idle" && <div className="cloud-bar-note">{play.note}</div>}
       {characters && mine.length > 1 && <CharacterPlaces list={characters} game={onlineGame} current={character.id} locked={play.phase !== "idle"} onChoose={onChoose} onNew={onNew} onChanged={onChanged} />}
       <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
+      {pvp && onlineGame === "ie1" && server?.enabled !== false && <OnlineArena characterId={character.id} />}
       </div>
       <div className="mp-col">
         <Card title={<>{t("online.social.friendsTitle")} {friendList.length > 0 && <Tag tone={friendList[0].online ? "ok" : "neutral"}>{t("multi.club.online", { count: friendList.filter((f) => f.online).length })}</Tag>}</>} side={incomingCount > 0

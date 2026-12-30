@@ -2175,6 +2175,24 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.ok(!settingsSrc.includes("AccountPanel"), "the account has its window and its page, not a third place in Settings");
   });
 
+  test("match center shows the server's leading ranks and the player's returned rank without inventing entries", async () => {
+    const { arenaRanks, arenaLive } = await import("../src/lib/onlineArena.ts");
+    const entries = [{ rank: 7, characterId: "mine" }, { rank: 3, characterId: "c" }, { rank: 1, characterId: "a" }, { rank: 2, characterId: "b" }];
+    assert.deepEqual(arenaRanks(entries, "mine", 2).map(e => e.rank), [1, 2, 7]);
+    assert.deepEqual(arenaRanks(entries, "absent", 2).map(e => e.rank), [1, 2]);
+    assert.deepEqual(entries.map(e => e.rank), [7, 3, 1, 2], "no mutation of server list");
+    const games = [
+      { matchId: "older", startedAtMs: 1, home: { cartridge: "YEEF" }, away: { cartridge: "YEEP" } },
+      { matchId: "other", startedAtMs: 3, home: { cartridge: "BEEF" }, away: { cartridge: "BEBF" } },
+      { matchId: "newer", startedAtMs: 2, home: { cartridge: "yees" }, away: { cartridge: "YEEI" } },
+    ];
+    assert.deepEqual(arenaLive(games, ["YEEF", "YEEP", "YEEI", "YEES"]).map(m => m.matchId), ["newer", "older"]);
+    const src = sources("components/online/OnlineArena.tsx");
+    assert.match(src, /if \(!open\) return;/, "collapsed board does not call the server");
+    assert.match(src, /if \(!alive \|\| busy \|\| document.hidden\) return;/);
+    assert.doesNotMatch(src, /onlineRequestTicket|onlinePlay\(|onlineQueueJoin/, "read only, cannot join or alter a match");
+  });
+
   test("online selection serializes native writes, drops obsolete requests and survives a failure", async () => {
     const { serialLatest } = await import("../src/lib/serialLatest.ts");
     const serial = serialLatest();
@@ -2603,8 +2621,16 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
 
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
     assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn \|\| !section\)\s*return null;/);
-    // The live matches and the leaderboard have no page yet: nothing is fetched for them.
-    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
+    // The old standalone Matches page was unreachable. The reachable, folded
+    // board on Multiplayer Home is the only caller; it never fetches on mount.
+    const arenaSrc = sources("components/online/OnlineArena.tsx");
+    const otherSrc = readdirSync(join(srcDir, "components/online")).filter(f => f !== "OnlineArena.tsx").map(f => sources(`components/online/${f}`)).join("\n");
+    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) {
+      assert.ok(arenaSrc.includes(fn), `${fn} has a reachable board`);
+      assert.ok(!otherSrc.includes(fn), `${fn} must not fetch outside that board`);
+    }
+    assert.match(arenaSrc, /if \(!open\) return;/);
+    assert.match(sources("components/online/OnlineHome.tsx"), /pvp && onlineGame === "ie1" && server\?\.enabled !== false/);
     assert.ok(modalSrc.includes("onlineMyMatches()"), "OnlineHub must fetch personal matches");
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
@@ -2613,6 +2639,9 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       const pvp = cat.online?.pvp;
       assert.ok(pvp, `${loc}.json missing online.pvp`);
+      for (const key of ["title", "intro", "live", "ranks", "refresh", "ranked", "friendly", "spectators", "noLive", "noRanks", "season", "you"]) {
+        assert.equal(typeof cat.multi?.arena?.[key], "string", `${loc}.json missing multi.arena.${key}`);
+      }
       for (const o of ["win", "draw", "loss"]) assert.equal(typeof pvp.outcomes?.[o], "string", `${loc}.json missing online.pvp.outcomes.${o}`);
       for (const st of ["active", "completed", "disputed", "cancelled"]) {
         assert.equal(typeof pvp.statuses?.[st], "string", `${loc}.json missing online.pvp.statuses.${st}`);

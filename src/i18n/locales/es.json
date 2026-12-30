@@ -2707,6 +2707,20 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Centro de partidos",
+      "intro": "Marcadores en directo y clasificación de la temporada, sin entrar en un partido.",
+      "live": "En directo",
+      "ranks": "Clasificación",
+      "refresh": "Actualizar",
+      "ranked": "Clasificatorio",
+      "friendly": "Amistoso",
+      "spectators": "{{count}} / {{max}} espectadores",
+      "noLive": "No hay partidos en curso ahora mismo.",
+      "noRanks": "Aún no hay jugadores clasificados.",
+      "season": "Temporada {{season}}",
+      "you": "Tú"
+    },
     "switch": {
       "label": "Modo del launcher",
       "hint": "Un jugador o Multijugador (M en el teclado, Vista en el mando)",
