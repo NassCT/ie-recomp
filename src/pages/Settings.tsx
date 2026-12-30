@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
 import { AndroidSection } from "../components/AndroidExport";
 import { Credits } from "../components/Credits";
+import type { MobileCartridgeLink } from "../components/MobileCartridge";
 import type { Note } from "../components/Dialogs";
 import { SideMenu } from "../components/SideMenu";
 import { PageTitle } from "../components/ui";
@@ -27,7 +28,7 @@ import { SoundSection } from "./settings/Sound";
 import { Updates } from "./settings/Updates";
 import { headOf, multiOnlySettings, sectionOf, sections, soloOnlySettings } from "./settings/sections";
 
-export function Settings({ game, open, multi = false, onNote, onNews, onRebuild, onLogs }: {
+export function Settings({ game, open, multi = false, onNote, onNews, onRebuild, onLogs, cartridgeLink }: {
   /** The Multiplayer side: only what applies online (no solo saves, folders, cheat shortcuts). */
   multi?: boolean;
   /** The version played: the game's settings shown and changed are its own (its settings file,
@@ -36,7 +37,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   /** Prepares the game again (the home page shows the preparation). */
   onRebuild: () => Promise<void>;
   /** Opens the game's logs (App.tsx). */
-  onLogs: () => void }) {
+  onLogs: () => void; cartridgeLink?: MobileCartridgeLink }) {
   const { t } = useTranslation();
   // The section may come from the address (#settings/controls), handy for screenshots.
   const [asked] = useState(() => open ?? location.hash.split("/")[1]);
@@ -101,7 +102,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,
     launcher: () => <LauncherSection multi={multi} g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />,
     saves: () => <SavesSection onNote={onNote} />,
-    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} />,
+    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} cartridgeLink={cartridgeLink} />,
     android: () => <AndroidSection onNote={onNote} />,
     about: () => <><Updates onNote={onNote} onNews={onNews} /><Credits /></>,
   };

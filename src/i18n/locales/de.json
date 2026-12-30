@@ -1,4 +1,12 @@
 {
+  "mobileCartridge": {
+    "link": "Modul zuordnen",
+    "detail": "Wähle dein originales {{game}}-Modul für Bilder und Spieldaten. Es bleibt privat auf diesem Smartphone.",
+    "detailLarge": "Wähle dein originales {{game}}-Modul für Bilder und Spieldaten. Die private lokale Kopie kann viel Speicherplatz benötigen.",
+    "busy": "Modul wird zugeordnet…",
+    "wait": "Wähle das passende Modul und lasse die App während der Zuordnung geöffnet.",
+    "linked": "Modul zugeordnet."
+  },
   "mobileTransfer": {
     "title": "Spiel vom PC importieren",
     "detail": "Du hast das Modul bereits am PC erstellt? Empfange es über das lokale WLAN oder wähle die .iemod-Datei.",

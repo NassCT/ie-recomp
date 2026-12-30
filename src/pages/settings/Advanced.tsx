@@ -2,6 +2,7 @@
 // using another version's save.
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MobileCartridgeAction, type MobileCartridgeLink } from "../../components/MobileCartridge";
 import { Confirm, type Note } from "../../components/Dialogs";
 import { Sk, Toggle } from "../../components/ui";
 import { errorText } from "../../lib/errors";
@@ -9,8 +10,8 @@ import { usePageKeys } from "../../lib/nav";
 import { useLauncherSettings } from "../../lib/theme";
 import { Opt } from "./rows";
 
-export function AdvancedSection({ onNote, onRebuild, onLogs, hasGame, multi = false }: {
-  onNote: (n: Note) => void; onRebuild: () => Promise<void>; onLogs: () => void; hasGame: boolean; multi?: boolean;
+export function AdvancedSection({ onNote, onRebuild, onLogs, hasGame, multi = false, cartridgeLink }: {
+  onNote: (n: Note) => void; onRebuild: () => Promise<void>; onLogs: () => void; hasGame: boolean; multi?: boolean; cartridgeLink?: MobileCartridgeLink;
 }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
@@ -21,6 +22,7 @@ export function AdvancedSection({ onNote, onRebuild, onLogs, hasGame, multi = fa
   return (
     <>
       {hasGame && <Opt k="rebuild"><Sk size="sm" icon="refresh" onClick={() => setAsking(true)}>{t("settings.rebuild.button")}</Sk></Opt>}
+      {cartridgeLink && <MobileCartridgeAction {...cartridgeLink} />}
       <Opt k="gameLogs"><Sk size="sm" icon="news" onClick={onLogs}>{t("settings.gameLogs.button")}</Sk></Opt>
       <Opt k="diagnostic"><Toggle on={conf.diagnostic} onChange={(v) => change({ ...conf, diagnostic: v })} /></Opt>
       {!multi && <Opt k="warnOtherVersion"><Toggle on={conf.warnOtherVersion !== false} onChange={(v) => change({ ...conf, warnOtherVersion: v })} /></Opt>}

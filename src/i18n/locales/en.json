@@ -1,4 +1,12 @@
 {
+  "mobileCartridge": {
+    "link": "Associate cartridge",
+    "detail": "Choose your original {{game}} cartridge for artwork and game data. It stays private on this phone.",
+    "detailLarge": "Choose your original {{game}} cartridge for artwork and game data. The private local copy may take up a lot of space.",
+    "busy": "Associating cartridge…",
+    "wait": "Choose the matching cartridge and leave the app open while it is associated.",
+    "linked": "Cartridge associated."
+  },
   "mobileTransfer": {
     "title": "Import a game from your PC",
     "detail": "Already built a module on your PC? Receive it over local Wi-Fi or pick the .iemod file.",
