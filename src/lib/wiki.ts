@@ -12,7 +12,7 @@ export interface WikiIndex {
   /** The teams each player plays in. */
   teams: Map<number, WorldTeam[]>;
   players: Map<number, WorldPlayer>;
-  /** Players after safely merging empty/no-move duplicates into their unique move-bearing record. */
+  /** Players after safely merging empty/no-move duplicates and omitting empty ambiguous placeholders. */
   roster: WorldPlayer[];
   /** Who may wait in each place. */
   waiting: Map<string, WorldPlayer[]>;
@@ -43,12 +43,35 @@ export function relatedPlayers(index: WikiIndex, player: WorldPlayer): WorldPlay
   })).values());
 }
 
+/** Match compatible forms only within the same edition. */
+function compatibleForm(dup: WorldPlayer, primary: WorldPlayer): boolean {
+  return dup.edition === primary.edition && (!dup.position
+    || (dup.position === primary.position
+      && (!dup.element || !primary.element || dup.element === primary.element)
+      && dup.female === primary.female));
+}
+
+const zeroRanges = (p: WorldPlayer) => p.stats.length === 9 && p.stats.every(([base, top]) => base === 0 && top === 0);
+
+/** IE3 includes named, unplayable records with all nine stat ranges zero. Only
+ *  records without any team, location or recruitment evidence are placeholders. */
+function emptyIe3Placeholder(p: WorldPlayer, teams: Map<number, WorldTeam[]>): boolean {
+  return !!p.position && p.techniques.length === 0 && zeroRanges(p)
+    && !teams.get(p.uid)?.length && p.spots.length === 0 && !p.search && !p.recruitment
+    && !p.relationLinks?.length && !p.relationConditions?.length;
+}
+
+const hasStats = (p: WorldPlayer) => p.stats.some(([base, top]) => base !== 0 || top !== 0);
+
 /** Merges empty/no-move duplicate entries (e.g. IE1 NPC Nelly duplicate) into the single
  *  move-bearing record sharing the same name when compatible and unambiguous. Leaves distinct
- *  versions (e.g. two players with moves) and conflicting records separate. */
+ *  versions (e.g. two players with moves) and conflicting records separate. An empty IE3
+ *  placeholder with several real counterparts is hidden from the roster, but its exact UID
+ *  remains accessible: there is no evidence for a particular redirect. */
 function mergeDuplicatePlayers(
   rawPlayers: readonly WorldPlayer[],
   teams: Map<number, WorldTeam[]>,
+  game: string,
 ): { roster: WorldPlayer[]; players: Map<number, WorldPlayer> } {
   const groups = new Map<string, WorldPlayer[]>();
   for (const p of rawPlayers) {
@@ -58,27 +81,35 @@ function mergeDuplicatePlayers(
   }
   const mergedByUid = new Map<number, WorldPlayer>();
   const dropped = new Map<number, number>(); // dup uid -> primary uid
+  const hidden = new Map<number, WorldPlayer>(); // ambiguous placeholders keep their exact identity
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const withMoves = group.filter((p) => p.position && p.techniques.length > 0);
-    if (withMoves.length !== 1) continue;
+    if (withMoves.length !== 1) {
+      if (game === "ie3" && withMoves.length > 1) {
+        for (const dup of group) {
+          if (emptyIe3Placeholder(dup, teams) && withMoves.filter((p) => compatibleForm(dup, p) && hasStats(p)).length > 1) {
+            hidden.set(dup.uid, dup);
+          }
+        }
+      }
+      continue;
+    }
     const primary = withMoves[0];
     const primaryTeams = teams.get(primary.uid) ?? [];
     const primaryTeamIds = new Set(primaryTeams.map((t) => t.id));
     let merged: WorldPlayer = primary;
     let changed = false;
     for (const dup of group) {
-      if (dup === primary || dup.techniques.length > 0 || dup.edition !== primary.edition) continue;
-      const compatible = !dup.position
-        || (dup.position === primary.position
-          && (!dup.element || !primary.element || dup.element === primary.element)
-          && dup.female === primary.female);
-      if (!compatible) continue;
+      if (dup === primary || dup.techniques.length > 0 || !compatibleForm(dup, primary)) continue;
+      const placeholder = game === "ie3" && hasStats(primary) && emptyIe3Placeholder(dup, teams);
+      // A zero table alone is not evidence that two records are the same player.
+      if (game === "ie3" && zeroRanges(dup) && !placeholder) continue;
       const dupTeams = teams.get(dup.uid) ?? [];
       if (dupTeams.length > 0 && dup.stats.length > 0 && !dupTeams.every((t) => primaryTeamIds.has(t.id))) continue;
       const sameStats = merged.stats.length === dup.stats.length
         && merged.stats.every(([a, b], i) => a === dup.stats[i][0] && b === dup.stats[i][1]);
-      if (dup.stats.length > 0 && merged.stats.length > 0 && !sameStats) continue;
+      if (!placeholder && dup.stats.length > 0 && merged.stats.length > 0 && !sameStats) continue;
       // Merge useful fields from the empty duplicate into the playable primary record.
       const spots = [...merged.spots];
       for (const s of dup.spots) {
@@ -121,8 +152,9 @@ function mergeDuplicatePlayers(
     }
     if (changed) mergedByUid.set(primary.uid, merged);
   }
-  const roster = rawPlayers.filter((p) => !dropped.has(p.uid)).map((p) => mergedByUid.get(p.uid) ?? p);
+  const roster = rawPlayers.filter((p) => !dropped.has(p.uid) && !hidden.has(p.uid)).map((p) => mergedByUid.get(p.uid) ?? p);
   const players = new Map(roster.map((p) => [p.uid, p]));
+  for (const [uid, placeholder] of hidden) players.set(uid, placeholder);
   for (const [dupUid, primaryUid] of dropped) {
     const primary = players.get(primaryUid);
     if (primary) players.set(dupUid, primary);
@@ -134,7 +166,7 @@ function mergeDuplicatePlayers(
 export function indexWorld(w: World, points: { money: string; friendship: string }): WikiIndex {
   const teams = new Map<number, WorldTeam[]>();
   for (const team of w.teams) for (const uid of new Set(team.players.map((p) => p.uid))) push(teams, uid, team);
-  const { roster, players } = mergeDuplicatePlayers(w.players, teams);
+  const { roster, players } = mergeDuplicatePlayers(w.players, teams, w.game);
   const waiting = new Map<string, WorldPlayer[]>();
   for (const p of roster) for (const place of new Set(p.spots.map((s) => s.place))) push(waiting, place, p);
   const people = new Map<string, WorldPerson[]>();
