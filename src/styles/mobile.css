@@ -268,6 +268,9 @@
   .figures-tools .sk { min-width: 44px; min-height: 44px; }
   .wk-kits .figures-stage { min-height: clamp(180px, 32dvh, 320px); }
   .figure-names > span { min-width: 0; overflow-wrap: anywhere; }
+  .wk-compare-pair { grid-template-columns: minmax(0, 1fr); }
+  .wk-compare-toggle .chip, .wk-compare-change, .wk-compare-panel .chips .chip { min-height: 44px; }
+  .wk-compare-stats th, .wk-compare-stats td { padding-inline: 3px; }
   /* The editor's picker has its own measured list viewport. Its search,
      filters and choosing header must never be squeezed into that height. */
   .ed .wk-list { min-height: 0; max-height: none; }

@@ -5267,6 +5267,53 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
   });
 
+  test("player comparison searches real canonical players, including aliases, and caps suggestions", async () => {
+    const { indexWorld } = await import("../src/lib/wiki.ts");
+    const { comparisonCandidates } = await import("../src/lib/wikiCompare.ts");
+    const own = { ...player(10, "First"), techniques: [[4, 1]] };
+    const duplicate = { ...player(11, "First"), techniques: [] };
+    const other = { ...player(20, "Second"), aliases: ["Xavier Foster"], edition: "fire", techniques: [[4, 2]] };
+    const list = [own, duplicate, other, { ...player(21, "Second"), edition: "ice", techniques: [[5, 1]] }, ...Array.from({ length: 10 }, (_, i) => player(100 + i, `Team Player ${i}`)), { ...player(40, "NPC"), position: "" }];
+    const ix = indexWorld({ ...world, players: list }, points);
+    assert.deepEqual(comparisonCandidates(ix, 11, "", new Set([10, 11, 20, 40])).players.map((p) => p.uid), [20]);
+    assert.deepEqual(comparisonCandidates(ix, 10, "XÁVIER FÓSTER", new Set()).players.map((p) => p.uid), [20]);
+    assert.deepEqual(comparisonCandidates(ix, 10, "Second", new Set()).players.map((p) => p.uid), [20, 21], "distinct edition variants remain choices");
+    const many = comparisonCandidates(ix, 10, "team player", new Set(), 100);
+    assert.equal(many.total, 10); assert.equal(many.players.length, 8);
+    assert.deepEqual(comparisonCandidates(ix, 10, "NPC", new Set()).players, []);
+  });
+
+  test("comparison uses cartridge endpoints even without curves and never invents an intermediate delta", async () => {
+    const { comparePlayerStats, canCompareIntermediate } = await import("../src/lib/wikiCompare.ts");
+    const curve = Array.from({ length: 99 }, (_, i) => Math.floor(i * 100 / 98));
+    const a = { ...player(1, "A"), stats: [[40, 100], ...Array.from({ length: 8 }, () => [10, 90])], growth: Array(9).fill(0) };
+    const b = { ...player(2, "B"), stats: [[20, 90], [50, 40], ...Array.from({ length: 7 }, () => [20, 70])] };
+    const w = { ...world, statCurves: [curve] };
+    assert.equal(canCompareIntermediate(w, a, b), false);
+    assert.deepEqual(comparePlayerStats(w, a, b, 1)[0], { left: 40, right: 20, delta: 20 });
+    assert.deepEqual(comparePlayerStats(w, a, b, 99)[0], { left: 100, right: 90, delta: 10 });
+    assert.deepEqual(comparePlayerStats(w, a, b, 50)[0], { left: undefined, right: undefined, delta: undefined });
+    const curved = { ...b, growth: Array(9).fill(0) };
+    assert.equal(canCompareIntermediate(w, a, curved), true);
+    assert.deepEqual(comparePlayerStats(w, a, curved, 50)[0], { left: 70, right: 55, delta: 15 });
+    assert.deepEqual(comparePlayerStats(w, a, curved, 50)[1], { left: 50, right: undefined, delta: undefined });
+    assert.deepEqual(comparePlayerStats(w, a, { ...b, stats: [] }, 99)[0], { left: 100, right: undefined, delta: undefined });
+  });
+
+  test("comparison distinguishes common and unique technique IDs and exact learning levels", async () => {
+    const { comparePlayerTechniques } = await import("../src/lib/wikiCompare.ts");
+    const a = { ...player(1, "A"), techniques: [[4, 1], [4, 30], [4, 30], [5, 100], [0, 0]] };
+    const b = { ...player(2, "B"), techniques: [[4, 20], [6, 100], [5, 45]] };
+    assert.deepEqual(comparePlayerTechniques(a, b), { common: [{ id: 4, left: [1, 30], right: [20] }, { id: 5, left: [100], right: [45] }], left: [], right: [{ id: 6, left: [], right: [100] }] });
+    assert.deepEqual(comparePlayerTechniques(a, { ...b, techniques: [] }).left.map((m) => m.id), [4, 5]);
+    const tab = sources("pages/wiki/PlayersTab.tsx");
+    assert.match(tab, /<PlayerComparison player=\{player\}/);
+    assert.doesNotMatch(tab, /compareFavorite/);
+    const compare = sources("pages/wiki/PlayerComparison.tsx");
+    assert.match(compare, /useKept<.*>\("players.compare"/);
+    assert.match(compare, /go\(\{ tab: "moves", id: row.id \}\)/);
+  });
+
   test("figure gestures keep rotation continuous across one, two and one touch pointers", async () => {
     const { FigureGesture } = await import("../src/lib/figureGesture.ts");
     const gesture = new FigureGesture(true);
@@ -5503,7 +5550,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.equal(previewStats({ statCurves }, p, 100), undefined);
     const tab = sources("pages/wiki/PlayersTab.tsx");
     assert.match(tab, /previewStats\(world, player, level\)/);
-    assert.match(tab, /previewStats\(world, comparison, level\)/);
+    assert.match(sources("pages/wiki/PlayerComparison.tsx"), /comparePlayerStats\(world, player, other, compareLevel\)/);
     assert.match(tab, /type="range" min=\{1\} max=\{99\}/);
   });
 
