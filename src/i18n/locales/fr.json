@@ -740,6 +740,12 @@
         "victory_light": "Victory Light"
       }
     },
+    "mobileAccount": {
+      "name": "Compte et sauvegardes cloud",
+      "desc": "Autorise cette installation à contacter le serveur officiel, y compris pour vérifier le compte. Désactivé par défaut. Désactiver conserve tes sauvegardes locales et ta connexion enregistrée.",
+      "off": "Désactivé",
+      "on": "Autoriser la connexion"
+    },
     "onPlay": {
       "name": "Quand le jeu démarre",
       "desc": "Réduit, le launcher revient quand le jeu se ferme. Fermé, il le reste jusqu’à ce que tu le rouvres.",

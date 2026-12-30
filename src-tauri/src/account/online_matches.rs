@@ -233,6 +233,7 @@ pub fn online_live_matches(base_url: &str) -> Result<OnlineLiveMatches, String> 
 pub fn online_live_matches_with_lang(base_url: &str, lang: &str) -> Result<OnlineLiveMatches, String> {
     let client = http_client_for_lang(lang)?;
     let url = format!("{}/v1/online/matches/live", base_url.trim_end_matches('/'));
+    let _permission = network_request_permit()?;
     let resp = client.get(&url).send().map_err(|e| {
         api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("Could not reach server: {e}"))
     })?;
@@ -295,6 +296,7 @@ pub fn online_leaderboard_with_lang(
         Some(s) => format!("{base}/v1/online/leaderboard?season={}", s.max(1)),
         None => format!("{base}/v1/online/leaderboard"),
     };
+    let _permission = network_request_permit()?;
     let resp = client.get(&url).send().map_err(|e| {
         api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("Could not reach server: {e}"))
     })?;
@@ -379,6 +381,7 @@ pub fn online_my_matches_with_lang(
     }
     let client = http_client_for_lang(lang)?;
     let url = online_url(base_url, "/v1/online/matches/me");
+    let _permission = network_request_permit()?;
     let resp = client.get(&url).bearer_auth(token).send().map_err(|e| {
         api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("Could not reach server: {e}"))
     })?;

@@ -740,6 +740,12 @@
         "victory_light": "Victory Light"
       }
     },
+    "mobileAccount": {
+      "name": "Account e salvataggi cloud",
+      "desc": "Consente a questa installazione di contattare il server ufficiale, anche per verificare l’account. Disattivato per impostazione predefinita. Disattivandolo, i salvataggi locali e l’accesso memorizzato restano intatti.",
+      "off": "Disattivato",
+      "on": "Consenti connessione"
+    },
     "onPlay": {
       "name": "All’avvio del gioco",
       "desc": "Ridotto, il launcher ricompare quando il gioco si chiude. Chiuso, resta chiuso finché non lo riapri.",

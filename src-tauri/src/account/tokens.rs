@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) fn exchange_token_form(client: &Client, base_url: &str, pairs: &[(&str, &str)]) -> Result<WireTokens, String> {
     let url = format!("{}/oauth/token", base_url.trim_end_matches('/'));
+    let _permission = network_request_permit()?;
     let resp = client
         .post(&url)
         .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
@@ -36,7 +37,7 @@ pub fn sign_in_with(
     let listener = LoopbackListener::bind()?;
     let redirect_uri = listener.redirect_uri();
     let auth_url = authorize_url_with_lang(base_url, &redirect_uri, &pkce, provider, Some(lang))?;
-    open_url(&auth_url)?;
+    { let _permission = network_request_permit()?; open_url(&auth_url)?; }
     let code = listener.wait_for_code(&pkce.state, timeout, page, given_up)?;
     let client = http_client_for_lang(lang)?;
     let device_name = default_device_name();
@@ -128,6 +129,7 @@ pub(super) fn refresh_session_locked(data_dir: &Path, base_url: &str, reason: Re
     }
     let client = http_client_for_lang(launcher_language(data_dir))?;
     let url = format!("{}/oauth/token", base_url.trim_end_matches('/'));
+    let _permission = network_request_permit()?;
     let resp = client
         .post(&url)
         .header(reqwest::header::CONTENT_TYPE, "application/x-www-form-urlencoded")
@@ -200,30 +202,25 @@ pub(crate) fn authed_send(
 ) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
     let client = http_client_for_lang(launcher_language(data_dir))?;
     let token = ensure_access_token(data_dir, base_url)?;
-    let resp = send_once(&client, build(&client).bearer_auth(&token))?;
-    let status = resp.status();
-    let headers = resp.headers().clone();
-    let bytes = resp.bytes().map(|b| b.to_vec()).unwrap_or_default();
+    let (status, headers, bytes) = send_once(build(&client).bearer_auth(&token))?;
     if status == StatusCode::UNAUTHORIZED {
         let text = String::from_utf8_lossy(&bytes);
         if !is_reauth_401(&text) {
             let refreshed = refresh_session_locked(data_dir, base_url, RefreshReason::Rejected(&token))?;
-            let resp2 = send_once(&client, build(&client).bearer_auth(&refreshed.access_token))?;
-            let status2 = resp2.status();
-            let headers2 = resp2.headers().clone();
-            let bytes2 = resp2.bytes().map(|b| b.to_vec()).unwrap_or_default();
-            return Ok((status2, headers2, bytes2));
+            return send_once(build(&client).bearer_auth(&refreshed.access_token));
         }
     }
     Ok((status, headers, bytes))
 }
 
-pub(super) fn send_once(_client: &Client, req: RequestBuilder) -> Result<Response, String> {
-    req.send().map_err(|e| {
+pub(super) fn send_once(req: RequestBuilder) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
+    let _permission = network_request_permit()?;
+    let resp = req.send().map_err(|e| {
         api_err_with(
             "account.errors.network",
             &[("detail", e.to_string())],
             &format!("Could not reach server: {e}"),
         )
-    })
+    })?;
+    Ok((resp.status(), resp.headers().clone(), resp.bytes().map(|b| b.to_vec()).unwrap_or_default()))
 }
