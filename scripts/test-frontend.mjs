@@ -1998,6 +1998,21 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.ok(!settingsSrc.includes("AccountPanel"), "the account has its window and its page, not a third place in Settings");
   });
 
+  test("account and social request claims ignore repeated clicks and unlock after failure", async () => {
+    const { singleFlight } = await import("../src/lib/singleFlight.ts");
+    const run = singleFlight();
+    let answer, calls = 0;
+    const pending = run(async () => { calls++; await new Promise(resolve => { answer = resolve; }); });
+    await run(async () => { calls++; });
+    assert.equal(calls, 1, "duplicate call never sent before the button renders disabled");
+    answer(); await pending;
+    await assert.rejects(run(async () => { throw new Error("offline"); }), /offline/);
+    await run(async () => { calls++; });
+    assert.equal(calls, 2);
+    assert.match(sources("components/account/useRequest.ts"), /scope\?\.\(-1\)/, "request scope is released in finally even after unmount");
+    assert.match(sources("components/online/OnlineClubPage.tsx"), /membership\.run\(async \(\) => \{ await onlineJoinClub/, "join and create share one claim");
+  });
+
   test("match center shows the server's leading ranks and the player's returned rank without inventing entries", async () => {
     const { arenaRanks, arenaLive } = await import("../src/lib/onlineArena.ts");
     const entries = [{ rank: 7, characterId: "mine" }, { rank: 3, characterId: "c" }, { rank: 1, characterId: "a" }, { rank: 2, characterId: "b" }];

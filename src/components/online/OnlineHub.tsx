@@ -6,7 +6,7 @@ import { PrivacyNotice } from "../account/LegalNotices";
 import { Card } from "../account/parts";
 import { errorCode } from "../../lib/errors";
 import { Sk } from "../ui";
-import { useMounted } from "../account/useRequest";
+import { RequestScope, useMounted } from "../account/useRequest";
 import { serialLatest } from "../../lib/serialLatest";
 import { BeforePlaying } from "./BeforePlaying";
 import { CreateCharacter } from "./CreateCharacter";
@@ -66,6 +66,8 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   const [error, setError] = useState<string | null>(null);
   /** The account has no access for now: its page says why, and takes the appeal. */
   const [banned, setBanned] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const requestScope = useCallback((change: 1 | -1) => { if (mounted.current) setPendingRequests((n) => Math.max(0, n + change)); }, [mounted]);
   // IE2 has PvP, several looks and avatars only when the server says so (roadmap 5.8).
   const pvp = details?.pvp ?? onlineGame === "ie1";
   const hasAvatar = details?.avatar ?? onlineGame === "ie1";
@@ -178,14 +180,17 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
     void onlineCharacters().then((l) => { if (mounted.current && stamp === selectionStamp.current && l) setCharacters(l); }).catch(() => {});
   }, [mounted, characterId]);
   const play = useOnlinePlay({ game, character, onSaved });
-  const busy = play.phase !== "idle" || !!play.terms.notice || play.edition.ask;
+  const busy = play.phase !== "idle" || !!play.terms.notice || play.edition.ask || pendingRequests > 0;
   const requests = friends?.incomingRequests.length ?? 0;
   const ready = !busy && !blocked && !!character && newSlot === null && !needCartridge;
   useEffect(() => { onState({ requests, ready, busy }); }, [requests, ready, busy, onState]);
   useEffect(() => () => onState({ requests: 0, ready: false, busy: false }), [onState]);
 
   if (!status.configured || !status.signedIn || !section) return null;
+  const stamp = selectionStamp.current;
+  const selectionCurrent = () => mounted.current && selectionStamp.current === stamp;
   return (
+    <RequestScope.Provider value={requestScope}>
     <div className="mp-hub">
       {error && <div className="cloud-bar-err" role="alert">{error}</div>}
       {error && banned && <div><Sk size="sm" icon="lock" onClick={() => onSection("account")}>{t("multi.before.why")}</Sk></div>}
@@ -198,11 +203,12 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
           )
           : section === "play" ? needCartridge ?? <OnlineHome game={game} onlineGame={onlineGame} pvp={pvp} character={character} characters={characters} friends={friends} club={club} server={server} status={status}
               myMatches={myMatches}
-              play={play} onOwnCartridge={own ? () => onCartridge(own) : undefined} onSection={onSection} onChoose={(id) => void loadCharacter(id)} onNew={setNewSlot} onChanged={() => loadCharacter(character.id)} />
-            : section === "friends" ? <OnlineFriendsPage cartridge={character.cartridge} friends={friends} onFriends={setFriends} />
-            : section === "club" ? <OnlineClubPage cartridge={character.cartridge} club={club} me={character.id} onClub={setClub} />
-              : <OnlineProfile key={character.id} deletionDays={characters ? characters.deletionDays : null} onDeleted={() => loadCharacter(null)} character={character} oneLook={oneLook} hasAvatar={hasAvatar} myMatches={myMatches} trades={trades} coopMilestones={coopMilestones} play={play} onCharacter={setCharacter} />}
+              play={play} locked={busy} onOwnCartridge={own ? () => onCartridge(own) : undefined} onSection={onSection} onChoose={(id) => { if (!busy) void loadCharacter(id); }} onNew={(slot) => { if (!busy) setNewSlot(slot); }} onChanged={() => loadCharacter(character.id)} />
+            : section === "friends" ? <OnlineFriendsPage cartridge={character.cartridge} friends={friends} onFriends={(f) => { if (selectionCurrent()) setFriends(f); }} />
+            : section === "club" ? <OnlineClubPage cartridge={character.cartridge} club={club} me={character.id} onClub={(c) => { if (selectionCurrent()) setClub(c); }} />
+              : <OnlineProfile key={character.id} deletionDays={characters ? characters.deletionDays : null} onDeleted={() => loadCharacter(null)} character={character} oneLook={oneLook} hasAvatar={hasAvatar} myMatches={myMatches} trades={trades} coopMilestones={coopMilestones} play={play} onCharacter={(c) => { if (selectionCurrent() && c?.id === character.id) setCharacter(c); }} />}
       {section === "play" && <PrivacyNotice status={status} />}
     </div>
+    </RequestScope.Provider>
   );
 }

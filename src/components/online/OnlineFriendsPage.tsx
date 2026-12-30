@@ -52,9 +52,14 @@ function Blocked() {
 export function OnlineFriendsPage({ cartridge, friends, onFriends }: { cartridge: string; friends: OnlineFriends | null; onFriends: (f: OnlineFriends | null) => void }) {
   const { t } = useTranslation();
   const req = useRequest();
+  const mounted = useMounted();
   const [input, setInput] = useState("");
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const reload = async () => onFriends(await onlineFriends().catch(() => friends));
+  const reload = async () => {
+    // Keep a newer list from the hub if refreshing after an action fails.
+    const next = await onlineFriends().catch(() => null);
+    if (mounted.current && next) onFriends(next);
+  };
   const add = (e: FormEvent) => {
     e.preventDefault();
     return req.run(async () => {

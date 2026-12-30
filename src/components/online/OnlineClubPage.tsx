@@ -82,7 +82,7 @@ function MyClub({ cartridge, club, me, onClub }: { cartridge: string; club: Onli
 function FindClub({ onClub }: { onClub: (c: OnlineClub | null) => void }) {
   const { t } = useTranslation();
   const mounted = useMounted();
-  const req = useRequest(), making = useRequest();
+  const req = useRequest(), membership = useRequest();
   const [search, setSearch] = useState("");
   const [found, setFound] = useState<OnlineClubsFound | null>(null);
   const [name, setName] = useState("");
@@ -93,8 +93,10 @@ function FindClub({ onClub }: { onClub: (c: OnlineClub | null) => void }) {
     if (mounted.current) setFound(f);
   }), [run, mounted]);
   useEffect(() => { void find(""); }, [find]);
-  const create = (e: FormEvent) => { e.preventDefault(); void making.run(async () => onClub(await onlineCreateClub(name, tag))); };
+  const create = (e: FormEvent) => { e.preventDefault(); void membership.run(async () => onClub(await onlineCreateClub(name, tag))); };
   return (
+    <>
+    <Said req={membership} />
     <div className="mp-cols">
       <Card title={t("online.social.clubJoinTitle")}>
         <Said req={req} />
@@ -115,7 +117,7 @@ function FindClub({ onClub }: { onClub: (c: OnlineClub | null) => void }) {
                   <small>{t("multi.club.foundBy", { name: c.leaderName })} · {t("multi.club.size", { count: c.members, max: found.maxMembers })}</small>
                 </div>
                 <div className="actions">
-                  <Sk size="sm" on disabled={req.busy || full} onClick={() => void req.run(async () => { await onlineJoinClub(c.id); onClub(await onlineMyClub()); })}>
+                  <Sk size="sm" on disabled={req.busy || membership.busy || full} onClick={() => void membership.run(async () => { await onlineJoinClub(c.id); onClub(await onlineMyClub()); })}>
                     {t(full ? "multi.club.full" : "online.social.clubJoinButton")}
                   </Sk>
                 </div>
@@ -125,16 +127,16 @@ function FindClub({ onClub }: { onClub: (c: OnlineClub | null) => void }) {
         ) : <p className="cloud-muted">{t("multi.club.nothing")}</p>)}
       </Card>
       <Card title={t("online.social.clubCreateTitle")}>
-        <Said req={making} />
         <form className="mp-club-new" onSubmit={create}>
           <label className="cloud-field-label"><span>{t("online.social.clubNameLabel")}</span>
             <input className="field sm" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="cloud-field-label"><span>{t("online.social.clubTagLabel")}</span>
             <input className="field sm" maxLength={5} value={tag} onChange={(e) => setTag(e.target.value.toUpperCase())} /></label>
-          <div><Sk size="sm" on type="submit" disabled={making.busy || !name.trim() || !tag.trim()}>{t("online.social.clubCreateButton")}</Sk></div>
+          <div><Sk size="sm" on type="submit" disabled={membership.busy || !name.trim() || !tag.trim()}>{t("online.social.clubCreateButton")}</Sk></div>
         </form>
       </Card>
     </div>
+    </>
   );
 }
 
