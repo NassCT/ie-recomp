@@ -5,6 +5,8 @@ import type { TFunction } from "i18next";
 import { Sk, Toggle } from "./ui";
 import { Icon } from "../icons/Icon";
 import { PrivateFolder } from "./PrivateFolder";
+import { SessionHealth } from "./SessionHealth";
+import { readWhileSelected } from "../lib/sessionHealth";
 import { copyLog, exportLog, gameName, listLogs, loadPicture, maxShotBytes, maxShots, openFolder, openLink, pickPictures, readLog, reportInfo, saveReport, sendReport, shotTypes,
   type Backup, type LogFile, type LogText, type Report, type ReportInfo, type ReportShot } from "../data/source";
 import type { UpdateStatus } from "../data/source";
@@ -246,12 +248,26 @@ export function Logs({ games, start, onAttach, onClose, onNote }: {
   useDialogFocus(box, true);
   const [list, setList] = useState<LogFile[] | null>(null);
   const [sel, setSel] = useState<string | undefined>(start);
-  const [text, setText] = useState<LogText | null>(null);
+  const [loaded, setLoaded] = useState<{ name: string; text: LogText | null; error?: string } | null>(null);
+  // Even before effect cleanup has run, a different selected name cannot
+  // display the previous log, its summary or its error.
+  const text = loaded?.name === sel ? loaded?.text ?? null : null;
+  const readError = loaded?.name === sel ? loaded?.error : undefined;
   const view = useRef<HTMLPreElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
-  useEffect(() => { listLogs().then((l) => { setList(l); setSel((s) => (s && l.some((x) => x.name === s) ? s : l[0]?.name)); }).catch(fail); }, [fail]);
-  useEffect(() => { setText(null); if (sel) readLog(sel).then(setText).catch(fail); }, [sel, fail]);
+  useEffect(() => {
+    let alive = true;
+    listLogs().then((l) => { if (!alive) return; setList(l); setSel((s) => (s && l.some((x) => x.name === s) ? s : l[0]?.name)); })
+      .catch((e) => { if (alive) fail(e); });
+    return () => { alive = false; };
+  }, [fail]);
+  useEffect(() => {
+    setLoaded(null);
+    if (!sel) return;
+    return readWhileSelected(sel, readLog, (name, value) => setLoaded({ name, text: value }),
+      (name, error) => setLoaded({ name, text: null, error: errorText(error, t) }));
+  }, [sel, t]);
   // The end first: that is where a crash is.
   useEffect(() => { if (view.current) view.current.scrollTop = view.current.scrollHeight; }, [text]);
   const log = list?.find((l) => l.name === sel);
@@ -282,7 +298,11 @@ export function Logs({ games, start, onAttach, onClose, onNote }: {
                 </button>
               ))}
             </div>
-            <pre ref={view} className="log-view" tabIndex={0}>{text?.truncated ? t("logs.truncated") + "\n" : ""}{text?.text}</pre>
+            <div className="log-detail">
+              {text && <SessionHealth log={text} preview={!inTauri} />}
+              {readError && <p className="log-read-error" role="alert">{readError}</p>}
+              <pre ref={view} className="log-view" tabIndex={0} aria-label={t("logs.health.rawLog")}>{text?.truncated ? t("logs.truncated") + "\n" : ""}{text?.text ?? (!readError && sel ? t("logs.health.loading") : "")}</pre>
+            </div>
           </div>
         )}
         <p className="hint">{t("logs.hint")}</p>

@@ -858,3 +858,134 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.doesNotMatch(JSON.stringify(dialog), /progressbar|aria-valuenow/);
   });
 });
+
+// These are synthetic lines using the exact DS/3DS format specifiers in the
+// engine sources, deliberately not copies of a player's log.
+describe("Latest game session diagnostics", () => {
+  const end = (reason = "closed the window") => `[session] end  1h02m03s  12345 frames  reason: ${reason}  game saves: 2  savestates: 3 saved, 1 loaded  seconds with FPS drops: 7  last screen: example`;
+  const audio = "[audio] 19 underruns (803 ms of silence), 3 frames dropped, 2 device events; queue target 75 ms";
+
+  test("reads the final DS counters and never guesses omitted metrics", async () => {
+    const { sessionHealth } = await import("./lib/sessionHealth.ts");
+    const log = ["[session] start  test", audio, end()].join("\n");
+    const h = sessionHealth(log);
+    assert.deepEqual(h, {
+      status: "closed",
+      summary: { durationSeconds: 3723, frames: 12345, gameSaves: 2, statesSaved: 3, statesLoaded: 1, fpsDropSeconds: 7, hangs: null },
+      audio: { underruns: 19, silenceMs: 803, droppedFrames: 3, deviceEvents: 2, queueTargetMs: 75 },
+      truncated: false,
+    });
+  });
+
+  test("3DS file prefix, cumulative pacing, and absent optional counters", async () => {
+    const { sessionHealth } = await import("./lib/sessionHealth.ts");
+    const lines = [
+      "      0 12:00:00| [session] start  test",
+      "    120 12:00:02| [pacing] audio: 7 underruns (140 ms of silence), 7 refills, 2 dropped; queue min 0.1 ms, target 90 ms",
+      "    240 12:00:04| [pacing] audio: 12 underruns (200 ms of silence), 8 refills, 3 dropped; queue min 0.1 ms, target 90 ms",
+      "    240 12:00:04| [audio] the sound ran out 5 times in the last second (queue target 90 ms)",
+      "    240 12:00:04| [session] end  0h00m04s  240 frames  reason: the game ended  game saves: 0  last screen: none",
+    ];
+    const h = sessionHealth(lines.join("\r\n"));
+    assert.equal(h.status, "closed");
+    assert.equal(h.audio, null, "pacing is not a final audio summary");
+    assert.deepEqual(h.summary, { durationSeconds: 4, frames: 240, gameSaves: 0, statesSaved: null, statesLoaded: null, fpsDropSeconds: null, hangs: null });
+    const withAudio = sessionHealth([...lines.slice(0, -1), audio, lines.at(-1)].join("\n"));
+    assert.equal(withAudio.audio.underruns, 19);
+  });
+
+  test("a new session after restart never inherits the preceding session or audio", async () => {
+    const { sessionHealth } = await import("./lib/sessionHealth.ts");
+    const previous = ["[session] start  test", audio, end("restarted from the menu")];
+    const current = sessionHealth([...previous, "[session] start  test", "[pacing] audio: 1 underruns (10 ms of silence), 1 refills, 0 dropped; queue min 0.1 ms, target 90 ms"].join("\n"));
+    assert.deepEqual(current, { status: "incomplete", summary: null, audio: null, truncated: false });
+    const crash = sessionHealth([...previous, "[session] start  test", "[session] end  reason: stopped without closing  exit code: 1"].join("\n"));
+    assert.equal(crash.status, "unexpected");
+    assert.equal(crash.summary, null);
+    assert.equal(crash.audio, null);
+    const boot = sessionHealth([...previous, "[boot] ARM9 02000000..02001000, entry 02000000"].join("\n"));
+    assert.equal(boot.status, "incomplete");
+    assert.equal(boot.summary, null);
+    const newStart = sessionHealth([...previous, "[session] log 2026-01-01_12-00-00"].join("\n"));
+    assert.equal(newStart.status, "incomplete");
+    const currentEnded = sessionHealth([...previous, "[session] start  test", "[session] end  0h00m01s  60 frames  reason: crashed  game saves: 0  last screen: none"].join("\n"));
+    assert.equal(currentEnded.status, "crash");
+    assert.equal(currentEnded.summary.durationSeconds, 1);
+    assert.equal(currentEnded.audio, null);
+  });
+
+  test("crashes without a summary are identified without manufacturing duration, audio or FPS", async () => {
+    const { sessionHealth } = await import("./lib/sessionHealth.ts");
+    for (const fatal of ["[fatal] test at frame 10; the game stopped", "fatal: test failure"]) {
+      const current = sessionHealth(["[session] start  test", fatal].join("\n"));
+      assert.deepEqual(current, { status: "crash", summary: null, audio: null, truncated: false });
+    }
+    const interrupted = sessionHealth(end("terminated by signal"));
+    assert.equal(interrupted.status, "interrupted");
+    assert.equal(interrupted.summary.frames, 12345);
+  });
+
+  test("a truncated tail may contain a real summary; partial, overflowing and unrelated lines are not numbers", async () => {
+    const { sessionHealth } = await import("./lib/sessionHealth.ts");
+    const h = sessionHealth(end(), true);
+    assert.equal(h.truncated, true);
+    assert.equal(h.summary.durationSeconds, 3723);
+    assert.equal(h.audio, null);
+    for (const bad of [
+      "[session] end  1h02m03s  12345 frames",
+      end().replace("02m", "99m"),
+      end().replace("12345 frames", "999999999999999999999 frames"),
+      "[session] end  1h02m03s  12345 frames  reason: stopped",
+      'unexpected text "[session] end  0h00m01s  60 frames  reason: crashed  game saves: 1  last screen: none"',
+    ]) {
+      const h = sessionHealth(bad, true);
+      assert.equal(h.summary, null);
+      assert.equal(h.audio, null);
+    }
+    const invalidAudio = sessionHealth(audio.replace("19 underruns", "99999999999999999 underruns"));
+    assert.equal(invalidAudio.audio, null);
+    const last = sessionHealth(["[session] start  test", audio, audio.replace("19 underruns", "21 underruns"), end()].join("\n"));
+    assert.equal(last.audio.underruns, 21, "final record, not a sum");
+  });
+
+  test("late success and late failure from a different log cannot replace the selection", async () => {
+    const { readWhileSelected } = await import("./lib/sessionHealth.ts");
+    const pending = new Map(), values = [], errors = [];
+    const read = (name) => new Promise((resolve, reject) => pending.set(name, { resolve, reject }));
+    const done = (name, value) => values.push([name, value]);
+    const failed = (name, error) => errors.push([name, error]);
+    const stopA = readWhileSelected("A", read, done, failed);
+    stopA();
+    const stopB = readWhileSelected("B", read, done, failed);
+    pending.get("B").resolve("B text");
+    pending.get("A").resolve("stale A text");
+    await Promise.resolve();
+    assert.deepEqual(values, [["B", "B text"]]);
+    stopB();
+    const stopC = readWhileSelected("C", read, done, failed);
+    stopC();
+    const stopD = readWhileSelected("D", read, done, failed);
+    pending.get("C").reject(Error("stale error"));
+    pending.get("D").reject(Error("selected error"));
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0][0], "D");
+    stopD();
+    const source = sources("components/Dialogs.tsx");
+    assert.ok(source.includes("loaded?.name === sel"));
+    assert.ok(source.includes("return readWhileSelected(sel, readLog"));
+  });
+
+  test("the summary labels preview data, exposes real counts and stays beside the raw log", async () => {
+    const { SessionHealth } = await import("./components/SessionHealth.tsx");
+    const tree = SessionHealth({ log: { text: end(), truncated: true, size: 12 }, preview: true });
+    const serialized = JSON.stringify(tree);
+    assert.match(serialized, /app.preview/);
+    assert.match(serialized, /logs.health.truncated/);
+    assert.match(serialized, /1:02:03/);
+    assert.match(serialized, /logs.health.unknown/);
+    assert.ok(sources("components/Dialogs.tsx").includes('aria-label={t("logs.health.rawLog")}'));
+    assert.ok(sources("styles/mobile.css").includes(".health-more summary { min-height: 44px; }"));
+  });
+});
