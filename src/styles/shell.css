@@ -91,3 +91,6 @@
 /* Nothing to choose above it: the page starts right under the title. */
 .page.settings, .app:not(:has(.tools > *)) .page { top: 118px; }
 .split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-6); }
+
+/* Deferred routes keep the standard page area while navigation stays usable. */
+.route-status { display: grid; align-content: center; justify-items: center; padding: var(--s-6); text-align: center; color: var(--mute); }

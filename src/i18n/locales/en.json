@@ -64,6 +64,8 @@
     "cancelFailed": "Could not cancel yet. Try again."
   },
   "app": {
+    "pageLoading": "Loading page…",
+    "pageUnavailable": "This page could not be opened. You can use the other tabs or reopen the launcher.",
     "game": "Game",
     "language": "Language",
     "search": "Search…",

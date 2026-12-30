@@ -64,6 +64,8 @@
     "cancelFailed": "Impossibile annullare per ora. Riprova."
   },
   "app": {
+    "pageLoading": "Caricamento della pagina…",
+    "pageUnavailable": "Impossibile aprire questa pagina. Puoi usare le altre schede o riaprire il launcher.",
     "game": "Gioco",
     "language": "Lingua",
     "search": "Cerca…",

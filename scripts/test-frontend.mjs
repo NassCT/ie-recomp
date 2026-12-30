@@ -710,6 +710,41 @@ describe("src/lib/music.ts", () => {
   });
 });
 
+describe("Launcher deferred route manifest", () => {
+  test("initial closure counts static shared chunks once; dynamic routes stay deferred", async () => {
+    const { startupGraph, routeProblems, deferredRouteEntries } = await import("./startup-bundle.mjs");
+    const manifest = {
+      "index.html": { file: "index.js", isEntry: true, imports: ["common", "also-common"], dynamicImports: deferredRouteEntries },
+      common: { file: "common.js", imports: ["also-common"] },
+      "also-common": { file: "shared.js" },
+      ...Object.fromEntries(deferredRouteEntries.map((key, i) => [key, { file: `page-${i}.js`, isDynamicEntry: true, imports: ["common"] }])),
+    };
+    const graph = startupGraph(manifest);
+    assert.deepEqual([...graph.initial].sort(), ["common.js", "index.js", "shared.js"]);
+    assert.equal(graph.deferred.size, 8);
+    assert.deepEqual(routeProblems(manifest, '<script src="index.js"></script>', graph), []);
+    assert.equal(routeProblems(manifest, '<link rel="modulepreload" href="page-0.js">', graph).length, 1);
+    manifest["index.html"].imports.push(deferredRouteEntries[1]);
+    assert.equal(routeProblems(manifest, "", startupGraph(manifest)).length, 1);
+  });
+  test("only the chosen route suspends and a hidden wiki search reads neither code nor data", () => {
+    const app = sources("App.tsx");
+    for (const page of ["Achievements", "Editor", "Gallery", "Mods", "Multiplayer", "Saves", "Settings", "Wiki"]) {
+      assert.ok(app.includes(`lazy(() => import("./pages/${page}")`));
+      assert.ok(!app.includes(`from "./pages/${page}"`), `${page} still imported eagerly`);
+    }
+    assert.ok(app.includes("{prepping && <Preparation"), "ongoing preparation is outside suspense");
+    assert.ok(app.includes('{!solo && <LazyPage quiet={page === "settings"}><Multiplayer'));
+    assert.ok(app.includes("wikiOffered && search && mode ==="));
+    const search = sources("app/useWikiItems.ts");
+    assert.ok(search.indexOf("if (!game) return") < search.indexOf('import("./wikiSearch")'));
+    assert.ok(search.includes("if (!alive) return") && search.includes("if (alive) setRead"));
+    const fallback = sources("app/LazyPage.tsx");
+    assert.ok(fallback.includes('role={failed ? "alert" : "status"}'));
+    assert.ok(!/autoFocus|tabIndex|\.focus\(/.test(fallback));
+  });
+});
+
 describe("Android storage snapshot", () => {
   test("concurrent Settings readers share one read-only IPC; refresh makes a new request", async () => {
     const report = { freeBytes: 240_000, categories: [{ id: "data", bytes: 42, partial: true }] };

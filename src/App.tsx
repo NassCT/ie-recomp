@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { music as musicPlayer, useMusicPause, useMusicState } from "./lib/music";
 import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
@@ -16,16 +16,8 @@ import { GameMenu } from "./components/GameMenu";
 import { SwitchEffect } from "./components/SwitchEffect";
 import { News } from "./components/News";
 import { Home, HomeNew } from "./pages/Home";
-import { NoSave3ds, Saves } from "./pages/Saves";
-import { Mods } from "./pages/Mods";
 import { isIe3, randomizerFor } from "./lib/randomizer";
-import { Achievements } from "./pages/Achievements";
-import { Gallery } from "./pages/Gallery";
-import { Settings } from "./pages/Settings";
-import { Multiplayer } from "./pages/Multiplayer";
-import { Editor } from "./pages/Editor";
 import type { EditorTarget } from "./pages/editor/context";
-import { Wiki } from "./pages/Wiki";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
@@ -56,6 +48,20 @@ import type { WikiTarget } from "./pages/wiki/context";
 import { takeGameChoice } from "./lib/pad";
 import type { LauncherMode, LogFile } from "./data/source";
 import { mockReportDraft } from "./data/mock";
+import { LazyPage } from "./app/LazyPage";
+
+// App starts on Home in Solo. React.lazy invokes these imports only when the
+// existing route conditions actually render the page (no idle preloading).
+const Saves = lazy(() => import("./pages/Saves").then((m) => ({ default: m.Saves })));
+const NoSave3ds = lazy(() => import("./pages/Saves").then((m) => ({ default: m.NoSave3ds })));
+const Mods = lazy(() => import("./pages/Mods").then((m) => ({ default: m.Mods })));
+const Achievements = lazy(() => import("./pages/Achievements").then((m) => ({ default: m.Achievements })));
+const Gallery = lazy(() => import("./pages/Gallery").then((m) => ({ default: m.Gallery })));
+const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const Multiplayer = lazy(() => import("./pages/Multiplayer").then((m) => ({ default: m.Multiplayer })));
+const Editor = lazy(() => import("./pages/Editor").then((m) => ({ default: m.Editor })));
+const Wiki = lazy(() => import("./pages/Wiki").then((m) => ({ default: m.Wiki })));
+
 
 /** In the browser, "?logs" opens the logs window, "?bug" the bug report ("?bug=filled": filled
  *  in, with a screenshot), for screenshots. */
@@ -568,36 +574,36 @@ export default function App() {
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
       {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
       {prepping && <Preparation visible={home} state={ready ?? "needsCartridge"} readinessUnknown={ready === null} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
-      {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
-        onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
+      {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
+        onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
       {solo && save && (<>
         {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}
-        {page === "saves" && <Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
-          deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
-        {page === "achievements" && <Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} />}
+        {page === "saves" && <LazyPage><Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
+          deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} /></LazyPage>}
+        {page === "achievements" && <LazyPage><Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} /></LazyPage>}
       </>)}
       {solo && saves && !save && (<>
         {home && !prepping && <HomeNew {...homeProps} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} damaged={saved.damaged} onRepair={saved.repair} deleted={saved.deleted} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
-        {page === "saves" && ctr && <NoSave3ds quick={saved.usableStates} damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
-          deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} />}
-        {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
+        {page === "saves" && ctr && <LazyPage><NoSave3ds quick={saved.usableStates} damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
+          deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} /></LazyPage>}
+        {page === "achievements" && ctr && <LazyPage><Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} /></LazyPage>}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
       {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking} />}
-      {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
-      {(page === "mods" || page === "randomizer") && <Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
+      {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
+      {(page === "mods" || page === "randomizer") && <LazyPage><Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={page === "randomizer"} ie3={isIe3(game)} onError={fail}
-        onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} />}
-      {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} />}
-      {page === "editor" && <Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
-      {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
+        onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} /></LazyPage>}
+      {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} /></LazyPage>}
+      {page === "editor" && <LazyPage><Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} /></LazyPage>}
+      {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={async () => {
           if (isAndroidLauncher()) {
             const p = await pickCartridge();
             if (p) { setPage("home"); prep.start(p, { any: false, asked: { from: game.id } }); }
           } else { await rebuildGame(); setPage("home"); onRefresh(); }
-        }} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} />}
+        }} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} /></LazyPage>}
       </main>
       {mobile.active && <MobileTransfer transfer={mobile} disabled />}
       {linking && <MobileCartridgeBusy />}
