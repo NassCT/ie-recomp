@@ -1416,3 +1416,34 @@ fn ie3_3ds_sync_all_across_devices_and_editions() {
 }
 
 mod real_game;
+
+#[test]
+fn oversized_cloud_ds_3ds_and_marks_are_rejected_without_mutating_local_data() {
+    let srv = MockCloudServer::start();
+    let pc = tmp_dir("oversize-real-formats");
+    seed_session(&pc, &srv.url);
+    let root = pc.join("saves");
+    let ds = root.join("mark-1.sav");
+    let folder = root.join("ie3ogre");
+    std::fs::create_dir_all(folder.join("save")).unwrap();
+    let dat = folder.join("save/ina3O_save.dat");
+    let big = 64 * 1024 * 1024;
+    for (group, id, path, original, mark_target) in [
+        ("ie2-eu", "mark-1.sav", ds.clone(), make_save(3, "MARK"), ds.clone()),
+        ("ie3-eu", "ie3ogre", dat.clone(), make_ie3_save(1, true, 3, "Mark"), folder.clone()),
+    ] {
+        std::fs::write(&path, &original).unwrap();
+        assert!(read_local_bundle(group, &root, id).is_ok());
+        std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(big).unwrap();
+        assert!(push_save(&pc, &srv.url, group, id).unwrap_err().contains("cloud.errors.invalidFile"));
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), big);
+        std::fs::write(&path, &original).unwrap();
+        let marks = saves::marks_of(&mark_target);
+        let f = std::fs::File::create(&marks).unwrap(); f.set_len(big).unwrap(); drop(f);
+        assert!(push_save(&pc, &srv.url, group, id).is_err());
+        assert_eq!(std::fs::metadata(marks).unwrap().len(), big);
+        assert_eq!(std::fs::read(path).unwrap(), original);
+        assert!(fetch_manifest(&pc, &srv.url, group).unwrap().saves.is_empty());
+    }
+    let _ = std::fs::remove_dir_all(pc);
+}

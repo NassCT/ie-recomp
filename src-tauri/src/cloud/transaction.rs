@@ -4,11 +4,15 @@
 //! when the on-disk bytes still match the journal's exact identities.
 use super::{api_err_with, sha256_hex};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeSet, fs::{self, File, OpenOptions}, io::{self, Write}, path::{Component, Path, PathBuf}};
+use std::{collections::BTreeSet, fs::{self, File, OpenOptions}, io::{self, Read, Write}, path::{Component, Path, PathBuf}};
 
 const ROOT: &str = ".cloud-apply-recovery";
 const JOURNAL: &str = "journal.json";
 const MAX_ENTRIES: usize = 4;
+// Cloud SAV/DAT and achievements are at most 64 KiB. Marks have
+// the same generous cap, despite normally being a tiny JSON object.
+const MAX_BUNDLE_FILE: usize = 64 * 1024;
+const MAX_JOURNAL: usize = 32 * 1024;
 const COMMITTED: &str = "committed";
 const ROLLED_BACK: &str = "rolled-back";
 
@@ -22,14 +26,26 @@ enum Step { Before(usize), OriginalMoved(usize), Installed(usize) }
 
 fn invalid(msg: &str) -> io::Error { io::Error::other(msg.to_string()) }
 fn was_missing(path: &Path) -> bool { path.symlink_metadata().is_err_and(|e| e.kind() == io::ErrorKind::NotFound) }
-pub(super) fn optional_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
-    match path.symlink_metadata() {
-        Ok(m) if m.file_type().is_file() => fs::read(path).map(Some),
-        Ok(_) => Err(invalid("Cloud bundle target is not a regular file")),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e),
+/// Check length before allocating, then read no more than limit + 1 even
+/// if the file grows between metadata and open. Oversize data is left intact.
+pub(super) fn optional_file_bounded(path: &Path, limit: usize) -> io::Result<Option<Vec<u8>>> {
+    let m = match path.symlink_metadata() {
+        Ok(m) if m.file_type().is_file() => m,
+        Ok(_) => return Err(invalid("Cloud bundle target is not a regular file")),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    if m.len() > limit as u64 { return Err(invalid("Cloud recovery file exceeds its size limit")); }
+    let f = File::open(path)?;
+    if !f.metadata()?.is_file() || f.metadata()?.len() > limit as u64 {
+        return Err(invalid("Cloud recovery file exceeds its size limit or is not regular"));
     }
+    let mut bytes = Vec::with_capacity(m.len() as usize);
+    f.take(limit as u64 + 1).read_to_end(&mut bytes)?;
+    if bytes.len() > limit { return Err(invalid("Cloud recovery file exceeds its size limit")); }
+    Ok(Some(bytes))
 }
+pub(super) fn optional_file(path: &Path) -> io::Result<Option<Vec<u8>>> { optional_file_bounded(path, MAX_BUNDLE_FILE) }
 fn hash_file(path: &Path) -> io::Result<Option<String>> { optional_file(path).map(|v| v.as_deref().map(sha256_hex)) }
 fn durable_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut f = OpenOptions::new().create_new(true).write(true).open(path)?;
@@ -115,7 +131,7 @@ fn recovery_lock(saves: &Path, create: bool) -> io::Result<Option<(PathBuf, File
     Ok(Some((root, f)))
 }
 fn marker(dir: &Path, name: &str) -> io::Result<bool> {
-    let Some(bytes) = optional_file(&dir.join(name))? else { return Ok(false); };
+    let Some(bytes) = optional_file_bounded(&dir.join(name), name.len())? else { return Ok(false); };
     if bytes != name.as_bytes() { return Err(invalid("Invalid cloud recovery phase marker")); }
     Ok(true)
 }
@@ -139,6 +155,7 @@ fn prepare(saves: &Path, root: &Path, changes: Vec<Change>) -> io::Result<Option
         let target = target_path(saves, &relative, false)?;
         let old_sha = hash_file(&target)?;
         if old_sha != change.expected_old { return Err(invalid("Local file changed before cloud transaction")); }
+        if change.new_bytes.as_ref().is_some_and(|b| b.len() > MAX_BUNDLE_FILE) { return Err(invalid("Staged cloud file exceeds its size limit")); }
         let new_sha = change.new_bytes.as_deref().map(sha256_hex);
         if old_sha != new_sha { entries.push(Entry { target: relative, old_sha, new_sha }); new_bytes.push(change.new_bytes); }
     }
@@ -206,13 +223,12 @@ fn rollback(saves: &Path, dir: &Path, journal: &Journal) -> io::Result<()> {
 }
 fn read_journal(dir: &Path) -> io::Result<Option<Journal>> {
     let path = dir.join(JOURNAL);
-    let Some(bytes) = optional_file(&path)? else {
+    let Some(bytes) = optional_file_bounded(&path, MAX_JOURNAL)? else {
         // Preparation only writes new files before the journal. If any
         // original exists without a valid journal, refuse to guess.
         for entry in fs::read_dir(dir)? { if entry?.file_name().to_string_lossy().starts_with("old-") { return Err(invalid("Cloud recovery journal is missing")); } }
         return Ok(None);
     };
-    if bytes.len() > 32768 { return Err(invalid("Cloud recovery journal is too large")); }
     let journal: Journal = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
     validate_journal(&journal)?;
     Ok(Some(journal))
@@ -223,7 +239,10 @@ fn inspect_pending(saves: &Path, root: &Path, recover: bool) -> io::Result<()> {
         if !entry.file_name().to_string_lossy().starts_with("txn-") { continue; }
         let path = entry.path();
         regular_dir(&path)?;
-        if marker(&path, COMMITTED)? || marker(&path, ROLLED_BACK)? { continue; }
+        let committed = marker(&path, COMMITTED)?;
+        let rolled_back = marker(&path, ROLLED_BACK)?;
+        if committed && rolled_back { return Err(invalid("Conflicting cloud recovery phase markers")); }
+        if committed || rolled_back { continue; }
         if let Some(journal) = read_journal(&path)? {
             if !recover { return Err(invalid("A cloud bundle application was interrupted")); }
             rollback(saves, &path, &journal)?;
@@ -367,5 +386,23 @@ mod tests {
         let mut dup = f.changes();
         dup.push(Change { target: f.dir.join("a.sav"), expected_old: Some(sha256_hex(b"old-save")), new_bytes: Some(b"other".to_vec()) });
         assert!(apply(&f.dir, dup, None).is_err()); f.unchanged();
+    }
+
+    #[test]
+    fn oversized_external_file_and_journal_are_refused_without_altering_bytes() {
+        let f = Fixture::new();
+        let (root, lock) = recovery_lock(&f.dir, true).unwrap().unwrap();
+        let (dir, journal) = prepare(&f.dir, &root, f.changes()).unwrap().unwrap();
+        publish_entry(&f.dir, &dir, 0, &journal.entries[0], &mut |_| Ok(())).unwrap();
+        let active = f.dir.join("a.sav");
+        File::options().write(true).open(&active).unwrap().set_len(64 * 1024 * 1024).unwrap();
+        drop(lock);
+        assert!(recover_pending(&f.dir).is_err());
+        assert_eq!(fs::metadata(&active).unwrap().len(), 64 * 1024 * 1024);
+        assert_eq!(fs::read(stage_name(&dir, "old", 0)).unwrap(), b"old-save");
+        let path = dir.join(JOURNAL);
+        File::options().write(true).open(&path).unwrap().set_len(64 * 1024 * 1024).unwrap();
+        assert!(check_pending(&f.dir).is_err());
+        assert_eq!(fs::metadata(path).unwrap().len(), 64 * 1024 * 1024);
     }
 }

@@ -35,6 +35,8 @@ pub struct Copy {
     /// Date of the copy, in milliseconds since 1970.
     pub taken: u64,
     pub size: u64,
+    /// A recovery archive contains exact originals and must not be rotated.
+    pub protected: bool,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -43,6 +45,7 @@ pub struct Usage {
     pub bytes: u64,
     pub copies: usize,
     pub max_mb: u64,
+    pub protected_copies: usize,
 }
 
 fn now_ms() -> u64 {
@@ -63,11 +66,18 @@ fn stamp_name(dir: &Path, ext: &str) -> String {
 }
 
 fn size_of(path: &Path) -> u64 {
-    if path.is_dir() {
-        std::fs::read_dir(path).map(|r| r.flatten().map(|e| size_of(&e.path())).sum()).unwrap_or(0)
-    } else {
-        path.metadata().map(|m| m.len()).unwrap_or(0)
+    match path.symlink_metadata() {
+        Ok(m) if m.file_type().is_dir() => std::fs::read_dir(path).map(|r| r.flatten().map(|e| size_of(&e.path())).fold(0u64, u64::saturating_add)).unwrap_or(0),
+        Ok(m) if m.file_type().is_file() => m.len(),
+        _ => 0, // links and special files are never traversed
     }
+}
+
+/// The `.retained` sibling contains original files moved during an explicit
+/// cloud/backup application, not disposable backup duplicates. Any unknown
+/// or inaccessible retained sibling is also protected (fail closed).
+fn has_recovery_archive(copy: &Path) -> bool {
+    !copy.with_extension("retained").symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
 }
 
 const BUNDLE_MARKER: &[u8] = b"ie-recomp-backup-bundle-v1";
@@ -279,6 +289,7 @@ pub fn backup_states(root: &Path, states: &Path) -> Result<bool, String> {
 }
 
 fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
+    if !dir.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) { return Vec::new(); }
     let stem = dir.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let mut out: Vec<Copy> = std::fs::read_dir(dir)
         .map(|r| {
@@ -286,18 +297,20 @@ fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
                 .filter_map(|e| {
                     let name = e.file_name().to_string_lossy().into_owned();
                     let path = e.path();
+                    let ft = e.file_type().ok()?;
                     if let Some(taken) = name.strip_suffix(".sav").and_then(|t| t.parse().ok()) {
+                        if !ft.is_file() { return None; }
                         let size = size_of(&path)
                             + size_of(&path.with_extension("achievements.json"))
                             + size_of(&path.with_extension("label.json"))
                             + size_of(&path.with_extension("marks.json"))
                             + size_of(&path.with_extension("bundle.json"))
                             + size_of(&path.with_extension("retained"));
-                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size });
+                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size, protected: has_recovery_archive(&path) });
                     }
-                    if path.is_dir() {
+                    if ft.is_dir() {
                         let taken = name.parse().ok()?;
-                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size: size_of(&path) + size_of(&path.with_extension("label.json")) + size_of(&path.with_extension("marks.json")) + size_of(&path.with_extension("bundle.json")) + size_of(&path.with_extension("retained")) });
+                        return Some(Copy { id: format!("{stem}/{name}"), save: save.to_string(), taken, size: size_of(&path) + size_of(&path.with_extension("label.json")) + size_of(&path.with_extension("marks.json")) + size_of(&path.with_extension("bundle.json")) + size_of(&path.with_extension("retained")), protected: has_recovery_archive(&path) });
                     }
                     None
                 })
@@ -310,7 +323,7 @@ fn list_of(dir: &Path, save: &str) -> Vec<Copy> {
 
 /// The copies of a save, most recent first.
 pub fn list(root: &Path, save: &str) -> Vec<Copy> {
-    if !crate::saves::valid_name(save) {
+    if !root.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) || !crate::saves::valid_name(save) {
         return Vec::new();
     }
     let stem = Path::new(save).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -320,55 +333,69 @@ pub fn list(root: &Path, save: &str) -> Vec<Copy> {
 }
 
 pub fn usage(root: &Path, settings: &Settings) -> Usage {
-    let count = std::fs::read_dir(root)
-        .map(|r| r.flatten().map(|e| std::fs::read_dir(e.path()).map(|d| d.flatten().filter(|f| { let name = f.file_name(); let name = name.to_string_lossy(); !name.ends_with(".json") && !name.ends_with(".retained") }).count()).unwrap_or(0)).sum())
-        .unwrap_or(0);
-    Usage { bytes: size_of(root), copies: count, max_mb: settings.max_mb }
+    let (mut copies, mut protected_copies) = (0usize, 0usize);
+    if !root.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) { return Usage { bytes: 0, copies, max_mb: settings.max_mb, protected_copies }; }
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        if !entry.file_type().is_ok_and(|t| t.is_dir()) { continue; }
+        if entry.file_name() == STATES {
+            copies += std::fs::read_dir(entry.path()).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && e.file_name().to_string_lossy().parse::<u64>().is_ok()).count();
+        } else {
+            let list = list_of(&entry.path(), "");
+            copies += list.len();
+            protected_copies += list.iter().filter(|c| c.protected).count();
+        }
+    }
+    Usage { bytes: size_of(root), copies, max_mb: settings.max_mb, protected_copies }
 }
 
 /// Removes the oldest copies while the space is over the limit; keeps the last KEEP of each save
-/// (quick saves have no such guarantee). Returns how many were removed.
+/// (quick saves have no such guarantee). Recovery archives are always retained.
+/// Returns how many were removed. The configured limit may therefore be exceeded.
 pub fn recycle(root: &Path, settings: &Settings) -> usize {
-    if settings.max_mb == 0 {
+    if settings.max_mb == 0 || !root.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) {
         return 0;
     }
-    let max = settings.max_mb * 1024 * 1024;
+    let max = settings.max_mb.saturating_mul(1024 * 1024);
     let mut total = size_of(root);
-    // (date, path, size) of the copies that may be removed.
-    let mut removable: Vec<(u64, PathBuf, u64)> = Vec::new();
+    // (date, path) of the copies that may be removed.
+    let mut removable: Vec<(u64, PathBuf)> = Vec::new();
     for e in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        if !e.file_type().is_ok_and(|t| t.is_dir()) { continue; }
         let name = e.file_name().to_string_lossy().into_owned();
         if name == STATES {
             for s in std::fs::read_dir(e.path()).into_iter().flatten().flatten() {
                 if let Ok(t) = s.file_name().to_string_lossy().parse::<u64>() {
-                    removable.push((t, s.path(), size_of(&s.path())));
+                    if !s.file_type().is_ok_and(|t| t.is_dir()) { continue; }
+                    removable.push((t, s.path()));
                 }
             }
         } else {
             let l = list_of(&e.path(), "");
             let n = l.len().saturating_sub(KEEP);
-            for c in l.into_iter().take(n) {
-                removable.push((c.taken, root.join(&c.id), c.size));
+            for c in l.into_iter().take(n).filter(|c| !c.protected) {
+                removable.push((c.taken, root.join(&c.id)));
             }
         }
     }
     removable.sort_by_key(|r| r.0);
     let mut removed = 0;
-    for (_, path, size) in removable {
+    for (_, path) in removable {
         if total <= max {
             break;
         }
-        if path.is_dir() {
-            let _ = std::fs::remove_dir_all(&path);
-        } else {
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::remove_file(path.with_extension("achievements.json"));
-        }
-        // Siblings and explicitly retained originals are part of this old
-        // backup, governed by the same configured retention policy.
-        for ext in ["label.json", "marks.json", "bundle.json"] { let _ = std::fs::remove_file(path.with_extension(ext)); }
-        let _ = std::fs::remove_dir_all(path.with_extension("retained"));
-        total = total.saturating_sub(size);
+        // Recheck immediately before cleanup, including an archive created
+        // after the initial scan. Never remove retained originals.
+        if has_recovery_archive(&path) { continue; }
+        let removed_primary = match path.symlink_metadata() {
+            Ok(m) if m.file_type().is_dir() => std::fs::remove_dir_all(&path),
+            Ok(m) if m.file_type().is_file() => std::fs::remove_file(&path),
+            _ => continue,
+        };
+        if removed_primary.is_err() { continue; }
+        for ext in ["achievements.json", "label.json", "marks.json", "bundle.json"] { let _ = std::fs::remove_file(path.with_extension(ext)); }
+        // Refresh the actual post-removal usage rather than pretend that
+        // failed sibling cleanup freed its space.
+        total = size_of(root);
         removed += 1;
     }
     removed
@@ -414,7 +441,14 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
         return Err(fail("backups.notACopy").with("id", id).into());
     }
     let from = root.join(stem).join(name);
-    if from.is_dir() {
+    // Only listed timestamp snapshots are restorable, not arbitrary archive
+    // siblings or a symlink targeting files outside the backup store.
+    let regular_parent = root.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) && from.parent().is_some_and(|p| p.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()));
+    let regular_kind = from.symlink_metadata().ok().map(|m| m.file_type());
+    let dir_copy = name.parse::<u64>().is_ok() && regular_kind.is_some_and(|t| t.is_dir());
+    let sav_copy = name.strip_suffix(".sav").is_some_and(|n| n.parse::<u64>().is_ok()) && regular_kind.is_some_and(|t| t.is_file());
+    if !regular_parent || !(dir_copy || sav_copy) { return Err(fail("backups.notACopy").with("id", id).into()); }
+    if dir_copy {
         let current = backup_dir(root, saves, stem)?;
         let anchor = current_backup_anchor(root, stem, current);
         std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
@@ -666,5 +700,51 @@ mod tests {
         assert_eq!(std::fs::read(saves.join("mark.1.sav")).unwrap(), b"v1");
         assert!(restore(&backups, &saves, "mark..1/1.sav").is_err());
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn rotation_preserves_recovery_archives_and_refuses_to_restore_them_as_saves() {
+        let d = dir("protected-rotation");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let save = saves.join("mark-1.sav");
+        let mut ids = Vec::new();
+        for i in 1..=6u8 {
+            std::fs::write(&save, vec![i; 300 * 1024]).unwrap();
+            ids.push(backup_save(&backups, &saves, "mark-1.sav").unwrap().unwrap());
+        }
+        let oldest = backups.join(&ids[0]);
+        let retained = oldest.with_extension("retained");
+        std::fs::create_dir_all(retained.join("txn-1")).unwrap();
+        std::fs::write(retained.join("txn-1/old-0.bin"), b"exact original").unwrap();
+        assert_eq!(usage(&backups, &Settings::default()).protected_copies, 1);
+        assert_eq!(recycle(&backups, &Settings { max_mb: 1, ..Settings::default() }), 2);
+        assert_eq!(list(&backups, "mark-1.sav").len(), 4);
+        assert!(list(&backups, "mark-1.sav").last().unwrap().protected);
+        assert_eq!(std::fs::read(retained.join("txn-1/old-0.bin")).unwrap(), b"exact original");
+        assert!(restore(&backups, &saves, &format!("mark-1/{}", retained.file_name().unwrap().to_string_lossy())).is_err());
+        assert_eq!(std::fs::read(&save).unwrap()[0], 6);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn backup_store_never_follows_linked_recovery_paths() {
+        use std::os::unix::fs::symlink;
+        let d = dir("backup-links");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        std::fs::create_dir_all(backups.join("mark-1")).unwrap();
+        let outside = d.join("outside");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::write(outside.join("1.sav"), vec![8u8; 2 * 1024 * 1024]).unwrap();
+        symlink(&outside, backups.join("foreign")).unwrap();
+        symlink(&outside, backups.join("mark-1/1.retained")).unwrap();
+        symlink(outside.join("1.sav"), backups.join("mark-1/1.sav")).unwrap();
+        assert_eq!(usage(&backups, &Settings::default()).bytes, 0);
+        assert!(list(&backups, "mark-1.sav").is_empty());
+        assert_eq!(recycle(&backups, &Settings { max_mb: 1, ..Settings::default() }), 0);
+        assert!(restore(&backups, &saves, "mark-1/1.sav").is_err());
+        assert!(restore(&backups, &saves, "foreign/1.sav").is_err());
+        assert_eq!(std::fs::metadata(outside.join("1.sav")).unwrap().len(), 2 * 1024 * 1024);
+        std::fs::remove_dir_all(d).unwrap();
     }
 }

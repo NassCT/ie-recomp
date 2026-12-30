@@ -638,6 +638,9 @@
       "unlimited": "Ilimitado"
     },
     "used": {
+      "protected_one": "{{count}} copia protegida",
+      "protected_other": "{{count}} copias protegidas",
+      "protectedDetail": "Los originales de recuperación se conservan incluso si se alcanza el límite de espacio.",
       "name": "Espacio ocupado",
       "backups_one": "{{count}} copia de seguridad",
       "backups_other": "{{count}} copias de seguridad",
@@ -1438,6 +1441,7 @@
     "gb": "{{n}} GB"
   },
   "backups": {
+    "protected": "Recuperación protegida",
     "title": "Copias de seguridad",
     "titleOf": "Copias de seguridad de «{{name}}»",
     "none": "Aún no hay ninguna copia de seguridad: se crea una antes de cada sesión.",

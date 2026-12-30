@@ -638,6 +638,9 @@
       "unlimited": "Unbegrenzt"
     },
     "used": {
+      "protected_one": "{{count}} geschützte Kopie",
+      "protected_other": "{{count}} geschützte Kopien",
+      "protectedDetail": "Originale zur Wiederherstellung bleiben auch bei erreichtem Speicherlimit erhalten.",
       "name": "Belegter Speicherplatz",
       "backups_one": "{{count}} Sicherung",
       "backups_other": "{{count}} Sicherungen",
@@ -1438,6 +1441,7 @@
     "gb": "{{n}} GB"
   },
   "backups": {
+    "protected": "Wiederherstellung geschützt",
     "title": "Sicherungen",
     "titleOf": "Sicherungen von „{{name}}“",
     "none": "Noch keine Sicherung: Vor jeder Sitzung wird eine erstellt.",

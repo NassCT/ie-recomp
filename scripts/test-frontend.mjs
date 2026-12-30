@@ -2082,6 +2082,24 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     }
   });
 
+  test("protected recovery archives are shown honestly and backup operations use the game lease", () => {
+    const settings = sources("pages/settings/Saves.tsx");
+    const dialog = sources("components/Dialogs.tsx");
+    const commands = readFileSync(join(root, "src-tauri/src/commands/save_files.rs"), "utf8");
+    const cli = readFileSync(join(root, "src-tauri/src/cli.rs"), "utf8");
+    assert.match(settings, /usage.protectedCopies[\s\S]*?settings.used.protectedDetail/);
+    assert.match(dialog, /b.protected && `[^`]*backups.protected/);
+    assert.match(commands, /set_backup_settings[\s\S]*?OPS.reserve_game\(\)[\s\S]*?check_pending_bundle[\s\S]*?backups::recycle/);
+    assert.match(commands, /restore_backup[\s\S]*?OPS.reserve_game\(\)[\s\S]*?recover_pending_bundle[\s\S]*?backups::restore/);
+    assert.match(cli, /fn play_with[\s\S]*?recover_pending_bundle[\s\S]*?return EXIT_FAILED/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.settings.used.protected_other, "string");
+      assert.equal(typeof cat.settings.used.protectedDetail, "string");
+      assert.equal(typeof cat.backups.protected, "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 

@@ -50,6 +50,8 @@ pub use types::*;
 /// The caller holds its normal edition/game reservation while safe rollback
 /// restores exact originals. A changed external file instead blocks the action.
 pub(crate) fn recover_pending_bundle(saves_dir: &Path) -> Result<(), String> { transaction::recover_pending(saves_dir) }
+/// Read-only check for operations that can defer cleanup safely.
+pub(crate) fn check_pending_bundle(saves_dir: &Path) -> Result<(), String> { transaction::check_pending(saves_dir) }
 
 /// Maximum cloud saves per game group (decision 0011).
 pub const MAX_SAVES_PER_GROUP: usize = 3;

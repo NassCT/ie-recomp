@@ -425,8 +425,8 @@ export function mobileStorageSnapshot(): Promise<MobileStorageSnapshot | null> {
 }
 
 export interface BackupSettings { enabled: boolean; maxMb: number }
-export interface BackupUsage { bytes: number; copies: number; maxMb: number }
-export interface Backup { id: string; save: string; taken: number; size: number }
+export interface BackupUsage { bytes: number; copies: number; maxMb: number; protectedCopies?: number }
+export interface Backup { id: string; save: string; taken: number; size: number; protected?: boolean }
 export type LayoutStatus = "organized" | "legacy" | "incomplete" | "refused";
 export interface Folders {
   data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null;
