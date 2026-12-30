@@ -51,17 +51,17 @@ pub(crate) fn version_icon(d: &paths::Paths, v: &cartridge::Version) -> Option<S
 }
 
 #[tauri::command]
-pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
+pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, String> {
     #[cfg(target_os = "android")]
     {
         // The launcher may have been killed while the isolated game kept playing.
         if crate::mobile::game_running(&app).await.unwrap_or(true) {
             if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true, None); }
         }
-        let Ok(inv) = crate::mobile::inventory(&app).await else { return Vec::new() };
+        let inv = crate::mobile::inventory(&app).await.map_err(|_| String::from(fail("game.inventoryUnavailable")))?;
         let ready = |v: &cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
         let current = crate::mobile::select_current(&app, &inv).code;
-        return cartridge::versions().iter().map(|v| VersionInfo {
+        return Ok(cartridge::versions().iter().map(|v| VersionInfo {
             code: v.code, id: v.id, game: v.game, platform: v.platform, region: v.region,
             title: v.title, stem: v.stem, editor: v.editor && crate::mobile::cartridge_source(v).is_some(),
             playable: if v.is_3ds() { v.config == "ie3_eur" && !inv.engine_3ds_version.is_empty() }
@@ -76,18 +76,18 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
                 Some(icon)
             }), languages: v.languages, supported: cartridge::supported(v),
             last_session: paths::mobile_game_storage(v).and_then(|d| report::latest_session_updates(&report::logs_dir(&d)).into_values().max()),
-        }).collect();
+        }).collect());
     }
     #[cfg(not(target_os = "android"))]
     let _ = app;
     #[cfg(not(target_os = "android"))]
-    blocking_or_default(|| {
+    blocking(|| {
         let d = dirs();
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
         let sdk3 = prepare_3ds::Sdk3ds::open(prepare_3ds::sdk_dir(&d));
         let current = game::version().code;
         let sessions = report::latest_session_updates(&report::logs_dir(&d.data));
-        cartridge::versions()
+        Ok(cartridge::versions()
             .iter()
             .map(|v| VersionInfo {
                 code: v.code,
@@ -108,7 +108,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
                 supported: cartridge::supported(v),
                 last_session: sessions.get(v.stem).copied(),
             })
-            .collect()
+            .collect())
     })
     .await
 }

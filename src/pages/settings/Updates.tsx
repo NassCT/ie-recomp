@@ -17,7 +17,7 @@ export function UpdatesGroup({ conf, change, onNews }: { conf: LauncherSettings;
   const managed = st?.managed != null, portable = !managed && !!st?.portable;
   // Inazuma Eleven 3's kit only once it is installed (its first download is on the game's page).
   const shown = (["launcher", "kit", "kit3ds"] as const).flatMap((k) => (st?.[k] && (k !== "kit3ds" || st[k]?.current) ? [{ k, v: st[k]! }] : []));
-  const ready = shown.filter(({ v }) => newer(v));
+  const ready = st?.inventoryUnknown ? [] : shown.filter(({ v }) => newer(v));
   const known = shown.length > 0 && shown.some(({ v }) => v.latest) && !st?.error;
   const news = [
     ...ready.map(({ k, v }) => `${t(`update.target.${k}`)} ${t("settings.updates.ready", { version: v.latest })}`),

@@ -118,6 +118,8 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "inventoryUnknown": "Biblioteca no verificada",
+    "inventoryUnknownShort": "No verificado",
     "lastSession": "Última sesión: {{date}}",
     "fire": "Tormenta de Fuego",
     "ice": "Ventisca Eterna",
@@ -2106,6 +2108,7 @@
       "badValue": "El ajuste {{id}} no admite \"{{value}}\""
     },
     "game": {
+      "inventoryUnavailable": "No se han podido verificar los juegos instalados. Comprueba de nuevo antes de jugar o elegir un cartucho.",
       "editionChanged": "La edición seleccionada cambió antes de esta acción. Inténtalo de nuevo.",
       "notFound": "No se encuentra el juego: {{path}}",
       "alreadyRunning": "El juego ya se está ejecutando",

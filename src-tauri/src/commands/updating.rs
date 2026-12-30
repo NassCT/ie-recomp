@@ -38,6 +38,8 @@ pub(crate) struct UpdateStatus {
     pub(crate) managed: Option<String>,
     /// A portable copy (updates.rs, `portable`): it never updates itself nor asks GitHub.
     pub(crate) portable: bool,
+    /// A failed Android inventory read is not proof of a portable preview.
+    pub(crate) inventory_unknown: bool,
 }
 
 /// The installed versions and the latest published ones (a single request to GitHub, no account).
@@ -49,7 +51,11 @@ pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool
     {
         let mut status = UpdateStatus::default();
         status.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
-        let Ok(inv) = crate::mobile::inventory(&app).await else { status.portable = true; return status; };
+        let Ok(inv) = crate::mobile::inventory(&app).await else {
+            status.inventory_unknown = true;
+            status.error = Some(fail("game.inventoryUnavailable").into());
+            return status;
+        };
         status.kit.current = Some(inv.engine_version);
         if !inv.engine_3ds_version.is_empty() { status.kit3ds.current = Some(inv.engine_3ds_version); }
         // The APK carries both game-free native hosts. No PC update is offered,
