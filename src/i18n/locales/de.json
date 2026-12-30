@@ -64,6 +64,8 @@
     "cancelFailed": "Abbruch noch nicht möglich. Versuche es erneut."
   },
   "app": {
+    "pageLoading": "Seite wird geladen…",
+    "pageUnavailable": "Diese Seite konnte nicht geöffnet werden. Du kannst andere Tabs nutzen oder den Launcher neu öffnen.",
     "game": "Spiel",
     "language": "Sprache",
     "search": "Suchen…",

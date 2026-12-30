@@ -64,6 +64,8 @@
     "cancelFailed": "Aún no se ha podido cancelar. Inténtalo otra vez."
   },
   "app": {
+    "pageLoading": "Cargando página…",
+    "pageUnavailable": "No se pudo abrir esta página. Puedes usar otras pestañas o volver a abrir el launcher.",
     "game": "Juego",
     "language": "Idioma",
     "search": "Buscar…",

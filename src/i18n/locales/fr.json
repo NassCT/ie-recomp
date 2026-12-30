@@ -64,6 +64,8 @@
     "cancelFailed": "L’annulation n’a pas abouti. Réessaie."
   },
   "app": {
+    "pageLoading": "Chargement de la page…",
+    "pageUnavailable": "Impossible d’ouvrir cette page. Tu peux utiliser les autres onglets ou rouvrir le launcher.",
     "game": "Jeu",
     "language": "Langue",
     "search": "Rechercher…",
