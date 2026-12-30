@@ -4,6 +4,32 @@ use super::*;
 
 use super::preparation_tracker::{Tracker, Snapshot};
 
+/// A desktop Step is unchanged. Android carries separately optional actual
+/// native details, never encoded as the desktop percent or detail string.
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TrackedStep {
+    #[serde(flatten)]
+    step: prepare::Step,
+    #[cfg(target_os = "android")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    compile_measurement: Option<crate::mobile::CompileMeasurement>,
+    #[cfg(target_os = "android")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    native_elapsed_ms: Option<u64>,
+}
+impl From<prepare::Step> for TrackedStep {
+    fn from(step: prepare::Step) -> Self {
+        Self {
+            step,
+            #[cfg(target_os = "android")]
+            compile_measurement: None,
+            #[cfg(target_os = "android")]
+            native_elapsed_ms: None,
+        }
+    }
+}
+
 /// Status of the actual preparation, not of unrelated OPS reservations.
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -12,7 +38,7 @@ pub(crate) struct PrepStatus {
     pub(crate) running: bool,
     pub(crate) cancelling: bool,
     pub(crate) unknown: bool,
-    pub(crate) step: Option<prepare::Step>,
+    pub(crate) step: Option<TrackedStep>,
     pub(crate) detected: Option<String>,
     pub(crate) terminal: Option<Done>,
     pub(crate) elapsed_ms: Option<u64>,
@@ -21,14 +47,14 @@ pub(crate) struct PrepStatus {
     pub(crate) native_interrupted: bool,
 }
 
-static PREPARATION: std::sync::Mutex<Tracker<prepare::Step, Done>> = std::sync::Mutex::new(Tracker::new());
+static PREPARATION: std::sync::Mutex<Tracker<TrackedStep, Done>> = std::sync::Mutex::new(Tracker::new());
 
-fn prep_state() -> std::sync::MutexGuard<'static, Tracker<prepare::Step, Done>> {
+fn prep_state() -> std::sync::MutexGuard<'static, Tracker<TrackedStep, Done>> {
     PREPARATION.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-impl From<Snapshot<prepare::Step, Done>> for PrepStatus {
-    fn from(s: Snapshot<prepare::Step, Done>) -> Self {
+impl From<Snapshot<TrackedStep, Done>> for PrepStatus {
+    fn from(s: Snapshot<TrackedStep, Done>) -> Self {
         Self { job_id: s.id, running: s.running, cancelling: s.cancelling, unknown: s.unknown, step: s.step,
             detected: s.detected, terminal: s.terminal, elapsed_ms: s.elapsed_ms, observed_only: s.observed_only, native_recovered: false, native_interrupted: false }
     }
@@ -39,12 +65,16 @@ impl From<Snapshot<prepare::Step, Done>> for PrepStatus {
 struct StepEvent {
     job_id: u64,
     #[serde(flatten)]
-    step: prepare::Step,
+    step: TrackedStep,
 }
 
 fn emit_step(app: &tauri::AppHandle, id: u64, s: prepare::Step) {
-    let accepted = if s.step == "detected" {
-        prep_state().report(id, None, Some(s.detail.clone()))
+    emit_tracked_step(app, id, s.into());
+}
+
+fn emit_tracked_step(app: &tauri::AppHandle, id: u64, s: TrackedStep) {
+    let accepted = if s.step.step == "detected" {
+        prep_state().report(id, None, Some(s.step.detail.clone()))
     } else {
         prep_state().report(id, Some(s.clone()), None)
     };
@@ -169,6 +199,8 @@ pub(crate) struct Done {
     /// the launcher. Refresh the actual library, without attributing success
     /// to a selected cartridge.
     pub(crate) recovered: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) native_elapsed_ms: Option<u64>,
 }
 
 /// Prepares the game (from the cartridge the player gave, or the copy already made). Sends
@@ -205,7 +237,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
                         // Failure to check the library is not permission to
                         // prepare another edition than the one the player chose.
                         finish(&app, job, Done { job_id: id, ok: false,
-                            error: Some(fail("prepare.statusUnavailable").into()), cancelled: false, recovered: false });
+                            error: Some(fail("prepare.statusUnavailable").into()), cancelled: false, recovered: false, native_elapsed_ms: None });
                         return;
                     }
                 }
@@ -223,7 +255,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
                         .into_iter().find(|k| error.contains(k)).unwrap_or("prepare.extractFailed");
                     let key = match key { "prepare.cartridgeReadFailed" | "prepare.extractFailed" => "prepare.mobileReadFailed", _ => key };
                     let error = String::from(fail(key));
-                    let done = Done { job_id: id, ok: false, error: (!cancelled).then_some(error), cancelled, recovered: key == "prepare.alreadyRunning" };
+                    let done = Done { job_id: id, ok: false, error: (!cancelled).then_some(error), cancelled, recovered: key == "prepare.alreadyRunning", native_elapsed_ms: None };
                     // A rejected bridge response does not prove that the service
                     // never started. Resolve the real status/lease before release.
                     finish_mobile_preparation(app, job, id, None, Some(done), false);
@@ -271,7 +303,7 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
         }))
         .unwrap_or_else(|_| Err(fail("prepare.crashed").into()));
         let cancelled = result.as_ref().err().is_some_and(|e| prepare::is_cancelled(e));
-        finish(&app, job, Done { job_id: id, ok: result.is_ok(), error: result.err(), cancelled, recovered: false });
+        finish(&app, job, Done { job_id: id, ok: result.is_ok(), error: result.err(), cancelled, recovered: false, native_elapsed_ms: None });
     });
     Ok(id)
     }
@@ -325,12 +357,19 @@ fn finish_mobile_preparation(
             NativeState::Running => {
                 retries = 0;
                 if let Some(status) = status.as_ref().filter(|s| s.running) {
-                    let percent = status.percent;
-                    // The service's integer is a weighted estimate, not a measured
-                    // total. It tells us only which stage it has reported.
-                    let label = if percent < 4 { "read" } else if percent < 8 { "recompile" }
-                        else if percent < 95 { "compile" } else { "link" };
-                    emit_step(&app, id, prepare::Step { step: label, progress: -1.0, detail: String::new() });
+                    // Never infer a native phase or denominator from the
+                    // historical weighted percentage. Unknown stays unknown.
+                    if let Some(label) = crate::preparation_measurement::stage_label(status.stage) {
+                        let compile_measurement = status.compile_measurement.as_ref()
+                            .filter(|m| m.valid(status.stage)).cloned();
+                        emit_tracked_step(&app, id, TrackedStep {
+                            step: prepare::Step { step: label, progress: -1.0, detail: String::new() },
+                            compile_measurement,
+                            native_elapsed_ms: crate::preparation_measurement::duration_ms(status.native_elapsed_ms),
+                        });
+                    } else {
+                        prep_state().unknown(id);
+                    }
                 } else {
                     // The OS sees an active compiler but its progress report is
                     // unavailable/stale. Preserve its last reported stage.
@@ -392,5 +431,7 @@ fn finish_mobile_preparation(
         NativeEnd::LocalFileRequired => "prepare.mobileLocalFileRequired",
         _ => "prepare.mobileCompileFailed",
     });
-    finish(&app, job, Done { job_id: id, ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled, recovered: code.is_none() && result.commit_error.is_none() });
+    let native_elapsed_ms = if ok { crate::preparation_measurement::duration_ms(result.native_elapsed_ms) } else { None };
+    finish(&app, job, Done { job_id: id, ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled,
+        recovered: code.is_none() && result.commit_error.is_none(), native_elapsed_ms });
 }

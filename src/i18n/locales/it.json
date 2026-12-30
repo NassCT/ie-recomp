@@ -1489,6 +1489,14 @@
     "explanation": "Prima di ogni sessione viene fatta una copia (impostazioni in Impostazioni › Salvataggi e file)."
   },
   "prep": {
+    "nativeRetry": "Nuova compilazione",
+    "nativeUnits": "Unità C pronte: {{done}} / {{total}}",
+    "nativeSourceBytes": "Sorgenti elaborati: {{done}} / {{total}}",
+    "nativeCacheVerified_one": "{{count}} oggetto della cache verificato e riutilizzato",
+    "nativeCacheVerified_other": "{{count}} oggetti della cache verificati e riutilizzati",
+    "nativeCacheAccepted_one": "{{count}} oggetto della cache accettato (controllo strutturale)",
+    "nativeCacheAccepted_other": "{{count}} oggetti della cache accettati (controllo strutturale)",
+    "nativeElapsedTime": "Tempo misurato sul telefono: {{time}}",
     "originTitle": "Preparazione del gioco",
     "origin": {
       "current": "Kit attuale",

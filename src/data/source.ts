@@ -546,7 +546,16 @@ export async function rebuildGame(): Promise<void> {
 // ---------- preparing the game (Rust side: src-tauri/src/prepare.rs) ----------
 /** noGameKit: the cartridge of a game the kit does not build (IE1 with IE2's kit): kept, the editor reads it. */
 export type Readiness = "noSdk" | "needsCartridge" | "needsBuild" | "ready" | "noGameKit";
-export interface PrepStep { step: string; progress: number; detail: string; jobId?: number }
+/** Optional exact native compile-stage units; never a whole-job percentage. */
+export interface NativeCompileMeasurement {
+  attempt: number; completed: number; total: number; reused: number;
+  sourceBytesDone: number; sourceBytesTotal: number; cacheVerified: boolean;
+}
+export interface PrepStep {
+  step: string; progress: number; detail: string; jobId?: number;
+  compileMeasurement?: NativeCompileMeasurement | null;
+  nativeElapsedMs?: number | null;
+}
 
 // In the browser, "?prep=cartridge|compile|error|kit" shows the preparation screen (screenshots).
 const mockPrep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("prep") : null;
@@ -585,7 +594,7 @@ export async function prepareStatus(): Promise<PrepStatus> {
 }
 
 /** The end of a preparation (`prepare-done`). */
-export interface PrepDone { jobId: number; ok: boolean; error: string | null; cancelled?: boolean; recovered?: boolean }
+export interface PrepDone { jobId: number; ok: boolean; error: string | null; cancelled?: boolean; recovered?: boolean; nativeElapsedMs?: number | null }
 
 /** Asks the player for the cartridge (.nds, .3ds, .cci); null if they cancelled. */
 export async function pickCartridge(): Promise<string | null> {

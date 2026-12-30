@@ -310,7 +310,24 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.resolve(JSObject().apply {
                     put("running", running)
                     put("code", if (commitError != null) PhonePreparer.FAILED else status.code)
+                    // Legacy percentage remains for older adapters only. Stage
+                    // and optional denominator are actual live native reports.
                     put("percent", if (status.active || !running) status.percent else 0)
+                    put("stage", if (status.active && PrepareStatus.validStage(status.stage)) status.stage else org.json.JSONObject.NULL)
+                    val measured = status.compile
+                    put("compileMeasurement", if (status.active && status.stage == PrepareStatus.STAGE_COMPILE && measured != null)
+                        JSObject().apply {
+                            put("attempt", measured.attempt)
+                            put("completed", measured.completed)
+                            put("total", measured.total)
+                            put("reused", measured.reused)
+                            put("sourceBytesDone", measured.sourceBytesDone)
+                            put("sourceBytesTotal", measured.sourceBytesTotal)
+                            put("cacheVerified", measured.cacheVerified)
+                        } else org.json.JSONObject.NULL)
+                    // Don't show the previous job's terminal time during
+                    // the service startup grace for a new job.
+                    put("nativeElapsedMs", if (status.elapsedMs >= 0 && (status.active || !running)) status.elapsedMs else org.json.JSONObject.NULL)
                     put("committedCode", committedPreparation ?: org.json.JSONObject.NULL)
                     put("commitError", commitError ?: org.json.JSONObject.NULL)
                 })

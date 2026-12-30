@@ -1460,6 +1460,12 @@
     "explanation": "プレイのたびに事前にバックアップが作成されます（設定 › セーブとファイル）。"
   },
   "prep": {
+    "nativeRetry": "再コンパイル中",
+    "nativeUnits": "Cユニット完了：{{done}} / {{total}}",
+    "nativeSourceBytes": "処理済みソース：{{done}} / {{total}}",
+    "nativeCacheVerified_other": "検証済みキャッシュを{{count}}個再利用",
+    "nativeCacheAccepted_other": "キャッシュを{{count}}個採用（構造確認）",
+    "nativeElapsedTime": "端末での測定時間：{{time}}",
     "originTitle": "ゲームの準備",
     "origin": {
       "current": "現在のキット",

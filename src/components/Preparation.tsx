@@ -11,13 +11,13 @@ import { isAndroidLauncher } from "../lib/mobile";
 import { errorText } from "../lib/errors";
 import type { Game } from "../data/types";
 import { Region } from "./ui";
-import { cartridgeLanguages } from "../lib/format";
+import { cartridgeLanguages, size } from "../lib/format";
 import { Compatible } from "./Cartridges";
 import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges";
 import type { Prep, PrepActions } from "../lib/preparation";
 import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type Readiness } from "../data/source";
 
-import { elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
+import { androidCompileMeasurement, elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
 
 type Props = {
   /** Away from the home page, the preparation stays mounted but hidden: it keeps its state and
@@ -48,7 +48,7 @@ type Props = {
 };
 
 export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, readinessUnknown = false, onRetry, onPickError, onImportInstall, onOpenLogs, importingInstall = false, kit, kit3ds }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { busy, step, error, detected, asked, cancelling, unknown, clock } = prep;
   const android = isAndroidLauncher();
   const [over, setOver] = useState(false);
@@ -58,7 +58,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   current.current = { shown: game?.id ?? "", visible, busy, unknown, readinessUnknown };
   const [readingTime, setReadingTime] = useState(monotonicNow);
   useEffect(() => {
-    if (!busy || !clock) return;
+    if (!busy || !clock || clock.native) return;
     setReadingTime(monotonicNow());
     const timer = window.setInterval(() => setReadingTime(monotonicNow()), 1000);
     return () => window.clearInterval(timer);
@@ -201,8 +201,10 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   const askedName = from ? gameName(t, from) : asked?.family ? t(`games.family.${asked.family}`, { defaultValue: asked.family }) : "";
   const phase = preparationPhase(step);
   const { fraction, files } = measuredPreparation(step, android);
+  const nativeUnits = androidCompileMeasurement(step, android, unknown || cancelling);
   const elapsed = elapsedMs(clock, readingTime);
-  const stage = step?.step === "done" ? t("prep.finalizing") : step ? t(`prep.step.${step.step}`, { defaultValue: t("prep.step.start") }) : t("prep.step.start");
+  const stage = nativeUnits?.attempt === 2 ? t("prep.nativeRetry")
+    : step?.step === "done" ? t("prep.finalizing") : step ? t(`prep.step.${step.step}`, { defaultValue: t("prep.step.start") }) : t("prep.step.start");
   // Unknown progress never becomes a numerical bar, and a completed sub-step
   // is never presented as 100% of the entire game preparation.
   const progress = fraction !== null && fraction < 1 ? Math.min(99, Math.floor(fraction * 100)) : null;
@@ -226,9 +228,16 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
             <div className="prep-stage">
               <b role="status" aria-live="polite">{cancelling ? t("prep.cancelling") : unknown ? t("prep.lastStage", { step: stage }) : stage}</b>
               {files && <small>{t("prep.files", files)}</small>}
+              {nativeUnits && <>
+                <small>{t("prep.nativeUnits", { done: nativeUnits.completed, total: nativeUnits.total })}</small>
+                {nativeUnits.sourceBytesTotal > 0 && <small>{t("prep.nativeSourceBytes", {
+                  done: size(t, nativeUnits.sourceBytesDone, i18n.language), total: size(t, nativeUnits.sourceBytesTotal, i18n.language),
+                })}</small>}
+                {nativeUnits.reused > 0 && <small>{t(nativeUnits.cacheVerified ? "prep.nativeCacheVerified" : "prep.nativeCacheAccepted", { count: nativeUnits.reused })}</small>}
+              </>}
               {unknown && <small role="status">{t("prep.reconnecting")}</small>}
             </div>
-            {elapsed !== null && <span className="prep-time">{t(clock?.observedOnly ? "prep.observedTime" : "prep.elapsedTime", { time: elapsedLabel(elapsed) })}</span>}
+            {elapsed !== null && <span className="prep-time">{t(clock?.native ? "prep.nativeElapsedTime" : clock?.observedOnly ? "prep.observedTime" : "prep.elapsedTime", { time: elapsedLabel(elapsed) })}</span>}
           </div>
           {progress !== null && fraction !== null && <div className="prep-total prep-local-progress" role="progressbar"
             aria-label={t("prep.stepProgress", { step: stage })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
