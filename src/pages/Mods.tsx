@@ -50,8 +50,8 @@ export function totalConflictFiles(mod: Mod): number {
 }
 
 type Props = {
-  gameCode: string;
   ways: ModsWays;
+  gameCode: string;
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
   onInstall: (path?: string) => void; onUninstall: (m: Mod) => void;
@@ -69,7 +69,7 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
+export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
@@ -108,8 +108,15 @@ export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, o
   const canMoveDown = m ? canMoveModInOrder(mods, m.id, 1) : false;
   const conflictCount = useMemo(() => countConflictingMods(mods), [mods]);
 
-  const selectAndReveal = useCallback((id: string, focusRow = false) => {
+  const selectAndReveal = useCallback((id: string, focusRow = false, detail = false) => {
     setSel(id);
+    if (detail && isMobileLayout()) {
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(".mod-detail")?.focus({ preventScroll: true });
+        revealMobile(".mod-detail", true);
+      });
+      return;
+    }
     const el = rowElsRef.current.get(id);
     if (el) {
       if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
@@ -198,7 +205,7 @@ export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, o
             return (
               <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} aria-label={`${x.name}, ${t(x.enabled ? "mods.stateOn" : "mods.stateOff")}`} tabIndex={0}
                 className={`row mod-row${selected ? " selected" : ""}${x.enabled ? "" : " off"}${hasConflicts ? " has-conflict" : ""}`}
-                onClick={() => { setSel(x.id); if (isMobileLayout()) requestAnimationFrame(() => revealMobile(".mod-detail")); }}
+                onClick={() => selectAndReveal(x.id, false, true)}
                 onFocus={() => setSel(x.id)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;
@@ -247,7 +254,7 @@ export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, o
           <div className="tip"><Icon name="lock" /> {t("mods.cartridge")}</div>
           <div className="tip"><Icon name="sliders" /> {t("mods.optionsInGame")}</div>
         </div>
-        <div className="mod-detail">
+        <div className="mod-detail" tabIndex={-1}>
           <MobileDetailBack target=".mods-list" />
           <div className="by">{m.enabled ? t("mods.stateOn") : t("mods.stateOff")}</div>
           <h2>{m.name}</h2>
@@ -267,7 +274,7 @@ export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, o
                 <Sk size="sm" disabled={!canMoveUp} onClick={() => onMove(m.id, -1)}>{t("mods.moveUp")} <i className="key">Alt ↑</i></Sk>
                 <Sk size="sm" disabled={!canMoveDown} onClick={() => onMove(m.id, 1)}>{t("mods.moveDown")} <i className="key">Alt ↓</i></Sk></b></>}
           </div>
-          {m.native && <NativeDetails mod={m} mods={mods} onJump={(id) => selectAndReveal(id, true)} />}
+          {m.native && <NativeDetails mod={m} mods={mods} onJump={(id) => selectAndReveal(id, true, true)} />}
           {m.conflicts?.map((c) => {
             const otherExists = mods.some((o) => o.id === c.id);
             const otherName = nameOf(c.id, c.name);
@@ -282,7 +289,7 @@ export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, o
                   </ul>
                   <div className="conflict-actions">
                     {otherExists && (
-                      <Sk size="sm" icon="mods" onClick={() => selectAndReveal(c.id, true)}>{otherName}</Sk>
+                      <Sk size="sm" icon="mods" onClick={() => selectAndReveal(c.id, true, true)}>{otherName}</Sk>
                     )}
                     {!c.wins && canMoveDown && (
                       <Sk size="sm" onClick={() => onMove(m.id, 1)}>{t("mods.moveDown")}</Sk>

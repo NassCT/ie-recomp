@@ -12,12 +12,12 @@ import type { EditedPlayer } from "../../lib/editorBook";
 import { GROWTH } from "../../lib/editorRules";
 import { Group } from "../wiki/parts";
 import { useEditing } from "./context";
-import { Choice, Field, MoveColumn, Num, PlayerColumn, Range, Reset, useChoosing } from "./parts";
+import { Choice, EditorBack, Field, MoveColumn, Num, PlayerColumn, Range, Reset, useChoosing } from "./parts";
 
 /** Not learnt by level: a manual or an event. */
 const BY_EVENT = 100;
 
-export function PlayersTab({ save, running }: { save?: Save | null; running: boolean }) {
+export function PlayersTab({ gameCode, save, running }: { gameCode: string; save?: Save | null; running: boolean }) {
   const { t, i18n } = useTranslation();
   const { book, list, get, before, edit, at, pick, go } = useEditing();
   const all = list("players");
@@ -49,7 +49,8 @@ export function PlayersTab({ save, running }: { save?: Save | null; running: boo
         : <MoveColumn on={p.techniques[slot][0]} choosing={{ title: t("editor.pickMove"), onClose: () => choose(null) }}
           first={p.techniques[slot][0] > 0 && <Sk size="sm" onClick={() => { set("", (x) => { x.techniques[slot] = [0, 0]; }); choose(null); }}>{t("editor.noMove")}</Sk>}
           onPick={(m) => { set("", (x) => { x.techniques[slot] = [m.id, x.techniques[slot][1] || 1]; }); choose(null); }} />}
-      <div className="ed-sheet" key={p.id}>
+      <div className="ed-sheet ed-record" tabIndex={-1} key={p.id}>
+        <EditorBack />
         <div className={`vp ed-hero el-${p.element || "none"}`}>
           <Face uid={p.uid} element={p.element} />
           <div className="ed-who">
@@ -103,7 +104,7 @@ export function PlayersTab({ save, running }: { save?: Save | null; running: boo
       </div>
       {known && save && createPortal(<>
         <div className="veil" onClick={() => setKnown(false)} />
-        <SaveEditor save={save} running={running} focusUid={p.uid} onClose={() => setKnown(false)} />
+        <SaveEditor gameCode={gameCode} save={save} running={running} focusUid={p.uid} onClose={() => setKnown(false)} />
       </>, document.querySelector(".app") ?? document.body)}
     </div>
   );

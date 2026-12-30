@@ -1,16 +1,18 @@
 // A team: its eleven on the pitch, its bench, its formation and its kit.
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementIcon, Face, FaceTile, PitchLines, useSize } from "../../components/game";
 import { Sk, Tag } from "../../components/ui";
 import { lineOf, putPlayer, swapPlaces, type EditedTeam } from "../../lib/editorBook";
 import { movePoints, spotsOfPlaces, STEP } from "../../lib/editorRules";
+import { showEditorPane } from "../../lib/editorTouch";
+import { isMobileLayout } from "../../lib/mobile";
 import { usePageKeys } from "../../lib/nav";
 import { separate } from "../../lib/wiki";
 import { useEditing } from "./context";
-import { Choice, EntryColumn, faceOf, Field, Num, PlayerColumn, Reset, unnamed, useChoosing } from "./parts";
+import { Choice, EditorBack, EntryColumn, faceOf, Field, Num, PlayerColumn, Reset, unnamed, useChoosing } from "./parts";
 
-const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38];
+const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38], TOUCH: [number, number] = [112, 44];
 /** The part of the field a side stands on, from its goal, lying on its side: x and y of the pitch from a point of the formation. */
 const LONG = 2150, WIDE = 4096;
 /** A move of a place that keeps it on that part; one the game already puts further may stay there. */
@@ -24,7 +26,7 @@ export function TeamsTab() {
   const team = (at.id !== undefined && get("teams", at.id)) || all[0];
   const [place, choose] = useChoosing<number>(team?.id);
   /** The formation itself is being changed: its places move instead of the players. */
-  const [shaping, setShaping] = useChoosing<true>(team?.id);
+  const [shaping, setShaping] = useChoosing<true>(team?.id, false);
   const byUid = useMemo(() => new Map(players.map((p) => [p.uid, p])), [players]);
   // Each kit once, under the first team that wears it in the game.
   const kits = useMemo(() => { const m = new Map<number, string>(); for (const x of all) { const g = before("teams", x.id) ?? x; if (g.kit !== undefined && !m.has(g.kit) && !unnamed(g.name)) m.set(g.kit, g.name); } return m; }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -72,7 +74,8 @@ export function TeamsTab() {
               {place > 10 && <Chip onClick={() => { put(place, 0); choose(null); }}>{t("editor.remove")}</Chip>}
               {slotScene && <p className="ed-note ed-warn" role="alert"><Tag tone="warn" size="sm">{t("editor.sceneWarning")}</Tag> {t("editor.scenePlayerSlot")}</p>}
             </div>) }} />}
-      <div className="ed-club" key={team.id}>
+      <div className="ed-club ed-record" tabIndex={-1} key={team.id}>
+        <EditorBack />
         <div className="vp ed-panel ed-fields ed-many">
           <Field label={t("editor.teamName")} changed={team.name !== was.name} wide><input value={team.name} maxLength={31} readOnly={locked} onChange={(e) => set("name", (x) => { x.name = e.target.value; })} /></Field>
           {formations.length > 0 && <Field label={t("editor.formation")} changed={team.formation !== was.formation}><Choice value={team.formation ?? 0} disabled={locked} onChange={(v) => { setShaping(null); set("", (x) => { x.formation = Number(v); }); }}
@@ -85,10 +88,11 @@ export function TeamsTab() {
           onSwap={(a, b) => set("", (x) => { x.places = swapPlaces(x.places, a, b); })}
           onMove={(i, dx, dy) => form && edit("formations", form.id, (x) => { const [px, py] = x.places[i][0]; x.places = movePoints(x.places, i, 0, within(px, dx, 0, WIDE), within(py, dy, WIDE - LONG, WIDE), true); }, `place${i}`)} />
           : <div className="vp ed-fill"><div className="tiles">{line.map(tile)}</div></div>}
+        {spots.length === 11 && !shaping && <div className="vp ed-touch-roster"><h3 className="vt">{t("editor.players")}</h3><div className="tiles">{line.map(tile)}</div></div>}
         <div className="vp ed-bench">
           <div className="ed-tip">
             {shaping ? <p>{sharing.length ? t("editor.shapeShared", { teams: sharing.slice(0, 4).map((x) => x.name).join(", ") + (sharing.length > 4 ? "…" : ""), count: sharing.length }) : t("editor.shapeHint")}</p> : <p>{t("editor.lineHint")}</p>}
-            {form && spots.length === 11 && <><Sk size="sm" icon="pitch" on={!!shaping} onClick={() => { choose(null); setShaping(shaping ? null : true); }}>{t(shaping ? "editor.shapeDone" : "editor.shape")}</Sk>
+            {form && spots.length === 11 && <><Sk size="sm" icon="pitch" on={!!shaping} onClick={() => { choose(null); setShaping(shaping ? null : true); if (!shaping) showEditorPane("pitch"); }}>{t(shaping ? "editor.shapeDone" : "editor.shape")}</Sk>
               {changed.formations.has(form.id) && <Sk size="sm" icon="refresh" onClick={() => reset("formations", form.id)}>{t("editor.shapeReset")}</Sk>}</>}
           </div>
           {missingScene.length > 0 && <p className="ed-note ed-warn" role="alert"><Tag tone="warn" size="sm">{t("editor.sceneWarning")}</Tag> {t("editor.scenePlayerMissing", { players: missingScene.map(nameOf).join(", "), count: missingScene.length })}</p>}
@@ -103,7 +107,7 @@ export function TeamsTab() {
 
   function tile(i: number) {
     const [uid, shirt] = team.places[i];
-    return <FaceTile key={i} player={{ uid, name: nameOf(uid), element: who(uid)?.element ?? "" }} corner={shirt || null} on={place === i} onClick={() => !locked && choose(place === i ? null : i)} />;
+    return <FaceTile key={i} player={{ uid, name: uid ? nameOf(uid) : t("editor.addPlayer"), element: who(uid)?.element ?? "" }} corner={shirt || null} on={place === i} onClick={() => !locked && choose(place === i ? null : i)} />;
   }
 }
 
@@ -116,15 +120,20 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
   const { list } = useEditing();
   const players = list("players");
   const [ref, size] = useSize();
-  const card = size[0] < 860 || size[1] < 330 ? SMALL : CARD;
+  const card = isMobileLayout() ? TOUCH : size[0] < 860 || size[1] < 330 ? SMALL : CARD;
   const centres = useMemo(() => {
     if (!size[0]) return [];
     const raw = spots.map(([, x, y]) => toScreen(size, x, y));
     return shaping ? raw : separate(raw, [card[0] + 4, card[1] + 4], size, "y");
   }, [spots, size, card, shaping]);
-  const [drag, setDrag] = useState<{ spot: number; dx: number; dy: number; over: number | null } | null>(null);
+  type Drag = { spot: number; dx: number; dy: number; over: number | null };
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const updateDrag = (next: Drag | null) => { dragRef.current = next; setDrag(next); };
   const [held, setHeld] = useState<number | null>(null);
-  const start = useRef<{ spot: number; x: number; y: number; moved: boolean } | null>(null);
+  const start = useRef<{ id: number; spot: number; x: number; y: number; moved: boolean; released: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  useEffect(() => { if (!shaping) setHeld(null); }, [shaping]);
   const across = (dy: number) => Math.round((dy / (size[1] * 0.88)) * WIDE), along = (dx: number) => -Math.round((dx / (size[0] * 0.86)) * LONG);
   const nudge = (dx: number, dy: number) => { if (held !== null) onMove(held, dy * STEP * 2, -dx * STEP * 2); };
   // With a controller: A takes the place, the D-pad moves it, A or B puts it down.
@@ -134,28 +143,45 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
 
   const down = (e: PointerEvent<HTMLButtonElement>, spot: number) => {
     if (e.button !== 0 || locked) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    start.current = { spot, x: e.clientX, y: e.clientY, moved: false };
-    setHeld(null);
+    if (start.current && !start.current.released) {
+      // A second finger must not swap the first card or open its picker.
+      if (start.current.id !== e.pointerId) { suppressClick.current = true; start.current.released = true; updateDrag(null); }
+      return;
+    }
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* implicit capture on touch */ }
+    start.current = { id: e.pointerId, spot, x: e.clientX, y: e.clientY, moved: false, released: false };
+    suppressClick.current = false; updateDrag(null);
+    if (!isMobileLayout()) setHeld(null);
   };
   const move = (e: PointerEvent, spot: number) => {
     const s = start.current;
-    if (!s) return;
+    if (!s || s.id !== e.pointerId || s.spot !== spot || s.released || !size[0] || !size[1]) return;
     const dx = e.clientX - s.x, dy = e.clientY - s.y;
     if (!s.moved && Math.abs(dx) + Math.abs(dy) < 6) return;
     s.moved = true;
-    if (shaping) { onMove(spot, across(dy), along(dx)); s.x = e.clientX; s.y = e.clientY; return; }
+    suppressClick.current = true;
+    if (shaping) { if (isMobileLayout()) setHeld(spot); onMove(spot, across(dy), along(dx)); s.x = e.clientX; s.y = e.clientY; return; }
     const [x, y] = [centres[spot][0] + dx, centres[spot][1] + dy];
     const over = centres.findIndex((c, i) => i !== spot && Math.abs(c[0] - x) < card[0] / 2 && Math.abs(c[1] - y) < card[1] / 2);
-    setDrag({ spot, dx, dy, over: over < 0 ? null : over });
+    updateDrag({ spot, dx, dy, over: over < 0 ? null : over });
   };
-  const up = () => {
-    if (drag?.over != null) onSwap(line[drag.spot], line[drag.over]);
-    setDrag(null);
-    setTimeout(() => { start.current = null; }, 0);
+  const up = (e: PointerEvent<HTMLButtonElement>) => {
+    const s = start.current;
+    if (!s || s.id !== e.pointerId || s.released) return;
+    // Use the last pointer coordinates and synchronous drag target, even when
+    // pointerup precedes React rendering the preceding pointermove.
+    move(e, s.spot);
+    const d = dragRef.current;
+    if (d?.over != null) onSwap(line[d.spot], line[d.over]);
+    s.released = true;
+    updateDrag(null);
   };
-  const click = (spot: number) => {
-    if (start.current?.moved || locked) return;
+  const cancel = (e: PointerEvent<HTMLButtonElement>) => {
+    if (start.current?.id !== e.pointerId || start.current.released) return;
+    suppressClick.current = true; start.current = null; updateDrag(null);
+  };
+  const click = (e: MouseEvent<HTMLButtonElement>, spot: number) => {
+    if (locked || (e.detail !== 0 && (suppressClick.current || (start.current && !start.current.released)))) return;
     if (shaping) setHeld(held === spot ? null : spot); else onPlace(line[spot]);
   };
   const keys = (e: KeyboardEvent, spot: number) => {
@@ -165,19 +191,28 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
     nudge(...by[e.key]);
   };
   return (
-    <div className={`pitch${shaping ? " shaping" : ""}`} ref={ref}><PitchLines />
+    <div className="ed-pitch-group" tabIndex={-1} onBlur={(e) => { if (isMobileLayout() && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setHeld(null); }}>
+      <div className="ed-pitch-wrap"><div className={`pitch${shaping ? " shaping" : ""}`} ref={ref}><PitchLines />
       {line.map((i, spot) => {
         if (!centres[spot]) return null;
         const uid = team.places[i][0], p = players.find((x) => x.uid === uid), moved = drag?.spot === spot;
         return (
           <button key={spot} type="button" className={`pcard${on === i || held === spot || drag?.over === spot ? " selected" : ""}${moved ? " dragged" : ""}`} title={uid ? nameOf(uid) : t("editor.addPlayer")}
             style={{ left: centres[spot][0] + (moved ? drag.dx : 0), top: centres[spot][1] + (moved ? drag.dy : 0), width: card[0], height: card[1] }}
-            onPointerDown={(e) => down(e, spot)} onPointerMove={(e) => move(e, spot)} onPointerUp={up} onPointerCancel={() => { setDrag(null); start.current = null; }} onClick={() => click(spot)} onKeyDown={(e) => keys(e, spot)} onBlur={() => setHeld(null)}>
+            onPointerDown={(e) => down(e, spot)} onPointerMove={(e) => move(e, spot)} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel} onClick={(e) => click(e, spot)} onKeyDown={(e) => keys(e, spot)} onBlur={() => { if (!isMobileLayout()) setHeld(null); }}>
             {uid ? <Face uid={uid} element={p?.element ?? ""} /> : <span className="face" />}{team.captain === uid && uid > 0 && <u title={t("editor.captain")}>C</u>}
             <span><b>{uid ? nameOf(uid) : "–"}</b><small>{p && <ElementIcon element={p.element} />}{p?.position && t(`wiki.pos.${p.position}`)}<i>{team.places[i][1] || ""}</i></small></span>
           </button>
         );
       })}
+      </div></div>
+      {shaping && held !== null && <div className="ed-shape-touch" role="group" aria-label={t("editor.shape")}>
+        <Sk label={t("editor.nudgeLeft")} onClick={() => nudge(-1, 0)}>←</Sk>
+        <Sk label={t("editor.nudgeUp")} onClick={() => nudge(0, -1)}>↑</Sk>
+        <Sk label={t("editor.nudgeDown")} onClick={() => nudge(0, 1)}>↓</Sk>
+        <Sk label={t("editor.nudgeRight")} onClick={() => nudge(1, 0)}>→</Sk>
+        <Sk onClick={() => setHeld(null)}>{t("editor.shapeDone")}</Sk>
+      </div>}
     </div>
   );
 }

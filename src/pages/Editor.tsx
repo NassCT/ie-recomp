@@ -7,6 +7,7 @@ import { editor3dsData, editor3dsSave, editorData, editorSave, gameName } from "
 import type { Game, Save } from "../data/types";
 import { sameValue } from "../lib/editor3ds";
 import { bookOf, bookOf3ds, changedIds, emptyDraft, kinds, listsTo3ds, pendingCount, redo, savedLists, step, undo, withRecord, type Book, type Draft, type Kind, type Tables } from "../lib/editorBook";
+import { showEditorPane } from "../lib/editorTouch";
 import { errorText } from "../lib/errors";
 import { facesOf } from "../lib/faces";
 import { languageName } from "../lib/format";
@@ -56,6 +57,8 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   const [jump, setJump] = useState(0);
 
   const read = useCallback(async () => (ctr ? bookOf3ds(await editor3dsData(lang, game.id)) : bookOf(await editorData(game.id))), [ctr, lang, game.id]);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let alive = true;
     setBook(null); setError(null); setSaveError(null);
@@ -74,13 +77,16 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   const byId = useMemo(() => book && Object.fromEntries(kinds.map((k) => [k, { now: new Map(book.now[k].map((x) => [x.id, x])), game: new Map(book.original[k].map((x) => [x.id, x])) }])) as unknown as { [K in Kind]: { now: Map<number, Tables[K]>; game: Map<number, Tables[K]> } }, [book]);
   // What the launcher asked to open is opened once: not again when the names are read in another language.
   const opened = useRef<EditorTarget | null | undefined>(null);
-  const go = useCallback((to: EditorTarget) => { kept.set("at", to); kept.set(`last.${to.tab}`, to); setAt(to); setJump((n) => n + 1); }, [kept]);
-  const choose = (tab: EditorTab) => { opened.current = open; go((kept.get(`last.${tab}`) as EditorTarget | undefined) ?? { tab }); };
+  const go = useCallback((to: EditorTarget, reveal = true) => {
+    kept.set("at", to); kept.set(`last.${to.tab}`, to); setAt(to); setJump((n) => n + 1);
+    if (reveal && to.id !== undefined) showEditorPane("detail");
+  }, [kept]);
+  const choose = (tab: EditorTab) => { opened.current = open; go((kept.get(`last.${tab}`) as EditorTarget | undefined) ?? { tab }, false); };
   useEffect(() => {
     if (!open || !book || opened.current === open) return;
     opened.current = open;
     const id = open.uid !== undefined ? book.now.players.find((p) => p.uid === open.uid)?.id : open.id;
-    go(id === undefined ? (kept.get(`last.${open.tab}`) as EditorTarget | undefined) ?? { tab: open.tab } : { tab: open.tab, id });
+    go(id === undefined ? (kept.get(`last.${open.tab}`) as EditorTarget | undefined) ?? { tab: open.tab } : { tab: open.tab, id }, id !== undefined);
   }, [open, book === null, go]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const context = useMemo((): EditorContext | null => {
@@ -110,7 +116,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   const pending = pendingCount(edits);
   const save = async () => {
-    if (!book || busy || !pending) return;
+    if (!book || busy || saving.current || !pending) return;
     setBusy(true); setSaveError(null); saving.current = true;
     try {
       const l = savedLists(book, edits);
@@ -124,14 +130,22 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
         }, game.id);
       }
       else n = await editorSave(l.players, l.techniques, l.teams, l.matches, l.items, l.shops, l.rules, l.formations, game.id);
+      if (!mounted.current) {
+        // Saving finished in its original edition after the player left the
+        // editor. Never erase a newer visit's draft or load another game.
+        if (drafts.get(key) === draft) drafts.delete(key);
+        return;
+      }
       const b = await read();
-      drafts.delete(key); setBook(b); setDraft(emptyDraft);
+      if (!mounted.current) { if (drafts.get(key) === draft) drafts.delete(key); return; }
+      if (drafts.get(key) === draft) drafts.delete(key);
+      setBook(b); setDraft(emptyDraft);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
     } catch (e) {
-      setSaveError(errorText(e, t));
+      if (mounted.current) setSaveError(errorText(e, t));
     } finally {
       saving.current = false;
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
   // Every record back to the game's values, saved only with Save.
@@ -142,7 +156,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || modalOpen()) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || e.keyCode === 229 || modalOpen()) return;
       const k = e.key.toLowerCase();
       // In a search box, undo is the browser's: it takes back what was typed.
       if (k !== "s" && (e.target as Element).closest?.(".find")) return;
@@ -173,19 +187,19 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
         <select data-list value={book.names.lang} disabled={pending > 0 || busy} onChange={(e) => { kept.set("lang", e.target.value); setLang(e.target.value); }}>{book.names.langs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</select></label>}</PageTitle>
       <div className="page work"><ModsMenu on={tab} ways={{ ...ways, onEditor: choose }} tabs={shown} changes={total} into={main} />
       <div className="vp work-main" ref={main}>
-      <div className="wk ed">
-        {tab === "players" && <PlayersTab save={chosenSave} running={running} />}
+      <div className="wk ed" inert={busy} aria-busy={busy}>
+        {tab === "players" && <PlayersTab gameCode={game.id} save={chosenSave} running={running} />}
         {tab === "teams" && <TeamsTab />}
         {tab === "matches" && <MatchesTab />}
         {tab === "moves" && <MovesTab />}
         {tab === "shops" && <ShopsTab />}
         {tab === "changes" && <ChangesTab onResetAll={resetAll} />}
       </div>
-      <div className="work-bar">
+      <div className="work-bar editor-work-bar">
         <p className={saveError ? "err" : undefined} role={saveError ? "alert" : "status"}>{saveError ?? (pending ? t("editor.toSave", { count: pending }) : t("editor.allSaved"))}{saveError && <button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => setSaveError(null)}><LineIcon name="x" /></button>}</p>
         <Sk size="sm" title="Ctrl Z" disabled={!draft.past.length || busy} onClick={() => put(undo)}>{t("editor.undo")}</Sk>
         <Sk size="sm" title="Ctrl Y" disabled={!draft.future.length || busy} onClick={() => put(redo)}>{t("editor.redo")}</Sk>
-        <Act compact icon="save" label={t("editor.saveAct")} busy={busy} disabled={!pending} onClick={() => void save()} />
+        <Act compact icon="save" label={t(busy ? "editor.saving" : "editor.saveAct")} busy={busy} disabled={!pending} onClick={() => void save()} />
       </div>
       </div></div>
     </Editing.Provider>

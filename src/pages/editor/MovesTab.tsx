@@ -6,7 +6,7 @@ import { Icon, type FilledName } from "../../icons/Icon";
 import type { Element, Technique } from "../../data/types";
 import { Group } from "../wiki/parts";
 import { useEditing } from "./context";
-import { Field, MoveColumn, Num, Range, Reset } from "./parts";
+import { EditorBack, Field, MoveColumn, Num, Range, Reset } from "./parts";
 
 export function MovesTab() {
   const { t } = useTranslation();
@@ -28,7 +28,8 @@ export function MovesTab() {
   return (
     <div className="wk-body ed-body ed-wide">
       <MoveColumn on={m.id} onPick={(x) => pick(x.id)} />
-      <div className="ed-stack" key={m.id}>
+      <div className="ed-stack ed-record" tabIndex={-1} key={m.id}>
+        <EditorBack />
         <div className={`vp wk-move ed-title el-${m.element || "none"}`}><span><Icon name={moveIcons[m.kind] ?? "technique"} /></span>
           <div>{book.can.techniqueNames ? <Field label={t("editor.name")} changed={m.name !== was.name}><input value={m.name} maxLength={31} onChange={(e) => set("name", (x) => { x.name = e.target.value; })} /></Field> : <h2>{m.name}</h2>}
             <div className="ed-traits">

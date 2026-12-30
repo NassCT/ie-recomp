@@ -9,7 +9,7 @@ import { countMatters, firstHalf, OBJECTIVES, withKind } from "../../lib/editorR
 import { sameValue } from "../../lib/editor3ds";
 import { Group } from "../wiki/parts";
 import { useEditing } from "./context";
-import { Choice, EntryColumn, faceOf, Field, Num, Range, Reset, unnamed, useChoosing } from "./parts";
+import { Choice, EditorBack, EntryColumn, faceOf, Field, Num, Range, Reset, unnamed, useChoosing } from "./parts";
 
 const goalIcons: Record<number, FilledName> = { 1: "ball", 6: "trophy", 7: "shield", 8: "boot" };
 
@@ -73,7 +73,8 @@ export function MatchesTab() {
     <div className="wk-body ed-body">
       {choosing ? <EntryColumn key="foes" name="foes" kind="teams" label={t("wiki.findTeam")} entries={foes} on={m.opponent} choosing={{ title: t("editor.pickOpponent"), onClose: () => choose(null) }} onPick={(n) => { set("", (x) => { x.opponent = n; }); choose(null); }} />
         : <EntryColumn key="matches" name="matches" kind="matches" label={t("wiki.findTeam")} entries={entries} on={m.id} onPick={(id) => pick(id)} />}
-      <div className="ed-stack" key={m.id}>
+      <div className="ed-stack ed-record" tabIndex={-1} key={m.id}>
+        <EditorBack />
         <div className="vp ed-versus">
           <Face uid={faceOf(foe) ?? 0} /><div><small>{t("editor.matchNumber", { number: m.number })}</small><h2>{nameOf(m.opponent)}</h2></div>
           <Sk size="sm" icon="pitch" on={!!choosing} onClick={() => choose(choosing ? null : true)}>{t("editor.pickOpponent")}</Sk>

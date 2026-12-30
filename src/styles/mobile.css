@@ -260,17 +260,103 @@
   .wk-filters { padding: 10px 12px; }
   .wk-filters .find { flex: 1 1 100%; }
   .wk-filters select { max-width: 100%; min-height: 44px; }
+  /* The editor's picker has its own measured list viewport. Its search,
+     filters and choosing header must never be squeezed into that height. */
+  .ed .wk-list { min-height: 0; max-height: none; }
+  .ed .wk-list > .wk-rows, .ed .ed-tiles { flex: none; height: clamp(180px, 38dvh, 360px); min-height: 180px; max-height: 360px; }
+  .ed .ed-tiles .wk-rows { height: 100%; min-height: 0; max-height: none; }
+  .ed .wk-lines .mv, .ed .wk-lines .who { height: 48px; min-height: 48px; }
+  .ed .wk-lines .mv b, .ed .wk-lines .who b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ed .wk-list .wk-clear { min-width: 44px; min-height: 44px; }
+  .ed .ed-filters .chip, .ed .ed-traits .chip { min-width: 44px; min-height: 44px; }
+  .ed .editor-back { margin: 8px 12px 0; }
+  .ed .ed-record { min-width: 0; outline: none; }
   .ed-fields { grid-template-columns: minmax(0, 1fr); }
   .ed input:where(:not([type="range"])), .ed select, .ed-lang select { min-height: 44px; height: auto; }
-  .ed .nb { min-height: 40px; }
+  .ed .nb, .ed .ed-st .nb { min-height: 44px; }
   .ed .nb.changed { border-color: var(--line-ok); }
+  .ed .nb[aria-invalid="true"] { border-color: var(--danger); color: var(--danger-ink); }
+  .ed-lang { white-space: normal; flex-wrap: wrap; }
   .who, .mv, .ln, .wk-list .ln, .wk-region { min-height: 44px; }
-  .ed-st { grid-template-columns: 18px minmax(0, 1fr) 40px minmax(30px, 1fr) 40px 48px; gap: 4px; }
-  .ed-st .nb { width: 40px; }
-  .ed-st select { min-height: 40px; padding-left: 3px; }
+  .wk.ed .ed-hero { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px; background: none; }
+  .ed-hero > .face { width: 92px; height: 92px; }
+  .ed-who { padding: 6px 0; }
+  /* Keep labels and both values readable, instead of six columns with an
+     8px slider thumb and clipped names on 320px devices. */
+  .ed .ed-st { grid-template-columns: minmax(44px, 1fr) minmax(36px, 1.8fr) minmax(44px, 1fr) minmax(60px, 1.2fr); gap: 5px; }
+  .ed .ed-st:not(.ed-st-head) { padding: 6px 0; border-top: 1px solid var(--line); }
+  .ed-st > .ic { grid-column: 1; grid-row: 1; }
+  .ed-st > span { grid-column: 2 / -1; grid-row: 1; white-space: normal; }
+  .ed-st > .nb:first-of-type { grid-column: 1; grid-row: 2; }
+  .ed-st > .ed-rg { grid-column: 2; grid-row: 2; }
+  .ed-st > .nb:last-of-type { grid-column: 3; grid-row: 2; }
+  .ed-st > select { grid-column: 4; grid-row: 2; }
+  .ed .ed-st .nb { width: 100%; }
+  .ed-st select { min-height: 44px; padding-left: 4px; }
+  .ed-st-head b { grid-column: 1 / -1; }
+  .ed-st-head small { white-space: normal; line-height: 1.1; }
+  .ed .ed-rg { height: 44px; }
+  .ed .ed-rg::before, .ed .ed-rg-fill { top: 18px; }
+  .ed .ed-rg-was { top: 14px; }
+  .ed .ed-rg input::-webkit-slider-thumb { width: 18px; height: 34px; }
   .ed-move { grid-template-columns: minmax(0, 1fr) 44px 50px; }
   .ed-move .chip { width: 44px; min-height: 44px; }
-  .ed-club { grid-template-rows: auto minmax(240px, 1fr) auto; }
+  .ed-pay { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ed-pay > span { grid-column: 1 / -1; }
+  .ed .ed-pay .nb { width: 100%; }
+  .ed .ed-val { grid-template-columns: 24px minmax(0, 1fr) 64px; grid-template-areas: "icon name value" "range range range" "before before before"; gap: 6px; }
+  .ed-val > .ic { grid-area: icon; }
+  .ed-val > span { grid-area: name; }
+  .ed-val > .nb { grid-area: value; width: 100%; }
+  .ed-val > .ed-rg { grid-area: range; }
+  .ed-val > small { grid-area: before; white-space: normal; }
+  .ed-val > small:empty { display: none; }
+  .ed-level { grid-template-columns: 60px minmax(0, 1fr); }
+  .ed-level > small { grid-column: 1 / -1; white-space: normal; }
+  .ed-level > small:empty { display: none; }
+  .ed-goal { grid-template-columns: minmax(0, 1fr); }
+  .ed-goal .fd { grid-column: 1; flex-wrap: wrap; }
+  .ed-time { flex-wrap: wrap; }
+  .wk.ed .ed-versus { flex-wrap: wrap; padding: 12px; }
+  .ed-versus .face { width: 72px; height: 72px; }
+  .ed-versus > div { flex: 1 1 132px; }
+  .ed .ed-shop-head, .ed-tip { flex-wrap: wrap; }
+  .ed .ed-shop-head .wk-filters { flex: 1 1 100%; }
+  .ed-shop .its { grid-template-columns: minmax(0, 1fr); }
+  .ed .ed-it { flex-wrap: wrap; height: auto; min-height: 84px; padding: 8px; gap: var(--s-2); contain-intrinsic-size: auto 84px; }
+  .ed .ed-it > div { flex: 1 1 calc(100% - 52px); }
+  .ed .ed-it b, .ed .ed-it small { white-space: normal; overflow-wrap: anywhere; }
+  .ed .ed-it label { flex: 1 1 64px; min-width: 0; }
+  .ed .ed-it .nb { width: 100%; min-height: 44px; }
+  .ed .ed-it > .ed-it-acts { display: flex; width: auto; gap: var(--s-2); }
+  .ed-it-acts button { width: 44px; height: 44px; }
+  .ed .ed-it-acts .ic { width: 20px; height: 20px; }
+  .ed .ed-changes .ed-fill { overflow: visible; }
+  .ed .ed-change { flex-wrap: wrap; gap: var(--s-2); padding: 8px 0; overflow: visible; }
+  .ed-change-who { flex: 1 1 120px; width: auto; min-width: 0; }
+  .ed-change-who b { white-space: normal; overflow-wrap: anywhere; }
+  .ed-change-what { flex: 1 1 100%; }
+  .ed-change-what span { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .ed-club { grid-template-rows: auto; }
+  .ed-pitch-group { display: grid; min-width: 0; gap: var(--s-2); }
+  .ed-pitch-wrap { display: block; min-width: 0; max-width: 100%; overflow-x: auto; padding: 6px 10px 12px; }
+  .ed-pitch-wrap > .pitch { min-width: 520px; height: 340px; margin: 0; }
+  .ed .ed-touch-roster { display: block; }
+  .ed-shape-touch { display: flex; flex-wrap: wrap; gap: var(--s-2); padding: 0 12px; }
+  .ed-shape-touch .sk { min-width: 44px; min-height: 44px; justify-content: center; }
+  .ed .ed-fill { overflow: visible; }
+  .ed .ed-shop { grid-template-rows: auto; }
+  .editor-work-bar, .rando-work-bar { position: sticky; bottom: 0; z-index: 18; background: var(--bar); }
+  .editor-work-bar .act, .rando-work-bar .act { flex: 1 1 160px; }
+  html[data-compact-touch-viewport] :is(.editor-work-bar, .rando-work-bar),
+  .work-main:has(input:focus:not([type="range"])) :is(.editor-work-bar, .rando-work-bar) { position: static; }
+  html:not([data-compact-touch-viewport]) .main:has(.editor-work-bar, .rando-work-bar):not(:has(input:focus:not([type="range"]))) { scroll-padding-bottom: 110px; }
+  .rando-work-bar p:empty { display: none; }
+  .rando-seed-line small { flex: 1 1 100%; margin-left: 0; }
+  .rando-seed-line .rando-copy-status { color: var(--ok-ink); }
+  .mod-row-tx b, .mod-detail h2, .mod-detail .kv b, .conflict-files li { overflow-wrap: anywhere; }
+  .mod-detail .kv { grid-template-columns: minmax(0, 1fr); }
+  .mod-detail .conflict-actions .sk.sm { min-height: 44px; height: auto; }
   .wk-hero { gap: var(--s-3); }
   .wk-hero > .face { width: 86px; }
 

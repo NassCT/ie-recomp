@@ -1,6 +1,9 @@
 // Pieces the editor's pages share: numbers, sliders, fields, and the column on the left where a record
 // is chosen (to edit it, or to put it in a team, a match, a shop).
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { LineIcon } from "../../icons/Icon";
+import { MOBILE_LAYOUT, isMobileLayout } from "../../lib/mobile";
+import { editorNumber, editorRowHeight, pickerPane, showEditorPane } from "../../lib/editorTouch";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementChips, Face, FaceTile, Find, moveIcons, MoveRow, positions, useSize } from "../../components/game";
 import { Sk } from "../../components/ui";
@@ -14,26 +17,29 @@ import { useEditing, useKept } from "./context";
 /** A number: typed freely, kept between its two ends. */
 export function Num({ value, min = 0, max, label, changed, disabled, onChange }: { value: number; min?: number; max: number; label: string; changed?: boolean; disabled?: boolean; onChange: (v: number) => void }) {
   // What is typed shows as long as the value is the one it gave: an undo shows the value again.
-  const [typed, setTyped] = useState<{ text: string; gave: number } | null>(null);
-  return <input className={`nb${changed ? " changed" : ""}`} inputMode="numeric" value={typed && typed.gave === value ? typed.text : value} aria-label={label} title={label} readOnly={disabled}
+  const [typed, setTyped] = useState<ReturnType<typeof editorNumber> | null>(null);
+  const draft = typed?.gave === value ? typed : null;
+  return <input className={`nb${changed ? " changed" : ""}`} inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" value={draft?.text ?? value} aria-label={label} aria-invalid={draft?.invalid || undefined} title={label} readOnly={disabled}
     onFocus={(e) => e.target.select()} onBlur={() => setTyped(null)}
     onKeyDown={(e) => {
+      if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); return; }
       const by = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
       if (!by || disabled) return;
       e.preventDefault(); e.stopPropagation(); setTyped(null);
       onChange(Math.max(min, Math.min(max, value + by * (e.shiftKey ? 10 : 1))));
     }}
     onChange={(e) => {
-      const text = e.target.value.replace(/\D/g, "").slice(0, 5);
-      const gives = text !== "" && Number(text) >= min ? Math.min(max, Number(text)) : value;
-      setTyped({ text, gave: gives });
-      if (gives !== value) onChange(gives);
+      if (disabled) return;
+      const next = editorNumber(e.target.value, value, min, max);
+      setTyped(next);
+      if (next.gave !== value) onChange(next.gave);
     }} />;
 }
 
 /** One or two values on a line; the marks show the game's own when they differ. */
 export function Range({ values, before, min = 0, max, labels, disabled, onChange }: { values: number[]; before?: number[]; min?: number; max: number; labels: string[]; disabled?: boolean; onChange: (i: number, v: number) => void }) {
-  const at = (v: number) => (Math.max(min, Math.min(max, v)) - min) / (max - min);
+  const at = (v: number) => (Math.max(min, Math.min(max, v)) - min) / Math.max(1, max - min);
   const place = (v: number) => `calc(var(--s-1) + (100% - var(--s-3)) * ${at(v)})`;
   const [low, high] = values.length > 1 ? [Math.min(...values), Math.max(...values)] : [min, values[0]];
   const style: CSSProperties = { left: place(low), right: `calc(100% - (${place(high).slice(5, -1)}))` };
@@ -66,6 +72,24 @@ function Choosing({ title, onClose }: { title: string; onClose: () => void }) {
   const { t } = useTranslation();
   return <div className="ed-choosing"><b>{title}</b><button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={onClose}>×</button></div>;
 }
+/** In a stacked editor the two desktop panes are not simultaneously visible. */
+export function EditorBack() {
+  const { t } = useTranslation();
+  return <button className="mobile-detail-back editor-back" type="button" onClick={() => showEditorPane("list")}><LineIcon name="chev" />{t("mobileFiles.backToList")}</button>;
+}
+
+export function useEditorRowHeight(desktop: number) {
+  const [touch, setTouch] = useState(isMobileLayout);
+  useEffect(() => {
+    if (typeof matchMedia === "undefined") return;
+    const query = matchMedia(MOBILE_LAYOUT);
+    const read = () => setTouch(query.matches);
+    read(); query.addEventListener?.("change", read);
+    return () => query.removeEventListener?.("change", read);
+  }, []);
+  return editorRowHeight(desktop, touch);
+}
+
 type Column = { choosing?: { title: string; onClose: () => void; more?: ReactNode }; on?: number };
 
 const TILE = 88, GAP = 7;
@@ -91,7 +115,7 @@ export function PlayerColumn({ choosing, on, onPick }: Column & { onPick: (p: Ed
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = shown.findIndex((p) => p.id === on); return i < 0 || !width ? null : { index: Math.floor(i / across) }; }, [jump, across, width]);
   return (
-    <div className="vp wk-list">
+    <div className="vp wk-list" tabIndex={-1}>
       {choosing && <Choosing {...choosing} />}{choosing?.more}
       <Find value={filter.query} label={t("wiki.findPlayer")} onChange={(query) => set({ query })} />
       <div className="chips ed-filters">{positions.map((p) => <Chip key={p} on={filter.position === p} title={t(`editor.positions.${p}`)} onClick={() => set({ position: filter.position === p ? "" : p })}>{t(`wiki.pos.${p}`)}</Chip>)}
@@ -101,7 +125,7 @@ export function PlayerColumn({ choosing, on, onPick }: Column & { onPick: (p: Ed
         <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="ed-tile-rows" reveal={touched === jump ? null : reveal} fallbackHeight={600}
           resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.mine}`} getKey={(r) => r[0].id} empty={<p className="note">{t("editor.none")}</p>}
           renderItem={(row) => <div className="ed-tile-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
-            {row.map((p) => <span key={p.id} className={changed.players.has(p.id) ? "ed-mine" : undefined}><FaceTile player={{ uid: p.uid, name: p.short || p.name, element: p.element }} corner={p.position && t(`wiki.pos.${p.position}`)} on={p.id === on} onClick={() => onPick(p)} /></span>)}</div>} />
+            {row.map((p) => <span key={p.id} className={changed.players.has(p.id) ? "ed-mine" : undefined}><FaceTile player={{ uid: p.uid, name: p.short || p.name, element: p.element }} corner={p.position && t(`wiki.pos.${p.position}`)} on={p.id === on} onClick={() => { onPick(p); if (!choosing) showEditorPane("detail"); }} /></span>)}</div>} />
       </div>
     </div>
   );
@@ -117,6 +141,7 @@ export function Mine({ on, kind, onClick }: { on: boolean; kind: Kind; onClick: 
 /** The special techniques: the one to edit, or the one a player learns. */
 export function MoveColumn({ choosing, on, first, onPick }: Column & { first?: ReactNode; onPick: (m: Technique) => void }) {
   const { t, i18n } = useTranslation();
+  const rowHeight = useEditorRowHeight(38);
   const { list, changed, before, jump, book } = useEditing();
   const [filter, setFilter] = useKept<{ query: string; kind: string; element: Element; mine: boolean }>(choosing ? "choose.moves" : "moves", { query: "", kind: "", element: "", mine: false });
   const [touched, setTouched] = useState(-1);
@@ -135,14 +160,14 @@ export function MoveColumn({ choosing, on, first, onPick }: Column & { first?: R
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = shown.findIndex((m) => m.id === on); return i < 0 ? null : { index: i }; }, [jump]);
   return (
-    <div className="vp wk-list">
+    <div className="vp wk-list" tabIndex={-1}>
       {choosing && <Choosing {...choosing} />}{first}
       <Find value={filter.query} label={t("wiki.findMove")} onChange={(query) => set({ query })} />
       <div className="chips ed-filters">{Object.entries(moveIcons).map(([k, icon]) => <Chip key={k} icon={icon} on={filter.kind === k} title={t(`editor.kinds.${k}`)} onClick={() => set({ kind: filter.kind === k ? "" : k })} />)}
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         {!choosing && <Mine on={filter.mine} kind="techniques" onClick={() => set({ mine: !filter.mine })} />}</div>
-      <VirtualList items={shown} itemHeight={38} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${filter.query}|${filter.kind}|${filter.element}|${filter.mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
-        renderItem={(m) => <span className={changed.techniques.has(m.id) ? "ed-mine" : undefined}><MoveRow move={m} on={m.id === on} onClick={() => onPick(m)}><strong>{(m.kind !== "skill" && m.power) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow></span>} />
+      <VirtualList items={shown} itemHeight={rowHeight} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${rowHeight}|${filter.query}|${filter.kind}|${filter.element}|${filter.mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
+        renderItem={(m) => <span className={changed.techniques.has(m.id) ? "ed-mine" : undefined}><MoveRow move={m} on={m.id === on} onClick={() => { onPick(m); if (!choosing) showEditorPane("detail"); }}><strong>{(m.kind !== "skill" && m.power) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow></span>} />
     </div>
   );
 }
@@ -152,6 +177,7 @@ export interface Entry { id: number; name: string; uid?: number; icon?: FilledNa
 /** Teams, matches or shops: one line each. `hidden`: found by name only. */
 export function EntryColumn({ name, entries, kind, label, choosing, on, first, onPick }: Column & { name: string; entries: Entry[]; kind: Kind; label: string; first?: ReactNode; onPick: (id: number) => void }) {
   const { t } = useTranslation();
+  const rowHeight = useEditorRowHeight(42);
   const { jump } = useEditing();
   const [query, setQuery] = useKept(`${name}.query`, "");
   const [mine, setMine] = useKept(`${name}.mine`, false);
@@ -161,12 +187,12 @@ export function EntryColumn({ name, entries, kind, label, choosing, on, first, o
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = shown.findIndex((x) => x.id === on); return i < 0 ? null : { index: i }; }, [jump]);
   return (
-    <div className="vp wk-list">
+    <div className="vp wk-list" tabIndex={-1}>
       {choosing && <Choosing {...choosing} />}
       <div className="ed-find"><Find value={query} label={label} onChange={(v) => { setTouched(jump); setQuery(v); }} />{!choosing && <Mine on={mine} kind={kind} onClick={() => { setTouched(jump); setMine(!mine); }} />}</div>
       {first}
-      <VirtualList items={shown} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${q}|${mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(x) => x.id}
-        renderItem={(x) => <span className={x.mine && !choosing ? "ed-mine" : undefined}><button type="button" className={`who${x.id === on ? " selected" : ""}`} title={x.name} onClick={() => onPick(x.id)}>{x.uid !== undefined && <Face uid={x.uid} />}<b>{x.name}</b><small>{x.note}</small></button></span>} />
+      <VirtualList items={shown} itemHeight={rowHeight} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${rowHeight}|${q}|${mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(x) => x.id}
+        renderItem={(x) => <span className={x.mine && !choosing ? "ed-mine" : undefined}><button type="button" className={`who${x.id === on ? " selected" : ""}`} title={x.name} onClick={() => { onPick(x.id); if (!choosing) showEditorPane("detail"); }}>{x.uid !== undefined && <Face uid={x.uid} />}<b>{x.name}</b><small>{x.note}</small></button></span>} />
     </div>
   );
 }
@@ -177,8 +203,13 @@ export const faceOf = (team?: EditedTeam) => team && (team.captain || team.place
 export const unnamed = (name: string) => /^(なし|[?？\s]*)$/.test(name);
 
 /** Closes what is being chosen when another record is shown. */
-export function useChoosing<T>(id: number | undefined): [T | null, (v: T | null) => void] {
+export function useChoosing<T>(id: number | undefined, reveal = true): [T | null, (v: T | null) => void] {
   const [value, set] = useState<{ of: number | undefined; what: T } | null>(null);
   useEffect(() => set(null), [id]);
-  return [value && value.of === id ? value.what : null, (v) => set(v === null ? null : { of: id, what: v })];
+  const current = value && value.of === id ? value.what : null;
+  return [current, (v) => {
+    set(v === null ? null : { of: id, what: v });
+    const pane = reveal ? pickerPane(current !== null, v !== null) : null;
+    if (pane) showEditorPane(pane);
+  }];
 }
