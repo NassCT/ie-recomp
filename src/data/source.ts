@@ -682,7 +682,7 @@ export async function discordText(text: string, game?: string, buttons?: [string
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
 interface VersionInfo {
   code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean; built?: boolean;
-  ready: boolean; current: boolean; icon: string | null;
+  ready: boolean; current: boolean; icon: string | null; lastSession?: number;
   /** Older launchers' Rust sends neither (every version listed was supported). */
   languages?: string[]; supported?: boolean;
 }
@@ -743,7 +743,7 @@ export async function loadGames(): Promise<Game[]> {
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
     editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
-    ready: v.ready, current: v.current, icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true,
+    ready: v.ready, current: v.current, icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true, lastSession: v.lastSession,
   }));
   return knownGames;
 }

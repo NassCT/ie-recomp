@@ -30,6 +30,9 @@ pub(crate) struct VersionInfo {
     pub(crate) icon: Option<String>,
     /// The languages of the cartridge's text (en, fr, it, ja, de).
     pub(crate) languages: &'static [&'static str],
+    /// Real last session-log update (milliseconds). No synthetic value for an unplayed game.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) last_session: Option<u64>,
     /// The launcher takes its cartridge (YEEJ is recognised only: the game menu shows it, greyed).
     pub(crate) supported: bool,
 }
@@ -68,6 +71,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
                 let _ = app.asset_protocol_scope().allow_file(&icon);
                 Some(icon)
             }), languages: v.languages, supported: cartridge::supported(v),
+            last_session: paths::mobile_game_storage(v).and_then(|d| report::latest_session_updates(&report::logs_dir(&d)).into_values().max()),
         }).collect();
     }
     #[cfg(not(target_os = "android"))]
@@ -78,6 +82,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
         let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
         let sdk3 = prepare_3ds::Sdk3ds::open(prepare_3ds::sdk_dir(&d));
         let current = game::version().code;
+        let sessions = report::latest_session_updates(&report::logs_dir(&d.data));
         cartridge::versions()
             .iter()
             .map(|v| VersionInfo {
@@ -96,6 +101,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
                 icon: version_icon(&d, v),
                 languages: v.languages,
                 supported: cartridge::supported(v),
+                last_session: sessions.get(v.stem).copied(),
             })
             .collect()
     })

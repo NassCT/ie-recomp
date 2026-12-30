@@ -94,6 +94,7 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "lastSession": "Last session: {{date}}",
     "fire": "Firestorm",
     "ice": "Blizzard",
     "ie1": "Inazuma Eleven",

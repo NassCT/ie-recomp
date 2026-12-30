@@ -414,9 +414,10 @@ export default function App() {
       const fresh = newGameFile.current;
       newGameFile.current = null;
       afterGame(fresh);
+      void reloadGames(); // the library can show the real session time we just wrote
     }).then((f) => { if (alive) off = f; else f(); }).catch(() => {});
     return () => { alive = false; off?.(); };
-  }, [afterGame]);
+  }, [afterGame, reloadGames]);
 
   // The button icons are also the game's setting: its pause menu may have changed them. Read at
   // startup and when the game closes.

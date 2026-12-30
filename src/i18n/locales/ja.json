@@ -92,6 +92,7 @@
     "play": "{{h}}時間{{m}}分"
   },
   "games": {
+    "lastSession": "最終セッション：{{date}}",
     "fire": "ファイア",
     "ice": "ブリザード",
     "ie1": "Inazuma Eleven",

@@ -94,6 +94,7 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "lastSession": "Última sesión: {{date}}",
     "fire": "Tormenta de Fuego",
     "ice": "Ventisca Eterna",
     "ie1": "Inazuma Eleven",

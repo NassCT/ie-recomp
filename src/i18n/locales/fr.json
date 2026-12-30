@@ -94,6 +94,7 @@
     "play": "{{h}} h {{m}}"
   },
   "games": {
+    "lastSession": "Dernière session : {{date}}",
     "fire": "Tempête de Feu",
     "ice": "Tempête de Glace",
     "ie1": "Inazuma Eleven",

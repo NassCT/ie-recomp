@@ -157,6 +157,8 @@ export interface Game {
   /** Its cartridge's icon (DS 32 × 32 banner or 3DS 48 × 48 SMDH), once read from the cartridge:
    *  a file path (Tauri) or a URL (browser). Without it, the illustration `art` stands in. */
   icon?: string;
+  /** Last update of an actual local game session log, in milliseconds. */
+  lastSession?: number;
 }
 
 export interface Language {

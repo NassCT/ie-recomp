@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { GameThumb } from "../lib/art";
 import { editionName, families, family, versionInUse } from "../lib/cartridges";
-import { cartridgeLanguages } from "../lib/format";
+import { cartridgeLanguages, formatDate } from "../lib/format";
 import type { Game } from "../data/types";
 import { MobileCartridgeAction, type MobileCartridgeLink } from "./MobileCartridge";
 
@@ -11,7 +11,7 @@ import { MobileCartridgeAction, type MobileCartridgeLink } from "./MobileCartrid
 export function MobileLibrary({ games, current, onPick, onAdd, link }: {
   games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void; link?: MobileCartridgeLink;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const list = families(games).flatMap((f) => {
     const v = versionInUse(games, f);
     return v ? [v] : [];
@@ -24,9 +24,11 @@ export function MobileLibrary({ games, current, onPick, onAdd, link }: {
         const title = editionName(t, g);
         const series = t(`games.family.${family(g)}`, { defaultValue: family(g) });
         const region = [g.region, cartridgeLanguages(g.languages)].filter(Boolean).join(" · ");
+        const lastSession = typeof g.lastSession === "number" && g.lastSession > 0 && !Number.isNaN(new Date(g.lastSession).getTime())
+          ? formatDate(g.lastSession, i18n.language) : null;
         return <button key={g.id} type="button" className={`library-card${g.id === current ? " active" : ""}`} aria-pressed={g.id === current} disabled={link?.busy} onClick={() => onPick(g.id)}>
           {g.icon ? <GameThumb game={g} className="library-art" /> : <i className="library-art empty"><Icon name="cart" /></i>}
-          <span className="library-name">{series !== title && <small>{series}</small>}<b>{title}</b><small>{region}</small></span>
+          <span className="library-name">{series !== title && <small>{series}</small>}<b>{title}</b><small>{region}</small>{lastSession && <small>{t("games.lastSession", { date: lastSession })}</small>}</span>
           {g.id === current && <Icon name="check" />}
         </button>;
       })}

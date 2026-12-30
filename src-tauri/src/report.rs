@@ -161,13 +161,25 @@ pub fn list(dir: &Path) -> Vec<LogFile> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
             let (game, started) = parse_name(&name)?;
-            let meta = e.metadata().ok().filter(|m| m.is_file())?;
+            let meta = e.path().symlink_metadata().ok().filter(|m| m.file_type().is_file())?;
             let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64;
             Some(LogFile { game: game.to_string(), started: started.to_string(), name, modified, size: meta.len() })
         })
         .collect();
     out.sort_by(|a, b| b.started.cmp(&a.started).then_with(|| b.name.cmp(&a.name)));
     out
+}
+
+/// Latest verified session-log modification per game. Only filename and file
+/// metadata are examined; save labels, contents and diagnostic lines are not
+/// loaded. On mobile each edition has its own session directory.
+pub fn latest_session_updates(dir: &Path) -> std::collections::BTreeMap<String, u64> {
+    let mut latest = std::collections::BTreeMap::new();
+    for file in list(dir) {
+        let at = latest.entry(file.game).or_insert(0_u64);
+        *at = (*at).max(file.modified);
+    }
+    latest
 }
 
 /// A log of the folder, by its name (nothing else: no path).
@@ -996,6 +1008,23 @@ mod tests {
         let d = std::env::temp_dir().join(format!("ie-report-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
+    }
+
+    #[test]
+    fn recent_sessions_only_use_actual_regular_logs_by_game() {
+        let root = temp("recent-library");
+        std::fs::create_dir(&root).unwrap();
+        for name in ["ie1-2026-12-29_10-00-00.log", "ie1-2026-12-29_11-00-00.log", "ie2firestorm-2026-12-29_10-00-00.log", "not-a-session.txt"] {
+            std::fs::write(root.join(name), b"synthetic metadata fixture").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(root.join("not-a-session.txt"), root.join("ie3ogre-2026-12-29_12-00-00.log")).unwrap();
+        let latest = latest_session_updates(&root);
+        assert_eq!(latest.len(), 2);
+        assert_eq!(latest.get("ie1").copied(), list(&root).into_iter().filter(|f| f.game == "ie1").map(|f| f.modified).max());
+        assert!(latest.get("ie2firestorm").is_some());
+        assert!(!latest.contains_key("ie3ogre"));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     fn report() -> Report {

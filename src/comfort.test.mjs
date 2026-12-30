@@ -1016,3 +1016,17 @@ describe("Organised desktop file shortcuts", () => {
     assert.ok(native.includes('(!cfg!(target_os = "android")).then('), "private Android folders are not exposed");
   });
 });
+
+describe("Mobile library actual last session", () => {
+  test("only a real valid timestamp is displayed, never a placeholder date", async () => {
+    const { MobileLibrary } = await import("./components/MobileLibrary.tsx");
+    const base = { id: "YEEF", game: "ie1", nameKey: "games.ie1", region: "FR", ready: true, supported: true, art: "a12", current: true };
+    const props = { current: "YEEF", onPick() {}, onAdd() {} };
+    const withLog = MobileLibrary({ ...props, games: [{ ...base, lastSession: Date.UTC(2026, 11, 29, 12) }] });
+    assert.match(JSON.stringify(withLog), /games.lastSession/);
+    for (const lastSession of [undefined, 0, -1, Number.NaN, Number.MAX_VALUE]) {
+      const noLog = MobileLibrary({ ...props, games: [{ ...base, lastSession }] });
+      assert.doesNotMatch(JSON.stringify(noLog), /games.lastSession/);
+    }
+  });
+});
