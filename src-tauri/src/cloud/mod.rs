@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod bundle_compare;
 mod conflict;
 mod local;
 mod overview;
@@ -32,6 +33,7 @@ mod review_guard;
 mod state;
 mod sync;
 mod types;
+use bundle_compare::{BundleHashes, Divergence};
 use conflict::*;
 use local::*;
 pub use overview::*;

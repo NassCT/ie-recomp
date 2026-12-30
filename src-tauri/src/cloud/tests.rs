@@ -518,6 +518,216 @@ fn cloud_version_idempotency_covers_the_exact_sidecars_and_marks() {
 }
 
 #[test]
+fn sync_all_transfers_achievement_label_and_marks_without_changing_identical_gameplay_bytes() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-one"); let pc2 = tmp_dir("bundle-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav");
+    let bytes = make_save(3, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    std::fs::write(first.with_extension("achievements.json"), br#"{"a":true}"#).unwrap();
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Initial"}"#).unwrap();
+    let uploaded = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let target_id = pull_save(&pc2, &srv.url, "ie2-eu", &uploaded.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&target_id);
+    std::fs::write(first.with_extension("achievements.json"), br#"{"a":true,"b":true}"#).unwrap();
+    assert_eq!(cloud_overview(&pc1, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status, "local_ahead");
+    assert_eq!(sync_all(&pc1, &srv.url, "ie2-eu").unwrap().pushed, 1);
+    assert_eq!(cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status, "remote_ahead");
+    assert_eq!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap().pulled, 1);
+    assert_eq!(std::fs::read(target.with_extension("achievements.json")).unwrap(), br#"{"a":true,"b":true}"#);
+    assert_eq!(std::fs::read(&target).unwrap(), bytes);
+    std::fs::write(target.with_extension("label.json"), br#"{"name":"New name"}"#).unwrap();
+    assert_eq!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap().pushed, 1);
+    assert_eq!(sync_all(&pc1, &srv.url, "ie2-eu").unwrap().pulled, 1);
+    assert_eq!(std::fs::read(first.with_extension("label.json")).unwrap(), br#"{"name":"New name"}"#);
+    saves::mark_modified(&first).unwrap();
+    assert_eq!(sync_all(&pc1, &srv.url, "ie2-eu").unwrap().pushed, 1);
+    assert!(matches!(cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status.as_str(), "remote_ahead"));
+    sync_all(&pc2, &srv.url, "ie2-eu").unwrap();
+    assert!(saves::read_marks(&target).modified);
+    saves::mark_imported(&target).unwrap();
+    assert_eq!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap().pushed, 1);
+    sync_all(&pc1, &srv.url, "ie2-eu").unwrap();
+    assert_eq!(saves::read_marks(&first), saves::Marks { modified: true, imported: true });
+    assert_eq!(std::fs::read(first).unwrap(), bytes);
+    assert_eq!(std::fs::read(target).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn same_save_different_sidecars_require_review_and_preserve_both_versions() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-conflict-one"); let pc2 = tmp_dir("bundle-conflict-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav"); let bytes = make_save(4, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    std::fs::write(first.with_extension("achievements.json"), br#"{"a":true}"#).unwrap();
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Base"}"#).unwrap();
+    let up = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let id = pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Cloud name"}"#).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let reviewed_ach = br#"{"a":true,"local":true}"#;
+    std::fs::write(target.with_extension("achievements.json"), reviewed_ach).unwrap();
+    let conflict = cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().conflicts[0].clone();
+    assert!(conflict.review_bundle);
+    assert_eq!(conflict.local_sha256, conflict.remote_sha256);
+    assert_ne!(conflict.local_achievements_sha256, conflict.remote_achievements_sha256);
+    assert_ne!(conflict.local_label_sha256, conflict.remote_label_sha256);
+    assert_eq!(push_save(&pc2, &srv.url, "ie2-eu", &id).unwrap().status, "conflict");
+    assert_eq!(pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().status, "conflict");
+    std::fs::write(target.with_extension("achievements.json"), br#"{"newer":true}"#).unwrap();
+    for choice in [ConflictChoice::KeepLocal, ConflictChoice::KeepRemote, ConflictChoice::KeepBoth] {
+        assert!(resolve_conflict(&pc2, &srv.url, &conflict, choice).unwrap_err().contains("cloud.errors.conflictChanged"));
+        assert_eq!(std::fs::read(target.with_extension("achievements.json")).unwrap(), br#"{"newer":true}"#);
+    }
+    std::fs::write(target.with_extension("achievements.json"), reviewed_ach).unwrap();
+    let mut legacy = conflict.clone(); legacy.review_bundle = false;
+    assert!(resolve_conflict(&pc2, &srv.url, &legacy, ConflictChoice::KeepRemote).unwrap_err().contains("cloud.errors.conflictChanged"));
+    let both = resolve_conflict(&pc2, &srv.url, &conflict, ConflictChoice::KeepBoth).unwrap();
+    let duplicate = pc2.join("saves").join(both.kept_copy_id.unwrap());
+    let backup = pc2.join("backups").join(both.backup_id.unwrap());
+    assert_eq!(std::fs::read(duplicate.with_extension("achievements.json")).unwrap(), reviewed_ach);
+    assert_eq!(std::fs::read(backup.with_extension("achievements.json")).unwrap(), reviewed_ach);
+    assert_eq!(std::fs::read(backup.with_extension("label.json")).unwrap(), br#"{"name":"Base"}"#);
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), br#"{"name":"Cloud name"}"#);
+    assert_eq!(std::fs::read(target.with_extension("achievements.json")).unwrap(), br#"{"a":true}"#);
+    assert_eq!(std::fs::read(&target).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn remote_absence_never_removes_active_sidecar_until_explicit_verified_choice() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-absence-one"); let pc2 = tmp_dir("bundle-absence-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav"); let bytes = make_save(5, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    let label = br#"{"name":"Keep me"}"#;
+    std::fs::write(first.with_extension("label.json"), label).unwrap();
+    let up = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let id = pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    // Synthetic edit moving the original out of the selected bundle, never deleting it.
+    std::fs::rename(first.with_extension("label.json"), pc1.join("local-name-retained")).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let sync = sync_all(&pc2, &srv.url, "ie2-eu").unwrap();
+    assert_eq!(sync.conflicts.len(), 1); assert_eq!(sync.pulled, 0);
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), label);
+    let conflict = sync.conflicts[0].clone();
+    assert!(conflict.local_label_sha256.is_some() && conflict.remote_label_sha256.is_none());
+    // A legacy copy of the SAV alone cannot satisfy the complete backup proof.
+    let stem = Path::new(&id).file_stem().unwrap();
+    let backup_dir = pc2.join("backups").join(stem);
+    std::fs::create_dir_all(&backup_dir).unwrap();
+    std::fs::write(backup_dir.join("1.sav"), &bytes).unwrap();
+    let chosen = resolve_conflict(&pc2, &srv.url, &conflict, ConflictChoice::KeepRemote).unwrap();
+    let backup = pc2.join("backups").join(chosen.backup_id.unwrap());
+    assert!(backups::complete_bundle_backup(&backup));
+    assert_eq!(std::fs::read(backup.with_extension("label.json")).unwrap(), label);
+    assert!(!target.with_extension("label.json").exists());
+    assert!(std::fs::read_dir(backup.with_extension("retained")).unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+    assert_eq!(std::fs::read(&target).unwrap(), bytes);
+    assert_eq!(cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status, "synced");
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn explicit_absence_refuses_if_complete_backup_cannot_be_created() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-safety-one"); let pc2 = tmp_dir("bundle-safety-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav"); let bytes = make_save(3, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Protected"}"#).unwrap();
+    let up = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let id = pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    std::fs::rename(first.with_extension("label.json"), pc1.join("retained-test-label")).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let conflict = cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().conflicts[0].clone();
+    std::fs::create_dir_all(pc2.join("backups")).unwrap();
+    let stem = Path::new(&id).file_stem().unwrap();
+    std::fs::write(pc2.join("backups").join(stem), b"not a backup directory").unwrap();
+    let before = srv.db.lock().unwrap().saves[0].versions.len();
+    assert!(resolve_conflict(&pc2, &srv.url, &conflict, ConflictChoice::KeepRemote).is_err());
+    assert_eq!(srv.db.lock().unwrap().saves[0].versions.len(), before, "no history publication without local safety copy");
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), br#"{"name":"Protected"}"#);
+    assert_eq!(std::fs::read(target).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn ie3_sibling_label_absence_is_reviewed_and_retained_without_touching_gameplay_bytes() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-ie3-one"); let pc2 = tmp_dir("bundle-ie3-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let folder = pc1.join("saves/ie3ogre");
+    std::fs::create_dir_all(folder.join("save")).unwrap();
+    let bytes = make_ie3_save(1, false, 3, "MARK");
+    std::fs::write(folder.join("save/ina3O_save.dat"), &bytes).unwrap();
+    let label = br#"{"name":"Ogre local"}"#;
+    std::fs::write(folder.with_extension("label.json"), label).unwrap();
+    let up = push_save(&pc1, &srv.url, "ie3-eu", "ie3ogre").unwrap();
+    let id = pull_save_for(&pc2, &srv.url, "ie3-eu", &up.save_id, Some("ie3ogre")).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    std::fs::rename(folder.with_extension("label.json"), pc1.join("retained-ie3-label")).unwrap();
+    push_save(&pc1, &srv.url, "ie3-eu", "ie3ogre").unwrap();
+    let conflicts = sync_all_for(&pc2, &srv.url, "ie3-eu", Some("ie3ogre")).unwrap().conflicts;
+    assert_eq!(conflicts.len(), 1);
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), label);
+    let resolved = resolve_conflict(&pc2, &srv.url, &conflicts[0], ConflictChoice::KeepRemote).unwrap();
+    let backup = pc2.join("backups").join(resolved.backup_id.unwrap());
+    assert_eq!(std::fs::read(backup.with_extension("label.json")).unwrap(), label);
+    assert!(std::fs::read_dir(backup.with_extension("retained")).unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+    assert!(!target.with_extension("label.json").exists());
+    assert_eq!(std::fs::read(target.join("save/ina3O_save.dat")).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn absent_sidecar_archival_rolls_back_if_second_backup_file_is_not_verified() {
+    let pc = tmp_dir("bundle-retain-rollback");
+    let saves_dir = pc.join("saves"); let backups_dir = pc.join("backups");
+    let path = saves_dir.join("mark-1.sav");
+    std::fs::write(&path, make_save(3, "MARK")).unwrap();
+    let ach = br#"{"test":true}"#; let label = br#"{"name":"Test"}"#;
+    std::fs::write(path.with_extension("achievements.json"), ach).unwrap();
+    std::fs::write(path.with_extension("label.json"), label).unwrap();
+    let copy_id = backups::backup_save(&backups_dir, &saves_dir, "mark-1.sav").unwrap().unwrap();
+    let anchor = backups_dir.join(copy_id);
+    // Synthetic corruption after backup verification simulates a disk issue.
+    std::fs::write(anchor.with_extension("label.json"), b"wrong").unwrap();
+    assert!(retain_absent_sidecars("ie2-eu", &saves_dir, "mark-1.sav", &DownloadedSidecars { achievements: None, label: None }, &anchor).is_err());
+    assert_eq!(std::fs::read(path.with_extension("achievements.json")).unwrap(), ach);
+    assert_eq!(std::fs::read(path.with_extension("label.json")).unwrap(), label);
+    let _ = std::fs::remove_dir_all(pc);
+}
+
+#[test]
+fn unreadable_or_invalid_sidecar_is_not_silently_overwritten() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("bundle-invalid-one"); let pc2 = tmp_dir("bundle-invalid-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav"); let bytes = make_save(6, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    let up = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let id = pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    std::fs::write(target.with_extension("label.json"), b"not json").unwrap();
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Remote"}"#).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    assert_eq!(cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status, "local_ahead");
+    assert!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap_err().contains("cloud.errors.invalidSidecar"));
+    assert!(pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).is_err());
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), b"not json");
+    assert_eq!(std::fs::read(target).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
 fn upload_download_three_save_limit_and_sticky_marks() {
     let srv = MockCloudServer::start();
     let pc1 = tmp_dir("pc1");
