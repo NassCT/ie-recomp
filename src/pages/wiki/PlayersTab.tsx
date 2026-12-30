@@ -6,7 +6,7 @@ import { Icon, type FilledName } from "../../icons/Icon";
 import { Figures } from "../../components/Figures";
 import { worldKits } from "../../data/source";
 import { errorText } from "../../lib/errors";
-import { playerKit, readKits, type Figure } from "../../lib/figure";
+import { kitNames, playerKit, readKits } from "../../lib/figure";
 import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
@@ -89,27 +89,36 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
   const options = teams.length ? teams : world.teams.filter((team) => team.players.length > 0);
   const [chosen, setChosen] = useState<number>();
   const team = options.find((option) => option.id === chosen) ?? options[0];
-  const [shown, setShown] = useState<{ team: number; figures: Figure[]; error?: string }>();
+  const [shown, setShown] = useState<{ team: number; kits: ReturnType<typeof readKits>; error?: string }>();
+  const [variants, setVariants] = useState(() => new Map<number, number>());
   const teamId = team?.id;
   useEffect(() => {
     if (teamId === undefined) return;
     let alive = true;
     const timer = setTimeout(() => {
       worldKits(teamId, player.uid, player.uid, version).then(readKits).then((kits) => {
-        const kit = playerKit(kits, player.position === "GK");
-        if (alive) setShown({ team: teamId, figures: kit ? [kit.figure] : [] });
-      }).catch((e) => { if (alive) setShown({ team: teamId, figures: [], error: errorText(e, t) }); });
+        if (alive) setShown({ team: teamId, kits: kits.filter((kit) => kit.figure.length > 0) });
+      }).catch((e) => { if (alive) setShown({ team: teamId, kits: [], error: errorText(e, t) }); });
     }, 120);
     return () => { alive = false; clearTimeout(timer); };
-  }, [player.uid, player.position, teamId, t, version]);
-  if (!team) return null;
+  }, [player.uid, teamId, t, version]);
   const result = shown?.team === teamId ? shown : undefined;
+  const kit = playerKit(result?.kits ?? [], player.position === "GK", teamId === undefined ? undefined : variants.get(teamId));
+  const figures = useMemo(() => kit ? [kit.figure] : [], [kit]);
+  if (!team) return null;
+  const chooseKit = (value: number) => {
+    if (!result?.kits.some((entry) => entry.kit === value)) return;
+    setVariants((previous) => new Map(previous).set(team.id, value));
+  };
   return <Group title={t("wiki.player3d")}>
     <div className="wk-player-model">
-      <label>{t("wiki.previewKit")}<select data-list value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
+      <label>{t("saveEdit.tabs.team")}<select data-list value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
       </select></label>
-      {result ? result.figures.length ? <Figures key={team.id} figures={result.figures} labels={[player.name]} title={t("wiki.player3d")} /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}
+      {kit && result && <label>{t("wiki.previewKit")}<select data-list value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
+        {result.kits.map((entry) => <option key={entry.kit} value={entry.kit}>{t(kitNames[entry.kit])}</option>)}
+      </select></label>}
+      {result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[`${player.name} · ${t(kitNames[kit.kit])}`]} title={t("wiki.player3d")} /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}
     </div>
   </Group>;
 }

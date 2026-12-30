@@ -4961,7 +4961,12 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.equal(playerKit(entries, false).kit, 0);
     assert.equal(playerKit(entries, true).kit, 3);
     assert.equal(playerKit(entries.slice(0, 2), true).kit, 0);
-    assert.equal(playerKit([], false), undefined);
+    assert.equal(playerKit(entries, false, 3).kit, 3, "a real explicit variant is not replaced by the home kit");
+    assert.equal(playerKit(entries, true, 0).kit, 0, "even a keeper may preview a readable outfield kit");
+    assert.equal(playerKit(entries, false, 1).kit, 0, "an empty kit is not selectable");
+    assert.equal(playerKit(entries, true, 2).kit, 3, "a missing variant retains the usual keeper fallback");
+    assert.equal(playerKit(entries, false, 99).kit, 0);
+    assert.equal(playerKit([], false, 0), undefined);
   });
 
   test("a 3D figure is read as Rust sends it, and its size measured", async () => {
