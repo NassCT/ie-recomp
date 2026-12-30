@@ -2226,6 +2226,27 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.match(src, /loading \? "multi.arena.noCachedLive"/, "a cached empty board must not claim there are no live matches now");
   });
 
+  test("online polling is single-flight and a mutation invalidates older reads before rendering", async () => {
+    const { refreshGate } = await import("../src/lib/refreshGate.ts");
+    const gate = refreshGate();
+    const first = gate.begin();
+    assert.ok(first.current()); assert.equal(gate.begin(), null, "focus and timer do not overlap");
+    assert.equal(gate.mutation(1), 1); assert.equal(first.current(), false);
+    assert.equal(gate.begin(), null, "an action owns the snapshot");
+    assert.equal(gate.mutation(1), 2);
+    assert.equal(gate.mutation(-1), 1); assert.equal(gate.begin(), null);
+    assert.equal(gate.mutation(-1), 0);
+    const second = gate.begin(); first.finish(); assert.ok(second.current(), "old completion cannot release new read");
+    gate.invalidate(); assert.equal(second.current(), false);
+    const third = gate.begin(); second.finish(); assert.ok(third.current()); third.finish();
+    assert.ok(gate.begin(), "completion allows the next scheduled read");
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /const pending = poll.mutation\(change\)/);
+    assert.match(hub, /const ticket = poll.begin\(\)/);
+    assert.match(hub, /await Promise.allSettled\(requests\)/);
+    assert.match(hub, /ticket.current\(\)/);
+  });
+
   test("online selection serializes native writes, drops obsolete requests and survives a failure", async () => {
     const { serialLatest } = await import("../src/lib/serialLatest.ts");
     const serial = serialLatest();
