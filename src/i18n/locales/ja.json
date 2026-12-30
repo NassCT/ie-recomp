@@ -2028,7 +2028,7 @@
     },
     "settings": {
       "editionChanged": "設定の保存前にエディションが変わりました。もう一度お試しください。",
-      "preparationNotices": { "failed": "ライセンス表示を検証または読み込みできませんでした。" },
+      "preparationNoticesFailed": "ライセンス表示を検証または読み込みできませんでした。",
       "writeFailed": "設定を保存できませんでした: {{detail}}",
       "unknown": "不明な設定: {{id}}",
       "badValue": "設定 {{id}} に \"{{value}}\" は使えません"

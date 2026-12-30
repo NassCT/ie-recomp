@@ -936,7 +936,7 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                     put("missing", JSArray().apply { snapshot.missing.forEach { put(it) } })
                     put("notes", JSArray().apply { snapshot.notes.forEach { put(it) } })
                 })
-            } catch (ex: Exception) { invoke.reject("settings.preparationNotices.failed") }
+            } catch (ex: Exception) { invoke.reject("settings.preparationNoticesFailed") }
         }
     }
 
@@ -948,7 +948,7 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 require(id.matches(Regex("[0-9a-f]{64}")))
                 val snapshot = noticeSnapshot ?: throw IllegalStateException("No verified notices")
                 invoke.resolve(JSObject().apply { put("text", snapshot.read(id)) })
-            } catch (ex: Exception) { invoke.reject("settings.preparationNotices.failed") }
+            } catch (ex: Exception) { invoke.reject("settings.preparationNoticesFailed") }
         }
     }
 

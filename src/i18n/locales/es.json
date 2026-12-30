@@ -2066,7 +2066,7 @@
     },
     "settings": {
       "editionChanged": "La edición cambió antes de guardar los ajustes. Inténtalo de nuevo.",
-      "preparationNotices": { "failed": "No se han podido verificar o leer estos avisos." },
+      "preparationNoticesFailed": "No se han podido verificar o leer estos avisos.",
       "writeFailed": "No se pudieron guardar los ajustes: {{detail}}",
       "unknown": "Ajuste desconocido: {{id}}",
       "badValue": "El ajuste {{id}} no admite \"{{value}}\""

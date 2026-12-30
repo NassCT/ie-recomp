@@ -2066,7 +2066,7 @@
     },
     "settings": {
       "editionChanged": "L’edizione è cambiata prima del salvataggio delle impostazioni. Riprova.",
-      "preparationNotices": { "failed": "Impossibile verificare o leggere queste informazioni." },
+      "preparationNoticesFailed": "Impossibile verificare o leggere queste informazioni.",
       "writeFailed": "Impossibile salvare le impostazioni: {{detail}}",
       "unknown": "Impostazione sconosciuta: {{id}}",
       "badValue": "L’impostazione {{id}} non accetta \"{{value}}\""

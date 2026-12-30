@@ -25,7 +25,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("settings.writeFailed", "Could not save the settings: {detail}"),
     ("settings.unknown", "Unknown setting: {id}"),
     ("settings.editionChanged", "The edition changed before settings were saved. Try again."),
-    ("settings.preparationNotices.failed", "Could not verify or read these notices."),
+    ("settings.preparationNoticesFailed", "Could not verify or read these notices."),
     ("settings.badValue", "The setting {id} does not accept \"{value}\""),
     // Playing
     ("game.notFound", "The game cannot be found: {path}"),

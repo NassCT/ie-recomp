@@ -153,10 +153,10 @@ pub(crate) async fn mobile_preparation_notices(app: tauri::AppHandle) -> Result<
 #[tauri::command]
 pub(crate) async fn mobile_preparation_notice(app: tauri::AppHandle, id: String) -> Result<serde_json::Value, String> {
     if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
-        return Err(fail("settings.preparationNotices.failed").into());
+        return Err(fail("settings.preparationNoticesFailed").into());
     }
     #[cfg(target_os = "android")]
     { return crate::mobile::preparation_notice(&app, &id).await; }
     #[cfg(not(target_os = "android"))]
-    { let _ = app; Err(fail("settings.preparationNotices.failed").into()) }
+    { let _ = app; Err(fail("settings.preparationNoticesFailed").into()) }
 }
