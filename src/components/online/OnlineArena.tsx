@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ONLINE_GAME_CARTRIDGES, cloudErrorText, onlineLeaderboard, onlineLiveMatches, type OnlineLeaderboard, type OnlineLiveMatches } from "../../lib/cloud";
+import { formatDate } from "../../lib/format";
 import { arenaLive, arenaRanks } from "../../lib/onlineArena";
 import { Card } from "../account/parts";
 import { Sk, Tag } from "../ui";
@@ -13,8 +14,8 @@ export function OnlineArena({ characterId }: { characterId: string }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"live" | "ranks">("live");
-  const [live, setLive] = useState<OnlineLiveMatches | null>(null);
-  const [ranks, setRanks] = useState<OnlineLeaderboard | null>(null);
+  const [liveSnapshot, setLive] = useState<{ data: OnlineLiveMatches; at: number } | null>(null);
+  const [rankSnapshot, setRanks] = useState<{ data: OnlineLeaderboard; at: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [refresh, setRefresh] = useState(0);
@@ -30,10 +31,10 @@ export function OnlineArena({ characterId }: { characterId: string }) {
       try {
         if (tab === "live") {
           const response = await onlineLiveMatches();
-          if (alive) setLive(response);
+          if (alive) setLive({ data: response, at: Date.now() });
         } else {
           const response = await onlineLeaderboard();
-          if (alive) setRanks(response);
+          if (alive) setRanks({ data: response, at: Date.now() });
         }
       } catch (e) { if (alive) setError(e); }
       finally { busy = false; if (alive) setLoading(false); }
@@ -46,6 +47,9 @@ export function OnlineArena({ characterId }: { characterId: string }) {
     return () => { alive = false; window.clearInterval(timer); window.removeEventListener("focus", read); document.removeEventListener("visibilitychange", read); };
   }, [open, tab, refresh]);
 
+  const live = liveSnapshot?.data;
+  const ranks = rankSnapshot?.data;
+  const snapshot = tab === "live" ? liveSnapshot : rankSnapshot;
   const matches = arenaLive(live?.matches ?? [], ONLINE_GAME_CARTRIDGES.ie1);
   const entries = arenaRanks((ranks?.entries ?? []).filter((entry) => ONLINE_GAME_CARTRIDGES.ie1.some((code) => code === entry.cartridge.toUpperCase())), characterId);
   const number = new Intl.NumberFormat(i18n.language);
@@ -60,6 +64,10 @@ export function OnlineArena({ characterId }: { characterId: string }) {
           </div>
           <div aria-busy={loading}>
             {error != null && <p className="cloud-bar-err" role="alert">{cloudErrorText(error, t)}</p>}
+            {snapshot && <div className="mp-arena-snapshot">
+              <small>{t("multi.arena.updatedAt", { when: formatDate(snapshot.at, i18n.language) })}</small>
+              {(loading || error != null) && <Tag tone="muted">{t(error != null ? "multi.arena.cached" : "multi.arena.refreshing")}</Tag>}
+            </div>}
             {tab === "live" ? live ? matches.length ? (
               <div className="mp-arena-list">
                 {matches.map((m) => (
@@ -74,7 +82,7 @@ export function OnlineArena({ characterId }: { characterId: string }) {
                   </div>
                 ))}
               </div>
-            ) : <p className="cloud-muted">{t("multi.arena.noLive")}</p> : !error && <p className="cloud-muted">{t("multi.loading")}</p>
+            ) : <p className="cloud-muted">{t(error != null || loading ? "multi.arena.noCachedLive" : "multi.arena.noLive")}</p> : !error && <p className="cloud-muted">{t("multi.loading")}</p>
               : ranks ? entries.length ? (
                 <>
                   <p className="mp-arena-season"><Tag>{t("multi.arena.season", { season: ranks.season })}</Tag></p>
@@ -88,7 +96,7 @@ export function OnlineArena({ characterId }: { characterId: string }) {
                     ))}
                   </div>
                 </>
-              ) : <p className="cloud-muted">{t("multi.arena.noRanks")}</p> : !error && <p className="cloud-muted">{t("multi.loading")}</p>}
+              ) : <p className="cloud-muted">{t(error != null || loading ? "multi.arena.noCachedRanks" : "multi.arena.noRanks")}</p> : !error && <p className="cloud-muted">{t("multi.loading")}</p>}
           </div>
         </>
       )}
