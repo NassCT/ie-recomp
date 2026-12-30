@@ -1,7 +1,7 @@
 //! Joining: the queue, the ticket, and the online save that goes with them.
 
 use super::*;
-use super::online_receipt::{downloaded_version, uploaded_version, ONLINE_SAVE_BYTES};
+use super::online_receipt::{downloaded_version, uploaded_version, ONLINE_SAVE_BYTES, ONLINE_RECEIPT_JSON_BYTES};
 
 const _: () = assert!(ONLINE_SAVE_BYTES == crate::saves::SAVE_SIZE);
 
@@ -143,7 +143,7 @@ pub fn online_save_download(data_dir: &Path, base_url: &str) -> Result<Option<On
 /// [`online_save_download`] for one game and character.
 pub fn online_save_download_in(data_dir: &Path, base_url: &str, scope: &OnlineScope) -> Result<Option<OnlineSaveCopy>, String> {
     let url = scope.url(base_url, "/v1/online/saves/current");
-    let (status, headers, bytes) = authed_send(data_dir, base_url, |c| c.get(&url))?;
+    let (status, headers, bytes) = authed_send_limited(data_dir, base_url, ONLINE_SAVE_BYTES, |c| c.get(&url))?;
     if status == StatusCode::NOT_FOUND {
         return Ok(None);
     }
@@ -171,7 +171,7 @@ pub fn online_save_upload_in(data_dir: &Path, base_url: &str, scope: &OnlineScop
     let url = scope.url(base_url, "/v1/online/saves/current");
     let sha = sha256_hex(data);
     let body = data.to_vec();
-    let (status, headers, bytes) = authed_send(data_dir, base_url, |c| {
+    let (status, headers, bytes) = authed_send_limited(data_dir, base_url, ONLINE_RECEIPT_JSON_BYTES, |c| {
         c.put(&url)
             .header(reqwest::header::CONTENT_TYPE, "application/octet-stream")
             .header("X-Online-Base-Version", base_version.to_string())
