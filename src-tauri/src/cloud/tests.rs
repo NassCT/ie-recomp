@@ -102,9 +102,13 @@ struct MockCloudDb {
     next_save: usize,
     next_ver: usize,
     paused: bool,
+    fail_once: Option<String>,
 }
 
 impl MockCloudDb {
+    fn interrupt(&mut self, step: &str) -> bool {
+        if self.fail_once.as_deref() == Some(step) { self.fail_once = None; true } else { false }
+    }
     fn save_json(s: &MockSave) -> serde_json::Value {
         serde_json::json!({
             "id": s.id,
@@ -250,6 +254,7 @@ fn handle_cloud_conn(stream: &mut TcpStream, db: &Arc<Mutex<MockCloudDb>>) {
         });
         write_resp(stream, "200 OK", "application/json", resp.to_string().as_bytes());
     } else if method == "POST" && path == "/v1/cloud/saves" {
+        if state.interrupt("create_before") { write_resp(stream, "503 Service Unavailable", "application/json", br#"{}"#); return; }
         let req: serde_json::Value = serde_json::from_slice(&body).unwrap();
         let group = req["group"].as_str().unwrap_or("ie2-eu").to_string();
         let count = state.saves.iter().filter(|s| s.group == group).count();
@@ -269,11 +274,13 @@ fn handle_cloud_conn(stream: &mut TcpStream, db: &Arc<Mutex<MockCloudDb>>) {
             head: None,
             versions: Vec::new(),
         });
+        if state.interrupt("create_after") { return; } // committed, response lost
         let resp = serde_json::json!({ "id": id, "group": group, "label": label });
         write_resp(stream, "201 Created", "application/json", resp.to_string().as_bytes());
     } else if let Some(sha) = path.strip_prefix("/v1/cloud/blobs/") {
         let kind = query.strip_prefix("kind=").unwrap_or("sav").to_string();
         if method == "PUT" {
+            if state.interrupt(&format!("blob_{kind}")) { write_resp(stream, "503 Service Unavailable", "application/json", br#"{}"#); return; }
             if sha256_hex(&body) != sha {
                 write_resp(stream, "422 Unprocessable Entity", "application/json", br#"{"error":"sha256_mismatch"}"#);
                 return;
@@ -290,6 +297,7 @@ fn handle_cloud_conn(stream: &mut TcpStream, db: &Arc<Mutex<MockCloudDb>>) {
     } else if let Some(rest) = path.strip_prefix("/v1/cloud/saves/") {
         if let Some(save_id) = rest.strip_suffix("/versions") {
             if method == "POST" {
+                if state.interrupt("version_before") { write_resp(stream, "503 Service Unavailable", "application/json", br#"{}"#); return; }
                 let req: serde_json::Value = serde_json::from_slice(&body).unwrap();
                 let sav_sha = req["sav_sha256"].as_str().unwrap().to_string();
                 let Some(raw_sav) = state.blobs.get(&("sav".to_string(), sav_sha.clone())).cloned() else {
@@ -352,6 +360,7 @@ fn handle_cloud_conn(stream: &mut TcpStream, db: &Arc<Mutex<MockCloudDb>>) {
                     save.head = Some(ver.clone());
                 }
                 state.next_ver = next_ver;
+                if state.interrupt("version_after") { return; } // committed, response lost
                 let resp = serde_json::json!({
                     "version": MockCloudDb::ver_json(&ver),
                     "is_head": !is_conflict
@@ -405,6 +414,107 @@ fn unconfigured_overview_does_zero_network() {
     assert!(!ov.configured && !ov.signed_in && ov.saves.is_empty());
     assert!(!sync_state_path(&dir).exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn first_push_retries_each_interruption_without_duplicate_slots_or_local_changes() {
+    for (stage, slot_count) in [("blob_sav", 0), ("blob_achievements", 0), ("blob_label", 0), ("create_before", 0), ("version_before", 1), ("version_after", 1)] {
+        let srv = MockCloudServer::start();
+        let pc = tmp_dir(stage);
+        seed_session(&pc, &srv.url);
+        let path = pc.join("saves/mark-1.sav");
+        let bytes = make_save(3, "MARK");
+        let ach = br#"{"ch1":true}"#;
+        let label = br#"{"name":"My Save"}"#;
+        std::fs::write(&path, &bytes).unwrap();
+        std::fs::write(path.with_extension("achievements.json"), ach).unwrap();
+        std::fs::write(path.with_extension("label.json"), label).unwrap();
+        srv.db.lock().unwrap().fail_once = Some(stage.into());
+        assert!(push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").is_err(), "{stage}");
+        assert_eq!(srv.db.lock().unwrap().saves.len(), slot_count, "{stage}: no extra slot");
+        let pending = load_sync_state(&pc);
+        if slot_count == 1 {
+            let link = pending.link_for_local("ie2-eu", "mark-1.sav").unwrap();
+            assert_eq!(link.remote_id, srv.db.lock().unwrap().saves[0].id);
+            assert!(link.last_version_id.is_none(), "never claim sync before version confirmation");
+        } else { assert!(pending.links.is_empty()); }
+        let next = push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+        assert_eq!(next.status, if stage == "version_after" { "up_to_date" } else { "uploaded" }, "{stage}");
+        let db = srv.db.lock().unwrap();
+        assert_eq!(db.saves.len(), 1);
+        assert_eq!(db.saves[0].versions.len(), 1);
+        assert_eq!(db.saves[0].id, next.save_id);
+        assert_eq!(load_sync_state(&pc).links[0].last_version_id, next.version_id);
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(std::fs::read(path.with_extension("achievements.json")).unwrap(), ach);
+        assert_eq!(std::fs::read(path.with_extension("label.json")).unwrap(), label);
+        drop(db);
+        let _ = std::fs::remove_dir_all(pc);
+    }
+}
+
+#[test]
+fn lost_create_reply_never_guesses_or_deletes_unknown_empty_slots() {
+    let srv = MockCloudServer::start();
+    let pc = tmp_dir("lost-create");
+    seed_session(&pc, &srv.url);
+    let path = pc.join("saves/mark-1.sav");
+    let bytes = make_save(4, "MARK");
+    std::fs::write(&path, &bytes).unwrap();
+    srv.db.lock().unwrap().fail_once = Some("create_after".into());
+    assert!(push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").is_err());
+    assert!(load_sync_state(&pc).links.is_empty());
+    let mut db = srv.db.lock().unwrap();
+    assert_eq!(db.saves.len(), 1);
+    let mut other = db.saves[0].clone(); other.id = "another-empty".into(); db.saves.push(other.clone());
+    other.id = "third-empty".into(); db.saves.push(other);
+    drop(db);
+    for _ in 0..2 {
+        assert!(push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").unwrap_err().contains("cloud.errors.emptySlot"));
+        assert!(load_sync_state(&pc).links.is_empty());
+        let db = srv.db.lock().unwrap();
+        assert_eq!(db.saves.len(), 3);
+        assert!(db.saves.iter().all(|s| s.head.is_none() && s.versions.is_empty()));
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+    let _ = std::fs::remove_dir_all(pc);
+}
+
+#[test]
+fn first_push_stops_if_exact_returned_slot_cannot_be_recorded_locally() {
+    let srv = MockCloudServer::start();
+    let pc = tmp_dir("unwritable-link");
+    seed_session(&pc, &srv.url);
+    let path = pc.join("saves/mark-1.sav");
+    let bytes = make_save(5, "MARK");
+    std::fs::write(&path, &bytes).unwrap();
+    // Not a real player folder: force the atomic journal replacement to fail.
+    std::fs::create_dir(sync_state_path(&pc)).unwrap();
+    assert!(push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").unwrap_err().contains("cloud.errors.storageFailed"));
+    let db = srv.db.lock().unwrap();
+    assert_eq!(db.saves.len(), 1);
+    assert!(db.saves[0].head.is_none());
+    assert!(db.saves[0].versions.is_empty());
+    drop(db);
+    assert!(push_save(&pc, &srv.url, "ie2-eu", "mark-1.sav").unwrap_err().contains("cloud.errors.emptySlot"));
+    assert_eq!(srv.db.lock().unwrap().saves.len(), 1);
+    assert_eq!(std::fs::read(path).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc);
+}
+
+#[test]
+fn cloud_version_idempotency_covers_the_exact_sidecars_and_marks() {
+    let mut payload = VersionPayload { base_version: Some("base".into()), sav_sha256: "sav".into(), achievements_sha256: None, label_sha256: None, modified: false, imported: false, conflict: false };
+    let first = idempotency_key("slot", &payload);
+    assert_eq!(first, idempotency_key("slot", &payload));
+    payload.achievements_sha256 = Some("ach-a".into());
+    let second = idempotency_key("slot", &payload);
+    assert_ne!(first, second);
+    payload.label_sha256 = Some("lbl-b".into());
+    let third = idempotency_key("slot", &payload);
+    assert_ne!(second, third);
+    payload.modified = true;
+    assert_ne!(third, idempotency_key("slot", &payload));
 }
 
 #[test]

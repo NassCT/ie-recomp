@@ -2387,6 +2387,8 @@
     "keepRemote": "Conservar nube",
     "keepBoth": "Conservar ambas (recomendado)",
     "status": {
+      "emptyRemote": "Espacio vacío",
+      "pendingUpload": "Envío pendiente",
       "synced": "Sincronizada",
       "local_ahead": "Cambios locales",
       "remote_ahead": "Actualización en la nube",
@@ -2396,6 +2398,7 @@
     "errors": {
       "paused": "El guardado en la nube está en pausa temporalmente en el servidor.",
       "closeGame": "Cierra el juego antes de sincronizar el guardado en la nube.",
+      "emptySlot": "Hay un espacio vacío en la nube sin vincular a esta instalación. Revisa la lista antes de crear otro espacio. Tu partida local no ha cambiado.",
       "saveLimit": "Este juego ya usa las 3 ranuras de guardado en la nube. Quita primero una de la nube.",
       "tooLarge": "El archivo de partida supera el límite de tamaño de subida del servidor.",
       "quotaFull": "Tu cuota de 25 MB en la nube está llena.",

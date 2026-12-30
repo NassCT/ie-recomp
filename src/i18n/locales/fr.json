@@ -2387,6 +2387,8 @@
     "keepRemote": "Garder la version cloud",
     "keepBoth": "Garder les deux (recommandé)",
     "status": {
+      "emptyRemote": "Emplacement vide",
+      "pendingUpload": "Envoi à reprendre",
       "synced": "Synchronisée",
       "local_ahead": "Modifiée en local",
       "remote_ahead": "Mise à jour cloud",
@@ -2396,6 +2398,7 @@
     "errors": {
       "paused": "Les sauvegardes cloud sont temporairement mises en pause par le serveur.",
       "closeGame": "Ferme le jeu avant de synchroniser les sauvegardes cloud.",
+      "emptySlot": "Un emplacement cloud vide n’est pas associé à cette installation. Consulte la liste cloud avant d’en créer un autre. Ta sauvegarde locale est intacte.",
       "saveLimit": "Ce jeu utilise déjà les 3 emplacements cloud. Retire d’abord une sauvegarde du cloud.",
       "tooLarge": "Le fichier de sauvegarde dépasse la taille maximale autorisée par le serveur.",
       "quotaFull": "Ton quota de stockage cloud (25 Mo) est plein.",

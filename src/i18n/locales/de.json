@@ -2387,6 +2387,8 @@
     "keepRemote": "Cloud behalten",
     "keepBoth": "Beide behalten (empfohlen)",
     "status": {
+      "emptyRemote": "Leerer Platz",
+      "pendingUpload": "Upload fortsetzen",
       "synced": "Synchronisiert",
       "local_ahead": "Lokale Änderungen",
       "remote_ahead": "Cloud-Aktualisierung",
@@ -2396,6 +2398,7 @@
     "errors": {
       "paused": "Cloud-Spielstände sind vom Server vorübergehend pausiert.",
       "closeGame": "Schließe das Spiel vor der Synchronisierung der Cloud-Spielstände.",
+      "emptySlot": "Ein leerer Cloud-Platz ist nicht mit dieser Installation verknüpft. Prüfe die Cloud-Liste, bevor du einen weiteren Platz erstellst. Dein lokaler Spielstand bleibt unverändert.",
       "saveLimit": "Dieses Spiel belegt bereits alle 3 Cloud-Spielstandplätze. Entferne zuerst einen aus der Cloud.",
       "tooLarge": "Der Spielstand überschreitet das Upload-Größenlimit des Servers.",
       "quotaFull": "Dein 25-MB-Cloud-Speicherplatz ist voll.",

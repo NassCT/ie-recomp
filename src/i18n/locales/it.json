@@ -2387,6 +2387,8 @@
     "keepRemote": "Mantieni cloud",
     "keepBoth": "Mantieni entrambi (consigliato)",
     "status": {
+      "emptyRemote": "Slot vuoto",
+      "pendingUpload": "Invio da riprendere",
       "synced": "Sincronizzato",
       "local_ahead": "Modifiche locali",
       "remote_ahead": "Aggiornamento cloud",
@@ -2396,6 +2398,7 @@
     "errors": {
       "paused": "I salvataggi cloud sono temporaneamente in pausa sul server.",
       "closeGame": "Chiudi il gioco prima di sincronizzare i salvataggi cloud.",
+      "emptySlot": "Uno slot cloud vuoto non è associato a questa installazione. Controlla l’elenco cloud prima di crearne un altro. Il salvataggio locale è intatto.",
       "saveLimit": "Questo gioco usa già tutti e 3 gli slot cloud. Rimuovine prima uno dal cloud.",
       "tooLarge": "Il file di salvataggio supera il limite massimo consentito dal server.",
       "quotaFull": "La tua quota cloud da 25 MB è piena.",
