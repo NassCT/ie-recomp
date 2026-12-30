@@ -2099,6 +2099,7 @@
     "backups": {
       "sizeRange": "Safety copies can use from 50 MB to 1 GB, or be unlimited",
       "integrityFailed": "This safety copy is incomplete or damaged. No active save was changed: {{detail}}",
+      "recoveryPending": "An interrupted save update needs recovery. Original files are retained. Try again before playing: {{detail}}",
       "copyFailed": "Could not make the safety copy: {{detail}}",
       "notACopy": "“{{id}}” is not a safety copy",
       "restoreFailed": "Could not restore the copy: {{detail}}",

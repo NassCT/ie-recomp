@@ -2099,6 +2099,7 @@
     "backups": {
       "sizeRange": "Sicherungen können zwischen 50 MB und 1 GB nutzen oder unbegrenzt sein",
       "integrityFailed": "Diese Sicherungskopie ist unvollständig oder beschädigt. Kein aktiver Spielstand wurde verändert: {{detail}}",
+      "recoveryPending": "Eine unterbrochene Aktualisierung des Spielstands muss wiederhergestellt werden. Die Originaldateien bleiben erhalten. Versuche es vor dem Spielen erneut: {{detail}}",
       "copyFailed": "Die Sicherung konnte nicht erstellt werden: {{detail}}",
       "notACopy": "„{{id}}“ ist keine Sicherung",
       "restoreFailed": "Die Sicherung konnte nicht wiederhergestellt werden: {{detail}}",

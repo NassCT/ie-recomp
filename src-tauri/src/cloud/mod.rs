@@ -33,6 +33,9 @@ mod review_guard;
 mod state;
 mod sync;
 mod transaction;
+pub(crate) use transaction::{apply_restore, restore_identity, RestoreChange, RestoreContent};
+#[cfg(test)]
+pub(crate) use transaction::with_restore_failure_after_original_move;
 mod types;
 use bundle_compare::{BundleHashes, Divergence};
 use conflict::*;

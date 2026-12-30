@@ -2155,6 +2155,21 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     }
   });
 
+  test("local backup restores use the same recoverable save journal, with translated pending recovery", () => {
+    const backups = readFileSync(join(root, "src-tauri/src/backups.rs"), "utf8");
+    const journal = readFileSync(join(root, "src-tauri/src/cloud/transaction.rs"), "utf8");
+    const restore = backups.slice(backups.indexOf("pub fn restore("), backups.indexOf("#[cfg(test)]"));
+    assert.match(restore, /manifest::check[\s\S]*?apply_restore/);
+    assert.match(restore, /RestoreContent::Directory[\s\S]*?apply_restore/);
+    assert.doesNotMatch(restore, /remove_dir_all\(&target\)/);
+    assert.match(journal, /verify_published\(saves, &journal\)\?;\s*finish_marker/);
+    assert.match(journal, /rollback\(saves, &dir, &journal\)/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.errors.backups.recoveryPending, "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 
