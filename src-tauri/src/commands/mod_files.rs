@@ -92,24 +92,40 @@ pub(crate) async fn set_translation(id: Option<String>) -> Result<(), String> {
 
 /// Installs a mod (folder or .zip) by copying it into `mods/`.
 #[tauri::command]
-pub(crate) async fn install_mod(path: String) -> Result<mods::Installed, String> {
-    blocking(move || mods::install(&root(), std::path::Path::new(&path))).await
+pub(crate) async fn install_mod(app: tauri::AppHandle, path: String) -> Result<mods::Installed, String> {
+    #[cfg(target_os = "android")]
+    {
+        let doc = crate::mobile::read_document(&app, &path, 2 * 1024 * 1024 * 1024).await?;
+        return blocking(move || mods::install(&root(), doc.path())).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; blocking(move || mods::install(&root(), std::path::Path::new(&path))).await }
 }
 
 /// Writes a mod as the .zip to share; the game's files in it become patches over the player's cartridge.
 #[tauri::command]
-pub(crate) async fn export_mod(id: String, path: String) -> Result<(), String> {
-    blocking(move || {
-        let mut rom = None;
-        let ds = !game::version().is_3ds();
-        mods::export(&root(), &id, std::path::Path::new(&path), |file| {
-            if rom.is_none() && ds {
-                rom = nds::NdsFile::open(&cartridge_file(&dirs())).ok();
-            }
-            rom.as_mut()?.read_file(file).ok().flatten()
-        })
+pub(crate) async fn export_mod(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let doc = crate::mobile::export_document(&app, "export.zip")?;
+        let to = doc.path().to_path_buf();
+        blocking(move || export_mod_to(&id, &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, 2 * 1024 * 1024 * 1024).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    blocking(move || export_mod_to(&id, std::path::Path::new(&path))).await
+}
+
+fn export_mod_to(id: &str, path: &std::path::Path) -> Result<(), String> {
+    let mut rom = None;
+    let ds = !game::version().is_3ds();
+    mods::export(&root(), id, path, |file| {
+        if rom.is_none() && ds {
+            rom = nds::NdsFile::open(&cartridge_file(&dirs())).ok();
+        }
+        rom.as_mut()?.read_file(file).ok().flatten()
     })
-    .await
 }
 
 /// Uninstalls a mod (set aside in `mods/.deleted/`).

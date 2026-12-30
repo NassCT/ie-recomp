@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.provider.OpenableColumns
+import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.activity.result.ActivityResult
@@ -26,6 +29,19 @@ class LaunchGameArgs {
 class PrepareArgs {
     lateinit var cartridge: String
     var expected: String? = null
+}
+
+@InvokeArg
+class ReadDocumentArgs {
+    lateinit var uri: String
+    var maxBytes: Long = 0
+}
+
+@InvokeArg
+class WriteDocumentArgs {
+    lateinit var uri: String
+    lateinit var source: String
+    var maxBytes: Long = 0
 }
 
 /** Native game module inventory for the shared launcher. Does not fabricate installed games. */
@@ -170,6 +186,80 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         val module = store.listInstalled().firstOrNull { it.compatible && it.manifest.gameCode == code }
             ?: throw IllegalArgumentException("The selected module is not installed")
         return store.prepareLaunch(module.manifest.moduleId)
+    }
+
+    private fun documentRoot(): File = File(activity.cacheDir, "ie-recomp-documents").apply {
+        if (!isDirectory && !mkdirs()) throw java.io.IOException("Cannot create document cache")
+    }
+
+    private fun documentName(uri: Uri): String {
+        val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        } ?: throw IllegalArgumentException("Document has no name")
+        if (name.length !in 1..240 || name == "." || name == ".." || name.any { it == '/' || it == '\\' || it.isISOControl() }) {
+            throw IllegalArgumentException("Invalid document name")
+        }
+        return name
+    }
+
+    private fun copyBounded(input: java.io.InputStream, output: java.io.OutputStream, limit: Long) {
+        require(limit in 1..(2L * 1024 * 1024 * 1024))
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) continue
+            total += count
+            if (total > limit) throw java.io.IOException("Document exceeds its size limit")
+            output.write(buffer, 0, count)
+        }
+    }
+
+    @Command
+    fun readDocument(invoke: Invoke) {
+        worker.execute {
+            var folder: File? = null
+            var destination: File? = null
+            try {
+                val args = invoke.parseArgs(ReadDocumentArgs::class.java)
+                val uri = Uri.parse(args.uri)
+                require(uri.scheme == "content")
+                val name = documentName(uri)
+                val dir = File(documentRoot(), UUID.randomUUID().toString())
+                folder = dir
+                if (!dir.mkdir()) throw java.io.IOException("Cannot stage document")
+                val file = File(dir, name)
+                destination = file
+                activity.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> copyBounded(input, output, args.maxBytes) }
+                } ?: throw java.io.IOException("Cannot read selected document")
+                invoke.resolve(JSObject().apply { put("path", file.absolutePath) })
+            } catch (ex: Exception) {
+                destination?.delete()
+                folder?.delete()
+                invoke.reject("Cannot read selected document")
+            }
+        }
+    }
+
+    @Command
+    fun writeDocument(invoke: Invoke) {
+        worker.execute {
+            try {
+                val args = invoke.parseArgs(WriteDocumentArgs::class.java)
+                val uri = Uri.parse(args.uri)
+                require(uri.scheme == "content")
+                val file = File(args.source).canonicalFile
+                require(file.parentFile?.parentFile == documentRoot().canonicalFile && file.isFile && file.length() <= args.maxBytes)
+                // The system picker grants this specific destination; never write
+                // a path supplied by a provider or the name of the original save.
+                activity.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    file.inputStream().use { input -> copyBounded(input, output, args.maxBytes) }
+                } ?: throw java.io.IOException("Cannot write selected document")
+                invoke.resolve()
+            } catch (ex: Exception) { invoke.reject("Cannot write selected document") }
+        }
     }
 
     @Command

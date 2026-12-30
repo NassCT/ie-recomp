@@ -18,15 +18,23 @@ pub(crate) async fn list_saves() -> Vec<saves::SaveFile> {
 
 /// Imports a save chosen by the player; returns its name in saves/.
 #[tauri::command]
-pub(crate) async fn import_save(path: String, force: Option<bool>) -> Result<String, String> {
+pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Option<bool>) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    let doc = crate::mobile::read_document(&app, &path, 4 * 1024 * 1024).await?;
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     blocking(move || {
+        #[cfg(target_os = "android")]
+        let from = doc.path();
+        #[cfg(not(target_os = "android"))]
+        let from = std::path::Path::new(&path);
         let v = game::version();
         let saves_dir = root().join("saves");
         // Held to the end: the game cannot start while its folder is filled. It runs already: beside.
         let reserved = if v.is_3ds() { OPS.reserve_game().ok() } else { None };
         // A save of another version of the same game asks first (« Import anyway »), like Play.
         let warn = !force.unwrap_or(false) && settings::load(&root()).launcher.warn_other_version;
-        let id = saves::import_checked(&saves_dir, std::path::Path::new(&path), Some(v.code), warn, v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&dirs())))?;
+        let id = saves::import_checked(&saves_dir, from, Some(v.code), warn, v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&dirs())))?;
         if v.is_3ds() {
             cloud::forget_local(&root(), &id)?; // another save's, deleted from there
         }
@@ -63,15 +71,26 @@ pub(crate) async fn rename_save(id: String, name: String) -> Result<(), String> 
 
 /// Copies a save where the player chose.
 #[tauri::command]
-pub(crate) async fn export_save(id: String, path: String) -> Result<(), String> {
-    blocking(move || {
-        let saves_dir = root().join("saves");
-        if let Some(v) = save_3ds(&id) {
-            return saves::export_3ds(&saves_dir, v, &id, std::path::Path::new(&path));
-        }
-        saves::export(&saves_dir, &id, std::path::Path::new(&path))
-    })
-    .await
+pub(crate) async fn export_save(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let name = if save_3ds(&id).is_some() { "export.dat" } else { "export.sav" };
+        let doc = crate::mobile::export_document(&app, name)?;
+        let to = doc.path().to_path_buf();
+        blocking(move || export_save_to(&id, &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, 4 * 1024 * 1024).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    blocking(move || export_save_to(&id, std::path::Path::new(&path))).await
+}
+
+fn export_save_to(id: &str, path: &std::path::Path) -> Result<(), String> {
+    let saves_dir = root().join("saves");
+    if let Some(v) = save_3ds(id) {
+        return saves::export_3ds(&saves_dir, v, id, path);
+    }
+    saves::export(&saves_dir, id, path)
 }
 
 /// Sets a save aside (saves/deleted/). Not while the game runs: it may be using it.

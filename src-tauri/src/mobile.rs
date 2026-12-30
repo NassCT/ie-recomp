@@ -123,3 +123,69 @@ pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'stati
         let _ = app.emit("game-exited", ());
     });
 }
+
+/// The Android system file picker returns content:// URIs, not filesystem
+/// paths. Stage only the user's selected document in app-private cache, keeping
+/// its filename for the existing save/mod format checks. Remove the temporary
+/// copy even when the import was refused or the player declined a warning.
+pub struct DocumentTemp {
+    path: std::path::PathBuf,
+    temporary: bool,
+}
+
+impl DocumentTemp {
+    pub fn path(&self) -> &std::path::Path { &self.path }
+}
+
+impl Drop for DocumentTemp {
+    fn drop(&mut self) {
+        if self.temporary {
+            let _ = std::fs::remove_file(&self.path);
+            if let Some(dir) = self.path.parent() { let _ = std::fs::remove_dir(dir); }
+        }
+    }
+}
+
+fn document_root(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    // Android Context.dataDir/cache equals the native activity's cacheDir.
+    let root = app.path().data_dir().map_err(|e| e.to_string())?.join("cache/ie-recomp-documents");
+    std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    root.canonicalize().map_err(|e| e.to_string())
+}
+
+#[derive(Deserialize)]
+struct DocumentPath { path: std::path::PathBuf }
+
+pub async fn read_document(app: &tauri::AppHandle, uri: &str, max_bytes: u64) -> Result<DocumentTemp, String> {
+    if !uri.starts_with("content://") {
+        return Ok(DocumentTemp { path: uri.into(), temporary: false });
+    }
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    let result: DocumentPath = host.0.run_mobile_plugin_async("readDocument", serde_json::json!({"uri": uri, "maxBytes": max_bytes})).await
+        .map_err(|_| String::from(crate::error::fail("fs.readFailed").with("path", "document").detail("Android document unavailable")))?;
+    let root = document_root(app)?;
+    let path = result.path.canonicalize().map_err(|e| e.to_string())?;
+    if path.parent().and_then(std::path::Path::parent) != Some(root.as_path()) || !path.is_file() {
+        return Err("Android document is outside its cache".into());
+    }
+    Ok(DocumentTemp { path, temporary: true })
+}
+
+pub fn export_document(app: &tauri::AppHandle, filename: &str) -> Result<DocumentTemp, String> {
+    use rand_core06::RngCore;
+    if filename.is_empty() || std::path::Path::new(filename).file_name().and_then(|s| s.to_str()) != Some(filename) {
+        return Err("Invalid export filename".into());
+    }
+    let root = document_root(app)?;
+    let mut random = [0u8; 16];
+    rand_core06::OsRng.try_fill_bytes(&mut random).map_err(|e| e.to_string())?;
+    let dir = root.join(random.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    std::fs::create_dir(&dir).map_err(|e| e.to_string())?;
+    Ok(DocumentTemp { path: dir.join(filename), temporary: true })
+}
+
+pub async fn write_document(app: &tauri::AppHandle, uri: &str, doc: &DocumentTemp, max_bytes: u64) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("writeDocument", serde_json::json!({"uri": uri, "source": doc.path(), "maxBytes": max_bytes})).await
+        .map_err(|_| String::from(crate::error::fail("fs.writeFailed").with("path", "document").detail("Android document unavailable")))
+}
