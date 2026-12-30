@@ -5073,6 +5073,43 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.equal(playerLabel("Axel Blaze"), "Axel Blaze");
   });
 
+  test("IE3 zero-stat placeholders merge only with one real form, or hide without inventing an ambiguous redirect", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const zero = (uid, name, extra = {}) => ({ ...player(uid, name), element: "fire", stats: Array.from({ length: 9 }, () => [0, 0]), ...extra });
+    const real = (uid, name, extra = {}) => ({ ...player(uid, name), element: "fire", stats: Array.from({ length: 9 }, () => [25, 50]), techniques: [[4, 5]], ...extra });
+    const ambiguous = zero(3, "Two forms");
+    const players = [
+      zero(1, "Unique"), real(2, "Unique"),
+      ambiguous, real(4, "Two forms"), real(5, "Two forms", { techniques: [[4, 10]] }),
+      zero(6, "Has team"), real(7, "Has team"),
+      zero(8, "Has location", { spots: [{ place: "a", at: null }] }), real(9, "Has location"),
+      zero(10, "Has price", { search: [8, 65] }), real(11, "Has price"),
+      zero(12, "Has relation", { recruitment: "relations", relationLinks: [2] }), real(13, "Has relation"),
+      zero(14, "Has condition", { relationConditions: ["Synthetic condition"] }), real(15, "Has condition"),
+      zero(16, "Different edition", { edition: "fire" }), real(17, "Different edition", { edition: "ice" }),
+      zero(18, "Different position", { position: "GK" }), real(19, "Different position"),
+      zero(20, "Different gender", { female: true }), real(21, "Different gender"),
+      zero(22, "Not all zero", { stats: [[0, 1], ...Array.from({ length: 8 }, () => [0, 0])] }), real(23, "Not all zero"),
+      zero(24, "Incomplete stats", { stats: [[0, 0]] }), real(25, "Incomplete stats"),
+      zero(26, "Generic"), zero(27, "Generic"),
+      zero(28, "Uncertain"), real(29, "Uncertain", { stats: Array.from({ length: 9 }, () => [0, 0]) }),
+      zero(30, "Only one compatible"), real(31, "Only one compatible"), real(32, "Only one compatible", { position: "GK" }),
+    ];
+    const team = { id: 8, name: "Real team", captain: 6, formation: "4-4-2", players: [{ uid: 6, name: "Has team", position: "MF", element: "fire", shirt: 1, at: null }], matches: [] };
+    const w = { ...world, game: "ie3", players, teams: [team] };
+    const ix = indexWorld(w, points);
+    assert.deepEqual(ix.roster.map((p) => p.uid), players.map((p) => p.uid).filter((uid) => uid !== 1 && uid !== 3));
+    assert.equal(ix.players.get(1).uid, 2);
+    assert.equal(ix.players.get(1).techniques.length, 1);
+    assert.deepEqual(ix.players.get(1).stats[0], [25, 50]);
+    assert.equal(ix.players.get(3), ambiguous, "no redirection to one of two playable forms");
+    const filter = { query: "two forms", position: "", element: "", region: "", recruit: false, order: "game" };
+    assert.deepEqual(listedPlayers(w, ix, filter, (s) => s.toLowerCase()).map((p) => p.uid), [4, 5]);
+    const ds = indexWorld({ ...w, game: "ie2" }, points);
+    assert.ok(ds.roster.some((p) => p.uid === 1));
+    assert.ok(ds.roster.some((p) => p.uid === 3));
+  });
+
   test("empty duplicate player merges cleanly into unique move-bearing record without collapsing distinct players", async () => {
     const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
     const teamA = { id: 1, name: "Raimon", captain: 10, formation: "4-4-2", players: [{ uid: 10, name: "Nelly", position: "FW", element: "fire", shirt: 1, at: null }], matches: [] };
