@@ -581,7 +581,10 @@
       "name": "Reprendre une ancienne installation",
       "desc": "Copie les sauvegardes, les mods, les captures et les réglages d’un ancien dossier du jeu. Rien n’y est effacé.",
       "button": "Choisir le dossier…",
-      "done": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures"
+      "done": "Repris : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures, {{settingsCount}} réglages, {{backups}} copies de sûreté, {{states}} états. {{duplicates}} doublons, {{conflicts}} conflits, {{skipped}} incompatibles, {{failed}} échecs. Originaux conservés.",
+      "inventory": "À copier : {{saves}} sauvegardes, {{mods}} mods, {{shots}} captures, {{settingsCount}} réglages, {{backups}} copies de sûreté, {{states}} états ({{size}} Mo).\n{{duplicates}} doublons ignorés, {{conflicts}} conflits conservés, {{skipped}} éléments non compatibles. Aucun fichier existant ne sera remplacé ; les nouveaux mods resteront désactivés. Le dossier d’origine est inchangé.",
+      "copy": "Copier",
+      "working": "Import en cours…"
     },
     "updates": {
       "ready": "{{version}} disponible",
@@ -1815,8 +1818,9 @@
       "copyFailed": "Impossible de copier l’image : {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "Ce dossier n’est pas une installation du jeu : il n’a ni dossier saves ni ie2firestorm.ini",
-      "sameFolder": "C’est déjà le dossier des données",
+      "changed": "Le contenu a changé depuis l’aperçu. Recommence l’inventaire.",
+      "notAnInstall": "Ce dossier n’est pas une installation du jeu : il n’a ni dossier saves ni fichier de réglages d’une édition",
+      "sameFolder": "Choisis un dossier d’installation distinct, sans lien ni chevauchement avec les données",
       "settingsFailed": "Copie des réglages impossible : {{detail}}"
     },
     "cartridge": {

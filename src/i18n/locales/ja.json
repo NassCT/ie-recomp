@@ -553,7 +553,10 @@
       "name": "以前のインストールを取り込む",
       "desc": "以前のゲームフォルダーからセーブ、MOD、スクリーンショット、設定をコピーします。元のフォルダーからは何も削除しません。",
       "button": "フォルダーを選択…",
-      "done": "取り込み完了: セーブ {{saves}}件、MOD {{mods}}個、スクリーンショット {{shots}}枚"
+      "done": "取り込み：セーブ {{saves}} 件、MOD {{mods}} 件、画像 {{shots}} 件、設定 {{settingsCount}} 件、バックアップ {{backups}} 件、ステート {{states}} 件。重複 {{duplicates}} 件、競合 {{conflicts}} 件、未対応 {{skipped}} 件、失敗 {{failed}} 件。元データは保持されています。",
+      "inventory": "コピー対象：セーブ {{saves}} 件、MOD {{mods}} 件、スクリーンショット {{shots}} 件、設定 {{settingsCount}} 件、バックアップ {{backups}} 件、ステート {{states}} 件（{{size}} MB）。\n重複 {{duplicates}} 件を除外、競合 {{conflicts}} 件を保持、未対応 {{skipped}} 件。既存ファイルは上書きせず、新しいMODは無効のままです。元のフォルダーは変更しません。",
+      "copy": "コピー",
+      "working": "取り込み中…"
     },
     "updates": {
       "ready": "{{version}} の準備完了",
@@ -1777,8 +1780,9 @@
       "copyFailed": "画像をコピーできませんでした: {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "このフォルダーはゲームのインストール先ではありません: saves フォルダーも ie2firestorm.ini もありません",
-      "sameFolder": "これはすでにデータフォルダーです",
+      "changed": "プレビュー後に内容が変更されました。もう一度確認してください。",
+      "notAnInstall": "このフォルダーにはゲームのセーブ用フォルダーや各バージョンの設定ファイルがありません",
+      "sameFolder": "データと重複したり、リンクされていない別のインストールフォルダーを選択してください",
       "settingsFailed": "設定をコピーできませんでした: {{detail}}"
     },
     "cartridge": {

@@ -297,6 +297,24 @@ fn read_mod_ini(path: &Path, zip: bool) -> Option<String> {
     (!wide).then(|| ini_text(&bytes))
 }
 
+/// Identity of a directly usable mod in an older installation. This deliberately does not
+/// install, unpack, enable or replace anything; archives needing conversion can be imported
+/// separately through the normal mod installer after the player has reviewed its conflicts.
+pub(crate) fn migration_identity(path: &Path) -> Option<(String, Option<String>)> {
+    let id = path.file_name()?.to_str()?;
+    if !valid_id(id) || id.contains(',') { return None; }
+    let zip = is_zip(id) && path.is_file();
+    if !zip && !path.is_dir() { return None; }
+    let text = read_mod_ini(path, zip)?;
+    let native = if zip { zip_manifest(path) } else { crate::native_mods::read_folder(path, crate::native_mods::platform()) };
+    let games = games_of(&game::ini_get(&text, "mod", "game").unwrap_or_default(), native.as_ref());
+    let supported: Vec<_> = crate::cartridge::versions().iter().filter(|v| fits_game(&games, v)).collect();
+    if supported.is_empty() || (zip && (zip_has_manifest(path) || native.is_some() || supported.iter().any(|v| v.is_3ds())
+        || !zip_for_the_game(path).unwrap_or(false) || check_zip_mod(path).is_err())) { return None; }
+    let name = game::ini_get(&text, "mod", "name").filter(|n| !n.is_empty()).unwrap_or_else(|| id.into());
+    Some((name.to_lowercase(), native.map(|n| n.id.to_lowercase()).filter(|n| !n.is_empty())))
+}
+
 /// The enabled mods, in their order (`[mods] enabled` in `ie2firestorm.ini`).
 pub fn enabled_list(root: &Path) -> Vec<String> {
     enabled_in(&game::ini(root))

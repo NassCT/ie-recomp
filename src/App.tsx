@@ -328,11 +328,15 @@ export default function App() {
       upd.run("kit3ds").then((ok) => { if (ok) { setK3Asked(false); onRefresh(); void upd.refresh(true); } });
     },
   };
-  const onImportInstall = () => importInstall().then((r) => {
-    if (!r) return;
-    setNote({ text: t("settings.importInstall.done", { saves: r.saves, mods: r.mods, shots: r.shots }) });
-    return saved.reload();
-  }).catch(fail);
+  const [importingInstall, setImportingInstall] = useState(false);
+  const onImportInstall = () => {
+    setImportingInstall(true);
+    return importInstall().then((r) => {
+      if (!r) return;
+      setNote({ text: t("settings.importInstall.done", { ...r }), error: r.failed > 0, durationMs: 12000 });
+      return Promise.allSettled([saved.reload(), mods.reload(), loadShots().then(setShots)]);
+    }).catch(fail).finally(() => setImportingInstall(false));
+  };
 
   const [running, setRunning] = useState(false);
   // The game's music in the launcher, silent while the game runs.
@@ -504,7 +508,7 @@ export default function App() {
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>

@@ -58,6 +58,7 @@ type Props = {
    *  the screen says when the launcher recognised another version and filed it there. */
   prep: Prep & PrepActions;
   onImportInstall: () => void;
+  importingInstall?: boolean;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
   /** Inazuma Eleven 3 without its kit: the 3DS kit, once published (updates.rs, `kit3ds_status`).
@@ -65,7 +66,7 @@ type Props = {
   kit3ds?: { status: Kit3dsStatus | null; running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, kit, kit3ds }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, importingInstall = false, kit, kit3ds }: Props) {
   const { t } = useTranslation();
   const { busy, step, error, detected, asked, cancelling } = prep;
   const [over, setOver] = useState(false);
@@ -260,7 +261,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       {state === "needsCartridge" && !returning && (
         <div className="prep-more">
           <p>{t("prep.oldInstall")}</p>
-          <Sk size="sm" icon="folder" onClick={onImportInstall}>{t("settings.importInstall.button")}</Sk>
+          <Sk size="sm" icon="folder" disabled={importingInstall} onClick={onImportInstall}>{t(importingInstall ? "settings.importInstall.working" : "settings.importInstall.button")}</Sk>
         </div>
       )}
     </div>

@@ -23,6 +23,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
   const [conf, setConf] = useState<BackupSettings | null>(null);
   const [usage, setUsage] = useState<BackupUsage | null>(null);
   const [paths, setPaths] = useState<Folders | null>(null);
+  const [importing, setImporting] = useState(false);
   useEffect(() => {
     let alive = true;
     backupSettings().then(([c, u]) => { if (alive) { setConf(c); setUsage(u); } }).catch((e) => { if (alive) onNote({ text: errorText(e, t), error: true }); });
@@ -35,9 +36,15 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
   const label = (mb: number) => (mb === -1 ? t("settings.off") : mb === 0 ? t("settings.backups.unlimited") : size(t, mb * 1024 * 1024, i18n.language));
   const max = usage.maxMb * 1024 * 1024;
   const choices = backupChoices(conf);
-  const importOld = () => importInstall().then((r) => {
-    if (r) onNote({ text: t("settings.importInstall.done", { saves: r.saves, mods: r.mods, shots: r.shots }) });
-  }).catch(fail);
+  const importOld = () => {
+    setImporting(true);
+    return importInstall().then((r) => {
+      if (r) {
+        onNote({ text: t("settings.importInstall.done", { ...r }), error: r.failed > 0, durationMs: 12000 });
+        return backupSettings().then(([c, u]) => { setConf(c); setUsage(u); }).catch(() => {});
+      }
+    }).catch(fail).finally(() => setImporting(false));
+  };
   const places: ["data" | "shots" | "game" | "artwork" | "cartridge" | "backups" | "logs", string | undefined | null][] = [
     ["data", paths?.data], ["shots", paths?.shots], ["game", paths?.game], ["artwork", paths?.artwork], ["cartridge", paths?.cartridge], ["backups", undefined], ["logs", undefined],
   ];
@@ -59,7 +66,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
           {places.filter(([id, path]) => (id !== "artwork" && id !== "cartridge") || !!path).map(([id, path]) => <Sk key={id} size="sm" icon="folder" title={path ?? undefined} onClick={() => void openFolder(id).catch(fail)}>{t(`settings.folders.${id}`)}</Sk>)}
         </div>
       </Opt>
-      <Opt k="importInstall"><Sk size="sm" icon="import" onClick={importOld}>{t("settings.importInstall.button")}</Sk></Opt>
+      <Opt k="importInstall"><Sk size="sm" icon="import" disabled={importing} onClick={importOld}>{t(importing ? "settings.importInstall.working" : "settings.importInstall.button")}</Sk></Opt>
     </>
   );
 }
