@@ -109,6 +109,11 @@ fn has_recovery_archive(copy: &Path) -> bool {
 mod manifest;
 use manifest::{optional_regular, sibling_snapshot};
 
+/// Exact tree identity and flushing are shared with the durable save restore
+/// journal. The v2 backup manifest itself remains private to this module.
+pub(crate) fn restore_directory_identity(path: &Path) -> std::io::Result<String> { manifest::directory_identity(path) }
+pub(crate) fn sync_restore_directory(path: &Path) -> std::io::Result<()> { manifest::sync_staged_tree(path) }
+
 const FILE_SIDECARS: [&str; 3] = ["achievements.json", "label.json", "marks.json"];
 const FOLDER_SIDECARS: [&str; 2] = ["label.json", "marks.json"];
 
@@ -142,24 +147,6 @@ fn write_bundle_siblings(copy: &Path, sidecars: &[(&str, Option<Vec<u8>>)], bund
 fn clean_unfinished_siblings(copy: &Path, extensions: &[&str]) {
     // These are only files created for a new, uncommitted backup timestamp.
     for ext in extensions.iter().copied().chain(std::iter::once("bundle.json")) { let _ = std::fs::remove_file(copy.with_extension(ext)); }
-}
-
-/// Move an active sidecar out of the selected save only if an exact complete
-/// safety copy of that file exists. Keep the original file beside the backup;
-/// never delete it or follow symlinks. The returned path can be used to undo
-/// a partially applied operation.
-pub(crate) fn retain_verified_sidecar(active: &Path, backup_file: &Path, anchor: &Path) -> Result<Option<PathBuf>, String> {
-    let Some(bytes) = optional_regular(active).map_err(|e| fail("backups.copyFailed").detail(e))? else { return Ok(None); };
-    if !complete_bundle_backup(anchor) || !optional_regular(backup_file).is_ok_and(|b| b.as_deref() == Some(bytes.as_slice())) {
-        return Err(fail("backups.copyFailed").detail("unverified sidecar backup").into());
-    }
-    let retained = anchor.with_extension("retained");
-    std::fs::create_dir_all(&retained).map_err(|e| fail("backups.copyFailed").detail(e))?;
-    if !retained.symlink_metadata().is_ok_and(|m| m.file_type().is_dir()) { return Err(fail("backups.copyFailed").detail("invalid retained sidecar folder").into()); }
-    let name = active.file_name().ok_or_else(|| fail("backups.copyFailed").detail("sidecar name missing"))?.to_string_lossy();
-    let destination = (0..10000).map(|n| retained.join(format!("{n}-{name}"))).find(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)).ok_or_else(|| fail("backups.copyFailed").detail("no free retained filename"))?;
-    std::fs::rename(active, &destination).map_err(|e| fail("backups.copyFailed").detail(e))?;
-    Ok(Some(destination))
 }
 
 /// Copies the save before a game. Nothing if it has not changed since the last copy.
@@ -442,51 +429,97 @@ fn sidecar_bytes<'a>(sidecars: &'a [(&str, Option<Vec<u8>>)], wanted: &str) -> O
     sidecars.iter().find(|(ext, _)| *ext == wanted).and_then(|(_, bytes)| bytes.as_deref())
 }
 
-/// Only an exact v2 snapshot describes absence; older backups may simply
-/// have omitted a sidecar. Retain the active original only in the former case.
-fn restore_absent_sibling(verified: bool, sidecars: &[(&str, Option<Vec<u8>>)], target: &Path, ext: &str, anchor: Option<&Path>) -> Result<Option<(PathBuf, PathBuf)>, String> {
-    if !verified || sidecar_bytes(sidecars, ext).is_some() { return Ok(None); }
-    let active = target.with_extension(ext);
-    if optional_regular(&active).map_err(|e| fail("backups.restoreFailed").detail(e))?.is_some() {
-        let anchor = anchor.ok_or_else(|| fail("backups.copyFailed").detail("complete current backup required"))?;
-        return Ok(retain_verified_sidecar(&active, &anchor.with_extension(ext), anchor)?.map(|retained| (active, retained)));
+fn bytes_sha(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+/// Merge permanent flags monotonically and keep all current unknown keys.
+/// The DS randomizer seed follows the selected backup as before. No malformed
+/// active metadata is silently replaced with a default object.
+fn restore_marks(current: Option<&[u8]>, backed: Option<&[u8]>, ds: bool) -> Result<Option<Vec<u8>>, String> {
+    let Some(backed) = backed else { return Ok(current.map(<[u8]>::to_vec)); };
+    let invalid = || fail("backups.restoreFailed").detail("Save marks are malformed");
+    let parse = |b: &[u8]| -> Result<serde_json::Map<String, serde_json::Value>, String> {
+        serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(b).map_err(|_| invalid().into())
+    };
+    let original = current.map(parse).transpose()?.unwrap_or_default();
+    let backed = parse(backed)?;
+    let flags = |m: &serde_json::Map<String, serde_json::Value>| -> Result<crate::saves::Marks, String> {
+        serde_json::from_value(serde_json::Value::Object(m.clone())).map_err(|_| invalid().into())
+    };
+    let merged = flags(&original)?.merge(flags(&backed)?);
+    let mut next = original.clone();
+    for (key, value) in &backed {
+        if !["modified", "imported", "randomizer"].contains(&key.as_str()) { next.entry(key.clone()).or_insert_with(|| value.clone()); }
     }
-    Ok(None)
-}
-
-fn return_retained(moved: &[(PathBuf, PathBuf)]) {
-    for (active, retained) in moved.iter().rev() {
-        if active.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) { let _ = std::fs::rename(retained, active); }
+    if ds { if let Some(seed) = backed.get("randomizer").and_then(|v| v.as_str()) { next.insert("randomizer".into(), seed.into()); } }
+    if !merged.is_empty() || !next.is_empty() {
+        next.insert("modified".into(), merged.modified.into());
+        next.insert("imported".into(), merged.imported.into());
     }
+    if next == original { return Ok(current.map(<[u8]>::to_vec)); }
+    serde_json::to_vec_pretty(&next).map(Some).map_err(|e| fail("backups.restoreFailed").detail(e).into())
 }
 
-fn restore_present_sibling(sidecars: &[(&str, Option<Vec<u8>>)], target: &Path, ext: &str) -> Result<(), String> {
-    if let Some(bytes) = sidecar_bytes(sidecars, ext) {
-        crate::paths::write_whole(&target.with_extension(ext), bytes).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+fn file_restore_change(target: PathBuf, old: Option<Vec<u8>>, new: Option<Vec<u8>>, anchor: Option<&Path>) -> Result<crate::cloud::RestoreChange, String> {
+    // An absent primary can leave an orphaned sidecar. A previous backup
+    // for the same name is not evidence that these bytes belong to it.
+    if old.is_some() && old != new && anchor.is_none() {
+        return Err(fail("backups.copyFailed").detail("No exact current safety copy for the file being replaced").into());
     }
-    Ok(())
+    Ok(crate::cloud::RestoreChange { target, expected_old: old.as_deref().map(bytes_sha), content: crate::cloud::RestoreContent::File(new) })
 }
 
-fn backed_marks(sidecars: &[(&str, Option<Vec<u8>>)]) -> crate::saves::Marks {
-    sidecar_bytes(sidecars, "marks.json").and_then(|b| serde_json::from_slice(b).ok()).unwrap_or_default()
-}
-
-fn verify_active_siblings(sidecars: &[(&str, Option<Vec<u8>>)], target: &Path, extensions: &[&str], anchor: Option<&Path>) -> Result<(), String> {
+fn restore_sibling_changes(target: &Path, sidecars: &[(&str, Option<Vec<u8>>)], extensions: &[&str], verified: bool, ds: bool, anchor: Option<&Path>) -> Result<Vec<crate::cloud::RestoreChange>, String> {
+    let mut changes = Vec::new();
     for ext in extensions {
-        let active = optional_regular(&target.with_extension(ext)).map_err(|e| fail("backups.restoreFailed").detail(e))?;
-        // If a primary was absent, an orphaned sidecar has not been backed
-        // up. Do not silently overwrite it on a restore to that save name.
-        if let Some(new) = sidecar_bytes(sidecars, ext) {
-            if active.as_deref().is_some_and(|old| old != new) && anchor.is_none() {
-                return Err(fail("backups.copyFailed").detail("Orphaned sidecar has no verified safety copy").into());
-            }
+        let path = target.with_extension(ext);
+        let old = optional_regular(&path).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        let backed = sidecar_bytes(sidecars, ext);
+        let new = if *ext == "marks.json" { restore_marks(old.as_deref(), backed, ds)? }
+            else if let Some(bytes) = backed { Some(bytes.to_vec()) }
+            // V2 attests absence. Older copies may simply have omitted this
+            // optional sidecar, so its current bytes must stay untouched.
+            else if verified { None } else { old.clone() };
+        changes.push(file_restore_change(path, old, new, anchor)?);
+    }
+    Ok(changes)
+}
+
+/// Copy history created after the selected snapshot into private staging.
+/// A collision may be two distinct earlier saves, not a duplicate: preserve
+/// both under their existing date or a free suffixed name.
+fn preserve_3ds_history(target: &Path, staging: &Path) -> std::io::Result<()> {
+    let (aside, kept) = (target.join(crate::saves::IE3_SET_ASIDE), staging.join(crate::saves::IE3_SET_ASIDE));
+    match aside.symlink_metadata() {
+        Ok(m) if m.file_type().is_dir() => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Ok(_) => return Err(std::io::Error::other("Invalid save history folder")),
+        Err(e) => return Err(e),
+    }
+    std::fs::create_dir_all(&kept)?;
+    for entry in std::fs::read_dir(&aside)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() { return Err(std::io::Error::other("Invalid save history entry")); }
+        let source = entry.path();
+        let name = entry.file_name();
+        let mut destination = kept.join(&name);
+        if destination.symlink_metadata().is_ok() {
+            if manifest::directory_identity(&source)? == manifest::directory_identity(&destination)? { continue; }
+            let base: String = name.to_string_lossy().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(40).collect();
+            destination = (2..10000).map(|n| kept.join(format!("{base}-kept-{n}"))).find(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)).ok_or_else(|| std::io::Error::other("No free history name"))?;
         }
+        std::fs::create_dir(&destination)?;
+        copy_tree(&source, &destination)?;
     }
     Ok(())
 }
-/// Puts a copy back in place of the save (file or 3DS save folder). The current save is copied
-/// first, so this can be undone.
+/// Puts a copy back in place using the shared durable save journal. The
+/// exact current generation is backed up and its physical originals are
+/// moved into a retained recovery archive, never deleted during restore.
 pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
+    crate::cloud::recover_pending_bundle(saves)?;
     let (stem, name) = id.split_once('/').ok_or_else(|| fail("backups.notACopy").with("id", id))?;
     if !crate::saves::valid_name(stem) || !crate::saves::valid_name(name) || stem == STATES {
         return Err(fail("backups.notACopy").with("id", id).into());
@@ -498,7 +531,7 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     let regular_kind = from.symlink_metadata().ok().map(|m| m.file_type());
     let dir_copy = name.parse::<u64>().is_ok() && regular_kind.is_some_and(|t| t.is_dir());
     let sav_copy = name.strip_suffix(".sav").is_some_and(|n| n.parse::<u64>().is_ok()) && regular_kind.is_some_and(|t| t.is_file());
-    if !regular_parent || !(dir_copy || sav_copy) { return Err(fail("backups.notACopy").with("id", id).into()); }
+    if !regular_parent || !(dir_copy || sav_copy) || (dir_copy && crate::saves_3ds::version_of_id(stem).is_none()) { return Err(fail("backups.notACopy").with("id", id).into()); }
     let restore_error = |e: std::io::Error| fail("backups.restoreFailed").detail(e);
     let integrity_error = |e: std::io::Error| fail("backups.integrityFailed").detail(e);
     // Reject a damaged/unsupported v2 manifest before creating a new backup
@@ -511,7 +544,22 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
         std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
         let target = saves.join(stem);
         let anchor = current_backup_anchor(root, &target, stem, current);
-        verify_active_siblings(&sidecars, &target, &FOLDER_SIDECARS, anchor.as_deref())?;
+        let old_primary = crate::cloud::restore_identity(&target, true).map_err(restore_error)?;
+        let changes = restore_sibling_changes(&target, &sidecars, &FOLDER_SIDECARS, verified, false, anchor.as_deref())?;
+        // If the exact selected generation is already active (possibly
+        // with newer non-colliding history), avoid redundant folder staging.
+        // Guard its full identity under the same journal lock before applying
+        // optional metadata changes.
+        if let Some(active_sha) = old_primary.as_ref() {
+            if manifest::restore_preserves_primary(&from, &target, !verified).map_err(restore_error)? {
+                manifest::check(stored.as_ref(), &manifest::for_dir(&from, &sidecars).map_err(integrity_error)?).map_err(integrity_error)?;
+                verify_current_anchor(&target, anchor.as_deref())?;
+                let mut plan = vec![crate::cloud::RestoreChange { target: target.clone(), expected_old: old_primary.clone(), content: crate::cloud::RestoreContent::KeepDirectory { sha256: active_sha.clone() } }];
+                plan.extend(changes);
+                crate::cloud::apply_restore(saves, plan, anchor.as_deref())?;
+                return Ok(stem.to_string());
+            }
+        }
         // Do not remove any old staging folder that may have survived an
         // interrupted restore; select a new private staging directory.
         let staging = (0..10000).map(|n| saves.join(format!(".{stem}.restoring-{}-{n}", now_ms()))).find(|p| p.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)).ok_or_else(|| fail("backups.restoreFailed").detail("No free restore staging folder"))?;
@@ -521,23 +569,19 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
         // in case a v2 snapshot changed since the initial verification.
         manifest::check(stored.as_ref(), &manifest::for_dir(&staging, &sidecars).map_err(integrity_error)?).map_err(integrity_error)?;
         // An older copy did not attest absence of optional progress files.
-        if !verified && !staging.join("achievements.json").exists() && target.join("achievements.json").is_file() {
-            std::fs::copy(target.join("achievements.json"), staging.join("achievements.json")).map_err(|e| fail("backups.restoreFailed").detail(e))?;
+        if !verified && !staging.join("achievements.json").exists() {
+            if let Some(ach) = optional_regular(&target.join("achievements.json")).map_err(restore_error)? {
+                crate::paths::write_whole(&staging.join("achievements.json"), ach).map_err(restore_error)?;
+            }
         }
-        // The saves set aside since that copy (deleted, or replaced by an import) stay where they are.
-        let (aside, kept) = (target.join(crate::saves::IE3_SET_ASIDE), staging.join(crate::saves::IE3_SET_ASIDE));
-        for e in std::fs::read_dir(&aside).into_iter().flatten().flatten().filter(|e| !kept.join(e.file_name()).exists()) {
-            std::fs::create_dir_all(&kept).and_then(|()| copy_tree(&e.path(), &kept.join(e.file_name()))).map_err(|e| fail("backups.restoreFailed").detail(e))?;
-        }
+        preserve_3ds_history(&target, &staging).map_err(restore_error)?;
+        let staged_sha = crate::cloud::restore_identity(&staging, true).map_err(restore_error)?.ok_or_else(|| fail("backups.restoreFailed").detail("Verified restore staging disappeared"))?;
+        // Verify the *current* safety anchor after capturing all planned old
+        // identities and before the journal checks them again under its lock.
         verify_current_anchor(&target, anchor.as_deref())?;
-        let moved: Vec<_> = restore_absent_sibling(verified, &sidecars, &target, "label.json", anchor.as_deref())?.into_iter().collect();
-        if target.exists() {
-            if let Err(e) = std::fs::remove_dir_all(&target) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
-        }
-        if let Err(e) = std::fs::rename(&staging, &target) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
-        restore_present_sibling(&sidecars, &target, "label.json")?;
-        let backed_marks = backed_marks(&sidecars);
-        if !backed_marks.is_empty() { crate::saves::write_marks(&target, backed_marks)?; }
+        let mut plan = vec![crate::cloud::RestoreChange { target: target.clone(), expected_old: old_primary, content: crate::cloud::RestoreContent::Directory { staged: staging, sha256: staged_sha } }];
+        plan.extend(changes);
+        crate::cloud::apply_restore(saves, plan, anchor.as_deref())?;
         return Ok(stem.to_string());
     }
     if !from.is_file() {
@@ -551,26 +595,15 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
     std::fs::create_dir_all(saves).map_err(|e| e.to_string())?;
     let target = saves.join(&save);
     let anchor = current_backup_anchor(root, &target, &save, current);
+    let old = optional_regular(&target).map_err(restore_error)?;
+    let primary_changed = old.as_deref() != Some(bytes.as_slice());
+    let mut plan = vec![file_restore_change(target.clone(), old, Some(bytes), anchor.as_deref())?];
+    plan.extend(restore_sibling_changes(&target, &sidecars, &FILE_SIDECARS, verified, true, anchor.as_deref())?);
     verify_current_anchor(&target, anchor.as_deref())?;
-    verify_active_siblings(&sidecars, &target, &FILE_SIDECARS, anchor.as_deref())?;
-    let mut moved = Vec::new();
-    for ext in ["achievements.json", "label.json"] {
-        match restore_absent_sibling(verified, &sidecars, &target, ext, anchor.as_deref()) {
-            Ok(Some(paths)) => moved.push(paths), Ok(None) => (),
-            Err(e) => { return_retained(&moved); return Err(e); }
-        }
-    }
-    if let Err(e) = crate::paths::write_whole(&target, bytes) { return_retained(&moved); return Err(fail("backups.restoreFailed").detail(e).into()); }
-    crate::saves::sav_replaced(&target);
-    for ext in ["achievements.json", "label.json"] { restore_present_sibling(&sidecars, &target, ext)?; }
-    // Permanent marks never clear on restore: merge monotonically with any backed-up marks (decision 0011).
-    let backed_marks = backed_marks(&sidecars);
-    if !backed_marks.is_empty() {
-        let _ = crate::saves::write_marks(&saves.join(&save), backed_marks);
-    }
-    if let Some(seed) = sidecar_bytes(&sidecars, "marks.json").and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok()).and_then(|v| v.get("randomizer").and_then(|s| s.as_str()).map(String::from)) {
-        let _ = crate::saves::write_randomizer(&saves.join(&save), &seed);
-    }
+    crate::cloud::apply_restore(saves, plan, anchor.as_deref())?;
+    // Clear only the engine's generated interrupted-write marker, and only
+    // after the full save/sidecar generation is durably committed.
+    if primary_changed { crate::saves::sav_replaced(&target); }
     Ok(save)
 }
 
@@ -583,6 +616,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("saves")).unwrap();
         d
+    }
+
+    fn retained_contains(dir: &Path, expected: &[u8]) -> bool {
+        std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+            if e.file_type().is_ok_and(|t| t.is_dir()) { retained_contains(&e.path(), expected) }
+            else { std::fs::read(e.path()).is_ok_and(|b| b == expected) }
+        })
     }
 
     #[test]
@@ -644,8 +684,8 @@ mod tests {
         assert!(!save.with_extension("achievements.json").exists());
         assert!(!save.with_extension("label.json").exists());
         assert!(crate::saves::read_marks(&save).modified);
-        let retained: Vec<_> = std::fs::read_dir(copy.with_extension("retained")).unwrap().flatten().map(|e| std::fs::read(e.path()).unwrap()).collect();
-        assert!(retained.contains(&ach.to_vec()) && retained.contains(&label.to_vec()));
+        assert!(retained_contains(&copy.with_extension("retained"), ach));
+        assert!(retained_contains(&copy.with_extension("retained"), label));
         assert_eq!(std::fs::read(&save).unwrap(), b"synthetic same save");
         std::fs::remove_dir_all(d).unwrap();
     }
@@ -662,7 +702,6 @@ mod tests {
         std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
         std::fs::write(&legacy, b"older").unwrap();
         assert!(!complete_bundle_backup(&legacy));
-        assert!(retain_verified_sidecar(&save.with_extension("label.json"), &legacy.with_extension("label.json"), &legacy).is_err());
         restore(&backups, &saves, "mark-1/1.sav").unwrap();
         assert_eq!(std::fs::read(save.with_extension("label.json")).unwrap(), b"{\"name\":\"current\"}");
         assert_eq!(std::fs::read(save.with_extension("achievements.json")).unwrap(), b"{}");
@@ -687,7 +726,7 @@ mod tests {
         restore(&backups, &saves, &old).unwrap();
         assert!(!folder.with_extension("label.json").exists());
         assert!(crate::saves::read_marks(&folder).imported);
-        assert!(backups.join(&latest).with_extension("retained").read_dir().unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+        assert!(retained_contains(&backups.join(&latest).with_extension("retained"), label));
         std::fs::remove_dir_all(d).unwrap();
     }
 
@@ -748,6 +787,7 @@ mod tests {
         std::fs::write(&aside, b"aside").unwrap();
         restore(&backups, &saves, oldest).unwrap();
         assert_eq!(std::fs::read(&aside).unwrap(), b"aside");
+        assert!(!std::fs::read_dir(&saves).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains(".restoring-")), "identical primary plus newer history needs no staging duplicate");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -943,6 +983,88 @@ mod tests {
         assert!(!active.exists());
         assert_eq!(std::fs::read(active.with_extension("label.json")).unwrap(), orphan);
         assert!(complete_bundle_backup(&backups.join(&id)));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn explicit_ds_restore_rolls_back_on_late_sidecar_failure_and_retains_originals_on_success() {
+        let d = dir("restore-ds-transaction");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let active = saves.join("mark-1.sav");
+        let older = vec![1u8; crate::saves::SAVE_SIZE];
+        let newer = vec![2u8; crate::saves::SAVE_SIZE];
+        std::fs::write(&active, &older).unwrap();
+        std::fs::write(active.with_extension("achievements.json"), b"{\"old\":true}").unwrap();
+        std::fs::write(active.with_extension("label.json"), b"{\"name\":\"old\"}").unwrap();
+        std::fs::write(active.with_extension("marks.json"), br#"{"modified":false,"imported":true,"randomizer":"older-seed","old-key":7}"#).unwrap();
+        let selected = backup_save(&backups, &saves, "mark-1.sav").unwrap().unwrap();
+        let ach = b"{\"current\":true}";
+        let label = b"{\"name\":\"current\"}";
+        let marks = br#"{"modified":true,"imported":false,"randomizer":"current-seed","local-key":"keep"}"#;
+        std::fs::write(&active, &newer).unwrap();
+        std::fs::write(active.with_extension("achievements.json"), ach).unwrap();
+        std::fs::write(active.with_extension("label.json"), label).unwrap();
+        std::fs::write(active.with_extension("marks.json"), marks).unwrap();
+        let result = crate::cloud::with_restore_failure_after_original_move(1, || restore(&backups, &saves, &selected));
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&active).unwrap(), newer);
+        assert_eq!(std::fs::read(active.with_extension("achievements.json")).unwrap(), ach);
+        assert_eq!(std::fs::read(active.with_extension("label.json")).unwrap(), label);
+        assert_eq!(std::fs::read(active.with_extension("marks.json")).unwrap(), marks);
+        crate::cloud::recover_pending_bundle(&saves).unwrap();
+        let anchor = backups.join(&list(&backups, "mark-1.sav")[0].id);
+        assert!(complete_bundle_backup(&anchor));
+        restore(&backups, &saves, &selected).unwrap();
+        assert_eq!(std::fs::read(&active).unwrap(), older);
+        assert_eq!(std::fs::read(active.with_extension("achievements.json")).unwrap(), b"{\"old\":true}");
+        let merged: serde_json::Value = serde_json::from_slice(&std::fs::read(active.with_extension("marks.json")).unwrap()).unwrap();
+        assert_eq!(merged["modified"], true);
+        assert_eq!(merged["imported"], true);
+        assert_eq!(merged["randomizer"], "older-seed");
+        assert_eq!(merged["local-key"], "keep");
+        assert_eq!(merged["old-key"], 7);
+        for bytes in [newer.as_slice(), ach.as_slice(), label.as_slice(), marks.as_slice()] { assert!(retained_contains(&anchor.with_extension("retained"), bytes)); }
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn explicit_3ds_restore_rolls_back_folder_on_label_failure_and_preserves_both_history_generations() {
+        let d = dir("restore-3ds-transaction");
+        let (saves, backups) = (d.join("saves"), d.join("backups"));
+        let folder = saves.join("ie3ogre");
+        let dat = folder.join("save/ina3O_save.dat");
+        let history_path = "save-backups/20261225-100000/save/ina3O_save.dat";
+        let history = folder.join(history_path);
+        std::fs::create_dir_all(dat.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(history.parent().unwrap()).unwrap();
+        let older = vec![1u8; crate::saves::SAVE_SIZE];
+        let newer = vec![2u8; crate::saves::SAVE_SIZE];
+        std::fs::write(&dat, &older).unwrap();
+        std::fs::write(&history, b"older history").unwrap();
+        std::fs::write(folder.join("achievements.json"), b"{\"old\":true}").unwrap();
+        std::fs::write(folder.with_extension("label.json"), b"{\"name\":\"old\"}").unwrap();
+        let selected = backup_dir(&backups, &saves, "ie3ogre").unwrap().unwrap();
+        std::fs::write(&dat, &newer).unwrap();
+        std::fs::write(&history, b"newer collision").unwrap();
+        std::fs::write(folder.join("achievements.json"), b"{\"current\":true}").unwrap();
+        let label = b"{\"name\":\"current\"}";
+        std::fs::write(folder.with_extension("label.json"), label).unwrap();
+        let result = crate::cloud::with_restore_failure_after_original_move(1, || restore(&backups, &saves, &selected));
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&dat).unwrap(), newer);
+        assert_eq!(std::fs::read(&history).unwrap(), b"newer collision");
+        assert_eq!(std::fs::read(folder.join("achievements.json")).unwrap(), b"{\"current\":true}");
+        assert_eq!(std::fs::read(folder.with_extension("label.json")).unwrap(), label);
+        crate::cloud::recover_pending_bundle(&saves).unwrap();
+        let anchor = backups.join(&list(&backups, "ie3ogre")[0].id);
+        restore(&backups, &saves, &selected).unwrap();
+        assert_eq!(std::fs::read(&dat).unwrap(), older);
+        assert_eq!(std::fs::read(&history).unwrap(), b"older history");
+        let other_history = folder.join("save-backups/20261225-100000-kept-2/save/ina3O_save.dat");
+        assert_eq!(std::fs::read(other_history).unwrap(), b"newer collision");
+        assert!(retained_contains(&anchor.with_extension("retained"), &newer));
+        assert!(retained_contains(&anchor.with_extension("retained"), b"newer collision"));
+        assert!(retained_contains(&anchor.with_extension("retained"), label));
         std::fs::remove_dir_all(d).unwrap();
     }
 }

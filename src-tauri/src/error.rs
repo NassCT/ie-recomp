@@ -59,6 +59,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("backups.notACopy", "“{id}” is not a safety copy"),
     ("backups.restoreFailed", "Could not restore the copy: {detail}"),
     ("backups.integrityFailed", "This safety copy is incomplete or damaged. No active save was changed: {detail}"),
+    ("backups.recoveryPending", "An interrupted save update needs recovery. Original files are retained. Try again before playing: {detail}"),
     ("backups.closeGameToRestore", "Close the game before restoring a copy"),
     // Mods
     ("mods.notInFolder", "“{id}” is not a mod from the mods/ folder"),

@@ -2053,6 +2053,7 @@
     "backups": {
       "sizeRange": "Las copias de seguridad pueden ocupar entre 50 MB y 1 GB, o ser ilimitadas",
       "integrityFailed": "Esta copia de seguridad está incompleta o dañada. No se ha modificado ninguna partida guardada activa: {{detail}}",
+      "recoveryPending": "Una actualización interrumpida de la partida necesita recuperarse. Los archivos originales se conservan. Inténtalo de nuevo antes de jugar: {{detail}}",
       "copyFailed": "No se pudo crear la copia de seguridad: {{detail}}",
       "notACopy": "«{{id}}» no es una copia de seguridad",
       "restoreFailed": "No se pudo restaurar la copia: {{detail}}",
