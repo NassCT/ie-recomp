@@ -3,6 +3,7 @@
 import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import struct
 import tempfile
@@ -72,6 +73,30 @@ class AndroidPackageTests(unittest.TestCase):
         self.package(data, "assets/other.iekit")
         with self.assertRaises(ValueError):
             check.check(self.path, hashlib.sha256(data).hexdigest())
+
+    def notice_kit(self, content=b"Synthetic fixture license notice", *, bad_hash=False, extra=False, include_index=True):
+        buffer = io.BytesIO()
+        name = "licenses/project/fixture.txt"
+        index = {"format_version": 1, "files": [{"path": name, "sha256": "0" * 64 if bad_hash else hashlib.sha256(content).hexdigest(), "size": len(content), "component": "Fixture", "version": "1", "license": "fixture", "source": "local fixture"}], "missing": [], "notes": []}
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("kit.txt", "fixture")
+            archive.writestr(name, content)
+            if include_index:
+                archive.writestr("licenses/INDEX.json", json.dumps(index))
+            if extra:
+                archive.writestr("licenses/unindexed.txt", "fixture")
+        return buffer.getvalue()
+
+    def test_notice_bundle_index_and_exact_text(self):
+        data = self.notice_kit()
+        self.package(data)
+        check.check(self.path, hashlib.sha256(data).hexdigest())
+
+    def test_notice_bundle_rejects_unindexed_wrong_hash_binary_and_no_index(self):
+        for data in (self.notice_kit(bad_hash=True), self.notice_kit(extra=True), self.notice_kit(content=b"not\x00text"), self.notice_kit(include_index=False)):
+            self.package(data)
+            with self.assertRaises(ValueError):
+                check.check(self.path, hashlib.sha256(data).hexdigest())
 
     def test_nested_cartridge_rejected(self):
         data = kit("packs/ie3_eur/game.3ds")

@@ -7,6 +7,8 @@ libraries. Game modules and cartridges are never part of this package.
 import argparse
 import hashlib
 import io
+import json
+import re
 import struct
 import zipfile
 from pathlib import PurePosixPath
@@ -32,6 +34,57 @@ def elf_check(data, name):
                 raise ValueError(f"ELF load not compatible with 16 KiB pages: {name}")
     if not loads:
         raise ValueError(f"ELF has no loadable segments: {name}")
+
+
+def check_notices(kit, files):
+    """Optional v1 notice bundle: only bounded UTF-8 license texts named in
+    their exact hashed index. Nothing executable or cartridge-derived belongs
+    here. This checks package integrity, not license compliance."""
+    prefix = "licenses/"
+    names = {name for name in files if name.startswith(prefix)}
+    if not names:
+        return set()
+    index_name = "licenses/INDEX.json"
+    if index_name not in names or len(names) > 256:
+        raise ValueError("Invalid preparation notice inventory")
+    infos = [kit.getinfo(name) for name in names]
+    if any(info.file_size > 4 * 1024 * 1024 for info in infos) or sum(info.file_size for info in infos) > 16 * 1024 * 1024:
+        raise ValueError("Preparation notice bundle exceeds its limits")
+    def read_text(name):
+        data = kit.read(name)
+        if b"\x00" in data:
+            raise ValueError("Binary preparation notice")
+        data.decode("utf-8", errors="strict")
+        return data
+    indexed = json.loads(read_text(index_name))
+    if not isinstance(indexed, dict) or type(indexed.get("format_version")) is not int or indexed["format_version"] != 1 or not isinstance(indexed.get("files"), list):
+        raise ValueError("Unsupported preparation notice index")
+    if set(indexed) - {"format_version", "files", "missing", "notes"}:
+        raise ValueError("Unexpected notice index fields")
+    for key in ("missing", "notes"):
+        if key in indexed and (not isinstance(indexed[key], list) or len(indexed[key]) > 256 or any(not isinstance(value, str) or len(value) > 4096 for value in indexed[key])):
+            raise ValueError("Invalid notice index annotation")
+    seen = {index_name}
+    for entry in indexed["files"]:
+        if not isinstance(entry, dict) or set(entry) != {"path", "sha256", "size", "component", "version", "license", "source"}:
+            raise ValueError("Invalid notice index entry")
+        name = entry["path"]
+        if not isinstance(name, str) or name in seen or name not in names or not re.fullmatch(r"licenses/[A-Za-z0-9._/-]+", name):
+            raise ValueError("Unknown, duplicate or unsafe notice path")
+        parts = name.split("/")
+        if any(part in {"", ".", ".."} for part in parts) or PurePosixPath(name).suffix not in {".txt", ".md"}:
+            raise ValueError("Only named text notices are permitted")
+        if type(entry["size"]) is not int or entry["size"] < 0 or not isinstance(entry["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
+            raise ValueError("Invalid notice size or checksum")
+        if any(not isinstance(entry[k], str) or len(entry[k]) > 4096 for k in ("component", "version", "license", "source")):
+            raise ValueError("Invalid notice metadata")
+        data = read_text(name)
+        if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError("Preparation notice checksum or size mismatch")
+        seen.add(name)
+    if seen != names:
+        raise ValueError("Unindexed preparation notice")
+    return names
 
 
 def check(path, embedded_kit_sha256=None):
@@ -65,12 +118,13 @@ def check(path, embedded_kit_sha256=None):
                 files = kit.namelist()
                 if not files or files[0] != "kit.txt" or len(set(files)) != len(files) or kit.testzip() is not None:
                     raise ValueError("Invalid embedded preparation kit")
+                notices = check_notices(kit, files)
                 allowed_packs = {"ie1", "ie1en", "ie1it", "ie1es", "ie1jp", "ie2fr", "ie2en", "ie2it", "ie2es", "ie3_eur"}
                 for name in files:
                     p = PurePosixPath(name)
                     if p.is_absolute() or ".." in p.parts or p.suffix.lower() in FORBIDDEN:
                         raise ValueError(f"Forbidden preparation kit entry: {name}")
-                    if name in {"kit.txt", "libie_compiler.so", "libie3_prepare.so"}:
+                    if name in notices or name in {"kit.txt", "libie_compiler.so", "libie3_prepare.so"}:
                         continue
                     if len(p.parts) < 3 or p.parts[0] != "packs" or p.parts[1] not in allowed_packs:
                         raise ValueError(f"Unknown preparation kit entry: {name}")
