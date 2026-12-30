@@ -417,7 +417,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         people: standing,
         shops: shops_of(&goods, &names).into_iter().map(|s| (s.clone(), shop_maps.get(&s.id).cloned())).collect(),
         items,
-        techniques: tables.techniques.into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: 1 + t.partners.min(2) }).collect(),
+        techniques: tables.techniques.into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: 1 + t.partners.min(2), description: String::new(), capability: None, evolution: Vec::new() }).collect(),
         teams,
     };
     let mut world = build(source, |map| match area_of(map) {
@@ -425,6 +425,10 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         n => area_names.get(&n).cloned().unwrap_or_default(),
     });
     story_aliases(&mut world.players);
+    let commands = files.file(&table_path(lang, tree, "command.dat")).unwrap_or_default();
+    let command_words = files.file(&table_path(lang, tree, "command.STR")).unwrap_or_default();
+    let evolution = files.file(&format!("{tree}/data_iz/logic/lvup_command.dat")).unwrap_or_default();
+    super::move_details::fill(&mut world.techniques, &commands, &command_words, &evolution, true);
     let words = files.file(&table_path(lang, tree, "item.STR")).unwrap_or_default();
     let effects = files.file(&table_path(lang, tree, "i_detail.dat")).unwrap_or_default();
     world.item_details = super::item_details::details(&world.items, &item_table, &words, &effects, true);
@@ -715,6 +719,10 @@ mod tests {
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");
         assert!(w.techniques.iter().any(|m| m.kind == "shoot"));
         println!("{} named techniques", w.techniques.len());
+        let move_descriptions = w.techniques.iter().filter(|m| !m.description.is_empty()).count();
+        assert!(move_descriptions * 100 >= w.techniques.len() * 95, "technique descriptions from command.STR");
+        assert!(w.techniques.iter().filter(|m| !m.evolution.is_empty()).count() > 100, "evolution groups from lvup_command.dat");
+        assert!(w.techniques.iter().any(|m| m.evolution.iter().any(|stage| stage.uses == 90 && stage.power_bonus == 16)));
         if romfs.product_code().contains("AXGP") {
             let relations: Vec<_> = w.players.iter().filter(|p| p.recruitment == Some("relations")).filter_map(|p| p.search).collect();
             assert!(relations.len() > 100 && relations.iter().all(|p| p[1] > 0), "prices from the relations map");

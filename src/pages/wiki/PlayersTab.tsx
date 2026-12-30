@@ -11,7 +11,7 @@ import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { recruitmentBudget } from "../../lib/recruitNotebook";
-import { listedPlayers, placesOf, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
+import { listedPlayers, moveBadge, placesOf, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -104,8 +104,8 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
 }
 
 function PlayerPage({ player }: { player: WorldPlayer }) {
-  const { t } = useTranslation();
-  const { index, go, kept, nameOf, regionOf, favorites, toggleFavorite } = useWiki();
+  const { t, i18n } = useTranslation();
+  const { world, index, go, kept, nameOf, regionOf, favorites, toggleFavorite } = useWiki();
   useEffect(() => { kept.set("players.last", player.uid); }, [kept, player.uid]);
   const places = placesOf(player), shown = places.find((id) => index.places.get(id)?.map);
   const same = places.length ? (index.waiting.get(shown ?? places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
@@ -131,7 +131,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
         {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{t("editor.level99")}</>}>
           <div className="sts">{stat("heart", t("editor.fp"), 0, 255)}{stat("technique", t("editor.tp"), 1, 255)}{statKeys.map((k, i) => stat(statIcons[i], t(`editor.stats.${k}`), i + 2, 110))}</div></Group>}
         {player.techniques.length > 0 && <Group title={t("editor.moves")}>
-          <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}><small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}
+          <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}>{m.capability && <small className="wk-move-badge" title={t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock")}>{moveBadge(m, world.game, i18n.language)}</small>}<small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}
         {teams.length > 0 && <Group title={t("editor.teams")} count={teams.length}><div className="lns">{teams.map((team) => <Line key={team.id} icon="pitch" note={[team.formation, team.edition && t(`games.${team.edition}`)].filter(Boolean).join(" · ")} onClick={() => go({ tab: "teams", id: team.id })}>{team.name}</Line>)}</div></Group>}
       </div>
       <div className="vp wk-side">

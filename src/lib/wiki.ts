@@ -181,6 +181,12 @@ export function placeName(index: WikiIndex, id: string, beside: (place: string) 
 /** A technique's power; a talent's is a number the game keeps without using it as one. */
 export const powerOf = (m: WorldMove): number => (m.kind === "skill" ? 0 : m.power);
 
+/** The command's flag is distinct from its kind; DS and 3DS use different long-shot badges. */
+export function moveBadge(move: WorldMove, game: string, language: string): string {
+  return move.capability === "chain" ? "C" : move.capability === "block" ? "B" :
+    move.capability === "long" ? (language.startsWith("fr") ? "T" : game === "ie3" ? "L" : "S") : "";
+}
+
 /** The region of a shop, when its name does not say where it is ("Footech - Nara"): IE3 has the same
  *  three shops in each quarter. */
 export function shopRegion(index: WikiIndex, shop: WorldShop): string {
