@@ -1,6 +1,7 @@
 //! The scene of a special technique, played from the player's own cartridge the way the matches of IE1
 //! and IE2 do it. Everything is data of the game:
-//! - `command.dat`: the number of the scene (0x18), shared by the files below;
+//! - `command.dat`: the number of the scene script (0x18 on DS, 0x1C on 3DS);
+//!   its 0x304A record chooses the actual resource set, which may be shared by different scenes;
 //! - `script/act`: its script, a list of parts. Each starts together the movements of the players
 //!   (`3026`), of the ball (`302e`), of the effects (`3038`) and of the camera (`3048`), by the names of
 //!   their parts (`CTB`: first and last frame, speed); the next one waits for the camera's end (`6013`);
@@ -100,6 +101,8 @@ enum Act {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Part {
     camera: String,
+    /// Resource set selected by the script for this part.
+    asset_scene: u32,
     acts: Vec<(f32, Act)>,
 }
 
@@ -107,6 +110,8 @@ struct Part {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Script {
     parts: Vec<Part>,
+    /// The shared camera, player and ball animations selected by 0x304A.
+    asset_scene: u32,
     /// The effects: which of the scene's files each is (or one of all scenes), its place and size on the screen.
     effects: Vec<(i32, u32)>,
     ball: i32,
@@ -117,7 +122,8 @@ struct Script {
 fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
     let (lines, end) = records(d);
     let words: HashMap<(u16, u16), &[u8]> = strings(d.get(end..)?, header).into_iter().map(|(r, a, t)| ((r, a), t)).collect();
-    let mut out = Script { user: 1, ..Default::default() };
+    let mut out = Script { user: 1, asset_scene: scene, ..Default::default() };
+    let mut asset_scene = scene;
     let (mut at, mut choice): (f32, Option<bool>) = (0., None); // `choice`: inside one, whether its first case was read
     let mut skip = false;
     for r in &lines {
@@ -142,8 +148,20 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
             0x6014 => at = if r.args.first().is_some_and(|a| a.0 == 1) { n(0) as f32 } else { f32::MAX },
             0x3029 => out.ball = n(1),
             0x3078 => out.user = n(0),
-            0x3031 if out.effects.len() < MOST_EFFECTS => out.effects.push((n(0), (if n(2) != 0 { n(2) as u32 } else { scene }).checked_mul(100)?.checked_add(n(1) as u32)?)),
-            0x3048 => out.parts.last_mut()?.camera = word(1)?,
+            // The script chooses the resource set. A distinct command scene can reuse actual
+            // camera, player, ball and effect files from another scene. This is not a fallback
+            // based on technique names: 0x304A names exactly which set the game loads.
+            0x304A => {
+                let &(kind, number) = r.args.first()?;
+                if kind != 1 { return None; }
+                asset_scene = u32::try_from(number).ok().filter(|n| (1..=LAST_SCENE).contains(n))?;
+            }
+            0x3031 if out.effects.len() < MOST_EFFECTS => out.effects.push((n(0), (if n(2) != 0 { n(2) as u32 } else { asset_scene }).checked_mul(100)?.checked_add(n(1) as u32)?)),
+            0x3048 => {
+                let p = out.parts.last_mut()?;
+                p.camera = word(1)?;
+                p.asset_scene = asset_scene;
+            }
             _ => {
                 let act = match r.op {
                     0x3026 => word(3).map(|w| Act::Move(Thing::Player(n(0), n(1)), w, false)),
@@ -169,7 +187,10 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
         out.parts[0].acts = first.acts;
     }
     out.parts.retain(|p| !p.camera.is_empty());
-    (!out.parts.is_empty()).then_some(out)
+    out.asset_scene = out.parts.first()?.asset_scene;
+    // The chosen outcome has one resource set in the cartridges checked. If a
+    // different script switches sets during that outcome, do not mix the files.
+    out.parts.iter().all(|p| p.asset_scene == out.asset_scene).then_some(out)
 }
 
 /// A frame shown: the camera, then the state of each object (none: not shown).
@@ -574,8 +595,9 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     }
     let scene = u32_at(&row, 0x18).filter(|&n| n <= LAST_SCENE)?;
     let script = script(&packed(&mut read, "script/act", scene)?, scene, Header::Long)?;
+    let asset = script.asset_scene;
     let camera = {
-        let pack = packed(&mut read, "model/pac/cmr", scene * 100)?;
+        let pack = packed(&mut read, "model/pac/cmr", asset * 100)?;
         let files = inside(&pack);
         Camera { model: one(&files, b"BMD0")?.to_vec(), moves: one(&files, b"BCA0")?.to_vec(), clips: clips(one(&files, b"CTB\0")?)? }
     };
@@ -600,7 +622,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         let Some((pieces, build)) = player(faces, role, &mut read) else {
             continue;
         };
-        let Some(pack) = [build, 0].into_iter().find_map(|b| packed(&mut read, "model/char/pcm", scene * 100 + b)) else {
+        let Some(pack) = [build, 0].into_iter().find_map(|b| packed(&mut read, "model/char/pcm", asset * 100 + b)) else {
             continue;
         };
         let Some(clips) = one(&inside(&pack), b"CTB\0").and_then(clips) else {
@@ -608,7 +630,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         };
         actors.push(Actor { thing, pieces, pack, clips });
     }
-    let ball = [scene * 100, scene * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
+    let ball = [asset * 100, asset * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
     if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
         if let Some(clips) = one(&inside(&pack), b"CTB\0").and_then(clips) {
             actors.push(Actor { thing: Thing::Ball, pieces: vec![Piece { model, cloth: None, held: false }], pack, clips });
@@ -735,7 +757,8 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
         (start.checked_add(size)? as u64 <= whole as u64).then(|| romfs.read_range(at + start as u64, size).ok())?
     };
     let script = script(&packed(&mut read, "script/act", scene)?, scene, Header::Short)?;
-    let camera = packed(&mut read, "model/pac/cmr", scene * 100)?;
+    let asset = script.asset_scene;
+    let camera = packed(&mut read, "model/pac/cmr", asset * 100)?;
     let files = inside(&camera);
     let moves = cgfx::CameraTrack::read(one(&files, b"BCA0")?)?;
     let camera_clips = clips(one(&files, b"CTB\0")?)?;
@@ -752,13 +775,13 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
     }
 
     let mut actors = vec![];
-    let (roles, movements) = ctr_cast(&script, faces, scene, ours, theirs, &mut read)?;
+    let (roles, movements) = ctr_cast(&script, faces, asset, ours, theirs, &mut read)?;
     for (thing, role) in roles {
         let (pieces, build) = ctr_player(faces, role, &mut read)?;
         let (pack, clips) = movements.get(&build)?.clone();
         actors.push(CtrActor { thing, pieces, pack, clips });
     }
-    let ball = [scene * 100, scene * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
+    let ball = [asset * 100, asset * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
     if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
         if let (Some(clips), Some(piece)) = (one(&inside(&pack), b"CTB\0").and_then(clips), CtrPiece::read(&model, &model, &[], false)) {
             actors.push(CtrActor { thing: Thing::Ball, pieces: vec![piece], pack, clips });
@@ -883,6 +906,40 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn script_names_the_shared_asset_set_and_uses_it_for_default_effects() {
+        use super::super::tests::{record, script as synthetic_script};
+        let short = |index: u16, text: &[u8]| {
+            let mut out = index.to_le_bytes().to_vec();
+            out.extend([1, (4 + text.len() + 1) as u8]);
+            out.extend(text); out.push(0); out
+        };
+        let build = |reference| synthetic_script(&[
+            record(1, 0x304A, &[(1, reference)]),
+            record(2, 0x3031, &[(1, 1), (1, 2)]),
+            record(3, 0x3031, &[(1, 2), (1, 3), (1, 4)]), // an explicit shared effect keeps its own set
+            record(4, 0x6013, &[]),
+            record(5, 0x3048, &[(3, 0)]),
+        ], &[short(5, b"synthetic_clip")]);
+        let out = script(&build(200), 100, Header::Short).unwrap();
+        assert_eq!(out.asset_scene, 200);
+        assert_eq!(out.parts[0].asset_scene, 200);
+        assert_eq!(out.effects, [(1, 20_002), (2, 403)]);
+        assert!(script(&build(-1), 100, Header::Short).is_none());
+        let next = synthetic_script(&[
+            record(1, 0x304A, &[(1, 200)]),
+            record(2, 0x3031, &[(1, 1), (1, 2)]),
+            record(3, 0x6013, &[]), record(4, 0x3048, &[(3, 0)]),
+            record(5, 0x304A, &[(1, 300)]),
+            record(6, 0x3031, &[(1, 1), (1, 3)]), // the next outcome replaces the first
+            record(7, 0x6013, &[]), record(8, 0x3048, &[(3, 1)]),
+        ], &[short(4, b"first_clip"), short(8, b"second_clip")]);
+        let out = script(&next, 100, Header::Short).unwrap();
+        assert_eq!(out.asset_scene, 300);
+        assert_eq!(out.effects, [(1, 30_003)]);
+        assert_eq!(out.parts[0].camera, "second_clip");
+    }
+
+    #[test]
     fn original_user_and_compatible_partners_are_kept_distinct() {
         let user = (1, 2, 1);
         let common = (2, 2, 0);
@@ -934,7 +991,10 @@ mod tests {
             if start + size > script_size as usize || size > 1 << 20 { continue; }
             let Ok(bytes) = romfs.read_range(script_base + start as u64, size) else { continue };
             let data = super::super::unpacked(bytes);
-            if script(&data, number, Header::Short).is_some() { scripts += 1; }
+            if let Some(script) = script(&data, number, Header::Short) {
+                assert!(index.contains_key(&(script.asset_scene * 100)), "the camera set named by the script");
+                scripts += 1;
+            }
         }
         println!("{scripts} active techniques with readable scene scripts");
         assert!(scripts > 200);
@@ -965,9 +1025,11 @@ mod tests {
         let world = super::super::ie3::read(&mut romfs, Some("fr")).unwrap();
         let teams: Vec<_> = world.teams.iter().filter(|t| t.players.len() > 1).collect();
         let only = std::env::var("IE_TEST_TECHNIQUE").ok().and_then(|s| s.parse::<u16>().ok());
+        // A list tests the shared scene references without rereading the cartridge for each one.
+        let requested: Vec<u16> = std::env::var("IE_TEST_TECHNIQUES").ok().map(|s| s.split(',').map(|x| x.trim().parse().expect("technique ID")).collect()).unwrap_or_default();
         let limit = std::env::var("IE_TEST_SCENE_LIMIT").ok().and_then(|s| s.parse().ok()).unwrap_or(usize::MAX);
         let mut made = 0;
-        for t in world.techniques.iter().filter(|t| t.kind != "skill" && only.is_none_or(|o| o == t.id)).take(limit) {
+        for t in world.techniques.iter().filter(|t| t.kind != "skill" && only.is_none_or(|o| o == t.id) && (requested.is_empty() || requested.contains(&t.id))).take(limit) {
             // Match the wiki's castOf: the learner first, their teammates and an opposing team.
             let mut learners: Vec<_> = world.players.iter().filter(|p| !p.position.is_empty())
                 .filter_map(|p| p.techniques.iter().find(|m| m[0] == t.id).map(|m| (p.uid, m[1]))).collect();
@@ -992,6 +1054,9 @@ mod tests {
         }
         println!("{made} animated scenes");
         assert!(made > 0);
+        if !requested.is_empty() {
+            assert_eq!(made, requested.len(), "every explicitly requested scene must animate");
+        }
     }
 
     /// With a real cartridge: IE_TEST_ROM=….nds cargo test --lib real_scenes -- --ignored --nocapture
