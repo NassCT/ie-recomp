@@ -12,6 +12,7 @@ import { MobileCartridgeBusy, type MobileCartridgeLink } from "./components/Mobi
 import { useMobileTransfer } from "./app/useMobileTransfer";
 import { useGameLaunch } from "./app/useGameLaunch";
 import { launchBusy } from "./lib/gameLaunch";
+import { galleryReadGate } from "./lib/galleryScope";
 import { resetMobileScroll, isAndroidLauncher } from "./lib/mobile";
 import { Sk } from "./components/ui";
 import { Footer, type Hint } from "./components/Footer";
@@ -240,9 +241,43 @@ export default function App() {
     if (opener.current?.isConnected && (!document.activeElement || document.activeElement === document.body)) opener.current.focus();
     opener.current = null;
   }, [menu]);
-  // The screenshots, read again each time the Gallery opens (the game may have taken some).
-  const [shots, setShots] = useState<Shot[]>([]);
-  useEffect(() => { if (page === "gallery") loadShots().then(setShots).catch((e) => console.error("Could not read the screenshots", e)); }, [page]);
+  // Desktop intentionally has one shared gallery; Android has one private
+  // snapshot per edition. A late read cannot display or act on another folder.
+  const galleryScope = android ? game.id : "desktop";
+  const [galleryReads] = useState(() => galleryReadGate(galleryScope));
+  galleryReads.select(galleryScope);
+  const [shotBook, setShotBook] = useState<{ scope: string; items: Shot[]; phase: "loading" | "ready" | "unknown" }>({
+    scope: galleryScope, items: [], phase: "loading",
+  });
+  const reloadShots = useCallback(async (code: string) => {
+    const scope = android ? code : "desktop";
+    const token = galleryReads.begin(scope);
+    if (!token) return false;
+    const current = () => galleryReads.current(token);
+    const mark = (phase: "loading" | "unknown") => setShotBook((prev) => ({
+      scope, items: prev.scope === scope ? prev.items : [], phase,
+    }));
+    if (android && !picker.verified()) { mark("unknown"); return false; }
+    mark("loading");
+    try {
+      const items = await loadShots(code);
+      if (!current()) return false;
+      if (android && !picker.verified()) { mark("unknown"); return false; }
+      setShotBook({ scope, items, phase: "ready" });
+      return true;
+    } catch {
+      if (current()) mark("unknown");
+      return false;
+    }
+  }, [android, picker, galleryReads]);
+  const refreshGallery = (code: string) => {
+    if (android && !picker.verified()) {
+      void reloadGames().then((ok) => { if (ok) void reloadShots(code); });
+    } else void reloadShots(code);
+  };
+  const shots = shotBook.scope === galleryScope ? shotBook.items : [];
+  const galleryPhase = inventoryUnknown ? "unknown" : shotBook.scope === galleryScope ? shotBook.phase : "loading";
+  useEffect(() => { if (page === "gallery") void reloadShots(game.id); }, [page, galleryScope, game.id, inventoryUnknown, reloadShots]);
   // The game's logs and the bug report (Settings › Advanced, the footer): the logs window opened
   // from the report joins the log chosen to it.
   const [report, setReport] = useState<{ log?: LogFile | null; draft?: ReportDraft } | null>(startTool === "report" && toolParams.get("bug") !== "filled" ? {} : null);
@@ -452,7 +487,7 @@ export default function App() {
     return importInstall().then((r) => {
       if (!r) return;
       setNote({ text: t("settings.importInstall.done", { ...r }), error: r.failed > 0, durationMs: 12000 });
-      return Promise.allSettled([saved.reload(), mods.reload(), loadShots().then(setShots)]);
+      return Promise.allSettled([saved.reload(), mods.reload(), reloadShots(game.id)]);
     }).catch(fail).finally(() => setImportingInstall(false));
   };
 
@@ -675,7 +710,7 @@ export default function App() {
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} playPhase={playPhase} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
       {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking || inventoryUnknown} />}
-      {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
+      {page === "gallery" && <LazyPage><Gallery key={galleryScope} gameCode={game.id} shots={shots} phase={galleryPhase} onNote={setNote} onChanged={() => refreshGallery(game.id)} /></LazyPage>}
       {(page === "mods" || page === "randomizer") && <LazyPage><Mods key={game.id} gameCode={game.id} ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={page === "randomizer"} ie3={isIe3(game)} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={() => go("home")} onError={(e) => { fail(e); if (errorCode(e) === "editor.cartridgeNotLinked") onRefresh(); }}

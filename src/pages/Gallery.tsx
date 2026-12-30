@@ -39,7 +39,9 @@ function Picture({ shot, className, children, elemRef, style, ...rest }: {
  *  name gives the version, which filters them. A double click (or A) shows one large, where left
  *  and right (LB / RB) go to the previous and next; Space (X) copies it to the clipboard, Delete
  *  (Y) sets it aside after a confirmation. The deleted ones can be put back. */
-export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged: () => void; onNote: (n: Note) => void }) {
+export function Gallery({ gameCode, shots, phase, onChanged, onNote }: {
+  gameCode: string; shots: Shot[]; phase: "loading" | "ready" | "unknown"; onChanged: () => void; onNote: (n: Note) => void;
+}) {
   const { t, i18n } = useTranslation();
   const android = isAndroidLauncher();
   const lightboxTitleId = useId();
@@ -67,9 +69,19 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
     viewRef.current = next;
     setView(next);
   }, []);
-  const [asking, setAsking] = useState(false);
+  // Freeze the file the player confirmed, not whatever is selected when
+  // a read or a later keypress updates the visible grid.
+  const [asking, setAsking] = useState<Shot | null>(null);
   const [deleted, setDeleted] = useState<Shot[] | null>(null);
+  const [binPhase, setBinPhase] = useState<"loading" | "ready" | "unknown">("loading");
   const [binOpen, setBinOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const mounted = useRef(false);
+  const binReads = useRef(0);
+  const disabled = phase !== "ready" || busy;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const gridRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDivElement>(null);
@@ -80,8 +92,24 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const gesture = useRef(new GalleryGesture());
   const suppressTouchClick = useRef(false);
 
-  const readBin = useCallback(() => loadDeletedShots().then(setDeleted).catch(() => setDeleted([])), []);
-  useEffect(() => { void readBin(); }, [readBin]);
+  const readBin = useCallback(async () => {
+    const turn = ++binReads.current;
+    setBinPhase("loading");
+    try {
+      const items = await loadDeletedShots(gameCode);
+      if (mounted.current && turn === binReads.current) { setDeleted(items); setBinPhase("ready"); }
+    } catch {
+      if (mounted.current && turn === binReads.current) setBinPhase("unknown");
+    }
+  }, [gameCode]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; binReads.current++; };
+  }, []);
+  useEffect(() => {
+    if (phase === "ready") void readBin();
+    else { binReads.current++; setBinPhase("unknown"); }
+  }, [gameCode, phase, readBin]);
   useEffect(() => { if (gridRef.current) gridRef.current.scrollTop = 0; }, [filter]);
 
   const shot = shown.find((s) => s.id === sel) ?? shown[0];
@@ -199,8 +227,23 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
     toggleZoom(e);
   };
 
-  const fail = (e: unknown) => onNote({ text: errorText(e, t), error: true });
-  const copy = () => { if (shot) copyShot(shot.id).then(() => onNote({ text: t(android ? "mobileFiles.shareOpened" : "gallery.copied") })).catch(fail); };
+  const fail = (e: unknown) => { if (mounted.current) onNote({ text: errorText(e, t), error: true }); };
+  const stamp = (s: Shot) => s.modified ?? Date.parse(s.taken);
+  const begin = () => {
+    if (!mounted.current || phaseRef.current !== "ready" || busyRef.current) return false;
+    busyRef.current = true; setBusy(true); return true;
+  };
+  const finish = () => { busyRef.current = false; if (mounted.current) setBusy(false); };
+  const askDelete = () => {
+    if (shot && phaseRef.current === "ready" && !busyRef.current) setAsking(shot);
+  };
+  const copy = () => {
+    const target = shot;
+    if (!target || !begin()) return;
+    copyShot(target.id, gameCode, stamp(target))
+      .then(() => { if (mounted.current) onNote({ text: t(android ? "mobileFiles.shareOpened" : "gallery.copied") }); })
+      .catch(fail).finally(finish);
+  };
 
   useModalClose(() => setLarge(false), large && !asking);
   useModalClose(() => setBinOpen(false), binOpen);
@@ -210,8 +253,8 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   usePageKeys(binOpen ? { back: () => { setBinOpen(false); return true; } } : shot ? {
     a: () => setLarge(true),
     x: copy,
-    y: () => setAsking(true),
-    back: () => { if (!large && !asking) return false; if (asking) setAsking(false); else setLarge(false); return true; },
+    y: askDelete,
+    back: () => { if (!large && !asking) return false; if (asking) setAsking(null); else setLarge(false); return true; },
     side: (step) => { if (!large || asking) return false; go(step); return true; },
   } : {});
 
@@ -255,14 +298,29 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   };
 
   const remove = () => {
-    setAsking(false);
-    if (!shot) return;
-    // The large view stays open on the next picture, if there is one.
-    const next = shown[at + 1] ?? shown[at - 1];
-    if (!next) setLarge(false);
-    deleteShot(shot.id).then(() => { setSel(next?.id); onNote({ text: t("gallery.deleted") }); onChanged(); void readBin(); }).catch(fail);
+    const target = asking;
+    setAsking(null);
+    if (!target || !begin()) return;
+    const targetAt = shown.findIndex((s) => s.id === target.id);
+    // Keep the large view on the next picture only after a successful move.
+    const next = shown[targetAt + 1] ?? shown[targetAt - 1];
+    deleteShot(target.id, gameCode, stamp(target)).then(() => {
+      if (!mounted.current) return;
+      if (!next) setLarge(false);
+      setSel(next?.id);
+      onNote({ text: t("gallery.deleted") });
+      onChanged(); void readBin();
+    }).catch(fail).finally(finish);
   };
-  const restore = (s: Shot) => restoreShot(s.id).then((id) => { setSel(id); onNote({ text: t("gallery.restored") }); onChanged(); void readBin(); }).catch(fail);
+  const restore = (s: Shot) => {
+    if (binPhase !== "ready" || !begin()) return;
+    restoreShot(s.id, gameCode, stamp(s)).then((id) => {
+      if (!mounted.current) return;
+      setSel(id);
+      onNote({ text: t("gallery.restored") });
+      onChanged(); void readBin();
+    }).catch(fail).finally(finish);
+  };
 
   const registerShotEl = (id: string, el: HTMLElement | null) => {
     const node = el?.classList.contains("shot-art-wrap") ? (el.firstElementChild as HTMLElement | null) : el;
@@ -272,15 +330,18 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
 
   return (
     <>
-      <PageTitle title={t("gallery.title")}>{t("gallery.count", { count: shots.length })}</PageTitle>
+      <PageTitle title={t("gallery.title")}>{phase === "ready" ? t("gallery.count", { count: shots.length }) : t(phase === "loading" ? "gallery.loading" : "gallery.unverified")}</PageTitle>
       <div className="tools">
-        {shot && <Sk size="sm" icon={android ? "export" : "copy"} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>}
-        {shot && <Sk size="sm" icon="trash" onClick={() => setAsking(true)}>{t("gallery.delete")}</Sk>}
-        {!!deleted?.length && <Sk size="sm" icon="refresh" onClick={() => setBinOpen(true)}>{t("gallery.deletedButton", { count: deleted.length })}</Sk>}
+        {shot && <Sk size="sm" icon={android ? "export" : "copy"} disabled={disabled} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>}
+        {shot && <Sk size="sm" icon="trash" disabled={disabled} onClick={askDelete}>{t("gallery.delete")}</Sk>}
+        {!!deleted?.length && <Sk size="sm" icon="refresh" disabled={disabled} onClick={() => setBinOpen(true)}>{t("gallery.deletedButton", { count: deleted.length })}</Sk>}
+        {phase === "ready" && binPhase === "unknown" && <Sk size="sm" icon="refresh" onClick={() => void readBin()}>{t("gallery.retryDeleted")}</Sk>}
+        {phase === "unknown" && <Sk size="sm" icon="refresh" onClick={onChanged}>{t("gallery.retry")}</Sk>}
         <PrivateFolder label={t("gallery.folder")} onOpen={() => void openFolder("shots")} alternative="share" />
       </div>
       {shots.length === 0 ? (
-        <div className="page"><Empty icon="image" title={t("empty.shotsTitle")} text={t("empty.shots")} /></div>
+        <div className="page">{phase === "ready" ? <Empty icon="image" title={t("empty.shotsTitle")} text={t("empty.shots")} />
+          : <p className="note" role="status">{t(phase === "loading" ? "gallery.loading" : "gallery.unverified")}</p>}</div>
       ) : (<>
         {versions.length > 1 && (
           <div ref={filtersRef} className="gallery-filters" role="tablist" aria-label={t("hints.filter")} onKeyDown={onFiltersKeyDown}>
@@ -340,8 +401,8 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
             </>}
           </div>
           <div className="ft shot-ft">
-            <Sk size="lg" icon={android ? "export" : "copy"} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>
-            <Sk size="lg" red icon="trash" onClick={() => setAsking(true)}>{t("gallery.delete")}</Sk>
+            <Sk size="lg" icon={android ? "export" : "copy"} disabled={disabled} onClick={copy}>{t(android ? "mobileFiles.share" : "gallery.copy")}</Sk>
+            <Sk size="lg" red icon="trash" disabled={disabled} onClick={askDelete}>{t("gallery.delete")}</Sk>
             <div className="push shot-meta">
               <span className="shot-file" title={shot.id}>{shot.id}</span>
               <span className="shot-keys">{t("gallery.keys")}</span>
@@ -350,22 +411,23 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
           </div>
         </div>
       </>}
-      {asking && shot && <>
-        <div className="veil" onClick={() => setAsking(false)} />
-        <Confirm danger title={t("gallery.deleteTitle")} text={t("gallery.deleteText")} ok={t("gallery.delete")} onOk={remove} onCancel={() => setAsking(false)} />
+      {asking && <>
+        <div className="veil" onClick={() => setAsking(null)} />
+        <Confirm danger title={t("gallery.deleteTitle")} text={`${t("gallery.deleteText")} ${asking.id}`} ok={t("gallery.delete")} onOk={remove} onCancel={() => setAsking(null)} />
       </>}
       {binOpen && <>
         <div className="veil" onClick={() => setBinOpen(false)} />
         <div ref={binRef} tabIndex={-1} className="vp modal confirm backups" role="dialog" aria-modal="true" aria-labelledby={binTitleId}>
           <div className="hd"><h2 id={binTitleId}>{t("gallery.deletedTitle")}</h2></div>
           <div className="bd">
-            {!deleted?.length ? <p>{t("gallery.deletedNone")}</p> : (
+            {binPhase !== "ready" && <p role="status">{t(binPhase === "loading" ? "gallery.loading" : "gallery.unverified")} {binPhase === "unknown" && <Sk size="sm" disabled={disabled} onClick={() => void readBin()}>{t("gallery.retry")}</Sk>}</p>}
+            {!deleted?.length ? (binPhase === "ready" && <p>{t("gallery.deletedNone")}</p>) : (
               <div className="blist">
                 {deleted.map((s) => (
                   <div key={s.id} className="brow">
                     <Picture shot={s} className="bthumb" />
                     <div className="tx"><b>{shotVersion(s.id) ? versionName(versionOf(s)) : s.id}</b><small>{time(s.taken)}</small></div>
-                    <Sk size="sm" icon="refresh" onClick={() => restore(s)}>{t("saves.restore")}</Sk>
+                    <Sk size="sm" icon="refresh" disabled={disabled || binPhase !== "ready"} onClick={() => restore(s)}>{t("saves.restore")}</Sk>
                   </div>
                 ))}
               </div>

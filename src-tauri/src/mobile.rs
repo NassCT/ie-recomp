@@ -88,8 +88,6 @@ static VERSION_SELECTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 
 fn allow_game_art(app: &tauri::AppHandle, v: &crate::cartridge::Version) {
     if let Some(data) = crate::paths::mobile_game_storage(v) {
-        let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots"), false);
-        let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots/.deleted"), false);
         let _ = app.asset_protocol_scope().allow_directory(crate::paths::Paths::single(data).art_of(v), true);
     }
 }
@@ -631,9 +629,9 @@ pub async fn copy_text(app: &tauri::AppHandle, text: String) -> Result<(), Strin
         .map_err(|_| String::from(crate::error::fail("logs.copyFailed").detail("Android clipboard unavailable")))
 }
 
-pub async fn share_shot(app: &tauri::AppHandle, path: &std::path::Path) -> Result<(), String> {
+pub async fn share_shot(app: &tauri::AppHandle, path: &std::path::Path, stem: &str, modified: u64) -> Result<(), String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
-    host.0.run_mobile_plugin_async::<()>("shareShot", serde_json::json!({"path": path})).await
+    host.0.run_mobile_plugin_async::<()>("shareShot", serde_json::json!({"path": path, "moduleId": stem, "modified": modified})).await
         .map_err(|_| String::from(crate::error::fail("shots.copyFailed").detail("Android share sheet unavailable")))
 }
 

@@ -598,6 +598,10 @@
     }
   },
   "gallery": {
+    "loading": "Cargando capturas…",
+    "unverified": "No se pudo verificar la galería. Compruébala antes de cambiar imágenes.",
+    "retry": "Comprobar de nuevo",
+    "retryDeleted": "Comprobar capturas eliminadas",
     "title": "Galería",
     "count_one": "{{count}} captura · F12 en partida",
     "count_other": "{{count}} capturas · F12 en partida",
@@ -2188,6 +2192,7 @@
       "exportWhole": "{{file}} es un archivo entero del juego: un mod para compartir solo contiene cambios (.bps, data.json)"
     },
     "shots": {
+      "changed": "La captura o la galería ha cambiado. Actualiza la galería e inténtalo de nuevo.",
       "notAShot": "«{{id}}» no es una captura de la carpeta de capturas",
       "deleteFailed": "No se pudo borrar {{id}}: {{detail}}",
       "notDeleted": "«{{id}}» no es una captura borrada",

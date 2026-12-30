@@ -46,6 +46,8 @@ pub mod music;
 mod music_asset;
 #[cfg(any(target_os = "android", test))]
 mod saf_document;
+#[cfg(any(target_os = "android", test))]
+mod mobile_gallery;
 pub mod native_mods;
 pub mod name_pictures;
 pub mod nds;
@@ -143,9 +145,8 @@ pub fn run() {
                 let storage = app.path().data_dir()?.join("files").join("mobile-ui");
                 std::fs::create_dir_all(&storage)?;
                 paths::set_mobile_storage(storage);
-                let d = dirs();
-                let _ = app.asset_protocol_scope().allow_directory(&d.shots, false);
-                let _ = app.asset_protocol_scope().allow_directory(d.shots.join(".deleted"), false);
+                // Gallery assets are granted one checked file at a time,
+                // after the edition and its private folder have been verified.
                 return Ok(());
             }
             #[cfg(not(target_os = "android"))]

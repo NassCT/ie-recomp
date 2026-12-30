@@ -598,6 +598,10 @@
     }
   },
   "gallery": {
+    "loading": "Screenshots werden geladen…",
+    "unverified": "Die Galerie konnte nicht überprüft werden. Prüfe sie erneut, bevor du Bilder änderst.",
+    "retry": "Erneut prüfen",
+    "retryDeleted": "Gelöschte Screenshots prüfen",
     "title": "Galerie",
     "count_one": "{{count}} Bildschirmfoto · F12 im Spiel",
     "count_other": "{{count}} Bildschirmfotos · F12 im Spiel",
@@ -2188,6 +2192,7 @@
       "exportWhole": "{{file}} ist eine vollständige Datei des Spiels: Eine Mod zum Teilen enthält nur Änderungen (.bps, data.json)"
     },
     "shots": {
+      "changed": "Der Screenshot oder die Galerie hat sich geändert. Aktualisiere die Galerie und versuche es erneut.",
       "notAShot": "„{{id}}“ ist kein Bildschirmfoto aus dem Bildschirmfoto-Ordner",
       "deleteFailed": "{{id}} konnte nicht gelöscht werden: {{detail}}",
       "notDeleted": "„{{id}}“ ist kein gelöschtes Bildschirmfoto",

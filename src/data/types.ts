@@ -118,6 +118,8 @@ export interface Shot {
   src?: string;
   art?: ArtId;
   taken: string;
+  /** Exact native file timestamp for the gallery's edition-bound actions. */
+  modified?: number;
 }
 
 /** A version of a game (Rust `versions`, cartridge.rs): its id is the game code (BEEF, BEBF, BEEP,

@@ -598,6 +598,10 @@
     }
   },
   "gallery": {
+    "loading": "Loading screenshots…",
+    "unverified": "The gallery could not be verified. Check again before changing any pictures.",
+    "retry": "Check again",
+    "retryDeleted": "Check deleted screenshots",
     "title": "Gallery",
     "count_one": "{{count}} screenshot · F12 in game",
     "count_other": "{{count}} screenshots · F12 in game",
@@ -2188,6 +2192,7 @@
       "exportWhole": "{{file}} is a whole file of the game: a mod to share holds only changes (.bps, data.json)"
     },
     "shots": {
+      "changed": "The screenshot or gallery changed. Refresh the gallery and try again.",
       "notAShot": "“{{id}}” is not a screenshot from the screenshots folder",
       "deleteFailed": "Could not delete {{id}}: {{detail}}",
       "notDeleted": "“{{id}}” is not a deleted screenshot",

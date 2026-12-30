@@ -1296,6 +1296,66 @@ describe("edition-bound save picker operations", () => {
   });
 });
 
+describe("edition-bound gallery snapshots", () => {
+  test("late reads cannot replace another edition or a newer read after returning", async () => {
+    const { galleryReadGate } = await import("../src/lib/galleryScope.ts");
+    const gate = galleryReadGate("BEEF");
+    const earlier = gate.begin("BEEF");
+    gate.select("BEBF");
+    const newer = gate.begin("BEBF");
+    assert.equal(gate.current(earlier), false);
+    assert.equal(gate.begin("BEEF"), null); // a stale mutation's refresh cannot cancel B's read
+    assert.equal(gate.current(newer), true);
+    gate.select("BEEF");
+    assert.equal(gate.current(earlier), false);
+    const fresh = gate.begin("BEEF");
+    const latest = gate.begin("BEEF");
+    assert.equal(gate.current(fresh), false);
+    assert.equal(gate.current(latest), true);
+  });
+  test("save-aside, restore, share and lists carry the exact Android edition and displayed timestamp", async () => {
+    const lib = source;
+    harness.resetInvoke((cmd, args) => {
+      if (cmd === "list_shots" || cmd === "list_deleted_shots") {
+        assert.equal(args.expectedCode, "BEEF");
+        return [{ id: "synthetic.png", path: "/tmp/fixture.png", modified: 1234 }];
+      }
+      if (cmd === "restore_shot") return args.id;
+      return null;
+    });
+    const [shot] = await lib.loadShots("BEEF");
+    assert.equal(shot.modified, 1234);
+    await lib.loadDeletedShots("BEEF");
+    await lib.copyShot(shot.id, "BEEF", shot.modified);
+    await lib.deleteShot(shot.id, "BEEF", shot.modified);
+    await lib.restoreShot(shot.id, "BEEF", shot.modified);
+    for (const cmd of ["copy_shot", "delete_shot", "restore_shot"]) {
+      assert.deepEqual(harness.invokeCalls.find(call => call.cmd === cmd)?.args,
+        { id: "synthetic.png", expectedCode: "BEEF", expectedModified: 1234 });
+    }
+  });
+  test("Android checks private edition, timestamp, and exact file grants; PC keeps the shared folder", () => {
+    const native = readFileSync(join(root, "src-tauri/src/commands/screenshots.rs"), "utf8");
+    const mobile = readFileSync(join(root, "src-tauri/src/mobile.rs"), "utf8");
+    const bridge = readFileSync(join(root, "src-tauri/mobile/android/MobileHostPlugin.kt"), "utf8");
+    const app = sources("App.tsx"), gallery = sources("pages/Gallery.tsx");
+    assert.match(native, /fn gallery_edition[\s\S]*?expected.ok_or_else/);
+    assert.match(native, /fn delete_shot[\s\S]*?reserve_edition_paths\(Some\(expected\)\)\?[\s\S]*?gallery_picture[\s\S]*?mobile_gallery::set_aside/);
+    assert.match(native, /fn restore_shot[\s\S]*?reserve_edition_paths\(Some\(expected\)\)\?[\s\S]*?gallery_picture[\s\S]*?mobile_gallery::put_back/);
+    assert.match(native, /fn copy_shot[\s\S]*?edition_paths\(Some\(expected\)\)\?[\s\S]*?gallery_picture[\s\S]*?share_shot\(&app, &path, v.stem, stamp\)/);
+    assert.match(native, /asset_protocol_scope\(\).allow_file\(&path\)/);
+    assert.doesNotMatch(mobile, /allow_directory\(data.join\("screenshots/);
+    assert.match(native, /shots::delete\(&dirs\(\).shots, &id\)/);
+    assert.match(native, /shots::restore\(&dirs\(\).shots, &id\)/);
+    assert.match(bridge, /source.parentFile == screenshots && source.isFile && source.lastModified\(\) == args.modified/);
+    assert.match(app, /<Gallery key=\{galleryScope\} gameCode=\{game.id\}/);
+    assert.match(app, /galleryReads.begin\(scope\)/);
+    assert.match(gallery, /const target = asking;[\s\S]*?deleteShot\(target.id, gameCode, stamp\(target\)\)/);
+    assert.match(gallery, /copyShot\(target.id, gameCode, stamp\(target\)\)/);
+    assert.match(gallery, /restoreShot\(s.id, gameCode, stamp\(s\)\)/);
+  });
+});
+
 describe("reviewed legacy installation import", () => {
   const report = { saves: 1, mods: 0, shots: 0, settings: false, settingsCount: 0, backups: 0, states: 0,
     duplicates: 2, conflicts: 3, skipped: 0, failed: 0, bytes: 65536 };

@@ -84,7 +84,11 @@ class OpenAccountLinkArgs { lateinit var base: String; lateinit var url: String 
 class ClipboardArgs { lateinit var text: String }
 
 @InvokeArg
-class ShareShotArgs { lateinit var path: String }
+class ShareShotArgs {
+    lateinit var path: String
+    lateinit var moduleId: String
+    var modified: Long = -1
+}
 
 @InvokeArg
 class PreparationNoticeArgs { lateinit var id: String }
@@ -848,25 +852,40 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
     fun shareShot(invoke: Invoke) {
         worker.execute {
             try {
-                val source = File(invoke.parseArgs(ShareShotArgs::class.java).path).canonicalFile
-                val data = File(activity.filesDir, "data").canonicalFile
-                val screenshots = source.parentFile ?: throw IllegalArgumentException("Not a screenshot")
-                require(source.isFile && screenshots.name == "screenshots" && screenshots.parentFile?.parentFile == data)
+                val args = invoke.parseArgs(ShareShotArgs::class.java)
+                require(args.moduleId.matches(Regex("[A-Za-z0-9_-]+")) && args.modified >= 0)
+                val data = File(activity.filesDir.canonicalFile, "data")
+                val edition = File(data, args.moduleId)
+                val screenshots = File(edition, "screenshots")
+                val source = File(args.path).absoluteFile
+                // The Rust command already checked the exact edition and
+                // snapshot timestamp; recheck before opening the share copy.
+                require(data.canonicalFile == data && edition.canonicalFile == edition &&
+                    screenshots.canonicalFile == screenshots && source.canonicalFile == source &&
+                    source.parentFile == screenshots && source.isFile && source.lastModified() == args.modified)
                 val mime = when (source.extension.lowercase()) {
                     "png" -> "image/png"
                     "bmp" -> "image/bmp"
                     else -> throw IllegalArgumentException("Not a screenshot")
                 }
                 require(source.length() in 1..(64L * 1024 * 1024))
-                val cache = File(activity.cacheDir, "ie-recomp-share").apply {
-                    if (!isDirectory && !mkdirs()) throw java.io.IOException("Cannot create share cache")
+                val cache = File(activity.cacheDir.canonicalFile, "ie-recomp-share").apply {
+                    if (!isDirectory && !mkdir()) throw java.io.IOException("Cannot create share cache")
+                    if (canonicalFile != absoluteFile || !isDirectory) throw java.io.IOException("Invalid share cache")
                 }
                 // A share target may start reading later. Keep the ephemeral
                 // copy until another share ever runs after a full day.
                 val now = System.currentTimeMillis()
                 for (dir in cache.listFiles().orEmpty()) {
-                    if (dir.isDirectory && now - dir.lastModified() > 24L * 60 * 60 * 1000) {
-                        for (file in dir.listFiles().orEmpty()) if (file.isFile) file.delete()
+                    if (dir.isDirectory && dir.canonicalFile == dir.absoluteFile && dir.parentFile == cache &&
+                        dir.name.matches(Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) &&
+                        now - dir.lastModified() > 24L * 60 * 60 * 1000) {
+                        // Only the existing expired temporary copies, never
+                        // follow a link or remove unrelated files in the cache.
+                        for (file in dir.listFiles().orEmpty()) {
+                            if (file.isFile && file.canonicalFile == file.absoluteFile &&
+                                file.extension.lowercase() in listOf("png", "bmp")) file.delete()
+                        }
                         dir.delete()
                     }
                 }
@@ -874,6 +893,7 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 if (!dir.mkdir()) throw java.io.IOException("Cannot create share folder")
                 val file = File(dir, source.name)
                 source.inputStream().use { input -> file.outputStream().use { output -> copyBounded(input, output, 64L * 1024 * 1024) } }
+                require(source.lastModified() == args.modified && source.canonicalFile == source)
                 val uri = FileProvider.getUriForFile(activity, activity.packageName + ".share", file)
                 activity.runOnUiThread {
                     try {
