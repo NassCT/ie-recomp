@@ -76,6 +76,7 @@ pub fn get_remote_save(data_dir: &Path, base_url: &str, save_id: &str) -> Result
 /// Moves a cloud save slot to the server's 30-day bin (freeing one of the 3 slots).
 /// Never deletes the player's local file.
 pub fn delete_remote_save(data_dir: &Path, base_url: &str, save_id: &str) -> Result<(), String> {
+    super::transaction::check_pending(&data_dir.join("saves"))?;
     if !valid_path_id(save_id) {
         return Err(api_err("cloud.errors.badSaveId", "Invalid cloud save identifier"));
     }
@@ -192,12 +193,17 @@ pub(super) fn post_version(
     let ver: CloudVersion = ver.into();
     // A success must describe the requested exact files, including sidecars.
     // A stale or inconsistent idempotent response is not a successful sync.
-    if !valid_path_id(&ver.id) || (!ver.save_id.is_empty() && ver.save_id != save_id)
-        || ver.sav_sha256 != v.sav_sha256 || ver.achievements_sha256 != v.achievements_sha256
-        || ver.label_sha256 != v.label_sha256 {
+    if !version_matches_payload(save_id, v, &ver) {
         return Err(api_err("account.errors.badResponse", "Cloud version response did not match uploaded files"));
     }
     Ok(PostVersionOutcome::Created(ver))
+}
+
+pub(super) fn version_matches_payload(save_id: &str, payload: &VersionPayload, version: &CloudVersion) -> bool {
+    valid_path_id(&version.id) && (version.save_id.is_empty() || version.save_id == save_id)
+        && version.sav_sha256 == payload.sav_sha256 && version.achievements_sha256 == payload.achievements_sha256
+        && version.label_sha256 == payload.label_sha256 && (!payload.modified || version.modified)
+        && (!payload.imported || version.imported)
 }
 
 pub(super) fn idempotency_key(save_id: &str, v: &VersionPayload) -> String {

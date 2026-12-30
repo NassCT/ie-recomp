@@ -2569,6 +2569,7 @@
       "invalidFile": "El servidor rechazó este archivo de partida ({{detail}}).",
       "invalidLocalSave": "Nombre de archivo de partida local no válido.",
       "readFailed": "No se pudo leer el archivo de partida local: {{detail}}",
+      "applyRecovery": "Una actualización interrumpida de la nube necesita recuperarse. Los archivos originales se conservan. Intenta sincronizar de nuevo antes de jugar; si no se recupera, revisa las copias de seguridad.",
       "storageFailed": "No se pudieron guardar los datos locales de sincronización en la nube: {{detail}}",
       "unsupportedGame": "El guardado en la nube está disponible para las partidas europeas de Inazuma Eleven 1, 2 y 3.",
       "wrongGroup": "Esta partida pertenece a otro juego.",

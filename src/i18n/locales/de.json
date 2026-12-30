@@ -2569,6 +2569,7 @@
       "invalidFile": "Der Server hat diese Spielstand-Datei abgelehnt ({{detail}}).",
       "invalidLocalSave": "Ungültiger lokaler Spielstand-Dateiname.",
       "readFailed": "Die lokale Spielstand-Datei konnte nicht gelesen werden: {{detail}}",
+      "applyRecovery": "Eine unterbrochene Cloud-Aktualisierung muss wiederhergestellt werden. Die Originaldateien bleiben erhalten. Versuche die Synchronisierung vor dem Spielen erneut; prüfe bei Problemen die Sicherheitskopien.",
       "storageFailed": "Lokale Cloud-Synchronisierungsdaten konnten nicht geschrieben werden: {{detail}}",
       "unsupportedGame": "Cloud-Spielstände sind für europäische Spielstände von Inazuma Eleven 1, 2 und 3 verfügbar.",
       "wrongGroup": "Dieser Spielstand gehört zu einem anderen Spiel.",

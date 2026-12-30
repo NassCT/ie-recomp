@@ -2069,6 +2069,19 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     }
   });
 
+  test("cloud interrupted bundle publication has an explicit recovery state before play or mutations", () => {
+    const pull = readFileSync(join(root, "src-tauri/src/cloud/pull.rs"), "utf8");
+    const resolve = readFileSync(join(root, "src-tauri/src/cloud/resolve.rs"), "utf8");
+    const playing = readFileSync(join(root, "src-tauri/src/commands/playing.rs"), "utf8");
+    assert.match(pull, /transaction::apply\(saves_dir, changes, anchor\)\?/);
+    assert.match(resolve, /write_prepared_save\([\s\S]*?\)\?;\s*state.upsert_link/);
+    assert.equal((playing.match(/recover_pending_bundle\(&d.saves\(\)\)\?/g) ?? []).length, 3, "desktop DS, desktop 3DS and Android all guard play");
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.cloud.errors.applyRecovery, "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 

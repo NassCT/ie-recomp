@@ -17,6 +17,7 @@ pub fn push_save(
         ));
     }
     let saves_dir = data_dir.join("saves");
+    super::recover_pending_bundle(&saves_dir)?;
     let bundle = read_local_bundle(group, &saves_dir, local_id)?;
     if group_for_save_code(&bundle.summary.code) != Some(group) {
         return Err(api_err("cloud.errors.wrongGroup", "This save belongs to another game group"));
@@ -69,8 +70,8 @@ pub fn push_save(
             if same_bundle && !marks_newly_added {
                 let mut state = current_link_state(data_dir, group, local_id, &remote.id, Some(link))?;
                 // Propagate sticky marks back locally if remote had marks local lacked.
-                if !remote_marks.is_empty() && local_bytes_still_match(group, &saves_dir, local_id, &bundle.sav_sha256) {
-                    let _ = saves::write_marks(&saves_dir.join(local_id), remote_marks);
+                if bundle.marks.merge(remote_marks) != bundle.marks {
+                    apply_confirmed_marks(group, data_dir, &saves_dir, local_id, &bundle.hashes(), remote_marks)?;
                 }
                 state.upsert_link(SyncLink {
                     group: group.to_string(),
@@ -157,8 +158,9 @@ pub fn push_save(
                 modified: ver.modified,
                 imported: ver.imported,
             });
-            if !final_marks.is_empty() && local_bytes_still_match(group, &saves_dir, local_id, &bundle.sav_sha256) {
-                let _ = saves::write_marks(&saves_dir.join(local_id), final_marks);
+            let hashes = bundle.hashes();
+            if bundle.marks.merge(final_marks) != bundle.marks && read_local_snapshot(group, &saves_dir, local_id).is_ok_and(|s| s.hashes == hashes) {
+                apply_confirmed_marks(group, data_dir, &saves_dir, local_id, &hashes, final_marks)?;
             }
             state.upsert_link(SyncLink {
                 group: group.to_string(),
@@ -205,12 +207,6 @@ pub fn push_save(
             Err(api_err("cloud.errors.conflict", "The cloud save changed on another device"))
         }
     }
-}
-
-/// The server confirmed the bytes from the start of the upload. A newer
-/// local file remains untouched and will still show as local-ahead.
-fn local_bytes_still_match(group: &str, saves_dir: &Path, id: &str, sha: &str) -> bool {
-    read_local_sha_and_meta(group, saves_dir, id).is_some_and(|(current, _, _, _)| current == sha)
 }
 
 /// A slow transfer must not overwrite a different link written while it was

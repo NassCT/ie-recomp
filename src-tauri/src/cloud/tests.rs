@@ -361,10 +361,11 @@ fn handle_cloud_conn(stream: &mut TcpStream, db: &Arc<Mutex<MockCloudDb>>) {
                 }
                 state.next_ver = next_ver;
                 if state.interrupt("version_after") { return; } // committed, response lost
-                let resp = serde_json::json!({
+                let mut resp = serde_json::json!({
                     "version": MockCloudDb::ver_json(&ver),
                     "is_head": !is_conflict
                 });
+                if state.interrupt("version_wrong_sidecar_reply") { resp["version"]["label_sha256"] = serde_json::json!("incorrect-response"); }
                 write_resp(stream, "201 Created", "application/json", resp.to_string().as_bytes());
             }
         } else if method == "GET" {
@@ -518,6 +519,50 @@ fn cloud_version_idempotency_covers_the_exact_sidecars_and_marks() {
 }
 
 #[test]
+fn incorrect_returned_sidecar_is_not_synced_on_first_push_or_keep_local() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("wrong-response-one"); let pc2 = tmp_dir("wrong-response-two");
+    seed_session(&pc1, &srv.url); seed_session(&pc2, &srv.url);
+    let first = pc1.join("saves/mark-1.sav"); let bytes = make_save(3, "MARK");
+    std::fs::write(&first, &bytes).unwrap();
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Initial"}"#).unwrap();
+    srv.db.lock().unwrap().fail_once = Some("version_wrong_sidecar_reply".into());
+    assert!(push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap_err().contains("account.errors.badResponse"));
+    assert!(load_sync_state(&pc1).links[0].last_version_id.is_none(), "never mark wrong reply synced");
+    let up = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    assert_eq!(up.status, "up_to_date");
+    let id = pull_save(&pc2, &srv.url, "ie2-eu", &up.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&id);
+    std::fs::write(first.with_extension("label.json"), br#"{"name":"Remote"}"#).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    std::fs::write(target.with_extension("label.json"), br#"{"name":"Local"}"#).unwrap();
+    let c = cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().conflicts[0].clone();
+    let old_state = load_sync_state(&pc2);
+    srv.db.lock().unwrap().fail_once = Some("version_wrong_sidecar_reply".into());
+    assert!(resolve_conflict(&pc2, &srv.url, &c, ConflictChoice::KeepLocal).unwrap_err().contains("account.errors.badResponse"));
+    assert_eq!(load_sync_state(&pc2), old_state);
+    assert_eq!(std::fs::read(target.with_extension("label.json")).unwrap(), br#"{"name":"Local"}"#);
+    assert_eq!(std::fs::read(target).unwrap(), bytes);
+    let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
+}
+
+#[test]
+fn prepared_bundle_rejects_late_sidecar_change_before_gameplay_replacement() {
+    let pc = tmp_dir("late-sidecar-transaction");
+    let saves_dir = pc.join("saves"); let path = saves_dir.join("mark-1.sav");
+    let original = make_save(2, "MARK"); let next = make_save(3, "MARK");
+    std::fs::write(&path, &original).unwrap();
+    std::fs::write(path.with_extension("achievements.json"), br#"{"old":true}"#).unwrap();
+    let local = read_local_snapshot("ie2-eu", &saves_dir, "mark-1.sav").unwrap();
+    let (_, anchor) = backup_verified_bundle("ie2-eu", &pc.join("backups"), &saves_dir, "mark-1.sav", &local.hashes, local.marks).unwrap();
+    std::fs::write(path.with_extension("achievements.json"), br#"{"external":true}"#).unwrap();
+    assert!(write_prepared_save("ie2-eu", &saves_dir, "mark-1.sav", &next, &DownloadedSidecars { achievements: Some(br#"{"remote":true}"#.to_vec()), label: None }, saves::Marks::default(), Some((&local.hashes, &anchor)), false).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(std::fs::read(path.with_extension("achievements.json")).unwrap(), br#"{"external":true}"#);
+    let _ = std::fs::remove_dir_all(pc);
+}
+
+#[test]
 fn sync_all_transfers_achievement_label_and_marks_without_changing_identical_gameplay_bytes() {
     let srv = MockCloudServer::start();
     let pc1 = tmp_dir("bundle-one"); let pc2 = tmp_dir("bundle-two");
@@ -598,6 +643,13 @@ fn same_save_different_sidecars_require_review_and_preserve_both_versions() {
     let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
 }
 
+fn contains_retained_bytes(dir: &Path, bytes: &[u8]) -> bool {
+    std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| {
+        let path = e.path();
+        if path.is_dir() { contains_retained_bytes(&path, bytes) } else { std::fs::read(path).is_ok_and(|b| b == bytes) }
+    })
+}
+
 #[test]
 fn remote_absence_never_removes_active_sidecar_until_explicit_verified_choice() {
     let srv = MockCloudServer::start();
@@ -628,7 +680,7 @@ fn remote_absence_never_removes_active_sidecar_until_explicit_verified_choice() 
     assert!(backups::complete_bundle_backup(&backup));
     assert_eq!(std::fs::read(backup.with_extension("label.json")).unwrap(), label);
     assert!(!target.with_extension("label.json").exists());
-    assert!(std::fs::read_dir(backup.with_extension("retained")).unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+    assert!(contains_retained_bytes(&backup.with_extension("retained"), label));
     assert_eq!(std::fs::read(&target).unwrap(), bytes);
     assert_eq!(cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().saves[0].status, "synced");
     let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
@@ -681,14 +733,14 @@ fn ie3_sibling_label_absence_is_reviewed_and_retained_without_touching_gameplay_
     let resolved = resolve_conflict(&pc2, &srv.url, &conflicts[0], ConflictChoice::KeepRemote).unwrap();
     let backup = pc2.join("backups").join(resolved.backup_id.unwrap());
     assert_eq!(std::fs::read(backup.with_extension("label.json")).unwrap(), label);
-    assert!(std::fs::read_dir(backup.with_extension("retained")).unwrap().any(|e| std::fs::read(e.unwrap().path()).unwrap() == label));
+    assert!(contains_retained_bytes(&backup.with_extension("retained"), label));
     assert!(!target.with_extension("label.json").exists());
     assert_eq!(std::fs::read(target.join("save/ina3O_save.dat")).unwrap(), bytes);
     let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
 }
 
 #[test]
-fn absent_sidecar_archival_rolls_back_if_second_backup_file_is_not_verified() {
+fn transaction_refuses_before_writing_if_second_backup_sidecar_is_not_verified() {
     let pc = tmp_dir("bundle-retain-rollback");
     let saves_dir = pc.join("saves"); let backups_dir = pc.join("backups");
     let path = saves_dir.join("mark-1.sav");
@@ -696,11 +748,14 @@ fn absent_sidecar_archival_rolls_back_if_second_backup_file_is_not_verified() {
     let ach = br#"{"test":true}"#; let label = br#"{"name":"Test"}"#;
     std::fs::write(path.with_extension("achievements.json"), ach).unwrap();
     std::fs::write(path.with_extension("label.json"), label).unwrap();
+    let local = read_local_snapshot("ie2-eu", &saves_dir, "mark-1.sav").unwrap();
     let copy_id = backups::backup_save(&backups_dir, &saves_dir, "mark-1.sav").unwrap().unwrap();
     let anchor = backups_dir.join(copy_id);
     // Synthetic corruption after backup verification simulates a disk issue.
     std::fs::write(anchor.with_extension("label.json"), b"wrong").unwrap();
-    assert!(retain_absent_sidecars("ie2-eu", &saves_dir, "mark-1.sav", &DownloadedSidecars { achievements: None, label: None }, &anchor).is_err());
+    let next = make_save(4, "MARK");
+    assert!(write_prepared_save("ie2-eu", &saves_dir, "mark-1.sav", &next, &DownloadedSidecars { achievements: None, label: None }, saves::Marks::default(), Some((&local.hashes, &anchor)), true).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), make_save(3, "MARK"));
     assert_eq!(std::fs::read(path.with_extension("achievements.json")).unwrap(), ach);
     assert_eq!(std::fs::read(path.with_extension("label.json")).unwrap(), label);
     let _ = std::fs::remove_dir_all(pc);
