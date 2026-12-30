@@ -130,6 +130,7 @@
   --t-page: calc(40px * var(--text-scale));     /* the page's title */
   --t-hero: calc(56px * var(--text-scale));     /* the game's title */
   --t-mobile-hero: clamp(calc(30px * var(--text-scale)), calc(9vw * var(--text-scale)), calc(52px * var(--text-scale)));
+  --t-mobile-home-title: clamp(var(--t-3xl), calc(7vw * var(--text-scale)), var(--t-page));
   --mono: ui-monospace, Consolas, "DejaVu Sans Mono", monospace;
 
   /* ---------- space ---------- */

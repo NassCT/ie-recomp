@@ -150,6 +150,7 @@ export function Home({ save, menu, onChange, onPlay, damaged, onRepair, ...rest 
   const known = !save.empty && save.chapter > 0;
   return (
     <>
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
       <Hero {...rest} label={isOtherVersion(save, rest.game.id) ? undefined : t("home.lastPlayed", { when: ago(t, save.lastPlayed, i18n.language) })}
         save={known ? save : undefined} text={saveName(t, save)} play="home.continue" onPlay={onPlay} raised={!!menu}>
         <div className="hero-change">
@@ -157,7 +158,6 @@ export function Home({ save, menu, onChange, onPlay, damaged, onRepair, ...rest 
           {menu}
         </div>
       </Hero>
-      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} />
     </>
   );
 }
@@ -169,11 +169,11 @@ export function HomeNew({ damaged, onRepair, quick, onQuick, deleted, onPlay, on
   const { t } = useTranslation();
   return (
     <>
+      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} quick={quick} onQuick={onQuick} />
       <Hero {...rest} label={t("games.ready")} text={t("empty.savesTitle")} play="home.newGame" onPlay={onPlay}>
         <Sk icon="import" onClick={onImport}>{t("home.import")}</Sk>
         {deleted > 0 && <Sk icon="refresh" onClick={onDeleted}>{t("saves.deletedButton", { count: deleted })}</Sk>}
       </Hero>
-      <Damaged damaged={damaged} running={rest.running} onRepair={onRepair} quick={quick} onQuick={onQuick} />
     </>
   );
 }
