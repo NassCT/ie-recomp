@@ -1,8 +1,13 @@
 // One request at a time to the account server: busy, then the error or the word to say. Every part of
 // the account and of the online side works this way.
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cloudErrorText } from "../../lib/cloud";
+import { singleFlight } from "../../lib/singleFlight";
+
+/** In the online hub, keep its selected character while a child request is
+ * outstanding, including if that child is unmounted by navigation. */
+export const RequestScope = createContext<((change: 1 | -1) => void) | null>(null);
 
 /** False once the component is gone: an answer that comes later changes nothing. */
 export function useMounted(): RefObject<boolean> {
@@ -24,10 +29,13 @@ export interface Request {
 export function useRequest(): Request {
   const { t } = useTranslation();
   const mounted = useMounted();
+  const scope = useContext(RequestScope);
+  const [claim] = useState(singleFlight);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const run = useCallback(async (action: () => Promise<string | null | void>) => {
+  const run = useCallback((action: () => Promise<string | null | void>) => claim(async () => {
+    scope?.(1);
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -38,7 +46,8 @@ export function useRequest(): Request {
       if (mounted.current) { setNotice(null); setError(cloudErrorText(e, t)); }
     } finally {
       if (mounted.current) setBusy(false);
+      scope?.(-1);
     }
-  }, [mounted, t]);
+  }), [claim, mounted, scope, t]);
   return { busy, error, notice, setError, setNotice, run };
 }
