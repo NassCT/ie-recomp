@@ -9,6 +9,7 @@ import { facesOf } from "../lib/faces";
 import { usePageKeys } from "../lib/nav";
 import { indexWorld, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
+import { rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
 import type { EditorTarget } from "./editor/context";
 import { Wiki as Context, type WikiContext, type WikiTab, type WikiTarget } from "./wiki/context";
 import { ItemsTab } from "./wiki/ItemsTab";
@@ -28,12 +29,13 @@ const views: Record<WikiTab, () => React.ReactNode> = { map: MapTab, players: Pl
 /** `open`: the record the search (Ctrl K) leads to, a new object each time. */
 export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | null; onEdit?: (to: EditorTarget) => void }) {
   const { t, i18n } = useTranslation();
-  const [world, setWorld] = useState<World | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const key = `${game.id}:${i18n.language}`;
+  const [read, setRead] = useState<{ key: string; world?: World; error?: unknown } | null>(null);
+  const world = read?.key === key ? read.world ?? null : null;
+  const error = read?.key === key ? read.error : null;
   const [at, setAt] = useState<WikiTarget>(open ?? { tab: "map" });
-  const [trail, setTrail] = useState<WikiTarget[]>([]);
+  const [trail, setTrail] = useState<WikiFrame[]>([]);
   const [jump, setJump] = useState(0);
-  const [searched, setSearched] = useState(0);
   const [kept] = useState(() => new Map<string, unknown>());
   const main = useRef<HTMLDivElement>(null);
 
@@ -42,28 +44,41 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
     facesOf(game.id);
     forgetMaps();
     kept.clear(); // the filters are words of the language
-    loadWorld(game.id, i18n.language).then((w) => { if (alive) { setWorld(w); setError(null); } }).catch((e) => { if (alive) setError(e ?? "?"); });
+    setTrail([]); // a previous language's search is not restored by Back
+    loadWorld(game.id, i18n.language).then((w) => { if (alive) setRead({ key, world: w }); }).catch((e) => { if (alive) setRead({ key, error: e ?? "?" }); });
     return () => { alive = false; };
-  }, [game.id, i18n.language, kept]);
+  }, [game.id, i18n.language, key, kept]);
 
   const index = useMemo(() => world && indexWorld(world, { money: t("saveEdit.money"), friendship: t("saveEdit.friendship") }), [world, t]);
-  const show = useCallback((to: WikiTarget, back = false) => {
-    // A link leads to its record even when a filter of the tab would hide it; going back finds the filters again.
-    if (!back) kept.delete(to.tab === "moves" ? "moves" : `${to.tab}.query`);
-    kept.set(`last.${to.tab}`, to);
+  const show = useCallback((to: WikiTarget) => {
     setAt(to);
+    // Remount even on a same-tab link, so useKept reads the new filter values.
     setJump((n) => n + 1);
-  }, [kept]);
-  const go = useCallback((to: WikiTarget) => { setTrail((l) => [...l.slice(-49), at]); show(to); }, [at, show]);
+  }, []);
+  const go = useCallback((to: WikiTarget) => {
+    const frame = rememberWikiFrame(at, kept);
+    setTrail((l) => [...l.slice(-49), frame]);
+    revealWikiTarget(kept, to);
+    show(to);
+  }, [at, kept, show]);
   const pick = useCallback((to: WikiTarget) => { kept.set(`last.${to.tab}`, to); setAt(to); }, [kept]);
-  useEffect(() => { if (open) { setTrail([]); show(open); setSearched((n) => n + 1); } }, [open, show]);
+  useEffect(() => { if (open) { setTrail([]); revealWikiTarget(kept, open); show(open); } }, [open, kept, show]);
   const back = () => {
-    // A player's page opened by the search or by the tab: back to the grid.
-    const to = trail[trail.length - 1] ?? (at.tab === "players" && at.id !== undefined ? { tab: "players" } : undefined);
-    if (!to) return false;
-    setTrail((l) => l.slice(0, -1));
-    show(to, true);
-    return true;
+    const frame = trail[trail.length - 1];
+    if (frame) {
+      restoreWikiFrame(kept, at, frame);
+      setTrail((l) => l.slice(0, -1));
+      show(frame.at);
+      return true;
+    }
+    // A player's page opened directly by the search: back to its grid.
+    if (at.tab === "players" && at.id !== undefined) {
+      const to: WikiTarget = { tab: "players" };
+      pick(to);
+      show(to);
+      return true;
+    }
+    return false;
   };
   usePageKeys({ back });
   // With the keys or a controller, the focus follows the link instead of being lost with the page left.
@@ -73,7 +88,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
       if (document.activeElement === document.body) document.querySelector<HTMLElement>(".wk .selected, .wk button")?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [jump]);
+  }, [jump, world]);
 
   const context = useMemo((): WikiContext | null => world && index && {
     world, index, at, go, pick, jump, kept, onEdit,
@@ -95,7 +110,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
     // The tab already shown: back to its list.
     const to = tab === at.tab ? { tab } : (kept.get(`last.${tab}`) as WikiTarget | undefined) ?? { tab };
     pick(to);
-    if (tab !== at.tab) setJump((n) => n + 1);
+    setJump((n) => n + 1);
   };
   return (
     <Context.Provider value={context}>
@@ -103,7 +118,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
       <div className="page work">
         <SideMenu label={t("tabs.wiki")} on={at.tab} onPick={(k) => choose(k as WikiTab)} into={main}
           parts={tabs.map(([id, icon, head]) => ({ id, icon, label: t(id === "map" || id === "moves" ? `wiki.${id}` : `editor.${id}`), head: head && t(`wiki.heads.${head}`) }))} />
-        <div className="vp work-main" ref={main}><div className="wk"><View key={`${at.tab}:${searched}:${i18n.language}`} /></div></div>
+        <div className="vp work-main" ref={main}><div className="wk"><View key={`${at.tab}:${jump}:${key}`} /></div></div>
       </div>
     </Context.Provider>
   );

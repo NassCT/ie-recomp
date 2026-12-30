@@ -3752,6 +3752,39 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([names({ recruit: true }), names({ region: "North" }), names({ region: "South" }), names({ query: "be" }), names({ position: "GK" })], [["Zed", "Bob"], ["Zed", "Bob"], [], ["Abe"], []]);
   });
 
+  test("wiki links clear the destination filter and Back restores the source view", async () => {
+    const { rememberWikiFrame, restoreWikiFrame, revealWikiTarget } = await import("../src/lib/wikiNav.ts");
+    const playerFilter = { query: "nelly", edition: "fire", order: "name" };
+    const kept = new Map([["players", playerFilter], ["moves", { query: "wall", kind: "block" }], ["map.opened", ["North"]]]);
+    const frame = rememberWikiFrame({ tab: "players" }, kept);
+    revealWikiTarget(kept, { tab: "players", id: 2473 });
+    assert.equal(kept.has("players"), false, "the grid filter must not lose the linked record");
+    restoreWikiFrame(kept, { tab: "players", id: 2473 }, frame);
+    assert.equal(kept.get("players"), playerFilter);
+    assert.equal(kept.get("players.last"), 2473, "Back reveals the selected player");
+    const map = rememberWikiFrame({ tab: "map", id: "north" }, kept);
+    revealWikiTarget(kept, { tab: "moves", id: 4 });
+    assert.equal(kept.has("moves"), false);
+    restoreWikiFrame(kept, { tab: "moves", id: 4 }, map);
+    assert.deepEqual(kept.get("moves"), { query: "wall", kind: "block" });
+    assert.deepEqual(kept.get("map.opened"), ["North"]);
+    assert.match(sources("pages/Wiki.tsx"), /View key=\{`\$\{at.tab\}:\$\{jump\}:\$\{key\}`\}/);
+  });
+
+  test("edition filter keeps the original player availability and includes common players separately", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const w = { ...world, players: [{ ...player(1, "A"), edition: "fire" }, { ...player(2, "B"), edition: "ice" }, player(3, "C")] };
+    const ix = indexWorld(w, points), all = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
+    const names = (edition) => listedPlayers(w, ix, { ...all, edition }, (s) => s.toLowerCase()).map((p) => p.name);
+    assert.deepEqual(names(""), ["A", "B", "C"]);
+    assert.deepEqual(names("fire"), ["A"]);
+    assert.deepEqual(names("ice"), ["B"]);
+    assert.deepEqual(names("shared"), ["C"]);
+    const tab = sources("pages/wiki/PlayersTab.tsx");
+    assert.match(tab, /hasEditions && <select/);
+    assert.match(tab, /wiki\.sharedEditions/);
+  });
+
   test("each player knows their teams, each technique who learns it and its manuals", async () => {
     const { indexWorld } = await import("../src/lib/wiki.ts");
     const w = { ...world, players: [{ ...player(1, "Zed"), techniques: [[4, 12]] }, player(2, "Abe")], items: [{ ...item(20, "Wall", "manual"), value: 4 }] };

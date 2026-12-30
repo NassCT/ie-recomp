@@ -10,13 +10,13 @@ import { playerKit, readKits, type Figure } from "../../lib/figure";
 import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
-import { listedPlayers, placesOf, playerLabel, regionsOf, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
+import { listedPlayers, placesOf, playerLabel, regionsOf, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
 const TILE = [96, 108], GAP = 8;
 const orders: PlayerOrder[] = ["game", "name", "level", "strength"];
-const everyone: PlayerFilter = { query: "", position: "", element: "", region: "", recruit: false, order: "game" };
+const everyone: PlayerFilter = { query: "", position: "", element: "", region: "", recruit: false, order: "game", edition: "" };
 
 export function PlayersTab() {
   const { index, at } = useWiki();
@@ -32,6 +32,7 @@ function PlayerGrid() {
   const set = (change: Partial<PlayerFilter>) => { kept.delete("players.last"); setFilter({ ...filter, ...change }); };
   const regions = useMemo(() => regionsOf(world).map((r) => r.name).filter(Boolean), [world]);
   const list = useMemo(() => listedPlayers(world, index, { ...filter, query: foldQuery(filter.query) }, foldQuery), [world, index, filter]);
+  const hasEditions = world.game === "ie2" && index.roster.some((p) => p.edition);
   const across = Math.max(1, Math.floor((width - 16 + GAP) / (TILE[0] + GAP)));
   const rows = useMemo(() => Array.from({ length: Math.ceil(list.length / across) }, (_, i) => list.slice(i * across, (i + 1) * across)), [list, across]);
   // Back from a player's page: the grid shows them again.
@@ -46,12 +47,15 @@ function PlayerGrid() {
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         <Chip on={filter.recruit} icon="map" onClick={() => set({ recruit: !filter.recruit, region: "" })}>{t("wiki.recruitable")}</Chip>
         {regions.length > 1 && <select data-list value={filter.region} aria-label={t("wiki.region")} onChange={(e) => set({ region: e.target.value })}><option value="">{t("wiki.allRegions")}</option>{regions.map((r) => <option key={r}>{r}</option>)}</select>}
+        {hasEditions && <select data-list value={filter.edition ?? ""} aria-label={t("wiki.edition")} onChange={(e) => set({ edition: e.target.value as PlayerEdition })}>
+          <option value="">{t("wiki.allEditions")}</option><option value="fire">{t("games.fire")}</option><option value="ice">{t("games.ice")}</option><option value="shared">{t("wiki.sharedEditions")}</option>
+        </select>}
         <span className="wk-count">{t("editor.members", { count: list.length })}{filtered && <button type="button" className="wk-clear" title={t("wiki.showAll")} aria-label={t("wiki.showAll")} onClick={() => set({ ...everyone, order: filter.order })}>×</button>}</span>
         <select data-list value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as PlayerOrder })}>{orders.map((o) => <option key={o} value={o}>{t(`wiki.orders.${o}`)}</option>)}</select>
       </div>
       <div className="wk-grid" ref={ref}>
         <VirtualList items={rows} itemHeight={TILE[1]} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-grid-rows" reveal={reveal} fallbackHeight={700}
-          resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.order}`} getKey={(r) => r[0].uid} empty={<p className="note">{t("editor.none")}</p>}
+          resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.edition}|${filter.order}`} getKey={(r) => r[0].uid} empty={<p className="note">{t("editor.none")}</p>}
           renderItem={(row) => (
             <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
               {row.map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} corner={p.edition ? t(`saves.versionShort.${p.edition}`) : filter.order === "level" && p.search ? t("wiki.lv", { level: p.search[0] }) : t(`wiki.pos.${p.position}`)} on={p.uid === last} onClick={() => go({ tab: "players", id: p.uid })} />)}
@@ -100,7 +104,8 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const { index, go, kept, nameOf, regionOf } = useWiki();
   useEffect(() => { kept.set("players.last", player.uid); }, [kept, player.uid]);
   const places = placesOf(player), shown = places.find((id) => index.places.get(id)?.map);
-  const same = places.length ? (index.waiting.get(places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
+  const same = places.length ? (index.waiting.get(shown ?? places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
+  const [allNearby, setAllNearby] = useState(false);
   const teams = index.teams.get(player.uid) ?? [];
   // A level without points: IE3's Connection System, whose price is not known, not the player search.
   const hint = places.length === 0 ? "wiki.playerNowhere" : player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
@@ -113,7 +118,6 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
         <Face uid={player.uid} element={player.element} />
         <div className="wk-who"><h2>{player.name}</h2>
           <p><ElementIcon element={player.element} />{player.position && t(`editor.positions.${player.position}`)}{player.edition && <small>{t(`games.${player.edition}`)}</small>}{player.nickname && player.nickname !== "???" && player.nickname !== player.name && <small>« {player.nickname} »</small>}</p></div>
-        <div className="chips wk-teams">{teams.slice(0, 6).map((x) => <Chip key={x.id} icon="pitch" onClick={() => go({ tab: "teams", id: x.id })}>{x.name}</Chip>)}</div>
         <EditLink to={{ tab: "players", uid: player.uid }} />
       </div>
       <div className="vp wk-side">
@@ -121,6 +125,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
           <div className="sts">{stat("heart", t("editor.fp"), 0, 255)}{stat("technique", t("editor.tp"), 1, 255)}{statKeys.map((k, i) => stat(statIcons[i], t(`editor.stats.${k}`), i + 2, 110))}</div></Group>}
         {player.techniques.length > 0 && <Group title={t("editor.moves")}>
           <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}><small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}
+        {teams.length > 0 && <Group title={t("editor.teams")} count={teams.length}><div className="lns">{teams.map((team) => <Line key={team.id} icon="pitch" note={[team.formation, team.edition && t(`games.${team.edition}`)].filter(Boolean).join(" · ")} onClick={() => go({ tab: "teams", id: team.id })}>{team.name}</Line>)}</div></Group>}
       </div>
       <div className="vp wk-side">
         {player.position && <PlayerFigure player={player} teams={teams} />}
@@ -134,7 +139,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
             </div>
           </div>
         </Group>
-        {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length}><div className="tiles">{same.slice(0, 24).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
+        {same.length > 0 && <Group title={t("wiki.samePlace")} count={same.length} side={same.length > 24 && !allNearby && <Chip onClick={() => setAllNearby(true)}>{t("wiki.showAll")}</Chip>}><div className="tiles">{(allNearby ? same : same.slice(0, 24)).map((p) => <FaceTile key={p.uid} player={p} team={index.teams.get(p.uid)?.[0]?.name} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
         {!same.length && teams[0] && <Group title={teams[0].name} count={teams[0].players.length}><div className="tiles">{teams[0].players.filter((p) => p.uid !== player.uid).map((p) => <FaceTile key={p.uid} player={p} team={teams[0].name} titleName={index.players.get(p.uid)?.name} corner={p.position && t(`wiki.pos.${p.position}`)} onClick={() => go({ tab: "players", id: p.uid })} />)}</div></Group>}
       </div>
     </div>
