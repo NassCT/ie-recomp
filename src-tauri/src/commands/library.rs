@@ -48,13 +48,13 @@ pub(crate) fn version_icon(d: &paths::Paths, v: &cartridge::Version) -> Option<S
 pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
     #[cfg(target_os = "android")]
     {
+        // The launcher may have been killed while the isolated game kept playing.
+        if crate::mobile::game_running(&app).await.unwrap_or(false) {
+            if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true); }
+        }
         let Ok(inv) = crate::mobile::inventory(&app).await else { return Vec::new() };
         let ready = |v: &cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
-        let saved = paths::mobile_storage().and_then(|d| settings::load(d).version).and_then(|c| cartridge::version_of(&c));
-        if let Some(v) = saved.or_else(|| (!ready(game::version())).then(|| cartridge::versions().iter().find(|v| ready(v))).flatten()) {
-            game::set_version(v);
-        }
-        let current = game::version().code;
+        let current = crate::mobile::select_current(&app, &inv).code;
         return cartridge::versions().iter().map(|v| VersionInfo {
             code: v.code, id: v.id, game: v.game, platform: v.platform, region: v.region,
             title: v.title, stem: v.stem, editor: false,
@@ -146,8 +146,11 @@ pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), Str
     let v = cartridge::version_of(&code).ok_or_else(|| fail("cartridge.wrongGame").with("name", "").with("code", &code))?;
     #[cfg(target_os = "android")]
     {
-        let _ = app;
         game::set_version(v);
+        if let Some(data) = paths::mobile_game_storage(v) {
+            let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots"), false);
+            let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots/.deleted"), false);
+        }
         let d = paths::mobile_storage().ok_or("Android storage not ready")?;
         let mut conf = settings::load(d);
         conf.version = Some(v.code.to_string());

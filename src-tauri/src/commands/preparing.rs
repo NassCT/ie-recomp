@@ -26,6 +26,11 @@ pub(crate) fn prep_seen() -> std::sync::MutexGuard<'static, (Option<prepare::Ste
 /// offer its download (updates.rs, `kit3ds_status`).
 #[tauri::command]
 pub(crate) async fn kit3ds_status() -> updates::Kit3dsStatus {
+    // Android never offers desktop 3DS kits. The local mobile compiler kit is
+    // a separate format, and is not published yet.
+    #[cfg(target_os = "android")]
+    return updates::Kit3dsStatus::default();
+    #[cfg(not(target_os = "android"))]
     tauri::async_runtime::spawn_blocking(|| updates::kit3ds_status(&dirs())).await.unwrap_or_default()
 }
 
@@ -34,8 +39,8 @@ pub(crate) async fn kit3ds_status() -> updates::Kit3dsStatus {
 pub(crate) async fn readiness(app: tauri::AppHandle) -> prepare::Readiness {
     #[cfg(target_os = "android")]
     {
-        let v = game::version();
         let ready = crate::mobile::inventory(&app).await.ok().is_some_and(|inv| {
+            let v = crate::mobile::select_current(&app, &inv);
             inv.modules.iter().any(|m| m.game_code == v.code && m.compatible)
         });
         return if ready { prepare::Readiness::Ready } else { prepare::Readiness::NeedsCartridge };
@@ -53,7 +58,21 @@ pub(crate) async fn readiness(app: tauri::AppHandle) -> prepare::Readiness {
 
 /// The preparation in progress, if any.
 #[tauri::command]
-pub(crate) fn prepare_status() -> PrepStatus {
+pub(crate) async fn prepare_status(app: tauri::AppHandle) -> PrepStatus {
+    #[cfg(target_os = "android")]
+    if !OPS.prepare.busy() {
+        if let Ok(status) = crate::mobile::preparation_status(&app).await {
+            if status.running {
+                if let Ok(job) = OPS.start_prepare() {
+                    *prep_seen() = (None, None);
+                    let app = app.clone();
+                    std::thread::spawn(move || finish_mobile_preparation(app, job, None));
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     let (step, detected) = prep_seen().clone();
     let running = OPS.prepare.busy();
     PrepStatus { running, cancelling: OPS.prepare.cancelling(), step: step.filter(|_| running), detected: detected.filter(|_| running) }
@@ -76,9 +95,32 @@ pub(crate) struct Done {
 pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<(), String> {
     #[cfg(target_os = "android")]
     {
-        // The mobile service must own compilation; never spawn the desktop toolchain.
-        let _ = (app, cartridge, any);
-        return Err(fail("prepare.noKit").into());
+        // The mobile service owns compilation; never spawn the desktop toolchain.
+        let cartridge = cartridge.ok_or(fail("prepare.cartridgeMissing"))?;
+        let job = OPS.start_prepare().map_err(fail)?;
+        *prep_seen() = (None, None);
+        std::thread::spawn(move || {
+            let expected = if any.unwrap_or(false) { None } else {
+                tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok()
+                    .filter(|inv| inv.modules.iter().any(|m| m.compatible)).map(|_| game::version().code)
+            };
+            match tauri::async_runtime::block_on(crate::mobile::prepare(&app, cartridge, expected)) {
+                Ok(started) => {
+                    let code = started.game_code;
+                    prep_seen().1 = Some(code.clone());
+                    let _ = app.emit("prepare-step", prepare::Step { step: "detected", progress: 0.0, detail: code.clone() });
+                    finish_mobile_preparation(app, job, Some(code));
+                }
+                Err(error) => {
+                    let cancelled = OPS.prepare.cancelling() || error.contains("prepare.cancelled");
+                    let key = ["prepare.noGameKit", "prepare.noKit", "prepare.cartridgeMissing", "prepare.cartridgeReadFailed", "prepare.alreadyRunning", "prepare.closeGame"]
+                        .into_iter().find(|k| error.contains(k)).unwrap_or("prepare.extractFailed");
+                    drop(job);
+                    let _ = app.emit("prepare-done", Done { ok: false, error: (!cancelled).then(|| fail(key).into()), cancelled });
+                }
+            }
+        });
+        return Ok(());
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -141,6 +183,53 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
 /// Stops the preparation: at once for a running program, else at the next step. What was being
 /// added is taken away again (prepare.rs `undo`); `prepare-done` then says `cancelled`.
 #[tauri::command]
-pub(crate) fn cancel_prepare() -> bool {
-    OPS.prepare.request_cancel()
+pub(crate) async fn cancel_prepare(app: tauri::AppHandle) -> bool {
+    let asked = OPS.prepare.request_cancel();
+    #[cfg(target_os = "android")]
+    if asked { let _ = crate::mobile::cancel_preparation(&app).await; }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    asked
+}
+
+#[cfg(target_os = "android")]
+fn finish_mobile_preparation(app: tauri::AppHandle, job: process::Running<'_>, code: Option<String>) {
+    let result = loop {
+        match tauri::async_runtime::block_on(crate::mobile::preparation_status(&app)) {
+            Ok(s) if s.running => {
+                let percent = f64::from(s.percent.min(100));
+                // The native service reports overall progress. Convert to the existing
+                // shared UI phases; never invent compiler file counts.
+                let (step, progress) = if percent < 4.0 { ("read", percent / 4.0) }
+                    else if percent < 8.0 { ("recompile", (percent - 4.0) / 4.0) }
+                    else if percent < 95.0 { ("compile", (percent - 8.0) / 87.0) }
+                    else { ("link", (percent - 95.0) / 5.0) };
+                let step = prepare::Step { step, progress, detail: String::new() };
+                prep_seen().0 = Some(step.clone());
+                let _ = app.emit("prepare-step", step);
+            }
+            Ok(s) => break Some(s.code),
+            Err(_) => break None,
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    };
+    let mut ok = result == Some(0);
+    if ok {
+        let installed = tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok();
+        ok = installed.as_ref().is_some_and(|inv| inv.modules.iter().any(|m| m.compatible && code.as_ref().is_none_or(|c| c == &m.game_code)));
+        if ok {
+            if let Some(v) = code.as_deref().and_then(cartridge::version_of) {
+                game::set_version(v);
+                if let Some(d) = paths::mobile_storage() {
+                    let mut conf = settings::load(d);
+                    conf.version = Some(v.code.to_string());
+                    let _ = settings::save(d, &conf);
+                }
+            }
+        }
+    }
+    let cancelled = !ok && (result == Some(2) || OPS.prepare.cancelling());
+    let key = match result { Some(3) => "prepare.noGameKit", Some(4) => "prepare.diskFull", Some(5) => "prepare.kitTooOld", Some(6) => "prepare.cartridgeReadFailed", _ => "prepare.compileFailed" };
+    drop(job);
+    let _ = app.emit("prepare-done", Done { ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled });
 }

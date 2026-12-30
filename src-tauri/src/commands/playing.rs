@@ -44,6 +44,8 @@ pub(crate) fn hide_console(_cmd: &mut std::process::Command) {}
 pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
     #[cfg(target_os = "android")]
     {
+        let guard = OPS.reserve_game().map_err(fail)?;
+        if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
         let v = game::version();
         let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
         if let Some(s) = &save {
@@ -70,6 +72,7 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
             game::new_save_of(&data, v)?
         };
         crate::mobile::launch(&app, v.code).await?;
+        crate::mobile::follow_game(app, guard, false);
         return Ok(chosen);
     }
     #[cfg(not(target_os = "android"))]

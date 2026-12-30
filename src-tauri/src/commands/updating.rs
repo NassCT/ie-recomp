@@ -44,8 +44,25 @@ pub(crate) struct UpdateStatus {
 /// When `local_only` is true, returns only the locally installed versions and managed/portable
 /// flags without contacting GitHub (respecting `checkUpdates === false`).
 #[tauri::command]
-pub(crate) async fn update_status(local_only: Option<bool>) -> UpdateStatus {
-    let local = local_only.unwrap_or(false);
+pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool>) -> UpdateStatus {
+    #[cfg(target_os = "android")]
+    {
+        let _ = local_only;
+        let mut status = UpdateStatus::default();
+        status.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
+        if let Ok(inv) = crate::mobile::inventory(&app).await {
+            status.kit.current = Some(inv.engine_version);
+            if !inv.engine_3ds_version.is_empty() { status.kit3ds.current = Some(inv.engine_3ds_version); }
+        }
+        // Private mobile builds cannot install PC executables. The Android APK
+        // updater will use its own signed package and release checks.
+        status.portable = true;
+        return status;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    #[cfg(not(target_os = "android"))]
+    { let local = local_only.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
         let kits = Kits { ds: prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version), n3ds: updates::installed_kit3ds(&dirs()) };
         let dev_error = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone());
@@ -53,6 +70,7 @@ pub(crate) async fn update_status(local_only: Option<bool>) -> UpdateStatus {
     })
     .await
     .unwrap_or_default()
+    }
 }
 
 /// The kits installed: the DS games', and Inazuma Eleven 3's.
@@ -181,6 +199,10 @@ pub(crate) struct UpdateDone {
 /// The updated launcher restarts by itself.
 #[tauri::command]
 pub(crate) fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    { let _ = (app, target); return Err(fail("updates.portable").into()); }
+    #[cfg(not(target_os = "android"))]
+    {
     let target: &'static str = match target.as_str() {
         "kit" => "kit",
         "kit3ds" => "kit3ds",
@@ -232,4 +254,5 @@ pub(crate) fn update(app: tauri::AppHandle, target: String) -> Result<(), String
         }
     });
     Ok(())
+    }
 }

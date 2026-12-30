@@ -72,6 +72,10 @@ pub(crate) fn set_launcher_settings(conf: settings::Launcher) -> Result<(), Stri
 /// preparation, which starts on its own (`readiness` answers `needsBuild`).
 #[tauri::command]
 pub(crate) async fn rebuild_game() -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    // Android preparation requires picking the player's source cartridge again.
+    return Err(fail("prepare.cartridgeMissing").into());
+    #[cfg(not(target_os = "android"))]
     blocking(|| {
         OPS.check_idle("prepare.closeGame", "prepare.alreadyRunning").map_err(fail)?;
         let d = dirs();

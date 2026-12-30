@@ -108,7 +108,8 @@ pub fn run() {
                 // Android already owns the single native WebView activity.
                 // Keep its settings within private app storage; never start
                 // desktop helper processes or migrate the user's installed games.
-                let storage = app.path().app_data_dir()?.join("mobile-ui");
+                // PathPlugin.getDataDir returns Context.dataDir, not Context.filesDir.
+                let storage = app.path().data_dir()?.join("files").join("mobile-ui");
                 std::fs::create_dir_all(&storage)?;
                 paths::set_mobile_storage(storage);
                 let d = dirs();
