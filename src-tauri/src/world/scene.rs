@@ -541,7 +541,7 @@ struct Camera {
 
 impl Camera {
     fn at(&self, rig: &Rig, frame: usize) -> Option<Frame> {
-        let pose = nitro::pose(&self.moves, frame)?;
+        let pose = nitro::camera_pose(&self.moves, frame)?;
         let world = rig.stand(&|i| pose.get(i).copied().flatten(), None)?.world;
         let of = |name: &str| rig.names.iter().position(|n| n == name).map(|i| world[i][3]);
         let (eye, look) = (of("eye")?, of("lookat")?);
