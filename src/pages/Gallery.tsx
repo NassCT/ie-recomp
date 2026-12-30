@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PageTitle, Empty, Region, Sk } from "../components/ui";
 import { Confirm, useDialogFocus, type Note } from "../components/Dialogs";
@@ -11,6 +11,8 @@ import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { codeLabel, copyShot, deleteShot, gameName, gameOfCode, knownCodes, loadDeletedShots, openFolder, restoreShot, shotVersion } from "../data/source";
 import type { Shot } from "../data/types";
+import { anchoredZoom, clampPercent, FIT_VIEW, GalleryGesture, MAX_ZOOM, stepZoom, type GalleryView, type GalleryPoint, type GallerySize } from "../lib/galleryGestures";
+export { clampPercent } from "../lib/galleryGestures";
 
 /** Wraps screenshot navigation smoothly across the current filtered list. */
 export function nextShotIndex(current: number, step: 1 | -1, total: number): number {
@@ -22,12 +24,6 @@ export function nextShotIndex(current: number, step: 1 | -1, total: number): num
 /** Toggles lightbox magnification between fit (1×) and detail zoom (2×). */
 export function toggleZoomLevel(current: number): number {
   return current > 1 ? 1 : 2;
-}
-
-/** Clamps a percentage coordinate (for zoom pan transform-origin) to [0, 100]. */
-export function clampPercent(value: number): number {
-  if (!Number.isFinite(value)) return 50;
-  return Math.min(100, Math.max(0, value));
 }
 
 /** A screenshot as a picture: the real file, or an illustration in the browser's examples. */
@@ -61,8 +57,16 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   );
   const [sel, setSel] = useState(shown[0]?.id);
   const [large, setLarge] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 50, y: 50 });
+  const [view, setView] = useState<GalleryView>({ ...FIT_VIEW });
+  const viewRef = useRef(view);
+  const zoom = view.zoom;
+  const [touching, setTouching] = useState(false);
+  const updateView = useCallback((next: GalleryView) => {
+    // Pointer moves may arrive between React renders. Keep the actual transform
+    // synchronous so the next finger starts from what was really applied.
+    viewRef.current = next;
+    setView(next);
+  }, []);
   const [asking, setAsking] = useState(false);
   const [deleted, setDeleted] = useState<Shot[] | null>(null);
   const [binOpen, setBinOpen] = useState(false);
@@ -73,7 +77,8 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const binRef = useRef<HTMLDivElement>(null);
   const wasLargeRef = useRef(false);
   const shotElsRef = useRef<Map<string, HTMLElement>>(new Map());
-  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const gesture = useRef(new GalleryGesture());
+  const suppressTouchClick = useRef(false);
 
   const readBin = useCallback(() => loadDeletedShots().then(setDeleted).catch(() => setDeleted([])), []);
   useEffect(() => { void readBin(); }, [readBin]);
@@ -83,7 +88,14 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
   const at = shot ? shown.indexOf(shot) : -1;
 
   // Reset zoom and pan whenever switching screenshots or closing the lightbox.
-  useEffect(() => { setZoom(1); setPan({ x: 50, y: 50 }); }, [shot?.id, large]);
+  useLayoutEffect(() => {
+    gesture.current.reset();
+    setTouching(false);
+    updateView({ ...FIT_VIEW });
+  }, [shot?.id, large, updateView]);
+  useEffect(() => {
+    if (asking) { gesture.current.reset(); setTouching(false); }
+  }, [asking]);
 
   // Return keyboard focus cleanly to the active thumbnail (including after navigating Left/Right) on close.
   useEffect(() => {
@@ -119,38 +131,72 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
     return next >= 0 ? shown[next].id : cur;
   }), [shown]);
 
-  const toggleZoom = useCallback((e?: MouseEvent<HTMLElement>) => {
-    if (e && zoom === 1) {
-      const r = e.currentTarget.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        setPan({
-          x: clampPercent(((e.clientX - r.left) / r.width) * 100),
-          y: clampPercent(((e.clientY - r.top) / r.height) * 100),
-        });
-      }
-    } else if (zoom > 1) {
-      setPan({ x: 50, y: 50 });
-    }
-    setZoom((z) => toggleZoomLevel(z));
-  }, [zoom]);
+  const position = (e: { clientX: number; clientY: number; currentTarget: HTMLElement }): { point: GalleryPoint; size: GallerySize } => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return { point: { x: e.clientX - r.left, y: e.clientY - r.top }, size: { width: r.width, height: r.height } };
+  };
+  const stopGesture = () => { gesture.current.reset(); setTouching(false); };
+  const toggleZoom = (e?: MouseEvent<HTMLElement>) => {
+    stopGesture();
+    const current = viewRef.current;
+    const next = toggleZoomLevel(current.zoom);
+    const anchor = e ? position(e) : { point: { x: 50, y: 50 }, size: { width: 100, height: 100 } };
+    updateView(anchoredZoom(current, next, anchor.point, anchor.point, anchor.size));
+  };
+  const adjustZoom = (delta: number) => {
+    stopGesture();
+    updateView(stepZoom(viewRef.current, delta));
+  };
+  const resetZoom = () => { stopGesture(); updateView({ ...FIT_VIEW }); };
 
   const onStagePointer = (e: PointerEvent<HTMLDivElement>) => {
-    swipe.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, moved: false } : null;
-    if (zoom > 1 && e.pointerType === "touch") e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.pointerType !== "touch") { suppressTouchClick.current = false; return; }
+    suppressTouchClick.current = true;
+    const { point, size } = position(e);
+    gesture.current.down(e.pointerId, point, viewRef.current, size);
+    setTouching(gesture.current.active);
+    // Keep a horizontal swipe/pinch coherent if a finger leaves the image.
+    // touch-action still lets the browser cancel a vertical scroll at fit.
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* implicit capture is sufficient */ }
   };
-
   const onStageMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (zoom <= 1) return;
-    if (e.pointerType === "touch" && swipe.current) {
-      if (Math.hypot(e.clientX - swipe.current.x, e.clientY - swipe.current.y) < 6 && !swipe.current.moved) return;
-      swipe.current.moved = true;
+    const { point, size } = position(e);
+    if (e.pointerType === "touch") {
+      const result = gesture.current.move(e.pointerId, point, size);
+      if (result.view) updateView(result.view);
+      return;
     }
-    const r = e.currentTarget.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return;
-    setPan({
-      x: clampPercent(((e.clientX - r.left) / r.width) * 100),
-      y: clampPercent(((e.clientY - r.top) / r.height) * 100),
-    });
+    // Preserve the established desktop pointer-to-pan behavior while zoomed.
+    const current = viewRef.current;
+    if (current.zoom > 1 && size.width > 0 && size.height > 0) updateView({ zoom: current.zoom,
+      x: clampPercent(point.x / size.width * 100), y: clampPercent(point.y / size.height * 100) });
+  };
+  const onStageUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch") return;
+    const { point, size } = position(e);
+    const result = gesture.current.up(e.pointerId, point, viewRef.current, size);
+    setTouching(gesture.current.active);
+    if (result.view) updateView(result.view);
+    if (result.swipe && shown.length > 1) go(result.swipe);
+    else if (result.tap) {
+      const current = viewRef.current;
+      updateView(anchoredZoom(current, toggleZoomLevel(current.zoom), result.tap, result.tap, size));
+    }
+  };
+  const onStageCancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch") return;
+    gesture.current.cancel(e.pointerId);
+    setTouching(gesture.current.active);
+  };
+  const onStageClick = (e: MouseEvent<HTMLDivElement>) => {
+    const native = e.nativeEvent as { pointerType?: string; sourceCapabilities?: { firesTouchEvents?: boolean } };
+    if (suppressTouchClick.current || native.pointerType === "touch" || native.sourceCapabilities?.firesTouchEvents) {
+      // Touch taps were handled on pointerup. Never turn a swipe, canceled
+      // scroll, pinch or pointer-capture synthetic click into a second zoom.
+      suppressTouchClick.current = false;
+      return;
+    }
+    toggleZoom(e);
   };
 
   const fail = (e: unknown) => onNote({ text: errorText(e, t), error: true });
@@ -188,10 +234,12 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
       toggleZoom();
     } else if (e.key === "-" || e.key === "0") {
       e.preventDefault();
-      setZoom(1);
-      setPan({ x: 50, y: 50 });
+      resetZoom();
     }
   };
+
+  const zoomFormat = useMemo(() => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }), [i18n.language]);
+  const zoomLabel = zoomFormat.format(zoom);
 
   const filterKeys = useMemo(() => ["all", ...versions], [versions]);
   const onFiltersKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -273,18 +321,18 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
               <span>{time(shot.taken)}</span>
               <em className="shot-pos">{at + 1} / {shown.length}</em>
             </span>
-            <button type="button" className={`sk sm shot-zoom${zoom > 1 ? " on" : ""}`} title={t("hints.enlarge")} aria-label={t("hints.enlarge")} aria-pressed={zoom > 1} onClick={() => toggleZoom()}>
-              ×{zoom}
-            </button>
+            <div className="shot-zoom-controls" role="group" aria-label={t("gallery.zoom")}>
+              <button type="button" className="sk sm shot-zoom-step" title={t("gallery.zoomOut")} aria-label={t("gallery.zoomOut")} disabled={zoom <= 1} onClick={() => adjustZoom(-0.5)}>−</button>
+              <button type="button" className={`sk sm shot-zoom${zoom > 1 ? " on" : ""}`} title={t(zoom > 1 ? "gallery.zoomFit" : "gallery.zoomIn")} aria-label={`${t(zoom > 1 ? "gallery.zoomFit" : "gallery.zoomIn")} (×${zoomLabel})`} onClick={() => toggleZoom()}>×{zoomLabel}</button>
+              <button type="button" className="sk sm shot-zoom-step" title={t("gallery.zoomIn")} aria-label={t("gallery.zoomIn")} disabled={zoom >= MAX_ZOOM} onClick={() => adjustZoom(0.5)}>+</button>
+            </div>
             <button ref={closeBtnRef} type="button" className="sk icb" title={t("app.close")} aria-label={t("app.close")} onClick={() => setLarge(false)}><LineIcon name="x" /></button>
           </div>
           <div className="shot-stage">
-            <div className={`shot-viewport${zoom > 1 ? " zoomed" : ""}`} onClick={(e) => {
-              if (swipe.current?.moved) { swipe.current = null; return; }
-              toggleZoom(e);
-            }} onPointerDown={onStagePointer} onPointerMove={onStageMove}>
+            <div className={`shot-viewport${zoom > 1 ? " zoomed" : ""}${touching ? " is-gesturing" : ""}`} onClick={onStageClick}
+              onPointerDown={onStagePointer} onPointerMove={onStageMove} onPointerUp={onStageUp} onPointerCancel={onStageCancel} onLostPointerCapture={onStageCancel}>
               <Picture shot={shot} className={`shot-big${zoom > 1 ? " zoomed" : ""}`}
-                style={{ transform: zoom > 1 ? `scale(${zoom})` : undefined, transformOrigin: `${pan.x}% ${pan.y}%` }} />
+                style={{ transform: zoom > 1 ? `scale(${zoom})` : undefined, transformOrigin: `${view.x}% ${view.y}%` }} />
             </div>
             {shown.length > 1 && <>
               <button type="button" className="sk icb shot-prev" title={t("gallery.previous")} aria-label={t("gallery.previous")} onClick={() => go(-1)}><LineIcon name="chev" /></button>
@@ -297,6 +345,7 @@ export function Gallery({ shots, onChanged, onNote }: { shots: Shot[]; onChanged
             <div className="push shot-meta">
               <span className="shot-file" title={shot.id}>{shot.id}</span>
               <span className="shot-keys">{t("gallery.keys")}</span>
+              <span className="shot-touch-hint">{t(zoom > 1 ? "gallery.touchPanHint" : shown.length > 1 ? "gallery.touchHint" : "gallery.touchZoomHint")}</span>
             </div>
           </div>
         </div>

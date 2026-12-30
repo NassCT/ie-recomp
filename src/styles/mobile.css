@@ -337,10 +337,13 @@
   html[data-compact-touch-viewport] .modal .bd { flex: none; max-height: none; overflow-y: visible; }
   html[data-compact-touch-viewport] .modal .ft { flex: none; }
   .shot-big, .modal.shot-view .shot-big { height: 43dvh; max-height: none; }
+  .modal.shot-view { overflow-y: auto; overscroll-behavior: contain; }
   .modal.shot-view .shot-stage { flex: none; }
   .modal.shot-view .ft.shot-ft { flex-wrap: wrap; }
-  .shot-viewport.zoomed { touch-action: none; }
+  .shot-zoom-controls .shot-zoom-step { min-width: 44px; min-height: 44px; }
+  .shot-zoom-controls .shot-zoom { min-width: 58px; min-height: 44px; }
   .shot-keys { display: none; }
+  .shot-touch-hint { display: block; font-size: var(--t-sm); color: var(--mute); line-height: 1.25; }
   .shot-meta { max-width: 100%; flex: 1 1 100%; align-items: flex-start; }
   .toast { position: fixed; left: 14px; right: 14px; bottom: calc(var(--touch-vp-bottom, 0px) + 78px + env(safe-area-inset-bottom)); max-width: none; z-index: 90; }
 }
