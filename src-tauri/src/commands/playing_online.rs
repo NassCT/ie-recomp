@@ -29,6 +29,7 @@ fn without_dev_inputs(cmd: &mut std::process::Command) {
 pub(crate) struct OnlinePlayState {
     /// `started` or `queued`.
     pub(crate) status: String,
+    pub(crate) scope: Option<OnlineSaveScope>,
     pub(crate) position: Option<usize>,
     pub(crate) queue_len: Option<usize>,
     pub(crate) online_players: Option<usize>,
@@ -36,10 +37,30 @@ pub(crate) struct OnlinePlayState {
     pub(crate) estimated_wait_secs: Option<u64>,
 }
 
-/// Result of sending the online save back after a session (`online-save-synced` event).
+/// A process-local, monotone launch identity. The character ID is already
+/// unique on the server; neither account IDs nor bearer/ticket secrets belong
+/// in status events or on disk.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OnlineSaveScope {
+    pub(crate) game: &'static str,
+    pub(crate) character_id: String,
+    pub(crate) session_id: u32,
+}
+
+static ONLINE_SESSION_ID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn next_online_scope(game: &'static str, character_id: &str) -> Result<OnlineSaveScope, String> {
+    use std::sync::atomic::Ordering;
+    let previous = ONLINE_SESSION_ID.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(1))
+        .map_err(|_| account::api_err("account.errors.badResponse", "Online session counter exhausted"))?;
+    Ok(OnlineSaveScope { game, character_id: character_id.to_string(), session_id: previous + 1 })
+}
+
+/// Result of sending the online save back after a session.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct OnlineSaveSynced {
+pub(crate) struct OnlineSaveResult {
     pub(crate) ok: bool,
     /// Nothing changed or nothing to send (a new game quit before its first save).
     pub(crate) unchanged: bool,
@@ -49,8 +70,30 @@ pub(crate) struct OnlineSaveSynced {
     pub(crate) retry_in_secs: Option<u64>,
 }
 
-/// The online save of the current (or last) online session, for the Multiplayer page.
-pub(crate) static ONLINE_SAVE: std::sync::Mutex<Option<online_autosave::Progress>> = std::sync::Mutex::new(None);
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct OnlineSaveSnapshot {
+    pub(crate) scope: OnlineSaveScope,
+    /// Monotone within the launch, so an IPC read cannot replace a newer event.
+    pub(crate) revision: u32,
+    #[serde(flatten)]
+    pub(crate) progress: online_autosave::Progress,
+    /// Also retained in memory in case the game finishes before the launch
+    /// receipt reaches the UI. Never reconstruct success from a missed event.
+    pub(crate) final_result: Option<OnlineSaveResult>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OnlineSaveSynced {
+    scope: OnlineSaveScope,
+    revision: u32,
+    #[serde(flatten)]
+    result: OnlineSaveResult,
+}
+
+/// Only the current or last launch's scoped snapshot, never persisted.
+static ONLINE_SAVE: std::sync::Mutex<Option<OnlineSaveSnapshot>> = std::sync::Mutex::new(None);
 /// A session still owns its local save, including its final upload after the game exits. A new
 /// session must not replace the local save with the server's older copy in between.
 pub(crate) static ONLINE_SAVE_RETRYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -74,15 +117,44 @@ pub(crate) fn online_close_approved(window: tauri::Window) -> Result<(), String>
 }
 
 
-pub(crate) fn publish_online_save(app: &tauri::AppHandle, p: &online_autosave::Progress) {
-    *ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(p.clone());
-    let _ = app.emit("online-save-progress", p);
+fn record_online_save(
+    saved: &mut Option<OnlineSaveSnapshot>,
+    scope: &OnlineSaveScope,
+    progress: &online_autosave::Progress,
+    final_result: Option<OnlineSaveResult>,
+) -> Option<OnlineSaveSnapshot> {
+    let revision = match saved.as_ref() {
+        Some(old) if old.scope.session_id > scope.session_id => return None,
+        Some(old) if old.scope.session_id == scope.session_id => {
+            if old.scope != *scope { return None; }
+            old.revision.checked_add(1)?
+        }
+        _ => 1,
+    };
+    let snapshot = OnlineSaveSnapshot { scope: scope.clone(), revision, progress: progress.clone(), final_result };
+    *saved = Some(snapshot.clone());
+    Some(snapshot)
 }
 
-/// What the online save of the current (or last) online session did.
+fn publish_online_save(app: &tauri::AppHandle, scope: &OnlineSaveScope, p: &online_autosave::Progress, result: Option<OnlineSaveResult>) {
+    let snapshot = record_online_save(&mut ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()), scope, p, result);
+    if let Some(snapshot) = snapshot {
+        let _ = app.emit("online-save-progress", &snapshot);
+        if let Some(result) = snapshot.final_result {
+            let _ = app.emit("online-save-synced", OnlineSaveSynced { scope: snapshot.scope, revision: snapshot.revision, result });
+        }
+    }
+}
+
+/// A character's online progress; null if the latest launch belongs to another
+/// game or another character. The UI also verifies the launch and revision.
+fn online_save_for(saved: &Option<OnlineSaveSnapshot>, game: &str, character_id: &str) -> Option<OnlineSaveSnapshot> {
+    saved.as_ref().filter(|s| s.scope.game == game && s.scope.character_id == character_id).cloned()
+}
+
 #[tauri::command]
-pub(crate) fn online_save_progress() -> Option<online_autosave::Progress> {
-    ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+pub(crate) fn online_save_progress(game: String, character_id: String) -> Option<OnlineSaveSnapshot> {
+    online_save_for(&ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()), &game, &character_id)
 }
 
 /// The final upload after an online session; temporary network/server failures are retried
@@ -93,6 +165,7 @@ pub(crate) fn online_save_final(
     root: PathBuf,
     base: String,
     scope: account::OnlineScope,
+    session_scope: OnlineSaveScope,
 ) {
     use online_autosave::Final;
     let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, &scope, b, d);
@@ -107,24 +180,20 @@ pub(crate) fn online_save_final(
             }
             (r, a.progress().clone())
         };
-        publish_online_save(&app, &progress);
         let synced = match result {
-            Final::Done { uploaded, version } => OnlineSaveSynced { ok: true, unchanged: !uploaded, version: Some(version), error: None, retry_in_secs: None },
-            Final::Failed(e) => OnlineSaveSynced { ok: false, unchanged: false, version: None, error: Some(e), retry_in_secs: None },
-            Final::RetryAfter(secs, e) => {
-                let last = tries > 6;
-                let _ = app.emit(
-                    "online-save-synced",
-                    OnlineSaveSynced { ok: false, unchanged: false, version: None, error: Some(e), retry_in_secs: (!last).then_some(secs) },
-                );
-                if last {
-                    break;
-                }
-                std::thread::sleep(std::time::Duration::from_secs(secs));
-                continue;
-            }
+            Final::Done { uploaded, version } => OnlineSaveResult { ok: true, unchanged: !uploaded, version: Some(version), error: None, retry_in_secs: None },
+            Final::Failed(e) => OnlineSaveResult { ok: false, unchanged: false, version: None, error: Some(e), retry_in_secs: None },
+            Final::RetryAfter(secs, e) => OnlineSaveResult {
+                ok: false, unchanged: false, version: None, error: Some(e),
+                retry_in_secs: (tries <= 6).then_some(secs),
+            },
         };
-        let _ = app.emit("online-save-synced", synced);
+        let retry = synced.retry_in_secs;
+        publish_online_save(&app, &session_scope, &progress, Some(synced));
+        if let Some(secs) = retry {
+            std::thread::sleep(std::time::Duration::from_secs(secs));
+            continue;
+        }
         break;
     }
     ONLINE_SAVE_RETRYING.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -226,6 +295,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
         if first.status != "admitted" {
             return Ok(OnlinePlayState {
                 status: "queued".into(),
+                scope: None,
                 position: first.position,
                 queue_len: first.queue_len,
                 online_players: first.online_players,
@@ -300,6 +370,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
             }
             Ok(())
         });
+        let session_scope = next_online_scope(online_game, &character.id)?;
         let child = spawn().map_err(|e| fail("game.launchFailed").with("path", exe_shown.display()).detail(e))?;
         let on_play = app_settings.launcher.on_play;
         // Hold the save across the gap between process exit and final-upload scheduling.
@@ -307,9 +378,9 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
         // While the game runs, each save it writes goes to the server (at most every 3 minutes).
         let auto = std::sync::Arc::new(std::sync::Mutex::new(online_autosave::Autosave::new(save_path, signal, base_version, before)));
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        publish_online_save(&app, auto.lock().unwrap_or_else(|e| e.into_inner()).progress());
+        publish_online_save(&app, &session_scope, auto.lock().unwrap_or_else(|e| e.into_inner()).progress(), None);
         let watcher = {
-            let (auto, stop, app, root, base, scope) = (auto.clone(), stop.clone(), app.clone(), root.clone(), base.clone(), scope.clone());
+            let (auto, stop, app, root, base, scope, session_scope) = (auto.clone(), stop.clone(), app.clone(), root.clone(), base.clone(), scope.clone(), session_scope.clone());
             std::thread::spawn(move || {
                 let mut upload = |b: i32, d: &[u8]| account::online_save_upload_in(&root, &base, &scope, b, d);
                 while !stop.load(std::sync::atomic::Ordering::SeqCst) {
@@ -318,7 +389,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
                         a.tick(account::now_ms(), &mut upload).then(|| a.progress().clone())
                     };
                     if let Some(p) = changed {
-                        publish_online_save(&app, &p);
+                        publish_online_save(&app, &session_scope, &p, None);
                     }
                     let mut waited = std::time::Duration::ZERO;
                     while waited < online_autosave::POLL_INTERVAL && !stop.load(std::sync::atomic::Ordering::SeqCst) {
@@ -328,17 +399,19 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
                 }
             })
         };
+        let final_scope = session_scope.clone();
         let on_exit: OnGameExit = Box::new(move |app| {
             tunnel.stop();
             stop.store(true, std::sync::atomic::Ordering::SeqCst);
             let _ = watcher.join();
             // The last save at once, only if it changed since the last one sent.
             let app = app.clone();
-            std::thread::spawn(move || online_save_final(app, auto, root, base, scope));
+            std::thread::spawn(move || online_save_final(app, auto, root, base, scope, final_scope));
         });
         finish_play(app, on_play, reserved, child, spawn, log, Some(on_exit));
         Ok(OnlinePlayState {
             status: "started".into(),
+            scope: Some(session_scope),
             position: None,
             queue_len: None,
             online_players: first.online_players,
@@ -360,5 +433,37 @@ mod tests {
         assert_eq!(set, ["NTR_SAVE"]);
         // Removed even when the launcher itself was started with it.
         assert!(cmd.get_envs().any(|(k, v)| k == "NTR_POKE" && v.is_none()));
+    }
+}
+
+
+#[cfg(test)]
+mod online_save_scope_tests {
+    use super::*;
+    #[test]
+    fn only_the_current_exact_launch_can_publish_or_query_progress() {
+        let a = OnlineSaveScope { game: "ie1", character_id: "fixture-a".into(), session_id: 1 };
+        let b = OnlineSaveScope { game: "ie2", character_id: "fixture-b".into(), session_id: 2 };
+        let b_next = OnlineSaveScope { session_id: 3, ..b.clone() };
+        let progress_a = online_autosave::Progress { state: "error".into(), error: Some("fixture failure".into()), ..Default::default() };
+        let progress_b = online_autosave::Progress { state: "idle".into(), ..Default::default() };
+        let failure = OnlineSaveResult { ok: false, unchanged: false, version: None, error: Some("fixture failure".into()), retry_in_secs: None };
+        let mut saved = None;
+        assert_eq!(record_online_save(&mut saved, &a, &progress_a, Some(failure.clone())).unwrap().revision, 1);
+        assert!(online_save_for(&saved, b.game, &b.character_id).is_none());
+        assert_eq!(record_online_save(&mut saved, &b, &progress_b, None).unwrap().revision, 1);
+        let wrong_same_session = OnlineSaveScope { character_id: "fixture-other".into(), ..b.clone() };
+        assert!(record_online_save(&mut saved, &wrong_same_session, &progress_a, None).is_none());
+        assert!(record_online_save(&mut saved, &a, &progress_a, Some(failure.clone())).is_none());
+        assert!(online_save_for(&saved, a.game, &a.character_id).is_none());
+        assert!(online_save_for(&saved, "ie1", &b.character_id).is_none());
+        assert!(online_save_for(&saved, b.game, &b.character_id).unwrap().progress.error.is_none());
+        assert_eq!(record_online_save(&mut saved, &b, &progress_b, None).unwrap().revision, 2);
+        assert_eq!(record_online_save(&mut saved, &b_next, &progress_b, None).unwrap().revision, 1);
+        assert!(record_online_save(&mut saved, &b, &progress_a, Some(failure)).is_none());
+        let shown = online_save_for(&saved, b.game, &b.character_id).unwrap();
+        assert_eq!(shown.scope, b_next);
+        assert!(shown.final_result.is_none());
+        assert!(shown.progress.error.is_none());
     }
 }

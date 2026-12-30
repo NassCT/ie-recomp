@@ -6,7 +6,7 @@ export function onlineQueueRun<T extends { status: "queued" | "started" }>(ops: 
   leave: () => Promise<void>;
   schedule: (retry: () => void) => () => void;
   queued: (state: T) => void;
-  started: () => void;
+  started: (state: T) => void;
   cancelling: () => void;
   cancelled: () => void;
   failed: (error: unknown) => void;
@@ -40,7 +40,7 @@ export function onlineQueueRun<T extends { status: "queued" | "started" }>(ops: 
         // Admission won the race: the native game is already running. A cancel
         // must not claim it left the queue or remove a running session.
         phase = "done";
-        ops.started();
+        ops.started(state);
       } else {
         joined = true;
         if (cancellation) await leave();

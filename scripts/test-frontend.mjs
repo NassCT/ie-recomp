@@ -2806,14 +2806,15 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
     let answer;
     const events = [];
+    const scope = { game: "ie1", characterId: "fixture-a", sessionId: 7 };
     const run = onlineQueueRun({
       request: () => new Promise(resolve => { answer = resolve; }),
       leave: async () => events.push("leave"), schedule: () => () => {},
-      queued: () => events.push("queued"), started: () => events.push("started"),
+      queued: () => events.push("queued"), started: (state) => { assert.deepEqual(state.scope, scope); events.push("started"); },
       cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"), failed: () => events.push("failed"),
     });
     run.start(); await new Promise(resolve => setImmediate(resolve));
-    const cancel = run.cancel(); answer({ status: "started" }); await cancel;
+    const cancel = run.cancel(); answer({ status: "started", scope }); await cancel;
     assert.deepEqual(events, ["cancelling", "started"]);
   });
 
@@ -4319,6 +4320,82 @@ describe("src/lib/editorRules.ts: match objectives and formation points", () => 
       for (const k of ["goals", "lead", "hold", "steal", "other"]) assert.equal(typeof ed.objectives?.[k], "string", `${loc}: editor.objectives.${k}`);
       for (const k of asked) assert.ok(ed[k] !== undefined || ed[`${k}_other`] !== undefined, `${loc}: editor.${k}`);
     }
+  });
+});
+
+describe("online save status scope", () => {
+  const a = { game: "ie1", characterId: "fixture-a", sessionId: 1 };
+  const b = { game: "ie2", characterId: "fixture-b", sessionId: 2 };
+  const bNext = { ...b, sessionId: 3 };
+  const mark = (scope, revision = 1) => ({ scope, revision });
+  test("two characters, games and launch IDs cannot inherit stale progress", async () => {
+    const { onlineSaveGate } = await import("../src/lib/onlineSaveScope.ts");
+    const gate = onlineSaveGate();
+    gate.select(a);
+    const oldRead = gate.stamp();
+    assert.equal(gate.snapshot(mark(a), oldRead), true);
+    assert.equal(gate.event(mark(b, 5)), false);
+    assert.equal(gate.event(mark(a, 2)), true);
+    assert.equal(gate.snapshot(mark(a, 1), oldRead), false); // older IPC read
+    gate.select(b);
+    assert.equal(gate.current(a), false);
+    assert.equal(gate.snapshot(mark(a, 9), oldRead), false);
+    assert.equal(gate.event(mark(a, 9)), false);
+    assert.equal(gate.snapshot(mark(b), gate.stamp()), true);
+    const pending = gate.begin();
+    const previousRead = gate.stamp();
+    assert.equal(gate.event(mark(b, 7)), false);
+    assert.equal(gate.snapshot(mark(b), previousRead), false);
+    assert.equal(gate.started(b, pending), false); // same old launch is not a new receipt
+    assert.equal(gate.started(bNext, pending), true);
+    assert.equal(gate.owns(), true);
+    assert.equal(gate.event(mark(b, 99)), false);
+    assert.equal(gate.event(mark(bNext, 2)), true);
+    assert.equal(gate.snapshot(mark(bNext, 1), gate.stamp()), false);
+    assert.equal(gate.snapshot(mark(bNext, 3), gate.stamp()), true);
+    assert.equal(gate.event(mark(bNext, 2)), false);
+    gate.select(null); // logout/unmount
+    assert.equal(gate.current(bNext), false);
+    assert.equal(gate.event(mark(bNext, 4)), false);
+  });
+
+  test("a missed final event is recovered from exact new-session snapshot, not an earlier attempt", async () => {
+    const { onlineSaveGate } = await import("../src/lib/onlineSaveScope.ts");
+    const gate = onlineSaveGate();
+    gate.select(b);
+    gate.snapshot(mark(b), gate.stamp());
+    const first = gate.begin();
+    assert.equal(gate.cancel(first), true);
+    const retry = gate.begin();
+    assert.equal(gate.started(bNext, first), false);
+    assert.equal(gate.started(bNext, retry), true);
+    // The native game already finished before the launch reply arrived.
+    const final = { ...mark(bNext, 4), finalResult: { ok: false } };
+    assert.equal(gate.snapshot(final, gate.stamp()), true);
+    assert.equal(gate.event(mark(b, 100)), false);
+    assert.equal(gate.event(mark(bNext, 3)), false);
+  });
+
+  test("native query arguments are exact and events cannot bypass the UI scope gate", async () => {
+    harness.resetInvoke(async () => null);
+    try {
+      const cloud = await import("../src/lib/cloud.ts");
+      assert.equal(await cloud.onlineSaveProgress({ game: "ie1", characterId: "fixture-a" }), null);
+      assert.deepEqual(harness.invokeCalls, [{ cmd: "online_save_progress", args: { game: "ie1", characterId: "fixture-a" } }]);
+    } finally { harness.resetInvoke(); }
+    const rust = readFileSync(join(root, "src-tauri/src/commands/playing_online.rs"), "utf8");
+    const hook = sources("components/online/useOnlinePlay.ts");
+    assert.match(rust, /fn online_save_for[\s\S]*?s.scope.game == game && s.scope.character_id == character_id/);
+    assert.match(rust, /old.scope.session_id > scope.session_id => return None/);
+    assert.match(rust, /app.emit\("online-save-progress", &snapshot\)/);
+    assert.match(rust, /app.emit\("online-save-synced", OnlineSaveSynced \{ scope: snapshot.scope, revision: snapshot.revision, result \}/);
+    assert.match(rust, /scope: Some\(session_scope\)/);
+    assert.match(hook, /mounted.current && gate.snapshot\(p, stamp\)/);
+    assert.match(hook, /gate.event\(ev.payload\)/);
+    assert.match(hook, /gate.started\(state.scope, token\)/);
+    assert.match(hook, /refreshSnapshot\(target, true\)/);
+    assert.match(hook, /saveProgress && gate.current\(saveProgress.scope\)/);
+    assert.doesNotMatch(hook, /listen<OnlineSaveSynced>/);
   });
 });
 

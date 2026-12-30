@@ -4,9 +4,10 @@ import { useTranslation } from "react-i18next";
 import { launcherSettings, setLauncherSettings } from "../../data/source";
 import type { Game } from "../../data/types";
 import { inTauri } from "../../lib/backend";
-import { accountConsents, cloudErrorText, GAME_STARTED, isOtherIe2Edition, isTermsNotAccepted, legalNotices, type LegalNotice, onlinePlay, onlineQueueLeave, onlineSaveProgress, type OnlineCharacter, type OnlinePlayState, type OnlineSaveProgress, type OnlineSaveSynced } from "../../lib/cloud";
+import { accountConsents, cloudErrorText, GAME_STARTED, isOtherIe2Edition, isTermsNotAccepted, legalNotices, type LegalNotice, onlinePlay, onlineQueueLeave, onlineSaveProgress, type OnlineCharacter, type OnlinePlayState, type OnlineSaveProgress } from "../../lib/cloud";
 import { useMounted } from "../account/useRequest";
 import { onlineQueueRun } from "../../lib/onlineQueue";
+import { onlineSaveGate, type OnlineSaveTarget } from "../../lib/onlineSaveScope";
 
 type Phase = "idle" | "checking" | "queued" | "cancelling" | "playing" | "saving";
 
@@ -26,6 +27,16 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
   const [saveProgress, setSaveProgress] = useState<OnlineSaveProgress | null>(null);
   const queueRun = useRef<ReturnType<typeof onlineQueueRun<OnlinePlayState>> | null>(null);
   const checking = useRef(false);
+  const [gate] = useState(onlineSaveGate);
+  const target: OnlineSaveTarget | null = character ? { game: character.game, characterId: character.id } : null;
+  const targetKey = target ? JSON.stringify([target.game, target.characterId]) : "";
+  // Reject the old scope even during the render before its effect cleanup.
+  gate.select(target);
+  const [shownTarget, setShownTarget] = useState(targetKey);
+  const launchToken = useRef<number | null>(null);
+  const latest = useRef({ t, onSaved });
+  latest.current = { t, onSaved };
+
   // Feu ↔ Glace: one game, one world; the launcher warns before playing (never blocks), unless
   // the player ticked « Don't show this message again » (Settings › Advanced turns it back on).
   const [editionAsk, setEditionAsk] = useState(false);
@@ -38,62 +49,124 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
     // No answer: the server has the last word when it opens the game.
     .catch(() => null);
 
-  // One launch owns the retry timer and the pending native operation. A late
+  // The native snapshot includes revision and the final result, so even a
+  // very short session finishing before its launch IPC reply is recoverable.
+  const applySnapshot = (p: OnlineSaveProgress, outcomes: boolean) => {
+    setSaveProgress(p);
+    if (!outcomes || !gate.owns()) return;
+    const r = p.finalResult;
+    if (r) {
+      if (!r.ok && r.retryInSecs) {
+        setPlayPhase("saving");
+        setPlayError(latest.current.t("online.play.saveRetry", { seconds: r.retryInSecs }));
+        return;
+      }
+      setPlayPhase("idle");
+      if (r.ok) setPlayError(null);
+      if (r.ok && !r.unchanged) setPlayNote(latest.current.t("online.play.saved"));
+      else if (!r.ok) setPlayError(latest.current.t("online.play.saveFailed", { error: cloudErrorText(r.error ?? "", latest.current.t) }));
+      latest.current.onSaved();
+    } else if (p.state === "uploaded") {
+      latest.current.onSaved();
+    }
+  };
+
+  const refreshSnapshot = (expected: OnlineSaveTarget, outcomes: boolean, stillMounted = () => true) => {
+    const stamp = gate.stamp();
+    void onlineSaveProgress(expected).then(p => {
+      if (p && stillMounted() && mounted.current && gate.snapshot(p, stamp)) applySnapshot(p, outcomes);
+    }).catch(() => {});
+  };
+
+  const endAttempt = (token: number) => {
+    if (gate.cancel(token)) {
+      launchToken.current = null;
+      checking.current = false;
+    }
+  };
+
+  // One launch owns the retry timer and pending native operation. A late
   // response cannot restart a cancelled queue or hide a game already started.
-  const attemptPlay = () => {
-    if (queueRun.current?.active() || !character) return;
+  const attemptPlay = (token: number) => {
+    if (queueRun.current?.active() || !character || !target || !gate.awaiting(token)) return;
     setPlayError(null);
     setPlayNote(null);
     setPlayPhase("checking");
     const run = onlineQueueRun<OnlinePlayState>({
       request: () => onlinePlay({ cartridge: game.id, characterId: character.id }), leave: onlineQueueLeave,
       schedule: (retry) => { const timer = window.setTimeout(retry, ONLINE_QUEUE_RETRY_MS); return () => window.clearTimeout(timer); },
-      queued: (state) => { if (mounted.current) { setPlayQueue(state); setPlayPhase("queued"); } },
-      started: () => {
+      queued: (state) => { if (mounted.current && gate.awaiting(token)) { setPlayQueue(state); setPlayPhase("queued"); } },
+      started: (state) => {
+        // The native game started even if this hub was closed during admission.
         window.dispatchEvent(new Event(GAME_STARTED));
-        if (mounted.current) { setPlayQueue(null); setPlayPhase("playing"); }
-      },
-      cancelling: () => { if (mounted.current) setPlayPhase("cancelling"); },
-      cancelled: () => { if (mounted.current) { setPlayPhase("idle"); setPlayQueue(null); setPlayNote(t("online.play.leftQueue")); } },
-      failed: (e) => {
-        if (!mounted.current) return;
+        if (!mounted.current || !gate.awaiting(token)) return;
+        if (!gate.started(state.scope, token)) {
+          endAttempt(token);
+          setPlayQueue(null); setPlayPhase("idle");
+          setPlayError(t("account.errors.badResponse"));
+          return;
+        }
+        launchToken.current = null;
         setPlayQueue(null);
-        setPlayPhase("idle");
+        setPlayPhase("playing");
+        refreshSnapshot(target, true);
+      },
+      cancelling: () => { if (mounted.current && gate.awaiting(token)) setPlayPhase("cancelling"); },
+      cancelled: () => {
+        if (!mounted.current || !gate.awaiting(token)) return;
+        endAttempt(token);
+        setPlayPhase("idle"); setPlayQueue(null); setPlayNote(t("online.play.leftQueue"));
+      },
+      failed: (e) => {
+        if (!mounted.current || !gate.awaiting(token)) return;
+        setPlayQueue(null);
         if (isTermsNotAccepted(e)) {
+          setPlayPhase("checking");
           void termsToAccept().then((notice) => {
-            if (!mounted.current) return;
+            if (!mounted.current || !gate.awaiting(token)) return;
+            setPlayPhase("idle");
             if (notice) setTerms(notice);
-            else setPlayError(cloudErrorText(e, t));
+            else { endAttempt(token); setPlayError(cloudErrorText(e, t)); }
           });
-        } else setPlayError(cloudErrorText(e, t));
+        } else {
+          endAttempt(token);
+          setPlayPhase("idle");
+          setPlayError(cloudErrorText(e, t));
+        }
       },
     });
     queueRun.current = run;
     run.start();
   };
 
-  // « Play online »: the terms first, then the other IE2 edition than the character's asks first (Feu ↔ Glace).
+  // The legal and edition confirmations also belong to the initial target.
+  // Suspend earlier session results from the very beginning of this attempt.
   const startPlay = async () => {
-    if (checking.current || queueRun.current?.active() || playPhase !== "idle" || terms || editionAsk) return;
+    if (checking.current || queueRun.current?.active() || playPhase !== "idle" || terms || editionAsk || !character) return;
+    const token = gate.begin();
+    if (token === null) return;
+    launchToken.current = token;
     checking.current = true;
+    setSaveProgress(null);
     setPlayError(null);
     setPlayNote(null);
     setPlayPhase("checking");
     const notice = await termsToAccept();
-    if (!mounted.current) return;
+    if (!mounted.current || !gate.awaiting(token)) return;
     checking.current = false;
     if (notice) {
       setPlayPhase("idle");
       setTerms(notice);
       return;
     }
-    await startAccepted();
+    await startAccepted(token);
   };
 
-  const startAccepted = async () => {
+  const startAccepted = async (token: number) => {
+    if (!gate.awaiting(token)) return;
     if (character && isOtherIe2Edition(game.id, character.cartridge)) {
       const warn = await launcherSettings().then((c) => c.warnOtherVersion !== false).catch(() => true);
-      if (!mounted.current) return;
+      if (!mounted.current || !gate.awaiting(token)) return;
       if (warn) {
         setPlayPhase("idle");
         setEditionDontAsk(false);
@@ -101,88 +174,74 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
         return;
       }
     }
-    attemptPlay();
+    attemptPlay(token);
   };
 
   const playOtherEdition = () => {
+    const token = launchToken.current;
+    if (token === null || !gate.awaiting(token)) return;
     setEditionAsk(false);
     if (editionDontAsk) {
       launcherSettings().then((c) => setLauncherSettings({ ...c, warnOtherVersion: false })).catch(() => {});
     }
-    attemptPlay();
+    attemptPlay(token);
   };
 
   const acceptedTerms = () => {
+    const token = launchToken.current;
+    if (token === null || !gate.awaiting(token)) return;
     setTerms(null);
     setPlayPhase("checking");
-    void startAccepted();
+    void startAccepted(token);
   };
 
   const laterTerms = () => {
+    const token = launchToken.current;
+    if (token !== null) endAttempt(token);
     setTerms(null);
+    setPlayPhase("idle");
     setPlayNote(t("account.legal.declined"));
   };
 
+  const cancelEdition = () => {
+    const token = launchToken.current;
+    if (token !== null) endAttempt(token);
+    setEditionAsk(false);
+    setPlayPhase("idle");
+  };
   const cancelQueue = async () => { await queueRun.current?.cancel(); };
 
-  // Leaving while waiting gives the place back after any in-flight retry.
+  // Closing or changing character invalidates queries and callbacks before
+  // the new UI can paint the old character's progress, error or result.
+  useEffect(() => {
+    queueRun.current?.dispose(); queueRun.current = null;
+    launchToken.current = null; checking.current = false;
+    setShownTarget(targetKey);
+    setPlayPhase("idle"); setPlayQueue(null); setPlayError(null); setPlayNote(null);
+    setSaveProgress(null); setTerms(null); setEditionAsk(false);
+    if (!inTauri || !target) return;
+    let off: (() => void) | null = null;
+    let alive = true;
+    // The final result is part of the same versioned snapshot. A separate
+    // unscoped result listener would allow stale phase/error updates.
+    void listen<OnlineSaveProgress>("online-save-progress", (ev) => {
+      if (alive && mounted.current && gate.event(ev.payload)) applySnapshot(ev.payload, true);
+    }).then((f) => {
+      if (alive) { off = f; refreshSnapshot(target, false, () => alive); } else f();
+    }).catch(() => { if (alive) refreshSnapshot(target, false, () => alive); });
+    return () => { alive = false; off?.(); queueRun.current?.dispose(); };
+  }, [targetKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => queueRun.current?.dispose(), []);
 
-  // After an online session the launcher sends the save back and says how it went.
-  useEffect(() => {
-    if (!inTauri) return;
-    let off: (() => void) | null = null;
-    let alive = true;
-    void listen<OnlineSaveSynced>("online-save-synced", (ev) => {
-      if (!mounted.current) return;
-      const r = ev.payload;
-      if (!r.ok && r.retryInSecs) {
-        setPlayPhase("saving");
-        setPlayError(t("online.play.saveRetry", { seconds: r.retryInSecs }));
-        return;
-      }
-      setPlayPhase("idle");
-      if (r.ok) setPlayError(null);
-      if (r.ok && !r.unchanged) setPlayNote(t("online.play.saved"));
-      else if (!r.ok) setPlayError(t("online.play.saveFailed", { error: cloudErrorText(r.error ?? "", t) }));
-      onSaved();
-    })
-      .then((f) => { if (alive) off = f; else f(); })
-      .catch(() => {});
-    return () => {
-      alive = false;
-      off?.();
-    };
-  }, [t, onSaved, mounted]);
-
-
-  // The online save sent while the game runs (signal written by the game at each save).
-  useEffect(() => {
-    if (!inTauri) return;
-    let off: (() => void) | null = null;
-    let alive = true;
-    void onlineSaveProgress().then((p) => { if (alive && mounted.current) setSaveProgress(p); }).catch(() => {});
-    void listen<OnlineSaveProgress>("online-save-progress", (ev) => {
-      if (!mounted.current) return;
-      setSaveProgress(ev.payload);
-      if (ev.payload.state === "uploaded") {
-        onSaved();
-      }
-    })
-      .then((f) => { if (alive) off = f; else f(); })
-      .catch(() => {});
-    return () => {
-      alive = false;
-      off?.();
-    };
-  }, [onSaved, mounted]);
-
-  const saveFailing = !!saveProgress && (saveProgress.stopped || saveProgress.state === "error");
+  const shown = shownTarget === targetKey;
+  const visibleSave = shown && saveProgress && gate.current(saveProgress.scope) ? saveProgress : null;
+  const saveFailing = !!visibleSave && (visibleSave.stopped || visibleSave.state === "error");
   return {
-    phase: playPhase, queue: playQueue, error: playError, note: playNote, save: saveProgress, saveFailing,
+    phase: shown ? playPhase : "idle", queue: shown ? playQueue : null, error: shown ? playError : null, note: shown ? playNote : null,
+    save: visibleSave, saveFailing,
     start: startPlay, cancel: cancelQueue,
-    terms: { notice: terms, accepted: acceptedTerms, later: laterTerms },
-    edition: { ask: editionAsk, dontAsk: editionDontAsk, setDontAsk: setEditionDontAsk, playAnyway: playOtherEdition, cancel: () => setEditionAsk(false) },
+    terms: { notice: shown ? terms : null, accepted: acceptedTerms, later: laterTerms },
+    edition: { ask: shown && editionAsk, dontAsk: editionDontAsk, setDontAsk: setEditionDontAsk, playAnyway: playOtherEdition, cancel: cancelEdition },
   };
 }
 export type OnlinePlay = ReturnType<typeof useOnlinePlay>;
