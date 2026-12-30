@@ -36,11 +36,11 @@ export function Face({ uid, element = "" }: { uid: number; element?: Element }) 
 type Someone = { uid: number; name: string; element: Element };
 
 /** A player in a grid: the face, the element, a short word in the corner and the name. */
-export function FaceTile({ player, team, titleName = player.name, corner, on, onClick }: { player: Someone; team?: string; titleName?: string; corner?: ReactNode; on?: boolean; onClick?: () => void }) {
+export function FaceTile({ player, team, titleName = player.name, corner, favoriteLabel, on, onClick }: { player: Someone; team?: string; titleName?: string; corner?: ReactNode; favoriteLabel?: string; on?: boolean; onClick?: () => void }) {
   const label = team ? `${titleName} (${team})` : titleName;
   return (
     <button type="button" className={`tile ${elementClass(player.element)}${on ? " selected" : ""}`} title={label} onClick={onClick}>
-      <Face uid={player.uid} element={player.element} /><ElementIcon element={player.element} />{corner != null && corner !== "" && <i>{corner}</i>}<b>{player.name}</b>
+      <Face uid={player.uid} element={player.element} /><ElementIcon element={player.element} />{corner != null && corner !== "" && <i>{corner}</i>}{favoriteLabel && <><span className="tile-favorite"><Icon name="star" /></span><span className="sr-only">{favoriteLabel}</span></>}<b>{player.name}</b>
     </button>
   );
 }

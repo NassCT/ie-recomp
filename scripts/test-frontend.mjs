@@ -3989,6 +3989,34 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedPlayers(w, ix, { ...all, query: "manager" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
   });
 
+  test("recruit notebook is edition-local, deduplicated and never invents prices", async () => {
+    const { readNotebook, saveNotebook, favoritePlayers, toggleNotebook, recruitmentBudget } = await import("../src/lib/recruitNotebook.ts");
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const data = new Map(), storage = { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+    saveNotebook("BEEF", [10, 10, 11, 12, 0, -4, 65536, 1.5], storage);
+    saveNotebook("BEBF", [20], storage);
+    assert.deepEqual(readNotebook("BEEF", storage), [10, 11, 12]);
+    assert.deepEqual(readNotebook("BEBF", storage), [20]);
+    assert.deepEqual(readNotebook("YEEF", storage), []);
+    data.set("ie.wiki.recruitNotebook.bad", "{not JSON");
+    assert.deepEqual(readNotebook("bad", storage), []);
+    const w = { ...world, players: [
+      { ...player(10, "Recruit", [["a", [1, 2]]]), position: "FW", techniques: [[4, 5]], search: [8, 65] },
+      { ...player(11, "Recruit", [["a", [1, 2]]]), position: "FW", techniques: [], stats: [] },
+      { ...player(12, "Mystery", [["b", null]]), search: [8, 0] },
+      player(20, "Story starter"),
+    ] };
+    const ix = indexWorld(w, points), stored = [10, 11, 12, 20, 99];
+    const favorites = favoritePlayers(ix, stored);
+    assert.deepEqual([...favorites], [10, 12, 20]);
+    assert.deepEqual(recruitmentBudget(ix, favorites), { recruitable: 2, knownCost: 65, unknownCost: 1 });
+    assert.deepEqual(toggleNotebook(ix, stored, 10), [12, 20, 99], "remove every saved alias of the same visible player");
+    assert.deepEqual(toggleNotebook(ix, [12, 20, 99], 11), [12, 20, 99, 10]);
+    const filter = { query: "", position: "", element: "", region: "", recruit: true, favoriteOnly: true, order: "game" };
+    assert.deepEqual(listedPlayers(w, ix, filter, (s) => s, favorites).map((p) => p.uid), [10, 12]);
+    assert.deepEqual(listedPlayers(w, ix, { ...filter, recruit: false }, (s) => s, favorites).map((p) => p.uid), [10, 12, 20]);
+  });
+
   test("direct relations keep condition text and resolve merged players without self or duplicate links", async () => {
     const { indexWorld, relatedPlayers } = await import("../src/lib/wiki.ts");
     const w = { ...world, players: [

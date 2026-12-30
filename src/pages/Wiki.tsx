@@ -9,6 +9,7 @@ import { facesOf } from "../lib/faces";
 import { usePageKeys } from "../lib/nav";
 import { indexWorld, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
+import { favoritePlayers, readNotebook, saveNotebook, toggleNotebook } from "../lib/recruitNotebook";
 import { rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
 import type { EditorTarget } from "./editor/context";
 import { Wiki as Context, type WikiContext, type WikiTab, type WikiTarget } from "./wiki/context";
@@ -37,6 +38,7 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   const [trail, setTrail] = useState<WikiFrame[]>([]);
   const [jump, setJump] = useState(0);
   const [kept] = useState(() => new Map<string, unknown>());
+  const [notebook, setNotebook] = useState(() => ({ version: game.id, ids: readNotebook(game.id) }));
   const main = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,6 +52,13 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   }, [game.id, i18n.language, key, kept]);
 
   const index = useMemo(() => world && indexWorld(world, { money: t("saveEdit.money"), friendship: t("saveEdit.friendship") }), [world, t]);
+  const favorites = useMemo(() => index ? favoritePlayers(index, notebook.version === game.id ? notebook.ids : readNotebook(game.id)) : new Set<number>(), [index, notebook, game.id]);
+  const toggleFavorite = useCallback((uid: number) => {
+    if (!index) return;
+    setNotebook((old) => ({ version: game.id, ids: toggleNotebook(index, old.version === game.id ? old.ids : readNotebook(game.id), uid) }));
+  }, [game.id, index]);
+  useEffect(() => { if (notebook.version === game.id) saveNotebook(game.id, notebook.ids); }, [game.id, notebook]);
+
   const show = useCallback((to: WikiTarget) => {
     setAt(to);
     // Remount even on a same-tab link, so useKept reads the new filter values.
@@ -91,11 +100,11 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   }, [jump, world]);
 
   const context = useMemo((): WikiContext | null => world && index && {
-    version: game.id, world, index, at, go, pick, jump, kept, onEdit,
+    version: game.id, world, index, favorites, toggleFavorite, at, go, pick, jump, kept, onEdit,
     nameOf: (id) => placeName(index, id, (place) => t("wiki.beside", { place })),
     regionOf: (id) => index.places.get(id)?.region ?? "",
     itemName: (id) => index.items.get(id) || `#${id}`,
-  }, [game.id, world, index, at, go, pick, jump, kept, onEdit, t]);
+  }, [game.id, world, index, favorites, toggleFavorite, at, go, pick, jump, kept, onEdit, t]);
 
   if (error != null) return (
     <>
