@@ -15,39 +15,18 @@ import { cartridgeLanguages } from "../lib/format";
 import { Compatible } from "./Cartridges";
 import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges";
 import type { Prep, PrepActions } from "../lib/preparation";
-import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type PrepStep, type Readiness } from "../data/source";
+import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type Readiness } from "../data/source";
 
-/** The four phases of the preparation, and the share of each in the bar. */
-const phases = [
-  { id: "cartridge", steps: ["read", "verify", "copy", "pack", "extract"], from: 0, to: 0.12 },
-  { id: "translate", steps: ["download", "verifyDownload", "installCompiler", "recompile"], from: 0.12, to: 0.2 },
-  { id: "compile", steps: ["compile"], from: 0.2, to: 0.96 },
-  { id: "link", steps: ["link", "done"], from: 0.96, to: 1 },
-] as const;
-
-/** The share of each step within its phase: the longest ones count more. The compiler
- *  download only happens on Windows, and only once. */
-const share: Record<string, [number, number]> = {
-  read: [0, 0.1], verify: [0.1, 0.4], copy: [0.4, 0.5], pack: [0.5, 0.85], extract: [0.85, 1],
-  download: [0, 0.8], verifyDownload: [0.8, 0.85], installCompiler: [0.85, 0.9], recompile: [0.9, 1],
-};
-
-function overall(s: PrepStep | null): { phase: number; value: number } {
-  if (!s) return { phase: 0, value: 0 };
-  const phase = Math.max(0, phases.findIndex((p) => (p.steps as readonly string[]).includes(s.step)));
-  const p = phases[phase];
-  let inside = Math.max(0, s.progress);
-  const range = share[s.step];
-  if (range) inside = range[0] + (range[1] - range[0]) * Math.max(0, s.progress);
-  if (s.step === "done") inside = 1;
-  return { phase, value: p.from + (p.to - p.from) * inside };
-}
+import { elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
 
 type Props = {
   /** Away from the home page, the preparation stays mounted but hidden: it keeps its state and
    *  follows the work in progress (otherwise, on return, it would think it started nothing). */
   visible: boolean;
   state: Readiness; returning: boolean;
+  readinessUnknown?: boolean;
+  onRetry?: () => void;
+  onPickError?: (error: unknown) => void;
   /** The version shown: the one whose cartridge is kept, or asked for when `asks` (another
    *  version is installed: only this one's cartridge is taken). */
   game?: Game; asks?: boolean;
@@ -68,19 +47,45 @@ type Props = {
   kit3ds?: { status: Kit3dsStatus | null; running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, onImportInstall, onOpenLogs, importingInstall = false, kit, kit3ds }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, readinessUnknown = false, onRetry, onPickError, onImportInstall, onOpenLogs, importingInstall = false, kit, kit3ds }: Props) {
   const { t } = useTranslation();
-  const { busy, step, error, detected, asked, cancelling } = prep;
+  const { busy, step, error, detected, asked, cancelling, unknown, clock } = prep;
   const android = isAndroidLauncher();
   const [over, setOver] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const choosingRef = useRef(false);
+  const current = useRef({ shown: game?.id ?? "", visible, busy, unknown, readinessUnknown });
+  current.current = { shown: game?.id ?? "", visible, busy, unknown, readinessUnknown };
+  const [readingTime, setReadingTime] = useState(monotonicNow);
+  useEffect(() => {
+    if (!busy || !clock) return;
+    setReadingTime(monotonicNow());
+    const timer = window.setInterval(() => setReadingTime(monotonicNow()), 1000);
+    return () => window.clearInterval(timer);
+  }, [busy, clock]);
   // The list of the cartridges taken, on the first run: closed until the player opens it.
   const [showAccepted, setShowAccepted] = useState(false);
   /** A cartridge given here is for the version shown (once another one is installed). */
   const start = (cartridge?: string) => prep.start(cartridge);
+  const choose = () => {
+    if (choosingRef.current || busy || unknown || readinessUnknown) return;
+    const askedVersion = current.current.shown;
+    choosingRef.current = true;
+    setChoosing(true);
+    pickCartridge().then((p) => {
+      if (!p) return;
+      const now = current.current;
+      if (now.shown !== askedVersion || !now.visible || now.busy || now.unknown) {
+        onPickError?.(t("prep.selectionChanged"));
+        return;
+      }
+      start(p);
+    }).catch((e) => onPickError?.(e)).finally(() => { choosingRef.current = false; setChoosing(false); });
+  };
 
   // The cartridge dropped on the window.
   useEffect(() => {
-    if (!inTauri || state !== "needsCartridge" || !visible) return;
+    if (!inTauri || android || state !== "needsCartridge" || !visible || busy || unknown || readinessUnknown) return;
     let alive = true;
     let off: (() => void) | undefined;
     void import("@tauri-apps/api/webview")
@@ -90,6 +95,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
           if (!alive) return;
           if (document.querySelector(".modal.report:not([hidden])")) return; // the bug report takes the pictures
           const p = e.payload;
+          if (current.current.busy || current.current.unknown || !current.current.visible) return;
           if (p.type === "over" || p.type === "enter") setOver(true);
           else if (p.type === "leave") setOver(false);
           else if (p.type === "drop") { setOver(false); if (p.paths[0]) start(p.paths[0]); }
@@ -103,27 +109,35 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       .catch(() => {});
     return () => { alive = false; off?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, busy, visible]);
+  }, [state, busy, visible, unknown, readinessUnknown, android, game?.id]);
 
   // The game must be rebuilt (kit update): start right away, the cartridge is already there.
   // Once for the version shown: after a failure or a Cancel, the player starts it again.
   const auto = useRef<string | null>(null);
   const shown = game?.id ?? "";
   useEffect(() => {
+    if (android || unknown || readinessUnknown) return;
     if (state !== "needsBuild" || !inTauri || auto.current === shown || busy || error) return;
     let alive = true;
     // `state` may still be the version's shown before: the Rust side says for this one.
     readiness().then((now) => { if (alive && now === "needsBuild") { auto.current = shown; start(); } }).catch(() => {});
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, shown, busy, error]);
+  }, [state, shown, busy, error, android, unknown, readinessUnknown]);
 
   // No kit yet: download it right away (only once on its own).
   const autoKit = useRef(false);
   useEffect(() => {
-    if (state === "noSdk" && !kit.running && !kit.error && !autoKit.current) { autoKit.current = true; kit.onDownload(); }
-  }, [state, kit]);
-  if (state === "noSdk") {
+    if (state === "noSdk" && !busy && !unknown && !readinessUnknown && !kit.running && !kit.error && !autoKit.current) { autoKit.current = true; kit.onDownload(); }
+  }, [state, kit, busy, unknown, readinessUnknown]);
+  if (!busy && (unknown || readinessUnknown)) {
+    return <div className="page prep" hidden={!visible}>
+      <h2 className="prep-h">{t("prep.checkingTitle")}</h2>
+      <p className="prep-sub" role="status">{t("prep.checkingText")}</p>
+      <Act label={t("prep.checkAgain")} icon="refresh" onClick={() => { prep.refresh(); onRetry?.(); }} />
+    </div>;
+  }
+  if (state === "noSdk" && !busy) {
     return (
       <div className="page prep" hidden={!visible}>
         <h2 className="prep-h">{t("prep.welcome")}</h2>
@@ -185,15 +199,19 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   // What the player chose it for: a half of Inazuma Eleven 2 ("Blizzard"), else the game.
   const from = asked?.from ? gameOfCode(asked.from) : undefined;
   const askedName = from ? gameName(t, from) : asked?.family ? t(`games.family.${asked.family}`, { defaultValue: asked.family }) : "";
-  const { phase, value } = overall(step);
-  const [total, threads] = step?.step === "compile" ? step.detail.split("|").map(Number) : [0, 0];
-  const done = Math.round(Math.max(0, step?.progress ?? 0) * total);
+  const phase = preparationPhase(step);
+  const { fraction, files } = measuredPreparation(step, android);
+  const elapsed = elapsedMs(clock, readingTime);
+  const stage = step?.step === "done" ? t("prep.finalizing") : step ? t(`prep.step.${step.step}`, { defaultValue: t("prep.step.start") }) : t("prep.step.start");
+  // Unknown progress never becomes a numerical bar, and a completed sub-step
+  // is never presented as 100% of the entire game preparation.
+  const progress = fraction !== null && fraction < 1 ? Math.min(99, Math.floor(fraction * 100)) : null;
 
   if (busy) {
     return (
       <div className="page prep" hidden={!visible}>
         <h2 className="prep-h">{t(state === "needsBuild" && game?.built !== false && !prep.adding && !step?.step.match(/read|verify|copy|pack|extract/) ? "prep.rebuildTitle" : "prep.title")}</h2>
-        <p className="prep-sub">{t("prep.wait")}</p>
+        <p className="prep-sub">{t(android ? "prep.mobileWait" : "prep.wait")}</p>
         {found && (
           <div className={`prep-found${otherThanAsked(asked, found) ? " other" : ""}`}>
             <Icon name={otherThanAsked(asked, found) ? "info" : "check"} />
@@ -204,20 +222,29 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
           </div>
         )}
         <div className="prep-run">
-          <div className="prep-total"><Bar value={value} /><em>{Math.round(value * 100)} %</em></div>
-          <ol className="prep-steps">
-            {phases.map((p, i) => (
-              <li key={p.id} className={i < phase ? "done" : i === phase ? "now" : ""}>
-                <i>{i < phase ? <Icon name="check" /> : i + 1}</i>
-                <span>
-                  <b>{t(`prep.phase.${p.id}`)}</b>
-                  {i === phase && <small>{p.id === "compile" && total ? t("prep.files", { done, total, threads })
-                    : step ? t(`prep.step.${step.step}`) + (step.progress >= 0 && step.progress < 1 ? ` ${Math.round(step.progress * 100)} %` : "") : t("prep.step.start")}</small>}
-                </span>
+          <div className="prep-current">
+            <div className="prep-stage">
+              <b role="status" aria-live="polite">{cancelling ? t("prep.cancelling") : unknown ? t("prep.lastStage", { step: stage }) : stage}</b>
+              {files && <small>{t("prep.files", files)}</small>}
+              {unknown && <small role="status">{t("prep.reconnecting")}</small>}
+            </div>
+            {elapsed !== null && <span className="prep-time">{t(clock?.observedOnly ? "prep.observedTime" : "prep.elapsedTime", { time: elapsedLabel(elapsed) })}</span>}
+          </div>
+          {progress !== null && fraction !== null && <div className="prep-total prep-local-progress" role="progressbar"
+            aria-label={t("prep.stepProgress", { step: stage })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+            <Bar value={progress / 100} /><em>{progress} %</em>
+          </div>}
+          <ol className="prep-steps" aria-label={t("prep.possibleStages")}>
+            {phaseSteps.map((p, i) => (
+              <li key={p.id} className={i === phase ? "now" : ""} aria-current={i === phase ? "step" : undefined}>
+                <i>{i + 1}</i><span><b>{t(`prep.phase.${p.id}`)}</b></span>
               </li>
             ))}
           </ol>
-          <div className="prep-ft"><Sk size="sm" disabled={cancelling} onClick={prep.cancel}>{t(cancelling ? "prep.cancelling" : "app.cancel")}</Sk></div>
+          <div className="prep-ft">
+            {unknown && <Sk size="sm" icon="refresh" onClick={prep.refresh}>{t("prep.checkAgain")}</Sk>}
+            <Sk size="sm" disabled={cancelling || prep.jobId === null} onClick={prep.cancel}>{t(cancelling ? "prep.cancelling" : "app.cancel")}</Sk>
+          </div>
         </div>
       </div>
     );
@@ -229,22 +256,22 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
       <h2 className="prep-h">{t(state !== "needsCartridge" ? "prep.title" : returning ? "prep.missingTitle" : "prep.welcome")}</h2>
       {/* Once a version is installed, the cartridge asked for is the version shown's. */}
       {state === "needsCartridge" && game && asks && <p className="prep-for">{t("prep.forVersion", { game: gameName(t, game) })} <Region code={game.region} lang={cartridgeLanguages(game.languages)} /></p>}
-      <p className="prep-sub">{state !== "needsCartridge" && !error && `${t("prep.notStarted")} `}{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : "prep.intro")}</p>
+      <p className="prep-sub">{state !== "needsCartridge" && !error && `${t("prep.notStarted")} `}{t(state !== "needsCartridge" ? "prep.wait" : returning ? "prep.missing" : android ? "prep.mobileIntro" : "prep.intro")}</p>
       {error && (
         <div className="prep-card err">
           <Icon name="info" />
           <div className="tx"><b>{t("prep.errorTitle")}</b><p>{errorText(error, t)}</p></div>
-          <Sk size="sm" icon={android ? "news" : "folder"} onClick={android ? onOpenLogs : () => void openFolder("logs").catch(() => {})}>{t(android ? "logs.title" : "prep.log")}</Sk>
+          <Sk size="sm" icon={android ? "news" : "folder"} disabled={android && !onOpenLogs} onClick={android ? onOpenLogs : () => void openFolder("logs").catch((e) => onPickError?.(e))}>{t(android ? "logs.title" : "prep.log")}</Sk>
         </div>
       )}
-      {state === "needsCartridge" ? (
-        <div className={`prep-drop${over ? " over" : ""}`} onClick={() => pickCartridge().then((p) => { if (p) start(p); }).catch(() => {})}>
+      {state === "needsCartridge" || android ? (
+        <div className={`prep-drop${over ? " over" : ""}`} onClick={(e) => { if (!(e.target instanceof Element) || !e.target.closest("button")) choose(); }}>
           <Icon name="cart" />
           <div className="tx">
             <div className="prep-desktop-copy"><b>{t("prep.drop")}</b><p>{t("prep.dropText")}</p></div>
             <div className="prep-mobile-copy"><b>{t("prep.choose")}</b><p>{t("cartridges.detect")}</p></div>
           </div>
-          <Sk size="lg" on icon="import">{t("prep.choose")}</Sk>
+          <Sk size="lg" on icon="import" disabled={choosing} onClick={choose}>{t(choosing ? "prep.choosing" : "prep.choose")}</Sk>
         </div>
       ) : (
         <Act label={t(error ? "prep.retry" : "prep.start")} icon={error ? "refresh" : "ball"} onClick={() => start()} />

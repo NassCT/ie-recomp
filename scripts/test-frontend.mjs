@@ -247,6 +247,7 @@ const format = await import("../src/lib/format.ts");
 const firstLanguage = await import("../src/lib/firstLanguage.ts");
 const errors = await import("../src/lib/errors.ts");
 const mobileSettings = await import("../src/lib/mobileSettings.ts");
+const prepPolicy = await import("../src/lib/preparation.ts");
 const scale = await import("../src/lib/scale.ts");
 const pad = await import("../src/lib/pad.ts");
 const nav = await import("../src/lib/nav.ts");
@@ -755,6 +756,69 @@ describe("Android game settings match the two phone engines", () => {
     assert.doesNotMatch(controls, /"touch.haptic"/);
     assert.doesNotMatch(play, /"photo.replay_offer"/);
     assert.match(play, /isAndroidLauncher\(\) && !ctr/);
+  });
+});
+
+describe("trustworthy preparation state and progress", () => {
+  const snapshot = (extra = {}) => ({ jobId: null, running: false, cancelling: false, unknown: false,
+    step: null, detected: null, terminal: null, elapsedMs: null, observedOnly: false, nativeRecovered: false, nativeInterrupted: false, ...extra });
+  test("stale jobs and repeated terminal events never end the next preparation", () => {
+    const order = new prepPolicy.PreparationOrder();
+    assert.equal(order.accept(1), true);
+    assert.equal(order.finish(1), true);
+    assert.equal(order.finish(1), false);
+    assert.equal(order.accept(2), true);
+    assert.equal(order.accept(1), false);
+    assert.equal(order.finish(1), false);
+    const current = { jobId: 2, busy: true };
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ jobId: 1, running: true }), current, false, order), "ignore");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ jobId: 1, terminal: { jobId: 1, ok: true, error: null } }), current, false, order), "ignore");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ jobId: 2, terminal: { jobId: 2, ok: false, cancelled: true, error: null } }), current, false, order), "terminal");
+  });
+  test("lost status, local reservation, and recovered native preparation are distinct", () => {
+    const order = new prepPolicy.PreparationOrder();
+    const pending = { jobId: null, busy: true };
+    assert.equal(prepPolicy.prepStatusAction(snapshot(), pending, true, order), "ignore");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ running: true, unknown: true }), pending, false, order), "unattached");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ unknown: true }), pending, false, order), "unknown");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ jobId: 4, running: true, observedOnly: true }), pending, false, order), "attach");
+    assert.equal(prepPolicy.prepStatusAction(snapshot(), pending, false, order), "recovered");
+    assert.equal(prepPolicy.prepStatusAction(snapshot({ nativeRecovered: true }), { jobId: null, busy: false }, false, order), "recovered");
+  });
+  test("only real PC byte/file steps have measured progress; Android and final checks never claim percent", () => {
+    assert.deepEqual(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3", progress: 0.3 }, false),
+      { fraction: 0.3, files: { done: 3, total: 10, threads: 3 } });
+    for (const step of [
+      { step: "compile", detail: "10|3", progress: 0.99 },
+      { step: "link", detail: "", progress: 1 },
+      { step: "done", detail: "", progress: 1 },
+    ]) assert.deepEqual(prepPolicy.measuredPreparation(step, true), { fraction: null, files: null });
+    for (const step of [
+      { step: "compile", detail: "", progress: 0.5 }, { step: "compile", detail: "0|0", progress: 0.5 },
+      { step: "read", detail: "", progress: -1 }, { step: "done", detail: "", progress: 1 },
+      { step: "verify", detail: "", progress: NaN }, { step: "pack", detail: "", progress: 2 },
+    ]) assert.deepEqual(prepPolicy.measuredPreparation(step, false), { fraction: null, files: null });
+    assert.equal(prepPolicy.measuredPreparation({ step: "verify", detail: "", progress: 0.2 }, false).fraction, 0.2);
+  });
+  test("elapsed time is monotone and phase selection never fills skipped steps", () => {
+    assert.equal(prepPolicy.elapsedMs({ baseMs: 1000, at: 20, observedOnly: true }, 10), 1000);
+    assert.equal(prepPolicy.elapsedMs({ baseMs: 1000, at: 20, observedOnly: true }, 1020), 2000);
+    assert.equal(prepPolicy.elapsedLabel(0), "00:00");
+    assert.equal(prepPolicy.elapsedLabel(3661000), "1:01:01");
+    assert.equal(prepPolicy.preparationPhase(null), -1);
+    assert.equal(prepPolicy.preparationPhase({ step: "unreported", detail: "", progress: -1 }), -1);
+    assert.equal(prepPolicy.preparationPhase({ step: "link", detail: "", progress: -1 }), 3);
+  });
+  test("UI connects recovery, real status and selection guards to the backend", () => {
+    const hook = sources("lib/preparation.ts"), ui = sources("components/Preparation.tsx"), app = sources("App.tsx");
+    assert.match(hook, /seen === revision.current/);
+    assert.match(hook, /prepareStatus\(\)/);
+    assert.match(hook, /visibilitychange/);
+    assert.match(ui, /now.shown !== askedVersion/);
+    assert.match(ui, /disabled=\{cancelling \|\| prep.jobId === null\}/);
+    assert.doesNotMatch(ui, /Math.round\(value \* 100\)/);
+    assert.doesNotMatch(app, /setReady\("ready"\)/);
+    assert.match(app, /ready !== "ready" \|\| prep.busy \|\| prep.unknown/);
   });
 });
 

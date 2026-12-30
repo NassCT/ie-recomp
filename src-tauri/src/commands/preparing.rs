@@ -2,24 +2,61 @@
 
 use super::*;
 
-/// Where the preparation stands: the interface reads it when it opens or comes back, so it
-/// shows the work in progress whatever started it (no step is lost, no second start).
+use super::preparation_tracker::{Tracker, Snapshot};
+
+/// Status of the actual preparation, not of unrelated OPS reservations.
 #[derive(serde::Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PrepStatus {
+    pub(crate) job_id: Option<u64>,
     pub(crate) running: bool,
     pub(crate) cancelling: bool,
-    /// The last step sent (`prepare-step`).
+    pub(crate) unknown: bool,
     pub(crate) step: Option<prepare::Step>,
-    /// The game code the cartridge given was recognised as.
     pub(crate) detected: Option<String>,
+    pub(crate) terminal: Option<Done>,
+    pub(crate) elapsed_ms: Option<u64>,
+    pub(crate) observed_only: bool,
+    pub(crate) native_recovered: bool,
+    pub(crate) native_interrupted: bool,
 }
 
-/// The last step and the version recognised, kept for `prepare_status`.
-pub(crate) static PREP_SEEN: std::sync::Mutex<(Option<prepare::Step>, Option<String>)> = std::sync::Mutex::new((None, None));
+static PREPARATION: std::sync::Mutex<Tracker<prepare::Step, Done>> = std::sync::Mutex::new(Tracker::new());
 
-pub(crate) fn prep_seen() -> std::sync::MutexGuard<'static, (Option<prepare::Step>, Option<String>)> {
-    PREP_SEEN.lock().unwrap_or_else(|e| e.into_inner())
+fn prep_state() -> std::sync::MutexGuard<'static, Tracker<prepare::Step, Done>> {
+    PREPARATION.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl From<Snapshot<prepare::Step, Done>> for PrepStatus {
+    fn from(s: Snapshot<prepare::Step, Done>) -> Self {
+        Self { job_id: s.id, running: s.running, cancelling: s.cancelling, unknown: s.unknown, step: s.step,
+            detected: s.detected, terminal: s.terminal, elapsed_ms: s.elapsed_ms, observed_only: s.observed_only, native_recovered: false, native_interrupted: false }
+    }
+}
+
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct StepEvent {
+    job_id: u64,
+    #[serde(flatten)]
+    step: prepare::Step,
+}
+
+fn emit_step(app: &tauri::AppHandle, id: u64, s: prepare::Step) {
+    let accepted = if s.step == "detected" {
+        prep_state().report(id, None, Some(s.detail.clone()))
+    } else {
+        prep_state().report(id, Some(s.clone()), None)
+    };
+    if accepted { let _ = app.emit("prepare-step", StepEvent { job_id: id, step: s }); }
+}
+
+fn finish(app: &tauri::AppHandle, job: process::Running<'_>, done: Done) {
+    // Record the terminal outcome while still holding this job's guard, then
+    // release it. An event delivered after the next job starts has its old ID.
+    let recorded = prep_state().finish(done.job_id, done.clone());
+    drop(job);
+    if recorded { let _ = app.emit("prepare-done", done); }
 }
 
 /// The 3DS kit (Inazuma Eleven 3): installed, published, and whether the preparation page may
@@ -36,14 +73,13 @@ pub(crate) async fn kit3ds_status() -> updates::Kit3dsStatus {
 
 /// Where the game stands: `noSdk`, `needsCartridge`, `needsBuild` or `ready`.
 #[tauri::command]
-pub(crate) async fn readiness(app: tauri::AppHandle) -> prepare::Readiness {
+pub(crate) async fn readiness(app: tauri::AppHandle) -> Result<prepare::Readiness, String> {
     #[cfg(target_os = "android")]
     {
-        let ready = crate::mobile::inventory(&app).await.ok().is_some_and(|inv| {
-            let v = crate::mobile::select_current(&app, &inv);
-            inv.modules.iter().any(|m| m.game_code == v.code && m.compatible)
-        });
-        return if ready { prepare::Readiness::Ready } else { prepare::Readiness::NeedsCartridge };
+        let inv = crate::mobile::inventory(&app).await?;
+        let v = crate::mobile::select_current(&app, &inv);
+        let ready = inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
+        return Ok(if ready { prepare::Readiness::Ready } else { prepare::Readiness::NeedsCartridge });
     }
     #[cfg(not(target_os = "android"))]
     let _ = app;
@@ -53,38 +89,86 @@ pub(crate) async fn readiness(app: tauri::AppHandle) -> prepare::Readiness {
         prepare::readiness(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref())
     })
     .await
-    .unwrap_or(prepare::Readiness::NoSdk)
+    .map_err(|e| e.to_string())
 }
 
-/// The preparation in progress, if any.
+/// The preparation in progress or its retained result (events can be missed
+/// during an Android activity/window recreation).
 #[tauri::command]
 pub(crate) async fn prepare_status(app: tauri::AppHandle) -> PrepStatus {
     #[cfg(target_os = "android")]
-    if !OPS.prepare.busy() {
-        if let Ok(status) = crate::mobile::preparation_status(&app).await {
-            if status.running {
-                if let Ok(job) = OPS.start_prepare() {
-                    *prep_seen() = (None, None);
-                    let app = app.clone();
-                    std::thread::spawn(move || finish_mobile_preparation(app, job, None));
-                }
+    {
+        let sequence = {
+            let tracker = prep_state();
+            if tracker.active() { return tracker.snapshot().into(); }
+            tracker.sequence()
+        };
+        let mut lease = native_preparation_lease();
+        // Another operation can use OPS.prepare without being a compilation.
+        // Querying the native plugin can also install finished output, so don't
+        // do that while an unrelated reservation owns it.
+        let status = if OPS.prepare.busy() { None } else {
+            let status = crate::mobile::preparation_status(&app).await.ok();
+            lease = native_preparation_lease();
+            status
+        };
+        let observed_active = lease == Some(true) || status.as_ref().is_some_and(|s| s.running);
+        let mut tracker = prep_state();
+        // An older asynchronous query must not activate or replace a new job.
+        if tracker.sequence() != sequence || tracker.active() { return tracker.snapshot().into(); }
+        if observed_active {
+            if let Ok(job) = OPS.start_prepare() {
+                let Some(id) = tracker.begin(true) else { drop(job); return tracker.snapshot().into(); };
+                if status.is_none() { tracker.unknown(id); }
+                let snapshot = tracker.snapshot().into();
+                drop(tracker);
+                let app = app.clone();
+                std::thread::spawn(move || finish_mobile_preparation(app, job, id, None, None, true));
+                return snapshot;
             }
+            // The native service is alive, but another short reservation has
+            // not released yet. Keep polling rather than claiming idle.
+            let mut out: PrepStatus = tracker.snapshot().into();
+            out.job_id = None;
+            out.running = true;
+            out.unknown = true;
+            out.terminal = None;
+            out.step = None;
+            out.detected = None;
+            out.elapsed_ms = None;
+            out.observed_only = true;
+            return out;
         }
+        let mut out: PrepStatus = tracker.snapshot().into();
+        out.unknown = lease.is_none() || (status.is_none() && !OPS.prepare.busy());
+        // Startup can discover that the native service already finished and
+        // installed its module while the launcher was away. No edition/result
+        // is guessed here; the UI only refreshes its real library.
+        out.native_recovered = !out.unknown && out.terminal.is_none()
+            && status.as_ref().is_some_and(|s| s.code != -2);
+        out.native_interrupted = out.native_recovered && status.as_ref().is_some_and(|s| s.code == -1 || s.code == 2);
+        return out;
     }
     #[cfg(not(target_os = "android"))]
-    let _ = app;
-    let (step, detected) = prep_seen().clone();
-    let running = OPS.prepare.busy();
-    PrepStatus { running, cancelling: OPS.prepare.cancelling(), step: step.filter(|_| running), detected: detected.filter(|_| running) }
+    {
+        let _ = app;
+        prep_state().snapshot().into()
+    }
 }
 
 /// The result of a preparation, sent with `prepare-done`. `cancelled`: the player stopped it;
 /// nothing was left half done (prepare.rs `undo`).
 #[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Done {
+    pub(crate) job_id: u64,
     pub(crate) ok: bool,
     pub(crate) error: Option<String>,
     pub(crate) cancelled: bool,
+    /// The compiler finished while its original edition was not available to
+    /// the launcher. Refresh the actual library, without attributing success
+    /// to a selected cartridge.
+    pub(crate) recovered: bool,
 }
 
 /// Prepares the game (from the cartridge the player gave, or the copy already made). Sends
@@ -92,39 +176,49 @@ pub(crate) struct Done {
 /// menu, any version is welcome; otherwise it was given for the version shown, and once another
 /// version is installed, a cartridge of the wrong version is refused.
 #[tauri::command]
-pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<(), String> {
+pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any: Option<bool>) -> Result<u64, String> {
     #[cfg(target_os = "android")]
     {
-        // The mobile service owns compilation; never spawn the desktop toolchain.
+        // A launcher process can restart while the native compiler holds its
+        // independent lease. Do not start a parallel cartridge preparation.
         let cartridge = cartridge.ok_or(fail("prepare.cartridgeMissing"))?;
-        let job = OPS.start_prepare().map_err(fail)?;
-        *prep_seen() = (None, None);
+        match native_preparation_lease() {
+            Some(true) => return Err(fail("prepare.alreadyRunning").into()),
+            None => return Err(fail("prepare.statusUnavailable").into()),
+            Some(false) => {}
+        }
+        let (job, version) = crate::mobile::reserve_preparation()?;
+        let requested_code = version.code; // snapshot before any await
+        let id = prep_state().begin(false).ok_or(fail("prepare.alreadyRunning"))?;
         std::thread::spawn(move || {
             let expected = if any.unwrap_or(false) { None } else {
                 tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok()
-                    .filter(|inv| inv.modules.iter().any(|m| m.compatible)).map(|_| game::version().code)
+                    .filter(|inv| inv.modules.iter().any(|m| m.compatible)).map(|_| requested_code)
             };
             match tauri::async_runtime::block_on(crate::mobile::prepare(&app, cartridge, expected)) {
                 Ok(started) => {
                     let code = started.game_code;
-                    prep_seen().1 = Some(code.clone());
-                    let _ = app.emit("prepare-step", prepare::Step { step: "detected", progress: 0.0, detail: code.clone() });
-                    finish_mobile_preparation(app, job, Some(code));
+                    emit_step(&app, id, prepare::Step { step: "detected", progress: 0.0, detail: code.clone() });
+                    finish_mobile_preparation(app, job, id, Some(code), None, false);
                 }
                 Err(error) => {
                     let cancelled = OPS.prepare.cancelling() || error.contains("prepare.cancelled");
                     let key = ["prepare.noGameKit", "prepare.noKit", "prepare.cartridgeMissing", "prepare.cartridgeReadFailed", "prepare.alreadyRunning", "prepare.closeGame"]
                         .into_iter().find(|k| error.contains(k)).unwrap_or("prepare.extractFailed");
-                    drop(job);
-                    let _ = app.emit("prepare-done", Done { ok: false, error: (!cancelled).then(|| fail(key).into()), cancelled });
+                    let key = match key { "prepare.cartridgeReadFailed" | "prepare.extractFailed" => "prepare.mobileReadFailed", _ => key };
+                    let error = String::from(fail(key));
+                    let done = Done { job_id: id, ok: false, error: (!cancelled).then_some(error), cancelled, recovered: key == "prepare.alreadyRunning" };
+                    // A rejected bridge response does not prove that the service
+                    // never started. Resolve the real status/lease before release.
+                    finish_mobile_preparation(app, job, id, None, Some(done), false);
                 }
             }
         });
-        return Ok(());
+        return Ok(id);
     }
     #[cfg(not(target_os = "android"))]
     {
-    OPS.check_idle("prepare.closeGame", "prepare.alreadyRunning").map_err(fail)?;
+    let job = OPS.start_prepare().map_err(fail)?;
     let d = dirs();
     let from = cartridge.map(PathBuf::from);
     let expected = if any.unwrap_or(false) { None } else { prepare::expected_version(&d) };
@@ -147,23 +241,10 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
     } else {
         None
     };
-    let job = OPS.start_prepare().map_err(fail)?;
-    *prep_seen() = (None, None);
+    let id = prep_state().begin(false).ok_or(fail("prepare.alreadyRunning"))?;
     std::thread::spawn(move || {
-        // Held to the end of the thread, even if the preparation panics: it is then over.
-        let _job = job;
         let emitter = app.clone();
-        let report = move |s: prepare::Step| {
-            {
-                let mut seen = prep_seen();
-                if s.step == "detected" {
-                    seen.1 = Some(s.detail.clone());
-                } else {
-                    seen.0 = Some(s.clone());
-                }
-            }
-            let _ = emitter.emit("prepare-step", s);
-        };
+        let report = move |s: prepare::Step| emit_step(&emitter, id, s);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             if is_3ds {
                 prepare_3ds::prepare(&d, sdk_3ds.as_ref(), from.as_deref(), expected, &report, &OPS.prepare.cancel)
@@ -173,18 +254,20 @@ pub(crate) fn prepare_game(app: tauri::AppHandle, cartridge: Option<String>, any
         }))
         .unwrap_or_else(|_| Err(fail("prepare.crashed").into()));
         let cancelled = result.as_ref().err().is_some_and(|e| prepare::is_cancelled(e));
-        drop(_job);
-        let _ = app.emit("prepare-done", Done { ok: result.is_ok(), error: result.err(), cancelled });
+        finish(&app, job, Done { job_id: id, ok: result.is_ok(), error: result.err(), cancelled, recovered: false });
     });
-    Ok(())
+    Ok(id)
     }
 }
 
-/// Stops the preparation: at once for a running program, else at the next step. What was being
-/// added is taken away again (prepare.rs `undo`); `prepare-done` then says `cancelled`.
+/// Cancel the actual preparation, never another operation reusing the OPS
+/// guard. An event from an earlier job cannot cancel the current one.
 #[tauri::command]
-pub(crate) async fn cancel_prepare(app: tauri::AppHandle) -> bool {
-    let asked = OPS.prepare.request_cancel();
+pub(crate) async fn cancel_prepare(app: tauri::AppHandle, job_id: Option<u64>) -> bool {
+    let asked = {
+        let mut tracker = prep_state();
+        tracker.cancel(job_id) && OPS.prepare.request_cancel()
+    };
     #[cfg(target_os = "android")]
     if asked { let _ = crate::mobile::cancel_preparation(&app).await; }
     #[cfg(not(target_os = "android"))]
@@ -192,28 +275,74 @@ pub(crate) async fn cancel_prepare(app: tauri::AppHandle) -> bool {
     asked
 }
 
+/// A missing or unreadable status RPC is not necessarily a stopped process.
 #[cfg(target_os = "android")]
-fn finish_mobile_preparation(app: tauri::AppHandle, job: process::Running<'_>, code: Option<String>) {
+fn native_preparation_lease() -> Option<bool> {
+    let files = paths::mobile_storage()?.parent()?;
+    crate::mobile_lease::game_running(&files.join("preparation.lock")).ok()
+}
+
+#[cfg(target_os = "android")]
+fn finish_mobile_preparation(
+    app: tauri::AppHandle, job: process::Running<'_>, id: u64, code: Option<String>,
+    initial_error: Option<Done>, mut observed_running: bool,
+) {
+    use super::preparation_tracker::{native_state, native_end, NativeState, NativeEnd};
+    let mut retries = 0u32;
+    let mut observed_lease = false;
+    // The Java launch and acquisition of the compiler lease are separate.
+    // After an accepted launch, allow its documented startup grace rather
+    // than mistaking a previous idle record for this job's end.
+    let grace = std::time::Instant::now() + std::time::Duration::from_secs(if initial_error.is_some() { 2 } else { 10 });
     let result = loop {
-        match tauri::async_runtime::block_on(crate::mobile::preparation_status(&app)) {
-            Ok(s) if s.running => {
-                let percent = f64::from(s.percent.min(100));
-                // The native service reports overall progress. Convert to the existing
-                // shared UI phases; never invent compiler file counts.
-                let (step, progress) = if percent < 4.0 { ("read", percent / 4.0) }
-                    else if percent < 8.0 { ("recompile", (percent - 4.0) / 4.0) }
-                    else if percent < 95.0 { ("compile", (percent - 8.0) / 87.0) }
-                    else { ("link", (percent - 95.0) / 5.0) };
-                let step = prepare::Step { step, progress, detail: String::new() };
-                prep_seen().0 = Some(step.clone());
-                let _ = app.emit("prepare-step", step);
-            }
-            Ok(s) => break Some(s.code),
-            Err(_) => break None,
+        if OPS.prepare.cancelling() {
+            // Idempotent; if the first cancellation was lost during an
+            // activity recreation, retry it while this real job still lives.
+            let _ = tauri::async_runtime::block_on(crate::mobile::cancel_preparation(&app));
         }
-        std::thread::sleep(std::time::Duration::from_secs(1));
+        let status = tauri::async_runtime::block_on(crate::mobile::preparation_status(&app)).ok();
+        let lease = native_preparation_lease();
+        observed_lease |= lease == Some(true);
+        observed_running |= lease == Some(true) || status.as_ref().is_some_and(|s| s.running);
+        match native_state(status.as_ref().map(|s| s.running), lease) {
+            NativeState::Running => {
+                retries = 0;
+                let percent = status.as_ref().map_or(0, |s| s.percent);
+                // The service's integer is a weighted estimate, not a measured
+                // total. It tells us only which stage it has reported.
+                let label = if percent < 4 { "read" } else if percent < 8 { "recompile" }
+                    else if percent < 95 { "compile" } else { "link" };
+                emit_step(&app, id, prepare::Step { step: label, progress: -1.0, detail: String::new() });
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+            NativeState::Idle if !observed_running && std::time::Instant::now() < grace => {
+                prep_state().unknown(id);
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            NativeState::Idle => break status.expect("idle status is present").code,
+            NativeState::Unknown => {
+                prep_state().unknown(id);
+                retries = (retries + 1).min(5);
+                // Keep the reservation until a successful status and the OS
+                // lease agree that the compiler is no longer active.
+                std::thread::sleep(std::time::Duration::from_secs(u64::from(retries)));
+            }
+        }
     };
-    let mut ok = result == Some(0);
+
+    if let Some(mut done) = initial_error {
+        // A failed preflight with no actual lease must not become a successful
+        // compilation because the native status file still contains yesterday's
+        // completion. A duplicate-start response may have followed an existing
+        // job; its completion is a library refresh, not a cartridge attribution.
+        if !observed_lease && !(done.recovered && observed_running && result == 0) {
+            done.recovered = false;
+            finish(&app, job, done);
+            return;
+        }
+    }
+    let end = native_end(result, observed_running, OPS.prepare.cancelling());
+    let mut ok = end == NativeEnd::Ready;
     if ok {
         let installed = tauri::async_runtime::block_on(crate::mobile::inventory(&app)).ok();
         ok = installed.as_ref().is_some_and(|inv| inv.modules.iter().any(|m| m.compatible && code.as_ref().is_none_or(|c| c == &m.game_code)));
@@ -228,8 +357,14 @@ fn finish_mobile_preparation(app: tauri::AppHandle, job: process::Running<'_>, c
             }
         }
     }
-    let cancelled = !ok && (result == Some(2) || OPS.prepare.cancelling());
-    let key = match result { Some(3) => "prepare.noGameKit", Some(4) => "prepare.diskFull", Some(5) => "prepare.kitTooOld", Some(6) => "prepare.cartridgeReadFailed", _ => "prepare.compileFailed" };
-    drop(job);
-    let _ = app.emit("prepare-done", Done { ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled });
+    let cancelled = !ok && end == NativeEnd::Stopped;
+    let key = match end {
+        NativeEnd::Interrupted | NativeEnd::Ready => "prepare.mobileInterrupted",
+        NativeEnd::UnknownCartridge => "prepare.mobileCartridgeUnknown",
+        NativeEnd::DiskFull => "prepare.mobileDiskFull",
+        NativeEnd::KitTooOld => "prepare.kitTooOld",
+        NativeEnd::LocalFileRequired => "prepare.mobileLocalFileRequired",
+        _ => "prepare.mobileCompileFailed",
+    };
+    finish(&app, job, Done { job_id: id, ok, error: (!ok && !cancelled).then(|| fail(key).into()), cancelled, recovered: ok && code.is_none() });
 }

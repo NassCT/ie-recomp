@@ -210,10 +210,15 @@ export default function App() {
   const fail = (e: unknown) => setNote({ text: errorText(e, t), error: true });
   // Is the game ready? Otherwise the home page shows the first launch or the preparation.
   const [ready, setReady] = useState<Readiness | null>(null);
+  const readinessRevision = useRef(0);
   // The version's full title, in its region's language ("Inazuma Eleven 2: Firestorm"), and its region.
   const fullTitle = `${cartridgeTitle(game, "full", t)} · ${game.region}`;
   useEffect(() => { discordText(t("discord.inLauncher"), fullTitle, [t("discord.buttonServer"), t("discord.buttonGet")]).catch(() => {}); }, [t, i18n.language, fullTitle]);
-  useEffect(() => { readiness().then(setReady).catch((e) => { console.error("Could not read the game state", e); setReady("ready"); }); }, []);
+  useEffect(() => {
+    const revision = ++readinessRevision.current;
+    readiness().then((r) => { if (revision === readinessRevision.current) setReady(r); })
+      .catch(() => { if (revision === readinessRevision.current) setReady(null); });
+  }, []);
   // The add-cartridge dialog (open: what it was opened for). In the browser, "?add" (or
   // "?add=ie2") opens it (screenshots).
   const [addFor, setAddFor] = useState<AddFor | null>(() => { const a = new URLSearchParams(location.search).get("add"); return a === null ? null : { family: a || undefined }; });
@@ -229,15 +234,22 @@ export default function App() {
   }, [reloadGames, readSaves, reloadMods]);
   // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
   const onReady = (p: Prep) => {
+    const revision = ++readinessRevision.current;
     versionChanged();
     // A cartridge just added: the version it was recognised as (the Rust side chose it).
     Promise.all([readiness(), loadGames()]).then(([r]) => {
+      if (revision !== readinessRevision.current) return;
       setReady(r);
       const g = currentGame();
       if (r === "ready") setNote({ text: p.adding && g ? t("cartridges.ready", { game: versionLabel(g) }) : t("prep.ready") });
-    }).catch(() => setReady("ready"));
+    }).catch(() => { if (revision === readinessRevision.current) setReady(null); });
   };
-  const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  const onRefresh = useCallback(() => {
+    const revision = ++readinessRevision.current;
+    readiness().then((r) => { if (revision === readinessRevision.current) setReady(r); })
+      .catch(() => { if (revision === readinessRevision.current) setReady(null); });
+    versionChanged();
+  }, [versionChanged]);
   const mobile = useMobileTransfer(onRefresh);
   // The preparation, whatever started it (the drop zone, the « Add a cartridge » dialog, a
   // rebuild): one progress and one Cancel, on the home page.
@@ -246,33 +258,39 @@ export default function App() {
     // A failure: the preparation page says it, unless the version shown is still ready (a
     // cartridge added beside it): then a message says it and the home page stays.
     failed: (error) => {
+      const revision = ++readinessRevision.current;
       versionChanged();
       readiness().then((r) => {
+        if (revision !== readinessRevision.current) return;
         setReady(r);
         if (r === "ready") { setNote({ text: errorText(error, t), error: true }); prep.clearError(); }
-      }).catch(() => {});
+      }).catch(() => { if (revision === readinessRevision.current) setReady(null); });
     },
-    // Cancelled: the Rust side put everything back as before (a cartridge being added is gone).
-    cancelled: (p) => { onRefresh(); setNote({ text: t(p.adding ? "cartridges.cancelled" : "prep.cancelled") }); },
+    // Android preserves useful preparation work; desktop undoes the incomplete preparation.
+    cancelled: (p) => { onRefresh(); setNote({ text: t(isAndroidLauncher() ? "prep.mobileStopped" : p.adding ? "cartridges.cancelled" : "prep.cancelled") }); },
+    recovered: onRefresh,
   });
-  // The preparation page shows while the game is not ready, and during any preparation.
-  const prepping = ready !== null && (ready !== "ready" || prep.busy);
+  // Unknown is not ready. Never offer Play before the actual readiness/status is verified.
+  const prepping = ready !== "ready" || prep.busy || prep.unknown;
   /** "Firestorm · EU · English": a version's name, region and language. */
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** Plays a version; true once it is the one played (false: another was chosen since, or it was refused). */
   const pickGame = (id: string, stay = false): Promise<boolean> => {
     setMenu(null);
+    if (prep.busy || prep.unknown) { setPage("home"); setNote({ text: t(prep.unknown ? "prep.checkingText" : "cartridges.busy") }); return Promise.resolve(false); }
     if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
     const chosen = picker.choose(id);
     if (!chosen) return Promise.resolve(true);
+    const revision = ++readinessRevision.current;
     return chosen.then((latest) => {
       // What the preparation page says is about the version shown until now.
       prep.clearError();
       const now = games.find((g) => g.id === id);
       if (latest && !stay && now && !motionReduced()) setSwitched((s) => ({ edition: editionOf(now), n: (s?.n ?? 0) + 1 }));
       versionChanged();
-      return readiness().then((r) => { if (latest && picker.shown() === id) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest && picker.shown() === id; });
+      return readiness().then((r) => { if (latest && picker.shown() === id && revision === readinessRevision.current) { setReady(r); if (!stay) setPage(modeRef.current === "multi" ? "online" : "home"); } return latest && picker.shown() === id && revision === readinessRevision.current; })
+        .catch((e) => { if (revision === readinessRevision.current) setReady(null); throw e; });
     }).catch((e) => { fail(e); return false; });
   };
   /** The fade of the version just chosen, while it plays. */
@@ -297,15 +315,25 @@ export default function App() {
   const addCartridge = (what: AddFor = {}) => {
     setMenu(null);
     // One preparation at a time: the home page shows the one running.
-    if (prep.busy) { setPage("home"); setNote({ text: t("cartridges.busy") }); return; }
+    if (prep.busy || prep.unknown) { setPage("home"); setNote({ text: t(prep.unknown ? "prep.checkingText" : "cartridges.busy") }); return; }
     setAddFor(what);
   };
   /** The file chosen in the dialog: the same preparation as a cartridge dropped on the home
    *  page, which shows its progress; any version is welcome, filed under its own. */
+  const choosingCartridge = useRef(false);
+  const currentPrep = useRef(prep);
+  currentPrep.current = prep;
   const chooseCartridge = () => {
+    if (choosingCartridge.current || prep.busy || prep.unknown) return;
+    choosingCartridge.current = true;
     const what = addFor;
     setAddFor(null);
-    pickCartridge().then((p) => { if (!p) return; setPage("home"); prep.start(p, { any: true, asked: what ?? {} }); }).catch(fail);
+    pickCartridge().then((p) => {
+      if (!p) return;
+      if (currentPrep.current.busy || currentPrep.current.unknown) { setNote({ text: t("cartridges.busy") }); return; }
+      setPage("home");
+      currentPrep.current.start(p, { any: true, asked: what ?? {} });
+    }).catch(fail).finally(() => { choosingCartridge.current = false; });
   };
   // Updates: the downloaded kit rebuilds the game (the home page shows the preparation).
   const upd = useUpdates();
@@ -539,7 +567,7 @@ export default function App() {
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
       {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {prepping && <Preparation visible={home} state={ready ?? "needsCartridge"} readinessUnknown={ready === null} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>
@@ -555,7 +583,7 @@ export default function App() {
         {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
-      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || running || linking} />}
+      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {(page === "mods" || page === "randomizer") && <Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
