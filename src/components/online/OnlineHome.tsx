@@ -132,7 +132,7 @@ export function OnlineHome({ game, onlineGame, pvp, character, characters, frien
                 <small>{!f.online ? t("online.social.statusOffline") : f.mapId !== null && f.mapId === character.mapId ? t("multi.home.samePlace") : f.channelId !== null ? t("online.social.channelBadge", { channel: f.channelId }) : t("online.social.statusOnline")}</small>
               </div></div>
             ))}</div>
-          ) : <p className="cloud-muted">{t("multi.home.noFriend")}</p>}
+          ) : <p className="cloud-muted">{t(friends === null ? "multi.loading" : "multi.home.noFriend")}</p>}
         </Card>
         <Card title={club ? <>{club.name} <Tag tone="ok">{club.tag}</Tag></> : t("online.social.clubTitle")}
           side={<Sk size="sm" onClick={() => onSection("club")}>{t(club ? "multi.home.seeAll" : "multi.home.findClub")}</Sk>}>
@@ -143,7 +143,7 @@ export function OnlineHome({ game, onlineGame, pvp, character, characters, frien
                 <small>{t(m.online ? "online.social.statusOnline" : "online.social.statusOffline")}</small>
               </div></div>
             ))}</div>
-          ) : <p className="cloud-muted">{club ? t("online.social.clubMembersCount", { count: club.members.length }) : t("multi.home.noClub")}</p>}
+          ) : <p className="cloud-muted">{club === undefined ? t("multi.loading") : club ? t("online.social.clubMembersCount", { count: club.members.length }) : t("multi.home.noClub")}</p>}
         </Card>
       </div>
     </div>
