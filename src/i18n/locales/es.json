@@ -2367,7 +2367,8 @@
       "badChecksum": "Suma de comprobación no válida devuelta por el servidor.",
       "checksumMismatch": "La suma de comprobación del archivo descargado de la nube no coincide; tu partida local no se ha modificado.",
       "emptyRemote": "Esta partida en la nube aún no tiene ninguna versión subida.",
-      "conflict": "La partida en la nube cambió en otro dispositivo. Sincroniza de nuevo para resolver el conflicto."
+      "conflict": "La partida en la nube cambió en otro dispositivo. Sincroniza de nuevo para resolver el conflicto.",
+      "conflictChanged": "Una de las partidas o su vínculo cambió desde que se mostró este conflicto. Actualiza y vuelve a comparar."
     }
   },
   "online": {

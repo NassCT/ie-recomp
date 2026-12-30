@@ -2367,7 +2367,8 @@
       "badChecksum": "Empreinte invalide renvoyée par le serveur.",
       "checksumMismatch": "L’empreinte du fichier téléchargé ne correspond pas ; ta sauvegarde locale n’a pas été touchée.",
       "emptyRemote": "Cette sauvegarde cloud ne contient aucune version.",
-      "conflict": "La sauvegarde cloud a changé sur un autre appareil. Relance une synchronisation pour choisir."
+      "conflict": "La sauvegarde cloud a changé sur un autre appareil. Relance une synchronisation pour choisir.",
+      "conflictChanged": "Une des sauvegardes ou son lien a changé depuis l’affichage du conflit. Actualise et compare à nouveau."
     }
   },
   "online": {

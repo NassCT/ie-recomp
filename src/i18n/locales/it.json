@@ -2367,7 +2367,8 @@
       "badChecksum": "Checksum non valido restituito dal server.",
       "checksumMismatch": "Il checksum del file scaricato non corrisponde; il salvataggio locale non è stato modificato.",
       "emptyRemote": "Questo salvataggio cloud non ha ancora alcuna versione caricata.",
-      "conflict": "Il salvataggio cloud è cambiato su un altro dispositivo. Sincronizza di nuovo per risolvere il conflitto."
+      "conflict": "Il salvataggio cloud è cambiato su un altro dispositivo. Sincronizza di nuovo per risolvere il conflitto.",
+      "conflictChanged": "Uno dei salvataggi o il suo collegamento è cambiato dopo la visualizzazione del conflitto. Aggiorna e confronta di nuovo."
     }
   },
   "online": {
