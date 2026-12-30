@@ -1526,6 +1526,8 @@
     "player3d": "Player in 3D",
     "previewKit": "Preview kit",
     "noPlayer3d": "No 3D model is available for this player in this kit.",
+    "noTechnique3d": "No 3D preview is available for this technique.",
+    "technique3dFailed": "This 3D preview could not be read.",
     "kitsOf": "The kits of {{team}}",
     "kitHome": "Home",
     "kitKeeper": "Goalkeeper",

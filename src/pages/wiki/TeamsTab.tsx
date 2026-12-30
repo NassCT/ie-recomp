@@ -53,14 +53,15 @@ function Kits({ team }: { team: WorldTeam }) {
     const player = field.find((p) => p.uid === team.captain) ?? field[Math.min(9, field.length - 1)] ?? keeper;
     // Going through the list fast reads only the team one stops at.
     const wait = setTimeout(() => {
-      worldKits(team.id, player.uid, keeper.uid, version).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
+      worldKits(team.id, player.uid, keeper.uid, version).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits: kits.filter((kit) => kit.figure.length > 0) }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
     }, 120);
     return () => { alive = false; clearTimeout(wait); };
   }, [team, t, version]);
   const kits = shown?.of === team ? shown.kits : none, figures = useMemo(() => kits.map((k) => k.figure), [kits]);
   return (
     <div className="vp wk-kits">
-      {!team.players.length && <p className="note">{t("wiki.noKit")}</p>}
+      {!team.players.length && <p className="note" role="status">{t("wiki.noKit")}</p>}
+      {team.players.length > 0 && shown?.of !== team && <p className="note" role="status">{t("editor.loading")}</p>}
       {shown?.of === team && (figures.length ? <Figures key={team.id} figures={figures} labels={kits.map((k) => t(kitNames[k.kit]))} title={t("wiki.kitsOf", { team: team.name })} /> : <p className="note">{shown.error ?? t("wiki.noKit")}</p>)}
     </div>
   );

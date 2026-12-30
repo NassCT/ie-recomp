@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { stage, type Figure } from "../lib/figure";
+import { motionReduced } from "../lib/accessibility";
 
 /** The models stand turned to their side; this one shows them almost from the front. */
 const FRONT = -Math.PI / 2 - 0.35;
@@ -15,7 +16,7 @@ export function Figures({ figures, labels, title }: { figures: Figure[]; labels:
   const angle = useRef(FRONT), held = useRef<number | null>(null);
   const [tries, setTries] = useState(0);
   const draw = () => {
-    on.current?.draw(angle.current);
+    try { on.current?.draw(angle.current); } catch { setTries(TRIES); return; }
     const degrees = Math.round(((angle.current - FRONT) * 180) / Math.PI) % 360;
     place.current?.setAttribute("aria-valuenow", String((degrees + 360) % 360));
   };
@@ -28,15 +29,15 @@ export function Figures({ figures, labels, title }: { figures: Figure[]; labels:
     const s = stage(canvas);
     if (!s) { canvas.remove(); setTries(TRIES); return; }
     on.current = s;
-    s.show(figures);
+    try { s.show(figures); } catch { on.current = null; s.end(); canvas.remove(); setTries(TRIES); return; }
     const lost = () => setTries((n) => n + 1);
     canvas.addEventListener("webglcontextlost", lost);
     // They come with one turn, then stay still.
     let frame = 0;
-    const start = performance.now(), long = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+    const start = performance.now(), long = motionReduced() ? 0 : 900;
     const come = (now: number) => {
       if (held.current !== null) return;
-      const left = long ? Math.min(1, Math.max(0, 1 - (now - start) / long)) : 0;
+      const left = long && !motionReduced() ? Math.min(1, Math.max(0, 1 - (now - start) / long)) : 0;
       angle.current = FRONT - Math.PI * 2 * left ** 3;
       draw();
       if (left > 0) frame = requestAnimationFrame(come);

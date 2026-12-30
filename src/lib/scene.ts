@@ -9,33 +9,78 @@ export interface Scene { parts: { from: number; frames: number; lasts: number }[
 const NONE = 0xffffffff, JOINT = 12, LOOK = 11, CORNER = 9, VERTEX_SIZE = 9;
 
 export function readScene(buffer: ArrayBuffer): Scene {
+  // Everything is 32-bit aligned. Check each declared count against the remaining
+  // payload before allocating or viewing it; a truncated scene is not an empty one.
+  if (!buffer.byteLength || buffer.byteLength % 4) throw new Error("Invalid scene data");
   const words = new Uint32Array(buffer), reals = new Float32Array(buffer);
   let at = 0;
-  const next = () => words[at++];
+  const bad = (): never => { throw new Error("Invalid scene data"); };
+  const room = (n: number) => {
+    if (!Number.isSafeInteger(n) || n < 0 || n > words.length - at) bad();
+  };
+  const take = (n: number) => { room(n); const from = at; at += n; return from; };
+  const next = () => words[take(1)];
+  const count = (per: number) => { const n = next(); room(n * per); return n; };
+  const finite = (values: Float32Array) => { if (!values.every(Number.isFinite)) bad(); };
   let from = 0;
-  const parts = Array.from({ length: next() }, () => { const frames = next(), part = { from, frames, lasts: reals[at++] }; from += frames; return part; });
-  const camera = reals.subarray(at, (at += from * 9));
-  const pictures = Array.from({ length: next() }, () => {
-    const width = next(), height = next(), rgba = new Uint8Array(buffer, at * 4, width * height * 4);
-    at += width * height;
+  const parts = Array.from({ length: count(2) }, () => {
+    const frames = next(), lasts = reals[take(1)];
+    if (!frames || !Number.isFinite(lasts) || lasts < 0 || (frames > 1 && lasts === 0)) bad();
+    const part = { from, frames, lasts };
+    from += frames;
+    return part;
+  });
+  if (!parts.length) bad();
+  const camera = reals.subarray(take(from * 9), at);
+  finite(camera);
+  const pictures = Array.from({ length: count(2) }, () => {
+    const width = next(), height = next();
+    if (!width || !height) bad();
+    const pixels = width * height, start = take(pixels), rgba = new Uint8Array(buffer, start * 4, pixels * 4);
     return { width, height, rgba, soft: rgba.some((v, i) => i % 4 === 3 && v > 0 && v < 255) };
   });
-  const things = Array.from({ length: next() }, () => {
-    const flat = !!next(), joints = next(), count = next(), length = next(), shown = words.subarray(at, (at += from));
+  const bytes = new Uint8Array(buffer);
+  const things = Array.from({ length: count(4) }, () => {
+    const plane = next(), joints = next(), countStates = next(), length = next();
+    if (plane > 1 || joints > 0xffff) bad();
+    const shown = words.subarray(take(from), at);
+    if (shown.some((v) => v !== NONE && v >= countStates)) bad();
+    room(length * 2);
     const meshes = Array.from({ length }, () => {
-      const ways = next(), corners = new Float32Array(next() * CORNER), count = corners.length / CORNER, own = new Uint16Array(count);
-      const bytes = new Uint8Array(buffer);
-      for (let i = 0; i < count; i++, at += 7) {
-        own[i] = words[at];
-        corners.set(reals.subarray(at + 1, at + 6), i * CORNER);
-        for (let k = 0; k < 4; k++) corners[i * CORNER + 5 + k] = k < 3 ? bytes[(at + 6) * 4 + k] / 255 : bytes[(at + 6) * 4 + 3];
+      const ways = next(), count = next();
+      room(count * 7);
+      const corners = new Float32Array(count * CORNER), own = new Uint16Array(count);
+      for (let i = 0; i < count; i++) {
+        const start = take(7);
+        if (words[start] >= joints) bad();
+        own[i] = words[start];
+        const positions = reals.subarray(start + 1, start + 6);
+        finite(positions);
+        corners.set(positions, i * CORNER);
+        for (let k = 0; k < 4; k++) corners[i * CORNER + 5 + k] = k < 3 ? bytes[(start + 6) * 4 + k] / 255 : bytes[(start + 6) * 4 + 3];
       }
       return { ways, count, corners, joints: own };
     });
-    const size = joints * JOINT + length * LOOK, states = reals.subarray(at, at + size * count), pictures = words.subarray(at, (at += size * count));
-    return { flat, joints, meshes, shown, states, pictures, size };
+    const size = joints * JOINT + length * LOOK, start = take(size * countStates);
+    const states = reals.subarray(start, at), picturesAt = words.subarray(start, at);
+    // Each state's joints and the ten floats of each look must be finite. The final
+    // word of a look is a picture index, not a float (which may look like NaN).
+    if (size === 0 && countStates > from) bad();
+    for (let n = 0; n < countStates; n++) {
+      const base = n * size;
+      finite(states.subarray(base, base + joints * JOINT));
+      for (let k = 0; k < length; k++) {
+        const look = base + joints * JOINT + k * LOOK;
+        finite(states.subarray(look, look + 10));
+        if (picturesAt[look + 10] >= pictures.length) bad();
+      }
+    }
+    return { flat: !!plane, joints, meshes, shown, states, pictures: picturesAt, size };
   });
-  return { parts, camera, pictures, things, seconds: parts.reduce((all, p) => all + (p.frames - 1) * p.lasts, 0) };
+  if (at !== words.length) bad();
+  const seconds = parts.reduce((all, p) => all + (p.frames - 1) * p.lasts, 0);
+  if (!Number.isFinite(seconds)) bad();
+  return { parts, camera, pictures, things, seconds };
 }
 
 /** The two frames a moment is between, and how far from the first. */

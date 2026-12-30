@@ -3927,6 +3927,15 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const kits = new Uint8Array(8 + d.byteLength);
     kits.set([2, 0, 0, 0, d.byteLength]); kits.set(new Uint8Array(d.buffer), 8);
     assert.deepEqual(readKits(kits.buffer), [{ kit: 2, figure: [mesh] }]);
+    for (let n = 0; n < d.byteLength; n++) assert.throws(() => readFigure(d.buffer.slice(0, n)), /Invalid figure/);
+    const huge = d.buffer.slice(0); new DataView(huge).setUint32(16, 0xffffffff, true);
+    assert.throws(() => readFigure(huge), /Invalid figure/);
+    const short = kits.buffer.slice(0); new DataView(short).setUint32(4, d.byteLength - 4, true);
+    assert.throws(() => readKits(short), /Invalid (figure|kit)/);
+    const long = kits.buffer.slice(0); new DataView(long).setUint32(4, d.byteLength + 4, true);
+    assert.throws(() => readKits(long), /Invalid kit/);
+    const twice = new Uint8Array(kits.length * 2); twice.set(kits); twice.set(kits, kits.length);
+    assert.throws(() => readKits(twice.buffer), /Invalid kit/);
     assert.deepEqual(reach([mesh]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
   });
 
@@ -3940,6 +3949,23 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([s.parts, s.seconds, s.pictures[0].soft], [[{ from: 0, frames: 2, lasts: 0.5 }, { from: 2, frames: 1, lasts: 0.5 }], 0.5, true]);
     assert.deepEqual([[...thing.shown], [...thing.meshes[0].corners], thing.states[9], thing.pictures[22]], [[0, 0, 0xffffffff], [1, 2, 3, 0.5, 0.25, 1, 0, 0, 1], 7, 0]);
     assert.deepEqual([frameAt(s, 0.25), frameAt(s, 9)], [[0, 1, 0.5], [2, 2, 0]]);
+    for (let n = 0; n < words.length; n++) assert.throws(() => readScene(new Uint32Array(words.slice(0, n)).buffer), /Invalid scene/);
+    const huge = words.slice(); huge[0] = 0xffffffff;
+    assert.throws(() => readScene(new Uint32Array(huge).buffer), /Invalid scene/);
+    const badPicture = words.slice(); badPicture[badPicture.length - 1] = 2;
+    assert.throws(() => readScene(new Uint32Array(badPicture).buffer), /Invalid scene/);
+    assert.throws(() => readScene(new Uint8Array(5).buffer), /Invalid scene/);
+    assert.throws(() => readScene(new Uint32Array([...words, 0]).buffer), /Invalid scene/);
+  });
+
+  test("3D previews honor launcher motion preference and expose missing or unreadable scenes", () => {
+    const theatre = sources("components/Theatre.tsx"), figures = sources("components/Figures.tsx");
+    assert.match(theatre, /motionReduced\(\)/);
+    assert.match(figures, /motionReduced\(\)/);
+    assert.match(theatre, /readScene\(b\)/);
+    assert.match(theatre, /\.catch\(/);
+    assert.match(theatre, /wiki\.noTechnique3d/);
+    assert.match(theatre, /wiki\.technique3dFailed/);
   });
 
   test("the players waiting at the same point share a pin", async () => {

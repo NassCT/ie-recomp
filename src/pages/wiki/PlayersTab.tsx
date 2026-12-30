@@ -120,7 +120,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const related = relatedPlayers(index, player);
   const conditions = player.relationConditions ?? [];
   // Relation recruits have their own method, even when their price is now known.
-  const hint = places.length === 0 ? "wiki.playerNowhere" : player.recruitment === "relations" || player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
+  const hint = places.length === 0 ? "wiki.playerNowhere" : player.recruitment === "relations" || (world.game === "ie3" && player.search?.[1] === 0) ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
   const stat = (icon: FilledName, name: string, i: number, max: number) => {
     const pair = player.stats[i];
     if (!pair) return null;
