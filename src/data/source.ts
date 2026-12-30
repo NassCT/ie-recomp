@@ -909,7 +909,7 @@ export interface ReportInfo { launcherVersion: string; platform: string; canSend
 export interface ReportShot { name: string; data: string }
 export interface Report {
   title: string; description: string; game: string; gameVersion: string; launcherVersion: string; platform: string;
-  discordUser?: string; shots: ReportShot[]; log?: string;
+  discordUser?: string; shots: ReportShot[]; log?: string; logGame?: string;
   /** The game code of the version reported (BEEF, BEBP…): the bot's tags come from it. */
   gameCode?: string;
 }
@@ -922,14 +922,14 @@ export async function listLogs(): Promise<LogFile[]> {
   return invoke<LogFile[]>("list_logs");
 }
 
-export async function readLog(name: string, expectedGame?: string): Promise<LogText> {
-  if (!inTauri) { const l = mock.logs.find((x) => x.name === name); return { text: l?.text ?? "", truncated: false, size: l?.text.length ?? 0 }; }
+export async function readLog(name: string, expectedGame: string): Promise<LogText> {
+  if (!inTauri) { const l = mock.logs.find((x) => x.name === name && x.game === expectedGame); return { text: l?.text ?? "", truncated: false, size: l?.text.length ?? 0 }; }
   return invoke<LogText>("read_log", { name, expectedGame });
 }
 
-export async function copyLog(name: string): Promise<void> {
-  if (!inTauri) { await navigator.clipboard?.writeText(mock.logs.find((x) => x.name === name)?.text ?? "").catch(() => {}); return; }
-  await invoke("copy_log", { name });
+export async function copyLog(name: string, expectedGame: string): Promise<void> {
+  if (!inTauri) { await navigator.clipboard?.writeText(mock.logs.find((x) => x.name === name && x.game === expectedGame)?.text ?? "").catch(() => {}); return; }
+  await invoke("copy_log", { name, expectedGame });
 }
 
 /** A clear name for a log saved elsewhere: `ie-recomp-ie2firestorm-2026-12-10_14-03-22.log`. */
@@ -938,11 +938,17 @@ export const logFileName = (l: Pick<LogFile, "game" | "started">) => `ie-recomp-
 /** Asks where to save a log; returns false if the player cancelled. */
 export async function exportLog(l: LogFile): Promise<boolean> {
   if (!inTauri) return browserOnly("Save the log");
+  const { name, game: expectedGame } = l;
+  const defaultName = logFileName(l);
+  const filterTitle = i18n.t("dialogs.logFilter");
+  if (await isMobileLauncher()) {
+    // Native source capture runs before SAF opens; no late root lookup.
+    return invoke<boolean>("export_log", { name, expectedGame, defaultName, filterTitle });
+  }
   const { save } = await import("@tauri-apps/plugin-dialog");
-  const path = await save({ defaultPath: logFileName(l), filters: [{ name: i18n.t("dialogs.logFilter"), extensions: ["log", "txt"] }] });
+  const path = await save({ defaultPath: defaultName, filters: [{ name: filterTitle, extensions: ["log", "txt"] }] });
   if (!path) return false;
-  await invoke("export_log", { name: l.name, path });
-  return true;
+  return invoke<boolean>("export_log", { name, path, expectedGame });
 }
 
 export async function reportInfo(): Promise<ReportInfo> {
@@ -963,12 +969,16 @@ export async function sendReport(report: Report): Promise<void> {
 /** Asks where to save the report (.zip with report.json and its files); false if cancelled. */
 export async function saveReport(report: Report): Promise<boolean> {
   if (!inTauri) return browserOnly("Save the report");
-  const { save } = await import("@tauri-apps/plugin-dialog");
   const date = new Date().toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "-");
-  const path = await save({ defaultPath: `ie-recomp-report-${date}.zip`, filters: [{ name: i18n.t("dialogs.reportFilter"), extensions: ["zip"] }] });
+  const defaultName = `ie-recomp-report-${date}.zip`;
+  const filterTitle = i18n.t("dialogs.reportFilter");
+  if (await isMobileLauncher()) {
+    return invoke<boolean>("save_report", { report, defaultName, filterTitle });
+  }
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({ defaultPath: defaultName, filters: [{ name: filterTitle, extensions: ["zip"] }] });
   if (!path) return false;
-  await invoke("save_report", { report, path });
-  return true;
+  return invoke<boolean>("save_report", { report, path });
 }
 
 /** The pictures a report takes: their types, and their size. */
