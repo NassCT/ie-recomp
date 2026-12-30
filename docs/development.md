@@ -280,6 +280,40 @@ The Android app is private for now (the owner's choice, 2026-12-11): the page is
 4. **The game**: `ntr-recomp` again from the code modules, then every source compiled by the NDK's `clang++ --target=aarch64-linux-android24 -fPIC` (same flags as the PC build otherwise, `prepare::compile_jobs`), linked into `libmain.so` (`-shared -lSDL3 -landroid -llog -static-libstdc++ -Wl,-z,max-page-size=16384`).
 5. **The `.iemod` game module**: instead of a standalone per-game APK, the launcher packages a signed dynamic game module (`<data>/android/<stem>.iemod`, decision 0010) holding `module.json` (ABI v1, `host_only = true`, SHA-256 digests), `lib/arm64-v8a/lib<stem>.so`, `game/<stem>.pak`, and `game/achievements/`, signed with the PC's ECDSA P-256 key (`<data>/android/signing-key.txt`, `0o600` permissions) for import into the single IE Recomp Android host app.
 
+### Shared launcher: staging separately verified native inputs
+
+`stage-android.py` normally reads the DS host library and SDL 3.4.18 AAR from
+`--host`'s `build/android/`. To use Java sources from a different checkout
+without copying libraries into it, pass the independently verified build
+artifacts explicitly (the same flags can follow `build-android.sh`):
+
+```sh
+python3 scripts/stage-android.py ... \
+  --host-lib /path/to/verified/libie_recomp_host.so \
+  --host-lib-sha256 "$VERIFIED_DS_HOST_SHA256" \
+  --host-lib-engine-version "$VERIFIED_DS_ENGINE_VERSION" \
+  --sdl-aar /path/to/verified/SDL3-3.4.18.aar \
+  --sdl-aar-sha256 "$VERIFIED_SDL_AAR_SHA256"
+```
+
+The expected digests must come from the approved artifact/build record, not
+from whatever files happen to be present at staging time. Explicit overrides
+and default paths that resolve outside the source checkout both require these
+pins. The claimed DS artifact version must equal the Java checkout's `VERSION`;
+this is a cross-check against the build record, **not** an independent proof of
+which commit produced a native binary. Before changing the generated Android
+project, staging validates the bytes, ELF64 ARM64/16 KiB load layout, expected
+host exports (no game-module exports), and SDL prefab version and ABI. The
+exact validated bytes are staged, never a later reread of the source artifact.
+
+The generated, ignored `native-inputs.json` records the Java source revision
+and tracked-change status, DS host and AAR SHA-256, versions, sizes and ARM64
+SDL digest, without recording filesystem paths. It is local build provenance,
+not a signed attestation or proof of a physical device test. This does not
+change the kit pin, module compatibility, or the release/publishing policy.
+Use `python3 scripts/test-android-stage-inputs.py` for synthetic preflight
+checks without a generated project, game files, SDK or APK.
+
 ## Check
 
 Run all checks from the repository root (also executed by `.github/workflows/ci.yml`):
