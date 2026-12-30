@@ -163,8 +163,9 @@ export interface RandomizerResult {
 
 /** Makes a randomizer mod from the cartridge of the version played, installs and enables it (and turns
  *  the version's other randomizer mods off). In the browser, an example mod is added. */
-export async function randomizerGenerate(seed: string, options: Record<string, boolean>): Promise<RandomizerResult> {
-  if (inTauri) return invoke<RandomizerResult>("randomizer_generate", { seed, options });
+export async function randomizerGenerate(seed: string, options: Record<string, boolean>, expectedCode: string | null = null): Promise<RandomizerResult> {
+  if (inTauri) return invoke<RandomizerResult>("randomizer_generate", { seed, options, expectedCode });
+  if (expectedCode && currentGame()?.id !== expectedCode) throw new Error("game.editionChanged");
   if (currentGame()?.platform === "3ds") {
     const id = `randomizer-ie3ogre-${seed.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
     mock.mods.forEach((m) => { if (m.randomizer) m.enabled = false; });
@@ -181,8 +182,9 @@ export async function randomizerGenerate(seed: string, options: Record<string, b
 }
 
 /** The spoiler of a randomizer mod (what changed): read only when the player asks for it. */
-export async function randomizerSpoiler(id: string): Promise<string> {
-  if (inTauri) return invoke<string>("randomizer_spoiler", { id });
+export async function randomizerSpoiler(id: string, expectedCode: string | null = null): Promise<string> {
+  if (inTauri) return invoke<string>("randomizer_spoiler", { id, expectedCode });
+  if (expectedCode && currentGame()?.id !== expectedCode) throw new Error("game.editionChanged");
   return mock.randomizerSpoiler(id.replace(/^randomizer-ie2fr-/, ""));
 }
 

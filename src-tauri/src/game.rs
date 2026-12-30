@@ -18,6 +18,28 @@ pub fn version() -> &'static Version {
     &versions()[VERSION.load(Ordering::SeqCst).min(versions().len() - 1)]
 }
 
+/// Fail closed if a page/picker has outlived its selected edition. No fallback
+/// to whatever cartridge the player happens to be viewing now.
+pub(crate) fn require_edition(current: &Version, expected: Option<&str>) -> Result<(), String> {
+    if expected.is_some_and(|code| code != current.code) {
+        return Err(fail("game.editionChanged").into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod edition_guard_tests {
+    use super::*;
+    #[test]
+    fn edition_guard_does_not_accept_the_other_ie2_edition_or_unknown_codes() {
+        let fire = crate::cartridge::version_of("BEEF").unwrap();
+        assert!(require_edition(fire, Some("BEEF")).is_ok());
+        assert!(require_edition(fire, Some("BEBF")).is_err());
+        assert!(require_edition(fire, Some("invalid")).is_err());
+        assert!(require_edition(fire, None).is_ok());
+    }
+}
+
 pub fn set_version(v: &Version) {
     if let Some(i) = versions().iter().position(|x| x.code == v.code) {
         VERSION.store(i, Ordering::SeqCst);

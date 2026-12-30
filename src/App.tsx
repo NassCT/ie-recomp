@@ -612,10 +612,10 @@ export default function App() {
       </>)}
       {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking} />}
       {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
-      {(page === "mods" || page === "randomizer") && <LazyPage><Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
+      {(page === "mods" || page === "randomizer") && <LazyPage><Mods key={game.id} gameCode={game.id} ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={page === "randomizer"} ie3={isIe3(game)} onError={fail}
-        onRandomized={(r) => { void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} /></LazyPage>}
+        onRandomized={(r) => { if (currentGame()?.id !== game.id) return; void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} /></LazyPage>}
       {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} /></LazyPage>}
       {page === "editor" && <LazyPage><Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} /></LazyPage>}
       {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}

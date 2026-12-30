@@ -141,6 +141,34 @@ pub(crate) fn reserve_preparation() -> Result<(crate::process::Running<'static>,
     Ok((guard, crate::game::version()))
 }
 
+/// Resolve an installed edition's private data while selection is locked. No
+/// fallback to the launcher's global settings directory for game-specific mods.
+fn data_edition_locked(expected: Option<&str>) -> Result<(&'static crate::cartridge::Version, crate::paths::Paths), String> {
+    let v = crate::game::version();
+    crate::game::require_edition(v, expected)?;
+    let data = crate::paths::mobile_game_storage(v).ok_or(crate::error::fail("android.gameNotReady"))?;
+    Ok((v, crate::paths::Paths::single(data)))
+}
+
+pub(crate) fn edition_data_snapshot(expected: Option<&str>) -> Result<(&'static crate::cartridge::Version, crate::paths::Paths), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    data_edition_locked(expected)
+}
+
+/// The same lock order and true independent Android game lease as settings.
+/// Keep the operation reservation until the complete edition-scoped write ends.
+pub(crate) fn reserve_edition_data(expected: Option<&str>) -> Result<(crate::process::Running<'static>, &'static crate::cartridge::Version, crate::paths::Paths), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = crate::OPS.start_prepare().map_err(crate::error::fail)?;
+    let global = crate::paths::mobile_storage().ok_or(crate::error::fail("android.gameNotReady"))?;
+    let lease = global.parent().ok_or(crate::error::fail("android.gameNotReady"))?.join("game.lock");
+    if crate::mobile_lease::game_running(&lease).map_err(|e| crate::error::fail("fs.readFailed").with("path", lease.display()).detail(e))? {
+        return Err(crate::error::fail("game.alreadyRunning").into());
+    }
+    let (version, paths) = data_edition_locked(expected)?;
+    Ok((guard, version, paths))
+}
+
 /// Capture a consistent edition/path pair under the same lock as the picker.
 pub(crate) fn settings_snapshot(expected: Option<&str>) -> Result<crate::game_settings::mobile_sync::MobileSettings, String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());

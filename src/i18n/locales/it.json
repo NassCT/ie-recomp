@@ -2046,6 +2046,7 @@
       "badValue": "L’impostazione {{id}} non accetta \"{{value}}\""
     },
     "game": {
+      "editionChanged": "L’edizione selezionata è cambiata prima di questa azione. Riprova.",
       "notFound": "Impossibile trovare il gioco: {{path}}",
       "alreadyRunning": "Il gioco è già in esecuzione",
       "launchFailed": "Impossibile avviare {{path}}: {{detail}}"

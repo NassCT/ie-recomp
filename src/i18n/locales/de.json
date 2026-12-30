@@ -2046,6 +2046,7 @@
       "badValue": "Die Einstellung {{id}} akzeptiert „{{value}}“ nicht"
     },
     "game": {
+      "editionChanged": "Die ausgewählte Edition wurde vor dieser Aktion gewechselt. Versuche es erneut.",
       "notFound": "Das Spiel wurde nicht gefunden: {{path}}",
       "alreadyRunning": "Das Spiel läuft bereits",
       "launchFailed": "{{path}} konnte nicht gestartet werden: {{detail}}"

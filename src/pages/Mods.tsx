@@ -50,6 +50,7 @@ export function totalConflictFiles(mod: Mod): number {
 }
 
 type Props = {
+  gameCode: string;
   ways: ModsWays;
   mods: Mod[]; onToggle: (id: string, on: boolean) => void;
   /** Installs the dropped mod (path) or asks for one. */
@@ -68,7 +69,7 @@ type Props = {
   onRandomized?: (r: RandomizerResult) => void; onError?: (e: unknown) => void;
 };
 
-export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
+export function Mods({ gameCode, ways, mods, onToggle, onInstall, onUninstall, onExport, onMove, deleted, onDeleted, randomizer: rando = false, ie3, onRandomized, onError }: Props) {
   const { t } = useTranslation();
   const [sel, setSel] = useState(mods[0]?.id);
   // A mod (folder or .zip) dragged onto the window gets installed.
@@ -175,7 +176,7 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
       <div className="page work"><ModsMenu on={rando ? "randomizer" : "mods"} ways={ways} into={main} />
       <div className="vp work-main" ref={main}>
       {rando ? (
-        <Randomizer mods={mods} ie3={ie3} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
+        <Randomizer gameCode={gameCode} mods={mods} ie3={ie3} onGenerated={(r) => onRandomized?.(r)} onError={(e) => onError?.(e)} />
       ) : !m ? (
         <div className="mods-empty">
           {top}

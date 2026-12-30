@@ -10,6 +10,7 @@ import { randomizerGenerate, randomizerSpoiler, type RandomizerResult } from "..
 import { OPTIONS, OPTIONS_3DS, SEED_MAX, defaultOptions, defaultOptions3ds, isChaos, needs, optionWords, randomSeed, seedOk, type AnyOption, type Options, type Options3ds } from "../lib/randomizer";
 
 type Props = {
+  gameCode: string;
   /** The mods of the version played: the randomizer mod turned on, if any, is shown. */
   mods: Mod[];
   /** Inazuma Eleven 3: its own options (Rust randomizer_3ds.rs). */
@@ -19,7 +20,7 @@ type Props = {
   onError: (e: unknown) => void;
 };
 
-export function Randomizer({ mods, ie3 = false, onGenerated, onError }: Props) {
+export function Randomizer({ gameCode, mods, ie3 = false, onGenerated, onError }: Props) {
   const { t } = useTranslation();
   const current = mods.find((m) => m.enabled && m.randomizer);
   const [seed, setSeed] = useState(() => current?.randomizer ?? randomSeed());
@@ -38,7 +39,7 @@ export function Randomizer({ mods, ie3 = false, onGenerated, onError }: Props) {
     if (!ok || busy) return;
     setBusy(true);
     setSpoiler(null);
-    randomizerGenerate(seed.trim(), ie3 ? opt3 : opt)
+    randomizerGenerate(seed.trim(), ie3 ? opt3 : opt, gameCode)
       .then((r) => { setDone(r); onGenerated(r); })
       .catch(onError)
       .finally(() => setBusy(false));
@@ -46,7 +47,7 @@ export function Randomizer({ mods, ie3 = false, onGenerated, onError }: Props) {
   const spoilerOf = done?.id ?? current?.id;
   const toggleSpoiler = () => {
     if (spoiler !== null) { setSpoiler(null); return; }
-    if (spoilerOf) randomizerSpoiler(spoilerOf).then(setSpoiler).catch(onError);
+    if (spoilerOf) randomizerSpoiler(spoilerOf, gameCode).then(setSpoiler).catch(onError);
   };
   const copy = () => { void navigator.clipboard?.writeText(seed.trim()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
 

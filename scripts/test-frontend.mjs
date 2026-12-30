@@ -3900,9 +3900,9 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
     assert.deepEqual(Object.entries(defaultOptions3ds()).filter(([, on]) => !on).map(([o]) => o), ["same_element", "chaos_techniques", "chaos_opponents", "chaos_levels", "chaos_kits"]);
     harness.resetInvoke(async (cmd, args) => (cmd === "randomizer_generate" ? { id: "randomizer-ie3ogre-42", name: `Randomizer ${args.seed}`, seed: args.seed, changed: { players: 2, techniques: 1 } } : null));
     const opts = { ...defaultOptions3ds(), stats: false };
-    const r = await source.randomizerGenerate("42", opts);
+    const r = await source.randomizerGenerate("42", opts, "AXGP");
     assert.deepEqual(r.changed, { players: 2, techniques: 1 });
-    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_generate", args: { seed: "42", options: opts } });
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_generate", args: { seed: "42", options: opts, expectedCode: "AXGP" } });
     harness.resetInvoke();
     const rando = readFileSync(join(srcDir, "components", "Randomizer.tsx"), "utf8");
     assert.ok(rando.includes("ie3 ? opt3 : opt") && rando.includes("randomizer.changed3ds"));
@@ -3920,11 +3920,11 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
       return null;
     });
     const opts = { ...randomizerLib.defaultOptions(), chaos_levels: true };
-    const r = await source.randomizerGenerate("hello", opts);
+    const r = await source.randomizerGenerate("hello", opts, "BEEF");
     assert.equal(r.name, "Randomizer hello");
-    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_generate", args: { seed: "hello", options: opts } });
-    assert.match(await source.randomizerSpoiler(r.id), /^IE randomizer v1/);
-    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_spoiler", args: { id: "randomizer-ie2fr-hello" } });
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_generate", args: { seed: "hello", options: opts, expectedCode: "BEEF" } });
+    assert.match(await source.randomizerSpoiler(r.id, "BEEF"), /^IE randomizer v1/);
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "randomizer_spoiler", args: { id: "randomizer-ie2fr-hello", expectedCode: "BEEF" } });
     harness.resetInvoke();
   });
 

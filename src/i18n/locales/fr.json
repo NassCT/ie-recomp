@@ -2046,6 +2046,7 @@
       "badValue": "Le réglage {{id}} n’accepte pas « {{value}} »"
     },
     "game": {
+      "editionChanged": "L’édition sélectionnée a changé avant cette action. Réessaie.",
       "notFound": "Le jeu est introuvable : {{path}}",
       "alreadyRunning": "Le jeu est déjà lancé",
       "launchFailed": "Impossible de lancer {{path}} : {{detail}}"

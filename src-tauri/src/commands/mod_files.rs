@@ -140,36 +140,58 @@ pub(crate) async fn uninstall_mod(id: String) -> Result<(), String> {
     .await
 }
 
-/// Makes a randomizer mod (randomizer.rs) from the cartridge of the version played, installs it and turns it
-/// on (and the version's other randomizer mods off). IE1 and IE2 versions whose tables the editor knows.
-#[tauri::command]
-pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value) -> Result<randomizer::Generated, String> {
-    blocking(move || {
+/// Capture a single edition and storage location, never re-read global game
+/// selection between opening its cartridge and publishing the generated mod.
+fn selected_mod_data(expected: Option<&str>) -> Result<(&'static cartridge::Version, paths::Paths), String> {
+    #[cfg(target_os = "android")]
+    return crate::mobile::edition_data_snapshot(expected);
+    #[cfg(not(target_os = "android"))]
+    {
         let v = game::version();
-        // Inazuma Eleven 3 (randomizer_3ds.rs): its own options.
+        game::require_edition(v, expected)?;
+        Ok((v, dirs()))
+    }
+}
+
+/// Makes a randomizer mod from the cartridge of the selected edition, installs
+/// and enables it. Keep the reservation through the complete write.
+#[tauri::command]
+pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value, expected_code: Option<String>) -> Result<randomizer::Generated, String> {
+    blocking(move || {
+        #[cfg(target_os = "android")]
+        let (_guard, v, d) = crate::mobile::reserve_edition_data(expected_code.as_deref())?;
+        #[cfg(not(target_os = "android"))]
+        let (_guard, v, d) = {
+            let guard = OPS.start_prepare().map_err(fail)?;
+            let (v, d) = selected_mod_data(expected_code.as_deref())?;
+            (guard, v, d)
+        };
+        // Inazuma Eleven 3 (randomizer_3ds.rs): its own options and exact dump.
         if v.is_3ds() {
             let options: randomizer_3ds::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
-            let mut romfs = open_3ds_dump(v)?;
+            let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("editor.noCartridge"))?;
+            let mut romfs = cartridge_3ds::RomFs3ds::open(&dump).map_err(|e| String::from(fail("fs.readFailed").with("path", dump.display()).detail(e)))?;
             let b123 = cartridge_3ds::B123Index::open(&mut romfs).ok().flatten().ok_or_else(|| fail("editor.ie3Tables"))?;
             let units = editor_3ds::Units::read(&b123, &mut romfs).ok_or_else(|| fail("editor.ie3Tables"))?;
-            return randomizer_3ds::generate(&units, &root(), v, &seed, &options);
+            return randomizer_3ds::generate(&units, &d.data, v, &seed, &options);
         }
-        editor_checked()?;
+        if !v.editor { return Err(fail("editor.regionNotChecked").with("version", v.id).with("region", v.region).into()); }
         let options: randomizer::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
-        let tables = editor::load_tables(&cartridge_file(&dirs()))?;
-        randomizer::generate(&tables, &root(), v, &seed, &options)
+        let tables = editor::load_tables(&cartridge_file_of(&d, v))?;
+        randomizer::generate(&tables, &d.data, v, &seed, &options)
     })
     .await
 }
 
 /// The spoiler of a randomizer mod (what changed), read only when the player asks for it.
 #[tauri::command]
-pub(crate) async fn randomizer_spoiler(id: String) -> Result<String, String> {
+pub(crate) async fn randomizer_spoiler(id: String, expected_code: Option<String>) -> Result<String, String> {
     blocking(move || {
         if !id.starts_with(randomizer::ID_PREFIX) || id.contains(['/', '\\']) || id.contains("..") {
             return Err(fail("randomizer.noSpoiler").into());
         }
-        std::fs::read_to_string(randomizer::spoiler_path(&root(), &id)).map_err(|_| fail("randomizer.noSpoiler").into())
+        let (_, d) = selected_mod_data(expected_code.as_deref())?;
+        std::fs::read_to_string(randomizer::spoiler_path(&d.data, &id)).map_err(|_| fail("randomizer.noSpoiler").into())
     })
     .await
 }

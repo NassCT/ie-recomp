@@ -2046,6 +2046,7 @@
       "badValue": "The setting {{id}} does not accept \"{{value}}\""
     },
     "game": {
+      "editionChanged": "The selected edition changed before this action. Try again.",
       "notFound": "The game cannot be found: {{path}}",
       "alreadyRunning": "The game is already running",
       "launchFailed": "Could not start {{path}}: {{detail}}"

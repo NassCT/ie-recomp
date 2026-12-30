@@ -2008,6 +2008,7 @@
       "badValue": "設定 {{id}} に \"{{value}}\" は使えません"
     },
     "game": {
+      "editionChanged": "操作前に選択したエディションが変わりました。もう一度お試しください。",
       "notFound": "ゲームが見つかりません: {{path}}",
       "alreadyRunning": "ゲームはすでに起動しています",
       "launchFailed": "{{path}} を起動できませんでした: {{detail}}"

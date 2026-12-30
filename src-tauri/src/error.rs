@@ -29,6 +29,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("settings.badValue", "The setting {id} does not accept \"{value}\""),
     // Playing
     ("game.notFound", "The game cannot be found: {path}"),
+    ("game.editionChanged", "The selected edition changed before this action. Try again."),
     ("game.alreadyRunning", "The game is already running"),
     ("game.launchFailed", "Could not start {path}: {detail}"),
     // Saves
