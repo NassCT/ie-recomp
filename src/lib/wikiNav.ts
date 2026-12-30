@@ -31,3 +31,23 @@ export function restoreWikiFrame(kept: Map<string, unknown>, from: WikiTarget, f
 export function visibleWikiRecord<T extends { id: number }>(list: readonly T[], id: WikiTarget["id"]): T | undefined {
   return list.find((record) => record.id === id) ?? list[0];
 }
+
+/** Restore keyboard/controller focus to the selected record, even when a virtual
+ *  list mounts its row a frame later. A user's own focus or touch navigation wins. */
+export function focusWikiSelection(
+  root: ParentNode,
+  doc: Pick<Document, "activeElement" | "body" | "documentElement"> = document,
+  request = requestAnimationFrame,
+  cancel = cancelAnimationFrame,
+): () => void {
+  let frame = 0, attempts = 0;
+  const focus = () => {
+    if (doc.activeElement !== doc.body || !doc.documentElement.classList.contains("key-nav")) return;
+    const selected = root.querySelector<HTMLElement>("button.selected:not([disabled])");
+    if (selected) { selected.focus({ preventScroll: true }); return; }
+    if (++attempts < 3) frame = request(focus);
+    else root.querySelector<HTMLElement>("button:not([disabled])")?.focus({ preventScroll: true });
+  };
+  frame = request(focus);
+  return () => cancel(frame);
+}

@@ -4908,6 +4908,42 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.match(sources("pages/Wiki.tsx"), /View key=\{`\$\{at.tab\}:\$\{jump\}:\$\{key\}`\}/);
   });
 
+  test("wiki link focus waits for a virtual selected row without stealing user focus", async () => {
+    const { focusWikiSelection } = await import("../src/lib/wikiNav.ts");
+    const setup = () => {
+      const body = {}, pending = new Map(), focused = [];
+      let id = 0, selected = null, keyNav = true;
+      const doc = { body, activeElement: body, documentElement: { classList: { contains: () => keyNav } } };
+      const button = (name) => ({ focus: (options) => { focused.push([name, options]); doc.activeElement = name; } });
+      const fallback = button("first filter");
+      const root = { querySelector: (query) => query === "button.selected:not([disabled])" ? selected : fallback };
+      const cancel = focusWikiSelection(root, doc, (cb) => { pending.set(++id, cb); return id; }, (frame) => pending.delete(frame));
+      const tick = () => { const callbacks = [...pending.values()]; pending.clear(); callbacks.forEach((cb) => cb(0)); };
+      return { doc, pending, focused, select: () => { selected = button("selected record"); }, touch: () => { keyNav = false; }, cancel, tick };
+    };
+    const delayed = setup();
+    delayed.tick();
+    assert.deepEqual(delayed.focused, [], "the first filter must not win while the selected row mounts");
+    delayed.select(); delayed.tick();
+    assert.deepEqual(delayed.focused, [["selected record", { preventScroll: true }]]);
+    assert.equal(delayed.pending.size, 0);
+    const fallback = setup();
+    fallback.tick(); fallback.tick();
+    assert.deepEqual(fallback.focused, []);
+    fallback.tick();
+    assert.deepEqual(fallback.focused, [["first filter", { preventScroll: true }]]);
+    assert.equal(fallback.pending.size, 0, "the retries are bounded");
+    const focusedInput = setup();
+    focusedInput.tick(); focusedInput.doc.activeElement = "input"; focusedInput.select(); focusedInput.tick();
+    assert.deepEqual(focusedInput.focused, []);
+    assert.equal(focusedInput.pending.size, 0);
+    const touch = setup(); touch.touch(); touch.tick();
+    assert.deepEqual(touch.focused, []);
+    const cancelled = setup(); cancelled.tick(); cancelled.cancel(); cancelled.tick();
+    assert.deepEqual(cancelled.focused, []);
+    assert.equal(cancelled.pending.size, 0);
+  });
+
   test("edition filter keeps the original player availability and includes common players separately", async () => {
     const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
     const w = { ...world, players: [{ ...player(1, "A"), edition: "fire" }, { ...player(2, "B"), edition: "ice" }, player(3, "C")] };

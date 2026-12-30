@@ -10,7 +10,7 @@ import { usePageKeys } from "../lib/nav";
 import { indexWorld, placeName } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
 import { favoritePlayers, readNotebook, saveNotebook, toggleNotebook, markedRecruits, readRecruitMarks, saveRecruitMarks, toggleRecruitMark } from "../lib/recruitNotebook";
-import { rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
+import { focusWikiSelection, rememberWikiFrame, restoreWikiFrame, revealWikiTarget, type WikiFrame } from "../lib/wikiNav";
 import type { EditorTarget } from "./editor/context";
 import { Wiki as Context, type WikiContext, type WikiTab, type WikiTarget } from "./wiki/context";
 import { ItemsTab } from "./wiki/ItemsTab";
@@ -99,11 +99,8 @@ export function Wiki({ game, open, onEdit }: { game: Game; open?: WikiTarget | n
   usePageKeys({ back });
   // With the keys or a controller, the focus follows the link instead of being lost with the page left.
   useEffect(() => {
-    if (!jump || !document.documentElement.classList.contains("key-nav")) return;
-    const frame = requestAnimationFrame(() => {
-      if (document.activeElement === document.body) document.querySelector<HTMLElement>(".wk .selected, .wk button")?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
+    if (!jump || !world || !main.current || !document.documentElement.classList.contains("key-nav")) return;
+    return focusWikiSelection(main.current);
   }, [jump, world]);
 
   const context = useMemo((): WikiContext | null => world && index && {
