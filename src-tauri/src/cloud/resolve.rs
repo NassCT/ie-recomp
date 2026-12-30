@@ -110,13 +110,14 @@ pub fn resolve_conflict(
             if latest_head.achievements_sha256 != head.achievements_sha256 || latest_head.label_sha256 != head.label_sha256 { return Err(changed_conflict()); }
             let marks = bundle.marks.merge(reviewed_marks).merge(remote_marks(&latest, latest_head)).merge(current_local(&saves_dir, conflict)?);
             current_state(data_dir, conflict, &initial_link)?;
-            let idem = idempotency_key(&conflict.save_id, Some(&head.id), &bundle.sav_sha256, marks, false);
-            let outcome = post_version(data_dir, base_url, &conflict.save_id, &VersionPayload {
+            let payload = VersionPayload {
                 base_version: Some(head.id.clone()), sav_sha256: bundle.sav_sha256.clone(),
                 achievements_sha256: bundle.achievements.as_ref().map(|(_, h)| h.clone()),
                 label_sha256: bundle.label.as_ref().map(|(_, h)| h.clone()),
                 modified: marks.modified, imported: marks.imported, conflict: false,
-            }, Some(&idem))?;
+            };
+            let idem = idempotency_key(&conflict.save_id, &payload);
+            let outcome = post_version(data_dir, base_url, &conflict.save_id, &payload, Some(&idem))?;
             let PostVersionOutcome::Created(ver) = outcome else { return Err(changed_conflict()); };
             if (!ver.save_id.is_empty() && ver.save_id != conflict.save_id) || !valid_path_id(&ver.id)
                 || !reviewed_sha_matches(&bundle.sav_sha256, &ver.sav_sha256) {
@@ -213,20 +214,15 @@ pub(super) fn preserve_local_conflict_snapshot(
     // this safety snapshot independent of the current head even if another device advances it.
     let base_version: Option<String> = None;
     let marks = bundle.marks.merge(conflict.remote_marks);
-    let idem = idempotency_key(&conflict.save_id, base_version.as_deref(), &bundle.sav_sha256, marks, true);
-    let _ = post_version(
-        data_dir,
-        base_url,
-        &conflict.save_id,
-        &VersionPayload {
-            base_version,
-            sav_sha256: bundle.sav_sha256,
-            achievements_sha256: bundle.achievements.map(|(_, h)| h),
-            label_sha256: bundle.label.map(|(_, h)| h),
-            modified: marks.modified,
-            imported: marks.imported,
-            conflict: true,
-        },
-        Some(&idem),
-    );
+    let payload = VersionPayload {
+        base_version,
+        sav_sha256: bundle.sav_sha256,
+        achievements_sha256: bundle.achievements.map(|(_, h)| h),
+        label_sha256: bundle.label.map(|(_, h)| h),
+        modified: marks.modified,
+        imported: marks.imported,
+        conflict: true,
+    };
+    let idem = idempotency_key(&conflict.save_id, &payload);
+    let _ = post_version(data_dir, base_url, &conflict.save_id, &payload, Some(&idem));
 }

@@ -189,16 +189,23 @@ pub(super) fn post_version(
         .map_err(|e| api_err_with("account.errors.badResponse", &[("detail", e.to_string())], "Unreadable version response"))?;
     let ver: WireVersion = serde_json::from_value(parsed.get("version").cloned().unwrap_or_default())
         .map_err(|e| api_err_with("account.errors.badResponse", &[("detail", e.to_string())], "Unreadable version object"))?;
-    Ok(PostVersionOutcome::Created(ver.into()))
+    let ver: CloudVersion = ver.into();
+    // A success must describe the requested exact files, including sidecars.
+    // A stale or inconsistent idempotent response is not a successful sync.
+    if !valid_path_id(&ver.id) || (!ver.save_id.is_empty() && ver.save_id != save_id)
+        || ver.sav_sha256 != v.sav_sha256 || ver.achievements_sha256 != v.achievements_sha256
+        || ver.label_sha256 != v.label_sha256 {
+        return Err(api_err("account.errors.badResponse", "Cloud version response did not match uploaded files"));
+    }
+    Ok(PostVersionOutcome::Created(ver))
 }
 
-pub(super) fn idempotency_key(save_id: &str, base: Option<&str>, sav_sha: &str, marks: saves::Marks, conflict: bool) -> String {
+pub(super) fn idempotency_key(save_id: &str, v: &VersionPayload) -> String {
     let raw = format!(
-        "{save_id}:{}:{sav_sha}:{}:{}:{}",
-        base.unwrap_or("root"),
-        marks.modified as u8,
-        marks.imported as u8,
-        conflict as u8
+        "{save_id}:{}:{}:{}:{}:{}:{}:{}",
+        v.base_version.as_deref().unwrap_or("root"), v.sav_sha256,
+        v.achievements_sha256.as_deref().unwrap_or("-"), v.label_sha256.as_deref().unwrap_or("-"),
+        v.modified as u8, v.imported as u8, v.conflict as u8
     );
     sha256_hex(raw.as_bytes())
 }

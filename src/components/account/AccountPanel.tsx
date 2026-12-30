@@ -52,7 +52,7 @@ function CloudOnly({ group, req }: { group: CloudGroup; req: Request }) {
   const [overview, setOverview] = useState<CloudOverview | null>(null);
   const load = useCallback(() => { cloudOverview(group).then((o) => { if (mounted.current) setOverview(o); }).catch(() => {}); }, [group, mounted]);
   useEffect(load, [load]);
-  const saves = overview?.saves.filter((s) => s.status === "remote_only") ?? [];
+  const saves = overview?.saves.filter((s) => s.status === "remote_only" && !!s.headVersionId) ?? [];
   if (!saves.length) return null;
   const pull = (id: string) => req.run(async () => {
     const res = await cloudPull(id, group);

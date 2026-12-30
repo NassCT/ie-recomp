@@ -2438,6 +2438,8 @@
     "keepRemote": "Keep cloud",
     "keepBoth": "Keep both (recommended)",
     "status": {
+      "emptyRemote": "Empty slot",
+      "pendingUpload": "Upload to resume",
       "synced": "Synced",
       "local_ahead": "Local changes",
       "remote_ahead": "Cloud update",
@@ -2447,6 +2449,7 @@
     "errors": {
       "paused": "Cloud saves are temporarily paused by the server.",
       "closeGame": "Close the game before syncing cloud saves.",
+      "emptySlot": "An empty cloud slot is not linked to this installation. Review the cloud list before creating another slot. Your local save is unchanged.",
       "saveLimit": "This game already uses all 3 cloud save slots. Remove one from the cloud first.",
       "tooLarge": "The save file exceeds the server upload size limit.",
       "quotaFull": "Your 25 MB cloud storage quota is full.",

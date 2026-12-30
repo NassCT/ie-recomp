@@ -59,17 +59,21 @@ export function CloudSaves({ game, selected, running }: { game: Game; selected?:
 
   const syncAll = () => req.run(async () => {
     if (!group) return;
-    const res = await cloudSyncAll(group);
-    setOverview(res.overview);
-    if (res.conflicts.length) { setConflict(res.conflicts[0]); return; }
-    return t("cloud.syncDone", { pushed: res.pushed, pulled: res.pulled });
+    try {
+      const res = await cloudSyncAll(group);
+      setOverview(res.overview);
+      if (res.conflicts.length) { setConflict(res.conflicts[0]); return; }
+      return t("cloud.syncDone", { pushed: res.pushed, pulled: res.pulled });
+    } catch (e) { refresh(); throw e; }
   });
   const push = (localId: string) => req.run(async () => {
     if (!group) return;
-    const res = await cloudPush(localId, group);
-    refresh();
-    if (res.status === "conflict" && res.conflict) { setConflict(res.conflict); return; }
-    return t(res.status === "up_to_date" ? "cloud.alreadyUpToDate" : "cloud.pushed");
+    try {
+      const res = await cloudPush(localId, group);
+      refresh();
+      if (res.status === "conflict" && res.conflict) { setConflict(res.conflict); return; }
+      return t(res.status === "up_to_date" ? "cloud.alreadyUpToDate" : "cloud.pushed");
+    } catch (e) { refresh(); throw e; }
   });
   const pull = (remoteId: string) => req.run(async () => {
     if (!group) return;
@@ -161,7 +165,7 @@ export function CloudSaves({ game, selected, running }: { game: Game; selected?:
                 <div className="item-tx">
                   <b>
                     <span>{slot.label || slot.summary?.player || slot.localId || slot.id.slice(0, 8)}</span>
-                    {<Tag tone={slot.status === "synced" ? "ok" : slot.status === "conflict" ? "danger" : "warn"}>{t(`cloud.status.${slot.status}`)}</Tag>}
+                    {<Tag tone={slot.status === "synced" ? "ok" : slot.status === "conflict" ? "danger" : "warn"}>{t(!slot.headVersionId ? (slot.localId ? "cloud.status.pendingUpload" : "cloud.status.emptyRemote") : `cloud.status.${slot.status}`)}</Tag>}
                     {slot.modified && <Tag tone="warn">{t("cloud.markModified")}</Tag>}
                     {slot.imported && <Tag tone="warn">{t("cloud.markImported")}</Tag>}
                   </b>
@@ -181,7 +185,7 @@ export function CloudSaves({ game, selected, running }: { game: Game; selected?:
                       {t("cloud.upload")}
                     </Sk>
                   )}
-                  {(slot.status === "remote_ahead" || slot.status === "remote_only") && (
+                  {slot.headVersionId && (slot.status === "remote_ahead" || slot.status === "remote_only") && (
                     <Sk size="sm" icon="import" disabled={req.busy || running} onClick={() => void pull(slot.id)}>
                       {t("cloud.download")}
                     </Sk>

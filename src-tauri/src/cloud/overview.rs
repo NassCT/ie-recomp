@@ -46,11 +46,9 @@ pub fn cloud_overview(
         });
     };
     let manifest = fetch_manifest(data_dir, base_url, group)?;
-    let mut state = load_sync_state(data_dir);
-    if let Some(etag) = &manifest.etag {
-        state.etags.insert(group.to_string(), etag.clone());
-        let _ = save_sync_state(data_dir, &state);
-    }
+    // A view refresh must not rewrite a stale link snapshot while an upload
+    // is recording a pending ID. ETags are not currently used for requests.
+    let state = load_sync_state(data_dir);
     let saves_dir = data_dir.join("saves");
     Ok(build_overview_from_manifest(&saves_dir, &state, &manifest))
 }

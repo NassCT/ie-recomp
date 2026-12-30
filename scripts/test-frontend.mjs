@@ -1916,6 +1916,20 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     } finally { window.removeEventListener(cloud.CLOUD_CHANGED, changed); cloud.notifyCloudChanged(); harness.resetInvoke(); }
   });
 
+  test("cloud interrupted uploads refresh the slot list and unknown empty slots are not downloadable", () => {
+    const cloud = sources("components/account/CloudSaves.tsx");
+    assert.match(cloud, /const push = [\s\S]*?catch \(e\) \{ refresh\(\); throw e; \}/);
+    assert.match(cloud, /!slot.headVersionId \? \(slot.localId \? "cloud.status.pendingUpload" : "cloud.status.emptyRemote"\)/);
+    assert.match(cloud, /slot.headVersionId && \(slot.status === "remote_ahead" \|\| slot.status === "remote_only"\)/);
+    assert.match(sources("components/account/AccountPanel.tsx"), /s.status === "remote_only" && !!s.headVersionId/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.cloud.status.emptyRemote, "string");
+      assert.equal(typeof cat.cloud.status.pendingUpload, "string");
+      assert.equal(typeof cat.cloud.errors.emptySlot, "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 
