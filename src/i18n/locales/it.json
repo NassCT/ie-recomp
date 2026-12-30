@@ -2192,6 +2192,7 @@
       "exportWhole": "{{file}} è un file intero del gioco: una mod da condividere contiene solo modifiche (.bps, data.json)"
     },
     "shots": {
+      "atomicUnavailable": "Questo dispositivo non permette di spostare le schermate in sicurezza senza sovrascrivere. L’originale è stato conservato.",
       "changed": "La schermata o la galleria è cambiata. Aggiorna la galleria e riprova.",
       "notAShot": "“{{id}}” non è uno screenshot della cartella screenshots",
       "deleteFailed": "Impossibile eliminare {{id}}: {{detail}}",

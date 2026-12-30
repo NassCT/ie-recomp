@@ -2192,6 +2192,7 @@
       "exportWhole": "{{file}} ist eine vollständige Datei des Spiels: Eine Mod zum Teilen enthält nur Änderungen (.bps, data.json)"
     },
     "shots": {
+      "atomicUnavailable": "Dieses Gerät kann Screenshots nicht sicher ohne Überschreiben verschieben. Das Original wurde behalten.",
       "changed": "Der Screenshot oder die Galerie hat sich geändert. Aktualisiere die Galerie und versuche es erneut.",
       "notAShot": "„{{id}}“ ist kein Bildschirmfoto aus dem Bildschirmfoto-Ordner",
       "deleteFailed": "{{id}} konnte nicht gelöscht werden: {{detail}}",

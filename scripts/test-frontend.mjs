@@ -1334,6 +1334,18 @@ describe("edition-bound gallery snapshots", () => {
         { id: "synthetic.png", expectedCode: "BEEF", expectedModified: 1234 });
     }
   });
+  test("Android set-aside and restore use one atomic no-replace rename, never a hard-link fallback", () => {
+    const file = readFileSync(join(root, "src-tauri/src/mobile_gallery.rs"), "utf8");
+    const production = file.split("#[cfg(test)]")[0];
+    assert.match(production, /libc::syscall\(libc::SYS_renameat2[\s\S]*?libc::RENAME_NOREPLACE/);
+    assert.match(production, /libc::O_DIRECTORY \| libc::O_NOFOLLOW/);
+    assert.match(production, /libc::openat\(dir.as_raw_fd\(\), name.as_ptr\(\)[\s\S]*?single_link\(&m\)/);
+    assert.match(production, /picture\(source_dir, source_name, expected_modified\)\?[\s\S]*?verify_dir\(source_dir, &source_fd\)\?[\s\S]*?verify_source[\s\S]*?match rename\(/);
+    assert.match(production, /Err\(e\) if e.kind\(\) == io::ErrorKind::AlreadyExists => continue,\s*Err\(e\) => return Err\(e\)/);
+    assert.doesNotMatch(production, /fs::hard_link\(|fs::remove_file\(|fs::rename\(/);
+    const commands = readFileSync(join(root, "src-tauri/src/commands/screenshots.rs"), "utf8");
+    assert.match(commands, /io::ErrorKind::Unsupported[\s\S]*?shots.atomicUnavailable/);
+  });
   test("Android checks private edition, timestamp, and exact file grants; PC keeps the shared folder", () => {
     const native = readFileSync(join(root, "src-tauri/src/commands/screenshots.rs"), "utf8");
     const mobile = readFileSync(join(root, "src-tauri/src/mobile.rs"), "utf8");
