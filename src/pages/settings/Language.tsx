@@ -16,7 +16,7 @@ function GameText({ gameId, group, fail }: { gameId?: string; group: boolean; fa
   const [mods, setMods] = useState<Mod[]>([]);
   useEffect(() => {
     let alive = true;
-    loadMods().then((list) => { if (alive) setMods(list); }).catch((e) => { if (alive) fail(e); });
+    loadMods(gameId ?? null).then((list) => { if (alive) setMods(list); }).catch((e) => { if (alive) fail(e); });
     return () => { alive = false; };
   }, [fail, gameId]);
   const translations = mods.filter((m) => m.language);
@@ -24,7 +24,7 @@ function GameText({ gameId, group, fail }: { gameId?: string; group: boolean; fa
   const pick = (i: number) => {
     const id = i ? translations[i - 1].id : null;
     setMods((all) => all.map((m) => (m.language ? { ...m, enabled: m.id === id } : m)));
-    setTranslation(id).catch((e) => { fail(e); loadMods().then(setMods).catch(() => {}); });
+    setTranslation(id, gameId ?? null).catch((e) => { fail(e); loadMods(gameId ?? null).then(list => { if (currentGame()?.id === gameId) setMods(list); }).catch(() => {}); });
   };
   return (
     <>{group && <Group>{t("settings.groups.language")}</Group>}

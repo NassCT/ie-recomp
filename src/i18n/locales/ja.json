@@ -2065,6 +2065,7 @@
       "notEnabled": "「{{id}}」はオンになっていません。読み込み順に入るのは使用中のMODだけです",
       "notDeleted": "「{{id}}」はアンインストールしたMODではありません",
       "restoreFailed": "{{id}} を元に戻せませんでした: {{detail}}",
+      "nativeChanged": "ネイティブModが変わりました。一覧を更新してもう一度確認してください。",
       "nativeBlocked": "「{{id}}」はここでは実行できないコードMODです：{{problem}}",
       "exportWhole": "{{file}}はゲームのファイルそのものです。共有するMODに入るのは変更だけです（.bps、data.json）"
     },

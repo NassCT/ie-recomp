@@ -2103,6 +2103,7 @@
       "notEnabled": "« {{id}} » n’est pas activé : seuls les mods utilisés ont une place dans l’ordre",
       "notDeleted": "« {{id}} » n’est pas un mod désinstallé",
       "restoreFailed": "Impossible de remettre {{id}} : {{detail}}",
+      "nativeChanged": "Le mod natif a changé. Actualise la liste et vérifie-le à nouveau.",
       "nativeBlocked": "« {{id}} » est un mod de code qui ne peut pas tourner ici : {{problem}}",
       "exportWhole": "{{file}} est un fichier entier du jeu : un mod à partager ne contient que des changements (.bps, data.json)"
     },

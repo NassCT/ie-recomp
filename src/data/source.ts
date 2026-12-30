@@ -114,14 +114,14 @@ export async function openLink(name: keyof typeof pageUrls, lang?: string): Prom
 }
 
 /** The mods in the game's mods/ folder, enabled ones first. */
-export async function loadMods(): Promise<Mod[]> {
-  return inTauri ? invoke<Mod[]>("list_mods") : none ? [] : mock.mods.map((m) => ({ ...m }));
+export async function loadMods(expectedCode: string | null = null): Promise<Mod[]> {
+  return inTauri ? invoke<Mod[]>("list_mods", { expectedCode }) : none ? [] : mock.mods.map((m) => ({ ...m }));
 }
 
 /** Moves an enabled mod one place earlier (-1) or later (1) in the load order: of two mods that
  *  replace the same file, the game takes the later one. */
-export async function moveMod(id: string, step: 1 | -1): Promise<void> {
-  if (inTauri) { await invoke("move_mod", { id, step }); return; }
+export async function moveMod(id: string, step: 1 | -1, expectedCode: string | null = null): Promise<void> {
+  if (inTauri) { await invoke("move_mod", { id, step, expectedCode }); return; }
   const on = mock.mods.filter((m) => m.enabled), i = on.findIndex((m) => m.id === id), j = i + step;
   if (i < 0 || j < 0 || j >= on.length) return;
   const [a, b] = [mock.mods.indexOf(on[i]), mock.mods.indexOf(on[j])];
@@ -130,13 +130,13 @@ export async function moveMod(id: string, step: 1 | -1): Promise<void> {
 }
 
 /** The uninstalled mods (mods/.deleted/) of the game played. */
-export async function loadDeletedMods(): Promise<Mod[]> {
-  return inTauri ? invoke<Mod[]>("list_deleted_mods") : none ? [] : [...mock.deletedMods];
+export async function loadDeletedMods(expectedCode: string | null = null): Promise<Mod[]> {
+  return inTauri ? invoke<Mod[]>("list_deleted_mods", { expectedCode }) : none ? [] : [...mock.deletedMods];
 }
 
 /** Puts an uninstalled mod back, turned off; returns its id. */
-export async function restoreMod(id: string): Promise<string> {
-  if (inTauri) return invoke<string>("restore_mod", { id });
+export async function restoreMod(id: string, expectedCode: string | null = null): Promise<string> {
+  if (inTauri) return invoke<string>("restore_mod", { id, expectedCode });
   const [m] = mock.deletedMods.splice(mock.deletedMods.findIndex((x) => x.id === id), 1);
   const back = m.id.replace(/^\d+-/, "");
   mock.mods.push({ ...m, id: back });
@@ -144,8 +144,8 @@ export async function restoreMod(id: string): Promise<string> {
 }
 
 /** Enables or disables a mod (the [mods] enabled list in ie2firestorm.ini). */
-export async function setModEnabled(id: string, on: boolean): Promise<void> {
-  if (inTauri) { await invoke("set_mod_enabled", { id, on }); return; }
+export async function setModEnabled(id: string, on: boolean, expectedCode: string | null = null, expectedNativeHash: string | null = null): Promise<void> {
+  if (inTauri) { await invoke("set_mod_enabled", { id, on, expectedCode, expectedNativeHash }); return; }
   const problem = mock.mods.find((m) => m.id === id)?.native?.problem;
   if (on && problem) throw new Error(JSON.stringify({ code: "mods.nativeBlocked", params: { id, problem } }));
   mock.mods.forEach((m) => {
@@ -202,25 +202,25 @@ export async function pickMod(): Promise<string | null> {
 }
 
 /** Installs a mod (a folder or a .zip) for the version played. Rust side: src-tauri/src/mods.rs. */
-export async function installMod(path: string): Promise<InstalledMod> {
+export async function installMod(path: string, expectedCode: string | null = null): Promise<InstalledMod> {
   if (!inTauri) return browserOnly("Install a mod");
-  return invoke<InstalledMod>("install_mod", { path });
+  return invoke<InstalledMod>("install_mod", { path, expectedCode });
 }
 
 /** Writes a mod as a .zip to share, where the player chooses; false if they closed the window. */
-export async function exportMod(id: string): Promise<boolean> {
+export async function exportMod(id: string, expectedCode: string | null = null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
   const { save } = await import("@tauri-apps/plugin-dialog");
   const path = await save({ defaultPath: `${id.replace(/\.zip$/i, "")}.zip`, filters: [{ name: i18n.t("dialogs.modFilter"), extensions: ["zip"] }] });
   if (!path) return false;
-  await invoke("export_mod", { id, path });
+  await invoke("export_mod", { id, path, expectedCode });
   return true;
 }
 
 /** Uninstalls a mod (it is set aside in mods/.deleted/). */
-export async function uninstallMod(id: string): Promise<void> {
+export async function uninstallMod(id: string, expectedCode: string | null = null): Promise<void> {
   if (!inTauri) return browserOnly("Uninstall");
-  await invoke("uninstall_mod", { id });
+  await invoke("uninstall_mod", { id, expectedCode });
 }
 
 // ---------- managing saves (Rust side: src-tauri/src/saves.rs) ----------
@@ -874,8 +874,8 @@ export async function editorSave(players: Player[], techniques: Technique[], tea
 }
 
 /** The language of the game's text: enables this translation mod and turns the others off (null: the cartridge's text). */
-export async function setTranslation(id: string | null): Promise<void> {
-  if (inTauri) await invoke("set_translation", { id });
+export async function setTranslation(id: string | null, expectedCode: string | null = null): Promise<void> {
+  if (inTauri) await invoke("set_translation", { id, expectedCode });
   else console.info("Browser: translation", id);
 }
 

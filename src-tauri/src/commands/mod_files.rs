@@ -4,15 +4,17 @@ use super::*;
 
 /// The mods in the game's `mods/` folder, enabled ones first.
 #[tauri::command]
-pub(crate) async fn list_mods() -> Vec<mods::ModInfo> {
-    blocking_or_default(|| {
-        let builtin = mods::builtin_ids(&kit_mods());
-        let mut list = mods::list(&root());
+pub(crate) async fn list_mods(expected_code: Option<String>) -> Result<Vec<mods::ModInfo>, String> {
+    blocking(move || {
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        let kit = prepare::sdk_dir(&d);
+        let builtin = mods::builtin_ids(&mods::kit_mod_dirs(&kit));
+        let mut list = mods::list_for(&d.data, v);
         for m in &mut list {
             m.builtin = builtin.contains(&m.id);
         }
-        mods::check_native_kit(&mut list, native_mods::kit_api_version(&prepare::sdk_dir(&dirs())));
-        list
+        mods::check_native_kit(&mut list, native_mods::kit_api_version(&kit));
+        Ok(list)
     })
     .await
 }
@@ -51,93 +53,135 @@ pub(crate) fn sync_builtin_mods(d: &paths::Paths) {
     sync_builtin_mods_locked(d, &mut conf);
 }
 
-/// Enables or disables a mod (the `[mods] enabled` list in `ie2firestorm.ini`).
+fn require_native_approval(actual: Option<&str>, expected: Option<&str>) -> Result<(), String> {
+    if actual != expected { return Err(fail("mods.nativeChanged").into()); }
+    Ok(())
+}
+
+#[cfg(test)]
+mod native_approval_tests {
+    #[test]
+    fn a_changed_or_new_native_binary_cannot_reuse_an_old_data_mod_approval() {
+        use super::require_native_approval;
+        assert!(require_native_approval(None, None).is_ok());
+        assert!(require_native_approval(Some("one"), Some("one")).is_ok());
+        assert!(require_native_approval(Some("two"), Some("one")).is_err());
+        assert!(require_native_approval(Some("one"), None).is_err());
+        assert!(require_native_approval(None, Some("one")).is_err());
+    }
+}
+
+/// Enables or disables a mod in the exact edition's enabled list.
 #[tauri::command]
-pub(crate) async fn set_mod_enabled(id: String, on: bool) -> Result<(), String> {
+pub(crate) async fn set_mod_enabled(id: String, on: bool, expected_code: Option<String>, expected_native_hash: Option<String>) -> Result<(), String> {
     blocking(move || {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
         if on {
-            // A native mod made for a newer game than the kit, or a kit without native mods.
-            if let Some(problem) = mods::native_problem(&root(), game::version(), &id, native_mods::kit_api_version(&prepare::sdk_dir(&dirs()))) {
+            // A previously viewed data-only mod might now contain native code,
+            // or a native build might have changed after trust was confirmed.
+            let actual_native = mods::list_for(&d.data, v).into_iter().find(|m| m.id == id).and_then(|m| m.native.map(|n| n.hash));
+            require_native_approval(actual_native.as_deref(), expected_native_hash.as_deref())?;
+            if let Some(problem) = mods::native_problem(&d.data, v, &id, native_mods::kit_api_version(&prepare::sdk_dir(&d))) {
                 return Err(fail("mods.nativeBlocked").with("id", &id).with("problem", problem).into());
             }
         }
-        mods::set_enabled(&root(), &id, on)
-    })
-    .await
+        mods::set_enabled_for(&d.data, v, &id, on)
+    }).await
 }
 
 /// Moves an enabled mod one place earlier (-1) or later (1) in the load order.
 #[tauri::command]
-pub(crate) async fn move_mod(id: String, step: i32) -> Result<(), String> {
-    blocking(move || mods::move_enabled(&root(), &id, step)).await
+pub(crate) async fn move_mod(id: String, step: i32, expected_code: Option<String>) -> Result<(), String> {
+    blocking(move || {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        mods::move_enabled_for(&d.data, v, &id, step)
+    }).await
 }
 
-/// The uninstalled mods (`mods/.deleted/`) of the game played.
+/// The uninstalled mods (mods/.deleted/) of the selected edition.
 #[tauri::command]
-pub(crate) async fn list_deleted_mods() -> Vec<mods::ModInfo> {
-    blocking_or_default(|| mods::list_deleted(&root())).await
+pub(crate) async fn list_deleted_mods(expected_code: Option<String>) -> Result<Vec<mods::ModInfo>, String> {
+    blocking(move || {
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        Ok(mods::list_deleted_for(&d.data, v))
+    }).await
 }
 
 /// Puts an uninstalled mod back (turned off); returns its id.
 #[tauri::command]
-pub(crate) async fn restore_mod(id: String) -> Result<String, String> {
-    blocking(move || mods::restore(&root(), &id)).await
+pub(crate) async fn restore_mod(id: String, expected_code: Option<String>) -> Result<String, String> {
+    blocking(move || {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        mods::restore_for(&d.data, v, &id)
+    }).await
 }
 
-/// The language of the game's text: enables this translation mod and turns the others off (None: the cartridge's).
+/// The language of the game's text: enables this translation mod and turns the others off.
 #[tauri::command]
-pub(crate) async fn set_translation(id: Option<String>) -> Result<(), String> {
-    blocking(move || mods::set_translation(&root(), id.as_deref())).await
+pub(crate) async fn set_translation(id: Option<String>, expected_code: Option<String>) -> Result<(), String> {
+    blocking(move || {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        mods::set_translation_for(&d.data, v, id.as_deref())
+    }).await
 }
 
-/// Installs a mod (folder or .zip) by copying it into `mods/`.
+/// Installs a mod (folder or .zip) only for the edition the picker was opened for.
 #[tauri::command]
-pub(crate) async fn install_mod(app: tauri::AppHandle, path: String) -> Result<mods::Installed, String> {
+pub(crate) async fn install_mod(app: tauri::AppHandle, path: String, expected_code: Option<String>) -> Result<mods::Installed, String> {
+    let (selected, _) = edition_paths(expected_code.as_deref())?;
+    let requested = selected.code;
     #[cfg(target_os = "android")]
     {
         let doc = crate::mobile::read_document(&app, &path, 2 * 1024 * 1024 * 1024).await?;
-        return blocking(move || mods::install(&root(), doc.path())).await;
+        return blocking(move || {
+            let (_guard, v, d) = reserve_edition_paths(Some(requested))?;
+            mods::install_for(&d.data, v, doc.path())
+        }).await;
     }
     #[cfg(not(target_os = "android"))]
-    { let _ = app; blocking(move || mods::install(&root(), std::path::Path::new(&path))).await }
+    { let _ = app; blocking(move || {
+        let (_guard, v, d) = reserve_edition_paths(Some(requested))?;
+        mods::install_for(&d.data, v, std::path::Path::new(&path))
+    }).await }
 }
 
-/// Writes a mod as the .zip to share; the game's files in it become patches over the player's cartridge.
+/// Exports the requested edition's mod as a verified patch, never a later edition's file.
 #[tauri::command]
-pub(crate) async fn export_mod(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+pub(crate) async fn export_mod(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
+    let (v, d) = edition_paths(expected_code.as_deref())?;
     #[cfg(target_os = "android")]
     if path.starts_with("content://") {
         let doc = crate::mobile::export_document(&app, "export.zip")?;
         let to = doc.path().to_path_buf();
-        blocking(move || export_mod_to(&id, &to)).await?;
+        blocking(move || export_mod_to(&d, v, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 2 * 1024 * 1024 * 1024).await;
     }
     #[cfg(not(target_os = "android"))]
     let _ = app;
-    blocking(move || export_mod_to(&id, std::path::Path::new(&path))).await
+    blocking(move || export_mod_to(&d, v, &id, std::path::Path::new(&path))).await
 }
 
-fn export_mod_to(id: &str, path: &std::path::Path) -> Result<(), String> {
+fn export_mod_to(d: &paths::Paths, v: &cartridge::Version, id: &str, path: &std::path::Path) -> Result<(), String> {
     let mut rom = None;
-    let ds = !game::version().is_3ds();
-    mods::export(&root(), id, path, |file| {
+    let ds = !v.is_3ds();
+    mods::export(&d.data, id, path, |file| {
         if rom.is_none() && ds {
-            rom = nds::NdsFile::open(&cartridge_file(&dirs())).ok();
+            rom = nds::NdsFile::open(&cartridge_file_of(d, v)).ok();
         }
         rom.as_mut()?.read_file(file).ok().flatten()
     })
 }
 
-/// Uninstalls a mod (set aside in `mods/.deleted/`).
+/// Uninstalls a mod (set aside in mods/.deleted, never a different edition).
 #[tauri::command]
-pub(crate) async fn uninstall_mod(id: String) -> Result<(), String> {
+pub(crate) async fn uninstall_mod(id: String, expected_code: Option<String>) -> Result<(), String> {
     blocking(move || {
-        if mods::builtin_ids(&kit_mods()).contains(&id) {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        if mods::builtin_ids(&mods::kit_mod_dirs(&prepare::sdk_dir(&d))).contains(&id) {
             return Err(fail("mods.builtin").with("id", &id).into());
         }
-        mods::uninstall(&root(), &id)
-    })
-    .await
+        mods::uninstall_for(&d.data, v, &id)
+    }).await
 }
 
 /// Makes a randomizer mod from the cartridge of the selected edition, installs

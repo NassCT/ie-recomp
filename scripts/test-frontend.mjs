@@ -4680,3 +4680,26 @@ describe("Edition-bound editor requests", () => {
     harness.resetInvoke();
   });
 });
+
+describe("Edition-bound mod actions", () => {
+  test("picker, list, native hash, load order, trash and translation keep the original edition", async () => {
+    harness.resetInvoke(async () => null);
+    await source.loadMods("BEEF");
+    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "list_mods", args: {expectedCode: "BEEF"}});
+    await source.setModEnabled("a", true, "BEEF", "approved-local-hash");
+    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "set_mod_enabled", args: {id: "a", on: true, expectedCode: "BEEF", expectedNativeHash: "approved-local-hash"}});
+    await source.installMod("content://selected", "BEEF");
+    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "install_mod", args: {path: "content://selected", expectedCode: "BEEF"}});
+    await source.moveMod("a", -1, "BEEF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
+    await source.uninstallMod("a", "BEEF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
+    await source.loadDeletedMods("BEEF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
+    await source.restoreMod("a", "BEEF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
+    await source.setTranslation(null, "BEEF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
+    harness.resetInvoke();
+  });
+});

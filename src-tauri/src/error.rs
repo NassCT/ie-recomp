@@ -64,6 +64,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Mods
     ("mods.notInFolder", "“{id}” is not a mod from the mods/ folder"),
     ("mods.builtin", "“{id}” comes with the game: it can be turned off, not uninstalled"),
+    ("mods.nativeChanged", "The native mod changed. Refresh the list and review it again."),
     ("mods.nativeBlocked", "“{id}” is a code mod that cannot run here: {problem}"),
     ("mods.notAMod", "A mod is a folder or a .zip"),
     ("mods.noModIni", "{file} is not a mod: it has no mod.ini"),
