@@ -61,7 +61,14 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
     // Display (the engine's runtime/src/config.cpp, [video]).
     Setting { section: "video", key: "fullscreen", kind: BOOL, default: "true" },
-    Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid"]), default: "hybrid" },
+    Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid", "phone"]), default: "hybrid" },
+    // Android phone geometry: the DS engine selects layout=phone; the 3DS engine
+    // always uses its phone layout on Android and only reads phone_screens.
+    Setting { section: "video", key: "phone_screens", kind: Kind::Choice(&["auto", "stacked", "side-by-side"]), default: "auto" },
+    Setting { section: "touch", key: "controls", kind: Kind::Choice(&["auto", "on", "off"]), default: "auto" },
+    Setting { section: "touch", key: "opacity", kind: Kind::Range(10, 100), default: "60" },
+    Setting { section: "touch", key: "size", kind: Kind::Range(50, 200), default: "100" },
+    Setting { section: "touch", key: "autohide", kind: Kind::Range(0, 60), default: "5" },
     Setting { section: "video", key: "wide_side", kind: Kind::Choice(&["left", "right"]), default: "left" },
     // One setting widens the window's layout and the 3D at once; layout is used when it is off.
     // Auto picks 16:9, 16:10, 21:9 or off from the screen's shape (the game's rule).
@@ -104,6 +111,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "game", key: "fast_forward_speed", kind: Kind::Range(2, 10), default: "3" },
     Setting { section: "game", key: "rewind", kind: BOOL, default: "true" },
     Setting { section: "game", key: "rewind_seconds", kind: Kind::Range(5, 120), default: "30" },
+    // The DS phone host saves a suspend state when Android backgrounds it. The
+    // 3DS engine's lifecycle is different and does not read this INI key.
+    Setting { section: "game", key: "suspend_state", kind: BOOL, default: "true" },
     // The controller's stylus cursor ([gamepad] of runtime/src/config.cpp): the stick that moves
     // it over the bottom screen, its speed and its acceleration.
     Setting { section: "gamepad", key: "cursor_stick", kind: Kind::Choice(&["right", "left", "off"]), default: "right" },
@@ -160,7 +170,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 }
 
 /// Settings the 3DS engine does not have.
-const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound"];
+const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound", "game.suspend_state"];
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
@@ -199,6 +209,11 @@ pub fn for_all_games(id: &str) -> bool {
                 | "video.window_scale"
                 | "video.integer_scale"
                 | "game.rewind_seconds"
+                | "video.phone_screens"
+                | "touch.controls"
+                | "touch.opacity"
+                | "touch.size"
+                | "touch.autohide"
         )
         || id.starts_with("accessibility.")
 }
@@ -407,20 +422,45 @@ const OLD_DEFAULTS: &[(&str, &str, &str, &str)] =
 
 /// The settings an older file still has at an old default, with their new value.
 pub fn old_defaults(text: &str) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> + '_ {
+    old_defaults_for(text, false)
+}
+
+fn old_defaults_for(text: &str, phone: bool) -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> + '_ {
     let older = ini_get(text, "video", "defaults_from").is_none();
-    OLD_DEFAULTS.iter().filter(move |(section, key, old, _)| older && ini_get(text, section, key).is_some_and(|v| v.eq_ignore_ascii_case(old)))
+    OLD_DEFAULTS.iter().filter(move |(section, key, old, _)| older
+        // The DS engine preserves Auto resolution when its phone layout is in use.
+        && !(phone && *section == "video" && *key == "resolution_3d")
+        && ini_get(text, section, key).is_some_and(|v| v.eq_ignore_ascii_case(old)))
+}
+
+/// Does the DS engine read its phone layout from this file? Its Android default
+/// is phone (unless an older file names a PC layout via wide_layout).
+fn ds_phone(text: &str, is_3ds: bool, android: bool) -> bool {
+    !is_3ds && ini_get(text, "video", "layout").map_or_else(
+        || android && ini_get(text, "video", "wide_layout").is_none(),
+        |v| v.eq_ignore_ascii_case("phone"))
 }
 
 /// Every setting from the game's text, using Nintendo 3DS defaults when `is_3ds` is true.
 pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
+    read_text_for_platform(text, is_3ds, cfg!(target_os = "android"))
+}
+
+fn read_text_for_platform(text: &str, is_3ds: bool, android: bool) -> BTreeMap<String, String> {
+    let phone = ds_phone(text, is_3ds, android);
     let mut out: BTreeMap<String, String> = SETTINGS
         .iter()
         .map(|s| {
             let id = format!("{}.{}", s.section, s.key);
             let v = ini_get(text, s.section, s.key).map(|v| moved_value(&id, &v).to_lowercase()).filter(|v| accepts(s, v));
-            (id, v.unwrap_or_else(|| s.default.to_string()))
+            let default = if android && !is_3ds && id == "video.layout" { "phone" }
+                else if android && !is_3ds && id == "video.resolution_3d" { "1" } else { s.default };
+            (id, v.unwrap_or_else(|| default.to_string()))
         })
         .collect();
+    if is_3ds && out.get("video.layout").map(String::as_str) == Some("phone") {
+        out.insert("video.layout".into(), "hybrid".into());
+    }
     // An older file's wide_layout, as the game reads it: true is hybrid, false stacked.
     if ini_get(text, "video", "layout").is_none() {
         if let Some(wide) = ini_get(text, "video", "wide_layout") {
@@ -429,7 +469,7 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     }
     // An older file's wide layouts, as the game moves them over: layout = wide is widescreen
     // 16:9, ultrawide 21:9, both with the hybrid layout (an old widescreen = true or false is off).
-    if let Some(wide) = old_wide(text) {
+    if let Some(wide) = old_wide(text).filter(|_| !phone) {
         out.insert("video.widescreen".into(), wide.into());
         out.insert("video.layout".into(), "hybrid".into());
     } else if ini_get(text, "video", "widescreen")
@@ -446,7 +486,7 @@ pub fn read_text_for(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
     if is_3ds && out.get("video.camera_zoom").map(String::as_str) == Some("90") && ini_get(text, "video", "zoom_starts_at").is_none() {
         out.insert("video.camera_zoom".into(), "100".into());
     }
-    for (section, key, _, new) in old_defaults(text) {
+    for (section, key, _, new) in old_defaults_for(text, phone) {
         out.insert(format!("{section}.{key}"), (*new).into());
     }
     out.insert("video.text_font".into(), font_of(ini_get(text, "video", "text_font").as_deref(), is_3ds).into());
@@ -486,10 +526,16 @@ pub fn write_text(text: &str, changes: &BTreeMap<String, String>) -> Result<Stri
 
 /// The text with these settings changed, using Nintendo 3DS rules when `is_3ds` is true.
 pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bool) -> Result<String, String> {
+    write_text_for_platform(text, changes, is_3ds, cfg!(target_os = "android"))
+}
+
+fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3ds: bool, android: bool) -> Result<String, String> {
+    let phone = !is_3ds && changes.get("video.layout").map_or_else(
+        || ds_phone(text, is_3ds, android), |v| v.eq_ignore_ascii_case("phone"));
     let mut out = text.to_string();
     // Without the mark, the game would take one of these chosen now for the old default.
     if OLD_DEFAULTS.iter().any(|(section, key, ..)| changes.contains_key(&format!("{section}.{key}"))) {
-        for (section, key, _, new) in old_defaults(text) {
+        for (section, key, _, new) in old_defaults_for(text, phone) {
             out = ini_set(&out, section, key, new);
         }
         out = ini_set(&out, "video", "defaults_from", "2");
@@ -517,7 +563,7 @@ pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bo
             return Err(fail("settings.unknown").with("id", id).into());
         }
         let value = value.trim().to_lowercase();
-        if !accepts(s, &value) || (is_3ds && id == "video.api" && value == "d3d12") {
+        if !accepts(s, &value) || (is_3ds && ((id == "video.api" && value == "d3d12") || (id == "video.layout" && value == "phone"))) {
             return Err(fail("settings.badValue").with("id", id).with("value", &value).into());
         }
         out = ini_set(&out, s.section, s.key, &value);
@@ -527,7 +573,7 @@ pub fn write_text_for(text: &str, changes: &BTreeMap<String, String>, is_3ds: bo
         }
     }
     // The game would read an older wide layout again as widescreen: the file says it the new way.
-    if let Some(wide) = old_wide(&out) {
+    if let Some(wide) = old_wide(&out).filter(|_| !phone) {
         if !changes.contains_key("video.widescreen") {
             out = ini_set(&out, "video", "widescreen", wide);
         }
@@ -860,6 +906,55 @@ mod tests {
 
     /// Every 3DS kit has the DS games' features, the match difficulty included. They are taken even before IE3's first start, when its file is not there.
     #[test]
+    fn phone_defaults_match_each_engine_and_preserve_explicit_choices() {
+        let ds = read_text_for_platform("", false, true);
+        assert_eq!((ds["video.layout"].as_str(), ds["video.resolution_3d"].as_str()), ("phone", "1"));
+        assert_eq!(ds["video.phone_screens"], "auto");
+        assert_eq!((ds["touch.controls"].as_str(), ds["touch.opacity"].as_str(), ds["touch.size"].as_str(), ds["touch.autohide"].as_str()),
+            ("auto", "60", "100", "5"));
+        assert_eq!(ds["game.suspend_state"], "true");
+        let ctr = read_text_for_platform("", true, true);
+        assert_eq!((ctr["video.layout"].as_str(), ctr["video.resolution_3d"].as_str()), ("hybrid", "2"));
+        let pc = read_text_for_platform("", false, false);
+        assert_eq!((pc["video.layout"].as_str(), pc["video.resolution_3d"].as_str()), ("hybrid", "2"));
+        let stored = "[video]\nlayout = phone\nresolution_3d = auto\n[touch]\ncontrols = off\n";
+        let ds = read_text_for_platform(stored, false, true);
+        assert_eq!((ds["video.layout"].as_str(), ds["video.resolution_3d"].as_str(), ds["touch.controls"].as_str()), ("phone", "auto", "off"));
+        let ctr = read_text_for_platform(stored, true, true);
+        assert_eq!(ctr["video.layout"], "hybrid");
+        let out = write_text_for_platform(stored, &one("video.show_fps", "false"), false, true).unwrap();
+        assert_eq!(read_text_for_platform(&out, false, true)["video.resolution_3d"], "auto");
+        let out = write_text_for_platform("", &one("touch.size", "145"), false, true).unwrap();
+        assert_eq!(read_text_for_platform(&out, false, true)["video.resolution_3d"], "1");
+        assert_eq!(read_text_for_platform(&out, false, true)["video.layout"], "phone");
+    }
+
+    #[test]
+    fn phone_controls_use_real_engine_keys_and_ranges_not_trials() {
+        for is_3ds in [false, true] {
+            for (id, value) in [("video.phone_screens", "side-by-side"), ("touch.controls", "on"),
+                ("touch.opacity", "10"), ("touch.opacity", "100"), ("touch.size", "50"),
+                ("touch.size", "200"), ("touch.autohide", "0"), ("touch.autohide", "60")] {
+                let out = write_text_for_platform("", &one(id, value), is_3ds, true).unwrap();
+                assert_eq!(read_text_for_platform(&out, is_3ds, true)[id], value);
+            }
+            for (id, value) in [("video.phone_screens", "single"), ("touch.controls", "maybe"),
+                ("touch.opacity", "9"), ("touch.opacity", "101"), ("touch.size", "49"),
+                ("touch.size", "201"), ("touch.autohide", "-1"), ("touch.autohide", "61"), ("touch.haptic", "true")] {
+                assert!(write_text_for_platform("", &one(id, value), is_3ds, true).is_err(), "{id} {value}");
+            }
+        }
+        assert!(write_text_for_platform("", &one("video.layout", "phone"), false, true).is_ok());
+        assert!(write_text_for_platform("", &one("video.layout", "phone"), true, true).is_err());
+        assert!(write_text_for_platform("", &one("game.suspend_state", "false"), false, true).is_ok());
+        assert!(write_text_for_platform("", &one("game.suspend_state", "false"), true, true).is_err());
+        for id in ["video.phone_screens", "touch.controls", "touch.opacity", "touch.size", "touch.autohide"] {
+            assert!(for_all_games(id));
+        }
+        assert!(!shared("touch.haptic") && !for_all_games("touch.haptic"));
+    }
+
+    #[test]
     fn features_on_3ds() {
         let bare = read_text_for("", true);
         for (name, .., every_kit) in FEATURES {
@@ -872,7 +967,7 @@ mod tests {
         assert!(write_text_for("", &one("game.match_difficulty", "hard"), true).is_ok());
         // What it does not have is refused, and read as the DS games' defaults.
         for id in ONLY_DS {
-            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
+            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") || id.ends_with("suspend_state") { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
             assert!(write_text_for("", &one(id, value), true).is_err(), "{id}");
             assert!(write_text_for("", &one(id, value), false).is_ok(), "{id}");
         }

@@ -246,6 +246,7 @@ const t = (key, params) => lookupEn(key, params);
 const format = await import("../src/lib/format.ts");
 const firstLanguage = await import("../src/lib/firstLanguage.ts");
 const errors = await import("../src/lib/errors.ts");
+const mobileSettings = await import("../src/lib/mobileSettings.ts");
 const scale = await import("../src/lib/scale.ts");
 const pad = await import("../src/lib/pad.ts");
 const nav = await import("../src/lib/nav.ts");
@@ -709,6 +710,53 @@ describe("src/lib/music.ts", () => {
 });
 
 // ---------- 6. src/lib/updates.ts & src/data/source.ts ----------
+
+describe("Android game settings match the two phone engines", () => {
+  test("DS phone layout and 3DS phone mode use real separate keys", () => {
+    const ds = mobileSettings.phoneDisplay({ "video.layout": "phone", "video.phone_screens": "stacked" }, false);
+    assert.equal(ds.phone, true);
+    assert.equal(ds.arrangement, "stacked");
+    assert.deepEqual(ds.dsLayouts, ["phone", "stacked", "side-by-side", "single"]);
+    assert.equal(mobileSettings.phoneDisplay({ "video.layout": "single" }, false).phone, false);
+    assert.equal(mobileSettings.phoneDisplay({ "video.layout": "hybrid" }, true).phone, true);
+    assert.equal(mobileSettings.phoneDisplay({ "touch.controls": "off" }, true).controls, "off");
+  });
+  test("a non-phone DS choice clears desktop screen overrides", () => {
+    assert.deepEqual(mobileSettings.mobileLayoutChanges("phone"), { "video.layout": "phone" });
+    for (const layout of ["stacked", "side-by-side", "single"]) {
+      assert.deepEqual(mobileSettings.mobileLayoutChanges(layout), {
+        "video.layout": layout, "video.widescreen": "off", "video.second_window": "false",
+      });
+    }
+  });
+  test("search excludes unavailable desktop and console-specific Android rows", () => {
+    for (const key of ["mode", "layout", "secondWindow", "windowScale", "integerScale", "wideSide", "pip"]) {
+      assert.equal(mobileSettings.androidSettingVisible(key, false), false);
+      assert.equal(mobileSettings.androidSettingVisible(key, true), false);
+    }
+    assert.equal(mobileSettings.androidSettingVisible("widescreen", false), false);
+    assert.equal(mobileSettings.androidSettingVisible("widescreen", true), true);
+    assert.equal(mobileSettings.androidSettingVisible("mobile.layout", false), true);
+    assert.equal(mobileSettings.androidSettingVisible("mobile.layout", true), false);
+    assert.equal(mobileSettings.androidSettingVisible("mobile.suspendState", true), false);
+    assert.equal(mobileSettings.androidSettingVisible("mobile.touchMode", true), true);
+  });
+  test("native-only controls are wired and hidden trials stay hidden", () => {
+    const display = sources("pages/settings/Display.tsx");
+    const controls = sources("pages/settings/Controls.tsx");
+    const play = sources("pages/settings/Play.tsx");
+    assert.match(display, /isAndroidLauncher\(\)/);
+    assert.match(display, /mobileLayoutChanges\(v\)/);
+    assert.match(display, /"video.phone_screens"/);
+    assert.match(display, /values=\{\["ds", "sharp", "game_hd"\]\}/);
+    assert.match(controls, /"touch.controls"/);
+    for (const key of ["opacity", "size", "autohide"]) assert.match(controls, new RegExp(`slider\\("${key}"`));
+    assert.match(controls, /trialsOffered && !multi/);
+    assert.doesNotMatch(controls, /"touch.haptic"/);
+    assert.doesNotMatch(play, /"photo.replay_offer"/);
+    assert.match(play, /isAndroidLauncher\(\) && !ctr/);
+  });
+});
 
 describe("reviewed legacy installation import", () => {
   const report = { saves: 1, mods: 0, shots: 0, settings: false, settingsCount: 0, backups: 0, states: 0,

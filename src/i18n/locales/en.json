@@ -1152,6 +1152,56 @@
       "name": "HD textures",
       "desc": "Draws the pictures and textures again with smooth outlines. They are guessed: small faces change."
     },
+    "mobile": {
+      "fullscreenNote": "The game is always fullscreen on Android.",
+      "chooseEdition": "Choose an edition to adjust its phone display.",
+      "phone": "Phone",
+      "controllerLayout": "This desktop layout does not use the touch buttons. Use a controller or return to Phone mode.",
+      "widescreen3ds": "Widens the 3D without hiding the touch screen. Auto follows the phone's screen shape.",
+      "touchGroup": "Touch controls",
+      "stylusHint": "Touch the bottom screen to use the stylus. The menu button or Back opens the pause menu.",
+      "soloShortcuts": "In Solo: A* repeats A; << rewinds if rewind is enabled; >> fast-forwards.",
+      "physicalBindings": "The keyboard and controller settings below are for connected devices, not the touch buttons.",
+      "layout": {
+        "name": "Phone layout",
+        "desc": "Phone mode keeps both screens and the touch controls. The other layouts are the desktop layouts."
+      },
+      "arrangement": {
+        "name": "Screen arrangement",
+        "desc": "Auto stacks the screens in portrait, and puts them side by side in landscape without touch controls (with controls, they stay stacked).",
+        "desc3ds": "Auto stacks the screens in portrait, and puts them side by side in landscape without touch controls (with controls, they stay stacked).",
+        "choices": {
+          "auto": "Auto",
+          "stacked": "Stacked",
+          "side-by-side": "Side by side"
+        }
+      },
+      "touchMode": {
+        "name": "Show touch controls",
+        "desc": "Auto hides the buttons when a controller is connected; On keeps them, Off hides them.",
+        "choices": {
+          "auto": "Auto",
+          "on": "On",
+          "off": "Off"
+        }
+      },
+      "opacity": {
+        "name": "Opacity",
+        "desc": "Set how visible the on-screen buttons are."
+      },
+      "size": {
+        "name": "Control size",
+        "desc": "Make the virtual buttons larger or smaller."
+      },
+      "autohide": {
+        "name": "Hide after",
+        "desc": "Controls fade after this much time without a touch and return at the next touch; 0 keeps them visible."
+      },
+      "suspendState": {
+        "name": "Automatic resume",
+        "desc": "When backgrounded, the DS engine preserves a suspend state to resume if Android closes the game. Keep your normal saves too."
+      }
+    },
     "groups": {
       "window": "Window",
       "quality": "Quality",

@@ -3,16 +3,44 @@ import { useTranslation } from "react-i18next";
 import { More, Slider, Toggle } from "../../components/ui";
 import { themesOffered, type GameSettings } from "../../data/source";
 import { autoWide, displayScreenControls, effectiveRendererApi, frameRate, frameRateChanges, frameRates, hasGpuShaders, rendererApis, resolutionChoices, wides, wides3ds, type FrameRate } from "../../lib/scale";
+import { isAndroidLauncher } from "../../lib/mobile";
+import { mobileLayoutChanges, phoneDisplay } from "../../lib/mobileSettings";
 import { Group, Opt, Pick } from "./rows";
 
 const userAgent = typeof navigator !== "undefined" ? (navigator.userAgent ?? "") : "";
 
 const layouts = ["hybrid", "stacked", "side-by-side", "single"];
 
+/** Android is always full-screen. The DS's phone layout and the 3DS's
+ * built-in phone rendering are different modes with the same screen arrangement. */
+export function MobileDisplayRows({ g, ctr, save }: { g: GameSettings; ctr: boolean; save: (c: GameSettings) => void }) {
+  const { t } = useTranslation();
+  const phone = phoneDisplay(g, ctr);
+  const arrangements = ["auto", "stacked", "side-by-side"];
+  const activeWides = ctr ? wides3ds : wides;
+  return <>
+    <p className="opt-note">{t("settings.mobile.fullscreenNote")}</p>
+    {!ctr && <Opt k="mobile.layout"><Pick values={phone.dsLayouts} labels={phone.dsLayouts.map((v) =>
+      v === "phone" ? t("settings.mobile.phone") : t(`settings.layout.choices.${v}`))}
+      value={phone.layout} onChange={(v) => save(mobileLayoutChanges(v))} /></Opt>}
+    {phone.phone && <Opt k="mobile.arrangement" desc={t(ctr ? "settings.mobile.arrangement.desc3ds" : "settings.mobile.arrangement.desc")}>
+      <Pick values={arrangements} labels={arrangements.map((v) => v === "stacked" && ctr ? t("settings.layout.stacked3ds") : t(`settings.mobile.arrangement.choices.${v}`))}
+        value={phone.arrangement} onChange={(v) => save({ "video.phone_screens": v })} />
+    </Opt>}
+    {!phone.phone && <p className="opt-note">{t("settings.mobile.controllerLayout")}</p>}
+    {ctr && <Opt k="widescreen" desc={t("settings.mobile.widescreen3ds")}>
+      <Pick values={activeWides} labels={activeWides.map((v) => v === "off" ? t("settings.off") : v === "auto" ? t("settings.widescreen.auto") : v)}
+        value={g["video.widescreen"] ?? "auto"} onChange={(v) => save({ "video.widescreen": v })} />
+    </Opt>}
+    <Opt k="swap"><Toggle on={g["video.swap_screens"] === "true"} onChange={(v) => save({ "video.swap_screens": String(v) })} /></Opt>
+  </>;
+}
+
 /** Settings > Display: the pause menu's Display page, in the same order and words; read by the
  *  game when it starts (the pause menu changes them during the game, at once). */
 export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettings; save: (c: GameSettings) => void; ctr?: boolean; family: string }) {
   const { t } = useTranslation();
+  const android = isAndroidLauncher();
   const set = (id: string) => (v: string) => save({ [id]: v });
   const on = (id: string) => g[id] === "true";
   const toggle = (id: string, disabled?: boolean) => <Toggle on={on(id) && !disabled} onChange={disabled ? undefined : (v) => save({ [id]: String(v) })} />;
@@ -26,9 +54,10 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   // The DS smooths its textures only above its own size.
   const ds3d = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = rendererApis(userAgent, ctr);
-  const apiValue = effectiveRendererApi(g["video.api"], ctr);
+  const configuredApi = effectiveRendererApi(g["video.api"], ctr);
+  const apiValue = android && !apis.includes(configuredApi) ? "auto" : configuredApi;
   // Edge smoothing is a pass of Direct3D 12, Vulkan and Metal (Auto picks one of them).
-  const gpu = hasGpuShaders(g["video.api"]);
+  const gpu = android ? hasGpuShaders(apiValue) : hasGpuShaders(g["video.api"]);
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
   const rates = frameRates(ctr, gpu);
@@ -42,6 +71,8 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
     <>
       {/* No cartridge yet: only what is common to every game. */}
       <Group>{t("settings.groups.window")}</Group>
+      {android ? (family ? <MobileDisplayRows g={g} ctr={ctr} save={save} />
+        : <p className="opt-note">{t("settings.mobile.chooseEdition")}</p>) : <>
       <Opt k="mode">{toggle("video.fullscreen")}</Opt>
       <Opt k="widescreen"><Pick values={activeWides} labels={activeWides.map((w) => (w === "off" ? t("settings.off") : w === "auto" ? `${t("settings.widescreen.auto")} (${picked === "off" ? t("settings.off") : picked})` : w))} value={widescreen} onChange={set("video.widescreen")} /></Opt>
       {family && <>
@@ -53,6 +84,9 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
       {g["video.fullscreen"] !== "true" && <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>}
       {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
+      </>}
+      </>}
+      {family && <>
       <Group>{t("settings.groups.quality")}</Group>
       <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
@@ -63,7 +97,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Group>{t("settings.groups.picture")}</Group>
       <Opt k="cameraZoom"><div className="slider"><Slider value={Number(g["video.camera_zoom"] ?? 100)} min={60} max={120} step={5} text={g["video.camera_zoom"] ?? "100"} onChange={(v) => save({ "video.camera_zoom": String(v) })} /></div></Opt>
       <Opt k="textFont" desc={ctr ? t("settings.textFont.desc3ds") : undefined}>{ctr
-        ? <Pick values={["ds", "game_hd", "sharp"]} labels={[t("settings.textFont.original"), t("settings.textFont.originalSharp"), "Barlow"]} value={g["video.text_font"]} onChange={set("video.text_font")} />
+        ? <Pick values={["ds", "sharp", "game_hd"]} labels={[t("settings.textFont.original"), t("settings.textFont.originalSharp"), "Barlow"]} value={g["video.text_font"]} onChange={set("video.text_font")} />
         : <Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}) })} />}</Opt>
       <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
         labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
@@ -81,7 +115,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="gameMenus" dim={ctr} desc={ctr ? t("settings.missing") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr}
         labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>
       <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
-        <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
+        <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
       </More>
       </>}
       <p className="opt-note">{t("settings.display.note")}</p>

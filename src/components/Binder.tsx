@@ -12,6 +12,7 @@ import dsArt from "../assets/console/ds.svg";
 import ctrArt from "../assets/console/3ds.svg";
 import { noteInputDevice, usePadStyle, type PadStyle } from "../lib/pad";
 import { pauseNavigation } from "../lib/nav";
+import { isAndroidLauncher } from "../lib/mobile";
 import {
   actions3ds, applyBinding, buttons3ds, defaults, defaults3ds, dsActions, dsButtons, fromPrintedName, items, join, padInputs,
   sdlName, shortcuts, shownAction, stylus, useKeyLabel,
@@ -172,7 +173,7 @@ export function Binder({ settings, onChange, is3ds = false, online = false }: { 
   online?: boolean }) {
   const { t } = useTranslation();
   const style = usePadStyle();
-  const [device, setDevice] = useState<Device>(() => ((navigator.getGamepads?.() ?? []).some(Boolean) ? "gamepad" : "keyboard"));
+  const [device, setDevice] = useState<Device>(() => (isAndroidLauncher() || (navigator.getGamepads?.() ?? []).some(Boolean) ? "gamepad" : "keyboard"));
   const [pending, setPending] = useState<Pending | null>(null);
   const [chosen, setChosen] = useState<Action>("A");
   const [notice, setNotice] = useState<string | null>(null);

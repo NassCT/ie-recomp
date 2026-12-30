@@ -1152,6 +1152,56 @@
       "name": "Texturas HD",
       "desc": "Redibuja las imágenes y texturas con contornos lisos. Son una suposición: las caras pequeñas cambian."
     },
+    "mobile": {
+      "fullscreenNote": "El juego siempre usa toda la pantalla en Android.",
+      "chooseEdition": "Elige una edición para ajustar la pantalla del teléfono.",
+      "phone": "Teléfono",
+      "controllerLayout": "Esta disposición de PC no usa botones táctiles. Utiliza un mando o vuelve al modo Teléfono.",
+      "widescreen3ds": "Amplía el 3D sin ocultar la pantalla táctil. Auto sigue la forma de la pantalla del teléfono.",
+      "touchGroup": "Controles táctiles",
+      "stylusHint": "Toca la pantalla inferior para utilizar el lápiz. El botón de menú o Atrás abre la pausa.",
+      "soloShortcuts": "En Solo: A* repite A; << retrocede si está activado; >> acelera el juego.",
+      "physicalBindings": "Los ajustes de teclado y mando que aparecen debajo son para dispositivos conectados, no para los botones táctiles.",
+      "layout": {
+        "name": "Disposición en el teléfono",
+        "desc": "El modo Teléfono mantiene ambas pantallas y los controles táctiles. Las demás disposiciones son las del PC."
+      },
+      "arrangement": {
+        "name": "Disposición de pantallas",
+        "desc": "Auto coloca las pantallas una encima de otra en vertical y una al lado de otra en horizontal sin controles táctiles (con controles, se mantienen apiladas).",
+        "desc3ds": "Auto coloca las pantallas una encima de otra en vertical y una al lado de otra en horizontal sin controles táctiles (con controles, se mantienen apiladas).",
+        "choices": {
+          "auto": "Auto",
+          "stacked": "Apiladas",
+          "side-by-side": "Lado a lado"
+        }
+      },
+      "touchMode": {
+        "name": "Mostrar controles táctiles",
+        "desc": "Auto oculta los botones al conectar un mando; Activado los mantiene y Desactivado los oculta.",
+        "choices": {
+          "auto": "Auto",
+          "on": "Activado",
+          "off": "Desactivado"
+        }
+      },
+      "opacity": {
+        "name": "Opacidad",
+        "desc": "Ajusta la visibilidad de los botones en pantalla."
+      },
+      "size": {
+        "name": "Tamaño de los controles",
+        "desc": "Aumenta o reduce el tamaño de los botones virtuales."
+      },
+      "autohide": {
+        "name": "Ocultar después de",
+        "desc": "Los controles desaparecen tras este tiempo sin tocar la pantalla y vuelven al tocarla; 0 los mantiene visibles."
+      },
+      "suspendState": {
+        "name": "Reanudación automática",
+        "desc": "En segundo plano, el motor DS conserva un estado de suspensión para continuar si Android cierra el juego. Conserva también tus partidas normales."
+      }
+    },
     "groups": {
       "window": "Ventana",
       "quality": "Calidad",
