@@ -1,4 +1,26 @@
 {
+  "mobileStorage": {
+    "group": "Almacenamiento del teléfono",
+    "free": "Espacio disponible",
+    "reading": "Leyendo almacenamiento…",
+    "unavailable": "No disponible",
+    "refresh": "Actualizar",
+    "description": "Tamaños lógicos de los archivos en carpetas privadas conocidas, no el espacio realmente ocupado. Los archivos pueden cambiar durante la medición.",
+    "atLeast": "Al menos {{size}}",
+    "incomplete": "Medición parcial",
+    "bytes": "{{n}} B",
+    "hint": "Comprueba el espacio disponible antes de la preparación. Estas cifras no estiman el espacio necesario para compilar un juego.",
+    "categories": {
+      "modules": "Módulos instalados",
+      "rollback": "Copias de módulos anteriores",
+      "kit": "Kit de compilación y descarga",
+      "prepare": "Archivos de preparación",
+      "data": "Datos de juego, partidas e imágenes",
+      "launcher": "Datos del launcher",
+      "cartridges": "Cartuchos asociados",
+      "cache": "Caché"
+    }
+  },
   "mobileFiles": {
     "backToList": "Volver a la lista",
     "folderExport": "Almacenamiento privado · usa Exportar",

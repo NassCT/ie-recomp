@@ -710,6 +710,31 @@ describe("src/lib/music.ts", () => {
   });
 });
 
+describe("Android storage snapshot", () => {
+  test("concurrent Settings readers share one read-only IPC; refresh makes a new request", async () => {
+    const report = { freeBytes: 240_000, categories: [{ id: "data", bytes: 42, partial: true }] };
+    let resolveScan;
+    harness.resetInvoke(() => new Promise(resolve => { resolveScan = resolve; }));
+    const first = source.mobileStorageSnapshot();
+    const second = source.mobileStorageSnapshot();
+    assert.equal(first, second);
+    assert.deepEqual(harness.invokeCalls, [{ cmd: "mobile_storage_snapshot", args: undefined }]);
+    resolveScan(report);
+    assert.deepEqual(await first, report);
+    harness.resetInvoke(async () => null);
+    assert.equal(await source.mobileStorageSnapshot(), null);
+    assert.equal(harness.invokeCalls.length, 1);
+  });
+  test("failed storage scans can be retried without cached or fabricated bytes", async () => {
+    harness.resetInvoke(async () => { throw new Error("unavailable"); });
+    await assert.rejects(source.mobileStorageSnapshot(), /unavailable/);
+    const report = { freeBytes: null, categories: [{ id: "cache", bytes: 0, partial: true }] };
+    harness.resetInvoke(async () => report);
+    assert.deepEqual(await source.mobileStorageSnapshot(), report);
+    assert.deepEqual(harness.invokeCalls, [{ cmd: "mobile_storage_snapshot", args: undefined }]);
+  });
+});
+
 // ---------- 6. src/lib/updates.ts & src/data/source.ts ----------
 
 describe("Android game settings match the two phone engines", () => {

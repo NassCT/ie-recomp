@@ -10,6 +10,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 
 ### Added
 - **Recruitment checklist in the hidden wiki** (roadmap 4.10): manually mark recruits, track remaining known costs and positions per edition, without reading or changing the save.
+- **Android private storage overview** (roadmap 2.7.e): Settings › Saves and files shows available space and logical file sizes for modules, previous module copies, compilation kit, preparation, game data, launcher, associated cartridges and cache. Bounded metadata scans mark partial results; nothing is deleted.
 - **Player 3D preview in the wiki** (roadmap 4.10): see and rotate the selected player in an original cartridge kit. Free recruits can preview a kit without being assigned to its team; the portrait remains available when a model cannot be read.
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 

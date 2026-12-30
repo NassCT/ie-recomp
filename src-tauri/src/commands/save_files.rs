@@ -2,6 +2,24 @@
 
 use super::*;
 
+/// Read-only, app-private logical storage sizes, off the UI thread.
+#[tauri::command]
+pub(crate) async fn mobile_storage_snapshot(app: tauri::AppHandle) -> Option<serde_json::Value> {
+    #[cfg(target_os = "android")]
+    {
+        let root = app.path().data_dir().ok()?;
+        blocking_or_default(move || {
+            // Only a single scan may run at a time; repeatedly opening Settings
+            // cannot build up a queue of expensive directory walks.
+            static SCAN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _scan = SCAN.try_lock().ok()?;
+            serde_json::to_value(crate::mobile_storage::snapshot(&root).ok()?).ok()
+        }).await
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; None }
+}
+
 /// The saves of the version played in the game's `saves/` folder, most recent first.
 #[tauri::command]
 pub(crate) async fn list_saves() -> Vec<saves::SaveFile> {
