@@ -386,7 +386,7 @@ fn online_save_download_and_upload_follow_the_server_contract() {
             assert_eq!(req.headers.get("content-type").map(String::as_str), Some("application/octet-stream"));
             assert_eq!(req.headers.get("x-online-sha256").map(String::as_str), Some(sha256_hex(&req.body).as_str()));
             match req.headers.get("x-online-base-version").map(String::as_str) {
-                Some("0") => MockResp::json("201 Created", serde_json::json!({ "version": 1, "sha256": "x" })),
+                Some("0") => MockResp::json("201 Created", serde_json::json!({ "version": 1, "sha256": sha256_hex(&req.body) })),
                 Some("1") => MockResp::json("409 Conflict", serde_json::json!({ "error": "version_mismatch" })),
                 _ => MockResp::json("422 Unprocessable Entity", serde_json::json!({ "error": "initial_chapter_too_high" })),
             }
@@ -403,6 +403,82 @@ fn online_save_download_and_upload_follow_the_server_contract() {
     // A save without its version header is not taken.
     update_session(&dir, &base_url, |s| s.access_token = "iea_other".into());
     assert!(online_save_download(&dir, &base_url).is_err());
+    join.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn online_download_checks_the_exact_wire_receipt_before_returning_any_bytes() {
+    let dir = tmp_dir("online-download-receipt");
+    let bytes = vec![0x51; crate::saves::SAVE_SIZE]; // synthetic payload
+    let sha = sha256_hex(&bytes);
+    let response = |version: &str, etag: &str, body: Vec<u8>| (
+        MockResp { status: "200 OK", content_type: "application/octet-stream", body, retry_after: None },
+        format!("X-Online-Version: {version}\r\nETag: {etag}\r\n")
+    );
+    let tag = format!("\"{sha}\"");
+    let weak = format!("W/{tag}");
+    let other = format!("\"{}\"", "a".repeat(64));
+    let mut damaged = bytes.clone();
+    damaged[0] ^= 0xff;
+    let replies = StdMutex::new(vec![
+        response("7", &tag, bytes.clone()),
+        response("7", &tag, damaged),
+        response("7", &tag, bytes[..bytes.len() - 1].to_vec()),
+        response("0", &tag, bytes.clone()),
+        response("2147483648", &tag, bytes.clone()),
+        response("7", &other, bytes.clone()),
+        response("7", &weak, bytes.clone()),
+        (MockResp { status: "200 OK", content_type: "application/octet-stream", body: bytes.clone(), retry_after: None }, "X-Online-Version: 7\r\n".into()),
+    ].into_iter());
+    let (url, join) = spawn_mock_with_headers(8, move |req| {
+        assert_eq!((req.method.as_str(), req.target.as_str()), ("GET", "/v1/online/saves/current"));
+        replies.lock().unwrap().next().unwrap()
+    });
+    seed_session(&dir, &url, now_secs() + 600);
+    let scope = OnlineScope::game(ONLINE_GAME_IE1);
+    let first = online_save_download_in(&dir, &url, &scope).unwrap().unwrap();
+    assert_eq!(first, OnlineSaveCopy { version: 7, data: bytes });
+    for _ in 0..7 {
+        let err = online_save_download_in(&dir, &url, &scope).unwrap_err();
+        assert!(err.contains("account.errors.badResponse"));
+    }
+    join.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn online_upload_requires_the_exact_sha_and_same_or_next_positive_version() {
+    let dir = tmp_dir("online-upload-receipt");
+    let bytes = vec![0x35; crate::saves::SAVE_SIZE];
+    let sha = sha256_hex(&bytes);
+    let replies = StdMutex::new(vec![
+        (0, serde_json::json!({"version": 1, "sha256": sha})),
+        (7, serde_json::json!({"version": 7, "sha256": sha})), // exact dedup receipt
+        (7, serde_json::json!({"version": 8, "sha256": sha})),
+        (7, serde_json::json!({"version": 8, "sha256": "wrong"})),
+        (7, serde_json::json!({"version": 8})),
+        (7, serde_json::json!({"version": 9, "sha256": sha})),
+        (7, serde_json::json!({"version": 6, "sha256": sha})),
+        (0, serde_json::json!({"version": 0, "sha256": sha})),
+        (i32::MAX, serde_json::json!({"version": i32::MAX as i64 + 1, "sha256": sha})),
+    ].into_iter());
+    let (url, join) = spawn_mock(9, move |req| {
+        assert_eq!((req.method.as_str(), req.target.as_str()), ("PUT", "/v1/online/saves/current"));
+        let (base, answer) = replies.lock().unwrap().next().unwrap();
+        assert_eq!(req.headers.get("x-online-base-version").map(String::as_str), Some(base.to_string().as_str()));
+        assert_eq!(req.headers.get("x-online-sha256").map(String::as_str), Some(sha256_hex(&req.body).as_str()));
+        MockResp::json("201 Created", answer)
+    });
+    seed_session(&dir, &url, now_secs() + 600);
+    let scope = OnlineScope::game(ONLINE_GAME_IE1);
+    for (base, version) in [(0, 1), (7, 7), (7, 8)] {
+        assert_eq!(online_save_upload_in(&dir, &url, &scope, base, &bytes).unwrap(), version);
+    }
+    for base in [7, 7, 7, 7, 0, i32::MAX] {
+        let err = online_save_upload_in(&dir, &url, &scope, base, &bytes).unwrap_err();
+        assert!(err.contains("account.errors.badResponse"));
+    }
     join.join().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }

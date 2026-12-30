@@ -27,6 +27,7 @@ mod online_character;
 mod online_matches;
 mod online_preferences;
 mod online_roster;
+mod online_receipt;
 mod online_session;
 mod online_social;
 mod reports;
