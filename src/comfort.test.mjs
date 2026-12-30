@@ -847,7 +847,7 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.match(sources("styles/gallery.css"), /\.shot-viewport\.zoomed \{[^}]*touch-action: none/);
     assert.ok(css.includes(".mod-row .toggle { width: 56px; height: 44px"));
     assert.ok(sources("pages/Saves.tsx").includes('revealMobile(".saves-page > .detail")'));
-    assert.ok(sources("pages/Mods.tsx").includes('revealMobile(".mod-detail")'));
+    assert.ok(sources("pages/Mods.tsx").includes('revealMobile(".mod-detail", true)'));
   });
 
   test("native installation with no byte count remains indeterminate", async () => {
@@ -1238,5 +1238,109 @@ describe("Gallery touch gesture arbitration and bounded zoom", () => {
     assert.match(css, /\.shot-viewport\.zoomed \{[^}]*touch-action: none/);
     assert.match(css, /\.shot-viewport\.is-gesturing \.shot-big \{ transition: none/);
     assert.match(sources("styles/mobile.css"), /\.modal\.shot-view \{ overflow-y: auto; overscroll-behavior: contain/);
+  });
+});
+
+describe("Mobile editor panes, honest numeric drafts and responsive controls", () => {
+  test("virtual rows use their real touch size and resize keys, without changing desktop spacing", async () => {
+    const { editorRowHeight } = await import("./lib/editorTouch.ts");
+    assert.equal(editorRowHeight(38, false), 38);
+    assert.equal(editorRowHeight(42, false), 42);
+    assert.equal(editorRowHeight(38, true), 48);
+    assert.equal(editorRowHeight(42, true), 48);
+    const parts = sources("pages/editor/parts.tsx"), shops = sources("pages/editor/ShopsTab.tsx"), css = sources("styles/mobile.css");
+    assert.match(parts, /useEditorRowHeight\(38\)/);
+    assert.match(parts, /useEditorRowHeight\(42\)/);
+    assert.match(shops, /useEditorRowHeight\(42\)/);
+    assert.match(parts, /itemHeight=\{rowHeight\} gap=\{4\}/);
+    assert.match(shops, /itemHeight=\{rowHeight\} gap=\{4\}/);
+    assert.match(css, /\.ed \.wk-lines \.mv, \.ed \.wk-lines \.who \{ height: 48px; min-height: 48px/);
+    assert.match(css, /\.ed \.wk-list \{ min-height: 0; max-height: none/);
+  });
+
+  test("opening, closing and repeated choices reveal the correct actual editor pane", async () => {
+    const { pickerPane, editorPaneSelector } = await import("./lib/editorTouch.ts");
+    assert.equal(pickerPane(false, true), "list");
+    assert.equal(pickerPane(true, false), "detail");
+    assert.equal(pickerPane(true, true), null, "multi-add remains in the picker");
+    assert.equal(pickerPane(false, false), null);
+    assert.equal(editorPaneSelector("list"), ".ed .wk-list");
+    assert.equal(editorPaneSelector("detail"), ".ed .ed-record");
+    assert.equal(editorPaneSelector("pitch"), ".ed .ed-pitch-group");
+    for (const tab of ["Players", "Teams", "Moves", "Matches", "Shops"]) {
+      const page = sources(`pages/editor/${tab}Tab.tsx`);
+      assert.match(page, /ed-record" tabIndex=\{-1\}/);
+      assert.match(page, /<EditorBack \/>/);
+    }
+    assert.match(sources("pages/editor/parts.tsx"), /if \(pane\) showEditorPane\(pane\)/);
+    assert.match(sources("lib/editorTouch.ts"), /el\.focus\(\{ preventScroll: true \}\)/);
+    assert.match(sources("pages/editor/TeamsTab.tsx"), /useChoosing<true>\(team\?\.id, false\)/, "formation mode does not open the picker");
+  });
+
+  test("numeric draft accepts full-width digits, never misreads decimal/negative paste or displays a false clamped value", async () => {
+    const { editorNumber } = await import("./lib/editorTouch.ts");
+    assert.deepEqual(editorNumber("１２", 8, 1, 99), { text: "12", gave: 12, invalid: false });
+    assert.deepEqual(editorNumber("00012", 8, 1, 99), { text: "12", gave: 12, invalid: false });
+    assert.deepEqual(editorNumber("999", 8, 1, 99), { text: "99", gave: 99, invalid: false });
+    assert.deepEqual(editorNumber("", 8, 1, 99), { text: "", gave: 8, invalid: true });
+    assert.deepEqual(editorNumber("0", 8, 1, 99), { text: "0", gave: 8, invalid: true });
+    assert.deepEqual(editorNumber("0", 8, 0, 99), { text: "0", gave: 0, invalid: false });
+    assert.deepEqual(editorNumber("-5", 8, 0, 99), { text: "-5", gave: 8, invalid: true });
+    assert.deepEqual(editorNumber("1.5", 8, 0, 99), { text: "1.5", gave: 8, invalid: true });
+    const parts = sources("pages/editor/parts.tsx");
+    assert.match(parts, /enterKeyHint="done"/);
+    assert.match(parts, /aria-invalid=\{draft\?\.invalid \|\| undefined\}/);
+    assert.match(parts, /e\.nativeEvent\.isComposing/);
+    assert.match(parts, /e\.currentTarget\.blur\(\)/);
+  });
+
+  test("small screens lay out fields and real 44px item actions without clipping, with scrollable pitch and accessible roster", () => {
+    const css = sources("styles/mobile.css"), team = sources("pages/editor/TeamsTab.tsx"), editor = sources("pages/Editor.tsx");
+    assert.match(css, /\.ed \.ed-val \{ grid-template-columns: 24px minmax\(0, 1fr\) 64px/);
+    assert.match(css, /\.ed-shop \.its \{ grid-template-columns: minmax\(0, 1fr\)/);
+    assert.match(css, /\.ed-it-acts button \{ width: 44px; height: 44px/);
+    assert.match(css, /\.ed-pitch-wrap[^}]*overflow-x: auto/);
+    assert.match(team, /ed-touch-roster/);
+    assert.match(team, /dragRef\.current/);
+    assert.match(team, /s\.id !== e\.pointerId/);
+    assert.match(team, /onLostPointerCapture=\{cancel\}/);
+    assert.match(team, /label=\{t\("editor.nudgeLeft"\)\}/);
+    assert.match(editor, /saving\.current \|\| !pending/);
+    assert.match(editor, /inert=\{busy\} aria-busy=\{busy\}/);
+    assert.match(editor, /editor3dsData\(lang, game.id\)/);
+    assert.match(editor, /editorData\(game.id\)/);
+    assert.match(editor, /editorSave\([^\n]*game.id\)/);
+    assert.match(editor, /drafts.get\(key\) === draft/);
+    assert.match(sources("pages/editor/PlayersTab.tsx"), /<SaveEditor gameCode=\{gameCode\}/);
+    assert.match(css, /\.editor-work-bar, \.rando-work-bar \{ position: sticky/);
+    assert.match(css, /html\[data-compact-touch-viewport\]/);
+  });
+});
+
+describe("Mobile randomizer interaction and edition-aware mods", () => {
+  test("rapid input or IME cannot launch a duplicate generation or change its draft while busy", () => {
+    const randomizer = sources("components/Randomizer.tsx");
+    assert.match(randomizer, /if \(!ok \|\| generating\.current\) return;\s*generating\.current = true;/);
+    assert.match(randomizer, /randomizerGenerate\(seed\.trim\(\), \{ \.\.\.\(ie3 \? opt3 : opt\) \}, gameCode\)/);
+    assert.match(randomizer, /readOnly=\{busy\}/);
+    assert.match(randomizer, /onChange=\{busy \? undefined :/);
+    assert.match(randomizer, /!e\.nativeEvent\.isComposing && e\.nativeEvent\.keyCode !== 229/);
+  });
+
+  test("spoiler and copy asynchronous results are ignored when the displayed request is no longer current", () => {
+    const randomizer = sources("components/Randomizer.tsx");
+    assert.match(randomizer, /randomizerSpoiler\(spoilerOf, gameCode\)/);
+    assert.match(randomizer, /spoilerTurn\.current === turn/);
+    assert.match(randomizer, /copyTurn\.current !== turn/);
+    assert.match(randomizer, /seedInput\.current\?\.select\(\)/);
+    assert.match(randomizer, /"randomizer.copySelect"/);
+  });
+
+  test("mod links reveal the new detail rather than leaving touch users on a different row", () => {
+    const mods = sources("pages/Mods.tsx");
+    assert.match(mods, /<Randomizer gameCode=\{gameCode\}/);
+    assert.match(mods, /selectAndReveal\(c\.id, true, true\)/);
+    assert.match(mods, /onJump=\{\(id\) => selectAndReveal\(id, true, true\)\}/);
+    assert.match(mods, /revealMobile\("\.mod-detail", true\)/);
   });
 });

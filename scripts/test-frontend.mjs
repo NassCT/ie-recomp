@@ -3752,7 +3752,7 @@ describe("src/lib/editorRules.ts: match objectives and formation points", () => 
 
   test("the editor: every list is saved, the opponent filter is experimental, places move with the keyboard", () => {
     const src = sources("pages/Editor.tsx", "pages/editor");
-    assert.match(src, /editorSave\(\w+\.players, \w+\.techniques, \w+\.teams, \w+\.matches, \w+\.items, \w+\.shops, \w+\.rules, \w+\.formations\)/, "every list is saved");
+    assert.match(src, /editorSave\(\w+\.players, \w+\.techniques, \w+\.teams, \w+\.matches, \w+\.items, \w+\.shops, \w+\.rules, \w+\.formations, game\.id\)/, "every list is saved for the selected edition");
     assert.ok(/keepRecruited[\s\S]{0,200}editor\.experimental/.test(src), "the opponent filter is marked experimental");
     assert.ok(readFileSync(join(srcDir, "pages", "editor", "TeamsTab.tsx"), "utf8").includes("onKeyDown"), "places move with the keyboard and a controller");
     // Every text the editor asks for by its whole key is in the six languages.

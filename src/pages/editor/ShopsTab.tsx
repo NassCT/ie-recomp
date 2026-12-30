@@ -6,10 +6,11 @@ import { Sk } from "../../components/ui";
 import { VirtualList } from "../../components/VirtualList";
 import { Icon } from "../../icons/Icon";
 import type { Item } from "../../data/types";
+import { showEditorPane } from "../../lib/editorTouch";
 import { foldQuery } from "../../lib/virtualList";
 import { Line } from "../wiki/parts";
 import { useEditing, useKept } from "./context";
-import { EntryColumn, Num, Reset, unnamed, useChoosing } from "./parts";
+import { EditorBack, EntryColumn, Num, Reset, unnamed, useChoosing, useEditorRowHeight } from "./parts";
 
 const kindsOf = ["drink", "food", "meal", "manual", "boots", "gloves", "bracelet", "pendant", "formation", "tactic", "shirt", "key", "story", "other"];
 /** Kinds whose value is what they give back (FP or TP); a manual's is the technique it teaches. */
@@ -19,6 +20,7 @@ const EVERY = -1;
 
 export function ShopsTab() {
   const { t } = useTranslation();
+  const rowHeight = useEditorRowHeight(42);
   const { book, list, get, before, edit, reset, changed, at, pick } = useEditing();
   const most = book.most.shopItems;
   const shops = list("shops"), items = list("items");
@@ -57,11 +59,12 @@ export function ShopsTab() {
 
   return (
     <div className="wk-body ed-body">
-      {slot === null || !shop ? <EntryColumn name="shops" kind="shops" label={t("editor.findShop")} entries={entries} on={shop?.id} first={<Line icon="chest" on={every} note={items.length} onClick={() => pick(EVERY)}>{t("editor.everyItem")}</Line>} onPick={pick} />
-        : <div className="vp wk-list"><div className="ed-choosing"><b>{t(slot < shop.items.length ? "editor.replaceItem" : "editor.addItem")}</b><button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => choose(null)}>×</button></div>{filters}
-          <VirtualList items={matching} itemHeight={42} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${q}|${filter.kind}`} empty={<p className="note">{t("editor.none")}</p>} getKey={(i) => i.id}
+      {slot === null || !shop ? <EntryColumn name="shops" kind="shops" label={t("editor.findShop")} entries={entries} on={shop?.id} first={<Line icon="chest" on={every} note={items.length} onClick={() => { pick(EVERY); showEditorPane("detail"); }}>{t("editor.everyItem")}</Line>} onPick={pick} />
+        : <div className="vp wk-list" tabIndex={-1}><div className="ed-choosing"><b>{t(slot < shop.items.length ? "editor.replaceItem" : "editor.addItem")}</b><button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => choose(null)}>×</button></div>{filters}
+          <VirtualList items={matching} itemHeight={rowHeight} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${rowHeight}|${q}|${filter.kind}`} empty={<p className="note">{t("editor.none")}</p>} getKey={(i) => i.id}
             renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[Math.min(slot, x.items.length)] = i.id; }); if (slot < shop.items.length || slot + 1 >= most) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
-      <div className="ed-shop" key={shop?.id ?? EVERY}>
+      <div className="ed-shop ed-record" tabIndex={-1} key={shop?.id ?? EVERY}>
+        <EditorBack />
         <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{t("editor.stock", { count: shop.items.length, most })}</small>
           <Sk size="sm" on={slot === shop.items.length} icon="shop" disabled={shop.items.length >= most} onClick={() => choose(slot === null ? shop.items.length : null)}>{t("editor.addItem")}</Sk><Reset kind="shops" id={shop.id} /></>
           : <div className="wk-filters">{filters}</div>}</div>
