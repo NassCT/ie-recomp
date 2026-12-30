@@ -66,7 +66,16 @@ fn mobile_save_target(app: &tauri::AppHandle, default_name: Option<String>, filt
 pub(crate) async fn export_log(app: tauri::AppHandle, name: String, path: Option<String>, expected_game: Option<String>, default_name: Option<String>, filter_title: Option<String>) -> Result<bool, String> {
     let data = log_data(&name, expected_game.as_deref())?;
     #[cfg(target_os = "android")]
-    let path = path.or_else(|| mobile_save_target(&app, default_name, filter_title, &["log", "txt"]));
+    let path = match path {
+        Some(path) => Some(path),
+        None => {
+            let dialog = app.clone();
+            // blocking_save_file must not occupy the async IPC executor while
+            // Android's Activity waits for the player's SAF selection.
+            tauri::async_runtime::spawn_blocking(move || mobile_save_target(&dialog, default_name, filter_title, &["log", "txt"]))
+                .await.map_err(|e| e.to_string())?
+        }
+    };
     #[cfg(not(target_os = "android"))]
     let _ = (default_name, filter_title);
     let Some(path) = path else { return Ok(false); };
@@ -186,7 +195,14 @@ pub(crate) async fn send_report(report: report::Report) -> Result<(), String> {
 pub(crate) async fn save_report(app: tauri::AppHandle, report: report::Report, path: Option<String>, default_name: Option<String>, filter_title: Option<String>) -> Result<bool, String> {
     let data = report_data(&report)?;
     #[cfg(target_os = "android")]
-    let path = path.or_else(|| mobile_save_target(&app, default_name, filter_title, &["zip"]));
+    let path = match path {
+        Some(path) => Some(path),
+        None => {
+            let dialog = app.clone();
+            tauri::async_runtime::spawn_blocking(move || mobile_save_target(&dialog, default_name, filter_title, &["zip"]))
+                .await.map_err(|e| e.to_string())?
+        }
+    };
     #[cfg(not(target_os = "android"))]
     let _ = (default_name, filter_title);
     let Some(path) = path else { return Ok(false); };
