@@ -100,13 +100,35 @@
 .wk-level-preview span { font-size: var(--t-md); }
 .wk-level-preview input { flex: 1; min-width: 46px; accent-color: var(--cyan); }
 .wk-level-preview b { min-width: 26px; text-align: right; font: 400 var(--t-2xl) var(--f-title); color: var(--accent-title); }
-.wk-level-compare { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--soft); font-size: var(--t-md); }
-.wk-level-compare select { flex: 1; min-width: 0; }
+/* A single cartridge comparison replaces the solo stats and techniques while open. */
+.wk-compare-toggle { display: flex; flex-wrap: wrap; }
+.wk-compare-panel { display: flex; flex-direction: column; min-width: 0; gap: var(--s-3); }
+.wk-compare-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wk-compare-person { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border-radius: var(--r-1); background: var(--lift); }
+.wk-compare-person .face { flex: none; width: 42px; height: 42px; }
+.wk-compare-person > div { min-width: 0; }
+.wk-compare-person b { display: block; color: var(--ink); font: 400 var(--t-lg) var(--f-sub); overflow-wrap: anywhere; }
+.wk-compare-person b em { color: var(--accent-title); font-style: normal; }
+.wk-compare-person small { display: block; color: var(--soft); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.wk-compare-person small .eic, .wk-compare-result small .eic { width: 13px; height: 13px; vertical-align: middle; margin-right: 3px; }
+.wk-compare-change { align-self: flex-start; }
+.wk-compare-results { display: grid; gap: 3px; margin-top: 6px; }
+.wk-compare-result.who { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; min-height: 44px; height: auto; gap: 1px 8px; padding: 5px 8px; }
+.wk-compare-result .face { grid-row: 1 / 3; width: 42px; height: 42px; }
+.wk-compare-result b, .wk-compare-result small { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.wk-compare-result small { display: block; }
+.wk-compare-stats { width: 100%; table-layout: fixed; border-collapse: collapse; color: var(--ink); font: 400 var(--t-md) var(--f-sub); }
+.wk-compare-stats th, .wk-compare-stats td { padding: 6px 3px; border-bottom: 1px solid var(--line); text-align: right; overflow-wrap: anywhere; }
+.wk-compare-stats th:first-child { width: 44%; text-align: left; color: var(--soft); font-weight: 400; }
+.wk-compare-stats th { color: var(--soft); }
+.wk-compare-stats td:last-child { color: var(--accent-title); font-variant-numeric: tabular-nums; }
+.wk-compare-panel .mv { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto auto; height: auto; min-height: 44px; gap: 2px 6px; padding-right: 5px; }
+.wk-compare-panel .mv-kind { grid-row: 1 / 3; width: 36px; }
+.wk-compare-panel .mv b { white-space: normal; overflow-wrap: anywhere; }
+.wk-compare-panel .mv > .wk-compare-levels { grid-column: 2; justify-content: flex-start; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .wk-preview-note { font-size: var(--t-sm); margin-bottom: 8px; }
 .sts { display: grid; gap: 1px; }
 .st { display: grid; grid-template-columns: 18px 92px 30px 1fr 32px; align-items: center; gap: 10px; height: 25px; font-size: var(--t-lg); color: var(--soft); }
-.st.st-compare { grid-template-columns: 16px minmax(0, 1fr) 25px minmax(22px, 1fr) 29px 32px; gap: 6px; }
-.st .wk-stat-delta { color: var(--accent-title); font: 400 var(--t-md) var(--f-title); }
 .st .ic { width: 16px; height: 16px; color: var(--accent-title); --i2: var(--cutout); }
 .st > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st small { text-align: right; font: 400 var(--t-md) var(--f-sub); color: var(--accent-title); }
@@ -147,7 +169,12 @@
 .wk .wk-kits { padding: 12px 14px; display: flex; }
 .figures { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .figures-stage { flex: 1; min-height: 0; position: relative; border-radius: var(--r-1); cursor: grab; touch-action: pan-y; }
+/* Only the inspected single player consumes both fingers; comparison kits keep page scrolling. */
+.figures-stage.figure-zoomable { touch-action: none; overflow: hidden; }
 .figures-stage:active { cursor: grabbing; }
+.figures-tools { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.figures-tools .sk { min-width: 32px; }
+.figures-tools .figures-zoom-value { min-width: 66px; font-variant-numeric: tabular-nums; }
 .figures-stage:focus { outline: 0; }
 .key-nav .figures-stage:focus { box-shadow: 0 0 0 2px var(--yellow); }
 .figures-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }

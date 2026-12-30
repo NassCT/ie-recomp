@@ -13,6 +13,7 @@ import { foldQuery } from "../../lib/virtualList";
 import { recruitmentPlan } from "../../lib/recruitNotebook";
 import { listedPlayers, moveBadge, placesOf, previewStats, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder, type RecruitPlanFilter } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
+import { PlayerComparison } from "./PlayerComparison";
 import { useKept, useWiki } from "./context";
 
 const TILE = [96, 108], GAP = 8;
@@ -118,7 +119,7 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
       {kit && result && <label>{t("wiki.previewKit")}<select data-list value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
         {result.kits.map((entry) => <option key={entry.kit} value={entry.kit}>{t(kitNames[entry.kit])}</option>)}
       </select></label>}
-      {result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[`${player.name} · ${t(kitNames[kit.kit])}`]} title={t("wiki.player3d")} /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}
+      {result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[`${player.name} · ${t(kitNames[kit.kit])}`]} title={t("wiki.player3d")} zoomable /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}
     </div>
   </Group>;
 }
@@ -132,10 +133,6 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const [allNearby, setAllNearby] = useState(false);
   const [level, setLevel] = useKept("players.previewLevel", 99);
   const preview = previewStats(world, player, level);
-  const [compareUid, setCompareUid] = useState<number>();
-  const comparisons = preview ? index.roster.filter((p) => p.uid !== player.uid && favorites.has(p.uid) && previewStats(world, p, level)) : [];
-  const comparison = comparisons.find((p) => p.uid === compareUid);
-  const compared = comparison ? previewStats(world, comparison, level) : undefined;
   const teams = index.teams.get(player.uid) ?? [];
   const related = relatedPlayers(index, player);
   const conditions = player.relationConditions ?? [];
@@ -145,9 +142,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
     const pair = player.stats[i];
     if (!pair) return null;
     const value = preview ? preview[i] : pair[1];
-    const other = compared?.[i];
-    const delta = value !== undefined && other !== undefined ? value - other : undefined;
-    return <div className={compared ? "st st-compare" : "st"} key={name}><Icon name={icon} /><span>{name}</span><small>{pair[0]}</small>{value !== undefined ? <Meter from={pair[0]} to={value} max={max} /> : <span title={t("wiki.previewUnknown")}>–</span>}<b>{value ?? "–"}</b>{compared && <small className="wk-stat-delta" title={comparison?.name}>{delta === undefined ? "–" : `${delta > 0 ? "+" : ""}${delta}`}</small>}</div>;
+    return <div className="st" key={name}><Icon name={icon} /><span>{name}</span><small>{pair[0]}</small>{value !== undefined ? <Meter from={pair[0]} to={value} max={max} /> : <span title={t("wiki.previewUnknown")}>–</span>}<b>{value ?? "–"}</b></div>;
   };
   return (
     <div className="wk-body wk-card">
@@ -160,13 +155,13 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
       </div>
       <div className="vp wk-side">
         {player.profile && <Group title={t("wiki.playerProfile")}><p className="wk-item-description">{player.profile}</p></Group>}
+        <PlayerComparison player={player} level={level} setLevel={setLevel}>
         {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{preview ? t("wiki.lv", { level }) : t("editor.level99")}</>}>
           {preview && <><label className="wk-level-preview"><span>{t("wiki.previewLevel")}</span><input type="range" min={1} max={99} step={1} value={level} aria-label={t("wiki.previewLevel")} aria-valuetext={t("wiki.lv", { level })} onChange={(e) => setLevel(Number(e.target.value))} /><b>{level}</b></label><p className="wk-note wk-preview-note">{t("wiki.baseStatsOnly")}</p></>}
-          {!!comparisons.length && <label className="wk-level-compare"><span>{t("wiki.compareFavorite")}</span><select data-list value={comparison?.uid ?? ""} onChange={(e) => setCompareUid(e.target.value ? Number(e.target.value) : undefined)}><option value="">{t("wiki.noComparison")}</option>{comparisons.map((p) => <option key={p.uid} value={p.uid}>{playerLabel(p.name, index.teams.get(p.uid)?.[0]?.name)}</option>)}</select></label>}
-          {comparison && <p className="wk-note wk-preview-note">{t("wiki.compareDelta", { name: comparison.name })}</p>}
           <div className="sts">{stat("heart", t("editor.fp"), 0, 255)}{stat("technique", t("editor.tp"), 1, 255)}{statKeys.map((k, i) => stat(statIcons[i], t(`editor.stats.${k}`), i + 2, 110))}</div></Group>}
         {player.techniques.length > 0 && <Group title={t("editor.moves")}>
           <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}>{m.capability && <small className="wk-move-badge" title={t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock")}>{moveBadge(m, world.game, i18n.language)}</small>}<small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}
+        </PlayerComparison>
         {teams.length > 0 && <Group title={t("editor.teams")} count={teams.length}><div className="lns">{teams.map((team) => <Line key={team.id} icon="pitch" note={[team.formation, team.edition && t(`games.${team.edition}`)].filter(Boolean).join(" · ")} onClick={() => go({ tab: "teams", id: team.id })}>{team.name}</Line>)}</div></Group>}
       </div>
       <div className="vp wk-side">
