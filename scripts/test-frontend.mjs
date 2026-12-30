@@ -117,7 +117,8 @@ class MockAudio {
   }
   play() {
     this.playCalls++;
-    if (harness.playShouldReject) return Promise.reject(new Error("autoplay blocked"));
+    if (harness.playShouldReject) return Promise.reject(harness.playShouldReject instanceof Error
+      ? harness.playShouldReject : Object.assign(new Error("autoplay blocked"), { name: "NotAllowedError" }));
     this.paused = false;
     return Promise.resolve();
   }
@@ -700,6 +701,101 @@ describe("src/lib/music.ts", () => {
     assert.notEqual(audio?.src, "asset:///tmp/TITLE.ogg");
     assert.equal(audio?.playCalls ?? 0, playsBefore);
     music.suspend(false);
+    music.flush();
+  });
+
+  test("only a NotAllowedError gets a gesture retry; real media and read failures stay explicit", async () => {
+    const { music, musicPlaybackFailure } = musicMod;
+    const wait = () => new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(musicPlaybackFailure(Object.assign(new Error("policy"), { name: "NotAllowedError" })), "gesture");
+    assert.equal(musicPlaybackFailure(Object.assign(new Error("bad format"), { name: "NotSupportedError" })), "error");
+    assert.equal(musicPlaybackFailure(new Error("not allowed in text only")), "error");
+    assert.equal(musicPlaybackFailure(null), "error");
+    harness.resetInvoke((cmd, args) => {
+      if (cmd === "music_native") return false;
+      if (cmd === "music_list") return sampleTracks;
+      if (cmd === "music_track") return `/tmp/synthetic-${args?.id}.wav`;
+      return null;
+    });
+    await music.load("synthetic-policy");
+    music.suspend(false);
+    harness.playShouldReject = Object.assign(new Error("policy"), { name: "NotAllowedError" });
+    music.play("TITLE"); await wait();
+    assert.equal(music.get().playback, "gesture");
+    assert.equal(music.get().playing, true);
+    assert.ok((windowListeners.get("pointerdown")?.size ?? 0) > 0);
+    harness.playShouldReject = false;
+    harness.dispatchWindowEvent("pointerdown"); await wait();
+    assert.equal(music.get().playback, "playing");
+
+    harness.playShouldReject = Object.assign(new Error("invalid file"), { name: "NotSupportedError" });
+    music.play("op00"); await wait();
+    assert.equal(music.get().playback, "error");
+    assert.equal(music.get().playing, true); // preference remains unchanged
+    const a = harness.audioInstances.at(-1), before = a.playCalls;
+    harness.dispatchWindowEvent("pointerdown"); await wait();
+    assert.equal(a.playCalls, before); // no magic first-click retry for a bad file
+
+    harness.playShouldReject = false;
+    music.retry(); await wait();
+    assert.equal(music.get().playback, "playing");
+    const previousError = harness.audioInstances.at(-1).onerror;
+    music.play("bg_end"); await wait();
+    assert.equal(music.get().playback, "playing");
+    previousError(); // stale media error from previous element
+    assert.equal(music.get().playback, "playing");
+    harness.audioInstances.at(-1).onerror();
+    assert.equal(music.get().playback, "error");
+
+    harness.resetInvoke((cmd) => {
+      if (cmd === "music_list") return sampleTracks;
+      if (cmd === "music_track") throw new Error("asset unavailable");
+      return false;
+    });
+    music.retry(); await wait();
+    assert.equal(music.get().playback, "error");
+    music.suspend(true); music.flush();
+  });
+
+  test("Android music waits for verified linked sources and grants only the exact validated cache file", () => {
+    const app = sources("App.tsx"), player = sources("lib/music.ts"), menu = sources("components/MusicMenu.tsx");
+    const listening = readFileSync(join(root, "src-tauri/src/commands/listening.rs"), "utf8");
+    const asset = readFileSync(join(root, "src-tauri/src/music_asset.rs"), "utf8");
+    const mobile = readFileSync(join(root, "src-tauri/src/mobile.rs"), "utf8");
+    assert.match(app, /picker.reload\(\).then\(\(verified\) => \{\s*if \(android && verified\)/);
+    assert.ok(app.includes("void musicPlayer.load(key)"));
+    assert.ok(player.includes("verifiedMusicInventory"));
+    assert.match(sources("data/source.ts"), /android \? g.cartridgeLinked === true : g.ready/);
+    assert.ok(listening.includes("crate::mobile::cartridge_source(v)?"));
+    assert.match(listening, /music_asset::exact_file[\s\S]*?let scope = app.asset_protocol_scope\(\)[\s\S]*?scope.allow_file\(&path\)[\s\S]*?scope.is_allowed\(&path\)/);
+    assert.ok(listening.includes("grants.revoked.get"));
+    assert.ok(listening.includes("asset_protocol_scope().forbid_file(file)"));
+    assert.ok(!listening.includes("allow_directory("));
+    assert.ok(mobile.includes("revoke_changed_mobile_music(app)"));
+    assert.ok(asset.includes('["mobile-ui", "music-cache", source_stem, stamp]'));
+    assert.ok(asset.includes("file.read_exact(&mut h)"));
+    assert.ok(asset.includes("single_link"));
+    assert.ok(menu.includes('m.playback === "playing"'));
+    assert.ok(menu.includes('m.playback === "error"'));
+  });
+
+  test("music list failure preserves the verified list and stale results cannot override a newer snapshot", async () => {
+    const { music } = musicMod;
+    music.suspend(true);
+    harness.resetInvoke(cmd => cmd === "music_list" ? sampleTracks : false);
+    await music.load("synthetic-list");
+    assert.equal(music.get().listError, false);
+    harness.resetInvoke(cmd => { if (cmd === "music_list") throw new Error("not available"); return false; });
+    await music.load("synthetic-list");
+    assert.equal(music.get().listError, true);
+    assert.deepEqual(music.get().tracks, sampleTracks);
+    const pending = [];
+    harness.resetInvoke(cmd => cmd === "music_list" ? new Promise(resolve => pending.push(resolve)) : false);
+    const stale = music.load("synthetic-old"), latest = music.load("synthetic-new");
+    pending[1]([sampleTracks[1]]); await latest;
+    pending[0](sampleTracks); await stale;
+    assert.deepEqual(music.get().tracks, [sampleTracks[1]]);
+    assert.equal(music.get().listError, false);
     music.flush();
   });
 

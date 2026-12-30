@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./backend";
+import { isAndroidLauncher } from "./mobile";
 
 // The launcher's music: the games' own tracks, decoded one at a time from the player's cartridges
 // (src-tauri/src/music.rs: IE2's, then IE1's and IE3's when their cartridges were given) and played
@@ -21,11 +22,15 @@ import { inTauri } from "./backend";
 export type Track = { id: string; seconds: number; game?: string; name?: string };
 export type Loop = "all" | "one" | "none";
 
+export type MusicPlayback = "idle" | "loading" | "playing" | "gesture" | "error";
+
 export type MusicState = {
   tracks: Track[] | null;   // null until read
   off: string[];            // tracks left out of the queue
   current: string | null;
   playing: boolean;         // the player's choice (paused while the game runs)
+  playback: MusicPlayback;  // actual player state; never persisted
+  listError: boolean;        // a failed list is not an empty cartridge
   volume: number;           // 0 to 1
   loop: Loop;
   shuffle: boolean;
@@ -51,12 +56,15 @@ let state: MusicState = {
   off: Array.isArray(saved.off) ? saved.off : [],
   current: typeof saved.current === "string" ? saved.current : null,
   playing: saved.playing ?? readStorage("music") !== "off",
+  playback: "idle",
+  listError: false,
   volume: typeof saved.volume === "number" ? saved.volume : 0.35,
   loop: saved.loop === "one" || saved.loop === "none" ? saved.loop : "all",
   shuffle: !!saved.shuffle,
   time: 0,
 };
 let suspended = false;
+let verifiedMusicInventory = !isAndroidLauncher();
 const listeners = new Set<() => void>();
 
 const persistedKeys: (keyof MusicState)[] = ["off", "current", "playing", "volume", "loop", "shuffle"];
@@ -97,7 +105,7 @@ function set(patch: Partial<MusicState>) {
 /** Linux: the launcher plays the music (null until asked). */
 let native: boolean | null = null;
 async function isNative(): Promise<boolean> {
-  if (native === null) native = inTauri ? await invoke<boolean>("music_native").catch(() => false) : false;
+  if (native === null) native = inTauri ? await invoke<boolean>("music_native") : false;
   return native;
 }
 let poll: ReturnType<typeof setInterval> | undefined;
@@ -106,14 +114,36 @@ let audio: HTMLAudioElement | null = null;
 let loaded: string | null = null;   // the track whose file is in the audio element
 let loading = false;
 
-function element(): HTMLAudioElement {
-  if (!audio) {
-    audio = new Audio();
-    audio.volume = state.volume;
-    audio.onended = () => { void advance(true); };
-    audio.ontimeupdate = () => { if (audio && Math.abs(audio.currentTime - state.time) >= 0.5) set({ time: audio.currentTime }); };
+function playback(next: MusicPlayback) {
+  if (state.playback !== next) set({ playback: next });
+}
+
+/** Each replacement owns its events; a failed old media request cannot
+ * change the next track's playback state or register an autoplay retry. */
+function newElement(): HTMLAudioElement {
+  if (audio) {
+    audio.pause();
+    audio.onended = null;
+    audio.ontimeupdate = null;
+    audio.onerror = null;
   }
-  return audio;
+  const a = new Audio();
+  audio = a;
+  a.volume = state.volume;
+  const current = () => audio === a && loaded !== null && loaded === state.current;
+  a.onended = () => { if (current() && state.playing && !suspended) void advance(true); };
+  a.ontimeupdate = () => { if (current() && Math.abs(a.currentTime - state.time) >= 0.5) set({ time: a.currentTime }); };
+  a.onerror = () => {
+    if (!current() || !state.playing || suspended) return;
+    clearWaitingClick();
+    loaded = null;
+    a.pause();
+    playback("error");
+  };
+  return a;
+}
+function element(): HTMLAudioElement {
+  return audio ?? newElement();
 }
 
 /** The tracks to play, in order. */
@@ -158,87 +188,140 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", flushMusicPersistence);
 }
 
+/** Report errors only for the current wanted request. Policy refusal is
+ * distinct from a missing file, unavailable audio output, or media error. */
+export function musicPlaybackFailure(error: unknown): "gesture" | "error" {
+  return typeof error === "object" && error !== null && "name" in error && error.name === "NotAllowedError"
+    ? "gesture" : "error";
+}
+
+function wanted(gen: number): boolean {
+  return gen === syncGen && state.playing && !suspended && !!state.current;
+}
+
+function failPlayback(gen: number) {
+  if (!wanted(gen)) return;
+  clearWaitingClick();
+  loaded = null;
+  audio?.pause();
+  watch(false);
+  playback("error");
+}
+
 /** Linux: `sync` with the launcher's player. */
 async function syncNative(gen: number) {
   const want = state.playing && !suspended && state.current;
-  if (!want) { watch(false); await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {}); return; }
+  if (!want) {
+    watch(false); playback("idle");
+    await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {});
+    return;
+  }
   if (loaded !== state.current) {
     if (loading) return;
     loading = true;
+    playback("loading");
     const id = state.current!;
     let ok = false;
     try {
       ok = await invoke<boolean>("player_load", { id, volume: state.volume });
     } catch {
-      return; // no audio output or unreadable cartridge: silent (said in the startup log)
+      failPlayback(gen); return;
     } finally {
       loading = false;
-      if (gen !== syncGen && state.playing && !suspended && state.current) {
-        void sync();
-      }
+      if (gen !== syncGen && state.playing && !suspended && state.current) void sync();
     }
-    if (gen !== syncGen || state.current !== id || !ok) return;
+    if (!wanted(gen) || state.current !== id) return;
+    if (!ok) { failPlayback(gen); return; }
     loaded = id;
     set({ time: 0 });
   }
-  if (gen !== syncGen || !state.playing || suspended) { watch(false); await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {}); return; }
-  await invoke("player_set", { playing: true, volume: state.volume }).catch(() => {});
-  if (gen !== syncGen || !state.playing || suspended) { watch(false); await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {}); return; }
+  if (!wanted(gen)) {
+    watch(false);
+    await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {});
+    return;
+  }
+  try {
+    await invoke("player_set", { playing: true, volume: state.volume });
+  } catch { failPlayback(gen); return; }
+  if (!wanted(gen)) {
+    if (!state.playing || suspended) {
+      watch(false);
+      await invoke("player_set", { playing: false, volume: state.volume }).catch(() => {});
+    }
+    return;
+  }
+  playback("playing");
   watch(true);
 }
 
-/** Plays (or keeps paused) according to the state; loads `state.current` if needed. */
+/** Plays (or keeps paused) according to the preference. Only the actual
+ * NotAllowedError means the WebView needs a user gesture. */
 async function sync() {
   const gen = ++syncGen;
-  if (await isNative()) {
-    if (gen !== syncGen) return;
-    return syncNative(gen);
+  if (!verifiedMusicInventory) {
+    clearWaitingClick();
+    audio?.pause();
+    playback("idle");
+    return;
   }
+  let nativePlayer: boolean;
+  try { nativePlayer = await isNative(); } catch { failPlayback(gen); return; }
   if (gen !== syncGen) return;
-  if (typeof Audio === "undefined") return;
-  const a = element();
+  if (nativePlayer) return syncNative(gen);
+  if (typeof Audio === "undefined") { failPlayback(gen); return; }
+  let a = element();
   a.volume = state.volume;
   const want = state.playing && !suspended && state.current;
   if (!want) {
     clearWaitingClick();
     a.pause();
+    playback("idle");
     return;
   }
   if (loaded !== state.current) {
-    if (loading || !inTauri) return;
+    clearWaitingClick();
+    a.pause();
+    if (!inTauri) { playback("idle"); return; }
+    if (loading) return;
     loading = true;
+    playback("loading");
     const id = state.current!;
     let path: string | null = null;
     try {
       path = await invoke<string | null>("music_track", { id });
     } catch {
-      return; // unreadable cartridge: silent
+      failPlayback(gen); return;
     } finally {
       loading = false;
-      if (gen !== syncGen && state.playing && !suspended && state.current) {
-        void sync();
-      }
+      if (gen !== syncGen && state.playing && !suspended && state.current) void sync();
     }
-    if (gen !== syncGen || state.current !== id || !path) return;
+    if (!wanted(gen) || state.current !== id) return;
+    if (!path) { failPlayback(gen); return; }
+    // A replacement media element isolates delayed error/ended events.
+    a = newElement();
     loaded = id;
-    a.src = convertFileSrc(path);
+    try { a.src = convertFileSrc(path); } catch { failPlayback(gen); return; }
     set({ time: 0 });
   }
-  if (gen !== syncGen || !state.playing || suspended) {
-    clearWaitingClick();
-    a.pause();
+  if (!wanted(gen)) {
+    if (audio !== a || !state.playing || suspended) a.pause();
     return;
   }
   try {
     await a.play();
+    if (audio !== a || !state.playing || suspended) { a.pause(); return; }
+    if (!wanted(gen) || loaded !== state.current) return;
     clearWaitingClick();
-    if (gen !== syncGen || !state.playing || suspended) a.pause();
-  } catch {
-    // The web view may want a click first: play on the first one.
-    if (gen === syncGen && state.playing && !suspended && !waitingClick) {
-      waitingClick = true;
-      window.addEventListener("pointerdown", onFirstClick, { once: true });
-    }
+    playback("playing");
+  } catch (e) {
+    if (!wanted(gen) || audio !== a || loaded !== state.current) return;
+    if (musicPlaybackFailure(e) === "gesture") {
+      playback("gesture");
+      if (!waitingClick && typeof window !== "undefined") {
+        waitingClick = true;
+        window.addEventListener("pointerdown", onFirstClick, { once: true });
+      }
+    } else failPlayback(gen);
   }
 }
 
@@ -291,15 +374,30 @@ async function advance(ended: boolean, back = false) {
   void sync();
 }
 
+let listGen = 0;
+let sourceContext: string | undefined;
+
 export const music = {
   subscribe(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; },
   get: () => state,
 
   /** Reads the list from the cartridge (again after the game is prepared). */
-  async load() {
+  async load(context?: string) {
+    if (isAndroidLauncher() && context === undefined && sourceContext === undefined) return;
+    const turn = ++listGen;
+    if (context !== undefined && context !== sourceContext) {
+      sourceContext = context;
+      if (isAndroidLauncher()) verifiedMusicInventory = false;
+      ++syncGen;
+      clearWaitingClick();
+      audio?.pause();
+      loaded = null;
+      playback("idle");
+    }
     let tracks: Track[];
     if (inTauri) {
-      tracks = await invoke<Track[]>("music_list").catch(() => []);
+      try { tracks = await invoke<Track[]>("music_list"); }
+      catch { if (turn === listGen) set({ listError: true }); return; }
     } else {
       const sample = (game: string, list: [string, number][]) =>
         list.map(([name, seconds]) => ({ id: game === "ie2" ? name : `${game}:${name}`, game, name, seconds }));
@@ -309,11 +407,19 @@ export const music = {
         ...sample("ie3", [["TITLE", 49.9], ["op00", 96.0], ["bg_end", 287.4]]),
       ];
     }
+    if (turn !== listGen) return;
+    verifiedMusicInventory = true;
     const current = tracks.some((t) => t.id === state.current) ? state.current : tracks[0]?.id ?? null;
-    set({ tracks, current });
+    set({ tracks, current, listError: false });
     void sync();
   },
 
+  retry() {
+    if (state.listError) { void music.load(sourceContext); return; }
+    clearWaitingClick();
+    if (!state.playing) set({ playing: true });
+    void sync();
+  },
   toggle() { set({ playing: !state.playing }); if (state.playing && !queue().some((t) => t.id === state.current)) void advance(false); else void sync(); },
   play(id: string) { set({ current: id, playing: true, off: state.off.filter((x) => x !== id) }); void sync(); },
   next() { void advance(false); },
@@ -340,14 +446,22 @@ export const music = {
   checkAll(on: boolean) { set({ off: on ? [] : (state.tracks ?? []).map((t) => t.id) }); },
 
   /** Pauses while the game runs, flushing pending preferences first. */
-  suspend(on: boolean) { suspended = on; if (on) flushMusicPersistence(); void sync(); },
+  suspend(on: boolean) {
+    suspended = on;
+    if (on) { flushMusicPersistence(); clearWaitingClick(); audio?.pause(); playback("idle"); }
+    void sync();
+  },
   /** Flushes any debounced localStorage persistence immediately. */
   flush: flushMusicPersistence,
 };
 
 if (typeof window !== "undefined") {
-  void music.load();
-  if (inTauri) void listen("prepare-done", () => { void music.load(); });
+  // Android's linked sources are populated by the verified native inventory.
+  // App loads the list after that snapshot, not against an empty startup map.
+  if (!isAndroidLauncher()) {
+    void music.load();
+    if (inTauri) void listen("prepare-done", () => { void music.load(); });
+  }
 }
 
 /** The music's state, for the interface. */

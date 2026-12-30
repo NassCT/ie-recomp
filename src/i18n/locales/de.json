@@ -2408,6 +2408,12 @@
     "join": "Dein Freund spielt Inazuma Eleven Recomp. Der Mehrspieler folgt bald: Derzeit spielt jeder auf seinem eigenen PC."
   },
   "music": {
+    "loading": "Musik wird geladen…",
+    "gesture": "Tippe, um die Audiowiedergabe zu erlauben.",
+    "playbackError": "Dieser Titel konnte nicht abgespielt werden. Versuche es erneut oder wähle einen anderen Titel.",
+    "listError": "Die Musikliste konnte nicht gelesen werden.",
+    "retry": "Erneut versuchen",
+    "linkRequired": "Keine Musik gefunden. Verknüpfe eine Original-Cartridge von Inazuma Eleven 1, 2 oder 3.",
     "title": "Musik",
     "sub": "Aus deinem Modul gelesen",
     "play": "Abspielen",

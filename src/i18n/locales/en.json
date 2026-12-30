@@ -2408,6 +2408,12 @@
     "join": "Your friend is playing Inazuma Eleven Recomp. Multiplayer is coming soon: for now, everyone plays on their own PC."
   },
   "music": {
+    "loading": "Loading music…",
+    "gesture": "Tap to allow audio playback.",
+    "playbackError": "This track could not be played. Try again or choose another track.",
+    "listError": "The music list could not be read.",
+    "retry": "Try again",
+    "linkRequired": "No music found. Associate an original Inazuma Eleven 1, 2 or 3 cartridge.",
     "title": "Music",
     "sub": "Read from your cartridge",
     "play": "Play",

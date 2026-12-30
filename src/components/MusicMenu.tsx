@@ -4,9 +4,10 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { LineIcon } from "../icons/Icon";
-import { Slider, Bar, Region } from "./ui";
+import { Slider, Bar, Region, Sk } from "./ui";
 import { useDialogFocus } from "./Dialogs";
 import { musicSource } from "../data/source";
+import { isAndroidLauncher } from "../lib/mobile";
 import { music, useMusicState, type Track } from "../lib/music";
 
 /** A track's name (the same for every game: the main theme, the opening, the ending credits). */
@@ -61,7 +62,8 @@ export function MusicMenu() {
   return (
     <div ref={menuRef} tabIndex={-1} className="menu music" role="dialog" aria-modal="false" aria-label={t("music.title")} style={{ right: 150, top: 58, width: 420 }}>
       <div className="vt">{t("music.title")}<span>{t("music.sub")}{games.length === 1 && musicSource(games[0]) && <Region code={musicSource(games[0])!.region} title={t("music.from", { region: musicSource(games[0])!.region })} />}</span></div>
-      {!tracks.length ? <p className="note">{t("music.empty")}</p> : <>
+      {m.listError && <p className="note" role="alert">{t("music.listError")} <Sk size="sm" onClick={music.retry}>{t("music.retry")}</Sk></p>}
+      {!tracks.length ? (!m.listError && <p className="note">{t(m.tracks === null ? "music.loading" : isAndroidLauncher() ? "music.linkRequired" : "music.empty")}</p>) : <>
         <div className="now">
           <div className="tx"><b>{current ? trackName(t, current) : "—"}</b>
             {current && games.length > 1 && <span className="game">{t(`games.family.${gameOf(current)}`, { defaultValue: gameOf(current) })}</span>}
@@ -81,6 +83,9 @@ export function MusicMenu() {
             <Slider value={volPct} max={100} text={`${volPct} %`} label={t("music.volume")} onChange={(v) => music.setVolume(v / 100)} />
           </div>
         </div>
+        {m.playback === "gesture" && <p className="note" role="status">{t("music.gesture")} <Sk size="sm" onClick={music.retry}>{t("music.retry")}</Sk></p>}
+        {m.playback === "error" && !m.listError && <p className="note" role="alert">{t("music.playbackError")} <Sk size="sm" onClick={music.retry}>{t("music.retry")}</Sk></p>}
+        {m.playback === "loading" && <p className="note" role="status">{t("music.loading")}</p>}
         <label className="qhead qi" title={queued === tracks.length ? t("music.none") : t("music.all")}>
           <span className="box"><input ref={all} type="checkbox" checked={queued === tracks.length} aria-label={queued === tracks.length ? t("music.none") : t("music.all")}
             onChange={() => music.checkAll(queued !== tracks.length)} /><i><LineIcon name="check" /></i></span>
@@ -97,7 +102,7 @@ export function MusicMenu() {
                   <div key={x.id} className={`qi${x.id === m.current ? " cur" : ""}${on ? "" : " off"}`}>
                     <label className="box"><input type="checkbox" checked={on} aria-label={label} onChange={(e) => music.check(x.id, e.target.checked)} /><i><LineIcon name="check" /></i></label>
                     <button type="button" className="name" aria-current={x.id === m.current ? "true" : undefined} onClick={() => music.play(x.id)}>
-                      {x.id === m.current && m.playing ? <span className="eq"><i /><i /><i /></span> : <LineIcon name="play" />}
+                      {x.id === m.current && m.playback === "playing" ? <span className="eq"><i /><i /><i /></span> : <LineIcon name="play" />}
                       {label}
                     </button>
                     <small>{clock(x.seconds)}</small>

@@ -1,6 +1,7 @@
 // Where the data comes from: the Rust side in the real window, examples in the browser.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
+import { isAndroidLauncher } from "../lib/mobile";
 import { settingsQueue } from "../lib/settingsQueue";
 import i18n from "../i18n";
 import * as mock from "./mock";
@@ -941,7 +942,8 @@ export const knownCodes = (): string[] => knownGames.map((g) => g.id);
  *  as the Rust side picks it (lib.rs `game_cartridge`): the version played if it is of that game
  *  and its cartridge was given, else the first one given. */
 export function musicSource(game: string): Game | undefined {
-  const of = knownGames.filter((g) => (g.game ?? "ie2") === game && g.ready);
+  const android = isAndroidLauncher();
+  const of = knownGames.filter((g) => (g.game ?? "ie2") === game && (android ? g.cartridgeLinked === true : g.ready));
   return of.find((g) => g.current) ?? of[0];
 }
 

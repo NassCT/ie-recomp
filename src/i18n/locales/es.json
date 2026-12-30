@@ -2408,6 +2408,12 @@
     "join": "Tu amigo está jugando a Inazuma Eleven Recomp. El multijugador llegará pronto: por ahora, cada uno juega en su ordenador."
   },
   "music": {
+    "loading": "Cargando música…",
+    "gesture": "Toca para permitir la reproducción de audio.",
+    "playbackError": "No se pudo reproducir esta pista. Inténtalo de nuevo o elige otra pista.",
+    "listError": "No se pudo leer la lista de música.",
+    "retry": "Volver a intentar",
+    "linkRequired": "No se encontró música. Vincula un cartucho original de Inazuma Eleven 1, 2 o 3.",
     "title": "Música",
     "sub": "Leída desde tu cartucho",
     "play": "Reproducir",

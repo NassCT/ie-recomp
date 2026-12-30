@@ -26,7 +26,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -175,8 +175,22 @@ export default function App() {
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
   const [inventory, setInventory] = useState<InventoryState>({ phase: "checking" });
   const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames, onState: setInventory }));
-  const reloadGames = useCallback(() => picker.reload().catch(() => false), [picker]);
   const android = isAndroidLauncher();
+  const musicInventoryKey = useRef<string | null>(null);
+  const musicAssociation = useRef(0);
+  const reloadGames = useCallback(() => picker.reload().then((verified) => {
+    if (android && verified) {
+      // Only a verified list of linked sources can start the mobile player.
+      // A relink also invalidates the previously loaded source, even if its
+      // edition stayed the same. Don't repeat scans on routine refreshes.
+      const key = [musicAssociation.current, ...["ie1", "ie2", "ie3"].map((family) => musicSource(family)?.id ?? "")].join("/");
+      if (key !== musicInventoryKey.current) {
+        musicInventoryKey.current = key;
+        void musicPlayer.load(key);
+      }
+    }
+    return verified;
+  }).catch(() => false), [picker, android]);
   const inventoryUnknown = android && inventory.phase !== "ready";
   const inventoryUnverified = () => android && !picker.verified();
   useEffect(() => { void reloadGames(); }, [reloadGames]);
@@ -255,15 +269,15 @@ export default function App() {
     const listed = reloadGames();
     syncGameLanguage();
     reloadArt();
-    void musicPlayer.load();
+    if (!android) void musicPlayer.load();
     readSaves();
     void reloadMods().catch(() => {});
     return listed;
-  }, [reloadGames, readSaves, reloadMods]);
+  }, [reloadGames, readSaves, reloadMods, android]);
   // Ready, unless the cartridge was another game's than the kit's (noGameKit): the Rust side says.
   const onReady = (p: Prep) => {
     const revision = ++readinessRevision.current;
-    if (android) setReady(null);
+    if (android) { setReady(null); musicAssociation.current++; }
     const listed = versionChanged();
     // A cartridge just added: the version it was recognised as (the Rust side chose it).
     Promise.all([readiness(), listed]).then(([r, listedOk]) => {
@@ -452,7 +466,7 @@ export default function App() {
       linkRunning.current = true;
       setLinking(true);
       linkMobileCartridge(game.id).then((linked) => {
-        if (linked) { onRefresh(); setNote({ text: t("mobileCartridge.linked") }); }
+        if (linked) { musicAssociation.current++; onRefresh(); setNote({ text: t("mobileCartridge.linked") }); }
       }).catch(fail).finally(() => { linkRunning.current = false; setLinking(false); });
     },
   } : undefined;
