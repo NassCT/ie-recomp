@@ -772,6 +772,20 @@
       "name": "Crédits et licences",
       "desc": "Les projets et composants libres sur lesquels IE Recomp est construit"
     },
+    "preparationNotices": {
+      "title": "Licences du kit de préparation",
+      "description": "Lis les mentions incluses dans le kit local. Aucun téléchargement.",
+      "open": "Lire les licences",
+      "close": "Fermer",
+      "choose": "{{count}} documents",
+      "select": "Choisir un document",
+      "missing": "Mentions non incluses",
+      "notes": "Notes complémentaires",
+      "unavailable": "Ce kit ne contient pas encore de mentions indexées.",
+      "loading": "Vérification des mentions locales…",
+      "failed": "Impossible de vérifier ou de lire ces mentions.",
+      "text": "Texte de la licence"
+    },
     "credits": {
       "project": "IE Recomp",
       "projectText": "Un projet de fans : Inazuma Eleven, Inazuma Eleven 2 et Inazuma Eleven 3 recompilés pour PC à partir de ta propre cartouche. Code source :",
@@ -1939,6 +1953,7 @@
       "openFailed": "Impossible d’ouvrir {{path}} : {{detail}}"
     },
     "settings": {
+      "preparationNotices": { "failed": "Impossible de vérifier ou de lire ces mentions." },
       "writeFailed": "Écriture des réglages impossible : {{detail}}",
       "unknown": "Réglage inconnu : {{id}}",
       "badValue": "Le réglage {{id}} n’accepte pas « {{value}} »"

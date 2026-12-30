@@ -38,6 +38,16 @@ pub struct Inventory {
     pub cartridges: Vec<LinkedCartridge>,
 }
 
+pub async fn preparation_notices(app: &tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async("preparationNotices", serde_json::json!({})).await.map_err(|e| e.to_string())
+}
+
+pub async fn preparation_notice(app: &tauri::AppHandle, id: &str) -> Result<serde_json::Value, String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async("preparationNotice", serde_json::json!({"id": id})).await.map_err(|e| e.to_string())
+}
+
 pub async fn inventory(app: &tauri::AppHandle) -> Result<Inventory, String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
     let mut result: Inventory = host.0.run_mobile_plugin_async("installedModules", serde_json::json!({}))

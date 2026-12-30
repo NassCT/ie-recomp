@@ -772,6 +772,20 @@
       "name": "Créditos y licencias",
       "desc": "Los proyectos y componentes de código abierto sobre los que se construye IE Recomp"
     },
+    "preparationNotices": {
+      "title": "Licencias del kit de preparación",
+      "description": "Lee los avisos incluidos en el kit local. No se descarga nada.",
+      "open": "Leer licencias",
+      "close": "Cerrar",
+      "choose": "{{count}} documentos",
+      "select": "Elegir un documento",
+      "missing": "Avisos no incluidos",
+      "notes": "Notas adicionales",
+      "unavailable": "Este kit aún no contiene avisos indexados.",
+      "loading": "Verificando avisos locales…",
+      "failed": "No se han podido verificar o leer estos avisos.",
+      "text": "Texto de la licencia"
+    },
     "credits": {
       "project": "IE Recomp",
       "projectText": "Un proyecto de fans: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 recompilados para PC a partir de tu propio cartucho. Código fuente:",
@@ -1939,6 +1953,7 @@
       "openFailed": "No se pudo abrir {{path}}: {{detail}}"
     },
     "settings": {
+      "preparationNotices": { "failed": "No se han podido verificar o leer estos avisos." },
       "writeFailed": "No se pudieron guardar los ajustes: {{detail}}",
       "unknown": "Ajuste desconocido: {{id}}",
       "badValue": "El ajuste {{id}} no admite \"{{value}}\""

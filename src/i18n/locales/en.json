@@ -772,6 +772,20 @@
       "name": "Credits and licences",
       "desc": "The projects and open-source components IE Recomp is built on"
     },
+    "preparationNotices": {
+      "title": "Preparation kit licences",
+      "description": "Read the notices included in the local kit. Nothing is downloaded.",
+      "open": "Read notices",
+      "close": "Close",
+      "choose": "{{count}} documents",
+      "select": "Choose a document",
+      "missing": "Notices not included",
+      "notes": "Additional notes",
+      "unavailable": "This kit does not contain indexed notices yet.",
+      "loading": "Verifying local notices…",
+      "failed": "Could not verify or read these notices.",
+      "text": "Licence text"
+    },
     "credits": {
       "project": "IE Recomp",
       "projectText": "A fan project: Inazuma Eleven, Inazuma Eleven 2 and Inazuma Eleven 3 recompiled for PC from your own cartridge. Source code:",
@@ -1939,6 +1953,7 @@
       "openFailed": "Could not open {{path}}: {{detail}}"
     },
     "settings": {
+      "preparationNotices": { "failed": "Could not verify or read these notices." },
       "writeFailed": "Could not save the settings: {{detail}}",
       "unknown": "Unknown setting: {{id}}",
       "badValue": "The setting {{id}} does not accept \"{{value}}\""

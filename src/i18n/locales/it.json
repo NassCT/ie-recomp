@@ -772,6 +772,20 @@
       "name": "Riconoscimenti e licenze",
       "desc": "I progetti e i componenti open source su cui si basa IE Recomp"
     },
+    "preparationNotices": {
+      "title": "Licenze del kit di preparazione",
+      "description": "Leggi le informazioni incluse nel kit locale. Nessun download.",
+      "open": "Leggi le licenze",
+      "close": "Chiudi",
+      "choose": "{{count}} documenti",
+      "select": "Scegli un documento",
+      "missing": "Informazioni non incluse",
+      "notes": "Note aggiuntive",
+      "unavailable": "Questo kit non contiene ancora informazioni indicizzate.",
+      "loading": "Verifica delle informazioni locali…",
+      "failed": "Impossibile verificare o leggere queste informazioni.",
+      "text": "Testo della licenza"
+    },
     "credits": {
       "project": "IE Recomp",
       "projectText": "Un progetto di fan: Inazuma Eleven, Inazuma Eleven 2 e Inazuma Eleven 3 ricompilati per PC dalla tua cartuccia. Codice sorgente:",
@@ -1939,6 +1953,7 @@
       "openFailed": "Impossibile aprire {{path}}: {{detail}}"
     },
     "settings": {
+      "preparationNotices": { "failed": "Impossibile verificare o leggere queste informazioni." },
       "writeFailed": "Impossibile salvare le impostazioni: {{detail}}",
       "unknown": "Impostazione sconosciuta: {{id}}",
       "badValue": "L’impostazione {{id}} non accetta \"{{value}}\""

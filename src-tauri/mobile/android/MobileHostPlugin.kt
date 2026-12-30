@@ -78,6 +78,9 @@ class ClipboardArgs { lateinit var text: String }
 @InvokeArg
 class ShareShotArgs { lateinit var path: String }
 
+@InvokeArg
+class PreparationNoticeArgs { lateinit var id: String }
+
 /** Native game module inventory for the shared launcher. Does not fabricate installed games. */
 @TauriPlugin
 class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
@@ -802,6 +805,51 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 .putExtra(GameActivity.EXTRA_DIAGNOSTIC, invoke.parseArgs(LaunchGameArgs::class.java).diagnostic))
             invoke.resolve()
         } catch (ex: Exception) { invoke.reject("Unable to start the selected 3DS game") }
+    }
+
+    // Keep notice verification off both the UI and the preparation/transfer worker.
+    // The verified snapshot is bounded by the native index and never resolves a caller path.
+    private val noticeWorker = Executors.newSingleThreadExecutor()
+    private var noticeSnapshot: PreparationNotices? = null
+
+    @Command
+    fun preparationNotices(invoke: Invoke) {
+        noticeWorker.execute {
+            try {
+                val snapshot = noticeSnapshot ?: if (BuildConfig.EMBEDDED_PREPARATION_KIT) {
+                    activity.assets.open("preparation.iekit").use {
+                        PreparationNotices.fromEmbedded(it, BuildConfig.KIT_SHA256)
+                    }
+                } else ModuleBridge.openKit(activity).readNotices()
+                if (snapshot.available) noticeSnapshot = snapshot
+                val files = JSArray()
+                for (file in snapshot.files) files.put(JSObject().apply {
+                    put("id", file.id)
+                    put("component", file.component)
+                    put("version", file.version)
+                    put("license", file.license)
+                    put("name", file.path.substringAfterLast('/'))
+                })
+                invoke.resolve(JSObject().apply {
+                    put("available", snapshot.available)
+                    put("files", files)
+                    put("missing", JSArray().apply { snapshot.missing.forEach { put(it) } })
+                    put("notes", JSArray().apply { snapshot.notes.forEach { put(it) } })
+                })
+            } catch (ex: Exception) { invoke.reject("settings.preparationNotices.failed") }
+        }
+    }
+
+    @Command
+    fun preparationNotice(invoke: Invoke) {
+        noticeWorker.execute {
+            try {
+                val id = invoke.parseArgs(PreparationNoticeArgs::class.java).id
+                require(id.matches(Regex("[0-9a-f]{64}")))
+                val snapshot = noticeSnapshot ?: throw IllegalStateException("No verified notices")
+                invoke.resolve(JSObject().apply { put("text", snapshot.read(id)) })
+            } catch (ex: Exception) { invoke.reject("settings.preparationNotices.failed") }
+        }
     }
 
     @Command

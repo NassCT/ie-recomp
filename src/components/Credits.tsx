@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk } from "./ui";
+import { PreparationNotices } from "./PreparationNotices";
 import { languages } from "../i18n";
 import licenses from "../data/licenses.json";
 
@@ -41,6 +42,7 @@ export function Credits() {
         <small>{t("settings.credits.launcherText", { count })}</small></div>
         <Sk size="sm" on={all} onClick={() => setAll((v) => !v)}>{t(all ? "settings.credits.hideAll" : "settings.credits.showAll", { count })}</Sk></div>
       {all && <ul className="lic all">{[...js, ...rust].map(line)}</ul>}
+      <PreparationNotices />
       <p className="opt-note">{t("settings.about.legal")}</p>
     </div>
   );

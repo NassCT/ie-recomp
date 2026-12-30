@@ -63,3 +63,10 @@
 .opt.wide { flex-direction: column; align-items: stretch; gap: var(--s-3); } .opt.wide .seg { justify-content: flex-start; flex-wrap: wrap; }
 .sk em.times { font-style: normal; font-size: var(--t-xs); opacity: .65; margin-left: 4px; letter-spacing: .2px; }
 .opts .seg { flex-wrap: wrap; justify-content: flex-end; }
+
+/* The kit notice text is read locally, and deliberately wraps on narrow phones. */
+.preparation-notice-body { display: grid; min-width: 0; gap: 8px; padding: 8px 0 16px; }
+.preparation-notice-body select { width: 100%; max-width: 100%; min-width: 0; padding: 9px; color: var(--ink); background: var(--field); border: 1px solid var(--line-2); font: inherit; }
+.preparation-notice-body label, .preparation-notice-body summary { color: var(--soft); font-size: var(--t-sm); }
+.preparation-notice-body ul { padding-inline-start: 1.4em; overflow-wrap: anywhere; color: var(--soft); }
+.preparation-notice-body pre { margin: 0; padding: 12px; max-height: 55vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); color: var(--ink); font-size: var(--t-sm); line-height: 1.5; }

@@ -139,3 +139,24 @@ pub(crate) async fn mobile_link_cartridge(app: tauri::AppHandle) -> Result<bool,
     #[cfg(not(target_os = "android"))]
     { let _ = app; Ok(false) }
 }
+
+/// Read the preparation kit's bounded, authenticated notices without installing or downloading it.
+#[tauri::command]
+pub(crate) async fn mobile_preparation_notices(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    #[cfg(target_os = "android")]
+    { return crate::mobile::preparation_notices(&app).await; }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; Ok(serde_json::json!({"available": false, "files": [], "missing": [], "notes": []})) }
+}
+
+/// The ID is a hash of a listed notice, not a local filename or URL.
+#[tauri::command]
+pub(crate) async fn mobile_preparation_notice(app: tauri::AppHandle, id: String) -> Result<serde_json::Value, String> {
+    if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return Err(fail("settings.preparationNotices.failed").into());
+    }
+    #[cfg(target_os = "android")]
+    { return crate::mobile::preparation_notice(&app, &id).await; }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; Err(fail("settings.preparationNotices.failed").into()) }
+}

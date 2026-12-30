@@ -744,6 +744,20 @@
       "name": "クレジットとライセンス",
       "desc": "IE Recomp のもとになっているプロジェクトとオープンソースのコンポーネント"
     },
+    "preparationNotices": {
+      "title": "準備キットのライセンス",
+      "description": "ローカルキットに含まれるライセンス表示を確認できます。ダウンロードは行いません。",
+      "open": "ライセンスを読む",
+      "close": "閉じる",
+      "choose": "{{count}} 件の文書",
+      "select": "文書を選択",
+      "missing": "同梱されていない表示",
+      "notes": "追加の注意事項",
+      "unavailable": "このキットには索引付きのライセンス表示がまだありません。",
+      "loading": "ローカルの表示を検証中…",
+      "failed": "ライセンス表示を検証または読み込みできませんでした。",
+      "text": "ライセンス本文"
+    },
     "credits": {
       "project": "IE Recomp",
       "projectText": "ファンプロジェクト: Inazuma Eleven、Inazuma Eleven 2、Inazuma Eleven 3 を、あなた自身のカートリッジから PC 向けに再コンパイルします。ソースコード:",
@@ -1901,6 +1915,7 @@
       "openFailed": "{{path}} を開けませんでした: {{detail}}"
     },
     "settings": {
+      "preparationNotices": { "failed": "ライセンス表示を検証または読み込みできませんでした。" },
       "writeFailed": "設定を保存できませんでした: {{detail}}",
       "unknown": "不明な設定: {{id}}",
       "badValue": "設定 {{id}} に \"{{value}}\" は使えません"
