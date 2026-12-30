@@ -833,7 +833,7 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.equal(opened, 1);
     const settings = sources("pages/settings/Saves.tsx");
     assert.ok(settings.includes('desc={android ? t("mobileFiles.oldInstall")'));
-    assert.ok(settings.includes('disabled={android || importing} onClick={importOld}'));
+    assert.ok(settings.includes('disabled={android || importing || writing} onClick={importOld}'));
     assert.ok(sources("pages/settings/Advanced.tsx").includes('android ? onRebuild().catch(fail)'));
     assert.ok(sources("App.tsx").includes("setReprepareFor(game)"));
     assert.ok(sources("App.tsx").includes("start(path, { any: false, reprepareCode: target.id })"));
@@ -1701,7 +1701,7 @@ describe("Tablet editor and randomizer cartridge capability", () => {
     assert.match(editor, /if \(toolState !== "ready"\) return;/);
     assert.match(editor, /if \(toolState !== "ready" \|\| !book/);
     assert.match(editor, /<TableToolsNotice state=\{toolState\} link=\{cartridgeLink\}/);
-    assert.match(randomizer, /if \(toolState !== "ready" \|\| !ok \|\| generating.current\) return/);
+    assert.match(randomizer, /if \(toolState !== "ready"\) return;\s*if \(!ok \|\| generating\.current\) return;\s*generating\.current = true;/);
     assert.match(randomizer, /disabled=\{!ok \|\| toolState !== "ready"\}/);
     assert.match(notice, /link \? <MobileCartridgeAction \{\.\.\.link\} \/>/);
     assert.match(app, /linkMobileCartridge\(game.id\)/);

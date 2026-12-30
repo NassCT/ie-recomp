@@ -2871,7 +2871,7 @@
       "saved": "Personnage enregistré. Les autres joueurs le verront à ta prochaine connexion.",
       "removed": "Tu reprends l’apparence choisie ci-dessus à ta prochaine connexion.",
       "noCartridge": "Prépare d’abord une cartouche européenne d’Inazuma Eleven : l’aperçu et les pièces sont lus dans ta propre cartouche.",
-      "unavailable": "Le randomizer nécessite une cartouche prise en charge d’Inazuma Eleven, Inazuma Eleven 2 ou Inazuma Eleven 3.",
+      "unavailable": "Ta cartouche ne peut pas dessiner ce personnage : les autres joueurs verront ton apparence ci-dessus.",
       "loading": "Lecture de ta cartouche…",
       "hint": "Tout est dessiné à partir de ta cartouche. Les autres joueurs le voient à partir de ta prochaine connexion."
     },
@@ -3074,7 +3074,7 @@
     "defaultOptions": "Options par défaut",
     "notForSharing": "Fait depuis ta propre cartouche : à ne pas partager.",
     "seedTag": "Graine {{seed}}",
-    "unavailable": "Le randomizer a besoin d'une cartouche d'Inazuma Eleven ou d'Inazuma Eleven 2 dont l'éditeur connaît les tables.",
+    "unavailable": "Le randomizer nécessite une cartouche prise en charge d’Inazuma Eleven, Inazuma Eleven 2 ou Inazuma Eleven 3.",
     "opt": {
       "techniques": {
         "name": "Supertechniques",
