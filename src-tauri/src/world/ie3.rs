@@ -190,6 +190,19 @@ fn unnamed(name: &str) -> bool {
     name.chars().all(|c| c == '?')
 }
 
+/// The three playable forms of the same story identity use distinct UIDs and stats.
+/// Do not collapse them: searching either identity should find all the relevant forms.
+/// The aliases themselves are read from the cartridge's selected language.
+fn story_aliases(players: &mut [Scouted]) {
+    const FORMS: [u16; 3] = [2151, 3004, 3937];
+    let names: Vec<_> = players.iter().filter(|p| FORMS.contains(&p.uid))
+        .map(|p| (p.name.clone(), p.nickname.clone())).collect();
+    for player in players.iter_mut().filter(|p| FORMS.contains(&p.uid)) {
+        super::extend_aliases(false, &player.name, &player.nickname, &mut player.aliases,
+            names.iter().flat_map(|(name, short)| [name.as_str(), short.as_str()]));
+    }
+}
+
 /// The world of an IE3 cartridge, in the language `lang` when it has it.
 pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Result<World, String> {
     let unreadable = || String::from(fail("world.unreadable"));
@@ -311,6 +324,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         0 => String::new(),
         n => area_names.get(&n).cloned().unwrap_or_default(),
     });
+    story_aliases(&mut world.players);
     world.item_art = std::iter::once(tree).chain(trees).flat_map(|tree| {
         ie3_lang_order(Some(lang)).into_iter().map(move |lang| (tree, lang))
     }).find_map(|(tree, lang)| {
@@ -526,6 +540,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn story_forms_keep_their_records_but_share_cartridge_names() {
+        let form = |uid, name: &str, nickname: &str, technique| Scouted {
+            uid, name: name.into(), nickname: nickname.into(), aliases: vec![], edition: None,
+            position: "FW".into(), element: "fire".into(), female: false, search: None,
+            techniques: vec![[technique, 1]], stats: vec![], spots: vec![],
+        };
+        let mut players = vec![form(2151, "First form", "First", 1), form(3004, "Second form", "Second", 2),
+            form(3937, "Second form", "Second", 3), form(3005, "Other", "Other", 4)];
+        story_aliases(&mut players);
+        assert_eq!(players[0].aliases, ["Second form", "Second"]);
+        assert_eq!(players[1].aliases, ["First form", "First"]);
+        assert_eq!(players[2].aliases, players[1].aliases);
+        assert!(players[3].aliases.is_empty());
+        assert_eq!(players.iter().map(|p| p.techniques[0][0]).collect::<Vec<_>>(), [1, 2, 3, 4]);
+    }
+
     /// With a real cartridge: IE_TEST_3DS=…/ie3.3ds IE_TEST_LANG=fr cargo test --lib world -- --ignored
     /// --nocapture (IE_TEST_OUT=….json keeps what was read, out of the repository).
     #[test]
@@ -543,6 +574,11 @@ mod tests {
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");
         assert!(w.techniques.iter().any(|m| m.kind == "shoot"));
         println!("{} named techniques", w.techniques.len());
+        if let (Some(first), Some(second)) = (w.players.iter().find(|p| p.uid == 2151), w.players.iter().find(|p| p.uid == 3004)) {
+            assert!(first.aliases.contains(&second.name), "the two forms can be found under either name");
+            assert!(second.aliases.contains(&first.name));
+        }
+
         let art = w.item_art.as_ref().expect("item icons from the cartridge");
         let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();
         assert!(shown > 100 && shown * 100 >= w.items.len() * 95, "named items have actual icons");
