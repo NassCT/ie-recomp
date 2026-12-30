@@ -1356,11 +1356,15 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
 /// enables the mod; returns how many records it changes. Records like the game's are dropped;
 /// with none left, the mod is emptied and turned off.
 pub fn save(cartridge: &Path, root: &Path, edits: Edits) -> Result<usize, String> {
+    save_for(cartridge, root, crate::game::version(), edits)
+}
+
+pub fn save_for(cartridge: &Path, root: &Path, version: &crate::cartridge::Version, edits: Edits) -> Result<usize, String> {
     let game = load_tables(cartridge)?;
     let id = game.mod_id();
     let dir = root.join("mods").join(id);
     let count = write_mod(&game, &dir, edits)?;
-    crate::mods::set_enabled(root, id, count > 0)?;
+    crate::mods::set_enabled_for(root, version, id, count > 0)?;
     Ok(count)
 }
 

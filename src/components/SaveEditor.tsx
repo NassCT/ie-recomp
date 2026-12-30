@@ -17,7 +17,7 @@ import { errorText } from "../lib/errors";
 import { playTime } from "../lib/format";
 import { useModalClose } from "../lib/nav";
 import { foldQuery } from "../lib/virtualList";
-import { restoreBackup } from "../data/source";
+import { currentGame, restoreBackup } from "../data/source";
 import {
   IE3_EVOLUTION_MAX,
   evolutionStages,
@@ -61,7 +61,7 @@ type Tab = "money" | "items" | "team" | "system";
 type TechFilter = "all" | TechniqueKind;
 
 /** The button of the Saves page and its window. */
-export function SaveEditButton({ save, running, unchecked }: { save: Save; running: boolean; unchecked?: boolean }) {
+export function SaveEditButton({ save, gameCode, running, unchecked }: { save: Save; gameCode: string; running: boolean; unchecked?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -70,20 +70,24 @@ export function SaveEditButton({ save, running, unchecked }: { save: Save; runni
       {/* Over the whole window, as the other dialogs of App.tsx (the page's panels are positioned). */}
       {open && createPortal(<>
         <div className="veil" onClick={() => setOpen(false)} />
-        <SaveEditor save={save} running={running} onClose={() => setOpen(false)} />
+        <SaveEditor save={save} gameCode={gameCode} running={running} onClose={() => setOpen(false)} />
       </>, document.querySelector(".app") ?? document.body)}
     </>
   );
 }
 
-export function SaveEditor({ save, running, focusUid, onClose }: {
-  save: Save; running: boolean;
+export function SaveEditor({ save, gameCode, running, focusUid, onClose }: {
+  save: Save; gameCode?: string; running: boolean;
   /** Opens on the Team tab with this player's techniques shown (from the game editor). */
   focusUid?: number;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
+  // Bind the dialog to the edition at open, not to a later picker selection.
+  const [edition] = useState(() => gameCode ?? currentGame()?.id ?? null);
+  const readTurn = useRef(0);
+  const updating = useRef(false);
   const [view, setView] = useState<SaveView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("money");
@@ -116,7 +120,10 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
   useModalClose(onClose);
   useModalClose(() => setExpandedUid(null), expandedUid !== null);
 
-  const load = () => readSave(save.id, i18n.language).then((v) => {
+  const load = () => {
+    const turn = ++readTurn.current;
+    return readSave(save.id, i18n.language, edition).then((v) => {
+    if (readTurn.current !== turn) return;
     setView(v); setError(null);
     setMoney(String(v.money)); setFriendship(String(v.friendship));
     setItems(Object.fromEntries(v.items.map((i) => [i.id, String(i.count)])));
@@ -133,8 +140,9 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
     setPlayerName(v.summary?.player ?? ""); setTeamName(v.summary?.team ?? "");
     setStats(initialStatsDraft(v.players));
     setEvolution(initialEvolutionDraft(v.players));
-  }).catch((e) => setError(errorText(e, t)));
-  useEffect(() => { void load(); }, [save.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    }).catch((e) => { if (readTurn.current === turn) setError(errorText(e, t)); });
+  };
+  useEffect(() => { void load(); return () => { readTurn.current++; }; }, [save.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const names = useMemo(() => new Map((view?.catalog ?? []).map(([id, name]) => [id, name])), [view]);
   const viewItemsById = useMemo(() => new Map((view?.items ?? []).map((i) => [i.id, i])), [view]);
@@ -159,21 +167,24 @@ export function SaveEditor({ save, running, focusUid, onClose }: {
   );
 
   const apply = () => {
+    if (updating.current) return;
+    updating.current = true;
     setBusy(true);
     setError(null);
-    writeSave(save.id, edit, i18n.language)
+    writeSave(save.id, edit, i18n.language, edition)
       .then((c) => { setCopy(c); setDone(t("saveEdit.saved")); window.dispatchEvent(new Event(SAVES_CHANGED)); return load(); })
       .catch((e) => setError(errorText(e, t)))
-      .finally(() => setBusy(false));
+      .finally(() => { updating.current = false; setBusy(false); });
   };
   const restore = () => {
-    if (!copy) return;
+    if (!copy || updating.current) return;
+    updating.current = true;
     setBusy(true);
     setError(null);
-    restoreBackup(copy)
+    restoreBackup(copy, edition)
       .then(() => { setCopy(null); setDone(t("saveEdit.restored")); window.dispatchEvent(new Event(SAVES_CHANGED)); return load(); })
       .catch((e) => setError(errorText(e, t)))
-      .finally(() => setBusy(false));
+      .finally(() => { updating.current = false; setBusy(false); });
   };
   const add = () => {
     const id = +adding;

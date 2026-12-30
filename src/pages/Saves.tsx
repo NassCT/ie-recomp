@@ -117,7 +117,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           <div className="actions">
             <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("saves.duplicate")}</Sk>
-            <SaveEditButton save={s} running={running} unchecked={!ctr && game.editor === false} />
+            <SaveEditButton save={s} gameCode={game.id} running={running} unchecked={!ctr && game.editor === false} />
             <MoreActions items={[
               { icon: "pen", label: t("saves.rename"), onClick: () => actions.onRename(s.id) },
               { icon: "clock", label: t("backups.title"), onClick: () => actions.onBackups(s.id) },

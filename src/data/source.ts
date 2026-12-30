@@ -457,8 +457,8 @@ export async function listBackups(save: string): Promise<Backup[]> {
   return invoke("list_backups", { save });
 }
 
-export async function restoreBackup(id: string): Promise<string> {
-  return inTauri ? invoke<string>("restore_backup", { id }) : browserOnly("Restore");
+export async function restoreBackup(id: string, expectedCode: string | null = null): Promise<string> {
+  return inTauri ? invoke<string>("restore_backup", { id, expectedCode }) : browserOnly("Restore");
 }
 
 export async function folders(): Promise<Folders> {
@@ -808,9 +808,9 @@ export function codeLabel(t: (key: string, o?: Record<string, unknown>) => strin
 }
 
 /** The editor's players and techniques (Rust editor.rs), read from the copied cartridge. */
-export async function editorData(): Promise<EditorData> {
+export async function editorData(expectedCode: string | null = null): Promise<EditorData> {
   if (!inTauri && mock.games.find((g) => g.current)?.editor === false) throw new Error(JSON.stringify({ code: "editor.regionNotChecked", params: { region: mock.games.find((g) => g.current)!.region }, message: "" }));
-  return inTauri ? invoke<EditorData>("editor_data") : structuredClone(mockIe1 ? mock.editorIe1 : mock.editor);
+  return inTauri ? invoke<EditorData>("editor_data", { expectedCode }) : structuredClone(mockIe1 ? mock.editorIe1 : mock.editor);
 }
 
 /** The wiki's places, players, items and shops (Rust world.rs), read from the copied cartridge. */
@@ -841,8 +841,8 @@ export async function worldScene(technique: number, ours: number[][], theirs: nu
 }
 
 /** Inazuma Eleven 3's tables for the editor (Rust editor_3ds.rs), the players' names in `lang` when the cartridge has it. */
-export async function editor3dsData(lang: string): Promise<Editor3dsData> {
-  if (inTauri) return invoke<Editor3dsData>("editor_3ds_data", { lang });
+export async function editor3dsData(lang: string, expectedCode: string | null = null): Promise<Editor3dsData> {
+  if (inTauri) return invoke<Editor3dsData>("editor_3ds_data", { lang, expectedCode });
   const d = structuredClone(mock.editor3ds);
   const l = d.langs.find((x) => lang.toLowerCase().startsWith(x));
   return l ? { ...d, lang: l, text_lang: l } : d;
@@ -858,18 +858,19 @@ export async function editor3dsSave(
   teams: Team3ds[] = [],
   textLang: string = lang,
   play?: { items?: Item[]; shops?: Shop[]; formations?: Formation[]; matches?: Match[]; rules?: Rule[] },
+  expectedCode: string | null = null,
 ): Promise<number> {
   if (!inTauri) {
     console.info("Browser: save the IE3 editor mod", lang, players, techniques, teams, play);
     return players.length + techniques.length + teams.length + (play?.items?.length ?? 0) + (play?.shops?.length ?? 0) + (play?.formations?.length ?? 0) + (play?.matches?.length ?? 0) + (play?.rules?.length ?? 0);
   }
-  return invoke<number>("editor_3ds_save", { lang, players, techniques, teams, textLang, ...play });
+  return invoke<number>("editor_3ds_save", { lang, players, techniques, teams, textLang, ...play, expectedCode });
 }
 
 /** Saves the edited records in the editor mod (mods/editor), enabled; returns how many it changes. */
-export async function editorSave(players: Player[], techniques: Technique[], teams: Team[], matches: Match[], items: Item[], shops: Shop[], rules: Rule[] = [], formations: Formation[] = []): Promise<number> {
+export async function editorSave(players: Player[], techniques: Technique[], teams: Team[], matches: Match[], items: Item[], shops: Shop[], rules: Rule[] = [], formations: Formation[] = [], expectedCode: string | null = null): Promise<number> {
   if (!inTauri) { console.info("Browser: save the editor mod", players, techniques, teams, matches, items, shops, rules, formations); return players.length + techniques.length + teams.length + matches.length + items.length + shops.length + rules.length + formations.length; }
-  return invoke<number>("editor_save", { players, techniques, teams, matches, items, shops, rules, formations });
+  return invoke<number>("editor_save", { players, techniques, teams, matches, items, shops, rules, formations, expectedCode });
 }
 
 /** The language of the game's text: enables this translation mod and turns the others off (null: the cartridge's text). */

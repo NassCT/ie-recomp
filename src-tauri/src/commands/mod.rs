@@ -3,6 +3,33 @@
 
 use crate::*;
 
+/// Captures a page's edition and data paths as one snapshot; Android resolves
+/// them under the same lock as its picker. Delayed requests cannot retarget.
+fn edition_paths(expected: Option<&str>) -> Result<(&'static cartridge::Version, paths::Paths), String> {
+    #[cfg(target_os = "android")]
+    return mobile::edition_data_snapshot(expected);
+    #[cfg(not(target_os = "android"))]
+    {
+        let v = game::version();
+        game::require_edition(v, expected)?;
+        Ok((v, dirs()))
+    }
+}
+
+/// The write reservation spans the operation; on Android it also checks the
+/// independent native game lease before any player data can be modified.
+fn reserve_edition_paths(expected: Option<&str>) -> Result<(process::Running<'static>, &'static cartridge::Version, paths::Paths), String> {
+    #[cfg(target_os = "android")]
+    return mobile::reserve_edition_data(expected);
+    #[cfg(not(target_os = "android"))]
+    {
+        let guard = OPS.start_prepare().map_err(fail)?;
+        let (v, d) = edition_paths(expected)?;
+        if v.is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("game.alreadyRunning").into()); }
+        Ok((guard, v, d))
+    }
+}
+
 mod android_module;
 mod cloud_saves;
 mod editing;

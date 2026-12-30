@@ -140,32 +140,12 @@ pub(crate) async fn uninstall_mod(id: String) -> Result<(), String> {
     .await
 }
 
-/// Capture a single edition and storage location, never re-read global game
-/// selection between opening its cartridge and publishing the generated mod.
-fn selected_mod_data(expected: Option<&str>) -> Result<(&'static cartridge::Version, paths::Paths), String> {
-    #[cfg(target_os = "android")]
-    return crate::mobile::edition_data_snapshot(expected);
-    #[cfg(not(target_os = "android"))]
-    {
-        let v = game::version();
-        game::require_edition(v, expected)?;
-        Ok((v, dirs()))
-    }
-}
-
 /// Makes a randomizer mod from the cartridge of the selected edition, installs
 /// and enables it. Keep the reservation through the complete write.
 #[tauri::command]
 pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value, expected_code: Option<String>) -> Result<randomizer::Generated, String> {
     blocking(move || {
-        #[cfg(target_os = "android")]
-        let (_guard, v, d) = crate::mobile::reserve_edition_data(expected_code.as_deref())?;
-        #[cfg(not(target_os = "android"))]
-        let (_guard, v, d) = {
-            let guard = OPS.start_prepare().map_err(fail)?;
-            let (v, d) = selected_mod_data(expected_code.as_deref())?;
-            (guard, v, d)
-        };
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
         // Inazuma Eleven 3 (randomizer_3ds.rs): its own options and exact dump.
         if v.is_3ds() {
             let options: randomizer_3ds::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
@@ -190,7 +170,7 @@ pub(crate) async fn randomizer_spoiler(id: String, expected_code: Option<String>
         if !id.starts_with(randomizer::ID_PREFIX) || id.contains(['/', '\\']) || id.contains("..") {
             return Err(fail("randomizer.noSpoiler").into());
         }
-        let (_, d) = selected_mod_data(expected_code.as_deref())?;
+        let (_, d) = edition_paths(expected_code.as_deref())?;
         std::fs::read_to_string(randomizer::spoiler_path(&d.data, &id)).map_err(|_| fail("randomizer.noSpoiler").into())
     })
     .await

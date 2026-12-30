@@ -2141,7 +2141,7 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.match(settings, /usage.protectedCopies[\s\S]*?settings.used.protectedDetail/);
     assert.match(dialog, /b.protected && `[^`]*backups.protected/);
     assert.match(commands, /set_backup_settings[\s\S]*?OPS.reserve_game\(\)[\s\S]*?check_pending_bundle[\s\S]*?backups::recycle/);
-    assert.match(commands, /restore_backup[\s\S]*?OPS.reserve_game\(\)[\s\S]*?recover_pending_bundle[\s\S]*?backups::restore/);
+    assert.match(commands, /restore_backup[\s\S]*?reserve_edition_paths\(expected_code.as_deref\(\)\)[\s\S]*?recover_pending_bundle[\s\S]*?backups::restore/);
     assert.match(cli, /fn play_with[\s\S]*?recover_pending_bundle[\s\S]*?return EXIT_FAILED/);
     for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
@@ -3984,16 +3984,16 @@ describe("the editor of Inazuma Eleven 3: stats, special techniques and teams (r
   test("saving sends players, techniques, teams and the names' languages to editor_3ds_save", async () => {
     const mock = await import("../src/data/mock.ts");
     harness.resetInvoke(async (cmd, args) => (cmd === "editor_3ds_data" ? { ...structuredClone(mock.editor3ds), lang: args.lang, text_lang: args.lang } : null));
-    const d = await source.editor3dsData("fr");
-    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_data", args: { lang: "fr" } });
+    const d = await source.editor3dsData("fr", "AXGP");
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_data", args: { lang: "fr", expectedCode: "AXGP" } });
     assert.equal(d.text_lang, "fr");
     assert.ok(d.stats && d.techniques_editable && d.teams_editable && d.teams.length > 0);
     assert.equal(d.players[0].stats.values.length, 9);
     assert.equal(d.teams[0].places.length, 36);
     harness.resetInvoke(async (cmd) => (cmd === "editor_3ds_save" ? 3 : null));
-    const n = await source.editor3dsSave("fr", [d.players[0]], [d.techniques[0]], [d.teams[0]], "fr");
+    const n = await source.editor3dsSave("fr", [d.players[0]], [d.techniques[0]], [d.teams[0]], "fr", undefined, "AXGP");
     assert.equal(n, 3);
-    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_save", args: { lang: "fr", players: [d.players[0]], techniques: [d.techniques[0]], teams: [d.teams[0]], textLang: "fr" } });
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "editor_3ds_save", args: { lang: "fr", players: [d.players[0]], techniques: [d.techniques[0]], teams: [d.teams[0]], textLang: "fr", expectedCode: "AXGP" } });
     harness.resetInvoke();
     const fr = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", "fr.json"), "utf8")).editor;
     assert.ok(/choisis-la/.test(fr.ie3LangNote), "French says « tu »");
@@ -4023,10 +4023,10 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     assert.equal(book.most.shopItems, 35);
     assert.ok(book.can.matches && book.can.shops && book.can.items && book.can.rules && book.can.formations);
     harness.resetInvoke(async (cmd) => (cmd === "editor_3ds_save" ? 2 : null));
-    await source.editor3dsSave("en", [], [], [], "en", { matches: [d.matches[0]], shops: [d.shops[0]] });
+    await source.editor3dsSave("en", [], [], [], "en", { matches: [d.matches[0]], shops: [d.shops[0]] }, "AXGP");
     assert.deepEqual(harness.invokeCalls.at(-1), {
       cmd: "editor_3ds_save",
-      args: { lang: "en", players: [], techniques: [], teams: [], textLang: "en", matches: [d.matches[0]], shops: [d.shops[0]] },
+      args: { lang: "en", players: [], techniques: [], teams: [], textLang: "en", matches: [d.matches[0]], shops: [d.shops[0]], expectedCode: "AXGP" },
     });
     harness.resetInvoke();
   });
@@ -4660,5 +4660,23 @@ describe("saves race guards and quick-saves UI", () => {
   test("MatchesTab autoScript checks the IE3 4-a-side rule bucket threshold", () => {
     const src = sources("pages/editor/MatchesTab.tsx");
     assert.match(src, /m\.opponent === was\.opponent && \(m\.rule >= 80\) === \(was\.rule >= 80\)/);
+  });
+});
+
+describe("Edition-bound editor requests", () => {
+  test("DS edits and direct save read/write/restore carry exact selected code", async () => {
+    const saveEdit = await import("../src/data/saveEdit.ts");
+    harness.resetInvoke(async () => null);
+    await source.editorData("BEBF");
+    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "editor_data", args: {expectedCode: "BEBF"}});
+    await source.editorSave([], [], [], [], [], [], [], [], "BEBF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEBF");
+    await saveEdit.readSave("test.sav", "fr", "BEBF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEBF");
+    await saveEdit.writeSave("test.sav", {}, "fr", "BEBF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEBF");
+    await source.restoreBackup("test/1.sav", "BEBF");
+    assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEBF");
+    harness.resetInvoke();
   });
 });

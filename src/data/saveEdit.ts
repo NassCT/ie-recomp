@@ -520,7 +520,7 @@ function applyMockEdit(target: SaveView, edit: SaveEdit): boolean {
 }
 
 /** Reads a save; `lang` (the interface's language) picks the names of a cartridge holding several (IE3). */
-export async function readSave(id: string, lang?: string): Promise<SaveView> {
+export async function readSave(id: string, lang?: string, expectedCode: string | null = null): Promise<SaveView> {
   if (!inTauri) {
     if (mockIsIe3) {
       const view = structuredClone(mockIe3);
@@ -540,14 +540,14 @@ export async function readSave(id: string, lang?: string): Promise<SaveView> {
     }
     return structuredClone(mock);
   }
-  return invoke<SaveView>("save_edit_read", { id, lang: lang ?? null });
+  return invoke<SaveView>("save_edit_read", { id, lang: lang ?? null, expectedCode });
 }
 
 /** Writes the changes after a safety copy; returns the copy's id (for "Restore the previous version"). */
-export async function writeSave(id: string, edit: SaveEdit, lang?: string): Promise<string | null> {
+export async function writeSave(id: string, edit: SaveEdit, lang?: string, expectedCode: string | null = null): Promise<string | null> {
   if (!inTauri) {
     const changed = applyMockEdit(mockIsIe3 ? mockIe3 : mockIsIe1 ? mockIe1 : mock, edit);
     return changed ? (mockIsIe3 ? "ie3ogre/1765000000000" : "mock/1765000000000.sav") : null;
   }
-  return invoke<string | null>("save_edit_write", { id, edit, lang: lang ?? null });
+  return invoke<string | null>("save_edit_write", { id, edit, lang: lang ?? null, expectedCode });
 }

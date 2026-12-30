@@ -281,24 +281,27 @@ pub(crate) async fn list_backups(save: String) -> Vec<backups::Copy> {
 
 /// The 3DS version whose save `id` is (saves_3ds.rs), when it is the one played.
 pub(crate) fn save_3ds(id: &str) -> Option<&'static cartridge::Version> {
-    let v = game::version();
-    (v.is_3ds() && v.game == "ie3" && saves_3ds::is_id(v, id) && root().join("saves").join(id).is_dir()).then_some(v)
+    save_3ds_for(&dirs(), game::version(), id)
+}
+
+fn save_3ds_for(d: &paths::Paths, v: &'static cartridge::Version, id: &str) -> Option<&'static cartridge::Version> {
+    (v.is_3ds() && v.game == "ie3" && saves_3ds::is_id(v, id) && d.saves().join(id).is_dir()).then_some(v)
 }
 
 /// The save editor's view of a save (save_edit.rs): money, items, players' levels. `lang` is the
 /// interface's language: an IE3 cartridge holds several, its names are read in that one if it can.
 #[tauri::command]
-pub(crate) async fn save_edit_read(id: String, lang: Option<String>) -> Result<save_edit::View, String> {
+pub(crate) async fn save_edit_read(id: String, lang: Option<String>, expected_code: Option<String>) -> Result<save_edit::View, String> {
     blocking(move || {
-        let d = dirs();
-        if let Some(v) = save_3ds(&id) {
+        let (current, d) = edition_paths(expected_code.as_deref())?;
+        if let Some(v) = save_3ds_for(&d, current, &id) {
             // Every European IE3 cartridge shares the checked layout (docs/IE3-SAVE.md of the 3DS engine).
             let dump = cartridge_3ds::resolve_dump(&d, v);
             return save_edit::read_3ds(&d.saves(), &id, v.code, dump.as_deref(), lang.as_deref());
         }
-        let mut view = save_edit::read(&d.saves(), &id, &cartridge_file(&d))?;
+        let mut view = save_edit::read(&d.saves(), &id, &cartridge_file_of(&d, current))?;
         // A save of a region whose layout is not checked is shown, never changed.
-        if !save_checked(&d, &id) {
+        if !save_checked_for(&d, current, &id) {
             view.editable = false;
             view.checked = false;
         }
@@ -309,41 +312,41 @@ pub(crate) async fn save_edit_read(id: String, lang: Option<String>) -> Result<s
 
 /// The save's version (its game code) and the version shown are both checked by the editor.
 pub(crate) fn save_checked(d: &paths::Paths, id: &str) -> bool {
+    save_checked_for(d, game::version(), id)
+}
+
+fn save_checked_for(d: &paths::Paths, current: &cartridge::Version, id: &str) -> bool {
     if !saves::valid_name(id) {
         return false;
     }
     let code = std::fs::read(d.saves().join(id)).map(|data| saves::read(&data).code).unwrap_or_default();
-    game::version().editor && cartridge::version_of(&code).is_some_and(|v| v.editor)
+    current.editor && cartridge::version_of(&code).is_some_and(|v| v.editor)
 }
 
 /// Writes the save editor's changes, after a safety copy; returns the copy's id. Not while the
 /// game runs: it would write the save again.
 #[tauri::command]
-pub(crate) async fn save_edit_write(id: String, edit: save_edit::Edit, lang: Option<String>) -> Result<Option<String>, String> {
+pub(crate) async fn save_edit_write(id: String, edit: save_edit::Edit, lang: Option<String>, expected_code: Option<String>) -> Result<Option<String>, String> {
     blocking(move || {
-        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "saveEdit.closeGame" } else { e }))?;
-        let d = dirs();
-        if game::version().is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("saveEdit.closeGame").into()); }
+        let (_reserved, current, d) = reserve_edition_paths(expected_code.as_deref())?;
         cloud::recover_pending_bundle(&d.saves())?;
-        if let Some(v) = save_3ds(&id) {
+        if let Some(v) = save_3ds_for(&d, current, &id) {
             let dump = cartridge_3ds::resolve_dump(&d, v);
             return save_edit::write_3ds(&d.saves(), &d.backups(), &id, v.code, dump.as_deref(), lang.as_deref(), &edit);
         }
-        if !save_checked(&d, &id) {
+        if !save_checked_for(&d, current, &id) {
             return Err(fail("saveEdit.regionNotChecked").into());
         }
-        save_edit::write(&d.saves(), &d.backups(), &id, &cartridge_file(&d), &edit)
+        save_edit::write(&d.saves(), &d.backups(), &id, &cartridge_file_of(&d, current), &edit)
     })
     .await
 }
 
 /// Restores a safety copy (the current save is copied first).
 #[tauri::command]
-pub(crate) async fn restore_backup(id: String) -> Result<String, String> {
+pub(crate) async fn restore_backup(id: String, expected_code: Option<String>) -> Result<String, String> {
     blocking(move || {
-        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "backups.closeGameToRestore" } else { e }))?;
-        let d = dirs();
-        if game::version().is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("backups.closeGameToRestore").into()); }
+        let (_reserved, _current, d) = reserve_edition_paths(expected_code.as_deref())?;
         cloud::recover_pending_bundle(&d.saves())?;
         backups::restore(&d.backups(), &d.saves(), &id)
     })

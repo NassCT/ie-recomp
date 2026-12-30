@@ -55,7 +55,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   const [at, setAt] = useState<EditorTarget>(() => open ?? (kept.get("at") as EditorTarget | undefined) ?? { tab: "players" });
   const [jump, setJump] = useState(0);
 
-  const read = useCallback(async () => (ctr ? bookOf3ds(await editor3dsData(lang)) : bookOf(await editorData())), [ctr, lang]);
+  const read = useCallback(async () => (ctr ? bookOf3ds(await editor3dsData(lang, game.id)) : bookOf(await editorData(game.id))), [ctr, lang, game.id]);
   useEffect(() => {
     let alive = true;
     setBook(null); setError(null); setSaveError(null);
@@ -121,9 +121,9 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
         n = await editor3dsSave(book.names.lang, x.players, x.techniques, x.teams, book.names.text, {
           items: opt("items", x.items), shops: opt("shops", x.shops), formations: opt("formations", x.formations),
           matches: opt("matches", x.matches), rules: opt("rules", x.rules),
-        });
+        }, game.id);
       }
-      else n = await editorSave(l.players, l.techniques, l.teams, l.matches, l.items, l.shops, l.rules, l.formations);
+      else n = await editorSave(l.players, l.techniques, l.teams, l.matches, l.items, l.shops, l.rules, l.formations, game.id);
       const b = await read();
       drafts.delete(key); setBook(b); setDraft(emptyDraft);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
