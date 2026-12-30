@@ -7,6 +7,7 @@ import type { Game } from "../../data/types";
 import { accountStatus, CLOUD_CHANGED, type AccountStatus } from "../../lib/cloud";
 import { AccountPanel } from "./AccountPanel";
 import { Portal } from "./parts";
+import { useDialogFocus } from "../Dialogs";
 
 export function AccountModal({
   status,
@@ -20,9 +21,11 @@ export function AccountModal({
   onRefresh: () => void;
 }) {
   const { t } = useTranslation();
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box, true);
   return (
     <Portal onClose={onClose}>
-      <div className="vp modal confirm cloud-modal" role="dialog" aria-modal="true" aria-label={t("account.title")}>
+      <div ref={box} tabIndex={-1} className="vp modal confirm cloud-modal" role="dialog" aria-modal="true" aria-label={t("account.title")}>
         <div className="hd">
           <h2>{t("account.title")}</h2>
         </div>
@@ -63,6 +66,7 @@ export function AccountBadge({ game }: { game: Game }) {
     <>
       <button
         className={`sk icb tbar-account${status.signedIn ? " signed" : ""}`}
+        aria-label={t("account.title")}
         title={`${t("account.title")} · ${status.signedIn ? (status.profile?.email?.split("@")[0] || t("account.signedInShort")) : t("account.signInShort")}`}
         onClick={() => setOpenAccount(true)}
       >

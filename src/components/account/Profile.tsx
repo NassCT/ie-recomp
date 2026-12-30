@@ -1,11 +1,46 @@
 // The account's profile card.
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { formatDate } from "../../lib/format";
 import { accountCancelDeletion, accountLogout, accountSetAge, accountTotpEnable, accountTotpSetup, type AccountStatus, type TotpSetup } from "../../lib/cloud";
 import { Card } from "./parts";
-import type { Request } from "./useRequest";
+import { useMounted, type Request } from "./useRequest";
+import { birthYearInput, totpCodeInput } from "../../lib/accountInputs";
+
+/** Copy only on explicit request. If the Android WebView denies clipboard
+ * access, the same real key/codes remain visible and manually selectable.
+ * Nothing is persisted or logged. */
+function SecretCopy({ value, label, multiline = false }: { value: string; label: string; multiline?: boolean }) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const mounted = useMounted();
+  const turn = useRef(0);
+  const [status, setStatus] = useState<"copied" | "manual" | null>(null);
+  useEffect(() => { ++turn.current; setStatus(null); }, [value]);
+  const copy = async () => {
+    const request = ++turn.current;
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      if (mounted.current && turn.current === request) setStatus("copied");
+    } catch {
+      if (!mounted.current || turn.current !== request) return;
+      const field = multiline ? area.current : input.current;
+      field?.focus(); field?.select();
+      setStatus("manual");
+    }
+  };
+  return <div className="cloud-secret">
+    <label className="cloud-field-label"><span>{label}</span>
+      {multiline ? <textarea ref={area} className="field cloud-code cloud-recovery" readOnly value={value} rows={Math.min(10, Math.max(2, value.split("\n").length))} spellCheck={false} autoComplete="off" />
+        : <input ref={input} className="field sm cloud-code" readOnly value={value} spellCheck={false} autoComplete="off" />}
+    </label>
+    <div className="card-actions"><Sk size="sm" icon="copy" onClick={() => void copy()}>{t("account.twoFactor.copy")}</Sk></div>
+    {status && <small className="cloud-muted" role="status">{t(status === "copied" ? "account.twoFactor.copied" : "account.twoFactor.copyManual")}</small>}
+  </div>;
+}
 
 /** The two-factor code: turned on with an app, then the recovery codes to keep. */
 function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: boolean; req: Request; onRefresh: () => void }) {
@@ -16,11 +51,16 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
   const [recovery, setRecovery] = useState<string[] | null>(null);
-  const start = () => req.run(async () => { setSetup(await accountTotpSetup(pw)); setPw(""); setAsking(false); });
+  const start = () => {
+    if (req.busy || (password && !pw)) return;
+    return req.run(async () => { setSetup(await accountTotpSetup(pw)); setPw(""); setAsking(false); });
+  };
   const confirm = (e: FormEvent) => {
     e.preventDefault();
+    const normalized = totpCodeInput(code);
+    if (req.busy || normalized === null) return;
     return req.run(async () => {
-      setRecovery(await accountTotpEnable(code));
+      setRecovery(await accountTotpEnable(normalized));
       setSetup(null);
       setCode("");
       onRefresh();
@@ -29,7 +69,7 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
   };
   return (
     <>
-      {!on && !setup && !asking && (
+      {!on && !setup && !asking && !recovery && (
         <div className="cloud-totp">
           <div className="cloud-muted">{t("account.twoFactorHint")}</div>
           <Sk size="sm" disabled={req.busy} onClick={() => (password ? setAsking(true) : void start())}>{t("account.twoFactor.start")}</Sk>
@@ -48,12 +88,13 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
       {setup && (
         <form className="cloud-totp" onSubmit={(e) => void confirm(e)}>
           <div>{t("account.twoFactor.scan")}</div>
-          <div className="cloud-qr" dangerouslySetInnerHTML={{ __html: setup.qrSvg }} />
-          <div className="cloud-muted">{t("account.twoFactor.orKey")} <code className="cloud-code">{setup.secret}</code></div>
-          <input className="field sm" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder={t("account.twoFactor.codePh")}
-            value={code} onChange={(e) => setCode(e.target.value)} />
+          {setup.qrSvg && <div className="cloud-qr" role="img" aria-label={t("account.twoFactor.scan")} dangerouslySetInnerHTML={{ __html: setup.qrSvg }} />}
+          <SecretCopy value={setup.secret} label={t("account.twoFactor.orKey")} />
+          <label className="cloud-field-label cloud-totp-code"><span>{t("account.twoFactor.codePh")}</span>
+            <input className="field sm" inputMode="numeric" autoComplete="one-time-code" placeholder={t("account.twoFactor.codePh")}
+              value={code} onChange={(e) => setCode(e.target.value)} /></label>
           <div className="card-actions">
-            <Sk size="sm" disabled={req.busy || code.trim().length < 6} type="submit">{t("account.twoFactor.confirm")}</Sk>
+            <Sk size="sm" disabled={req.busy || totpCodeInput(code) === null} type="submit">{t("account.twoFactor.confirm")}</Sk>
             <Sk size="sm" disabled={req.busy} onClick={() => { setSetup(null); setCode(""); }}>{t("account.twoFactor.cancel")}</Sk>
           </div>
         </form>
@@ -61,8 +102,7 @@ function TwoFactor({ on, password, req, onRefresh }: { on: boolean; password: bo
       {recovery && (
         <div className="cloud-totp">
           <div>{t("account.twoFactor.recovery")}</div>
-          <code className="cloud-code cloud-recovery">{recovery.join("\n")}</code>
-          <Sk size="sm" onClick={() => void navigator.clipboard?.writeText(recovery.join("\n"))}>{t("account.twoFactor.copy")}</Sk>
+          <SecretCopy value={recovery.join("\n")} label={t("account.twoFactor.recoveryLabel")} multiline />
           <Sk size="sm" onClick={() => setRecovery(null)}>{t("account.twoFactor.done")}</Sk>
         </div>
       )}
@@ -76,8 +116,8 @@ export function BirthYear({ req, onRefresh }: { req: Request; onRefresh: () => v
   const [year, setYear] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const y = Number.parseInt(year.trim(), 10);
-    if (!Number.isFinite(y)) { req.setError(t("account.errors.badBirthYear")); return; }
+    const y = birthYearInput(year);
+    if (y === null) { req.setError(t("account.errors.badBirthYear")); return; }
     await req.run(async () => { await accountSetAge(y); setYear(""); onRefresh(); return t("account.ageSaved"); });
   };
   return (
@@ -87,13 +127,13 @@ export function BirthYear({ req, onRefresh }: { req: Request; onRefresh: () => v
         <input
           className="field sm"
           inputMode="numeric"
-          maxLength={4}
+          autoComplete="bday-year"
           placeholder="2005"
           value={year}
           onChange={(e) => setYear(e.target.value)}
         />
       </label>
-      <Sk size="sm" type="submit" disabled={req.busy}>
+      <Sk size="sm" type="submit" disabled={req.busy || birthYearInput(year) === null}>
         {t("account.saveBirthYear")}
       </Sk>
     </form>

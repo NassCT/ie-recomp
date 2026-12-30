@@ -2442,6 +2442,9 @@
     "twoFactorHint": "Empfohlen: Sie schützt dein Konto und deine Cloud-Spielstände.",
     "noEmail": "Keine E-Mail-Adresse in diesem Konto",
     "twoFactor": {
+      "recoveryLabel": "Wiederherstellungscodes",
+      "copied": "In die Zwischenablage kopiert.",
+      "copyManual": "Automatisches Kopieren ist nicht verfügbar. Code(s) manuell auswählen und kopieren.",
       "start": "Zwei-Faktor-Authentifizierung einschalten",
       "scan": "Scanne diesen QR-Code mit einer Authenticator-App (Google Authenticator, Aegis, 2FAS…).",
       "orKey": "Oder gib diesen Schlüssel ein:",
