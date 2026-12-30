@@ -94,6 +94,7 @@ function mergeDuplicatePlayers(
         nickname,
         ...(aliases.length ? { aliases } : {}),
         search: merged.search ?? dup.search,
+        recruitment: merged.recruitment ?? dup.recruitment,
         stats: merged.stats.length ? merged.stats : dup.stats,
         spots,
       };
