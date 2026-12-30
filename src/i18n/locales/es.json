@@ -2348,6 +2348,7 @@
       "ndkExtractFailed": "No se pudo extraer el Android NDK: {{detail}}",
       "badKey": "No se puede leer la clave de firma de Android: {{detail}}",
       "noNetwork": "No se encontró ninguna red local: conecta este PC al mismo Wi-Fi que tu teléfono",
+      "documentRequired": "Elige el archivo en el selector del sistema Android para autorizar el acceso.",
       "noModule": "No hay ningún módulo de Android para enviar: crea primero el de tu juego",
       "noPort": "No se puede abrir la conexión para el teléfono: {{detail}}",
       "gameNotReady": "Prepara primero el juego en este ordenador: el módulo Android se construye a partir de él",

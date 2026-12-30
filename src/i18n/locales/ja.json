@@ -2308,6 +2308,7 @@
       "ndkExtractFailed": "Android NDK を展開できません：{{detail}}",
       "badKey": "Android の署名鍵を読み込めません：{{detail}}",
       "noNetwork": "ローカルネットワークが見つかりません：この PC をスマートフォンと同じ Wi-Fi に接続してください",
+      "documentRequired": "アクセスを許可するには、Androidのシステムファイル選択画面でファイルを選んでください。",
       "noModule": "送信できる Android モジュールがありません：先にゲームのモジュールを作成してください",
       "noPort": "スマートフォン用の接続を開けません：{{detail}}",
       "gameNotReady": "まずこの PC でゲームを準備してください。Android モジュールはそこから作られます",

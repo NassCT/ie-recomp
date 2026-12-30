@@ -155,15 +155,17 @@ pub(crate) async fn install_mod(app: tauri::AppHandle, path: String, expected_co
 pub(crate) async fn export_mod(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
     let (v, d) = edition_paths(expected_code.as_deref())?;
     #[cfg(target_os = "android")]
-    if path.starts_with("content://") {
-        let doc = crate::mobile::export_document(&app, "export.zip")?;
+    {
+        let doc = crate::mobile::export_document(&app, &path, "export.zip").await?;
         let to = doc.path().to_path_buf();
         blocking(move || export_mod_to(&d, v, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 2 * 1024 * 1024 * 1024).await;
     }
     #[cfg(not(target_os = "android"))]
-    let _ = app;
-    blocking(move || export_mod_to(&d, v, &id, std::path::Path::new(&path))).await
+    {
+        let _ = app;
+        blocking(move || export_mod_to(&d, v, &id, std::path::Path::new(&path))).await
+    }
 }
 
 fn export_mod_to(d: &paths::Paths, v: &cartridge::Version, id: &str, path: &std::path::Path) -> Result<(), String> {

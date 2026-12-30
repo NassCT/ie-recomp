@@ -80,15 +80,17 @@ pub(crate) async fn export_log(app: tauri::AppHandle, name: String, path: Option
     let _ = (default_name, filter_title);
     let Some(path) = path else { return Ok(false); };
     #[cfg(target_os = "android")]
-    if path.starts_with("content://") {
-        let doc = crate::mobile::export_document(&app, "log.txt")?;
+    {
+        let doc = crate::mobile::export_document(&app, &path, "log.txt").await?;
         let to = doc.path().to_path_buf();
         blocking(move || report::export(&report::logs_dir(&data), &name, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 32 * 1024 * 1024).await.map(|_| true);
     }
     #[cfg(not(target_os = "android"))]
-    let _ = app;
-    blocking(move || report::export(&report::logs_dir(&data), &name, std::path::Path::new(&path))).await.map(|_| true)
+    {
+        let _ = app;
+        blocking(move || report::export(&report::logs_dir(&data), &name, std::path::Path::new(&path))).await.map(|_| true)
+    }
 }
 
 /// Puts a log's text on the clipboard.
@@ -207,13 +209,15 @@ pub(crate) async fn save_report(app: tauri::AppHandle, report: report::Report, p
     let _ = (default_name, filter_title);
     let Some(path) = path else { return Ok(false); };
     #[cfg(target_os = "android")]
-    if path.starts_with("content://") {
-        let doc = crate::mobile::export_document(&app, "report.zip")?;
+    {
+        let doc = crate::mobile::export_document(&app, &path, "report.zip").await?;
         let to = doc.path().to_path_buf();
         blocking(move || report::save_zip(&report, &data, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 40 * 1024 * 1024).await.map(|_| true);
     }
     #[cfg(not(target_os = "android"))]
-    let _ = app;
-    tauri::async_runtime::spawn_blocking(move || report::save_zip(&report, &data, std::path::Path::new(&path))).await.map_err(|e| e.to_string())?.map(|_| true)
+    {
+        let _ = app;
+        tauri::async_runtime::spawn_blocking(move || report::save_zip(&report, &data, std::path::Path::new(&path))).await.map_err(|e| e.to_string())?.map(|_| true)
+    }
 }

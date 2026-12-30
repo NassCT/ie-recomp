@@ -1252,6 +1252,37 @@ describe("edition-bound save picker operations", () => {
     assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "export_save", args: { id: "synthetic.sav", path: "content://synthetic/export", expectedCode: "BEEF" } });
     harness.dialogSavePath = null;
   });
+  test("Android document operations cannot bypass the granted SAF URI with a raw filesystem path", () => {
+    const mobile = readFileSync(join(root, "src-tauri/src/mobile.rs"), "utf8");
+    const bridge = readFileSync(join(root, "src-tauri/mobile/android/MobileHostPlugin.kt"), "utf8");
+    const guard = readFileSync(join(root, "src-tauri/src/saf_document.rs"), "utf8");
+    const body = (source, name) => source.slice(source.indexOf("fn " + name + "(")).split("#[tauri::command]")[0];
+    const read = mobile.slice(mobile.indexOf("pub async fn read_document("), mobile.indexOf("pub async fn export_document("));
+    const stage = mobile.slice(mobile.indexOf("pub async fn export_document("), mobile.indexOf("pub async fn write_document("));
+    const write = mobile.slice(mobile.indexOf("pub async fn write_document("), mobile.indexOf("pub async fn install_update("));
+    assert.match(read, /document_uri\(uri\)\?[\s\S]*?run_mobile_plugin_async\("readDocument"[\s\S]*?staged_file/);
+    assert.doesNotMatch(read, /uri.into\(\)|temporary: false/);
+    assert.match(stage, /document_uri\(uri\)\?[\s\S]*?run_mobile_plugin_async::<\(\)>\("checkDocument"[\s\S]*?document_root\(app\)\?[\s\S]*?create_dir/);
+    assert.match(write, /document_uri\(uri\)\?[\s\S]*?staged_file[\s\S]*?run_mobile_plugin_async::<\(\)>\("writeDocument"/);
+    assert.match(guard, /strip_prefix\("content:\/\/"\)\?/);
+    for (const [file, names] of [
+      ["save_files.rs", ["export_save", "export_shared_team"]],
+      ["mod_files.rs", ["export_mod"]],
+      ["reporting.rs", ["export_log", "save_report"]],
+    ]) {
+      const rust = readFileSync(join(root, "src-tauri/src/commands", file), "utf8");
+      for (const name of names) {
+        const cmd = body(rust, name);
+        assert.doesNotMatch(cmd, /if path.starts_with\("content:\/\/"\)/, name);
+        assert.match(cmd, /#\[cfg\(target_os = "android"\)\]\s*\{[\s\S]*?export_document\(&app, &path, [^)]*\)\.await\?[\s\S]*?return crate::mobile::write_document[\s\S]*?#\[cfg\(not\(target_os = "android"\)\)\]\s*\{[\s\S]*?Path::new\(&path\)/, name);
+      }
+    }
+    assert.match(bridge, /fun grantedDocument[\s\S]*?activity.checkUriPermission\(uri[\s\S]*?PackageManager.PERMISSION_GRANTED/);
+    assert.match(bridge, /fun readDocument[\s\S]*?grantedDocument\(args.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION\)[\s\S]*?openInputStream\(uri\)/);
+    assert.match(bridge, /fun writeDocument[\s\S]*?grantedDocument\(args.uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION\)[\s\S]*?openOutputStream\(uri, "wt"\)/);
+    assert.match(bridge, /fun checkDocument[\s\S]*?grantedDocument\(args.uri, flag\)/);
+  });
+
   test("native import validates after staging; ordinary writes use the selected path", () => {
     const rust = readFileSync(join(root, "src-tauri/src/commands/save_files.rs"), "utf8");
     const importCmd = rust.slice(rust.indexOf("fn import_save("), rust.indexOf("fn duplicate_save("));
@@ -5591,8 +5622,8 @@ describe("Edition-bound mod actions", () => {
     assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "list_mods", args: {expectedCode: "BEEF"}});
     await source.setModEnabled("a", true, "BEEF", "approved-local-hash");
     assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "set_mod_enabled", args: {id: "a", on: true, expectedCode: "BEEF", expectedNativeHash: "approved-local-hash"}});
-    await source.installMod("content://selected", "BEEF");
-    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "install_mod", args: {path: "content://selected", expectedCode: "BEEF"}});
+    await source.installMod("content://synthetic.provider/document/selected", "BEEF");
+    assert.deepEqual(harness.invokeCalls.at(-1), {cmd: "install_mod", args: {path: "content://synthetic.provider/document/selected", expectedCode: "BEEF"}});
     await source.moveMod("a", -1, "BEEF");
     assert.equal(harness.invokeCalls.at(-1).args.expectedCode, "BEEF");
     await source.uninstallMod("a", "BEEF");

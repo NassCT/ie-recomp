@@ -44,6 +44,8 @@ mod preparation_measurement;
 pub mod music;
 #[cfg(any(target_os = "android", test))]
 mod music_asset;
+#[cfg(any(target_os = "android", test))]
+mod saf_document;
 pub mod native_mods;
 pub mod name_pictures;
 pub mod nds;
