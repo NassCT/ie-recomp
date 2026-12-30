@@ -1976,6 +1976,7 @@
       "openFailed": "{{path}} konnte nicht geöffnet werden: {{detail}}"
     },
     "settings": {
+      "editionChanged": "Die Edition wurde vor dem Speichern der Einstellungen gewechselt. Versuche es erneut.",
       "preparationNotices": { "failed": "Diese Hinweise konnten nicht geprüft oder gelesen werden." },
       "writeFailed": "Einstellungen konnten nicht gespeichert werden: {{detail}}",
       "unknown": "Unbekannte Einstellung: {{id}}",

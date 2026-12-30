@@ -1,6 +1,7 @@
 // Where the data comes from: the Rust side in the real window, examples in the browser.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { inTauri } from "../lib/backend";
+import { settingsQueue } from "../lib/settingsQueue";
 import i18n from "../i18n";
 import * as mock from "./mock";
 import { defaults as keyDefaults } from "../lib/keys";
@@ -666,14 +667,24 @@ const mockGame: GameSettings = {
   ...Object.fromEntries((["keyboard", "gamepad"] as const).flatMap((d) => Object.entries(keyDefaults[d]).map(([a, v]) => [`${d}.${a}`, v]))),
 };
 
-export async function gameSettings(): Promise<GameSettings> {
-  if (!inTauri) return { ...mockGame, ...(currentGame()?.platform === "3ds" && mockGame["video.text_font"] === "ds" ? { "video.text_font": "game_hd" } : {}) };
-  return invoke("game_settings");
+function mockSettings(): GameSettings {
+  return { ...mockGame, ...(currentGame()?.platform === "3ds" && mockGame["video.text_font"] === "ds" ? { "video.text_font": "game_hd" } : {}) };
+}
+const queuedSettings = settingsQueue(async (changes, expectedCode) => {
+  if (!inTauri) {
+    if (expectedCode && currentGame()?.id !== expectedCode) throw new Error("settings.editionChanged");
+    Object.assign(mockGame, changes); return mockSettings();
+  }
+  return invoke<GameSettings>("set_game_settings", { changes, expectedCode });
+});
+export async function gameSettings(expectedCode: string | null = null): Promise<GameSettings> {
+  await queuedSettings.idle();
+  if (!inTauri) return mockSettings();
+  return invoke("game_settings", { expectedCode });
 }
 
-export async function setGameSettings(changes: GameSettings): Promise<GameSettings> {
-  if (!inTauri) { Object.assign(mockGame, changes); return gameSettings(); }
-  return invoke("set_game_settings", { changes });
+export async function setGameSettings(changes: GameSettings, expectedCode: string | null = null): Promise<GameSettings> {
+  return queuedSettings.write(changes, expectedCode);
 }
 
 /** The launcher's Discord presence text, in the player's language (src-tauri/src/discord.rs),

@@ -1063,3 +1063,34 @@ describe("Real graphics profiles", () => {
     }
   });
 });
+
+describe("Serialized settings writes", () => {
+  test("coalesces waiting slider changes only for the same edition", async () => {
+    const { settingsQueue } = await import("./lib/settingsQueue.ts");
+    const calls = [], finishes = [];
+    const queue = settingsQueue((changes, expected) => new Promise(resolve => {
+      calls.push({ changes, expected }); finishes.push(resolve);
+    }));
+    const a = queue.write({ volume: "10" }, "BEEF");
+    const b = queue.write({ volume: "20" }, "BEEF");
+    const c = queue.write({ volume: "30", fps: "60" }, "BEEF");
+    const d = queue.write({ volume: "40" }, "AXGP");
+    assert.deepEqual(calls, [{ changes: { volume: "10" }, expected: "BEEF" }]);
+    finishes.shift()({ volume: "10" }); await a;
+    assert.deepEqual(calls[1], { changes: { volume: "30", fps: "60" }, expected: "BEEF" });
+    finishes.shift()({ volume: "30", fps: "60" }); assert.deepEqual(await b, await c);
+    assert.deepEqual(calls[2], { changes: { volume: "40" }, expected: "AXGP" });
+    finishes.shift()({ volume: "40" }); await d; await queue.idle();
+  });
+  test("a failed earlier edition cannot block later writes or leave reads waiting", async () => {
+    const { settingsQueue } = await import("./lib/settingsQueue.ts");
+    const queue = settingsQueue(async (changes, expected) => {
+      if (expected === "old") throw Error("edition changed");
+      return changes;
+    });
+    const old = queue.write({ volume: "10" }, "old");
+    const fresh = queue.write({ volume: "20" }, "new");
+    await assert.rejects(old, /edition changed/);
+    assert.deepEqual(await fresh, { volume: "20" }); await queue.idle();
+  });
+});

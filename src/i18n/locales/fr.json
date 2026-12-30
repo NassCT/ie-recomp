@@ -1976,6 +1976,7 @@
       "openFailed": "Impossible d’ouvrir {{path}} : {{detail}}"
     },
     "settings": {
+      "editionChanged": "L’édition a changé avant l’enregistrement des réglages. Réessaie.",
       "preparationNotices": { "failed": "Impossible de vérifier ou de lire ces mentions." },
       "writeFailed": "Écriture des réglages impossible : {{detail}}",
       "unknown": "Réglage inconnu : {{id}}",

@@ -2,25 +2,36 @@
 
 use super::*;
 
-/// The game's settings kept by the launcher (`ie2firestorm.ini`: language, controls, display), `"section.key" → value`.
+/// The game's settings kept by the launcher ("section.key" → value).
 #[tauri::command]
-pub(crate) fn game_settings() -> Result<std::collections::BTreeMap<String, String>, String> {
+pub(crate) fn game_settings(expected_code: Option<String>) -> Result<std::collections::BTreeMap<String, String>, String> {
     #[cfg(target_os = "android")]
-    return crate::mobile::settings_snapshot()?.read();
+    return crate::mobile::settings_snapshot(expected_code.as_deref())?.read();
     #[cfg(not(target_os = "android"))]
-    Ok(game_settings::read(&root()))
+    {
+        let current = game::version();
+        if expected_code.as_deref().is_some_and(|code| code != current.code) { return Err(fail("settings.editionChanged").into()); }
+        Ok(game_settings::read_for(&root(), current))
+    }
 }
 
-/// Changes some of the game's settings; returns them all.
+/// Changes some of the game's settings; returns them all. A queued write may
+/// never silently target a different edition selected while the UI was waiting.
 #[tauri::command]
-pub(crate) fn set_game_settings(changes: std::collections::BTreeMap<String, String>) -> Result<std::collections::BTreeMap<String, String>, String> {
+pub(crate) fn set_game_settings(changes: std::collections::BTreeMap<String, String>, expected_code: Option<String>) -> Result<std::collections::BTreeMap<String, String>, String> {
     #[cfg(target_os = "android")]
     {
-        let (_guard, snapshot) = crate::mobile::reserve_settings_snapshot()?;
+        let (_guard, snapshot) = crate::mobile::reserve_settings_snapshot(expected_code.as_deref())?;
         return snapshot.write(&changes);
     }
     #[cfg(not(target_os = "android"))]
-    game_settings::write(&root(), &changes)
+    {
+        static SETTINGS_WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _lock = SETTINGS_WRITES.lock().unwrap_or_else(|e| e.into_inner());
+        let current = game::version();
+        if expected_code.as_deref().is_some_and(|code| code != current.code) { return Err(fail("settings.editionChanged").into()); }
+        game_settings::write_for(&root(), current, &changes)
+    }
 }
 
 /// The launcher's Discord presence text, in the player's language (discord.rs), the name of the

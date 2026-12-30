@@ -1976,6 +1976,7 @@
       "openFailed": "Could not open {{path}}: {{detail}}"
     },
     "settings": {
+      "editionChanged": "The edition changed before settings were saved. Try again.",
       "preparationNotices": { "failed": "Could not verify or read these notices." },
       "writeFailed": "Could not save the settings: {{detail}}",
       "unknown": "Unknown setting: {{id}}",

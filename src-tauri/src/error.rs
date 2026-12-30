@@ -24,6 +24,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("folders.openFailed", "Could not open {path}: {detail}"),
     ("settings.writeFailed", "Could not save the settings: {detail}"),
     ("settings.unknown", "Unknown setting: {id}"),
+    ("settings.editionChanged", "The edition changed before settings were saved. Try again."),
     ("settings.preparationNotices.failed", "Could not verify or read these notices."),
     ("settings.badValue", "The setting {id} does not accept \"{value}\""),
     // Playing

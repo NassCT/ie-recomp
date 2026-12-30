@@ -46,21 +46,36 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
   });
   const [g, setG] = useState<GameSettings | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
+  const settingsScope = useRef(0);
+  const settingsWrite = useRef(0);
   useEffect(() => {
-    let alive = true;
-    gameSettings().then((s) => { if (!alive) return; setG(s); takeGameChoice(s["ui.button_icons"]); }).catch(fail);
-    // The pause menu may have changed the display, the sound or the controls: read again when the
-    // game closes, so the page open behind it shows what the game wrote.
+    const scope = ++settingsScope.current;
+    const refresh = (report: boolean) => {
+      const write = settingsWrite.current;
+      gameSettings(game?.id ?? null).then((s) => {
+        if (settingsScope.current !== scope || settingsWrite.current !== write) return;
+        setG(s); takeGameChoice(s["ui.button_icons"]);
+      }).catch(e => { if (report && settingsScope.current === scope && settingsWrite.current === write) fail(e); });
+    };
+    setG(null);
+    refresh(true);
+    // The pause menu may have changed the display, the sound or controls.
     let off: (() => void) | undefined;
     if (inTauri) {
-      void listen("game-exited", () => { gameSettings().then((s) => { if (alive) setG(s); }).catch(() => {}); })
-        .then((f) => { if (alive) off = f; else f(); }).catch(() => {});
+      void listen("game-exited", () => refresh(false))
+        .then((f) => { if (settingsScope.current === scope) off = f; else f(); }).catch(() => {});
     }
-    return () => { alive = false; off?.(); };
+    return () => { settingsScope.current++; off?.(); };
   }, [fail, game?.id]);
   const save = (changes: GameSettings) => {
+    const scope = settingsScope.current, write = ++settingsWrite.current;
+    const code = game?.id ?? null;
+    const latest = () => settingsScope.current === scope && settingsWrite.current === write;
     setG((old) => old && { ...old, ...changes });
-    setGameSettings(changes).then(setG).catch((e) => { fail(e); gameSettings().then(setG).catch(() => {}); });
+    setGameSettings(changes, code).then(s => { if (latest()) setG(s); }).catch((e) => {
+      fail(e);
+      if (latest()) gameSettings(code).then(s => { if (latest()) setG(s); }).catch(() => {});
+    });
   };
   const ctr = is3ds(game);
   const shown = (id: string) => (multi ? !soloOnlySettings.includes(id) : !multiOnlySettings.includes(id));

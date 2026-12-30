@@ -132,9 +132,10 @@ pub fn reserve_play() -> Result<(crate::process::Starting<'static>, &'static cra
 }
 
 /// Capture a consistent edition/path pair under the same lock as the picker.
-pub(crate) fn settings_snapshot() -> Result<crate::game_settings::mobile_sync::MobileSettings, String> {
+pub(crate) fn settings_snapshot(expected: Option<&str>) -> Result<crate::game_settings::mobile_sync::MobileSettings, String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
     let v = crate::game::version();
+    if expected.is_some_and(|code| code != v.code) { return Err(crate::error::fail("settings.editionChanged").into()); }
     let data = crate::paths::mobile_game_storage(v)
         .or_else(|| crate::paths::mobile_storage().map(std::path::Path::to_path_buf))
         .ok_or(crate::error::fail("android.gameNotReady"))?;
@@ -144,7 +145,7 @@ pub(crate) fn settings_snapshot() -> Result<crate::game_settings::mobile_sync::M
 /// Settings are saved only while the launcher and the independent Android game
 /// process are idle. Hold the exclusive operation reservation through the write;
 /// a late picker response or Play cannot redirect the selected edition.
-pub(crate) fn reserve_settings_snapshot() -> Result<(crate::process::Running<'static>, crate::game_settings::mobile_sync::MobileSettings), String> {
+pub(crate) fn reserve_settings_snapshot(expected: Option<&str>) -> Result<(crate::process::Running<'static>, crate::game_settings::mobile_sync::MobileSettings), String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
     let guard = crate::OPS.start_prepare().map_err(crate::error::fail)?;
     let global = crate::paths::mobile_storage().ok_or(crate::error::fail("android.gameNotReady"))?;
@@ -153,6 +154,7 @@ pub(crate) fn reserve_settings_snapshot() -> Result<(crate::process::Running<'st
         return Err(crate::error::fail("game.alreadyRunning").into());
     }
     let v = crate::game::version();
+    if expected.is_some_and(|code| code != v.code) { return Err(crate::error::fail("settings.editionChanged").into()); }
     let data = crate::paths::mobile_game_storage(v).unwrap_or_else(|| global.to_path_buf());
     let snapshot = crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)?;
     Ok((guard, snapshot))
