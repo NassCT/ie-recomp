@@ -97,6 +97,8 @@ fn ctr_parts(files: Files) -> Option<Vec<Part>> {
 
 /// The files a player is made of.
 pub(super) struct Files {
+    /// The skeleton of the actual body, including a possible plain-model fallback.
+    pub(super) skeleton: u32,
     pub(super) body: Vec<u8>,
     pub(super) cloth: Vec<u8>,
     pub(super) head: Vec<u8>,
@@ -115,13 +117,25 @@ fn body_with_skeleton<T>(shape: u32, skeleton: u32, variant: u32, mut load: impl
         .into_iter().find_map(|(id, skeleton)| load(id).map(|body| (body, skeleton)))
 }
 
+fn team_wear(faces: &Faces, first: u16, other: u16) -> Option<&[u8; 12]> {
+    let (home, wear) = (faces.wear(first)?, faces.wear(first.checked_add(other)?)?);
+    (wear[10] as u16 == home[10] as u16 + other).then_some(wear) // not the next team's kits
+}
+
+/// The same kit/body selection as `Files::read`, without reading its model or textures.
+/// Scene casting uses this to ask for the correct skeleton movement before building its actors.
+pub(super) fn resolved_skeleton(faces: &Faces, uid: u16, team: u16, other: u16, read: &mut File) -> Option<u32> {
+    let (look, team) = (faces.body(uid)?, faces.team(team)?);
+    let wear = team_wear(faces, team.kit, other)?;
+    let shape = wear[8] as u32 * 10_000;
+    let index = entries(&read("model/char/psb.pkh", None)?);
+    body_with_skeleton(shape, look.neck, look.build, |id| index.contains_key(&id).then_some(())).map(|(_, skeleton)| skeleton)
+}
+
 impl Files {
     pub(super) fn read(faces: &Faces, uid: u16, team: u16, other: u16, read: &mut File) -> Option<Files> {
         let (look, team) = (faces.body(uid)?, faces.team(team)?);
-        let (first, wear) = (faces.wear(team.kit)?, faces.wear(team.kit.checked_add(other)?)?);
-        if wear[10] as u16 != first[10] as u16 + other {
-            return None; // the kits of the next team
-        }
+        let wear = team_wear(faces, team.kit, other)?;
         let shape = wear[8] as u32 * 10_000;
         // A few shapes are not made for every body variant: the plain one then.
         let (body, skeleton) = body_with_skeleton(shape, look.neck, look.build, |n| packed(read, "model/char/psb", n))?;
@@ -133,6 +147,7 @@ impl Files {
         let word = |at| super::u32_at(&moves, at).map(|v| v as usize);
         let (from, size) = (word(20)?, word(24)?);
         Some(Files {
+            skeleton,
             body,
             cloth: packed(read, "model/char/ptb", wear[0] as u32 * 100 + wear[9] as u32)?,
             head: packed(read, "model/char/psh", look.head * 100)?,

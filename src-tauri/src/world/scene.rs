@@ -497,7 +497,7 @@ fn ctr_player(faces: &Faces, (uid, team, kit): Role, read: &mut File) -> Option<
     let mut pieces = vec![CtrPiece::read(&f.body, &f.cloth, &skin, false)?,
         CtrPiece::read(&f.head, &f.head, &skin, false)?, CtrPiece::read(&f.face, &f.face, &skin, true)?];
     if let Some(boots) = f.boots { pieces.push(CtrPiece::read(&boots, &boots, &skin, false)?); }
-    Some((pieces, faces.body(uid)?.build))
+    Some((pieces, f.skeleton))
 }
 
 impl Object {
@@ -619,10 +619,10 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
 
     let mut actors = vec![];
     for (thing, role) in cast(&script, ours, theirs)? {
-        let Some((pieces, build)) = player(faces, role, &mut read) else {
+        let Some((pieces, skeleton)) = player(faces, role, &mut read) else {
             continue;
         };
-        let Some(pack) = [build, 0].into_iter().find_map(|b| packed(&mut read, "model/char/pcm", asset * 100 + b)) else {
+        let Some(pack) = packed(&mut read, "model/char/pcm", asset * 100 + skeleton) else {
             continue;
         };
         let Some(clips) = one(&inside(&pack), b"CTB\0").and_then(clips) else {
@@ -686,25 +686,32 @@ fn match_roles(choices: &[Vec<Role>]) -> Option<Vec<Role>> {
     selected.into_iter().collect()
 }
 
-/// The exact movement pack for a build, with the original plain-build fallback.
-fn ctr_movement(scene: u32, build: u32, read: &mut File) -> Option<(Vec<u8>, HashMap<String, Clip>)> {
-    let pack = [build, 0].into_iter().find_map(|b| packed(read, "model/char/pcm", scene * 100 + b))?;
+/// A movement belongs to the body's actual skeleton. Using a different skeleton's
+/// animation changes the lengths of its limbs, so no plain-motion fallback is valid.
+fn ctr_movement(scene: u32, skeleton: u32, read: &mut File) -> Option<(Vec<u8>, HashMap<String, Clip>)> {
+    let pack = packed(read, "model/char/pcm", scene * 100 + skeleton)?;
     let clips = clips(one(&inside(&pack), b"CTB\0")?)?;
     Some((pack, clips))
 }
 
-/// Some scenes only contain movements for certain body builds. Keep the technique
+/// Some scenes only contain movements for certain body skeletons. Keep the technique
 /// user, and recast the other numbered participants with real players of their side
 /// whose cartridge animation has every clip they need. The original cast is used
 /// unchanged when its movement packs exist.
 fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &[Role], read: &mut File) -> Option<(Vec<(Thing, Role)>, HashMap<u32, (Vec<u8>, HashMap<String, Clip>)>)> {
     let mut cast = cast(script, ours, theirs)?;
-    let builds: Vec<_> = cast.iter().map(|(_, role)| faces.body(role.0).map(|look| look.build)).collect::<Option<_>>()?;
+    // Resolve the actual kit and body first, just as ctr_player does (home-kit fallback).
+    let mut resolved = HashMap::<Role, Option<u32>>::new();
+    let mut skeleton_of = |role: Role, read: &mut File| {
+        *resolved.entry(role).or_insert_with(|| figure::resolved_skeleton(faces, role.0, role.1, role.2, read)
+            .or_else(|| figure::resolved_skeleton(faces, role.0, role.1, 0, read)))
+    };
+    let skeletons: Vec<_> = cast.iter().map(|(_, role)| skeleton_of(*role, read)).collect::<Option<_>>()?;
     let mut packs = HashMap::new();
-    for &build in &builds {
-        packs.entry(build).or_insert_with(|| ctr_movement(scene, build, read));
+    for &skeleton in &skeletons {
+        packs.entry(skeleton).or_insert_with(|| ctr_movement(scene, skeleton, read));
     }
-    if builds.iter().any(|b| packs.get(b).is_none_or(Option::is_none)) {
+    if skeletons.iter().any(|s| packs.get(s).is_none_or(Option::is_none)) {
         // Both scripted doubles and the original actor must retain the same player.
         let mut groups: Vec<(i32, Role, Vec<Thing>)> = vec![];
         for &(thing, role) in &cast {
@@ -717,8 +724,8 @@ fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &
             let side = if ours.contains(preferred) { ours } else { theirs };
             std::iter::once(*preferred).chain(side.iter().copied().filter(|r| !primary && r.0 != preferred.0 && r.1 == preferred.1))
                 .filter(|role| {
-                    let Some(build) = faces.body(role.0).map(|look| look.build) else { return false; };
-                    let Some((_, clips)) = packs.entry(build).or_insert_with(|| ctr_movement(scene, build, read)).as_ref() else { return false; };
+                    let Some(skeleton) = skeleton_of(*role, read) else { return false; };
+                    let Some((_, clips)) = packs.entry(skeleton).or_insert_with(|| ctr_movement(scene, skeleton, read)).as_ref() else { return false; };
                     script.parts.iter().flat_map(|p| &p.acts).all(|(_, action)| match action {
                         Act::Move(thing, name, _) if things.contains(thing) => clips.contains_key(name),
                         _ => true,
@@ -731,7 +738,7 @@ fn ctr_cast(script: &Script, faces: &Faces, scene: u32, ours: &[Role], theirs: &
             *role = picked[groups.iter().position(|g| g.0 == *n)?];
         }
     }
-    Some((cast, packs.into_iter().filter_map(|(build, pack)| Some((build, pack?))).collect()))
+    Some((cast, packs.into_iter().filter_map(|(skeleton, pack)| Some((skeleton, pack?))).collect()))
 }
 
 /// Assemble the same scene protocol from the 3DS cartridge. Missing original components
@@ -777,8 +784,8 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
     let mut actors = vec![];
     let (roles, movements) = ctr_cast(&script, faces, asset, ours, theirs, &mut read)?;
     for (thing, role) in roles {
-        let (pieces, build) = ctr_player(faces, role, &mut read)?;
-        let (pack, clips) = movements.get(&build)?.clone();
+        let (pieces, skeleton) = ctr_player(faces, role, &mut read)?;
+        let (pack, clips) = movements.get(&skeleton)?.clone();
         actors.push(CtrActor { thing, pieces, pack, clips });
     }
     let ball = [asset * 100, asset * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
@@ -840,7 +847,7 @@ fn player(faces: &Faces, (uid, team, kit): Role, read: &mut File) -> Option<(Vec
     let whole = |d: Vec<u8>, held| Piece { model: skin(d), cloth: None, held };
     let mut pieces = vec![Piece { model: f.body, cloth: Some(skin(f.cloth)), held: false }, whole(f.head, false), whole(f.face, true)];
     pieces.extend(f.boots.map(|d| whole(d, false)));
-    Some((pieces, faces.body(uid)?.build))
+    Some((pieces, f.skeleton))
 }
 
 impl Scene {
@@ -904,6 +911,30 @@ impl Scene {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn a_missing_skeleton_motion_never_falls_back_to_another_body() {
+        let scene = 42u32;
+        let mut ctb = vec![0u8; 32];
+        ctb[..4].copy_from_slice(b"CTB\0");
+        ctb[8..12].copy_from_slice(&32u32.to_le_bytes());
+        let mut pack = vec![0u8; 12];
+        pack[..4].copy_from_slice(&1u32.to_le_bytes());
+        pack[4..8].copy_from_slice(&12u32.to_le_bytes());
+        pack[8..12].copy_from_slice(&(ctb.len() as u32).to_le_bytes());
+        pack.extend(ctb);
+        let mut header = vec![0u8; 16];
+        header[..4].copy_from_slice(&(scene * 100).to_le_bytes());
+        header[8..12].copy_from_slice(&(pack.len() as u32).to_le_bytes());
+        let mut read = |path: &str, part: Option<(usize, usize)>| match (path, part) {
+            ("model/char/pcm.pkh", None) => Some(header.clone()),
+            ("model/char/pcm.pkb", Some((0, size))) if size == pack.len() => Some(pack.clone()),
+            _ => None,
+        };
+        assert!(ctr_movement(scene, 0, &mut read).is_some());
+        assert!(ctr_movement(scene, 1, &mut read).is_none());
+        assert!(ctr_movement(scene, 2, &mut read).is_none());
+    }
 
     #[test]
     fn script_names_the_shared_asset_set_and_uses_it_for_default_effects() {
