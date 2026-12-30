@@ -643,6 +643,8 @@
       }
     },
     "backups": {
+      "unavailable": "Prepara primero un juego para gestionar sus copias de seguridad.",
+      "deferred": "Se guardó el límite. Las copias antiguas que se puedan eliminar se reciclarán en el próximo inicio seguro del juego.",
       "name": "Espacio para las copias",
       "desc": "Una copia de la partida y de los guardados rápidos antes de cada sesión. Las más antiguas se borran primero; siempre se conservan las 3 últimas de cada partida.",
       "group": "Copias de seguridad",

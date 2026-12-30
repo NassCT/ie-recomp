@@ -267,41 +267,151 @@ pub(crate) async fn delete_state(id: String, expected_code: Option<String>) -> R
     .await
 }
 
-/// The safety copy settings and the space the copies take.
+/// The safety copy settings and the space the copies take, for one edition
+/// snapshot (shared desktop data; installed edition data only on Android).
 #[tauri::command]
-pub(crate) async fn backup_settings() -> (backups::Settings, backups::Usage) {
-    tauri::async_runtime::spawn_blocking(|| {
-        let d = dirs();
+pub(crate) async fn backup_settings(expected_code: Option<String>) -> Result<(backups::Settings, backups::Usage), String> {
+    blocking(move || {
+        let (_, d) = edition_paths(expected_code.as_deref())?;
         let conf = settings::load(&d.data).backups;
-        (conf, backups::usage(&d.backups(), &conf))
-    })
-    .await
-    .unwrap_or_else(|_| {
-        let conf = backups::Settings::default();
-        (conf, backups::Usage { bytes: 0, copies: 0, max_mb: conf.max_mb, protected_copies: 0 })
-    })
+        Ok((conf, backups::usage(&d.backups(), &conf)))
+    }).await
 }
 
-/// Changes the safety copy settings; recycles right away if the space was lowered.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BackupSettingsApplied {
+    pub conf: backups::Settings,
+    pub usage: backups::Usage,
+    pub rotation_deferred: bool,
+}
+
+/// Save the exact snapshot's policy and rotate only when the player lowered
+/// the enabled limit and an exclusive native reservation is held. Pending
+/// bundle recovery and retained originals are never removed by this command.
+fn apply_backup_settings(d: &paths::Paths, conf: backups::Settings, may_rotate: bool) -> Result<BackupSettingsApplied, String> {
+    if conf.max_mb != 0 && !(50..=1024).contains(&conf.max_mb) {
+        return Err(fail("backups.sizeRange").into());
+    }
+    let mut s = settings::load(&d.data);
+    let lowered = conf.enabled && conf.max_mb != 0
+        && (s.backups.max_mb == 0 || conf.max_mb < s.backups.max_mb);
+    s.backups = conf;
+    settings::save(&d.data, &s)?;
+    let dir = d.backups();
+    let mut usage = backups::usage(&dir, &conf);
+    let needs_rotation = lowered && usage.bytes > conf.max_mb.saturating_mul(1024 * 1024);
+    let can_rotate = needs_rotation && may_rotate && cloud::check_pending_bundle(&d.saves()).is_ok();
+    if needs_rotation && can_rotate {
+        backups::recycle(&dir, &conf);
+        usage = backups::usage(&dir, &conf);
+    }
+    Ok(BackupSettingsApplied { conf, usage, rotation_deferred: needs_rotation && !can_rotate })
+}
+
+/// During a running game its launcher-only policy may still be changed, but
+/// no backup is recycled. During another launcher mutation the player retries
+/// instead of racing that operation's launcher.json update.
+#[cfg(not(target_os = "android"))]
+fn game_busy_for_backup_policy(error: &str) -> bool {
+    matches!(crate::error::code_of(error).as_deref(), Some("game.alreadyRunning" | "prepare.closeGame"))
+}
+
+/// Reserve the actual edition and native game lease before any rotation.
+/// A different edition or unverified path cannot inherit the prior quota.
 #[tauri::command]
-pub(crate) async fn set_backup_settings(conf: backups::Settings) -> Result<backups::Usage, String> {
+pub(crate) async fn set_backup_settings(conf: backups::Settings, expected_code: Option<String>) -> Result<BackupSettingsApplied, String> {
     blocking(move || {
-        let d = dirs();
-        if conf.max_mb != 0 && !(50..=1024).contains(&conf.max_mb) {
-            return Err(fail("backups.sizeRange").into());
+        let (selected, snapshot) = edition_paths(expected_code.as_deref())?;
+        let code = Some(selected.code);
+        #[cfg(target_os = "android")]
+        {
+            // Holds the launcher reservation even if the native game is busy:
+            // launcher.json can be saved but no rotation is permitted.
+            let (_reserved, _, d, idle) = mobile::reserve_edition_policy(code)?;
+            if d.data != snapshot.data { return Err(fail("game.editionChanged").into()); }
+            apply_backup_settings(&d, conf, idle)
         }
-        let mut s = settings::load(&d.data);
-        s.backups = conf;
-        settings::save(&d.data, &s)?;
-        let dir = d.backups();
-        // Rotation must not race a cloud publication or game safety copy.
-        // If another operation holds the lease, defer until the next play.
-        if let Ok(_reserved) = OPS.reserve_game() {
-            if cloud::check_pending_bundle(&d.saves()).is_ok() { backups::recycle(&dir, &conf); }
+        #[cfg(not(target_os = "android"))]
+        match reserve_edition_paths(code) {
+            Ok((_reserved, _, d)) => {
+                if d.data != snapshot.data { return Err(fail("game.editionChanged").into()); }
+                apply_backup_settings(&d, conf, true)
+            }
+            Err(e) if game_busy_for_backup_policy(&e) => {
+                // Capture again; never save another edition's policy after a
+                // rejected rotation reservation. The next safe play recycles.
+                let (_, d) = edition_paths(code)?;
+                if d.data != snapshot.data { return Err(fail("game.editionChanged").into()); }
+                apply_backup_settings(&d, conf, false)
+            }
+            Err(e) => Err(e),
         }
-        Ok(backups::usage(&dir, &conf))
-    })
-    .await
+    }).await
+}
+
+#[cfg(test)]
+mod backup_policy_tests {
+    use super::*;
+    #[test]
+    fn backup_policy_deferred_leaves_both_editions_and_retained_originals_untouched() {
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let base = std::env::temp_dir().join(format!("ier-backup-policy-{}-{stamp}", std::process::id()));
+        let fire = paths::Paths::single(base.join("fire"));
+        let ice = paths::Paths::single(base.join("ice"));
+        for d in [&fire, &ice] {
+            let folder = d.backups().join("mark-1");
+            std::fs::create_dir_all(&folder).unwrap();
+            // Sparse synthetic copies: exercise metadata-based budget, no real game data.
+            for i in 1..=5 {
+                std::fs::File::create(folder.join(format!("{i}.sav"))).unwrap().set_len(16 * 1024 * 1024).unwrap();
+            }
+            std::fs::create_dir_all(folder.join("1.retained")).unwrap();
+            std::fs::write(folder.join("1.retained/original"), b"synthetic-original").unwrap();
+        }
+        let limit = backups::Settings { enabled: true, max_mb: 50 };
+        let deferred = apply_backup_settings(&fire, limit, false).unwrap();
+        assert_eq!(deferred.conf, limit);
+        assert!(deferred.rotation_deferred);
+        assert_eq!(deferred.usage.copies, 5);
+        assert_eq!(settings::load(&ice.data).backups, backups::Settings::default());
+        assert_eq!(backups::usage(&ice.backups(), &limit).copies, 5);
+        // A pending/invalid recovery marker prevents even reserved rotation.
+        apply_backup_settings(&fire, backups::Settings { enabled: true, max_mb: 0 }, false).unwrap();
+        std::fs::create_dir_all(fire.saves()).unwrap();
+        let pending = fire.saves().join(".cloud-apply-recovery");
+        std::fs::write(&pending, b"synthetic unreadable journal root").unwrap();
+        let pending_ack = apply_backup_settings(&fire, limit, true).unwrap();
+        assert!(pending_ack.rotation_deferred);
+        assert_eq!(pending_ack.usage.copies, 5);
+        assert!(pending.is_file());
+        std::fs::remove_file(&pending).unwrap();
+        // Disabling backups is also not consent to immediate pruning.
+        apply_backup_settings(&fire, backups::Settings { enabled: true, max_mb: 0 }, false).unwrap();
+        let disabled = apply_backup_settings(&fire, backups::Settings { enabled: false, max_mb: 50 }, true).unwrap();
+        assert!(!disabled.rotation_deferred);
+        assert_eq!(disabled.usage.copies, 5);
+        // A later safely reserved reduction can remove only ordinary older
+        // copies, never the retained original, newest three or another edition.
+        apply_backup_settings(&fire, backups::Settings { enabled: true, max_mb: 0 }, false).unwrap();
+        let ack = apply_backup_settings(&fire, limit, true).unwrap();
+        assert!(!ack.rotation_deferred);
+        assert!(fire.backups().join("mark-1/1.sav").is_file());
+        assert_eq!(std::fs::read(fire.backups().join("mark-1/1.retained/original")).unwrap(), b"synthetic-original");
+        assert!(!fire.backups().join("mark-1/2.sav").exists());
+        for i in 3..=5 { assert!(fire.backups().join(format!("mark-1/{i}.sav")).is_file()); }
+        assert_eq!(backups::usage(&ice.backups(), &limit).copies, 5);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn only_a_running_game_accepts_policy_without_rotation_lease() {
+        assert!(game_busy_for_backup_policy(&String::from(fail("game.alreadyRunning"))));
+        assert!(game_busy_for_backup_policy(&String::from(fail("prepare.closeGame"))));
+        for code in ["prepare.alreadyRunning", "updates.alreadyRunning", "game.editionChanged", "fs.readFailed"] {
+            assert!(!game_busy_for_backup_policy(&String::from(fail(code))));
+        }
+    }
 }
 
 /// The safety copies of a save, most recent first.

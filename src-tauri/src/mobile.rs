@@ -155,17 +155,24 @@ pub(crate) fn edition_data_snapshot(expected: Option<&str>) -> Result<(&'static 
     data_edition_locked(expected)
 }
 
-/// The same lock order and true independent Android game lease as settings.
-/// Keep the operation reservation until the complete edition-scoped write ends.
-pub(crate) fn reserve_edition_data(expected: Option<&str>) -> Result<(crate::process::Running<'static>, &'static crate::cartridge::Version, crate::paths::Paths), String> {
+/// Keep the same edition and exclude other launcher writes. A game already
+/// running in its separate Android process does not prevent changing the
+/// launcher-only backup policy, but it does prohibit destructive rotation.
+pub(crate) fn reserve_edition_policy(expected: Option<&str>) -> Result<(crate::process::Running<'static>, &'static crate::cartridge::Version, crate::paths::Paths, bool), String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
     let guard = crate::OPS.start_prepare().map_err(crate::error::fail)?;
     let global = crate::paths::mobile_storage().ok_or(crate::error::fail("android.gameNotReady"))?;
     let lease = global.parent().ok_or(crate::error::fail("android.gameNotReady"))?.join("game.lock");
-    if crate::mobile_lease::game_running(&lease).map_err(|e| crate::error::fail("fs.readFailed").with("path", lease.display()).detail(e))? {
-        return Err(crate::error::fail("game.alreadyRunning").into());
-    }
+    let running = crate::mobile_lease::game_running(&lease).map_err(|e| crate::error::fail("fs.readFailed").with("path", lease.display()).detail(e))?;
     let (version, paths) = data_edition_locked(expected)?;
+    Ok((guard, version, paths, !running))
+}
+
+/// The same lock order and true independent Android game lease as settings.
+/// Ordinary player-data mutations still require the native game to be idle.
+pub(crate) fn reserve_edition_data(expected: Option<&str>) -> Result<(crate::process::Running<'static>, &'static crate::cartridge::Version, crate::paths::Paths), String> {
+    let (guard, version, paths, idle) = reserve_edition_policy(expected)?;
+    if !idle { return Err(crate::error::fail("game.alreadyRunning").into()); }
     Ok((guard, version, paths))
 }
 

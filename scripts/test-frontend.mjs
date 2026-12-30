@@ -1032,6 +1032,60 @@ describe("read-only runtime root audit", () => {
   });
 });
 
+describe("edition-bound backup settings and quota", () => {
+  const conf = { enabled: true, maxMb: 100 };
+  const usage = { bytes: 190_000_000, copies: 5, maxMb: 100, protectedCopies: 1 };
+  test("asynchronous backup writes carry the originally selected edition and acknowledge actual usage", async () => {
+    let finish;
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "backup_settings") return [conf, usage];
+      assert.equal(cmd, "set_backup_settings");
+      assert.equal(args.expectedCode, "BEEF");
+      return new Promise(resolve => { finish = resolve; });
+    });
+    try {
+      assert.deepEqual(await source.backupSettings("BEEF"), [conf, usage]);
+      const pending = source.setBackupSettings(conf, "BEEF");
+      await new Promise(resolve => setImmediate(resolve));
+      // Another edition's settings read may finish before the original write.
+      await source.backupSettings("BEBF");
+      finish({ conf, usage, rotationDeferred: true });
+      assert.deepEqual(await pending, { conf, usage, rotationDeferred: true });
+      assert.deepEqual(harness.invokeCalls, [
+        { cmd: "backup_settings", args: { expectedCode: "BEEF" } },
+        { cmd: "set_backup_settings", args: { conf, expectedCode: "BEEF" } },
+        { cmd: "backup_settings", args: { expectedCode: "BEBF" } },
+      ]);
+      harness.resetInvoke(async () => { throw Error("game.editionChanged"); });
+      await assert.rejects(() => source.setBackupSettings(conf, "BEEF"), /editionChanged/);
+      await assert.rejects(() => source.backupSettings("BEEF"), /editionChanged/);
+    } finally { harness.resetInvoke(); }
+  });
+  test("settings UI remounts per edition, waits for current ACK, and prevents duplicate writes", () => {
+    const parent = sources("pages/Settings.tsx"), view = sources("pages/settings/Saves.tsx");
+    assert.match(parent, /SavesSection key=\{.*game\?\.id.*game\?\.ready.*gameCode=\{game\?\.id \?\? null\}/);
+    assert.match(view, /available = !android \|\| \(!!gameCode && gameReady\)/);
+    assert.match(view, /if \(available\) void read\(mine\)/);
+    assert.match(view, /revision.current === mine/);
+    assert.match(view, /mounted.current = false; revision.current\+\+/);
+    assert.match(view, /if \(!gate.enter\(\)\) return;[\s\S]*?const ack = await setBackupSettings\(c, gameCode\);\s*if \(current\(mine\)\) \{ setConf\(ack.conf\)/);
+    assert.doesNotMatch(view, /setConf\(c\); setBackupSettings/);
+    assert.match(view, /disabled=\{writing \|\| importing\}/);
+    assert.match(view, /rotationDeferred && [^\n]*settings.backups.deferred/);
+    assert.match(view, /await read\(mine\).catch/);
+  });
+  test("native quota snapshot never falls back to another edition and requires idle Android lease before rotation", () => {
+    const commands = readFileSync(join(root, "src-tauri/src/commands/save_files.rs"), "utf8");
+    const mobile = readFileSync(join(root, "src-tauri/src/mobile.rs"), "utf8");
+    const setting = commands.slice(commands.indexOf("fn set_backup_settings("), commands.indexOf("mod backup_policy_tests"));
+    assert.match(setting, /edition_paths\(expected_code.as_deref\(\)\)\?[\s\S]*?reserve_edition_policy\(code\)\?[\s\S]*?d.data != snapshot.data[\s\S]*?apply_backup_settings\(&d, conf, idle\)/);
+    assert.doesNotMatch(setting, /dirs\(\)|root\(\)/);
+    assert.match(commands, /let can_rotate = needs_rotation && may_rotate && cloud::check_pending_bundle[\s\S]*?if needs_rotation && can_rotate \{\s*backups::recycle/);
+    assert.match(mobile, /fn reserve_edition_policy[\s\S]*?OPS.start_prepare\(\)[\s\S]*?mobile_lease::game_running\(&lease\)[\s\S]*?data_edition_locked\(expected\)\?[\s\S]*?!running/);
+    assert.match(mobile, /fn reserve_edition_data[\s\S]*?if !idle \{ return Err/);
+  });
+});
+
 describe("edition-bound save picker operations", () => {
   const versions = (code) => [
     { code: "BEEF", id: "fire", current: code === "BEEF", ready: true },
@@ -2306,7 +2360,8 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     const cli = readFileSync(join(root, "src-tauri/src/cli.rs"), "utf8");
     assert.match(settings, /usage.protectedCopies[\s\S]*?settings.used.protectedDetail/);
     assert.match(dialog, /b.protected && `[^`]*backups.protected/);
-    assert.match(commands, /set_backup_settings[\s\S]*?OPS.reserve_game\(\)[\s\S]*?check_pending_bundle[\s\S]*?backups::recycle/);
+    assert.match(commands, /apply_backup_settings[\s\S]*?may_rotate && cloud::check_pending_bundle[\s\S]*?backups::recycle/);
+    assert.match(commands, /set_backup_settings[\s\S]*?mobile::reserve_edition_policy\(code\)\?[\s\S]*?apply_backup_settings\(&d, conf, idle\)/);
     assert.match(commands, /restore_backup[\s\S]*?reserve_edition_paths\(expected_code.as_deref\(\)\)[\s\S]*?recover_pending_bundle[\s\S]*?backups::restore/);
     assert.match(cli, /fn play_with[\s\S]*?recover_pending_bundle[\s\S]*?return EXIT_FAILED/);
     for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
