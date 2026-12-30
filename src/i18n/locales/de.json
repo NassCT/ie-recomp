@@ -1,4 +1,26 @@
 {
+  "mobileStorage": {
+    "group": "Speicher auf diesem Handy",
+    "free": "Verfügbarer Speicher",
+    "reading": "Speicher wird ermittelt…",
+    "unavailable": "Nicht verfügbar",
+    "refresh": "Aktualisieren",
+    "description": "Logische Dateigrößen in bekannten privaten Ordnern, nicht der tatsächlich belegte Speicherplatz. Dateien können sich während der Messung ändern.",
+    "atLeast": "Mindestens {{size}}",
+    "incomplete": "Teilweise Messung",
+    "bytes": "{{n}} B",
+    "hint": "Prüfe vor der Vorbereitung den verfügbaren Speicher. Diese Werte schätzen nicht den Platzbedarf zum Kompilieren eines Spiels.",
+    "categories": {
+      "modules": "Installierte Module",
+      "rollback": "Sicherungen vorheriger Module",
+      "kit": "Compiler-Kit und Download",
+      "prepare": "Vorbereitungsdateien",
+      "data": "Spieldaten, Spielstände und Bilder",
+      "launcher": "Launcher-Daten",
+      "cartridges": "Verknüpfte Spielmodule",
+      "cache": "Cache"
+    }
+  },
   "mobileFiles": {
     "backToList": "Zurück zur Liste",
     "folderExport": "Privater Speicher · Exportieren verwenden",

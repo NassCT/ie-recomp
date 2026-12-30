@@ -1,4 +1,26 @@
 {
+  "mobileStorage": {
+    "group": "Storage on this phone",
+    "free": "Space available",
+    "reading": "Reading storage…",
+    "unavailable": "Unavailable",
+    "refresh": "Refresh",
+    "description": "Logical file sizes in known private folders, not allocated disk space. Files may change during measurement.",
+    "atLeast": "At least {{size}}",
+    "incomplete": "Partial measurement",
+    "bytes": "{{n}} B",
+    "hint": "Check available space before preparation. These are not estimates of space required to compile a game.",
+    "categories": {
+      "modules": "Installed modules",
+      "rollback": "Previous module backups",
+      "kit": "Compiler kit and download",
+      "prepare": "Preparation files",
+      "data": "Game data, saves and artwork",
+      "launcher": "Launcher data",
+      "cartridges": "Associated cartridges",
+      "cache": "Cache"
+    }
+  },
   "mobileFiles": {
     "backToList": "Back to list",
     "folderExport": "Private storage · use Export",

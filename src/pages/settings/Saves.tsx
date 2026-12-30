@@ -8,6 +8,7 @@ import { errorText } from "../../lib/errors";
 import { isAndroidLauncher } from "../../lib/mobile";
 import { size } from "../../lib/format";
 import { Group, Opt, Seg } from "./rows";
+import { MobileStorage } from "./MobileStorage";
 
 /** The possible spaces for backups, in MB; 0 = unlimited (decision 0005). -1: no backups. */
 const spaces = [-1, 100, 250, 1024, 0];
@@ -32,7 +33,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
     if (!android) folders().then((x) => { if (alive) setPaths(x); }).catch(() => {});
     return () => { alive = false; };
   }, [onNote, t, android]);
-  if (!conf || !usage) return null;
+  if (!conf || !usage) return <>{android && <MobileStorage />}</>;
   const fail = (e: unknown) => onNote({ text: errorText(e, t), error: true });
   const change = (c: BackupSettings) => { setConf(c); setBackupSettings(c).then(setUsage).catch(fail); };
   const label = (mb: number) => (mb === -1 ? t("settings.off") : mb === 0 ? t("settings.backups.unlimited") : size(t, mb * 1024 * 1024, i18n.language));
@@ -52,6 +53,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
   ];
   return (
     <>
+      {android && <MobileStorage />}
       <Group>{t("settings.backups.group")}</Group>
       <Opt k="backups"><Seg items={choices.map(label)} value={choices.indexOf(conf.enabled ? conf.maxMb : -1)}
         onChange={(i) => change(choices[i] === -1 ? { ...conf, enabled: false } : { enabled: true, maxMb: choices[i] })} /></Opt>

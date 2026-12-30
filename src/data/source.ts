@@ -410,6 +410,19 @@ export async function deleteState(id: string): Promise<void> {
 }
 
 // ---------- safety copies and folders (Rust side: backups.rs, migrate.rs, paths.rs) ----------
+export interface MobileStorageSnapshot {
+  freeBytes: number | null;
+  categories: { id: string; bytes: number; partial: boolean }[];
+}
+
+// Opening Settings twice while a scan is in flight shares the same snapshot.
+let storageScan: Promise<MobileStorageSnapshot | null> | null = null;
+export function mobileStorageSnapshot(): Promise<MobileStorageSnapshot | null> {
+  if (!inTauri) return Promise.resolve(null);
+  storageScan ??= invoke<MobileStorageSnapshot | null>("mobile_storage_snapshot").finally(() => { storageScan = null; });
+  return storageScan;
+}
+
 export interface BackupSettings { enabled: boolean; maxMb: number }
 export interface BackupUsage { bytes: number; copies: number; maxMb: number }
 export interface Backup { id: string; save: string; taken: number; size: number }

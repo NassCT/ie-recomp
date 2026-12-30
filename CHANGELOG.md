@@ -9,6 +9,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Added
+- **Android private storage overview** (roadmap 2.7.e): Settings › Saves and files shows available space and logical file sizes for modules, previous module copies, compilation kit, preparation, game data, launcher, associated cartridges and cache. Bounded metadata scans mark partial results; nothing is deleted.
 - **Player 3D preview in the wiki** (roadmap 4.10): see and rotate the selected player in an original cartridge kit. Free recruits can preview a kit without being assigned to its team; the portrait remains available when a model cannot be read.
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
