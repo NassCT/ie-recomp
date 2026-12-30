@@ -618,6 +618,9 @@
       "unlimited": "無制限"
     },
     "used": {
+      "protected_one": "保護されたコピー{{count}}件",
+      "protected_other": "保護されたコピー{{count}}件",
+      "protectedDetail": "復旧用の元ファイルは容量制限に達しても保持されます。",
       "name": "使用容量",
       "backups_other": "バックアップ {{count}}件",
       "ofMax": "{{used}} / {{max}}",
@@ -1416,6 +1419,7 @@
     "gb": "{{n}} GB"
   },
   "backups": {
+    "protected": "復旧用保護あり",
     "title": "バックアップ",
     "titleOf": "「{{name}}」のバックアップ",
     "none": "まだバックアップはありません。プレイのたびに事前に作成されます。",

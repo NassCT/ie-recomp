@@ -290,7 +290,7 @@ fn read_optional_sidecar(path: &Path, max: usize) -> Result<Option<Vec<u8>>, Str
     if !m.file_type().is_file() || m.len() == 0 || m.len() > max as u64 {
         return Err(api_err("cloud.errors.invalidSidecar", "Local sidecar is invalid or too large"));
     }
-    let bytes = std::fs::read(path).map_err(|e| api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local sidecar"))?;
+    let bytes = super::transaction::optional_file_bounded(path, max).map_err(|e| api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local sidecar"))?.ok_or_else(|| api_err("cloud.errors.conflictChanged", "Local sidecar disappeared during read"))?;
     if bytes.is_empty() || bytes.len() > max { return Err(api_err("cloud.errors.invalidSidecar", "Local sidecar is invalid or too large")); }
     Ok(Some(bytes))
 }
@@ -314,8 +314,7 @@ fn checked_sidecars(ach_path: &Path, label_path: &Path) -> Result<CheckedSidecar
 
 pub(super) struct LocalSnapshot { pub hashes: BundleHashes, pub mtime: u64, pub summary: saves::Summary, pub marks: saves::Marks }
 pub(super) fn read_local_snapshot(group: &str, saves_dir: &Path, id: &str) -> Result<LocalSnapshot, String> {
-    let (sav, mtime, summary, marks) = read_local_sha_and_meta(group, saves_dir, id)
-        .ok_or_else(|| api_err_with("cloud.errors.readFailed", &[("detail", "not_found".into())], "Could not read local save"))?;
+    let (sav, mtime, summary, marks) = read_local_sha_and_meta(group, saves_dir, id)?;
     let (ach, label) = sidecar_paths(group, saves_dir, id);
     let side = checked_sidecars(&ach, &label)?;
     Ok(LocalSnapshot { hashes: BundleHashes { sav: Some(sav), achievements: side.achievements.map(|(_, h)| h), label: side.label.map(|(_, h)| h) }, mtime, summary, marks })
@@ -366,20 +365,7 @@ pub(super) fn read_local_bundle(group: &str, saves_dir: &Path, local_id: &str) -
         (path.clone(), path, ach, lbl)
     };
 
-    let sav_bytes = std::fs::read(&dat_path).map_err(|e| {
-        api_err_with(
-            "cloud.errors.readFailed",
-            &[("detail", e.to_string())],
-            &format!("Could not read local save: {e}"),
-        )
-    })?;
-    if sav_bytes.len() != saves::SAVE_SIZE {
-        return Err(api_err_with(
-            "cloud.errors.invalidFile",
-            &[("detail", "bad_size".into())],
-            "Only 64 KiB save files can be synced to the cloud",
-        ));
-    }
+    let sav_bytes = read_cloud_sav_bytes(&dat_path)?;
     if is_3ds_group(group) && sav_bytes.iter().all(|&b| b == 0) {
         return Err(api_err_with(
             "cloud.errors.invalidFile",
@@ -409,7 +395,7 @@ pub(super) fn read_local_bundle(group: &str, saves_dir: &Path, local_id: &str) -
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
-    let marks = saves::read_marks(&marks_target);
+    let marks = read_cloud_marks(&marks_target)?;
     let sav_sha256 = sha256_hex(&sav_bytes);
 
     let CheckedSidecars { achievements, label, label_name } = checked_sidecars(&ach_path, &label_path)?;
@@ -426,26 +412,32 @@ pub(super) fn read_local_bundle(group: &str, saves_dir: &Path, local_id: &str) -
     })
 }
 
+fn read_cloud_sav_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    let bad_size = || api_err_with("cloud.errors.invalidFile", &[("detail", "bad_size".into())], "Only 64 KiB save files can be synced to the cloud");
+    let read_error = |e: std::io::Error| api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local save");
+    let meta = path.symlink_metadata().map_err(read_error)?;
+    if !meta.file_type().is_file() { return Err(api_err("cloud.errors.invalidFile", "Local save is not a regular file")); }
+    if meta.len() != saves::SAVE_SIZE as u64 { return Err(bad_size()); }
+    let bytes = super::transaction::optional_file_bounded(path, saves::SAVE_SIZE).map_err(read_error)?.ok_or_else(|| api_err("cloud.errors.conflictChanged", "Local save disappeared during read"))?;
+    if bytes.len() != saves::SAVE_SIZE { return Err(bad_size()); }
+    Ok(bytes)
+}
+
 pub(super) fn read_local_sha_and_meta(
     group: &str,
     saves_dir: &Path,
     local_id: &str,
-) -> Option<(String, u64, saves::Summary, saves::Marks)> {
-    if !saves::valid_name(local_id) {
-        return None;
-    }
+) -> Result<(String, u64, saves::Summary, saves::Marks), String> {
+    if !saves::valid_name(local_id) { return Err(api_err("cloud.errors.invalidLocalSave", "Invalid save file name")); }
     let (dat_path, marks_target) = if is_3ds_group(group) {
         let folder = saves_dir.join(local_id);
-        let dat = find_ie3_dat_file(&folder, local_id)?;
+        let dat = find_ie3_dat_file(&folder, local_id).ok_or_else(|| api_err_with("cloud.errors.readFailed", &[("detail", "not_found".into())], "Could not find an IE3 save"))?;
         (dat, folder)
     } else {
         let path = saves_dir.join(local_id);
-        if !path.symlink_metadata().is_ok_and(|m| m.file_type().is_file()) {
-            return None;
-        }
         (path.clone(), path)
     };
-    let bytes = std::fs::read(&dat_path).ok()?;
+    let bytes = read_cloud_sav_bytes(&dat_path)?;
     let sha = sha256_hex(&bytes);
     let summary = saves::read(&bytes);
     let mtime_ms = std::fs::metadata(&dat_path)
@@ -454,6 +446,16 @@ pub(super) fn read_local_sha_and_meta(
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
-    let marks = saves::read_marks(&marks_target);
-    Some((sha, mtime_ms, summary, marks))
+    let marks = read_cloud_marks(&marks_target)?;
+    Ok((sha, mtime_ms, summary, marks))
+}
+
+// Cloud operations must not turn malformed or oversize marks into a clean
+// save. Preserve unknown local keys (including the randomizer) on writes.
+fn read_cloud_marks(target: &Path) -> Result<saves::Marks, String> {
+    let Some(bytes) = super::transaction::optional_file(&saves::marks_of(target)).map_err(|e| api_err_with("cloud.errors.readFailed", &[("detail", e.to_string())], "Could not read local marks"))? else { return Ok(saves::Marks::default()); };
+    let invalid = || api_err("cloud.errors.invalidSidecar", "Local marks are malformed");
+    let raw: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    if !raw.is_object() { return Err(invalid()); }
+    serde_json::from_value(raw).map_err(|_| invalid())
 }

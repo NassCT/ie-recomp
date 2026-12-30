@@ -119,13 +119,10 @@ fn export_save_to(id: &str, path: &std::path::Path) -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn delete_save(id: String) -> Result<(), String> {
     blocking(move || {
-        if game_running() {
-            return Err(fail("saves.closeGameToDelete").into());
-        }
+        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "saves.closeGameToDelete" } else { e }))?;
+        if game::version().is_3ds() && prepare_3ds::game_open(&dirs()) { return Err(fail("saves.closeGameToDelete").into()); }
+        cloud::recover_pending_bundle(&root().join("saves"))?;
         if save_3ds(&id).is_some() {
-            if prepare_3ds::game_open(&dirs()) {
-                return Err(fail("saves.closeGameToDelete").into());
-            }
             return saves::remove_3ds(&root().join("saves"), &id);
         }
         saves::remove(&root().join("saves"), &id)
@@ -190,10 +187,9 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
     blocking(move || {
         let _reserved = OPS.reserve_game().map_err(fail)?;
         let (d, v) = (dirs(), game::version());
+        if v.is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("game.alreadyRunning").into()); }
+        cloud::recover_pending_bundle(&d.saves())?;
         if v.is_3ds() {
-            if prepare_3ds::game_open(&d) {
-                return Err(fail("game.alreadyRunning").into());
-            }
             let exe = prepare_3ds::clockwork_exe(&d);
             return save_repair::repair_3ds(&d.saves(), &d.backups(), v, &id, |save| save_repair::check_in_engine(&exe, save));
         }
@@ -251,7 +247,7 @@ pub(crate) async fn backup_settings() -> (backups::Settings, backups::Usage) {
     .await
     .unwrap_or_else(|_| {
         let conf = backups::Settings::default();
-        (conf, backups::Usage { bytes: 0, copies: 0, max_mb: conf.max_mb })
+        (conf, backups::Usage { bytes: 0, copies: 0, max_mb: conf.max_mb, protected_copies: 0 })
     })
 }
 
@@ -267,7 +263,11 @@ pub(crate) async fn set_backup_settings(conf: backups::Settings) -> Result<backu
         s.backups = conf;
         settings::save(&d.data, &s)?;
         let dir = d.backups();
-        backups::recycle(&dir, &conf);
+        // Rotation must not race a cloud publication or game safety copy.
+        // If another operation holds the lease, defer until the next play.
+        if let Ok(_reserved) = OPS.reserve_game() {
+            if cloud::check_pending_bundle(&d.saves()).is_ok() { backups::recycle(&dir, &conf); }
+        }
         Ok(backups::usage(&dir, &conf))
     })
     .await
@@ -321,10 +321,10 @@ pub(crate) fn save_checked(d: &paths::Paths, id: &str) -> bool {
 #[tauri::command]
 pub(crate) async fn save_edit_write(id: String, edit: save_edit::Edit, lang: Option<String>) -> Result<Option<String>, String> {
     blocking(move || {
-        if game_running() {
-            return Err(fail("saveEdit.closeGame").into());
-        }
+        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "saveEdit.closeGame" } else { e }))?;
         let d = dirs();
+        if game::version().is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("saveEdit.closeGame").into()); }
+        cloud::recover_pending_bundle(&d.saves())?;
         if let Some(v) = save_3ds(&id) {
             let dump = cartridge_3ds::resolve_dump(&d, v);
             return save_edit::write_3ds(&d.saves(), &d.backups(), &id, v.code, dump.as_deref(), lang.as_deref(), &edit);
@@ -341,10 +341,10 @@ pub(crate) async fn save_edit_write(id: String, edit: save_edit::Edit, lang: Opt
 #[tauri::command]
 pub(crate) async fn restore_backup(id: String) -> Result<String, String> {
     blocking(move || {
-        if game_running() {
-            return Err(fail("backups.closeGameToRestore").into());
-        }
+        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "backups.closeGameToRestore" } else { e }))?;
         let d = dirs();
+        if game::version().is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("backups.closeGameToRestore").into()); }
+        cloud::recover_pending_bundle(&d.saves())?;
         backups::restore(&d.backups(), &d.saves(), &id)
     })
     .await

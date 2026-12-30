@@ -58,12 +58,13 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
       <Opt k="backups"><Seg items={choices.map(label)} value={choices.indexOf(conf.enabled ? conf.maxMb : -1)}
         onChange={(i) => change(choices[i] === -1 ? { ...conf, enabled: false } : { enabled: true, maxMb: choices[i] })} /></Opt>
       <div className="opt usage">
-        <div className="tx"><b>{t("settings.used.name")}</b><small>{t("settings.used.backups", { count: usage.copies })}</small></div>
+        <div className="tx"><b>{t("settings.used.name")}</b><small>{t("settings.used.backups", { count: usage.copies })}{!!usage.protectedCopies && ` · ${t("settings.used.protected", { count: usage.protectedCopies })}`}</small></div>
         <div className="usage-bar">
           <Bar value={max ? Math.min(1, usage.bytes / max) : 0} />
           <em>{max ? t("settings.used.ofMax", { used: size(t, usage.bytes, i18n.language), max: label(usage.maxMb) }) : t("settings.used.total", { used: size(t, usage.bytes, i18n.language) })}</em>
         </div>
       </div>
+      {!!usage.protectedCopies && <p className="opt-note">{t("settings.used.protectedDetail")}</p>}
       <Group>{t("settings.folders.group")}</Group>
       {android ? <Opt k="folders" wide desc={t("mobileFiles.privateDetail")}><p className="opt-note">{t("mobileFiles.exportHint")}</p></Opt> : <Opt k="folders" wide>
         <div className="seg">

@@ -696,6 +696,15 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
         eprintln!("{} is not built yet: set it up again with your cartridge.", title(v));
         return EXIT_NOT_BUILT;
     }
+    // A CLI launch is outside the window's OPS lease. If an external 3DS
+    // engine is running, only inspect the journal; do not recover over it.
+    let recovery = if v.is_3ds() && crate::prepare_3ds::game_open(paths) {
+        crate::cloud::check_pending_bundle(&paths.saves())
+    } else { crate::cloud::recover_pending_bundle(&paths.saves()) };
+    if let Err(e) = recovery {
+        eprintln!("[saves] {}", message(&e));
+        return EXIT_FAILED;
+    }
     if let Err(e) = prepare::choose_version_with(paths, v, &mut app_settings) {
         eprintln!("[version] {e}");
     }

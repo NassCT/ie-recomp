@@ -157,7 +157,7 @@ export function Backups({ title, list, onRestore, onClose }: { title: string; li
             {list.map((b, i) => (
               <div key={b.id} className="brow">
                 <Icon name="clock" />
-                <div className="tx"><b>{when(b)}</b><small>{i === 0 ? `${t("backups.latest")} · ` : ""}{size(t, b.size, i18n.language)}</small></div>
+                <div className="tx"><b>{when(b)}</b><small>{i === 0 ? `${t("backups.latest")} · ` : ""}{size(t, b.size, i18n.language)}{b.protected && ` · ${t("backups.protected")}`}</small></div>
                 <Sk size="sm" icon="refresh" onClick={() => onRestore(b)}>{t("backups.restore")}</Sk>
               </div>
             ))}

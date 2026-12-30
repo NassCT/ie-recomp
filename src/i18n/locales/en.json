@@ -645,6 +645,9 @@
       "unlimited": "Unlimited"
     },
     "used": {
+      "protected_one": "{{count}} protected copy",
+      "protected_other": "{{count}} protected copies",
+      "protectedDetail": "Recovery originals are kept even when the space limit is reached.",
       "name": "Space used",
       "backups_one": "{{count}} backup",
       "backups_other": "{{count}} backups",
@@ -1445,6 +1448,7 @@
     "gb": "{{n}} GB"
   },
   "backups": {
+    "protected": "Recovery protected",
     "title": "Backups",
     "titleOf": "Backups of “{{name}}”",
     "none": "No backup yet: one is made before each session.",

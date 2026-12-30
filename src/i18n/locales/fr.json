@@ -645,6 +645,9 @@
       "unlimited": "Illimitée"
     },
     "used": {
+      "protected_one": "{{count}} copie protégée",
+      "protected_other": "{{count}} copies protégées",
+      "protectedDetail": "Les originaux de récupération sont conservés, même si la limite de place est atteinte.",
       "name": "Place utilisée",
       "backups_one": "{{count}} copie",
       "backups_other": "{{count}} copies",
@@ -1445,6 +1448,7 @@
     "gb": "{{n}} Go"
   },
   "backups": {
+    "protected": "Récupération protégée",
     "title": "Copies de sécurité",
     "titleOf": "Copies de « {{name}} »",
     "none": "Aucune copie. Une copie est créée avant chaque partie.",
