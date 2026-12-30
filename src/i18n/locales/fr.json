@@ -2508,6 +2508,25 @@
       "season": "Saison {{season}}",
       "you": "Toi"
     },
+    "career": {
+      "rankedOnly": "Matchs classés",
+      "winRate": "Taux de victoires",
+      "seasonRecord": "Bilan de saison",
+      "noRanked": "Aucun match classé enregistré pour le moment.",
+      "form": "Forme récente · du plus ancien au plus récent",
+      "streak": "Série actuelle",
+      "streakBoundary": "Cette série peut remonter avant l’historique disponible.",
+      "goalsFor": "Buts marqués",
+      "goalsAgainst": "Buts encaissés",
+      "historyScope": "{{n}} résultats enregistrés dans l’historique disponible (classés et amicaux).",
+      "noHistory": "Aucun match enregistré pour le moment.",
+      "unknownResult": "Résultat non enregistré",
+      "short": {
+        "win": "V",
+        "draw": "N",
+        "loss": "D"
+      }
+    },
     "switch": {
       "label": "Côté du launcher",
       "hint": "Solo ou Multijoueur (M au clavier, Affichage à la manette)",

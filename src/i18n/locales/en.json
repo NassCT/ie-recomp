@@ -2508,6 +2508,25 @@
       "season": "Season {{season}}",
       "you": "You"
     },
+    "career": {
+      "rankedOnly": "Ranked matches",
+      "winRate": "Win rate",
+      "seasonRecord": "Season record",
+      "noRanked": "No ranked matches recorded yet.",
+      "form": "Recent form · oldest to newest",
+      "streak": "Current run",
+      "streakBoundary": "This run may extend beyond the available history.",
+      "goalsFor": "Goals scored",
+      "goalsAgainst": "Goals conceded",
+      "historyScope": "{{n}} recorded results in the available history (ranked and friendly).",
+      "noHistory": "No matches recorded yet.",
+      "unknownResult": "Result not recorded",
+      "short": {
+        "win": "W",
+        "draw": "D",
+        "loss": "L"
+      }
+    },
     "switch": {
       "label": "Launcher side",
       "hint": "Solo or Multiplayer (M on the keyboard, View on a controller)",

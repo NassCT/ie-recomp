@@ -118,7 +118,7 @@ export function OnlineHome({ game, onlineGame, pvp, character, characters, frien
       {play.saveFailing && play.save?.error && <div className="cloud-bar-err">{cloudErrorText(play.save.error, t)}</div>}
       {play.note && play.phase === "idle" && <div className="cloud-bar-note">{play.note}</div>}
       {characters && mine.length > 1 && <CharacterPlaces list={characters} game={onlineGame} current={character.id} locked={locked} onChoose={onChoose} onNew={onNew} onChanged={onChanged} />}
-      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
+      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} rating={myMatches?.rating} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
       {pvp && onlineGame === "ie1" && server?.enabled !== false && <OnlineArena characterId={character.id} />}
       </div>
       <div className="mp-col">
