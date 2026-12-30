@@ -204,6 +204,11 @@ pub struct Scouted {
     /// A separate recruitment system when the cartridge names one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recruitment: Option<&'static str>,
+    /// Neighbouring player nodes and condition text in the IE3 connection graph.
+    #[serde(rename = "relationLinks", skip_serializing_if = "Vec::is_empty")]
+    pub relation_links: Vec<u16>,
+    #[serde(rename = "relationConditions", skip_serializing_if = "Vec::is_empty")]
+    pub relation_conditions: Vec<String>,
     /// The special techniques and the level each is learned at.
     pub techniques: Vec<[u16; 2]>,
     /// FP, TP, kick, body, control, guard, speed, stamina and guts, at level 1 and at level 99 (empty: not known).
@@ -771,6 +776,8 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
                 female: p.is_some_and(|p| p.female),
                 search: p.and_then(|p| p.search),
                 recruitment: None,
+                relation_links: Vec::new(),
+                relation_conditions: Vec::new(),
                 techniques: p.map(|p| p.techniques.iter().copied().filter(|t| t[0] != 0).collect()).unwrap_or_default(),
                 stats: p.map(stats_of).unwrap_or_default(),
                 spots: Vec::new(),

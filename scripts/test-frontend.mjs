@@ -3918,6 +3918,21 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedPlayers(w, ix, { ...all, query: "manager" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
   });
 
+  test("direct relations keep condition text and resolve merged players without self or duplicate links", async () => {
+    const { indexWorld, relatedPlayers } = await import("../src/lib/wiki.ts");
+    const w = { ...world, players: [
+      { ...player(10, "Recruit"), position: "FW", techniques: [[4, 5]], relationLinks: [20, 21, 10, 11], relationConditions: ["Condition one"] },
+      { ...player(11, "Recruit"), position: "FW", techniques: [], stats: [], relationLinks: [20, 99], relationConditions: ["Condition one", "Condition two"], recruitment: "relations" },
+      { ...player(20, "Friend"), position: "FW", techniques: [[4, 8]] },
+      { ...player(21, "Friend"), position: "FW", techniques: [], stats: [] },
+    ] };
+    const ix = indexWorld(w, points);
+    const recruit = ix.players.get(10);
+    assert.deepEqual(recruit.relationConditions, ["Condition one", "Condition two"]);
+    assert.equal(recruit.recruitment, "relations");
+    assert.deepEqual(relatedPlayers(ix, recruit).map((p) => p.uid), [20]);
+  });
+
   test("the wiki is a Solo page, and every key it uses is there in the six languages", () => {
     const nav = sources("components/Nav.tsx");
     assert.match(nav, /wikiOffered \? \[\["wiki", "map"\]/, "one switch shows or hides it");

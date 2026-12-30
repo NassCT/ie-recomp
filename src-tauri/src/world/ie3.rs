@@ -120,35 +120,93 @@ fn pairs(d: &[u8]) -> Vec<[u16; 2]> {
         .map(|l| [u16::from_le_bytes([l[0], l[1]]), u16::from_le_bytes([l[2], l[3]])]).collect()
 }
 
+struct RelationNode<'a> {
+    uid: u16,
+    level: u16,
+    cost: u16,
+    condition: Option<&'a [u8]>,
+}
+
 /// The relations map has the same number and order of entries as JinmyakuLV.dat, including
 /// non-player nodes. Each has an 18-byte prefix: level, friendship points, coordinates and
 /// player UID. Two kinds have extra data (type 2: four bytes; type 3: a six-byte header and
-/// a length-delimited condition text). The graph data after the last node is not a recruit.
-/// If a record does not agree with the separate level table, discard the prices as a whole;
-/// the level-only fallback is safer than associating a price with the wrong player.
-fn relation_prices(levels: &[u8], data: &[u8]) -> Option<HashMap<u16, [u16; 2]>> {
+/// a length-delimited condition text). Return the validated nodes and the start of the edges.
+fn relation_nodes<'a>(levels: &[u8], data: &'a [u8]) -> Option<(Vec<RelationNode<'a>>, usize)> {
     let count = u16_at(levels, 0)? as usize;
     if count > MOST_LINES || levels.len() != 2 + count * 4 || u16_at(data, 0)? as usize != count { return None; }
     let mut at = 2usize;
-    let mut prices = HashMap::new();
+    let mut nodes = Vec::with_capacity(count);
     for [uid, level] in pairs(levels) {
         let prefix = data.get(at..at.checked_add(18)?)?;
         if u16_at(prefix, 2)? != level || u16_at(prefix, 10)? != uid { return None; }
         let cost = u16_at(prefix, 4)?;
         at += 18;
+        let mut condition = None;
         let extra = match u16_at(prefix, 12)? {
             0 | 1 | 5 => 0,
             2 => 4,
-            3 => 6 + u16_at(data, at.checked_add(4)?)? as usize,
+            3 => {
+                let size = u16_at(data, at.checked_add(4)?)? as usize;
+                let start = at.checked_add(6)?;
+                condition = Some(data.get(start..start.checked_add(size)?)?);
+                6 + size
+            }
             _ => return None,
         };
         at = at.checked_add(extra)?;
         if at > data.len() { return None; }
+        nodes.push(RelationNode { uid, level, cost, condition });
+    }
+    Some((nodes, at))
+}
+
+/// Discard all prices on a mismatch rather than associating a price with the wrong player.
+fn relation_prices(levels: &[u8], data: &[u8]) -> Option<HashMap<u16, [u16; 2]>> {
+    let (nodes, _) = relation_nodes(levels, data)?;
+    let mut prices = HashMap::new();
+    for RelationNode { uid, level, cost, .. } in nodes {
         if uid != 0 && (1..=99).contains(&level) {
             if prices.insert(uid, [level, cost]).is_some_and(|old| old != [level, cost]) { return None; }
         }
     }
     Some(prices)
+}
+
+/// Adjacent nodes of a player in the cartridge's undirected connection graph, not an
+/// inferred order of recruitment. Treasure or other anonymous nodes do not name a player.
+#[derive(Default, Debug, PartialEq)]
+struct RelationNeighbours {
+    players: Vec<u16>,
+    conditions: Vec<String>,
+}
+
+fn relation_neighbours(levels: &[u8], data: &[u8]) -> Option<HashMap<u16, RelationNeighbours>> {
+    let (nodes, at) = relation_nodes(levels, data)?;
+    let count = u16_at(data, at)? as usize;
+    if count > MOST_LINES { return None; }
+    let start = at.checked_add(2)?;
+    let edges = data.get(start..start.checked_add(count.checked_mul(2)?)?)?;
+    let mut seen = HashSet::new();
+    let mut result: HashMap<u16, RelationNeighbours> = HashMap::new();
+    for edge in edges.chunks_exact(2) {
+        let (a, b) = (edge[0], edge[1]);
+        if a == b || !seen.insert((a.min(b), a.max(b))) { return None; }
+        let (first, second) = (nodes.get(a as usize)?, nodes.get(b as usize)?);
+        for (one, other) in [(first, second), (second, first)] {
+            if one.uid == 0 { continue; }
+            let neighbours = result.entry(one.uid).or_default();
+            if other.uid != 0 && other.uid != one.uid && !neighbours.players.contains(&other.uid) {
+                neighbours.players.push(other.uid);
+            }
+            if let Some(raw) = other.condition {
+                let text = from_eu_text(raw).trim().to_string();
+                if !text.is_empty() && !neighbours.conditions.contains(&text) {
+                    neighbours.conditions.push(text);
+                }
+            }
+        }
+    }
+    Some(result)
 }
 
 /// The level of each recruit, and the points when they are known (0: not known).
@@ -308,6 +366,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     let relation_data = text("JinmyakuData.dat");
     let relations: HashSet<u16> = pairs(&relation_levels).into_iter().filter(|[uid, level]| *uid != 0 && (1..=99).contains(level)).map(|[uid, _]| uid).collect();
     let asked = asked(&relation_levels, &relation_data, &prices, &text("usearch.dat"));
+    let mut relation_neighbours = relation_neighbours(&relation_levels, &relation_data).unwrap_or_default();
     let fmt = files.file(&format!("{tree}/data_iz/logic/fmt.pkb")).unwrap_or_default();
     let by_uid: HashMap<u16, &editor_3ds::Player> = tables.players.iter().rev().filter(|p| !unnamed(&p.name)).map(|p| (p.uid, p)).collect();
     let member = |uid: u16| by_uid.get(&uid).map(|p| Member { uid, name: if p.short.is_empty() { p.name.clone() } else { p.short.clone() }, position: p.position.clone(), element: p.element.clone(), shirt: 0, at: None });
@@ -322,6 +381,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         }
         let stats = p.stats.as_ref().map(|s| s.values.iter().map(|v| v.map(u16::from)).collect()).unwrap_or_default();
         let learnt = p.stats.map(|s| s.techniques).unwrap_or_default();
+        let neighbours = relation_neighbours.remove(&p.uid).unwrap_or_default();
         let player = Scouted {
             uid: p.uid,
             name: p.name,
@@ -333,6 +393,8 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             female: p.female,
             search: asked.get(&p.uid).copied(),
             recruitment: relations.contains(&p.uid).then_some("relations"),
+            relation_links: neighbours.players,
+            relation_conditions: neighbours.conditions,
             techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
             stats,
             spots: Vec::new(),
@@ -552,9 +614,24 @@ mod tests {
         data.extend(u16s(&[2, 1, 5])); data.extend(b"hello");
         data.extend(node(0, 8, 65, 2)); data.extend(u16s(&[0, 1]));
         data.extend(node(9, 16, 150, 5));
-        data.extend([11, 12, 13]); // graph data, not a recruit
+        data.extend(u16s(&[3]));
+        data.extend([0, 1, 0, 3, 1, 2]); // undirected edges by node index
         assert_eq!(relation_prices(&levels, &data).unwrap(), HashMap::from([(7, [8, 65]), (9, [16, 150])]));
         assert_eq!(asked(&levels, &data, &[], &[]), HashMap::from([(7, [8, 65]), (9, [16, 150])]));
+        assert_eq!(relation_neighbours(&levels, &data).unwrap(), HashMap::from([
+            (7, RelationNeighbours { players: vec![9], conditions: vec!["hello".into()] }),
+            (9, RelationNeighbours { players: vec![7], conditions: vec![] }),
+        ]));
+        assert!(relation_neighbours(&levels, &data[..data.len() - 1]).is_none());
+        let mut bad_edge = data.clone();
+        let last = bad_edge.len() - 1;
+        bad_edge[last] = 4;
+        assert!(relation_neighbours(&levels, &bad_edge).is_none());
+        assert!(relation_prices(&levels, &bad_edge).is_some());
+        bad_edge[last] = 1; // self edge
+        assert!(relation_neighbours(&levels, &bad_edge).is_none());
+        bad_edge[last] = 0; // reversed duplicate
+        assert!(relation_neighbours(&levels, &bad_edge).is_none());
         assert!(relation_prices(&levels, &data[..data.len() - 12]).is_none());
         let mut wrong = data.clone(); wrong[12] = 8; // the first UID no longer matches
         assert!(relation_prices(&levels, &wrong).is_none());
@@ -605,7 +682,7 @@ mod tests {
     fn story_forms_keep_their_records_but_share_cartridge_names() {
         let form = |uid, name: &str, nickname: &str, technique| Scouted {
             uid, name: name.into(), nickname: nickname.into(), aliases: vec![], edition: None,
-            position: "FW".into(), element: "fire".into(), female: false, search: None, recruitment: None,
+            position: "FW".into(), element: "fire".into(), female: false, search: None, recruitment: None, relation_links: Vec::new(), relation_conditions: Vec::new(),
             techniques: vec![[technique, 1]], stats: vec![], spots: vec![],
         };
         let mut players = vec![form(2151, "First form", "First", 1), form(3004, "Second form", "Second", 2),
@@ -640,6 +717,8 @@ mod tests {
             assert!(relations.len() > 100 && relations.iter().all(|p| p[1] > 0), "prices from the relations map");
             assert!(relations.iter().any(|p| p == &[8, 65]), "the price seen in the game");
             println!("{} relation recruits with prices", relations.len());
+            assert!(w.players.iter().filter(|p| !p.relation_links.is_empty()).count() > 100, "direct player connections");
+            assert!(w.players.iter().any(|p| !p.relation_conditions.is_empty()), "localized condition text");
         }
         if let (Some(first), Some(second)) = (w.players.iter().find(|p| p.uid == 2151), w.players.iter().find(|p| p.uid == 3004)) {
             assert!(first.aliases.contains(&second.name), "the two forms can be found under either name");

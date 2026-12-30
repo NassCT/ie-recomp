@@ -258,6 +258,9 @@ export interface WorldPlayer {
   search: [number, number] | null;
   /** In IE3, the player is unlocked through the relations map. */
   recruitment?: "relations";
+  /** Direct connections and the text of adjacent conditions (no inferred prerequisites). */
+  relationLinks?: number[];
+  relationConditions?: string[];
   /** [special technique, the level it is learnt at]. */
   techniques: [number, number][];
   /** FP, TP, kick, body, control, guard, speed, stamina, guts: [at level 1, at level 99]. Empty: the game gives none. */
