@@ -336,6 +336,20 @@ describe("src/lib/format.ts", () => {
 // ---------- 2. src/lib/errors.ts ----------
 
 describe("src/lib/errors.ts", () => {
+  test("built-in labels are available before inventory without pretending to own or select cartridges", () => {
+    const identity = source.gameOfCode("BEEP");
+    assert.equal(identity?.region, "EU");
+    assert.equal(identity?.ready, false);
+    assert.equal(identity?.current, undefined);
+    assert.equal(identity?.icon, undefined);
+    assert.equal(source.currentGame(), undefined);
+    assert.equal(source.musicSource("ie2"), undefined);
+    assert.deepEqual(source.knownCodes(), []);
+    // Caller edits cannot turn the private identity catalog into owned games.
+    identity.ready = true;
+    assert.equal(source.gameOfCode("BEEP")?.ready, false);
+  });
+
   test("errorCode extracts Rust Fail codes from strings, Error instances, and ignores plain text", () => {
     const raw = JSON.stringify({ code: "prepare.alreadyRunning", params: {}, message: "The preparation is already running" });
     assert.equal(errors.errorCode(raw), "prepare.alreadyRunning");
