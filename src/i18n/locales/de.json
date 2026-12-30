@@ -3052,7 +3052,7 @@
       "queued": "Server voll: Du bist Nummer {{position}} von {{total}} in der Warteschlange. Das Spiel startet von selbst.",
       "savedAt": "Gespeichert: {{when}}",
       "seeAll": "Alle anzeigen",
-      "samePlace": "Am selben Ort wie du",
+      "sameRecordedMap": "Karte deiner letzten bekannten Position",
       "noFriend": "Füge Spieler hinzu, die du triffst: Klicke im Spiel auf einen Spieler, um zu sehen, was du tun kannst.",
       "findClub": "Club finden",
       "noClub": "Ein Club vereint Spieler unter einem Namen, mit eigenem Chat.",

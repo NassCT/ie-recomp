@@ -3052,7 +3052,7 @@
       "queued": "Server pieno: sei il numero {{position}} su {{total}} in coda. Il gioco parte da solo.",
       "savedAt": "Salvato {{when}}",
       "seeAll": "Vedi tutto",
-      "samePlace": "Nel tuo stesso posto",
+      "sameRecordedMap": "Mappa della tua ultima posizione nota",
       "noFriend": "Aggiungi i giocatori che incontri: nel gioco, fai clic su un giocatore per vedere cosa puoi fare.",
       "findClub": "Trova un club",
       "noClub": "Un club riunisce i giocatori sotto un unico nome, con una propria chat.",

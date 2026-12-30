@@ -3052,7 +3052,7 @@
       "queued": "Serveur plein : tu es {{position}} sur {{total}} dans la file. Le jeu se lance tout seul.",
       "savedAt": "Sauvegardé {{when}}",
       "seeAll": "Tout voir",
-      "samePlace": "Au même endroit que toi",
+      "sameRecordedMap": "Carte de ta dernière position connue",
       "noFriend": "Ajoute les joueurs que tu croises : dans le jeu, clique sur un joueur pour voir ce que tu peux faire.",
       "findClub": "Trouver un club",
       "noClub": "Un club réunit des joueurs sous un même nom, avec son propre chat.",
