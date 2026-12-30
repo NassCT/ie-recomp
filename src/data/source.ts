@@ -784,6 +784,16 @@ const fallbackLanguages: Record<string, string[]> = {
 };
 
 /** The versions last read (`loadGames`): names and regions of game codes, stems of screenshots. */
+// Built-in identities are available for translating error messages before the
+// native inventory is read. They never represent an installed cartridge or
+// a selected edition, and never expose preview-only image URLs.
+const builtInIdentities = mock.games.map(({ id, nameKey, game, platform, region, languages, title, stem, art }) => Object.freeze({
+  id, nameKey, game, platform, region, languages: Object.freeze([...(languages ?? [])]), title, stem, art,
+}));
+function identityOf(match: (g: typeof builtInIdentities[number]) => boolean): Game | undefined {
+  const g = builtInIdentities.find(match);
+  return g ? { ...g, languages: [...g.languages], ready: false } : undefined;
+}
 let knownGames: Game[] = inTauri ? [] : mock.games;
 let gamesRead = 0;
 let gameSelection = 0;
@@ -830,7 +840,7 @@ export function regionOfCode(code: string): string {
 }
 
 /** The version of a game code, when the launcher knows it. */
-export const gameOfCode = (code: string): Game | undefined => knownGames.find((g) => g.id === code);
+export const gameOfCode = (code: string): Game | undefined => knownGames.find((g) => g.id === code) ?? identityOf((g) => g.id === code);
 
 /** A version's name in the launcher's language, whatever its cartridge's ("Tempête de Feu" is "Firestorm" in English). */
 export function gameName(t: (key: string, o?: Record<string, unknown>) => string, g: Pick<Game, "id" | "game" | "nameKey" | "platform" | "title">): string {
@@ -928,7 +938,7 @@ export function musicSource(game: string): Game | undefined {
 
 /** The name of a version's id (`fire`, `fireEu`: Rust `Version::id`) with its region. */
 export function idLabel(t: (key: string, o?: Record<string, unknown>) => string, id: string): string {
-  const g = knownGames.find((x) => x.nameKey === `games.${id}`);
+  const g = knownGames.find((x) => x.nameKey === `games.${id}`) ?? identityOf((g) => g.nameKey === `games.${id}`);
   return g ? `${gameName(t, g)} · ${g.region}` : t(`games.${id}`, { defaultValue: id });
 }
 
