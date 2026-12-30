@@ -770,3 +770,31 @@ describe("Native Android module transfer", () => {
     assert.match(JSON.stringify(result), /A second module failed/);
   });
 });
+
+describe("Native Android cartridge association", () => {
+  test("the library provides an optional association for the real selected game only", async () => {
+    const { MobileLibrary } = await import("./components/MobileLibrary.tsx");
+    const { MobileCartridgeAction, MobileCartridgeBusy } = await import("./components/MobileCartridge.tsx");
+    const ds = { id: "BEEF", game: "ie2", nameKey: "games.fire", region: "FR", art: "", ready: true, current: true };
+    const ctr = { ...ds, id: "AXGP", game: "ie3", platform: "3ds" };
+    let invoked = 0;
+    const link = { game: ds, busy: false, disabled: false, onLink: () => invoked++ };
+    const library = MobileLibrary({ games: [ds], current: ds.id, onPick() {}, onAdd() {}, link });
+    const action = library.props.children[2];
+    assert.equal(action.type, MobileCartridgeAction);
+    assert.equal(action.props.game.id, ds.id);
+    const button = MobileCartridgeAction(link);
+    button.props.onClick();
+    assert.equal(invoked, 1);
+    assert.match(JSON.stringify(button), /mobileCartridge.detail/);
+    const big = MobileCartridgeAction({ ...link, game: ctr, busy: true });
+    assert.match(JSON.stringify(big), /mobileCartridge.detailLarge/);
+    assert.equal(big.props.disabled, true);
+    assert.equal(big.props["aria-busy"], true);
+    const without = MobileLibrary({ games: [ds], current: ds.id, onPick() {}, onAdd() {} });
+    assert.equal(without.props.children[2], undefined);
+    const modal = MobileCartridgeBusy().props.children[1];
+    assert.equal(modal.props.role, "dialog");
+    assert.doesNotMatch(JSON.stringify(modal), /progressbar|aria-valuenow/, "no invented percentage");
+  });
+});

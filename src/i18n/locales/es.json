@@ -1,4 +1,12 @@
 {
+  "mobileCartridge": {
+    "link": "Asociar cartucho",
+    "detail": "Elige tu cartucho original de {{game}} para las imágenes y los datos del juego. Se guarda de forma privada en este teléfono.",
+    "detailLarge": "Elige tu cartucho original de {{game}} para las imágenes y los datos del juego. La copia local privada puede ocupar mucho espacio.",
+    "busy": "Asociando cartucho…",
+    "wait": "Elige el cartucho correspondiente y deja la aplicación abierta durante la asociación.",
+    "linked": "Cartucho asociado."
+  },
   "mobileTransfer": {
     "title": "Importar un juego desde el PC",
     "detail": "¿Ya has preparado un módulo en el PC? Recíbelo por la red Wi-Fi local o elige el archivo .iemod.",

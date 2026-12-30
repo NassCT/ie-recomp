@@ -1069,3 +1069,9 @@ export async function onMobileTransferProgress(onProgress: (progress: MobileTran
   const { listen } = await import("@tauri-apps/api/event");
   return listen<MobileTransferProgress>("mobile-transfer-progress", e => onProgress(e.payload));
 }
+
+/** Associate a player's actual cartridge with the current mobile game for
+ * artwork, table editors and wiki. The app keeps its private local cache. */
+export async function linkMobileCartridge(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("mobile_link_cartridge") : browserOnly("Associate cartridge");
+}

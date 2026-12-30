@@ -7,6 +7,7 @@ import type { ModsWays } from "./components/SideMenu";
 import { MobileNav, SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { MobileLibrary } from "./components/MobileLibrary";
 import { MobileTransfer } from "./components/MobileTransfer";
+import { MobileCartridgeBusy, type MobileCartridgeLink } from "./components/MobileCartridge";
 import { useMobileTransfer } from "./app/useMobileTransfer";
 import { resetMobileScroll } from "./lib/mobile";
 import { Footer, type Hint } from "./components/Footer";
@@ -29,7 +30,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -341,6 +342,20 @@ export default function App() {
   }).catch(fail);
 
   const [running, setRunning] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const linkRunning = useRef(false);
+  const linkBlocked = running || prepping || !!mobile.active;
+  const cartridgeLink: MobileCartridgeLink | undefined = mobile.available && game.ready && ready === "ready" && !noGame ? {
+    game, busy: linking, disabled: linkBlocked,
+    onLink: () => {
+      if (linkRunning.current || linkBlocked) return;
+      linkRunning.current = true;
+      setLinking(true);
+      linkMobileCartridge().then((linked) => {
+        if (linked) { onRefresh(); setNote({ text: t("mobileCartridge.linked") }); }
+      }).catch(fail).finally(() => { linkRunning.current = false; setLinking(false); });
+    },
+  } : undefined;
   // The game's music in the launcher, silent while the game runs.
   useMusicPause(running);
   const [playError, setPlayError] = useState<unknown>(null);
@@ -510,7 +525,7 @@ export default function App() {
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
-      {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} />}
+      {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
@@ -527,7 +542,7 @@ export default function App() {
         {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
-      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || running} />}
+      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || running || linking} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {(page === "mods" || page === "randomizer") && <Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
@@ -536,9 +551,10 @@ export default function App() {
       {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} />}
       {page === "editor" && <Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
-        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
+        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} />}
       </main>
       {mobile.active && <MobileTransfer transfer={mobile} disabled />}
+      {linking && <MobileCartridgeBusy />}
       <MobileNav page={page} mode={mode} requests={hub.requests} onPage={go} />
 
       <Footer hints={page === "home" && prepping ? hintsPrep

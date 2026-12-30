@@ -1,4 +1,12 @@
 {
+  "mobileCartridge": {
+    "link": "Associa cartuccia",
+    "detail": "Scegli la tua cartuccia originale di {{game}} per immagini e dati del gioco. Rimane privata su questo telefono.",
+    "detailLarge": "Scegli la tua cartuccia originale di {{game}} per immagini e dati del gioco. La copia locale privata può occupare molto spazio.",
+    "busy": "Associazione cartuccia…",
+    "wait": "Scegli la cartuccia corrispondente e lascia aperta l’app durante l’associazione.",
+    "linked": "Cartuccia associata."
+  },
   "mobileTransfer": {
     "title": "Importa un gioco dal PC",
     "detail": "Hai già preparato un modulo sul PC? Ricevilo tramite la rete Wi-Fi locale o scegli il file .iemod.",
