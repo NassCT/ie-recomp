@@ -679,8 +679,25 @@ pub fn pictures(d: &[u8], frame: usize) -> Option<Vec<(String, Change)>> {
 /// Where each node of a skeleton stands from the one above it, at a frame of a movement (`BCA0`).
 /// `None` for a node: as the model was made.
 pub fn pose(d: &[u8], frame: usize) -> Option<Vec<Option<Matrix>>> {
+    pose_joint(d, joint_animation(d)?, frame)
+}
+
+fn joint_animation(d: &[u8]) -> Option<usize> {
     let joints = section(d, b"JNT0")?;
-    let at = joints + u32_at(d, records(d, joints + 8)?.first()?.1)? as usize;
+    Some(joints + u32_at(d, records(d, joints + 8)?.first()?.1)? as usize)
+}
+
+/// DS camera CTB clips can end exactly at the BCA frame count. Keep the final
+/// stored pose for that endpoint only, without shortening the script's timing or
+/// changing the indexing of other movement tracks. A later frame is invalid.
+pub fn camera_pose(d: &[u8], frame: usize) -> Option<Vec<Option<Matrix>>> {
+    let at = joint_animation(d)?;
+    let count = u16_at(d, at + 4)? as usize;
+    if frame > count { return None; }
+    pose_joint(d, at, frame.min(count.checked_sub(1)?))
+}
+
+fn pose_joint(d: &[u8], at: usize, frame: usize) -> Option<Vec<Option<Matrix>>> {
     let (three, five) = (at + u32_at(d, at + 12)? as usize, at + u32_at(d, at + 16)? as usize);
     let number = |p: usize, wide: usize| -> Option<f32> {
         let (info, from) = (u32_at(d, p)?, at + u32_at(d, p + 4)? as usize);
@@ -756,4 +773,57 @@ pub fn pose(d: &[u8], frame: usize) -> Option<Vec<Option<Matrix>>> {
         *node = Some(matrix(scale, turned, place));
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod camera_pose_tests {
+    use super::*;
+
+    /// A synthetic joint animation with three distinct, uncompressed x samples.
+    fn animation() -> Vec<u8> {
+        let mut d = vec![0u8; 120];
+        let put16 = |d: &mut [u8], at: usize, v: u16| d[at..at + 2].copy_from_slice(&v.to_le_bytes());
+        let put32 = |d: &mut [u8], at: usize, v: u32| d[at..at + 4].copy_from_slice(&v.to_le_bytes());
+        put16(&mut d, 14, 1); // one section
+        put32(&mut d, 16, 20);
+        d[20..24].copy_from_slice(b"JNT0");
+        d[29] = 1; // one animation record
+        put16(&mut d, 34, 8);
+        put16(&mut d, 36, 4);
+        put16(&mut d, 38, 8);
+        put32(&mut d, 40, 44); // section-relative animation offset
+        put16(&mut d, 68, 3); // frame count
+        put16(&mut d, 70, 1); // one node
+        put16(&mut d, 84, 24);
+        put32(&mut d, 88, 0x270); // no rotation/scale, constant y and z
+        put32(&mut d, 96, 44); // animation-relative sample offset
+        for i in 0..3 { put32(&mut d, 108 + i * 4, (i as u32 + 1) * 4096); }
+        d
+    }
+
+    #[test]
+    fn camera_ctb_inclusive_endpoint_holds_only_the_last_stored_frame() {
+        let d = animation();
+        for frame in 0..3 {
+            let original = pose(&d, frame).unwrap();
+            assert_eq!(original[0].unwrap()[3][0], (frame + 1) as f32);
+            assert_eq!(camera_pose(&d, frame), Some(original));
+        }
+        assert_eq!(camera_pose(&d, 3), camera_pose(&d, 2));
+        assert!(camera_pose(&d, 4).is_none());
+        assert!(pose(&d, 3).is_none()); // ordinary animation sampling is unchanged
+    }
+
+    #[test]
+    fn camera_endpoint_does_not_hide_truncation_or_an_empty_animation() {
+        let mut d = animation();
+        d.pop(); // last genuine sample is incomplete
+        assert!(camera_pose(&d, 1).is_some());
+        assert!(camera_pose(&d, 2).is_none());
+        assert!(camera_pose(&d, 3).is_none());
+        assert!(camera_pose(&d[..69], 0).is_none());
+        let mut d = animation();
+        d[68] = 0;
+        assert!(camera_pose(&d, 0).is_none());
+    }
 }
