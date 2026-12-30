@@ -123,6 +123,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("cartridge.ie3NotSupported", "This version of Inazuma Eleven 3 is not supported yet."),
     ("cartridge.truncated3ds", "The dump is cut short. Dump the cartridge again."),
     // Editor
+    ("editor.cartridgeNotLinked", "Associate the original cartridge of this edition before using the editor or randomizer on Android."),
     ("editor.noCartridge", "Prepare the game first: the editor reads the copied cartridge"),
     ("editor.notIe2", "The copied cartridge has no tables of Inazuma Eleven 2"),
     // The wiki (world.rs)

@@ -3,12 +3,16 @@ import { useTranslation } from "react-i18next";
 import { Act, Empty, PageTitle, Sk } from "../components/ui";
 import { editorTabs, ModsMenu, type ModsWays } from "../components/SideMenu";
 import { LineIcon } from "../icons/Icon";
+import { TableToolsNotice } from "../components/TableToolsNotice";
+import type { MobileCartridgeLink } from "../components/MobileCartridge";
+import { isIe3, tableToolState, type TableToolState } from "../lib/randomizer";
+import { isAndroidLauncher } from "../lib/mobile";
 import { editor3dsData, editor3dsSave, editorData, editorSave, gameName } from "../data/source";
 import type { Game, Save } from "../data/types";
 import { sameValue } from "../lib/editor3ds";
 import { bookOf, bookOf3ds, changedIds, emptyDraft, kinds, listsTo3ds, pendingCount, redo, savedLists, step, undo, withRecord, type Book, type Draft, type Kind, type Tables } from "../lib/editorBook";
 import { showEditorPane } from "../lib/editorTouch";
-import { errorText } from "../lib/errors";
+import { errorCode, errorText } from "../lib/errors";
 import { facesOf } from "../lib/faces";
 import { languageName } from "../lib/format";
 import { modalOpen } from "../lib/nav";
@@ -33,9 +37,10 @@ const drafts = new Map<string, Draft>();
 const visits = new Map<string, Map<string, unknown>>();
 
 /** `open`: the record the wiki leads to, a new object each time. */
-export function Editor({ game, chosenSave, running = false, onNote, open, ways }: {
+export function Editor({ game, chosenSave, running = false, onNote, open, ways, toolState = tableToolState(game, isAndroidLauncher()), cartridgeLink, onPrepare }: {
   game: Game;
   ways: ModsWays;
+  toolState?: TableToolState; cartridgeLink?: MobileCartridgeLink; onPrepare?: () => void;
   /** The save chosen on the Saves page: the techniques a player already knows are changed there. */
   chosenSave?: Save | null;
   running?: boolean;
@@ -43,7 +48,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   open?: EditorTarget | null;
 }) {
   const { t, i18n } = useTranslation();
-  const ctr = game.platform === "3ds";
+  const ctr = isIe3(game);
   // The language the names of Inazuma Eleven 3 are changed in: the launcher's at first.
   const [lang, setLang] = useState(() => (visits.get(game.id)?.get("lang") as string | undefined) ?? i18n.language);
   const key = ctr ? `${game.id} ${lang}` : game.id;
@@ -62,12 +67,12 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   useEffect(() => {
     let alive = true;
     setBook(null); setError(null); setSaveError(null);
-    // A region whose tables are not checked is not read at all.
-    if (!ctr && game.editor === false) return;
+    // A checked edition and its required source must both be verified.
+    if (toolState !== "ready") return;
     facesOf(game.id);
     read().then((b) => { if (alive) { setDraft(drafts.get(key) ?? emptyDraft); setBook(b); } }).catch((e) => { if (alive) setError(e ?? "?"); });
     return () => { alive = false; };
-  }, [ctr, game.id, game.editor, key, read]);
+  }, [ctr, game.id, toolState, key, read]);
   // Nothing changes while a save runs: what it reads back takes the place of the draft.
   const saving = useRef(false);
   const main = useRef<HTMLDivElement>(null);
@@ -116,7 +121,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
 
   const pending = pendingCount(edits);
   const save = async () => {
-    if (!book || busy || saving.current || !pending) return;
+    if (toolState !== "ready" || !book || busy || saving.current || !pending) return;
     setBusy(true); setSaveError(null); saving.current = true;
     try {
       const l = savedLists(book, edits);
@@ -142,7 +147,10 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
       setBook(b); setDraft(emptyDraft);
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
     } catch (e) {
-      if (mounted.current) setSaveError(errorText(e, t));
+      if (mounted.current) {
+        if (errorCode(e) === "editor.cartridgeNotLinked") setError(e);
+        setSaveError(errorText(e, t));
+      }
     } finally {
       saving.current = false;
       if (mounted.current) setBusy(false);
@@ -173,9 +181,11 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways }
   const title = t("editor.title");
   // What stands in the place of the records: the other pages stay one press away.
   const page = (what: ReactNode) => <><PageTitle title={title} /><div className="page work"><ModsMenu on={at.tab} ways={{ ...ways, onEditor: choose }} into={main} /><div className="vp work-main work-note" ref={main}>{what}</div></div></>;
-  if (!ctr && game.editor === false) return (
+  if (toolState === "unsupported" && game.platform !== "3ds" && game.game !== "iego") return (
     page(<Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} />)
   );
+  if (toolState !== "ready") return page(<TableToolsNotice state={toolState} link={cartridgeLink} onPrepare={onPrepare} />);
+  if (errorCode(error) === "editor.cartridgeNotLinked") return page(<TableToolsNotice state="needsCartridge" link={cartridgeLink} onPrepare={onPrepare} />);
   if (error != null) return page(<Empty icon="pen" title={t("editor.unavailable")} text={errorText(error, t)} />);
   if (!book || !context) return page(<p className="note">{t("editor.loading")}</p>);
 

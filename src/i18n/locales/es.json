@@ -38,6 +38,9 @@
     "viewFiles": "Almacenamiento y archivos"
   },
   "mobileCartridge": {
+    "forToolsTitle": "Cartucho original necesario",
+    "forToolsText": "Este juego instalado se puede iniciar, pero las herramientas de datos necesitan su cartucho original exacto. Vincularlo conserva el juego instalado y tus partidas guardadas.",
+    "relink": "Volver a vincular cartucho",
     "link": "Asociar cartucho",
     "detail": "Elige tu cartucho original de {{game}} para las imágenes y los datos del juego. Se guarda de forma privada en este teléfono.",
     "detailLarge": "Elige tu cartucho original de {{game}} para las imágenes y los datos del juego. La copia local privada puede ocupar mucho espacio.",
@@ -1788,6 +1791,7 @@
     "no3d": "Este PC no puede mostrar el 3D aquí."
   },
   "editor": {
+    "tableUnsupported": "El editor y el randomizador aún no admiten la estructura de datos de este juego.",
     "title": "Editor",
     "loading": "Leyendo el cartucho…",
     "unavailable": "El editor no está disponible",
@@ -2201,6 +2205,7 @@
       "truncated3ds": "El dump está incompleto. Vuelve a hacer el dump del cartucho."
     },
     "editor": {
+      "cartridgeNotLinked": "Vincula el cartucho original de esta edición antes de usar el editor o el randomizador en Android.",
       "noCartridge": "Prepara primero el juego: el editor lee el cartucho copiado",
       "notIe2": "El cartucho copiado no contiene las tablas de Inazuma Eleven 2",
       "badName": "«{{name}}» no cabe: como máximo 31 caracteres de la fuente del juego",
@@ -2864,7 +2869,7 @@
       "saved": "Personaje guardado. Los demás jugadores lo verán desde tu próxima conexión.",
       "removed": "Desde tu próxima conexión volverás a tener el aspecto elegido arriba.",
       "noCartridge": "Prepara primero un cartucho europeo de Inazuma Eleven: la vista previa y las piezas se leen de tu propio cartucho.",
-      "unavailable": "Tu cartucho no puede dibujar este personaje: los demás jugadores verán tu aspecto de arriba.",
+      "unavailable": "El randomizador necesita un cartucho compatible de Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
       "loading": "Leyendo tu cartucho…",
       "hint": "Todo se dibuja a partir de tu cartucho. Los demás jugadores lo ven desde tu próxima conexión."
     },

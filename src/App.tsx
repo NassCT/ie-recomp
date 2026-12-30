@@ -17,7 +17,7 @@ import { GameMenu } from "./components/GameMenu";
 import { SwitchEffect } from "./components/SwitchEffect";
 import { News } from "./components/News";
 import { Home, HomeNew } from "./pages/Home";
-import { isIe3, randomizerFor } from "./lib/randomizer";
+import { isIe3, randomizerFor, tableToolState } from "./lib/randomizer";
 import type { EditorTarget } from "./pages/editor/context";
 import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
@@ -200,6 +200,7 @@ export default function App() {
   const noGame = !games.some((g) => g.ready);
   // The Randomizer only knows some cartridges: with another one, its page gives way to the mods.
   const randomizer = !!randomizerFor(game);
+  const toolState = tableToolState(game, android, inventoryUnknown);
   useEffect(() => { if (page === "randomizer" && games.length && !randomizer) setPage("mods"); }, [page, games.length, randomizer]);
   // A menu closed from the keyboard or the controller: back on the button it came from.
   const opener = useRef<HTMLElement | null>(null);
@@ -434,7 +435,7 @@ export default function App() {
       if (linkRunning.current || linkBlocked || inventoryUnverified()) return;
       linkRunning.current = true;
       setLinking(true);
-      linkMobileCartridge().then((linked) => {
+      linkMobileCartridge(game.id).then((linked) => {
         if (linked) { onRefresh(); setNote({ text: t("mobileCartridge.linked") }); }
       }).catch(fail).finally(() => { linkRunning.current = false; setLinking(false); });
     },
@@ -634,10 +635,10 @@ export default function App() {
       {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
       {(page === "mods" || page === "randomizer") && <LazyPage><Mods key={game.id} gameCode={game.id} ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
-        randomizer={page === "randomizer"} ie3={isIe3(game)} onError={fail}
+        randomizer={page === "randomizer"} ie3={isIe3(game)} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={() => go("home")} onError={(e) => { fail(e); if (errorCode(e) === "editor.cartridgeNotLinked") onRefresh(); }}
         onRandomized={(r) => { if (currentGame()?.id !== game.id) return; void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} /></LazyPage>}
-      {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} /></LazyPage>}
-      {page === "editor" && <LazyPage><Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} /></LazyPage>}
+      {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && toolState === "ready" ? openEditor : undefined} /></LazyPage>}
+      {page === "editor" && <LazyPage><Editor key={game.id} ways={ways} game={game} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={() => go("home")} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} /></LazyPage>}
       {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={async () => {
           if (isAndroidLauncher()) {

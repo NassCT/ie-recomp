@@ -4117,6 +4117,25 @@ describe("src/lib/randomizer.ts and Mods › Randomizer (roadmap 4.3)", () => {
     assert.ok(isIe3({ id: "AXGP", platform: "3ds" }) && !isIe3({ id: "BEEF", platform: "nds" }));
   });
 
+  test("table support, compatible module and exact cartridge link are independent in inventory IPC", async () => {
+    harness.resetInvoke(async (cmd) => cmd === "versions" ? [
+      { code: "YEEF", id: "ie1", game: "ie1", platform: "nds", ready: true, current: true, editor: true, tableEditor: true, cartridgeLinked: false },
+      { code: "AXGP", id: "ogre", game: "ie3", platform: "3ds", ready: true, current: false, editor: false, tableEditor: true, cartridgeLinked: true },
+      { code: "AE4P", id: "goLight", game: "iego", platform: "3ds", ready: true, current: false, editor: false, tableEditor: false, cartridgeLinked: true },
+    ] : true);
+    const [ds, ie3, go] = await source.loadGames();
+    assert.equal(ds.editor, true); assert.equal(ds.ready, true); assert.equal(ds.cartridgeLinked, false);
+    assert.equal(randomizerLib.randomizerFor(ds), true);
+    assert.equal(randomizerLib.tableToolState(ds, true), "needsCartridge");
+    assert.equal(randomizerLib.tableToolState(ie3, true), "ready");
+    assert.equal(randomizerLib.isIe3(go), false);
+    assert.equal(randomizerLib.tableToolState(go, true), "unsupported");
+    assert.equal(await source.linkMobileCartridge("YEEF"), true);
+    assert.deepEqual(harness.invokeCalls.at(-1), { cmd: "mobile_link_cartridge", args: { expectedCode: "YEEF" } });
+    harness.resetInvoke(async () => [{ code: "BEEF", id: "fire", game: "ie2", ready: true, current: true }, { code: "BEBF", id: "ice", game: "ie2", ready: true, current: false }]);
+    await source.loadGames(); harness.resetInvoke();
+  });
+
   test("IE3: its options, sent as they are (Rust randomizer_3ds.rs)", async () => {
     const { OPTIONS_3DS, defaultOptions3ds, optionWords } = randomizerLib;
     const rust = readFileSync(join(srcDir, "..", "src-tauri", "src", "randomizer_3ds.rs"), "utf8");

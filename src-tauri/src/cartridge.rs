@@ -67,6 +67,13 @@ impl Version {
     pub fn is_3ds(&self) -> bool {
         self.platform == "3ds"
     }
+
+    /// Table editor/randomizer support, not a claim that the source cartridge
+    /// is present. GO uses the 3DS platform but not the checked IE3 tables.
+    pub fn supports_table_tools(&self) -> bool {
+        if self.is_3ds() { self.game == "ie3" && self.config == "ie3_eur" }
+        else { self.editor }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1055,6 +1062,22 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn table_tools_support_is_not_the_3ds_platform_or_module_readiness() {
+        let built_in = |code| super::BUILTIN.iter().find(|v| v.code == code).unwrap();
+        for code in ["BEEF", "BEBF", "BEEP", "YEEF", "YEEP", "AXGP", "AXGZ", "AXBP", "AXBZ", "AXSP", "AXSZ"] {
+            assert!(built_in(code).supports_table_tools(), "{code}");
+        }
+        assert!(!built_in("YEEJ").supports_table_tools());
+        for code in ["AE4P", "AEDP"] {
+            assert!(built_in(code).is_3ds());
+            assert!(!built_in(code).supports_table_tools());
+        }
+        // IE3 uses its own tables, not the DS save editor flag.
+        assert!(!built_in("AXGP").editor);
+        assert!(built_in("AXGP").supports_table_tools());
+    }
+
     #[test]
     fn saves_of_every_region() {
         assert_eq!(version_of_save("BEEF").map(|v| v.id), Some("fire"));

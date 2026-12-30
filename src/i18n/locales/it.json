@@ -38,6 +38,9 @@
     "viewFiles": "Memoria e file"
   },
   "mobileCartridge": {
+    "forToolsTitle": "Cartuccia originale necessaria",
+    "forToolsText": "Il gioco installato può essere avviato, ma gli strumenti dati richiedono la sua esatta cartuccia originale. L’associazione conserva il gioco installato e i salvataggi.",
+    "relink": "Riassocia la cartuccia",
     "link": "Associa cartuccia",
     "detail": "Scegli la tua cartuccia originale di {{game}} per immagini e dati del gioco. Rimane privata su questo telefono.",
     "detailLarge": "Scegli la tua cartuccia originale di {{game}} per immagini e dati del gioco. La copia locale privata può occupare molto spazio.",
@@ -1788,6 +1791,7 @@
     "no3d": "Questo PC non può mostrare il 3D qui."
   },
   "editor": {
+    "tableUnsupported": "L’editor e il randomizer non supportano ancora la struttura dati di questo gioco.",
     "title": "Editor",
     "loading": "Lettura della cartuccia…",
     "unavailable": "L’editor non è disponibile",
@@ -2201,6 +2205,7 @@
       "truncated3ds": "Il dump è incompleto. Rifai il dump della cartuccia."
     },
     "editor": {
+      "cartridgeNotLinked": "Associa la cartuccia originale di questa edizione prima di usare l’editor o il randomizer su Android.",
       "noCartridge": "Prima prepara il gioco: l’editor legge la cartuccia copiata",
       "notIe2": "La cartuccia copiata non ha le tabelle di Inazuma Eleven 2",
       "badName": "“{{name}}” non ci sta: al massimo 31 lettere del carattere del gioco",
@@ -2864,7 +2869,7 @@
       "saved": "Personaggio salvato. Gli altri giocatori lo vedranno dalla tua prossima connessione.",
       "removed": "Dalla prossima connessione riavrai l’aspetto scelto qui sopra.",
       "noCartridge": "Prepara prima una cartuccia europea di Inazuma Eleven: anteprima e pezzi vengono letti dalla tua cartuccia.",
-      "unavailable": "La tua cartuccia non può disegnare questo personaggio: gli altri giocatori vedranno l’aspetto qui sopra.",
+      "unavailable": "Il randomizer richiede una cartuccia supportata di Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
       "loading": "Lettura della cartuccia…",
       "hint": "Tutto viene disegnato dalla tua cartuccia. Gli altri giocatori lo vedono dalla tua prossima connessione."
     },

@@ -38,6 +38,9 @@
     "viewFiles": "Speicher und Dateien"
   },
   "mobileCartridge": {
+    "forToolsTitle": "Original-Cartridge erforderlich",
+    "forToolsText": "Dieses installierte Spiel lässt sich starten, aber die Datenwerkzeuge benötigen die genaue Original-Cartridge. Beim Verknüpfen bleiben das installierte Spiel und deine Spielstände erhalten.",
+    "relink": "Cartridge erneut verknüpfen",
     "link": "Modul zuordnen",
     "detail": "Wähle dein originales {{game}}-Modul für Bilder und Spieldaten. Es bleibt privat auf diesem Smartphone.",
     "detailLarge": "Wähle dein originales {{game}}-Modul für Bilder und Spieldaten. Die private lokale Kopie kann viel Speicherplatz benötigen.",
@@ -1788,6 +1791,7 @@
     "no3d": "Dieser PC kann hier kein 3D anzeigen."
   },
   "editor": {
+    "tableUnsupported": "Editor und Randomizer unterstützen die Datenstruktur dieses Spiels noch nicht.",
     "title": "Editor",
     "loading": "Modul wird gelesen…",
     "unavailable": "Der Editor ist nicht verfügbar",
@@ -2201,6 +2205,7 @@
       "truncated3ds": "Der Dump ist abgeschnitten. Erstelle den Modul-Dump erneut."
     },
     "editor": {
+      "cartridgeNotLinked": "Verknüpfe die Original-Cartridge dieser Edition, bevor du Editor oder Randomizer unter Android verwendest.",
       "noCartridge": "Bereite das Spiel zuerst vor: Der Editor liest das kopierte Modul",
       "notIe2": "Das kopierte Modul enthält keine Tabellen von Inazuma Eleven 2",
       "badName": "„{{name}}“ passt nicht: höchstens 31 Zeichen der Spielschriftart",
@@ -2864,7 +2869,7 @@
       "saved": "Figur gespeichert. Andere Spieler sehen sie ab deiner nächsten Verbindung.",
       "removed": "Ab deiner nächsten Verbindung hast du wieder das oben gewählte Aussehen.",
       "noCartridge": "Bereite zuerst ein europäisches Inazuma-Eleven-Modul vor: Vorschau und Teile werden aus deinem eigenen Modul gelesen.",
-      "unavailable": "Dein Modul kann diese Figur nicht zeichnen: Andere Spieler sehen dein Aussehen oben.",
+      "unavailable": "Der Randomizer benötigt eine unterstützte Cartridge von Inazuma Eleven, Inazuma Eleven 2 oder Inazuma Eleven 3.",
       "loading": "Dein Modul wird gelesen …",
       "hint": "Alles wird aus deinem Modul gezeichnet. Andere Spieler sehen es ab deiner nächsten Verbindung."
     },
