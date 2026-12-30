@@ -169,27 +169,30 @@ export function sessionRates(health: SessionHealth) {
 /** Only explicit resolution records, not the current launcher setting or a
  * guessed x1 when no changes were logged. Restrict to the latest process. */
 export function recordedResolution(text: string): { scale: number; autoObserved: boolean } | null {
-  let value: { scale: number; autoObserved: boolean } | null = null;
+  let lastScale: number | null = null;
+  let autoObserved = false;
+  const reset = () => { lastScale = null; autoObserved = false; };
   let ended = false;
   let started = false;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(prefix, "").trim();
     if (/^\[session\] log \d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?:-\d+)?$/.test(line) || /^\[boot\] ARM9 [0-9A-Fa-f]+\.\.[0-9A-Fa-f]+, entry [0-9A-Fa-f]+$/.test(line)) {
-      value = null; ended = false; started = false;
+      reset(); ended = false; started = false;
     }
     if (/^\[session\] start  \S/.test(line)) {
-      if (ended || started) value = null;
+      if (ended || started) reset();
       ended = false; started = true;
     }
-    if (line.startsWith("[session] end ")) { if (ended) value = null; ended = true; continue; }
+    if (line.startsWith("[session] end ")) { if (ended) reset(); ended = true; continue; }
     const auto = /^(?:\[video\] 3D resolution: auto, from|video: 3D resolution: auto, starting at) x(\d+)$/.exec(line)
       ?? /^(?:\[video\]|video:) 3D resolution \(auto\): x\d+ -> x(\d+) \(/.exec(line);
     const scale = auto ?? /^\[3d\] resolution: x(\d+)$/.exec(line);
     if (!scale) continue;
     const n = integer(scale[1]);
     if (n == null || n < 1 || n > 16) continue;
-    if (ended) { value = null; ended = false; started = false; }
-    value = { scale: n, autoObserved: !!auto || !!value?.autoObserved };
+    if (ended) { reset(); ended = false; started = false; }
+    lastScale = n;
+    autoObserved ||= !!auto;
   }
-  return value;
+  return lastScale === null ? null : { scale: lastScale, autoObserved };
 }
