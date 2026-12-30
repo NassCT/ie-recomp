@@ -123,13 +123,19 @@ pub(crate) fn online_save_final(
 /// save is sent to the server (`online-save-synced`). A restart from the pause menu asks for a
 /// fresh ticket, the first one being spent.
 #[tauri::command]
-pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState, String> {
+pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>, character_id: Option<String>) -> Result<OnlinePlayState, String> {
     blocking(move || {
         if cfg!(target_os = "android") { return Err(account::api_err("account.errors.notConfigured", "Online play is not offered on Android")); }
         let base = account::require_server_url()?;
+        // Reserve before looking at the selected version or its save. Any
+        // queued or failed request drops the reservation automatically.
+        let reserved = OPS.reserve_game().map_err(fail)?;
         let d = dirs();
         let root = d.data.clone();
         let v = game::version();
+        if let Some(expected) = cartridge.as_deref().filter(|c| !c.eq_ignore_ascii_case(v.code)) {
+            return Err(account::api_err_with("online.errors.wrongCartridge", &[("character", expected.to_string()), ("current", v.code.to_string())], "The cartridge changed before joining"));
+        }
         // The game played online is the launched cartridge's (IE1 or IE2, roadmap 5.8).
         let Some(online_game) = account::online_game_of(v.code).filter(|_| !v.is_3ds()) else {
             return Err(account::api_err(
@@ -138,15 +144,16 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
             ));
         };
         let ie2 = online_game == account::ONLINE_GAME_IE2;
-        if OPS.game.running() {
-            return Err(fail("game.alreadyRunning").into());
-        }
         if ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst) {
             return Err(account::api_err("online.errors.savePending", "The last online save is still waiting for the server"));
         }
         let mut scope = account::online_scope_of(online_game);
         let character = account::online_character_me_in(&root, &base, &scope)?
             .ok_or_else(|| account::api_err("online.errors.noCharacter", "Create your online character first"))?;
+        // A delayed UI retry must not start a different character's adventure.
+        if character_id.as_deref().is_some_and(|id| id != character.id) {
+            return Err(account::api_err("online.errors.noCharacter", "The selected character changed before joining"));
+        }
         // The whole session is about this character, whatever is chosen in the launcher meanwhile.
         scope.character = Some(character.id.clone());
         // Feu and Glace are one game: an IE2 character plays on either (the launcher warns first).
@@ -224,7 +231,6 @@ pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState
         // The player's preferences for the game (names, chat, friend notices): the defaults if the
         // server cannot be read now; playing is never blocked for them.
         let prefs_env = account::online_preferences(&root, &base).unwrap_or_default().engine_env();
-        let reserved = OPS.reserve_game().map_err(fail)?;
         let app_settings = settings::load(&d.data);
         let mut pending_ticket = Some(ticket);
         let (env_scope, env_root, env_base, env_save, env_signal, character_id, env_code) =

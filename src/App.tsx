@@ -140,8 +140,9 @@ export default function App() {
   // Switching sides plays a short transition (styles: account.css, « Solo / Multiplayer »).
   const [modeAnim, setModeAnim] = useState<LauncherMode | null>(null);
   const modeAnimTimer = useRef<number | null>(null);
+  const onlineLocked = useRef(false);
   const setMode = useCallback((m: LauncherMode) => {
-    if (m === modeRef.current || (m === "multi" && isAndroidLauncher())) return;
+    if (m === modeRef.current || onlineLocked.current || (m === "multi" && isAndroidLauncher())) return;
     setModeState(m);
     setModeAnim(m);
     if (modeAnimTimer.current !== null) window.clearTimeout(modeAnimTimer.current);
@@ -157,7 +158,8 @@ export default function App() {
   const [games, setGames] = useState<Game[]>([]);
   /** Solo's cartridge, while the Multiplayer side launches another one (it only plays some). */
   const soloGame = useRef<string | null>(null);
-  const [hub, setHub] = useState({ requests: 0, ready: false });
+  const [hub, setHubState] = useState({ requests: 0, ready: false, busy: false });
+  const setHub = useCallback((state: typeof hub) => { onlineLocked.current = state.busy; setHubState(state); }, []);
   // Choosing a version shows it once the Rust side took it; a slow read of the versions started before a later
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
   const [picker] = useState(() => versionPicker({ load: loadGames, set: setGame, show: setGames }));
@@ -261,6 +263,7 @@ export default function App() {
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** Plays a version; true once it is the one played (false: another was chosen since, or it was refused). */
   const pickGame = (id: string, stay = false): Promise<boolean> => {
+    if (onlineLocked.current) return Promise.resolve(false);
     setMenu(null);
     if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
@@ -295,6 +298,7 @@ export default function App() {
   /** Opens the dialog that lists the cartridges taken; the file chosen is recognised and filed
    *  under its own version, whatever it was added for. */
   const addCartridge = (what: AddFor = {}) => {
+    if (onlineLocked.current) return;
     setMenu(null);
     // One preparation at a time: the home page shows the one running.
     if (prep.busy) { setPage("home"); setNote({ text: t("cartridges.busy") }); return; }
@@ -533,14 +537,14 @@ export default function App() {
       <div className={`speed${home ? "" : " banner"}`} />
       {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
       <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
-        onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+        onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} modeLocked={hub.busy} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
       {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
-      {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
+      {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} busy={hub.busy} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>
         {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}

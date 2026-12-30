@@ -69,13 +69,13 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
           </div>
         </div>
         <div className="mp-hero-play">
-          {play.phase === "queued" ? (
-            <Sk size="lg" onClick={() => void play.cancel()}>{t("online.play.cancel")}</Sk>
+          {(play.phase === "queued" || play.phase === "cancelling") ? (
+            <Sk size="lg" disabled={play.phase === "cancelling"} onClick={() => void play.cancel()}>{t("online.play.cancel")}</Sk>
           ) : (
             <Act
               icon="bolt"
-              label={play.phase === "checking" ? t("multi.home.connecting") : play.phase === "playing" ? t("multi.home.playing") : play.error ? t("online.play.retry") : t("online.play.button")}
-              busy={play.phase === "checking"}
+              label={play.phase === "checking" ? t("multi.home.connecting") : play.phase === "playing" ? t("multi.home.playing") : play.phase === "saving" ? t("multi.save.session.state.uploading") : play.error ? t("online.play.retry") : t("online.play.button")}
+              busy={play.phase === "checking" || play.phase === "saving"}
               disabled={!canPlay}
               onClick={() => void play.start()}
             />
