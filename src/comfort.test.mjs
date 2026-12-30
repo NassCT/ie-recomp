@@ -1676,7 +1676,11 @@ describe("Verified Android library inventory", () => {
     assert.match(app, /inventoryUnverified = \(\) => android && !picker.verified\(\)/);
     assert.match(app, /if \(prepping \|\| inventoryUnverified\(\)\)/);
     assert.match(app, /readinessUnknown=\{ready === null \|\| inventoryUnknown\} onRetry=\{onRefresh\}/);
-    assert.match(app, /\(!prepping \|\| inventoryUnknown\).*<MobileLibrary.*disabled=\{inventoryUnknown\}/);
+    assert.match(app, /const prepping = [^;]*inventoryUnknown[^;]*;/);
+    assert.match(app, /const running = launchBusy\(playPhase\)/);
+    assert.match(app, /\(!prepping \|\| inventoryUnknown\).*<MobileLibrary.*disabled=\{inventoryUnknown \|\| running\}/);
+    assert.match(app, /home && !prepping && <Home /);
+    assert.match(app, /home && !prepping && <HomeNew /);
     assert.match(library, /disabled=\{disabled \|\| link\?\.busy\}/);
     assert.match(title, /disabled=\{inventoryUnknown \|\| locked\}/);
     assert.match(sources("data/source.ts"), /let knownGames: Game\[\] = inTauri \? \[\] : mock.games/);
@@ -1840,6 +1844,9 @@ describe("Game launch lifecycle", () => {
     assert.match(mobile, /fn reserve_play_expected[\s\S]*?VERSION_SELECTED.lock\(\)[\s\S]*?require_edition\(v, expected\)\?[\s\S]*?OPS.reserve_game\(\)/);
     assert.match(mobile, /Err\(_\) => watch.set\("unknown"\)/);
     assert.ok(hook.includes('["game-launch-status", "game-exited"]'));
+    assert.ok(hook.includes('window.addEventListener(GAME_STARTED, remoteAccepted)'));
+    assert.ok(hook.includes('lifecycle.remoteAccepted()'));
+    assert.ok(app.includes('void onlineCloseApproved().catch(fail)'));
     assert.ok(hook.includes('window.addEventListener("focus", read)'));
     assert.ok(hook.includes('document.addEventListener("visibilitychange", visible)'));
     assert.ok(!app.includes("setRunning(inTauri)"));
