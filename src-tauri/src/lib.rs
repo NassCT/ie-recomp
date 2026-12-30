@@ -46,7 +46,7 @@ pub mod music;
 mod music_asset;
 #[cfg(any(target_os = "android", test))]
 mod saf_document;
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
 mod mobile_gallery;
 pub mod native_mods;
 pub mod name_pictures;

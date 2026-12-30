@@ -88,40 +88,99 @@ fn same_file(a: &fs::Metadata, b: &fs::Metadata) -> bool {
     { a.len() == b.len() && modified(a) == modified(b) }
 }
 
-/// A hard link is an atomic, exclusive publication: even a dangling symlink
-/// or a screenshot created concurrently reserves its destination name. Only
-/// remove the source after the same image is present at the checked destination.
-/// Filesystems without hard-link support refuse rather than overwrite or copy
-/// incompletely. If interrupted after linking, both names remain recoverable.
-fn move_unique(from: &Path, to_dir: &Path, first: &str, expected_modified: u64) -> io::Result<String> {
+/// Open and verify both directories before moving anything; the kernel
+/// operation uses their descriptors, not paths that can be redirected by a
+/// later pathname lookup.
+fn open_dir(path: &Path) -> io::Result<fs::File> {
+    use std::os::unix::fs::OpenOptionsExt;
+    safe_dir(path, false)?;
+    let dir = fs::OpenOptions::new().read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC).open(path)?;
+    verify_dir(path, &dir)?;
+    Ok(dir)
+}
+
+fn verify_dir(path: &Path, dir: &fs::File) -> io::Result<()> {
+    safe_dir(path, false)?;
+    if !same_file(&fs::symlink_metadata(path)?, &dir.metadata()?) { return Err(invalid()); }
+    Ok(())
+}
+
+fn c_name(name: &str) -> io::Result<std::ffi::CString> {
+    std::ffi::CString::new(name).map_err(|_| invalid())
+}
+
+/// Inspect the exact entry relative to the retained source directory. No
+/// screenshot bytes are read, and a substituted symlink or special file
+/// cannot be used to satisfy the original snapshot.
+fn verify_source(dir: &fs::File, name: &std::ffi::CStr, expected: &fs::Metadata, stamp: u64) -> io::Result<()> {
+    use std::os::fd::{AsRawFd, FromRawFd};
+    let fd = unsafe {
+        libc::openat(dir.as_raw_fd(), name.as_ptr(), libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK)
+    };
+    if fd < 0 { return Err(io::Error::last_os_error()); }
+    // SAFETY: openat returned a new owned descriptor, closed by File.
+    let opened = unsafe { fs::File::from_raw_fd(fd) };
+    let m = opened.metadata()?;
+    if !m.is_file() || !single_link(&m) || modified(&m) != Some(stamp) || !same_file(&m, expected) {
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+/// One atomic kernel rename with no replacement. Use the syscall rather
+/// than requiring an Android NDK/libc symbol from a newer API level. If a
+/// device's kernel, filesystem or sandbox cannot perform it, refuse safely:
+/// no link-then-unlink fallback (a crash there would leave hidden hardlinks).
+fn rename_noreplace(from_dir: &fs::File, from: &std::ffi::CStr, to_dir: &fs::File, to: &std::ffi::CStr) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
+    // SAFETY: the retained descriptors and NUL-terminated names are valid
+    // for the duration of this syscall; RENAME_NOREPLACE is a kernel flag.
+    let result = unsafe {
+        libc::syscall(libc::SYS_renameat2, from_dir.as_raw_fd(), from.as_ptr(),
+            to_dir.as_raw_fd(), to.as_ptr(), libc::RENAME_NOREPLACE as libc::c_uint)
+    };
+    if result == 0 { return Ok(()); }
+    let error = io::Error::last_os_error();
+    if matches!(error.raw_os_error(), Some(libc::ENOSYS | libc::EINVAL | libc::EOPNOTSUPP | libc::EXDEV | libc::EPERM)) {
+        return Err(io::Error::new(io::ErrorKind::Unsupported, "Atomic no-replace move unavailable; original kept"));
+    }
+    Err(error)
+}
+
+fn move_unique_with(
+    from: &Path, to_dir: &Path, first: &str, expected_modified: u64,
+    mut rename: impl FnMut(&fs::File, &std::ffi::CStr, &fs::File, &std::ffi::CStr) -> io::Result<()>,
+) -> io::Result<String> {
     let source_dir = from.parent().ok_or_else(invalid)?;
     let source_name = from.file_name().and_then(|n| n.to_str()).ok_or_else(invalid)?;
     if !valid_name(first) || source_dir == to_dir { return Err(invalid()); }
+    // The operation reservation in the caller excludes launcher edits and
+    // the Android game lease. Also validate the actual directory descriptors.
+    picture(source_dir, source_name, expected_modified)?;
+    let source_fd = open_dir(source_dir)?;
+    let target_fd = open_dir(to_dir)?;
+    let original_name = c_name(source_name)?;
     for n in 0..100_000 {
         let name = if n == 0 { first.to_string() } else { format!("{n}-{first}") };
-        let to = to_dir.join(&name);
-        picture(source_dir, source_name, expected_modified)?;
-        safe_dir(to_dir, false)?;
-        match fs::hard_link(from, &to) {
-            Ok(()) => {
-                // Both paths must still denote the same image. Never delete
-                // the source after an unsuccessful or ambiguous publication.
-                safe_dir(source_dir, false)?;
-                safe_dir(to_dir, false)?;
-                let a = fs::symlink_metadata(from)?;
-                let b = fs::symlink_metadata(&to)?;
-                if !a.is_file() || !b.is_file() || !same_file(&a, &b)
-                    || modified(&a) != Some(expected_modified) || modified(&b) != Some(expected_modified)
-                    || from.canonicalize()? != from || to.canonicalize()? != to
-                { return Err(invalid()); }
-                fs::remove_file(from)?;
-                return Ok(name);
-            }
+        let target_name = c_name(&name)?;
+        // Recheck the exact ID, timestamp, single link and directory before
+        // every attempt, including if another file reserves a target name.
+        let original = picture(source_dir, source_name, expected_modified)?;
+        verify_dir(source_dir, &source_fd)?;
+        verify_dir(to_dir, &target_fd)?;
+        verify_source(&source_fd, &original_name, &fs::symlink_metadata(&original)?, expected_modified)?;
+        match rename(&source_fd, &original_name, &target_fd, &target_name) {
+            Ok(()) => return Ok(name),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e),
         }
     }
     Err(io::Error::new(io::ErrorKind::AlreadyExists, "No free screenshot name"))
+}
+
+fn move_unique(from: &Path, to_dir: &Path, first: &str, expected_modified: u64) -> io::Result<String> {
+    move_unique_with(from, to_dir, first, expected_modified, rename_noreplace)
 }
 
 pub(crate) fn set_aside(shots: &Path, id: &str, expected_modified: u64) -> io::Result<()> {
@@ -176,6 +235,40 @@ mod tests {
         assert_eq!(put_back(&a, id, m).unwrap(), id);
         assert_eq!(fs::read(a.join(id)).unwrap(), b"synthetic A");
         assert_eq!(fs::read(b.join(id)).unwrap(), b"synthetic B");
+    }
+
+    #[test]
+    fn atomic_move_has_one_name_and_one_link_after_success() {
+        let (root, _, _) = fixture();
+        let a = private_shots(&root, "edition-a").unwrap();
+        let original = a.join("atomic.png");
+        fs::write(&original, b"synthetic atomic").unwrap();
+        let before = fs::symlink_metadata(&original).unwrap();
+        let stamp = timestamp(&original);
+        set_aside(&a, "atomic.png", stamp).unwrap();
+        let moved = a.join(".deleted/atomic.png");
+        let after = fs::symlink_metadata(&moved).unwrap();
+        assert!(!original.exists());
+        assert!(single_link(&after) && same_file(&before, &after));
+        assert_eq!(fs::read(&moved).unwrap(), b"synthetic atomic");
+        assert_eq!(put_back(&a, "atomic.png", stamp).unwrap(), "atomic.png");
+        assert!(!moved.exists());
+        assert!(single_link(&fs::symlink_metadata(&original).unwrap()));
+    }
+
+    #[test]
+    fn unsupported_atomic_move_refuses_without_fallback_or_duplicate() {
+        let (root, _, _) = fixture();
+        let a = private_shots(&root, "edition-a").unwrap();
+        let original = a.join("unsupported.png");
+        fs::write(&original, b"synthetic original").unwrap();
+        let bin = deleted(&a, true).unwrap();
+        let e = move_unique_with(&original, &bin, "unsupported.png", timestamp(&original),
+            |_, _, _, _| Err(io::Error::new(io::ErrorKind::Unsupported, "fixture unavailable"))).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::Unsupported);
+        assert_eq!(fs::read(&original).unwrap(), b"synthetic original");
+        assert!(!bin.join("unsupported.png").exists());
+        assert!(single_link(&fs::symlink_metadata(&original).unwrap()));
     }
 
     #[test]

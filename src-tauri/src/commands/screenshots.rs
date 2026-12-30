@@ -22,6 +22,14 @@ fn gallery_picture(dir: &std::path::Path, id: &str, modified: Option<u64>) -> Re
 }
 
 #[cfg(target_os = "android")]
+fn gallery_move_error(code: &'static str, id: &str, error: std::io::Error) -> String {
+    if error.kind() == std::io::ErrorKind::Unsupported {
+        return fail("shots.atomicUnavailable").into();
+    }
+    fail(code).with("id", id).detail(error).into()
+}
+
+#[cfg(target_os = "android")]
 fn mobile_list(app: &tauri::AppHandle, v: &cartridge::Version, deleted: bool) -> Result<Vec<shots::ShotFile>, String> {
     let root = gallery_dir(v)?;
     let dir = if deleted { crate::mobile_gallery::deleted(&root, false).map_err(|_| fail("shots.changed"))? } else { root };
@@ -46,7 +54,7 @@ pub(crate) async fn delete_shot(id: String, expected_code: Option<String>, expec
         let dir = gallery_dir(v)?;
         let (_, stamp) = gallery_picture(&dir, &id, expected_modified)?;
         crate::mobile_gallery::set_aside(&dir, &id, stamp)
-            .map_err(|e| fail("shots.deleteFailed").with("id", &id).detail(e).into())
+            .map_err(|e| gallery_move_error("shots.deleteFailed", &id, e))
     }).await;
     #[cfg(not(target_os = "android"))]
     { let _ = (expected_code, expected_modified); blocking(move || shots::delete(&dirs().shots, &id)).await }
@@ -76,7 +84,7 @@ pub(crate) async fn restore_shot(id: String, expected_code: Option<String>, expe
         let bin = crate::mobile_gallery::deleted(&dir, false).map_err(|_| fail("shots.changed"))?;
         let (_, stamp) = gallery_picture(&bin, &id, expected_modified)?;
         crate::mobile_gallery::put_back(&dir, &id, stamp)
-            .map_err(|e| fail("shots.restoreFailed").with("id", &id).detail(e).into())
+            .map_err(|e| gallery_move_error("shots.restoreFailed", &id, e))
     }).await;
     #[cfg(not(target_os = "android"))]
     { let _ = (expected_code, expected_modified); blocking(move || shots::restore(&dirs().shots, &id)).await }

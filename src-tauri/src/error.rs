@@ -83,6 +83,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("mods.notDeleted", "“{id}” is not an uninstalled mod"),
     ("mods.restoreFailed", "Could not put {id} back: {detail}"),
     // Screenshots
+    ("shots.atomicUnavailable", "This device cannot move screenshots safely without overwriting. The original was kept."),
     ("shots.changed", "The screenshot or gallery changed. Refresh the gallery and try again."),
     ("shots.notAShot", "“{id}” is not a screenshot from the screenshots folder"),
     ("shots.deleteFailed", "Could not delete {id}: {detail}"),

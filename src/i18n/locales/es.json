@@ -2192,6 +2192,7 @@
       "exportWhole": "{{file}} es un archivo entero del juego: un mod para compartir solo contiene cambios (.bps, data.json)"
     },
     "shots": {
+      "atomicUnavailable": "Este dispositivo no permite mover capturas de forma segura sin sobrescribir. Se conservó el original.",
       "changed": "La captura o la galería ha cambiado. Actualiza la galería e inténtalo de nuevo.",
       "notAShot": "«{{id}}» no es una captura de la carpeta de capturas",
       "deleteFailed": "No se pudo borrar {{id}}: {{detail}}",
