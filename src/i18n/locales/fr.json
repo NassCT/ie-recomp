@@ -2606,6 +2606,7 @@
       "tunnelFailed": "Le launcher n’a pas pu ouvrir la connexion en ligne du jeu ({{detail}}).",
       "saveConflict": "Ta sauvegarde en ligne a changé sur le serveur entre-temps : relance le jeu en ligne pour récupérer la plus récente.",
       "saveRefused": "Le serveur a refusé cette sauvegarde en ligne ({{reason}}).",
+      "saveLocalInvalid": "Ta sauvegarde en ligne locale est illisible ou endommagée. Elle n’a pas été envoyée.",
       "savePending": "Ta dernière sauvegarde en ligne attend encore le serveur. Réessaie dans un instant.",
       "badLook": "Cette apparence ne peut pas être choisie.",
       "badAvatar": "Ce personnage sur mesure ne peut pas être choisi.",
@@ -2637,7 +2638,7 @@
       "saved": "Progression enregistrée sur le serveur.",
       "saveFailed": "Ta sauvegarde en ligne n’a pas pu être envoyée au serveur : {{error}}",
       "wrongGame": "Ton personnage en ligne utilise la cartouche {{character}}, et ce jeu est {{current}}. Choisis l’édition {{character}} dans le launcher pour jouer en ligne.",
-      "saveRetry": "Le serveur est occupé : ta sauvegarde en ligne sera renvoyée dans {{seconds}} s. Laisse le launcher ouvert."
+      "saveRetry": "La connexion au serveur est interrompue : ta sauvegarde en ligne sera renvoyée dans {{seconds}} s. Laisse le launcher ouvert."
     },
     "look": {
       "title": "Apparence",

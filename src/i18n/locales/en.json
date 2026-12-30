@@ -2606,6 +2606,7 @@
       "tunnelFailed": "The launcher could not open the online connection for the game ({{detail}}).",
       "saveConflict": "Your online save changed on the server in the meantime: start the game online again to get the latest one.",
       "saveRefused": "The server refused this online save ({{reason}}).",
+      "saveLocalInvalid": "Your local online save is unreadable or damaged. It was not uploaded.",
       "savePending": "Your last online save is still waiting for the server. Try again in a moment.",
       "badLook": "This look can't be chosen.",
       "badAvatar": "This made-to-measure character can’t be chosen.",
@@ -2637,7 +2638,7 @@
       "saved": "Progress saved on the server.",
       "saveFailed": "Your online save could not be sent to the server: {{error}}",
       "wrongGame": "Your online character uses the {{character}} cartridge, and this game is {{current}}. Pick the {{character}} edition in the launcher to play online.",
-      "saveRetry": "The server is busy: your online save will be sent again in {{seconds}} s. Keep the launcher open."
+      "saveRetry": "The server connection is unavailable: your online save will be retried in {{seconds}} s. Keep the launcher open."
     },
     "look": {
       "title": "Look",
