@@ -81,3 +81,11 @@
 .mi.on .rgl .rl { color: var(--white); }
 .mi:disabled { cursor: default; }
 .mi:disabled:hover::before { border-color: var(--line); }
+
+/* Preparation reports the current stage and its measured progress only. */
+.prep-current { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+.prep-stage { display: flex; flex-direction: column; min-width: 0; gap: var(--s-1); }
+.prep-stage b { font-family: var(--f-title); font-size: var(--t-2xl); font-weight: 400; color: var(--white); }
+.prep-stage small, .prep-time { font: var(--t-sm) var(--f-sub); color: var(--soft); overflow-wrap: anywhere; }
+.prep-time { align-self: flex-start; font-variant-numeric: tabular-nums; }
+.prep-ft { gap: var(--s-3); flex-wrap: wrap; }
