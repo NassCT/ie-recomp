@@ -1,10 +1,10 @@
 // Settings › Controls: the button icons, playing with the buttons, the binder, and the stylus moved with a controller.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Binder } from "../../components/Binder";
 import { Slider, Toggle } from "../../components/ui";
 import { trialsOffered, type GameSettings } from "../../data/source";
-import { getPadChoice, padChoices, setPadChoice } from "../../lib/pad";
+import { getPadChoice, padChoices, setPadChoice, type PadChoice } from "../../lib/pad";
 import { isAndroidLauncher } from "../../lib/mobile";
 import { phoneDisplay } from "../../lib/mobileSettings";
 import { Group, Opt, Pick, Seg } from "./rows";
@@ -58,6 +58,21 @@ export function TouchControlsSection({ g, save, ctr, multi }: { g: GameSettings;
 export function ControlsSection({ g, save, ctr, multi, hasGame = true }: { g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; multi: boolean; hasGame?: boolean }) {
   const { t } = useTranslation();
   const [pad, setPad] = useState(getPadChoice);
+  const savedPad = g?.["ui.button_icons"];
+  useEffect(() => {
+    if (!savedPad || !padChoices.includes(savedPad as PadChoice)) return;
+    // The pause menu and failed queued writes can change the stored choice.
+    setPad(savedPad as PadChoice); setPadChoice(savedPad as PadChoice, false);
+  }, [savedPad]);
+  const choosePad = (i: number) => {
+    const choice = padChoices[i];
+    if (!g || !choice) return;
+    setPad(choice);
+    // Update launcher icons instantly; persist only through this edition's
+    // settings queue, with its normal error handling and rollback.
+    setPadChoice(choice, false);
+    save({ "ui.button_icons": choice });
+  };
   return (
     <>
       {isAndroidLauncher() && g && hasGame && <TouchControlsSection g={g} save={save} ctr={ctr} multi={multi} />}
@@ -65,8 +80,8 @@ export function ControlsSection({ g, save, ctr, multi, hasGame = true }: { g: Ga
         onChange={(v) => save({ "game.button_play": String(v) })} /></Opt>}
       {g && <Binder settings={g} onChange={save} is3ds={ctr} online={multi} />}
       {g && <StylusSection g={g} save={save} />}
-      <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)}
-        onChange={(i) => { setPad(padChoices[i]); setPadChoice(padChoices[i]); }} /></Opt>
+      <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)} disabled={!g}
+        onChange={choosePad} /></Opt>
       {trialsOffered && !multi && g?.["has.speedrun"] === "true" && <p className="opt-note">{t("settings.play.speedrunCombo")}</p>}
     </>
   );

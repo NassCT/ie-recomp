@@ -686,6 +686,7 @@
       "legal": "Inazuma Eleven est une marque de ses propriétaires. IE Recomp est un projet de fans, sans lien avec eux : il ne contient rien du jeu, qui est fabriqué à partir de ta propre cartouche."
     },
     "binder": {
+      "unusedTriggers3ds": "Inazuma Eleven 3 ne lit pas ZL/ZR. Par défaut, les gâchettes de la manette servent au retour en arrière et à l’accélération.",
       "name": "Commandes du jeu",
       "desc": "Les touches et les boutons de manette du jeu, réglables aussi dans son menu pause",
       "devices": {
@@ -887,6 +888,8 @@
       "desc": "N’agrandit que par multiples entiers pour que chaque pixel ait la même taille ; des bandes noires remplissent le reste."
     },
     "resolution3d": {
+      "descAndroid": "La 3D de la DS d’origine est dessinée en 256 × 192 par écran. Les autres choix multiplient cette taille ; Auto cherche la plus haute que ton appareil tient à pleine vitesse.",
+      "descAndroid3ds": "La 3D de la 3DS d’origine est dessinée en 400 × 240 sur l’écran du haut. Les autres choix multiplient cette taille ; Auto cherche la plus haute que ton appareil tient à pleine vitesse.",
       "name": "Résolution 3D",
       "desc": "Le niveau de détail de la 3D : « DS d’origine » la dessine en 256 × 192 par écran, les autres choix multiplient cette taille. « Auto » prend pendant la partie la plus haute que ton PC tient à pleine vitesse.",
       "desc3ds": "Le niveau de détail de la 3D : « 3DS d’origine » la dessine en 400 × 240 sur l’écran du haut, les autres choix multiplient cette taille. « Auto » prend pendant la partie la plus haute que ton PC tient à pleine vitesse.",
@@ -895,6 +898,8 @@
       "ctr": "3DS d’origine"
     },
     "frameRate": {
+      "descAndroid": "Illimité ajoute des images entre celles de la 3D et demande plus de puissance. Limité à 30 réduit les images affichées sans ralentir le jeu.",
+      "descAndroid3ds": "3DS d’origine : 30 images par seconde. 60 FPS et Illimité ajoutent des images avec un moteur graphique compatible ; Illimité demande plus de puissance.",
       "name": "Limite d’images par seconde",
       "desc": "Illimité : la 3D bouge de façon aussi fluide que ton PC le peut, il travaille plus. Limité à 30 : pour les outils comme Lossless Scaling.",
       "desc3ds": "3DS d’origine : 30 images par seconde, comme sur la console. 60 FPS et Illimité en dessinent d’autres entre elles, pour une image plus fluide ; Illimité fait travailler plus ton PC.",
@@ -902,6 +907,7 @@
       "cap30": "Limité à 30"
     },
     "gameMenus": {
+      "onlyOriginal": "Seuls les menus d’origine sont proposés dans cette version.",
       "name": "Menus du jeu",
       "desc": "Le menu du jeu lui-même.",
       "original": "D’origine (DS)",
@@ -922,6 +928,8 @@
       "desc3ds": "Comme sur la 3DS : fond les pixels des sols et des bâtiments. Les personnages restent nets."
     },
     "renderer": {
+      "descAndroid": "Auto essaie Vulkan quand c’est possible. Le jeu peut utiliser un autre moteur si nécessaire. Pris en compte au lancement.",
+      "unavailable": "Le moteur enregistré n’est pas proposé sur cet appareil. Choisis-en un disponible pour le prochain lancement.",
       "name": "Moteur de rendu",
       "desc": "Comment le jeu affiche son image par ta carte graphique ; Auto choisit Direct3D 12, Vulkan ou Metal quand c’est possible. Pris en compte au lancement du jeu.",
       "desc3ds": "Comment le jeu affiche son image par ta carte graphique ; Auto choisit Vulkan ou Metal quand c’est possible. Pris en compte au lancement du jeu.",
@@ -935,6 +943,8 @@
       }
     },
     "antialiasing": {
+      "needsAvailable": "Il faut un moteur compatible : {{renderers}}. Choisis-en un dans Moteur de rendu, puis relance le jeu.",
+      "autoConditional": "Adoucit les contours avec un moteur graphique compatible. Auto peut utiliser un autre moteur si nécessaire.",
       "name": "Lissage des contours (anticrénelage)",
       "desc": "Adoucit les bords en escalier de la 3D.",
       "needs": "Il faut Direct3D 12, Vulkan ou Metal : choisis-en un dans Moteur de rendu, puis relance le jeu."
@@ -1030,7 +1040,7 @@
     },
     "pip": {
       "name": "Petit écran superposé",
-      "desc": "Affiche le second écran 3DS en vignette par-dessus l’écran principal."
+      "desc": "En Un seul écran ou en Écran large, montre le second écran 3DS en petit, sur le côté ou par-dessus l’écran principal. Il peut se masquer automatiquement s’il est vide. Désactivé, seul l’écran principal s’affiche."
     },
     "online": {
       "privacy": "Confidentialité et amis",
@@ -1079,6 +1089,10 @@
       "unavailable": "Connecte-toi et crée ton personnage en ligne pour changer ces réglages."
     },
     "gameA11y": {
+      "achievementPopups": {
+        "name": "Notifications de succès",
+        "desc": "Affiche une notification dans un coin du jeu quand un succès est débloqué."
+      },
       "title": "Dans le jeu",
       "note": "Les réglages du jeu ci-dessus sont les mêmes que dans son menu pause (Accessibilité) et valent pour tous les jeux.",
       "colorFilter": {
@@ -1231,10 +1245,12 @@
       "unused": "Sans effet tant que Textures HD est activé."
     },
     "hdTextures": {
+      "autoConditional": "Redessine les images 2D avec des contours plus nets si un moteur graphique compatible démarre.",
       "name": "Textures HD",
       "desc": "Redessine les images et les textures avec des contours lisses. Ils sont approximatifs : les petits visages changent."
     },
     "mobile": {
+      "originalFont": "La disposition Téléphone ne propose pas Barlow : le choix de police est disponible avec une disposition PC.",
       "fullscreenNote": "Le jeu utilise toujours tout l’écran sur Android.",
       "chooseEdition": "Choisis une édition pour régler son affichage sur téléphone.",
       "phone": "Téléphone",
@@ -1324,6 +1340,7 @@
       "note": "La sortie audio (haut-parleurs ou casque) est gardée dans ta sauvegarde : elle se règle dans le menu pause du jeu (Échap)."
     },
     "cameraZoom": {
+      "desc3ds": "En ville, avec l’écran large actif : sous 100 %, on voit plus de décor ; au-dessus, on se rapproche. 100 % est la vue d’origine.",
       "name": "Zoom caméra",
       "desc": "En ville : sous 100, on voit plus de décor ; au-dessus de 100, on se rapproche. 100 est la vue du jeu."
     },

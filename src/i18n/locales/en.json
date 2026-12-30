@@ -686,6 +686,7 @@
       "legal": "Inazuma Eleven is a trademark of its owners. IE Recomp is a fan project, with no link to them: it contains nothing from the game, which is built from your own cartridge."
     },
     "binder": {
+      "unusedTriggers3ds": "Inazuma Eleven 3 does not read ZL/ZR. The controller triggers are used for rewind and fast-forward by default.",
       "name": "Game controls",
       "desc": "The keys and controller buttons of the game, also set in its pause menu",
       "devices": {
@@ -887,6 +888,8 @@
       "desc": "Enlarges only by whole multiples so every pixel has the same size; black bands fill the rest."
     },
     "resolution3d": {
+      "descAndroid": "Original DS draws 3D at 256 × 192 per screen. Other choices multiply that size; Auto seeks the highest scale your device can sustain at full speed.",
+      "descAndroid3ds": "Original 3DS draws 3D at 400 × 240 on the top screen. Other choices multiply that size; Auto seeks the highest scale your device can sustain at full speed.",
       "name": "3D resolution",
       "desc": "How detailed the 3D is: DS original draws it at 256 × 192 per screen, every other choice multiplies that size. Auto picks, while you play, the highest one your PC keeps at full speed.",
       "desc3ds": "How detailed the 3D is: 3DS original draws it at 400 × 240 on the top screen, every other choice multiplies that size. Auto picks, while you play, the highest one your PC keeps at full speed.",
@@ -895,6 +898,8 @@
       "ctr": "3DS original"
     },
     "frameRate": {
+      "descAndroid": "Unlimited adds in-between 3D frames and uses more power. The 30 FPS cap reduces displayed frames without slowing gameplay.",
+      "descAndroid3ds": "Original 3DS: 30 pictures per second. 60 FPS and Unlimited add in-between frames with a compatible renderer; Unlimited uses more power.",
       "name": "Frame rate limit",
       "desc": "Unlimited: the 3D moves as smoothly as your PC can, which works harder. 30 at most: for tools such as Lossless Scaling.",
       "desc3ds": "Original 3DS: 30 pictures a second, as on the console. 60 FPS and Unlimited draw others in between, for a smoother picture; Unlimited makes your PC work harder.",
@@ -902,6 +907,7 @@
       "cap30": "30 at most"
     },
     "gameMenus": {
+      "onlyOriginal": "Only the original menus are offered in this version.",
       "name": "Game menus",
       "desc": "The menu of the game itself.",
       "original": "Original (DS)",
@@ -922,6 +928,8 @@
       "desc3ds": "As on the 3DS: blends the pixels of the grounds and buildings. The characters stay sharp."
     },
     "renderer": {
+      "descAndroid": "Auto tries Vulkan when possible. The game may use another renderer if needed. Applied at startup.",
+      "unavailable": "The saved renderer is not offered on this device. Choose an available one for the next launch.",
       "name": "Renderer",
       "desc": "How the game shows its picture through your graphics card; Auto picks Direct3D 12, Vulkan or Metal when it can. Used when the game starts.",
       "desc3ds": "How the game shows its picture through your graphics card; Auto picks Vulkan or Metal when it can. Used when the game starts.",
@@ -935,6 +943,8 @@
       }
     },
     "antialiasing": {
+      "needsAvailable": "Requires a compatible renderer: {{renderers}}. Choose one in Renderer, then start the game again.",
+      "autoConditional": "Softens jagged edges with a compatible renderer. Auto may fall back to another renderer.",
       "name": "Edge smoothing (anti-aliasing)",
       "desc": "Softens the jagged edges of the 3D.",
       "needs": "Needs Direct3D 12, Vulkan or Metal: choose one in Renderer, then start the game again."
@@ -1030,7 +1040,7 @@
     },
     "pip": {
       "name": "Picture-in-picture",
-      "desc": "Shows the second 3DS screen as a small overlay over the main screen."
+      "desc": "In Single screen or Widescreen, shows the second 3DS screen as a small picture beside or over the main screen. It can hide automatically when blank. Off shows only the main screen."
     },
     "online": {
       "privacy": "Privacy and friends",
@@ -1079,6 +1089,10 @@
       "unavailable": "Sign in and create your online character to change these settings."
     },
     "gameA11y": {
+      "achievementPopups": {
+        "name": "Achievement notifications",
+        "desc": "Shows a notice in a corner of the game when an achievement is unlocked."
+      },
       "title": "In the game",
       "note": "The game's settings above are the same as in its pause menu (Accessibility) and are shared by every game.",
       "colorFilter": {
@@ -1231,10 +1245,12 @@
       "unused": "Not used while HD textures is on."
     },
     "hdTextures": {
+      "autoConditional": "Redraws 2D pictures with smoother outlines if a compatible renderer starts.",
       "name": "HD textures",
       "desc": "Draws the pictures and textures again with smooth outlines. They are guessed: small faces change."
     },
     "mobile": {
+      "originalFont": "Phone layout does not offer Barlow: the game font can be chosen in a PC layout.",
       "fullscreenNote": "The game is always fullscreen on Android.",
       "chooseEdition": "Choose an edition to adjust its phone display.",
       "phone": "Phone",
@@ -1324,6 +1340,7 @@
       "note": "The audio output (speakers or headphones) is kept in your save: it is set in the game's pause menu (Esc)."
     },
     "cameraZoom": {
+      "desc3ds": "In towns, with Widescreen active: below 100% shows more of the place; above brings the camera closer. 100% is the original view.",
       "name": "Camera zoom",
       "desc": "In the towns: under 100 shows more of the place, over 100 comes closer. 100 is the game's own view."
     },

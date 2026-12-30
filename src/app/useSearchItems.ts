@@ -46,9 +46,10 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
     const g = (k: string) => t(`search.groups.${k}`);
     const solo = mode === "solo";
     // The Multiplayer side has no Game page: the language of the game's text is on General there.
+    const platformSettings = searchableSettings.filter(([, k]) => k !== "pip" || ctr);
     const visibleSettings = android
-      ? [...searchableSettings.filter(([, k]) => androidSettingVisible(k, ctr)), ...(game.id ? mobileSearchableSettings.filter(([, k]) => androidSettingVisible(k, ctr)) : [])]
-      : searchableSettings;
+      ? [...platformSettings.filter(([, k]) => androidSettingVisible(k, ctr)), ...(game.id ? mobileSearchableSettings.filter(([, k]) => androidSettingVisible(k, ctr)) : [])]
+      : platformSettings;
     const settingsHere = visibleSettings.map(([page, k, icon]): (typeof searchableSettings)[number] => [!solo && ["gameText", "gameLanguage"].includes(k) ? "launcher" : page, k, icon]);
     return [
       solo ? { id: "action:play", group: g("actions"), label: t("search.play"), icon: "ball", run: () => { c.go("home"); c.play(); } } as SearchItem

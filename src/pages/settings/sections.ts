@@ -43,7 +43,7 @@ export function nextSettingsSection(ids: readonly string[], current: string, key
 
 /** The settings the search finds: page, translation key (settings.<key>.name), icon. */
 export const searchableSettings: [string, string, FilledName][] = [
-  ...["mode", "widescreen", "secondWindow", "layout", "swap", "windowScale", "resolution3d", "antialiasing", "textures", "hdTextures", "cameraZoom", "textFont", "filter", "frameRate", "vsync", "showFps", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
+  ...["mode", "widescreen", "secondWindow", "layout", "pip", "swap", "windowScale", "integerScale", "resolution3d", "antialiasing", "textures", "hdTextures", "cameraZoom", "textFont", "filter", "frameRate", "vsync", "showFps", "renderer"].map((k): [string, string, FilledName] => ["display", k, "monitor"]),
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
@@ -55,7 +55,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["about", "checkUpdates", "info"],
   ...(ANDROID_PAGE ? [["android", "android", "phone"] as [string, string, FilledName]] : []),
   ...["uiScale", "reduceMotion", "highContrast"].map((k): [string, string, FilledName] => ["accessibility", k, "eye"]),
-  ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
+  ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles", "achievementPopups"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
   ...["rebuild", "gameLogs", "diagnostic", "warnOtherVersion"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "licences", "info"],
   ...(trialsOffered ? [["controls", "buttonPlay", "pad"]] as [string, string, FilledName][] : []),

@@ -686,6 +686,7 @@
       "legal": "Inazuma Eleven ist eine Marke ihrer jeweiligen Rechteinhaber. IE Recomp ist ein Fanprojekt ohne Verbindung zu ihnen: Es enthält keinerlei Spieldaten, da das Spiel aus deinem eigenen Modul erstellt wird."
     },
     "binder": {
+      "unusedTriggers3ds": "Inazuma Eleven 3 liest ZL/ZR nicht. Standardmäßig dienen die Controller-Trigger zum Zurückspulen und Vorspulen.",
       "name": "Spielsteuerung",
       "desc": "Tastatur- und Controller-Tasten des Spiels, auch im Pausenmenü einstellbar",
       "devices": {
@@ -887,6 +888,8 @@
       "desc": "Vergrößert nur um ganze Vielfache, damit alle Pixel gleich groß sind; schwarze Ränder füllen den Rest."
     },
     "resolution3d": {
+      "descAndroid": "Original DS zeichnet 3D mit 256 × 192 pro Bildschirm. Größere Stufen vervielfachen diese Größe; Auto sucht die höchste Stufe, die dein Gerät in voller Geschwindigkeit schafft.",
+      "descAndroid3ds": "Original 3DS zeichnet 3D mit 400 × 240 auf dem oberen Bildschirm. Größere Stufen vervielfachen diese Größe; Auto sucht die höchste Stufe, die dein Gerät in voller Geschwindigkeit schafft.",
       "name": "3D-Auflösung",
       "desc": "Detailgrad der 3D-Grafik: Original-DS zeichnet sie mit 256 × 192 je Bildschirm, jede andere Stufe vervielfacht diese Größe. Auto wählt im Spiel die höchste Stufe, die dein PC flüssig hält.",
       "desc3ds": "Detailgrad der 3D-Grafik: Original-3DS zeichnet sie mit 400 × 240 auf dem oberen Bildschirm, jede andere Stufe vervielfacht diese Größe. Auto wählt im Spiel die höchste Stufe, die dein PC flüssig hält.",
@@ -895,6 +898,8 @@
       "ctr": "Original-3DS"
     },
     "frameRate": {
+      "descAndroid": "Unbegrenzt fügt 3D-Zwischenbilder hinzu und benötigt mehr Leistung. 30 FPS begrenzt nur die angezeigten Bilder, ohne das Spiel zu verlangsamen.",
+      "descAndroid3ds": "Original 3DS: 30 Bilder pro Sekunde. 60 FPS und Unbegrenzt fügen bei einem kompatiblen Renderer Zwischenbilder hinzu; Unbegrenzt benötigt mehr Leistung.",
       "name": "Limit für Bilder pro Sekunde",
       "desc": "Unbegrenzt: Das 3D bewegt sich so flüssig, wie dein PC es schafft, er arbeitet dann mehr. Höchstens 30: für Werkzeuge wie Lossless Scaling.",
       "desc3ds": "Original-3DS: 30 Bilder pro Sekunde, wie auf der Konsole. 60 FPS und Unbegrenzt zeichnen weitere dazwischen, für ein flüssigeres Bild; bei Unbegrenzt arbeitet dein PC mehr.",
@@ -902,6 +907,7 @@
       "cap30": "Höchstens 30"
     },
     "gameMenus": {
+      "onlyOriginal": "In dieser Version stehen nur die Originalmenüs zur Verfügung.",
       "name": "Spielmenüs",
       "desc": "Das Menü des Spiels selbst.",
       "original": "Original (DS)",
@@ -922,6 +928,8 @@
       "desc3ds": "Wie auf dem 3DS: verwischt die Pixel der Böden und Gebäude. Die Figuren bleiben scharf."
     },
     "renderer": {
+      "descAndroid": "Auto versucht nach Möglichkeit Vulkan. Bei Bedarf verwendet das Spiel einen anderen Renderer. Gilt beim nächsten Start.",
+      "unavailable": "Der gespeicherte Renderer ist auf diesem Gerät nicht verfügbar. Wähle einen verfügbaren für den nächsten Start.",
       "name": "Renderer",
       "desc": "Wie das Spiel sein Bild über deine Grafikkarte ausgibt; Auto wählt nach Möglichkeit Direct3D 12, Vulkan oder Metal. Gilt ab dem Spielstart.",
       "desc3ds": "Wie das Spiel sein Bild über deine Grafikkarte ausgibt; Auto wählt nach Möglichkeit Vulkan oder Metal. Gilt ab dem Spielstart.",
@@ -935,6 +943,8 @@
       }
     },
     "antialiasing": {
+      "needsAvailable": "Benötigt einen kompatiblen Renderer: {{renderers}}. Wähle einen davon als Renderer und starte das Spiel neu.",
+      "autoConditional": "Glättet Kanten mit einem kompatiblen Renderer. Auto kann auf einen anderen Renderer ausweichen.",
       "name": "Kantenglättung",
       "desc": "Glättet die stufigen Kanten des 3D.",
       "needs": "Erfordert Direct3D 12, Vulkan oder Metal: Wähle einen davon unter Renderer und starte das Spiel neu."
@@ -1030,7 +1040,7 @@
     },
     "pip": {
       "name": "Bild-in-Bild",
-      "desc": "Zeigt den zweiten 3DS-Bildschirm als kleines Fenster über dem Hauptbildschirm."
+      "desc": "Zeigt in Einzelbildschirm oder Breitbild den zweiten 3DS-Bildschirm klein neben oder über dem Hauptbildschirm. Er kann sich ausblenden, wenn er leer ist. Aus zeigt nur den Hauptbildschirm."
     },
     "online": {
       "privacy": "Privatsphäre und Freunde",
@@ -1079,6 +1089,10 @@
       "unavailable": "Melde dich an und erstelle deinen Online-Charakter, um diese Einstellungen zu ändern."
     },
     "gameA11y": {
+      "achievementPopups": {
+        "name": "Erfolgsbenachrichtigungen",
+        "desc": "Zeigt beim Freischalten eines Erfolgs einen Hinweis in einer Ecke des Spiels an."
+      },
       "title": "Im Spiel",
       "note": "Die Spieleinstellungen oben sind dieselben wie im Pausenmenü (Barrierefreiheit) und gelten für alle Spiele.",
       "colorFilter": {
@@ -1231,10 +1245,12 @@
       "unused": "Ohne Wirkung, solange HD-Texturen an ist."
     },
     "hdTextures": {
+      "autoConditional": "Zeichnet 2D-Bilder mit glatteren Konturen neu, wenn ein kompatibler Renderer startet.",
       "name": "HD-Texturen",
       "desc": "Zeichnet Bilder und Texturen mit glatten Umrissen neu. Sie sind geraten: Kleine Gesichter ändern sich."
     },
     "mobile": {
+      "originalFont": "Das Handy-Layout bietet Barlow nicht an. Die Schrift kann in einem PC-Layout gewählt werden.",
       "fullscreenNote": "Das Spiel nutzt auf Android immer den ganzen Bildschirm.",
       "chooseEdition": "Wähle eine Edition, um ihre Anzeige auf dem Telefon einzustellen.",
       "phone": "Telefon",
@@ -1324,6 +1340,7 @@
       "note": "Die Audioausgabe (Lautsprecher oder Kopfhörer) steht in deinem Spielstand: Du stellst sie im Pausenmenü des Spiels ein (Esc)."
     },
     "cameraZoom": {
+      "desc3ds": "In Städten, bei aktivem Breitbild: unter 100 % siehst du mehr Umgebung, darüber rückt die Kamera näher. 100 % ist die Originalansicht.",
       "name": "Kamerazoom",
       "desc": "In den Orten: Unter 100 siehst du mehr von der Umgebung, über 100 kommt die Kamera näher. 100 ist die Ansicht des Spiels."
     },

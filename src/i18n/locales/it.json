@@ -686,6 +686,7 @@
       "legal": "Inazuma Eleven è un marchio dei rispettivi proprietari. IE Recomp è un progetto di fan, senza alcun legame con loro: non contiene nulla del gioco, che viene costruito dalla tua cartuccia."
     },
     "binder": {
+      "unusedTriggers3ds": "Inazuma Eleven 3 non legge ZL/ZR. Per impostazione predefinita i grilletti del controller servono a riavvolgere e ad accelerare.",
       "name": "Comandi del gioco",
       "desc": "I tasti e i pulsanti del controller del gioco, impostabili anche nel suo menu di pausa",
       "devices": {
@@ -887,6 +888,8 @@
       "desc": "Ingrandisce solo per multipli interi, così ogni pixel ha la stessa dimensione; bande nere riempiono il resto."
     },
     "resolution3d": {
+      "descAndroid": "DS originale disegna il 3D a 256 × 192 per schermo. Le altre opzioni moltiplicano la risoluzione; Auto cerca la scala più alta che il dispositivo sostiene a piena velocità.",
+      "descAndroid3ds": "3DS originale disegna il 3D a 400 × 240 sullo schermo superiore. Le altre opzioni moltiplicano la risoluzione; Auto cerca la scala più alta che il dispositivo sostiene a piena velocità.",
       "name": "Risoluzione 3D",
       "desc": "Quanto è dettagliato il 3D: «DS originale» lo disegna a 256 × 192 per schermo, le altre scelte moltiplicano questa dimensione. «Auto» sceglie durante il gioco la più alta che il tuo PC regge a piena velocità.",
       "desc3ds": "Quanto è dettagliato il 3D: «3DS originale» lo disegna a 400 × 240 sullo schermo superiore, le altre scelte moltiplicano questa dimensione. «Auto» sceglie durante il gioco la più alta che il tuo PC regge a piena velocità.",
@@ -895,6 +898,8 @@
       "ctr": "3DS originale"
     },
     "frameRate": {
+      "descAndroid": "Illimitato aggiunge fotogrammi 3D intermedi e richiede più potenza. Il limite di 30 FPS riduce i fotogrammi mostrati senza rallentare il gioco.",
+      "descAndroid3ds": "3DS originale: 30 fotogrammi al secondo. 60 FPS e Illimitato aggiungono fotogrammi intermedi con un renderer compatibile; Illimitato richiede più potenza.",
       "name": "Limite di immagini al secondo",
       "desc": "Illimitato: il 3D si muove fluido quanto può il tuo PC, che lavora di più. Massimo 30: per strumenti come Lossless Scaling.",
       "desc3ds": "3DS originale: 30 immagini al secondo, come sulla console. 60 FPS e Illimitato ne disegnano altre in mezzo, per un’immagine più fluida; Illimitato fa lavorare di più il tuo PC.",
@@ -902,6 +907,7 @@
       "cap30": "Massimo 30"
     },
     "gameMenus": {
+      "onlyOriginal": "In questa versione sono disponibili solo i menu originali.",
       "name": "Menu del gioco",
       "desc": "Il menu del gioco stesso.",
       "original": "Originali (DS)",
@@ -922,6 +928,8 @@
       "desc3ds": "Come sul 3DS: sfuma i pixel dei terreni e degli edifici. I personaggi restano nitidi."
     },
     "renderer": {
+      "descAndroid": "Auto prova Vulkan quando possibile. Il gioco può usare un altro renderer se necessario. Si applica all’avvio.",
+      "unavailable": "Il renderer salvato non è disponibile su questo dispositivo. Scegline uno disponibile per il prossimo avvio.",
       "name": "Renderer",
       "desc": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Direct3D 12, Vulkan o Metal quando può. Usato all’avvio del gioco.",
       "desc3ds": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Vulkan o Metal quando può. Usato all’avvio del gioco.",
@@ -935,6 +943,8 @@
       }
     },
     "antialiasing": {
+      "needsAvailable": "Richiede un renderer compatibile: {{renderers}}. Selezionane uno nel motore di rendering e riavvia il gioco.",
+      "autoConditional": "Smussa i bordi con un renderer compatibile. Auto può ripiegare su un altro renderer.",
       "name": "Bordi levigati (anti-aliasing)",
       "desc": "Ammorbidisce i bordi a scaletta del 3D.",
       "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Renderer, poi riavvia il gioco."
@@ -1030,7 +1040,7 @@
     },
     "pip": {
       "name": "Schermo secondario sovrapposto",
-      "desc": "Mostra il secondo schermo 3DS come miniatura sopra lo schermo principale."
+      "desc": "In Schermo singolo o Panoramico, mostra il secondo schermo 3DS in piccolo accanto o sopra quello principale. Può nascondersi automaticamente se è vuoto. Disattivato, mostra solo lo schermo principale."
     },
     "online": {
       "privacy": "Privacy e amici",
@@ -1079,6 +1089,10 @@
       "unavailable": "Accedi e crea il tuo personaggio online per cambiare queste impostazioni."
     },
     "gameA11y": {
+      "achievementPopups": {
+        "name": "Notifiche dei traguardi",
+        "desc": "Mostra una notifica in un angolo del gioco quando sblocchi un traguardo."
+      },
       "title": "Nel gioco",
       "note": "Le impostazioni del gioco qui sopra sono le stesse del suo menu di pausa (Accessibilità) e valgono per tutti i giochi.",
       "colorFilter": {
@@ -1231,10 +1245,12 @@
       "unused": "Senza effetto finché Texture HD è attivo."
     },
     "hdTextures": {
+      "autoConditional": "Ridisegna le immagini 2D con contorni più nitidi se si avvia un renderer compatibile.",
       "name": "Texture HD",
       "desc": "Ridisegna immagini e texture con contorni lisci. Sono una stima: i visi piccoli cambiano."
     },
     "mobile": {
+      "originalFont": "La disposizione Telefono non offre Barlow: puoi scegliere il carattere con una disposizione PC.",
       "fullscreenNote": "Il gioco usa sempre tutto lo schermo su Android.",
       "chooseEdition": "Scegli un’edizione per regolarne la visualizzazione sul telefono.",
       "phone": "Telefono",
@@ -1324,6 +1340,7 @@
       "note": "L'uscita audio (altoparlanti o cuffie) resta nel tuo salvataggio: si imposta nel menu pausa del gioco (Esc)."
     },
     "cameraZoom": {
+      "desc3ds": "In città, con schermo panoramico attivo: sotto il 100% si vede più ambiente, sopra si avvicina la telecamera. Il 100% è la vista originale.",
       "name": "Zoom telecamera",
       "desc": "In città: sotto 100 si vede più scenario, sopra 100 ci si avvicina. 100 è la vista del gioco."
     },

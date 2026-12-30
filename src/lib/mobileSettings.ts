@@ -25,7 +25,9 @@ export function mobileLayoutChanges(value: string): GameSettings {
 /** Settings hidden on native Android, not merely a narrow desktop browser. */
 export function androidSettingVisible(key: string, ctr: boolean): boolean {
   if (["mode", "layout", "secondWindow", "windowScale", "integerScale", "wideSide", "wideSide3ds", "pip"].includes(key)) return false;
-  if (key === "widescreen" && !ctr) return false;
+  // The DS phone menu deliberately leaves desktop VSync and the optional
+  // desktop fonts/menus out. PC layouts on Android still expose font locally.
+  if (["widescreen", "vsync", "textFont", "gameMenus"].includes(key) && !ctr) return false;
   if ((key === "mobile.layout" || key === "mobile.suspendState") && ctr) return false;
   return true;
 }
