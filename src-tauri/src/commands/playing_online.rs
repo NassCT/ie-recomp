@@ -54,6 +54,25 @@ pub(crate) static ONLINE_SAVE: std::sync::Mutex<Option<online_autosave::Progress
 /// A session still owns its local save, including its final upload after the game exits. A new
 /// session must not replace the local save with the server's older copy in between.
 pub(crate) static ONLINE_SAVE_RETRYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ONLINE_CLOSE_GATE: crate::online_close::OnlineCloseGate = crate::online_close::OnlineCloseGate::new();
+
+/// The tunnel and final save upload need a running launcher. The native window handler also
+/// sees an OS close request, not just the custom title bar button.
+pub(crate) fn online_close_should_hold() -> bool {
+    ONLINE_CLOSE_GATE.should_hold(ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+/// The player confirmed the warning: allow just the next close request, without modifying prefs.
+#[tauri::command]
+pub(crate) fn online_close_approved(window: tauri::Window) -> Result<(), String> {
+    if window.label() != "main" { return Ok(()); }
+    ONLINE_CLOSE_GATE.approve_once();
+    window.close().map_err(|e| {
+        ONLINE_CLOSE_GATE.cancel_approval();
+        e.to_string()
+    })
+}
+
 
 pub(crate) fn publish_online_save(app: &tauri::AppHandle, p: &online_autosave::Progress) {
     *ONLINE_SAVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(p.clone());

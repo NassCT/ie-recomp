@@ -2425,7 +2425,11 @@
       "saved": "Progressi salvati sul server.",
       "saveFailed": "Non è stato possibile inviare il salvataggio online al server: {{error}}",
       "wrongGame": "Il tuo personaggio online usa la cartuccia {{character}}, e questo gioco è {{current}}. Scegli l’edizione {{character}} nel launcher per giocare online.",
-      "saveRetry": "La connessione al server non è disponibile: il salvataggio online verrà inviato tra {{seconds}} s. Lascia aperto il launcher."
+      "saveRetry": "La connessione al server non è disponibile: il salvataggio online verrà inviato tra {{seconds}} s. Lascia aperto il launcher.",
+      "closeTitle": "Chiudere ora il launcher?",
+      "closeText": "Una partita online o l’invio di un salvataggio è ancora in corso. Chiudendo il launcher potresti interrompere la connessione e lasciare progressi non inviati. Termina la partita o attendi l’invio.",
+      "closeAnyway": "Chiudi comunque",
+      "stayOpen": "Mantieni aperto"
     },
     "look": {
       "title": "Aspetto",
