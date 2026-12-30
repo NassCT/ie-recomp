@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "./ui";
-import type { FilledName } from "../icons/Icon";
+import { Icon, type FilledName } from "../icons/Icon";
 import { wikiOffered, type LauncherMode } from "../data/source";
 
 /** The Solo side's pages. */
@@ -70,6 +70,28 @@ export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
       <HomeTab page={page} mode={mode} onPage={onPage} />
       {multiPages.filter(([id]) => id !== "settings" && id !== "online").map(([id, icon]) => <Sk key={id} icon={icon} on={page === id} title={t(pageLabel(id, mode))} onClick={() => onPage(id)}><span>{t(pageLabel(id, mode))}</span>
         {id === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</Sk>)}
+    </nav>
+  );
+}
+
+/** The same sections as the desktop tabs, placed within reach of a thumb instead of
+ *  squeezing all desktop controls into the title bar. A landscape phone uses the side rail.
+ *  This does not open any page that is hidden from the desktop launcher. */
+export function MobileNav({ page, mode, requests = 0, onPage }: NavProps & { requests?: number }) {
+  const { t } = useTranslation();
+  const items = mode === "solo"
+    ? [...[{ label: "tabs.home", icon: "home" as const, pages: ["home"] as PageId[] }], ...tabs,
+      { label: "tabs.settings", icon: "gear" as const, pages: ["settings"] as PageId[] }]
+    : multiPages.map(([id, icon]) => ({ label: pageLabel(id, mode), icon, pages: [id] as PageId[] }));
+  return (
+    <nav className="mobile-dock" aria-label="IE Recomp">
+      {items.map(({ label, icon, pages }) => {
+        const active = pages.includes(page);
+        return <button key={label} type="button" className={`dock-tab${active ? " active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => onPage(pages[0])}>
+          <span className="dock-icon"><Icon name={icon} />{pages[0] === "friends" && requests > 0 && <Tag tone="solid" count size="sm">{requests}</Tag>}</span>
+          <span>{t(label)}</span>
+        </button>;
+      })}
     </nav>
   );
 }

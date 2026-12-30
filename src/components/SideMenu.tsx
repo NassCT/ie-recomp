@@ -2,7 +2,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { SoloPageId } from "./Nav";
-import { Sk } from "./ui";
+import { Select, Sk } from "./ui";
+import { Icon } from "../icons/Icon";
+import { isMobileLayout, resetMobileScroll } from "../lib/mobile";
 import type { FilledName } from "../icons/Icon";
 import type { EditorTab } from "../pages/editor/context";
 import { nextSettingsSection } from "../pages/settings/sections";
@@ -31,7 +33,14 @@ export function SideMenu({ label, parts, on, onPick, into }: { label: string; pa
     held = false;
     return () => { held = !!list?.contains(document.activeElement); queueMicrotask(() => { held = false; }); };
   }, []);
-  useEffect(() => { menu.current?.querySelector(".sk.on")?.scrollIntoView?.({ block: "nearest" }); }, [on]);
+  useEffect(() => { if (!isMobileLayout()) menu.current?.querySelector(".sk.on")?.scrollIntoView?.({ block: "nearest" }); }, [on]);
+  const groups: { label?: string; parts: SidePart[] }[] = [];
+  for (const p of parts) {
+    if (!groups.length || p.head) groups.push({ label: p.head, parts: [] });
+    groups[groups.length - 1].parts.push(p);
+  }
+  const current = parts.find((p) => p.id === on);
+  const options = (g: SidePart[]) => g.map((p) => <option key={p.id} value={p.id}>{p.label}{p.count ? ` (${p.count})` : ""}</option>);
   const onKeyDown = (e: KeyboardEvent) => {
     let to: HTMLElement | null | undefined;
     if (e.key === "ArrowRight") to = into.current?.querySelector<HTMLElement>("button:not([disabled]), [role='switch'][tabindex='0'], input:not([disabled]), select:not([disabled])");
@@ -47,12 +56,20 @@ export function SideMenu({ label, parts, on, onPick, into }: { label: string; pa
     to.focus();
   };
   return (
+    <>
+    <div className="mobile-section">
+      {current && <Icon name={current.icon} />}
+      <Select aria-label={label} value={on} onChange={(e) => { onPick(e.target.value); resetMobileScroll(); }}>
+        {groups.map((g, i) => g.label ? <optgroup key={i} label={g.label}>{options(g.parts)}</optgroup> : <Fragment key={i}>{options(g.parts)}</Fragment>)}
+      </Select>
+    </div>
     <div ref={menu} className="side-menu" role="tablist" aria-orientation="vertical" aria-label={label} onKeyDown={onKeyDown}>
       {parts.map((p) => <Fragment key={p.id}>
         {p.head && <span className="vt side-head" role="presentation">{p.head}</span>}
         <Sk role="tab" icon={p.icon} label={p.count ? `${p.label} (${p.count})` : p.label} title={narrow ? p.label : undefined} on={on === p.id} onClick={() => onPick(p.id)}><span>{p.label}</span>{!!p.count && <em className="side-count">{p.count}</em>}</Sk>
       </Fragment>)}
     </div>
+    </>
   );
 }
 

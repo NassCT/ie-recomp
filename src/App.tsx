@@ -4,7 +4,9 @@ import { MusicMenu } from "./components/MusicMenu";
 import { useTranslation } from "react-i18next";
 import { TitleBar } from "./components/TitleBar";
 import type { ModsWays } from "./components/SideMenu";
-import { SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
+import { MobileNav, SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
+import { MobileLibrary } from "./components/MobileLibrary";
+import { resetMobileScroll } from "./lib/mobile";
 import { Footer, type Hint } from "./components/Footer";
 import { LangMenu, SaveMenu } from "./components/Menus";
 import { GameMenu } from "./components/GameMenu";
@@ -57,7 +59,7 @@ import { mockReportDraft } from "./data/mock";
 const toolParams = typeof location !== "undefined" ? new URLSearchParams(location.search) : new URLSearchParams();
 const startTool = inTauri ? null : toolParams.has("logs") ? "logs" : toolParams.has("bug") ? "report" : null;
 
-type Menu = "save" | "lang" | "game" | "music" | null;
+type Menu = "save" | "lang" | "game" | "music" | "support" | null;
 
 /** Before the versions are read (Rust `versions`): IE2 Tempête de Feu. */
 const defaultGame: Game = { id: "BEEF", nameKey: "games.fire", region: "FR", art: "a18", ready: true, current: true };
@@ -163,6 +165,7 @@ export default function App() {
   useEffect(syncGameLanguage, []);
   const game = games.find((g) => g.current) ?? games[0] ?? defaultGame;
   const ctr = is3ds(game);
+  useEffect(resetMobileScroll, [page, game.id]);
   const [note, setNote] = useState<Note | null>(null);
   const mods = useMods({
     shown: page === "mods" || page === "randomizer", gameId: game.id, games, setNote,
@@ -495,15 +498,16 @@ export default function App() {
     onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); setConfirmNew(true); }} onManage={() => go("saves")} onImport={importSave} />;
   const homeProps = { game, running, error: playError, onPlay: play };
   return (
-    <div className={`app${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
+    <div className={`app${home ? " is-home" : ""}${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
       <div className={`speed${home ? "" : " banner"}`} />
       {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
       <TitleBar game={game} noGame={noGame} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
-        onGame={() => toggleMenu("game")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+        onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
+      {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} />}
       {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
@@ -530,13 +534,14 @@ export default function App() {
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
       </main>
+      <MobileNav page={page} mode={mode} requests={hub.requests} onPage={go} />
 
       <Footer hints={page === "home" && prepping ? hintsPrep
         : ctr && page === "saves" ? hints3dsSaves
         : (page === "saves" || page === "achievements") && saves?.length === 0 ? hints3dsSaves
           : (page === "gallery" && shots.length === 0) || (page === "mods" && mods.mods.length === 0) ? hintsEmpty
             : page === "online" && !hub.ready ? multiHints
-              : hints[page]} update={upd.available ?? undefined} onNews={() => setNews(true)} onReport={() => setReport({})} />
+              : hints[page]} update={upd.available ?? undefined} support={menu === "support"} onClose={() => setMenu(null)} onNews={() => { setMenu(null); setNews(true); }} onReport={() => { setMenu(null); setReport({}); }} />
 
       {(menu || news) && <div className="veil" onClick={() => { setMenu(null); setNews(false); }} />}
       {search && <><div className="veil" onClick={() => setSearch(false)} /><Search items={allItems} onClose={() => setSearch(false)} /></>}

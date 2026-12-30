@@ -1,6 +1,7 @@
 // Folds the title bar step by step until it fits (lib/fit.ts).
 import { useLayoutEffect, type RefObject } from "react";
 import { firstFit } from "../lib/fit";
+import { isMobileLayout, MOBILE_LAYOUT } from "../lib/mobile";
 
 /** The parts of the bar one after the other, without one over the next or out of the window. */
 function barFits(bar: HTMLElement): boolean {
@@ -22,7 +23,7 @@ export function useBarFit(ref: RefObject<HTMLElement | null>, says: string) {
   useLayoutEffect(() => {
     const bar = ref.current;
     if (!bar) return;
-    const fit = () => { firstFit((step) => { bar.dataset.fit = Array.from({ length: step }, (_, i) => i + 1).join(" "); }, () => barFits(bar)); };
+    const fit = () => { if (isMobileLayout()) { delete bar.dataset.fit; return; } firstFit((step) => { bar.dataset.fit = Array.from({ length: step }, (_, i) => i + 1).join(" "); }, () => barFits(bar)); };
     fit();
     let frame = 0;
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
@@ -31,10 +32,13 @@ export function useBarFit(ref: RefObject<HTMLElement | null>, says: string) {
     // A part that comes late (the account's badge), another theme, its letters.
     const parts = new MutationObserver(later);
     parts.observe(bar, { childList: true, subtree: true });
+    const mobile = matchMedia(MOBILE_LAYOUT);
+    mobile.addEventListener("change", later);
     window.addEventListener("launcher-settings", later);
     document.fonts?.addEventListener("loadingdone", later);
     return () => {
       cancelAnimationFrame(frame); width.disconnect(); parts.disconnect();
+      mobile.removeEventListener("change", later);
       window.removeEventListener("launcher-settings", later);
       document.fonts?.removeEventListener("loadingdone", later);
     };
