@@ -3752,6 +3752,29 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual([names({ recruit: true }), names({ region: "North" }), names({ region: "South" }), names({ query: "be" }), names({ position: "GK" })], [["Zed", "Bob"], ["Zed", "Bob"], [], ["Abe"], []]);
   });
 
+  test("visible wiki details follow filters and never show a record outside the list", async () => {
+    const { visibleWikiRecord } = await import("../src/lib/wikiNav.ts");
+    const a = { id: 1 }, b = { id: 2 };
+    assert.equal(visibleWikiRecord([a, b], 2), b);
+    assert.equal(visibleWikiRecord([b], 1), b);
+    assert.equal(visibleWikiRecord([], 1), undefined);
+    for (const tab of ["Moves", "Teams", "Items"]) {
+      assert.match(sources(`pages/wiki/${tab}Tab.tsx`), /visibleWikiRecord\(/);
+    }
+  });
+
+  test("recruitment costs sort numerically with unknown prices after known ones", async () => {
+    const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
+    const w = { ...world, players: [
+      { ...player(1, "A"), search: [8, 0] },
+      { ...player(2, "B"), search: [8, 65] },
+      { ...player(3, "C"), search: [10, 20] },
+      player(4, "D"),
+    ] };
+    const ix = indexWorld(w, points), filter = { query: "", position: "", element: "", region: "", recruit: false, order: "cost" };
+    assert.deepEqual(listedPlayers(w, ix, filter, (s) => s).map((p) => p.uid), [3, 2, 1, 4]);
+  });
+
   test("wiki links clear the destination filter and Back restores the source view", async () => {
     const { rememberWikiFrame, restoreWikiFrame, revealWikiTarget } = await import("../src/lib/wikiNav.ts");
     const playerFilter = { query: "nelly", edition: "fire", order: "name" };

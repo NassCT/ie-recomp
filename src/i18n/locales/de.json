@@ -1484,6 +1484,7 @@
       "game": "Reihenfolge des Spiels",
       "name": "Name",
       "level": "Eintrittslevel",
+      "cost": "Rekrutierungskosten",
       "strength": "Stärkste"
     },
     "pos": {

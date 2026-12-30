@@ -6,6 +6,7 @@ import { Icon } from "../../icons/Icon";
 import { VirtualList } from "../../components/VirtualList";
 import type { Element, WorldMove } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
+import { visibleWikiRecord } from "../../lib/wikiNav";
 import { castOf, powerOf, shopRegion } from "../../lib/wiki";
 import { Theatre } from "../../components/Theatre";
 import { EditLink, Group, Line } from "./parts";
@@ -28,7 +29,7 @@ export function MovesTab() {
     return world.techniques.filter((m) => (!filter.kind || m.kind === filter.kind) && (!filter.element || m.element === filter.element) && (!q || foldQuery(m.name).includes(q)))
       .sort((a, b) => (filter.order === "name" ? 0 : filter.order === "tp" ? b.tp - a.tp : powerOf(b) - powerOf(a)) || by(a, b));
   }, [world, filter, i18n.language]);
-  const move = index.moves.get(Number(at.id)) ?? list[0];
+  const move = visibleWikiRecord(list, at.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = list.findIndex((m) => m === move); return i < 0 ? null : { index: i }; }, [jump]);
   const learners = move ? [...(index.learners.get(move.id) ?? [])].filter((l) => l.player.position).sort((a, b) => a.level - b.level) : [];

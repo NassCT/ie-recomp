@@ -1484,6 +1484,7 @@
       "game": "Ordre du jeu",
       "name": "Nom",
       "level": "Niveau d'arrivée",
+      "cost": "Coût de recrutement",
       "strength": "Les plus forts"
     },
     "pos": {

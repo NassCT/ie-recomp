@@ -26,3 +26,8 @@ export function restoreWikiFrame(kept: Map<string, unknown>, from: WikiTarget, f
   }
   kept.set(`last.${frame.at.tab}`, frame.at);
 }
+
+/** A filtered list and its detail pane must always agree, including empty results. */
+export function visibleWikiRecord<T extends { id: number }>(list: readonly T[], id: WikiTarget["id"]): T | undefined {
+  return list.find((record) => record.id === id) ?? list[0];
+}
