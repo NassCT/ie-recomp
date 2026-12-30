@@ -690,3 +690,83 @@ describe("Mobile launcher shell and navigation", () => {
     assert.ok(readFileSync(join(root, "index.html"), "utf8").includes("viewport-fit=cover"));
   });
 });
+
+describe("Native Android module transfer", () => {
+  const valid = { installed: ["BEEF"], errors: [], cancelled: false };
+  test("subscribes before invoking, reports only native progress and prevents concurrent receives", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    const calls = [], progress = [];
+    let finish;
+    const transfer = mobileTransfer({
+      subscribe: async (cb) => {
+        calls.push("listen");
+        cb({ phase: "connect", gameCode: "", percent: 0 });
+        cb({ phase: "download", gameCode: "BEEF", percent: 47.6 });
+        cb({ phase: "install", gameCode: "BEEF", percent: 101 });
+        cb({ phase: "download", gameCode: "BEEF", percent: NaN });
+        return () => calls.push("unlisten");
+      },
+      receive: async (scan) => {
+        calls.push(scan ? "scan" : "file");
+        return new Promise((resolve) => { finish = resolve; });
+      },
+      cancel: async () => { calls.push("cancel"); return true; },
+    });
+    const first = transfer.begin(true, (p) => progress.push(p));
+    assert.equal(await transfer.begin(false, () => {}), null);
+    assert.deepEqual(calls, ["listen", "scan"]);
+    assert.equal(await transfer.cancel(), true);
+    finish(valid);
+    assert.deepEqual(await first, valid);
+    assert.deepEqual(progress.map((p) => p.percent), [0, 48, 100]);
+    assert.deepEqual(calls, ["listen", "scan", "cancel", "unlisten"]);
+    assert.equal(await transfer.cancel(), false);
+  });
+
+  test("an error or cancelled picker releases the transfer and its listener", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    let attempts = 0, unlisten = 0;
+    const transfer = mobileTransfer({
+      subscribe: async () => () => { unlisten++; },
+      receive: async (scan) => {
+        assert.equal(scan, false);
+        if (!attempts++) throw Error("cancelled by native picker");
+        return { installed: [], errors: [], cancelled: true };
+      },
+      cancel: async () => true,
+    });
+    await assert.rejects(transfer.begin(false, () => {}), /cancelled/);
+    assert.equal(await transfer.cancel(), false);
+    assert.equal(unlisten, 1);
+    assert.deepEqual(await transfer.begin(false, () => {}), { installed: [], errors: [], cancelled: true });
+    assert.equal(unlisten, 2);
+  });
+
+  test("only the native host exposes import actions; progress and partial failures reflect actual payloads", async () => {
+    const { MobileTransfer } = await import("./components/MobileTransfer.tsx");
+    const scans = [];
+    const transfer = {
+      available: false, active: null, result: null,
+      begin: (scan) => scans.push(scan), cancel: () => {}, dismiss: () => {},
+    };
+    assert.equal(MobileTransfer({ transfer, disabled: false }), null);
+    transfer.available = true;
+    const tree = MobileTransfer({ transfer, disabled: false });
+    tree.props.children[1].props.children.forEach((action) => action.props.onClick());
+    assert.deepEqual(scans, [true, false]);
+    const disabled = MobileTransfer({ transfer, disabled: true });
+    assert.ok(disabled.props.children[1].props.children.every((action) => action.props.disabled));
+    transfer.active = { scan: true, progress: { phase: "download", gameCode: "BEEF", percent: 37 }, cancelling: false, cancelError: null };
+    const dialog = MobileTransfer({ transfer, disabled: true });
+    const modal = dialog.props.children[1];
+    assert.equal(modal.props.role, "dialog");
+    assert.equal(modal.props["aria-modal"], "true");
+    const meter = modal.props.children[1].props.children.props.children[1];
+    assert.equal(meter.props["aria-valuenow"], 37);
+    transfer.active = null;
+    transfer.result = { installed: ["BEEF"], errors: ["A second module failed"], cancelled: true };
+    const result = MobileTransfer({ transfer, disabled: false }).props.children[2];
+    assert.equal(result.props.role, "status");
+    assert.match(JSON.stringify(result), /A second module failed/);
+  });
+});

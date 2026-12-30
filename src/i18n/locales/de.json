@@ -1,4 +1,22 @@
 {
+  "mobileTransfer": {
+    "title": "Spiel vom PC importieren",
+    "detail": "Du hast das Modul bereits am PC erstellt? Empfange es über das lokale WLAN oder wähle die .iemod-Datei.",
+    "scan": "QR-Code scannen",
+    "scanDetail": "Verwende den Code auf deinem PC",
+    "import": ".iemod importieren",
+    "importDetail": "Wähle ein Modul auf diesem Smartphone",
+    "scanWait": "Öffne die Kamera und scanne den PC-Code",
+    "fileWait": "Wähle die Moduldatei",
+    "connect": "Verbindung wird hergestellt…",
+    "download": "Modul wird empfangen…",
+    "install": "Modul wird installiert…",
+    "done": "Spiele installiert",
+    "errors": "Einige Module konnten nicht installiert werden",
+    "cancelled": "Übertragung abgebrochen",
+    "noGames": "Keine Spiele installiert",
+    "cancelFailed": "Abbruch noch nicht möglich. Versuche es erneut."
+  },
   "app": {
     "game": "Spiel",
     "language": "Sprache",
