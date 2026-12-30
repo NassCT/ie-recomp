@@ -714,6 +714,8 @@ describe("Native Android module transfer", () => {
     });
     const first = transfer.begin(true, (p) => progress.push(p));
     assert.equal(await transfer.begin(false, () => {}), null);
+    // Native invocation follows asynchronous listener registration.
+    await Promise.resolve(); await Promise.resolve();
     assert.deepEqual(calls, ["listen", "scan"]);
     assert.equal(await transfer.cancel(), true);
     finish(valid);
@@ -1482,5 +1484,107 @@ describe("Touch account profile and one-time code handling", () => {
     assert.match(sources("styles/account.css"), /\.cloud-qr \{ box-sizing: border-box; width: min\(192px, 100%\)/);
     assert.match(sources("styles/mobile.css"), /\.modal.confirm.cloud-modal \.bd \{ flex: 1 1 auto; min-height: 0; max-height: none/);
     assert.match(sources("styles/mobile.css"), /\.cloud-kv \{ grid-template-columns: minmax\(0, 1fr\)/);
+  });
+});
+
+describe("Android transfer cancellation lifecycle", () => {
+  const cancelled = { installed: [], errors: [], cancelled: true };
+  const installed = { installed: ["YEEF"], errors: [], cancelled: false };
+  const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+  test("cancel before listener registration finishes returns locally and never opens the old picker", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    const listeners = [], received = [], nativeCancels = [], progress = [], retired = [];
+    const transfer = mobileTransfer({
+      subscribe: cb => new Promise(resolve => listeners.push({ cb, resolve })),
+      receive: async scan => { received.push(scan); return installed; },
+      cancel: async () => { nativeCancels.push(true); return true; },
+    });
+    const a = transfer.begin(true, p => progress.push(p));
+    assert.equal(await transfer.cancel(), true);
+    assert.deepEqual(await a, cancelled);
+    assert.deepEqual(received, []);
+    assert.deepEqual(nativeCancels, []);
+    const b = transfer.begin(false, p => progress.push(p));
+    listeners[0].cb({ phase: "download", gameCode: "BEEF", percent: 99 });
+    listeners[0].resolve(() => retired.push("old"));
+    listeners[1].resolve(() => retired.push("new"));
+    assert.deepEqual(await b, installed);
+    assert.deepEqual(received, [false]);
+    assert.deepEqual(progress, []);
+    assert.deepEqual(retired, ["old", "new"]);
+  });
+  test("late subscription rejection after local cancel never starts native work", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    let rejectRegistration, receives = 0;
+    const transfer = mobileTransfer({
+      subscribe: () => new Promise((_, reject) => { rejectRegistration = reject; }),
+      receive: async () => { receives++; return installed; },
+      cancel: async () => { throw Error("should not reach native"); },
+    });
+    const a = transfer.begin(true, () => {});
+    assert.equal(await transfer.cancel(), true);
+    assert.deepEqual(await a, cancelled);
+    rejectRegistration(Error("event transport closed"));
+    await flush();
+    assert.equal(receives, 0);
+  });
+
+  test("cancel at listener completion boundary cleans the installed listener exactly once", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    let register, off = 0, receives = 0;
+    const transfer = mobileTransfer({
+      subscribe: () => new Promise(resolve => { register = resolve; }),
+      receive: async () => { receives++; return installed; },
+      cancel: async () => { throw Error("should not reach native"); },
+    });
+    const a = transfer.begin(true, () => {});
+    register(() => { off++; });
+    await Promise.resolve(); // registration handler has the listener, receive has not started yet
+    assert.equal(await transfer.cancel(), true);
+    assert.deepEqual(await a, cancelled);
+    assert.equal(receives, 0);
+    assert.equal(off, 1);
+  });
+
+  test("receive completion cannot release a still-running cancellation into the next transfer", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    let finishReceive, finishCancel, oldProgress;
+    let cancels = 0, receives = 0;
+    const progress = [];
+    const transfer = mobileTransfer({
+      subscribe: async cb => { oldProgress = cb; return () => {}; },
+      receive: () => { receives++; return new Promise(resolve => { finishReceive = resolve; }); },
+      cancel: () => { cancels++; return new Promise(resolve => { finishCancel = resolve; }); },
+    });
+    const a = transfer.begin(true, p => progress.push(p)); await flush();
+    const c = transfer.cancel(); const duplicate = transfer.cancel(); await flush();
+    assert.equal(c, duplicate); assert.equal(cancels, 1);
+    finishReceive(installed); await flush();
+    assert.equal(await transfer.begin(false, () => {}), null);
+    oldProgress({ phase: "install", gameCode: "YEEF", percent: 100 });
+    assert.deepEqual(progress, []);
+    finishCancel(false);
+    assert.equal(await c, false);
+    assert.deepEqual(await a, installed);
+    const b = transfer.begin(false, () => {}); await flush();
+    assert.equal(receives, 2);
+    finishReceive(installed);
+    assert.deepEqual(await b, installed);
+  });
+  test("failed native cancel can be retried; progress after completion is ignored", async () => {
+    const { mobileTransfer } = await import("./lib/mobileTransfer.ts");
+    let finishReceive, callback, attempt = 0; const progress = [];
+    const transfer = mobileTransfer({
+      subscribe: async cb => { callback = cb; return () => {}; },
+      receive: () => new Promise(resolve => { finishReceive = resolve; }),
+      cancel: async () => { if (attempt++ === 0) throw Error("not available yet"); return true; },
+    });
+    const a = transfer.begin(true, p => progress.push(p)); await flush();
+    await assert.rejects(transfer.cancel(), /not available yet/);
+    assert.equal(await transfer.cancel(), true);
+    finishReceive(cancelled); assert.deepEqual(await a, cancelled);
+    callback({ phase: "install", gameCode: "YEEF", percent: 90 });
+    assert.deepEqual(progress, []);
+    assert.equal(await transfer.cancel(), false);
   });
 });

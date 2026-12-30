@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
 import { Bar, Sk } from "./ui";
 import { cartridgeTitle } from "../lib/cartridges";
 import { errorText } from "../lib/errors";
 import { useModalClose } from "../lib/nav";
+import { useDialogFocus } from "./Dialogs";
 import { gameOfCode } from "../data/source";
 import type { useMobileTransfer } from "../app/useMobileTransfer";
 
@@ -16,7 +17,11 @@ export function MobileTransfer({ transfer, disabled }: { transfer: Transfer; dis
   const { t } = useTranslation();
   const { active, result } = transfer;
   const focus = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (active) focus.current?.focus(); }, [!!active]);
+  useDialogFocus(focus, !!active, { initialFocus: focus, returnFocus: () => {
+    // The form is replaced by this overlay during native work. Return to the
+    // corresponding newly mounted action rather than a detached old button.
+    return document.querySelectorAll<HTMLButtonElement>(".mobile-transfer .transfer-action:not(:disabled)")[active?.scan ? 0 : 1] ?? null;
+  } });
   useModalClose(() => { void transfer.cancel(); }, !!active);
   if (!transfer.available) return null;
   const titleOf = (code: string) => {
