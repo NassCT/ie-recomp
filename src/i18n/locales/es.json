@@ -1118,6 +1118,27 @@
         "desc": "Para el tiempo dinámico: la nieve solo en invierno, las flores de cerezo solo en primavera. Desactivado: todos, todo el año."
       }
     },
+    "layoutStatus": {
+      "name": "Organización de carpetas",
+      "states": {
+        "organized": {
+          "name": "Organización verificada",
+          "desc": "El juego preparado está en game/. Se conservan los archivos originales; el acceso a Ilustraciones indica la ruta actual."
+        },
+        "legacy": {
+          "name": "Modo anterior seleccionado",
+          "desc": "El lanzador usa las rutas anteriores aunque ya exista una copia organizada."
+        },
+        "incomplete": {
+          "name": "Copia incompleta · modo anterior conservado",
+          "desc": "El marcador final no es válido. El lanzador conserva las rutas y los archivos originales. No elimines nada."
+        },
+        "refused": {
+          "name": "Organización no activada · modo anterior conservado",
+          "desc": "La copia solicitada no se activó. Se siguen usando las rutas anteriores; el registro de inicio puede explicar por qué."
+        }
+      }
+    },
     "folders": {
       "artwork": "Ilustraciones del juego",
       "cartridge": "Cartuchos",

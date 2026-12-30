@@ -1118,6 +1118,27 @@
         "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps. Désactivé : toutes, toute l'année."
       }
     },
+    "layoutStatus": {
+      "name": "Organisation du dossier",
+      "states": {
+        "organized": {
+          "name": "Organisation vérifiée",
+          "desc": "Le jeu préparé se trouve dans game/. Les fichiers d’origine sont conservés ; le raccourci Illustrations indique le chemin actuel."
+        },
+        "legacy": {
+          "name": "Mode ancien sélectionné",
+          "desc": "Le lanceur utilise les chemins historiques, même si une copie organisée existe déjà."
+        },
+        "incomplete": {
+          "name": "Copie incomplète · mode ancien conservé",
+          "desc": "Le marqueur final n’est pas valide. Le lanceur garde les chemins historiques et les fichiers d’origine. Ne supprime rien."
+        },
+        "refused": {
+          "name": "Organisation non activée · mode ancien conservé",
+          "desc": "La copie demandée n’a pas été activée. Les chemins historiques restent utilisés ; le journal de démarrage peut expliquer pourquoi."
+        }
+      }
+    },
     "folders": {
       "artwork": "Illustrations du jeu",
       "cartridge": "Cartouches",

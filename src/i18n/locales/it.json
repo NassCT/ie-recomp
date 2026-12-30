@@ -1118,6 +1118,27 @@
         "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera. Disattivato: tutti, tutto l'anno."
       }
     },
+    "layoutStatus": {
+      "name": "Organizzazione delle cartelle",
+      "states": {
+        "organized": {
+          "name": "Organizzazione verificata",
+          "desc": "Il gioco preparato si trova in game/. I file originali sono conservati; il collegamento Illustrazioni indica il percorso attuale."
+        },
+        "legacy": {
+          "name": "Modalità precedente selezionata",
+          "desc": "Il launcher usa i percorsi originali anche se esiste già una copia organizzata."
+        },
+        "incomplete": {
+          "name": "Copia incompleta · modalità precedente mantenuta",
+          "desc": "Il marcatore finale non è valido. Il launcher conserva percorsi e file originali. Non eliminare nulla."
+        },
+        "refused": {
+          "name": "Organizzazione non attivata · modalità precedente mantenuta",
+          "desc": "La copia richiesta non è stata attivata. I percorsi originali restano in uso; il registro di avvio può spiegare il motivo."
+        }
+      }
+    },
     "folders": {
       "artwork": "Illustrazioni del gioco",
       "cartridge": "Cartucce",

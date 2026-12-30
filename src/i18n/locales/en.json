@@ -1118,6 +1118,27 @@
         "desc": "For the dynamic weather: snow in winter only, cherry blossom in spring only. Off: all of them, all year."
       }
     },
+    "layoutStatus": {
+      "name": "Folder organisation",
+      "states": {
+        "organized": {
+          "name": "Organised runtime confirmed",
+          "desc": "The prepared game is in game/. Original files are kept; the Artwork shortcut shows the current path."
+        },
+        "legacy": {
+          "name": "Legacy mode selected",
+          "desc": "The launcher uses the original paths even if an organised copy already exists."
+        },
+        "incomplete": {
+          "name": "Incomplete copy · legacy mode retained",
+          "desc": "The final marker is not valid. The launcher keeps the original paths and files. Do not remove anything."
+        },
+        "refused": {
+          "name": "Organisation not activated · legacy mode retained",
+          "desc": "The requested copy was not activated. The original paths remain in use; the startup log may explain why."
+        }
+      }
+    },
     "folders": {
       "artwork": "Game artwork",
       "cartridge": "Cartridges",

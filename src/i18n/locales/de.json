@@ -1118,6 +1118,27 @@
         "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling. Aus: alles, das ganze Jahr."
       }
     },
+    "layoutStatus": {
+      "name": "Ordnerorganisation",
+      "states": {
+        "organized": {
+          "name": "Organisation überprüft",
+          "desc": "Das vorbereitete Spiel liegt in game/. Originaldateien bleiben erhalten; die Verknüpfung für Bilder zeigt den aktuellen Pfad."
+        },
+        "legacy": {
+          "name": "Alter Modus ausgewählt",
+          "desc": "Der Launcher verwendet die ursprünglichen Pfade, auch wenn bereits eine organisierte Kopie existiert."
+        },
+        "incomplete": {
+          "name": "Unvollständige Kopie · alter Modus bleibt aktiv",
+          "desc": "Die abschließende Markierung ist ungültig. Der Launcher behält die ursprünglichen Pfade und Dateien. Lösche nichts."
+        },
+        "refused": {
+          "name": "Organisation nicht aktiviert · alter Modus bleibt aktiv",
+          "desc": "Die angeforderte Kopie wurde nicht aktiviert. Die ursprünglichen Pfade bleiben in Gebrauch; das Startprotokoll kann den Grund erklären."
+        }
+      }
+    },
     "folders": {
       "artwork": "Spielgrafiken",
       "cartridge": "Spielmodule",
