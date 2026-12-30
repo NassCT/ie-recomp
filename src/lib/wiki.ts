@@ -107,6 +107,7 @@ function mergeDuplicatePlayers(
         relationLinks: [...new Set([...(merged.relationLinks ?? []), ...(dup.relationLinks ?? [])])],
         relationConditions: [...new Set([...(merged.relationConditions ?? []), ...(dup.relationConditions ?? [])])],
         stats: merged.stats.length ? merged.stats : dup.stats,
+        growth: merged.stats.length ? merged.growth : dup.growth,
         spots,
       };
       for (const t of dupTeams) {
@@ -215,6 +216,24 @@ export function listedItems(w: World, index: WikiIndex): World["items"] {
 export type PlayerOrder = "game" | "name" | "level" | "cost" | "strength";
 export type PlayerEdition = "" | "fire" | "ice" | "shared";
 export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder; edition?: PlayerEdition; favoriteOnly?: boolean }
+
+/**
+ * Base statistics only: level1 + floor((level99 - level1) * cartridge_percentage / 100).
+ * A missing curve is not approximated. A decreasing cartridge record has known endpoints,
+ * but the game rounding of a negative intermediate delta has not been verified.
+ */
+export function previewStats(world: World, player: WorldPlayer, level: number): (number | undefined)[] | undefined {
+  if (!Number.isInteger(level) || level < 1 || level > 99 || player.stats.length !== 9 || player.growth?.length !== 9) return undefined;
+  const percentages = player.growth.map((curve) => world.statCurves?.[curve]?.[level - 1]);
+  if (percentages.some((p) => p === undefined || !Number.isInteger(p) || p < 0 || p > 100)) return undefined;
+  return player.stats.map(([from, to], i) => {
+    const pct = percentages[i]!;
+    if (pct === 0) return from;
+    if (pct === 100) return to;
+    if (to < from) return undefined;
+    return from + Math.floor((to - from) * pct / 100);
+  });
+}
 
 /** What a player is worth at level 99: the seven statistics together. */
 export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum, [, top]) => sum + top, 0);

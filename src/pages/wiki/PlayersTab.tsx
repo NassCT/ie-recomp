@@ -11,7 +11,7 @@ import { VirtualList } from "../../components/VirtualList";
 import type { WorldPlayer, WorldTeam } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { recruitmentBudget } from "../../lib/recruitNotebook";
-import { listedPlayers, moveBadge, placesOf, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
+import { listedPlayers, moveBadge, placesOf, previewStats, playerLabel, regionsOf, relatedPlayers, type PlayerEdition, type PlayerFilter, type PlayerOrder } from "../../lib/wiki";
 import { EditLink, Group, Line, PlaceMap } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -110,14 +110,25 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const places = placesOf(player), shown = places.find((id) => index.places.get(id)?.map);
   const same = places.length ? (index.waiting.get(shown ?? places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
   const [allNearby, setAllNearby] = useState(false);
+  const [level, setLevel] = useKept("players.previewLevel", 99);
+  const preview = previewStats(world, player, level);
+  const [compareUid, setCompareUid] = useState<number>();
+  const comparisons = preview ? index.roster.filter((p) => p.uid !== player.uid && favorites.has(p.uid) && previewStats(world, p, level)) : [];
+  const comparison = comparisons.find((p) => p.uid === compareUid);
+  const compared = comparison ? previewStats(world, comparison, level) : undefined;
   const teams = index.teams.get(player.uid) ?? [];
   const related = relatedPlayers(index, player);
   const conditions = player.relationConditions ?? [];
   // Relation recruits have their own method, even when their price is now known.
   const hint = places.length === 0 ? "wiki.playerNowhere" : player.recruitment === "relations" || player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
-  const stat = (icon: FilledName, name: string, i: number, max: number) => player.stats[i] && (
-    <div className="st" key={name}><Icon name={icon} /><span>{name}</span><small>{player.stats[i][0]}</small><Meter from={player.stats[i][0]} to={player.stats[i][1]} max={max} /><b>{player.stats[i][1]}</b></div>
-  );
+  const stat = (icon: FilledName, name: string, i: number, max: number) => {
+    const pair = player.stats[i];
+    if (!pair) return null;
+    const value = preview ? preview[i] : pair[1];
+    const other = compared?.[i];
+    const delta = value !== undefined && other !== undefined ? value - other : undefined;
+    return <div className={compared ? "st st-compare" : "st"} key={name}><Icon name={icon} /><span>{name}</span><small>{pair[0]}</small>{value !== undefined ? <Meter from={pair[0]} to={value} max={max} /> : <span title={t("wiki.previewUnknown")}>–</span>}<b>{value ?? "–"}</b>{compared && <small className="wk-stat-delta" title={comparison?.name}>{delta === undefined ? "–" : `${delta > 0 ? "+" : ""}${delta}`}</small>}</div>;
+  };
   return (
     <div className="wk-body wk-card">
       <div className={`wk-hero el-${player.element || "none"}`}>
@@ -129,7 +140,10 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
       </div>
       <div className="vp wk-side">
         {player.profile && <Group title={t("wiki.playerProfile")}><p className="wk-item-description">{player.profile}</p></Group>}
-        {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{t("editor.level99")}</>}>
+        {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{preview ? t("wiki.lv", { level }) : t("editor.level99")}</>}>
+          {preview && <><label className="wk-level-preview"><span>{t("wiki.previewLevel")}</span><input type="range" min={1} max={99} step={1} value={level} aria-label={t("wiki.previewLevel")} aria-valuetext={t("wiki.lv", { level })} onChange={(e) => setLevel(Number(e.target.value))} /><b>{level}</b></label><p className="wk-note wk-preview-note">{t("wiki.baseStatsOnly")}</p></>}
+          {!!comparisons.length && <label className="wk-level-compare"><span>{t("wiki.compareFavorite")}</span><select data-list value={comparison?.uid ?? ""} onChange={(e) => setCompareUid(e.target.value ? Number(e.target.value) : undefined)}><option value="">{t("wiki.noComparison")}</option>{comparisons.map((p) => <option key={p.uid} value={p.uid}>{playerLabel(p.name, index.teams.get(p.uid)?.[0]?.name)}</option>)}</select></label>}
+          {comparison && <p className="wk-note wk-preview-note">{t("wiki.compareDelta", { name: comparison.name })}</p>}
           <div className="sts">{stat("heart", t("editor.fp"), 0, 255)}{stat("technique", t("editor.tp"), 1, 255)}{statKeys.map((k, i) => stat(statIcons[i], t(`editor.stats.${k}`), i + 2, 110))}</div></Group>}
         {player.techniques.length > 0 && <Group title={t("editor.moves")}>
           <div className="lns">{player.techniques.map(([id, level], i) => { const m = index.moves.get(id); return m && <MoveRow key={i} move={m} onClick={() => go({ tab: "moves", id })}>{m.capability && <small className="wk-move-badge" title={t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock")}>{moveBadge(m, world.game, i18n.language)}</small>}<small>{level < 100 ? t("wiki.learnt", { level }) : t("wiki.notByLevel")}</small></MoveRow>; })}</div></Group>}

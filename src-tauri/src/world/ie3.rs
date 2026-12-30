@@ -383,6 +383,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             continue;
         }
         let stats = p.stats.as_ref().map(|s| s.values.iter().map(|v| v.map(u16::from)).collect()).unwrap_or_default();
+        let growth = p.stats.as_ref().and_then(|s| s.growth).map(|g| g.to_vec()).unwrap_or_default();
         let learnt = p.stats.map(|s| s.techniques).unwrap_or_default();
         let neighbours = relation_neighbours.remove(&p.uid).unwrap_or_default();
         let player = Scouted {
@@ -401,6 +402,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             relation_conditions: neighbours.conditions,
             techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
             stats,
+            growth,
             spots: Vec::new(),
         };
         players.push((player, raw));
@@ -433,6 +435,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
     let command_words = files.file(&table_path(lang, tree, "command.STR")).unwrap_or_default();
     let evolution = files.file(&format!("{tree}/data_iz/logic/lvup_command.dat")).unwrap_or_default();
     super::move_details::fill(&mut world.techniques, &commands, &command_words, &evolution, true);
+    world.stat_curves = super::stat_curves::read(&files.file(&format!("{tree}/data_iz/logic/status_up.dat")).unwrap_or_default());
     let words = files.file(&table_path(lang, tree, "item.STR")).unwrap_or_default();
     let effects = files.file(&table_path(lang, tree, "i_detail.dat")).unwrap_or_default();
     world.item_details = super::item_details::details(&world.items, &item_table, &words, &effects, true);
@@ -694,7 +697,7 @@ mod tests {
         let form = |uid, name: &str, nickname: &str, technique| Scouted {
             uid, name: name.into(), nickname: nickname.into(), profile: String::new(), aliases: vec![], edition: None,
             position: "FW".into(), element: "fire".into(), female: false, search: None, recruitment: None, relation_links: Vec::new(), relation_conditions: Vec::new(),
-            techniques: vec![[technique, 1]], stats: vec![], spots: vec![],
+            techniques: vec![[technique, 1]], stats: vec![], growth: vec![], spots: vec![],
         };
         let mut players = vec![form(2151, "First form", "First", 1), form(3004, "Second form", "Second", 2),
             form(3937, "Second form", "Second", 3), form(3005, "Other", "Other", 4)];
@@ -721,6 +724,8 @@ mod tests {
         let profiles = w.players.iter().filter(|p| !p.position.is_empty() && !p.profile.is_empty()).count();
         let named_players = w.players.iter().filter(|p| !p.position.is_empty()).count();
         assert!(profiles * 100 >= named_players * 95, "profiles from unitbase.STR");
+        assert_eq!(w.stat_curves.len(), 6, "six base-stat growth curves from status_up.dat");
+        assert!(w.players.iter().filter(|p| p.stats.len() == 9 && p.growth.len() == 9).count() * 100 >= named_players * 95, "player-specific growth indices");
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests", w.game, start.elapsed(), w.places.len(), w.players.len());
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");

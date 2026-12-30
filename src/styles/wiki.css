@@ -84,8 +84,17 @@
 .wk-who { flex: 1; min-width: 0; padding-left: 14px; }
 .wk-who p { display: flex; align-items: center; gap: var(--s-3); margin: 7px 0 0; font: 400 var(--t-xl) var(--f-sub); color: var(--soft); }
 .wk-who small { color: var(--mute); font-size: var(--t-lg); }
+.wk-level-preview { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; color: var(--soft); }
+.wk-level-preview span { font-size: var(--t-md); }
+.wk-level-preview input { flex: 1; min-width: 46px; accent-color: var(--cyan); }
+.wk-level-preview b { min-width: 26px; text-align: right; font: 400 var(--t-2xl) var(--f-title); color: var(--accent-title); }
+.wk-level-compare { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--soft); font-size: var(--t-md); }
+.wk-level-compare select { flex: 1; min-width: 0; }
+.wk-preview-note { font-size: var(--t-sm); margin-bottom: 8px; }
 .sts { display: grid; gap: 1px; }
 .st { display: grid; grid-template-columns: 18px 92px 30px 1fr 32px; align-items: center; gap: 10px; height: 25px; font-size: var(--t-lg); color: var(--soft); }
+.st.st-compare { grid-template-columns: 16px minmax(0, 1fr) 25px minmax(22px, 1fr) 29px 32px; gap: 6px; }
+.st .wk-stat-delta { color: var(--accent-title); font: 400 var(--t-md) var(--f-title); }
 .st .ic { width: 16px; height: 16px; color: var(--accent-title); --i2: var(--cutout); }
 .st > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st small { text-align: right; font: 400 var(--t-md) var(--f-sub); color: var(--accent-title); }

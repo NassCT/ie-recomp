@@ -4006,6 +4006,24 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedPlayers(w, ix, { ...all, query: "manager" }, (s) => s.toLowerCase()).map((p) => p.uid), [10]);
   });
 
+  test("base stat preview uses the cartridge percentage and does not invent a missing curve", async () => {
+    const { previewStats } = await import("../src/lib/wiki.ts");
+    const curve = Array.from({ length: 99 }, (_, i) => Math.floor(i * 100 / 98));
+    const statCurves = [curve, curve];
+    const p = { stats: [[40, 121], [103, 102], ...Array.from({ length: 7 }, () => [10, 90])], growth: Array(9).fill(1) };
+    assert.deepEqual(previewStats({ statCurves }, p, 1), [40, 103, ...Array(7).fill(10)]);
+    assert.deepEqual(previewStats({ statCurves }, p, 50), [80, undefined, ...Array(7).fill(50)]);
+    assert.deepEqual(previewStats({ statCurves }, p, 99), [121, 102, ...Array(7).fill(90)]);
+    assert.equal(previewStats({ statCurves }, { ...p, growth: [0] }, 50), undefined);
+    assert.equal(previewStats({ statCurves }, { ...p, growth: Array(9).fill(5) }, 50), undefined);
+    assert.equal(previewStats({}, p, 50), undefined);
+    assert.equal(previewStats({ statCurves }, p, 100), undefined);
+    const tab = sources("pages/wiki/PlayersTab.tsx");
+    assert.match(tab, /previewStats\(world, player, level\)/);
+    assert.match(tab, /previewStats\(world, comparison, level\)/);
+    assert.match(tab, /type="range" min=\{1\} max=\{99\}/);
+  });
+
   test("recruit notebook is edition-local, deduplicated and never invents prices", async () => {
     const { readNotebook, saveNotebook, favoritePlayers, toggleNotebook, recruitmentBudget } = await import("../src/lib/recruitNotebook.ts");
     const { indexWorld, listedPlayers } = await import("../src/lib/wiki.ts");
