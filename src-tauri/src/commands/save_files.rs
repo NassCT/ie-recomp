@@ -33,7 +33,11 @@ pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Opti
         // Held to the end: the game cannot start while its folder is filled. It runs already: beside.
         let reserved = if v.is_3ds() { OPS.reserve_game().ok() } else { None };
         // A save of another version of the same game asks first (« Import anyway »), like Play.
-        let warn = !force.unwrap_or(false) && settings::load(&root()).launcher.warn_other_version;
+        #[cfg(target_os = "android")]
+        let prefs = paths::mobile_storage().map(settings::load).unwrap_or_default();
+        #[cfg(not(target_os = "android"))]
+        let prefs = settings::load(&root());
+        let warn = !force.unwrap_or(false) && prefs.launcher.warn_other_version;
         let id = saves::import_checked(&saves_dir, from, Some(v.code), warn, v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&dirs())))?;
         if v.is_3ds() {
             cloud::forget_local(&root(), &id)?; // another save's, deleted from there

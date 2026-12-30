@@ -25,10 +25,17 @@ pub struct InstalledModule {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LinkedCartridge { pub game_code: String, pub path: std::path::PathBuf }
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Inventory {
     pub modules: Vec<InstalledModule>,
     pub engine_version: String,
     pub engine_3ds_version: String,
+    pub preview: bool,
+    #[serde(default)]
+    pub cartridges: Vec<LinkedCartridge>,
 }
 
 pub async fn inventory(app: &tauri::AppHandle) -> Result<Inventory, String> {
@@ -37,29 +44,86 @@ pub async fn inventory(app: &tauri::AppHandle) -> Result<Inventory, String> {
         .await.map_err(|e| e.to_string())?;
     // Only the recognized module ids are ever used to form local file paths.
     result.modules.retain(|m| crate::cartridge::version_of(&m.game_code).is_some_and(|v| v.stem == m.module_id));
+    // Native cartridge access uses a private no-backup directory. These read-
+    // only source paths are never used as destinations by PC preparation code.
+    if let Ok(base) = app.path().data_dir() {
+        let root = base.join("no_backup/ie-recomp-cartridges").canonicalize().ok();
+        let mut sources = CARTRIDGES.lock().unwrap_or_else(|e| e.into_inner());
+        sources.clear();
+        if let Some(root) = root {
+            for cart in &result.cartridges {
+                let Some(v) = crate::cartridge::version_of(&cart.game_code) else { continue };
+                let Ok(path) = cart.path.canonicalize() else { continue };
+                let name = format!("{}{}", v.code, if v.is_3ds() { ".3ds" } else { ".nds" });
+                if path.parent() == Some(root.as_path()) && path.file_name().and_then(|n| n.to_str()) == Some(name.as_str()) && path.is_file() {
+                    sources.insert(v.code.to_string(), path);
+                }
+            }
+        }
+    }
     Ok(result)
 }
 
-/// Resolve the same actual current edition for both readiness and the game menu,
-/// even when React asks those commands concurrently at startup.
-pub fn select_current(app: &tauri::AppHandle, inv: &Inventory) -> &'static crate::cartridge::Version {
-    let ready = |v: &crate::cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
-    let saved = crate::paths::mobile_storage().and_then(|d| crate::settings::load(d).version)
-        .and_then(|c| crate::cartridge::version_of(&c));
-    if let Some(v) = saved.or_else(|| (!ready(crate::game::version())).then(|| crate::cartridge::versions().iter().find(|v| ready(v))).flatten()) {
-        crate::game::set_version(v);
-    }
-    let v = crate::game::version();
+/// Choosing an edition and reserving Play share a lock. A late inventory
+/// response must not restore a saved edition after a selection was made.
+static VERSION_SELECTED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+
+fn allow_game_art(app: &tauri::AppHandle, v: &crate::cartridge::Version) {
     if let Some(data) = crate::paths::mobile_game_storage(v) {
         let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots"), false);
         let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots/.deleted"), false);
+        let _ = app.asset_protocol_scope().allow_directory(crate::paths::Paths::single(data).art_of(v), true);
     }
+}
+
+pub fn select_current(app: &tauri::AppHandle, inv: &Inventory) -> &'static crate::cartridge::Version {
+    let mut initialized = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    if !*initialized {
+        let ready = |v: &crate::cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
+        let saved = crate::paths::mobile_storage().and_then(|d| crate::settings::load(d).version)
+            .and_then(|c| crate::cartridge::version_of(&c));
+        if let Some(v) = saved.or_else(|| (!ready(crate::game::version())).then(|| crate::cartridge::versions().iter().find(|v| ready(v))).flatten()) {
+            crate::game::set_version(v);
+        }
+        *initialized = true;
+    }
+    let v = crate::game::version();
+    allow_game_art(app, v);
     v
 }
 
-pub async fn launch(app: &tauri::AppHandle, code: &str) -> Result<(), String> {
+fn persist_current(app: &tauri::AppHandle, v: &crate::cartridge::Version, initialized: &mut bool) -> Result<(), String> {
+    let d = crate::paths::mobile_storage().ok_or("Android storage not ready")?;
+    let mut conf = crate::settings::load(d);
+    conf.version = Some(v.code.to_string());
+    crate::settings::save(d, &conf)?;
+    crate::game::set_version(v);
+    *initialized = true;
+    allow_game_art(app, v);
+    Ok(())
+}
+
+pub fn choose_current(app: &tauri::AppHandle, v: &crate::cartridge::Version) -> Result<(), String> {
+    let mut initialized = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    crate::OPS.check_idle("game.alreadyRunning", "prepare.wait").map_err(crate::error::fail)?;
+    persist_current(app, v, &mut initialized)
+}
+
+/// The preparation job itself is still reserved; no other operation can start.
+pub fn choose_after_preparing(app: &tauri::AppHandle, v: &crate::cartridge::Version) -> Result<(), String> {
+    let mut initialized = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    persist_current(app, v, &mut initialized)
+}
+
+pub fn reserve_play() -> Result<(crate::process::Starting<'static>, &'static crate::cartridge::Version), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = crate::OPS.reserve_game().map_err(crate::error::fail)?;
+    Ok((guard, crate::game::version()))
+}
+
+pub async fn launch(app: &tauri::AppHandle, code: &str, diagnostic: bool) -> Result<(), String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
-    host.0.run_mobile_plugin_async::<()>("launchGame", serde_json::json!({ "gameCode": code }))
+    host.0.run_mobile_plugin_async::<()>("launchGame", serde_json::json!({ "gameCode": code, "diagnostic": diagnostic }))
         .await.map_err(|e| e.to_string())
 }
 
@@ -104,7 +168,7 @@ pub async fn game_running(app: &tauri::AppHandle) -> Result<bool, String> {
 /// The Java activity owns a process-independent file lock. Hold the shared
 /// launcher's existing operation reservation while that real game is alive.
 /// No save operation can race a live game, and a killed game releases its lock.
-pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool) {
+pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool, v: Option<&'static crate::cartridge::Version>) {
     use tauri::Emitter;
     std::thread::spawn(move || {
         let mut started = already_running;
@@ -119,6 +183,7 @@ pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'stati
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
+        if let Some(data) = v.and_then(crate::paths::mobile_game_storage) { let _ = theme_after_play(&data); }
         drop(guard);
         let _ = app.emit("game-exited", ());
     });
@@ -188,4 +253,112 @@ pub async fn write_document(app: &tauri::AppHandle, uri: &str, doc: &DocumentTem
     let host = app.state::<MobileHost<tauri::Wry>>();
     host.0.run_mobile_plugin_async::<()>("writeDocument", serde_json::json!({"uri": uri, "source": doc.path(), "maxBytes": max_bytes})).await
         .map_err(|_| String::from(crate::error::fail("fs.writeFailed").with("path", "document").detail("Android document unavailable")))
+}
+
+/// Android APK installation always goes through PackageManager signature and
+/// version checks, followed by the customer's system installation consent.
+pub async fn install_update(app: &tauri::AppHandle, path: &std::path::Path, version: &str) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("installUpdate", serde_json::json!({"path": path, "version": version})).await
+        .map_err(|e| {
+            let message = e.to_string();
+            if message.contains("updates.closeGame") { crate::error::fail("updates.closeGame").into() }
+            else if message.contains("updates.interrupted") { crate::error::fail("updates.interrupted").detail("Installation cancelled").into() }
+            else { crate::error::fail("updates.installerFailed").detail("Android package refused or permission not granted").into() }
+        })
+}
+
+#[derive(Clone, Debug, serde::Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferProgress { phase: String, game_code: String, percent: u8 }
+
+pub async fn receive_modules(app: &tauri::AppHandle, scan: bool) -> Result<crate::commands::MobileTransferResult, String> {
+    use tauri::Emitter;
+    let emitter = app.clone();
+    let progress = tauri::ipc::Channel::<serde_json::Value>::new(move |body| {
+        if let Ok(step) = body.deserialize::<TransferProgress>() {
+            let _ = emitter.emit("mobile-transfer-progress", step);
+        }
+        Ok(())
+    });
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async(if scan { "scanPc" } else { "importModule" }, serde_json::json!({"progress": progress})).await
+        .map_err(|_| String::from(crate::error::fail("android.packageFailed").detail("Android module transfer unavailable")))
+}
+
+pub async fn cancel_transfer(app: &tauri::AppHandle) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("cancelTransfer", serde_json::json!({})).await.map_err(|e| e.to_string())
+}
+
+static CARTRIDGES: std::sync::Mutex<std::collections::BTreeMap<String, std::path::PathBuf>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+pub fn cartridge_source(v: &crate::cartridge::Version) -> Option<std::path::PathBuf> {
+    CARTRIDGES.lock().unwrap_or_else(|e| e.into_inner()).get(v.code).cloned().filter(|p| p.is_file())
+}
+
+#[derive(Deserialize)]
+struct CartridgeLink { linked: bool }
+
+pub async fn link_cartridge(app: &tauri::AppHandle, v: &crate::cartridge::Version) -> Result<bool, String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    let result: CartridgeLink = host.0.run_mobile_plugin_async("linkCartridge", serde_json::json!({"gameCode": v.code})).await
+        .map_err(|_| String::from(crate::error::fail("prepare.cartridgeReadFailed").detail("Wrong cartridge or insufficient local storage")))?;
+    if !result.linked { return Ok(false); }
+    inventory(app).await?;
+    Ok(cartridge_source(v).is_some())
+}
+
+/// Sync a real DS menu theme with the launcher without overwriting other game
+/// settings or the global preferences when another game is selected.
+pub fn theme_before_play(data: &std::path::Path, v: &crate::cartridge::Version, theme: crate::settings::Theme) -> Result<(), String> {
+    let mut game = crate::settings::load(data);
+    game.launcher.theme = theme;
+    game.sent_theme = None;
+    crate::settings::save(data, &game)?;
+    crate::settings::theme_to_game(data, v)
+}
+
+fn theme_after_play(data: &std::path::Path) -> Result<(), String> {
+    let old = crate::settings::load(data).sent_theme.map(|x| x.theme);
+    crate::settings::theme_from_game(data)?;
+    let adjusted = crate::settings::load(data).launcher.theme;
+    let Some(global) = crate::paths::mobile_storage() else { return Ok(()); };
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let mut conf = crate::settings::load(global);
+    // Only overwrite if Pause changed what we sent, and the launcher did not
+    // receive a newer explicit theme choice during the game.
+    if let Some(old) = old.filter(|old| *old != adjusted && *old == conf.launcher.theme) {
+        let _ = old;
+        conf.launcher.theme = adjusted;
+        crate::settings::save(global, &conf)?;
+    }
+    Ok(())
+}
+
+/// Android handles the known project links, clipboard and screenshot share sheet.
+pub async fn open_link(app: &tauri::AppHandle, url: &str) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("openLink", serde_json::json!({"url": url})).await
+        .map_err(|_| String::from(crate::error::fail("links.openFailed").detail("Android browser unavailable")))
+}
+
+pub async fn copy_text(app: &tauri::AppHandle, text: String) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("copyText", serde_json::json!({"text": text})).await
+        .map_err(|_| String::from(crate::error::fail("logs.copyFailed").detail("Android clipboard unavailable")))
+}
+
+pub async fn share_shot(app: &tauri::AppHandle, path: &std::path::Path) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("shareShot", serde_json::json!({"path": path})).await
+        .map_err(|_| String::from(crate::error::fail("shots.copyFailed").detail("Android share sheet unavailable")))
+}
+
+pub fn set_launcher_preferences(conf: crate::settings::Launcher) -> Result<(), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let d = crate::paths::mobile_storage().ok_or("Android storage not ready")?;
+    let mut settings = crate::settings::load(d);
+    settings.launcher = conf;
+    crate::settings::save(d, &settings)
 }

@@ -77,7 +77,9 @@ pub const DIAGNOSTIC_ENV_3DS: &[(&str, &str)] = &[("NTR_DIAGNOSTIC", "1")];
 
 /// The game logs' folder.
 pub fn logs_dir(data: &Path) -> PathBuf {
-    data.join("logs").join("game")
+    // Android's native runtime writes its actual session logs itself. Desktop
+    // captures stdout separately in logs/game, so do not list a phantom folder.
+    data.join("logs").join(if cfg!(target_os = "android") { "sessions" } else { "game" })
 }
 
 // ---------- dates ----------
@@ -118,6 +120,8 @@ pub struct LogFile {
 /// The game and the start of a log's name (`ie2firestorm-2026-12-10_14-03-22.log`).
 fn parse_name(name: &str) -> Option<(&str, &str)> {
     let base = name.strip_suffix(".log")?;
+    #[cfg(target_os = "android")]
+    if let Some(date) = native_session_date(base) { return Some((crate::game::version().stem, date)); }
     let cut = base.len().checked_sub(20)?;
     let (game, date) = (base.get(..cut)?, base.get(cut + 1..)?);
     let ok = base.as_bytes()[cut] == b'-' && !game.is_empty() && date.len() == 19 && date.bytes().enumerate().all(|(i, c)| match i {
@@ -126,6 +130,27 @@ fn parse_name(name: &str) -> Option<(&str, &str)> {
         _ => c.is_ascii_digit(),
     });
     ok.then_some((game, date))
+}
+
+/// Native session logs use local start time and an optional restart suffix.
+#[cfg(any(test, target_os = "android"))]
+fn native_session_date(base: &str) -> Option<&str> {
+    let date = base.get(..19)?;
+    let valid = date.bytes().enumerate().all(|(i, c)| match i {
+        4 | 7 | 13 | 16 => c == b'-', 10 => c == b'_', _ => c.is_ascii_digit(),
+    });
+    let suffix = base.get(19..)?;
+    let suffix_ok = suffix.is_empty() || suffix.strip_prefix('-').is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()));
+    (valid && suffix_ok).then_some(date)
+}
+
+#[cfg(test)]
+#[test]
+fn native_log_names_keep_restarts_and_reject_paths() {
+    assert_eq!(native_session_date("2026-12-30_02-03-04"), Some("2026-12-30_02-03-04"));
+    assert_eq!(native_session_date("2026-12-30_02-03-04-2"), Some("2026-12-30_02-03-04"));
+    assert_eq!(native_session_date("2026-12-30_02-03-04-../file"), None);
+    assert_eq!(native_session_date("../2026-12-30_02-03-04"), None);
 }
 
 /// The logs, most recent first.
@@ -625,6 +650,8 @@ pub fn platform() -> String {
 /// A random id for this install (the bot limits the reports per machine), made once and kept
 /// in the launcher's settings. Nothing about the player or the computer is in it.
 pub fn install_id(data: &Path) -> String {
+    #[cfg(target_os = "android")]
+    let data = crate::paths::mobile_storage().unwrap_or(data);
     let mut s = crate::settings::load(data);
     if let Some(id) = s.install_id.as_ref().filter(|id| id.len() == 32) {
         return id.clone();
@@ -826,6 +853,8 @@ pub fn machine_of(v: &crate::cartridge::Version, diagnostic: bool) -> Machine {
 /// The machine fields of a report: its version (else the one played), the diagnostic mode.
 fn machine(r: &Report, data: &Path) -> Machine {
     let v = r.game_code.as_deref().and_then(crate::cartridge::version_of).unwrap_or_else(crate::game::version);
+    #[cfg(target_os = "android")]
+    let data = crate::paths::mobile_storage().unwrap_or(data);
     machine_of(v, crate::settings::load(data).launcher.diagnostic)
 }
 

@@ -56,15 +56,14 @@ pub(crate) fn launcher_settings() -> settings::Launcher {
 #[tauri::command]
 pub(crate) fn set_launcher_settings(conf: settings::Launcher) -> Result<(), String> {
     #[cfg(target_os = "android")]
-    if let Some(d) = paths::mobile_storage() {
-        let mut s = settings::load(d);
-        s.launcher = conf;
-        return settings::save(d, &s);
-    }
+    return crate::mobile::set_launcher_preferences(conf);
+    #[cfg(not(target_os = "android"))]
+    {
     let d = dirs();
     let mut s = settings::load(&d.data);
     s.launcher = conf;
     settings::save(&d.data, &s)
+    }
 }
 
 /// Prepares the game again (Settings › Launcher): its data are read again from the cartridge
@@ -113,6 +112,9 @@ pub(crate) fn folders() -> Folders {
 /// Takes over the saves, mods, screenshots and settings of an old installation.
 #[tauri::command]
 pub(crate) async fn import_install(path: String) -> Result<migrate::Report, String> {
+    #[cfg(target_os = "android")]
+    { let _ = path; return Err(fail("migrate.notAnInstall").into()); }
+    #[cfg(not(target_os = "android"))]
     blocking(move || migrate::import(&dirs(), std::path::Path::new(&path))).await
 }
 
@@ -150,13 +152,17 @@ fn site_page(lang: Option<&str>) -> &'static str {
 /// community server) or `releases` (the published versions, for the portable copies). Only known
 /// names, so the interface cannot open any address.
 #[tauri::command]
-pub(crate) fn open_link(name: String, lang: Option<String>) -> Result<(), String> {
+pub(crate) async fn open_link(app: tauri::AppHandle, name: String, lang: Option<String>) -> Result<(), String> {
     let url = match name.as_str() {
         "site" => site_page(lang.as_deref()),
         "discord" => discord::INVITE,
         "releases" => updates::RELEASES_PAGE,
         _ => return Err(fail("links.unknown").with("name", name).into()),
     };
+    #[cfg(target_os = "android")]
+    return crate::mobile::open_link(&app, url).await;
+    #[cfg(not(target_os = "android"))]
+    { let _ = app;
     let mut cmd = if cfg!(windows) {
         let mut c = std::process::Command::new("rundll32");
         c.arg("url.dll,FileProtocolHandler");
@@ -168,4 +174,5 @@ pub(crate) fn open_link(name: String, lang: Option<String>) -> Result<(), String
     };
     cmd.arg(url);
     process::spawn_reaped(&mut cmd).map_err(|e| fail("links.openFailed").detail(e).into())
+    }
 }

@@ -16,14 +16,29 @@ pub(crate) async fn read_log(name: String) -> Result<report::LogText, String> {
 
 /// Copies a log where the player chose.
 #[tauri::command]
-pub(crate) async fn export_log(name: String, path: String) -> Result<(), String> {
+pub(crate) async fn export_log(app: tauri::AppHandle, name: String, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let doc = crate::mobile::export_document(&app, "log.txt")?;
+        let to = doc.path().to_path_buf();
+        blocking(move || report::export(&report::logs_dir(&root()), &name, &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, 32 * 1024 * 1024).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     blocking(move || report::export(&report::logs_dir(&root()), &name, std::path::Path::new(&path))).await
 }
 
 /// Puts a log's text on the clipboard.
 #[tauri::command]
-pub(crate) async fn copy_log(name: String) -> Result<(), String> {
-    blocking(move || report::copy(&report::logs_dir(&root()), &name)).await
+pub(crate) async fn copy_log(app: tauri::AppHandle, name: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let log = blocking(move || report::read(&report::logs_dir(&root()), &name, 128 * 1024)).await?;
+        return crate::mobile::copy_text(&app, log.text).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; blocking(move || report::copy(&report::logs_dir(&root()), &name)).await }
 }
 
 /// What the bug report form fills in by itself.
@@ -65,12 +80,21 @@ pub(crate) fn picture_roots(d: &paths::Paths) -> Vec<PathBuf> {
 /// A picture chosen or dropped on the bug report form, read for it (PNG, JPEG, WebP; 8 MB at most;
 /// canonical path restricted to launcher screenshots/data and standard user picture folders).
 #[tauri::command]
-pub(crate) async fn load_picture(path: String) -> Result<report::Shot, String> {
+pub(crate) async fn load_picture(app: tauri::AppHandle, path: String) -> Result<report::Shot, String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let doc = crate::mobile::read_document(&app, &path, report::MAX_SHOT_BYTES as u64).await?;
+        return blocking(move || {
+            let parent = doc.path().parent().ok_or(fail("report.pathNotAllowed").with("path", "document"))?;
+            report::load_picture_in(doc.path(), &[parent.to_path_buf()])
+        }).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     blocking(move || {
         let d = dirs();
         report::load_picture_in(std::path::Path::new(&path), &picture_roots(&d))
-    })
-    .await
+    }).await
 }
 
 /// Sends a bug report to the project's Discord bot.
@@ -81,6 +105,15 @@ pub(crate) async fn send_report(report: report::Report) -> Result<(), String> {
 
 /// Saves a bug report as a .zip where the player chose.
 #[tauri::command]
-pub(crate) async fn save_report(report: report::Report, path: String) -> Result<(), String> {
+pub(crate) async fn save_report(app: tauri::AppHandle, report: report::Report, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let doc = crate::mobile::export_document(&app, "report.zip")?;
+        let to = doc.path().to_path_buf();
+        blocking(move || report::save_zip(&report, &root(), &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, 40 * 1024 * 1024).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     tauri::async_runtime::spawn_blocking(move || report::save_zip(&report, &root(), std::path::Path::new(&path))).await.map_err(|e| e.to_string())?
 }

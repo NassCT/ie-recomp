@@ -47,16 +47,31 @@ pub(crate) struct UpdateStatus {
 pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool>) -> UpdateStatus {
     #[cfg(target_os = "android")]
     {
-        let _ = local_only;
         let mut status = UpdateStatus::default();
         status.launcher.current = Some(env!("CARGO_PKG_VERSION").to_string());
-        if let Ok(inv) = crate::mobile::inventory(&app).await {
-            status.kit.current = Some(inv.engine_version);
-            if !inv.engine_3ds_version.is_empty() { status.kit3ds.current = Some(inv.engine_3ds_version); }
+        let Ok(inv) = crate::mobile::inventory(&app).await else { status.portable = true; return status; };
+        status.kit.current = Some(inv.engine_version);
+        if !inv.engine_3ds_version.is_empty() { status.kit3ds.current = Some(inv.engine_3ds_version); }
+        // The APK carries both game-free native hosts. No PC update is offered,
+        // and a private preview never tries installing the official app.
+        status.portable = inv.preview;
+        if !inv.preview && !local_only.unwrap_or(false) {
+            match tauri::async_runtime::spawn_blocking(updates::releases).await {
+                Ok(Ok(releases)) => {
+                    let releases = updates::android_launcher_history(&releases);
+                    if let Some(r) = releases.first() {
+                        status.launcher.latest = r.version().map(|v| v.to_string());
+                        status.launcher.notes = r.body.clone();
+                        status.launcher.date = r.published_at.clone();
+                    }
+                    status.launcher.history = releases.into_iter().map(|r| PastVersion {
+                        version: r.version().map(|v| v.to_string()).unwrap_or_default(), notes: r.body, date: r.published_at,
+                    }).collect();
+                }
+                Ok(Err(e)) => status.error = Some(e),
+                Err(_) => status.error = Some(fail("updates.network").detail("release check interrupted").into()),
+            }
         }
-        // Private mobile builds cannot install PC executables. The Android APK
-        // updater will use its own signed package and release checks.
-        status.portable = true;
         return status;
     }
     #[cfg(not(target_os = "android"))]
@@ -200,7 +215,20 @@ pub(crate) struct UpdateDone {
 #[tauri::command]
 pub(crate) fn update(app: tauri::AppHandle, target: String) -> Result<(), String> {
     #[cfg(target_os = "android")]
-    { let _ = (app, target); return Err(fail("updates.portable").into()); }
+    {
+        if target != "launcher" { return Err(fail("updates.noKitForSystem").with("version", "Android").into()); }
+        let job = OPS.start_update().map_err(fail)?;
+        std::thread::spawn(move || {
+            let result = update_mobile_launcher(&app);
+            drop(job);
+            let ok = result.is_ok();
+            let (version, error) = match result { Ok(v) => (Some(v), None), Err(e) => (None, Some(e)) };
+            // A successful installation usually lets Android replace the old
+            // process, not the desktop launcher's restart mechanism.
+            let _ = app.emit("update-done", UpdateDone { target: "launcher", ok, version, error });
+        });
+        return Ok(());
+    }
     #[cfg(not(target_os = "android"))]
     {
     let target: &'static str = match target.as_str() {
@@ -255,4 +283,27 @@ pub(crate) fn update(app: tauri::AppHandle, target: String) -> Result<(), String
     });
     Ok(())
     }
+}
+
+#[cfg(target_os = "android")]
+fn update_mobile_launcher(app: &tauri::AppHandle) -> Result<String, String> {
+    let inv = tauri::async_runtime::block_on(crate::mobile::inventory(app))?;
+    if inv.preview { return Err(fail("updates.portable").into()); }
+    let _ = app.emit("update-step", updates::Step { step: "check", progress: -1.0 });
+    let releases = updates::android_launcher_history(&updates::releases()?);
+    let rel = releases.first().ok_or(fail("updates.noLauncherRelease"))?;
+    let version = rel.version().ok_or(fail("updates.noLauncherRelease"))?;
+    let current = updates::parse_version(env!("CARGO_PKG_VERSION")).ok_or(fail("updates.noLauncherRelease"))?;
+    if version <= current { return Err(fail("updates.noLauncherForSystem").with("version", version).into()); }
+    let asset = updates::android_launcher_asset(rel).ok_or_else(|| fail("updates.noLauncherForSystem").with("version", &rel.tag_name))?;
+    let cache = app.path().data_dir().map_err(|e| e.to_string())?.join("cache/ie-recomp-updates");
+    let apk = cache.join(&asset.name);
+    updates::fetch_checked(rel, asset, &apk, &mut |p| { let _ = app.emit("update-step", updates::Step { step: "download", progress: p }); })?;
+    let _ = app.emit("update-step", updates::Step { step: "install", progress: -1.0 });
+    let version = version.to_string();
+    let installed = tauri::async_runtime::block_on(crate::mobile::install_update(app, &apk, &version));
+    // When the system installer returns, it has consumed or refused the file.
+    // A replacement may kill this process; any residual APK is only cache data.
+    let _ = std::fs::remove_file(&apk);
+    installed.map(|()| version)
 }

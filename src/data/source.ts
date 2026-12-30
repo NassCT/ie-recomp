@@ -1046,3 +1046,32 @@ export {
   validateClubName,
   validateClubTag,
 } from "../lib/cloud";
+
+/** Android app (as opposed to the PC's module-building page). */
+export async function isMobileLauncher(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("is_mobile_launcher") : false;
+}
+
+export type MobileTransferProgress = { phase: "connect" | "download" | "install"; gameCode: string; percent: number };
+export type MobileTransferResult = { installed: string[]; errors: string[]; cancelled: boolean };
+
+/** Scan the PC's pinned local QR code (true), or choose a .iemod file (false). */
+export async function receiveMobileModules(scan: boolean): Promise<MobileTransferResult> {
+  return inTauri ? invoke<MobileTransferResult>("mobile_receive_modules", { scan }) : browserOnly("Receive Android module");
+}
+
+export async function cancelMobileTransfer(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("mobile_cancel_transfer") : false;
+}
+
+export async function onMobileTransferProgress(onProgress: (progress: MobileTransferProgress) => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<MobileTransferProgress>("mobile-transfer-progress", e => onProgress(e.payload));
+}
+
+/** Associate a player's actual cartridge with the current mobile game for
+ * artwork, table editors and wiki. The app keeps its private local cache. */
+export async function linkMobileCartridge(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("mobile_link_cartridge") : browserOnly("Associate cartridge");
+}

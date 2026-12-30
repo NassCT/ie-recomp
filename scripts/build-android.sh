@@ -42,4 +42,8 @@ export TAURI_ANDROID_PROJECT_PATH="$project"
 python3 scripts/stage-android.py --launcher-lib src-tauri/target/aarch64-linux-android/release/libie2_launcher_lib.so "$@"
 (cd "$project" && "$GRADLE" --no-daemon --max-workers=2 :app:assembleRelease)
 
-python3 scripts/check-android-apk.py "$project/app/build/outputs/apk/release/app-release-unsigned.apk"
+verify=("$project/app/build/outputs/apk/release/app-release-unsigned.apk")
+if [[ -s "$project/embedded-kit.sha256" ]]; then
+    verify+=(--embedded-kit-sha256 "$(cat "$project/embedded-kit.sha256")")
+fi
+python3 scripts/check-android-apk.py "${verify[@]}"

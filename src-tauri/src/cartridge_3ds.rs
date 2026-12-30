@@ -228,6 +228,8 @@ fn resolve_in(base: &Path, v: &Version) -> Option<PathBuf> {
 /// Resolves the 3DS dump path for `v`: prefers a copied `<data>/cartridge/<stem>.3ds`, then
 /// `<data>/cartridge/<stem>.3ds.path`, falling back to `<local>/cartridge/` when separate.
 pub fn resolve_dump(paths: &Paths, v: &Version) -> Option<PathBuf> {
+    #[cfg(target_os = "android")]
+    if let Some(path) = crate::mobile::cartridge_source(v) { return Some(path); }
     resolve_in(&paths.data, v).or_else(|| (paths.local != paths.data).then(|| resolve_in(&paths.local, v)).flatten())
 }
 

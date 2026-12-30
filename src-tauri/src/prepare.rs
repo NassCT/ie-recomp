@@ -252,6 +252,14 @@ pub fn cartridge_copy(paths: &Paths, v: &Version) -> PathBuf {
     paths.cartridge().join(cartridge::file(v))
 }
 
+/// Read-only source used by tables, artwork and editors. Mobile sources are
+/// verified native private copies, never the desktop preparation destination.
+pub fn cartridge_source(paths: &Paths, v: &Version) -> PathBuf {
+    #[cfg(target_os = "android")]
+    if let Some(path) = crate::mobile::cartridge_source(v) { return path; }
+    cartridge_copy(paths, v)
+}
+
 /// Whether the player already gave this version's cartridge (or 3DS dump path).
 pub fn has_cartridge(paths: &Paths, v: &Version) -> bool {
     if v.is_3ds() {

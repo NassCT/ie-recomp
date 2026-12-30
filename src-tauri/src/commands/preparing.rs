@@ -219,11 +219,11 @@ fn finish_mobile_preparation(app: tauri::AppHandle, job: process::Running<'_>, c
         ok = installed.as_ref().is_some_and(|inv| inv.modules.iter().any(|m| m.compatible && code.as_ref().is_none_or(|c| c == &m.game_code)));
         if ok {
             if let Some(v) = code.as_deref().and_then(cartridge::version_of) {
-                game::set_version(v);
-                if let Some(d) = paths::mobile_storage() {
-                    let mut conf = settings::load(d);
-                    conf.version = Some(v.code.to_string());
-                    let _ = settings::save(d, &conf);
+                let _ = crate::mobile::choose_after_preparing(&app, v);
+                if let Some(data) = paths::mobile_game_storage(v) {
+                    let d = paths::Paths::single(data);
+                    backfill_version_art(&d, v, true);
+                    let _ = app.asset_protocol_scope().allow_directory(d.art_of(v), true);
                 }
             }
         }

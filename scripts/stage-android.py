@@ -3,7 +3,8 @@
 
 Run after Tauri's android init and Rust Android build. Only the ignored generated
 Android project is changed. The host checkout is a local input; no game module,
-cartridge, compiler kit, secret, signature key, or extracted asset is copied.
+cartridge, secret, signature key, or extracted game asset is copied. An optional
+verified game-free preparation kit may be embedded for a private test.
 """
 import argparse
 import hashlib
@@ -45,6 +46,10 @@ def stage(args):
     if args.kit:
         with need(args.kit).open("rb") as kit:
             kit_sha = hashlib.file_digest(kit, "sha256").hexdigest()
+    if args.embed_kit and not args.kit:
+        raise SystemExit("An embedded kit must be supplied and pinned")
+    if args.embed_kit and not args.preview:
+        raise SystemExit("Embed the kit only for explicitly prepared private previews; the released app downloads its pinned kit")
     if args.kit_url and (not kit_sha or not re.fullmatch(r"https://github\.com/NassCT/(ie-recomp-engine|ie-recomp)/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\.iekit", args.kit_url)):
         raise SystemExit("Download requires a pinned kit and an official release URL")
 
@@ -59,6 +64,7 @@ def stage(args):
     # The compiler notification returns to the shared launcher, not the legacy library.
     replace(package / "PrepareService.java", [("new Intent(this, LauncherActivity.class)", "new Intent(this, MainActivity.class)")])
     shutil.copyfile(ROOT / "src-tauri/mobile/android/MobileHostPlugin.kt", package / "MobileHostPlugin.kt")
+    shutil.copyfile(ROOT / "src-tauri/mobile/android/MobileCartridgeAccess.kt", package / "MobileCartridgeAccess.kt")
 
     # Keep the generated Tauri theme/provider; reuse the native host's translations
     # and project icon, and make the desktop launcher activity the sole entry point.
@@ -97,6 +103,20 @@ def stage(args):
         for intent in node.findall("intent-filter"):
             node.remove(intent)
         application.append(node)
+    # Dedicated update provider: only the verified APK download cache, not the
+    # player's cartridge, module store or saves, is exposed to the installer.
+    if not any(n.get(NS + "name") == "android.permission.REQUEST_INSTALL_PACKAGES" for n in root.findall("uses-permission")):
+        root.insert(0, ET.Element("uses-permission", {NS + "name": "android.permission.REQUEST_INSTALL_PACKAGES"}))
+    if not any(n.get(NS + "authorities") == "${applicationId}.updates" for n in application.findall("provider")):
+        provider = ET.SubElement(application, "provider", {NS + "name": "io.github.nassct.ierecomp.UpdateFileProvider", NS + "authorities": "${applicationId}.updates", NS + "exported": "false", NS + "grantUriPermissions": "true"})
+        ET.SubElement(provider, "meta-data", {NS + "name": "android.support.FILE_PROVIDER_PATHS", NS + "resource": "@xml/update_paths"})
+    (MAIN / "res/xml/update_paths.xml").write_text('<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="updates" path="ie-recomp-updates/" /></paths>')
+    shutil.copyfile(ROOT / "src-tauri/mobile/android/UpdateFileProvider.kt", package / "UpdateFileProvider.kt")
+    if not any(n.get(NS + "authorities") == "${applicationId}.share" for n in application.findall("provider")):
+        provider = ET.SubElement(application, "provider", {NS + "name": "io.github.nassct.ierecomp.ShareFileProvider", NS + "authorities": "${applicationId}.share", NS + "exported": "false", NS + "grantUriPermissions": "true"})
+        ET.SubElement(provider, "meta-data", {NS + "name": "android.support.FILE_PROVIDER_PATHS", NS + "resource": "@xml/share_paths"})
+    (MAIN / "res/xml/share_paths.xml").write_text('<paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="shares" path="ie-recomp-share/" /></paths>')
+    shutil.copyfile(ROOT / "src-tauri/mobile/android/ShareFileProvider.kt", package / "ShareFileProvider.kt")
     manifest.write(manifest_path, encoding="utf-8", xml_declaration=True)
 
     jni = MAIN / "jniLibs/arm64-v8a"
@@ -113,6 +133,15 @@ def stage(args):
     # Include exactly its ARM64 host library so SDLActivity can load it.
     with zipfile.ZipFile(sdl_aar) as archive:
         (jni / "libSDL3.so").write_bytes(archive.read("prefab/modules/SDL3-shared/libs/android.arm64-v8a/libSDL3.so"))
+
+    if args.embed_kit:
+        assets = MAIN / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(need(args.kit), assets / "preparation.iekit")
+    elif (MAIN / "assets/preparation.iekit").exists():
+        raise SystemExit("An embedded test kit is still staged. Use a fresh generated project or explicitly embed the correct pinned kit.")
+
+    (PROJECT / "embedded-kit.sha256").write_text(kit_sha if args.embed_kit else "")
 
     # Build with the project's accepted SDK 35 toolchain. The newer Tauri CLI
     # generates a Gradle 9 / SDK 37 template; the generated source remains Tauri.
@@ -141,6 +170,7 @@ android {{
         buildConfigField("String", "SDL3_VERSION", "\\\"3.4.18\\\"")
         buildConfigField("String", "KIT_SHA256", "\\\"{kit_sha}\\\"")
         buildConfigField("String", "KIT_URL", "\\\"{args.kit_url}\\\"")
+        buildConfigField("boolean", "EMBEDDED_PREPARATION_KIT", "{str(args.embed_kit).lower()}")
         buildConfigField("int", "MODULE_ABI_VERSION", "1")
         buildConfigField("String", "TARGET_CPU_ABI", "\\\"arm64-v8a\\\"")
         buildConfigField("String", "HOST_APP_ID", "\\\"{PACKAGE}\\\"")
@@ -207,6 +237,7 @@ if __name__ == "__main__":
     parser.add_argument("--launcher-lib", type=Path, required=True)
     parser.add_argument("--kit", type=Path)
     parser.add_argument("--kit-url", default="")
+    parser.add_argument("--embed-kit", action="store_true", help="private game-free pinned kit in the preview APK")
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--version-code", type=int, required=True)
     parser.add_argument("--version-name", required=True)

@@ -22,8 +22,14 @@ pub(crate) async fn restore_shot(id: String) -> Result<String, String> {
 
 /// Copies a screenshot to the clipboard, as a picture.
 #[tauri::command]
-pub(crate) async fn copy_shot(id: String) -> Result<(), String> {
-    blocking(move || shots::copy(&dirs().shots, &id)).await
+pub(crate) async fn copy_shot(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let path = shots::checked_shot(&dirs().shots, &id).ok_or_else(|| fail("shots.notAShot").with("id", id))?;
+        return crate::mobile::share_shot(&app, &path).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; blocking(move || shots::copy(&dirs().shots, &id)).await }
 }
 
 /// The screenshots in the game's `screenshots/` folder, most recent first.

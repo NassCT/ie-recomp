@@ -37,7 +37,7 @@ pub(crate) fn game_cartridge_for(d: &paths::Paths, active: &cartridge::Version, 
         let own = if active.is_3ds() {
             cartridge_3ds::resolve_dump(d, active)
         } else {
-            Some(prepare::cartridge_copy(d, active)).filter(|p| p.is_file())
+            Some(prepare::cartridge_source(d, active)).filter(|p| p.is_file())
         };
         if own.is_some() {
             return own;
@@ -47,7 +47,7 @@ pub(crate) fn game_cartridge_for(d: &paths::Paths, active: &cartridge::Version, 
         if v.is_3ds() {
             cartridge_3ds::resolve_dump(d, v)
         } else {
-            Some(prepare::cartridge_copy(d, v)).filter(|p| p.is_file())
+            Some(prepare::cartridge_source(d, v)).filter(|p| p.is_file())
         }
     })
 }

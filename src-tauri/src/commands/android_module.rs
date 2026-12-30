@@ -78,3 +78,64 @@ pub(crate) fn android_build(app: tauri::AppHandle) -> Result<(), String> {
 pub(crate) fn android_cancel() -> bool {
     OPS.android.request_cancel()
 }
+
+/// The mobile launcher uses the native Android document picker and a camera
+/// scanner, while the PC's existing Android page makes the actual modules.
+#[tauri::command]
+pub(crate) fn is_mobile_launcher() -> bool { cfg!(target_os = "android") }
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub(crate) struct MobileTransferResult {
+    pub(crate) installed: Vec<String>,
+    pub(crate) errors: Vec<String>,
+    pub(crate) cancelled: bool,
+}
+
+#[tauri::command]
+pub(crate) async fn mobile_receive_modules(app: tauri::AppHandle, scan: bool) -> Result<MobileTransferResult, String> {
+    #[cfg(target_os = "android")]
+    {
+        let job = OPS.start_android().map_err(fail)?;
+        let mut result = crate::mobile::receive_modules(&app, scan).await?;
+        // Do not trust a presentation-only result as proof of installation.
+        let inv = crate::mobile::inventory(&app).await?;
+        result.installed.retain(|code| inv.modules.iter().any(|m| m.compatible && &m.game_code == code));
+        drop(job);
+        if let Some(v) = result.installed.first().and_then(|code| cartridge::version_of(code)) {
+            set_version(app, v.code.to_string())?;
+        }
+        return Ok(result);
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = (app, scan); Err(fail("android.noModule").into()) }
+}
+
+#[tauri::command]
+pub(crate) async fn mobile_cancel_transfer(app: tauri::AppHandle) -> bool {
+    #[cfg(target_os = "android")]
+    if OPS.android.request_cancel() { return crate::mobile::cancel_transfer(&app).await.is_ok(); }
+    let _ = app;
+    false
+}
+
+#[tauri::command]
+pub(crate) async fn mobile_link_cartridge(app: tauri::AppHandle) -> Result<bool, String> {
+    #[cfg(target_os = "android")]
+    {
+        let v = game::version();
+        let job = OPS.start_android().map_err(fail)?;
+        let linked = crate::mobile::link_cartridge(&app, v).await?;
+        if linked {
+            if let Some(data) = paths::mobile_game_storage(v) {
+                let d = paths::Paths::single(data);
+                let art = d.art_of(v);
+                blocking_or_default(move || backfill_version_art(&d, v, true)).await;
+                let _ = app.asset_protocol_scope().allow_directory(art, true);
+            }
+        }
+        drop(job);
+        return Ok(linked);
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = app; Ok(false) }
+}

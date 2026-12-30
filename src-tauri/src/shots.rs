@@ -38,7 +38,7 @@ pub fn list(dir: &Path) -> Vec<ShotFile> {
 }
 
 /// Checks that `id` is a plain non-symlink file canonically located directly inside `dir`.
-fn checked_shot(dir: &Path, id: &str) -> Option<std::path::PathBuf> {
+pub(crate) fn checked_shot(dir: &Path, id: &str) -> Option<std::path::PathBuf> {
     if id.is_empty() || id.contains(['/', '\\']) || id.starts_with('.') || id.contains("..") {
         return None;
     }
@@ -135,11 +135,16 @@ pub fn copy(_dir: &Path, _id: &str) -> Result<(), String> {
 
 /// Opens a folder in the system's file explorer (created if it does not exist yet).
 pub fn open_folder(dir: &Path) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    return Err(fail("folders.openFailed").with("path", dir.display()).detail("Android private storage; use Export or Share").into());
+    #[cfg(not(target_os = "android"))]
+    {
     std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
     let mut cmd = std::process::Command::new(program);
     cmd.arg(dir);
     crate::process::spawn_reaped(&mut cmd).map_err(|e| fail("folders.openFailed").with("path", dir.display()).detail(e).into())
+    }
 }
 
 #[cfg(test)]

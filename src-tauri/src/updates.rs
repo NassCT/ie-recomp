@@ -269,6 +269,27 @@ impl Release {
     }
 }
 
+/// Android launcher releases have one ARM64 APK, not a PC installer or a game
+/// module. Accept only the version's exact filename in the project's releases.
+/// The checksum asset must belong to that same release, too.
+pub fn android_launcher_asset(rel: &Release) -> Option<&Asset> {
+    if rel.draft || rel.prerelease || rel.kind() != Some(Kind::Launcher) { return None; }
+    let version = rel.version()?;
+    if rel.tag_name != format!("launcher-v{version}") { return None; }
+    let name = format!("{LAUNCHER_PREFIX}{version}-Android-arm64.apk");
+    let expected = |asset: &Asset| asset.browser_download_url == format!("https://github.com/{RELEASES}/releases/download/{}/{name}", rel.tag_name);
+    let apk = rel.assets.iter().find(|a| a.name == name && expected(a) && (1..=512 * 1024 * 1024).contains(&a.size))?;
+    let sums = rel.sums_asset()?;
+    let sums_name = format!("{LAUNCHER_PREFIX}{version}-SHA256.txt");
+    if (sums.name != SUMS && sums.name != sums_name) || sums.size == 0 || sums.size > 1024 * 1024
+        || sums.browser_download_url != format!("https://github.com/{RELEASES}/releases/download/{}/{}", rel.tag_name, sums.name) { return None; }
+    Some(apk)
+}
+
+pub fn android_launcher_history(list: &[Release]) -> Vec<Release> {
+    history_of(list, Kind::Launcher).into_iter().filter(|r| android_launcher_asset(r).is_some()).collect()
+}
+
 /// A 3DS kit file (`ie-recomp-kit-3ds-…`), which no DS lookup ever takes.
 fn is_kit3ds_file(name: &str) -> bool {
     name.to_ascii_lowercase().starts_with(KIT3DS_PREFIX)
@@ -291,11 +312,34 @@ pub fn parse_version(s: &str) -> Option<semver::Version> {
 }
 
 pub(crate) fn client() -> Result<reqwest::blocking::Client, String> {
-    reqwest::blocking::Client::builder()
+    let builder = reqwest::blocking::Client::builder()
         .user_agent(concat!("IE-Recomp-launcher/", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(std::time::Duration::from_secs(15))
-        .build()
-        .map_err(|e| fail("updates.network").detail(e).into())
+        .connect_timeout(std::time::Duration::from_secs(15));
+    #[cfg(target_os = "android")]
+    let builder = {
+        // Bionic's trust store differs from a Linux desktop. Use the Android
+        // platform's own trusted CA certificates, never disable verification.
+        let mut b = builder;
+        for path in ["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"] {
+            if let Ok(files) = std::fs::read_dir(path) {
+                for file in files.flatten() {
+                    if let Ok(bytes) = std::fs::read(file.path()) {
+                        if let Ok(cert) = reqwest::Certificate::from_pem(&bytes).or_else(|_| reqwest::Certificate::from_der(&bytes)) {
+                            b = b.add_root_certificate(cert);
+                        }
+                    }
+                }
+            }
+        }
+        b.redirect(reqwest::redirect::Policy::custom(|attempt| {
+            let url = attempt.url();
+            if attempt.previous().len() >= 10 || url.scheme() != "https" || !url.username().is_empty() || url.password().is_some()
+                || !matches!(url.host_str(), Some("github.com" | "api.github.com" | "release-assets.githubusercontent.com" | "objects.githubusercontent.com")) {
+                attempt.error("Untrusted release redirect")
+            } else { attempt.follow() }
+        }))
+    };
+    builder.build().map_err(|e| fail("updates.network").detail(e).into())
 }
 
 /// The error to show for a GitHub answer that is not a success.
@@ -487,6 +531,9 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
             let n = r.read(&mut buf).map_err(|e| fail("updates.interrupted").detail(e))?;
             if n == 0 {
                 break;
+            }
+            if got.saturating_add(n as u64) > asset.size {
+                return Err(fail("updates.incomplete").with("got", got + n as u64).with("size", asset.size).into());
             }
             out.write_all(&buf[..n]).map_err(|e| fail("fs.writeFailed").with("path", part.display()).detail(e))?;
             got += n as u64;
@@ -1043,6 +1090,26 @@ mod tests {
             prerelease: false,
             assets: names.iter().map(|n| Asset { name: n.to_string(), size: 1, browser_download_url: String::new() }).collect(),
         }
+    }
+
+    #[test]
+    fn android_apk_release_is_exact_and_signed_package_only() {
+        let name = "IE-Recomp-Launcher-0.1.40-Android-arm64.apk";
+        let mut rel = release("launcher-v0.1.40", &[name, "IE-Recomp-Launcher-0.1.40-Windows-x64-Setup.exe", "sha256sums.txt"]);
+        for a in &mut rel.assets {
+            a.browser_download_url = format!("https://github.com/{RELEASES}/releases/download/{}/{}", rel.tag_name, a.name);
+        }
+        assert_eq!(android_launcher_asset(&rel).map(|a| a.name.as_str()), Some(name));
+        let mut fake = rel.clone();
+        fake.assets[0].browser_download_url = fake.assets[0].browser_download_url.replace("github.com", "github.com.example.org");
+        assert!(android_launcher_asset(&fake).is_none());
+        fake = rel.clone(); fake.assets[2].name = "../../sha256sums.txt".into();
+        assert!(android_launcher_asset(&fake).is_none());
+        fake = rel.clone(); fake.assets[0].size = 513 * 1024 * 1024;
+        assert!(android_launcher_asset(&fake).is_none());
+        fake = rel.clone(); fake.prerelease = true;
+        assert!(android_launcher_asset(&fake).is_none());
+        assert_eq!(android_launcher_history(&[rel, fake]).len(), 1);
     }
 
     #[test]

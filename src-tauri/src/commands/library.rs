@@ -50,18 +50,24 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
     {
         // The launcher may have been killed while the isolated game kept playing.
         if crate::mobile::game_running(&app).await.unwrap_or(false) {
-            if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true); }
+            if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true, None); }
         }
         let Ok(inv) = crate::mobile::inventory(&app).await else { return Vec::new() };
         let ready = |v: &cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
         let current = crate::mobile::select_current(&app, &inv).code;
         return cartridge::versions().iter().map(|v| VersionInfo {
             code: v.code, id: v.id, game: v.game, platform: v.platform, region: v.region,
-            title: v.title, stem: v.stem, editor: false,
+            title: v.title, stem: v.stem, editor: v.editor && crate::mobile::cartridge_source(v).is_some(),
             playable: if v.is_3ds() { v.config == "ie3_eur" && !inv.engine_3ds_version.is_empty() }
                 else { !inv.engine_version.is_empty() && cartridge::supported(v) },
             built: inv.modules.iter().any(|m| m.game_code == v.code), ready: ready(v),
-            current: current == v.code, icon: None, languages: v.languages, supported: cartridge::supported(v),
+            current: current == v.code, icon: paths::mobile_game_storage(v).and_then(|data| {
+                let d = paths::Paths::single(data);
+                backfill_version_art(&d, v, false);
+                let icon = version_icon(&d, v)?;
+                let _ = app.asset_protocol_scope().allow_file(&icon);
+                Some(icon)
+            }), languages: v.languages, supported: cartridge::supported(v),
         }).collect();
     }
     #[cfg(not(target_os = "android"))]
@@ -104,7 +110,7 @@ pub(crate) async fn game_font(bold: bool) -> tauri::ipc::Response {
         let d = dirs();
         let mut given: Vec<_> = cartridge::versions().iter().filter(|v| !v.is_3ds() && v.region != "JP").collect();
         given.sort_by_key(|v| v.game); // IE1 first: its font is the one of the look
-        given.iter().find_map(|v| game_font::from_cartridge(&mut nds::NdsFile::open(&prepare::cartridge_copy(&d, v)).ok()?, bold)).unwrap_or_default()
+        given.iter().find_map(|v| game_font::from_cartridge(&mut nds::NdsFile::open(&prepare::cartridge_source(&d, v)).ok()?, bold)).unwrap_or_default()
     });
     tauri::ipc::Response::new(font.await)
 }
@@ -128,7 +134,7 @@ pub(crate) fn backfill_version_art(d: &paths::Paths, v: &cartridge::Version, wan
             art::extract_icon_3ds(&dump, &art_dir).unwrap_or(false)
         };
     }
-    let rom = prepare::cartridge_copy(d, v);
+    let rom = prepare::cartridge_source(d, v);
     if !rom.is_file() {
         return false;
     }
@@ -145,17 +151,7 @@ pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), Str
     OPS.check_idle("game.alreadyRunning", "prepare.wait").map_err(fail)?;
     let v = cartridge::version_of(&code).ok_or_else(|| fail("cartridge.wrongGame").with("name", "").with("code", &code))?;
     #[cfg(target_os = "android")]
-    {
-        game::set_version(v);
-        if let Some(data) = paths::mobile_game_storage(v) {
-            let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots"), false);
-            let _ = app.asset_protocol_scope().allow_directory(data.join("screenshots/.deleted"), false);
-        }
-        let d = paths::mobile_storage().ok_or("Android storage not ready")?;
-        let mut conf = settings::load(d);
-        conf.version = Some(v.code.to_string());
-        return settings::save(d, &conf);
-    }
+    return crate::mobile::choose_current(&app, v);
     #[cfg(not(target_os = "android"))]
     {
     let d = dirs();
@@ -176,9 +172,9 @@ pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), Str
 /// share, such as the tables; never another game's or region's: IE1's tables are not IE2's, the
 /// European text is not the French one).
 pub(crate) fn cartridge_file(d: &paths::Paths) -> PathBuf {
-    let own = prepare::cartridge_copy(d, game::version());
+    let own = prepare::cartridge_source(d, game::version());
     if own.is_file() {
         return own;
     }
-    cartridge::same_config(game::version()).map(|v| prepare::cartridge_copy(d, v)).find(|p| p.is_file()).unwrap_or(own)
+    cartridge::same_config(game::version()).map(|v| prepare::cartridge_source(d, v)).find(|p| p.is_file()).unwrap_or(own)
 }

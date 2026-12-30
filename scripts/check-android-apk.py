@@ -5,6 +5,8 @@ The shared launcher, SDL and two native hosts are the only allowed native
 libraries. Game modules and cartridges are never part of this package.
 """
 import argparse
+import hashlib
+import io
 import struct
 import zipfile
 from pathlib import PurePosixPath
@@ -32,7 +34,7 @@ def elf_check(data, name):
         raise ValueError(f"ELF has no loadable segments: {name}")
 
 
-def check(path):
+def check(path, embedded_kit_sha256=None):
     with zipfile.ZipFile(path) as apk:
         names = apk.namelist()
         if len(set(names)) != len(names) or apk.testzip() is not None:
@@ -47,7 +49,32 @@ def check(path):
             if p.is_absolute() or ".." in p.parts or p.suffix.lower() in FORBIDDEN:
                 raise ValueError(f"Forbidden entry: {name}")
             if name.startswith("assets/") and name not in {"assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}:
-                raise ValueError(f"Unexpected APK asset: {name}")
+                if name != "assets/preparation.iekit" or not embedded_kit_sha256:
+                    raise ValueError(f"Unexpected APK asset: {name}")
+        if embedded_kit_sha256:
+            if "assets/preparation.iekit" not in names:
+                raise ValueError("Pinned embedded kit missing")
+            info = apk.getinfo("assets/preparation.iekit")
+            if info.file_size > 512 * 1024 * 1024:
+                raise ValueError("Embedded kit exceeds its limit")
+            data = apk.read(info)
+            if hashlib.sha256(data).hexdigest() != embedded_kit_sha256:
+                raise ValueError("Embedded kit hash mismatch")
+            with zipfile.ZipFile(io.BytesIO(data)) as kit:
+                files = kit.namelist()
+                if not files or files[0] != "kit.txt" or len(set(files)) != len(files) or kit.testzip() is not None:
+                    raise ValueError("Invalid embedded preparation kit")
+                allowed_packs = {"ie1", "ie1en", "ie1it", "ie1es", "ie1jp", "ie2fr", "ie2en", "ie2it", "ie2es", "ie3_eur"}
+                for name in files:
+                    p = PurePosixPath(name)
+                    if p.is_absolute() or ".." in p.parts or p.suffix.lower() in FORBIDDEN:
+                        raise ValueError(f"Forbidden preparation kit entry: {name}")
+                    if name in {"kit.txt", "libie_compiler.so", "libie3_prepare.so"}:
+                        continue
+                    if len(p.parts) < 3 or p.parts[0] != "packs" or p.parts[1] not in allowed_packs:
+                        raise ValueError(f"Unknown preparation kit entry: {name}")
+                    if p.name.lower().endswith((".nds", ".3ds", ".cia", ".pak", ".iemod")):
+                        raise ValueError(f"Game data in preparation kit: {name}")
         for name in sorted(NATIVE):
             if apk.getinfo(name).compress_type != zipfile.ZIP_STORED:
                 raise ValueError(f"Compressed native host: {name}")
@@ -58,5 +85,6 @@ def check(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk")
+    parser.add_argument("--embedded-kit-sha256")
     args = parser.parse_args()
-    check(args.apk)
+    check(args.apk, args.embedded_kit_sha256)

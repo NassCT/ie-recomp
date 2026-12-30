@@ -43,38 +43,7 @@ pub(crate) fn hide_console(_cmd: &mut std::process::Command) {}
 #[tauri::command]
 pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
     #[cfg(target_os = "android")]
-    {
-        let guard = OPS.reserve_game().map_err(fail)?;
-        if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
-        let v = game::version();
-        let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
-        if let Some(s) = &save {
-            if !saves::valid_name(s) && !v.is_3ds() {
-                return Err(fail("saves.notASave").with("id", s).into());
-            }
-        }
-        let chosen = if v.is_3ds() {
-            v.stem.to_string()
-        } else if let Some(name) = save.as_deref() {
-            if !force.unwrap_or(false) {
-                if let Some(code) = saves::other_version(&data.join("saves"), name, v.code) {
-                    let of = cartridge::version_of_save(&code);
-                    return Err(fail("saves.otherVersion")
-                        .with("game", of.map_or("Inazuma Eleven", |o| o.title))
-                        .with("region", of.map_or("", |o| o.region))
-                        .with("code", &code).with("version", of.map_or(code.as_str(), |o| o.code))
-                        .with("current", v.code).into());
-                }
-            }
-            game::choose_save_of(&data, name, v)?;
-            name.to_string()
-        } else {
-            game::new_save_of(&data, v)?
-        };
-        crate::mobile::launch(&app, v.code).await?;
-        crate::mobile::follow_game(app, guard, false);
-        return Ok(chosen);
-    }
+    return mobile_play(app, save, force).await;
     #[cfg(not(target_os = "android"))]
     blocking(move || {
         if let Some(s) = &save {
@@ -362,4 +331,85 @@ pub(crate) fn finish_play(
         }
         let _ = app.emit("game-exited", code);
     });
+}
+
+/// Android has a native activity, not a desktop child process. Its separate
+/// settings/data roots need their own launch transaction.
+#[cfg(target_os = "android")]
+async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<bool>) -> Result<String, String> {
+    let (guard, v) = crate::mobile::reserve_play()?;
+    if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
+    let data = paths::mobile_game_storage(v).ok_or(fail("android.gameNotReady"))?;
+    let d = paths::Paths::single(data.clone());
+    let global = paths::mobile_storage().map(settings::load).unwrap_or_default();
+    let warning = !force.unwrap_or(false) && global.launcher.warn_other_version;
+    if let Some(id) = &save {
+        if !v.is_3ds() && !saves::valid_name(id) { return Err(fail("saves.notASave").with("id", id).into()); }
+        if warning {
+            let other = if v.is_3ds() { saves::other_version_3ds(&d.saves(), v, id) }
+                        else { saves::other_version(&d.saves(), id, v.code) };
+            if let Some(code) = other {
+                let of = cartridge::version_of(&code).or_else(|| cartridge::version_of_save(&code));
+                return Err(fail("saves.otherVersion").with("game", of.map_or("Inazuma Eleven", |o| o.title))
+                    .with("region", of.map_or("", |o| o.region)).with("code", &code)
+                    .with("version", of.map_or(code.as_str(), |o| o.code)).with("current", v.code).into());
+            }
+        }
+    }
+    let conf = settings::load(&data).backups;
+    let mut renames = saves_3ds::Renames::new();
+    let chosen = if v.is_3ds() {
+        // Exactly the desktop save-folder transaction: never start a fresh
+        // game over the active save. A cancelled Android picker restores it.
+        renames = if let Some(id) = &save { saves_3ds::activate(&d.saves(), v, id)? }
+            else { saves_3ds::make_room(&d.saves(), v)? };
+        if let Err(e) = cloud::relink(&data, &renames) {
+            saves_3ds::undo(&d.saves(), v, &renames);
+            return Err(e);
+        }
+        if save.is_none() {
+            saves_3ds::clear_never_saved(&d.saves(), v);
+            if let Err(e) = cloud::forget_local(&data, v.stem) {
+                saves_3ds::undo(&d.saves(), v, &renames);
+                let reverse: Vec<_> = renames.iter().map(|(from,to)| (to.clone(), from.clone())).collect();
+                let _ = cloud::relink(&data, &reverse);
+                return Err(e);
+            }
+        }
+        if conf.enabled {
+            let _ = backups::backup_dir(&d.backups(), &d.saves(), v.stem);
+            let _ = backups::backup_states(&d.backups(), &data.join("savestates"));
+            backups::recycle(&d.backups(), &conf);
+        }
+        v.stem.to_string()
+    } else if let Some(name) = save.as_deref() {
+        if conf.enabled {
+            let _ = backups::backup_save(&d.backups(), &d.saves(), name);
+            let _ = backups::backup_states(&d.backups(), &data.join("savestates"));
+            backups::recycle(&d.backups(), &conf);
+        }
+        game::choose_save_of(&data, name, v)?;
+        name.to_string()
+    } else {
+        game::new_save_of(&data, v)?
+    };
+    // One launcher theme, including the actual game's modern DS menus;
+    // the user's accessibility preferences remain local and unaltered.
+    if !v.is_3ds() {
+        let _ = crate::mobile::theme_before_play(&data, v, global.launcher.theme);
+    }
+    if let Err(e) = crate::mobile::launch(&app, v.code, global.launcher.diagnostic).await {
+        if v.is_3ds() && !renames.is_empty() {
+            saves_3ds::undo(&d.saves(), v, &renames);
+            let reverse: Vec<_> = renames.iter().map(|(from,to)| (to.clone(), from.clone())).collect();
+            let _ = cloud::relink(&data, &reverse);
+        }
+        return Err(e);
+    }
+    if v.is_3ds() { let _ = saves::claim_ie3_origin(&d.saves(), v); }
+    if let Some(seed) = randomizer::enabled_seed(&data, v) {
+        let _ = saves::write_randomizer(&d.saves().join(&chosen), &seed);
+    }
+    crate::mobile::follow_game(app, guard, false, Some(v));
+    return Ok(chosen);
 }
