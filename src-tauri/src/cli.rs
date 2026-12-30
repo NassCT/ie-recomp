@@ -251,6 +251,11 @@ pub fn main() -> Option<i32> {
         eprintln!("{USAGE}");
         return Some(EXIT_USAGE);
     }
+    #[cfg(not(target_os = "android"))]
+    let paths = if (args.prepare || args.play) && !args.dry_run {
+        crate::desktop_layout::prepare_requested();
+        Paths::system()
+    } else { paths };
     if args.prepare {
         let mut out = std::io::stdout();
         let mut err = std::io::stderr();

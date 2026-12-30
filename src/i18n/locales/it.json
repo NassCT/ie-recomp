@@ -1109,6 +1109,8 @@
       }
     },
     "folders": {
+      "artwork": "Illustrazioni del gioco",
+      "cartridge": "Cartucce",
       "group": "File",
       "name": "Apri una cartella",
       "desc": "Dove il launcher tiene i tuoi file. Una copia si ripristina dalla pagina Salvataggi.",

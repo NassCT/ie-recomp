@@ -39,7 +39,7 @@ p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 rand_core06 = { version = "0.6", package = "rand_core", features = ["getrandom"] }
 crc32fast = "1"
 
-# POSIX record lock used by Android FileChannel (also tested on Unix hosts).
+# POSIX game lease on Android and free-space preflight for desktop migration.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

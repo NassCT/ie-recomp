@@ -13,8 +13,9 @@
 //! folders, and its web view keeps its own data (`webview/` in its local folder: the interface's
 //! language, music, gamepad) instead of the installed launcher's.
 //!
-//! `IE_RECOMP_DIR` puts everything in a single folder (tests, or a throwaway development folder);
-//! it wins over the rest.
+//! `IE_RECOMP_DIR` puts everything in a single folder (tests or development); it wins over the rest.
+//! With `IE_RECOMP_LAYOUT=organized`, an explicitly verified migration puts the prepared binaries in
+//! `game/` and the edition artwork in `artwork/<stem>/`, leaving player data in its original folders.
 //!
 //! Installed by a game catalog (catalog.rs: `--data`, `RECOMPLAUNCHER_DATA`), everything is in the
 //! catalog's data folder (`Paths::catalog`): settings, saves and logs at its root, `screenshots/`,
@@ -82,7 +83,11 @@ impl Paths {
             return Paths::single(mobile_game_storage(crate::game::version()).unwrap_or_else(|| dir.to_path_buf()));
         }
         if let Some(dir) = std::env::var_os("IE_RECOMP_DIR") {
-            return Paths::single(PathBuf::from(dir));
+            let dir = PathBuf::from(dir);
+            #[cfg(not(target_os = "android"))]
+            return crate::desktop_layout::override_paths(dir);
+            #[cfg(target_os = "android")]
+            return Paths::single(dir);
         }
         if let Some(dir) = crate::catalog::data_dir() {
             return Paths::catalog(dir);
@@ -141,9 +146,20 @@ impl Paths {
         self.data.join("backups")
     }
 
-    /// A version's illustrations and icon, read from its own cartridge (art.rs):
-    /// `art-ie2firestorm/`, `art-ie2blizzard/`, `art-ie3ogre/`, ...
+    /// A version's illustrations and icon, read from its own cartridge (art.rs).
+    /// Desktop layouts group them by edition; legacy single-folder and Android
+    /// retain their established paths.
     pub fn art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
+        #[cfg(not(target_os = "android"))]
+        if !self.single { return crate::desktop_layout::art_path(self, v); }
+        self.legacy_art_of(v)
+    }
+
+    pub fn grouped_art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
+        self.local.join("artwork").join(v.stem)
+    }
+
+    pub fn legacy_art_of(&self, v: &crate::cartridge::Version) -> PathBuf {
         self.local.join(format!("art-{}", v.stem))
     }
 

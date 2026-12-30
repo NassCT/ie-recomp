@@ -98,7 +98,7 @@ export async function deleteShot(id: string): Promise<void> {
 }
 
 /** Opens a game folder in the file explorer. */
-export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game" | "android"): Promise<void> {
+export async function openFolder(name: "shots" | "saves" | "mods" | "backups" | "logs" | "data" | "game" | "artwork" | "cartridge" | "android"): Promise<void> {
   if (!inTauri) { console.info("Browser: open the folder", name); return; }
   await invoke("open_folder", { name });
 }
@@ -413,7 +413,7 @@ export async function deleteState(id: string): Promise<void> {
 export interface BackupSettings { enabled: boolean; maxMb: number }
 export interface BackupUsage { bytes: number; copies: number; maxMb: number }
 export interface Backup { id: string; save: string; taken: number; size: number }
-export interface Folders { data: string; shots: string; game: string }
+export interface Folders { data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null }
 export interface ImportReport { saves: number; mods: number; shots: number; settings: boolean }
 
 const mockBackup: BackupSettings = { enabled: true, maxMb: 250 };
@@ -438,7 +438,7 @@ export async function restoreBackup(id: string): Promise<string> {
 }
 
 export async function folders(): Promise<Folders> {
-  if (!inTauri) return { data: "C:\\Users\\Player\\AppData\\Roaming\\IE Recomp", shots: "C:\\Users\\Player\\Pictures\\IE Recomp", game: "C:\\Users\\Player\\AppData\\Local\\IE Recomp" };
+  if (!inTauri) return { data: "C:\\Users\\Player\\AppData\\Roaming\\IE Recomp", shots: "C:\\Users\\Player\\Pictures\\IE Recomp", game: "C:\\Users\\Player\\AppData\\Local\\IE Recomp\\game", artwork: "C:\\Users\\Player\\AppData\\Local\\IE Recomp\\artwork\\ie2firestorm", cartridge: "C:\\Users\\Player\\AppData\\Local\\IE Recomp\\cartridge" };
   return invoke("folders");
 }
 
