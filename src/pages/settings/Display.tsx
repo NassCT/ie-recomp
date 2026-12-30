@@ -50,15 +50,20 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
   const activeWides = ctr ? wides3ds : wides;
   const widescreen = g["video.widescreen"] ?? "auto";
   const wide = (widescreen === "auto" ? picked : widescreen) !== "off";
-  const { showLayout, showPip, effectiveLayout } = displayScreenControls(ctr, wide, on("video.second_window"));
+  const { showLayout, showPip, showWindowScale, showIntegerScale, effectiveLayout } = displayScreenControls(ctr, wide, on("video.second_window"));
   const layout = effectiveLayout(g["video.layout"]);
+  const dsPhone = android && !ctr && phoneDisplay(g, false).phone;
   // The DS smooths its textures only above its own size.
   const ds3d = !ctr && g["video.resolution_3d"] !== "auto" && +(g["video.resolution_3d"] ?? 2) <= 1;
   const apis = rendererApis(userAgent, ctr);
   const configuredApi = effectiveRendererApi(g["video.api"], ctr);
-  const apiValue = android && !apis.includes(configuredApi) ? "auto" : configuredApi;
-  // Edge smoothing is a pass of Direct3D 12, Vulkan and Metal (Auto picks one of them).
-  const gpu = android ? hasGpuShaders(apiValue) : hasGpuShaders(g["video.api"]);
+  // An imported configuration may ask for an API this host cannot select.
+  // Never show Auto as saved or promise GPU passes for that unsupported value.
+  const apiValue = apis.includes(configuredApi) ? configuredApi : undefined;
+  const gpu = hasGpuShaders(apiValue);
+  const supportedGpuApis = apis.filter((a) => a !== "auto" && hasGpuShaders(a));
+  const aaNeeds = t("settings.antialiasing.needsAvailable", { renderers: supportedGpuApis.map((a) => t(`settings.renderer.choices.${a}`)).join(" / ") });
+  const aaDesc = !gpu ? aaNeeds : apiValue === "auto" ? t("settings.antialiasing.autoConditional") : undefined;
   const res = resolutionChoices(ctr, g["video.resolution_3d"]);
   const native = t(ctr ? "settings.resolution3d.ctr" : "settings.resolution3d.ds");
   const rates = frameRates(ctr, gpu);
@@ -83,41 +88,41 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       {showPip(g["video.layout"]) && <Opt k="pip">{toggle("video.pip")}</Opt>}
       {layout === "hybrid" && <Opt k={ctr ? "wideSide3ds" : "wideSide"}><Pick values={["left", "right"]} labels={[t("settings.wideSide.left"), t("settings.wideSide.right")]} value={g["video.wide_side"]} onChange={set("video.wide_side")} /></Opt>}
       <Opt k="swap">{toggle("video.swap_screens")}</Opt>
-      {g["video.fullscreen"] !== "true" && <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>}
-      {(layout === "stacked" || layout === "side-by-side") && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
+      {showWindowScale(g["video.layout"]) && <Opt k="windowScale"><Pick values={["1", "2", "3", "4"]} labels={["×1", "×2", "×3", "×4"]} value={g["video.window_scale"]} onChange={set("video.window_scale")} /></Opt>}
+      {showIntegerScale(g["video.layout"]) && <Opt k="integerScale">{toggle("video.integer_scale")}</Opt>}
       </>}
       </>}
       {family && <>
       <Group>{t("settings.groups.quality")}</Group>
       <GraphicsPresets key={`${family}-${ctr}`} g={g} ctr={ctr} gpu={gpu} save={save} />
-      <Opt k="resolution3d" desc={ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
+      <Opt k="resolution3d" desc={android ? t(ctr ? "settings.resolution3d.descAndroid3ds" : "settings.resolution3d.descAndroid") : ctr ? t("settings.resolution3d.desc3ds") : undefined}><Pick values={res.list.map((s) => s.value)} value={res.value} onChange={set("video.resolution_3d")}
         labels={res.list.map((s) => `${s.key ? t(s.name) : s.name}${s.n ? ` (×${s.n})` : ""}`)} /></Opt>
-      <Opt k="antialiasing" dim={!gpu} desc={gpu ? undefined : t("settings.antialiasing.needs")}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
+      <Opt k="antialiasing" dim={!gpu} desc={aaDesc}><Toggle on={gpu && g["video.post_aa"] === "smaa"} onChange={gpu ? (v) => save({ "video.post_aa": v ? "smaa" : "off" }) : undefined} /></Opt>
       <Opt k="textures" desc={ctr ? t("settings.textures.desc3ds") : undefined} dim={ds3d}>{toggle("video.smooth_textures", ds3d)}</Opt>
-      <Opt k="hdTextures" dim={hdOff} desc={hdOff ? t("settings.antialiasing.needs") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
+      <Opt k="hdTextures" dim={hdOff} desc={hdOff ? aaNeeds : ctr && apiValue === "auto" ? t("settings.hdTextures.autoConditional") : undefined}><Toggle on={on("video.hd_textures") && !hdOff}
         onChange={hdOff ? undefined : (v) => save({ "video.hd_textures": String(v), ...(v && small ? { "video.resolution_3d": "auto" } : {}) })} /></Opt>
       <Group>{t("settings.groups.picture")}</Group>
-      <Opt k="cameraZoom"><div className="slider"><Slider value={Number(g["video.camera_zoom"] ?? 100)} min={60} max={120} step={5} text={g["video.camera_zoom"] ?? "100"} onChange={(v) => save({ "video.camera_zoom": String(v) })} /></div></Opt>
-      <Opt k="textFont" desc={ctr ? t("settings.textFont.desc3ds") : undefined}>{ctr
-        ? <Pick values={["ds", "sharp", "game_hd"]} labels={[t("settings.textFont.original"), t("settings.textFont.originalSharp"), "Barlow"]} value={g["video.text_font"]} onChange={set("video.text_font")} />
-        : <Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}) })} />}</Opt>
+      <Opt k="cameraZoom" desc={ctr ? t("settings.cameraZoom.desc3ds") : undefined}><div className="slider"><Slider value={Number(g["video.camera_zoom"] ?? 100)} min={60} max={120} step={5} text={`${g["video.camera_zoom"] ?? "100"} %`} onChange={(v) => save({ "video.camera_zoom": String(v) })} /></div></Opt>
+      {dsPhone ? <p className="opt-note">{t("settings.mobile.originalFont")}</p> : <Opt k="textFont" desc={ctr ? t("settings.textFont.desc3ds") : undefined}>{ctr
+        ? <Pick values={["ds", "game_hd", "sharp"]} labels={[t("settings.textFont.original"), t("settings.textFont.originalSharp"), "Barlow"]} value={g["video.text_font"]} onChange={set("video.text_font")} />
+        : <Pick values={["ds", "modern"]} labels={[t("settings.textFont.original"), "Barlow"]} value={g["video.text_font"]} onChange={(v) => save({ "video.text_font": v, ...(v !== "ds" && g["video.resolution_3d"] === "1" ? { "video.resolution_3d": "auto" } : {}) })} />}</Opt>}
       <Opt k="filter" dim={hd} desc={hd ? t("settings.filter.unused") : ctr ? t("settings.filter.desc3ds") : undefined}><Pick values={["nearest", "lcd"]} disabled={hd}
         labels={[t("settings.filter.choices.nearest"), t(`settings.filter.choices.${ctr ? "lcd3ds" : "lcd"}`)]} value={g["video.filter"]} onChange={set("video.filter")} /></Opt>
       </>}
-      <Group>{t("settings.groups.smoothness")}</Group>
+      {(!android || ctr || family) && <Group>{t("settings.groups.smoothness")}</Group>}
       {family && <>
-      <Opt k="frameRate" desc={ctr ? t("settings.frameRate.desc3ds") : undefined}><Pick values={rates} labels={rates.map((r) => rateNames[r])}
+      <Opt k="frameRate" desc={android ? t(ctr ? "settings.frameRate.descAndroid3ds" : "settings.frameRate.descAndroid") : ctr ? t("settings.frameRate.desc3ds") : undefined}><Pick values={rates} labels={rates.map((r) => rateNames[r])}
         value={frameRate(g, ctr, gpu)} onChange={(v) => save(frameRateChanges(v as FrameRate, g, ctr))} /></Opt>
       </>}
-      <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>
+      {(!android || ctr) && <Opt k="vsync" desc={ctr ? t("settings.vsync.desc3ds") : undefined}><Pick values={["auto", "on", "off"]} labels={[t("settings.vsync.auto"), t("settings.vsync.on"), t("settings.vsync.off")]} value={g["video.vsync"]} onChange={set("video.vsync")} /></Opt>}
       {family && <>
       <Opt k="showFps">{toggle("video.show_fps")}</Opt>
-      <Group>{t("settings.groups.appearance")}</Group>
+      {!dsPhone && <Group>{t("settings.groups.appearance")}</Group>}
       {/* The 3DS game has only its own menus: shown for the day it has others. */}
-      <Opt k="gameMenus" dim={ctr} desc={ctr ? t("settings.missing") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr}
-        labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>
+      {!dsPhone && <Opt k="gameMenus" dim={ctr || !themesOffered} desc={ctr ? t("settings.missing") : !themesOffered ? t("settings.gameMenus.onlyOriginal") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr || !themesOffered}
+        labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>}
       <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
-        <Opt k="renderer" desc={ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
+        <Opt k="renderer" desc={apiValue === undefined ? t("settings.renderer.unavailable") : android ? t("settings.renderer.descAndroid") : ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
       </More>
       </>}
       <p className="opt-note">{t("settings.display.note")}</p>

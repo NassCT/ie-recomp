@@ -52,6 +52,7 @@ export function GameAccessibility({ g, save, multi = false }: { g: GameSettings;
       <Opt k="gameA11y.menuSize"><Pick values={sizes} labels={sizes.map((v) => `${v} %`)} value={g["accessibility.ui_scale"]} onChange={set("accessibility.ui_scale")} /></Opt>
       <Opt k="gameA11y.highContrast">{toggle("accessibility.high_contrast")}</Opt>
       <Opt k="gameA11y.reduceFlashes">{toggle("accessibility.reduce_flashes")}</Opt>
+      {g["ui.achievement_popups"] !== undefined && <Opt k="gameA11y.achievementPopups">{toggle("ui.achievement_popups")}</Opt>}
       {!multi && <Opt k="gameA11y.holdToggles">{toggle("accessibility.hold_toggles")}</Opt>}
     </>
   );

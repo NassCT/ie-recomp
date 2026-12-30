@@ -109,16 +109,22 @@ export function hasGpuShaders(api: string | undefined): boolean {
 
 /** Screen layout and picture-in-picture visibility for DS and 3DS Display settings.
  *  Widescreen shows one screen large with the other small over it: it overrides the layout, on DS
- *  and 3DS (`Settings::layout_in_use`). IE3's small screen can be turned off in the Single screen
- *  layout only. */
+ *  and 3DS (`Settings::layout_in_use`). IE3's PiP setting is used in the actual Single layout,
+ *  including the Single layout selected by widescreen. A second window shows its own screen. */
 export function displayScreenControls(ctr: boolean, wide: boolean, secondWin: boolean): {
   showLayout: boolean;
   showPip: (savedLayout: string | undefined) => boolean;
+  /** Window scale only sizes stacked/side-by-side; integer scale also works for a second window. */
+  showWindowScale: (savedLayout: string | undefined) => boolean;
+  showIntegerScale: (savedLayout: string | undefined) => boolean;
   effectiveLayout: (savedLayout: string | undefined) => string;
 } {
+  const scaled = (savedLayout: string | undefined) => !secondWin && !wide && (savedLayout === "stacked" || savedLayout === "side-by-side");
   return {
     showLayout: !secondWin && !wide,
-    showPip: (savedLayout) => ctr && !secondWin && !wide && savedLayout === "single",
+    showPip: (savedLayout) => ctr && !secondWin && (wide || savedLayout === "single"),
+    showWindowScale: scaled,
+    showIntegerScale: (savedLayout) => secondWin || scaled(savedLayout),
     effectiveLayout: (savedLayout) => (secondWin || wide ? "" : (savedLayout ?? "")),
   };
 }

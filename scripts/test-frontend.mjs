@@ -798,6 +798,10 @@ describe("Android game settings match the two phone engines", () => {
     }
     assert.equal(mobileSettings.androidSettingVisible("widescreen", false), false);
     assert.equal(mobileSettings.androidSettingVisible("widescreen", true), true);
+    assert.equal(mobileSettings.androidSettingVisible("vsync", false), false);
+    assert.equal(mobileSettings.androidSettingVisible("vsync", true), true);
+    assert.equal(mobileSettings.androidSettingVisible("textFont", false), false);
+    assert.equal(mobileSettings.androidSettingVisible("textFont", true), true);
     assert.equal(mobileSettings.androidSettingVisible("mobile.layout", false), true);
     assert.equal(mobileSettings.androidSettingVisible("mobile.layout", true), false);
     assert.equal(mobileSettings.androidSettingVisible("mobile.suspendState", true), false);
@@ -810,7 +814,7 @@ describe("Android game settings match the two phone engines", () => {
     assert.match(display, /isAndroidLauncher\(\)/);
     assert.match(display, /mobileLayoutChanges\(v\)/);
     assert.match(display, /"video.phone_screens"/);
-    assert.match(display, /values=\{\["ds", "sharp", "game_hd"\]\}/);
+    assert.match(display, /values=\{\["ds", "game_hd", "sharp"\]\}/);
     assert.match(controls, /"touch.controls"/);
     for (const key of ["opacity", "size", "autohide"]) assert.match(controls, new RegExp(`slider\\("${key}"`));
     assert.match(controls, /trialsOffered && !multi/);
@@ -2491,16 +2495,25 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     assert.equal(dsPlain.showLayout, true);
     assert.equal(dsPlain.showPip("single"), false);
     assert.equal(dsPlain.effectiveLayout("stacked"), "stacked");
+    assert.equal(dsPlain.showWindowScale("stacked"), true);
+    assert.equal(dsPlain.showWindowScale("side-by-side"), true);
+    assert.equal(dsPlain.showWindowScale("hybrid"), false);
+    assert.equal(dsPlain.showWindowScale("single"), false);
+    assert.equal(dsPlain.showIntegerScale("stacked"), true);
+    assert.equal(dsPlain.showIntegerScale("hybrid"), false);
 
     const dsWide = scale.displayScreenControls(false, true, false);
     assert.equal(dsWide.showLayout, false);
     assert.equal(dsWide.showPip("single"), false);
     assert.equal(dsWide.effectiveLayout("stacked"), "");
+    assert.equal(dsWide.showWindowScale("stacked"), false);
+    assert.equal(dsWide.showIntegerScale("stacked"), false);
 
-    // 3DS: the same, and the small screen's switch in the Single screen layout only (its pause menu).
+    // 3DS widescreen uses the actual Single layout, including its PiP flag.
     const ctrWide = scale.displayScreenControls(true, true, false);
     assert.equal(ctrWide.showLayout, false);
-    assert.equal(ctrWide.showPip("single"), false);
+    assert.equal(ctrWide.showPip("single"), true);
+    assert.equal(ctrWide.showPip("stacked"), true, "widescreen overrides saved layout to Single and keeps the PiP flag");
     assert.equal(ctrWide.effectiveLayout("side-by-side"), "");
     const ctrPlain = scale.displayScreenControls(true, false, false);
     assert.equal(ctrPlain.showLayout, true);
@@ -2513,6 +2526,9 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
       assert.equal(second.showLayout, false);
       assert.equal(second.showPip("single"), false);
       assert.equal(second.effectiveLayout("hybrid"), "");
+      assert.equal(second.showWindowScale("stacked"), false);
+      assert.equal(second.showIntegerScale("hybrid"), true);
+      assert.equal(second.showIntegerScale("single"), true);
     }
 
     const settingsSrc = sources("pages/Settings.tsx", "pages/settings");
@@ -2527,7 +2543,7 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
     assert.ok(settingsSrc.includes("rendererApis(userAgent, ctr)"), "Settings.tsx must pass ctr to rendererApis so 3DS hides Direct3D 12");
     assert.ok(settingsSrc.includes('effectiveRendererApi(g["video.api"], ctr)'), "Settings.tsx must map legacy 3DS d3d12 to auto cleanly");
     assert.ok(settingsSrc.includes('t("settings.renderer.desc3ds")'), "Settings.tsx must show the 3DS renderer hint without Direct3D 12");
-    assert.ok(settingsSrc.includes('hasGpuShaders(g["video.api"])'), "Settings.tsx must enable GPU shader passes on Metal");
+    assert.ok(settingsSrc.includes("hasGpuShaders(apiValue)"), "the GPU passes use an API offered on this device, including Metal");
   });
 
   test("all 6 locales declare Metal renderer choice, 3DS renderer hint without Direct3D 12, and mention Metal in renderer & anti-aliasing descriptions", () => {

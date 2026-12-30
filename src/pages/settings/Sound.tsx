@@ -16,7 +16,7 @@ export function SoundSection({ g, save, ctr }: { g: GameSettings; save: (c: Game
       <Opt k="sound.mute">{toggle("audio.mute")}</Opt>
       <Opt k="sound.quality" dim={ctr} desc={ctr ? t("settings.missing") : undefined}><Pick values={ctr ? ["false"] : ["false", "true"]} disabled={ctr}
         labels={ctr ? [t("settings.resolution3d.ctr")] : [t("settings.sound.quality.choices.ds"), t("settings.sound.quality.choices.high")]} value={g["audio.native_sound"]} onChange={(v) => save({ "audio.native_sound": v })} /></Opt>
-      <Opt k="sound.muteUnfocused" dim={muted}>{toggle("audio.mute_unfocused")}</Opt>
+      <Opt k="sound.muteUnfocused" dim={muted}><Toggle on={g["audio.mute_unfocused"] === "true"} onChange={muted ? undefined : (v) => save({ "audio.mute_unfocused": String(v) })} /></Opt>
       <p className="opt-note">{t("settings.sound.note")}</p>
     </>
   );

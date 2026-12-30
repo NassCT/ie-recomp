@@ -1345,3 +1345,57 @@ describe("Mobile randomizer interaction and edition-aware mods", () => {
     assert.match(mods, /revealMobile\("\.mod-detail", true\)/);
   });
 });
+
+describe("Verified runtime display and notification settings parity", () => {
+  test("desktop window sizing applies only to actual scaled layouts, including integer scale on a second monitor", async () => {
+    const { displayScreenControls } = await import("./lib/scale.ts");
+    for (const ctr of [false, true]) {
+      const plain = displayScreenControls(ctr, false, false);
+      for (const layout of ["stacked", "side-by-side"]) {
+        assert.equal(plain.showWindowScale(layout), true);
+        assert.equal(plain.showIntegerScale(layout), true);
+      }
+      for (const layout of ["single", "hybrid", "phone", undefined]) {
+        assert.equal(plain.showWindowScale(layout), false);
+        assert.equal(plain.showIntegerScale(layout), false);
+      }
+      const wide = displayScreenControls(ctr, true, false);
+      assert.equal(wide.showWindowScale("stacked"), false);
+      assert.equal(wide.showIntegerScale("stacked"), false);
+      const second = displayScreenControls(ctr, true, true);
+      assert.equal(second.showWindowScale("stacked"), false);
+      assert.equal(second.showIntegerScale("hybrid"), true);
+      assert.equal(second.showPip("single"), false);
+      assert.equal(wide.showPip("hybrid"), ctr, "only 3DS uses its PiP flag in effective widescreen Single layout");
+    }
+  });
+
+  test("3DS font values match actual traced game and Barlow font implementations; DS phone hides unavailable settings", () => {
+    const display = sources("pages/settings/Display.tsx");
+    assert.match(display, /values=\{\["ds", "game_hd", "sharp"\]\} labels=\{\[t\("settings.textFont.original"\), t\("settings.textFont.originalSharp"\), "Barlow"\]\}/);
+    assert.match(display, /dsPhone \? <p className="opt-note">\{t\("settings.mobile.originalFont"\)\}/);
+    assert.match(display, /\(!android \|\| ctr\) && <Opt k="vsync"/);
+    assert.match(display, /showWindowScale\(g\["video.layout"\]\) && <Opt k="windowScale"/);
+    assert.match(display, /showIntegerScale\(g\["video.layout"\]\) && <Opt k="integerScale"/);
+    assert.match(display, /t\("settings.cameraZoom.desc3ds"\)/);
+    assert.match(display, /apis.includes\(configuredApi\) \? configuredApi : undefined/);
+    assert.match(display, /supportedGpuApis\.map/);
+    assert.match(display, /apiValue === "auto" \? t\("settings.hdTextures.autoConditional"\)/);
+    assert.match(sources("components/Binder.tsx"), /settings.binder.unusedTriggers3ds/);
+  });
+
+  test("achievement notices use the actual shared runtime preference, and muted sound cannot change the background toggle", () => {
+    const accessibility = sources("pages/settings/Accessibility.tsx"), sound = sources("pages/settings/Sound.tsx");
+    assert.match(accessibility, /g\["ui.achievement_popups"\] !== undefined/);
+    assert.match(accessibility, /k="gameA11y.achievementPopups">\{toggle\("ui.achievement_popups"\)\}/);
+    assert.match(sources("pages/settings/sections.ts"), /"achievementPopups"/);
+    assert.match(sound, /k="sound.muteUnfocused"[^\n]*onChange=\{muted \? undefined :/);
+    assert.match(sources("pages/settings/Launcher.tsx"), /disabled=\{!themesOffered\}/);
+    assert.match(sources("app/useSearchItems.ts"), /k !== "pip" \|\| ctr/);
+    const controls = sources("pages/settings/Controls.tsx");
+    assert.match(controls, /setPadChoice\(choice, false\)/);
+    assert.match(controls, /save\(\{ "ui.button_icons": choice \}\)/);
+    assert.match(controls, /setPad\(savedPad as PadChoice\)/);
+    assert.match(controls, /value=\{padChoices.indexOf\(pad\)\} disabled=\{!g\}/);
+  });
+});

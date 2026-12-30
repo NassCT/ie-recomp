@@ -387,7 +387,7 @@ export function Binder({ settings, onChange, is3ds = false, online = false }: { 
         })}
       </div>
       <div className="opt bind-row chosen-row">
-        <div className="tx"><b>{name(activeChosen)}</b><small>{t(is3ds ? "settings.binder.chosenNote3ds" : "settings.binder.chosenNote")}</small></div>
+        <div className="tx"><b>{name(activeChosen)}</b><small>{t(is3ds && (activeChosen === "ZL" || activeChosen === "ZR") ? "settings.binder.unusedTriggers3ds" : is3ds ? "settings.binder.chosenNote3ds" : "settings.binder.chosenNote")}</small></div>
         {chips(activeChosen)}
       </div>
       <div className="vt binder-vt">{t("settings.binder.shortcuts")}</div>

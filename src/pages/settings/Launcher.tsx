@@ -47,7 +47,7 @@ export function LauncherSection({ g, save, ctr, gameId, multi, onNote, onNews }:
   if (!conf) return null;
   return (
     <>
-      <Opt k="theme"><Seg items={themes.slice(0, themesOffered ? undefined : 1).map((c) => t(`settings.theme.choices.${c}`))} value={themesOffered ? themes.indexOf(conf.theme ?? "inazuma") : 0}
+      <Opt k="theme"><Seg items={themes.slice(0, themesOffered ? undefined : 1).map((c) => t(`settings.theme.choices.${c}`))} value={themesOffered ? themes.indexOf(conf.theme ?? "inazuma") : 0} disabled={!themesOffered}
         onChange={(i) => themesOffered && change({ ...conf, theme: themes[i] })} /></Opt>
       {multi && g && <GameLanguage g={g} save={save} ctr={ctr} gameId={gameId} onNote={onNote} />}
       {isAndroidLauncher() ? <Opt k="onPlay" desc={t("mobileFiles.onPlay")}><span className="opt-note">{t("settings.onPlay.choices.stay")}</span></Opt> : <Opt k="onPlay"><Seg items={onPlayChoices.map((c) => t(`settings.onPlay.choices.${c}`))} value={onPlayChoices.indexOf(conf.onPlay)}
