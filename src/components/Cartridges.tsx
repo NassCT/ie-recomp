@@ -2,6 +2,8 @@
 // game menu), the per-edition list of compatible cartridges, and the dialog that adds one. The
 // launcher recognises the file chosen (SHA-1 and game code, Rust cartridge.rs) and files it under
 // its own version, whatever entry it was added from.
+import { useRef } from "react";
+import { useDialogFocus } from "./Dialogs";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../icons/Icon";
 import { Region, Sk, Tag } from "./ui";
@@ -113,10 +115,12 @@ export function Compatible({ games, only }: { games: Game[]; only?: string }) {
 export function AddCartridge({ games, asked, onChoose, onClose }: { games: Game[]; asked: AddFor; onChoose: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   useModalClose(onClose);
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box);
   const f = asked.family;
   const half = asked.from ? games.find((g) => g.id === asked.from && sideOf(g)) : undefined;
   return (
-    <div className="vp modal confirm addcart" role="dialog" aria-modal="true" aria-label={t("cartridges.title")}>
+    <div ref={box} tabIndex={-1} className="vp modal confirm addcart" role="dialog" aria-modal="true" aria-label={t("cartridges.title")}>
       <div className="hd"><h2>{f ? t("cartridges.titleFor", { game: t(`games.family.${f}`, { defaultValue: f }) }) : t("cartridges.title")}</h2></div>
       <div className="bd">
         <p>{t(half ? "cartridges.introHalf" : "cartridges.intro", { half: half ? gameName(t, half) : "" })}</p>

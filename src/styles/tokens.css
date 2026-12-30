@@ -3,6 +3,10 @@
    to change the look, change it here.
    Reference: ie-recomp-projet/docs/design/launcher. */
 :root {
+  /* Responsive geometry, overridden only by the actual touch visual viewport. */
+  --touch-vp-height: 100dvh;
+  --touch-vp-top: 0px;
+  --touch-vp-bottom: 0px;
   /* ---------- colour: base ---------- */
   --bg: #050b1e;
   --white: #fff;

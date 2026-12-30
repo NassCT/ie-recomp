@@ -1063,3 +1063,55 @@ describe("Real graphics profiles", () => {
     }
   });
 });
+
+describe("Touch search, keyboard viewport and overlay focus", () => {
+  test("search selection remains valid with no results and a changing asynchronous list", async () => {
+    const { searchSelection } = await import("./lib/search.ts");
+    assert.equal(searchSelection(0, 0, 1), -1);
+    assert.equal(searchSelection(-1, 0, -1), -1);
+    assert.equal(searchSelection(-1, 4), 0);
+    assert.equal(searchSelection(12, 3), 2);
+    assert.equal(searchSelection(2, 3, 1), 2);
+    assert.equal(searchSelection(0, 3, -1), 0);
+    assert.equal(searchSelection(1, 3, 1), 2);
+  });
+
+  test("visual viewport accounts for keyboard and pan without treating pinch zoom as keyboard", async () => {
+    const { touchViewport } = await import("./lib/mobile.ts");
+    assert.deepEqual(touchViewport(840, 840, 0), { height: 840, top: 0, bottom: 0, compact: false });
+    assert.deepEqual(touchViewport(840, 490, 0), { height: 490, top: 0, bottom: 350, compact: false });
+    assert.deepEqual(touchViewport(400, 180, 20), { height: 180, top: 20, bottom: 200, compact: true });
+    assert.deepEqual(touchViewport(240, 240, 0), { height: 240, top: 0, bottom: 0, compact: true });
+    assert.equal(touchViewport(840, 420, 10, 2), null);
+    assert.equal(touchViewport(0, 100, 0), null);
+    assert.equal(touchViewport(400, NaN, 0), null);
+  });
+
+  test("disabled, negative-tabindex, hidden and zero-area controls cannot trap keyboard focus", async () => {
+    const { isTabbable } = await import("./lib/dialogFocus.ts");
+    const el = (patch = {}) => ({ tabIndex: 0, matches: () => false, closest: () => null, getBoundingClientRect: () => ({ width: 44, height: 28 }), ...patch });
+    assert.equal(isTabbable(el()), true);
+    assert.equal(isTabbable(el({ tabIndex: -1 })), false);
+    assert.equal(isTabbable(el({ matches: () => true })), false);
+    assert.equal(isTabbable(el({ closest: () => ({}) })), false);
+    assert.equal(isTabbable(el({ getBoundingClientRect: () => ({ width: 0, height: 0 }) })), false);
+  });
+
+  test("search is a named closable dialog and consumes IME composition without opening a record", () => {
+    const search = sources("components/Search.tsx");
+    assert.match(search, /aria-modal="true"/);
+    assert.match(search, /useDialogFocus\(box, true, \{ initialFocus: input \}\)/);
+    assert.match(search, /nativeEvent\.isComposing/);
+    assert.match(search, /search-close[^\n]*aria-label=\{t\("app.close"\)\}/);
+    assert.match(search, /type="search" enterKeyHint="search" aria-label=/);
+    assert.match(search, /role="combobox" aria-autocomplete="list"/);
+    assert.match(search, /aria-activedescendant=\{selected >= 0 \? optionId\(selected\) : undefined\}/);
+    assert.match(search, /role="option" id=\{optionId\(i\)\} tabIndex=\{-1\}/);
+    const css = sources("styles/mobile.css");
+    assert.match(css, /var\(--touch-vp-bottom, 0px\)/);
+    assert.match(css, /html\[data-compact-touch-viewport\] \.modal \{ overflow-y: auto/);
+    assert.match(css, /:where\(html:not\(\[data-touch-portrait\]\)\) \.app/);
+    assert.match(sources("lib/mobile.ts"), /window.screen.orientation\?\.type.startsWith\("portrait"\)/);
+    assert.match(sources("lib/nav.ts"), /if \(top\) trapTab\(top, e\)/);
+  });
+});

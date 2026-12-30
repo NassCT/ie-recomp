@@ -9,6 +9,7 @@
 // Controllers are read with the Gamepad API (standard mapping: buttons by position, A south).
 import { useEffect, useRef } from "react";
 import { noteInputDevice } from "./pad";
+import { trapTab } from "./dialogFocus";
 
 /** A page's actions, for the keys and buttons of its hints. */
 export interface PageKeys {
@@ -206,7 +207,16 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
     const goBack = () => dispatchBack(onBack);
     const onKey = (e: KeyboardEvent) => {
       if (paused) return;
-      if (e.key === "Tab") document.documentElement.classList.add("key-nav");
+      if (e.key === "Tab") {
+        document.documentElement.classList.add("key-nav");
+        const top = topLayer();
+        // Explicit dialog hooks handle this first; older overlay components
+        // must not allow Tab to activate a control behind the modal either.
+        if (top) trapTab(top, e);
+        return;
+      }
+      // Enter is often the confirmation key of the Japanese/other IME.
+      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (goBack()) e.preventDefault();
         return;
