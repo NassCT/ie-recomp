@@ -18,38 +18,8 @@ import { topLayer, useModalClose } from "../lib/nav";
 import { getUpdateStatus } from "../lib/updates";
 import { is3ds } from "../lib/cartridges";
 
-/** Focusable interactive controls inside a modal dialog or menu overlay. */
-export const MODAL_FOCUSABLE_SELECTOR = [
-  "button:not([disabled])",
-  "[role='button'][tabindex='0']",
-  "[role='switch'][tabindex='0']",
-  "input:not([type='hidden']):not([disabled])",
-  "textarea:not([disabled])",
-  "select:not([disabled])",
-  "a[href]",
-  "[tabindex]:not([tabindex='-1'])",
-].join(", ");
-
-/** Returns visible, enabled focusable descendants of `container` in DOM order. */
-export function getFocusableElements(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return [];
-  return [...container.querySelectorAll<HTMLElement>(MODAL_FOCUSABLE_SELECTOR)].filter((el) => {
-    if (el.hasAttribute("hidden") || el.closest("[hidden]")) return false;
-    if (typeof el.getBoundingClientRect === "function") {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return false;
-    }
-    return true;
-  });
-}
-
-/** Computes the next element to focus when pressing Tab / Shift+Tab inside a focus trap. */
-export function nextTabTarget(elements: HTMLElement[], current: Element | null, shiftKey: boolean): HTMLElement | null {
-  if (elements.length === 0) return null;
-  const idx = current instanceof HTMLElement ? elements.indexOf(current) : -1;
-  if (idx < 0) return shiftKey ? elements[elements.length - 1] : elements[0];
-  return elements[(idx + (shiftKey ? -1 : 1) + elements.length) % elements.length];
-}
+import { getFocusableElements, trapTab } from "../lib/dialogFocus";
+export { MODAL_FOCUSABLE_SELECTOR, getFocusableElements, nextTabTarget } from "../lib/dialogFocus";
 
 export interface DialogFocusOptions {
   initialFocus?: RefObject<HTMLElement | null>;
@@ -78,26 +48,21 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, active = true
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab") return;
       const top = topLayer();
-      if (top && top !== node && !top.contains(node)) return;
-      const focusables = getFocusableElements(node);
-      if (focusables.length === 0) {
-        e.preventDefault();
-        node.focus({ preventScroll: true });
-        return;
-      }
-      const next = nextTabTarget(focusables, document.activeElement, e.shiftKey);
-      if (next) {
-        e.preventDefault();
-        next.focus({ preventScroll: true });
-      }
+      if (top && top !== node) return;
+      trapTab(node, e);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       const rf = optRef.current?.returnFocus;
       if (rf === false) return;
+      // A replacement dialog or an action's newly focused input must not lose
+      // focus when an older overlay's passive effect is cleaned up.
+      const top = topLayer();
+      if (top && top !== node && (!prev || !top.contains(prev))) return;
+      const focused = document.activeElement;
+      if (focused && focused !== document.body && focused !== document.documentElement && !node.contains(focused)) return;
       if (typeof rf === "function") {
         const el = rf();
         if (el && el.isConnected) el.focus({ preventScroll: true });
@@ -160,7 +125,7 @@ export function Prompt({ title, text, value, placeholder, onOk, onCancel }: {
     <form ref={form} tabIndex={-1} className="vp modal confirm" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={(e) => { e.preventDefault(); onOk(v); }}>
       <div className="hd"><h2 id={titleId}>{title}</h2></div>
       <div className="bd">
-        <input ref={input} className="field" value={v} maxLength={40} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
+        <input ref={input} className="field" aria-label={title} value={v} maxLength={40} placeholder={placeholder} onChange={(e) => setV(e.target.value)} />
         <p>{text}</p>
       </div>
       <div className="ft">

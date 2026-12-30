@@ -28,3 +28,62 @@ export function revealMobile(selector: string, force = false) {
   const view = main.getBoundingClientRect();
   if (force || y < view.top || y + 44 > view.bottom) target.scrollIntoView({ block: "start" });
 }
+
+export interface TouchViewport { height: number; top: number; bottom: number; compact: boolean }
+/** Android WebView can resize only the visual viewport for the keyboard while
+ *  100vh still describes its original layout. Track CSS pixels, never estimate
+ *  the keyboard or alter the layout for the user's pinch-to-zoom gesture. */
+export function touchViewport(layoutHeight: number, visualHeight: number, offsetTop: number, scale = 1): TouchViewport | null {
+  if (![layoutHeight, visualHeight, offsetTop, scale].every(Number.isFinite) || layoutHeight <= 0 || visualHeight <= 0 || Math.abs(scale - 1) > 0.02) return null;
+  const top = Math.min(layoutHeight - 1, Math.max(0, Math.round(offsetTop)));
+  const height = Math.min(layoutHeight - top, Math.max(1, Math.round(visualHeight)));
+  return { height, top, bottom: Math.max(0, Math.round(layoutHeight - top - height)), compact: height < 360 };
+}
+
+/** Keep bottom sheets, search and the dock in the space actually visible to a
+ *  touch user. Browser/desktop fallback remains the normal dynamic viewport. */
+export function bindTouchViewport(): () => void {
+  if (typeof window === "undefined" || typeof matchMedia === "undefined") return () => {};
+  const query = matchMedia(MOBILE_LAYOUT);
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  let frame = 0;
+  const clear = () => {
+    root.style.removeProperty("--touch-vp-height");
+    root.style.removeProperty("--touch-vp-top");
+    root.style.removeProperty("--touch-vp-bottom");
+    delete root.dataset.compactTouchViewport;
+    delete root.dataset.touchPortrait;
+  };
+  const update = () => {
+    frame = 0;
+    const layout = window.innerHeight;
+    const result = query.matches ? touchViewport(layout, viewport?.height ?? layout, viewport?.offsetTop ?? 0, viewport?.scale ?? 1) : null;
+    if (!result) { clear(); return; }
+    root.style.setProperty("--touch-vp-height", `${result.height}px`);
+    root.style.setProperty("--touch-vp-top", `${result.top}px`);
+    root.style.setProperty("--touch-vp-bottom", `${result.bottom}px`);
+    if (result.compact) root.dataset.compactTouchViewport = "true";
+    else delete root.dataset.compactTouchViewport;
+    // A soft keyboard can make a portrait layout viewport wider than tall.
+    // The device orientation, not that resized rectangle, chooses the rail.
+    if (window.screen.orientation?.type.startsWith("portrait")) root.dataset.touchPortrait = "true";
+    else delete root.dataset.touchPortrait;
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  update();
+  window.addEventListener("resize", schedule);
+  query.addEventListener?.("change", schedule);
+  viewport?.addEventListener("resize", schedule);
+  viewport?.addEventListener("scroll", schedule);
+  window.screen.orientation?.addEventListener?.("change", schedule);
+  return () => {
+    if (frame) cancelAnimationFrame(frame);
+    window.removeEventListener("resize", schedule);
+    query.removeEventListener?.("change", schedule);
+    viewport?.removeEventListener("resize", schedule);
+    viewport?.removeEventListener("scroll", schedule);
+    window.screen.orientation?.removeEventListener?.("change", schedule);
+    clear();
+  };
+}

@@ -43,3 +43,10 @@ export function filterItems<T extends SearchableItem>(items: T[], query: string,
   }
   return [...groups.values()].flat().slice(0, max);
 }
+
+/** Keep selection valid when a query returns none or async records arrive. */
+export function searchSelection(index: number, length: number, step = 0): number {
+  if (!Number.isInteger(length) || length <= 0) return -1;
+  const current = Number.isFinite(index) ? Math.min(length - 1, Math.max(0, Math.trunc(index))) : 0;
+  return Math.min(length - 1, Math.max(0, current + Math.trunc(step)));
+}

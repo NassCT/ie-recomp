@@ -1,6 +1,6 @@
 // Updates (roadmap 2.3.c): the What's new window (ready versions, their notes, Update) and the
 // bar of an update in progress.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Icon, LineIcon } from "../icons/Icon";
@@ -9,6 +9,7 @@ import { newer, openLink, statesLostByUpdate, type PastVersion, type UpdateStatu
 import { canSelfUpdate, kit3dsUpdate, notesOf, type Running } from "../lib/updates";
 import { errorText } from "../lib/errors";
 import { useModalClose } from "../lib/nav";
+import { useDialogFocus } from "./Dialogs";
 
 /** The versions installed: the launcher, the DS games' kit, and Inazuma Eleven 3's once there. */
 const versionsLine = (t: TFunction, s: UpdateStatus) =>
@@ -86,6 +87,8 @@ type Props = {
 export function News({ status, checking, running, error, onUpdate, onCheck, onClose }: Props) {
   const { t } = useTranslation();
   useModalClose(onClose);
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box);
   const managed = status?.managed != null;
   const portable = !managed && !!status?.portable;
   const selfUpdate = canSelfUpdate(status);
@@ -98,9 +101,9 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
   const lost = (kit ? states[0] : 0) + (kit3ds ? states[1] : 0);
   const version = launcher ? status!.launcher.latest : kit ? status!.kit.latest : kit3ds ? status!.kit3ds!.latest : null;
   return (
-    <div className="vp modal news-modal" role="dialog" aria-modal="true">
+    <div ref={box} tabIndex={-1} className="vp modal news-modal" role="dialog" aria-modal="true" aria-label={t("news.title")}>
       <div className="hd"><h2>{t("news.title")}</h2>{version && <span>{t("news.ready", { version })}</span>}
-        <button className="sk icb" title={t("app.close")} onClick={onClose}><LineIcon name="x" /></button></div>
+        <button className="sk icb" title={t("app.close")} aria-label={t("app.close")} onClick={onClose}><LineIcon name="x" /></button></div>
       <div className="bd">
         {!status ? <p>{t("update.checkingLong")}</p>
           : <>

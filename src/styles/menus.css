@@ -44,10 +44,13 @@
 
 /* ---------- search (Search.tsx) ---------- */
 .search-box { left: 50%; top: 58px; width: 560px; transform: translateX(-50%); z-index: 60; }
+.search-head { display: flex; align-items: flex-start; gap: var(--s-2); }
+.search-head .search-in { flex: 1 1 0; min-width: 0; }
+.search-close { width: 40px; height: 40px; flex: none; }
 .search-in { display: flex; align-items: center; gap: var(--s-3); height: 40px; padding: 0 12px; margin-bottom: 10px; background: var(--lift);
   border: 1px solid var(--line-2); border-radius: var(--r-1); }
 .search-in:focus-within { border-color: var(--yellow); }
-.search-in input { flex: 1; background: none; border: 0; outline: 0; color: var(--white); font: inherit; font-size: var(--t-lg); }
+.search-in input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--white); font: inherit; font-size: var(--t-lg); }
 .search-in .ic { width: 16px; height: 16px; }
 .search-list { max-height: 420px; overflow-y: auto; padding: 0 6px 0 4px; }
 .search-group { font-family: var(--f-title); font-size: var(--t-xs); color: var(--yellow); letter-spacing: .6px; text-transform: uppercase; margin: 8px 4px 6px; }

@@ -79,16 +79,21 @@ export function Nav({ page, mode, requests = 0, onPage }: NavProps & {
  *  This does not open any page that is hidden from the desktop launcher. */
 export function MobileNav({ page, mode, requests = 0, onPage }: NavProps & { requests?: number }) {
   const { t } = useTranslation();
+  const dock = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = dock.current;
+    if (el?.clientWidth && el.clientHeight) el.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [page, mode]);
   const items = mode === "solo"
     ? [...[{ label: "tabs.home", icon: "home" as const, pages: ["home"] as PageId[] }], ...tabs,
       { label: "tabs.settings", icon: "gear" as const, pages: ["settings"] as PageId[] }]
     : multiPages.map(([id, icon]) => ({ label: pageLabel(id, mode), icon, pages: [id] as PageId[] }));
   return (
-    <nav className="mobile-dock" aria-label="IE Recomp">
+    <nav ref={dock} className="mobile-dock" aria-label="IE Recomp">
       {items.map(({ label, icon, pages }) => {
         const active = pages.includes(page);
         return <button key={label} type="button" className={`dock-tab${active ? " active" : ""}`} aria-current={active ? "page" : undefined} onClick={() => onPage(pages[0])}>
-          <span className="dock-icon"><Icon name={icon} />{pages[0] === "friends" && requests > 0 && <Tag tone="solid" count size="sm">{requests}</Tag>}</span>
+          <span className="dock-icon"><Icon name={icon} />{pages[0] === "friends" && requests > 0 && <Tag tone="solid" count size="sm" title={t("multi.play.requests", { count: requests })}>{requests}</Tag>}</span>
           <span>{t(label)}</span>
         </button>;
       })}
