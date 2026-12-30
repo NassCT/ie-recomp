@@ -845,14 +845,24 @@ export function isOtherIe2Edition(gameId: string, characterCartridge: string): b
     && gameId.toUpperCase() !== characterCartridge.toUpperCase();
 }
 
+// The native setter updates a single process-wide scope. Serialize across
+// component remounts too; a late IE2 request must never overtake a later IE1.
+let onlineGameSelection: Promise<void> = Promise.resolve();
+
 /** Chooses the online game of the Multiplayer side: the account calls that follow are about
- *  this game's character. */
-export async function onlineSetGame(game: OnlineGame): Promise<void> {
-  if (!inTauri) {
-    preview.setPreviewGame(game);
-    return;
-  }
-  await invoke("online_set_game", { game });
+ *  this game's character. Resolve only on the exact native acknowledgement. */
+export function onlineSetGame(game: OnlineGame): Promise<void> {
+  const request = onlineGameSelection.then(async () => {
+    if (!inTauri) {
+      preview.setPreviewGame(game);
+      return;
+    }
+    const selected = await invoke<OnlineGame>("online_set_game", { game });
+    if (selected !== game) throw new Error("online scope not confirmed");
+  });
+  // An unsuccessful choice does not poison the next choice or explicit retry.
+  onlineGameSelection = request.catch(() => {});
+  return request;
 }
 
 /** Returns true if the game is a European IE1 cartridge supported by IE1 Online multiplayer. */
