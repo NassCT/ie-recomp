@@ -2788,6 +2788,7 @@
       "tunnelFailed": "Der Launcher konnte die Online-Verbindung des Spiels nicht öffnen ({{detail}}).",
       "saveConflict": "Dein Online-Spielstand hat sich inzwischen auf dem Server geändert: Starte das Spiel erneut online, um den neuesten zu erhalten.",
       "saveRefused": "Der Server hat diesen Online-Spielstand abgelehnt ({{reason}}).",
+      "saveLocalInvalid": "Dein lokaler Online-Spielstand ist nicht lesbar oder beschädigt. Er wurde nicht hochgeladen.",
       "savePending": "Dein letzter Online-Spielstand wartet noch auf den Server. Versuch es gleich noch einmal.",
       "badLook": "Dieses Aussehen kann nicht gewählt werden.",
       "badAvatar": "Diese maßgeschneiderte Figur kann nicht gewählt werden.",
@@ -2819,7 +2820,7 @@
       "saved": "Fortschritt auf dem Server gespeichert.",
       "saveFailed": "Dein Online-Spielstand konnte nicht an den Server gesendet werden: {{error}}",
       "wrongGame": "Deine Online-Figur nutzt das Modul {{character}}, und dieses Spiel ist {{current}}. Wähle die Edition {{character}} im Launcher, um online zu spielen.",
-      "saveRetry": "Der Server ist ausgelastet: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher geöffnet."
+      "saveRetry": "Die Serververbindung ist unterbrochen: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher offen."
     },
     "look": {
       "title": "Aussehen",
