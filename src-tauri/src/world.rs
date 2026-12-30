@@ -32,6 +32,7 @@ mod item_art;
 mod item_details;
 mod move_details;
 mod profiles;
+mod stat_curves;
 mod nitro;
 pub mod scene;
 
@@ -80,6 +81,8 @@ pub struct World {
     pub item_art: Option<item_art::Artwork>,
     #[serde(rename = "itemDetails", skip_serializing_if = "BTreeMap::is_empty")]
     pub item_details: BTreeMap<u16, item_details::ItemDetail>,
+    #[serde(rename = "statCurves", skip_serializing_if = "Vec::is_empty")]
+    pub stat_curves: Vec<Vec<u8>>,
     pub shops: Vec<Counter>,
     pub techniques: Vec<Move>,
     /// The teams the player can meet or be, with their line-ups.
@@ -227,6 +230,9 @@ pub struct Scouted {
     pub techniques: Vec<[u16; 2]>,
     /// FP, TP, kick, body, control, guard, speed, stamina and guts, at level 1 and at level 99 (empty: not known).
     pub stats: Vec<[u16; 2]>,
+    /// Index in the cartridge's base-stat growth table, in the same order as stats.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub growth: Vec<u8>,
     /// Where the player may wait once found: one of these.
     pub spots: Vec<Spot>,
 }
@@ -726,6 +732,11 @@ fn stats_of(p: &editor::Player) -> Vec<[u16; 2]> {
     [[p.fp[0], p.fp[1]], [p.tp[0], p.tp[1]]].into_iter().chain(p.stats.iter().map(|s| [s[0] as u16, s[1] as u16])).collect()
 }
 
+fn growth_of(p: &editor::Player) -> Vec<u8> {
+    [p.fp[2], p.tp[2]].into_iter().chain(p.stats.iter().map(|s| u16::from(s[2])))
+        .map(|v| u8::try_from(v).ok().filter(|v| *v <= 5)).collect::<Option<Vec<_>>>().unwrap_or_default()
+}
+
 /// The world of an IE1 or IE2 cartridge.
 pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     let layout = Layout::of_code(&nds.code());
@@ -796,6 +807,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
                 relation_conditions: Vec::new(),
                 techniques: p.map(|p| p.techniques.iter().copied().filter(|t| t[0] != 0).collect()).unwrap_or_default(),
                 stats: p.map(stats_of).unwrap_or_default(),
+                growth: p.map(growth_of).unwrap_or_default(),
                 spots: Vec::new(),
             };
             players.push((player, Vec::new()));
@@ -868,6 +880,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
     };
     let mut world = build(source, region);
     move_details::fill(&mut world.techniques, &tables.command, &tables.strs, &[], false);
+    world.stat_curves = stat_curves::read(&files.file("data_iz/logic/status_up.dat").unwrap_or_default());
     let words = files.file(&format!("{}/item.STR", tables.logic_dir())).unwrap_or_default();
     let effects = files.file(&format!("{}/i_detail.dat", tables.logic_dir())).unwrap_or_default();
     world.item_details = item_details::details(&world.items, &tables.item, &words, &effects, false);
@@ -964,7 +977,7 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
 
     techniques.retain(|t| !t.name.is_empty());
     teams.retain(|t| !left_over(japanese, &t.name));
-    World { game, shops, items: known_items(items, japanese), item_art: None, item_details: BTreeMap::new(), techniques, teams, places, players, people }
+    World { game, shops, items: known_items(items, japanese), item_art: None, item_details: BTreeMap::new(), stat_curves: Vec::new(), techniques, teams, places, players, people }
 }
 
 /// A name left in Japanese on a cartridge in another language: a record its game never shows.
@@ -1305,6 +1318,8 @@ mod tests {
         let profiles = w.players.iter().filter(|p| !p.position.is_empty() && !p.profile.is_empty()).count();
         let named_players = w.players.iter().filter(|p| !p.position.is_empty()).count();
         assert!(profiles * 100 >= named_players * 95, "profiles from unitbase.STR");
+        assert_eq!(w.stat_curves.len(), 6, "six base-stat growth curves from status_up.dat");
+        assert!(w.players.iter().filter(|p| p.stats.len() == 9 && p.growth.len() == 9).count() * 100 >= named_players * 95, "player-specific growth indices");
         let chests: usize = w.places.iter().map(|p| p.chests.len()).sum();
         println!("{} in {:?}: {} places, {} players, {spots} spots, {chests} chests, {} characters", w.game, start.elapsed(), w.places.len(), w.players.len(), w.people.len());
         assert!(w.people.len() > 20, "the characters of the story");

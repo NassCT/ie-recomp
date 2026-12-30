@@ -267,6 +267,8 @@ export interface WorldPlayer {
   techniques: [number, number][];
   /** FP, TP, kick, body, control, guard, speed, stamina, guts: [at level 1, at level 99]. Empty: the game gives none. */
   stats: [number, number][];
+  /** Cartridge curve number for each of the nine base statistics. */
+  growth?: number[];
   /** Where the player may wait: one of these. */
   spots: { place: string; at: MapPoint }[];
 }
@@ -292,7 +294,7 @@ export interface WorldItemDetail {
   /** FP, TP, kick, body, control, guard, speed, stamina and guts (signed). */
   bonuses?: number[];
 }
-export interface World { itemArt?: WorldItemArt; itemDetails?: Record<number, WorldItemDetail>; game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
+export interface World { itemArt?: WorldItemArt; itemDetails?: Record<number, WorldItemDetail>; statCurves?: number[][]; game: string; places: WorldPlace[]; players: WorldPlayer[]; people: WorldPerson[]; items: Item[]; shops: WorldShop[]; techniques: WorldMove[]; teams: WorldTeam[] }
 
 export interface EditorData {
   players: Player[]; techniques: Technique[]; teams: Team[];
