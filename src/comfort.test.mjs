@@ -1426,3 +1426,23 @@ describe("Local session comparison", () => {
     assert.equal(recordedResolution(`[3d] resolution: x2\n${end}\n[session] log 2026-01-01_00-00-00-2`), null);
   });
 });
+
+describe("Edition-bound log export and report attachments", () => {
+  test("copy and export carry the exact selected stem across picker and IPC", () => {
+    const source = sources("data/source.ts");
+    const exp = source.slice(source.indexOf("export async function exportLog("), source.indexOf("export async function reportInfo("));
+    assert.ok(exp.indexOf("const { name, game: expectedGame } = l") < exp.indexOf("await save("));
+    assert.match(exp, /invoke<boolean>\("export_log", \{ name, path, expectedGame \}\)/);
+    assert.match(exp, /invoke<boolean>\("export_log", \{ name, expectedGame, defaultName, filterTitle \}\)/);
+    assert.match(source, /invoke\("copy_log", \{ name, expectedGame \}\)/);
+    assert.match(sources("components/Dialogs.tsx"), /copyLog\(log.name, log.game\)/);
+  });
+  test("report form captures edition and explicit log, never auto-attaches another edition", () => {
+    const dialogs = sources("components/Dialogs.tsx");
+    assert.match(dialogs, /const reportGame = useRef\(game\).current/);
+    assert.match(dialogs, /l.find\(\(x\) => x.game === reportGame.stem\) \?\? null/);
+    assert.match(dialogs, /logGame: withLog && log \? log.game : undefined, gameCode: reportGame.id/);
+    assert.match(dialogs, /const snapshot = report\(\);\n +void saveReport\(snapshot\)/);
+    assert.match(dialogs, /disabled=\{busy \|\| mismatchedLog\}/);
+  });
+});

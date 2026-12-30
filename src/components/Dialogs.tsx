@@ -274,7 +274,7 @@ export function Logs({ games, start, onAttach, onClose, onNote }: {
         <p className="hint">{t("logs.hint")}</p>
       </div>
       <div className="ft">
-        <Sk size="sm" icon="copy" disabled={!log} onClick={() => log && copyLog(log.name).then(() => onNote({ text: t("logs.copied") })).catch(fail)}>{t("logs.copy")}</Sk>
+        <Sk size="sm" icon="copy" disabled={!log} onClick={() => log && copyLog(log.name, log.game).then(() => onNote({ text: t("logs.copied") })).catch(fail)}>{t("logs.copy")}</Sk>
         <Sk size="sm" icon="save" disabled={!log} onClick={() => log && exportLog(log).then((done) => { if (done) onNote({ text: t("logs.saved") }); }).catch(fail)}>{t("logs.save")}</Sk>
         <Sk size="sm" icon="bug" on disabled={!log} onClick={() => log && onAttach(log)}>{t("logs.attach")}</Sk>
         <PrivateFolder label={t("logs.folder")} onOpen={() => void openFolder("logs").catch(fail)} alternative="save" className="push" />
@@ -313,6 +313,9 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
   onLogs: (current?: string) => void; onClose: () => void; onNote: (n: Note) => void;
 }) {
   const { t, i18n } = useTranslation();
+  // The form stays bound to its opening edition, even across a picker or
+  // background inventory refresh. An explicit PC attachment can be another edition.
+  const reportGame = useRef(game).current;
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -330,7 +333,7 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [shots, setShots] = useState<ReportShot[]>(draft?.shots ?? []);
-  const [gameText, setGameText] = useState([gameName(t, game), game.region].filter(Boolean).join(" · "));
+  const [gameText, setGameText] = useState([gameName(t, reportGame), reportGame.region].filter(Boolean).join(" · "));
   const [gameVersion, setGameVersion] = useState("");
   const [launcherVersion, setLauncherVersion] = useState("");
   const [platform, setPlatform] = useState("");
@@ -346,12 +349,13 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
   useEffect(() => {
     let alive = true;
     reportInfo().then((i) => { if (!alive) return; setInfo(i); setLauncherVersion(i.launcherVersion); setPlatform(i.platform); }).catch(fail);
-    const kitOf = (s: UpdateStatus) => (is3ds(game) ? s.kit3ds?.current : s.kit.current);
-    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setGameVersion([game.id, kitOf(s) && `kit ${kitOf(s)}`].filter(Boolean).join(" · ")); }).catch(() => { if (alive) setGameVersion(game.id); });
-    listLogs().then((l) => { if (alive) setLatest(l.find((x) => x.game === game.stem) ?? l[0] ?? null); }).catch(() => {});
+    const kitOf = (s: UpdateStatus) => (is3ds(reportGame) ? s.kit3ds?.current : s.kit.current);
+    getUpdateStatus({ localOnly: true }).then((s) => { if (alive) setGameVersion([reportGame.id, kitOf(s) && `kit ${kitOf(s)}`].filter(Boolean).join(" · ")); }).catch(() => { if (alive) setGameVersion(reportGame.id); });
+    listLogs().then((l) => { if (alive) setLatest(l.find((x) => x.game === reportGame.stem) ?? null); }).catch(() => {});
     return () => { alive = false; };
-  }, [fail, game]);
+  }, [fail, reportGame]);
   const log = given ?? latest;
+  const mismatchedLog = !!(log && withLog && info?.platform.startsWith("android ") && log.game !== reportGame.stem);
 
   const add = useCallback((more: ReportShot[]) => setShots((old) => {
     const ok = more.filter((s) => {
@@ -402,15 +406,24 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
 
   const report = (): Report => ({
     title: title.trim(), description: description.trim(), game: gameText, gameVersion, launcherVersion, platform,
-    discordUser: discordUser.trim() || undefined, shots, log: withLog && log ? log.name : undefined, gameCode: game.id,
+    discordUser: discordUser.trim() || undefined, shots, log: withLog && log ? log.name : undefined, logGame: withLog && log ? log.game : undefined, gameCode: reportGame.id,
   });
-  const save = () => saveReport(report()).then((done) => { if (done) { onNote({ text: t("report.savedZip") }); onClose(); } }).catch(fail);
+  const busyRef = useRef(false);
+  const save = () => {
+    if (busyRef.current || mismatchedLog) return;
+    busyRef.current = true; setBusy(true);
+    const snapshot = report();
+    void saveReport(snapshot).then((done) => { if (done) { onNote({ text: t("report.savedZip") }); onClose(); } }).catch(fail)
+      .finally(() => { busyRef.current = false; setBusy(false); });
+  };
   const send = () => {
+    if (busyRef.current || mismatchedLog) return;
     if (!title.trim()) { onNote({ text: t("errors.report.noTitle"), error: true }); titleRef.current?.focus(); return; }
-    setBusy(true); setFailed(null);
-    sendReport(report()).then(() => { onNote({ text: t("report.sent") }); onClose(); })
+    busyRef.current = true; setBusy(true); setFailed(null);
+    const snapshot = report();
+    sendReport(snapshot).then(() => { onNote({ text: t("report.sent") }); onClose(); })
       .catch((e) => { setFailed(errorText(e, t)); onNote({ text: t("report.failed"), error: true }); })
-      .finally(() => setBusy(false));
+      .finally(() => { busyRef.current = false; setBusy(false); });
   };
   const offline = info && !info.canSend;
   const field = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
@@ -456,9 +469,10 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
             <small>{t("report.logs")}</small>
             <div className="rf-log-row">
               <Toggle on={withLog && !!log} onChange={log ? setWithLog : undefined} />
-              <span className="log-name" title={log ? `${logGame(t, log, games)} · ${log.name}` : undefined}>{log ? t("report.logOf", { date: logDate(log, i18n.language) }) : t("report.noLog")}</span>
+              <span className="log-name" title={log ? `${logGame(t, log, games)} · ${log.name}` : undefined}>{log ? `${logGame(t, log, games)} · ${t("report.logOf", { date: logDate(log, i18n.language) })}` : t("report.noLog")}</span>
               <Sk size="sm" icon="news" onClick={() => onLogs(log?.name)}>{t("report.seeLogs")}</Sk>
             </div>
+            {mismatchedLog && <p className="log-read-error" role="alert">{t("errors.game.editionChanged")}</p>}
           </div>
         </div>
         {failed || offline
@@ -469,8 +483,8 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
             </>}
       </div>
       <div className="ft">
-        {!offline && <Sk size="sm" on={!failed} icon="bug" disabled={busy} onClick={send}>{busy ? t("report.sending") : t(failed ? "report.retry" : "report.send")}</Sk>}
-        <Sk size="sm" on={!!(offline || failed)} icon="save" disabled={busy} onClick={save}>{t("report.save")}</Sk>
+        {!offline && <Sk size="sm" on={!failed} icon="bug" disabled={busy || mismatchedLog} onClick={send}>{busy ? t("report.sending") : t(failed ? "report.retry" : "report.send")}</Sk>}
+        <Sk size="sm" on={!!(offline || failed)} icon="save" disabled={busy || mismatchedLog} onClick={save}>{t("report.save")}</Sk>
         <Sk size="sm" icon="discord" onClick={() => openLink("discord").catch(fail)}>{t("report.discord")}</Sk>
         <Sk size="sm" className="push" onClick={onClose}>{t("app.cancel")}</Sk>
       </div>

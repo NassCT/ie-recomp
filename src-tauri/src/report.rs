@@ -132,6 +132,31 @@ fn parse_name(name: &str) -> Option<(&str, &str)> {
     ok.then_some((game, date))
 }
 
+/// A selected log identifier must be a basename of this exact stem. Native
+/// logs may omit the stem, but only when their parent is the captured edition.
+pub(crate) fn selected_log_name(name: &str, stem: &str, native: bool) -> bool {
+    if name.contains(['/', '\\']) { return false; }
+    if native {
+        #[cfg(any(test, target_os = "android"))]
+        if name.strip_suffix(".log").and_then(native_session_date).is_some() { return true; }
+    }
+    // Strip the exact timestamp before comparing, not a prefix: firestorm
+    // and firestorm-en are different editions.
+    parse_name(name).is_some_and(|(game, _)| game == stem)
+}
+
+/// The reported edition and its chosen attachment must agree on Android,
+/// where the filename alone does not identify a game. PC logs have stems
+/// and can be joined deliberately from another edition's shared directory.
+pub(crate) fn attachment_matches(r: &Report, edition_stem: &str, native: bool) -> bool {
+    let Some(name) = r.log.as_deref() else { return true };
+    if native {
+        r.log_game.as_deref() == Some(edition_stem) && selected_log_name(name, edition_stem, true)
+    } else {
+        r.log_game.as_deref().map_or_else(|| parse_name(name).is_some(), |stem| selected_log_name(name, stem, false))
+    }
+}
+
 /// Native session logs use local start time and an optional restart suffix.
 #[cfg(any(test, target_os = "android"))]
 fn native_session_date(base: &str) -> Option<&str> {
@@ -719,6 +744,9 @@ pub struct Report {
     /// The log joined (its name in `logs/game/`).
     #[serde(default)]
     pub log: Option<String>,
+    /// Exact edition stem of the attachment selected in the logs window.
+    #[serde(default)]
+    pub log_game: Option<String>,
 }
 
 /// A file joined to the report.
@@ -928,15 +956,19 @@ fn now_secs() -> u64 {
 pub fn send(r: &Report, data: &Path, url: Option<&str>) -> Result<(), String> {
     let url = url.map(|u| u.trim().trim_end_matches('/')).filter(|u| !u.is_empty() && !is_webhook(u)).ok_or_else(|| fail("report.notConfigured"))?;
     let now = now_secs();
-    let mut conf = crate::settings::load(data);
+    #[cfg(target_os = "android")]
+    let quota_data = crate::paths::mobile_storage().unwrap_or(data);
+    #[cfg(not(target_os = "android"))]
+    let quota_data = data;
+    let mut conf = crate::settings::load(quota_data);
     conf.reports_sent.retain(|&t| t + 86_400 > now && t <= now);
     check_rate(&conf.reports_sent, now)?;
     let result = send_bot(r, data, url);
     if result.is_ok() {
-        let mut conf = crate::settings::load(data);
+        let mut conf = crate::settings::load(quota_data);
         conf.reports_sent.retain(|&t| t + 86_400 > now && t <= now);
         conf.reports_sent.push(now);
-        let _ = crate::settings::save(data, &conf);
+        let _ = crate::settings::save(quota_data, &conf);
     }
     result
 }
@@ -1011,6 +1043,40 @@ mod tests {
     }
 
     #[test]
+    fn selected_log_stem_is_exact_even_when_one_edition_is_a_prefix() {
+        let fr = "ie2firestorm-2026-12-29_10-00-00.log";
+        let en = "ie2firestorm-en-2026-12-29_10-00-00.log";
+        let native = "2026-12-29_10-00-00-2.log";
+        assert!(selected_log_name(fr, "ie2firestorm", false));
+        assert!(selected_log_name(en, "ie2firestorm-en", false));
+        assert!(!selected_log_name(en, "ie2firestorm", false));
+        assert!(!selected_log_name(fr, "ie2firestorm-en", true));
+        assert!(selected_log_name(native, "ie1", true));
+        assert!(!selected_log_name(native, "ie1", false));
+        assert!(!selected_log_name("../2026-12-29_10-00-00.log", "ie1", true));
+        assert!(!selected_log_name("ie1\\2026-12-29_10-00-00.log", "ie1", true));
+    }
+
+    #[test]
+    fn attachment_requires_matching_native_edition_but_allows_explicit_pc_cross_edition() {
+        let mut r = report();
+        r.game_code = Some("YEEF".into());
+        assert!(attachment_matches(&r, "ie1", true)); // no log
+        r.log = Some("2026-12-29_10-00-00-2.log".into());
+        assert!(!attachment_matches(&r, "ie1", true)); // missing stem is ambiguous
+        r.log_game = Some("ie1en".into());
+        assert!(!attachment_matches(&r, "ie1", true)); // same name in another folder
+        r.log_game = Some("ie1".into());
+        assert!(attachment_matches(&r, "ie1", true));
+        r.log = Some("ie2firestorm-en-2026-12-29_10-00-00.log".into());
+        r.log_game = Some("ie2firestorm-en".into());
+        assert!(attachment_matches(&r, "ie1", false)); // deliberately chosen on PC
+        assert!(!attachment_matches(&r, "ie1", true));
+        r.log_game = Some("ie2firestorm".into());
+        assert!(!attachment_matches(&r, "ie1", false));
+    }
+
+    #[test]
     fn recent_sessions_only_use_actual_regular_logs_by_game() {
         let root = temp("recent-library");
         std::fs::create_dir(&root).unwrap();
@@ -1039,6 +1105,7 @@ mod tests {
             game_code: None,
             shots: vec![],
             log: None,
+            log_game: None,
         }
     }
 
