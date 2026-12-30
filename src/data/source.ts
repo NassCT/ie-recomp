@@ -665,7 +665,7 @@ export function newer(v: Versions): boolean {
  *  ([keyboard] and [gamepad], "keyboard.A" → "V"). */
 export type GameSettings = Record<string, string>;
 const mockGame: GameSettings = {
-  "ui.language": "en", "ui.button_icons": "auto", "keyboard.by_position": "true",
+  "ui.language": "en", "ui.button_icons": "auto", "ui.achievement_popups": "true", "keyboard.by_position": "true",
   // The game's display defaults (game_settings.rs).
   "video.fullscreen": "true", "video.layout": "hybrid", "video.wide_side": "left", "video.widescreen": "auto", "video.second_window": "false",
   "video.phone_screens": "auto", "touch.controls": "auto", "touch.opacity": "60", "touch.size": "100", "touch.autohide": "5",

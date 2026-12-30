@@ -63,6 +63,8 @@ const OLD_MAX_3D_SCALE: i64 = 16;
 const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "language", kind: Kind::Language, default: "en" },
     Setting { section: "ui", key: "button_icons", kind: Kind::Choice(&["auto", "xbox", "playstation", "nintendo", "keyboard"]), default: "auto" },
+    // Both native pause menus actually read/write this toggle.
+    Setting { section: "ui", key: "achievement_popups", kind: BOOL, default: "true" },
     // Display (the engine's runtime/src/config.cpp, [video]).
     Setting { section: "video", key: "fullscreen", kind: BOOL, default: "true" },
     Setting { section: "video", key: "layout", kind: Kind::Choice(&["stacked", "side-by-side", "single", "hybrid", "phone"]), default: "hybrid" },
@@ -200,6 +202,7 @@ pub fn for_all_games(id: &str) -> bool {
             id,
             "ui.language"
                 | "ui.button_icons"
+                | "ui.achievement_popups"
                 | "audio.volume"
                 | "audio.mute"
                 | "audio.mute_unfocused"
@@ -860,7 +863,19 @@ mod tests {
             ("game.suspend_state", "true")] {
             assert_eq!(got[key], value, "{key}");
         }
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1 + 6);
+        assert_eq!(got["ui.achievement_popups"], "true");
+        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+    }
+
+    #[test]
+    fn achievement_notifications_share_the_native_toggle_across_consoles() {
+        assert!(for_all_games("ui.achievement_popups"));
+        for ctr in [false, true] {
+            assert_eq!(read_text_for("", ctr)["ui.achievement_popups"], "true");
+            let changed = write_text_for("", &one("ui.achievement_popups", "false"), ctr).unwrap();
+            assert_eq!(read_text_for(&changed, ctr)["ui.achievement_popups"], "false");
+            assert!(write_text_for("", &one("ui.achievement_popups", "unknown"), ctr).is_err());
+        }
     }
 
     #[test]
