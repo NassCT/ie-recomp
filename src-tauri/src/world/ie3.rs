@@ -11,8 +11,8 @@
 //!   3504xxxx names, places him;
 //! - **the characters of the story**: placed by the scripts 3502xxxx and 3504xxxx, as on DS. Those who are not players
 //!   have their names in `unitbase_npc.dat`, by the numbers of `unitno_npc.dat`; a passer-by's is empty;
-//! - **what a recruit asks for**: the players of the relations map have a line in `JinmyakuLV.dat`, their level (where
-//!   the price comes from is not known); those of the transfers a line of `HeadhuntData.dat`, level and points, whose
+//! - **what a recruit asks for**: the players of the relations map have a line in `JinmyakuData.dat`, level and points,
+//!   confirmed against `JinmyakuLV.dat`; those of the transfers a line of `HeadhuntData.dat`, level and points, whose
 //!   number, from 1, is in `usearch.dat`;
 //! - **items**: every byte of `item.dat` is hidden the way the names are (`ie3_item_name`).
 
@@ -113,20 +113,54 @@ fn area_of(map: &str) -> u16 {
     }
 }
 
+/// A count followed by two little-endian numbers in each row.
+fn pairs(d: &[u8]) -> Vec<[u16; 2]> {
+    let count = u16_at(d, 0).unwrap_or(0) as usize;
+    d.get(2..).unwrap_or_default().chunks_exact(4).take(count.min(MOST_LINES))
+        .map(|l| [u16::from_le_bytes([l[0], l[1]]), u16::from_le_bytes([l[2], l[3]])]).collect()
+}
+
+/// The relations map has the same number and order of entries as JinmyakuLV.dat, including
+/// non-player nodes. Each has an 18-byte prefix: level, friendship points, coordinates and
+/// player UID. Two kinds have extra data (type 2: four bytes; type 3: a six-byte header and
+/// a length-delimited condition text). The graph data after the last node is not a recruit.
+/// If a record does not agree with the separate level table, discard the prices as a whole;
+/// the level-only fallback is safer than associating a price with the wrong player.
+fn relation_prices(levels: &[u8], data: &[u8]) -> Option<HashMap<u16, [u16; 2]>> {
+    let count = u16_at(levels, 0)? as usize;
+    if count > MOST_LINES || levels.len() != 2 + count * 4 || u16_at(data, 0)? as usize != count { return None; }
+    let mut at = 2usize;
+    let mut prices = HashMap::new();
+    for [uid, level] in pairs(levels) {
+        let prefix = data.get(at..at.checked_add(18)?)?;
+        if u16_at(prefix, 2)? != level || u16_at(prefix, 10)? != uid { return None; }
+        let cost = u16_at(prefix, 4)?;
+        at += 18;
+        let extra = match u16_at(prefix, 12)? {
+            0 | 1 | 5 => 0,
+            2 => 4,
+            3 => 6 + u16_at(data, at.checked_add(4)?)? as usize,
+            _ => return None,
+        };
+        at = at.checked_add(extra)?;
+        if at > data.len() { return None; }
+        if uid != 0 && (1..=99).contains(&level) {
+            if prices.insert(uid, [level, cost]).is_some_and(|old| old != [level, cost]) { return None; }
+        }
+    }
+    Some(prices)
+}
+
 /// The level of each recruit, and the points when they are known (0: not known).
-fn asked(relations: &[u8], transfers: &[u8], search: &[u8]) -> HashMap<u16, [u16; 2]> {
-    // Both tables: how many lines, then two numbers a line.
-    let pairs = |d: &[u8]| -> Vec<[u16; 2]> {
-        let count = u16_at(d, 0).unwrap_or(0) as usize;
-        d.get(2..).unwrap_or_default().chunks_exact(4).take(count).map(|l| [u16::from_le_bytes([l[0], l[1]]), u16::from_le_bytes([l[2], l[3]])]).collect()
-    };
+fn asked(relations: &[u8], relation_data: &[u8], transfers: &[u8], search: &[u8]) -> HashMap<u16, [u16; 2]> {
     let prices = pairs(transfers);
     let transfer = |l: &[u8]| {
         let line = Some(l[0x26]).filter(|&n| l[0x2B] == WAITS && n < NO_PRICE)?;
         Some((u16_at(l, 0x24)?, *prices.get(usize::from(line).checked_sub(1)?)?))
     };
     let mut asked: HashMap<u16, [u16; 2]> = search.chunks_exact(SEARCH_LINE).take(MOST_LINES).filter_map(transfer).collect();
-    asked.extend(pairs(relations).into_iter().map(|[player, level]| (player, [level, 0])));
+    let relation_costs = relation_prices(relations, relation_data).unwrap_or_default();
+    asked.extend(pairs(relations).into_iter().map(|[player, level]| (player, relation_costs.get(&player).copied().unwrap_or([level, 0]))));
     asked.retain(|&player, a| player != 0 && (1..=99).contains(&a[0]));
     asked
 }
@@ -270,7 +304,10 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
 
     let prices = files.file(&format!("{tree}/data_iz/logic/HeadhuntData.dat")).unwrap_or_default();
     let mut text = |name: &str| files.file(&table_path(lang, tree, name)).unwrap_or_default();
-    let asked = asked(&text("JinmyakuLV.dat"), &prices, &text("usearch.dat"));
+    let relation_levels = text("JinmyakuLV.dat");
+    let relation_data = text("JinmyakuData.dat");
+    let relations: HashSet<u16> = pairs(&relation_levels).into_iter().filter(|[uid, level]| *uid != 0 && (1..=99).contains(level)).map(|[uid, _]| uid).collect();
+    let asked = asked(&relation_levels, &relation_data, &prices, &text("usearch.dat"));
     let fmt = files.file(&format!("{tree}/data_iz/logic/fmt.pkb")).unwrap_or_default();
     let by_uid: HashMap<u16, &editor_3ds::Player> = tables.players.iter().rev().filter(|p| !unnamed(&p.name)).map(|p| (p.uid, p)).collect();
     let member = |uid: u16| by_uid.get(&uid).map(|p| Member { uid, name: if p.short.is_empty() { p.name.clone() } else { p.short.clone() }, position: p.position.clone(), element: p.element.clone(), shirt: 0, at: None });
@@ -295,6 +332,7 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
             element: p.element,
             female: p.female,
             search: asked.get(&p.uid).copied(),
+            recruitment: relations.contains(&p.uid).then_some("relations"),
             techniques: learnt.iter().filter(|t| t.id != 0).map(|t| [t.id, t.level as u16]).collect(),
             stats,
             spots: Vec::new(),
@@ -503,15 +541,38 @@ mod tests {
     }
 
     #[test]
+    fn relation_costs_follow_the_level_table_and_skip_condition_data() {
+        // Four artificial nodes: two recruits, a condition and a treasure. The
+        // condition's text mentions no actual cartridge data.
+        let levels = u16s(&[4, 7, 8, 0, 8, 0, 8, 9, 16]);
+        let node = |uid, level, cost, kind| u16s(&[0x0800, level, cost, 10, 20, uid, kind, 0, 1]);
+        let mut data = u16s(&[4]);
+        data.extend(node(7, 8, 65, 1));
+        data.extend(node(0, 8, 65, 3));
+        data.extend(u16s(&[2, 1, 5])); data.extend(b"hello");
+        data.extend(node(0, 8, 65, 2)); data.extend(u16s(&[0, 1]));
+        data.extend(node(9, 16, 150, 5));
+        data.extend([11, 12, 13]); // graph data, not a recruit
+        assert_eq!(relation_prices(&levels, &data).unwrap(), HashMap::from([(7, [8, 65]), (9, [16, 150])]));
+        assert_eq!(asked(&levels, &data, &[], &[]), HashMap::from([(7, [8, 65]), (9, [16, 150])]));
+        assert!(relation_prices(&levels, &data[..data.len() - 12]).is_none());
+        let mut wrong = data.clone(); wrong[12] = 8; // the first UID no longer matches
+        assert!(relation_prices(&levels, &wrong).is_none());
+        assert_eq!(asked(&levels, &wrong, &[], &[]), HashMap::from([(7, [8, 0]), (9, [16, 0])]));
+        let mut bad = data; bad[42] = 0xff; bad[43] = 0xff; // unbounded condition text is refused
+        assert!(relation_prices(&levels, &bad).is_none());
+    }
+
+    #[test]
     fn what_a_recruit_asks_for() {
         let search = [search_line(1, 1, WAITS), search_line(2, 2, WAITS), search_line(3, 2, 2), search_line(4, 0, WAITS), search_line(5, 3, WAITS), search_line(6, 1, WAITS)].concat();
         // Two lines counted of three; a player of the relations map (6) keeps the level of its own table.
         let prices = u16s(&[2, 5, 50, 8, 90, 9, 99]);
         let sorted = |m: HashMap<u16, [u16; 2]>| m.into_iter().collect::<BTreeMap<_, _>>().into_iter().collect::<Vec<_>>();
-        assert_eq!(sorted(asked(&u16s(&[4, 6, 12, 0, 4, 9, 0, 10, 100]), &prices, &search)), [(1, [5, 50]), (2, [8, 90]), (6, [12, 0])]);
+        assert_eq!(sorted(asked(&u16s(&[4, 6, 12, 0, 4, 9, 0, 10, 100]), &[], &prices, &search)), [(1, [5, 50]), (2, [8, 90]), (6, [12, 0])]);
         let many = [u16s(&[300]), u16s(&[5, 60]).repeat(300)].concat();
-        assert_eq!(asked(&[], &many, &[search_line(1, NO_PRICE - 1, WAITS), search_line(2, NO_PRICE, WAITS)].concat()).keys().collect::<Vec<_>>(), [&1]);
-        assert!(asked(&[9], &[], &search[..50]).is_empty());
+        assert_eq!(asked(&[], &[], &many, &[search_line(1, NO_PRICE - 1, WAITS), search_line(2, NO_PRICE, WAITS)].concat()).keys().collect::<Vec<_>>(), [&1]);
+        assert!(asked(&[9], &[], &[], &search[..50]).is_empty());
     }
 
     #[test]
@@ -544,7 +605,7 @@ mod tests {
     fn story_forms_keep_their_records_but_share_cartridge_names() {
         let form = |uid, name: &str, nickname: &str, technique| Scouted {
             uid, name: name.into(), nickname: nickname.into(), aliases: vec![], edition: None,
-            position: "FW".into(), element: "fire".into(), female: false, search: None,
+            position: "FW".into(), element: "fire".into(), female: false, search: None, recruitment: None,
             techniques: vec![[technique, 1]], stats: vec![], spots: vec![],
         };
         let mut players = vec![form(2151, "First form", "First", 1), form(3004, "Second form", "Second", 2),
@@ -574,6 +635,12 @@ mod tests {
         assert!(w.techniques.len() > 100, "the cartridge's named techniques must reach the wiki");
         assert!(w.techniques.iter().any(|m| m.kind == "shoot"));
         println!("{} named techniques", w.techniques.len());
+        if romfs.product_code().contains("AXGP") {
+            let relations: Vec<_> = w.players.iter().filter(|p| p.recruitment == Some("relations")).filter_map(|p| p.search).collect();
+            assert!(relations.len() > 100 && relations.iter().all(|p| p[1] > 0), "prices from the relations map");
+            assert!(relations.iter().any(|p| p == &[8, 65]), "the price seen in the game");
+            println!("{} relation recruits with prices", relations.len());
+        }
         if let (Some(first), Some(second)) = (w.players.iter().find(|p| p.uid == 2151), w.players.iter().find(|p| p.uid == 3004)) {
             assert!(first.aliases.contains(&second.name), "the two forms can be found under either name");
             assert!(second.aliases.contains(&first.name));

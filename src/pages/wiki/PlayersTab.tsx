@@ -107,8 +107,8 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
   const same = places.length ? (index.waiting.get(shown ?? places[0]) ?? []).filter((p) => p.uid !== player.uid && p.position) : [];
   const [allNearby, setAllNearby] = useState(false);
   const teams = index.teams.get(player.uid) ?? [];
-  // A level without points: IE3's Connection System, whose price is not known, not the player search.
-  const hint = places.length === 0 ? "wiki.playerNowhere" : player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
+  // Relation recruits have their own method, even when their price is now known.
+  const hint = places.length === 0 ? "wiki.playerNowhere" : player.recruitment === "relations" || player.search?.[1] === 0 ? "wiki.playerRelations" : player.spots.length > 1 ? "wiki.playerOneOf" : "wiki.playerHere";
   const stat = (icon: FilledName, name: string, i: number, max: number) => player.stats[i] && (
     <div className="st" key={name}><Icon name={icon} /><span>{name}</span><small>{player.stats[i][0]}</small><Meter from={player.stats[i][0]} to={player.stats[i][1]} max={max} /><b>{player.stats[i][1]}</b></div>
   );

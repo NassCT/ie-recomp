@@ -201,6 +201,9 @@ pub struct Scouted {
     pub female: bool,
     /// The level and the points the search asks for (0 points: not known).
     pub search: Option<[u16; 2]>,
+    /// A separate recruitment system when the cartridge names one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recruitment: Option<&'static str>,
     /// The special techniques and the level each is learned at.
     pub techniques: Vec<[u16; 2]>,
     /// FP, TP, kick, body, control, guard, speed, stamina and guts, at level 1 and at level 99 (empty: not known).
@@ -767,6 +770,7 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
                 element: p.map(|p| p.element.clone()).unwrap_or_default(),
                 female: p.is_some_and(|p| p.female),
                 search: p.and_then(|p| p.search),
+                recruitment: None,
                 techniques: p.map(|p| p.techniques.iter().copied().filter(|t| t[0] != 0).collect()).unwrap_or_default(),
                 stats: p.map(stats_of).unwrap_or_default(),
                 spots: Vec::new(),
@@ -909,6 +913,7 @@ fn build(source: Source, region: impl Fn(&str) -> String) -> World {
         // The price table has a line for everybody: it counts only for those who can be found.
         if player.spots.is_empty() {
             player.search = None;
+            player.recruitment = None;
         }
         player
     });
