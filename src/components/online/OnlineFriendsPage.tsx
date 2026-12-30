@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Sk, Tag } from "../ui";
 import { Face } from "./OnlineFace";
@@ -32,16 +32,27 @@ function Blocked() {
   const { t } = useTranslation();
   const req = useRequest();
   const mounted = useMounted();
-  const [blocks, setBlocks] = useState<OnlineBlock[]>([]);
-  useEffect(() => { onlineBlocks().then((b) => { if (mounted.current) setBlocks(b); }).catch(() => {}); }, [mounted]);
-  if (!blocks.length && !req.error) return null;
+  const [blocks, setBlocks] = useState<OnlineBlock[] | null>(null);
+  const { run } = req;
+  const reload = useCallback(() => run(async () => {
+    const list = await onlineBlocks();
+    if (mounted.current) setBlocks(list);
+  }), [run, mounted]);
+  useEffect(() => { void reload(); }, [reload]);
+  if (blocks?.length === 0 && !req.error) return null;
   return (
-    <Card title={t("multi.blocked.title")} side={<Tag count>{blocks.length}</Tag>}>
+    <Card title={t("multi.blocked.title")} side={blocks && <Tag count>{blocks.length}</Tag>}>
       <Said req={req} />
       <p className="cloud-muted">{t("multi.blocked.desc")}</p>
-      <div className="items">{blocks.map((b) => (
+      {req.error && <div className="mp-look-actions"><Sk size="sm" disabled={req.busy} onClick={() => void reload()}>{t("online.play.retry")}</Sk></div>}
+      {blocks === null && !req.error && <p className="cloud-muted">{t("multi.loading")}</p>}
+      <div className="items">{(blocks ?? []).map((b) => (
         <Player key={b.accountId} name={b.name ?? t("multi.blocked.unknown")} since={b.createdAt}>
-          <Sk size="sm" disabled={req.busy} onClick={() => void req.run(async () => { await onlineUnblock(b.accountId); setBlocks(await onlineBlocks()); })}>{t("multi.blocked.unblock")}</Sk>
+          <Sk size="sm" disabled={req.busy} onClick={() => void req.run(async () => { await onlineUnblock(b.accountId);
+            // Reflect the confirmed removal even if the follow-up read fails.
+            if (mounted.current) setBlocks((current) => current?.filter((x) => x.accountId !== b.accountId) ?? null);
+            const next = await onlineBlocks();
+            if (mounted.current) setBlocks(next); })}>{t("multi.blocked.unblock")}</Sk>
         </Player>
       ))}</div>
     </Card>
@@ -107,7 +118,7 @@ export function OnlineFriendsPage({ cartridge, friends, onFriends }: { cartridge
             <Sk size="sm" disabled={req.busy} onClick={() => void remove(r.id)}>{t("online.social.cancelRequest")}</Sk>
           </Player>
         ))}</div>}
-        {!list.length && !incoming.length && !outgoing.length && <p className="cloud-muted">{t("online.social.friendsEmpty")}</p>}
+        {!list.length && !incoming.length && !outgoing.length && <p className="cloud-muted">{t(friends === null ? "multi.loading" : "online.social.friendsEmpty")}</p>}
       </Card>
       <Blocked />
     </>
