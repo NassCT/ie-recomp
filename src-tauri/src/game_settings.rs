@@ -29,6 +29,10 @@ use crate::game::{ini, ini_get, ini_of, ini_set, version};
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[cfg(any(target_os = "android", test))]
+#[path = "game_settings/mobile_sync.rs"]
+pub(crate) mod mobile_sync;
+
 /// What a setting accepts.
 enum Kind {
     /// One of these words.
@@ -713,12 +717,16 @@ fn for_other_console(changes: &BTreeMap<String, String>, now: &BTreeMap<String, 
 
 /// `write_text_for` with only the settings this file's game takes: the others are skipped.
 fn write_accepted(text: &str, changes: &BTreeMap<String, String>, is_3ds: bool) -> Result<String, String> {
-    if let Ok(out) = write_text_for(text, changes, is_3ds) {
+    write_accepted_for_platform(text, changes, is_3ds, cfg!(target_os = "android"))
+}
+
+fn write_accepted_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3ds: bool, android: bool) -> Result<String, String> {
+    if let Ok(out) = write_text_for_platform(text, changes, is_3ds, android) {
         return Ok(out);
     }
     let mut out = text.to_string();
     for (id, value) in changes {
-        if let Ok(next) = write_text_for(&out, &BTreeMap::from([(id.clone(), value.clone())]), is_3ds) {
+        if let Ok(next) = write_text_for_platform(&out, &BTreeMap::from([(id.clone(), value.clone())]), is_3ds, android) {
             out = next;
         }
     }
@@ -738,7 +746,11 @@ fn has_controls(text: &str) -> bool {
 /// defaults of the missing ones. An older file's keys (engine 0.1.60 and before: keys by name)
 /// are not copied; the language stays the launcher's choice.
 fn shared_of(text: &str, is_3ds: bool) -> BTreeMap<String, String> {
-    let all = read_text_for(text, is_3ds);
+    shared_of_for_platform(text, is_3ds, cfg!(target_os = "android"))
+}
+
+fn shared_of_for_platform(text: &str, is_3ds: bool, android: bool) -> BTreeMap<String, String> {
+    let all = read_text_for_platform(text, is_3ds, android);
     let old_keys = all.get("keyboard.by_position").map(String::as_str) == Some("false");
     all.into_iter()
         .filter(|(id, _)| shared(id) && id != "keyboard.by_position" && id != "ui.language")
