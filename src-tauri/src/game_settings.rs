@@ -850,7 +850,13 @@ mod tests {
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
         // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position; the hour and the weather, the sound cut or not and its quality, the text's speed, the rewind on.
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1);
+        // Six additional phone settings: arrangement, four touch options and DS suspend.
+        for (key, value) in [("video.phone_screens", "auto"), ("touch.controls", "auto"),
+            ("touch.opacity", "60"), ("touch.size", "100"), ("touch.autohide", "5"),
+            ("game.suspend_state", "true")] {
+            assert_eq!(got[key], value, "{key}");
+        }
+        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1 + 6);
     }
 
     #[test]
