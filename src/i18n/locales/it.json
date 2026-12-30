@@ -598,6 +598,10 @@
     }
   },
   "gallery": {
+    "loading": "Caricamento delle schermate…",
+    "unverified": "Impossibile verificare la galleria. Verifica di nuovo prima di modificare le immagini.",
+    "retry": "Verifica di nuovo",
+    "retryDeleted": "Verifica le schermate eliminate",
     "title": "Galleria",
     "count_one": "{{count}} screenshot · F12 in gioco",
     "count_other": "{{count}} screenshot · F12 in gioco",
@@ -2188,6 +2192,7 @@
       "exportWhole": "{{file}} è un file intero del gioco: una mod da condividere contiene solo modifiche (.bps, data.json)"
     },
     "shots": {
+      "changed": "La schermata o la galleria è cambiata. Aggiorna la galleria e riprova.",
       "notAShot": "“{{id}}” non è uno screenshot della cartella screenshots",
       "deleteFailed": "Impossibile eliminare {{id}}: {{detail}}",
       "notDeleted": "“{{id}}” non è uno screenshot eliminato",

@@ -598,6 +598,10 @@
     }
   },
   "gallery": {
+    "loading": "Chargement des captures…",
+    "unverified": "La galerie n’a pas pu être vérifiée. Vérifie-la avant de modifier des captures.",
+    "retry": "Vérifier à nouveau",
+    "retryDeleted": "Vérifier les captures supprimées",
     "title": "Galerie",
     "count_one": "{{count}} capture · touche F12 en jeu",
     "count_other": "{{count}} captures · touche F12 en jeu",
@@ -2188,6 +2192,7 @@
       "exportWhole": "{{file}} est un fichier entier du jeu : un mod à partager ne contient que des changements (.bps, data.json)"
     },
     "shots": {
+      "changed": "La capture ou la galerie a changé. Actualise la galerie et réessaie.",
       "notAShot": "« {{id}} » n’est pas une capture du dossier des captures",
       "deleteFailed": "Impossible de supprimer {{id}} : {{detail}}",
       "notDeleted": "« {{id}} » n’est pas une capture supprimée",

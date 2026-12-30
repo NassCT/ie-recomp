@@ -63,30 +63,30 @@ export async function gameLaunchStatus(): Promise<unknown> {
 }
 
 type ShotFile = { id: string; path: string; modified: number };
-const toShot = (f: ShotFile): Shot => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString() });
+const toShot = (f: ShotFile): Shot => ({ id: f.id, src: `${convertFileSrc(f.path)}?v=${f.modified}`, taken: new Date(f.modified).toISOString(), modified: f.modified });
 
 /** The screenshots in the game's screenshots/ folder, most recent first. */
-export async function loadShots(): Promise<Shot[]> {
+export async function loadShots(expectedCode = currentGame()?.id ?? null): Promise<Shot[]> {
   if (!inTauri) return none ? [] : [...mock.shots];
-  return (await invoke<ShotFile[]>("list_shots")).map(toShot);
+  return (await invoke<ShotFile[]>("list_shots", { expectedCode })).map(toShot);
 }
 
 /** The screenshots set aside in .deleted/, most recent first. */
-export async function loadDeletedShots(): Promise<Shot[]> {
+export async function loadDeletedShots(expectedCode = currentGame()?.id ?? null): Promise<Shot[]> {
   if (!inTauri) return none ? [] : [...mock.deletedShots];
-  return (await invoke<ShotFile[]>("list_deleted_shots")).map(toShot);
+  return (await invoke<ShotFile[]>("list_deleted_shots", { expectedCode })).map(toShot);
 }
 
 /** Puts a deleted screenshot back; returns its name. */
-export async function restoreShot(id: string): Promise<string> {
+export async function restoreShot(id: string, expectedCode = currentGame()?.id ?? null, expectedModified?: number): Promise<string> {
   if (!inTauri) { const i = mock.deletedShots.findIndex((s) => s.id === id); mock.shots.unshift(...mock.deletedShots.splice(i, 1)); return id; }
-  return invoke<string>("restore_shot", { id });
+  return invoke<string>("restore_shot", { id, expectedCode, expectedModified });
 }
 
 /** Copies a screenshot to the clipboard, as a picture. */
-export async function copyShot(id: string): Promise<void> {
+export async function copyShot(id: string, expectedCode = currentGame()?.id ?? null, expectedModified?: number): Promise<void> {
   if (!inTauri) { console.info("Browser: copy the screenshot", id); return; }
-  await invoke("copy_shot", { id });
+  await invoke("copy_shot", { id, expectedCode, expectedModified });
 }
 
 /** The version a screenshot was taken with, from its name (ie2firestorm-…, ie2blizzard-…,
@@ -100,9 +100,9 @@ export function shotVersion(id: string): string | null {
 }
 
 /** Sets a screenshot aside (screenshots/.deleted/, shots.rs). */
-export async function deleteShot(id: string): Promise<void> {
+export async function deleteShot(id: string, expectedCode = currentGame()?.id ?? null, expectedModified?: number): Promise<void> {
   if (!inTauri) { const i = mock.shots.findIndex((s) => s.id === id); mock.deletedShots.unshift(...mock.shots.splice(i, 1)); return; }
-  await invoke("delete_shot", { id });
+  await invoke("delete_shot", { id, expectedCode, expectedModified });
 }
 
 /** Opens a game folder in the file explorer. */
