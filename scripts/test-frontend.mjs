@@ -360,6 +360,23 @@ describe("src/lib/errors.ts", () => {
     assert.equal(errors.errorCode(JSON.stringify({ message: "no code field" })), null);
   });
 
+  test("unlinked cartridge errors identify the actual native code, not translated or unrelated text", () => {
+    const raw = JSON.stringify({ code: "editor.cartridgeNotLinked", message: "Associate cartridge" });
+    assert.equal(errors.isUnlinkedCartridgeError(raw), true);
+    assert.equal(errors.isUnlinkedCartridgeError(new Error(raw)), true);
+    assert.equal(errors.isUnlinkedCartridgeError("editor.cartridgeNotLinked"), false);
+    assert.equal(errors.isUnlinkedCartridgeError(JSON.stringify({ code: "editor.noCartridge" })), false);
+    assert.equal(errors.isUnlinkedCartridgeError(null), false);
+    for (const loc of ["en", "fr", "it", "es", "de", "ja"]) {
+      const words = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
+      // The unsupported randomizer and character-rendering failures are distinct messages.
+      assert.match(words.randomizer.unavailable, /3/);
+      assert.doesNotMatch(words.online.avatar.unavailable, /randomizer|randomizador|ランダマイザー/i);
+      assert.notEqual(words.online.avatar.unavailable, words.randomizer.unavailable);
+      assert.equal(typeof words.errors.editor.cartridgeNotLinked, "string");
+    }
+  });
+
   test("errorText translates Rust error codes, maps given/wanted version ids, and falls back cleanly", () => {
     const otherVersion = JSON.stringify({
       code: "cartridge.otherVersion",

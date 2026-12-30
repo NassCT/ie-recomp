@@ -2876,7 +2876,7 @@
       "saved": "Personaje guardado. Los demás jugadores lo verán desde tu próxima conexión.",
       "removed": "Desde tu próxima conexión volverás a tener el aspecto elegido arriba.",
       "noCartridge": "Prepara primero un cartucho europeo de Inazuma Eleven: la vista previa y las piezas se leen de tu propio cartucho.",
-      "unavailable": "El randomizador necesita un cartucho compatible de Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
+      "unavailable": "Tu cartucho no puede dibujar este personaje: los demás jugadores verán tu aspecto de arriba.",
       "loading": "Leyendo tu cartucho…",
       "hint": "Todo se dibuja a partir de tu cartucho. Los demás jugadores lo ven desde tu próxima conexión."
     },
@@ -3119,7 +3119,7 @@
     "defaultOptions": "Opciones por defecto",
     "notForSharing": "Hecho con tu propio cartucho: no lo compartas.",
     "seedTag": "Semilla {{seed}}",
-    "unavailable": "El randomizer necesita un cartucho de Inazuma Eleven o Inazuma Eleven 2 cuyas tablas conozca el editor.",
+    "unavailable": "El randomizador necesita un cartucho compatible de Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
     "opt": {
       "techniques": {
         "name": "Supertécnicas",

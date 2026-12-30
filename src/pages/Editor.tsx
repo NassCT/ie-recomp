@@ -12,7 +12,7 @@ import type { Game, Save } from "../data/types";
 import { sameValue } from "../lib/editor3ds";
 import { bookOf, bookOf3ds, changedIds, emptyDraft, kinds, listsTo3ds, pendingCount, redo, savedLists, step, undo, withRecord, type Book, type Draft, type Kind, type Tables } from "../lib/editorBook";
 import { showEditorPane } from "../lib/editorTouch";
-import { errorCode, errorText } from "../lib/errors";
+import { isUnlinkedCartridgeError, errorText } from "../lib/errors";
 import { facesOf } from "../lib/faces";
 import { languageName } from "../lib/format";
 import { modalOpen } from "../lib/nav";
@@ -148,7 +148,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
       onNote({ text: n ? t("editor.saved", { count: n }) : t("editor.savedNone") });
     } catch (e) {
       if (mounted.current) {
-        if (errorCode(e) === "editor.cartridgeNotLinked") setError(e);
+        if (isUnlinkedCartridgeError(e)) setError(e);
         setSaveError(errorText(e, t));
       }
     } finally {
@@ -185,7 +185,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
     page(<Empty icon="lock" title={t("editor.regionTitle", { region: game.region })} text={t("editor.regionText", { game: gameName(t, game), region: game.region })} />)
   );
   if (toolState !== "ready") return page(<TableToolsNotice state={toolState} link={cartridgeLink} onPrepare={onPrepare} />);
-  if (errorCode(error) === "editor.cartridgeNotLinked") return page(<TableToolsNotice state="needsCartridge" link={cartridgeLink} onPrepare={onPrepare} />);
+  if (isUnlinkedCartridgeError(error)) return page(<TableToolsNotice state="needsCartridge" link={cartridgeLink} onPrepare={onPrepare} />);
   if (error != null) return page(<Empty icon="pen" title={t("editor.unavailable")} text={errorText(error, t)} />);
   if (!book || !context) return page(<p className="note">{t("editor.loading")}</p>);
 

@@ -57,3 +57,8 @@ export function errorParams(e: unknown): Record<string, string> {
 export function errorCode(e: unknown): string | null {
   return parse((e instanceof Error ? e.message : String(e ?? "")).replace(/^Error: /, ""))?.code ?? null;
 }
+
+/** Android table tools can be supported while their exact source cartridge is not linked. */
+export function isUnlinkedCartridgeError(e: unknown): boolean {
+  return errorCode(e) === "editor.cartridgeNotLinked";
+}
