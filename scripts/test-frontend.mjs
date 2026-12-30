@@ -3967,7 +3967,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
       players: [
         // Nelly: one playable with moves, one empty duplicate with extra spot, nickname, alias and team (no stats)
         { ...player(10, "Nelly Raimon", [["a", [1, 2]]]), position: "FW", element: "fire", female: true, techniques: [[4, 5]] },
-        { ...player(11, "Nelly Raimon", [["b", [3, 4]]]), position: "FW", element: "fire", female: true, nickname: "Manager", aliases: ["Natsumi"], techniques: [], stats: [] },
+        { ...player(11, "Nelly Raimon", [["b", [3, 4]]]), position: "FW", element: "fire", female: true, nickname: "Manager", aliases: ["Natsumi"], profile: "Synthetic profile", techniques: [], stats: [] },
         // Axel: two move-bearing versions on different teams -> must NOT merge
         { ...player(20, "Axel Blaze"), position: "FW", element: "fire", techniques: [[4, 1]] },
         { ...player(21, "Axel Blaze"), position: "FW", element: "fire", techniques: [[4, 10]] },
@@ -3991,6 +3991,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const merged = ix.players.get(11);
     assert.equal(merged.uid, 10);
     assert.equal(merged.nickname, "Manager");
+    assert.equal(merged.profile, "Synthetic profile");
     assert.deepEqual(merged.aliases, ["Natsumi"]);
     assert.deepEqual(merged.spots.map((s) => s.place), ["a", "b"]);
     assert.deepEqual(ix.teams.get(10).map((t) => t.name), ["Raimon", "NPC Club"]);

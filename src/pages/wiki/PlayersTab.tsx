@@ -128,6 +128,7 @@ function PlayerPage({ player }: { player: WorldPlayer }) {
         <EditLink to={{ tab: "players", uid: player.uid }} />
       </div>
       <div className="vp wk-side">
+        {player.profile && <Group title={t("wiki.playerProfile")}><p className="wk-item-description">{player.profile}</p></Group>}
         {player.stats.length > 0 && <Group title={t("wiki.stats")} side={<><i className="lv1" />{t("editor.level1")}<i className="lv99" />{t("editor.level99")}</>}>
           <div className="sts">{stat("heart", t("editor.fp"), 0, 255)}{stat("technique", t("editor.tp"), 1, 255)}{statKeys.map((k, i) => stat(statIcons[i], t(`editor.stats.${k}`), i + 2, 110))}</div></Group>}
         {player.techniques.length > 0 && <Group title={t("editor.moves")}>
