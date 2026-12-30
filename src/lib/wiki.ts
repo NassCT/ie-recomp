@@ -215,7 +215,8 @@ export function listedItems(w: World, index: WikiIndex): World["items"] {
 
 export type PlayerOrder = "game" | "name" | "level" | "cost" | "strength";
 export type PlayerEdition = "" | "fire" | "ice" | "shared";
-export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder; edition?: PlayerEdition; favoriteOnly?: boolean }
+export type RecruitPlanFilter = "all" | "pending" | "done";
+export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder; edition?: PlayerEdition; favoriteOnly?: boolean; plan?: RecruitPlanFilter }
 
 /**
  * Base statistics only: level1 + floor((level99 - level1) * cartridge_percentage / 100).
@@ -240,11 +241,12 @@ export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum
 
 /** The players the filter keeps, in its order. Without a position, it is a character of the story: never here.
  *  `query` is already folded (foldQuery), and `fold` folds the names the same way. */
-export function listedPlayers(_w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string, favorites: ReadonlySet<number> = new Set()): WorldPlayer[] {
+export function listedPlayers(_w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string, favorites: ReadonlySet<number> = new Set(), marked: ReadonlySet<number> = new Set()): WorldPlayer[] {
   const list = index.roster.filter((p) => p.position
     && (!f.position || p.position === f.position) && (!f.element || p.element === f.element)
     && (!f.edition || (f.edition === "shared" ? !p.edition : p.edition === f.edition))
     && (!f.favoriteOnly || favorites.has(p.uid))
+    && (!f.favoriteOnly || !f.plan || f.plan === "all" || (p.spots.length > 0 && (f.plan === "done") === marked.has(p.uid)))
     && (!f.recruit || p.spots.length > 0) && (!f.region || p.spots.some((s) => index.places.get(s.place)?.region === f.region))
     && (!f.query || fold([p.name, p.nickname, ...(p.aliases ?? [])].join(" ")).includes(f.query)));
   const byName = (a: WorldPlayer, b: WorldPlayer) => a.name.localeCompare(b.name);

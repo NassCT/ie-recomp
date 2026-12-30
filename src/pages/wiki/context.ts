@@ -15,6 +15,8 @@ export interface WikiContext {
   index: WikiIndex;
   favorites: ReadonlySet<number>;
   toggleFavorite: (uid: number) => void;
+  marked: ReadonlySet<number>;
+  toggleMarked: (uid: number) => void;
   at: WikiTarget;
   /** Follows a link: Back returns to what was shown. */
   go: (to: WikiTarget) => void;
