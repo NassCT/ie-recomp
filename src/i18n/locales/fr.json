@@ -2052,6 +2052,7 @@
     },
     "backups": {
       "sizeRange": "La place des copies va de 50 Mo à 1 Go, ou illimitée",
+      "integrityFailed": "Cette copie de sécurité est incomplète ou endommagée. Aucune sauvegarde active n’a été modifiée : {{detail}}",
       "copyFailed": "Copie de sécurité impossible : {{detail}}",
       "notACopy": "« {{id}} » n’est pas une copie de sécurité",
       "restoreFailed": "Impossible de remettre la copie : {{detail}}",
