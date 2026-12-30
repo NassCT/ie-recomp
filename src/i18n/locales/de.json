@@ -2348,6 +2348,7 @@
       "ndkExtractFailed": "Das Android NDK konnte nicht entpackt werden: {{detail}}",
       "badKey": "Der Android-Signaturschlüssel kann nicht gelesen werden: {{detail}}",
       "noNetwork": "Kein lokales Netzwerk gefunden: Verbinde diesen PC mit demselben WLAN wie dein Handy",
+      "documentRequired": "Wähle die Datei in der Android-Dateiauswahl aus, um den Zugriff zu erlauben.",
       "noModule": "Kein Android-Modul zum Senden: Erstelle zuerst das Modul deines Spiels",
       "noPort": "Die Verbindung für das Handy kann nicht geöffnet werden: {{detail}}",
       "gameNotReady": "Bereite das Spiel zuerst auf diesem PC vor: Das Android-Modul entsteht daraus",

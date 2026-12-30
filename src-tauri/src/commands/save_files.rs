@@ -121,16 +121,18 @@ pub(crate) async fn rename_save(id: String, name: String, expected_code: Option<
 pub(crate) async fn export_save(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
     let (v, d) = edition_paths(expected_code.as_deref())?;
     #[cfg(target_os = "android")]
-    if path.starts_with("content://") {
+    {
         let name = if save_3ds_for(&d, v, &id).is_some() { "export.dat" } else { "export.sav" };
-        let doc = crate::mobile::export_document(&app, name)?;
+        let doc = crate::mobile::export_document(&app, &path, name).await?;
         let to = doc.path().to_path_buf();
         blocking(move || export_save_to(&d, v, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 4 * 1024 * 1024).await;
     }
     #[cfg(not(target_os = "android"))]
-    let _ = app;
-    blocking(move || export_save_to(&d, v, &id, std::path::Path::new(&path))).await
+    {
+        let _ = app;
+        blocking(move || export_save_to(&d, v, &id, std::path::Path::new(&path))).await
+    }
 }
 
 fn export_save_to(d: &paths::Paths, current: &'static cartridge::Version, id: &str, path: &std::path::Path) -> Result<(), String> {
@@ -508,14 +510,17 @@ pub(crate) async fn export_shared_team(app: tauri::AppHandle, id: String, path: 
     let (_, d) = edition_paths(expected_code.as_deref())?;
     let source = d.saves();
     #[cfg(target_os = "android")]
-    if path.starts_with("content://") {
-        let doc = crate::mobile::export_document(&app, "team.ieteam")?;
+    {
+        let doc = crate::mobile::export_document(&app, &path, "team.ieteam").await?;
         let to = doc.path().to_path_buf();
         blocking(move || export_team_to(&source, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, shared_team::FILE_SIZE as u64).await;
     }
-    let _ = app;
-    blocking(move || export_team_to(&source, &id, std::path::Path::new(&path))).await
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        blocking(move || export_team_to(&source, &id, std::path::Path::new(&path))).await
+    }
 }
 
 fn export_team_to(saves: &std::path::Path, id: &str, path: &std::path::Path) -> Result<(), String> {

@@ -45,6 +45,12 @@ class PrepareArgs {
 }
 
 @InvokeArg
+class DocumentGrantArgs {
+    lateinit var uri: String
+    var write: Boolean = false
+}
+
+@InvokeArg
 class ReadDocumentArgs {
     lateinit var uri: String
     var maxBytes: Long = 0
@@ -360,8 +366,36 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         return store.prepareLaunch(module.manifest.moduleId)
     }
 
-    private fun documentRoot(): File = File(activity.cacheDir, "ie-recomp-documents").apply {
-        if (!isDirectory && !mkdirs()) throw java.io.IOException("Cannot create document cache")
+    private fun documentRoot(): File = File(activity.cacheDir.canonicalFile, "ie-recomp-documents").apply {
+        if (!isDirectory && !mkdir()) throw java.io.IOException("Cannot create document cache")
+        if (canonicalFile != absoluteFile || !isDirectory) throw java.io.IOException("Invalid document cache")
+    }
+
+    /** The chooser grants an exact content URI. A raw path, a file URI, or
+     * an exported provider's ambient permission alone is not consent. */
+    private fun grantedDocument(raw: String, mode: Int): Uri? {
+        return try {
+            if (!raw.startsWith("content://") || raw.length > 32 * 1024 ||
+                raw.any { it.isISOControl() || it.isWhitespace() || it == '\\' || it == '#' }) return null
+            val uri = Uri.parse(raw)
+            val authority = uri.encodedAuthority ?: return null
+            if (uri.scheme != "content" || !uri.isHierarchical || uri.fragment != null ||
+                uri.encodedPath.isNullOrEmpty() ||
+                !authority.matches(Regex("(?:[0-9]{1,10}@)?[A-Za-z0-9._-]{1,255}"))) return null
+            if (activity.checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(), mode)
+                != PackageManager.PERMISSION_GRANTED) return null
+            uri
+        } catch (_: Exception) { null }
+    }
+
+    @Command
+    fun checkDocument(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(DocumentGrantArgs::class.java)
+            val flag = if (args.write) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else Intent.FLAG_GRANT_READ_URI_PERMISSION
+            if (grantedDocument(args.uri, flag) == null) invoke.reject("android.documentRequired")
+            else invoke.resolve()
+        } catch (_: Exception) { invoke.reject("android.documentRequired") }
     }
 
     private fun documentName(uri: Uri): String {
@@ -395,8 +429,9 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
             var destination: File? = null
             try {
                 val args = invoke.parseArgs(ReadDocumentArgs::class.java)
-                val uri = Uri.parse(args.uri)
-                require(uri.scheme == "content")
+                val uri = grantedDocument(args.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (uri == null) { invoke.reject("android.documentRequired"); return@execute }
+                require(args.maxBytes in 1..(2L * 1024 * 1024 * 1024))
                 val name = documentName(uri)
                 val dir = File(documentRoot(), UUID.randomUUID().toString())
                 folder = dir
@@ -420,10 +455,12 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
         worker.execute {
             try {
                 val args = invoke.parseArgs(WriteDocumentArgs::class.java)
-                val uri = Uri.parse(args.uri)
-                require(uri.scheme == "content")
-                val file = File(args.source).canonicalFile
-                require(file.parentFile?.parentFile == documentRoot().canonicalFile && file.isFile && file.length() <= args.maxBytes)
+                val uri = grantedDocument(args.uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                if (uri == null) { invoke.reject("android.documentRequired"); return@execute }
+                require(args.maxBytes in 1..(2L * 1024 * 1024 * 1024))
+                val file = File(args.source).absoluteFile
+                require(file.canonicalFile == file && file.parentFile?.parentFile == documentRoot().canonicalFile &&
+                    file.isFile && file.length() <= args.maxBytes)
                 // The system picker grants this specific destination; never write
                 // a path supplied by a provider or the name of the original save.
                 activity.contentResolver.openOutputStream(uri, "wt")?.use { output ->

@@ -102,6 +102,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("android.ndkExtractFailed", "Could not unpack Android's NDK: {detail}"),
     ("android.badKey", "The Android signing key cannot be read: {detail}"),
     ("android.noNetwork", "No local network found: connect this PC to the same Wi-Fi as your phone"),
+    ("android.documentRequired", "Choose the file in the Android system picker to grant access."),
     ("android.noModule", "No Android module to send: make your game’s module first"),
     ("android.noPort", "Cannot open the connection for the phone: {detail}"),
     ("android.gameNotReady", "Prepare the game on this PC first: the Android module is built from it"),
