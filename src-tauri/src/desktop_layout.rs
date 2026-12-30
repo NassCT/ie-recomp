@@ -48,10 +48,11 @@ pub fn copy_ready(dir: &Path) -> bool {
     marked(dir) && regular(&dir.join(READY)) && fs::metadata(dir.join(READY)).is_ok_and(|m| m.len() == 0)
 }
 
-/// A partially copied directory is never used by readers. A directory created
-/// by an ordinary new preparation (not by migration) has no start marker.
+/// Readers must also reject a damaged marker, not mistake a partly copied icon
+/// for a new non-migrated extraction. A normal prepared directory has neither marker.
 pub fn copy_in_progress(dir: &Path) -> bool {
-    marked(dir) && !copy_ready(dir)
+    directory(dir) && !copy_ready(dir)
+        && (dir.join(START).symlink_metadata().is_ok() || dir.join(READY).symlink_metadata().is_ok())
 }
 
 pub fn organised(root: &Path) -> bool {
@@ -82,7 +83,9 @@ fn begin(dir: &Path) -> Result<bool, String> {
     if copy_ready(dir) {
         return Ok(false);
     }
-    if copy_in_progress(dir) {
+    // Only the exact marker proves this implementation reserved the directory.
+    // Other marker shapes remain a conflict, even though readers treat them as incomplete.
+    if marked(dir) && copy_in_progress(dir) {
         return Ok(true);
     }
     if let Some(parent) = dir.parent() {
@@ -795,6 +798,24 @@ mod tests {
         file(&dest, READY, b"not a valid ready marker");
         assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
         assert!(!organised(&root));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn corrupted_art_marker_never_selects_the_partly_copied_icon() {
+        let root = temp();
+        let p = Paths::catalog(root.clone());
+        let v = cartridge::version_of("BEEF").unwrap();
+        let target = p.grouped_art_of(v);
+        file(&root, "art-ie2firestorm/a00.png", b"legacy original");
+        fs::create_dir_all(&target).unwrap();
+        file(&target, START, b"partial marker");
+        file(&target, "icon.png", b"partial icon");
+        assert!(copy_in_progress(&target));
+        assert_eq!(p.art_of(v), p.legacy_art_of(v));
+        assert!(copy_artwork(&p, v).is_err());
+        assert_eq!(fs::read(target.join("icon.png")).unwrap(), b"partial icon");
+        assert_eq!(fs::read(p.legacy_art_of(v).join("a00.png")).unwrap(), b"legacy original");
         fs::remove_dir_all(&root).unwrap();
     }
 
