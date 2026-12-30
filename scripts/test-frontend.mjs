@@ -2584,6 +2584,10 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.match(src, /if \(!open\) return;/, "collapsed board does not call the server");
     assert.match(src, /if \(!alive \|\| busy \|\| document.hidden\) return;/);
     assert.doesNotMatch(src, /onlineRequestTicket|onlinePlay\(|onlineQueueJoin/, "read only, cannot join or alter a match");
+    assert.match(src, /setLive\(\{ data: response, at: Date.now\(\) \}\)/, "timestamp only a successful response");
+    assert.match(src, /setRanks\(\{ data: response, at: Date.now\(\) \}\)/);
+    assert.match(src, /error != null \? "multi.arena.cached"/, "a failed refresh explicitly labels the previous response");
+    assert.match(src, /loading \? "multi.arena.noCachedLive"/, "a cached empty board must not claim there are no live matches now");
   });
 
   test("online selection serializes native writes, drops obsolete requests and survives a failure", async () => {
@@ -3066,7 +3070,7 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       const pvp = cat.online?.pvp;
       assert.ok(pvp, `${loc}.json missing online.pvp`);
-      for (const key of ["title", "intro", "live", "ranks", "refresh", "ranked", "friendly", "spectators", "noLive", "noRanks", "season", "you"]) {
+      for (const key of ["title", "intro", "live", "ranks", "refresh", "ranked", "friendly", "spectators", "noLive", "noRanks", "season", "you", "updatedAt", "cached", "refreshing", "noCachedLive", "noCachedRanks"]) {
         assert.equal(typeof cat.multi?.arena?.[key], "string", `${loc}.json missing multi.arena.${key}`);
       }
       for (const o of ["win", "draw", "loss"]) assert.equal(typeof pvp.outcomes?.[o], "string", `${loc}.json missing online.pvp.outcomes.${o}`);
