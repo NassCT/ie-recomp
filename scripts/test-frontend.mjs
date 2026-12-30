@@ -1786,6 +1786,40 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     }
   });
 
+  test("account status coalesces only overlapping reads and invalidates before change listeners", async () => {
+    const cloud = await import("../src/lib/cloud.ts");
+    const unsigned = { configured: false, signedIn: false, profile: null, policy: null, offline: false };
+    const old = { ...unsigned, configured: true, signedIn: true };
+    const deferred = [];
+    harness.resetInvoke((cmd) => {
+      assert.equal(cmd, "account_status");
+      return new Promise((resolve, reject) => deferred.push({ resolve, reject }));
+    });
+    let next, nextAgain;
+    const changed = () => { next = cloud.accountStatus(); nextAgain = cloud.accountStatus(); };
+    try {
+      const first = cloud.accountStatus(), firstAgain = cloud.accountStatus();
+      assert.equal(harness.invokeCalls.length, 1, "concurrent App, badge and cloud readers share a single IPC");
+      window.addEventListener(cloud.CLOUD_CHANGED, changed);
+      cloud.notifyCloudChanged();
+      assert.equal(harness.invokeCalls.length, 2, "change discards old flight before listeners read");
+      deferred[0].resolve(old);
+      assert.deepEqual(await Promise.all([first, firstAgain]), [old, old]);
+      const third = cloud.accountStatus();
+      assert.equal(harness.invokeCalls.length, 2, "old completion did not clear the new flight");
+      deferred[1].resolve(unsigned);
+      assert.deepEqual(await Promise.all([next, nextAgain, third]), [unsigned, unsigned, unsigned]);
+      const fresh = cloud.accountStatus();
+      assert.equal(harness.invokeCalls.length, 3, "settled private response is never cached");
+      deferred[2].reject(new Error("network unavailable"));
+      await assert.rejects(fresh, /network unavailable/);
+      const retry = cloud.accountStatus();
+      assert.equal(harness.invokeCalls.length, 4, "network failure does not poison future reads");
+      deferred[3].resolve(unsigned);
+      assert.deepEqual(await retry, unsigned);
+    } finally { window.removeEventListener(cloud.CLOUD_CHANGED, changed); cloud.notifyCloudChanged(); harness.resetInvoke(); }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 
