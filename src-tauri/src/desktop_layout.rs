@@ -19,12 +19,23 @@ const READY: &str = ".ie-recomp-layout-ready-v1";
 const MAGIC: &[u8] = b"IE Recomp: verified layout copy v1\n";
 const TEMP_PREFIX: &str = ".ie-recomp-copy-tmp-v1-";
 
+fn linked(meta: &fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() { return true; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        // A junction or another reparse point is not a normal runtime directory/file.
+        if meta.file_attributes() & 0x400 != 0 { return true; }
+    }
+    false
+}
+
 fn regular(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink())
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && !linked(&m))
 }
 
 fn directory(path: &Path) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_dir() && !linked(&m))
 }
 
 fn marked(dir: &Path) -> bool {
@@ -34,7 +45,7 @@ fn marked(dir: &Path) -> bool {
 
 /// The ready marker is only published after every required copy is verified.
 pub fn copy_ready(dir: &Path) -> bool {
-    marked(dir) && regular(&dir.join(READY))
+    marked(dir) && regular(&dir.join(READY)) && fs::metadata(dir.join(READY)).is_ok_and(|m| m.len() == 0)
 }
 
 /// A partially copied directory is never used by readers. A directory created
@@ -104,9 +115,15 @@ fn same_file(a: &Path, b: &Path) -> Result<bool, String> {
     if !regular(a) || !regular(b) {
         return Ok(false);
     }
-    let a_len = fs::metadata(a).map_err(|e| e.to_string())?.len();
-    let b_len = fs::metadata(b).map_err(|e| e.to_string())?.len();
-    Ok(a_len == b_len && crate::updates::sha256_file(a)? == crate::updates::sha256_file(b)?)
+    let a_meta = fs::metadata(a).map_err(|e| e.to_string())?;
+    let b_meta = fs::metadata(b).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // An identical resumed binary without its executable bits is not usable.
+        if a_meta.permissions().mode() & 0o111 != b_meta.permissions().mode() & 0o111 { return Ok(false); }
+    }
+    Ok(a_meta.len() == b_meta.len() && crate::updates::sha256_file(a)? == crate::updates::sha256_file(b)?)
 }
 
 /// A source symlink may be one of the runtime's SDL library aliases. Only a
@@ -117,7 +134,9 @@ fn source_file(source: &Path, source_root: &Path) -> Result<PathBuf, String> {
     if !resolved.starts_with(source_root) || !regular(&resolved) {
         return Err("Copy source is outside the runtime directory or is not a regular file".into());
     }
-    if fs::symlink_metadata(source).map_err(|e| e.to_string())?.file_type().is_symlink() {
+    let meta = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
+    if linked(&meta) {
+        if !meta.file_type().is_symlink() { return Err("Unexpected runtime reparse point".into()); }
         let library = |p: &Path| p.file_name().and_then(|n| n.to_str()).is_some_and(shared_library);
         let same_dir = source.parent().and_then(|p| p.canonicalize().ok()).as_deref() == resolved.parent();
         if !same_dir || !library(source) || !library(&resolved) {
@@ -187,8 +206,19 @@ fn internal(name: &std::ffi::OsStr) -> bool {
 }
 
 fn child_names(dir: &Path) -> Result<BTreeSet<std::ffi::OsString>, String> {
+    if !directory(dir) { return Err("Expected a regular directory".into()); }
     let entries = fs::read_dir(dir).map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
-    Ok(entries.into_iter().map(|e| e.file_name()).filter(|name| !internal(name)).collect())
+    let mut names = BTreeSet::new();
+    for entry in entries {
+        let name = entry.file_name();
+        // Runtime/illustration folders never contain repository or tool metadata.
+        // Do not descend into an accidental checkout, even within a recognised folder.
+        if matches!(name.to_string_lossy().to_ascii_lowercase().as_str(), ".git" | ".gitmodules" | ".hg" | ".svn" | ".codex" | ".agents") {
+            return Err("Unexpected repository metadata in generated directory".into());
+        }
+        if !internal(&name) { names.insert(name); }
+    }
+    Ok(names)
 }
 
 fn copy_entry(source: &Path, to: &Path, source_root: &Path, depth: usize) -> Result<(), String> {
@@ -196,7 +226,7 @@ fn copy_entry(source: &Path, to: &Path, source_root: &Path, depth: usize) -> Res
         return Err("Generated directory nested too deeply".into());
     }
     let meta = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
-    if meta.is_dir() && !meta.file_type().is_symlink() {
+    if meta.is_dir() && !linked(&meta) {
         if fs::symlink_metadata(to).is_err() {
             fs::create_dir(to).map_err(|e| e.to_string())?;
         }
@@ -223,7 +253,7 @@ fn copy_entry(source: &Path, to: &Path, source_root: &Path, depth: usize) -> Res
 fn verify_entry(source: &Path, to: &Path, source_root: &Path, depth: usize) -> Result<(), String> {
     if depth > 12 { return Err("Generated directory nested too deeply".into()); }
     let meta = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
-    if meta.is_dir() && !meta.file_type().is_symlink() {
+    if meta.is_dir() && !linked(&meta) {
         let names = child_names(source)?;
         if !directory(to) || child_names(to)? != names {
             return Err("Directory changed while being copied".into());
@@ -266,7 +296,7 @@ fn available_space(_path: &Path) -> io::Result<u64> {
 fn copy_budget(source: &Path, dest: &Path, source_root: &Path, depth: usize, total: &mut u64, largest: &mut u64) -> Result<(), String> {
     if depth > 12 { return Err("Generated directory nested too deeply".into()); }
     let meta = fs::symlink_metadata(source).map_err(|e| e.to_string())?;
-    if meta.is_dir() && !meta.file_type().is_symlink() {
+    if meta.is_dir() && !linked(&meta) {
         for name in child_names(source)? {
             copy_budget(&source.join(&name), &dest.join(name), source_root, depth + 1, total, largest)?;
         }
@@ -311,6 +341,7 @@ fn engine_names(names: &mut BTreeSet<String>, name: &str) {
 /// Read the old DS kit's own filenames without opening the SDK or changing
 /// the launcher's global version table. A newer kit may use another stem.
 fn kit_names(names: &mut BTreeSet<String>, kit: &Path) {
+    if !directory(kit) { return; }
     let mut manifests = vec![kit.join("game.txt")];
     let games = kit.join("games");
     if directory(&games) {
@@ -371,11 +402,14 @@ fn shared_library(name: &str) -> bool {
 /// Match these names rather than sweeping unrelated DLLs from the player's root.
 fn kit_libraries(kit: &Path) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
+    if !directory(kit) { return names; }
+    let Ok(kit_root) = kit.canonicalize() else { return names; };
     for sub in ["", "lib", "sdl3/lib", "bin"] {
         let from = kit.join(sub);
+        if !directory(&from) || (sub == "sdl3/lib" && !directory(&kit.join("sdl3"))) { continue; }
         for item in fs::read_dir(from).into_iter().flatten().flatten() {
             let name = item.file_name().to_string_lossy().into_owned();
-            if item.path().is_file() && shared_library(&name) {
+            if shared_library(&name) && source_file(&item.path(), &kit_root).is_ok() {
                 names.insert(name);
             }
         }
@@ -497,7 +531,9 @@ pub fn art_path(paths: &Paths, v: &Version) -> PathBuf {
 pub fn copy_artwork(paths: &Paths, v: &Version) -> Result<Option<String>, String> {
     if paths.single { return Ok(None); } // legacy single-folder and Android remain as they were
     let dest = paths.grouped_art_of(v);
-    if copy_ready(&dest) || (!copy_in_progress(&dest) && (crate::art::ready(&dest).is_some() || crate::art::icon(&dest).is_some())) { return Ok(None); }
+    if fs::symlink_metadata(&paths.local).is_err() { return Ok(None); }
+    if !directory(&paths.local) { return Err("Local data directory is not a regular directory".into()); }
+    if copy_ready(&dest) || (directory(&dest) && !copy_in_progress(&dest) && (crate::art::ready(&dest).is_some() || crate::art::icon(&dest).is_some())) { return Ok(None); }
     let legacy = paths.legacy_art_of(v);
     let older = paths.old_art_of(v);
     let Some(source) = [legacy, older].into_iter().find(|p| directory(p)) else {
@@ -616,6 +652,14 @@ mod tests {
         assert_eq!(p.game(), root.join("game"));
         assert_eq!(p.art_of(cartridge::version_of("BEEF").unwrap()), root.join("artwork/ie2firestorm"));
         assert_eq!(fs::read(p.saves().join("player.sav")).unwrap(), b"synthetic data");
+        let v = cartridge::version_of("BEEF").unwrap();
+        let exe = prepare::exe_of(&p, None, v);
+        let pack = prepare::pak(&p, v);
+        fs::write(&exe, b"first prepared executable").unwrap();
+        fs::write(&pack, b"first prepared pack").unwrap();
+        assert_eq!(fs::read(prepare::exe_of(&p, None, v)).unwrap(), b"first prepared executable");
+        assert_eq!(fs::read(prepare::pak(&p, v)).unwrap(), b"first prepared pack");
+        assert!(!root.join(exe.file_name().unwrap()).exists() && !root.join(pack.file_name().unwrap()).exists());
         fs::remove_dir_all(&root).unwrap();
     }
 
@@ -731,6 +775,61 @@ mod tests {
         assert!(copy_artwork(&p, v).is_err());
         assert_eq!(p.art_of(v), p.legacy_art_of(v));
         assert_eq!(fs::read(p.grouped_art_of(v).join("notes.txt")).unwrap(), b"unrelated folder");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn unmarked_directory_or_invalid_marker_keeps_the_old_paths() {
+        for marker in ["", "partial"] {
+            let root = temp();
+            let dest = root.join("game");
+            fs::create_dir(&dest).unwrap();
+            if !marker.is_empty() { file(&dest, START, marker.as_bytes()); }
+            assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
+            assert!(select_paths(root.clone(), true).single);
+            fs::remove_dir_all(&root).unwrap();
+        }
+        let root = temp();
+        let dest = root.join("game");
+        assert!(begin(&dest).unwrap());
+        file(&dest, READY, b"not a valid ready marker");
+        assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
+        assert!(!organised(&root));
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn ignores_root_checkout_but_refuses_nested_metadata_without_copying() {
+        let root = temp();
+        file(&root, ".git/config", b"synthetic configuration");
+        file(&root, "ie2firestorm.pak", b"synthetic pack");
+        assert!(prepare_runtime(&root, cartridge::versions(), None, None).unwrap());
+        assert!(!root.join("game/.git").exists());
+        fs::remove_dir_all(&root).unwrap();
+
+        let root = temp();
+        file(&root, "3ds-ie3ogre/.git/config", b"synthetic configuration");
+        assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
+        assert!(!organised(&root));
+        assert!(!root.join("game/3ds-ie3ogre/.git").exists());
+        assert_eq!(fs::read(root.join("3ds-ie3ogre/.git/config")).unwrap(), b"synthetic configuration");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn identical_resumed_binary_with_wrong_permissions_does_not_activate() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = temp();
+        file(&root, "ie2", b"synthetic runtime");
+        fs::set_permissions(root.join("ie2"), fs::Permissions::from_mode(0o755)).unwrap();
+        let dest = root.join("game");
+        assert!(begin(&dest).unwrap());
+        file(&dest, "ie2", b"synthetic runtime");
+        fs::set_permissions(dest.join("ie2"), fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(prepare_runtime(&root, cartridge::versions(), None, None).is_err());
+        assert!(select_paths(root.clone(), true).single);
+        assert_eq!(fs::metadata(dest.join("ie2")).unwrap().permissions().mode() & 0o777, 0o644);
         fs::remove_dir_all(&root).unwrap();
     }
 
