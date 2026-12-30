@@ -1,11 +1,12 @@
 //! A player in 3D, in any kit, built from the player's own cartridge the way the matches do it
 //! (`data_iz/model/char`; the three games keep the same files, IE3 in the 3DS's format):
-//! - the body `psb`: the shape of the kit * 10 000 + the build * 100 + the neck;
+//! - the body `psb`: the shape of the kit * 10 000 + the skeleton type * 100 + the body variant;
 //! - the cloth `ptb`: the family of the kit * 100 + its number (`wearset.dat`: 0x00, 0x09; the shape at 0x08);
 //!   a team has up to four lines, counted at 0x0A: at home, its goalkeeper, away, its goalkeeper;
 //! - the head `psh` and the face `psf`: the head * 100; the face is held by the node `head` of the body;
-//! - the boots `pss`: a line of `shoesinfo.dat` (two bytes: a family * 10 000 + a number), + the neck * 100;
-//! - the movements `pcm`: 6 000 000 has the run, then the stop. Its last picture stands at rest.
+//! - the boots `pss`: a line of `shoesinfo.dat` (two bytes: a family * 10 000 + a number), + the skeleton type * 100;
+//! - the movements `pcm`: 6 000 000 + the skeleton type (0 normal, 1 large, 2 small). Each has
+//!   its own run and stop, including the standing pose; the joints match that skeleton’s proportions.
 //!
 //! The skin is eight colours of `logic/palskin3d.dat`: the textures hold those of the first line,
 //! the game puts the player's own there. Read from the files and seen drawn, not followed in the game's code.
@@ -107,6 +108,13 @@ pub(super) struct Files {
     pub(super) skin: usize,
 }
 
+/// Keep the skeleton of the model actually found, including the plain-body fallback.
+/// The unit table's `neck` field is the skeleton group; `build` is the body's subtype.
+fn body_with_skeleton<T>(shape: u32, skeleton: u32, variant: u32, mut load: impl FnMut(u32) -> Option<T>) -> Option<(T, u32)> {
+    [(shape + skeleton * 100 + variant, skeleton), (shape + skeleton * 100, skeleton), (shape, 0)]
+        .into_iter().find_map(|(id, skeleton)| load(id).map(|body| (body, skeleton)))
+}
+
 impl Files {
     pub(super) fn read(faces: &Faces, uid: u16, team: u16, other: u16, read: &mut File) -> Option<Files> {
         let (look, team) = (faces.body(uid)?, faces.team(team)?);
@@ -115,12 +123,13 @@ impl Files {
             return None; // the kits of the next team
         }
         let shape = wear[8] as u32 * 10_000;
-        // A few shapes are not made for every build: the plain one then.
-        let body = [shape + look.neck * 100 + look.build, shape + look.neck * 100, shape].into_iter().find_map(|n| packed(read, "model/char/psb", n))?;
+        // A few shapes are not made for every body variant: the plain one then.
+        let (body, skeleton) = body_with_skeleton(shape, look.neck, look.build, |n| packed(read, "model/char/psb", n))?;
         let line = team.boots[other as usize % 2] as usize * 8;
         let boots = read("logic/shoesinfo.dat", None).and_then(|lines| Some(*lines.get(line)? as u32 * 10_000 + *lines.get(line + 1)? as u32)).filter(|&n| n != 0);
         // The movement's file holds six parts (start, size); the third is the skeleton's.
-        let moves = packed(read, "model/char/pcm", MOVES)?;
+        // Never apply the normal skeleton's pose to a different body: it changes limb lengths.
+        let moves = packed(read, "model/char/pcm", MOVES + skeleton)?;
         let word = |at| super::u32_at(&moves, at).map(|v| v as usize);
         let (from, size) = (word(20)?, word(24)?);
         Some(Files {
@@ -128,7 +137,7 @@ impl Files {
             cloth: packed(read, "model/char/ptb", wear[0] as u32 * 100 + wear[9] as u32)?,
             head: packed(read, "model/char/psh", look.head * 100)?,
             face: packed(read, "model/char/psf", look.head * 100)?,
-            boots: boots.and_then(|n| [n + look.neck * 100, n].into_iter().find_map(|n| packed(read, "model/char/pss", n))),
+            boots: boots.and_then(|n| [n + skeleton * 100, n].into_iter().find_map(|n| packed(read, "model/char/pss", n))),
             moves: moves.get(from..from.checked_add(size)?)?.to_vec(),
             skins: read("logic/palskin3d.dat", None).unwrap_or_default(),
             skin: look.skin,
@@ -224,6 +233,20 @@ pub struct Body {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn matching_rest_skeleton_follows_the_body_found_not_its_subtype() {
+        let find = |skeleton, variant, available| body_with_skeleton(20_000, skeleton, variant, |id| (id == available).then_some(id));
+        assert_eq!(find(0, 5, 20_005), Some((20_005, 0)));
+        assert_eq!(find(1, 2, 20_102), Some((20_102, 1)));
+        assert_eq!(find(2, 0, 20_200), Some((20_200, 2)));
+        // A missing subtype still uses the same skeleton, but a plain body uses its own.
+        assert_eq!(find(1, 2, 20_100), Some((20_100, 1)));
+        assert_eq!(find(2, 4, 20_000), Some((20_000, 0)));
+        assert_eq!(find(2, 4, 30_000), None);
+        assert_eq!(MOVES + find(1, 2, 20_102).unwrap().1, 6_000_001);
+        assert_eq!(MOVES + find(2, 0, 20_200).unwrap().1, 6_000_002);
+    }
 
     /// The player page requests every kit on the selected player, including recruits with no team.
     #[test]
