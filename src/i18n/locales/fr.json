@@ -1425,6 +1425,22 @@
     "explanation": "Une copie est faite avant chaque partie (réglages dans Paramètres › Sauvegardes et fichiers)."
   },
   "prep": {
+    "originTitle": "Préparation du jeu",
+    "origin": {
+      "current": "Kit actuel",
+      "different": "Autre kit",
+      "unknown": "Origine inconnue"
+    },
+    "originDetail": {
+      "current": "Ce module a été préparé avec le kit installé.",
+      "different": "Ce module vient d’un autre kit connu. Tu n’as pas besoin de le repréparer s’il fonctionne.",
+      "unknown": "Impossible de confirmer le kit d’origine (ancienne préparation, import PC ou kit non installé)."
+    },
+    "reprepare": "Repréparer",
+    "reprepareSettings": "Choisis exactement la même édition. L’ancien module et la reprise automatique sont archivés.",
+    "reprepareTitle": "Repréparer cette édition ?",
+    "repreparePick": "Choisir la cartouche",
+    "reprepareWarning": "Seule cette édition sera acceptée : {{game}} ({{code}}). Le module actuel reste intact jusqu’à la validation du nouveau. L’ancien module et la reprise automatique seront archivés en privé. Les sauvegardes du jeu et les états manuels sont conservés, mais la compatibilité des états n’est pas garantie. L’archive utilise du stockage ; sa restauration n’est pas encore proposée dans le launcher.",
     "mobileIntro": "Choisis le fichier de ta propre cartouche Inazuma Eleven. Le launcher prépare le jeu sur ton téléphone sans modifier l’original.",
     "mobileWait": "La durée dépend du téléphone, du jeu et du travail en cache. Pas d’estimation fiable du temps restant. Si ton téléphone chauffe, laisse-le refroidir avant de reprendre.",
     "desktopWait": "La durée dépend du jeu, de ton ordinateur et du travail en cache. Laisse le launcher ouvert ; le temps restant n’est pas estimable de façon fiable.",
@@ -2089,6 +2105,10 @@
       "unreadable": "Les lieux de cette cartouche n'ont pas pu être lus"
     },
     "prepare": {
+      "reprepareRequired": "Cette édition est déjà installée. Utilise « Repréparer » pour confirmer son remplacement.",
+      "reprepareConfirmAgain": "La confirmation de remplacement n’est plus valide. Le module existant est conservé. Confirme à nouveau et choisis la même cartouche.",
+      "wrongReprepareEdition": "Cette cartouche ne correspond pas à l’édition confirmée.",
+      "mobileInstallFailed": "Le nouveau module n’a pas pu être installé. Vérifie le stockage et ferme le jeu, puis réessaie.",
       "statusUnavailable": "L’état de la préparation n’a pas pu être vérifié. Réactualise-le avant de lancer une autre tâche.",
       "mobileInterrupted": "La préparation sur téléphone s’est arrêtée sans résultat confirmé. Redonne la même cartouche pour reprendre le travail conservé.",
       "mobileCartridgeUnknown": "Cette cartouche n’est pas reconnue par le kit mobile installé. Choisis une cartouche originale compatible ou mets le kit à jour.",

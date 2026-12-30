@@ -5,6 +5,7 @@ import i18n from "../i18n";
 import * as mock from "./mock";
 import { defaults as keyDefaults } from "../lib/keys";
 import { editionName } from "../lib/cartridges";
+import { readPreparationOrigin } from "../lib/preparationOrigin";
 
 // In the browser, "?empty" in the address shows the screens without data (for screenshots).
 const none = typeof location !== "undefined" && new URLSearchParams(location.search).has("empty");
@@ -544,9 +545,9 @@ export async function readiness(): Promise<Readiness> {
 }
 
 /** Starts the preparation; what follows arrives through the `prepare-step` and `prepare-done` events. */
-export async function prepareGame(cartridge?: string, any = false): Promise<number> {
+export async function prepareGame(cartridge?: string, any = false, reprepareCode?: string): Promise<number> {
   if (!inTauri) return browserOnly("Prepare");
-  return invoke<number>("prepare_game", { cartridge: cartridge ?? null, any });
+  return invoke<number>("prepare_game", { cartridge: cartridge ?? null, any, reprepareCode: reprepareCode ?? null });
 }
 
 /** Asks the preparation to stop; false when none runs. What follows arrives with `prepare-done`
@@ -689,7 +690,7 @@ export async function discordText(text: string, game?: string, buttons?: [string
 // ---------- the versions of the game (Rust side: cartridge.rs, lib.rs `versions`) ----------
 interface VersionInfo {
   code: string; id: string; game?: string; platform?: "nds" | "3ds"; region?: string; title?: string; stem?: string; editor?: boolean; playable?: boolean; built?: boolean;
-  ready: boolean; current: boolean; icon: string | null; lastSession?: number;
+  ready: boolean; current: boolean; icon: string | null; lastSession?: number; preparationOrigin?: unknown;
   /** Older launchers' Rust sends neither (every version listed was supported). */
   languages?: string[]; supported?: boolean;
 }
@@ -750,7 +751,7 @@ export async function loadGames(): Promise<Game[]> {
     region: v.region ?? regionOfCode(v.code), title: v.title, stem: v.stem,
     editor: v.editor ?? true, playable: v.playable ?? true, built: v.built ?? true,
     art: versionArt[v.id] ?? (v.game === "ie1" ? "a12" : v.game === "ie3" ? "a25" : "a18"),
-    ready: v.ready, current: v.current, icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true, lastSession: v.lastSession,
+    ready: v.ready, current: v.current, preparationOrigin: readPreparationOrigin(v.preparationOrigin), icon: v.icon ?? undefined, languages: v.languages ?? fallbackLanguages[v.code], supported: v.supported ?? true, lastSession: v.lastSession,
   }));
   return knownGames;
 }

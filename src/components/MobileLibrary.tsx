@@ -5,6 +5,8 @@ import { editionName, families, family, versionInUse } from "../lib/cartridges";
 import { cartridgeLanguages, formatDate } from "../lib/format";
 import type { Game } from "../data/types";
 import { MobileCartridgeAction, type MobileCartridgeLink } from "./MobileCartridge";
+import { canReprepare } from "../lib/preparationOrigin";
+import { isAndroidLauncher } from "../lib/mobile";
 
 /** One shortcut per installed game family. Actual cartridge editions and languages come
  *  from the same inventory as the desktop game menu, never from preview-only defaults. */
@@ -28,11 +30,27 @@ export function MobileLibrary({ games, current, onPick, onAdd, link }: {
           ? formatDate(g.lastSession, i18n.language) : null;
         return <button key={g.id} type="button" className={`library-card${g.id === current ? " active" : ""}`} aria-pressed={g.id === current} disabled={link?.busy} onClick={() => onPick(g.id)}>
           {g.icon ? <GameThumb game={g} className="library-art" /> : <i className="library-art empty"><Icon name="cart" /></i>}
-          <span className="library-name">{series !== title && <small>{series}</small>}<b>{title}</b><small>{region}</small>{lastSession && <small>{t("games.lastSession", { date: lastSession })}</small>}</span>
+          <span className="library-name">{series !== title && <small>{series}</small>}<b>{title}</b><small>{region}</small>{lastSession && <small>{t("games.lastSession", { date: lastSession })}</small>}{g.preparationOrigin && <small>{t(`prep.origin.${g.preparationOrigin}`)}</small>}</span>
           {g.id === current && <Icon name="check" />}
         </button>;
       })}
     </div>
     {link && <MobileCartridgeAction {...link} />}
+  </section>;
+}
+
+/** Current edition only; a different/unknown origin is never a mandatory update
+ * and never changes Play. A separately confirmed cartridge picker is required. */
+export function MobilePreparationState({ game, disabled, onReprepare }: {
+  game: Game; disabled: boolean; onReprepare: () => void;
+}) {
+  const { t } = useTranslation();
+  const android = isAndroidLauncher();
+  if (!android || !game.built || game.preparationOrigin === undefined) return null;
+  return <section className="mobile-preparation-state" aria-label={t("prep.originTitle")}>
+    <div><b>{t("prep.originTitle")}</b><p>{t(`prep.originDetail.${game.preparationOrigin}`)}</p></div>
+    {canReprepare(game, android) && <button className="library-add reprepare-action" type="button" disabled={disabled} onClick={onReprepare}>
+      <Icon name="refresh" />{t("prep.reprepare")}
+    </button>}
   </section>;
 }

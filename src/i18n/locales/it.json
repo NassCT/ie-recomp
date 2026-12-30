@@ -1425,6 +1425,22 @@
     "explanation": "Prima di ogni sessione viene fatta una copia (impostazioni in Impostazioni › Salvataggi e file)."
   },
   "prep": {
+    "originTitle": "Preparazione del gioco",
+    "origin": {
+      "current": "Kit attuale",
+      "different": "Altro kit",
+      "unknown": "Origine sconosciuta"
+    },
+    "originDetail": {
+      "current": "Questo modulo è stato preparato con il kit installato.",
+      "different": "Questo modulo proviene da un altro kit noto. Se funziona, non occorre prepararlo di nuovo.",
+      "unknown": "Non è possibile confermare il kit originale (vecchia preparazione, importazione da PC o kit non installato)."
+    },
+    "reprepare": "Prepara di nuovo",
+    "reprepareSettings": "Scegli esattamente la stessa edizione. Il modulo precedente e lo stato di ripresa automatica vengono archiviati.",
+    "reprepareTitle": "Preparare di nuovo questa edizione?",
+    "repreparePick": "Scegli cartuccia",
+    "reprepareWarning": "Sarà accettata solo questa edizione: {{game}} ({{code}}). Il modulo attuale resta intatto fino alla verifica di quello nuovo. Il modulo precedente e lo stato di ripresa automatica saranno archiviati in privato. I salvataggi del gioco e gli stati manuali vengono conservati, ma la compatibilità degli stati non è garantita. L’archivio occupa spazio; il ripristino non è ancora disponibile nel launcher.",
     "mobileIntro": "Scegli il file della tua cartuccia Inazuma Eleven. Il launcher prepara il gioco sul telefono senza modificare l’originale.",
     "mobileWait": "La durata dipende dal telefono, dal gioco e dal lavoro conservato. Non c’è una stima affidabile del tempo rimanente. Se il telefono si scalda, lascialo raffreddare prima di riprendere.",
     "desktopWait": "La durata dipende dal gioco, dal computer e dal lavoro conservato. Lascia aperto il launcher; non c’è una stima affidabile del tempo rimanente.",
@@ -2089,6 +2105,10 @@
       "unreadable": "Non è stato possibile leggere i luoghi di questa cartuccia"
     },
     "prepare": {
+      "reprepareRequired": "Questa edizione è già installata. Usa «Prepara di nuovo» per confermare la sostituzione.",
+      "reprepareConfirmAgain": "La conferma non è più valida. Il modulo esistente viene conservato. Conferma di nuovo e scegli la stessa cartuccia.",
+      "wrongReprepareEdition": "Questa cartuccia non corrisponde all’edizione confermata.",
+      "mobileInstallFailed": "Impossibile installare il nuovo modulo. Controlla lo spazio, chiudi il gioco e riprova.",
       "statusUnavailable": "Non è stato possibile verificare lo stato della preparazione. Controllalo di nuovo prima di avviare un’altra attività.",
       "mobileInterrupted": "La preparazione sul telefono si è interrotta senza un risultato confermato. Seleziona la stessa cartuccia per riutilizzare il lavoro conservato.",
       "mobileCartridgeUnknown": "Il kit mobile installato non riconosce questa cartuccia. Scegli una cartuccia originale compatibile o aggiorna il kit.",

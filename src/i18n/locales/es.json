@@ -1425,6 +1425,22 @@
     "explanation": "Se crea una copia de seguridad antes de cada sesión (ajustes en Ajustes › Partidas y archivos)."
   },
   "prep": {
+    "originTitle": "Preparación del juego",
+    "origin": {
+      "current": "Kit actual",
+      "different": "Otro kit",
+      "unknown": "Origen desconocido"
+    },
+    "originDetail": {
+      "current": "Este módulo se preparó con el kit instalado.",
+      "different": "Este módulo procede de otro kit conocido. Si funciona, no necesitas prepararlo de nuevo.",
+      "unknown": "No se puede confirmar el kit original (preparación antigua, importación de PC o kit sin instalar)."
+    },
+    "reprepare": "Preparar de nuevo",
+    "reprepareSettings": "Elige exactamente la misma edición. Se archivan el módulo anterior y la reanudación automática.",
+    "reprepareTitle": "¿Preparar de nuevo esta edición?",
+    "repreparePick": "Elegir cartucho",
+    "reprepareWarning": "Solo se aceptará esta edición: {{game}} ({{code}}). El módulo actual seguirá intacto hasta verificar el nuevo. Se archivarán de forma privada el módulo anterior y la reanudación automática. Se conservan las partidas y los estados manuales, pero no se garantiza la compatibilidad de los estados. El archivo ocupa espacio; todavía no se puede restaurar desde el launcher.",
     "mobileIntro": "Elige el archivo de tu propio cartucho Inazuma Eleven. El lanzador prepara el juego en tu teléfono sin modificar el original.",
     "mobileWait": "La duración depende del teléfono, del juego y del trabajo guardado. No hay una estimación fiable del tiempo restante. Si el teléfono se calienta, déjalo enfriar antes de continuar.",
     "desktopWait": "La duración depende del juego, del ordenador y del trabajo guardado. Deja abierto el lanzador; no hay una estimación fiable del tiempo restante.",
@@ -2089,6 +2105,10 @@
       "unreadable": "No se han podido leer los lugares de este cartucho"
     },
     "prepare": {
+      "reprepareRequired": "Esta edición ya está instalada. Usa «Preparar de nuevo» para confirmar su sustitución.",
+      "reprepareConfirmAgain": "La confirmación ya no es válida. Se conserva el módulo existente. Confirma de nuevo y elige el mismo cartucho.",
+      "wrongReprepareEdition": "Este cartucho no corresponde a la edición confirmada.",
+      "mobileInstallFailed": "No se pudo instalar el nuevo módulo. Comprueba el espacio, cierra el juego e inténtalo de nuevo.",
       "statusUnavailable": "No se pudo verificar el estado de la preparación. Compruébalo de nuevo antes de iniciar otra tarea.",
       "mobileInterrupted": "La preparación en el teléfono se detuvo sin resultado confirmado. Selecciona el mismo cartucho para reutilizar el trabajo conservado.",
       "mobileCartridgeUnknown": "El kit móvil instalado no reconoce este cartucho. Elige un cartucho original compatible o actualiza el kit.",

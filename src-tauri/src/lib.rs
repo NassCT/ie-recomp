@@ -34,6 +34,8 @@ pub mod mods;
 mod mobile;
 #[cfg(any(target_os = "android", all(test, unix)))]
 mod mobile_lease;
+#[cfg(any(target_os = "android", test))]
+mod preparation_provenance;
 pub mod music;
 pub mod native_mods;
 pub mod name_pictures;

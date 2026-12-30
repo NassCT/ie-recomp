@@ -248,6 +248,7 @@ const firstLanguage = await import("../src/lib/firstLanguage.ts");
 const errors = await import("../src/lib/errors.ts");
 const mobileSettings = await import("../src/lib/mobileSettings.ts");
 const prepPolicy = await import("../src/lib/preparation.ts");
+const originPolicy = await import("../src/lib/preparationOrigin.ts");
 const scale = await import("../src/lib/scale.ts");
 const pad = await import("../src/lib/pad.ts");
 const nav = await import("../src/lib/nav.ts");
@@ -819,6 +820,56 @@ describe("trustworthy preparation state and progress", () => {
     assert.doesNotMatch(ui, /Math.round\(value \* 100\)/);
     assert.doesNotMatch(app, /setReady\("ready"\)/);
     assert.match(app, /ready !== "ready" \|\| prep.busy \|\| prep.unknown/);
+  });
+});
+
+describe("Android preparation origin and explicit replacement", () => {
+  test("unknown or different origin never changes compatible readiness", async () => {
+    harness.resetInvoke(async (cmd) => cmd === "versions" ? [
+      { code: "AXGP", id: "ogre", game: "ie3", platform: "3ds", built: true, playable: true, ready: true, current: true, preparationOrigin: "different" },
+      { code: "BEEF", id: "fire", built: true, playable: true, ready: true, current: false, preparationOrigin: "unknown" },
+      { code: "BEBF", id: "ice", built: true, ready: true, current: false, preparationOrigin: "invalid" },
+      { code: "YEEP", id: "ie1Eu", built: false, ready: false, current: false },
+    ] : null);
+    try {
+      const games = await source.loadGames();
+      assert.equal(games[0].ready, true);
+      assert.equal(games[0].preparationOrigin, "different");
+      assert.equal(games[1].ready, true);
+      assert.equal(games[1].preparationOrigin, "unknown");
+      assert.equal(games[2].preparationOrigin, "unknown");
+      assert.equal(games[3].preparationOrigin, undefined);
+      assert.equal(originPolicy.canReprepare(games[0], true), true);
+      assert.equal(originPolicy.canReprepare(games[0], false), false);
+      assert.equal(originPolicy.canReprepare(games[3], true), false);
+      assert.equal(originPolicy.canReprepare({ ...games[0], playable: false }, true), false);
+    } finally { harness.resetInvoke(); }
+  });
+  test("selected edition must still match after the picker, and IPC carries the exact confirmation", async () => {
+    assert.equal(originPolicy.reprepareSelectionMatches("AXGP", "AXGP", false), true);
+    assert.equal(originPolicy.reprepareSelectionMatches("AXGP", "AXGZ", false), false);
+    assert.equal(originPolicy.reprepareSelectionMatches("BEEF", "BEBF", false), false);
+    assert.equal(originPolicy.reprepareSelectionMatches("BEEF", "BEEF", true), false);
+    assert.equal(originPolicy.reprepareSelectionMatches("BEEF", undefined, false), false);
+    harness.resetInvoke(async (cmd) => cmd === "prepare_game" ? 7 : null);
+    try {
+      assert.equal(await source.prepareGame("content://fixture/cart", false, "AXGP"), 7);
+      const call = harness.invokeCalls.find((entry) => entry.cmd === "prepare_game");
+      assert.ok(call);
+      assert.deepEqual(call.args, { cartridge: "content://fixture/cart", any: false, reprepareCode: "AXGP" });
+    } finally { harness.resetInvoke(); }
+  });
+  test("UI uses explicit safe confirmation and six languages describe archival", () => {
+    const app = sources("App.tsx"), card = sources("components/MobileLibrary.tsx");
+    assert.match(app, /<Confirm safe title=\{t\("prep.reprepareTitle"\)\}/);
+    assert.match(app, /reprepareSelectionMatches\(target.id, picker.shown\(\)/);
+    assert.match(app, /start\(path, \{ any: false, reprepareCode: target.id \}\)/);
+    assert.match(card, /onReprepare/);
+    for (const language of ["en", "fr", "it", "es", "de", "ja"]) {
+      const locale = JSON.parse(readFileSync(join(srcDir, "i18n/locales", language + ".json"), "utf8"));
+      assert.ok(locale.prep.reprepareWarning.includes("{{game}}") && locale.prep.reprepareWarning.includes("{{code}}"));
+      assert.ok(locale.errors.prepare.reprepareConfirmAgain);
+    }
   });
 });
 
