@@ -2392,6 +2392,7 @@
       "tunnelFailed": "El launcher no pudo abrir la conexión en línea del juego ({{detail}}).",
       "saveConflict": "Tu partida en línea cambió en el servidor mientras tanto: vuelve a iniciar el juego en línea para obtener la más reciente.",
       "saveRefused": "El servidor rechazó esta partida en línea ({{reason}}).",
+      "saveLocalInvalid": "Tu partida en línea local es ilegible o está dañada. No se ha enviado.",
       "savePending": "Tu última partida en línea todavía está esperando al servidor. Vuelve a intentarlo en un momento.",
       "badLook": "Este aspecto no se puede elegir.",
       "badAvatar": "Este personaje a medida no se puede elegir.",
@@ -2423,7 +2424,7 @@
       "saved": "Progreso guardado en el servidor.",
       "saveFailed": "No se pudo enviar tu partida en línea al servidor: {{error}}",
       "wrongGame": "Tu personaje en línea usa el cartucho {{character}} y este juego es {{current}}. Elige la edición {{character}} en el launcher para jugar en línea.",
-      "saveRetry": "El servidor está ocupado: tu partida en línea se volverá a enviar dentro de {{seconds}} s. Deja el launcher abierto."
+      "saveRetry": "La conexión con el servidor no está disponible: se reintentará el envío en {{seconds}} s. Deja el launcher abierto."
     },
     "look": {
       "title": "Aspecto",
