@@ -23,7 +23,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -98,7 +98,8 @@ const hintsPrep: [Hint, string][] = [["LR", "hints.tabs"], ["K", "hints.search"]
 /** Reads the initial state from the address (#page/menu), handy for screenshots and development. */
 function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   const [p, m] = location.hash.slice(1).split("/");
-  const page = ([...pages, ...multiPages].some(([id]) => id === p) ? p : "home") as PageId;
+  const allowed = multiplayerOffered && !isAndroidLauncher() ? [...pages, ...multiPages] : pages;
+  const page = (allowed.some(([id]) => id === p) ? p : "home") as PageId;
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
@@ -133,23 +134,23 @@ export default function App() {
     window.addEventListener(CLOUD_CHANGED, refreshAccount);
     return () => window.removeEventListener(CLOUD_CHANGED, refreshAccount);
   }, [refreshAccount]);
-  // Android account/cloud access does not advertise the unfinished online game.
-  const online = !!account?.configured && !isAndroidLauncher();
+  // Account/cloud access does not reveal the unfinished online game on any platform.
+  const online = multiplayerOffered && !!account?.configured && !isAndroidLauncher();
   useEffect(() => {
     launcherSettings().then((c) => {
-      if (c.mode !== "multi" || isAndroidLauncher()) return;
+      if (c.mode !== "multi" || isAndroidLauncher() || !multiplayerOffered) return;
       setModeState("multi");
       setPage((p) => (multiPages.some(([id]) => id === p) ? p : "online"));
     }).catch(() => {});
   }, []);
   // No online server: the Solo side only.
-  useEffect(() => { if (account && !account.configured && mode === "multi") { setModeState("solo"); setPage("home"); } }, [account, mode]);
+  useEffect(() => { if ((!multiplayerOffered || (account && !account.configured)) && mode === "multi") { setModeState("solo"); setPage("home"); } }, [account, mode]);
   // Switching sides plays a short transition (styles: account.css, « Solo / Multiplayer »).
   const [modeAnim, setModeAnim] = useState<LauncherMode | null>(null);
   const modeAnimTimer = useRef<number | null>(null);
   const onlineLocked = useRef(false);
   const setMode = useCallback((m: LauncherMode) => {
-    if (m === modeRef.current || onlineLocked.current || (m === "multi" && isAndroidLauncher())) return;
+    if (m === modeRef.current || onlineLocked.current || (m === "multi" && (isAndroidLauncher() || !multiplayerOffered))) return;
     setModeState(m);
     setModeAnim(m);
     if (modeAnimTimer.current !== null) window.clearTimeout(modeAnimTimer.current);
@@ -589,7 +590,10 @@ export default function App() {
 
   const solo = mode === "solo";
   const home = solo && page === "home";
-  const go = (p: PageId) => { setPage(p); setMenu(null); };
+  const go = (p: PageId) => {
+    if ((!multiplayerOffered || isAndroidLauncher()) && !pages.some(([id]) => id === p)) return;
+    setPage(p); setMenu(null);
+  };
   // The pages of a tab share the row under the title bar: the chosen one is their title.
   const ways: ModsWays = { randomizer, onPage: go, onEditor: (tab) => openEditor({ tab }) };
   const grouped = siblingsOf(page, mode, randomizer).length > 0;

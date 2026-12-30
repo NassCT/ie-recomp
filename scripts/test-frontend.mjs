@@ -2173,6 +2173,14 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     const app = sources("App.tsx");
     assert.match(app, /!!account\?\.configured && !isAndroidLauncher\(\)/);
     assert.match(app, /c.mode !== "multi" \|\| isAndroidLauncher\(\)/);
+    assert.match(sources("data/source.ts"), /multiplayerOffered: boolean = false/);
+    assert.match(app, /const online = multiplayerOffered && !!account\?\.configured/);
+    assert.match(app, /c.mode !== "multi" \|\| isAndroidLauncher\(\) \|\| !multiplayerOffered/);
+    assert.match(app, /m === "multi" && \(isAndroidLauncher\(\) \|\| !multiplayerOffered\)/);
+    assert.match(app, /const allowed = multiplayerOffered && !isAndroidLauncher\(\) \? \[\.\.\.pages, \.\.\.multiPages\] : pages/);
+    assert.match(app, /allowed.some\(\(\[id\]\) => id === p\) \? p : "home"/);
+    assert.match(app, /const toggleMode = useCallback\(\(\) => \{ if \(online\) setMode/);
+    assert.match(app, /if \(\(!multiplayerOffered \|\| isAndroidLauncher\(\)\) && !pages.some\(\(\[id\]\) => id === p\)\) return/);
     const server = readFileSync(join(root, "src-tauri/src/account/server.rs"), "utf8");
     assert.match(server, /return option_env!\("IE_SERVER_URL"\)/, "Android reads only the build-time server");
     assert.match(server, /if !mobile_allowed\(&base\) \{ return Err\(not_configured\(\)\); \}/);
