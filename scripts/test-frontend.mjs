@@ -3705,6 +3705,18 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
 
+  test("equipment detail preserves signed PE/PT and stats without invented bonuses", async () => {
+    const { itemBonuses } = await import("../src/lib/wiki.ts");
+    assert.deepEqual(itemBonuses(undefined), []);
+    assert.deepEqual(itemBonuses({ bonuses: [0, -5, 6, 0, 7, -2, 0, 0, 1, 200] }), [
+      { index: 1, value: -5 }, { index: 2, value: 6 }, { index: 4, value: 7 }, { index: 5, value: -2 }, { index: 8, value: 1 },
+    ]);
+    assert.deepEqual(itemBonuses({ description: "A synthetic item", bonuses: Array(9).fill(0) }), []);
+    const tab = sources("pages/wiki/ItemsTab.tsx");
+    assert.match(tab, /detail\.description/);
+    assert.match(tab, /wiki\.noEquipmentBonus/);
+  });
+
   test("wiki item pictures use the shared cartridge icon and leave missing sprites alone", async () => {
     const { itemPicture } = await import("../src/lib/wiki.ts");
     const art = { ...world, itemArt: { byItem: { 1: 9, 2: 9, 3: 10 }, images: { 9: "data:image/png;base64,test" } } };

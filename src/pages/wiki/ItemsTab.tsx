@@ -1,12 +1,12 @@
 // The items, by kind or by shop: what each one does, and where to find it.
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ElementIcon, Find, itemIcons, MoveRow } from "../../components/game";
-import { Icon } from "../../icons/Icon";
+import { ElementIcon, Find, itemIcons, MoveRow, statIcons, statKeys } from "../../components/game";
+import { Icon, type FilledName } from "../../icons/Icon";
 import type { Item } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { visibleWikiRecord } from "../../lib/wikiNav";
-import { itemPicture, listedItems, powerOf, shopRegion } from "../../lib/wiki";
+import { itemBonuses, itemPicture, listedItems, powerOf, shopRegion } from "../../lib/wiki";
 import { Group, Line } from "./parts";
 import { useKept, useWiki } from "./context";
 
@@ -40,6 +40,10 @@ export function ItemsTab() {
   const moveOf = (i: Item) => (i.kind === "manual" ? index.moves.get(i.value) : undefined);
   const note = (i: Item) => { const m = moveOf(i); return m ? <><ElementIcon element={m.element} />{t(`editor.kinds.${m.kind}`)}</> : ["drink", "food", "meal"].includes(i.kind) && i.value ? <>{t("editor.gives")} {i.value === 999 ? t("wiki.all") : i.value}</> : kindName(i.kind); };
   const move = item && moveOf(item);
+  const detail = item && world.itemDetails?.[item.id];
+  const bonusLabels = [t("editor.fp"), t("editor.tp"), ...statKeys.map((k) => t(`editor.stats.${k}`))];
+  const bonusIcons: FilledName[] = ["heart", "technique", ...statIcons];
+  const bonuses = itemBonuses(detail).map(({ index, value }) => ({ value, name: bonusLabels[index], icon: bonusIcons[index] }));
   const chests = item ? index.chests.get(item.id) ?? [] : [], sellers = item ? index.sellers.get(item.id) ?? [] : [];
   return (
     <div className="wk-body wk-things">
@@ -59,6 +63,10 @@ export function ItemsTab() {
       </div>
       {item && <div className="vp wk-side" key={item.id}>
         <div className={`wk-item it-${item.kind}`}><span>{artOf(item)}</span><div><h2>{itemName(item.id)}</h2><small>{note(item)}</small></div></div>
+        {detail?.description && <p className="wk-item-description">{detail.description}</p>}
+        {detail?.bonuses && <Group title={t("wiki.equipmentBonus")}>
+          {bonuses.length ? <div className="wk-item-bonuses">{bonuses.map(({ value, name, icon }) => <div key={name}><Icon name={icon} /><span>{name}</span><b>{value > 0 ? "+" : ""}{value}</b></div>)}</div> : <p className="wk-note">{t("wiki.noEquipmentBonus")}</p>}
+        </Group>}
         {sellers.length > 0 && <div className="wk-figures"><div><b>{item.price}</b>{t("editor.price")}</div></div>}
         {move && <Group title={t("editor.teaches")}><MoveRow move={move} onClick={() => go({ tab: "moves", id: move.id })}><small>{t("editor.power")}</small><strong>{powerOf(move) || "–"}</strong></MoveRow></Group>}
         {sellers.length > 0 && <Group title={t("wiki.soldAt")}><div className="lns">{sellers.map((s) => <Line key={s.id} icon="shop" note={shopRegion(index, s)} onClick={() => (s.place ? go({ tab: "map", id: s.place }) : (setQuery(""), pick({ tab: "items", shop: s.id, id: item.id })))}>{s.name || `#${s.id}`}</Line>)}</div></Group>}

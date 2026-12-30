@@ -1,5 +1,5 @@
 // The wiki's index (roadmap 4.10): what each place, player, item and shop leads to.
-import type { Item, World, WorldMove, WorldPerson, WorldPlace, WorldPlayer, WorldShop, WorldTeam } from "../data/types";
+import type { Item, World, WorldMove, WorldItemDetail, WorldPerson, WorldPlace, WorldPlayer, WorldShop, WorldTeam } from "../data/types";
 
 export interface WikiIndex {
   places: Map<string, WorldPlace>;
@@ -185,6 +185,11 @@ export const powerOf = (m: WorldMove): number => (m.kind === "skill" ? 0 : m.pow
  *  three shops in each quarter. */
 export function shopRegion(index: WikiIndex, shop: WorldShop): string {
   return (!shop.name.includes(" - ") && shop.place && index.places.get(shop.place)?.region) || "";
+}
+
+/** The nine signed equipment statistics in their defined order; zero entries need no tag. */
+export function itemBonuses(detail: WorldItemDetail | undefined): { index: number; value: number }[] {
+  return (detail?.bonuses ?? []).slice(0, 9).flatMap((value, index) => Number.isInteger(value) && value !== 0 ? [{ index, value }] : []);
 }
 
 /** The real cartridge icon, if this item has a decoded image. */

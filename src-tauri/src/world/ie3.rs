@@ -425,6 +425,9 @@ pub fn read<R: Read + Seek>(romfs: &mut RomFs3ds<R>, lang: Option<&str>) -> Resu
         n => area_names.get(&n).cloned().unwrap_or_default(),
     });
     story_aliases(&mut world.players);
+    let words = files.file(&table_path(lang, tree, "item.STR")).unwrap_or_default();
+    let effects = files.file(&table_path(lang, tree, "i_detail.dat")).unwrap_or_default();
+    world.item_details = super::item_details::details(&world.items, &item_table, &words, &effects, true);
     world.item_art = std::iter::once(tree).chain(trees).flat_map(|tree| {
         ie3_lang_order(Some(lang)).into_iter().map(move |lang| (tree, lang))
     }).find_map(|(tree, lang)| {
@@ -729,6 +732,11 @@ mod tests {
         let shown = w.items.iter().filter(|i| art.by_item.contains_key(&i.id)).count();
         assert!(shown > 100 && shown * 100 >= w.items.len() * 95, "named items have actual icons");
         println!("{shown} items with cartridge icons ({} distinct images)", art.images.len());
+        let descriptions = w.item_details.values().filter(|d| !d.description.is_empty()).count();
+        let equipment = w.item_details.values().filter(|d| d.bonuses.is_some()).count();
+        assert!(descriptions * 100 >= w.items.len() * 95, "the descriptions in the cartridge's item text table");
+        assert!(equipment > 100, "the signed statistics in the equipment table");
+        println!("{descriptions} descriptions, {equipment} equipment bonus rows");
 
         for p in w.places.iter().filter(|p| p.map) {
             assert!(picture(&mut romfs, &p.id).is_some(), "{}", p.id);
