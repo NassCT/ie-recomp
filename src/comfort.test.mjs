@@ -1588,3 +1588,18 @@ describe("Android transfer cancellation lifecycle", () => {
     assert.equal(await transfer.cancel(), false);
   });
 });
+
+describe("Android native-code mod capability", () => {
+  test("unsupported native manifest cannot request trust or enable, data-only unaffected", async () => {
+    const { nativeBlocked, needsTrustPrompt } = await import("./lib/nativeMods.ts");
+    const unsupported = { id: "synthetic", enabled: false, native: { hash: "fixture", problem: "androidUnsupported" } };
+    assert.equal(nativeBlocked(unsupported), true);
+    assert.equal(needsTrustPrompt(unsupported, true), false);
+    assert.equal(nativeBlocked({ id: "data", enabled: false }), false);
+    const page = sources("pages/Mods.tsx"), controls = sources("app/useMods.tsx"), language = sources("pages/settings/Language.tsx");
+    assert.match(page, /blocked && !x.enabled \? <span className="mod-toggle-blocked"/);
+    assert.match(page, /mods.native.androidUnsupportedShort/);
+    assert.match(controls, /on && nativeBlocked\(target\)/);
+    assert.match(language, /chosen\?\.native\?\.problem === "androidUnsupported"/);
+  });
+});

@@ -11,7 +11,7 @@ import { OtherGameMod, type OtherGame } from "../components/OtherGameMod";
 import { codesOf, type AddFor } from "../lib/cartridges";
 import { errorCode, errorParams, errorText } from "../lib/errors";
 import { inTauri } from "../lib/backend";
-import { needsTrustPrompt, trustNative } from "../lib/nativeMods";
+import { nativeBlocked, needsTrustPrompt, trustNative } from "../lib/nativeMods";
 
 /** In the browser, "?othermod=BEEF,BEBF" shows the window of a mod made for these (screenshots). */
 const startOther = (): OtherGame[] => {
@@ -47,7 +47,7 @@ export function useMods({ shown, gameId, games, setNote, openGame, addCartridge 
   };
   const toggleMod = (id: string, on: boolean) => {
     const target = mods.find((m) => m.id === id);
-    if (!target) return;
+    if (!target || (on && nativeBlocked(target))) return;
     if (needsTrustPrompt(target, on)) { setTrustDont(false); setTrustAsk({ mod: target, code: gameId }); return; }
     applyModToggle(target, on, gameId);
   };

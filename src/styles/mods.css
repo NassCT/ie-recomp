@@ -88,3 +88,6 @@
 .mods-list > .drop::before { background: var(--panel-2); }
 .mod-row:not(.selected):not(.has-conflict)::before { background: none; border-color: transparent; }
 .mod-row:not(.selected):not(.has-conflict):hover::before { border-color: var(--line-hover); }
+/* An unavailable code mod still opens its detail, but is not a switch. */
+.mod-toggle-blocked { min-width: 32px; min-height: 32px; display: grid; place-items: center; color: var(--mute); cursor: default; }
+.mod-toggle-blocked .ic { width: 18px; height: 18px; }

@@ -80,6 +80,11 @@ pub(crate) async fn set_mod_enabled(id: String, on: bool, expected_code: Option<
             // A previously viewed data-only mod might now contain native code,
             // or a native build might have changed after trust was confirmed.
             let actual_native = mods::list_for(&d.data, v).into_iter().find(|m| m.id == id).and_then(|m| m.native.map(|n| n.hash));
+            if actual_native.is_some() {
+                if let Some(problem) = native_mods::platform_problem(native_mods::platform()) {
+                    return Err(fail("mods.nativeBlocked").with("id", &id).with("problem", problem).into());
+                }
+            }
             require_native_approval(actual_native.as_deref(), expected_native_hash.as_deref())?;
             if let Some(problem) = mods::native_problem(&d.data, v, &id, native_mods::kit_api_version(&prepare::sdk_dir(&d))) {
                 return Err(fail("mods.nativeBlocked").with("id", &id).with("problem", problem).into());

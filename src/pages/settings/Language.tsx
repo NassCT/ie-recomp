@@ -19,16 +19,19 @@ function GameText({ gameId, group, fail }: { gameId?: string; group: boolean; fa
     loadMods(gameId ?? null).then((list) => { if (alive) setMods(list); }).catch((e) => { if (alive) fail(e); });
     return () => { alive = false; };
   }, [fail, gameId]);
-  const translations = mods.filter((m) => m.language);
+  // An existing unsupported translation can be turned off, never enabled.
+  const translations = mods.filter((m) => m.language && (m.native?.problem !== "androidUnsupported" || m.enabled));
   if (!translations.length) return null;
   const pick = (i: number) => {
-    const id = i ? translations[i - 1].id : null;
+    const chosen = i ? translations[i - 1] : undefined;
+    if (chosen?.native?.problem === "androidUnsupported") return;
+    const id = chosen?.id ?? null;
     setMods((all) => all.map((m) => (m.language ? { ...m, enabled: m.id === id } : m)));
     setTranslation(id, gameId ?? null).catch((e) => { fail(e); loadMods(gameId ?? null).then(list => { if (currentGame()?.id === gameId) setMods(list); }).catch(() => {}); });
   };
   return (
     <>{group && <Group>{t("settings.groups.language")}</Group>}
-    <Opt k="gameText" desc={t("settings.gameText.note")}><Seg items={[t("settings.gameText.cartridge", { region: currentGame()?.region ?? "FR" }), ...translations.map((m) => `${m.name} (${m.language})`)]}
+    <Opt k="gameText" desc={t("settings.gameText.note")}><Seg items={[t("settings.gameText.cartridge", { region: currentGame()?.region ?? "FR" }), ...translations.map((m) => `${m.name} (${m.language})${m.native?.problem === "androidUnsupported" ? ` · ${t("mods.native.androidUnsupportedShort")}` : ""}`)]}
       value={translations.findIndex((m) => m.enabled) + 1} onChange={pick} /></Opt></>
   );
 }

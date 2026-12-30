@@ -423,6 +423,7 @@
       "add": "Apri questo gioco e aggiungi la mod"
     },
     "native": {
+      "androidUnsupportedShort": "Non supportato su Android",
       "badge": "codice",
       "badgeTitle": "Mod nativa: esegue codice sul tuo PC",
       "cannotRun": "Non utilizzabile",
@@ -458,6 +459,7 @@
         "macos": "macOS"
       },
       "problem": {
+        "androidUnsupported": "Il motore di gioco Android non supporta ancora le mod di codice. Le mod di soli dati funzionano ancora. Le mod di codice esistenti possono essere disattivate; non se ne possono importare o attivare di nuove.",
         "zip": "Una mod di codice deve essere una cartella: estraila in mods/.",
         "manifest": "Il suo mod.json è illeggibile.",
         "noLibrary": "Non ha una libreria per questo sistema.",

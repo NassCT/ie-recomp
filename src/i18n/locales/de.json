@@ -423,6 +423,7 @@
       "add": "Dieses Spiel öffnen und Mod hinzufügen"
     },
     "native": {
+      "androidUnsupportedShort": "Auf Android nicht unterstützt",
       "badge": "Code",
       "badgeTitle": "Nativer Mod: Er führt Code auf deinem PC aus",
       "cannotRun": "Nicht lauffähig",
@@ -458,6 +459,7 @@
         "macos": "macOS"
       },
       "problem": {
+        "androidUnsupported": "Die Android-Spielengine unterstützt noch keine Code-Mods. Reine Daten-Mods funktionieren weiterhin. Vorhandene Code-Mods können deaktiviert werden; neue lassen sich nicht importieren oder aktivieren.",
         "zip": "Ein Code-Mod muss ein Ordner sein: Entpacke ihn in mods/.",
         "manifest": "Seine mod.json ist nicht lesbar.",
         "noLibrary": "Er hat keine Bibliothek für dieses System.",

@@ -67,7 +67,7 @@ export interface Mod {
 }
 
 /** Why a native mod cannot run here (Rust native_mods.rs `problem`). */
-export type NativeModProblem = "zip" | "manifest" | "noLibrary" | "libraryMissing" | "apiNewer" | "kitTooOld";
+export type NativeModProblem = "zip" | "manifest" | "noLibrary" | "libraryMissing" | "apiNewer" | "kitTooOld" | "androidUnsupported";
 
 /** A native mod's manifest as the launcher checked it. */
 export interface NativeMod {

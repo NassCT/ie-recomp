@@ -423,6 +423,7 @@
       "add": "Open this game and add the mod"
     },
     "native": {
+      "androidUnsupportedShort": "Not supported on Android",
       "badge": "code",
       "badgeTitle": "Native mod: it runs code on your PC",
       "cannotRun": "Cannot run",
@@ -458,6 +459,7 @@
         "macos": "macOS"
       },
       "problem": {
+        "androidUnsupported": "Code mods are not supported by the Android game runtime yet. Data-only mods still work. Existing code mods can be turned off; new code mods cannot be imported or enabled.",
         "zip": "A code mod must be a folder: unzip it into mods/.",
         "manifest": "Its mod.json cannot be read.",
         "noLibrary": "It has no library for this system.",
