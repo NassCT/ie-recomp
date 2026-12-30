@@ -340,23 +340,49 @@ pub(crate) async fn shared_teams(id: String) -> Result<Vec<shared_team::Team>, S
 
 /// Writes the team of a save in a file, for a friend.
 #[tauri::command]
-pub(crate) async fn export_shared_team(id: String, path: String) -> Result<(), String> {
-    blocking(move || {
-        let team = shared_team::export(&save_edit::bytes_of(&dirs().saves(), &id)?)?;
-        std::fs::write(&path, team).map_err(|e| fail("fs.writeFailed").with("path", &path).detail(e).into())
-    })
-    .await
+pub(crate) async fn export_shared_team(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    if path.starts_with("content://") {
+        let doc = crate::mobile::export_document(&app, "team.ieteam")?;
+        let to = doc.path().to_path_buf();
+        let source = dirs().saves();
+        blocking(move || export_team_to(&source, &id, &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, shared_team::FILE_SIZE as u64).await;
+    }
+    let _ = app;
+    blocking(move || export_team_to(&dirs().saves(), &id, std::path::Path::new(&path))).await
+}
+
+fn export_team_to(saves: &std::path::Path, id: &str, path: &std::path::Path) -> Result<(), String> {
+    let team = shared_team::export(&save_edit::bytes_of(saves, id)?)?;
+    std::fs::write(path, team).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
 /// Adds a friend's team to a save, after a safety copy; not while the game runs.
 #[tauri::command]
-pub(crate) async fn add_shared_team(id: String, path: String) -> Result<(), String> {
-    let file = path;
-    change_teams(id, move |d| {
-        shared_team::add(d, &shared_team::read_file(std::path::Path::new(&file))?)?;
-        Ok(())
-    })
-    .await
+pub(crate) async fn add_shared_team(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        // Hold the original edition and prohibit launch while staging/adding
+        // the selected document. The existing editor still makes its backup.
+        let (_guard, v) = crate::mobile::reserve_play().map_err(|_| fail("saveEdit.closeGame"))?;
+        let data = paths::mobile_game_storage(v).ok_or_else(|| fail("saveEdit.regionNotChecked"))?;
+        let doc = crate::mobile::read_document(&app, &path, shared_team::FILE_SIZE as u64).await?;
+        return blocking(move || {
+            let d = paths::Paths::single(data);
+            if !save_checked(&d, &id) { return Err(fail("saveEdit.regionNotChecked").into()); }
+            let team = shared_team::read_file(doc.path())?;
+            save_edit::change(&d.saves(), &d.backups(), &id, |bytes| shared_team::add(bytes, &team).map(|_| ())).map(|_| ())
+        }).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        change_teams(id, move |d| {
+            shared_team::add(d, &shared_team::read_file(std::path::Path::new(&path))?)?;
+            Ok(())
+        }).await
+    }
 }
 
 /// Takes a friend's team out of a save, after a safety copy; not while the game runs.

@@ -16,7 +16,7 @@ use crate::save_edit::{data_end, fix_crcs, kind, put16, put32, u16_at, u32_at, G
 
 const FILE_MAGIC: &[u8; 8] = b"IETEAM1\0";
 const FILE_HEAD: usize = 16; // the magic, then the game ("ie1", "ie2") in 8 bytes
-const FILE_SIZE: usize = FILE_HEAD + CARD + 4;
+pub(crate) const FILE_SIZE: usize = FILE_HEAD + CARD + 4;
 const BLOCK_CRC: usize = 0x8C;
 const BLOCK_SIZE: usize = 0x90;
 pub const PLACES: usize = 10;
