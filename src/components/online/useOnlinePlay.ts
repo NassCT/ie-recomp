@@ -6,8 +6,9 @@ import type { Game } from "../../data/types";
 import { inTauri } from "../../lib/backend";
 import { accountConsents, cloudErrorText, GAME_STARTED, isOtherIe2Edition, isTermsNotAccepted, legalNotices, type LegalNotice, onlinePlay, onlineQueueLeave, onlineSaveProgress, type OnlineCharacter, type OnlinePlayState, type OnlineSaveProgress, type OnlineSaveSynced } from "../../lib/cloud";
 import { useMounted } from "../account/useRequest";
+import { onlineQueueRun } from "../../lib/onlineQueue";
 
-type Phase = "idle" | "checking" | "queued" | "playing";
+type Phase = "idle" | "checking" | "queued" | "cancelling" | "playing" | "saving";
 
 /** How often the window asks again while the server is full (the place is kept meanwhile). */
 const ONLINE_QUEUE_RETRY_MS = 5000;
@@ -23,7 +24,8 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
   const [playNote, setPlayNote] = useState<string | null>(null);
   // The online save during the session: sent each time the game saves (at most every 3 minutes).
   const [saveProgress, setSaveProgress] = useState<OnlineSaveProgress | null>(null);
-  const queueTimer = useRef<number | null>(null);
+  const queueRun = useRef<ReturnType<typeof onlineQueueRun<OnlinePlayState>> | null>(null);
+  const checking = useRef(false);
   // Feu ↔ Glace: one game, one world; the launcher warns before playing (never blocks), unless
   // the player ticked « Don't show this message again » (Settings › Advanced turns it back on).
   const [editionAsk, setEditionAsk] = useState(false);
@@ -36,54 +38,50 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
     // No answer: the server has the last word when it opens the game.
     .catch(() => null);
 
-  const stopQueueTimer = () => {
-    if (queueTimer.current !== null) {
-      window.clearTimeout(queueTimer.current);
-      queueTimer.current = null;
-    }
-  };
-
-  // Each attempt asks the launcher to do everything; while the server is full it answers with
-  // the place in the queue and the window simply asks again a few seconds later.
-  const attemptPlay = async (first: boolean) => {
-    stopQueueTimer();
-    if (first) {
-      setPlayError(null);
-      setPlayNote(null);
-      setPlayPhase("checking");
-    }
-    try {
-      const res = await onlinePlay();
-      if (!mounted.current) return;
-      if (res.status === "queued") {
-        setPlayQueue(res);
-        setPlayPhase("queued");
-        queueTimer.current = window.setTimeout(() => void attemptPlay(false), ONLINE_QUEUE_RETRY_MS);
-      } else {
-        setPlayQueue(null);
-        setPlayPhase("playing");
+  // One launch owns the retry timer and the pending native operation. A late
+  // response cannot restart a cancelled queue or hide a game already started.
+  const attemptPlay = () => {
+    if (queueRun.current?.active() || !character) return;
+    setPlayError(null);
+    setPlayNote(null);
+    setPlayPhase("checking");
+    const run = onlineQueueRun<OnlinePlayState>({
+      request: () => onlinePlay({ cartridge: game.id, characterId: character.id }), leave: onlineQueueLeave,
+      schedule: (retry) => { const timer = window.setTimeout(retry, ONLINE_QUEUE_RETRY_MS); return () => window.clearTimeout(timer); },
+      queued: (state) => { if (mounted.current) { setPlayQueue(state); setPlayPhase("queued"); } },
+      started: () => {
         window.dispatchEvent(new Event(GAME_STARTED));
-      }
-    } catch (e) {
-      if (!mounted.current) return;
-      setPlayQueue(null);
-      setPlayPhase("idle");
-      if (isTermsNotAccepted(e)) {
-        const notice = await termsToAccept();
+        if (mounted.current) { setPlayQueue(null); setPlayPhase("playing"); }
+      },
+      cancelling: () => { if (mounted.current) setPlayPhase("cancelling"); },
+      cancelled: () => { if (mounted.current) { setPlayPhase("idle"); setPlayQueue(null); setPlayNote(t("online.play.leftQueue")); } },
+      failed: (e) => {
         if (!mounted.current) return;
-        if (notice) { setTerms(notice); return; }
-      }
-      setPlayError(cloudErrorText(e, t));
-    }
+        setPlayQueue(null);
+        setPlayPhase("idle");
+        if (isTermsNotAccepted(e)) {
+          void termsToAccept().then((notice) => {
+            if (!mounted.current) return;
+            if (notice) setTerms(notice);
+            else setPlayError(cloudErrorText(e, t));
+          });
+        } else setPlayError(cloudErrorText(e, t));
+      },
+    });
+    queueRun.current = run;
+    run.start();
   };
 
   // « Play online »: the terms first, then the other IE2 edition than the character's asks first (Feu ↔ Glace).
   const startPlay = async () => {
+    if (checking.current || queueRun.current?.active() || playPhase !== "idle" || terms || editionAsk) return;
+    checking.current = true;
     setPlayError(null);
     setPlayNote(null);
     setPlayPhase("checking");
     const notice = await termsToAccept();
     if (!mounted.current) return;
+    checking.current = false;
     if (notice) {
       setPlayPhase("idle");
       setTerms(notice);
@@ -103,7 +101,7 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
         return;
       }
     }
-    void attemptPlay(true);
+    attemptPlay();
   };
 
   const playOtherEdition = () => {
@@ -111,11 +109,12 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
     if (editionDontAsk) {
       launcherSettings().then((c) => setLauncherSettings({ ...c, warnOtherVersion: false })).catch(() => {});
     }
-    void attemptPlay(true);
+    attemptPlay();
   };
 
   const acceptedTerms = () => {
     setTerms(null);
+    setPlayPhase("checking");
     void startAccepted();
   };
 
@@ -124,22 +123,10 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
     setPlayNote(t("account.legal.declined"));
   };
 
-  const cancelQueue = async () => {
-    stopQueueTimer();
-    setPlayPhase("idle");
-    setPlayQueue(null);
-    setPlayNote(t("online.play.leftQueue"));
-    await onlineQueueLeave().catch(() => {});
-  };
+  const cancelQueue = async () => { await queueRun.current?.cancel(); };
 
-  // Leaving the window while waiting gives the place back.
-  useEffect(() => () => {
-    if (queueTimer.current !== null) {
-      window.clearTimeout(queueTimer.current);
-      queueTimer.current = null;
-      void onlineQueueLeave().catch(() => {});
-    }
-  }, []);
+  // Leaving while waiting gives the place back after any in-flight retry.
+  useEffect(() => () => queueRun.current?.dispose(), []);
 
   // After an online session the launcher sends the save back and says how it went.
   useEffect(() => {
@@ -148,12 +135,14 @@ export function useOnlinePlay({ game, character, onSaved }: { game: Game; charac
     let alive = true;
     void listen<OnlineSaveSynced>("online-save-synced", (ev) => {
       if (!mounted.current) return;
-      setPlayPhase("idle");
       const r = ev.payload;
       if (!r.ok && r.retryInSecs) {
+        setPlayPhase("saving");
         setPlayError(t("online.play.saveRetry", { seconds: r.retryInSecs }));
         return;
       }
+      setPlayPhase("idle");
+      if (r.ok) setPlayError(null);
       if (r.ok && !r.unchanged) setPlayNote(t("online.play.saved"));
       else if (!r.ok) setPlayError(t("online.play.saveFailed", { error: cloudErrorText(r.error ?? "", t) }));
       onSaved();

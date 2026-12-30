@@ -2798,6 +2798,7 @@
       "tunnelFailed": "Der Launcher konnte die Online-Verbindung des Spiels nicht öffnen ({{detail}}).",
       "saveConflict": "Dein Online-Spielstand hat sich inzwischen auf dem Server geändert: Starte das Spiel erneut online, um den neuesten zu erhalten.",
       "saveRefused": "Der Server hat diesen Online-Spielstand abgelehnt ({{reason}}).",
+      "saveLocalInvalid": "Dein lokaler Online-Spielstand ist nicht lesbar oder beschädigt. Er wurde nicht hochgeladen.",
       "savePending": "Dein letzter Online-Spielstand wartet noch auf den Server. Versuch es gleich noch einmal.",
       "badLook": "Dieses Aussehen kann nicht gewählt werden.",
       "badAvatar": "Diese maßgeschneiderte Figur kann nicht gewählt werden.",
@@ -2829,7 +2830,11 @@
       "saved": "Fortschritt auf dem Server gespeichert.",
       "saveFailed": "Dein Online-Spielstand konnte nicht an den Server gesendet werden: {{error}}",
       "wrongGame": "Deine Online-Figur nutzt das Modul {{character}}, und dieses Spiel ist {{current}}. Wähle die Edition {{character}} im Launcher, um online zu spielen.",
-      "saveRetry": "Der Server ist ausgelastet: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher geöffnet."
+      "saveRetry": "Die Serververbindung ist unterbrochen: Dein Online-Spielstand wird in {{seconds}} s erneut gesendet. Lass den Launcher offen.",
+      "closeTitle": "Launcher jetzt schließen?",
+      "closeText": "Ein Online-Spiel oder ein Spielstand-Upload läuft noch. Beim Schließen kann die Verbindung abbrechen und Fortschritt ungesendet bleiben. Beende das Spiel oder warte auf den Upload.",
+      "closeAnyway": "Trotzdem schließen",
+      "stayOpen": "Offen lassen"
     },
     "look": {
       "title": "Aussehen",
@@ -2899,6 +2904,44 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Spielzentrale",
+      "intro": "Live-Ergebnisse und die Saisonrangliste, ohne einem Spiel beizutreten.",
+      "live": "Live",
+      "ranks": "Rangliste",
+      "refresh": "Aktualisieren",
+      "updatedAt": "Zuletzt abgerufen: {{when}}",
+      "cached": "Letzte Antwort, nicht aktuell",
+      "refreshing": "Wird aktualisiert…",
+      "noCachedLive": "Keine Spiele in der letzten Antwort.",
+      "noCachedRanks": "Keine platzierten Spieler in der letzten Antwort.",
+      "ranked": "Ranglistenspiel",
+      "friendly": "Freundschaftsspiel",
+      "spectators": "{{count}} / {{max}} Zuschauer",
+      "noLive": "Gerade laufen keine Spiele.",
+      "noRanks": "Noch keine Spieler in der Rangliste.",
+      "season": "Saison {{season}}",
+      "you": "Du"
+    },
+    "career": {
+      "rankedOnly": "Ranglistenspiele",
+      "winRate": "Siegquote",
+      "seasonRecord": "Saisonbilanz",
+      "noRanked": "Noch keine Ranglistenspiele erfasst.",
+      "form": "Letzte Form · ältester bis neuester",
+      "streak": "Aktuelle Serie",
+      "streakBoundary": "Diese Serie kann vor dem verfügbaren Verlauf begonnen haben.",
+      "goalsFor": "Erzielte Tore",
+      "goalsAgainst": "Gegentore",
+      "historyScope": "{{n}} erfasste Ergebnisse im verfügbaren Verlauf (Ranglisten- und Freundschaftsspiele).",
+      "noHistory": "Noch keine Spiele erfasst.",
+      "unknownResult": "Ergebnis nicht erfasst",
+      "short": {
+        "win": "S",
+        "draw": "U",
+        "loss": "N"
+      }
+    },
     "switch": {
       "label": "Launcher-Bereich",
       "hint": "Einzelspieler oder Mehrspieler (M auf der Tastatur, Ansicht-Taste am Controller)",
@@ -2922,6 +2965,8 @@
       "club": "Club"
     },
     "loading": "Wird geladen…",
+    "selectionFailed": "Das Onlinespiel konnte nicht ausgewählt werden. Dein Charakter wurde nicht geöffnet.",
+    "selectionRetry": "Erneut versuchen",
     "unavailableTitle": "Mehrspieler nicht verfügbar",
     "unavailable": "Dieser Launcher ist nicht mit dem Online-Server verbunden.",
     "signIn": {

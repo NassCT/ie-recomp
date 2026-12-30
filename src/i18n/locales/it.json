@@ -2798,6 +2798,7 @@
       "tunnelFailed": "Il launcher non è riuscito ad aprire la connessione online del gioco ({{detail}}).",
       "saveConflict": "Il tuo salvataggio online è cambiato sul server nel frattempo: riavvia il gioco online per avere il più recente.",
       "saveRefused": "Il server ha rifiutato questo salvataggio online ({{reason}}).",
+      "saveLocalInvalid": "Il tuo salvataggio online locale è illeggibile o danneggiato. Non è stato inviato.",
       "savePending": "Il tuo ultimo salvataggio online sta ancora aspettando il server. Riprova tra un momento.",
       "badLook": "Questo aspetto non si può scegliere.",
       "badAvatar": "Questo personaggio su misura non può essere scelto.",
@@ -2829,7 +2830,11 @@
       "saved": "Progressi salvati sul server.",
       "saveFailed": "Non è stato possibile inviare il salvataggio online al server: {{error}}",
       "wrongGame": "Il tuo personaggio online usa la cartuccia {{character}}, e questo gioco è {{current}}. Scegli l’edizione {{character}} nel launcher per giocare online.",
-      "saveRetry": "Il server è occupato: il tuo salvataggio online verrà inviato di nuovo tra {{seconds}} s. Lascia aperto il launcher."
+      "saveRetry": "La connessione al server non è disponibile: il salvataggio online verrà inviato tra {{seconds}} s. Lascia aperto il launcher.",
+      "closeTitle": "Chiudere ora il launcher?",
+      "closeText": "Una partita online o l’invio di un salvataggio è ancora in corso. Chiudendo il launcher potresti interrompere la connessione e lasciare progressi non inviati. Termina la partita o attendi l’invio.",
+      "closeAnyway": "Chiudi comunque",
+      "stayOpen": "Mantieni aperto"
     },
     "look": {
       "title": "Aspetto",
@@ -2899,6 +2904,44 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Centro partite",
+      "intro": "Risultati in diretta e classifica stagionale, senza entrare in partita.",
+      "live": "In diretta",
+      "ranks": "Classifica",
+      "refresh": "Aggiorna",
+      "updatedAt": "Ultimo aggiornamento: {{when}}",
+      "cached": "Ultima risposta, non aggiornata",
+      "refreshing": "Aggiornamento…",
+      "noCachedLive": "Nessuna partita nell’ultima risposta.",
+      "noCachedRanks": "Nessun giocatore in classifica nell’ultima risposta.",
+      "ranked": "Classificata",
+      "friendly": "Amichevole",
+      "spectators": "{{count}} / {{max}} spettatori",
+      "noLive": "Nessuna partita in corso al momento.",
+      "noRanks": "Nessun giocatore in classifica al momento.",
+      "season": "Stagione {{season}}",
+      "you": "Tu"
+    },
+    "career": {
+      "rankedOnly": "Partite classificate",
+      "winRate": "Percentuale di vittorie",
+      "seasonRecord": "Bilancio stagionale",
+      "noRanked": "Nessuna partita classificata registrata.",
+      "form": "Forma recente · dalla meno recente alla più recente",
+      "streak": "Serie attuale",
+      "streakBoundary": "Questa serie potrebbe essere iniziata prima dello storico disponibile.",
+      "goalsFor": "Gol segnati",
+      "goalsAgainst": "Gol subiti",
+      "historyScope": "{{n}} risultati registrati nello storico disponibile (classificate e amichevoli).",
+      "noHistory": "Nessuna partita registrata.",
+      "unknownResult": "Risultato non registrato",
+      "short": {
+        "win": "V",
+        "draw": "N",
+        "loss": "S"
+      }
+    },
     "switch": {
       "label": "Lato del launcher",
       "hint": "Giocatore singolo o Multigiocatore (M sulla tastiera, Visualizza sul controller)",
@@ -2922,6 +2965,8 @@
       "club": "Club"
     },
     "loading": "Caricamento…",
+    "selectionFailed": "Impossibile selezionare questo gioco online. Il tuo personaggio non è stato aperto.",
+    "selectionRetry": "Riprova",
     "unavailableTitle": "Multigiocatore non disponibile",
     "unavailable": "Questo launcher non è collegato al server online.",
     "signIn": {

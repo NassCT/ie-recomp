@@ -23,7 +23,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -31,7 +31,7 @@ import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, version
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
-import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineGameOf, type AccountStatus } from "./lib/cloud";
+import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineCloseApproved, onlineGameOf, type AccountStatus } from "./lib/cloud";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
@@ -98,7 +98,8 @@ const hintsPrep: [Hint, string][] = [["LR", "hints.tabs"], ["K", "hints.search"]
 /** Reads the initial state from the address (#page/menu), handy for screenshots and development. */
 function fromHash(): { page: PageId; menu: Menu; news: boolean } {
   const [p, m] = location.hash.slice(1).split("/");
-  const page = ([...pages, ...multiPages].some(([id]) => id === p) ? p : "home") as PageId;
+  const allowed = multiplayerOffered && !isAndroidLauncher() ? [...pages, ...multiPages] : pages;
+  const page = (allowed.some(([id]) => id === p) ? p : "home") as PageId;
   return { page, menu: (["save", "lang", "game"].includes(m) ? m : null) as Menu, news: m === "news" };
 }
 
@@ -133,22 +134,23 @@ export default function App() {
     window.addEventListener(CLOUD_CHANGED, refreshAccount);
     return () => window.removeEventListener(CLOUD_CHANGED, refreshAccount);
   }, [refreshAccount]);
-  // Android account/cloud access does not advertise the unfinished online game.
-  const online = !!account?.configured && !isAndroidLauncher();
+  // Account/cloud access does not reveal the unfinished online game on any platform.
+  const online = multiplayerOffered && !!account?.configured && !isAndroidLauncher();
   useEffect(() => {
     launcherSettings().then((c) => {
-      if (c.mode !== "multi" || isAndroidLauncher()) return;
+      if (c.mode !== "multi" || isAndroidLauncher() || !multiplayerOffered) return;
       setModeState("multi");
       setPage((p) => (multiPages.some(([id]) => id === p) ? p : "online"));
     }).catch(() => {});
   }, []);
   // No online server: the Solo side only.
-  useEffect(() => { if (account && !account.configured && mode === "multi") { setModeState("solo"); setPage("home"); } }, [account, mode]);
+  useEffect(() => { if ((!multiplayerOffered || (account && !account.configured)) && mode === "multi") { setModeState("solo"); setPage("home"); } }, [account, mode]);
   // Switching sides plays a short transition (styles: account.css, « Solo / Multiplayer »).
   const [modeAnim, setModeAnim] = useState<LauncherMode | null>(null);
   const modeAnimTimer = useRef<number | null>(null);
+  const onlineLocked = useRef(false);
   const setMode = useCallback((m: LauncherMode) => {
-    if (m === modeRef.current || (m === "multi" && isAndroidLauncher())) return;
+    if (m === modeRef.current || onlineLocked.current || (m === "multi" && (isAndroidLauncher() || !multiplayerOffered))) return;
     setModeState(m);
     setModeAnim(m);
     if (modeAnimTimer.current !== null) window.clearTimeout(modeAnimTimer.current);
@@ -164,7 +166,8 @@ export default function App() {
   const [games, setGames] = useState<Game[]>([]);
   /** Solo's cartridge, while the Multiplayer side launches another one (it only plays some). */
   const soloGame = useRef<string | null>(null);
-  const [hub, setHub] = useState({ requests: 0, ready: false });
+  const [hub, setHubState] = useState({ requests: 0, ready: false, busy: false });
+  const setHub = useCallback((state: typeof hub) => { onlineLocked.current = state.busy; setHubState(state); }, []);
   // Choosing a version shows it once the Rust side took it; a slow read of the versions started before a later
   // choice is dropped, so it can never put back the version chosen before (cartridges.ts).
   const [inventory, setInventory] = useState<InventoryState>({ phase: "checking" });
@@ -295,6 +298,7 @@ export default function App() {
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** Plays a version; true once it is the one played (false: another was chosen since, or it was refused). */
   const pickGame = (id: string, stay = false): Promise<boolean> => {
+    if (onlineLocked.current) return Promise.resolve(false);
     setMenu(null);
     if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return Promise.resolve(false); }
     if (!stay) soloGame.current = null;
@@ -341,6 +345,7 @@ export default function App() {
   /** Opens the dialog that lists the cartridges taken; the file chosen is recognised and filed
    *  under its own version, whatever it was added for. */
   const addCartridge = (what: AddFor = {}) => {
+    if (onlineLocked.current) return;
     setMenu(null);
     // One preparation at a time: the home page shows the one running.
     if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return; }
@@ -440,6 +445,17 @@ export default function App() {
       }).catch(fail).finally(() => { linkRunning.current = false; setLinking(false); });
     },
   } : undefined;
+  const [confirmOnlineClose, setConfirmOnlineClose] = useState(false);
+  const onlineCloseOpen = useRef(false);
+  onlineCloseOpen.current = confirmOnlineClose;
+  useEffect(() => {
+    if (!inTauri || isAndroidLauncher()) return;
+    let alive = true;
+    let off: (() => void) | null = null;
+    void listen("online-close-requested", () => { if (alive) setConfirmOnlineClose(true); })
+      .then((f) => { if (alive) off = f; else f(); }).catch(() => {});
+    return () => { alive = false; off?.(); };
+  }, []);
   // The game's music in the launcher, silent while the game runs.
   useMusicPause(running);
   const [playError, setPlayError] = useState<unknown>(null);
@@ -532,8 +548,9 @@ export default function App() {
   modsRef.current = mods;
   // Something drawn over the page (a menu, a dialog, the search): Back closes it first.
   const overlayOpen = useRef(false);
-  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || reprepareFor || saved.open || mods.open);
+  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || saved.open || mods.open);
   const back = useCallback(() => {
+    if (onlineCloseOpen.current) { setConfirmOnlineClose(false); return; }
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
     if (overlayOpen.current) {
@@ -593,7 +610,10 @@ export default function App() {
 
   const solo = mode === "solo";
   const home = solo && page === "home";
-  const go = (p: PageId) => { setPage(p); setMenu(null); };
+  const go = (p: PageId) => {
+    if ((!multiplayerOffered || isAndroidLauncher()) && !pages.some(([id]) => id === p)) return;
+    setPage(p); setMenu(null);
+  };
   // The pages of a tab share the row under the title bar: the chosen one is their title.
   const ways: ModsWays = { randomizer, onPage: go, onEditor: (tab) => openEditor({ tab }) };
   const grouped = siblingsOf(page, mode, randomizer).length > 0;
@@ -606,7 +626,7 @@ export default function App() {
       <div className={`speed${home ? "" : " banner"}`} />
       {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
       <TitleBar game={game} noGame={noGame} inventoryUnknown={inventoryUnknown} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
-        onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} onMode={online ? setMode : undefined} />
+        onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} modeLocked={hub.busy} onMode={online ? setMode : undefined} />
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
@@ -616,7 +636,7 @@ export default function App() {
         onReprepare={() => setReprepareFor(game)} />}
       {home && inventoryUnknown && inventory.phase === "unknown" && <p className="msg-err inventory-err" role="alert">{errorText(inventory.error ?? t("errors.game.inventoryUnavailable"), t)}</p>}
       {prepping && <Preparation visible={home} state={effectiveReady ?? "needsCartridge"} readinessUnknown={ready === null || inventoryUnknown} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
-      {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
+      {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} busy={hub.busy} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
       {solo && save && (<>
         {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}
@@ -703,6 +723,13 @@ export default function App() {
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
         onUpdate={updateAll} onCheck={() => upd.refresh(true)} onClose={() => { setNews(false); upd.setError(null); }} />}
+      {confirmOnlineClose && <>
+        <div className="veil" onClick={() => setConfirmOnlineClose(false)} />
+        <Confirm safe title={t("online.play.closeTitle")} text={t("online.play.closeText")}
+          ok={t("online.play.closeAnyway")} cancel={t("online.play.stayOpen")}
+          onOk={() => { setConfirmOnlineClose(false); void onlineCloseApproved().catch(fail); }}
+          onCancel={() => setConfirmOnlineClose(false)} />
+      </>}
     </div>
   );
 }

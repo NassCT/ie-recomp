@@ -2296,6 +2296,14 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     const app = sources("App.tsx");
     assert.match(app, /!!account\?\.configured && !isAndroidLauncher\(\)/);
     assert.match(app, /c.mode !== "multi" \|\| isAndroidLauncher\(\)/);
+    assert.match(sources("data/source.ts"), /multiplayerOffered: boolean = false/);
+    assert.match(app, /const online = multiplayerOffered && !!account\?\.configured/);
+    assert.match(app, /c.mode !== "multi" \|\| isAndroidLauncher\(\) \|\| !multiplayerOffered/);
+    assert.match(app, /m === "multi" && \(isAndroidLauncher\(\) \|\| !multiplayerOffered\)/);
+    assert.match(app, /const allowed = multiplayerOffered && !isAndroidLauncher\(\) \? \[\.\.\.pages, \.\.\.multiPages\] : pages/);
+    assert.match(app, /allowed.some\(\(\[id\]\) => id === p\) \? p : "home"/);
+    assert.match(app, /const toggleMode = useCallback\(\(\) => \{ if \(online\) setMode/);
+    assert.match(app, /if \(\(!multiplayerOffered \|\| isAndroidLauncher\(\)\) && !pages.some\(\(\[id\]\) => id === p\)\) return/);
     const server = readFileSync(join(root, "src-tauri/src/account/server.rs"), "utf8");
     assert.match(server, /return option_env!\("IE_SERVER_URL"\)/, "Android reads only the build-time server");
     assert.match(server, /if !mobile_allowed\(&base\) \{ return Err\(not_configured\(\)\); \}/);
@@ -2663,6 +2671,171 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.ok(!settingsSrc.includes("AccountPanel"), "the account has its window and its page, not a third place in Settings");
   });
 
+  test("active online save ownership is protected by the native close request and a safe confirmation", async () => {
+    const cloud = await import("../src/lib/cloud.ts");
+    harness.resetInvoke(async () => null);
+    await cloud.onlineCloseApproved();
+    assert.deepEqual(harness.invokeCalls.map(c => [c.cmd,c.args]), [["online_close_approved", undefined]]);
+    const app = sources("App.tsx");
+    assert.match(app, /listen\("online-close-requested"/);
+    assert.match(app, /<Confirm safe title=\{t\("online.play.closeTitle"\)\}/);
+    const native = readFileSync(join(srcDir, "../src-tauri/src/lib.rs"), "utf8");
+    assert.match(native, /WindowEvent::CloseRequested/);
+    assert.match(native, /api.prevent_close\(\)/);
+    assert.match(native, /online_close_approved/);
+  });
+
+  test("account and social request claims ignore repeated clicks and unlock after failure", async () => {
+    const { singleFlight } = await import("../src/lib/singleFlight.ts");
+    const run = singleFlight();
+    let answer, calls = 0;
+    const pending = run(async () => { calls++; await new Promise(resolve => { answer = resolve; }); });
+    await run(async () => { calls++; });
+    assert.equal(calls, 1, "duplicate call never sent before the button renders disabled");
+    answer(); await pending;
+    await assert.rejects(run(async () => { throw new Error("offline"); }), /offline/);
+    await run(async () => { calls++; });
+    assert.equal(calls, 2);
+    assert.match(sources("components/account/useRequest.ts"), /scope\?\.\(-1\)/, "request scope is released in finally even after unmount");
+    assert.match(sources("components/online/OnlineClubPage.tsx"), /membership\.run\(async \(\) => \{ await onlineJoinClub/, "join and create share one claim");
+  });
+
+  test("match center shows the server's leading ranks and the player's returned rank without inventing entries", async () => {
+    const { arenaRanks, arenaLive } = await import("../src/lib/onlineArena.ts");
+    const entries = [{ rank: 7, characterId: "mine" }, { rank: 3, characterId: "c" }, { rank: 1, characterId: "a" }, { rank: 2, characterId: "b" }];
+    assert.deepEqual(arenaRanks(entries, "mine", 2).map(e => e.rank), [1, 2, 7]);
+    assert.deepEqual(arenaRanks(entries, "absent", 2).map(e => e.rank), [1, 2]);
+    assert.deepEqual(entries.map(e => e.rank), [7, 3, 1, 2], "no mutation of server list");
+    const games = [
+      { matchId: "older", startedAtMs: 1, home: { cartridge: "YEEF" }, away: { cartridge: "YEEP" } },
+      { matchId: "other", startedAtMs: 3, home: { cartridge: "BEEF" }, away: { cartridge: "BEBF" } },
+      { matchId: "newer", startedAtMs: 2, home: { cartridge: "yees" }, away: { cartridge: "YEEI" } },
+    ];
+    assert.deepEqual(arenaLive(games, ["YEEF", "YEEP", "YEEI", "YEES"]).map(m => m.matchId), ["newer", "older"]);
+    const src = sources("components/online/OnlineArena.tsx");
+    assert.match(src, /if \(!open\) return;/, "collapsed board does not call the server");
+    assert.match(src, /if \(!alive \|\| busy \|\| document.hidden\) return;/);
+    assert.doesNotMatch(src, /onlineRequestTicket|onlinePlay\(|onlineQueueJoin/, "read only, cannot join or alter a match");
+    assert.match(src, /setLive\(\{ data: response, at: Date.now\(\) \}\)/, "timestamp only a successful response");
+    assert.match(src, /setRanks\(\{ data: response, at: Date.now\(\) \}\)/);
+    assert.match(src, /error != null \? "multi.arena.cached"/, "a failed refresh explicitly labels the previous response");
+    assert.match(src, /loading \? "multi.arena.noCachedLive"/, "a cached empty board must not claim there are no live matches now");
+  });
+
+  test("online privacy list reports failed reads and unblocking does not regress after refresh failure", () => {
+    const src = sources("components/online/OnlineFriendsPage.tsx");
+    assert.match(src, /useState<OnlineBlock\[\] \| null>\(null\)/);
+    assert.match(src, /const reload = useCallback\(\(\) => run/);
+    assert.match(src, /req.error && <div[^>]*><Sk[^>]*onClick=\{\(\) => void reload\(\)\}/);
+    assert.match(src, /await onlineUnblock\(b.accountId\);[\s\S]*?setBlocks\(\(current\) => current\?\.filter[\s\S]*?const next = await onlineBlocks\(\)/);
+    assert.match(src, /friends === null \? "multi.loading" : "online.social.friendsEmpty"/);
+    const home = sources("components/online/OnlineHome.tsx");
+    assert.match(home, /friends === null \? "multi.loading" : "multi.home.noFriend"/);
+    assert.match(home, /club === undefined \? t\("multi.loading"\)/);
+  });
+
+  test("online polling is single-flight and a mutation invalidates older reads before rendering", async () => {
+    const { refreshGate } = await import("../src/lib/refreshGate.ts");
+    const gate = refreshGate();
+    const first = gate.begin();
+    assert.ok(first.current()); assert.equal(gate.begin(), null, "focus and timer do not overlap");
+    assert.equal(gate.mutation(1), 1); assert.equal(first.current(), false);
+    assert.equal(gate.begin(), null, "an action owns the snapshot");
+    assert.equal(gate.mutation(1), 2);
+    assert.equal(gate.mutation(-1), 1); assert.equal(gate.begin(), null);
+    assert.equal(gate.mutation(-1), 0);
+    const second = gate.begin(); first.finish(); assert.ok(second.current(), "old completion cannot release new read");
+    gate.invalidate(); assert.equal(second.current(), false);
+    const third = gate.begin(); second.finish(); assert.ok(third.current()); third.finish();
+    assert.ok(gate.begin(), "completion allows the next scheduled read");
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /const pending = poll.mutation\(change\)/);
+    assert.match(hub, /const ticket = poll.begin\(\)/);
+    assert.match(hub, /await Promise.allSettled\(requests\)/);
+    assert.match(hub, /ticket.current\(\)/);
+  });
+
+  test("online selection serializes native writes, drops obsolete requests and survives a failure", async () => {
+    const { serialLatest } = await import("../src/lib/serialLatest.ts");
+    const serial = serialLatest();
+    let release, native = "";
+    const shown = [];
+    const first = serial.run(async current => {
+      await new Promise(resolve => { release = resolve; });
+      native = "ie1-A";
+      if (current()) shown.push(native);
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    const second = serial.run(async () => { throw new Error("must be skipped"); });
+    const third = serial.run(async current => {
+      native = "ie2-C";
+      if (current()) shown.push(native);
+    });
+    release(); await Promise.all([first, second, third]);
+    assert.equal(native, "ie2-C"); assert.deepEqual(shown, ["ie2-C"]);
+    await assert.rejects(serial.run(async () => { throw new Error("failed"); }), /failed/);
+    await serial.run(async current => { if (current()) shown.push("retry"); });
+    assert.deepEqual(shown, ["ie2-C", "retry"]);
+  });
+
+  test("online queue cancellation waits for an in-flight retry, leaves once and never joins again", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    const events = [];
+    let answer, retry, requests = 0;
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const run = onlineQueueRun({
+      request: () => { requests++; return new Promise(resolve => { answer = resolve; }); },
+      leave: async () => { events.push("leave"); },
+      schedule: (f) => { retry = () => { retry = undefined; f(); }; return () => { retry = undefined; }; },
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"),
+      failed: (e) => events.push(e),
+    });
+    run.start(); run.start(); // rapid double-click still has one native request
+    await flush(); assert.equal(requests, 1);
+    answer({ status: "queued" }); await flush();
+    retry(); await flush(); assert.equal(requests, 2);
+    const cancelled = run.cancel(); const cancelledAgain = run.cancel();
+    await flush(); assert.deepEqual(events, ["queued", "cancelling"]);
+    answer({ status: "queued" }); await cancelled; await cancelledAgain;
+    assert.deepEqual(events, ["queued", "cancelling", "leave", "cancelled"]);
+    assert.equal(run.active(), false); assert.equal(retry, undefined);
+  });
+
+  test("admission that wins the cancellation race is reported as playing, never as left", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    let answer;
+    const events = [];
+    const run = onlineQueueRun({
+      request: () => new Promise(resolve => { answer = resolve; }),
+      leave: async () => events.push("leave"), schedule: () => () => {},
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"), failed: () => events.push("failed"),
+    });
+    run.start(); await new Promise(resolve => setImmediate(resolve));
+    const cancel = run.cancel(); answer({ status: "started" }); await cancel;
+    assert.deepEqual(events, ["cancelling", "started"]);
+  });
+
+  test("failed leave is not a successful cancellation; dispose cleans a queued place", async () => {
+    const { onlineQueueRun } = await import("../src/lib/onlineQueue.ts");
+    const events = [];
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    let fail = true;
+    const ops = {
+      request: async () => ({ status: "queued" }),
+      leave: async () => { events.push("leave"); if (fail) throw new Error("offline"); },
+      schedule: () => () => events.push("cleared"),
+      queued: () => events.push("queued"), started: () => events.push("started"),
+      cancelling: () => events.push("cancelling"), cancelled: () => events.push("cancelled"), failed: () => events.push("failed"),
+    };
+    let run = onlineQueueRun(ops); run.start(); await flush(); await run.cancel();
+    assert.deepEqual(events, ["queued", "cleared", "cancelling", "leave", "failed"]);
+    events.length = 0; fail = false;
+    run = onlineQueueRun(ops); run.start(); await flush(); run.dispose(); await flush();
+    assert.deepEqual(events, ["queued", "cleared", "leave"]);
+  });
+
   test("onlinePlayBlocker names the first thing to fix before « Play online », and the old ticket buttons are gone", async () => {
     const cloud = await import("../src/lib/cloud.ts");
     const ok = { ageDeclared: true, emailVerified: true };
@@ -2674,7 +2847,7 @@ describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
     assert.equal(cloud.onlinePlayBlocker(null, "YEES", "YEES"), null);
     const src = sources("components/account", "components/online");
     assert.doesNotMatch(src, /online\.(requestTicket|joinQueue|ticketAdmitted)/, "no raw ticket or manual queue in the window");
-    assert.match(src, /onlinePlay\(\)/);
+    assert.match(src, /onlinePlay\(\{ cartridge: game.id, characterId: character.id \}\)/);
   });
 
   test("isOnlineIe1Game includes YEES and cloudGroupForGame covers all 13 DS and 6 EU 3DS codes", async () => {
@@ -2893,6 +3066,28 @@ describe("IE3 3DS comfort parity & native Metal GPU API", () => {
 // ---------- 15. Roadmap 5.3 Online PvP Hub (Live Matches, Seasonal Leaderboard & Personal History) ----------
 
 describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () => {
+  test("career progress uses only recorded official scores and marks bounded streaks honestly", async () => {
+    const { careerHistory, careerSeason } = await import("../src/lib/onlineCareer.ts");
+    const m = (id, status, myScore, opponentScore) => ({ id, status, myScore, opponentScore, mode: "ranked" });
+    const history = [m("a", "completed", 3, 1), m("b", "disputed", 9, 0), m("c", "completed", 2, 0),
+      m("c", "completed", 2, 0), m("d", "completed", 1, 1), m("e", "cancelled", 4, 0), m("f", "completed", 0, 3)];
+    const recap = careerHistory(history);
+    assert.deepEqual(recap.record, { wins: 2, draws: 1, losses: 1 });
+    assert.equal(recap.recorded, 4); assert.equal(recap.scored, 6); assert.equal(recap.conceded, 5);
+    assert.deepEqual(recap.form.map(x => x.match.id), ["f", "d", "c", "a"]);
+    assert.deepEqual(recap.streak, { outcome: "win", count: 2, atLeast: false });
+    assert.deepEqual(careerHistory(history.slice(0, 3)).streak, { outcome: "win", count: 2, atLeast: true });
+    assert.equal(careerHistory([m("x", "completed", null, 0), ...history]).streak, null);
+    assert.equal(careerHistory([m("x", "completed", -1, 0), m("y", "completed", 2.5, 0), m("z", "completed", 101, 0)]).recorded, 0);
+    assert.equal(careerHistory([]).recorded, 0);
+    assert.equal(careerSeason({ season: 2, elo: 1000, wins: 0, draws: 0, losses: 0 }).winRate, null);
+    assert.equal(careerSeason({ season: 2, elo: 1234, wins: 7, draws: 1, losses: 2 }).winRate, .7);
+    assert.equal(careerSeason({ season: 2, elo: 1234, wins: -1, draws: 1, losses: 2 }), null);
+    assert.equal(careerSeason(null), null);
+    const profileSrc = sources("components/online/OnlineProfile.tsx", "components/online/OnlineHome.tsx");
+    assert.equal((profileSrc.match(/rating=\{myMatches\?\.rating\}/g) ?? []).length, 2, "same real rating on both online pages");
+  });
+
   test("matchRecord counts wins, draws and losses, and leaves out the matches without a result", async () => {
     const cloud = await import("../src/lib/cloud.ts");
     const m = (status, myScore, opponentScore) => ({ status, myScore, opponentScore });
@@ -3022,9 +3217,18 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
 
     assert.match(modalSrc, /if\s*\(!status\.configured\)\s*return;/);
     assert.match(modalSrc, /if\s*\(!status\.configured \|\| !status\.signedIn \|\| !section\)\s*return null;/);
-    // The live matches and the leaderboard have no page yet: nothing is fetched for them.
-    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) assert.ok(!modalSrc.includes(fn), `${fn} is fetched for no page`);
+    // The old standalone Matches page was unreachable. The reachable, folded
+    // board on Multiplayer Home is the only caller; it never fetches on mount.
+    const arenaSrc = sources("components/online/OnlineArena.tsx");
+    const otherSrc = readdirSync(join(srcDir, "components/online")).filter(f => f !== "OnlineArena.tsx").map(f => sources(`components/online/${f}`)).join("\n");
+    for (const fn of ["onlineLiveMatches(", "onlineLeaderboard("]) {
+      assert.ok(arenaSrc.includes(fn), `${fn} has a reachable board`);
+      assert.ok(!otherSrc.includes(fn), `${fn} must not fetch outside that board`);
+    }
+    assert.match(arenaSrc, /if \(!open\) return;/);
+    assert.match(sources("components/online/OnlineHome.tsx"), /pvp && onlineGame === "ie1" && server\?\.enabled !== false/);
     assert.ok(modalSrc.includes("onlineMyMatches()"), "OnlineHub must fetch personal matches");
+    assert.match(sources("lib/cloud.ts"), /selectOnlineCharacter[\s\S]*?await onlineChooseCharacter/);
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
 
@@ -3032,6 +3236,9 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
       const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
       const pvp = cat.online?.pvp;
       assert.ok(pvp, `${loc}.json missing online.pvp`);
+      for (const key of ["title", "intro", "live", "ranks", "refresh", "ranked", "friendly", "spectators", "noLive", "noRanks", "season", "you", "updatedAt", "cached", "refreshing", "noCachedLive", "noCachedRanks"]) {
+        assert.equal(typeof cat.multi?.arena?.[key], "string", `${loc}.json missing multi.arena.${key}`);
+      }
       for (const o of ["win", "draw", "loss"]) assert.equal(typeof pvp.outcomes?.[o], "string", `${loc}.json missing online.pvp.outcomes.${o}`);
       for (const st of ["active", "completed", "disputed", "cancelled"]) {
         assert.equal(typeof pvp.statuses?.[st], "string", `${loc}.json missing online.pvp.statuses.${st}`);
@@ -3237,7 +3444,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
       "onlineMyTrades()",
       "onlineMyCoopMilestones()",
       "onlineCharacters()",
-      "onlineChooseCharacter(",
+      "selectOnlineCharacter(",
       "onlineDeleteCharacter(",
       "onlineRestoreCharacter(",
       "onlineFindClubs(",
@@ -3251,6 +3458,7 @@ describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op miles
     ]) {
       assert.ok(modalSrc.includes(fn), `OnlineHub must wire ${fn}`);
     }
+    assert.match(sources("lib/cloud.ts"), /selectOnlineCharacter[\s\S]*?await onlineChooseCharacter/);
     assert.ok(!modalSrc.includes("profile?.email"), "OnlineHub must never render player emails");
     assert.ok(!modalSrc.includes("profile?.id"), "OnlineHub must never render account IDs");
     // A blocked player's account id only names who to unblock: never a text of the page.
@@ -4126,10 +4334,156 @@ describe("IE2 online (roadmap 5.8)", () => {
     assert.equal(ask("YEEJ", "YEEF", false), true, "another game of the Solo side");
   });
 
+  test("online selections are serialized across remounts; exact acknowledgements only", async () => {
+    const { onlineSetGame } = await import("../src/lib/cloud.ts");
+    const requests = [];
+    let nativeGame = null;
+    harness.resetInvoke((cmd, args) => {
+      assert.equal(cmd, "online_set_game");
+      return new Promise((resolve, reject) => {
+        requests.push({ game: args.game, finish: (reply = args.game) => { nativeGame = reply; resolve(reply); }, reject });
+      });
+    });
+    try {
+      const first = onlineSetGame("ie1");
+      const second = onlineSetGame("ie2");
+      const third = onlineSetGame("ie1");
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1"]);
+      requests[0].finish();
+      await first;
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1", "ie2"]);
+      requests[1].finish("ie1"); // acknowledgement of the wrong game is not a success
+      await assert.rejects(second, /not confirmed/);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(requests.map(r => r.game), ["ie1", "ie2", "ie1"]);
+      requests[2].finish();
+      await third;
+      assert.equal(nativeGame, "ie1");
+      const failed = onlineSetGame("ie2");
+      await new Promise(resolve => setImmediate(resolve));
+      requests[3].reject(Error("local IPC unavailable"));
+      await assert.rejects(failed, /unavailable/);
+      const retry = onlineSetGame("ie2");
+      await new Promise(resolve => setImmediate(resolve));
+      requests[4].finish();
+      await retry;
+      assert.equal(nativeGame, "ie2");
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("failed scope selection keeps the hub unmounted and exposes a retry", () => {
+    const multi = sources("pages/Multiplayer.tsx");
+    assert.match(multi, /setGameSet\(null\);[\s\S]*?if \(!canSelect\) return/);
+    assert.match(multi, /onlineSetGame\(onlineGame\)\.then[\s\S]*?\.catch\(\(\) => \{ if \(alive\) setGameError\(onlineGame\); \}\)/);
+    assert.match(multi, /const ready = canSelect && gameSet === onlineGame/);
+    assert.match(multi, /\{ready && \([\s\S]*?<OnlineHub/);
+    assert.match(multi, /setSelectionRetry\(\(n\) => n \+ 1\)/);
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /selectOnlineCharacter\(onlineGame, id, launched.current, current\)/);
+    assert.match(hub, /if \(!current\(\) \|\| !result\) return/);
+    for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n", "locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.multi.selectionFailed, "string");
+      assert.equal(typeof cat.multi.selectionRetry, "string");
+    }
+  });
+
+  test("character selection drops late roster responses before they can alter native scope", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const slot = (id, slot) => ({ id, slot, game: "ie1", cartridge: "YEEF", deleteAfter: null, lastPlayedAt: null });
+    const list = { characters: [slot("a", 1), slot("b", 2)], maxPerGame: 3, deletionDays: 7 };
+    let mine = 1, rosterReads = 0, scope = null, finishOld;
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "online_characters") return ++rosterReads === 1 ? new Promise(resolve => { finishOld = resolve; }) : list;
+      if (cmd === "online_choose_character") { scope = args.id; return null; }
+      if (cmd === "online_character_me") return { id: scope, game: "ie1", cartridge: "YEEF" };
+      assert.fail(cmd);
+    });
+    try {
+      const first = selectOnlineCharacter("ie1", "a", "YEEF", () => mine === 1);
+      await new Promise(resolve => setImmediate(resolve));
+      mine = 2;
+      const second = selectOnlineCharacter("ie1", "b", "YEEF", () => mine === 2);
+      assert.equal((await second).character.id, "b");
+      finishOld(list);
+      assert.equal(await first, undefined);
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["b"]);
+      assert.equal(harness.invokeCalls.filter(c => c.cmd === "online_character_me").length, 1);
+      const calls = harness.invokeCalls.length;
+      assert.equal(await selectOnlineCharacter("ie1", "a", "YEEF", () => false), undefined);
+      assert.equal(harness.invokeCalls.length, calls);
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("rapid A→B slot changes wait for native acknowledgement; stale A never reads or publishes", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const list = { characters: ["a", "b"].map((id, i) => ({ id, slot: i + 1, game: "ie1", cartridge: "YEEF", deleteAfter: null })), maxPerGame: 3, deletionDays: 7 };
+    let mine = 1, scope = null, finishA;
+    harness.resetInvoke(async (cmd, args) => {
+      if (cmd === "online_characters") return list;
+      if (cmd === "online_choose_character") {
+        if (args.id === "a") return new Promise(resolve => { finishA = () => { scope = "a"; resolve(null); }; });
+        scope = "b"; return null;
+      }
+      if (cmd === "online_character_me") return { id: scope, game: "ie1", cartridge: "YEEF" };
+      assert.fail(cmd);
+    });
+    try {
+      const a = selectOnlineCharacter("ie1", "a", "YEEF", () => mine === 1);
+      await new Promise(resolve => setImmediate(resolve));
+      mine = 2;
+      const b = selectOnlineCharacter("ie1", "b", "YEEF", () => mine === 2);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["a"]);
+      finishA();
+      assert.equal(await a, undefined);
+      assert.equal((await b).character.id, "b");
+      assert.deepEqual(harness.invokeCalls.filter(c => c.cmd === "online_choose_character").map(c => c.args.id), ["a", "b"]);
+      assert.equal(harness.invokeCalls.filter(c => c.cmd === "online_character_me").length, 1);
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("failed roster or choose never becomes a default slot; mismatch is rejected and retry stays on the exact character", async () => {
+    const { selectOnlineCharacter } = await import("../src/lib/cloud.ts");
+    const list = { characters: [{ id: "b", slot: 2, game: "ie1", cartridge: "YEEF", deleteAfter: null }], maxPerGame: 3, deletionDays: 7 };
+    const select = () => selectOnlineCharacter("ie1", "b", "YEEF", () => true);
+    try {
+      harness.resetInvoke(async () => { throw Error("offline roster"); });
+      await assert.rejects(select, /offline roster/);
+      assert.deepEqual(harness.invokeCalls.map(c => c.cmd), ["online_characters"]);
+      harness.resetInvoke(async (cmd) => { if (cmd === "online_characters") return list; throw Error("native choose failed"); });
+      await assert.rejects(select, /native choose failed/);
+      assert.deepEqual(harness.invokeCalls.map(c => c.cmd), ["online_characters", "online_choose_character"]);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "a", game: "ie1" });
+      await assert.rejects(select, /characterNotFound/);
+      await assert.rejects(() => selectOnlineCharacter("ie1", "deleted", "YEEF", () => true), /characterNotFound/);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "b", game: "ie2" });
+      await assert.rejects(select, /characterNotFound/);
+      harness.resetInvoke(async (cmd) => cmd === "online_characters" ? list : cmd === "online_choose_character" ? null : { id: "b", game: "ie1" });
+      assert.equal((await select()).character.id, "b");
+      assert.equal(harness.invokeCalls.find(c => c.cmd === "online_choose_character").args.id, "b");
+      // Real older-server null roster is distinct from a network failure.
+      harness.resetInvoke(async (cmd) => cmd === "online_character_me" ? { id: "legacy", game: "ie1" } : null);
+      assert.equal((await selectOnlineCharacter("ie1", null, "YEEF", () => true)).character.id, "legacy");
+    } finally { harness.resetInvoke(); }
+  });
+
+  test("hub clears ready and private slot details until exact roster choice succeeds; explicit retry preserves the requested id", () => {
+    const hub = sources("components/online/OnlineHub.tsx");
+    assert.match(hub, /onState\(\{ requests: 0, ready: false, busy: busyRef.current \|\| pendingRef.current > 0 \}\);\s*setCharacter\(undefined\)/);
+    assert.match(hub, /setFriends\(null\); setClub\(undefined\); setMyMatches\(null\)/);
+    assert.match(hub, /if \(!current\(\) \|\| !result\) return;[\s\S]*?setCharacter\(result.character\)/);
+    assert.match(hub, /loadCharacter\(requested.current\)/);
+    assert.match(hub, /mine === selection.current/);
+    assert.doesNotMatch(hub, /onlineChooseCharacter[^\n]*\.catch\(\(\) => \{\}\)/);
+  });
+
   test("the Multiplayer side offers IE1 / IE2 from the server, scopes account calls and launches IE2 online", () => {
     const cloud = readFileSync(join(srcDir, "lib", "cloud.ts"), "utf8");
     assert.match(cloud, /ie2: \["BEEF", "BEBF"\]/);
-    assert.match(cloud, /invoke\("online_set_game", \{ game \}\)/);
+    assert.match(cloud, /invoke<OnlineGame>\("online_set_game", \{ game \}\)/);
     assert.match(cloud, /export function isOtherIe2Edition/);
     const multi = readFileSync(join(srcDir, "pages", "Multiplayer.tsx"), "utf8");
     // The choice only when the server opens more than one game; the hub waits for the game to be set.

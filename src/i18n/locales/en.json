@@ -2798,6 +2798,7 @@
       "tunnelFailed": "The launcher could not open the online connection for the game ({{detail}}).",
       "saveConflict": "Your online save changed on the server in the meantime: start the game online again to get the latest one.",
       "saveRefused": "The server refused this online save ({{reason}}).",
+      "saveLocalInvalid": "Your local online save is unreadable or damaged. It was not uploaded.",
       "savePending": "Your last online save is still waiting for the server. Try again in a moment.",
       "badLook": "This look can't be chosen.",
       "badAvatar": "This made-to-measure character can’t be chosen.",
@@ -2829,7 +2830,11 @@
       "saved": "Progress saved on the server.",
       "saveFailed": "Your online save could not be sent to the server: {{error}}",
       "wrongGame": "Your online character uses the {{character}} cartridge, and this game is {{current}}. Pick the {{character}} edition in the launcher to play online.",
-      "saveRetry": "The server is busy: your online save will be sent again in {{seconds}} s. Keep the launcher open."
+      "saveRetry": "The server connection is unavailable: your online save will be retried in {{seconds}} s. Keep the launcher open.",
+      "closeTitle": "Close the launcher now?",
+      "closeText": "An online game or a save upload is still active. Closing the launcher may disconnect the game and leave progress unsent. Finish playing or wait for the upload.",
+      "closeAnyway": "Close anyway",
+      "stayOpen": "Keep open"
     },
     "look": {
       "title": "Look",
@@ -2899,6 +2904,44 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Match center",
+      "intro": "Live scores and the seasonal ranking, without joining a match.",
+      "live": "Live",
+      "ranks": "Ranking",
+      "refresh": "Refresh",
+      "updatedAt": "Last retrieved: {{when}}",
+      "cached": "Last response, not current",
+      "refreshing": "Refreshing…",
+      "noCachedLive": "No matches in the last response.",
+      "noCachedRanks": "No ranked players in the last response.",
+      "ranked": "Ranked",
+      "friendly": "Friendly",
+      "spectators": "{{count}} / {{max}} spectators",
+      "noLive": "No live matches right now.",
+      "noRanks": "No ranked players yet.",
+      "season": "Season {{season}}",
+      "you": "You"
+    },
+    "career": {
+      "rankedOnly": "Ranked matches",
+      "winRate": "Win rate",
+      "seasonRecord": "Season record",
+      "noRanked": "No ranked matches recorded yet.",
+      "form": "Recent form · oldest to newest",
+      "streak": "Current run",
+      "streakBoundary": "This run may extend beyond the available history.",
+      "goalsFor": "Goals scored",
+      "goalsAgainst": "Goals conceded",
+      "historyScope": "{{n}} recorded results in the available history (ranked and friendly).",
+      "noHistory": "No matches recorded yet.",
+      "unknownResult": "Result not recorded",
+      "short": {
+        "win": "W",
+        "draw": "D",
+        "loss": "L"
+      }
+    },
     "switch": {
       "label": "Launcher side",
       "hint": "Solo or Multiplayer (M on the keyboard, View on a controller)",
@@ -2922,6 +2965,8 @@
       "club": "Club"
     },
     "loading": "Loading…",
+    "selectionFailed": "Couldn’t select this online game. Your character has not been opened.",
+    "selectionRetry": "Try again",
     "unavailableTitle": "Multiplayer unavailable",
     "unavailable": "This launcher is not linked to the online server.",
     "signIn": {

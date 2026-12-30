@@ -42,6 +42,30 @@ pub fn clear_files(signal: &Path) {
     let _ = std::fs::remove_file(status_path(signal));
 }
 
+/// Keep a recovery copy before replacing local bytes with the server's copy. Do not overwrite
+/// a different recovery file left by an earlier interrupted session.
+pub fn preserve_previous(save: &Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::{ErrorKind, Write};
+    for i in 0..1000 {
+        let ext = if i == 0 { "previous.sav".into() } else { format!("previous-{i}.sav") };
+        let path = save.with_extension(ext);
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                file.write_all(data)?;
+                file.sync_all()?;
+                return Ok(());
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                if std::fs::read(&path).ok().as_deref() == Some(data) {
+                    return Ok(());
+                }
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other("Too many local online save recovery copies"))
+}
+
 /// One signal written by the game.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct Signal {
@@ -70,7 +94,11 @@ pub enum UploadError {
     Refused(String),
     /// The server could not be reached: retry after a minute.
     Network,
-    /// Anything else (short code): retry after a minute.
+    /// A temporary gateway/server error (HTTP 5xx).
+    Server,
+    /// A local save could not be read or was corrupt. Never upload it.
+    LocalInvalid,
+    /// Anything else (short code): retry after a minute while playing.
     Other(String),
 }
 
@@ -86,6 +114,8 @@ pub fn classify(err: &str) -> UploadError {
             UploadError::RateLimited(param("seconds").and_then(|s| s.trim().parse().ok()).unwrap_or(60).clamp(1, 3600))
         }
         "account.errors.network" => UploadError::Network,
+        "account.errors.httpStatus" if param("status").and_then(|s| s.parse::<u16>().ok()).is_some_and(|s| matches!(s, 500 | 502 | 503 | 504)) => UploadError::Server,
+        "online.errors.saveLocalInvalid" => UploadError::LocalInvalid,
         other => UploadError::Other(other.rsplit('.').next().filter(|s| !s.is_empty()).unwrap_or("error").to_string()),
     }
 }
@@ -98,6 +128,8 @@ impl UploadError {
             UploadError::Conflict => "version_mismatch".into(),
             UploadError::Refused(c) | UploadError::Other(c) => c.clone(),
             UploadError::Network => "network".into(),
+            UploadError::Server => "server".into(),
+            UploadError::LocalInvalid => "local_save_invalid".into(),
         }
     }
 }
@@ -183,7 +215,7 @@ pub enum Final {
     Done { uploaded: bool, version: i32 },
     /// Not sent: the error (the session's sending stopped, or a failure).
     Failed(String),
-    /// `429`: try again after this many seconds (the error is kept for the page).
+    /// Temporary upload failure: try again after this many seconds (the error is kept for the page).
     RetryAfter(u64, String),
 }
 
@@ -197,6 +229,7 @@ pub struct Autosave {
     last_sent: Option<Vec<u8>>,
     /// The last signal line read (a restart from the pause menu starts `seq` again at 1).
     last_signal: Option<String>,
+    has_signal: bool,
     pending_since: Option<u64>,
     next_allowed_ms: u64,
     /// Set by a conflict or a refused save: nothing more is sent this session.
@@ -217,6 +250,7 @@ impl Autosave {
             base_version,
             last_sent: server_copy,
             last_signal: None,
+            has_signal: false,
             pending_since: None,
             next_allowed_ms: 0,
             stop_error: None,
@@ -248,15 +282,34 @@ impl Autosave {
             return false;
         }
         let fresh = parse_signal(&text).is_some();
+        self.has_signal |= fresh;
         self.last_signal = Some(text);
         fresh
     }
 
-    /// The save on disk when it is worth sending: valid, not empty, not the one the server has.
-    fn changed_save(&self) -> Option<Vec<u8>> {
-        let data = std::fs::read(&self.save_path).ok()?;
-        let s = crate::saves::read(&data);
-        (s.valid && !s.empty && self.last_sent.as_deref() != Some(data.as_slice())).then_some(data)
+    /// Distinguish an unchanged or never-saved game from a damaged local copy.
+    fn changed_save(&self) -> Result<Option<Vec<u8>>, ()> {
+        let has_saved = self.last_sent.is_some() || self.has_signal;
+        let data = match std::fs::read(&self.save_path) {
+            Ok(data) => data,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !has_saved => return Ok(None),
+            Err(_) => return Err(()),
+        };
+        if self.last_sent.as_deref() == Some(data.as_slice()) {
+            return Ok(None);
+        }
+        let summary = crate::saves::read(&data);
+        if !summary.valid || summary.unknown {
+            // A new game may have an unformatted save until its first actual save.
+            if !has_saved && data.iter().all(|&b| b == 0 || b == 0xff) {
+                return Ok(None);
+            }
+            return Err(());
+        }
+        if summary.empty {
+            return if has_saved { Err(()) } else { Ok(None) };
+        }
+        Ok(Some(data))
     }
 
     /// One step while the game runs: notes a new signal and sends the save when the window allows.
@@ -282,14 +335,28 @@ impl Autosave {
     }
 
     fn send(&mut self, now_ms: u64, upload: &mut Upload<'_>) -> Option<UploadError> {
-        let Some(data) = self.changed_save() else {
-            // Nothing new on disk (or not a valid save): the server already has it.
-            self.pending_since = None;
-            self.progress.next_try_ms = None;
-            if let (Some(at), true) = (self.progress.last_upload_ms, self.base_version > 0) {
-                self.set_status(Status::Uploaded { version: self.base_version, at });
+        let data = match self.changed_save() {
+            Ok(Some(data)) => data,
+            Ok(None) => {
+                let recovering = self.progress.error.take().is_some();
+                self.pending_since = None;
+                self.progress.next_try_ms = None;
+                if self.base_version > 0 && (recovering || self.progress.last_upload_ms.is_some()) {
+                    let at = self.progress.last_upload_ms.unwrap_or(now_ms);
+                    self.set_status(Status::Uploaded { version: self.base_version, at });
+                }
+                return None;
             }
-            return None;
+            Err(()) => {
+                // The game may still be writing: retry the local read while it runs, but
+                // never tell the player a damaged final save was successfully synced.
+                let err = serde_json::json!({"code": "online.errors.saveLocalInvalid", "params": {}, "message": "The local online save could not be read or is damaged"}).to_string();
+                self.next_allowed_ms = now_ms + POLL_INTERVAL.as_millis() as u64;
+                self.progress.next_try_ms = Some(self.next_allowed_ms);
+                self.progress.error = Some(err);
+                self.set_status(Status::Error { error: UploadError::LocalInvalid.status_code(), at: now_ms });
+                return Some(UploadError::LocalInvalid);
+            }
         };
         self.set_status(Status::Uploading { at: now_ms });
         match upload(self.base_version, &data) {
@@ -320,7 +387,7 @@ impl Autosave {
                         self.next_allowed_ms = now_ms + secs * 1000;
                         self.progress.next_try_ms = Some(self.next_allowed_ms);
                     }
-                    UploadError::Network | UploadError::Other(_) => {
+                    UploadError::Network | UploadError::Server | UploadError::LocalInvalid | UploadError::Other(_) => {
                         self.next_allowed_ms = now_ms + RETRY_MS;
                         self.progress.next_try_ms = Some(self.next_allowed_ms);
                     }
@@ -344,6 +411,9 @@ impl Autosave {
             None => Final::Done { uploaded: self.progress.uploads > 0, version: self.base_version },
             Some(UploadError::RateLimited(secs)) => {
                 return Final::RetryAfter(secs, self.progress.error.clone().unwrap_or_default());
+            }
+            Some(UploadError::Network | UploadError::Server) => {
+                return Final::RetryAfter(RETRY_MS / 1000, self.progress.error.clone().unwrap_or_default());
             }
             Some(_) => Final::Failed(self.progress.error.clone().unwrap_or_default()),
         };
@@ -541,7 +611,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unchanged_save_is_not_uploaded() {
+    fn unchanged_and_invalid_saves_are_not_uploaded_but_only_unchanged_is_successful() {
         let env = Env::new("unchanged");
         let mut calls = 0;
         let mut up = |_: i32, _: &[u8]| -> Result<i32, String> {
@@ -552,12 +622,12 @@ mod tests {
         let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 6, Some(save(0)));
         env.game_saves(&save(0), 1);
         a.tick(1_000, &mut up);
-        std::fs::write(&env.save, b"not a save").unwrap();
+        assert_eq!(a.finish(2_000, &mut up), Final::Done { uploaded: false, version: 6 });
         env.game_saves(b"not a save", 2);
         a.tick(UPLOAD_INTERVAL_MS * 2, &mut up);
-        assert_eq!(a.finish(UPLOAD_INTERVAL_MS * 3, &mut up), Final::Done { uploaded: false, version: 6 });
+        assert!(matches!(a.finish(UPLOAD_INTERVAL_MS * 3, &mut up), Final::Failed(e) if e.contains("saveLocalInvalid")));
         assert_eq!(calls, 0);
-        assert!(!status_path(&env.signal).exists(), "nothing sent: no status");
+        assert_eq!(env.status()["error"], "local_save_invalid");
     }
 
     #[test]
@@ -576,6 +646,47 @@ mod tests {
         std::fs::write(&env.save, save(2)).unwrap();
         assert_eq!(a.finish(11_000 + RETRY_MS, &mut up), Final::Done { uploaded: true, version: 12 });
         assert!(!a.progress().running);
+    }
+
+    #[test]
+    fn the_exit_upload_retries_a_network_drop_and_temporary_server_failure() {
+        let env = Env::new("exit-network");
+        let network = r#"{"code":"account.errors.network"}"#.to_string();
+        let server = r#"{"code":"account.errors.httpStatus","params":{"status":"503"}}"#.to_string();
+        let mut answers = vec![Err(network), Err(server), Ok(9)].into_iter();
+        let mut up = |base: i32, data: &[u8]| {
+            assert_eq!(base, 8);
+            assert_eq!(data, save(1));
+            answers.next().unwrap()
+        };
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 8, Some(save(0)));
+        env.game_saves(&save(1), 1);
+        for now in [1_000, 1_000 + RETRY_MS] {
+            assert!(matches!(a.finish(now, &mut up), Final::RetryAfter(60, _)));
+            assert!(a.progress().running);
+            assert_eq!(a.base_version(), 8);
+        }
+        assert_eq!(a.finish(1_000 + 2 * RETRY_MS, &mut up), Final::Done { uploaded: true, version: 9 });
+        assert!(!a.progress().running);
+    }
+
+    #[test]
+    fn recovery_copies_are_not_overwritten_or_duplicated() {
+        let env = Env::new("recovery-copies");
+        preserve_previous(&env.save, b"first").unwrap();
+        preserve_previous(&env.save, b"second").unwrap();
+        preserve_previous(&env.save, b"second").unwrap();
+        assert_eq!(std::fs::read(env.save.with_extension("previous.sav")).unwrap(), b"first");
+        assert_eq!(std::fs::read(env.save.with_extension("previous-1.sav")).unwrap(), b"second");
+        assert!(!env.save.with_extension("previous-2.sav").exists());
+    }
+
+    #[test]
+    fn a_new_game_without_a_save_is_not_an_error() {
+        let env = Env::new("no-first-save");
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 0, None);
+        let mut up = |_: i32, _: &[u8]| panic!("a new game without a save must not upload");
+        assert_eq!(a.finish(1_000, &mut up), Final::Done { uploaded: false, version: 0 });
     }
 
     #[test]

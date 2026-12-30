@@ -6,6 +6,7 @@ import { Face } from "./OnlineFace";
 import { CharacterPlaces, charactersOf, freeSlot, useProgress } from "./OnlineCharacters";
 import { sortClubMembers } from "./OnlineClubPage";
 import { OnlineMatches } from "./OnlineMatches";
+import { OnlineArena } from "./OnlineArena";
 import { Card, Portal } from "../account/parts";
 import { Confirm } from "../Dialogs";
 import { DontAsk } from "../../app/DontAsk";
@@ -21,9 +22,9 @@ import type { OnlinePlay } from "./useOnlinePlay";
 const HOME_ROWS = 5;
 
 /** The Multiplayer side's home: who plays and where they are, « Play online », the friends. */
-export function OnlineHome({ game, onlineGame, character, characters, friends, club, server, status, myMatches, play, onOwnCartridge, onSection, onChoose, onNew, onChanged }: {
-  game: Game; onlineGame: OnlineGame; character: OnlineCharacter; characters: OnlineCharacters | null; club: OnlineClub | null | undefined; friends: OnlineFriends | null; server: OnlineServerStatus | null; status: AccountStatus;
-  myMatches: OnlineMyMatches | null; play: OnlinePlay; onSection: (page: "character" | "friends" | "club") => void;
+export function OnlineHome({ game, onlineGame, pvp, character, characters, friends, club, server, status, myMatches, play, locked, onOwnCartridge, onSection, onChoose, onNew, onChanged }: {
+  game: Game; onlineGame: OnlineGame; pvp: boolean; character: OnlineCharacter; characters: OnlineCharacters | null; club: OnlineClub | null | undefined; friends: OnlineFriends | null; server: OnlineServerStatus | null; status: AccountStatus;
+  myMatches: OnlineMyMatches | null; play: OnlinePlay; locked: boolean; onSection: (page: "character" | "friends" | "club") => void;
   /** Another cartridge than the character's is launched, and the player has that one. */
   onOwnCartridge?: () => void;
   onChoose: (id: string) => void; onNew: (slot: number) => void; onChanged: () => Promise<void>;
@@ -44,7 +45,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
     loadMods().then((all) => { if (alive) setModsOff(all.filter((m) => m.enabled && m.offOnline).map((m) => m.name)); }).catch(() => {});
     return () => { alive = false; };
   }, [game.id]);
-  const canPlay = blocker === null && play.phase === "idle" && server?.enabled !== false;
+  const canPlay = blocker === null && !locked && play.phase === "idle" && server?.enabled !== false;
   // Enter (A) plays, as the line at the bottom says.
   usePageKeys({ a: () => { if (canPlay) void play.start(); } });
   // One character: the card above is enough, with a way to make another.
@@ -69,13 +70,13 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
           </div>
         </div>
         <div className="mp-hero-play">
-          {play.phase === "queued" ? (
-            <Sk size="lg" onClick={() => void play.cancel()}>{t("online.play.cancel")}</Sk>
+          {(play.phase === "queued" || play.phase === "cancelling") ? (
+            <Sk size="lg" disabled={play.phase === "cancelling"} onClick={() => void play.cancel()}>{t("online.play.cancel")}</Sk>
           ) : (
             <Act
               icon="bolt"
-              label={play.phase === "checking" ? t("multi.home.connecting") : play.phase === "playing" ? t("multi.home.playing") : play.error ? t("online.play.retry") : t("online.play.button")}
-              busy={play.phase === "checking"}
+              label={play.phase === "checking" ? t("multi.home.connecting") : play.phase === "playing" ? t("multi.home.playing") : play.phase === "saving" ? t("multi.save.session.state.uploading") : play.error ? t("online.play.retry") : t("online.play.button")}
+              busy={play.phase === "checking" || play.phase === "saving"}
               disabled={!canPlay}
               onClick={() => void play.start()}
             />
@@ -93,7 +94,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
         ) : (
           <span className="mp-dot off">{t("multi.home.unreachable")}</span>
         )}
-        {mine.length === 1 && free !== null && <Sk size="sm" icon="jersey" disabled={play.phase !== "idle"} onClick={() => onNew(free)}>{t("multi.characters.new")}</Sk>}
+        {mine.length === 1 && free !== null && <Sk size="sm" icon="jersey" disabled={locked} onClick={() => onNew(free)}>{t("multi.characters.new")}</Sk>}
       </div>
       {modsOff.length > 0 && <div className="cloud-bar-note">{t("multi.home.modsOff", { mods: modsOff.join(", ") })}</div>}
       {play.terms.notice && <TermsDialog notice={play.terms.notice} status={status} onAccepted={play.terms.accepted} onLater={play.terms.later} />}
@@ -116,8 +117,9 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
       {play.error && <div className="cloud-bar-err">{play.error}</div>}
       {play.saveFailing && play.save?.error && <div className="cloud-bar-err">{cloudErrorText(play.save.error, t)}</div>}
       {play.note && play.phase === "idle" && <div className="cloud-bar-note">{play.note}</div>}
-      {characters && mine.length > 1 && <CharacterPlaces list={characters} game={onlineGame} current={character.id} locked={play.phase !== "idle"} onChoose={onChoose} onNew={onNew} onChanged={onChanged} />}
-      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
+      {characters && mine.length > 1 && <CharacterPlaces list={characters} game={onlineGame} current={character.id} locked={locked} onChoose={onChoose} onNew={onNew} onChanged={onChanged} />}
+      <OnlineMatches cartridge={character.cartridge} matches={myMatches?.matches ?? []} rating={myMatches?.rating} limit={HOME_ROWS} side={<Sk size="sm" onClick={() => onSection("character")}>{t("multi.home.seeAll")}</Sk>} />
+      {pvp && onlineGame === "ie1" && server?.enabled !== false && <OnlineArena characterId={character.id} />}
       </div>
       <div className="mp-col">
         <Card title={<>{t("online.social.friendsTitle")} {friendList.length > 0 && <Tag tone={friendList[0].online ? "ok" : "neutral"}>{t("multi.club.online", { count: friendList.filter((f) => f.online).length })}</Tag>}</>} side={incomingCount > 0
@@ -130,7 +132,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
                 <small>{!f.online ? t("online.social.statusOffline") : f.mapId !== null && f.mapId === character.mapId ? t("multi.home.samePlace") : f.channelId !== null ? t("online.social.channelBadge", { channel: f.channelId }) : t("online.social.statusOnline")}</small>
               </div></div>
             ))}</div>
-          ) : <p className="cloud-muted">{t("multi.home.noFriend")}</p>}
+          ) : <p className="cloud-muted">{t(friends === null ? "multi.loading" : "multi.home.noFriend")}</p>}
         </Card>
         <Card title={club ? <>{club.name} <Tag tone="ok">{club.tag}</Tag></> : t("online.social.clubTitle")}
           side={<Sk size="sm" onClick={() => onSection("club")}>{t(club ? "multi.home.seeAll" : "multi.home.findClub")}</Sk>}>
@@ -141,7 +143,7 @@ export function OnlineHome({ game, onlineGame, character, characters, friends, c
                 <small>{t(m.online ? "online.social.statusOnline" : "online.social.statusOffline")}</small>
               </div></div>
             ))}</div>
-          ) : <p className="cloud-muted">{club ? t("online.social.clubMembersCount", { count: club.members.length }) : t("multi.home.noClub")}</p>}
+          ) : <p className="cloud-muted">{club === undefined ? t("multi.loading") : club ? t("online.social.clubMembersCount", { count: club.members.length }) : t("multi.home.noClub")}</p>}
         </Card>
       </div>
     </div>

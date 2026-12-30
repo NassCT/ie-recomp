@@ -2798,6 +2798,7 @@
       "tunnelFailed": "El launcher no pudo abrir la conexión en línea del juego ({{detail}}).",
       "saveConflict": "Tu partida en línea cambió en el servidor mientras tanto: vuelve a iniciar el juego en línea para obtener la más reciente.",
       "saveRefused": "El servidor rechazó esta partida en línea ({{reason}}).",
+      "saveLocalInvalid": "Tu partida en línea local es ilegible o está dañada. No se ha enviado.",
       "savePending": "Tu última partida en línea todavía está esperando al servidor. Vuelve a intentarlo en un momento.",
       "badLook": "Este aspecto no se puede elegir.",
       "badAvatar": "Este personaje a medida no se puede elegir.",
@@ -2829,7 +2830,11 @@
       "saved": "Progreso guardado en el servidor.",
       "saveFailed": "No se pudo enviar tu partida en línea al servidor: {{error}}",
       "wrongGame": "Tu personaje en línea usa el cartucho {{character}} y este juego es {{current}}. Elige la edición {{character}} en el launcher para jugar en línea.",
-      "saveRetry": "El servidor está ocupado: tu partida en línea se volverá a enviar dentro de {{seconds}} s. Deja el launcher abierto."
+      "saveRetry": "La conexión con el servidor no está disponible: se reintentará el envío en {{seconds}} s. Deja el launcher abierto.",
+      "closeTitle": "¿Cerrar el lanzador ahora?",
+      "closeText": "Hay una partida en línea o un envío de guardado activo. Cerrar el lanzador puede cortar la conexión y dejar progreso sin enviar. Termina la partida o espera al envío.",
+      "closeAnyway": "Cerrar de todos modos",
+      "stayOpen": "Mantener abierto"
     },
     "look": {
       "title": "Aspecto",
@@ -2899,6 +2904,44 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Centro de partidos",
+      "intro": "Marcadores en directo y clasificación de la temporada, sin entrar en un partido.",
+      "live": "En directo",
+      "ranks": "Clasificación",
+      "refresh": "Actualizar",
+      "updatedAt": "Última consulta: {{when}}",
+      "cached": "Última respuesta, sin actualizar",
+      "refreshing": "Actualizando…",
+      "noCachedLive": "Ningún partido en la última respuesta.",
+      "noCachedRanks": "Ningún jugador clasificado en la última respuesta.",
+      "ranked": "Clasificatorio",
+      "friendly": "Amistoso",
+      "spectators": "{{count}} / {{max}} espectadores",
+      "noLive": "No hay partidos en curso ahora mismo.",
+      "noRanks": "Aún no hay jugadores clasificados.",
+      "season": "Temporada {{season}}",
+      "you": "Tú"
+    },
+    "career": {
+      "rankedOnly": "Partidos clasificatorios",
+      "winRate": "Porcentaje de victorias",
+      "seasonRecord": "Balance de la temporada",
+      "noRanked": "Todavía no hay partidos clasificatorios registrados.",
+      "form": "Racha reciente · de más antiguo a más reciente",
+      "streak": "Racha actual",
+      "streakBoundary": "Esta racha puede haber empezado antes del historial disponible.",
+      "goalsFor": "Goles a favor",
+      "goalsAgainst": "Goles en contra",
+      "historyScope": "{{n}} resultados registrados en el historial disponible (clasificatorios y amistosos).",
+      "noHistory": "Todavía no hay partidos registrados.",
+      "unknownResult": "Resultado no registrado",
+      "short": {
+        "win": "V",
+        "draw": "E",
+        "loss": "D"
+      }
+    },
     "switch": {
       "label": "Modo del launcher",
       "hint": "Un jugador o Multijugador (M en el teclado, Vista en el mando)",
@@ -2922,6 +2965,8 @@
       "club": "Club"
     },
     "loading": "Cargando…",
+    "selectionFailed": "No se pudo seleccionar este juego en línea. No se ha abierto tu personaje.",
+    "selectionRetry": "Volver a intentar",
     "unavailableTitle": "Multijugador no disponible",
     "unavailable": "Este launcher no está conectado al servidor en línea.",
     "signIn": {
