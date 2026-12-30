@@ -1549,6 +1549,11 @@ export async function onlineSaveProgress(): Promise<OnlineSaveProgress | null> {
   return invoke<OnlineSaveProgress | null>("online_save_progress");
 }
 
+/** Called only after the user confirmed the native active-online-session close warning. */
+export async function onlineCloseApproved(): Promise<void> {
+  if (inTauri) await invoke("online_close_approved");
+}
+
 export async function onlineSubmitReport(
   category: ReportCategory,
   targetId: string,
