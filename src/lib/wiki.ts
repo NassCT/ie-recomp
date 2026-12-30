@@ -190,7 +190,8 @@ export function listedItems(w: World, index: WikiIndex): World["items"] {
 }
 
 export type PlayerOrder = "game" | "name" | "level" | "strength";
-export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder }
+export type PlayerEdition = "" | "fire" | "ice" | "shared";
+export interface PlayerFilter { query: string; position: WorldPlayer["position"]; element: WorldPlayer["element"]; region: string; recruit: boolean; order: PlayerOrder; edition?: PlayerEdition }
 
 /** What a player is worth at level 99: the seven statistics together. */
 export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum, [, top]) => sum + top, 0);
@@ -200,6 +201,7 @@ export const strength = (p: WorldPlayer): number => p.stats.slice(2).reduce((sum
 export function listedPlayers(_w: World, index: WikiIndex, f: PlayerFilter, fold: (s: string) => string): WorldPlayer[] {
   const list = index.roster.filter((p) => p.position
     && (!f.position || p.position === f.position) && (!f.element || p.element === f.element)
+    && (!f.edition || (f.edition === "shared" ? !p.edition : p.edition === f.edition))
     && (!f.recruit || p.spots.length > 0) && (!f.region || p.spots.some((s) => index.places.get(s.place)?.region === f.region))
     && (!f.query || fold([p.name, p.nickname, ...(p.aliases ?? [])].join(" ")).includes(f.query)));
   const byName = (a: WorldPlayer, b: WorldPlayer) => a.name.localeCompare(b.name);
