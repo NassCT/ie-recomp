@@ -4,13 +4,13 @@ use super::*;
 
 /// The save the game will use (`[game] save` in `ie2firestorm.ini`).
 #[tauri::command]
-pub(crate) fn current_save() -> Option<String> {
-    let v = game::version();
+pub(crate) fn current_save(expected_code: Option<String>) -> Option<String> {
+    let (v, d) = edition_paths(expected_code.as_deref()).ok()?;
     if v.is_3ds() {
         // The one in the edition's own folder (saves_3ds.rs).
-        return saves_3ds::holds_game(&root().join("saves").join(v.stem), v).then(|| v.stem.to_string());
+        return saves_3ds::holds_game(&d.saves().join(v.stem), v).then(|| v.stem.to_string());
     }
-    game::current_save(&root())
+    game::current_save_of(&d.data, v)
 }
 
 /// Only pass `NTR_RESTART_EXIT_CODE` when the launcher stays alive (`OnPlay::Stay` or

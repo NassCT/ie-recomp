@@ -22,10 +22,10 @@ pub(crate) async fn mobile_storage_snapshot(app: tauri::AppHandle) -> Option<ser
 
 /// The saves of the version played in the game's `saves/` folder, most recent first.
 #[tauri::command]
-pub(crate) async fn list_saves() -> Vec<saves::SaveFile> {
-    blocking_or_default(|| {
-        let v = game::version();
-        let mut all = saves::list_for(&root().join("saves"), v.code);
+pub(crate) async fn list_saves(expected_code: Option<String>) -> Vec<saves::SaveFile> {
+    blocking_or_default(move || {
+        let Ok((v, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
+        let mut all = saves::list_for(&d.saves(), v.code);
         if v.is_3ds() {
             all.retain(|s| !s.summary.empty); // a game never saved, or a damaged save (list_damaged_saves)
         }
@@ -36,7 +36,10 @@ pub(crate) async fn list_saves() -> Vec<saves::SaveFile> {
 
 /// Imports a save chosen by the player; returns its name in saves/.
 #[tauri::command]
-pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Option<bool>) -> Result<String, String> {
+pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Option<bool>, expected_code: Option<String>) -> Result<String, String> {
+    // Capture before the SAF read; recheck after staging, before writing player data.
+    let (selected, _) = edition_paths(expected_code.as_deref())?;
+    let expected = Some(selected.code);
     #[cfg(target_os = "android")]
     let doc = crate::mobile::read_document(&app, &path, 4 * 1024 * 1024).await?;
     #[cfg(not(target_os = "android"))]
@@ -46,19 +49,29 @@ pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Opti
         let from = doc.path();
         #[cfg(not(target_os = "android"))]
         let from = std::path::Path::new(&path);
-        let v = game::version();
-        let saves_dir = root().join("saves");
+        #[cfg(target_os = "android")]
+        let (_guard, v, d) = reserve_edition_paths(expected)?;
+        #[cfg(not(target_os = "android"))]
+        let (v, d) = edition_paths(expected)?;
+        let saves_dir = d.saves();
+        #[cfg(target_os = "android")]
+        cloud::recover_pending_bundle(&saves_dir)?;
         // Held to the end: the game cannot start while its folder is filled. It runs already: beside.
+        #[cfg(not(target_os = "android"))]
         let reserved = if v.is_3ds() { OPS.reserve_game().ok() } else { None };
+        #[cfg(not(target_os = "android"))]
+        let beside = v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&d));
+        #[cfg(target_os = "android")]
+        let beside = false;
         // A save of another version of the same game asks first (« Import anyway »), like Play.
         #[cfg(target_os = "android")]
         let prefs = paths::mobile_storage().map(settings::load).unwrap_or_default();
         #[cfg(not(target_os = "android"))]
-        let prefs = settings::load(&root());
+        let prefs = settings::load(&d.data);
         let warn = !force.unwrap_or(false) && prefs.launcher.warn_other_version;
-        let id = saves::import_checked(&saves_dir, from, Some(v.code), warn, v.is_3ds() && (reserved.is_none() || prepare_3ds::game_open(&dirs())))?;
+        let id = saves::import_checked(&saves_dir, from, Some(v.code), warn, beside)?;
         if v.is_3ds() {
-            cloud::forget_local(&root(), &id)?; // another save's, deleted from there
+            cloud::forget_local(&d.data, &id)?; // another save's, deleted from there
         }
         Ok(id)
     })
@@ -67,10 +80,16 @@ pub(crate) async fn import_save(app: tauri::AppHandle, path: String, force: Opti
 
 /// Copies a save under a new name; returns that name.
 #[tauri::command]
-pub(crate) async fn duplicate_save(id: String) -> Result<String, String> {
+pub(crate) async fn duplicate_save(id: String, expected_code: Option<String>) -> Result<String, String> {
     blocking(move || {
-        let dir = root().join("saves");
-        match save_3ds(&id) {
+        #[cfg(target_os = "android")]
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        #[cfg(not(target_os = "android"))]
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        let dir = d.saves();
+        #[cfg(target_os = "android")]
+        cloud::recover_pending_bundle(&dir)?;
+        match save_3ds_for(&d, v, &id) {
             Some(v) => saves_3ds::duplicate(&dir, v, &id),
             None => saves::duplicate(&dir, &id),
         }
@@ -80,10 +99,16 @@ pub(crate) async fn duplicate_save(id: String) -> Result<String, String> {
 
 /// Names a save (empty: the original name).
 #[tauri::command]
-pub(crate) async fn rename_save(id: String, name: String) -> Result<(), String> {
+pub(crate) async fn rename_save(id: String, name: String, expected_code: Option<String>) -> Result<(), String> {
     blocking(move || {
-        let dir = root().join("saves");
-        match save_3ds(&id) {
+        #[cfg(target_os = "android")]
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        #[cfg(not(target_os = "android"))]
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        let dir = d.saves();
+        #[cfg(target_os = "android")]
+        cloud::recover_pending_bundle(&dir)?;
+        match save_3ds_for(&d, v, &id) {
             Some(_) => saves::write_name(&dir.join(&id), &name),
             None => saves::rename(&dir, &id, &name),
         }
@@ -93,23 +118,24 @@ pub(crate) async fn rename_save(id: String, name: String) -> Result<(), String> 
 
 /// Copies a save where the player chose.
 #[tauri::command]
-pub(crate) async fn export_save(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+pub(crate) async fn export_save(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
+    let (v, d) = edition_paths(expected_code.as_deref())?;
     #[cfg(target_os = "android")]
     if path.starts_with("content://") {
-        let name = if save_3ds(&id).is_some() { "export.dat" } else { "export.sav" };
+        let name = if save_3ds_for(&d, v, &id).is_some() { "export.dat" } else { "export.sav" };
         let doc = crate::mobile::export_document(&app, name)?;
         let to = doc.path().to_path_buf();
-        blocking(move || export_save_to(&id, &to)).await?;
+        blocking(move || export_save_to(&d, v, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, 4 * 1024 * 1024).await;
     }
     #[cfg(not(target_os = "android"))]
     let _ = app;
-    blocking(move || export_save_to(&id, std::path::Path::new(&path))).await
+    blocking(move || export_save_to(&d, v, &id, std::path::Path::new(&path))).await
 }
 
-fn export_save_to(id: &str, path: &std::path::Path) -> Result<(), String> {
-    let saves_dir = root().join("saves");
-    if let Some(v) = save_3ds(id) {
+fn export_save_to(d: &paths::Paths, current: &'static cartridge::Version, id: &str, path: &std::path::Path) -> Result<(), String> {
+    let saves_dir = d.saves();
+    if let Some(v) = save_3ds_for(d, current, id) {
         return saves::export_3ds(&saves_dir, v, id, path);
     }
     saves::export(&saves_dir, id, path)
@@ -117,62 +143,71 @@ fn export_save_to(id: &str, path: &std::path::Path) -> Result<(), String> {
 
 /// Sets a save aside (saves/deleted/). Not while the game runs: it may be using it.
 #[tauri::command]
-pub(crate) async fn delete_save(id: String) -> Result<(), String> {
+pub(crate) async fn delete_save(id: String, expected_code: Option<String>) -> Result<(), String> {
     blocking(move || {
-        let _reserved = OPS.reserve_game().map_err(|e| fail(if e == "game.alreadyRunning" { "saves.closeGameToDelete" } else { e }))?;
-        if game::version().is_3ds() && prepare_3ds::game_open(&dirs()) { return Err(fail("saves.closeGameToDelete").into()); }
-        cloud::recover_pending_bundle(&root().join("saves"))?;
-        if save_3ds(&id).is_some() {
-            return saves::remove_3ds(&root().join("saves"), &id);
+        let (_reserved, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        cloud::recover_pending_bundle(&d.saves())?;
+        if save_3ds_for(&d, v, &id).is_some() {
+            return saves::remove_3ds(&d.saves(), &id);
         }
-        saves::remove(&root().join("saves"), &id)
+        saves::remove(&d.saves(), &id)
     })
     .await
 }
 
 /// The saves set aside in `saves/deleted/` (the version's game), most recent first.
 #[tauri::command]
-pub(crate) async fn list_deleted_saves() -> Vec<saves::SaveFile> {
-    blocking_or_default(|| {
-        let v = game::version();
+pub(crate) async fn list_deleted_saves(expected_code: Option<String>) -> Vec<saves::SaveFile> {
+    blocking_or_default(move || {
+        let Ok((v, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
         if v.is_3ds() {
-            return saves::list_deleted_3ds(&root().join("saves"), v);
+            return saves::list_deleted_3ds(&d.saves(), v);
         }
-        saves::list_deleted(&root().join("saves"), v.code)
+        saves::list_deleted(&d.saves(), v.code)
     })
     .await
 }
 
 /// Puts a deleted save back in `saves/`; returns its name there.
 #[tauri::command]
-pub(crate) async fn restore_save(id: String) -> Result<String, String> {
+pub(crate) async fn restore_save(id: String, expected_code: Option<String>) -> Result<String, String> {
     blocking(move || {
-        let v = game::version();
+        #[cfg(target_os = "android")]
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        #[cfg(not(target_os = "android"))]
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        #[cfg(target_os = "android")]
+        cloud::recover_pending_bundle(&d.saves())?;
         if v.is_3ds() {
+            #[cfg(not(target_os = "android"))]
             let reserved = OPS.reserve_game().ok();
-            let dir = root().join("saves");
+            #[cfg(not(target_os = "android"))]
+            let beside = reserved.is_none() || prepare_3ds::game_open(&d);
+            #[cfg(target_os = "android")]
+            let beside = false;
+            let dir = d.saves();
             let last = saves::last_deleted_3ds(&dir, &id);
-            let to = saves::restore_3ds(&dir, v, &id, reserved.is_none() || prepare_3ds::game_open(&dirs()))?;
+            let to = saves::restore_3ds(&dir, v, &id, beside)?;
             // The cloud link follows the folder's name: kept only for the save it was made with.
             let from = id.split('/').next().unwrap_or_default();
             if to != from || !last {
-                cloud::forget_local(&root(), &to)?;
+                cloud::forget_local(&d.data, &to)?;
             }
             if to != from && !saves_3ds::has_save_files(&dir.join(from), v) {
-                cloud::forget_local(&root(), from)?;
+                cloud::forget_local(&d.data, from)?;
             }
             return Ok(to);
         }
-        saves::restore(&root().join("saves"), &id)
+        saves::restore(&d.saves(), &id)
     })
     .await
 }
 
 /// The damaged saves of the version played that a copy can bring back (save_repair.rs), by file name.
 #[tauri::command]
-pub(crate) async fn list_damaged_saves() -> Vec<String> {
-    blocking_or_default(|| {
-        let (d, v) = (dirs(), game::version());
+pub(crate) async fn list_damaged_saves(expected_code: Option<String>) -> Vec<String> {
+    blocking_or_default(move || {
+        let Ok((v, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
         if v.is_3ds() {
             return save_repair::list_3ds(&d.saves(), &d.backups(), v);
         }
@@ -183,11 +218,9 @@ pub(crate) async fn list_damaged_saves() -> Vec<String> {
 
 /// Puts a damaged save back from its best copy. Not while the game runs: it may be using it.
 #[tauri::command]
-pub(crate) async fn repair_save(id: String) -> Result<(), String> {
+pub(crate) async fn repair_save(id: String, expected_code: Option<String>) -> Result<(), String> {
     blocking(move || {
-        let _reserved = OPS.reserve_game().map_err(fail)?;
-        let (d, v) = (dirs(), game::version());
-        if v.is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("game.alreadyRunning").into()); }
+        let (_reserved, v, d) = reserve_edition_paths(expected_code.as_deref())?;
         cloud::recover_pending_bundle(&d.saves())?;
         if v.is_3ds() {
             let exe = prepare_3ds::clockwork_exe(&d);
@@ -204,11 +237,11 @@ pub(crate) async fn repair_save(id: String) -> Result<(), String> {
 
 /// The quick saves of the version played (`savestates/`, and per set of mods).
 #[tauri::command]
-pub(crate) async fn list_states() -> Vec<states::StateFile> {
-    blocking_or_default(|| {
-        let (d, v) = (dirs(), game::version());
+pub(crate) async fn list_states(expected_code: Option<String>) -> Vec<states::StateFile> {
+    blocking_or_default(move || {
+        let Ok((v, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
         let exe = prepare::exe_of(&d, prepare::Sdk::open(prepare::sdk_dir(&d)).as_ref(), v);
-        states::list_marked(&root().join("savestates"), v, &exe)
+        states::list_marked(&d.data.join("savestates"), v, &exe)
     })
     .await
 }
@@ -226,12 +259,10 @@ pub(crate) async fn states_lost_by_update() -> (usize, usize) {
 
 /// Deletes a quick save for good. Not while the game runs: it may be writing it.
 #[tauri::command]
-pub(crate) async fn delete_state(id: String) -> Result<(), String> {
+pub(crate) async fn delete_state(id: String, expected_code: Option<String>) -> Result<(), String> {
     blocking(move || {
-        if game_running() {
-            return Err(fail("states.closeGame").into());
-        }
-        states::delete(&root().join("savestates"), game::version(), &id)
+        let (_reserved, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        states::delete(&d.data.join("savestates"), v, &id)
     })
     .await
 }
@@ -275,15 +306,14 @@ pub(crate) async fn set_backup_settings(conf: backups::Settings) -> Result<backu
 
 /// The safety copies of a save, most recent first.
 #[tauri::command]
-pub(crate) async fn list_backups(save: String) -> Vec<backups::Copy> {
-    blocking_or_default(move || backups::list(&dirs().backups(), &save)).await
+pub(crate) async fn list_backups(save: String, expected_code: Option<String>) -> Vec<backups::Copy> {
+    blocking_or_default(move || {
+        let Ok((_, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
+        backups::list(&d.backups(), &save)
+    }).await
 }
 
 /// The 3DS version whose save `id` is (saves_3ds.rs), when it is the one played.
-pub(crate) fn save_3ds(id: &str) -> Option<&'static cartridge::Version> {
-    save_3ds_for(&dirs(), game::version(), id)
-}
-
 fn save_3ds_for(d: &paths::Paths, v: &'static cartridge::Version, id: &str) -> Option<&'static cartridge::Version> {
     (v.is_3ds() && v.game == "ie3" && saves_3ds::is_id(v, id) && d.saves().join(id).is_dir()).then_some(v)
 }
@@ -355,23 +385,27 @@ pub(crate) async fn restore_backup(id: String, expected_code: Option<String>) ->
 
 /// The teams received from friends that a save holds (shared_team.rs).
 #[tauri::command]
-pub(crate) async fn shared_teams(id: String) -> Result<Vec<shared_team::Team>, String> {
-    blocking(move || shared_team::list(&save_edit::bytes_of(&dirs().saves(), &id)?)).await
+pub(crate) async fn shared_teams(id: String, expected_code: Option<String>) -> Result<Vec<shared_team::Team>, String> {
+    blocking(move || {
+        let (_, d) = edition_paths(expected_code.as_deref())?;
+        shared_team::list(&save_edit::bytes_of(&d.saves(), &id)?)
+    }).await
 }
 
 /// Writes the team of a save in a file, for a friend.
 #[tauri::command]
-pub(crate) async fn export_shared_team(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+pub(crate) async fn export_shared_team(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
+    let (_, d) = edition_paths(expected_code.as_deref())?;
+    let source = d.saves();
     #[cfg(target_os = "android")]
     if path.starts_with("content://") {
         let doc = crate::mobile::export_document(&app, "team.ieteam")?;
         let to = doc.path().to_path_buf();
-        let source = dirs().saves();
         blocking(move || export_team_to(&source, &id, &to)).await?;
         return crate::mobile::write_document(&app, &path, &doc, shared_team::FILE_SIZE as u64).await;
     }
     let _ = app;
-    blocking(move || export_team_to(&dirs().saves(), &id, std::path::Path::new(&path))).await
+    blocking(move || export_team_to(&source, &id, std::path::Path::new(&path))).await
 }
 
 fn export_team_to(saves: &std::path::Path, id: &str, path: &std::path::Path) -> Result<(), String> {
@@ -381,26 +415,22 @@ fn export_team_to(saves: &std::path::Path, id: &str, path: &std::path::Path) -> 
 
 /// Adds a friend's team to a save, after a safety copy; not while the game runs.
 #[tauri::command]
-pub(crate) async fn add_shared_team(app: tauri::AppHandle, id: String, path: String) -> Result<(), String> {
+pub(crate) async fn add_shared_team(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
+    let (selected, _) = edition_paths(expected_code.as_deref())?;
+    let expected = Some(selected.code.to_string());
     #[cfg(target_os = "android")]
     {
-        // Hold the original edition and prohibit launch while staging/adding
-        // the selected document. The existing editor still makes its backup.
-        let (_guard, v) = crate::mobile::reserve_play().map_err(|_| fail("saveEdit.closeGame"))?;
-        let data = paths::mobile_game_storage(v).ok_or_else(|| fail("saveEdit.regionNotChecked"))?;
         let doc = crate::mobile::read_document(&app, &path, shared_team::FILE_SIZE as u64).await?;
-        return blocking(move || {
-            let d = paths::Paths::single(data);
-            if !save_checked(&d, &id) { return Err(fail("saveEdit.regionNotChecked").into()); }
-            let team = shared_team::read_file(doc.path())?;
-            save_edit::change(&d.saves(), &d.backups(), &id, |bytes| shared_team::add(bytes, &team).map(|_| ())).map(|_| ())
-        }).await;
+        change_teams(id, expected, move |bytes| {
+            shared_team::add(bytes, &shared_team::read_file(doc.path())?)?;
+            Ok(())
+        }).await
     }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        change_teams(id, move |d| {
-            shared_team::add(d, &shared_team::read_file(std::path::Path::new(&path))?)?;
+        change_teams(id, expected, move |bytes| {
+            shared_team::add(bytes, &shared_team::read_file(std::path::Path::new(&path))?)?;
             Ok(())
         }).await
     }
@@ -408,17 +438,15 @@ pub(crate) async fn add_shared_team(app: tauri::AppHandle, id: String, path: Str
 
 /// Takes a friend's team out of a save, after a safety copy; not while the game runs.
 #[tauri::command]
-pub(crate) async fn remove_shared_team(id: String, place: usize) -> Result<(), String> {
-    change_teams(id, move |d| shared_team::remove(d, place)).await
+pub(crate) async fn remove_shared_team(id: String, place: usize, expected_code: Option<String>) -> Result<(), String> {
+    change_teams(id, expected_code, move |d| shared_team::remove(d, place)).await
 }
 
-async fn change_teams(id: String, f: impl FnOnce(&mut [u8]) -> Result<(), String> + Send + 'static) -> Result<(), String> {
+async fn change_teams(id: String, expected_code: Option<String>, f: impl FnOnce(&mut [u8]) -> Result<(), String> + Send + 'static) -> Result<(), String> {
     blocking(move || {
-        if game_running() {
-            return Err(fail("saveEdit.closeGame").into());
-        }
-        let d = dirs();
-        if !save_checked(&d, &id) {
+        let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
+        cloud::recover_pending_bundle(&d.saves())?;
+        if !save_checked_for(&d, v, &id) {
             return Err(fail("saveEdit.regionNotChecked").into());
         }
         save_edit::change(&d.saves(), &d.backups(), &id, f).map(|_| ())

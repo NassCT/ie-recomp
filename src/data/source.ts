@@ -45,8 +45,8 @@ export function toSave(f: SaveFile): Save {
 }
 
 /** The save the game will use (the one in ie2firestorm.ini), or null. */
-export async function currentSave(): Promise<string | null> {
-  return inTauri ? invoke<string | null>("current_save") : null;
+export async function currentSave(expectedCode = currentGame()?.id ?? null): Promise<string | null> {
+  return inTauri ? invoke<string | null>("current_save", { expectedCode }) : null;
 }
 
 /** Starts the game with this save, or a new game without a save; returns the save used (an
@@ -233,39 +233,40 @@ export function saveImportExtensions(platform?: string): string[] {
 
 /** Asks the player for a save file (`saveImportExtensions`) and imports it; returns its id, or null if cancelled. */
 export async function importSave(): Promise<string | null> {
-  const path = await pickSaveFile();
-  return path ? importSaveFrom(path) : null;
+  const edition = currentGame();
+  const path = await pickSaveFile(edition?.platform);
+  return path ? importSaveFrom(path, false, edition?.id ?? null) : null;
 }
 
 /** The save file chosen in the system's dialog (null: cancelled). */
-export async function pickSaveFile(): Promise<string | null> {
+export async function pickSaveFile(platform = currentGame()?.platform): Promise<string | null> {
   if (!inTauri && mockOtherImport) return "ventisca-eterna.sav";
   if (!inTauri) return browserOnly("Import");
   const { open } = await import("@tauri-apps/plugin-dialog");
-  const extensions = saveImportExtensions(currentGame()?.platform);
+  const extensions = saveImportExtensions(platform);
   const path = await open({ multiple: false, directory: false, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions }] });
   return typeof path === "string" ? path : null;
 }
 
 /** Imports a save file; a save of another version of the game is refused with `saves.otherVersion`
  *  unless `force` (the player chose « Import anyway », or turned the warning off). */
-export async function importSaveFrom(path: string, force = false): Promise<string> {
+export async function importSaveFrom(path: string, force = false, expectedCode = currentGame()?.id ?? null): Promise<string> {
   if (!inTauri && mockOtherImport) {
     // Browser preview (?otherimport): a Ventisca Eterna save given while Tempête de Feu is played.
     if (!force) throw new Error(JSON.stringify({ code: "saves.otherVersion", params: { game: "Inazuma Eleven 2", region: "ES", code: "BEBS", version: "BEBS", current: "BEEF" } }));
     return mock.saves[0]?.id ?? "1";
   }
   if (!inTauri) return browserOnly("Import");
-  return invoke<string>("import_save", { path, force });
+  return invoke<string>("import_save", { path, force, expectedCode });
 }
 
-export async function duplicateSave(id: string): Promise<string> {
-  return inTauri ? invoke<string>("duplicate_save", { id }) : browserOnly("Duplicate");
+export async function duplicateSave(id: string, expectedCode = currentGame()?.id ?? null): Promise<string> {
+  return inTauri ? invoke<string>("duplicate_save", { id, expectedCode }) : browserOnly("Duplicate");
 }
 
 /** Names a save (empty: the original name). */
-export async function renameSave(id: string, name: string): Promise<void> {
-  return inTauri ? invoke("rename_save", { id, name }) : browserOnly("Rename");
+export async function renameSave(id: string, name: string, expectedCode = currentGame()?.id ?? null): Promise<void> {
+  return inTauri ? invoke("rename_save", { id, name, expectedCode }) : browserOnly("Rename");
 }
 
 /** The name of an Inazuma Eleven 3 (3DS) edition's save file, as the game and 3DS save tools
@@ -279,16 +280,16 @@ export function ie3SaveFile(code: string): string {
 /** Asks where to write the copy; returns false if the player cancelled. A 3DS save (Inazuma
  *  Eleven 3) is its edition's `.dat` file, named after the edition that made it
  *  (`exportedCode`, the save's origin): the import reads that name back. */
-export async function exportSave(id: string, exportedCode?: string): Promise<boolean> {
+export async function exportSave(id: string, exportedCode?: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
+  const cur = expectedCode ? gameOfCode(expectedCode) : currentGame();
   const { save } = await import("@tauri-apps/plugin-dialog");
-  const cur = currentGame();
   const ctr = cur?.platform === "3ds";
   const path = await save(ctr
     ? { defaultPath: ie3SaveFile(exportedCode ?? cur.id), filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["dat", "sav"] }] }
     : { defaultPath: id, filters: [{ name: i18n.t("dialogs.saveFilter"), extensions: ["sav"] }] });
   if (!path) return false;
-  await invoke("export_save", { id, path });
+  await invoke("export_save", { id, path, expectedCode });
   return true;
 }
 
@@ -297,39 +298,39 @@ export interface SharedTeam { place: number; team: string; player: string; level
 
 const teamFilter = () => [{ name: i18n.t("dialogs.teamFilter"), extensions: ["ieteam"] }];
 
-export async function loadSharedTeams(id: string): Promise<SharedTeam[]> {
-  return inTauri ? invoke("shared_teams", { id }) : [{ place: 0, team: "Raimon", player: "Alex", level: 30, playMinutes: 1491, players: 12 }];
+export async function loadSharedTeams(id: string, expectedCode = currentGame()?.id ?? null): Promise<SharedTeam[]> {
+  return inTauri ? invoke("shared_teams", { id, expectedCode }) : [{ place: 0, team: "Raimon", player: "Alex", level: 30, playMinutes: 1491, players: 12 }];
 }
 
 /** Writes the save's team in a file the player chooses; false if they closed the window. */
-export async function exportSharedTeam(id: string, name: string): Promise<boolean> {
+export async function exportSharedTeam(id: string, name: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Export");
   const { save } = await import("@tauri-apps/plugin-dialog");
   const path = await save({ defaultPath: `${name}.ieteam`, filters: teamFilter() });
   if (!path) return false;
-  await invoke("export_shared_team", { id, path });
+  await invoke("export_shared_team", { id, path, expectedCode });
   return true;
 }
 
 /** Adds the team of a file the player chooses; false if they closed the window. */
-export async function addSharedTeam(id: string): Promise<boolean> {
+export async function addSharedTeam(id: string, expectedCode = currentGame()?.id ?? null): Promise<boolean> {
   if (!inTauri) return browserOnly("Import");
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({ multiple: false, directory: false, filters: teamFilter() });
   if (typeof path !== "string") return false;
-  await invoke("add_shared_team", { id, path });
+  await invoke("add_shared_team", { id, path, expectedCode });
   return true;
 }
 
-export async function removeSharedTeam(id: string, place: number): Promise<void> {
-  return inTauri ? invoke("remove_shared_team", { id, place }) : browserOnly("Remove");
+export async function removeSharedTeam(id: string, place: number, expectedCode = currentGame()?.id ?? null): Promise<void> {
+  return inTauri ? invoke("remove_shared_team", { id, place, expectedCode }) : browserOnly("Remove");
 }
 
-export async function deleteSave(id: string): Promise<void> {
-  return inTauri ? invoke("delete_save", { id }) : browserOnly("Delete");
+export async function deleteSave(id: string, expectedCode = currentGame()?.id ?? null): Promise<void> {
+  return inTauri ? invoke("delete_save", { id, expectedCode }) : browserOnly("Delete");
 }
 
-export async function loadSaves(): Promise<Save[]> {
+export async function loadSaves(expectedCode = currentGame()?.id ?? null): Promise<Save[]> {
   if (!inTauri) {
     if (none) return [];
     const cur = currentGame();
@@ -347,21 +348,21 @@ export async function loadSaves(): Promise<Save[]> {
     const other = own.startsWith("YEE") ? (own === "YEES" ? "YEEP" : "YEES") : own === "BEES" ? "BEEP" : "BEES";
     return mock.saves.map((s, i) => ({ ...s, code: s.code ?? (i === mock.saves.length - 1 ? other : own) }));
   }
-  return (await invoke<SaveFile[]>("list_saves")).map(toSave);
+  return (await invoke<SaveFile[]>("list_saves", { expectedCode })).map(toSave);
 }
 
 /** The damaged saves a copy can bring back (Rust side: save_repair.rs), by file name: they are not in the list. */
-export async function loadDamagedSaves(): Promise<string[]> {
+export async function loadDamagedSaves(expectedCode = currentGame()?.id ?? null): Promise<string[]> {
   if (!inTauri) return new URLSearchParams(location.search).has("damaged") ? ["mark-2.sav", "mark-3.sav"] : [];
-  return invoke("list_damaged_saves");
+  return invoke("list_damaged_saves", { expectedCode });
 }
 
-export async function repairSave(id: string): Promise<void> {
-  return inTauri ? invoke<void>("repair_save", { id }) : browserOnly("Repair");
+export async function repairSave(id: string, expectedCode = currentGame()?.id ?? null): Promise<void> {
+  return inTauri ? invoke<void>("repair_save", { id, expectedCode }) : browserOnly("Repair");
 }
 
 /** The saves set aside in saves/deleted/ (the game played), most recent first. */
-export async function loadDeletedSaves(): Promise<Save[]> {
+export async function loadDeletedSaves(expectedCode = currentGame()?.id ?? null): Promise<Save[]> {
   if (!inTauri) {
     if (none) return [];
     // An IE3 edition's saves set aside (saves/<stem>/save-backups/<when>/).
@@ -369,13 +370,13 @@ export async function loadDeletedSaves(): Promise<Save[]> {
     if (cur?.platform === "3ds") return [{ ...mock.ie3Save, id: "20261219-201500", code: cur.id, chapter: 2, level: 14, playMinutes: 310, lastPlayed: new Date(Date.now() - 26 * 3600_000).toISOString() }];
     return mock.deletedSaves;
   }
-  return (await invoke<SaveFile[]>("list_deleted_saves")).map(toSave);
+  return (await invoke<SaveFile[]>("list_deleted_saves", { expectedCode })).map(toSave);
 }
 
 /** Puts a deleted save back in saves/ (under a new name if its own is taken); returns its name. */
-export async function restoreSave(id: string): Promise<string> {
+export async function restoreSave(id: string, expectedCode = currentGame()?.id ?? null): Promise<string> {
   if (!inTauri) { mock.deletedSaves.splice(mock.deletedSaves.findIndex((s) => s.id === id), 1); return mock.saves[0].id; }
-  return invoke<string>("restore_save", { id });
+  return invoke<string>("restore_save", { id, expectedCode });
 }
 
 /** A quick save (savestate) of the version played (Rust states.rs). */
@@ -394,10 +395,10 @@ export interface QuickSave {
   src?: string; art?: string; place?: string | null;
 }
 
-export async function loadStates(): Promise<QuickSave[]> {
+export async function loadStates(expectedCode = currentGame()?.id ?? null): Promise<QuickSave[]> {
   // The 3DS engine keeps one set of slots (no per-mods folders).
   if (!inTauri) return none && !noneButQuick ? [] : currentGame()?.platform === "3ds" ? mock.states.filter((s) => !s.mods) : mock.states;
-  const list = await invoke<(Omit<QuickSave, "src"> & { thumbnail?: string | null })[]>("list_states");
+  const list = await invoke<(Omit<QuickSave, "src"> & { thumbnail?: string | null })[]>("list_states", { expectedCode });
   return list.map(({ thumbnail, ...s }) => ({ ...s, src: thumbnail ? `${convertFileSrc(thumbnail)}?v=${s.saved}` : undefined }));
 }
 
@@ -408,9 +409,9 @@ export async function statesLostByUpdate(): Promise<[number, number]> {
 }
 
 /** Deletes a quick save for good (with its picture). */
-export async function deleteState(id: string): Promise<void> {
+export async function deleteState(id: string, expectedCode = currentGame()?.id ?? null): Promise<void> {
   if (!inTauri) { mock.states.splice(mock.states.findIndex((s) => s.id === id), 1); return; }
-  await invoke("delete_state", { id });
+  await invoke("delete_state", { id, expectedCode });
 }
 
 // ---------- safety copies and folders (Rust side: backups.rs, migrate.rs, paths.rs) ----------
@@ -465,9 +466,9 @@ export async function setBackupSettings(conf: BackupSettings): Promise<BackupUsa
   return invoke("set_backup_settings", { conf });
 }
 
-export async function listBackups(save: string): Promise<Backup[]> {
+export async function listBackups(save: string, expectedCode = currentGame()?.id ?? null): Promise<Backup[]> {
   if (!inTauri) return [0, 1, 3, 26, 50].map((h, i) => ({ id: `mark-1/${i}.sav`, save, taken: Date.now() - h * 3600_000 - 60_000, size: 65_536 }));
-  return invoke("list_backups", { save });
+  return invoke("list_backups", { save, expectedCode });
 }
 
 export async function restoreBackup(id: string, expectedCode: string | null = null): Promise<string> {
