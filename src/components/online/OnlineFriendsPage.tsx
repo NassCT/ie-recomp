@@ -4,14 +4,14 @@ import { Sk, Tag } from "../ui";
 import { Face } from "./OnlineFace";
 import { CartLabel } from "./OnlineLook";
 import { formatDate, formatRelativeDate } from "../../lib/format";
-import { onlineAcceptFriendRequest, onlineBlocks, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, onlineUnblock, type OnlineAvatar, type OnlineBlock, type OnlineFriends } from "../../lib/cloud";
+import { friendRendezvous, onlineAcceptFriendRequest, onlineBlocks, onlineFriends, onlineRemoveFriend, onlineSendFriendRequest, sortOnlineFriends, onlineUnblock, type OnlineAvatar, type OnlineBlock, type OnlineFriends } from "../../lib/cloud";
 import { Card, Said } from "../account/parts";
 import { useMounted, useRequest } from "../account/useRequest";
 
 /** A player in one of the lists: the face, the name, the cartridge, and what can be done. */
-function Player({ mine, name, cartridge, look, avatar, online, since, children }: {
+function Player({ mine, name, cartridge, look, avatar, online, channel, since, children }: {
   /** The cartridge the face is drawn from; none: a player known by name only. */
-  mine?: string; look?: number | null; avatar?: OnlineAvatar | null; name: string; cartridge?: string | null; online?: boolean; since?: string; children: ReactNode }) {
+  mine?: string; look?: number | null; avatar?: OnlineAvatar | null; name: string; cartridge?: string | null; online?: boolean; channel?: number | null; since?: string; children: ReactNode }) {
   const { t, i18n } = useTranslation();
   return (
     <div className={`item${online ? " is-ok" : ""}`}>
@@ -20,6 +20,7 @@ function Player({ mine, name, cartridge, look, avatar, online, since, children }
         {online !== undefined && <Tag tone={online ? "ok" : "neutral"}>{t(online ? "online.social.statusOnline" : "online.social.statusOffline")}</Tag>}
         <b>{name}</b>
         {cartridge && <CartLabel code={cartridge} />}
+        {online && channel != null && <small>{t("online.social.channelBadge", { channel })}</small>}
         {since && <small title={formatDate(since, i18n.language)}>{formatRelativeDate(since, t, i18n.language)}</small>}
       </div>
       <div className="actions">{children}</div>
@@ -105,7 +106,7 @@ export function OnlineFriendsPage({ cartridge, friends, onFriends }: { cartridge
         ))}</div>}
         {list.length > 0 && (incoming.length > 0 || outgoing.length > 0) && <h3>{t("online.social.acceptedTitle", { count: list.length })}</h3>}
         {list.length > 0 && <div className="items">{list.map((f) => (
-          <Player key={f.id} mine={cartridge} look={f.look} avatar={f.avatar} name={f.name} cartridge={f.cartridge} online={f.online}>
+          <Player key={f.id} mine={cartridge} look={f.look} avatar={f.avatar} name={f.name} cartridge={f.cartridge} online={f.online} channel={friendRendezvous(f, cartridge).channel}>
             {confirmRemove === f.id ? <>
               <Sk size="sm" red disabled={req.busy} onClick={() => void remove(f.id)}>{t("online.social.removeConfirm")}</Sk>
               <Sk size="sm" disabled={req.busy} onClick={() => setConfirmRemove(null)}>{t("online.look.cancel")}</Sk>

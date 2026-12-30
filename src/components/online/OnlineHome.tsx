@@ -15,7 +15,7 @@ import { loadMods } from "../../data/source";
 import type { Game } from "../../data/types";
 import { TermsDialog } from "../account/LegalNotices";
 import { formatRelativeDate, versionText } from "../../lib/format";
-import { cloudErrorText, onlinePlayBlocker, sortOnlineFriends, type AccountStatus, type OnlineCharacter, type OnlineCharacters, type OnlineClub, type OnlineFriends, type OnlineGame, type OnlineMyMatches, type OnlineServerStatus } from "../../lib/cloud";
+import { cloudErrorText, friendRendezvous, onlinePlayBlocker, sortOnlineFriends, type AccountStatus, type OnlineCharacter, type OnlineCharacters, type OnlineClub, type OnlineFriends, type OnlineGame, type OnlineMyMatches, type OnlineServerStatus } from "../../lib/cloud";
 import type { OnlinePlay } from "./useOnlinePlay";
 
 /** The rows of each list of the home; its page has the rest. */
@@ -126,12 +126,15 @@ export function OnlineHome({ game, onlineGame, pvp, character, characters, frien
           ? <Sk size="sm" on icon="ball" onClick={() => onSection("friends")}>{t("multi.play.requests", { count: incomingCount })}</Sk>
           : <Sk size="sm" onClick={() => onSection("friends")}>{t("multi.home.seeAll")}</Sk>}>
           {friendList.length ? (
-            <div className="items">{friendList.slice(0, HOME_ROWS).map((f) => (
-              <div key={f.id} className={`item${f.online ? " is-ok" : ""}`}><Face cartridge={character.cartridge} name={f.name} look={f.look} avatar={f.avatar} /><div className="item-tx item-line">
+            <div className="items">{friendList.slice(0, HOME_ROWS).map((f) => {
+              const where = friendRendezvous(f, character.cartridge, character.mapId);
+              const place = [where.channel !== null ? t("online.social.channelBadge", { channel: where.channel }) : null,
+                where.sameRecordedMap ? t("multi.home.sameRecordedMap") : null].filter(Boolean).join(" · ");
+              return <div key={f.id} className={`item${f.online ? " is-ok" : ""}`}><Face cartridge={character.cartridge} name={f.name} look={f.look} avatar={f.avatar} /><div className="item-tx item-line">
                 <b>{f.name}</b>
-                <small>{!f.online ? t("online.social.statusOffline") : f.mapId !== null && f.mapId === character.mapId ? t("multi.home.samePlace") : f.channelId !== null ? t("online.social.channelBadge", { channel: f.channelId }) : t("online.social.statusOnline")}</small>
-              </div></div>
-            ))}</div>
+                <small>{!f.online ? t("online.social.statusOffline") : place || t("online.social.statusOnline")}</small>
+              </div></div>;
+            })}</div>
           ) : <p className="cloud-muted">{t(friends === null ? "multi.loading" : "multi.home.noFriend")}</p>}
         </Card>
         <Card title={club ? <>{club.name} <Tag tone="ok">{club.tag}</Tag></> : t("online.social.clubTitle")}

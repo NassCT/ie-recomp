@@ -738,6 +738,21 @@ export function sortOnlineFriends(friends: readonly OnlineFriend[]): OnlineFrien
   });
 }
 
+/** Rendezvous information comes from server presence; the local character only has a
+ *  recorded map, not a confirmed live channel. Never claim two players share a place. */
+export function friendRendezvous(
+  friend: Pick<OnlineFriend, "online" | "cartridge" | "mapId" | "channelId">,
+  cartridge: string, recordedMap?: number | null,
+): { channel: number | null; sameRecordedMap: boolean } {
+  const game = onlineGameOf(cartridge);
+  if (!friend.online || !game || onlineGameOf(friend.cartridge) !== game) return { channel: null, sameRecordedMap: false };
+  const valid = (value: unknown, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= max;
+  return {
+    channel: valid(friend.channelId, 0xffff) ? friend.channelId : null,
+    sameRecordedMap: valid(recordedMap, 0xffffffff) && valid(friend.mapId, 0xffffffff) && friend.mapId === recordedMap,
+  };
+}
+
 export type ClubNameValidation =
   | { ok: true; name: string }
   | { ok: false; code: "online.errors.badClubName" };

@@ -3450,6 +3450,35 @@ describe("Online PvP Hub (5.3 leaderboard, live matches, personal history)", () 
 // ---------- 16. Roadmap 5.2 / 5.4 Online Social & Co-op Hub (Friends, Clubs, Trades, Co-op Milestones) ----------
 
 describe("Online Social & Co-op Hub (5.2 friends, clubs, trades; 5.4 co-op milestones)", () => {
+  test("friend rendezvous keeps the observed channel even on a matching recorded map, without guessing local presence", async () => {
+    const { friendRendezvous } = await import("../src/lib/cloud.ts");
+    const friend = { online: true, cartridge: "YEEP", mapId: 7, channelId: 2 };
+    assert.deepEqual(friendRendezvous(friend, "YEEF", 7), { channel: 2, sameRecordedMap: true });
+    assert.deepEqual(friendRendezvous({ ...friend, channelId: 1 }, "YEEF", 7), { channel: 1, sameRecordedMap: true });
+    assert.deepEqual(friendRendezvous(friend, "YEEF", 9), { channel: 2, sameRecordedMap: false });
+    assert.deepEqual(friendRendezvous(friend, "YEEF"), { channel: 2, sameRecordedMap: false });
+    assert.deepEqual(friendRendezvous({ ...friend, channelId: null }, "YEEF", 7), { channel: null, sameRecordedMap: true });
+    assert.deepEqual(friendRendezvous({ ...friend, online: false }, "YEEF", 7), { channel: null, sameRecordedMap: false });
+    assert.deepEqual(friendRendezvous(friend, "BEEF", 7), { channel: null, sameRecordedMap: false });
+    assert.deepEqual(friendRendezvous({ ...friend, cartridge: "AXGP" }, "AXGP", 7), { channel: null, sameRecordedMap: false });
+    assert.deepEqual(friendRendezvous({ ...friend, cartridge: "BEBF" }, "BEEF", 7), { channel: 2, sameRecordedMap: true });
+    for (const bad of [0, -1, 65536, 1.5, NaN, undefined, "2"]) {
+      assert.deepEqual(friendRendezvous({ ...friend, channelId: bad }, "YEEF", 7), { channel: null, sameRecordedMap: true });
+    }
+    assert.deepEqual(friendRendezvous({ ...friend, mapId: 0 }, "YEEF", 0), { channel: 2, sameRecordedMap: false });
+    const home = readFileSync(join(srcDir, "components/online/OnlineHome.tsx"), "utf8");
+    const list = readFileSync(join(srcDir, "components/online/OnlineFriendsPage.tsx"), "utf8");
+    assert.match(home, /friendRendezvous\(f, character.cartridge, character.mapId\)/);
+    assert.match(home, /where.channel !== null[^\n]*\n\s*where.sameRecordedMap/);
+    assert.doesNotMatch(home, /multi.home.samePlace/);
+    assert.match(list, /channel=\{friendRendezvous\(f, cartridge\).channel\}/);
+    for (const loc of ["en", "fr", "it", "ja", "es", "de"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.multi.home.sameRecordedMap, "string");
+      assert.equal(cat.multi.home.samePlace, undefined);
+    }
+  });
+
   test("isValidOnlineId, sortOnlineFriends, validateClubName, validateClubTag, clubRoleTone, and summarizeTradeOffer handle edge cases", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 

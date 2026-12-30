@@ -3062,7 +3062,7 @@
       "queued": "Server full: you're number {{position}} of {{total}} in the queue. The game starts by itself.",
       "savedAt": "Saved {{when}}",
       "seeAll": "See all",
-      "samePlace": "In the same place as you",
+      "sameRecordedMap": "Map of your last known position",
       "noFriend": "Add players you meet: in the game, click a player to see what you can do.",
       "findClub": "Find a club",
       "noClub": "A club brings players together under one name, with its own chat.",
