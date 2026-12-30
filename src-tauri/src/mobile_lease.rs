@@ -30,7 +30,7 @@ pub(crate) fn game_running(path: &Path) -> io::Result<bool> {
     lock.l_len = 0; // whole file, identical to FileChannel.tryLock()
     let result = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETLK, &mut lock) };
     if result == -1 { return Err(io::Error::last_os_error()); }
-    Ok(lock.l_type != libc::F_UNLCK as _)
+    Ok(lock.l_type != libc::F_UNLCK as libc::c_short)
 }
 
 #[cfg(test)]
