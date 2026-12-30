@@ -6,6 +6,7 @@ import { Icon } from "../../icons/Icon";
 import { Sk, Tag } from "../ui";
 import type { Game, Save } from "../../data/types";
 import { formatDate, size } from "../../lib/format";
+import { errorCode } from "../../lib/errors";
 import { accountStatus, CLOUD_CHANGED, cloudDeleteRemote, cloudErrorText, cloudGroupForGame, cloudOverview, cloudPull, cloudPush, cloudResolveConflict, cloudSyncAll, type AccountStatus, type CloudGroup, type CloudOverview, type ConflictChoice, type SyncConflict } from "../../lib/cloud";
 import { AccountModal } from "./AccountWindow";
 import { ConflictModal } from "./ConflictWindow";
@@ -79,10 +80,20 @@ export function CloudSaves({ game, selected, running }: { game: Game; selected?:
   });
   const resolve = (choice: ConflictChoice) => req.run(async () => {
     if (!conflict) return;
-    const res = await cloudResolveConflict(conflict, choice);
-    setConflict(null);
-    refresh();
-    return res.keptCopyId ? t("cloud.resolvedBoth", { copy: res.keptCopyId }) : t("cloud.resolved");
+    try {
+      const res = await cloudResolveConflict(conflict, choice);
+      setConflict(null);
+      refresh();
+      return res.keptCopyId ? t("cloud.resolvedBoth", { copy: res.keptCopyId }) : t("cloud.resolved");
+    } catch (e) {
+      // A newer save/head needs a new, explicit comparison and choice. Never
+      // retry the old resolution or keep its misleading dialog open.
+      if (errorCode(e) === "cloud.errors.conflictChanged") {
+        setConflict(null);
+        refresh();
+      }
+      throw e;
+    }
   });
   const remove = (remoteId: string) => req.run(async () => {
     setConfirmRemove(null);
