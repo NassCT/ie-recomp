@@ -15,7 +15,9 @@ pub(crate) fn current_3ds_stem_for_group(group: &str) -> Option<&'static str> {
 pub(crate) async fn account_status() -> account::AccountStatus {
     tauri::async_runtime::spawn_blocking(|| {
         let base = account::server_url();
-        account::account_status(&root(), base.as_deref())
+        let status = account::account_status(&root(), base.as_deref());
+        if cfg!(target_os = "android") && account::server_url().is_none() { return account::account_status(&root(), None); }
+        status
     })
     .await
     .unwrap_or(account::AccountStatus {
@@ -26,6 +28,15 @@ pub(crate) async fn account_status() -> account::AccountStatus {
         offline: false,
         server_url: None,
     })
+}
+
+#[tauri::command]
+pub(crate) fn mobile_account_consent() -> account::MobileAccountConsent { account::mobile_account_consent() }
+
+#[tauri::command]
+pub(crate) async fn set_mobile_account_consent(enabled: bool) -> Result<account::MobileAccountConsent, String> {
+    tauri::async_runtime::spawn_blocking(move || account::set_mobile_account_consent(enabled))
+        .await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

@@ -737,6 +737,12 @@
         "victory_light": "Victory Light"
       }
     },
+    "mobileAccount": {
+      "name": "Cuenta y partidas en la nube",
+      "desc": "Permite que esta instalación contacte con el servidor oficial, también para comprobar la cuenta. Desactivado por defecto. Al desactivarlo se conservan las partidas locales y el inicio de sesión guardado.",
+      "off": "Desactivado",
+      "on": "Permitir conexión"
+    },
     "onPlay": {
       "name": "Al iniciar el juego",
       "desc": "Minimizado, el lanzador vuelve al cerrar el juego. Cerrado, permanece cerrado hasta que vuelvas a abrirlo.",

@@ -125,6 +125,7 @@ pub(crate) fn online_save_final(
 #[tauri::command]
 pub(crate) async fn online_play(app: tauri::AppHandle) -> Result<OnlinePlayState, String> {
     blocking(move || {
+        if cfg!(target_os = "android") { return Err(account::api_err("account.errors.notConfigured", "Online play is not offered on Android")); }
         let base = account::require_server_url()?;
         let d = dirs();
         let root = d.data.clone();

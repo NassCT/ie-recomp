@@ -311,6 +311,7 @@ pub fn online_status(base_url: &str) -> Result<OnlineServerStatus, String> {
 pub fn online_status_with_lang(base_url: &str, lang: &str) -> Result<OnlineServerStatus, String> {
     let client = http_client_for_lang(lang)?;
     let url = format!("{}/v1/online/status", base_url.trim_end_matches('/'));
+    let _permission = network_request_permit()?;
     let resp = client.get(&url).send().map_err(|e| {
         api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("Could not reach server: {e}"))
     })?;

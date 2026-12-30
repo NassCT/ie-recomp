@@ -9,6 +9,7 @@ pub fn fetch_policy(base_url: &str) -> Result<ServerPolicy, String> {
 pub fn fetch_policy_with_lang(base_url: &str, lang: &str) -> Result<ServerPolicy, String> {
     let client = http_client_for_lang(lang)?;
     let url = format!("{}/v1/policy", base_url.trim_end_matches('/'));
+    let _permission = network_request_permit()?;
     let resp = client.get(&url).send().map_err(|e| {
         api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("Could not reach server: {e}"))
     })?;
@@ -267,6 +268,7 @@ pub fn open_legal_doc_with(data_dir: &Path, base_url: &str, doc_kind: &str, lang
         None => launcher_language(data_dir),
     };
     let url = legal_doc_url(base_url, doc_kind, chosen)?;
+    let _permission = network_request_permit()?;
     opener(&url)
 }
 
@@ -310,7 +312,7 @@ pub fn remove_device(data_dir: &Path, base_url: &str, device_id: &str) -> Result
 /// Signs out by revoking the refresh token on the server (`POST /oauth/revoke`) and clearing local tokens.
 pub fn logout(data_dir: &Path, base_url: &str) -> Result<(), String> {
     if let Some(session) = load_session(data_dir, base_url) {
-        if let Ok(client) = http_client_for_lang(launcher_language(data_dir)) {
+        if let (Ok(client), Ok(_permission)) = (http_client_for_lang(launcher_language(data_dir)), network_request_permit()) {
             let url = format!("{}/oauth/revoke", base_url.trim_end_matches('/'));
             let _ = client
                 .post(&url)

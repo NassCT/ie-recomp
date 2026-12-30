@@ -114,16 +114,23 @@ export default function App() {
   const modeRef = useRef<LauncherMode>("solo");
   modeRef.current = mode;
   const [account, setAccount] = useState<AccountStatus | null>(null);
-  const refreshAccount = useCallback(() => { accountStatus().then(setAccount).catch(() => setAccount({ configured: false, signedIn: false, profile: null, policy: null, offline: true })); }, []);
+  const accountRefreshTurn = useRef(0);
+  const refreshAccount = useCallback(() => {
+    const turn = ++accountRefreshTurn.current;
+    accountStatus().then((st) => { if (turn === accountRefreshTurn.current) setAccount(st); }).catch(() => {
+      if (turn === accountRefreshTurn.current) setAccount({ configured: false, signedIn: false, profile: null, policy: null, offline: true });
+    });
+  }, []);
   useEffect(() => {
     refreshAccount();
     window.addEventListener(CLOUD_CHANGED, refreshAccount);
     return () => window.removeEventListener(CLOUD_CHANGED, refreshAccount);
   }, [refreshAccount]);
-  const online = !!account?.configured;
+  // Android account/cloud access does not advertise the unfinished online game.
+  const online = !!account?.configured && !isAndroidLauncher();
   useEffect(() => {
     launcherSettings().then((c) => {
-      if (c.mode !== "multi") return;
+      if (c.mode !== "multi" || isAndroidLauncher()) return;
       setModeState("multi");
       setPage((p) => (multiPages.some(([id]) => id === p) ? p : "online"));
     }).catch(() => {});
@@ -134,7 +141,7 @@ export default function App() {
   const [modeAnim, setModeAnim] = useState<LauncherMode | null>(null);
   const modeAnimTimer = useRef<number | null>(null);
   const setMode = useCallback((m: LauncherMode) => {
-    if (m === modeRef.current) return;
+    if (m === modeRef.current || (m === "multi" && isAndroidLauncher())) return;
     setModeState(m);
     setModeAnim(m);
     if (modeAnimTimer.current !== null) window.clearTimeout(modeAnimTimer.current);

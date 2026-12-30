@@ -57,13 +57,12 @@ pub fn validate_server_url(raw: &str) -> Result<Option<String>, String> {
 }
 
 fn configured_server() -> String {
-    if let Ok(raw) = std::env::var(SERVER_URL_ENV) { return raw; }
-    // Android applications have no shell-launch environment. Only an explicit
-    // build-time IE_SERVER_URL enables network features; empty stays offline.
+    // Android never accepts a runtime override: only the build's official
+    // HTTPS server is eligible for the player's local permission.
     #[cfg(target_os = "android")]
     return option_env!("IE_SERVER_URL").unwrap_or_default().into();
     #[cfg(not(target_os = "android"))]
-    String::new()
+    std::env::var(SERVER_URL_ENV).unwrap_or_default()
 }
 
 fn configured_server_url() -> Result<Option<String>, String> {
@@ -78,18 +77,73 @@ fn configured_server_url() -> Result<Option<String>, String> {
     Ok(base)
 }
 
-/// Returns the validated server base URL from `IE_SERVER_URL`, or `None` when offline/disabled.
-pub fn server_url() -> Option<String> {
-    configured_server_url().ok().flatten()
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MobileAccountConsent { pub available: bool, pub enabled: bool }
+
+#[cfg(target_os = "android")]
+static NETWORK_PERMISSION: super::mobile_optin::ConsentGate = super::mobile_optin::ConsentGate::new();
+
+#[cfg(target_os = "android")]
+fn mobile_consent_dir() -> Option<PathBuf> {
+    crate::paths::mobile_storage()?.parent()?.parent()
+        .map(|dir| dir.join("no_backup").join("ie-recomp-account"))
 }
 
-/// Requires a configured `IE_SERVER_URL`, returning a structured error when disabled.
-pub fn require_server_url() -> Result<String, String> {
-    match configured_server_url()? {
-        Some(url) => Ok(url),
-        None => Err(api_err("account.errors.notConfigured", "Online account server is not configured")),
-    }
+#[cfg(target_os = "android")]
+fn mobile_allowed(base: &str) -> bool {
+    mobile_consent_dir().is_some_and(|dir| super::mobile_optin::allowed(&dir, base))
 }
+
+/// Local UI query, never reads tokens or contacts the server.
+pub fn mobile_account_consent() -> MobileAccountConsent {
+    #[cfg(target_os = "android")]
+    if let Some(base) = configured_server_url().ok().flatten() {
+        return MobileAccountConsent { available: mobile_consent_dir().is_some(), enabled: mobile_allowed(&base) };
+    }
+    MobileAccountConsent { available: false, enabled: false }
+}
+
+/// Persist only the local authorization. Disabling waits for requests already
+/// in flight and stops sign-in waiting for a browser callback; it does not
+/// sign out, delete saved credentials or modify any game save.
+pub fn set_mobile_account_consent(enabled: bool) -> Result<MobileAccountConsent, String> {
+    #[cfg(target_os = "android")]
+    {
+        let base = configured_server_url()?.ok_or_else(not_configured)?;
+        let dir = mobile_consent_dir().ok_or_else(not_configured)?;
+        if !enabled { super::cancel_sign_in(); }
+        NETWORK_PERMISSION.set(&dir, &base, enabled).map_err(|e| api_err_with("account.errors.storageFailed", &[("detail", e.to_string())], "Could not save local account preference"))?;
+        return Ok(MobileAccountConsent { available: true, enabled });
+    }
+    #[cfg(not(target_os = "android"))]
+    { let _ = enabled; Err(not_configured()) }
+}
+
+fn not_configured() -> String { api_err("account.errors.notConfigured", "Online account server is not configured") }
+
+/// Returns the validated server base URL from `IE_SERVER_URL`, or `None` when offline/disabled.
+pub fn server_url() -> Option<String> { require_server_url().ok() }
+
+/// Requires a configured and, on Android, explicitly opted-in server.
+pub fn require_server_url() -> Result<String, String> {
+    let base = configured_server_url()?.ok_or_else(not_configured)?;
+    #[cfg(target_os = "android")]
+    if !mobile_allowed(&base) { return Err(not_configured()); }
+    Ok(base)
+}
+
+/// Recheck permission at the network boundary even when an older operation
+/// already captured a server URL. Hold through its response, so a successful
+/// disable leaves no earlier HTTP request running in the launcher.
+#[cfg(target_os = "android")]
+pub(super) fn network_request_permit() -> Result<std::sync::RwLockReadGuard<'static, ()>, String> {
+    let base = configured_server_url()?.ok_or_else(not_configured)?;
+    let dir = mobile_consent_dir().ok_or_else(not_configured)?;
+    NETWORK_PERMISSION.permit(&dir, &base).ok_or_else(not_configured)
+}
+#[cfg(not(target_os = "android"))]
+pub(super) fn network_request_permit() -> Result<(), String> { Ok(()) }
 
 /// Validates a path-segment identifier (UUID or ASCII token without traversal or delimiters).
 pub(crate) fn valid_path_id(id: &str) -> bool {
@@ -157,6 +211,8 @@ pub fn legal_doc_url(base_url: &str, doc_kind: &str, lang: &str) -> Result<Strin
 }
 
 pub(crate) fn http_client_for_lang(lang: &str) -> Result<Client, String> {
+    #[cfg(target_os = "android")]
+    require_server_url()?;
     let norm = normalize_accept_language(Some(lang));
     let mut headers = reqwest::header::HeaderMap::new();
     headers.insert(

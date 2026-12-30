@@ -1753,6 +1753,39 @@ describe("Spanish (es) and German (de) full language parity", () => {
 // ---------- 13. Decision 0014 Jalon B/C: legal consents, DSA sanctions/appeals, Accept-Language & reports ----------
 
 describe("Decision 0014 Jalon B/C account legal & moderation client", () => {
+  test("Android account server is opt-in only, with local controls and no multiplayer exposure", async () => {
+    const cloud = await import("../src/lib/cloud.ts");
+    harness.resetInvoke(async (cmd, args) => cmd === "mobile_account_consent" ? { available: true, enabled: false }
+      : cmd === "set_mobile_account_consent" ? { available: true, enabled: args.enabled } : null);
+    try {
+      assert.deepEqual(await cloud.mobileAccountConsent(), { available: true, enabled: false });
+      assert.deepEqual(await cloud.setMobileAccountConsent(true), { available: true, enabled: true });
+      assert.deepEqual(await cloud.setMobileAccountConsent(false), { available: true, enabled: false });
+      assert.deepEqual(harness.invokeCalls.map(c => [c.cmd, c.args]), [["mobile_account_consent", undefined], ["set_mobile_account_consent", { enabled: true }], ["set_mobile_account_consent", { enabled: false }]]);
+    } finally { harness.resetInvoke(); }
+    const settings = sources("pages/settings/Launcher.tsx");
+    assert.match(settings, /!multi && isAndroidLauncher\(\) && <MobileAccountOption/);
+    assert.match(settings, /if \(!consent\?\.available\) return null/);
+    assert.match(settings, /if \(claimed.current \|\| enable === consent.enabled\) return/);
+    assert.match(settings, /setMobileAccountConsent\(enable\)/);
+    const api = sources("lib/cloud.ts");
+    assert.match(api, /return inTauri \? invoke<MobileAccountConsent>\("mobile_account_consent"\) : \{ available: false, enabled: false \}/);
+    assert.match(api, /const state = await invoke<MobileAccountConsent>\("set_mobile_account_consent", \{ enabled \}\);\s*notifyCloudChanged\(\)/);
+    const app = sources("App.tsx");
+    assert.match(app, /!!account\?\.configured && !isAndroidLauncher\(\)/);
+    assert.match(app, /c.mode !== "multi" \|\| isAndroidLauncher\(\)/);
+    const server = readFileSync(join(root, "src-tauri/src/account/server.rs"), "utf8");
+    assert.match(server, /return option_env!\("IE_SERVER_URL"\)/, "Android reads only the build-time server");
+    assert.match(server, /if !mobile_allowed\(&base\) \{ return Err\(not_configured\(\)\); \}/);
+    assert.match(server, /NETWORK_PERMISSION.permit\(&dir, &base\)/, "captured URLs remain gated at the network boundary");
+    const tokens = readFileSync(join(root, "src-tauri/src/account/tokens.rs"), "utf8");
+    assert.match(tokens, /fn send_once[\s\S]*?let _permission = network_request_permit\(\)\?;[\s\S]*?resp.bytes\(\)/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      for (const key of ["name", "desc", "off", "on"]) assert.equal(typeof cat.settings.mobileAccount[key], "string");
+    }
+  });
+
   test("normalizeServerLang and legalDocUrl enforce 6 server languages and safe URLs", async () => {
     const cloud = await import("../src/lib/cloud.ts");
 

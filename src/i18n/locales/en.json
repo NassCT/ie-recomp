@@ -737,6 +737,12 @@
         "victory_light": "Victory Light"
       }
     },
+    "mobileAccount": {
+      "name": "Online account and cloud saves",
+      "desc": "Allows this installation to contact the official account server, including account checks. Off by default. Turning it off keeps your local saves and stored login.",
+      "off": "Off",
+      "on": "Allow connection"
+    },
     "onPlay": {
       "name": "When the game starts",
       "desc": "Minimised, the launcher comes back when the game closes. Closed, it stays closed until you open it again.",

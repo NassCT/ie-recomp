@@ -737,6 +737,12 @@
         "victory_light": "Victory Light"
       }
     },
+    "mobileAccount": {
+      "name": "Online-Konto und Cloud-Spielstände",
+      "desc": "Erlaubt dieser Installation, den offiziellen Kontoserver zu kontaktieren, auch für Kontoprüfungen. Standardmäßig aus. Beim Abschalten bleiben lokale Spielstände und die gespeicherte Anmeldung erhalten.",
+      "off": "Aus",
+      "on": "Verbindung erlauben"
+    },
     "onPlay": {
       "name": "Beim Spielstart",
       "desc": "Minimiert erscheint der Launcher wieder, sobald das Spiel beendet wird. Geschlossen bleibt er zu, bis du ihn wieder öffnest.",

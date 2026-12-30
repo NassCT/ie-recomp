@@ -1,5 +1,5 @@
 // The account's window (Solo side) and its button in the title bar. Neither shows without a server.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Sk } from "../ui";
@@ -44,14 +44,17 @@ export function AccountBadge({ game }: { game: Game }) {
   const [status, setStatus] = useState<AccountStatus | null>(null);
   const [openAccount, setOpenAccount] = useState(false);
 
+  const refreshTurn = useRef(0);
   const refresh = useCallback(() => {
-    accountStatus().then(setStatus).catch(() => setStatus(null));
+    const turn = ++refreshTurn.current;
+    accountStatus().then((st) => { if (turn === refreshTurn.current) { setStatus(st); if (!st.configured) setOpenAccount(false); } })
+      .catch(() => { if (turn === refreshTurn.current) { setStatus(null); setOpenAccount(false); } });
   }, []);
 
   useEffect(() => {
     refresh();
     window.addEventListener(CLOUD_CHANGED, refresh);
-    return () => window.removeEventListener(CLOUD_CHANGED, refresh);
+    return () => { ++refreshTurn.current; window.removeEventListener(CLOUD_CHANGED, refresh); };
   }, [refresh]);
 
   if (!status?.configured) return null;

@@ -1044,6 +1044,18 @@ const unconfiguredOverview = (group: string | null): CloudOverview => ({
   conflicts: [],
 });
 
+/** Local Android permission, independent of the stored account. Neither of
+ * these IPC commands reads private session data or contacts the server. */
+export interface MobileAccountConsent { available: boolean; enabled: boolean }
+export async function mobileAccountConsent(): Promise<MobileAccountConsent> {
+  return inTauri ? invoke<MobileAccountConsent>("mobile_account_consent") : { available: false, enabled: false };
+}
+export async function setMobileAccountConsent(enabled: boolean): Promise<MobileAccountConsent> {
+  const state = await invoke<MobileAccountConsent>("set_mobile_account_consent", { enabled });
+  notifyCloudChanged();
+  return state;
+}
+
 export async function accountStatus(): Promise<AccountStatus> {
   if (!inTauri) return preview.previewOnline !== null ? preview.previewStatus() : unconfiguredStatus;
   return invoke<AccountStatus>("account_status");

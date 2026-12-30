@@ -2,11 +2,11 @@
 //! and IE1 Online API client (decisions 0011 and 0012; server contract: `ie-recomp-server`).
 //!
 //! Offline by default: the server address comes strictly from the `IE_SERVER_URL` environment
-//! variable (an explicitly supplied build-time value for Android). When unset or empty, this
+//! variable (an explicitly supplied HTTPS build-time value and local opt-in for Android). When unset or empty, this
 //! module performs zero network requests and zero disk writes.
 
 use rand_core06::{OsRng, RngCore};
-use reqwest::blocking::{Client, RequestBuilder, Response};
+use reqwest::blocking::{Client, RequestBuilder};
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -31,6 +31,8 @@ mod online_session;
 mod online_social;
 mod reports;
 mod server;
+#[cfg(any(target_os = "android", test))]
+mod mobile_optin;
 mod session;
 mod tokens;
 mod types;
