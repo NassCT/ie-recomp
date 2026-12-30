@@ -22,7 +22,7 @@ pub(crate) async fn cloud_overview(group: Option<String>) -> Result<cloud::Cloud
         {
             let v = game::version();
             let grp = cloud::group_for_version(v).filter(|actual| group.as_deref().is_none_or(|requested| requested.is_empty() || requested == *actual));
-            let data = paths::mobile_game_storage(v).or_else(|| paths::mobile_storage().map(PathBuf::from)).ok_or_else(|| fail("cloud.errors.unsupportedGame"))?;
+            let data = paths::mobile_game_storage(v).or_else(|| paths::mobile_storage().map(PathBuf::from)).ok_or_else(|| account::api_err("cloud.errors.unsupportedGame", "Android storage not ready"))?;
             return cloud::cloud_overview(&data, base.as_deref(), grp);
         }
         #[cfg(not(target_os = "android"))]
