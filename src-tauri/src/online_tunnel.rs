@@ -17,9 +17,14 @@
 
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
-use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(test)]
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
+
+#[path = "online_tunnel_lifetime.rs"]
+mod lifetime;
+use lifetime::{ConnectionLease, TunnelLifetime};
 
 const MAX_HEAD_BYTES: usize = 8 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -139,6 +144,10 @@ fn http_answer(status: u16, body: &[u8], extra: &str) -> Vec<u8> {
 
 /// The answer to a ticket-refresh request head (the caller already checked its path).
 pub fn answer_ticket_refresh(head: &[u8], refresher: &TicketRefresher) -> Vec<u8> {
+    answer_ticket_refresh_active(head, refresher, || true)
+}
+
+fn answer_ticket_refresh_active(head: &[u8], refresher: &TicketRefresher, active: impl Fn() -> bool) -> Vec<u8> {
     let text = std::str::from_utf8(head).unwrap_or("");
     if !text.starts_with("GET ") {
         return http_answer(405, b"", "Allow: GET\r\n");
@@ -158,6 +167,7 @@ pub fn answer_ticket_refresh(head: &[u8], refresher: &TicketRefresher) -> Vec<u8
     if last.is_some_and(|t| t.elapsed() < TICKET_REFRESH_INTERVAL) {
         return http_answer(429, b"", "Retry-After: 1\r\n");
     }
+    if !active() { return http_answer(503, b"", ""); }
     let answer = match (refresher.fetch)() {
         TicketRefresh::Server { status, body } => http_answer(status, &body, ""),
         TicketRefresh::SignedOut => http_answer(401, b"", ""),
@@ -178,12 +188,17 @@ fn content_length(head: &str) -> Option<usize> {
 /// The answer to a request on [`SOCIAL_PATH`]; the body is read from `more` after what came with
 /// the head (`rest`), only once the key is right.
 pub fn answer_social(head: &[u8], rest: Vec<u8>, more: &mut impl Read, refresher: &TicketRefresher) -> io::Result<Vec<u8>> {
+    answer_social_active(head, rest, more, refresher, || true)
+}
+
+fn answer_social_active(head: &[u8], rest: Vec<u8>, more: &mut impl Read, refresher: &TicketRefresher, active: impl Fn() -> bool) -> io::Result<Vec<u8>> {
     let text = std::str::from_utf8(head).unwrap_or("");
     let Some(social) = &refresher.social else { return Ok(http_answer(404, b"", "")) };
     if !refresher.knows(text) {
         return Ok(http_answer(401, b"", ""));
     }
     let (status, body) = if text.starts_with("GET ") {
+        if !active() { return Ok(http_answer(503, b"", "")); }
         social(None)
     } else if text.starts_with("POST ") {
         let len = content_length(text).unwrap_or(0);
@@ -195,6 +210,7 @@ pub fn answer_social(head: &[u8], rest: Vec<u8>, more: &mut impl Read, refresher
         let have = ask.len();
         ask.resize(len, 0);
         more.read_exact(&mut ask[have..])?;
+        if !active() { return Ok(http_answer(503, b"", "")); }
         social(Some(&ask))
     } else {
         return Ok(http_answer(405, b"", "Allow: GET, POST\r\n"));
@@ -235,11 +251,10 @@ fn is_loopback_host(host: &str) -> bool {
     host.eq_ignore_ascii_case("localhost") || host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
-/// A running tunnel; stops listening when dropped (connections already open finish on their own
-/// when the game closes them).
+/// A running tunnel; dropping it stops admission and closes active transports.
 pub struct Tunnel {
     port: u16,
-    stop: Arc<AtomicBool>,
+    lifetime: Arc<TunnelLifetime>,
 }
 
 impl Tunnel {
@@ -263,7 +278,7 @@ impl Tunnel {
     }
 
     pub fn stop(&self) {
-        if !self.stop.swap(true, Ordering::SeqCst) {
+        if self.lifetime.stop() {
             // Wakes the accept loop so it sees the flag.
             let _ = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], self.port)), Duration::from_millis(300));
         }
@@ -284,49 +299,81 @@ pub fn start(upstream: Upstream, ws_path: &str, refresher: Option<TicketRefreshe
     }
     let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))?;
     let port = listener.local_addr()?.port();
-    let stop = Arc::new(AtomicBool::new(false));
-    let stop_loop = stop.clone();
+    let lifetime = Arc::new(TunnelLifetime::default());
+    let serving = lifetime.clone();
     let ws_path = ws_path.to_string();
     let upstream = Arc::new(upstream);
     std::thread::spawn(move || {
         for conn in listener.incoming() {
-            if stop_loop.load(Ordering::SeqCst) {
+            if !serving.running() {
                 break;
             }
             let Ok(game) = conn else { continue };
             if !game.peer_addr().is_ok_and(|a| a.ip().is_loopback()) {
                 continue;
             }
+            let Ok(Some(lease)) = serving.register(&game) else { continue };
             let (upstream, ws_path, refresher) = (upstream.clone(), ws_path.clone(), refresher.clone());
             std::thread::spawn(move || {
-                if let Err(e) = handle(game, &upstream, &ws_path, refresher.as_ref()) {
-                    eprintln!("[online] tunnel connection ended: {e}");
+                if let Err(e) = handle(game, &upstream, &ws_path, refresher.as_ref(), &lease) {
+                    if lease.active() { eprintln!("[online] tunnel connection ended: {e}"); }
                 }
             });
         }
     });
-    Ok(Tunnel { port, stop })
+    Ok(Tunnel { port, lifetime })
 }
 
 /// Reads the game's HTTP request head (up to the blank line). Returns the head and any bytes
 /// read past it.
 fn read_head(game: &mut TcpStream) -> io::Result<(Vec<u8>, Vec<u8>)> {
-    game.set_read_timeout(Some(HEAD_TIMEOUT))?;
+    read_head_for(game, HEAD_TIMEOUT)
+}
+
+fn read_head_for(game: &mut TcpStream, timeout: Duration) -> io::Result<(Vec<u8>, Vec<u8>)> {
+    let deadline = Instant::now() + timeout;
     let mut data = Vec::with_capacity(1024);
     let mut buf = [0u8; 1024];
     loop {
         if let Some(end) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+            if end + 4 > MAX_HEAD_BYTES {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "request head too large"));
+            }
             let rest = data.split_off(end + 4);
             return Ok((data, rest));
         }
-        if data.len() > MAX_HEAD_BYTES {
+        if data.len() >= MAX_HEAD_BYTES {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "request head too large"));
         }
-        let n = game.read(&mut buf)?;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "request head timed out"));
+        }
+        game.set_read_timeout(Some(remaining))?;
+        let want = (MAX_HEAD_BYTES - data.len()).min(buf.len());
+        let n = game.read(&mut buf[..want])?;
         if n == 0 {
             return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "game closed before its request"));
         }
         data.extend_from_slice(&buf[..n]);
+    }
+}
+
+/// For a local authenticated social body, use an absolute read deadline too.
+/// A client dripping bytes cannot keep a handler alive until session exit.
+struct RequestBody<'a> {
+    game: &'a mut TcpStream,
+    deadline: Instant,
+    lease: &'a ConnectionLease,
+}
+
+impl Read for RequestBody<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.lease.ensure_active()?;
+        let remaining = self.deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() { return Err(io::ErrorKind::TimedOut.into()); }
+        self.game.set_read_timeout(Some(remaining))?;
+        self.game.read(buf)
     }
 }
 
@@ -365,10 +412,15 @@ pub fn rewrite_head(head: &[u8], upstream: &Upstream, ws_path: &str) -> Result<V
     Ok(out.into_bytes())
 }
 
-fn connect(upstream: &Upstream) -> io::Result<TcpStream> {
+fn connect(upstream: &Upstream, lease: &ConnectionLease) -> io::Result<TcpStream> {
+    lease.ensure_active()?;
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
     let mut last = io::Error::new(io::ErrorKind::NotFound, "server address not found");
     for addr in (upstream.host.as_str(), upstream.port).to_socket_addrs()? {
-        match TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT) {
+        lease.ensure_active()?;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() { return Err(io::ErrorKind::TimedOut.into()); }
+        match TcpStream::connect_timeout(&addr, remaining) {
             Ok(s) => {
                 let _ = s.set_nodelay(true);
                 return Ok(s);
@@ -379,14 +431,18 @@ fn connect(upstream: &Upstream) -> io::Result<TcpStream> {
     Err(last)
 }
 
-fn handle(mut game: TcpStream, upstream: &Upstream, ws_path: &str, refresher: Option<&TicketRefresher>) -> io::Result<()> {
+fn handle(mut game: TcpStream, upstream: &Upstream, ws_path: &str, refresher: Option<&TicketRefresher>, lease: &ConnectionLease) -> io::Result<()> {
+    lease.ensure_active()?;
     let _ = game.set_nodelay(true);
     let (head, rest) = read_head(&mut game)?;
+    lease.ensure_active()?;
+    game.set_write_timeout(Some(HEAD_TIMEOUT))?;
     if path_of(&head) == Some(TICKET_REFRESH_PATH) {
         let answer = match refresher {
-            Some(r) => answer_ticket_refresh(&head, r),
+            Some(r) => answer_ticket_refresh_active(&head, r, || lease.active()),
             None => http_answer(404, b"", ""),
         };
+        lease.ensure_active()?;
         game.write_all(&answer)?;
         let _ = game.flush();
         let _ = game.shutdown(std::net::Shutdown::Both);
@@ -394,9 +450,13 @@ fn handle(mut game: TcpStream, upstream: &Upstream, ws_path: &str, refresher: Op
     }
     if path_of(&head) == Some(SOCIAL_PATH) {
         let answer = match refresher {
-            Some(r) => answer_social(&head, rest, &mut game, r)?,
+            Some(r) => {
+                let mut body = RequestBody { game: &mut game, deadline: Instant::now() + HEAD_TIMEOUT, lease };
+                answer_social_active(&head, rest, &mut body, r, || lease.active())?
+            }
             None => http_answer(404, b"", ""),
         };
+        lease.ensure_active()?;
         game.write_all(&answer)?;
         let _ = game.flush();
         let _ = game.shutdown(std::net::Shutdown::Both);
@@ -409,18 +469,21 @@ fn handle(mut game: TcpStream, upstream: &Upstream, ws_path: &str, refresher: Op
             return Err(io::Error::new(io::ErrorKind::InvalidData, why));
         }
     };
-    let server = match connect(upstream) {
+    let server = match connect(upstream, lease) {
         Ok(s) => s,
         Err(e) => {
             let _ = game.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             return Err(e);
         }
     };
+    lease.attach_upstream(&server)?;
+    lease.ensure_active()?;
     game.set_read_timeout(None)?;
+    game.set_write_timeout(None)?;
     let mut first = request;
     first.extend_from_slice(&rest);
     if upstream.tls {
-        pump_tls(game, server, &upstream.host, &first)
+        pump_tls(game, server, &upstream.host, &first, lease)
     } else {
         pump_plain(game, server, &first)
     }
@@ -467,9 +530,10 @@ fn would_block(e: &io::Error) -> bool {
 }
 
 /// Writes everything to a non-blocking socket, waiting while its buffer is full (10 s at most).
-fn write_all_nb(out: &mut TcpStream, mut data: &[u8]) -> io::Result<()> {
+fn write_all_nb(out: &mut TcpStream, mut data: &[u8], lease: &ConnectionLease) -> io::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !data.is_empty() {
+        lease.ensure_active()?;
         match out.write(data) {
             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
             Ok(n) => data = &data[n..],
@@ -482,13 +546,14 @@ fn write_all_nb(out: &mut TcpStream, mut data: &[u8]) -> io::Result<()> {
 
 /// One thread drives both directions over non-blocking sockets (a rustls connection cannot be
 /// shared between two threads).
-fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) -> io::Result<()> {
+fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8], lease: &ConnectionLease) -> io::Result<()> {
     let name = rustls::pki_types::ServerName::try_from(host.to_string())
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
     let mut conn = rustls::ClientConnection::new(tls_config()?, name).map_err(io::Error::other)?;
     sock.set_read_timeout(Some(CONNECT_TIMEOUT))?;
     sock.set_write_timeout(Some(CONNECT_TIMEOUT))?;
     while conn.is_handshaking() {
+        lease.ensure_active()?;
         conn.complete_io(&mut sock)?;
     }
     conn.writer().write_all(first)?;
@@ -499,6 +564,7 @@ fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) 
     let mut buf = vec![0u8; 16 * 1024];
     let mut game_open = true;
     loop {
+        lease.ensure_active()?;
         let mut idle = true;
         // Let pending encrypted bytes drain first. If the upstream is slow,
         // applying TCP backpressure to the game keeps rustls' bounded send
@@ -518,7 +584,9 @@ fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) 
             }
         }
         while conn.wants_write() {
+            lease.ensure_active()?;
             match conn.write_tls(&mut sock) {
+                Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
                 Ok(_) => idle = false,
                 Err(e) if would_block(&e) => break,
                 Err(e) => return Err(e),
@@ -542,7 +610,7 @@ fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) 
                     return Ok(());
                 }
                 Ok(n) => {
-                    write_all_nb(&mut game, &buf[..n])?;
+                    write_all_nb(&mut game, &buf[..n], lease)?;
                     idle = false;
                 }
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
@@ -763,6 +831,149 @@ mod tests {
         assert!(a.starts_with("HTTP/1.1 409 Conflict\r\n") && a.ends_with("\r\n\r\nabcdef"), "{a}");
         assert!(ask(&post.replace(": 6", ": 99999"), "", "", &r).starts_with("HTTP/1.1 413 "));
         assert!(answer_social(post.as_bytes(), vec![], &mut &b"abc"[..], &r).is_err());
+    }
+
+    fn wait_connections(tunnel: &Tunnel, count: usize) {
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while tunnel.lifetime.active_count() != count && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        assert_eq!(tunnel.lifetime.active_count(), count);
+    }
+
+    fn assert_transport_closed(mut stream: TcpStream) {
+        stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        match stream.read(&mut [0u8; 1]) {
+            Ok(0) => {}
+            Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionReset | io::ErrorKind::ConnectionAborted | io::ErrorKind::NotConnected) => {}
+            other => panic!("stopped tunnel kept the transport open or replied: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn stop_closes_accepted_incomplete_ticket_and_social_requests_without_callbacks() {
+        use std::sync::atomic::AtomicUsize;
+        let upstream = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = upstream.local_addr().unwrap().port();
+        upstream.set_nonblocking(true).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let ticket_calls = calls.clone();
+        let social_calls = calls.clone();
+        let r = TicketRefresher::with_key("fixture".into(), move || {
+            ticket_calls.fetch_add(1, Ordering::SeqCst);
+            TicketRefresh::Unavailable
+        }).with_social(move |_| {
+            social_calls.fetch_add(1, Ordering::SeqCst);
+            (200, b"fixture".to_vec())
+        });
+        let tunnel = start(Upstream { host: "127.0.0.1".into(), port, tls: false }, "/v1/online/ws", Some(r)).unwrap();
+        let mut ticket = TcpStream::connect(("127.0.0.1", tunnel.port())).unwrap();
+        ticket.write_all(b"GET /v1/online/ticket-refresh HTTP/1.1\r\nAuthorization: Bearer fixture\r\n").unwrap();
+        let mut social = TcpStream::connect(("127.0.0.1", tunnel.port())).unwrap();
+        social.write_all(b"POST /v1/online/social HTTP/1.1\r\nAuthorization: Bearer fixture\r\nContent-Length: 6\r\n\r\nabc").unwrap();
+        wait_connections(&tunnel, 2);
+        tunnel.stop();
+        let _ = ticket.write_all(b"\r\n");
+        let _ = social.write_all(b"def");
+        assert_transport_closed(ticket);
+        assert_transport_closed(social);
+        wait_connections(&tunnel, 0);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(upstream.accept().is_err());
+    }
+
+    #[test]
+    fn stop_discards_a_callback_already_in_flight_without_waiting_for_it() {
+        use std::sync::mpsc;
+        let upstream = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = upstream.local_addr().unwrap().port();
+        let (entered, observed) = mpsc::channel();
+        let (release, proceed) = mpsc::channel();
+        let proceed = Mutex::new(proceed);
+        let r = TicketRefresher::with_key("fixture".into(), move || {
+            entered.send(()).unwrap();
+            proceed.lock().unwrap().recv_timeout(Duration::from_secs(5)).unwrap();
+            TicketRefresh::Server { status: 200, body: b"synthetic-reply".to_vec() }
+        });
+        let tunnel = start(Upstream { host: "127.0.0.1".into(), port, tls: false }, "/v1/online/ws", Some(r)).unwrap();
+        let mut game = TcpStream::connect(("127.0.0.1", tunnel.port())).unwrap();
+        game.write_all(b"GET /v1/online/ticket-refresh HTTP/1.1\r\nAuthorization: Bearer fixture\r\n\r\n").unwrap();
+        observed.recv_timeout(Duration::from_secs(2)).unwrap();
+        tunnel.stop();
+        assert_transport_closed(game);
+        release.send(()).unwrap();
+        wait_connections(&tunnel, 0);
+    }
+
+    #[test]
+    fn stale_social_body_completion_never_calls_the_account_handler() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize};
+        struct StopsOnRead<'a>(&'a AtomicBool);
+        impl Read for StopsOnRead<'_> {
+            fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+                out.copy_from_slice(b"def");
+                self.0.store(false, Ordering::SeqCst);
+                Ok(out.len())
+            }
+        }
+        let active = AtomicBool::new(true);
+        let calls = Arc::new(AtomicUsize::new(0));
+        let count = calls.clone();
+        let r = TicketRefresher::with_key("fixture".into(), || TicketRefresh::Unavailable)
+            .with_social(move |_| { count.fetch_add(1, Ordering::SeqCst); (200, Vec::new()) });
+        let head = b"POST /v1/online/social HTTP/1.1\r\nAuthorization: Bearer fixture\r\nContent-Length: 6\r\n\r\n";
+        let reply = answer_social_active(head, b"abc".to_vec(), &mut StopsOnRead(&active), &r, || active.load(Ordering::SeqCst)).unwrap();
+        assert!(reply.starts_with(b"HTTP/1.1 503 "));
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn stop_wakes_an_idle_plain_transport_at_both_ends() {
+        let upstream = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = upstream.local_addr().unwrap().port();
+        let worker = std::thread::spawn(move || {
+            let (mut stream, _) = upstream.accept().unwrap();
+            read_head(&mut stream).unwrap();
+            stream.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n").unwrap();
+            assert_transport_closed(stream);
+        });
+        let tunnel = start(Upstream { host: "127.0.0.1".into(), port, tls: false }, "/v1/online/ws", None).unwrap();
+        let mut game = TcpStream::connect(("127.0.0.1", tunnel.port())).unwrap();
+        game.write_all(b"GET /v1/online/ws HTTP/1.1\r\nHost: local\r\n\r\n").unwrap();
+        let (head, _) = read_head(&mut game).unwrap();
+        assert!(head.starts_with(b"HTTP/1.1 101"));
+        tunnel.stop();
+        assert_transport_closed(game);
+        worker.join().unwrap();
+        wait_connections(&tunnel, 0);
+    }
+
+    #[test]
+    fn request_head_limit_includes_terminator_and_has_an_absolute_deadline() {
+        for extra in [0, 1] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let mut writer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            let (mut reader, _) = listener.accept().unwrap();
+            let mut head = vec![b'x'; MAX_HEAD_BYTES + extra - 4];
+            head.extend_from_slice(b"\r\n\r\n");
+            writer.write_all(&head).unwrap();
+            let result = read_head_for(&mut reader, Duration::from_secs(1));
+            if extra == 0 { assert_eq!(result.unwrap().0.len(), MAX_HEAD_BYTES); }
+            else { assert_eq!(result.unwrap_err().kind(), io::ErrorKind::InvalidData); }
+        }
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut writer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (mut reader, _) = listener.accept().unwrap();
+        let slow = std::thread::spawn(move || {
+            for _ in 0..15 {
+                if writer.write_all(b"x").is_err() { break; }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        });
+        let err = read_head_for(&mut reader, Duration::from_millis(75)).unwrap_err();
+        assert!(matches!(err.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock), "{err}");
+        let _ = reader.shutdown(std::net::Shutdown::Both);
+        slow.join().unwrap();
     }
 
     #[test]
