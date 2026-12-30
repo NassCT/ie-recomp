@@ -1451,6 +1451,8 @@
     "player3d": "Giocatore in 3D",
     "previewKit": "Divisa di anteprima",
     "noPlayer3d": "Nessun modello 3D disponibile per questo giocatore con questa divisa.",
+    "noTechnique3d": "Nessuna anteprima 3D disponibile per questa tecnica.",
+    "technique3dFailed": "Impossibile leggere l’anteprima 3D.",
     "kitsOf": "Le divise di {{team}}",
     "kitHome": "In casa",
     "kitKeeper": "Portiere",

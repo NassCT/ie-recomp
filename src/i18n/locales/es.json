@@ -1451,6 +1451,8 @@
     "player3d": "Jugador en 3D",
     "previewKit": "Equipación de vista previa",
     "noPlayer3d": "No hay un modelo 3D disponible para este jugador con esta equipación.",
+    "noTechnique3d": "No hay vista previa 3D para esta técnica.",
+    "technique3dFailed": "No se ha podido leer la vista previa 3D.",
     "kitsOf": "Las equipaciones de {{team}}",
     "kitHome": "Local",
     "kitKeeper": "Portero",

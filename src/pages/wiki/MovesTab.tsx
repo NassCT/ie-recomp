@@ -56,7 +56,7 @@ export function MovesTab() {
       {move && <div className="vp wk-side" key={move.id}>
         <div className={`wk-move el-${move.element || "none"}`}><span><Icon name={moveIcons[move.kind] ?? "technique"} /></span>
           <div><h2>{move.name}</h2><p><ElementIcon element={move.element} />{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("editor.members", { count: move.players })}</span>}{move.capability && <span>{moveBadge(move, world.game, i18n.language)} · {capabilityLabel(move)}</span>}</p></div><EditLink to={{ tab: "moves", id: move.id }} /></div>
-        {cast && move.kind !== "skill" && <Theatre version={version} move={move} {...cast} />}
+        {move.kind !== "skill" && (cast ? <Theatre version={version} move={move} {...cast} /> : <p className="note" role="status">{t("wiki.noTechnique3d")}</p>)}
         {move.description && <p className="wk-item-description">{move.description}</p>}
         {!!move.evolution?.length && <Group title={t("wiki.moveEvolution")}>
           <div className="wk-evolution">{move.evolution.map((stage) => <div key={stage.label}><b>{stage.label}</b><span>{t("wiki.useCount", { count: stage.uses })}</span><small>{t("wiki.powerBonus", { points: stage.powerBonus })}</small></div>)}</div>

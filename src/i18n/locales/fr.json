@@ -1451,6 +1451,8 @@
     "player3d": "Joueur en 3D",
     "previewKit": "Maillot d’aperçu",
     "noPlayer3d": "Aucun modèle 3D disponible pour ce joueur avec ce maillot.",
+    "noTechnique3d": "Aucune prévisualisation 3D disponible pour cette technique.",
+    "technique3dFailed": "Impossible de lire la prévisualisation 3D.",
     "kitsOf": "Les maillots de {{team}}",
     "kitHome": "À domicile",
     "kitKeeper": "Gardien",

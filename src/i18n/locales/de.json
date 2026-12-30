@@ -1451,6 +1451,8 @@
     "player3d": "Spieler in 3D",
     "previewKit": "Trikotvorschau",
     "noPlayer3d": "Für diesen Spieler ist mit diesem Trikot kein 3D-Modell verfügbar.",
+    "noTechnique3d": "Für diese Technik ist keine 3D-Vorschau verfügbar.",
+    "technique3dFailed": "Die 3D-Vorschau konnte nicht gelesen werden.",
     "kitsOf": "Die Trikots von {{team}}",
     "kitHome": "Heim",
     "kitKeeper": "Torwart",

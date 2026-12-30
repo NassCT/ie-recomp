@@ -6,10 +6,14 @@ export type Figure = Mesh[];
 
 /** The kits of a team (`world_kits`): which of the four each is, and who wears it. */
 export function readKits(buffer: ArrayBuffer): { kit: number; figure: Figure }[] {
-  const d = new DataView(buffer), out = [];
+  const d = new DataView(buffer), out: { kit: number; figure: Figure }[] = [], seen = new Set<number>();
   for (let at = 0; at < buffer.byteLength;) {
+    if (buffer.byteLength - at < 8) throw new Error("Invalid kit data");
     const kit = d.getUint32(at, true), size = d.getUint32(at + 4, true);
-    out.push({ kit, figure: readFigure(buffer, at + 8) });
+    if (kit > 3 || seen.has(kit) || size < 4 || size > buffer.byteLength - at - 8) throw new Error("Invalid kit data");
+    seen.add(kit);
+    // Each figure stays inside the declared size of this kit, not the following one.
+    out.push({ kit, figure: readFigure(buffer, at + 8, size) });
     at += 8 + size;
   }
   return out;
@@ -21,18 +25,29 @@ export function playerKit(kits: ReturnType<typeof readKits>, keeper: boolean) {
   return order.map((kit) => kits.find((entry) => entry.kit === kit && entry.figure.length > 0)).find(Boolean);
 }
 
-export function readFigure(buffer: ArrayBuffer, from = 0): Figure {
-  const d = new DataView(buffer);
+export function readFigure(buffer: ArrayBuffer, from = 0, size = buffer.byteLength - from): Figure {
+  const d = new DataView(buffer), end = from + size;
   let at = from;
-  const next = () => { at += 4; return d.getUint32(at - 4, true); };
-  return Array.from({ length: next() }, () => {
+  const bad = (): never => { throw new Error("Invalid figure data"); };
+  if (!Number.isSafeInteger(from) || from < 0 || !Number.isSafeInteger(size) || size < 4 || end > buffer.byteLength) bad();
+  const take = (n: number) => {
+    if (!Number.isSafeInteger(n) || n < 0 || n > end - at) bad();
+    const start = at; at += n; return start;
+  };
+  const next = () => d.getUint32(take(4), true);
+  const count = next();
+  if (count > (end - at) / 16) bad();
+  const figure = Array.from({ length: count }, () => {
     const width = next(), height = next(), ways = next(), count = next();
-    const rgba = new Uint8Array(buffer, at, width * height * 4);
-    at += rgba.length;
-    const corners = new Float32Array(count * 8).map((_, i) => d.getFloat32(at + 4 * i, true));
-    at += corners.byteLength;
-    return { width, height, repeat: [!!(ways & 1), !!(ways & 2)], flip: [!!(ways & 4), !!(ways & 8)], rgba, corners };
+    if (!width || !height || !count || ways > 15) bad();
+    const bytes = width * height * 4, rgba = new Uint8Array(buffer, take(bytes), bytes);
+    const start = take(count * 8 * 4);
+    const corners = new Float32Array(count * 8).map((_, i) => d.getFloat32(start + 4 * i, true));
+    if (!corners.every(Number.isFinite)) bad();
+    return { width, height, repeat: [!!(ways & 1), !!(ways & 2)] as [boolean, boolean], flip: [!!(ways & 4), !!(ways & 8)] as [boolean, boolean], rgba, corners };
   });
+  if (at !== end) bad();
+  return figure;
 }
 
 /** The ends of a figure: the lowest point, the highest, and how far it reaches from its axis. */

@@ -1422,6 +1422,8 @@
     "player3d": "選手の3D表示",
     "previewKit": "プレビューのユニフォーム",
     "noPlayer3d": "このユニフォームで表示できる選手の3Dモデルがありません。",
+    "noTechnique3d": "この必殺技の3Dプレビューはありません。",
+    "technique3dFailed": "3Dプレビューを読み込めませんでした。",
     "kitsOf": "{{team}}のユニフォーム",
     "kitHome": "ホーム",
     "kitKeeper": "ゴールキーパー",
