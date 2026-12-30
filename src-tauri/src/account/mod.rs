@@ -2,7 +2,8 @@
 //! and IE1 Online API client (decisions 0011 and 0012; server contract: `ie-recomp-server`).
 //!
 //! Offline by default: the server address comes strictly from the `IE_SERVER_URL` environment
-//! variable. When unset or empty, this module performs zero network requests and zero disk writes.
+//! variable (an explicitly supplied build-time value for Android). When unset or empty, this
+//! module performs zero network requests and zero disk writes.
 
 use rand_core06::{OsRng, RngCore};
 use reqwest::blocking::{Client, RequestBuilder, Response};

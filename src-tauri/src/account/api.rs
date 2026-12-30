@@ -257,12 +257,17 @@ pub fn appeal_sanction(
 
 /// Opens a server legal document (`terms` or `privacy`) in the system browser using the player's UI language.
 pub fn open_legal_doc(data_dir: &Path, base_url: &str, doc_kind: &str, lang: Option<&str>) -> Result<(), String> {
+    open_legal_doc_with(data_dir, base_url, doc_kind, lang, open_system_browser)
+}
+
+pub fn open_legal_doc_with(data_dir: &Path, base_url: &str, doc_kind: &str, lang: Option<&str>,
+    opener: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
     let chosen = match lang.map(str::trim).filter(|s| !s.is_empty()) {
         Some(l) => normalize_accept_language(Some(l)),
         None => launcher_language(data_dir),
     };
     let url = legal_doc_url(base_url, doc_kind, chosen)?;
-    open_system_browser(&url)
+    opener(&url)
 }
 
 pub fn list_devices(data_dir: &Path, base_url: &str) -> Result<Vec<DeviceInfo>, String> {

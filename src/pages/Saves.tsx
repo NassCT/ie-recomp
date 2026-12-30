@@ -99,7 +99,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
           </div>
           {ctr && <p className="opt-note">{t("saves.foldersNote", { folder: `saves/${game.stem ?? "ie3"}/` })}</p>}
-          <CloudSaves game={game} selected={s} running={running} />
+          <CloudSaves key={game.id} game={game} selected={s} running={running} />
         </div>
         <div className="vp detail">
           <MobileDetailBack target=".saves-page > .list" />
@@ -158,7 +158,7 @@ export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onI
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}
             <PrivateFolder label={t("saves.openFolder")} onOpen={() => void openFolder("saves")} />
           </div>} />
-        <CloudSaves game={game} selected={undefined} running={running} />
+        <CloudSaves key={game.id} game={game} selected={undefined} running={running} />
       </div>
     </>
   );

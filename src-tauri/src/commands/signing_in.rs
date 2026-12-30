@@ -30,8 +30,15 @@ pub(crate) async fn account_status() -> account::AccountStatus {
 
 #[tauri::command]
 pub(crate) async fn account_sign_in(app: tauri::AppHandle, provider: String, page: account::SignInPage) -> Result<account::AccountProfile, String> {
+    #[cfg(target_os = "android")]
+    let browser_app = app.clone();
     let profile = tauri::async_runtime::spawn_blocking(move || {
         let base = account::require_server_url()?;
+        #[cfg(target_os = "android")]
+        return account::sign_in_browser_with(&root(), &base, &provider, &page, |url| {
+            tauri::async_runtime::block_on(crate::mobile::open_account_link(&browser_app, &base, url))
+        });
+        #[cfg(not(target_os = "android"))]
         account::sign_in_browser(&root(), &base, &provider, &page)
     })
     .await
@@ -127,9 +134,16 @@ pub(crate) async fn account_appeal_sanction(sanction_id: String, reason: String)
 }
 
 #[tauri::command]
-pub(crate) async fn account_open_legal(doc_kind: String, lang: Option<String>) -> Result<(), String> {
+pub(crate) async fn account_open_legal(app: tauri::AppHandle, doc_kind: String, lang: Option<String>) -> Result<(), String> {
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
     tauri::async_runtime::spawn_blocking(move || {
         let base = account::require_server_url()?;
+        #[cfg(target_os = "android")]
+        return account::open_legal_doc_with(&root(), &base, &doc_kind, lang.as_deref(), |url| {
+            tauri::async_runtime::block_on(crate::mobile::open_account_link(&app, &base, url))
+        });
+        #[cfg(not(target_os = "android"))]
         account::open_legal_doc(&root(), &base, &doc_kind, lang.as_deref())
     })
     .await

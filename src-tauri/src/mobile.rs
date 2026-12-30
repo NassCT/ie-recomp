@@ -343,6 +343,14 @@ pub async fn open_link(app: &tauri::AppHandle, url: &str) -> Result<(), String> 
         .map_err(|_| String::from(crate::error::fail("links.openFailed").detail("Android browser unavailable")))
 }
 
+/// Only an OAuth/legal URL constructed from the configured server reaches the
+/// external Android browser. The native plugin checks the origin and path.
+pub async fn open_account_link(app: &tauri::AppHandle, base: &str, url: &str) -> Result<(), String> {
+    let host = app.state::<MobileHost<tauri::Wry>>();
+    host.0.run_mobile_plugin_async::<()>("openAccountLink", serde_json::json!({"base": base, "url": url})).await
+        .map_err(|_| crate::account::api_err("account.errors.browserFailed", "Android browser unavailable"))
+}
+
 pub async fn copy_text(app: &tauri::AppHandle, text: String) -> Result<(), String> {
     let host = app.state::<MobileHost<tauri::Wry>>();
     host.0.run_mobile_plugin_async::<()>("copyText", serde_json::json!({"text": text})).await

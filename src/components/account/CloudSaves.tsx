@@ -1,6 +1,6 @@
 // The cloud saves of the Solo side: up to three per game, their state, and what to do with each.
 import { PrivacyNotice } from "./LegalNotices";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../icons/Icon";
 import { Sk, Tag } from "../ui";
@@ -24,19 +24,30 @@ export function CloudSaves({ game, selected, running }: { game: Game; selected?:
   const [openAccount, setOpenAccount] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
+  const refreshTurn = useRef(0);
+  const active = useRef(true);
   const refresh = useCallback(() => {
+    if (!active.current) return;
+    const turn = ++refreshTurn.current;
+    const current = () => active.current && turn === refreshTurn.current;
     accountStatus()
-      .then((st) => {
+      .then(async (st) => {
+        if (!current()) return;
         setStatus(st);
-        if (st.configured && st.signedIn && group) cloudOverview(group).then(setOverview).catch((e) => setError(cloudErrorText(e, t)));
-        else setOverview(null);
+        if (st.configured && st.signedIn && group) {
+          try {
+            const next = await cloudOverview(group);
+            if (current()) setOverview(next);
+          } catch (e) { if (current()) setError(cloudErrorText(e, t)); }
+        } else setOverview(null);
       })
-      .catch(() => setStatus(null));
+      .catch(() => { if (current()) { setStatus(null); setOverview(null); } });
   }, [group, setError, t]);
   useEffect(() => {
+    active.current = true;
     refresh();
     window.addEventListener(CLOUD_CHANGED, refresh);
-    return () => window.removeEventListener(CLOUD_CHANGED, refresh);
+    return () => { active.current = false; ++refreshTurn.current; window.removeEventListener(CLOUD_CHANGED, refresh); };
   }, [refresh]);
 
   // Nothing at all without a server: no clutter for who plays offline.

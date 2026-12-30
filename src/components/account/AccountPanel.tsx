@@ -188,7 +188,7 @@ export function AccountPanel({ status, game, online, onRefresh }: {
           {(sanctionsError || !!sanctions?.length) && <Sanctions list={sanctions} error={sanctionsError} req={req} onChange={(list) => { setSanctions(list); onRefresh(); }} />}
           <Profile status={status} req={req} onRefresh={onRefresh} />
           <LegalDocuments status={status} req={req} onRefresh={onRefresh} />
-          {group && <CloudOnly group={group} req={req} />}
+          {group && <CloudOnly key={game?.id} group={group} req={req} />}
           <Devices req={req} />
           <DeleteAccount req={req} onRefresh={onRefresh} />
         </>

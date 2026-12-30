@@ -56,16 +56,36 @@ pub fn validate_server_url(raw: &str) -> Result<Option<String>, String> {
     Ok(Some(normalized))
 }
 
+fn configured_server() -> String {
+    if let Ok(raw) = std::env::var(SERVER_URL_ENV) { return raw; }
+    // Android applications have no shell-launch environment. Only an explicit
+    // build-time IE_SERVER_URL enables network features; empty stays offline.
+    #[cfg(target_os = "android")]
+    return option_env!("IE_SERVER_URL").unwrap_or_default().into();
+    #[cfg(not(target_os = "android"))]
+    String::new()
+}
+
+fn configured_server_url() -> Result<Option<String>, String> {
+    let base = validate_server_url(&configured_server())?;
+    #[cfg(target_os = "android")]
+    if let Some(url) = &base {
+        if !reqwest::Url::parse(url).is_ok_and(|u| u.scheme() == "https" && u.host_str().is_some()
+            && u.username().is_empty() && u.password().is_none()) {
+            return Err(api_err("account.errors.badServerUrl", "Android account server requires HTTPS"));
+        }
+    }
+    Ok(base)
+}
+
 /// Returns the validated server base URL from `IE_SERVER_URL`, or `None` when offline/disabled.
 pub fn server_url() -> Option<String> {
-    let raw = std::env::var(SERVER_URL_ENV).ok()?;
-    validate_server_url(&raw).ok().flatten()
+    configured_server_url().ok().flatten()
 }
 
 /// Requires a configured `IE_SERVER_URL`, returning a structured error when disabled.
 pub fn require_server_url() -> Result<String, String> {
-    let raw = std::env::var(SERVER_URL_ENV).unwrap_or_default();
-    match validate_server_url(&raw)? {
+    match configured_server_url()? {
         Some(url) => Ok(url),
         None => Err(api_err("account.errors.notConfigured", "Online account server is not configured")),
     }
@@ -130,13 +150,15 @@ pub(crate) fn http_client_for_lang(lang: &str) -> Result<Client, String> {
         reqwest::header::ACCEPT_LANGUAGE,
         reqwest::header::HeaderValue::from_static(norm),
     );
-    Client::builder()
+    let builder = Client::builder()
         .connect_timeout(Duration::from_secs(HTTP_CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(HTTP_TOTAL_TIMEOUT_SECS))
         .redirect(reqwest::redirect::Policy::none())
         .default_headers(headers)
-        .user_agent(format!("IE-Recomp-Launcher/{}", env!("CARGO_PKG_VERSION")))
-        .build()
+        .user_agent(format!("IE-Recomp-Launcher/{}", env!("CARGO_PKG_VERSION")));
+    #[cfg(target_os = "android")]
+    let builder = crate::updates::android_platform_roots(builder);
+    builder.build()
         .map_err(|e| api_err_with("account.errors.network", &[("detail", e.to_string())], &format!("HTTP client setup failed: {e}")))
 }
 

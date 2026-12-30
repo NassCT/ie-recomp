@@ -269,7 +269,13 @@ pub fn open_system_browser(url: &str) -> Result<(), String> {
     })
 }
 
+/// Account device identification is independent of the desktop kit selector.
+pub(super) fn account_platform() -> &'static str {
+    if cfg!(target_os = "android") { "android" } else { crate::updates::OS }
+}
+
 pub(super) fn default_device_name() -> String {
+    if cfg!(target_os = "android") { return "IE Recomp (Android)".into(); }
     for var in ["COMPUTERNAME", "HOSTNAME"] {
         if let Ok(v) = std::env::var(var) {
             let trimmed = v.trim();
@@ -278,5 +284,5 @@ pub(super) fn default_device_name() -> String {
             }
         }
     }
-    format!("IE Recomp ({})", crate::updates::OS)
+    format!("IE Recomp ({})", account_platform())
 }

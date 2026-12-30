@@ -601,3 +601,17 @@ fn online_report_submission_and_validation() {
     server_join.join().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn legal_doc_native_opener_receives_only_valid_language_and_document() {
+    let dir = tmp_dir("native-legal");
+    let shown = std::cell::RefCell::new(String::new());
+    open_legal_doc_with(&dir, "https://example.test/base", "terms", Some("fr-FR"), |url| {
+        shown.replace(url.to_string());
+        Ok(())
+    }).unwrap();
+    assert_eq!(*shown.borrow(), "https://example.test/base/terms?lang=fr");
+    assert!(open_legal_doc_with(&dir, "https://example.test/base", "../private", Some("fr"), |_| {
+        panic!("Invalid legal document opened")
+    }).is_err());
+}

@@ -70,6 +70,9 @@ class TransferArgs {
 class OpenLinkArgs { lateinit var url: String }
 
 @InvokeArg
+class OpenAccountLinkArgs { lateinit var base: String; lateinit var url: String }
+
+@InvokeArg
 class ClipboardArgs { lateinit var text: String }
 
 @InvokeArg
@@ -650,6 +653,24 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                 activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 invoke.resolve()
             } catch (_: Exception) { invoke.reject("Cannot open the selected link") }
+        }
+    }
+
+    @Command
+    fun openAccountLink(invoke: Invoke) {
+        activity.runOnUiThread {
+            try {
+                val args = invoke.parseArgs(OpenAccountLinkArgs::class.java)
+                val base = java.net.URI(args.base)
+                val url = java.net.URI(args.url)
+                val prefix = base.rawPath.orEmpty().trimEnd('/')
+                require(base.scheme == "https" && base.host != null && base.rawUserInfo == null &&
+                    base.rawQuery == null && base.rawFragment == null && url.scheme == "https" &&
+                    base.host.equals(url.host, ignoreCase = true) && base.port == url.port && url.rawUserInfo == null &&
+                    url.rawFragment == null && url.rawPath in listOf("$prefix/oauth/authorize", "$prefix/terms", "$prefix/privacy"))
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toASCIIString())))
+                invoke.resolve()
+            } catch (_: Exception) { invoke.reject("Cannot open the account browser") }
         }
     }
 

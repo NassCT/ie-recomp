@@ -2,8 +2,18 @@
 
 use super::*;
 
+/// Mobile games have per-edition saves. A login belongs to the installation,
+/// not a cartridge: keep rotating tokens in one private, non-backed-up folder.
+fn account_storage(data_dir: &Path) -> PathBuf {
+    #[cfg(target_os = "android")]
+    if let Some(app_data) = crate::paths::mobile_storage().and_then(Path::parent).and_then(Path::parent) {
+        return app_data.join("no_backup").join("ie-recomp-account");
+    }
+    data_dir.to_path_buf()
+}
+
 pub fn session_path(data_dir: &Path) -> PathBuf {
-    data_dir.join(ACCOUNT_FILE)
+    account_storage(data_dir).join(ACCOUNT_FILE)
 }
 
 /// Persists account tokens atomically with owner-only (`0o600`) permissions on Unix.
@@ -13,14 +23,15 @@ pub fn save_session(data_dir: &Path, session: &StoredSession) -> Result<(), Stri
 }
 
 pub(super) fn save_session_unlocked(data_dir: &Path, session: &StoredSession) -> Result<(), String> {
-    std::fs::create_dir_all(data_dir).map_err(|e| {
+    let storage = account_storage(data_dir);
+    std::fs::create_dir_all(&storage).map_err(|e| {
         api_err_with("account.errors.storageFailed", &[("detail", e.to_string())], &format!("Could not create account folder: {e}"))
     })?;
     let json = serde_json::to_string_pretty(session).map_err(|e| {
         api_err_with("account.errors.storageFailed", &[("detail", e.to_string())], &e.to_string())
     })?;
     let dest = session_path(data_dir);
-    let tmp = data_dir.join(format!(".account.{}.tmp", now_ms()));
+    let tmp = storage.join(format!(".account.{}.tmp", now_ms()));
     write_private_file(&tmp, json.as_bytes()).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         api_err_with("account.errors.storageFailed", &[("detail", e.to_string())], &format!("Could not write session file: {e}"))
@@ -160,13 +171,14 @@ pub(super) struct ProcessLock(pub(super) Option<std::fs::File>);
 
 impl ProcessLock {
     pub(super) fn acquire(data_dir: &Path) -> Self {
-        let _ = std::fs::create_dir_all(data_dir);
+        let storage = account_storage(data_dir);
+        let _ = std::fs::create_dir_all(&storage);
         let file = std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)
             .read(true)
             .write(true)
-            .open(data_dir.join(ACCOUNT_LOCK_FILE))
+            .open(storage.join(ACCOUNT_LOCK_FILE))
             .ok();
         // A file system without locks only loses the cross-process guard, never the sign-in.
         let file = file.filter(|f| f.lock().is_ok());

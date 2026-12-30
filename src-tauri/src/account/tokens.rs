@@ -50,7 +50,7 @@ pub fn sign_in_with(
             ("redirect_uri", &redirect_uri),
             ("code_verifier", &pkce.verifier),
             ("device_name", &device_name),
-            ("platform", crate::updates::OS),
+            ("platform", account_platform()),
         ],
     )?;
     let session = StoredSession {
@@ -72,6 +72,12 @@ static SIGN_IN_TURN: AtomicU64 = AtomicU64::new(0);
 
 /// Interactive browser OAuth 2.0 + PKCE sign-in flow.
 pub fn sign_in_browser(data_dir: &Path, base_url: &str, provider: &str, page: &SignInPage) -> Result<AccountProfile, String> {
+    sign_in_browser_with(data_dir, base_url, provider, page, open_system_browser)
+}
+
+/// The same cancellable PKCE flow with the native activity's external browser.
+pub fn sign_in_browser_with(data_dir: &Path, base_url: &str, provider: &str, page: &SignInPage,
+    opener: impl FnOnce(&str) -> Result<(), String>) -> Result<AccountProfile, String> {
     let turn = SIGN_IN_TURN.fetch_add(1, Ordering::SeqCst) + 1;
     sign_in_with(
         data_dir,
@@ -80,7 +86,7 @@ pub fn sign_in_browser(data_dir: &Path, base_url: &str, provider: &str, page: &S
         Duration::from_secs(DEFAULT_OAUTH_TIMEOUT_SECS),
         page,
         &|| SIGN_IN_TURN.load(Ordering::SeqCst) != turn,
-        open_system_browser,
+        opener,
     )
 }
 

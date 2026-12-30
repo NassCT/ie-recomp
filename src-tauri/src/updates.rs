@@ -311,27 +311,31 @@ pub fn parse_version(s: &str) -> Option<semver::Version> {
     semver::Version::parse(s.trim().trim_start_matches('v')).ok()
 }
 
+/// Android stores trusted CAs outside the Linux desktop certificate paths.
+/// Add only the platform roots; TLS hostname and signature checks remain on.
+#[cfg(target_os = "android")]
+pub(crate) fn android_platform_roots(mut builder: reqwest::blocking::ClientBuilder) -> reqwest::blocking::ClientBuilder {
+    for path in ["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"] {
+        if let Ok(files) = std::fs::read_dir(path) {
+            for file in files.flatten() {
+                if let Ok(bytes) = std::fs::read(file.path()) {
+                    if let Ok(cert) = reqwest::Certificate::from_pem(&bytes).or_else(|_| reqwest::Certificate::from_der(&bytes)) {
+                        builder = builder.add_root_certificate(cert);
+                    }
+                }
+            }
+        }
+    }
+    builder
+}
+
 pub(crate) fn client() -> Result<reqwest::blocking::Client, String> {
     let builder = reqwest::blocking::Client::builder()
         .user_agent(concat!("IE-Recomp-launcher/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(15));
     #[cfg(target_os = "android")]
     let builder = {
-        // Bionic's trust store differs from a Linux desktop. Use the Android
-        // platform's own trusted CA certificates, never disable verification.
-        let mut b = builder;
-        for path in ["/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts"] {
-            if let Ok(files) = std::fs::read_dir(path) {
-                for file in files.flatten() {
-                    if let Ok(bytes) = std::fs::read(file.path()) {
-                        if let Ok(cert) = reqwest::Certificate::from_pem(&bytes).or_else(|_| reqwest::Certificate::from_der(&bytes)) {
-                            b = b.add_root_certificate(cert);
-                        }
-                    }
-                }
-            }
-        }
-        b.redirect(reqwest::redirect::Policy::custom(|attempt| {
+        android_platform_roots(builder).redirect(reqwest::redirect::Policy::custom(|attempt| {
             let url = attempt.url();
             if attempt.previous().len() >= 10 || url.scheme() != "https" || !url.username().is_empty() || url.password().is_some()
                 || !matches!(url.host_str(), Some("github.com" | "api.github.com" | "release-assets.githubusercontent.com" | "objects.githubusercontent.com")) {
