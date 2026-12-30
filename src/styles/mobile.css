@@ -99,40 +99,45 @@
   .empty-actions > .act { flex: 1 1 100%; }
   .key { min-height: 20px; }
 
-  /* Home/library. A real cartridge gets one card regardless of editions; the
-     current selection, title, region/language and the large Play action stay in view. */
+  /* Play is the first ready-home panel, after any actual repair warning. The
+     library follows in DOM order: all visible families, no carousel discovery trap. */
   .is-home .backdrop { height: min(60%, 490px); }
   .is-home .backdrop::after { background: linear-gradient(0deg, var(--bg) 4%, transparent 58%), linear-gradient(90deg, var(--well), transparent 70%); }
   .mobile-library { display: block; position: relative; z-index: 3; min-width: 0; flex: none; }
-  .library-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin: 0 0 8px; }
+  .library-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin: 0 0 4px; }
   .library-head h2 { font: 400 var(--t-xl)/1.2 var(--f-title); color: var(--white); margin: 0; }
   .library-add { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s-2); color: var(--cyan-soft); text-align: right; font: 400 var(--t-md)/1.2 var(--f-sub); }
   .library-add .ic { width: 18px; height: 18px; }
   .app :is(.dock-tab, .library-add, .library-card, .mobile-section select):focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
-  .library-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(186px, 74%); gap: var(--s-3); overflow-x: auto; padding: 3px 2px 6px; scroll-snap-type: x proximity; scrollbar-width: thin; }
-  .library-cards:has(.library-card:only-child) { grid-auto-columns: minmax(0, 1fr); }
-  .library-card { display: flex; align-items: center; gap: var(--s-3); min-height: 88px; padding: 10px; text-align: left; min-width: 0; color: var(--soft);
-    background: linear-gradient(135deg, var(--panel-1), var(--panel-2)); border: 1px solid var(--line-2); border-radius: var(--r-2); scroll-snap-align: start; }
+  .library-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 228px), 1fr)); gap: var(--s-2); }
+  .library-card { display: flex; align-items: center; gap: var(--s-3); min-height: 64px; padding: 8px; text-align: left; min-width: 0; color: var(--soft);
+    background: linear-gradient(135deg, var(--panel-1), var(--panel-2)); border: 1px solid var(--line-2); border-radius: var(--r-2); }
   .library-card.active { border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--yellow); }
   .library-card.active > .ic { color: var(--yellow); }
-  .library-art { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: var(--r-2); background: var(--cutout); border: 1px solid var(--line); }
+  .library-art { flex: none; width: 40px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: var(--r-2); background: var(--cutout); border: 1px solid var(--line); }
   .library-art img { width: 100%; height: 100%; object-fit: contain; }
-  .library-art.empty .ic { color: var(--cyan); width: 26px; height: 26px; }
-  .library-name { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .library-art.empty .ic { color: var(--cyan); width: 24px; height: 24px; }
+  .library-name { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .library-name b { font: 400 var(--t-xl)/1.15 var(--f-title); overflow-wrap: anywhere; color: var(--white); }
   .library-name small { font: 400 var(--t-sm)/1.25 var(--f-sub); color: var(--mute); overflow-wrap: anywhere; }
-  .main > .hero { margin-top: auto; width: 100%; padding: 18px 16px; background: linear-gradient(150deg, var(--panel-1), var(--panel-2)); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--raised); }
-  .hero .logo { font-size: var(--t-mobile-hero); overflow-wrap: anywhere; line-height: 1.08; }
+  .main > .hero { margin-top: 0; width: 100%; height: auto; min-height: 0; padding: 12px; background: linear-gradient(150deg, var(--panel-1), var(--panel-2)); border: 1px solid var(--line-2); border-radius: var(--r-2); box-shadow: var(--raised); }
+  .app .hero .label { margin-bottom: var(--s-1); }
+  .theme-victory .app .hero .label { width: fit-content; margin: 0 0 var(--s-1); padding: 4px var(--s-5) 4px var(--s-3); }
+  .hero .gname { gap: var(--s-1); margin-bottom: 0; }
+  .hero .logo { font-size: var(--t-mobile-home-title); overflow-wrap: anywhere; line-height: 1.08; }
   .hero .gname-series { line-height: 1.2; }
-  .hero p { font-size: var(--t-xl); line-height: 1.4; overflow-wrap: anywhere; }
-  .hero > .chapters { width: 100%; margin-block: 10px 20px; }
-  .hero-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: stretch; }
-  .hero-acts > .act { grid-column: 1 / -1; width: 100%; min-height: 60px; }
+  .hero p { margin: 2px 0 var(--s-2); font-size: var(--t-lg); line-height: 1.35; overflow-wrap: anywhere; }
+  .app .hero > .chapters { width: 100%; margin-block: 4px 10px; }
+  .app .hero-acts { position: relative; inset: auto; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); align-items: stretch; }
+  .app .hero-acts > .act { grid-column: 1 / -1; width: 100%; height: auto; min-height: 56px; }
   .hero-acts > .act b { font-size: var(--t-3xl); }
-  .hero-acts > .sk, .hero-change > .sk { width: 100%; height: auto; min-height: 48px; white-space: normal; padding-inline: 10px; justify-content: center; text-align: center; }
+  .hero-acts > :nth-child(2):last-child { grid-column: 1 / -1; }
+  .hero-acts > .sk, .hero-change > .sk { width: 100%; height: auto; min-height: 44px; white-space: normal; padding-inline: 8px; justify-content: center; text-align: center; }
   .hero-change { min-width: 0; }
-  .hero .gname-row { flex-wrap: wrap; }
-  .hero-damaged { order: -1; }
+  .hero .gname-row { flex-wrap: wrap; margin-top: 0; }
+  .hero .gname-row .rgl { white-space: normal; flex-wrap: wrap; min-width: 0; }
+  .hero .gname-row .rl { overflow-wrap: anywhere; }
+  .app .main > .hero-damaged { width: 100%; }
 
   /* Preparing: the phone is asked to select a file, not drag one from a computer.
      Every existing preparation status remains in the same component. */
@@ -440,7 +445,7 @@
   .tbar .brand span { display: none; }
   .tbar-end > .sk { width: 44px; min-width: 44px; }
   .main { padding-inline: 10px; }
-  .hero-acts { grid-template-columns: minmax(0, 1fr); }
+  .app .hero-acts { grid-template-columns: minmax(0, 1fr); }
   .prep-steps { grid-template-columns: minmax(0, 1fr); }
   .gsel .tag { max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
   .ds-stage, .ds-stage.ctr { grid-template-columns: minmax(0, 1fr); }
@@ -459,8 +464,7 @@
   :where(html:not([data-touch-portrait])) .dock-tab.active::before { top: 4px; bottom: 4px; left: -1px; width: 3px; height: auto; transform: none; }
   :where(html:not([data-touch-portrait])) .main { padding-block: 10px 16px; }
   :where(html:not([data-touch-portrait])) .main > .hero { margin-top: 0; }
-  :where(html:not([data-touch-portrait])) .library-cards { grid-auto-columns: minmax(180px, 45%); }
-  :where(html:not([data-touch-portrait])) .hero-acts > .act { min-height: 52px; }
+  :where(html:not([data-touch-portrait])) .app .hero-acts > .act { min-height: 52px; }
   :where(html:not([data-touch-portrait])) .saves-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   :where(html:not([data-touch-portrait])) .saves-page > .list { max-height: none; }
   :where(html:not([data-touch-portrait])) .saves-page .mobile-detail-back { display: none; }
@@ -470,6 +474,16 @@
   :where(html:not([data-touch-portrait])) .shot-big, :where(html:not([data-touch-portrait])) .modal.shot-view .shot-big { height: 42dvh; }
   :where(html:not([data-touch-portrait])) .modal.confirm.logs .logs-body { grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); }
   :where(html:not([data-touch-portrait])) .log-view { max-height: 42dvh; }
+}
+
+/* A landscape phone has less vertical space. Put the same single action beside
+   its heading, with the original info then Play then secondary keyboard order. */
+@media (min-width: 560px) and (pointer: coarse) and (hover: none) and (orientation: landscape) and (max-height: 560px), (min-width: 701px) and (max-height: 480px) and (pointer: coarse) {
+  :where(html:not([data-touch-portrait])) .main > .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: var(--s-4); align-items: start; }
+  :where(html:not([data-touch-portrait])) .hero > :is(.label, .gname, p, .chapters) { grid-column: 1; }
+  :where(html:not([data-touch-portrait])) .hero > .hero-acts { grid-column: 2; grid-row: 1 / span 4; align-self: start; }
+  :where(html:not([data-touch-portrait])) .hero > .play-error { grid-column: 1 / -1; }
+  :where(html:not([data-touch-portrait])) .hero .logo { font-size: var(--t-3xl); }
 }
 
 /* The native-only module import card also works on wide Android tablets. It is

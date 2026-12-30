@@ -15,7 +15,10 @@ export function MobileLibrary({ games, current, onPick, onAdd, link, disabled = 
 }) {
   const { t, i18n } = useTranslation();
   const list = families(games).flatMap((f) => {
-    const v = versionInUse(games, f);
+    // The title bar's exact cartridge wins over remembered family preferences.
+    // Never label a non-ready or unsupported cartridge as the active library card.
+    const v = games.find((g) => g.id === current && family(g) === f && g.ready && g.supported !== false)
+      ?? versionInUse(games, f);
     return v ? [v] : [];
   });
   if (!list.length) return null;

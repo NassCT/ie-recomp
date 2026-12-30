@@ -680,6 +680,45 @@ describe("Mobile launcher shell and navigation", () => {
     assert.equal(MobileLibrary({ games: [game("AXGP", "ie3", false)], current: "", onPick() {}, onAdd() {} }), null);
   });
 
+  test("the library follows the exact selected ready edition, not a stale family preference", async () => {
+    const { MobileLibrary } = await import("./components/MobileLibrary.tsx");
+    const games = [game("BEEF", "ie2", true, true), game("BEBF", "ie2")];
+    const selected = [];
+    const tree = MobileLibrary({ games, current: "BEBF", onPick: id => selected.push(id), onAdd() {} });
+    const cards = tree.props.children[1].props.children;
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].props["aria-pressed"], true);
+    cards[0].props.onClick();
+    assert.deepEqual(selected, ["BEBF"]);
+    const unsupported = MobileLibrary({ games: [games[0], { ...games[1], supported: false }], current: "BEBF", onPick() {}, onAdd() {} });
+    assert.equal(unsupported.props.children[1].props.children[0].props["aria-pressed"], false);
+    const unknown = MobileLibrary({ games, current: "BEBF", disabled: true, onPick() {}, onAdd() {} });
+    assert.equal(unknown.props.children[1].props.children[0].props.disabled, true);
+  });
+
+  test("ready home actions precede the secondary library in actual DOM order, preparation retains context", () => {
+    const app = sources("App.tsx"), home = sources("pages/Home.tsx"), css = sources("styles/mobile.css");
+    const dom = app.slice(app.indexOf('<main className="main"'));
+    assert.equal((app.match(/<MobileLibrary /g) ?? []).length, 1);
+    assert.equal((app.match(/<MobilePreparationState /g) ?? []).length, 1);
+    assert.match(dom, /\{prepping && homeLibrary\}[\s\S]*?<Preparation visible=\{home\}/);
+    assert.match(dom, /<Home [\s\S]*?<HomeNew [\s\S]*?\{!prepping && homeLibrary\}/);
+    assert.match(home, /<Act label=\{t\(launchLabel\(playPhase, play, running\)\)\} busy=\{running\} onClick=\{onPlay\} \/>[\s\S]*?\{children\}/);
+    // Real damaged/quick-state warnings are still before the action, not silently hidden.
+    assert.equal((home.match(/<Damaged [^\n]+\n\s*<Hero /g) ?? []).length, 2);
+    assert.doesNotMatch(css, /\.hero-damaged\s*\{[^}]*order:/);
+    assert.match(css, /\.main > \.hero \{ margin-top: 0;/);
+    assert.match(css, /\.library-cards \{ display: grid; grid-template-columns: repeat\(auto-fit/);
+    assert.doesNotMatch(css, /\.library-cards\s*\{[^}]*overflow-x:/);
+    assert.match(css, /\.hero-acts > \.act \{[^}]*min-height: 56px/);
+    assert.match(css, /\.app \.hero-acts \{ position: relative; inset: auto; margin: 0;/); // arcade absolute / victory spacing
+    assert.match(css, /\.main > \.hero \{[^}]*height: auto; min-height: 0;/);
+    assert.match(css, /\.hero > \.hero-acts \{ grid-column: 2; grid-row: 1 \/ span 4/);
+    // The desktop absolute hero and existing hidden mobile-library rule stay in use.
+    assert.match(sources("styles/home.css"), /\.hero \{ position: absolute;/);
+    assert.match(css, /^\.mobile-dock, \.mobile-library,[\s\S]*?display: none;/m);
+  });
+
   test("section picker includes every desktop section, grouped and controlled by the active section", async () => {
     const { SideMenu } = await import("./components/SideMenu.tsx");
     const parts = [{ id: "display", icon: "monitor", label: "Display", head: "Game" }, { id: "sound", icon: "speaker", label: "Sound" }, { id: "about", icon: "info", label: "About", head: "Launcher" }];

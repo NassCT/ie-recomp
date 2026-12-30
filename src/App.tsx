@@ -638,6 +638,13 @@ export default function App() {
   const saveMenu = (at?: CSSProperties) => menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={at}
     onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); askNewGame(); }} onManage={() => go("saves")} onImport={importSave} />;
   const homeProps = { game, running, playPhase, error: playError, onPlay: play };
+  // One library instance. Ready home actions come first in the actual reading/focus order;
+  // when preparation is pending, keep the same cartridge context before the preparation panel.
+  const homeLibrary = <>
+      {home && (!prepping || inventoryUnknown) && !noGame && <MobileLibrary games={games} current={game.id} disabled={inventoryUnknown || running} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
+      {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null || inventoryUnknown}
+        onReprepare={() => setReprepareFor(game)} />}
+  </>;
   return (
     <div className={`app${home ? " is-home" : ""}${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
@@ -654,9 +661,7 @@ export default function App() {
       </div>}
       {playPhase === "failed" && playError == null && !otherSave && <p className="msg-err inventory-err" role="alert">{t("home.launchFailed")}</p>}
       {playPhase === "unconfirmed" && <p className="msg-err inventory-err" role="status">{t("home.launchUnconfirmed")}</p>}
-      {home && (!prepping || inventoryUnknown) && !noGame && <MobileLibrary games={games} current={game.id} disabled={inventoryUnknown || running} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
-      {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null || inventoryUnknown}
-        onReprepare={() => setReprepareFor(game)} />}
+      {prepping && homeLibrary}
       {home && inventoryUnknown && inventory.phase === "unknown" && <p className="msg-err inventory-err" role="alert">{errorText(inventory.error ?? t("errors.game.inventoryUnavailable"), t)}</p>}
       {prepping && <Preparation visible={home} state={effectiveReady ?? "needsCartridge"} readinessUnknown={ready === null || inventoryUnknown} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} busy={hub.busy} status={account} onPage={setPage}
@@ -674,6 +679,7 @@ export default function App() {
         {page === "achievements" && ctr && <LazyPage><Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} /></LazyPage>}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} playPhase={playPhase} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
+      {!prepping && homeLibrary}
       {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking || inventoryUnknown} />}
       {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
       {(page === "mods" || page === "randomizer") && <LazyPage><Mods key={game.id} gameCode={game.id} ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
