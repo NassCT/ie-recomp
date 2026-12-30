@@ -1192,6 +1192,28 @@
         "desc": "Para el tiempo dinámico: la nieve solo en invierno, las flores de cerezo solo en primavera. Desactivado: todos, todo el año."
       }
     },
+    "layoutAudit": {
+      "name": "Revisar ejecutables en la raíz",
+      "desc": "Comprueba ejecutables conocidos del juego sin mover ni borrar nada.",
+      "scan": "Revisar archivos",
+      "reading": "Comprobando…",
+      "unavailable": "Comprobación no disponible aquí.",
+      "flat": "Ubicación actual del juego: la raíz antigua.",
+      "grouped": "Ubicación actual del juego: la carpeta game/.",
+      "gameMissing": "La carpeta actual del juego no existe o no se puede comprobar.",
+      "active": "Archivos conocidos en la raíz activa: {{n}} ({{size}}).",
+      "retained": "Archivos conocidos fuera de game/: {{n}} ({{size}}).",
+      "comparison": "Idénticos {{matching}} · Diferentes {{different}} · Sin copia {{missing}} · Sin comprobar {{unchecked}}",
+      "other": "Otros ejecutables: {{n}} (sin abrir).",
+      "absent": "Carpeta todavía sin crear.",
+      "partial": "Comprobación parcial; los recuentos pueden estar incompletos.",
+      "keep": "Incluso los originales idénticos pueden servir para volver atrás. Esta revisión nunca recomienda borrarlos.",
+      "roles": {
+        "combined": "Raíz compartida",
+        "data": "Raíz de datos del jugador",
+        "local": "Raíz local del juego"
+      }
+    },
     "layoutStatus": {
       "name": "Organización de carpetas",
       "states": {

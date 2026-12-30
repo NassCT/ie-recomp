@@ -1192,6 +1192,28 @@
         "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling. Aus: alles, das ganze Jahr."
       }
     },
+    "layoutAudit": {
+      "name": "Programmdateien im Hauptordner prüfen",
+      "desc": "Prüft bekannte Spielprogramme, ohne etwas zu verschieben oder zu löschen.",
+      "scan": "Dateien prüfen",
+      "reading": "Prüfung…",
+      "unavailable": "Prüfung hier nicht verfügbar.",
+      "flat": "Aktueller Spielort: der bisherige Hauptordner.",
+      "grouped": "Aktueller Spielort: der Ordner game/.",
+      "gameMissing": "Der aktuelle Spielordner fehlt oder ist nicht prüfbar.",
+      "active": "Bekannte Dateien im aktiven Hauptordner: {{n}} ({{size}}).",
+      "retained": "Bekannte Dateien außerhalb von game/: {{n}} ({{size}}).",
+      "comparison": "Identisch {{matching}} · Abweichend {{different}} · Ohne Gegenstück {{missing}} · Ungeprüft {{unchecked}}",
+      "other": "Andere Programme: {{n}} (nicht geöffnet).",
+      "absent": "Ordner noch nicht erstellt.",
+      "partial": "Teilprüfung; die Anzahl kann unvollständig sein.",
+      "keep": "Auch identische Originale können für den Rückwechsel nötig sein. Diese Prüfung empfiehlt nie, sie zu löschen.",
+      "roles": {
+        "combined": "Gemeinsamer Hauptordner",
+        "data": "Spielerdaten-Hauptordner",
+        "local": "Lokaler Spiel-Hauptordner"
+      }
+    },
     "layoutStatus": {
       "name": "Ordnerorganisation",
       "states": {

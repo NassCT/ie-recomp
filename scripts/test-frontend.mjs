@@ -937,6 +937,38 @@ describe("Android preparation origin and explicit replacement", () => {
   });
 });
 
+describe("read-only runtime root audit", () => {
+  test("desktop verifier exits before kit or migration and does not expose names or writes", () => {
+    const cli = readFileSync(join(root, "src-tauri/src/cli.rs"), "utf8");
+    const audit = readFileSync(join(root, "src-tauri/src/runtime_audit.rs"), "utf8").split("#[cfg(test)]")[0];
+    const launcher = readFileSync(join(root, "src-tauri/src/commands/launcher.rs"), "utf8");
+    const handler = cli.slice(cli.indexOf("pub fn main()"), cli.indexOf("// ---------- --send-to-phone"));
+    assert.ok(handler.indexOf("if args.audit_layout") < handler.indexOf("let sdk = Sdk::open"));
+    assert.match(handler, /audit_runtime\(&Paths::system\(\)\)[\s\S]*?return Some\(EXIT_OK\)/);
+    assert.match(audit, /MAX_ENTRIES[\s\S]*?MAX_BYTES[\s\S]*?MAX_TIME/);
+    assert.match(audit, /O_NOFOLLOW/);
+    assert.doesNotMatch(audit, /remove_(file|dir)|create_dir|\.write\(true\)/);
+    assert.match(audit, /if !known\(&name, names\)[\s\S]*?continue;/);
+    assert.match(launcher, /audit_runtime_layout[\s\S]*?try_lock\(\)[\s\S]*?audit_runtime\(&dirs\(\)\)/);
+  });
+  test("desktop settings report a real explicit audit, not fabricated preview data", () => {
+    const view = sources("pages/settings/RuntimeLayoutAudit.tsx");
+    const settings = sources("pages/settings/Saves.tsx");
+    const source = sources("data/source.ts");
+    assert.match(settings, /!android && <RuntimeLayoutAudit/);
+    assert.match(view, /onClick=\{check\}/);
+    assert.match(view, /auditRuntimeLayout\(\)\.then/);
+    assert.match(view, /row.partial[\s\S]*?settings.layoutAudit.keep/);
+    assert.match(source, /function auditRuntimeLayout[\s\S]*?if \(!inTauri\) return null;[\s\S]*?invoke<RuntimeAudit \| null>\("audit_runtime_layout"\)/);
+    for (const loc of ["de", "en", "es", "fr", "it", "ja"]) {
+      const cat = JSON.parse(readFileSync(join(srcDir, "i18n/locales", `${loc}.json`), "utf8"));
+      assert.equal(typeof cat.settings.layoutAudit.keep, "string");
+      assert.equal(typeof cat.settings.layoutAudit.comparison, "string");
+      assert.equal(typeof cat.settings.layoutAudit.roles.combined, "string");
+    }
+  });
+});
+
 describe("reviewed legacy installation import", () => {
   const report = { saves: 1, mods: 0, shots: 0, settings: false, settingsCount: 0, backups: 0, states: 0,
     duplicates: 2, conflicts: 3, skipped: 0, failed: 0, bytes: 65536 };

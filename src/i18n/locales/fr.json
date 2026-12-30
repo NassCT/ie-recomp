@@ -1192,6 +1192,28 @@
         "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps. Désactivé : toutes, toute l'année."
       }
     },
+    "layoutAudit": {
+      "name": "Vérifier les exécutables à la racine",
+      "desc": "Contrôle les exécutables reconnus du jeu sans rien déplacer ni supprimer.",
+      "scan": "Vérifier les fichiers",
+      "reading": "Vérification…",
+      "unavailable": "Diagnostic indisponible ici.",
+      "flat": "Emplacement actuel du jeu : la racine historique.",
+      "grouped": "Emplacement actuel du jeu : le dossier game/.",
+      "gameMissing": "Le dossier du jeu actuel est absent ou non vérifiable.",
+      "active": "Fichiers reconnus dans la racine active : {{n}} ({{size}}).",
+      "retained": "Fichiers reconnus hors de game/ : {{n}} ({{size}}).",
+      "comparison": "Identiques {{matching}} · Différents {{different}} · Sans copie {{missing}} · Non vérifiés {{unchecked}}",
+      "other": "Autres exécutables : {{n}} (non ouverts).",
+      "absent": "Dossier pas encore créé.",
+      "partial": "Contrôle partiel ; les nombres peuvent être incomplets.",
+      "keep": "Même identiques, les originaux peuvent servir à revenir à l’ancien mode. Ce diagnostic ne recommande jamais de les supprimer.",
+      "roles": {
+        "combined": "Racine commune",
+        "data": "Racine des données du joueur",
+        "local": "Racine locale du jeu"
+      }
+    },
     "layoutStatus": {
       "name": "Organisation du dossier",
       "states": {

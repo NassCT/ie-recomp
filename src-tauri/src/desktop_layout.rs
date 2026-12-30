@@ -13,6 +13,10 @@ use std::io::{self, Write};
 use rand_core06::RngCore;
 use std::path::{Path, PathBuf};
 
+#[path = "runtime_audit.rs"]
+mod runtime_audit;
+pub use runtime_audit::{snapshot as audit_runtime, RuntimeAudit};
+
 pub const LAYOUT_VAR: &str = "IE_RECOMP_LAYOUT";
 const START: &str = ".ie-recomp-copy-v1";
 const READY: &str = ".ie-recomp-layout-ready-v1";

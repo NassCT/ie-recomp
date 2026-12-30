@@ -9,6 +9,7 @@ import { isAndroidLauncher } from "../../lib/mobile";
 import { size } from "../../lib/format";
 import { Group, Opt, Seg } from "./rows";
 import { MobileStorage } from "./MobileStorage";
+import { RuntimeLayoutAudit } from "./RuntimeLayoutAudit";
 
 /** The possible spaces for backups, in MB; 0 = unlimited (decision 0005). -1: no backups. */
 const spaces = [-1, 100, 250, 1024, 0];
@@ -74,6 +75,7 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
       {!android && paths?.layoutStatus && <Opt k="layoutStatus" wide desc={t(`settings.layoutStatus.states.${paths.layoutStatus}.desc`)}>
         <p className="opt-note">{t(`settings.layoutStatus.states.${paths.layoutStatus}.name`)}</p>
       </Opt>}
+      {!android && <RuntimeLayoutAudit />}
       <Opt k="importInstall" desc={android ? t("mobileFiles.oldInstall") : undefined}><Sk size="sm" icon="import" disabled={android || importing} onClick={importOld}>{t(importing ? "settings.importInstall.working" : "settings.importInstall.button")}</Sk></Opt>
     </>
   );
