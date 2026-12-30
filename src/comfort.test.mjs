@@ -842,9 +842,9 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.ok(gallery.includes("onDoubleClick={() => { setSel(s.id); setLarge(true); }}"));
     assert.ok(gallery.includes('t(android ? "mobileFiles.shareOpened" : "gallery.copied")'));
     assert.ok(gallery.includes("onPointerDown={onStagePointer} onPointerMove={onStageMove}"));
-    assert.ok(gallery.includes("swipe.current?.moved"));
+    assert.ok(gallery.includes("suppressTouchClick.current"), "prevent a synthetic click after touch gestures");
     const css = sources("styles/mobile.css");
-    assert.ok(css.includes(".shot-viewport.zoomed { touch-action: none; }"));
+    assert.match(sources("styles/gallery.css"), /\.shot-viewport\.zoomed \{[^}]*touch-action: none/);
     assert.ok(css.includes(".mod-row .toggle { width: 56px; height: 44px"));
     assert.ok(sources("pages/Saves.tsx").includes('revealMobile(".saves-page > .detail")'));
     assert.ok(sources("pages/Mods.tsx").includes('revealMobile(".mod-detail")'));
@@ -1144,5 +1144,99 @@ describe("Touch search, keyboard viewport and overlay focus", () => {
     assert.match(css, /:where\(html:not\(\[data-touch-portrait\]\)\) \.app/);
     assert.match(sources("lib/mobile.ts"), /window.screen.orientation\?\.type.startsWith\("portrait"\)/);
     assert.match(sources("lib/nav.ts"), /if \(top\) trapTab\(top, e\)/);
+  });
+});
+
+describe("Gallery touch gesture arbitration and bounded zoom", () => {
+  const size = { width: 400, height: 300 };
+  const p = (x, y) => ({ x, y });
+
+  test("at fit: horizontal swipe navigates once, vertical scroll and short drags never zoom", async () => {
+    const { GalleryGesture, FIT_VIEW } = await import("./lib/galleryGestures.ts");
+    const g = new GalleryGesture();
+    g.down(1, p(300, 100), FIT_VIEW, size);
+    assert.deepEqual(g.move(1, p(200, 104), size), {});
+    assert.deepEqual(g.up(1, p(100, 110), FIT_VIEW, size), { swipe: 1 });
+    assert.deepEqual(g.up(1, p(100, 110), FIT_VIEW, size), {}, "duplicate release cannot navigate twice");
+    g.down(2, p(100, 110), FIT_VIEW, size);
+    assert.deepEqual(g.up(2, p(250, 130), FIT_VIEW, size), { swipe: -1 });
+    g.down(3, p(100, 100), FIT_VIEW, size);
+    assert.deepEqual(g.up(3, p(170, 240), FIT_VIEW, size), {}, "vertical gesture is not a swipe or tap");
+    g.down(4, p(100, 100), FIT_VIEW, size);
+    assert.deepEqual(g.up(4, p(115, 100), FIT_VIEW, size), {}, "short drag is not a tap");
+    g.down(5, p(100, 100), FIT_VIEW, size);
+    assert.deepEqual(g.up(5, p(102, 102), FIT_VIEW, size), { tap: p(102, 102) });
+  });
+
+  test("zoom anchor preserves image location and bounded relative pan is never a page swipe", async () => {
+    const { GalleryGesture, FIT_VIEW, MAX_ZOOM, anchoredZoom, stepZoom } = await import("./lib/galleryGestures.ts");
+    assert.deepEqual(anchoredZoom(FIT_VIEW, 2, p(100, 75), p(100, 75), size), { zoom: 2, x: 25, y: 25 });
+    const center = { zoom: 2, x: 50, y: 50 };
+    const pan = anchoredZoom(center, 2, p(100, 100), p(140, 130), size);
+    assert.equal(pan.zoom, 2);
+    assert.ok(Math.abs(pan.x - 40) < 1e-8 && Math.abs(pan.y - 40) < 1e-8);
+    assert.deepEqual(anchoredZoom(center, 2, p(0, 0), p(1000, -1000), size), { zoom: 2, x: 0, y: 100 });
+    assert.equal(stepZoom(center, 100).zoom, MAX_ZOOM);
+    assert.deepEqual(stepZoom(center, -100), FIT_VIEW);
+    const g = new GalleryGesture();
+    g.down(1, p(100, 100), center, size);
+    const result = g.up(1, p(220, 100), center, size);
+    assert.equal(result.view.zoom, 2);
+    assert.ok(Math.abs(result.view.x - 20) < 1e-8 && Math.abs(result.view.y - 50) < 1e-8);
+    assert.ok(!result.swipe && !result.tap);
+  });
+
+  test("pinch is anchored and bounded, its surviving finger pans but cannot tap or swipe", async () => {
+    const { GalleryGesture, FIT_VIEW, MAX_ZOOM } = await import("./lib/galleryGestures.ts");
+    const g = new GalleryGesture();
+    g.down(1, p(150, 150), FIT_VIEW, size);
+    g.down(2, p(250, 150), FIT_VIEW, size);
+    const v1 = g.move(2, p(350, 150), size).view;
+    assert.equal(v1.zoom, 2);
+    assert.equal(v1.x, 37.5, "moving midpoint translates while zooming");
+    const v2 = g.move(1, p(0, 150), size).view;
+    assert.equal(v2.zoom, MAX_ZOOM);
+    const released = g.up(2, p(350, 150), v2, size);
+    assert.equal(released.view.zoom, MAX_ZOOM);
+    const last = g.up(1, p(160, 150), released.view, size);
+    assert.ok(last.view && !last.swipe && !last.tap);
+    assert.equal(g.active, false);
+    g.down(3, p(10, 10), FIT_VIEW, size);
+    g.down(4, p(90, 10), FIT_VIEW, size);
+    assert.deepEqual(g.move(4, p(15, 10), size), { view: FIT_VIEW });
+    g.up(4, p(15, 10), FIT_VIEW, size);
+    assert.deepEqual(g.up(3, p(190, 10), FIT_VIEW, size), {}, "pinch back to fit must not turn into a swipe");
+  });
+
+  test("pointer cancellation, third finger and changed viewport discard the gesture safely", async () => {
+    const { GalleryGesture, FIT_VIEW } = await import("./lib/galleryGestures.ts");
+    const g = new GalleryGesture();
+    g.down(1, p(200, 100), FIT_VIEW, size);
+    g.cancel(1);
+    assert.deepEqual(g.up(1, p(0, 100), FIT_VIEW, size), {});
+    g.down(2, p(100, 100), FIT_VIEW, size);
+    g.down(3, p(200, 100), FIT_VIEW, size);
+    g.down(4, p(300, 100), FIT_VIEW, size);
+    assert.deepEqual(g.move(3, p(250, 100), size), {});
+    for (const id of [4, 3, 2]) assert.deepEqual(g.up(id, p(0, 100), FIT_VIEW, size), {});
+    g.down(5, p(200, 100), FIT_VIEW, size);
+    assert.deepEqual(g.up(5, p(0, 100), FIT_VIEW, { width: 300, height: 400 }), {});
+    g.down(6, p(200, 100), FIT_VIEW, size);
+    g.down(7, p(210, 100), FIT_VIEW, size);
+    g.cancel(7);
+    assert.deepEqual(g.up(6, p(0, 100), FIT_VIEW, size), {});
+  });
+
+  test("real lightbox wires pointer lifecycle, suppresses touch clicks, gives named zoom buttons, and lets fit scroll vertically", () => {
+    const src = sources("pages/Gallery.tsx"), css = sources("styles/gallery.css");
+    assert.match(src, /onPointerUp=\{onStageUp\} onPointerCancel=\{onStageCancel\} onLostPointerCapture=\{onStageCancel\}/);
+    assert.match(src, /suppressTouchClick\.current \|\| native\.pointerType === "touch"/);
+    assert.match(src, /result\.swipe && shown\.length > 1/);
+    assert.match(src, /aria-label=\{t\("gallery.zoomOut"\)\} disabled=\{zoom <= 1\}/);
+    assert.match(src, /aria-label=\{t\("gallery.zoomIn"\)\} disabled=\{zoom >= MAX_ZOOM\}/);
+    assert.match(css, /\.shot-viewport \{[^}]*touch-action: pan-y/);
+    assert.match(css, /\.shot-viewport\.zoomed \{[^}]*touch-action: none/);
+    assert.match(css, /\.shot-viewport\.is-gesturing \.shot-big \{ transition: none/);
+    assert.match(sources("styles/mobile.css"), /\.modal\.shot-view \{ overflow-y: auto; overscroll-behavior: contain/);
   });
 });
