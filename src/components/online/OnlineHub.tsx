@@ -8,6 +8,7 @@ import { errorCode } from "../../lib/errors";
 import { Sk } from "../ui";
 import { RequestScope, useMounted } from "../account/useRequest";
 import { serialLatest } from "../../lib/serialLatest";
+import { refreshGate } from "../../lib/refreshGate";
 import { BeforePlaying } from "./BeforePlaying";
 import { CreateCharacter } from "./CreateCharacter";
 import { charactersOf, freeSlot } from "./OnlineCharacters";
@@ -67,7 +68,12 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   /** The account has no access for now: its page says why, and takes the appeal. */
   const [banned, setBanned] = useState(false);
   const [pendingRequests, setPendingRequests] = useState(0);
-  const requestScope = useCallback((change: 1 | -1) => { if (mounted.current) setPendingRequests((n) => Math.max(0, n + change)); }, [mounted]);
+  const [poll] = useState(refreshGate);
+  const requestScope = useCallback((change: 1 | -1) => {
+    // Invalidate immediately, even before React renders the disabled buttons.
+    const pending = poll.mutation(change);
+    if (mounted.current) setPendingRequests(pending);
+  }, [mounted, poll]);
   // IE2 has PvP, several looks and avatars only when the server says so (roadmap 5.8).
   const pvp = details?.pvp ?? onlineGame === "ie1";
   const hasAvatar = details?.avatar ?? onlineGame === "ie1";
@@ -137,25 +143,35 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   // What the page shows stays current by itself: read again when the page opens, when the window
   // comes back in front, and every few seconds; an answer that fails keeps what is shown.
   useEffect(() => {
-    if (!section || !status.configured || !status.signedIn) return;
+    if (!section || !status.configured || !status.signedIn || pendingRequests > 0) return;
     let alive = true;
     const stamp = selectionStamp.current;
-    const current = () => alive && mounted.current && selectionStamp.current === stamp;
-    const read = <T,>(asked: Promise<T>, set: (v: T) => void) => { asked.then((v) => { if (current()) set(v); }).catch(() => {}); };
-    const refresh = () => {
-      if (document.hidden) return;
-      if (section === "play") onlineStatus().then((st) => { if (current()) setServer(st); }).catch(() => { if (current()) setServer(null); });
-      if (!characterId) return;
-      read(onlineFriends(), setFriends);
-      if (section === "play" || section === "club") read(onlineMyClub(), setClub);
-      if (pvp && (section === "play" || section === "profile")) read(onlineMyMatches(), setMyMatches);
-      if (section === "profile") { read(onlineMyTrades(), setTrades); read(onlineMyCoopMilestones(), setCoopMilestones); }
+    const refresh = async () => {
+      if (document.hidden || !alive) return;
+      const ticket = poll.begin();
+      if (!ticket) return;
+      const current = () => alive && mounted.current && selectionStamp.current === stamp && ticket.current();
+      const requests: Promise<unknown>[] = [];
+      const read = <T,>(asked: Promise<T>, set: (v: T) => void, failed?: () => void) => {
+        requests.push(asked.then((v) => { if (current()) set(v); }).catch(() => { if (current()) failed?.(); }));
+      };
+      try {
+        if (section === "play") read(onlineStatus(), setServer, () => setServer(null));
+        if (characterId) {
+          read(onlineFriends(), setFriends);
+          if (section === "play" || section === "club") read(onlineMyClub(), setClub);
+          if (pvp && (section === "play" || section === "profile")) read(onlineMyMatches(), setMyMatches);
+          if (section === "profile") { read(onlineMyTrades(), setTrades); read(onlineMyCoopMilestones(), setCoopMilestones); }
+        }
+        await Promise.allSettled(requests);
+      } finally { ticket.finish(); }
     };
-    refresh();
+    void refresh();
     const id = window.setInterval(refresh, REFRESH_MS);
     window.addEventListener("focus", refresh);
-    return () => { alive = false; window.clearInterval(id); window.removeEventListener("focus", refresh); };
-  }, [section, status.configured, status.signedIn, characterId, pvp, mounted]);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { alive = false; poll.invalidate(); window.clearInterval(id); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [section, status.configured, status.signedIn, characterId, pvp, mounted, poll, pendingRequests]);
 
   // A character belongs to one cartridge (the two IE2 editions share one world: either plays, with
   // a warning). Choosing the character launches its cartridge, when the player has it…
