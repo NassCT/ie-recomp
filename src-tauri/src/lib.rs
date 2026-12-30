@@ -29,6 +29,8 @@ pub mod migrate;
 pub mod mods;
 #[cfg(target_os = "android")]
 mod mobile;
+#[cfg(any(target_os = "android", all(test, unix)))]
+mod mobile_lease;
 pub mod music;
 pub mod native_mods;
 pub mod name_pictures;

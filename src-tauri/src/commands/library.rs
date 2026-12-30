@@ -49,7 +49,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Vec<VersionInfo> {
     #[cfg(target_os = "android")]
     {
         // The launcher may have been killed while the isolated game kept playing.
-        if crate::mobile::game_running(&app).await.unwrap_or(false) {
+        if crate::mobile::game_running(&app).await.unwrap_or(true) {
             if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true, None); }
         }
         let Ok(inv) = crate::mobile::inventory(&app).await else { return Vec::new() };

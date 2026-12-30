@@ -160,6 +160,13 @@ pub async fn cancel_preparation(app: &tauri::AppHandle) -> Result<(), String> {
 struct GameStatus { running: bool }
 
 pub async fn game_running(app: &tauri::AppHandle) -> Result<bool, String> {
+    // The game process's POSIX lease remains authoritative even if the Tauri
+    // activity/Java plugin is restarting. Query it without acquiring it. A
+    // filesystem or ABI error is not proof of exit: ask the existing native
+    // bridge and retain the operation guard if it too is unavailable.
+    if let Some(files) = crate::paths::mobile_storage().and_then(std::path::Path::parent) {
+        if let Ok(running) = crate::mobile_lease::game_running(&files.join("game.lock")) { return Ok(running); }
+    }
     let host = app.state::<MobileHost<tauri::Wry>>();
     let result: GameStatus = host.0.run_mobile_plugin_async("gameRunning", serde_json::json!({})).await.map_err(|e| e.to_string())?;
     Ok(result.running)

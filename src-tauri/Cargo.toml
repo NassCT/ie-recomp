@@ -39,6 +39,10 @@ p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 rand_core06 = { version = "0.6", package = "rand_core", features = ["getrandom"] }
 crc32fast = "1"
 
+# POSIX record lock used by Android FileChannel (also tested on Unix hosts).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # Desktop clipboard; Android uses its own clipboard through the native host.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 arboard = { version = "3", default-features = false, features = ["image-data"] }
