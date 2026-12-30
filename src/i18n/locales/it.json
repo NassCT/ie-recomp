@@ -2493,6 +2493,20 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Centro partite",
+      "intro": "Risultati in diretta e classifica stagionale, senza entrare in partita.",
+      "live": "In diretta",
+      "ranks": "Classifica",
+      "refresh": "Aggiorna",
+      "ranked": "Classificata",
+      "friendly": "Amichevole",
+      "spectators": "{{count}} / {{max}} spettatori",
+      "noLive": "Nessuna partita in corso al momento.",
+      "noRanks": "Nessun giocatore in classifica al momento.",
+      "season": "Stagione {{season}}",
+      "you": "Tu"
+    },
     "switch": {
       "label": "Lato del launcher",
       "hint": "Giocatore singolo o Multigiocatore (M sulla tastiera, Visualizza sul controller)",

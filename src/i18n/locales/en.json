@@ -2493,6 +2493,20 @@
     }
   },
   "multi": {
+    "arena": {
+      "title": "Match center",
+      "intro": "Live scores and the seasonal ranking, without joining a match.",
+      "live": "Live",
+      "ranks": "Ranking",
+      "refresh": "Refresh",
+      "ranked": "Ranked",
+      "friendly": "Friendly",
+      "spectators": "{{count}} / {{max}} spectators",
+      "noLive": "No live matches right now.",
+      "noRanks": "No ranked players yet.",
+      "season": "Season {{season}}",
+      "you": "You"
+    },
     "switch": {
       "label": "Launcher side",
       "hint": "Solo or Multiplayer (M on the keyboard, View on a controller)",
