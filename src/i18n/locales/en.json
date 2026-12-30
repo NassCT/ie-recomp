@@ -2286,7 +2286,8 @@
       "badChecksum": "Invalid checksum returned by the server.",
       "checksumMismatch": "Downloaded cloud file checksum did not match; your local save was left untouched.",
       "emptyRemote": "This cloud save has no uploaded version yet.",
-      "conflict": "The cloud save changed on another device. Sync again to resolve the conflict."
+      "conflict": "The cloud save changed on another device. Sync again to resolve the conflict.",
+      "conflictChanged": "One of the saves or its link changed since this conflict was displayed. Refresh and compare again."
     }
   },
   "online": {

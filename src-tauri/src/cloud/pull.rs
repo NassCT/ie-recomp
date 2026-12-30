@@ -204,6 +204,21 @@ pub(super) fn validate_downloaded_save(group: &str, sav_bytes: &[u8]) -> Result<
     Ok(())
 }
 
+/// Download every sidecar before the first local write, so an unavailable blob never leaves
+/// the save replaced with its associated files still on the previous version.
+pub(super) struct DownloadedSidecars {
+    pub(super) achievements: Option<Vec<u8>>,
+    pub(super) label: Option<Vec<u8>>,
+}
+
+pub(super) fn download_sidecars(data_dir: &Path, base_url: &str, head: &CloudVersion) -> Result<DownloadedSidecars, String> {
+    let achievements = head.achievements_sha256.as_deref()
+        .map(|sha| get_blob(data_dir, base_url, "achievements", sha)).transpose()?;
+    let label = head.label_sha256.as_deref()
+        .map(|sha| get_blob(data_dir, base_url, "label", sha)).transpose()?;
+    Ok(DownloadedSidecars { achievements, label })
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(super) fn write_downloaded_save_and_sidecars(
     group: &str,
@@ -215,6 +230,19 @@ pub(super) fn write_downloaded_save_and_sidecars(
     head: &CloudVersion,
     remote_marks: saves::Marks,
 ) -> Result<(), String> {
+    let sidecars = download_sidecars(data_dir, base_url, head)?;
+    write_prepared_save(group, saves_dir, local_id, sav_bytes, &sidecars, remote_marks)
+}
+
+/// Installs a checked, already downloaded version without any further network requests.
+pub(super) fn write_prepared_save(
+    group: &str,
+    saves_dir: &Path,
+    local_id: &str,
+    sav_bytes: &[u8],
+    sidecars: &DownloadedSidecars,
+    remote_marks: saves::Marks,
+) -> Result<(), String> {
     if is_3ds_group(group) {
         let folder = saves_dir.join(local_id);
         let filename = ie3_target_filename(&folder, local_id);
@@ -222,15 +250,12 @@ pub(super) fn write_downloaded_save_and_sidecars(
         atomic_write(&target_dat, sav_bytes)?;
         // Strip stale 3DS secure values so the engine loads the cloud-synced save without rejection.
         strip_3ds_secure_values(&folder);
-        if let Some(ach_sha) = &head.achievements_sha256 {
-            let bytes = get_blob(data_dir, base_url, "achievements", ach_sha)?;
-            atomic_write(&folder.join("achievements.json"), &bytes)?;
+        if let Some(bytes) = &sidecars.achievements {
+            atomic_write(&folder.join("achievements.json"), bytes)?;
         }
-        if let Some(lbl_sha) = &head.label_sha256 {
-            let bytes = get_blob(data_dir, base_url, "label", lbl_sha)?;
-            atomic_write(&folder.with_extension("label.json"), &bytes)?;
+        if let Some(bytes) = &sidecars.label {
+            atomic_write(&folder.with_extension("label.json"), bytes)?;
         }
-        // Permanent marks are monotonic: never clear existing local marks when pulling remote.
         if !remote_marks.is_empty() {
             saves::write_marks(&folder, remote_marks)?;
         }
@@ -239,7 +264,12 @@ pub(super) fn write_downloaded_save_and_sidecars(
     let target = saves_dir.join(local_id);
     atomic_write(&target, sav_bytes)?;
     crate::saves::sav_replaced(&target);
-    write_sidecar_blobs(data_dir, base_url, &target, head)?;
+    if let Some(bytes) = &sidecars.achievements {
+        atomic_write(&target.with_extension("achievements.json"), bytes)?;
+    }
+    if let Some(bytes) = &sidecars.label {
+        atomic_write(&target.with_extension("label.json"), bytes)?;
+    }
     // Permanent marks are monotonic: never clear existing local marks when pulling remote.
     if !remote_marks.is_empty() {
         saves::write_marks(&target, remote_marks)?;
@@ -268,21 +298,4 @@ pub(super) fn download_head_into(
         head,
         remote_marks,
     )
-}
-
-pub(super) fn write_sidecar_blobs(
-    data_dir: &Path,
-    base_url: &str,
-    target_sav: &Path,
-    head: &CloudVersion,
-) -> Result<(), String> {
-    if let Some(ach_sha) = &head.achievements_sha256 {
-        let bytes = get_blob(data_dir, base_url, "achievements", ach_sha)?;
-        atomic_write(&target_sav.with_extension("achievements.json"), &bytes)?;
-    }
-    if let Some(lbl_sha) = &head.label_sha256 {
-        let bytes = get_blob(data_dir, base_url, "label", lbl_sha)?;
-        atomic_write(&target_sav.with_extension("label.json"), &bytes)?;
-    }
-    Ok(())
 }

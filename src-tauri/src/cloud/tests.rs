@@ -530,6 +530,104 @@ fn three_way_conflict_detection_and_all_three_resolutions_with_backups() {
 }
 
 #[test]
+fn conflict_resolution_rejects_stale_local_remote_and_mismatched_links_without_mutation() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("stale-review-pc1");
+    let pc2 = tmp_dir("stale-review-pc2");
+    seed_session(&pc1, &srv.url);
+    seed_session(&pc2, &srv.url);
+    let source = pc1.join("saves/mark-1.sav");
+    std::fs::write(&source, make_save(2, "MARK")).unwrap();
+    let created = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let target_id = pull_save(&pc2, &srv.url, "ie2-eu", &created.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&target_id);
+    std::fs::write(&source, make_save(3, "MARK")).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let reviewed = make_save(4, "MARK");
+    std::fs::write(&target, &reviewed).unwrap();
+    let conflict = cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().conflicts[0].clone();
+    let original_state = load_sync_state(&pc2);
+    let choices = [ConflictChoice::KeepLocal, ConflictChoice::KeepRemote, ConflictChoice::KeepBoth];
+    let assert_stale = |c: &SyncConflict, bytes: &[u8]| {
+        let before_state = load_sync_state(&pc2);
+        let (before_versions, before_blobs) = { let db = srv.db.lock().unwrap(); (db.saves[0].versions.len(), db.blobs.len()) };
+        let before_files = std::fs::read_dir(pc2.join("saves")).unwrap().count();
+        for choice in choices {
+            let err = resolve_conflict(&pc2, &srv.url, c, choice).unwrap_err();
+            assert!(err.contains("cloud.errors.conflictChanged"), "{choice:?}: {err}");
+            assert_eq!(std::fs::read(&target).unwrap().as_slice(), bytes);
+            assert_eq!(load_sync_state(&pc2), before_state);
+            assert_eq!(std::fs::read_dir(pc2.join("saves")).unwrap().count(), before_files);
+            assert!(backups::list(&pc2.join("backups"), &target_id).is_empty());
+            let db = srv.db.lock().unwrap();
+            assert_eq!(db.saves[0].versions.len(), before_versions, "stale review did not upload a version");
+            assert_eq!(db.blobs.len(), before_blobs, "stale review did not upload a blob");
+        }
+    };
+    let changed = make_save(5, "MARK");
+    std::fs::write(&target, &changed).unwrap();
+    assert_stale(&conflict, &changed);
+    std::fs::write(&target, &reviewed).unwrap();
+    let mut broken = original_state.clone();
+    broken.links[0].remote_id = "other-remote".into();
+    save_sync_state(&pc2, &broken).unwrap();
+    assert_stale(&conflict, &reviewed);
+    let mut duplicate = original_state.clone();
+    duplicate.links.push(SyncLink { local_id: "different.sav".into(), ..original_state.links[0].clone() });
+    save_sync_state(&pc2, &duplicate).unwrap();
+    assert_stale(&conflict, &reviewed);
+    save_sync_state(&pc2, &original_state).unwrap();
+    let mut wrong_hash = conflict.clone();
+    wrong_hash.remote_sha256 = sha256_hex(&reviewed);
+    assert_stale(&wrong_hash, &reviewed);
+    let mut wrong_seq = conflict.clone();
+    wrong_seq.remote_seq += 1;
+    assert_stale(&wrong_seq, &reviewed);
+    // Another device advanced the head, so the very same dialog must be reviewed again.
+    std::fs::write(&source, make_save(6, "MARK")).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    assert_stale(&conflict, &reviewed);
+    let _ = std::fs::remove_dir_all(&pc1);
+    let _ = std::fs::remove_dir_all(&pc2);
+}
+
+#[test]
+fn missing_download_sidecar_leaves_reviewed_local_save_intact() {
+    let srv = MockCloudServer::start();
+    let pc1 = tmp_dir("missing-sidecar-pc1");
+    let pc2 = tmp_dir("missing-sidecar-pc2");
+    seed_session(&pc1, &srv.url);
+    seed_session(&pc2, &srv.url);
+    let source = pc1.join("saves/mark-1.sav");
+    std::fs::write(&source, make_save(2, "MARK")).unwrap();
+    let created = push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let target_id = pull_save(&pc2, &srv.url, "ie2-eu", &created.save_id).unwrap().local_id;
+    let target = pc2.join("saves").join(&target_id);
+    std::fs::write(&source, make_save(3, "MARK")).unwrap();
+    std::fs::write(source.with_extension("achievements.json"), br#"{"test-achievement":true}"#).unwrap();
+    push_save(&pc1, &srv.url, "ie2-eu", "mark-1.sav").unwrap();
+    let reviewed = make_save(4, "MARK");
+    std::fs::write(&target, &reviewed).unwrap();
+    let conflict = cloud_overview(&pc2, Some(&srv.url), Some("ie2-eu")).unwrap().conflicts[0].clone();
+    {
+        let mut db = srv.db.lock().unwrap();
+        let sha = db.saves[0].head.as_ref().unwrap().achievements_sha256.clone().unwrap();
+        db.blobs.remove(&("achievements".into(), sha));
+    }
+    let before = load_sync_state(&pc2);
+    let before_files = std::fs::read_dir(pc2.join("saves")).unwrap().count();
+    for choice in [ConflictChoice::KeepRemote, ConflictChoice::KeepBoth] {
+        assert!(resolve_conflict(&pc2, &srv.url, &conflict, choice).is_err());
+        assert_eq!(std::fs::read(&target).unwrap(), reviewed);
+        assert_eq!(load_sync_state(&pc2), before);
+        assert_eq!(std::fs::read_dir(pc2.join("saves")).unwrap().count(), before_files);
+        assert!(backups::list(&pc2.join("backups"), &target_id).is_empty());
+    }
+    let _ = std::fs::remove_dir_all(&pc1);
+    let _ = std::fs::remove_dir_all(&pc2);
+}
+
+#[test]
 fn group_mapping_covers_eu_ds_and_3ds_and_excludes_jp() {
     // All 8 European IE2 DS retail codes map to ie2-eu.
     for code in ["BEEF", "BEBF", "BEEP", "BEBP", "BEES", "BEBS", "BEEI", "BEBI"] {

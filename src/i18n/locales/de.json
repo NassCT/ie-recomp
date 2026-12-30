@@ -2286,7 +2286,8 @@
       "badChecksum": "Ungültige Prüfsumme vom Server zurückgegeben.",
       "checksumMismatch": "Die Prüfsumme der heruntergeladenen Cloud-Datei stimmt nicht überein; dein lokaler Spielstand blieb unverändert.",
       "emptyRemote": "Dieser Cloud-Spielstand hat noch keine hochgeladene Version.",
-      "conflict": "Der Cloud-Spielstand wurde auf einem anderen Gerät geändert. Synchronisiere erneut, um den Konflikt zu lösen."
+      "conflict": "Der Cloud-Spielstand wurde auf einem anderen Gerät geändert. Synchronisiere erneut, um den Konflikt zu lösen.",
+      "conflictChanged": "Ein Spielstand oder seine Zuordnung hat sich seit Anzeige des Konflikts geändert. Aktualisiere und vergleiche erneut."
     }
   },
   "online": {
