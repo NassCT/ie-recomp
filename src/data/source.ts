@@ -414,7 +414,10 @@ export interface BackupSettings { enabled: boolean; maxMb: number }
 export interface BackupUsage { bytes: number; copies: number; maxMb: number }
 export interface Backup { id: string; save: string; taken: number; size: number }
 export interface Folders { data: string; shots: string; game: string; artwork?: string | null; cartridge?: string | null }
-export interface ImportReport { saves: number; mods: number; shots: number; settings: boolean }
+export interface ImportReport {
+  saves: number; mods: number; shots: number; settings: boolean; settingsCount: number;
+  backups: number; states: number; duplicates: number; conflicts: number; skipped: number; failed: number; bytes: number;
+}
 
 const mockBackup: BackupSettings = { enabled: true, maxMb: 250 };
 
@@ -442,12 +445,26 @@ export async function folders(): Promise<Folders> {
   return invoke("folders");
 }
 
-/** Asks for the old game folder and takes over its data; null if the player cancelled. */
+/** Inventory first, ask the player to review it, then copy only that exact inventory. */
+let importInstallBusy = false;
 export async function importInstall(): Promise<ImportReport | null> {
   if (!inTauri) return browserOnly("Import an old installation");
-  const { open } = await import("@tauri-apps/plugin-dialog");
-  const path = await open({ multiple: false, directory: true });
-  return path ? invoke<ImportReport>("import_install", { path }) : null;
+  if (importInstallBusy) return null;
+  importInstallBusy = true;
+  try {
+    const { open, confirm } = await import("@tauri-apps/plugin-dialog");
+    const path = await open({ multiple: false, directory: true });
+    if (!path) return null;
+    const { report, token } = await invoke<{ report: ImportReport; token: string }>("inventory_install", { path });
+    const text = i18n.t("settings.importInstall.inventory", {
+      ...report, size: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(report.bytes / 1048576),
+    });
+    if (!await confirm(text, {
+      title: i18n.t("settings.importInstall.name"), kind: "warning",
+      okLabel: i18n.t("settings.importInstall.copy"), cancelLabel: i18n.t("app.cancel"),
+    })) return null;
+    return await invoke<ImportReport>("import_install", { path, token });
+  } finally { importInstallBusy = false; }
 }
 
 // ---------- the launcher's behaviour (Rust side: settings.rs) ----------

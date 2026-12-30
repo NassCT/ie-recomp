@@ -82,8 +82,9 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("shots.restoreFailed", "Could not put {id} back: {detail}"),
     ("shots.copyFailed", "Could not copy the picture: {detail}"),
     // Old installation
-    ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini"),
-    ("migrate.sameFolder", "This is already the data folder"),
+    ("migrate.notAnInstall", "This folder is not a game installation: it has neither a saves folder nor an edition settings file"),
+    ("migrate.sameFolder", "Select a separate installation folder, not a linked or overlapping data folder"),
+    ("migrate.changed", "The content changed since the preview. Review the inventory again."),
     ("migrate.settingsFailed", "Could not copy the settings: {detail}"),
     // Android game modules (android.rs, decision 0010)
     ("android.noAddon", "The Android part of game version {version} is not published: update the game, then try again"),

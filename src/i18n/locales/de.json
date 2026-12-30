@@ -623,7 +623,10 @@
       "name": "Alte Installation übernehmen",
       "desc": "Kopiert Spielstände, Mods, Bildschirmfotos und Einstellungen aus einem alten Spielordner. Dort wird nichts gelöscht.",
       "button": "Ordner wählen…",
-      "done": "Übernommen: {{saves}} Spielstände, {{mods}} Mods, {{shots}} Bildschirmfotos"
+      "done": "Übernommen: {{saves}} Spielstände, {{mods}} Mods, {{shots}} Bildschirmfotos, {{settingsCount}} Einstellungen, {{backups}} Sicherungen, {{states}} Speicherzustände. {{duplicates}} Duplikate, {{conflicts}} Konflikte, {{skipped}} nicht unterstützt, {{failed}} fehlgeschlagen. Originale bleiben erhalten.",
+      "inventory": "Zu kopieren: {{saves}} Spielstände, {{mods}} Mods, {{shots}} Bildschirmfotos, {{settingsCount}} Einstellungen, {{backups}} Sicherungen und {{states}} Speicherzustände ({{size}} MB).\n{{duplicates}} Duplikate übersprungen, {{conflicts}} Konflikte beibehalten, {{skipped}} nicht unterstützt. Keine vorhandene Datei wird ersetzt; neue Mods bleiben deaktiviert. Der ursprüngliche Ordner bleibt unverändert.",
+      "copy": "Kopieren",
+      "working": "Import läuft…"
     },
     "updates": {
       "ready": "{{version}} bereit",
@@ -1920,8 +1923,9 @@
       "copyFailed": "Das Bild konnte nicht kopiert werden: {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "Dieser Ordner ist keine Spielinstallation: Er enthält weder einen saves-Ordner noch ie2firestorm.ini",
-      "sameFolder": "Das ist bereits der Datenordner",
+      "changed": "Der Inhalt hat sich seit der Vorschau geändert. Prüfe die Bestandsaufnahme erneut.",
+      "notAnInstall": "Dieser Ordner ist keine Spielinstallation: Es fehlen der Ordner saves und die Einstellungsdatei einer Edition",
+      "sameFolder": "Wähle einen separaten Installationsordner ohne Verknüpfungen oder Überschneidungen mit den Daten",
       "settingsFailed": "Die Einstellungen konnten nicht kopiert werden: {{detail}}"
     },
     "cartridge": {

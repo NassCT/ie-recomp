@@ -117,13 +117,28 @@ pub(crate) fn folders() -> Folders {
     }
 }
 
-/// Takes over the saves, mods, screenshots and settings of an old installation.
+/// Read-only inventory of an old installation before the player confirms its import.
 #[tauri::command]
-pub(crate) async fn import_install(path: String) -> Result<migrate::Report, String> {
+pub(crate) async fn inventory_install(path: String) -> Result<migrate::Inventory, String> {
     #[cfg(target_os = "android")]
     { let _ = path; return Err(fail("migrate.notAnInstall").into()); }
     #[cfg(not(target_os = "android"))]
-    blocking(move || migrate::import(&dirs(), std::path::Path::new(&path))).await
+    blocking(move || {
+        OPS.check_idle("prepare.closeGame", "prepare.alreadyRunning").map_err(fail)?;
+        migrate::inventory(&dirs(), std::path::Path::new(&path))
+    }).await
+}
+
+/// Copy the reviewed inventory, rechecking all fingerprints and refusing any replacement.
+#[tauri::command]
+pub(crate) async fn import_install(path: String, token: String) -> Result<migrate::Report, String> {
+    #[cfg(target_os = "android")]
+    { let _ = (path, token); return Err(fail("migrate.notAnInstall").into()); }
+    #[cfg(not(target_os = "android"))]
+    blocking(move || {
+        let _guard = OPS.start_prepare().map_err(fail)?;
+        migrate::import_reviewed(&dirs(), std::path::Path::new(&path), &token)
+    }).await
 }
 
 /// Opens one of the player's folders in the file explorer: `shots`, `saves`, `mods`, `backups`,

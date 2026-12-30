@@ -205,7 +205,7 @@ export function Backups({ title, list, onRestore, onClose }: { title: string; li
   );
 }
 
-export interface Note { text: string; error?: boolean }
+export interface Note { text: string; error?: boolean; durationMs?: number }
 
 /** The result of an action ("Save imported"), which disappears on its own. */
 export function Toast({ note, onDone }: { note: Note; onDone: () => void }) {
@@ -213,7 +213,7 @@ export function Toast({ note, onDone }: { note: Note; onDone: () => void }) {
   // which re-renders often (preparation progress, gamepad), and must not restart it.
   const done = useRef(onDone);
   done.current = onDone;
-  useEffect(() => { const id = setTimeout(() => done.current(), note.error ? 7000 : 3500); return () => clearTimeout(id); }, [note]);
+  useEffect(() => { const id = setTimeout(() => done.current(), note.durationMs ?? (note.error ? 7000 : 3500)); return () => clearTimeout(id); }, [note]);
   return (
     <div className={`toast${note.error ? " error" : ""}`} role="status" aria-live={note.error ? "assertive" : "polite"} aria-atomic="true">
       <Icon name={note.error ? "info" : "check"} /> {note.text}

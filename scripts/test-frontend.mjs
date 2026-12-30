@@ -27,6 +27,8 @@ const windowListeners = new Map();
 const storageMap = new Map();
 const harness = {
   invokeCalls: [],
+  dialogPath: null,
+  dialogConfirm: async () => false,
   invokeHandler: async (cmd) => {
     if (cmd === "music_native") return false;
     if (cmd === "music_list") return [];
@@ -150,7 +152,11 @@ const STUBS = {
       minimize() {}, toggleMaximize() {}, close() {}, startDragging() {},
     });
   `,
-  "test-stub:tauri-dialog": `export const open = async () => null; export const save = async () => null;`,
+  "test-stub:tauri-dialog": `
+    export const open = async () => globalThis.__TEST_HARNESS__.dialogPath;
+    export const save = async () => null;
+    export const confirm = async (text, options) => globalThis.__TEST_HARNESS__.dialogConfirm(text, options);
+  `,
   "test-stub:react": `
     export const useState = (init) => [typeof init === "function" ? init() : init, () => {}];
     export const useEffect = () => {};
@@ -703,6 +709,48 @@ describe("src/lib/music.ts", () => {
 });
 
 // ---------- 6. src/lib/updates.ts & src/data/source.ts ----------
+
+describe("reviewed legacy installation import", () => {
+  const report = { saves: 1, mods: 0, shots: 0, settings: false, settingsCount: 0, backups: 0, states: 0,
+    duplicates: 2, conflicts: 3, skipped: 0, failed: 0, bytes: 65536 };
+  beforeEach(() => {
+    harness.dialogPath = null;
+    harness.dialogConfirm = async () => false;
+    harness.resetInvoke();
+  });
+  test("cancelling the folder picker makes no backend call", async () => {
+    assert.equal(await source.importInstall(), null);
+    assert.deepEqual(harness.invokeCalls, []);
+  });
+  test("declining the inventory never invokes the copy", async () => {
+    harness.dialogPath = "/synthetic/old";
+    harness.resetInvoke(async () => ({ report, token: "review-a" }));
+    assert.equal(await source.importInstall(), null);
+    assert.deepEqual(harness.invokeCalls, [{ cmd: "inventory_install", args: { path: "/synthetic/old" } }]);
+  });
+  test("confirming copies only the reviewed token and prevents re-entry", async () => {
+    harness.dialogPath = "/synthetic/old";
+    harness.resetInvoke(async (cmd) => cmd === "inventory_install" ? { report, token: "review-b" } : report);
+    harness.dialogConfirm = async () => {
+      assert.equal(await source.importInstall(), null);
+      return true;
+    };
+    assert.deepEqual(await source.importInstall(), report);
+    assert.deepEqual(harness.invokeCalls, [
+      { cmd: "inventory_install", args: { path: "/synthetic/old" } },
+      { cmd: "import_install", args: { path: "/synthetic/old", token: "review-b" } },
+    ]);
+  });
+  test("a failed inventory clears the busy guard", async () => {
+    harness.dialogPath = "/synthetic/old";
+    harness.resetInvoke(async () => { throw Error("changed"); });
+    await assert.rejects(() => source.importInstall(), /changed/);
+    harness.resetInvoke(async () => ({ report, token: "review-c" }));
+    assert.equal(await source.importInstall(), null);
+    assert.equal(harness.invokeCalls.length, 1);
+    harness.dialogPath = null;
+  });
+});
 
 describe("src/lib/updates.ts", () => {
   beforeEach(() => {

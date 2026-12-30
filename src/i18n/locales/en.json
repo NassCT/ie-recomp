@@ -623,7 +623,10 @@
       "name": "Bring back an old installation",
       "desc": "Copies the saves, mods, screenshots and settings from an old game folder. Nothing there is deleted.",
       "button": "Choose the folder…",
-      "done": "Brought back: {{saves}} saves, {{mods}} mods, {{shots}} screenshots"
+      "done": "Imported: {{saves}} saves, {{mods}} mods, {{shots}} screenshots, {{settingsCount}} settings files, {{backups}} safety copies, {{states}} save states. {{duplicates}} duplicates, {{conflicts}} conflicts, {{skipped}} unsupported, {{failed}} failed. Originals kept.",
+      "inventory": "To copy: {{saves}} saves, {{mods}} mods, {{shots}} screenshots, {{settingsCount}} settings files, {{backups}} safety copies, {{states}} save states ({{size}} MB).\n{{duplicates}} duplicates skipped, {{conflicts}} conflicts preserved, {{skipped}} unsupported entries. No existing file will be replaced; new mods stay disabled. The original folder is unchanged.",
+      "copy": "Copy",
+      "working": "Import in progress…"
     },
     "updates": {
       "ready": "{{version}} ready",
@@ -1920,8 +1923,9 @@
       "copyFailed": "Could not copy the picture: {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor ie2firestorm.ini",
-      "sameFolder": "This is already the data folder",
+      "changed": "The content changed since the preview. Review the inventory again.",
+      "notAnInstall": "This folder is not a game installation: it has neither a saves folder nor an edition settings file",
+      "sameFolder": "Select a separate installation folder, not a linked or overlapping data folder",
       "settingsFailed": "Could not copy the settings: {{detail}}"
     },
     "cartridge": {

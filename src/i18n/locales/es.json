@@ -623,7 +623,10 @@
       "name": "Recuperar una instalación anterior",
       "desc": "Copia las partidas guardadas, mods, capturas y ajustes desde una carpeta de juego anterior. Allí no se borra nada.",
       "button": "Elegir carpeta…",
-      "done": "Recuperado: {{saves}} partidas, {{mods}} mods, {{shots}} capturas"
+      "done": "Importados: {{saves}} partidas, {{mods}} mods, {{shots}} capturas, {{settingsCount}} ajustes, {{backups}} copias de seguridad y {{states}} estados. {{duplicates}} duplicados, {{conflicts}} conflictos, {{skipped}} incompatibles, {{failed}} fallidos. Originales conservados.",
+      "inventory": "Se copiarán: {{saves}} partidas, {{mods}} mods, {{shots}} capturas, {{settingsCount}} ajustes, {{backups}} copias de seguridad y {{states}} estados ({{size}} MB).\n{{duplicates}} duplicados omitidos, {{conflicts}} conflictos conservados y {{skipped}} elementos incompatibles. No se sustituirá ningún archivo; los nuevos mods seguirán desactivados. La carpeta original no cambia.",
+      "copy": "Copiar",
+      "working": "Importando…"
     },
     "updates": {
       "ready": "{{version}} disponible",
@@ -1920,8 +1923,9 @@
       "copyFailed": "No se pudo copiar la imagen: {{detail}}"
     },
     "migrate": {
-      "notAnInstall": "Esta carpeta no es una instalación del juego: no contiene ni carpeta saves ni ie2firestorm.ini",
-      "sameFolder": "Esta ya es la carpeta de datos",
+      "changed": "El contenido ha cambiado desde la vista previa. Revisa el inventario de nuevo.",
+      "notAnInstall": "Esta carpeta no es una instalación del juego: no contiene una carpeta saves ni los ajustes de una edición",
+      "sameFolder": "Elige una carpeta de instalación separada, sin enlaces ni solapamiento con los datos",
       "settingsFailed": "No se pudieron copiar los ajustes: {{detail}}"
     },
     "cartridge": {

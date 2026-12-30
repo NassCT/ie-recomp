@@ -831,7 +831,7 @@ describe("Mobile usability and honest platform capabilities", () => {
     assert.equal(opened, 1);
     const settings = sources("pages/settings/Saves.tsx");
     assert.ok(settings.includes('desc={android ? t("mobileFiles.oldInstall")'));
-    assert.ok(settings.includes('disabled={android} onClick={importOld}'));
+    assert.ok(settings.includes('disabled={android || importing} onClick={importOld}'));
     assert.ok(sources("pages/settings/Advanced.tsx").includes("disabled={android && ctr}"));
     assert.ok(sources("App.tsx").includes("prep.start(p, { any: false, asked: { from: game.id } })"));
   });
