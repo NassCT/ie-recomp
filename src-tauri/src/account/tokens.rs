@@ -1,6 +1,7 @@
 //! Token exchange, the refresh that never uses a spent token twice, and authenticated calls.
 
 use super::*;
+use super::online_receipt::{read_receipt_body, ReceiptBodyError};
 
 pub(super) fn exchange_token_form(client: &Client, base_url: &str, pairs: &[(&str, &str)]) -> Result<WireTokens, String> {
     let url = format!("{}/oauth/token", base_url.trim_end_matches('/'));
@@ -200,14 +201,34 @@ pub(crate) fn authed_send(
     base_url: &str,
     build: impl Fn(&Client) -> RequestBuilder,
 ) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
+    authed_send_via(data_dir, base_url, build, send_once)
+}
+
+/// The online save GET/PUT receipts use a bounded reader. Other account
+/// endpoints keep their original response handling, token refresh, and timeouts.
+pub(crate) fn authed_send_limited(
+    data_dir: &Path,
+    base_url: &str,
+    max_bytes: usize,
+    build: impl Fn(&Client) -> RequestBuilder,
+) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
+    authed_send_via(data_dir, base_url, build, |req| send_once_limited(req, max_bytes))
+}
+
+fn authed_send_via(
+    data_dir: &Path,
+    base_url: &str,
+    build: impl Fn(&Client) -> RequestBuilder,
+    send: impl Fn(RequestBuilder) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String>,
+) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
     let client = http_client_for_lang(launcher_language(data_dir))?;
     let token = ensure_access_token(data_dir, base_url)?;
-    let (status, headers, bytes) = send_once(build(&client).bearer_auth(&token))?;
+    let (status, headers, bytes) = send(build(&client).bearer_auth(&token))?;
     if status == StatusCode::UNAUTHORIZED {
         let text = String::from_utf8_lossy(&bytes);
         if !is_reauth_401(&text) {
             let refreshed = refresh_session_locked(data_dir, base_url, RefreshReason::Rejected(&token))?;
-            return send_once(build(&client).bearer_auth(&refreshed.access_token));
+            return send(build(&client).bearer_auth(&refreshed.access_token));
         }
     }
     Ok((status, headers, bytes))
@@ -223,4 +244,26 @@ pub(super) fn send_once(req: RequestBuilder) -> Result<(StatusCode, reqwest::hea
         )
     })?;
     Ok((resp.status(), resp.headers().clone(), resp.bytes().map(|b| b.to_vec()).unwrap_or_default()))
+}
+
+/// Keep the request permission for the entire bounded body read. Reqwest's
+/// existing total/connect deadlines are unchanged.
+fn send_once_limited(req: RequestBuilder, max_bytes: usize) -> Result<(StatusCode, reqwest::header::HeaderMap, Vec<u8>), String> {
+    let _permission = network_request_permit()?;
+    let resp = req.send().map_err(|e| {
+        api_err_with(
+            "account.errors.network",
+            &[("detail", e.to_string())],
+            &format!("Could not reach server: {e}"),
+        )
+    })?;
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let declared = headers.get(reqwest::header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<u64>().ok());
+    let bytes = read_receipt_body(resp, declared, max_bytes).map_err(|e| match e {
+        ReceiptBodyError::TooLarge => api_err("account.errors.badResponse", "Online save response is too large"),
+        ReceiptBodyError::Read(e) => api_err_with("account.errors.network", &[("detail", e.to_string())], "Could not read online save response"),
+    })?;
+    Ok((status, headers, bytes))
 }

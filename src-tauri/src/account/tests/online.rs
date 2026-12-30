@@ -484,6 +484,82 @@ fn online_upload_requires_the_exact_sha_and_same_or_next_positive_version() {
 }
 
 #[test]
+fn online_save_bodies_are_bounded_on_both_endpoints_without_changing_normal_receipts() {
+    let dir = tmp_dir("online-receipt-cap");
+    let bytes = vec![0x51; crate::saves::SAVE_SIZE];
+    let hash = sha256_hex(&bytes);
+    let mut oversize = bytes.clone();
+    oversize.push(0x51);
+    // Even a syntactically valid, SHA-confirmed upload receipt must stay
+    // inside its small reply budget (JSON whitespace is legal).
+    let good = serde_json::json!({"version": 1, "sha256": hash}).to_string();
+    let mut large_json = good.as_bytes().to_vec();
+    large_json.resize(super::super::online_receipt::ONLINE_RECEIPT_JSON_BYTES + 1, b' ');
+    let replies = StdMutex::new(vec![
+        (
+            "GET",
+            MockResp { status: "200 OK", content_type: "application/octet-stream", body: oversize.clone(), retry_after: None },
+            format!("X-Online-Version: 7\r\nETag: \"{}\"\r\n", sha256_hex(&oversize)),
+        ),
+        (
+            "GET",
+            MockResp { status: "200 OK", content_type: "application/octet-stream", body: bytes.clone(), retry_after: None },
+            format!("X-Online-Version: 7\r\nETag: \"{hash}\"\r\n"),
+        ),
+        (
+            "PUT",
+            MockResp { status: "201 Created", content_type: "application/json", body: large_json, retry_after: None },
+            String::new(),
+        ),
+        (
+            "PUT",
+            MockResp { status: "201 Created", content_type: "application/json", body: good.into_bytes(), retry_after: None },
+            String::new(),
+        ),
+    ].into_iter());
+    let (url, join) = spawn_mock_with_headers(4, move |req| {
+        let (method, response, headers) = replies.lock().unwrap().next().unwrap();
+        assert_eq!((req.method.as_str(), req.target.as_str()), (method, "/v1/online/saves/current"));
+        (response, headers)
+    });
+    seed_session(&dir, &url, now_secs() + 600);
+    let scope = OnlineScope::game(ONLINE_GAME_IE1);
+    let err = online_save_download_in(&dir, &url, &scope).unwrap_err();
+    assert!(err.contains("account.errors.badResponse"));
+    assert_eq!(online_save_download_in(&dir, &url, &scope).unwrap().unwrap().data, bytes);
+    let err = online_save_upload_in(&dir, &url, &scope, 0, &bytes).unwrap_err();
+    assert!(err.contains("account.errors.badResponse"));
+    assert_eq!(online_save_upload_in(&dir, &url, &scope, 0, &bytes).unwrap(), 1);
+    join.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn online_save_body_limit_survives_the_authenticated_retry_after_401() {
+    let dir = tmp_dir("online-receipt-cap-refresh");
+    let (url, join) = spawn_mock(3, move |req| match (req.method.as_str(), req.target.as_str()) {
+        ("GET", "/v1/online/saves/current") if req.headers.get("authorization").map(String::as_str) == Some("Bearer iea_1") =>
+            MockResp::json("401 Unauthorized", serde_json::json!({"error":"invalid_token"})),
+        ("POST", "/oauth/token") => MockResp::json("200 OK", serde_json::json!({
+            "access_token": "iea_rotated_fixture", "token_type": "Bearer", "expires_in": 900,
+            "refresh_token": "ier_rotated_fixture", "device_id": "dev-1"
+        })),
+        ("GET", "/v1/online/saves/current") => {
+            assert_eq!(req.headers.get("authorization").map(String::as_str), Some("Bearer iea_rotated_fixture"));
+            MockResp { status: "200 OK", content_type: "application/octet-stream",
+                body: vec![0x51; crate::saves::SAVE_SIZE + 1], retry_after: None }
+        }
+        _ => panic!("unexpected local fixture request"),
+    });
+    seed_session(&dir, &url, now_secs() + 600);
+    let scope = OnlineScope::game(ONLINE_GAME_IE1);
+    let err = online_save_download_in(&dir, &url, &scope).unwrap_err();
+    assert!(err.contains("account.errors.badResponse"));
+    join.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_game_acts_on_the_other_players_with_the_chosen_character() {
     let dir = tmp_dir("online-social");
     let (base_url, server_join) = spawn_mock(5, move |req| match (req.method.as_str(), req.target.as_str()) {

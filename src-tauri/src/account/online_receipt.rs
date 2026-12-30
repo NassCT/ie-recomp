@@ -3,6 +3,44 @@
 
 pub(super) const ONLINE_SAVE_BYTES: usize = 64 * 1024;
 
+/// The PUT result is only version, SHA and a small summary. This also caps
+/// errors from that endpoint; the GET binary endpoint has its own exact cap.
+pub(super) const ONLINE_RECEIPT_JSON_BYTES: usize = 16 * 1024;
+
+#[derive(Debug)]
+pub(super) enum ReceiptBodyError {
+    TooLarge,
+    Read(std::io::Error),
+}
+
+/// Content-Length is only an optional early rejection. Independently read
+/// no more than max+1 bytes from the decoded response stream, including
+/// absent, false, chunked or compressed length declarations. Do not retain
+/// a partial body on failure.
+pub(super) fn read_receipt_body(
+    mut reader: impl std::io::Read,
+    declared: Option<u64>,
+    max: usize,
+) -> Result<Vec<u8>, ReceiptBodyError> {
+    if declared.is_some_and(|n| n > max as u64) {
+        return Err(ReceiptBodyError::TooLarge);
+    }
+    let cap = max.checked_add(1).ok_or(ReceiptBodyError::TooLarge)?;
+    let mut body = Vec::with_capacity(cap);
+    let mut chunk = [0u8; 4096];
+    while body.len() < cap {
+        let want = (cap - body.len()).min(chunk.len());
+        match reader.read(&mut chunk[..want]) {
+            Ok(0) => break,
+            Ok(n) => body.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(ReceiptBodyError::Read(e)),
+        }
+    }
+    if body.len() > max { Err(ReceiptBodyError::TooLarge) } else { Ok(body) }
+}
+
+
 /// GET sends a positive X-Online-Version and a strong ETag containing the
 /// SHA-256 of exactly one DS save. Check the length before computing the hash.
 pub(super) fn downloaded_version(
@@ -44,6 +82,50 @@ pub(super) fn uploaded_version(
 mod tests {
     use super::*;
     const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn response_cap_never_trusts_declared_length_or_reads_more_than_max_plus_one() {
+        struct Counted { left: usize, read: usize }
+        impl std::io::Read for Counted {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                let n = self.left.min(out.len()).min(777); // fragmented replies
+                out[..n].fill(0x51);
+                self.left -= n;
+                self.read += n;
+                Ok(n)
+            }
+        }
+        for max in [ONLINE_SAVE_BYTES, ONLINE_RECEIPT_JSON_BYTES] {
+            for declared in [None, Some(0), Some(1), Some(max as u64)] {
+                let mut stream = Counted { left: max * 20, read: 0 };
+                assert!(matches!(read_receipt_body(&mut stream, declared, max), Err(ReceiptBodyError::TooLarge)));
+                assert_eq!(stream.read, max + 1);
+            }
+            let mut stream = Counted { left: 1, read: 0 };
+            assert!(matches!(read_receipt_body(&mut stream, Some(max as u64 + 1), max), Err(ReceiptBodyError::TooLarge)));
+            assert_eq!(stream.read, 0);
+            let mut exact = Counted { left: max, read: 0 };
+            assert_eq!(read_receipt_body(&mut exact, None, max).unwrap().len(), max);
+            assert_eq!(exact.read, max);
+            let mut short = Counted { left: 3, read: 0 };
+            assert_eq!(read_receipt_body(&mut short, Some(max as u64), max).unwrap(), vec![0x51; 3]);
+        }
+    }
+
+    #[test]
+    fn response_read_error_is_not_a_successful_empty_or_partial_receipt() {
+        struct Broken(bool);
+        impl std::io::Read for Broken {
+            fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+                if self.0 { return Err(std::io::ErrorKind::TimedOut.into()); }
+                self.0 = true;
+                out[0] = 0x7b;
+                Ok(1)
+            }
+        }
+        assert!(matches!(read_receipt_body(Broken(false), None, ONLINE_RECEIPT_JSON_BYTES),
+            Err(ReceiptBodyError::Read(e)) if e.kind() == std::io::ErrorKind::TimedOut));
+    }
 
     #[test]
     fn download_checks_exact_length_strong_hash_and_positive_version() {
