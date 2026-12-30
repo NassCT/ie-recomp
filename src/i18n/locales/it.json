@@ -2871,7 +2871,7 @@
       "saved": "Personaggio salvato. Gli altri giocatori lo vedranno dalla tua prossima connessione.",
       "removed": "Dalla prossima connessione riavrai l’aspetto scelto qui sopra.",
       "noCartridge": "Prepara prima una cartuccia europea di Inazuma Eleven: anteprima e pezzi vengono letti dalla tua cartuccia.",
-      "unavailable": "Il randomizer richiede una cartuccia supportata di Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
+      "unavailable": "La tua cartuccia non può disegnare questo personaggio: gli altri giocatori vedranno l’aspetto qui sopra.",
       "loading": "Lettura della cartuccia…",
       "hint": "Tutto viene disegnato dalla tua cartuccia. Gli altri giocatori lo vedono dalla tua prossima connessione."
     },
@@ -3074,7 +3074,7 @@
     "defaultOptions": "Opzioni predefinite",
     "notForSharing": "Creato dalla tua cartuccia: da non condividere.",
     "seedTag": "Seed {{seed}}",
-    "unavailable": "Il randomizer richiede una cartuccia di Inazuma Eleven o Inazuma Eleven 2 di cui l'editor conosce le tabelle.",
+    "unavailable": "Il randomizer richiede una cartuccia supportata di Inazuma Eleven, Inazuma Eleven 2 o Inazuma Eleven 3.",
     "opt": {
       "techniques": {
         "name": "Tecniche speciali",

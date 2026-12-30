@@ -63,7 +63,8 @@ export function Randomizer({ gameCode, mods, ie3 = false, toolState = "ready", c
   };
   const generate = () => {
     // React's busy state may not have committed yet after a tap/IME action.
-    if (toolState !== "ready" || !ok || generating.current) return;
+    if (toolState !== "ready") return;
+    if (!ok || generating.current) return;
     generating.current = true;
     setBusy(true); clearSpoiler(); setDone(null);
     randomizerGenerate(seed.trim(), { ...(ie3 ? opt3 : opt) }, gameCode)
