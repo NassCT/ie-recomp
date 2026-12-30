@@ -1,4 +1,22 @@
 {
+  "mobileTransfer": {
+    "title": "Importer un jeu depuis le PC",
+    "detail": "Tu as déjà préparé un module sur ton PC ? Reçois-le en Wi-Fi local ou choisis le fichier .iemod.",
+    "scan": "Scanner le QR code",
+    "scanDetail": "Utilise le code affiché sur ton PC",
+    "import": "Importer un .iemod",
+    "importDetail": "Choisis un module sur ce téléphone",
+    "scanWait": "Ouvre la caméra et scanne le code du PC",
+    "fileWait": "Choisis le fichier du module",
+    "connect": "Connexion…",
+    "download": "Réception du module…",
+    "install": "Installation du module…",
+    "done": "Jeux installés",
+    "errors": "Certains modules n’ont pas pu être installés",
+    "cancelled": "Transfert annulé",
+    "noGames": "Aucun jeu installé",
+    "cancelFailed": "L’annulation n’a pas abouti. Réessaie."
+  },
   "app": {
     "game": "Jeu",
     "language": "Langue",

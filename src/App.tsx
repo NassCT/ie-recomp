@@ -6,6 +6,8 @@ import { TitleBar } from "./components/TitleBar";
 import type { ModsWays } from "./components/SideMenu";
 import { MobileNav, SubNav, multiPages, pageLabel, pages, pagesOf, siblingsOf, type MultiPageId, type PageId } from "./components/Nav";
 import { MobileLibrary } from "./components/MobileLibrary";
+import { MobileTransfer } from "./components/MobileTransfer";
+import { useMobileTransfer } from "./app/useMobileTransfer";
 import { resetMobileScroll } from "./lib/mobile";
 import { Footer, type Hint } from "./components/Footer";
 import { LangMenu, SaveMenu } from "./components/Menus";
@@ -228,6 +230,7 @@ export default function App() {
     }).catch(() => setReady("ready"));
   };
   const onRefresh = useCallback(() => { readiness().then(setReady).catch(() => {}); versionChanged(); }, [versionChanged]);
+  const mobile = useMobileTransfer(onRefresh);
   // The preparation, whatever started it (the drop zone, the « Add a cartridge » dialog, a
   // rebuild): one progress and one Cancel, on the home page.
   const prep = usePreparation({
@@ -524,6 +527,7 @@ export default function App() {
         {page === "achievements" && ctr && <Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} />}
         {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
+      {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || running} />}
       {page === "gallery" && <Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} />}
       {(page === "mods" || page === "randomizer") && <Mods ways={ways} mods={mods.mods} onToggle={mods.toggle} onInstall={mods.install} onUninstall={mods.uninstall} onMove={mods.move} onExport={mods.share}
         deleted={mods.deleted} onDeleted={mods.openDeleted}
@@ -534,6 +538,7 @@ export default function App() {
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} />}
       </main>
+      {mobile.active && <MobileTransfer transfer={mobile} disabled />}
       <MobileNav page={page} mode={mode} requests={hub.requests} onPage={go} />
 
       <Footer hints={page === "home" && prepping ? hintsPrep

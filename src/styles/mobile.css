@@ -363,3 +363,43 @@
   .modal.confirm.logs .logs-body { grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr); }
   .log-view { max-height: 42dvh; }
 }
+
+/* The native-only module import card also works on wide Android tablets. It is
+   mounted only after the backend confirms that the Android entry point exists. */
+.mobile-transfer {
+  position: relative; z-index: 3; min-width: 0; flex: none;
+  padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-2);
+  background: linear-gradient(135deg, var(--panel-1), var(--panel-2));
+}
+.transfer-heading { display: flex; align-items: flex-start; gap: var(--s-3); margin-bottom: var(--s-3); }
+.transfer-badge { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border: 1px solid var(--line-cyan); border-radius: var(--r-2); background: var(--tint-cyan); color: var(--cyan-soft); }
+.transfer-badge .ic { width: 24px; height: 24px; }
+.transfer-heading > div { min-width: 0; flex: 1; }
+.transfer-heading h2 { margin: 0 0 5px; font: 400 var(--t-xl)/1.2 var(--f-title); color: var(--white); }
+.transfer-heading p { margin: 0; font: 400 var(--t-md)/1.4 var(--f-sub); color: var(--mute); overflow-wrap: anywhere; }
+.transfer-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: var(--s-2); }
+.transfer-action { display: flex; align-items: center; gap: var(--s-3); min-height: 64px; min-width: 0; padding: 10px 12px; text-align: left; background: var(--lift); border: 1px solid var(--line); border-radius: var(--r-2); }
+.transfer-action:active:not(:disabled) { background: var(--tint-cyan); border-color: var(--line-cyan); }
+.transfer-action:disabled { opacity: .5; }
+.transfer-action > .ic { width: 24px; height: 24px; color: var(--accent-icon); flex: none; }
+.transfer-action > .ic-line { width: 16px; height: 16px; color: var(--mute); }
+.transfer-action span { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
+.transfer-action b { font: 400 var(--t-xl)/1.2 var(--f-title); color: var(--ink); overflow-wrap: anywhere; }
+.transfer-action small, .transfer-progress small { font: 400 var(--t-md)/1.3 var(--f-sub); color: var(--mute); overflow-wrap: anywhere; }
+.transfer-veil { z-index: 73; }
+.modal.confirm.transfer-modal { z-index: 76; }
+.transfer-progress { display: flex; flex-direction: column; gap: var(--s-4); }
+.transfer-progress > div:first-child { display: flex; flex-direction: column; gap: var(--s-2); }
+.transfer-progress b, .transfer-result b { font: 400 var(--t-lg)/1.3 var(--f-title); color: var(--white); }
+.transfer-progress > .sk { align-self: flex-end; min-height: 44px; }
+.transfer-meter { display: flex; align-items: center; gap: var(--s-3); }
+.transfer-meter .bar { flex: 1; width: auto; height: 10px; }
+.transfer-error { color: var(--danger-ink); overflow-wrap: anywhere; }
+.transfer-result { padding: 10px 12px; margin-top: var(--s-3); border: 1px solid var(--line-ok); border-radius: var(--r-2); background: var(--tint-ok); font: 400 var(--t-md)/1.4 var(--f-sub); }
+.transfer-result.failed { border-color: var(--line-danger); background: var(--tint-danger); }
+.transfer-result-title { display: flex; align-items: center; gap: var(--s-2); }
+.transfer-result-title > .ic { width: 20px; height: 20px; flex: none; color: var(--ok-ink); }
+.transfer-result.failed .transfer-result-title > .ic { color: var(--danger-ink); }
+.transfer-dismiss { display: grid; place-items: center; width: 44px; height: 44px; flex: none; margin-left: auto; }
+.transfer-dismiss .ic { width: 20px; height: 20px; }
+.transfer-result ul { margin: 4px 0; padding-left: 20px; overflow-wrap: anywhere; }

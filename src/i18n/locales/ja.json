@@ -1,4 +1,22 @@
 {
+  "mobileTransfer": {
+    "title": "PCからゲームを取り込む",
+    "detail": "PCで作成済みのモジュールを同じWi-Fiネットワークから受信するか、.iemodファイルを選択してください。",
+    "scan": "QRコードを読み取る",
+    "scanDetail": "PCに表示されたコードを使用",
+    "import": ".iemod を取り込む",
+    "importDetail": "この端末のモジュールを選択",
+    "scanWait": "カメラを開いてPCのコードを読み取る",
+    "fileWait": "モジュールファイルを選択",
+    "connect": "接続中…",
+    "download": "モジュールを受信中…",
+    "install": "モジュールをインストール中…",
+    "done": "インストール済みのゲーム",
+    "errors": "一部のモジュールをインストールできませんでした",
+    "cancelled": "転送をキャンセルしました",
+    "noGames": "ゲームはインストールされていません",
+    "cancelFailed": "キャンセルできませんでした。もう一度お試しください。"
+  },
   "app": {
     "game": "ゲーム",
     "language": "言語",
