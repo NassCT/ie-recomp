@@ -128,9 +128,15 @@ pub fn choose_after_preparing(app: &tauri::AppHandle, v: &crate::cartridge::Vers
 }
 
 pub fn reserve_play() -> Result<(crate::process::Starting<'static>, &'static crate::cartridge::Version), String> {
+    reserve_play_expected(None)
+}
+
+pub fn reserve_play_expected(expected: Option<&str>) -> Result<(crate::process::Starting<'static>, &'static crate::cartridge::Version), String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let v = crate::game::version();
+    crate::game::require_edition(v, expected)?;
     let guard = crate::OPS.reserve_game().map_err(crate::error::fail)?;
-    Ok((guard, crate::game::version()))
+    Ok((guard, v))
 }
 
 /// Cartridge preparation and the edition picker reserve under the same lock,
@@ -294,24 +300,113 @@ pub async fn game_running(app: &tauri::AppHandle) -> Result<bool, String> {
     Ok(result.running)
 }
 
+
+/// Track the actual launch transaction separately from OPS.game, whose
+/// reservation is also used by cloud save operations. Events are only hints;
+/// readers recheck the independent lease instead of trusting an old event.
+#[derive(Clone, Copy)]
+struct LaunchState {
+    generation: u64,
+    revision: u64,
+    phase: &'static str,
+}
+
+static LAUNCH_STATE: std::sync::Mutex<LaunchState> = std::sync::Mutex::new(LaunchState {
+    generation: 0, revision: 0, phase: "idle",
+});
+
+fn launch_state() -> std::sync::MutexGuard<'static, LaunchState> {
+    LAUNCH_STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub struct LaunchWatch {
+    app: tauri::AppHandle,
+    generation: u64,
+    finished: bool,
+}
+
+impl LaunchWatch {
+    pub fn start(app: &tauri::AppHandle) -> Self {
+        use tauri::Emitter;
+        let mut state = launch_state();
+        state.generation = state.generation.wrapping_add(1);
+        state.revision = state.revision.wrapping_add(1);
+        state.phase = "starting";
+        let watch = Self { app: app.clone(), generation: state.generation, finished: false };
+        drop(state);
+        let _ = app.emit("game-launch-status", ());
+        watch
+    }
+
+    fn set(&self, phase: &'static str) {
+        use tauri::Emitter;
+        let mut state = launch_state();
+        if state.generation != self.generation || state.phase == phase { return; }
+        state.phase = phase;
+        state.revision = state.revision.wrapping_add(1);
+        drop(state);
+        let _ = self.app.emit("game-launch-status", ());
+    }
+
+    fn finish(mut self, phase: &'static str) {
+        self.finished = true;
+        self.set(phase);
+    }
+}
+
+impl Drop for LaunchWatch {
+    fn drop(&mut self) {
+        if !self.finished { self.set("failed"); }
+    }
+}
+
+/// Also runs after WebView recreation. Unknown is never inferred to mean a
+/// running game (or idle). If we lost the follower but a lease is observed
+/// or unavailable, recover the reservation conservatively before returning.
+pub async fn launch_status(app: &tauri::AppHandle) -> &'static str {
+    let before = *launch_state();
+    let observed = game_running(app).await;
+    let now = *launch_state();
+    if now.revision != before.revision {
+        // Do not publish an older observation over a newer follower state.
+        return now.phase;
+    }
+    if let Some(phase) = crate::process::mobile_lease_phase(now.phase, observed.as_ref().ok().copied()) {
+        return phase;
+    }
+    // A surviving Android activity belongs to an isolated process. Only
+    // reserve/follow once; a concurrent launch/reader may have won the guard.
+    if let Ok(guard) = crate::OPS.reserve_game() {
+        let watch = LaunchWatch::start(app);
+        let active = matches!(observed, Ok(true));
+        follow_game(app.clone(), guard, active, None, watch);
+        return if active { "active" } else { "unknown" };
+    }
+    match observed { Ok(true) => "active", _ => "unknown" }
+}
+
 /// The Java activity owns a process-independent file lock. Hold the shared
 /// launcher's existing operation reservation while that real game is alive.
 /// No save operation can race a live game, and a killed game releases its lock.
-pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool, settings: Option<crate::game_settings::mobile_sync::MobileSettings>) {
+pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'static>, already_running: bool, settings: Option<crate::game_settings::mobile_sync::MobileSettings>, watch: LaunchWatch) {
     use tauri::Emitter;
+    // A successful bridge response means Android accepted the activity
+    // intent; it does not mean the SDL runtime has started.
+    watch.set(if already_running { "active" } else if settings.is_some() { "accepted" } else { "unknown" });
     std::thread::spawn(move || {
         let mut started = already_running;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
             match tauri::async_runtime::block_on(game_running(&app)) {
-                Ok(true) => started = true,
-                Ok(false) if started || std::time::Instant::now() >= deadline => break,
-                Ok(false) => {},
+                Ok(true) => { started = true; watch.set("active"); },
+                Ok(false) if started || std::time::Instant::now() >= deadline => { watch.set("closing"); break; },
+                Ok(false) => { if settings.is_some() { watch.set("accepted"); } },
                 // A failed status check is not proof that the game ended.
-                Err(_) => {},
+                Err(_) => watch.set("unknown"),
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
+        let settings_were_present = settings.is_some();
         if let Some(snapshot) = settings.filter(|_| started) {
             // The original reservation still holds. Confirm the OS lease itself
             // is idle immediately before writing any sibling settings file.
@@ -324,6 +419,9 @@ pub fn follow_game(app: tauri::AppHandle, guard: crate::process::Starting<'stati
             }
         }
         drop(guard);
+        // No lease observed within the existing native startup grace is an
+        // unconfirmed start, not proof either of gameplay or of a crash.
+        watch.finish(if started { "idle" } else if settings_were_present { "unconfirmed" } else { "idle" });
         let _ = app.emit("game-exited", ());
     });
 }

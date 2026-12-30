@@ -51,9 +51,14 @@ export async function currentSave(expectedCode = currentGame()?.id ?? null): Pro
 
 /** Starts the game with this save, or a new game without a save; returns the save used (an
  *  error, see lib/errors.ts, if that is impossible). */
-export async function play(save?: string, force = false): Promise<string | null> {
+export async function play(save?: string, force = false, expectedCode = currentGame()?.id ?? null): Promise<string | null> {
   if (!inTauri) { console.info("Browser: the game only starts in the real window", save, force); return null; }
-  return invoke<string>("play", { save: save ?? null, force });
+  return invoke<string>("play", { save: save ?? null, force, expectedCode });
+}
+
+/** The actual launcher child or Android activity lease, not the Play reply. */
+export async function gameLaunchStatus(): Promise<unknown> {
+  return inTauri ? invoke("game_launch_status") : "idle";
 }
 
 type ShotFile = { id: string; path: string; modified: number };

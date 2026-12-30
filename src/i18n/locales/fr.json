@@ -228,6 +228,15 @@
     "note": "Le texte du jeu garde la langue de la cartouche ; le menu pause suit ce choix."
   },
   "home": {
+    "launchStarting": "Ouverture du jeu…",
+    "launchAccepted": "Lancement accepté…",
+    "launchActive": "Jeu ouvert",
+    "launchClosing": "Fermeture…",
+    "launchChecking": "Vérification du jeu…",
+    "launchUnknown": "L’état du jeu n’a pas pu être vérifié. Aucun nouveau jeu ne peut être ouvert tant qu’il reste inconnu.",
+    "launchRetry": "Vérifier à nouveau",
+    "launchUnconfirmed": "Android a accepté le lancement, mais aucune activité du jeu n’a pu être confirmée. Vérifie le jeu ou ses journaux, puis réessaie.",
+    "launchFailed": "Le lancement du jeu a échoué. Réessaie de l’ouvrir.",
     "lastPlayed": "Dernière partie · {{when}}",
     "continue": "Continuer",
     "newGame": "Nouvelle partie",

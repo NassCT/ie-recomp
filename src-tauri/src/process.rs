@@ -15,9 +15,29 @@ use std::time::Duration;
 pub const RESTART_ENV: &str = "NTR_RESTART_EXIT_CODE";
 pub const RESTART_CODE: i32 = 75;
 
+/// Android's real launch tracker is separate from the shared operations
+/// reservation (cloud synchronization can reserve it too). None requests
+/// recovery of a possibly surviving isolated activity.
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn mobile_lease_phase(tracked: &'static str, lease: Option<bool>) -> Option<&'static str> {
+    let watching = matches!(tracked, "starting" | "accepted" | "active" | "closing" | "unknown");
+    if watching {
+        return Some(match lease {
+            None => "unknown",
+            Some(true) => "active",
+            Some(false) if tracked == "active" || tracked == "closing" => "closing",
+            Some(false) => tracked,
+        });
+    }
+    if lease == Some(false) { Some(tracked) } else { None }
+}
+
 struct GameState {
     /// Between the check and the start (the safety copy, the log): a second start is refused.
     starting: bool,
+    /// The reservation actually belongs to a launch, rather than a cloud
+    /// operation or save read using the same safety guard.
+    launching: bool,
     /// `follow()` is actively watching the session (and will handle `RESTART_CODE`).
     following: bool,
     child: Option<Child>,
@@ -37,11 +57,21 @@ pub struct Starting<'a> {
     active: bool,
 }
 
+impl Starting<'_> {
+    /// Treat only a real launch as starting in the player-facing status.
+    /// The same operation guard continues to protect every existing caller.
+    pub fn mark_launch(&self) {
+        let mut s = self.game.lock();
+        s.launching = true;
+    }
+}
+
 impl Drop for Starting<'_> {
     fn drop(&mut self) {
         if self.active {
             let mut s = self.game.lock();
             s.starting = false;
+            s.launching = false;
             self.game.changed.notify_all();
         }
     }
@@ -60,7 +90,7 @@ impl Drop for Following<'_> {
 impl Game {
     pub const fn new() -> Game {
         Game {
-            state: Mutex::new(GameState { starting: false, following: false, child: None, exited: None }),
+            state: Mutex::new(GameState { starting: false, launching: false, following: false, child: None, exited: None }),
             changed: Condvar::new(),
         }
     }
@@ -102,6 +132,26 @@ impl Game {
         s.following && s.exited == Some(Some(RESTART_CODE))
     }
 
+    /// Distinguish a reservation or restart from a live child. The caller
+    /// must not report a reservation as gameplay.
+    pub fn launch_status(&self) -> &'static str {
+        let mut s = self.lock();
+        if s.starting { return if s.launching || s.following { "starting" } else { "idle" }; }
+        match s.child.as_mut().map(|c| c.try_wait()) {
+            Some(Ok(None)) => return "active",
+            Some(Ok(Some(status))) => {
+                s.child = None;
+                s.exited = Some(status.code());
+                self.changed.notify_all();
+            }
+            // An unsuccessful OS query is not proof of process exit.
+            Some(Err(_)) => return "unknown",
+            None => {},
+        }
+        if s.following { return if s.exited == Some(Some(RESTART_CODE)) { "starting" } else { "closing" }; }
+        "idle"
+    }
+
     /// Atomically reserves the start: `None` while a game runs, starts, or is being followed.
     pub fn reserve(&self) -> Option<Starting<'_>> {
         let mut s = self.lock();
@@ -110,6 +160,7 @@ impl Game {
         }
         s.exited = None;
         s.starting = true;
+        s.launching = false;
         Some(Starting { game: self, active: true })
     }
 
@@ -119,6 +170,20 @@ impl Game {
         s.child = Some(child);
         s.exited = None;
         s.starting = false;
+        s.launching = false;
+        reserved.active = false;
+        self.changed.notify_all();
+    }
+
+    /// Install the child and reserve its waiting thread together. A child
+    /// that exits immediately cannot be replaced before its follower reaps it.
+    pub fn started_followed(&self, mut reserved: Starting<'_>, child: Child) {
+        let mut s = self.lock();
+        s.child = Some(child);
+        s.exited = None;
+        s.starting = false;
+        s.launching = false;
+        s.following = true;
         reserved.active = false;
         self.changed.notify_all();
     }
@@ -395,6 +460,44 @@ mod tests {
         // Ended: no longer running, even if nobody waited for it.
         std::thread::sleep(Duration::from_millis(700));
         assert!(!game.running());
+        assert!(game.reserve().is_some());
+    }
+
+    #[test]
+    fn android_lease_status_does_not_confuse_cloud_reservation_with_game() {
+        let ops = Ops::new();
+        let cloud = ops.reserve_game().unwrap();
+        assert!(ops.game.running()); // shared safety guard, not a game
+        assert_eq!(ops.game.launch_status(), "idle");
+        assert_eq!(mobile_lease_phase("idle", Some(false)), Some("idle"));
+        assert_eq!(mobile_lease_phase("idle", Some(true)), None); // recover real lease
+        assert_eq!(mobile_lease_phase("idle", None), None); // recover conservatively
+        assert_eq!(mobile_lease_phase("starting", Some(false)), Some("starting"));
+        assert_eq!(mobile_lease_phase("accepted", Some(false)), Some("accepted"));
+        assert_eq!(mobile_lease_phase("accepted", Some(true)), Some("active"));
+        assert_eq!(mobile_lease_phase("active", None), Some("unknown"));
+        assert_eq!(mobile_lease_phase("active", Some(false)), Some("closing"));
+        assert_eq!(mobile_lease_phase("unconfirmed", Some(false)), Some("unconfirmed"));
+        drop(cloud);
+    }
+
+    #[test]
+    fn immediate_exit_cannot_be_replaced_before_the_follower() {
+        let game = Game::new();
+        assert_eq!(game.launch_status(), "idle");
+        let reserved = game.reserve().unwrap();
+        assert_eq!(game.launch_status(), "idle"); // generic reservation
+        reserved.mark_launch();
+        assert_eq!(game.launch_status(), "starting");
+        game.started_followed(reserved, std::process::Command::new("sh").args(["-c", "exit 3"]).spawn().unwrap());
+        for _ in 0..100 {
+            if game.launch_status() == "closing" { break; }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(game.launch_status(), "closing");
+        assert!(game.reserve().is_none());
+        assert_eq!(game.follow(|| panic!("unexpected restart")), Some(3));
+        assert_eq!(game.launch_status(), "idle");
         assert!(game.reserve().is_some());
     }
 

@@ -1,3 +1,4 @@
+import { launchLabel, type LaunchPhase } from "../lib/gameLaunch";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Act, Chapters, Empty, PageTitle, Sk, Tag } from "../components/ui";
@@ -26,10 +27,10 @@ const sorters: Record<Sort, (a: Save, b: Save) => number> = {
 
 export interface SaveActions { onImport: () => void; onDuplicate: (id: string) => void; onRename: (id: string) => void; onBackups: (id: string) => void; onExport: (id: string) => void; onTeams: (id: string) => void; onDelete: (id: string) => void }
 
-export function Saves({ game, saves, current, running, onPick, onPlay, onNew, actions, damaged, onRepair, deleted, states, onFiles }: {
+export function Saves({ game, saves, current, running, playPhase, onPick, onPlay, onNew, actions, damaged, onRepair, deleted, states, onFiles }: {
   /** Damaged saves that a copy can bring back, and what does it. */
   damaged: number; onRepair: () => void;
-  game: Game; saves: Save[]; current: string; running: boolean; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
+  game: Game; saves: Save[]; current: string; running: boolean; playPhase?: LaunchPhase; onPick: (id: string) => void; onPlay: () => void; onNew: () => void; actions: SaveActions;
   /** How many deleted saves and quick saves there are; `onFiles` opens their list. */
   deleted: number; states: number; onFiles: (which: "deleted" | "states") => void;
 }) {
@@ -115,7 +116,7 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
           <div className="row2">{withTeam(t, "saves.team", s.team, { when: when(s) })}<b>{t("saves.chapterOf", { chapter: s.chapter })}{ctr && s.finished ? " ★" : ""}</b></div>
           <Chapters done={s.chapter} />
           <div className="actions">
-            <Act compact label={t(running ? "home.playing" : "saves.play")} busy={running} onClick={onPlay} />
+            <Act compact label={t(launchLabel(playPhase, "saves.play", running))} busy={running} onClick={onPlay} />
             <Sk size="lg" icon="copy" onClick={() => actions.onDuplicate(s.id)}>{t("saves.duplicate")}</Sk>
             <SaveEditButton save={s} gameCode={game.id} running={running} unchecked={!ctr && game.editor === false} />
             <MoreActions items={[
@@ -133,8 +134,8 @@ export function Saves({ game, saves, current, running, onPick, onPlay, onNew, ac
 }
 
 /** Saves tab of a Nintendo 3DS game without a save: a new game, an import, what was deleted. */
-export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onImport, states, deleted, onFiles }: {
-  game: Game; running: boolean; onPlay: () => void; onImport: () => void;
+export function NoSave3ds({ game, damaged, onRepair, quick, running, playPhase, onPlay, onImport, states, deleted, onFiles }: {
+  game: Game; running: boolean; playPhase?: LaunchPhase; onPlay: () => void; onImport: () => void;
   /** Damaged saves that a copy can bring back, and what does it. */
   damaged: number; onRepair: () => void;
   /** The quick saves the game still loads (`QuickSavesOnly`). */
@@ -152,7 +153,7 @@ export function NoSave3ds({ game, damaged, onRepair, quick, running, onPlay, onI
         <QuickSavesOnly count={quick} onOpen={() => onFiles("states")} />
         <Empty icon="save" title={t("empty.savesTitle")} text={t("empty.saves3ds")}
           action={<div className="empty-actions">
-            <Act compact label={t(running ? "home.playing" : "home.newGame")} busy={running} onClick={onPlay} />
+            <Act compact label={t(launchLabel(playPhase, "home.newGame", running))} busy={running} onClick={onPlay} />
             <Sk size="sm" icon="import" onClick={onImport}>{t("saves.import")}</Sk>
             {!quick && states > 0 && <Sk size="sm" icon="bolt" onClick={() => onFiles("states")}>{t("saves.states.button", { count: states })}</Sk>}
             {deleted > 0 && <Sk size="sm" icon="refresh" onClick={() => onFiles("deleted")}>{t("saves.deletedButton", { count: deleted })}</Sk>}

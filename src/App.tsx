@@ -10,7 +10,10 @@ import { canReprepare, reprepareSelectionMatches } from "./lib/preparationOrigin
 import { MobileTransfer } from "./components/MobileTransfer";
 import { MobileCartridgeBusy, type MobileCartridgeLink } from "./components/MobileCartridge";
 import { useMobileTransfer } from "./app/useMobileTransfer";
+import { useGameLaunch } from "./app/useGameLaunch";
+import { launchBusy } from "./lib/gameLaunch";
 import { resetMobileScroll, isAndroidLauncher } from "./lib/mobile";
+import { Sk } from "./components/ui";
 import { Footer, type Hint } from "./components/Footer";
 import { LangMenu, SaveMenu } from "./components/Menus";
 import { GameMenu } from "./components/GameMenu";
@@ -31,7 +34,7 @@ import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, version
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
-import { CLOUD_CHANGED, GAME_STARTED, accountStatus, onlineCloseApproved, onlineGameOf, type AccountStatus } from "./lib/cloud";
+import { CLOUD_CHANGED, accountStatus, onlineCloseApproved, onlineGameOf, type AccountStatus } from "./lib/cloud";
 import { achievementsFor } from "./data/achievements";
 import type { Game, Save, Shot } from "./data/types";
 import { Backdrop, reloadArt } from "./lib/art";
@@ -198,6 +201,13 @@ export default function App() {
     openGame: (id) => pickGameRef.current(id, true), addCartridge: (what) => addCartridge(what),
   });
   const { saves, save, actions: saveActions, ...saved } = useSaves({ page: page === "saves" || page === "home" ? page : null, game, setNote });
+  const { phase: playPhase, lifecycle: gameLaunch } = useGameLaunch((fresh, edition) => {
+    // The local launch carries its original edition; a recovered activity
+    // has no fresh-save hint, so use the ordinary read-after-game path.
+    saved.readAfterGame(!edition || edition === game.id ? fresh : null);
+    void reloadGames();
+  });
+  const running = launchBusy(playPhase);
   // No cartridge given yet (the first run): the game picker and the home page stay neutral
   // instead of showing the version picked by default.
   const noGame = !games.some((g) => g.ready);
@@ -300,6 +310,7 @@ export default function App() {
   const pickGame = (id: string, stay = false): Promise<boolean> => {
     if (onlineLocked.current) return Promise.resolve(false);
     setMenu(null);
+    if (gameLaunch.busy()) return Promise.resolve(false);
     if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return Promise.resolve(false); }
     if (!stay) soloGame.current = null;
     // Compared with the version last chosen, not with this render's (it may be older).
@@ -348,6 +359,7 @@ export default function App() {
     if (onlineLocked.current) return;
     setMenu(null);
     // One preparation at a time: the home page shows the one running.
+    if (gameLaunch.busy()) return;
     if (prep.busy || prep.unknown || inventoryUnverified()) { setPage("home"); setNote({ text: t(prep.unknown || inventoryUnverified() ? "prep.checkingText" : "cartridges.busy") }); return; }
     setAddFor(what);
   };
@@ -357,7 +369,7 @@ export default function App() {
   const currentPrep = useRef(prep);
   currentPrep.current = prep;
   const chooseCartridge = () => {
-    if (choosingCartridge.current || prep.busy || prep.unknown || inventoryUnverified()) return;
+    if (gameLaunch.busy() || choosingCartridge.current || prep.busy || prep.unknown || inventoryUnverified()) return;
     choosingCartridge.current = true;
     const what = addFor;
     setAddFor(null);
@@ -430,14 +442,13 @@ export default function App() {
     }).catch(fail).finally(() => setImportingInstall(false));
   };
 
-  const [running, setRunning] = useState(false);
   const [linking, setLinking] = useState(false);
   const linkRunning = useRef(false);
   const linkBlocked = running || prepping || !!mobile.active;
   const cartridgeLink: MobileCartridgeLink | undefined = mobile.available && game.ready && ready === "ready" && !noGame ? {
     game, busy: linking, disabled: linkBlocked,
     onLink: () => {
-      if (linkRunning.current || linkBlocked || inventoryUnverified()) return;
+      if (gameLaunch.busy() || linkRunning.current || linkBlocked || inventoryUnverified()) return;
       linkRunning.current = true;
       setLinking(true);
       linkMobileCartridge(game.id).then((linked) => {
@@ -461,52 +472,45 @@ export default function App() {
   const [playError, setPlayError] = useState<unknown>(null);
   // A new game asked while saves exist: the game gets a new save file (Rust `game::new_save`),
   // which is chosen once the game closes.
-  const [confirmNew, setConfirmNew] = useState(false);
-  const newGameFile = useRef<string | null>(null);
-  // Online play starts the game from its own window: the Play button shows it running too.
-  useEffect(() => {
-    const on = () => setRunning(inTauri);
-    window.addEventListener(GAME_STARTED, on);
-    return () => window.removeEventListener(GAME_STARTED, on);
-  }, []);
+  const [confirmNew, setConfirmNew] = useState<string | null>(null);
   // A save made by another cartridge (another region, the other half of IE2) is never started
   // silently: it asks first, and « Play anyway » forces it (the Rust side checks it too).
-  const [otherSave, setOtherSave] = useState<Save | null>(null);
+  const [otherSave, setOtherSave] = useState<{ save: Save; edition: string } | null>(null);
   const [dontAsk, setDontAsk] = useState(false);
-  const start = (id?: string, force = false) => {
+  const start = (id?: string, force = false, expectedCode = game.id) => {
     if (prepping || inventoryUnverified()) { setPage("home"); return; }
-    if (running) return;
+    if (gameLaunch.busy() || linking || !!mobile.active) return;
+    if (expectedCode !== game.id || picker.shown() !== expectedCode) {
+      setPlayError(t("errors.game.editionChanged")); return;
+    }
     const chosen = id ? saves?.find((x) => x.id === id) : undefined;
-    if (!force && saved.warnOther && chosen && isOtherVersion(chosen, game.id)) { setDontAsk(false); setOtherSave(chosen); return; }
+    if (!force && saved.warnOther && chosen && isOtherVersion(chosen, expectedCode)) {
+      setDontAsk(false); setOtherSave({ save: chosen, edition: expectedCode }); return;
+    }
+    const launch = gameLaunch.begin(expectedCode);
+    if (!launch) return;
     setPlayError(null);
-    startGame(id, force).then((used) => {
-      if (!id) newGameFile.current = used;
-      setRunning(inTauri);
-      // The Inazuma Eleven 3 save played takes the edition's folder: the names changed (saves_3ds.rs).
+    startGame(id, force, expectedCode).then((used) => {
+      // The reply only acknowledges the request; native status decides
+      // whether the activity/child is actually still open.
+      gameLaunch.settle(launch, inTauri, !id ? used : null);
+      // The Inazuma Eleven 3 save played takes the edition's folder.
       if (ctr && inTauri) void saved.reload(id ? used ?? undefined : undefined).catch(() => {});
-    })
-      .catch((e) => { if (chosen && errorCode(e) === "saves.otherVersion") { setDontAsk(false); setOtherSave(chosen); } else setPlayError(e ?? "?"); });
+    }).catch((e) => {
+      gameLaunch.settle(launch, false, null);
+      if (chosen && errorCode(e) === "saves.otherVersion") {
+        setDontAsk(false); setOtherSave({ save: chosen, edition: expectedCode });
+      } else setPlayError(e ?? "?");
+    });
   };
   const importSave = () => { setMenu(null); saveActions.onImport(); };
   const play = () => { if (saves) start(save?.id); };
-  const newGame = () => { setConfirmNew(false); setMenu(null); setPage("home"); start(); };
-  const afterGame = saved.readAfterGame;
-  // Game closed: the button comes back, and the saves are read again (the game just wrote).
-  useEffect(() => {
-    if (!inTauri) return;
-    let alive = true;
-    let off: (() => void) | undefined;
-    // After a new game, the save it created is chosen.
-    void listen("game-exited", () => {
-      if (!alive) return;
-      setRunning(false);
-      const fresh = newGameFile.current;
-      newGameFile.current = null;
-      afterGame(fresh);
-      void reloadGames(); // the library can show the real session time we just wrote
-    }).then((f) => { if (alive) off = f; else f(); }).catch(() => {});
-    return () => { alive = false; off?.(); };
-  }, [afterGame, reloadGames]);
+  const askNewGame = () => { if (!gameLaunch.busy()) setConfirmNew(game.id); };
+  const newGame = () => {
+    const expected = confirmNew;
+    setConfirmNew(null); setMenu(null); setPage("home");
+    if (expected) start(undefined, false, expected);
+  };
 
   // The button icons are also the game's setting: its pause menu may have changed them. Read at
   // startup and when the game closes.
@@ -554,7 +558,7 @@ export default function App() {
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
     if (overlayOpen.current) {
-      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(false); setReprepareFor(null); modsRef.current.close();
+      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(null); setReprepareFor(null); modsRef.current.close();
       return;
     }
     // Nothing open: Back leaves a text field, then a settings panel for its list of sections,
@@ -598,7 +602,7 @@ export default function App() {
   const searchItems = useSearchItems({
     mode, online, randomizer, game, games, saves, mods: mods.mods, langs, canStart: `${ready}${running}`,
     go: (p) => setPage(p), goSettings: (section) => { setPage("settings"); setSettingsAt((a) => ({ section, n: (a?.n ?? 0) + 1 })); },
-    play: () => play(), newGame: () => setConfirmNew(true), importSave, installMod: () => mods.install(), openNews: () => setNews(true),
+    play: () => play(), newGame: () => askNewGame(), importSave, installMod: () => mods.install(), openNews: () => setNews(true),
     setMode, pickSave: saved.pick, pickGame, addCartridge,
   });
   // The wiki's records too, read from the cartridge once the search is open.
@@ -618,8 +622,8 @@ export default function App() {
   const ways: ModsWays = { randomizer, onPage: go, onEditor: (tab) => openEditor({ tab }) };
   const grouped = siblingsOf(page, mode, randomizer).length > 0;
   const saveMenu = (at?: CSSProperties) => menu === "save" && saves && save && <SaveMenu saves={saves} current={save.id} game={game.id} at={at}
-    onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); setConfirmNew(true); }} onManage={() => go("saves")} onImport={importSave} />;
-  const homeProps = { game, running, error: playError, onPlay: play };
+    onPick={(id) => { saved.pick(id); setMenu(null); }} onNew={at || running ? undefined : () => { setMenu(null); askNewGame(); }} onManage={() => go("saves")} onImport={importSave} />;
+  const homeProps = { game, running, playPhase, error: playError, onPlay: play };
   return (
     <div className={`app${home ? " is-home" : ""}${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
@@ -631,7 +635,12 @@ export default function App() {
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
       {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
-      {home && (!prepping || inventoryUnknown) && !noGame && <MobileLibrary games={games} current={game.id} disabled={inventoryUnknown} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
+      {playPhase === "unknown" && <div className="msg-err inventory-err" role="alert">
+        {t("home.launchUnknown")} <Sk size="sm" icon="refresh" onClick={() => void gameLaunch.reconcile()}>{t("home.launchRetry")}</Sk>
+      </div>}
+      {playPhase === "failed" && playError == null && !otherSave && <p className="msg-err inventory-err" role="alert">{t("home.launchFailed")}</p>}
+      {playPhase === "unconfirmed" && <p className="msg-err inventory-err" role="status">{t("home.launchUnconfirmed")}</p>}
+      {home && (!prepping || inventoryUnknown) && !noGame && <MobileLibrary games={games} current={game.id} disabled={inventoryUnknown || running} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
       {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null || inventoryUnknown}
         onReprepare={() => setReprepareFor(game)} />}
       {home && inventoryUnknown && inventory.phase === "unknown" && <p className="msg-err inventory-err" role="alert">{errorText(inventory.error ?? t("errors.game.inventoryUnavailable"), t)}</p>}
@@ -640,16 +649,16 @@ export default function App() {
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
       {solo && save && (<>
         {home && !prepping && <Home {...homeProps} save={save} damaged={saved.damaged} onRepair={saved.repair} menu={saveMenu()} onChange={() => toggleMenu("save")} />}
-        {page === "saves" && <LazyPage><Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} onPick={saved.pick} onPlay={play} onNew={() => setConfirmNew(true)} actions={{ ...saveActions, onImport: importSave }}
+        {page === "saves" && <LazyPage><Saves damaged={saved.damaged} onRepair={saved.repair} game={game} saves={saves!} current={save.id} running={running} playPhase={playPhase} onPick={saved.pick} onPlay={play} onNew={() => askNewGame()} actions={{ ...saveActions, onImport: importSave }}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} /></LazyPage>}
         {page === "achievements" && <LazyPage><Achievements game={game} list={achievementsFor(save, game.game)} save={save} menuOpen={menu === "save"} onSave={() => toggleMenu("save")} /></LazyPage>}
       </>)}
       {solo && saves && !save && (<>
         {home && !prepping && <HomeNew {...homeProps} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} damaged={saved.damaged} onRepair={saved.repair} deleted={saved.deleted} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
-        {page === "saves" && ctr && <LazyPage><NoSave3ds quick={saved.usableStates} damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} onPlay={play} onImport={importSave}
+        {page === "saves" && ctr && <LazyPage><NoSave3ds quick={saved.usableStates} damaged={saved.damaged} onRepair={saved.repair} game={game} running={running} playPhase={playPhase} onPlay={play} onImport={importSave}
           deleted={saved.deleted} states={saved.states} onFiles={saved.openFiles} /></LazyPage>}
         {page === "achievements" && ctr && <LazyPage><Achievements game={game} list={achievementsFor(undefined, game.game)} menuOpen={false} /></LazyPage>}
-        {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
+        {["saves", "achievements"].includes(page) && !ctr && <NoSave damaged={saved.damaged} quick={saved.usableStates} onQuick={() => saved.openFiles("states")} onRepair={saved.repair} running={running} playPhase={playPhase} error={playError} deleted={saved.deleted} onNew={play} onImport={importSave} onDeleted={() => saved.openFiles("deleted")} />}
       </>)}
       {home && !mobile.active && <MobileTransfer transfer={mobile} disabled={prep.busy || prep.unknown || running || linking || inventoryUnknown} />}
       {page === "gallery" && <LazyPage><Gallery shots={shots} onNote={setNote} onChanged={() => loadShots().then(setShots).catch(fail)} /></LazyPage>}
@@ -693,8 +702,8 @@ export default function App() {
       {otherSave && <>
         <div className="veil" onClick={() => setOtherSave(null)} />
         <Confirm safe title={t("saves.otherVersionTitle")} ok={t("saves.playAnyway")}
-          onOk={() => { const id = otherSave.id; setOtherSave(null); if (dontAsk) saved.stopAsking(); start(id, true); }} onCancel={() => setOtherSave(null)}
-          text={t(ctr ? "saves.otherVersionText3ds" : "saves.otherVersionText", { save: versionOf(t, otherSave.code ?? ""), game: versionOf(t, game.id) })}>
+          onOk={() => { const { save: chosen, edition } = otherSave; setOtherSave(null); if (edition === game.id && dontAsk) saved.stopAsking(); start(chosen.id, true, edition); }} onCancel={() => setOtherSave(null)}
+          text={t(ctr ? "saves.otherVersionText3ds" : "saves.otherVersionText", { save: versionOf(t, otherSave.save.code ?? ""), game: versionOf(t, otherSave.edition) })}>
           <DontAsk on={dontAsk} onChange={setDontAsk} />
         </Confirm>
       </>}
@@ -705,8 +714,8 @@ export default function App() {
           onOk={chooseReprepare} onCancel={() => setReprepareFor(null)} />
       </>}
       {confirmNew && <>
-        <div className="veil" onClick={() => setConfirmNew(false)} />
-        <Confirm title={t("home.newFileTitle")} ok={t("home.newFileOk")} onOk={newGame} onCancel={() => setConfirmNew(false)}
+        <div className="veil" onClick={() => setConfirmNew(null)} />
+        <Confirm title={t("home.newFileTitle")} ok={t("home.newFileOk")} onOk={newGame} onCancel={() => setConfirmNew(null)}
           text={t("home.newFileText", { count: saves?.length ?? 0 })} />
       </>}
       {saved.dialogs}

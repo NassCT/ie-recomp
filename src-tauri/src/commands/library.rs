@@ -60,9 +60,7 @@ pub(crate) async fn versions(app: tauri::AppHandle) -> Result<Vec<VersionInfo>, 
     #[cfg(target_os = "android")]
     {
         // The launcher may have been killed while the isolated game kept playing.
-        if crate::mobile::game_running(&app).await.unwrap_or(true) {
-            if let Ok(guard) = OPS.reserve_game() { crate::mobile::follow_game(app.clone(), guard, true, None); }
-        }
+        let _ = crate::mobile::launch_status(&app).await;
         let inv = crate::mobile::inventory(&app).await.map_err(|_| String::from(fail("game.inventoryUnavailable")))?;
         let ready = |v: &cartridge::Version| inv.modules.iter().any(|m| m.game_code == v.code && m.compatible);
         let current = crate::mobile::select_current(&app, &inv).code;
@@ -167,6 +165,8 @@ pub(crate) fn backfill_version_art(d: &paths::Paths, v: &cartridge::Version, wan
 /// Plays another version (one whose cartridge was given): its saves, settings and mods list.
 #[tauri::command]
 pub(crate) fn set_version(app: tauri::AppHandle, code: String) -> Result<(), String> {
+    #[cfg(not(target_os = "android"))]
+    let _selection = PLAY_SELECTION.lock().unwrap_or_else(|e| e.into_inner());
     OPS.check_idle("game.alreadyRunning", "prepare.wait").map_err(fail)?;
     let v = cartridge::version_of(&code).ok_or_else(|| fail("cartridge.wrongGame").with("name", "").with("code", &code))?;
     #[cfg(target_os = "android")]

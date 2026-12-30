@@ -5,6 +5,7 @@ import { Icon, LineIcon } from "../icons/Icon";
 import { ago, cartridgeLanguages, isOtherVersion, playTime, saveName, saveOrigin } from "../lib/format";
 import type { Game, Save } from "../data/types";
 import { errorText } from "../lib/errors";
+import { launchLabel, type LaunchPhase } from "../lib/gameLaunch";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { DamagedSaves, QuickSavesOnly } from "../components/SaveFiles";
 import {
@@ -90,11 +91,11 @@ function GameHeading({ game, info, onToggleInfo }: {
 
 type HomeProps = {
   game: Game;
-  running: boolean; error: unknown;
+  running: boolean; playPhase?: LaunchPhase; error: unknown;
 };
 
 /** What every home page says first: when it was last played, the cartridge, the save in one line, and the actions. */
-function Hero({ game, running, error, label, save, text, play, onPlay, raised = false, children }: HomeProps & {
+function Hero({ game, running, playPhase, error, label, save, text, play, onPlay, raised = false, children }: HomeProps & {
   /** When it was last played; nothing for a save of another cartridge (its tag names it). */
   label?: string; save?: Save;
   /** In place of the save's line, when there is nothing to say of it. */
@@ -119,7 +120,7 @@ function Hero({ game, running, error, label, save, text, play, onPlay, raised = 
         : text}</p>
       {save && <Chapters done={save.chapter} />}
       <div className="hero-acts">
-        <Act label={t(running ? "home.playing" : play)} busy={running} onClick={onPlay} />
+        <Act label={t(launchLabel(playPhase, play, running))} busy={running} onClick={onPlay} />
         {children}
       </div>
       {error != null && <div className="play-error">{t("home.error", { reason: errorText(error, t) })}</div>}

@@ -3,6 +3,10 @@
 
 use crate::*;
 
+// Desktop edition selection and solo launch capture are one transaction.
+#[cfg(not(target_os = "android"))]
+static PLAY_SELECTION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Captures a page's edition and data paths as one snapshot; Android resolves
 /// them under the same lock as its picker. Delayed requests cannot retarget.
 fn edition_paths(expected: Option<&str>) -> Result<(&'static cartridge::Version, paths::Paths), String> {
