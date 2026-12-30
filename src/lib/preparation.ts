@@ -1,118 +1,317 @@
-// The preparation of the game as the whole interface sees it: one state for every way a cartridge
-// is given (the home page's drop zone, the « Add a cartridge » dialog of the game menu and the
-// search, a kit update's rebuild), so each shows the same progress and the same Cancel. The Rust
-// side (lib.rs `prepare_game`, `prepare_status`, `cancel_prepare`) is the reference: the state is
-// read from it when the window opens, and a start refused because one already runs follows it
-// instead of showing an error.
+// Preparation state for every way a cartridge is chosen. The adapter owns the
+// actual job ID and retains its terminal outcome; events are hints, not the
+// only source of truth when an Android activity/window is recreated.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { inTauri } from "./backend";
 import { errorCode } from "./errors";
 import type { AddFor } from "./cartridges";
-import { cancelPrepare, mockDetected, mockPrepError, mockPrepStep, prepareGame, prepareStatus, type PrepDone, type PrepStep } from "../data/source";
+import { cancelPrepare, mockDetected, mockPrepError, mockPrepStep, prepareGame, prepareStatus, type PrepDone, type PrepStatus, type PrepStep } from "../data/source";
+
+export interface PrepClock { baseMs: number; at: number; observedOnly: boolean }
 
 export interface Prep {
-  /** A preparation runs (until `prepare-done`). */
   busy: boolean;
-  /** Cancel was asked: the Rust side is undoing the work. */
   cancelling: boolean;
+  /** True while we cannot verify the preparation's actual native state. */
+  unknown: boolean;
+  jobId: number | null;
   step: PrepStep | null;
-  /** The game code the cartridge given was recognised as. */
   detected: string | null;
-  /** The last failure (a Rust error, lib/errors.ts), shown by the preparation page. */
   error: string | null;
-  /** What the cartridge being added was chosen for (the game menu's entry or half), or null
-   *  when it was not added from the « Add a cartridge » dialog. */
   asked: AddFor | null;
-  /** A cartridge file was given (not a rebuild of the one already kept). */
   adding: boolean;
+  clock: PrepClock | null;
 }
 
 export interface PrepActions {
-  /** Starts the preparation: from `cartridge` (a file the player chose), else the copy kept.
-   *  `any`: any version is welcome (added from the dialog), otherwise only the version shown. */
   start: (cartridge?: string, opts?: { any?: boolean; asked?: AddFor | null }) => void;
   cancel: () => void;
   clearError: () => void;
+  refresh: () => void;
 }
 
 export interface PrepEvents {
   ready: (p: Prep) => void;
   failed: (error: string, p: Prep) => void;
   cancelled: (p: Prep) => void;
+  /** Refresh actual readiness after a lost process/result; do not claim success. */
+  recovered: () => void;
 }
 
-/** In the browser, "?asked=BEBF" says what a cartridge was added for (screenshots). */
+export function monotonicNow(): number { return typeof performance !== "undefined" ? performance.now() : Date.now(); }
+export function elapsedMs(clock: PrepClock | null, now: number): number | null {
+  return clock ? Math.max(0, clock.baseMs + Math.max(0, now - clock.at)) : null;
+}
+export function elapsedLabel(ms: number): string {
+  const s = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(s / 3600);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+
+/** Only an actual measured PC step can have a fraction or compiler count.
+ * Native Android reports the current stage from a weighted service estimate.
+ * It cannot provide an overall measured percent or an ETA. */
+export function measuredPreparation(step: PrepStep | null, android: boolean): { fraction: number | null; files: { done: number; total: number; threads: number } | null } {
+  if (android || !step || step.step === "done" || !Number.isFinite(step.progress) || step.progress < 0 || step.progress > 1)
+    return { fraction: null, files: null };
+  // Only these engine reports count actual bytes/files. Some steps report 0 or
+  // 1 as boundary signals, not measured partial progress.
+  if (!["verify", "pack", "download", "verifyDownload", "compile"].includes(step.step))
+    return { fraction: null, files: null };
+  let files = null;
+  if (step.step === "compile") {
+    const m = /^(\d+)\|(\d+)$/.exec(step.detail);
+    const total = m ? Number(m[1]) : 0, threads = m ? Number(m[2]) : 0;
+    if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(threads) || threads < 1)
+      return { fraction: null, files: null };
+    files = { done: Math.min(total, Math.round(step.progress * total)), total, threads };
+  }
+  return { fraction: step.progress, files };
+}
+
+export const phaseSteps = [
+  { id: "cartridge", steps: ["read", "verify", "copy", "pack", "extract"] },
+  { id: "translate", steps: ["download", "verifyDownload", "installCompiler", "recompile"] },
+  { id: "compile", steps: ["compile"] },
+  { id: "link", steps: ["link", "done"] },
+] as const;
+export function preparationPhase(step: PrepStep | null): number {
+  return step ? phaseSteps.findIndex((p) => (p.steps as readonly string[]).includes(step.step)) : -1;
+}
+
 function mockAsked(): AddFor | null {
+  if (inTauri) return null;
   const a = typeof location !== "undefined" ? new URLSearchParams(location.search).get("asked") : null;
   return a ? { family: a[0] === "Y" ? "ie1" : "ie2", side: a[0] === "Y" ? null : a[2] === "B" ? "ice" : "fire", from: a } : null;
 }
 
-const idle: Prep = { busy: false, cancelling: false, step: null, detected: null, error: null, asked: null, adding: false };
+const idle: Prep = { busy: false, cancelling: false, unknown: false, jobId: null, step: null, detected: null, error: null, asked: null, adding: false, clock: null };
+const validId = (id: number | null | undefined): id is number => Number.isSafeInteger(id) && Number(id) > 0;
+
+/** High-water mark of the native adapter's jobs. One outcome per job; an
+ * older event/status response cannot finish or resurrect a newer operation. */
+export class PreparationOrder {
+  private latest = 0;
+  private ended = 0;
+  accept(id: number): boolean {
+    if (!validId(id) || id < this.latest || id <= this.ended) return false;
+    this.latest = id;
+    return true;
+  }
+  finish(id: number): boolean {
+    if (!this.accept(id)) return false;
+    this.ended = id;
+    return true;
+  }
+  get last(): number { return this.latest; }
+  get completed(): number { return this.ended; }
+}
+
+export type PrepStatusAction = "attach" | "unattached" | "terminal" | "unknown" | "recovered" | "idle" | "ignore";
+/** A snapshot can arrive late, during a local start, or after a missed terminal
+ * event. Keep this policy pure so the important races can be exercised. */
+export function prepStatusAction(s: PrepStatus, current: Pick<Prep, "jobId" | "busy">, pending: boolean, order: PreparationOrder): PrepStatusAction {
+  if (s.running) {
+    if (!validId(s.jobId)) return pending ? "ignore" : "unattached";
+    return s.jobId < order.last || s.jobId <= order.completed ? "ignore" : "attach";
+  }
+  if (s.terminal && validId(s.terminal.jobId)) {
+    const id = s.terminal.jobId;
+    if (id < order.last || id <= order.completed || (pending && id <= order.last && id !== current.jobId))
+      return current.busy || pending ? "ignore" : s.unknown ? "unknown" : "idle";
+    return "terminal";
+  }
+  if (s.unknown) return "unknown";
+  if (pending) return "ignore";
+  return current.busy || s.nativeRecovered ? "recovered" : "idle";
+}
 
 export function usePreparation(events: PrepEvents): Prep & PrepActions {
   const [state, setState] = useState<Prep>(() => ({
-    ...idle, busy: !!mockPrepStep, step: mockPrepStep, detected: mockDetected, error: mockPrepError, asked: mockAsked(), adding: !!mockAsked(),
+    ...idle, unknown: inTauri, ...(!inTauri ? { busy: !!mockPrepStep, step: mockPrepStep,
+      detected: mockDetected, error: mockPrepError, asked: mockAsked(), adding: !!mockAsked() } : {}),
   }));
-  // The latest state and handlers, for the listeners registered once.
+  // Synchronous ref updates prevent a second click before React renders.
   const now = useRef(state);
-  now.current = state;
   const on = useRef(events);
   on.current = events;
-  const patch = useCallback((p: Partial<Prep>) => setState((s) => { const n = { ...s, ...p }; now.current = n; return n; }), []);
+  const order = useRef(new PreparationOrder());
+  const revision = useRef(0);
+  const query = useRef(0);
+  const checking = useRef(false);
+  const mounted = useRef(true);
+  const nativeRecovered = useRef(false);
+  const pending = useRef<symbol | null>(null);
+  const patch = useCallback((p: Partial<Prep>) => {
+    const n = { ...now.current, ...p };
+    now.current = n;
+    revision.current++;
+    if (mounted.current) setState(n);
+  }, []);
 
-  // What the Rust side is doing: when the window opens, and when asked again.
-  const sync = useCallback(() => prepareStatus().then((s) => {
-    if (s.running) patch({ busy: true, cancelling: s.cancelling, step: s.step ?? now.current.step, detected: s.detected ?? now.current.detected });
-    return s.running;
-  }).catch(() => false), [patch]);
+  const attach = useCallback((id: number, clock?: PrepClock | null) => {
+    if (!order.current.accept(id)) return false;
+    const old = now.current;
+    if (old.jobId !== id) {
+      // Preserve the actual local picker context only for a locally requested
+      // start that has not yet received its native job ID.
+      const local = old.busy && old.jobId === null && pending.current !== null;
+      patch({ ...idle, busy: true, jobId: id,
+        asked: local ? old.asked : null, adding: local ? old.adding : false,
+        clock: clock ?? (local ? old.clock : { baseMs: 0, at: monotonicNow(), observedOnly: true }) });
+    } else if (clock) {
+      patch({ clock });
+    }
+    return true;
+  }, [patch]);
 
-  // The steps and the end. Registered once; a listener whose registration ends after the
-  // component is gone (React mounts twice in development) is removed at once.
+  const finish = useCallback((done: PrepDone, detected?: string | null) => {
+    const id = done.jobId;
+    if (!attach(id) || !order.current.finish(id)) return;
+    const ended = { ...now.current, detected: detected ?? now.current.detected };
+    pending.current = null;
+    patch({ ...idle, ...(done.ok || done.cancelled ? {} : { error: done.error ?? "?" }) });
+    if (done.recovered) on.current.recovered();
+    else if (done.ok) on.current.ready(ended);
+    else if (done.cancelled) on.current.cancelled(ended);
+    else on.current.failed(done.error ?? "?", ended);
+  }, [attach, patch]);
+
+  const reconcile = useCallback((s: PrepStatus) => {
+    switch (prepStatusAction(s, now.current, pending.current !== null, order.current)) {
+      case "unattached":
+        // Native compiler observed while its tracker is being reattached. No
+        // real cancel ID/step is known, so show the uncertainty, not idle.
+        patch({ ...idle, busy: true, unknown: true,
+          clock: now.current.jobId === null ? now.current.clock ?? { baseMs: 0, at: monotonicNow(), observedOnly: true }
+            : { baseMs: 0, at: monotonicNow(), observedOnly: true } });
+        return;
+      case "attach": {
+        if (!validId(s.jobId)) return;
+        const at = monotonicNow(), old = now.current;
+        const measured = s.elapsedMs;
+        const clock = measured !== null && Number.isFinite(measured) && measured >= 0
+          ? { baseMs: Math.max(measured, old.jobId === s.jobId ? elapsedMs(old.clock, at) ?? 0 : 0), at, observedOnly: s.observedOnly }
+          : null;
+        if (attach(s.jobId, clock)) patch({ busy: true, cancelling: s.cancelling || now.current.cancelling,
+          unknown: s.unknown, step: s.step ?? now.current.step, detected: s.detected ?? now.current.detected });
+        return;
+      }
+      case "terminal":
+        if (s.terminal) finish(s.terminal, s.detected);
+        if (!now.current.busy && !pending.current) patch({ unknown: s.unknown });
+        return;
+      case "unknown": patch({ unknown: true }); return;
+      case "recovered": {
+        const lost = now.current.busy;
+        if (lost) patch({ ...idle });
+        else if (now.current.unknown) patch({ unknown: false });
+        if (lost || !nativeRecovered.current) {
+          nativeRecovered.current = true;
+          if (s.nativeInterrupted) patch({ error: JSON.stringify({ code: "prepare.mobileInterrupted", params: {} }) });
+          on.current.recovered();
+        }
+        return;
+      }
+      case "idle":
+        if (now.current.unknown) patch({ unknown: false });
+        return;
+      case "ignore": return;
+    }
+  }, [attach, finish, patch]);
+
+  const sync = useCallback(async () => {
+    if (!inTauri || checking.current || !mounted.current) return undefined;
+    checking.current = true;
+    const serial = ++query.current, seen = revision.current;
+    try {
+      const status = await prepareStatus();
+      // Events/start/cancel occurring while this query was in flight are newer.
+      if (mounted.current && serial === query.current && seen === revision.current) {
+        reconcile(status);
+        return status.running;
+      }
+    } catch {
+      if (mounted.current && serial === query.current && seen === revision.current) patch({ unknown: true });
+    } finally { if (serial === query.current) checking.current = false; }
+    return undefined;
+  }, [reconcile, patch]);
+
   useEffect(() => {
+    mounted.current = true;
     if (!inTauri) return;
     let live = true;
     const offs: (() => void)[] = [];
     const keep = (off: () => void) => { if (live) offs.push(off); else off(); };
-    void import("@tauri-apps/api/event").then(({ listen }) => {
+    void import("@tauri-apps/api/event").then(async ({ listen }) => {
       if (!live) return;
-      void listen<PrepStep>("prepare-step", (e) => {
-        if (!live) return;
-        if (e.payload.step === "detected") patch({ busy: true, detected: e.payload.detail });
-        else patch({ busy: true, step: e.payload });
-      }).then(keep).catch(() => {});
-      void listen<PrepDone>("prepare-done", (e) => {
-        if (!live) return;
-        const ended = now.current;
-        patch({ busy: false, cancelling: false });
-        if (e.payload.ok) { patch({ ...idle }); on.current.ready(ended); }
-        else if (e.payload.cancelled) { patch({ ...idle }); on.current.cancelled(ended); }
-        else { const error = e.payload.error ?? "?"; patch({ error }); on.current.failed(error, ended); }
-      }).then(keep).catch(() => {});
-    }).catch(() => {});
-    void sync();
-    return () => { live = false; offs.forEach((f) => f()); };
-  }, [patch, sync]);
+      // Register both listeners before the initial state query.
+      await Promise.allSettled([
+        listen<PrepStep>("prepare-step", ({ payload }) => {
+          if (!live || !validId(payload.jobId) || !attach(payload.jobId)) return;
+          if (payload.step === "detected") patch({ busy: true, unknown: false, detected: payload.detail });
+          else patch({ busy: true, unknown: false, step: payload });
+        }).then(keep),
+        listen<PrepDone>("prepare-done", ({ payload }) => { if (live) finish(payload); }).then(keep),
+      ]);
+      if (live) void sync();
+    }).catch(() => { if (live) void sync(); });
+    const resume = () => { if (!document.hidden) void sync(); };
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    const interval = window.setInterval(() => {
+      if (now.current.busy || now.current.unknown) void sync();
+    }, 2000);
+    return () => {
+      live = false; mounted.current = false; query.current++; checking.current = false;
+      window.clearInterval(interval); window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume); offs.forEach((f) => f());
+    };
+  }, [attach, finish, patch, sync]);
 
   const start = useCallback((cartridge?: string, opts: { any?: boolean; asked?: AddFor | null } = {}) => {
-    // One at a time: while one runs, the page already shows it.
-    if (now.current.busy) return;
-    patch({ busy: true, cancelling: false, step: null, detected: null, error: null, asked: opts.asked ?? null, adding: !!cartridge });
-    prepareGame(cartridge, opts.any ?? false).catch((e) => {
-      // Already running (started from elsewhere, or a second click): follow that one.
-      if (errorCode(e) === "prepare.alreadyRunning") { void sync().then((running) => { if (!running) patch({ busy: false, error: String(e) }); }); return; }
-      patch({ busy: false, error: String(e) });
-      on.current.failed(String(e), now.current);
+    if (now.current.busy || now.current.unknown || pending.current) return;
+    const intent = Symbol();
+    pending.current = intent;
+    patch({ ...idle, busy: true, asked: opts.asked ?? null, adding: !!cartridge,
+      clock: { baseMs: 0, at: monotonicNow(), observedOnly: false } });
+    prepareGame(cartridge, opts.any ?? false).then((id) => {
+      if (pending.current !== intent || !mounted.current) return;
+      if (validId(id)) attach(id);
+      pending.current = null;
+      void sync();
+    }).catch((e) => {
+      if (pending.current !== intent || !mounted.current) return;
+      pending.current = null;
+      const ended = now.current;
+      if (errorCode(e) === "prepare.alreadyRunning") {
+        patch({ ...idle, unknown: true });
+        void sync().then((running) => {
+          if (running === false && !now.current.busy && !now.current.unknown && !pending.current) {
+            patch({ error: String(e) });
+            on.current.failed(String(e), ended);
+          }
+        });
+        return;
+      }
+      patch({ ...idle, error: String(e), unknown: errorCode(e) === "prepare.statusUnavailable" });
+      on.current.failed(String(e), ended);
+      if (now.current.unknown) void sync();
+    });
+  }, [attach, patch, sync]);
+
+  const cancel = useCallback(() => {
+    const id = now.current.jobId;
+    if (!now.current.busy || now.current.cancelling || !validId(id)) return;
+    patch({ cancelling: true });
+    void cancelPrepare(id).then((asked) => {
+      if (now.current.jobId !== id || !now.current.busy) return;
+      if (!asked) patch({ cancelling: false });
+      void sync();
+    }).catch(() => {
+      if (now.current.jobId === id && now.current.busy) { patch({ cancelling: false, unknown: true }); void sync(); }
     });
   }, [patch, sync]);
 
-  const cancel = useCallback(() => {
-    if (!now.current.busy || now.current.cancelling) return;
-    patch({ cancelling: true });
-    // Nothing running on the Rust side (it ended meanwhile): the state is set right.
-    cancelPrepare().then((asked) => { if (!asked) void sync().then((running) => { if (!running) patch({ ...idle }); }); })
-      .catch(() => patch({ cancelling: false }));
-  }, [patch, sync]);
-
-  const clearError = useCallback(() => patch({ error: null }), [patch]);
-  return { ...state, start, cancel, clearError };
+  return { ...state, start, cancel, clearError: () => patch({ error: null }), refresh: () => void sync() };
 }

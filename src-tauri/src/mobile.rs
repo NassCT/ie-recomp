@@ -131,6 +131,14 @@ pub fn reserve_play() -> Result<(crate::process::Starting<'static>, &'static cra
     Ok((guard, crate::game::version()))
 }
 
+/// Cartridge preparation and the edition picker reserve under the same lock,
+/// just like Play: the expected cartridge cannot change during setup.
+pub(crate) fn reserve_preparation() -> Result<(crate::process::Running<'static>, &'static crate::cartridge::Version), String> {
+    let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = crate::OPS.start_prepare().map_err(crate::error::fail)?;
+    Ok((guard, crate::game::version()))
+}
+
 /// Capture a consistent edition/path pair under the same lock as the picker.
 pub(crate) fn settings_snapshot(expected: Option<&str>) -> Result<crate::game_settings::mobile_sync::MobileSettings, String> {
     let _selection = VERSION_SELECTED.lock().unwrap_or_else(|e| e.into_inner());

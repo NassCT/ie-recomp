@@ -530,7 +530,7 @@ export async function rebuildGame(): Promise<void> {
 // ---------- preparing the game (Rust side: src-tauri/src/prepare.rs) ----------
 /** noGameKit: the cartridge of a game the kit does not build (IE1 with IE2's kit): kept, the editor reads it. */
 export type Readiness = "noSdk" | "needsCartridge" | "needsBuild" | "ready" | "noGameKit";
-export interface PrepStep { step: string; progress: number; detail: string }
+export interface PrepStep { step: string; progress: number; detail: string; jobId?: number }
 
 // In the browser, "?prep=cartridge|compile|error|kit" shows the preparation screen (screenshots).
 const mockPrep = typeof location !== "undefined" ? new URLSearchParams(location.search).get("prep") : null;
@@ -545,28 +545,31 @@ export async function readiness(): Promise<Readiness> {
 }
 
 /** Starts the preparation; what follows arrives through the `prepare-step` and `prepare-done` events. */
-export async function prepareGame(cartridge?: string, any = false): Promise<void> {
+export async function prepareGame(cartridge?: string, any = false): Promise<number> {
   if (!inTauri) return browserOnly("Prepare");
-  await invoke("prepare_game", { cartridge: cartridge ?? null, any });
+  return invoke<number>("prepare_game", { cartridge: cartridge ?? null, any });
 }
 
 /** Asks the preparation to stop; false when none runs. What follows arrives with `prepare-done`
  *  (`cancelled`), once the work is undone. */
-export async function cancelPrepare(): Promise<boolean> {
-  return inTauri ? invoke<boolean>("cancel_prepare") : false;
+export async function cancelPrepare(jobId?: number | null): Promise<boolean> {
+  return inTauri ? invoke<boolean>("cancel_prepare", { jobId: jobId ?? null }) : false;
 }
 
 /** Where the preparation stands (Rust `prepare_status`): read when the interface opens, so it
  *  follows a preparation started before (or elsewhere). */
-export interface PrepStatus { running: boolean; cancelling: boolean; step: PrepStep | null; detected: string | null }
+export interface PrepStatus {
+  jobId: number | null; running: boolean; cancelling: boolean; unknown: boolean; step: PrepStep | null; detected: string | null;
+  terminal: PrepDone | null; elapsedMs: number | null; observedOnly: boolean; nativeRecovered: boolean; nativeInterrupted: boolean;
+}
 
 export async function prepareStatus(): Promise<PrepStatus> {
-  if (!inTauri) return { running: false, cancelling: false, step: null, detected: null };
+  if (!inTauri) return { jobId: null, running: false, cancelling: false, unknown: false, step: null, detected: null, terminal: null, elapsedMs: null, observedOnly: false, nativeRecovered: false, nativeInterrupted: false };
   return invoke<PrepStatus>("prepare_status");
 }
 
 /** The end of a preparation (`prepare-done`). */
-export interface PrepDone { ok: boolean; error: string | null; cancelled?: boolean }
+export interface PrepDone { jobId: number; ok: boolean; error: string | null; cancelled?: boolean; recovered?: boolean }
 
 /** Asks the player for the cartridge (.nds, .3ds, .cci); null if they cancelled. */
 export async function pickCartridge(): Promise<string | null> {

@@ -14,6 +14,7 @@ mod online_side;
 mod playing;
 mod playing_online;
 mod preparing;
+mod preparation_tracker;
 mod reporting;
 mod save_files;
 mod screenshots;
