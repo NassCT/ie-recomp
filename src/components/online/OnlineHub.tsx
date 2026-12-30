@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Game } from "../../data/types";
-import { cloudErrorText, isOtherIe2Edition, onlineCharacterMe, onlineCharacters, onlineChooseCharacter, onlineFriends, onlineMyClub, onlineMyCoopMilestones, onlineMyMatches, onlineMyTrades, onlineStatus, type AccountStatus, type OnlineCharacter, type OnlineCharacters, type OnlineClub, type OnlineCoopMilestone, type OnlineFriends, type OnlineGame, type OnlineGameDetails, type OnlineMyMatches, type OnlineServerStatus, type OnlineTradeReceipt } from "../../lib/cloud";
+import { cloudErrorText, isOtherIe2Edition, onlineCharacterMe, onlineCharacters, selectOnlineCharacter, onlineFriends, onlineMyClub, onlineMyCoopMilestones, onlineMyMatches, onlineMyTrades, onlineStatus, type AccountStatus, type OnlineCharacter, type OnlineCharacters, type OnlineClub, type OnlineCoopMilestone, type OnlineFriends, type OnlineGame, type OnlineGameDetails, type OnlineMyMatches, type OnlineServerStatus, type OnlineTradeReceipt } from "../../lib/cloud";
 import { PrivacyNotice } from "../account/LegalNotices";
 import { Card } from "../account/parts";
 import { errorCode } from "../../lib/errors";
 import { Sk } from "../ui";
 import { RequestScope, useMounted } from "../account/useRequest";
-import { serialLatest } from "../../lib/serialLatest";
 import { refreshGate } from "../../lib/refreshGate";
 import { BeforePlaying } from "./BeforePlaying";
 import { CreateCharacter } from "./CreateCharacter";
@@ -28,8 +27,7 @@ export type OnlineStateSetter = (s: { requests: number; ready: boolean; busy: bo
 
 /** What is shown is read again this often, and each time the window comes back in front. */
 const REFRESH_MS = 20_000;
-/** The server did not answer: asked again this often. */
-const RETRY_MS = 5_000;
+
 
 /** The Multiplayer side's content: one mounted hub, the page shown by `section`. */
 export function OnlineHub({ game, onlineGame = "ie1", details, status, section, needCartridge, owned, onCartridge, onAccount, onSection, onState }: {
@@ -68,10 +66,13 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   /** The account has no access for now: its page says why, and takes the appeal. */
   const [banned, setBanned] = useState(false);
   const [pendingRequests, setPendingRequests] = useState(0);
+  const pendingRef = useRef(0);
+  const busyRef = useRef(false);
   const [poll] = useState(refreshGate);
   const requestScope = useCallback((change: 1 | -1) => {
     // Invalidate immediately, even before React renders the disabled buttons.
     const pending = poll.mutation(change);
+    pendingRef.current = pending;
     if (mounted.current) setPendingRequests(pending);
   }, [mounted, poll]);
   // IE2 has PvP, several looks and avatars only when the server says so (roadmap 5.8).
@@ -84,60 +85,37 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
 
   const launched = useRef(game.id);
   launched.current = game.id;
-  const [selection] = useState(serialLatest);
+  const selection = useRef(0);
   const requested = useRef<string | null>(null);
-  const selectionStamp = useRef(0);
-  /** Reads the character requested. Never show a previous character while the
-   * native selection is changing, or accept a stale response from another one. */
-  const loadCharacter = useCallback((id: string | null) => {
+  /** Reads a precise character. Superseded roster/slot replies cannot publish a
+   *  character (nor trigger an implicit-scope read) for the newer request. */
+  const loadCharacter = useCallback(async (id: string | null) => {
+    if (!mounted.current) return;
+    const mine = ++selection.current;
     requested.current = id;
-    const stamp = ++selectionStamp.current;
-    setError(null);
+    const current = () => mounted.current && mine === selection.current;
+    poll.invalidate();
+    onState({ requests: 0, ready: false, busy: busyRef.current || pendingRef.current > 0 });
     setCharacter(undefined);
-    setFriends(null);
-    setClub(undefined);
-    setMyMatches(null);
-    setTrades(null);
-    setCoopMilestones(null);
-    return selection.run(async (current) => {
-      try {
-        const list = await onlineCharacters();
-        if (!mounted.current || !current()) return;
-        const alive = charactersOf(list, onlineGame).filter((c) => !c.deleteAfter);
-        const fits = (c: { cartridge: string }) => Number(c.cartridge.toUpperCase() === launched.current.toUpperCase());
-        const last = [...alive].sort((a, b) => fits(b) - fits(a) || (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""))[0];
-        const explicit = alive.find((c) => c.id === id);
-        if (id && list && !explicit) throw new Error(translate.current("online.errors.noCharacter"));
-        const wanted = explicit ?? last;
-        await onlineChooseCharacter(onlineGame, wanted?.id ?? null);
-        if (!mounted.current || !current()) return;
-        const ch = await onlineCharacterMe();
-        if (!mounted.current || !current() || stamp !== selectionStamp.current) return;
-        if ((wanted || id) && ch?.id !== (wanted?.id ?? id)) throw new Error(translate.current("online.errors.noCharacter"));
-        setError(null);
-        setBanned(false);
-        setCharacters(list);
-        setNewSlot(null);
-        setCharacter(ch);
-      } catch (e) {
-        if (mounted.current && current()) { setError(cloudErrorText(e, translate.current)); setBanned(errorCode(e) === "online.errors.banned"); }
-      }
-    });
-  }, [mounted, onlineGame, selection]);
-  useEffect(() => () => selection.cancel(), [selection]);
+    setError(null);
+    setBanned(false);
+    setFriends(null); setClub(undefined); setMyMatches(null); setTrades(null); setCoopMilestones(null);
+    try {
+      const result = await selectOnlineCharacter(onlineGame, id, launched.current, current);
+      if (!current() || !result) return;
+      setCharacters(result.list);
+      setNewSlot(null);
+      setCharacter(result.character);
+    } catch (e) {
+      if (current()) { setError(cloudErrorText(e, translate.current)); setBanned(errorCode(e) === "online.errors.banned"); }
+    }
+  }, [mounted, onlineGame, poll, onState]);
 
   useEffect(() => {
     if (!status.configured) return;
-    setError(null);
-    if (!status.signedIn || blocked) return;
-    void loadCharacter(null);
+    if (status.signedIn && !blocked) void loadCharacter(requested.current);
+    return () => { selection.current++; };
   }, [status.configured, status.signedIn, blocked, loadCharacter]);
-  const unread = !!error && character === undefined;
-  useEffect(() => {
-    if (!unread) return;
-    const id = window.setInterval(() => void loadCharacter(requested.current), RETRY_MS);
-    return () => window.clearInterval(id);
-  }, [unread, loadCharacter]);
 
   const characterId = character?.id, characterCartridge = character?.cartridge;
   // What the page shows stays current by itself: read again when the page opens, when the window
@@ -145,12 +123,12 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   useEffect(() => {
     if (!section || !status.configured || !status.signedIn || pendingRequests > 0) return;
     let alive = true;
-    const stamp = selectionStamp.current;
+    const stamp = selection.current;
     const refresh = async () => {
-      if (document.hidden || !alive) return;
+      if (document.hidden || !alive || selection.current !== stamp) return;
       const ticket = poll.begin();
       if (!ticket) return;
-      const current = () => alive && mounted.current && selectionStamp.current === stamp && ticket.current();
+      const current = () => alive && mounted.current && selection.current === stamp && ticket.current();
       const requests: Promise<unknown>[] = [];
       const read = <T,>(asked: Promise<T>, set: (v: T) => void, failed?: () => void) => {
         requests.push(asked.then((v) => { if (current()) set(v); }).catch(() => { if (current()) failed?.(); }));
@@ -190,25 +168,27 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
   }, [game.id]);
 
   const onSaved = useCallback(() => {
-    const stamp = selectionStamp.current;
+    const stamp = selection.current;
     if (!characterId) return;
-    void onlineCharacterMe().then((ch) => { if (mounted.current && stamp === selectionStamp.current && ch?.id === characterId) setCharacter(ch); }).catch(() => {});
-    void onlineCharacters().then((l) => { if (mounted.current && stamp === selectionStamp.current && l) setCharacters(l); }).catch(() => {});
-  }, [mounted, characterId]);
+    void onlineCharacterMe().then((ch) => { if (mounted.current && stamp === selection.current && ch?.id === characterId && ch.game === onlineGame) setCharacter(ch); }).catch(() => {});
+    void onlineCharacters().then((l) => { if (mounted.current && stamp === selection.current && l) setCharacters(l); }).catch(() => {});
+  }, [mounted, characterId, onlineGame]);
   const play = useOnlinePlay({ game, character, onSaved });
   const busy = play.phase !== "idle" || !!play.terms.notice || play.edition.ask || pendingRequests > 0;
+  busyRef.current = busy;
   const requests = friends?.incomingRequests.length ?? 0;
   const ready = !busy && !blocked && !!character && newSlot === null && !needCartridge;
   useEffect(() => { onState({ requests, ready, busy }); }, [requests, ready, busy, onState]);
   useEffect(() => () => onState({ requests: 0, ready: false, busy: false }), [onState]);
 
   if (!status.configured || !status.signedIn || !section) return null;
-  const stamp = selectionStamp.current;
-  const selectionCurrent = () => mounted.current && selectionStamp.current === stamp;
+  const stamp = selection.current;
+  const selectionCurrent = () => mounted.current && selection.current === stamp;
   return (
     <RequestScope.Provider value={requestScope}>
     <div className="mp-hub">
       {error && <div className="cloud-bar-err" role="alert">{error}</div>}
+      {error && !banned && character === undefined && <div><Sk size="sm" on onClick={() => void loadCharacter(requested.current)}>{t("multi.selectionRetry")}</Sk></div>}
       {error && banned && <div><Sk size="sm" icon="lock" onClick={() => onSection("account")}>{t("multi.before.why")}</Sk></div>}
       {/* No character yet: every page shows how to make it (or waits for the answer). */}
       {blocked ? <BeforePlaying profile={status.profile!} onRefresh={onAccount} />
@@ -222,7 +202,7 @@ export function OnlineHub({ game, onlineGame = "ie1", details, status, section, 
               play={play} locked={busy} onOwnCartridge={own ? () => onCartridge(own) : undefined} onSection={onSection} onChoose={(id) => { if (!busy) void loadCharacter(id); }} onNew={(slot) => { if (!busy) setNewSlot(slot); }} onChanged={() => loadCharacter(character.id)} />
             : section === "friends" ? <OnlineFriendsPage cartridge={character.cartridge} friends={friends} onFriends={(f) => { if (selectionCurrent()) setFriends(f); }} />
             : section === "club" ? <OnlineClubPage cartridge={character.cartridge} club={club} me={character.id} onClub={(c) => { if (selectionCurrent()) setClub(c); }} />
-              : <OnlineProfile key={character.id} deletionDays={characters ? characters.deletionDays : null} onDeleted={() => loadCharacter(null)} character={character} oneLook={oneLook} hasAvatar={hasAvatar} myMatches={myMatches} trades={trades} coopMilestones={coopMilestones} play={play} onCharacter={(c) => { if (selectionCurrent() && c?.id === character.id) setCharacter(c); }} />}
+              : <OnlineProfile key={character.id} deletionDays={characters ? characters.deletionDays : null} onDeleted={() => loadCharacter(null)} character={character} oneLook={oneLook} hasAvatar={hasAvatar} myMatches={myMatches} trades={trades} coopMilestones={coopMilestones} play={play} onCharacter={(c) => { if (selectionCurrent() && c?.id === character.id && c.game === onlineGame) setCharacter(c); }} />}
       {section === "play" && <PrivacyNotice status={status} />}
     </div>
     </RequestScope.Provider>
