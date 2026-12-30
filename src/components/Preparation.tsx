@@ -237,8 +237,8 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
         <div className={`prep-drop${over ? " over" : ""}`} onClick={() => pickCartridge().then((p) => { if (p) start(p); }).catch(() => {})}>
           <Icon name="cart" />
           <div className="tx">
-            <b>{t("prep.drop")}</b>
-            <p>{t("prep.dropText")}</p>
+            <div className="prep-desktop-copy"><b>{t("prep.drop")}</b><p>{t("prep.dropText")}</p></div>
+            <div className="prep-mobile-copy"><b>{t("prep.choose")}</b><p>{t("cartridges.detect")}</p></div>
           </div>
           <Sk size="lg" on icon="import">{t("prep.choose")}</Sk>
         </div>

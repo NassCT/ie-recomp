@@ -626,3 +626,67 @@ describe("Settings › Accessibility (roadmap 2.3.e)", () => {
     assert.ok(app.includes('<main className="main"') && app.includes("useEffect(followAccessibility, [])"), "App must have a main landmark and follow the settings");
   });
 });
+
+// ---------- Touch navigation: actual React structure and the shared inventory ----------
+describe("Mobile launcher shell and navigation", () => {
+  const game = (id, family, ready = true, current = false) => ({ id, game: family, nameKey: "games.ie1", region: "FR", languages: ["fr"], art: "", ready, current, supported: true });
+
+  test("the touch dock selects the same Solo tabs, including Settings but not hidden Wiki", async () => {
+    const { MobileNav, tabs } = await import("./components/Nav.tsx");
+    const selected = [];
+    const tree = MobileNav({ page: "randomizer", mode: "solo", onPage: (p) => selected.push(p) });
+    const buttons = tree.props.children;
+    assert.equal(buttons.length, tabs.length + 2);
+    assert.equal(buttons.filter((b) => b.props["aria-current"] === "page").length, 1);
+    buttons.forEach((b) => b.props.onClick());
+    assert.deepEqual(selected, ["home", ...tabs.map((tab) => tab.pages[0]), "settings"]);
+    assert.ok(!selected.includes("wiki"), "the mobile interface must not expose the hidden Wiki");
+    const online = MobileNav({ page: "account", mode: "multi", requests: 2, onPage: () => {} });
+    assert.equal(online.props.children.length, 6);
+    assert.equal(online.props.children.filter((b) => b.props["aria-current"] === "page").length, 1);
+  });
+
+  test("the mobile library contains only ready supported games, one installed edition per family", async () => {
+    const { MobileLibrary } = await import("./components/MobileLibrary.tsx");
+    const games = [game("YEEF", "ie1"), game("BEEF", "ie2"), game("BEBF", "ie2", true, true), game("AXGP", "ie3", false), { ...game("YEEJ", "ie1"), supported: false }];
+    const selected = [];
+    let added = 0;
+    const tree = MobileLibrary({ games, current: "BEBF", onPick: (id) => selected.push(id), onAdd: () => added++ });
+    const [head, cards] = tree.props.children;
+    head.props.children[1].props.onClick();
+    assert.equal(added, 1);
+    const buttons = cards.props.children;
+    assert.equal(buttons.length, 2);
+    assert.equal(buttons.filter((b) => b.props["aria-pressed"]).length, 1);
+    buttons.forEach((b) => b.props.onClick());
+    assert.deepEqual(selected, ["YEEF", "BEBF"]);
+    assert.equal(MobileLibrary({ games: [game("AXGP", "ie3", false)], current: "", onPick() {}, onAdd() {} }), null);
+  });
+
+  test("section picker includes every desktop section, grouped and controlled by the active section", async () => {
+    const { SideMenu } = await import("./components/SideMenu.tsx");
+    const parts = [{ id: "display", icon: "monitor", label: "Display", head: "Game" }, { id: "sound", icon: "speaker", label: "Sound" }, { id: "about", icon: "info", label: "About", head: "Launcher" }];
+    const selected = [];
+    const tree = SideMenu({ label: "Settings", parts, on: "sound", into: { current: null }, onPick: (p) => selected.push(p) });
+    const picker = tree.props.children[0].props.children[1];
+    assert.equal(picker.props["aria-label"], "Settings");
+    assert.equal(picker.props.value, "sound");
+    assert.deepEqual(picker.props.children.flatMap((group) => group.props.children.map((o) => o.props.value)), ["display", "sound", "about"]);
+    picker.props.onChange({ target: { value: "about" } });
+    assert.deepEqual(selected, ["about"]);
+  });
+
+  test("mobile layout switches the shell, respects safe areas and does not leave desktop overlays clipped", async () => {
+    const { MOBILE_LAYOUT } = await import("./lib/mobile.ts");
+    const css = sources("styles/mobile.css");
+    assert.ok(css.includes(`@media ${MOBILE_LAYOUT}`));
+    assert.ok(css.includes('grid-template-areas: "header" "section" "main" "dock"'));
+    assert.ok(css.includes('grid-template-areas: "header header" "section dock" "main dock"'));
+    assert.ok(css.includes("env(safe-area-inset-bottom)"));
+    assert.ok(css.includes(".mobile-dock, .mobile-library, .mobile-section"));
+    assert.ok(css.includes(".tbar > .nav, .tbar .wc, .tbar .desktop-settings { display: none; }"));
+    assert.ok(css.includes(".ds-art, .ds-lines, .ds-hot { display: none; }"));
+    assert.ok(css.includes(".app > .menu:not(.search-box), .hero-change .menu.saves"));
+    assert.ok(readFileSync(join(root, "index.html"), "utf8").includes("viewport-fit=cover"));
+  });
+});

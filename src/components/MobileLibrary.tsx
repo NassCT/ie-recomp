@@ -1,0 +1,34 @@
+import { useTranslation } from "react-i18next";
+import { Icon } from "../icons/Icon";
+import { GameThumb } from "../lib/art";
+import { editionName, families, family, versionInUse } from "../lib/cartridges";
+import { cartridgeLanguages } from "../lib/format";
+import type { Game } from "../data/types";
+
+/** One shortcut per installed game family. Actual cartridge editions and languages come
+ *  from the same inventory as the desktop game menu, never from preview-only defaults. */
+export function MobileLibrary({ games, current, onPick, onAdd }: {
+  games: Game[]; current: string; onPick: (id: string) => void; onAdd: () => void;
+}) {
+  const { t } = useTranslation();
+  const list = families(games).flatMap((f) => {
+    const v = versionInUse(games, f);
+    return v ? [v] : [];
+  });
+  if (!list.length) return null;
+  return <section className="mobile-library" aria-label={t("games.choose")}>
+    <div className="library-head"><h2>{t("games.choose")}</h2><button className="library-add" type="button" onClick={onAdd}><Icon name="import" />{t("cartridges.add")}</button></div>
+    <div className="library-cards">
+      {list.map((g) => {
+        const title = editionName(t, g);
+        const series = t(`games.family.${family(g)}`, { defaultValue: family(g) });
+        const region = [g.region, cartridgeLanguages(g.languages)].filter(Boolean).join(" · ");
+        return <button key={g.id} type="button" className={`library-card${g.id === current ? " active" : ""}`} aria-pressed={g.id === current} onClick={() => onPick(g.id)}>
+          {g.icon ? <GameThumb game={g} className="library-art" /> : <i className="library-art empty"><Icon name="cart" /></i>}
+          <span className="library-name">{series !== title && <small>{series}</small>}<b>{title}</b><small>{region}</small></span>
+          {g.id === current && <Icon name="check" />}
+        </button>;
+      })}
+    </div>
+  </section>;
+}
