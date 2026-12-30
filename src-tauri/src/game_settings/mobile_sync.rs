@@ -20,6 +20,7 @@ struct EditionFile {
 pub(crate) struct MobileSettings {
     current: EditionFile,
     peers: Vec<EditionFile>,
+    fallback: Option<PathBuf>,
     before_play: Option<BTreeMap<String, String>>,
 }
 
@@ -94,7 +95,7 @@ fn for_peer(source: &Version, dest: &Version, changes: &BTreeMap<String, String>
 impl MobileSettings {
     /// Capture the known edition directories only. In particular do not create
     /// missing sibling directories, follow symlinks or sweep arbitrary folders.
-    fn capture(root: &Path, current: &Version, data_root: Option<&Path>, versions: &[Version]) -> Result<Self, String> {
+    fn capture(root: &Path, current: &Version, data_root: Option<&Path>, global: Option<&Path>, versions: &[Version]) -> Result<Self, String> {
         if !directory(root) || !safe_stem(current.stem) { return Err(read_err(root, "Invalid player data directory")); }
         let root = root.canonicalize().map_err(|e| read_err(root, e))?;
         let current = EditionFile { version: current.clone(), ini: ini_of(&root, current) };
@@ -108,15 +109,21 @@ impl MobileSettings {
                 peers.push(EditionFile { version: v.clone(), ini: ini_of(&folder, v) });
             }
         }
-        Ok(Self { current, peers, before_play: None })
+        // Before a module exists the launcher can store preferences in
+        // mobile-ui/<stem>.ini. This is the same edition, not a sibling or a
+        // general settings file. Capture that exact source and never erase it.
+        let fallback = global.filter(|path| directory(path)).and_then(|path| path.canonicalize().ok())
+            .filter(|path| path != &root).map(|path| ini_of(&path, &current.version));
+        Ok(Self { current, peers, fallback, before_play: None })
     }
 
     /// The caller has already selected/reserved this specific edition. Capture
     /// the mobile root once; later settings operations do not read game::version().
     #[cfg(target_os = "android")]
     pub(crate) fn for_android(root: &Path, current: &Version) -> Result<Self, String> {
-        let data_root = crate::paths::mobile_storage().and_then(Path::parent).map(|p| p.join("data"));
-        Self::capture(root, current, data_root.as_deref(), crate::cartridge::versions())
+        let global = crate::paths::mobile_storage();
+        let data_root = global.and_then(Path::parent).map(|p| p.join("data"));
+        Self::capture(root, current, data_root.as_deref(), global, crate::cartridge::versions())
     }
 
     pub(crate) fn data(&self) -> &Path {
@@ -180,6 +187,21 @@ impl MobileSettings {
             }).max_by_key(|(modified, _)| *modified).map(|(_, chosen)| chosen);
         let mut changes = newest(false).unwrap_or_default();
         changes.extend(newest(true).unwrap_or_default());
+        // The player's exact-edition preferences made before preparation win
+        // over other games' defaults/preferences, but never over a value already
+        // chosen in the prepared edition. Only known explicit settings.
+        if let Some(text) = self.fallback.as_deref().and_then(|p| read_ini(p).ok().flatten()) {
+            let is_3ds = self.current.version.is_3ds();
+            let mut exact = explicit(&text, is_3ds);
+            // UI language is normally controlled globally (shared_of skips it
+            // across games). Here the fallback is the very same edition.
+            if ini_get(&text, "ui", "language").is_some() {
+                if let Some(language) = read_text_for_platform(&text, is_3ds, true).get("ui.language") {
+                    exact.insert("ui.language".into(), language.clone());
+                }
+            }
+            changes.extend(exact);
+        }
         changes.retain(|id, _| id.split_once('.').is_some_and(|(section, key)| ini_get(&before, section, key).is_none()));
         if changes.is_empty() { return Ok(()); }
         let out = write_accepted_for_platform(&before, &changes, self.current.version.is_3ds(), true)?;
@@ -232,7 +254,7 @@ mod tests {
         }
         fn read(&self, code: &str) -> String { fs::read_to_string(self.ini(code)).unwrap() }
         fn snapshot(&self, code: &str) -> MobileSettings {
-            MobileSettings::capture(&self.dir(code), Self::version(code), Some(&self.data()), crate::cartridge::versions()).unwrap()
+            MobileSettings::capture(&self.dir(code), Self::version(code), Some(&self.data()), None, crate::cartridge::versions()).unwrap()
         }
         fn get(&self, code: &str, s: &str, k: &str) -> Option<String> { ini_get(&self.read(code), s, k) }
     }
@@ -290,6 +312,30 @@ mod tests {
         f.make("BEBF", "[touch]\nopacity = 18\n");
         s.seed().unwrap();
         assert_eq!(f.read("BEEF"), once);
+    }
+
+    #[test]
+    fn mobile_seed_prefers_exact_preparation_fallback_without_replacing_target_choices() {
+        let f = Fixture::new();
+        let global = f.0.join("mobile-ui");
+        fs::create_dir(&global).unwrap();
+        let fallback = ini_of(&global, Fixture::version("BEEF"));
+        let original = "[touch]\nsize = 80\nopacity = 72\n[ui]\nlanguage = fr\n[game]\nsave = unknown.sav\n[mods]\nenabled = never\n[photo]\nreplay_offer = false\n";
+        fs::write(&fallback, original).unwrap();
+        // Another pre-preparation edition's file is not a source for this one.
+        fs::write(ini_of(&global, Fixture::version("BEBF")), "[audio]\nvolume = 99\n").unwrap();
+        f.make("BEEF", "[video]\nlayout = phone\n[touch]\nsize = 175\n[game]\nsave = player.sav\n");
+        f.make("BEBF", "[touch]\nopacity = 40\n");
+        let s = MobileSettings::capture(&f.dir("BEEF"), Fixture::version("BEEF"), Some(&f.data()), Some(&global), crate::cartridge::versions()).unwrap();
+        s.seed().unwrap();
+        assert_eq!(f.get("BEEF", "touch", "size").as_deref(), Some("175"));
+        assert_eq!(f.get("BEEF", "touch", "opacity").as_deref(), Some("72"));
+        assert_eq!(f.get("BEEF", "ui", "language").as_deref(), Some("fr"));
+        assert_eq!(f.get("BEEF", "game", "save").as_deref(), Some("player.sav"));
+        assert_eq!(f.get("BEEF", "audio", "volume"), None);
+        assert_eq!(f.get("BEEF", "mods", "enabled"), None);
+        assert_eq!(f.get("BEEF", "photo", "replay_offer"), None);
+        assert_eq!(fs::read_to_string(fallback).unwrap(), original);
     }
 
     #[test]
