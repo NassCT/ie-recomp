@@ -500,7 +500,10 @@ fn pump_tls(mut game: TcpStream, mut sock: TcpStream, host: &str, first: &[u8]) 
     let mut game_open = true;
     loop {
         let mut idle = true;
-        if game_open {
+        // Let pending encrypted bytes drain first. If the upstream is slow,
+        // applying TCP backpressure to the game keeps rustls' bounded send
+        // buffer from filling and rejecting an otherwise valid write.
+        if game_open && !conn.wants_write() {
             match game.read(&mut buf) {
                 Ok(0) => {
                     game_open = false;
