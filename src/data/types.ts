@@ -272,7 +272,14 @@ export interface WorldPlayer {
 export interface WorldPerson { uid: number; name: string; spots: { place: string; at: MapPoint }[] }
 export interface WorldShop extends Shop { place: string | null }
 /** A special technique; `players`: how many it takes. */
-export interface WorldMove { id: number; name: string; kind: string; element: Element; tp: number; power: number; players: number }
+export interface WorldMove {
+  id: number; name: string; kind: string; element: Element; tp: number; power: number; players: number;
+  description?: string;
+  /** Cartridge mark: not a guarantee of availability in a particular match. */
+  capability?: "long" | "chain" | "block";
+  /** IE3: stage label, required total uses and added base power from lvup_command.dat. */
+  evolution?: { label: string; uses: number; powerBonus: number }[];
+}
 /** A player of a team; `at`: the place in the formation (0 to 4 095, y toward the own goal), null on the bench. */
 export interface WorldMember { uid: number; name: string; position: WorldPlayer["position"]; element: Element; shirt: number; at: [number, number] | null }
 /** A team; `matches`: [match number, level] of the matches against it. */

@@ -30,6 +30,7 @@ pub mod figure;
 pub mod ie3;
 mod item_art;
 mod item_details;
+mod move_details;
 mod nitro;
 pub mod scene;
 
@@ -95,6 +96,12 @@ pub struct Move {
     pub power: u16,
     /// How many players it takes (1 to 3).
     pub players: u8,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capability: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub evolution: Vec<move_details::Stage>,
 }
 
 /// A team: who starts and where, then the bench.
@@ -850,10 +857,11 @@ pub fn read<R: Read + Seek>(nds: &mut NdsFile<R>) -> Result<World, String> {
         people: standing,
         shops: shops.collect(),
         items: tables.items(),
-        techniques: tables.techniques().into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: t.players }).collect(),
+        techniques: tables.techniques().into_iter().map(|t| Move { id: t.id, name: t.name, kind: t.kind, element: t.element, tp: t.tp, power: t.power, players: t.players, description: String::new(), capability: None, evolution: Vec::new() }).collect(),
         teams,
     };
     let mut world = build(source, region);
+    move_details::fill(&mut world.techniques, &tables.command, &tables.strs, &[], false);
     let words = files.file(&format!("{}/item.STR", tables.logic_dir())).unwrap_or_default();
     let effects = files.file(&format!("{}/i_detail.dat", tables.logic_dir())).unwrap_or_default();
     world.item_details = item_details::details(&world.items, &tables.item, &words, &effects, false);
@@ -1300,6 +1308,11 @@ mod tests {
         assert!(descriptions * 100 >= w.items.len() * 95, "the descriptions in the cartridge's item text table");
         assert!(equipment > 100, "the signed statistics in the equipment table");
         println!("{descriptions} descriptions, {equipment} equipment bonus rows");
+        let move_descriptions = w.techniques.iter().filter(|m| !m.description.is_empty()).count();
+        assert!(move_descriptions * 100 >= w.techniques.len() * 95, "technique descriptions from command.STR");
+        assert!(w.techniques.iter().any(|m| m.capability == Some("long")));
+        assert!(w.techniques.iter().any(|m| m.capability == Some("chain")));
+        assert!(w.techniques.iter().any(|m| m.capability == Some("block")));
 
         if nds.code().starts_with(b"BE") {
             let from = w.players.iter().find(|p| p.uid == 1308).expect("story identity");

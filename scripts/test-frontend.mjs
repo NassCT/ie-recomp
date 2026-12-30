@@ -3705,6 +3705,22 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
 
+  test("technique capability badges distinguish long, chain and block by game and language", async () => {
+    const { moveBadge } = await import("../src/lib/wiki.ts");
+    assert.equal(moveBadge({ capability: "long" }, "ie2", "fr"), "T");
+    assert.equal(moveBadge({ capability: "long" }, "ie2", "en"), "S");
+    assert.equal(moveBadge({ capability: "long" }, "ie3", "en"), "L");
+    assert.equal(moveBadge({ capability: "chain" }, "ie3", "fr"), "C");
+    assert.equal(moveBadge({ capability: "block" }, "ie3", "fr"), "B");
+    assert.equal(moveBadge({}, "ie1", "fr"), "");
+    const tab = sources("pages/wiki/MovesTab.tsx");
+    assert.match(tab, /move\.description/);
+    assert.match(tab, /move\.evolution\.map/);
+    assert.match(tab, /stage\.uses/);
+    assert.match(tab, /stage\.powerBonus/);
+    assert.match(tab, /m\.capability === filter\.capability/);
+  });
+
   test("equipment detail preserves signed PE/PT and stats without invented bonuses", async () => {
     const { itemBonuses } = await import("../src/lib/wiki.ts");
     assert.deepEqual(itemBonuses(undefined), []);
