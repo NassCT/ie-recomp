@@ -21,6 +21,7 @@ pub fn cloud_overview(
             conflicts: Vec::new(),
         });
     };
+    super::transaction::check_pending(&data_dir.join("saves"))?;
     if crate::account::load_session(data_dir, base_url).is_none() {
         return Ok(CloudOverview {
             configured: true,

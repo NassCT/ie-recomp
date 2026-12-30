@@ -2521,6 +2521,7 @@
       "invalidFile": "Il server ha rifiutato questo file di salvataggio ({{detail}}).",
       "invalidLocalSave": "Nome del file di salvataggio locale non valido.",
       "readFailed": "Impossibile leggere il salvataggio locale: {{detail}}",
+      "applyRecovery": "Un aggiornamento cloud interrotto richiede il ripristino. I file originali sono conservati. Riprova a sincronizzare prima di giocare; se il ripristino non riesce, controlla le copie di sicurezza.",
       "storageFailed": "Impossibile salvare i dati locali di sincronizzazione: {{detail}}",
       "unsupportedGame": "I salvataggi cloud sono disponibili per le cartucce europee di Inazuma Eleven 1, 2 e 3.",
       "wrongGroup": "Questo salvataggio appartiene a un altro gioco.",

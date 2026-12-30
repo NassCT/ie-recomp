@@ -16,6 +16,7 @@ pub fn sync_all_for(
     group: &str,
     preferred_local_id: Option<&str>,
 ) -> Result<SyncAllResult, String> {
+    super::recover_pending_bundle(&data_dir.join("saves"))?;
     let overview_before = cloud_overview(data_dir, Some(base_url), Some(group))?;
     let mut pushed = 0usize;
     let mut pulled = 0usize;

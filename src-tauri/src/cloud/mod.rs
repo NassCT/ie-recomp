@@ -32,6 +32,7 @@ mod resolve;
 mod review_guard;
 mod state;
 mod sync;
+mod transaction;
 mod types;
 use bundle_compare::{BundleHashes, Divergence};
 use conflict::*;
@@ -44,6 +45,11 @@ pub use resolve::*;
 pub use state::*;
 pub use sync::*;
 pub use types::*;
+
+/// A game or cloud mutation must not start over a partially published bundle.
+/// The caller holds its normal edition/game reservation while safe rollback
+/// restores exact originals. A changed external file instead blocks the action.
+pub(crate) fn recover_pending_bundle(saves_dir: &Path) -> Result<(), String> { transaction::recover_pending(saves_dir) }
 
 /// Maximum cloud saves per game group (decision 0011).
 pub const MAX_SAVES_PER_GROUP: usize = 3;

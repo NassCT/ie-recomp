@@ -2521,6 +2521,7 @@
       "invalidFile": "The server rejected this save file ({{detail}}).",
       "invalidLocalSave": "Invalid local save file name.",
       "readFailed": "Could not read the local save file: {{detail}}",
+      "applyRecovery": "An interrupted cloud update needs recovery. Original files are retained. Try syncing again before playing; if recovery cannot complete, review the safety backups.",
       "storageFailed": "Could not write local cloud sync data: {{detail}}",
       "unsupportedGame": "Cloud saves are available for European Inazuma Eleven 1, 2, and 3 saves.",
       "wrongGroup": "This save belongs to another game.",

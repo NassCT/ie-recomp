@@ -70,8 +70,8 @@ pub fn resolve_conflict(
         return Err(api_err("cloud.errors.invalidLocalSave", "Invalid local save file name"));
     }
     let saves_dir = data_dir.join("saves");
+    super::recover_pending_bundle(&saves_dir)?;
     let backups_dir = data_dir.join("backups");
-    let local_path = saves_dir.join(&conflict.local_id);
     let initial_link = reviewed_link(&load_sync_state(data_dir), conflict)?;
     current_local(&saves_dir, conflict)?;
     let remote = current_remote(data_dir, base_url, conflict)?;
@@ -110,7 +110,9 @@ pub fn resolve_conflict(
             let mut state = current_state(data_dir, conflict, &initial_link)?;
             let final_marks = marks.merge(saves::Marks { modified: ver.modified, imported: ver.imported });
             let local_still_reviewed = current_local(&saves_dir, conflict).is_ok();
-            if local_still_reviewed && !final_marks.is_empty() { saves::write_marks(&local_path, final_marks)?; }
+            if local_still_reviewed && bundle.marks.merge(final_marks) != bundle.marks {
+                apply_confirmed_marks(&conflict.group, data_dir, &saves_dir, &conflict.local_id, &bundle.hashes(), final_marks)?;
+            }
             state.upsert_link(SyncLink {
                 group: conflict.group.clone(), local_id: conflict.local_id.clone(), remote_id: conflict.save_id.clone(),
                 last_version_id: Some(ver.id.clone()), last_sav_sha256: Some(ver.sav_sha256.clone()),
@@ -172,11 +174,8 @@ pub fn resolve_conflict(
             let local_marks = current_local(&saves_dir, conflict)?;
             let mut state = current_state(data_dir, conflict, &initial_link)?;
             let marks = reviewed_marks.merge(local_marks).merge(remote_marks(&final_remote, final_head));
-            let moved = retain_absent_sidecars(&conflict.group, &saves_dir, &conflict.local_id, &sidecars, &backup_anchor)?;
-            if let Err(e) = write_prepared_save(&conflict.group, &saves_dir, &conflict.local_id, &bytes, &sidecars, marks) {
-                rollback_retained_sidecars(&moved);
-                return Err(e);
-            }
+            let expected = reviewed_local_hashes(conflict);
+            write_prepared_save(&conflict.group, &saves_dir, &conflict.local_id, &bytes, &sidecars, marks, Some((&expected, &backup_anchor)), true)?;
             state.upsert_link(SyncLink {
                 group: conflict.group.clone(), local_id: conflict.local_id.clone(), remote_id: conflict.save_id.clone(),
                 last_version_id: Some(head.id.clone()), last_sav_sha256: Some(head.sav_sha256.clone()),

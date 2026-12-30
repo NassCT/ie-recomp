@@ -28,6 +28,7 @@ pub fn pull_save_for(
             "Cloud saves are available for European IE1, IE2, and IE3 saves",
         ));
     }
+    super::recover_pending_bundle(&data_dir.join("saves"))?;
     let remote = get_remote_save(data_dir, base_url, remote_id)?;
     if remote.group != group {
         return Err(api_err("cloud.errors.wrongGroup", "This save belongs to another game group"));
@@ -44,12 +45,13 @@ pub fn pull_save_for(
     };
 
     if let Some(link) = state.link_for_remote(remote_id).cloned() {
-        let local_path = saves_dir.join(&link.local_id);
         if local_save_exists(group, &saves_dir, &link.local_id) {
             let local = read_local_snapshot(group, &saves_dir, &link.local_id)?;
             let difference = divergence(&link, &local.hashes, head);
             if difference == Divergence::Synced {
-                if !remote_marks.is_empty() { saves::write_marks(&local_path, remote_marks)?; }
+                if local.marks.merge(remote_marks) != local.marks {
+                    apply_confirmed_marks(group, data_dir, &saves_dir, &link.local_id, &local.hashes, remote_marks)?;
+                }
                 state.upsert_link(sync_point(&remote, &link.local_id, head));
                 save_sync_state(data_dir, &state)?;
                 return Ok(PullResult { status: "up_to_date".into(), save_id: remote.id, local_id: link.local_id,
@@ -76,7 +78,7 @@ pub fn pull_save_for(
             if current.hashes != local.hashes { return Err(api_err("cloud.errors.conflictChanged", "Local bundle changed during download")); }
             state = load_sync_state(data_dir);
             if state.link_for_remote(remote_id) != Some(&link) || state.link_for_local(group, &link.local_id) != Some(&link) { return Err(api_err("cloud.errors.conflictChanged", "Cloud link changed during download")); }
-            let (backup_id, _) = backup_verified_bundle(group, &backups_dir, &saves_dir, &link.local_id, &current.hashes, current.marks)?;
+            let (backup_id, backup_anchor) = backup_verified_bundle(group, &backups_dir, &saves_dir, &link.local_id, &current.hashes, current.marks)?;
             let final_remote = get_remote_save(data_dir, base_url, remote_id)?;
             let final_head = final_remote.head.as_ref().filter(|h| h.id == head.id && h.seq == head.seq && remote_hashes(h) == remote_hashes(head))
                 .filter(|_| final_remote.group == group && final_remote.id == remote.id)
@@ -85,7 +87,7 @@ pub fn pull_save_for(
             if final_local.hashes != current.hashes { return Err(api_err("cloud.errors.conflictChanged", "Local bundle changed before applying download")); }
             state = load_sync_state(data_dir);
             if state.link_for_remote(remote_id) != Some(&link) || state.link_for_local(group, &link.local_id) != Some(&link) { return Err(api_err("cloud.errors.conflictChanged", "Cloud link changed before applying download")); }
-            write_prepared_save(group, &saves_dir, &link.local_id, &bytes, &sidecars, final_local.marks.merge(remote_marks).merge(super::conflict::remote_marks(&final_remote, final_head)))?;
+            write_prepared_save(group, &saves_dir, &link.local_id, &bytes, &sidecars, final_local.marks.merge(remote_marks).merge(super::conflict::remote_marks(&final_remote, final_head)), Some((&final_local.hashes, &backup_anchor)), false)?;
             state.upsert_link(sync_point(&remote, &link.local_id, head));
             save_sync_state(data_dir, &state)?;
             return Ok(PullResult { status: "downloaded".into(), save_id: remote.id, local_id: link.local_id,
@@ -121,7 +123,7 @@ pub fn pull_save_for(
         (free_cloud_ds_name(&saves_dir, &base_hint)?, None)
     };
 
-    write_prepared_save(group, &saves_dir, &local_id, &sav_bytes, &sidecars, remote_marks)?;
+    write_prepared_save(group, &saves_dir, &local_id, &sav_bytes, &sidecars, remote_marks, None, false)?;
     state.upsert_link(SyncLink {
         group: remote.group.clone(),
         local_id: local_id.clone(),
@@ -194,36 +196,19 @@ pub(super) fn download_sidecars(data_dir: &Path, base_url: &str, head: &CloudVer
     Ok(DownloadedSidecars { achievements, label })
 }
 
-/// Only an explicit conflict choice may retire active sidecars that are
-/// absent from the chosen remote version. Every original is moved into the
-/// verified safety copy's retained area, never deleted.
-pub(super) fn retain_absent_sidecars(group: &str, saves_dir: &Path, id: &str, sidecars: &DownloadedSidecars, anchor: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
-    let (active_ach, active_label) = sidecar_paths(group, saves_dir, id);
-    let (Some(dir), Some(name)) = (anchor.parent(), anchor.file_name().and_then(|n| n.to_str())) else { return Err(api_err("cloud.errors.conflictChanged", "Invalid safety copy")); };
-    let (backup_ach, backup_label) = sidecar_paths(group, dir, name);
-    let mut moved = Vec::new();
-    for (absent, active, copied) in [(sidecars.achievements.is_none(), active_ach, backup_ach), (sidecars.label.is_none(), active_label, backup_label)] {
-        if absent {
-            match backups::retain_verified_sidecar(&active, &copied, anchor) {
-                Ok(Some(retained)) => moved.push((active, retained)),
-                Ok(None) => {},
-                Err(e) => { rollback_retained_sidecars(&moved); return Err(e); }
-            }
-        }
-    }
-    Ok(moved)
-}
-
-pub(super) fn rollback_retained_sidecars(moved: &[(PathBuf, PathBuf)]) {
-    for (active, retained) in moved.iter().rev() {
-        // Never overwrite something else placed there in the meantime.
-        if active.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
-            let _ = std::fs::rename(retained, active);
-        }
-    }
+/// A mark-only response is still a local write. Use the same verified
+/// transaction instead of truncating the marks file if a disk write fails.
+pub(super) fn apply_confirmed_marks(group: &str, data_dir: &Path, saves_dir: &Path, id: &str, expected: &BundleHashes, marks: saves::Marks) -> Result<(), String> {
+    let bundle = read_local_bundle(group, saves_dir, id)?;
+    if bundle.hashes() != *expected { return Err(api_err("cloud.errors.conflictChanged", "Local bundle changed before applying cloud marks")); }
+    if bundle.marks.merge(marks) == bundle.marks { return Ok(()); }
+    let (_, anchor) = backup_verified_bundle(group, &data_dir.join("backups"), saves_dir, id, expected, bundle.marks)?;
+    let sidecars = DownloadedSidecars { achievements: bundle.achievements.map(|(b, _)| b), label: bundle.label.map(|(b, _)| b) };
+    write_prepared_save(group, saves_dir, id, &bundle.sav_bytes, &sidecars, marks, Some((expected, &anchor)), false)
 }
 
 /// Installs a checked, already downloaded version without any further network requests.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn write_prepared_save(
     group: &str,
     saves_dir: &Path,
@@ -231,50 +216,58 @@ pub(super) fn write_prepared_save(
     sav_bytes: &[u8],
     sidecars: &DownloadedSidecars,
     remote_marks: saves::Marks,
+    reviewed: Option<(&BundleHashes, &Path)>,
+    explicit_absence: bool,
 ) -> Result<(), String> {
-    let (ach_path, label_path) = sidecar_paths(group, saves_dir, local_id);
-    // Normal sync and fresh download must never remove an existing sidecar.
-    // An explicitly reviewed choice has already moved any absent originals.
-    for (absent, path) in [(sidecars.achievements.is_none(), &ach_path), (sidecars.label.is_none(), &label_path)] {
-        if absent && !path.symlink_metadata().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
-            return Err(api_err("cloud.errors.conflictChanged", "Existing local sidecar needs review before applying an absent remote sidecar"));
-        }
-    }
-    if is_3ds_group(group) {
-        let folder = saves_dir.join(local_id);
-        let filename = ie3_target_filename(&folder, local_id);
-        let target_dat = folder.join("save").join(filename);
-        if std::fs::read(&target_dat).ok().as_deref() != Some(sav_bytes) {
-            atomic_write(&target_dat, sav_bytes)?;
-            // Strip stale 3DS secure values only when game bytes are replaced,
-            // not for a sidecar-only change.
-            strip_3ds_secure_values(&folder);
-        }
-        if let Some(bytes) = &sidecars.achievements {
-            atomic_write(&folder.join("achievements.json"), bytes)?;
-        }
-        if let Some(bytes) = &sidecars.label {
-            atomic_write(&folder.with_extension("label.json"), bytes)?;
-        }
-        if !remote_marks.is_empty() {
-            saves::write_marks(&folder, remote_marks)?;
-        }
-        return Ok(());
-    }
+    use super::transaction::{self, Change};
     let target = saves_dir.join(local_id);
-    if std::fs::read(&target).ok().as_deref() != Some(sav_bytes) {
-        atomic_write(&target, sav_bytes)?;
-        crate::saves::sav_replaced(&target);
+    let target_dat = if is_3ds_group(group) {
+        // Replace the exact existing .dat (including the older folder-root layout).
+        find_ie3_dat_file(&target, local_id).unwrap_or_else(|| target.join("save").join(ie3_target_filename(&target, local_id)))
+    } else { target.clone() };
+    let (ach_path, label_path) = sidecar_paths(group, saves_dir, local_id);
+    let (expected, anchor) = match reviewed {
+        Some((hashes, anchor)) => {
+            let (Some(dir), Some(id)) = (anchor.parent(), anchor.file_name().and_then(|n| n.to_str())) else { return Err(api_err("cloud.errors.conflictChanged", "Invalid safety copy")); };
+            if !backups::complete_bundle_backup(anchor) || !read_local_snapshot(group, dir, id).is_ok_and(|s| s.hashes == *hashes) {
+                return Err(api_err("cloud.errors.conflictChanged", "Complete safety copy changed before applying cloud version"));
+            }
+            (hashes.clone(), Some(anchor))
+        }
+        None => (BundleHashes::default(), None),
+    };
+    if (!explicit_absence || anchor.is_none()) && ((sidecars.achievements.is_none() && expected.achievements.is_some()) || (sidecars.label.is_none() && expected.label.is_some())) {
+        return Err(api_err("cloud.errors.conflictChanged", "Existing local sidecar needs explicit review before applying an absent remote sidecar"));
     }
-    if let Some(bytes) = &sidecars.achievements {
-        atomic_write(&target.with_extension("achievements.json"), bytes)?;
+    let sav_changed = expected.sav.as_deref() != Some(sha256_hex(sav_bytes).as_str());
+    let mut changes = vec![
+        Change { target: target_dat, expected_old: expected.sav, new_bytes: Some(sav_bytes.to_vec()) },
+        Change { target: ach_path, expected_old: expected.achievements, new_bytes: sidecars.achievements.clone() },
+        Change { target: label_path, expected_old: expected.label, new_bytes: sidecars.label.clone() },
+    ];
+    // Permanent marks join the same transaction. Preserve local-only keys such
+    // as the randomizer seed, and never replace an unreadable marks file.
+    let marks_path = saves::marks_of(&target);
+    let raw = transaction::optional_file(&marks_path).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not read local marks"))?;
+    let current_marks = saves::read_marks(&target);
+    let merged = current_marks.merge(remote_marks);
+    if merged != current_marks {
+        let mut map: serde_json::Map<String, serde_json::Value> = match raw.as_deref() {
+            Some(bytes) => serde_json::from_slice(bytes).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not preserve local marks"))?,
+            None => serde_json::Map::new(),
+        };
+        map.insert("modified".into(), merged.modified.into()); map.insert("imported".into(), merged.imported.into());
+        let bytes = serde_json::to_vec_pretty(&map).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not prepare marks"))?;
+        changes.push(Change { target: marks_path, expected_old: raw.as_deref().map(sha256_hex), new_bytes: Some(bytes) });
     }
-    if let Some(bytes) = &sidecars.label {
-        atomic_write(&target.with_extension("label.json"), bytes)?;
-    }
-    // Permanent marks are monotonic: never clear existing local marks when pulling remote.
-    if !remote_marks.is_empty() {
-        saves::write_marks(&target, remote_marks)?;
+    // All changed files are staged and verified before the first active file
+    // moves. The old generation remains in the verified backup/recovery log.
+    transaction::apply(saves_dir, changes, anchor)?;
+    if sav_changed {
+        // These are generated engine consistency markers, not syncable parts
+        // of the player bundle. Clear them only after a complete publish.
+        if is_3ds_group(group) { strip_3ds_secure_values(&target); }
+        else { crate::saves::sav_replaced(&target); }
     }
     Ok(())
 }

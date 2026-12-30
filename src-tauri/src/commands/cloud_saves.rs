@@ -14,6 +14,11 @@ fn reserve_mobile_cloud(group: Option<&str>) -> Result<(process::Starting<'stati
     Ok((guard, data, v, actual))
 }
 
+#[cfg(not(target_os = "android"))]
+fn reserve_desktop_cloud() -> Result<process::Starting<'static>, String> {
+    OPS.reserve_game().map_err(|_| account::api_err("cloud.errors.closeGame", "Close the game before syncing cloud saves"))
+}
+
 #[tauri::command]
 pub(crate) async fn cloud_overview(group: Option<String>) -> Result<cloud::CloudOverview, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -49,6 +54,7 @@ pub(crate) async fn cloud_push(local_id: String, group: Option<String>) -> Resul
         }
         #[cfg(not(target_os = "android"))]
         {
+            let _guard = reserve_desktop_cloud()?;
             let grp = cloud_group_or_current(group)
                 .ok_or_else(|| account::api_err("cloud.errors.unsupportedGame", "Cloud saves are available for European IE1, IE2, and IE3 saves"))?;
             cloud::push_save(&root(), &base, &grp, &local_id)
@@ -72,6 +78,7 @@ pub(crate) async fn cloud_pull(remote_id: String, group: Option<String>) -> Resu
         }
         #[cfg(not(target_os = "android"))]
         {
+            let _guard = reserve_desktop_cloud()?;
             let grp = cloud_group_or_current(group)
                 .ok_or_else(|| account::api_err("cloud.errors.unsupportedGame", "Cloud saves are available for European IE1, IE2, and IE3 saves"))?;
             cloud::pull_save_for(&root(), &base, &grp, &remote_id, current_3ds_stem_for_group(&grp))
@@ -95,6 +102,7 @@ pub(crate) async fn cloud_resolve_conflict(conflict: cloud::SyncConflict, choice
         }
         #[cfg(not(target_os = "android"))]
         {
+            let _guard = reserve_desktop_cloud()?;
             cloud::resolve_conflict(&root(), &base, &conflict, choice)
         }
     })
@@ -126,6 +134,7 @@ pub(crate) async fn cloud_sync_all(group: Option<String>) -> Result<cloud::SyncA
         }
         #[cfg(not(target_os = "android"))]
         {
+            let _guard = reserve_desktop_cloud()?;
             let grp = cloud_group_or_current(group)
                 .ok_or_else(|| account::api_err("cloud.errors.unsupportedGame", "Cloud saves are available for European IE1, IE2, and IE3 saves"))?;
             cloud::sync_all_for(&root(), &base, &grp, current_3ds_stem_for_group(&grp))

@@ -457,31 +457,3 @@ pub(super) fn read_local_sha_and_meta(
     let marks = saves::read_marks(&marks_target);
     Some((sha, mtime_ms, summary, marks))
 }
-
-pub(super) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], &e.to_string())
-        })?;
-    }
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "save".into());
-    let tmp = path.with_file_name(format!(".{name}.{}.tmp", now_ms()));
-    std::fs::write(&tmp, bytes).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], &e.to_string())
-    })?;
-    match std::fs::rename(&tmp, path) {
-        Ok(()) => Ok(()),
-        Err(_) if cfg!(windows) && path.exists() => {
-            let _ = std::fs::remove_file(path);
-            std::fs::rename(&tmp, path).map_err(|e| {
-                let _ = std::fs::remove_file(&tmp);
-                api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], &e.to_string())
-            })
-        }
-        Err(e) => {
-            let _ = std::fs::remove_file(&tmp);
-            Err(api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], &e.to_string()))
-        }
-    }
-}

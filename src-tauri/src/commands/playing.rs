@@ -83,6 +83,7 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
         }
         // Reserved atomically against preparation, Android export, updates, and another game start.
         let reserved = OPS.reserve_game().map_err(fail)?;
+        cloud::recover_pending_bundle(&d.saves())?;
         sync_builtin_mods_with(&d, &mut app_settings); // a kit update may bring new ones
         // A safety copy before playing (decision 0005); a failure does not prevent playing.
         let conf = app_settings.backups;
@@ -201,6 +202,7 @@ pub(crate) fn play_3ds(app: tauri::AppHandle, d: paths::Paths, v: &'static cartr
     }
     let dump = cartridge_3ds::resolve_dump(&d, v).ok_or_else(|| fail("prepare.cartridgeMissing"))?;
     let reserved = OPS.reserve_game().map_err(fail)?;
+    cloud::recover_pending_bundle(&d.saves())?;
     // Started outside this window, a game may be using the folders to move.
     let moves = save.as_deref().map_or_else(|| saves_3ds::holds_game(&d.saves().join(v.stem), v), |id| id != v.stem);
     if moves && prepare_3ds::game_open(&d) {
@@ -342,6 +344,7 @@ async fn mobile_play(app: tauri::AppHandle, save: Option<String>, force: Option<
     let mut game_prefs = crate::game_settings::mobile_sync::MobileSettings::for_android(&data, v)?;
     if crate::mobile::game_running(&app).await? { return Err(fail("game.alreadyRunning").into()); }
     let d = paths::Paths::single(data.clone());
+    cloud::recover_pending_bundle(&d.saves())?;
     let global = paths::mobile_storage().map(settings::load).unwrap_or_default();
     let warning = !force.unwrap_or(false) && global.launcher.warn_other_version;
     if let Some(id) = &save {
