@@ -798,3 +798,63 @@ describe("Native Android cartridge association", () => {
     assert.doesNotMatch(JSON.stringify(modal), /progressbar|aria-valuenow/, "no invented percentage");
   });
 });
+
+describe("Mobile usability and honest platform capabilities", () => {
+  test("native-specific actions are not enabled in the mobile-sized browser preview", async () => {
+    const { isAndroidHost } = await import("./lib/mobile.ts");
+    const { usesNativeTextScale } = await import("./lib/accessibility.ts");
+    for (const detect of [isAndroidHost, usesNativeTextScale]) {
+      assert.equal(detect(false, "Mozilla Android"), false);
+      assert.equal(detect(true, "Mozilla Windows"), false);
+      assert.equal(detect(true, "Mozilla Android 15"), true);
+    }
+    const tokens = sources("styles/tokens.css");
+    assert.ok(tokens.includes("--text-scale: 1"));
+    assert.ok(tokens.includes("calc(17px * var(--text-scale))"));
+    const app = sources("App.tsx");
+    assert.ok(app.includes('!inTauri && <p className="mobile-preview">'));
+  });
+
+  test("private Android folders offer a truthful alternative without invoking the desktop shell", async () => {
+    const { PrivateFolder } = await import("./components/PrivateFolder.tsx");
+    let opened = 0;
+    const common = { label: "Open folder", onOpen: () => opened++ };
+    const pc = PrivateFolder({ ...common, nativeAndroid: false });
+    pc.props.onClick();
+    assert.equal(opened, 1);
+    for (const alternative of ["export", "save", "share"]) {
+      const phone = PrivateFolder({ ...common, alternative, nativeAndroid: true });
+      assert.equal(phone.props.role, "note");
+      assert.equal(phone.props.onClick, undefined);
+      assert.match(JSON.stringify(phone), new RegExp(`mobileFiles.folder${alternative[0].toUpperCase()+alternative.slice(1)}`));
+    }
+    assert.equal(opened, 1);
+    const settings = sources("pages/settings/Saves.tsx");
+    assert.ok(settings.includes('desc={android ? t("mobileFiles.oldInstall")'));
+    assert.ok(settings.includes('disabled={android} onClick={importOld}'));
+    assert.ok(sources("pages/settings/Advanced.tsx").includes("disabled={android && ctr}"));
+    assert.ok(sources("App.tsx").includes("prep.start(p, { any: false, asked: { from: game.id } })"));
+  });
+
+  test("Gallery uses a single touch tap, native sharing and pointer panning, without changing desktop double-click", () => {
+    const gallery = sources("pages/Gallery.tsx");
+    assert.ok(gallery.includes("if (isMobileLayout()) setLarge(true)"));
+    assert.ok(gallery.includes("onDoubleClick={() => { setSel(s.id); setLarge(true); }}"));
+    assert.ok(gallery.includes('t(android ? "mobileFiles.shareOpened" : "gallery.copied")'));
+    assert.ok(gallery.includes("onPointerDown={onStagePointer} onPointerMove={onStageMove}"));
+    assert.ok(gallery.includes("swipe.current?.moved"));
+    const css = sources("styles/mobile.css");
+    assert.ok(css.includes(".shot-viewport.zoomed { touch-action: none; }"));
+    assert.ok(css.includes(".mod-row .toggle { width: 56px; height: 44px"));
+    assert.ok(sources("pages/Saves.tsx").includes('revealMobile(".saves-page > .detail")'));
+    assert.ok(sources("pages/Mods.tsx").includes('revealMobile(".mod-detail")'));
+  });
+
+  test("native installation with no byte count remains indeterminate", async () => {
+    const { MobileTransfer } = await import("./components/MobileTransfer.tsx");
+    const transfer = { available: true, active: { scan: false, progress: { phase: "install", gameCode: "", percent: 0 }, cancelling: false, cancelError: null }, result: null, begin() {}, cancel() {}, dismiss() {} };
+    const dialog = MobileTransfer({ transfer, disabled: true });
+    assert.match(JSON.stringify(dialog), /mobileTransfer.install/);
+    assert.doesNotMatch(JSON.stringify(dialog), /progressbar|aria-valuenow/);
+  });
+});

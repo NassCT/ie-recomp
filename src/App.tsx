@@ -9,7 +9,7 @@ import { MobileLibrary } from "./components/MobileLibrary";
 import { MobileTransfer } from "./components/MobileTransfer";
 import { MobileCartridgeBusy, type MobileCartridgeLink } from "./components/MobileCartridge";
 import { useMobileTransfer } from "./app/useMobileTransfer";
-import { resetMobileScroll } from "./lib/mobile";
+import { resetMobileScroll, isAndroidLauncher } from "./lib/mobile";
 import { Footer, type Hint } from "./components/Footer";
 import { LangMenu, SaveMenu } from "./components/Menus";
 import { GameMenu } from "./components/GameMenu";
@@ -525,8 +525,9 @@ export default function App() {
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
+      {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
       {home && !prepping && !noGame && <MobileLibrary games={games} current={game.id} onPick={(id) => void pickGame(id)} onAdd={() => addCartridge({})} link={cartridgeLink} />}
-      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {prepping && <Preparation visible={home} state={ready!} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <Multiplayer page={page as MultiPageId} game={game} games={games} running={running} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} />}
       {solo && save && (<>
@@ -551,7 +552,12 @@ export default function App() {
       {page === "wiki" && <Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && (ctr || game.editor !== false) ? openEditor : undefined} />}
       {page === "editor" && <Editor key={game.id} ways={ways} game={game} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} />}
       {page === "settings" && <Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
-        onRebuild={() => rebuildGame().then(() => { setPage("home"); onRefresh(); })} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} />}
+        onRebuild={async () => {
+          if (isAndroidLauncher()) {
+            const p = await pickCartridge();
+            if (p) { setPage("home"); prep.start(p, { any: false, asked: { from: game.id } }); }
+          } else { await rebuildGame(); setPage("home"); onRefresh(); }
+        }} onLogs={() => setLogs({})} cartridgeLink={solo ? cartridgeLink : undefined} />}
       </main>
       {mobile.active && <MobileTransfer transfer={mobile} disabled />}
       {linking && <MobileCartridgeBusy />}

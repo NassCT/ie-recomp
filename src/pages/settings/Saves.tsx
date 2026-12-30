@@ -5,6 +5,7 @@ import { Bar, Sk } from "../../components/ui";
 import type { Note } from "../../components/Dialogs";
 import { backupSettings, folders, importInstall, openFolder, setBackupSettings, type BackupSettings, type BackupUsage, type Folders } from "../../data/source";
 import { errorText } from "../../lib/errors";
+import { isAndroidLauncher } from "../../lib/mobile";
 import { size } from "../../lib/format";
 import { Group, Opt, Seg } from "./rows";
 
@@ -20,15 +21,16 @@ export function backupChoices(conf: BackupSettings): number[] {
 
 export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
   const { t, i18n } = useTranslation();
+  const android = isAndroidLauncher();
   const [conf, setConf] = useState<BackupSettings | null>(null);
   const [usage, setUsage] = useState<BackupUsage | null>(null);
   const [paths, setPaths] = useState<Folders | null>(null);
   useEffect(() => {
     let alive = true;
     backupSettings().then(([c, u]) => { if (alive) { setConf(c); setUsage(u); } }).catch((e) => { if (alive) onNote({ text: errorText(e, t), error: true }); });
-    folders().then((x) => { if (alive) setPaths(x); }).catch(() => {});
+    if (!android) folders().then((x) => { if (alive) setPaths(x); }).catch(() => {});
     return () => { alive = false; };
-  }, [onNote, t]);
+  }, [onNote, t, android]);
   if (!conf || !usage) return null;
   const fail = (e: unknown) => onNote({ text: errorText(e, t), error: true });
   const change = (c: BackupSettings) => { setConf(c); setBackupSettings(c).then(setUsage).catch(fail); };
@@ -54,12 +56,12 @@ export function SavesSection({ onNote }: { onNote: (n: Note) => void }) {
         </div>
       </div>
       <Group>{t("settings.folders.group")}</Group>
-      <Opt k="folders" wide>
+      {android ? <Opt k="folders" wide desc={t("mobileFiles.privateDetail")}><p className="opt-note">{t("mobileFiles.exportHint")}</p></Opt> : <Opt k="folders" wide>
         <div className="seg">
           {places.map(([id, path]) => <Sk key={id} size="sm" icon="folder" title={path} onClick={() => void openFolder(id).catch(fail)}>{t(`settings.folders.${id}`)}</Sk>)}
         </div>
-      </Opt>
-      <Opt k="importInstall"><Sk size="sm" icon="import" onClick={importOld}>{t("settings.importInstall.button")}</Sk></Opt>
+      </Opt>}
+      <Opt k="importInstall" desc={android ? t("mobileFiles.oldInstall") : undefined}><Sk size="sm" icon="import" disabled={android} onClick={importOld}>{t("settings.importInstall.button")}</Sk></Opt>
     </>
   );
 }

@@ -33,7 +33,7 @@ export function MobileTransfer({ transfer, disabled }: { transfer: Transfer; dis
             <b>{active.progress ? t(`mobileTransfer.${active.progress.phase}`) : t(active.scan ? "mobileTransfer.scanWait" : "mobileTransfer.fileWait")}</b>
             {active.progress?.gameCode && <small>{titleOf(active.progress.gameCode)}</small>}
           </div>
-          {active.progress && active.progress.phase !== "connect" && <div className="transfer-meter" role="progressbar"
+          {active.progress && active.progress.phase !== "connect" && (active.progress.phase !== "install" || !!active.progress.gameCode || active.progress.percent > 0) && <div className="transfer-meter" role="progressbar"
             aria-label={t(`mobileTransfer.${active.progress.phase}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={active.progress.percent}>
             <Bar value={active.progress.percent / 100} /><b>{active.progress.percent} %</b>
           </div>}

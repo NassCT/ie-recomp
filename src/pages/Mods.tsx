@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 import { ModsMenu, type ModsWays } from "../components/SideMenu";
 import { PageTitle, Region, Sk, Tag, Toggle } from "../components/ui";
 import { Icon } from "../icons/Icon";
+import { PrivateFolder } from "../components/PrivateFolder";
+import { MobileDetailBack } from "../components/MobileDetailBack";
+import { isMobileLayout, revealMobile } from "../lib/mobile";
 import { gameName, gameOfCode, openFolder } from "../data/source";
 import { cartridgeLanguages, cartridgeLanguagesCompact } from "../lib/format";
 import type { Mod } from "../data/types";
@@ -161,7 +164,7 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
 
   const top = (
     <div className="mods-top">
-      <Sk size="sm" icon="folder" onClick={() => openFolder("mods")}>{t("mods.folder")}</Sk>
+      <PrivateFolder label={t("mods.folder")} onOpen={() => void openFolder("mods")} />
       {deleted > 0 && <Sk size="sm" icon="refresh" onClick={onDeleted}>{t("mods.deletedButton", { count: deleted })}</Sk>}
       {conflictCount > 0 && <Tag tone="conflict" className="mod-conflict-pill" title={t("mods.conflictTitle")}>{t("mods.conflict")} · {conflictCount}</Tag>}
     </div>
@@ -194,7 +197,7 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
             return (
               <div key={x.id} ref={(el) => registerRowEl(x.id, el)} role="option" aria-selected={selected} aria-label={`${x.name}, ${t(x.enabled ? "mods.stateOn" : "mods.stateOff")}`} tabIndex={0}
                 className={`row mod-row${selected ? " selected" : ""}${x.enabled ? "" : " off"}${hasConflicts ? " has-conflict" : ""}`}
-                onClick={() => setSel(x.id)}
+                onClick={() => { setSel(x.id); if (isMobileLayout()) requestAnimationFrame(() => revealMobile(".mod-detail")); }}
                 onFocus={() => setSel(x.id)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return;
@@ -244,6 +247,7 @@ export function Mods({ ways, mods, onToggle, onInstall, onUninstall, onExport, o
           <div className="tip"><Icon name="sliders" /> {t("mods.optionsInGame")}</div>
         </div>
         <div className="mod-detail">
+          <MobileDetailBack target=".mods-list" />
           <div className="by">{m.enabled ? t("mods.stateOn") : t("mods.stateOff")}</div>
           <h2>{m.name}</h2>
           {m.description && <p>{modDescription(m, t)}</p>}

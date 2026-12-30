@@ -115,16 +115,17 @@
   --f-text: BR, "Segoe UI", sans-serif;
 
   /* ---------- type: eight sizes ---------- */
-  --t-xs: 11px;       /* tags, units, keys */
-  --t-sm: 12px;       /* help sentences */
-  --t-md: 13px;       /* running text, small buttons */
-  --t-lg: 14px;       /* buttons, names in a list */
-  --t-xl: 16px;       /* names on a card */
-  --t-2xl: 20px;      /* window titles, figures */
-  --t-3xl: 26px;      /* the chosen save, the main action */
-  --t-page: 40px;     /* the page's title */
-  --t-hero: 56px;     /* the game's title */
-  --t-mobile-hero: clamp(30px, 9vw, 52px);
+  --text-scale: 1;      /* Android only: the accessibility size, without resizing touch targets */
+  --t-xs: calc(11px * var(--text-scale));       /* tags, units, keys */
+  --t-sm: calc(12px * var(--text-scale));       /* help sentences */
+  --t-md: calc(13px * var(--text-scale));       /* running text, small buttons */
+  --t-lg: calc(14px * var(--text-scale));       /* buttons, names in a list */
+  --t-xl: calc(16px * var(--text-scale));       /* names on a card */
+  --t-2xl: calc(20px * var(--text-scale));      /* window titles, figures */
+  --t-3xl: calc(26px * var(--text-scale));      /* the chosen save, the main action */
+  --t-page: calc(40px * var(--text-scale));     /* the page's title */
+  --t-hero: calc(56px * var(--text-scale));     /* the game's title */
+  --t-mobile-hero: clamp(calc(30px * var(--text-scale)), calc(9vw * var(--text-scale)), calc(52px * var(--text-scale)));
   --mono: ui-monospace, Consolas, "DejaVu Sans Mono", monospace;
 
   /* ---------- space ---------- */
@@ -234,15 +235,15 @@ html.theme-arcade {
   --f-title: "Game Bold", "Game", KT;
   --f-sub: "Game", BR, sans-serif;
   --f-text: "Game", BR, "Segoe UI", sans-serif;
-  --t-xs: 13px;
-  --t-sm: 14px;
-  --t-md: 15px;
-  --t-lg: 16px;
-  --t-xl: 18px;
-  --t-2xl: 22px;
-  --t-3xl: 24px;
-  --t-page: 32px;
-  --t-hero: 36px;
+  --t-xs: calc(13px * var(--text-scale));
+  --t-sm: calc(14px * var(--text-scale));
+  --t-md: calc(15px * var(--text-scale));
+  --t-lg: calc(16px * var(--text-scale));
+  --t-xl: calc(18px * var(--text-scale));
+  --t-2xl: calc(22px * var(--text-scale));
+  --t-3xl: calc(24px * var(--text-scale));
+  --t-page: calc(32px * var(--text-scale));
+  --t-hero: calc(36px * var(--text-scale));
 
   --r-1: 0;
   --r-2: 0;
@@ -454,4 +455,17 @@ html.high-contrast.theme-victory-dark {
   --line-2: #d2def4;
   --page-1: #030716;
   --page-2: #030716;
+}
+
+/* Touch text is comfortable at the default size. The native Accessibility
+   multiplier scales it without changing grid breakpoints or hit targets. */
+@media (max-width: 700px), (pointer: coarse) and (hover: none) {
+  :root:not(.theme-arcade) {
+    --t-xs: calc(12px * var(--text-scale));
+    --t-sm: calc(13px * var(--text-scale));
+    --t-md: calc(14px * var(--text-scale));
+    --t-lg: calc(15px * var(--text-scale));
+    --t-xl: calc(17px * var(--text-scale));
+    --t-2xl: calc(20px * var(--text-scale));
+  }
 }

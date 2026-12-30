@@ -9,6 +9,7 @@ import { setLanguage } from "../i18n";
 import { cartridgeSearchText, cartridgeTitle, families, family, is3ds, isPreview, regionInUse, regionKey, sideOf, type AddFor } from "../lib/cartridges";
 import { cartridgeLanguages, saveName } from "../lib/format";
 import { onlineGameOf } from "../lib/cloud";
+import { isAndroidLauncher } from "../lib/mobile";
 import { multiOnlySettings, searchableSettings, sectionOf, soloOnlySettings } from "../pages/settings/sections";
 
 export interface SearchContext {
@@ -26,6 +27,7 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
   const { t } = useTranslation();
   const { mode, online, randomizer, game, games, saves, mods, langs, canStart } = c;
   const ctr = is3ds(game);
+  const android = isAndroidLauncher();
   const versionLabel = (v: Game) => [gameName(t, v), v.region, cartridgeLanguages(v.languages)].filter(Boolean).join(" · ");
   /** The Solo side's own actions (saves, mods, screenshots): never shown on the Multiplayer side. */
   const soloSearch = (): SearchItem[] => {
@@ -34,8 +36,8 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       ...(!ctr && saves?.length ? [{ id: "action:newGame", group: g("actions"), label: t("home.newFile"), icon: "ball", run: () => c.newGame() } as SearchItem] : []),
       { id: "action:importSave", group: g("actions"), label: t("search.importSave"), icon: "import", run: c.importSave },
       { id: "action:installMod", group: g("actions"), label: t("search.installMod"), icon: "mods", run: () => { c.go("mods"); c.installMod(); } },
-      { id: "action:shots", group: g("actions"), label: t("search.openShots"), icon: "image", run: () => void openFolder("shots") },
-      { id: "action:data", group: g("actions"), label: t("search.openData"), icon: "folder", run: () => void openFolder("data") },
+      { id: "action:shots", group: g("actions"), label: t(android ? "mobileFiles.viewShots" : "search.openShots"), hint: android ? t("mobileFiles.privateDetail") : undefined, icon: "image", run: () => android ? c.go("gallery") : void openFolder("shots") },
+      { id: "action:data", group: g("actions"), label: t(android ? "mobileFiles.viewFiles" : "search.openData"), hint: android ? t("mobileFiles.privateDetail") : undefined, icon: "folder", run: () => android ? c.goSettings("saves") : void openFolder("data") },
     ];
   };
   // What the search can reach: actions, pages, settings, saves, mods, languages.
@@ -86,5 +88,5 @@ export function useSearchItems(c: SearchContext): SearchItem[] {
       { id: "action:addCartridge", group: g("games"), label: t("cartridges.title"), icon: "import", run: () => c.addCartridge({}) },
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, saves, mods, langs, canStart, games, mode, online, randomizer]);
+  }, [t, saves, mods, langs, canStart, games, mode, online, randomizer, android]);
 }

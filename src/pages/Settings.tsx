@@ -102,7 +102,7 @@ export function Settings({ game, open, multi = false, onNote, onNews, onRebuild,
     accessibility: () => <AccessibilitySection onNote={onNote} g={g} save={save} multi={multi} />,
     launcher: () => <LauncherSection multi={multi} g={g} save={save} ctr={ctr} gameId={game?.id} onNote={onNote} onNews={onNews} />,
     saves: () => <SavesSection onNote={onNote} />,
-    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} cartridgeLink={cartridgeLink} />,
+    advanced: () => <AdvancedSection onNote={onNote} onRebuild={onRebuild} onLogs={onLogs} hasGame={!!game} multi={multi} cartridgeLink={cartridgeLink} ctr={ctr} />,
     android: () => <AndroidSection onNote={onNote} />,
     about: () => <><Updates onNote={onNote} onNews={onNews} /><Credits /></>,
   };

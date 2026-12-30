@@ -1,4 +1,20 @@
 {
+  "mobileFiles": {
+    "backToList": "Zurück zur Liste",
+    "folderExport": "Privater Speicher · Exportieren verwenden",
+    "folderShare": "Privater Speicher · Teilen verwenden",
+    "folderSave": "Privater Speicher · Speichern verwenden",
+    "privateDetail": "Android speichert die Launcher-Dateien privat, außerhalb des System-Dateimanagers.",
+    "exportHint": "Importiere oder exportiere Spielstände und Mods, teile Screenshots oder speichere Protokolle direkt auf ihren Seiten.",
+    "oldInstall": "Eine vollständige PC-Installation kann auf Android nicht importiert werden. Importiere stattdessen einzelne Spielstände und Mods.",
+    "onPlay": "Das Spiel öffnet sich auf Android separat; der Launcher bleibt beim Zurückkehren verfügbar.",
+    "rebuild": "Wähle das Originalmodul erneut, um dieses Spiel neu zu erstellen. Deine Spielstände bleiben erhalten.",
+    "rebuild3ds": "Erstelle diese 3DS-Version erneut auf dem PC und importiere dann das neue Modul.",
+    "share": "Teilen",
+    "shareOpened": "Menü zum Teilen geöffnet.",
+    "viewShots": "Screenshots ansehen",
+    "viewFiles": "Speicher und Dateien"
+  },
   "mobileCartridge": {
     "link": "Modul zuordnen",
     "detail": "Wähle dein originales {{game}}-Modul für Bilder und Spieldaten. Es bleibt privat auf diesem Smartphone.",
