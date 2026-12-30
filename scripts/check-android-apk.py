@@ -46,7 +46,8 @@ def check(path, embedded_kit_sha256=None):
             raise ValueError("Incomplete app package")
         for name in names:
             p = PurePosixPath(name)
-            if p.is_absolute() or ".." in p.parts or p.suffix.lower() in FORBIDDEN:
+            pinned_kit = name == "assets/preparation.iekit" and bool(embedded_kit_sha256)
+            if p.is_absolute() or ".." in p.parts or (p.suffix.lower() in FORBIDDEN and not pinned_kit):
                 raise ValueError(f"Forbidden entry: {name}")
             if name.startswith("assets/") and name not in {"assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}:
                 if name != "assets/preparation.iekit" or not embedded_kit_sha256:
