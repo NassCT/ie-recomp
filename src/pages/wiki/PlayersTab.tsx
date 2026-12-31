@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementChips, ElementIcon, Face, FaceTile, Find, Meter, MoveRow, positions, statIcons, statKeys, useSize } from "../../components/game";
+import { Select } from "../../components/ui";
 import { Icon, type FilledName } from "../../icons/Icon";
 import { Figures } from "../../components/Figures";
 import { worldKits } from "../../data/source";
@@ -113,12 +114,12 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
   };
   return <Group title={t("wiki.player3d")}>
     <div className="wk-player-model">
-      <label>{t("saveEdit.tabs.team")}<select data-list value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
+      <label>{t("saveEdit.tabs.team")}<Select value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-      </select></label>
-      {kit && result && <label>{t("wiki.previewKit")}<select data-list value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
+      </Select></label>
+      {kit && result && <label>{t("wiki.previewKit")}<Select value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
         {result.kits.map((entry) => <option key={entry.kit} value={entry.kit}>{t(kitNames[entry.kit])}</option>)}
-      </select></label>}
+      </Select></label>}
       {result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[`${player.name} · ${t(kitNames[kit.kit])}`]} title={t("wiki.player3d")} zoomable /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}
     </div>
   </Group>;

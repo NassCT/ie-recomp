@@ -17,6 +17,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **A power cut while a cloud save was being put in place could block « Play » for good** (roadmap 5.1): the recovery files are now written whole or not at all, and one left cut by an earlier version no longer stops the launcher: nothing had moved, or the previous save comes back.
+- **Bringing in an old installation left out a save with the name of another** (roadmap 2.3.e): it now comes beside the first one under the next free number, with its name, marks and safety copies.
+- **Title bar**: the last tab no longer touches the search button when the names are long (French).
 - **IE3 3D skinning variants in the wiki** (roadmap 4.10): read original vertex weights whose joint palette is implicit, and single-bone soft skinning without a stored weight. When an animation is absent for a partner’s build, select compatible players from the same side while keeping the original technique user.
 - **IE3 wiki techniques** (roadmap 4.10): use a complete matching command/name table when a translation is incomplete, so the list never disappears merely because that language has no names.
 - **Wiki player search and editions** (roadmap 4.10): the two forms of a story character can be found by either localized name; the exclusive recruitments and story teams carry their edition in the list and details. Player map pins use the same team-aware labels as the grid. The wiki stays hidden.
