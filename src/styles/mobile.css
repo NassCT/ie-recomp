@@ -493,6 +493,8 @@
   :where(html:not([data-touch-portrait])) .app .hero-acts > .act { min-height: 52px; }
   /* Little height: the bar of the editor and the Randomizer is one row. */
   :where(html:not([data-touch-portrait])) .work-bar p { flex: 1 1 200px; }
+  /* Nothing to save: it goes to the end of the page rather than over it. */
+  html:not([data-touch-portrait]) .work-bar:has(.act:disabled) { position: static; }
   :where(html:not([data-touch-portrait])) .saves-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   :where(html:not([data-touch-portrait])) .saves-page > .list { max-height: none; }
   :where(html:not([data-touch-portrait])) .saves-page .mobile-detail-back { display: none; }
