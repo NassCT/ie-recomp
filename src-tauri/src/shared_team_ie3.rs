@@ -19,7 +19,9 @@ const HAS_EXTRA: usize = 0x25;
 const MET: usize = BLOCK + 4;
 const CARDS: usize = BLOCK + 8;
 const FIGURES: usize = BLOCK + 0x9C48;
-/// The tournament that came with each team.
+/// The player's own tournaments, then the one that came with each team.
+const OWN_CUPS: usize = BLOCK + 0x9F68;
+const OWN_PLACES: usize = 4;
 const CUPS: usize = BLOCK + 0x9FD8;
 const CUP: usize = 0x1C;
 const PLACES: usize = 20;
@@ -27,8 +29,9 @@ const FIRST_FAVOURITE: usize = 10;
 
 const CARD: usize = 0x7D0;
 const FIGURE: usize = 0x28;
-/// What a team file holds: the card, then the figures of "Play Records".
-pub(crate) const SHARED: usize = CARD + FIGURE;
+/// What a team file holds: the card, the figures of "Play Records", then a tournament (zeros without one).
+pub(crate) const SHARED: usize = CARD + FIGURE + CUP;
+const S_CUP: usize = CARD + FIGURE;
 
 const PLAYER: usize = 0x6C;
 const LINEUP: usize = 16;
@@ -56,6 +59,8 @@ const C_NAME: usize = 0x20;
 const C_SENDER: usize = 0x38;
 const C_GIFTS: usize = 0x90;
 const C_FLAGS: usize = 0x95;
+/// In the flags: a tournament came along.
+const HAS_CUP: u8 = 2;
 const C_PLAYERS: usize = 0x98;
 const C_TEAM: usize = 0x758;
 const C_LINEUP: usize = 0x7A4;
@@ -164,8 +169,25 @@ pub(crate) fn export(d: &[u8]) -> Result<Vec<u8>, String> {
         team[CREST] = *CRESTS.start();
     }
     card.extend_from_slice(&figures(d, joined));
+    // The game asks which of the four to send; here, the first.
+    let own = (0..OWN_PLACES).map(|i| &d[OWN_CUPS + i * CUP..][..CUP]).find(|cup| is_cup(cup) && cup_is_known(cup));
+    card.extend_from_slice(own.unwrap_or(&[0; CUP]));
+    if own.is_some() {
+        card[C_FLAGS] |= HAS_CUP;
+    }
     check(&card)?;
     Ok(card)
+}
+
+/// A place without a tournament has cup 0, whatever the rest.
+fn is_cup(cup: &[u8]) -> bool {
+    cup[0] >> 3 != 0
+}
+
+/// Cup 1 to 16 (the game's `TournamentTeam01.dat` to 16), one of its three names, seven opponents and three
+/// prizes among its sixteen, then the name of who made it. The game's own check, plus the end of the name.
+fn cup_is_known(cup: &[u8]) -> bool {
+    (1..=16).contains(&(cup[0] >> 3)) && cup[0] >> 1 & 3 < 3 && cup[1..11].iter().all(|&n| n < 16) && cup[CUP - 1] == 0
 }
 
 /// The figures of "Play Records".
@@ -218,6 +240,7 @@ pub(crate) fn check(shared: &[u8]) -> Result<(), String> {
         || u16_at(shared, C_TEAM + 0x26) >= KITS
         || TEAM_ITEMS.iter().any(|&at| u16_at(shared, C_TEAM + at) >= ITEMS)
         || records.iter().any(|&at| !known_things(shared, at))
+        || !(shared[S_CUP..] == [0; CUP] || cup_is_known(&shared[S_CUP..]))
         || [(C_NAME, 0x18), (C_SENDER, 0x18), (C_TEAM, 0x20)].iter().any(|&(at, n)| !shared[at..at + n].contains(&0))
     {
         return Err(fail("sharedTeam.badFile").into());
@@ -253,12 +276,25 @@ pub(crate) fn add(d: &mut [u8], shared: &[u8]) -> Result<usize, String> {
     let at = card_at(place);
     d[at..at + CARD].copy_from_slice(&shared[..CARD]);
     let figures = FIGURES + place * FIGURE;
-    d[figures..figures + FIGURE].copy_from_slice(&shared[CARD..SHARED]);
-    // Never what a file asks for: any item could be won. No tournament came along, and nothing was won yet.
+    d[figures..figures + FIGURE].copy_from_slice(&shared[CARD..S_CUP]);
+    // Never what a file asks for: any item could be won. Nothing was won yet.
     put32(d, at + C_GIFTS, 0);
     d[at] = 1;
     d[at + 0x0E] = 0;
     d[at + C_FLAGS] = 1;
+    let cup = &shared[S_CUP..];
+    if is_cup(cup) {
+        d[at + C_FLAGS] |= HAS_CUP;
+        let theirs = CUPS + place * CUP;
+        d[theirs..theirs + CUP].copy_from_slice(cup);
+        // The game offers to keep it when a team becomes a favourite, which this one is already.
+        let own = |i: usize| OWN_CUPS + i * CUP..OWN_CUPS + (i + 1) * CUP;
+        if !(0..OWN_PLACES).any(|i| d[own(i)] == *cup) {
+            if let Some(free) = (0..OWN_PLACES).find(|&i| !is_cup(&d[own(i)])) {
+                d[own(free)].copy_from_slice(cup);
+            }
+        }
+    }
     d[at + C_TACTICS..at + CARD].fill(0);
     fix_crcs_ie3(d);
     Ok(place)
@@ -416,6 +452,42 @@ mod tests {
         let mut d = save(12, b"Bo");
         shared_team::add(&mut d, &signed(file)).unwrap();
         assert_eq!((u32_at(&d, card_at(10) + C_GIFTS), d[card_at(10) + C_FLAGS]), (0, 1));
+    }
+
+    #[test]
+    fn a_tournament_comes_along() {
+        let mut cup = *b"\x0A\x00\x01\x02\x03\x04\x05\x0F\x00\x01\x0FAna\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
+        let mut friend = save(12, b"Ana");
+        friend[OWN_CUPS + CUP..OWN_CUPS + 2 * CUP].copy_from_slice(&cup); // in the second place
+        fix_crcs_ie3(&mut friend);
+        let file = shared_team::export(&friend).unwrap();
+        let mine = save(12, b"Bo");
+        let mut d = mine.clone();
+        shared_team::add(&mut d, &file).unwrap();
+        shared_team::add(&mut d, &file).unwrap();
+        assert_eq!((d[card_at(11) + C_FLAGS], &d[CUPS + 11 * CUP..CUPS + 12 * CUP]), (3, &cup[..]));
+        // Kept once among the player's own, and it stays there when the teams go.
+        assert_eq!((&d[OWN_CUPS..OWN_CUPS + CUP], &d[OWN_CUPS + CUP..CUPS]), (&cup[..], &[0; 3 * CUP][..]));
+        shared_team::remove(&mut d, 10).unwrap();
+        shared_team::remove(&mut d, 11).unwrap();
+        d[OWN_CUPS..OWN_CUPS + CUP].fill(0);
+        fix_crcs_ie3(&mut d);
+        assert_eq!(d, mine);
+        // Four of the player's own: none is replaced.
+        for i in 0..OWN_PLACES {
+            cup[1] = 1 + i as u8;
+            d[OWN_CUPS + i * CUP..OWN_CUPS + (i + 1) * CUP].copy_from_slice(&cup);
+        }
+        fix_crcs_ie3(&mut d);
+        let own = d[OWN_CUPS..CUPS].to_vec();
+        shared_team::add(&mut d, &file).unwrap();
+        assert_eq!(d[OWN_CUPS..CUPS], own);
+        // No such cup, name, opponent or prize; a name without an end.
+        for (at, value) in [(0, 0x02), (0, 0x88), (0, 0x0E), (1, 16), (7, 255), (8, 16), (10, 255), (CUP - 1, b'A')] {
+            let mut bad = file.clone();
+            bad[16 + S_CUP + at] = value;
+            assert_eq!(code_of(&shared_team::add(&mut d, &signed(bad)).unwrap_err()), Some("sharedTeam.badFile".into()), "{at}");
+        }
     }
 
     /// With real saves: `IE3_TEAM_SAVES` holds `mine.dat`, `friend.dat` and `new.dat`, what the engine's
