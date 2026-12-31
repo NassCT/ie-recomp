@@ -170,3 +170,27 @@ service for free. Their conditions (<https://signpath.org/terms>, read in Decemb
   (`a2c5b60d9c75f073142b653c354b632eedce097b`); update the SHA when upgrading to a newer release.
 - Untested end-to-end against SignPath.io until the SignPath Foundation application is approved
   (artifact configuration matching and signed zip filenames).
+
+## The Android app
+
+Android installs only signed apps, and updates an app only with the key that signed the installed
+one. [`.github/workflows/android.yml`](../.github/workflows/android.yml) builds the app and the kit
+that prepares a game on the phone. Without the key the app stays unsigned; nothing is published in
+either case.
+
+1. On your PC, once: `powershell -ExecutionPolicy Bypass -File scripts\android-signing-key.ps1`.
+   It writes a folder in Documents. **Keep a copy of it elsewhere**: without this key, players would
+   have to uninstall the app (and lose its games and saves) to get the next version.
+2. In **Settings › Secrets and variables › Actions**, paste the content of the files made:
+   secrets `ANDROID_SIGNING_KEY` and `ANDROID_SIGNING_PASSWORD`, variable
+   `ANDROID_CERTIFICATE_SHA256`. The workflow refuses to hand out an app signed with anything else.
+3. To publish, once the version's release exists: variable `ANDROID_RELEASE` = `true`, then
+   **Actions › Android › Run workflow** on `main` with « publish » ticked. It adds
+   `IE-Recomp-Launcher-<version>-Android-arm64.apk` and `ie-recomp-preparation-<version>.iekit` to
+   the release, and their lines to its checksums. The app only offers an update whose checksum it
+   finds there.
+
+Google also asks the authors of apps installed outside its store to register (name, identity
+document, this certificate and the package name `io.github.nassct.ierecomp`):
+<https://developer.android.com/developer-verification>. It applies worldwide from January 2027, a few
+countries at a time; without it a player must go through the phone's developer options.

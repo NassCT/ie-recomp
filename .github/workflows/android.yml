@@ -1,0 +1,242 @@
+# The launcher for Android (roadmap 2.7.e): one app for every phone, ARM64, with no game in it, and
+# the kit with which that app prepares a game on the phone. Both hold compiled engine code only,
+# from the public engine repositories. Built at each push that touches it and kept as artifacts.
+# They join a launcher release only when someone runs this workflow with "publish" ticked and the
+# repository variable ANDROID_RELEASE is "true". The app is signed with the project's key, held as
+# secrets (docs/signing.md); without them the app is left unsigned and cannot be published.
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Add the app and its kit to this version's release"
+        type: boolean
+        default: false
+  push:
+    branches: [main, dev]
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "scripts/*android*"
+      - ".github/workflows/android.yml"
+
+permissions: {}
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  # The engines of the same state: published with published, development with development.
+  DS_REF: ${{ github.ref_name == 'main' && 'main' || 'dev' }}
+  IE3_REF: ${{ github.ref_name == 'main' && 'main' || 'ie3-parity' }}
+  SDL_AAR_SHA256: "bea5cbd6ec56a247196d70c3626860e0d6f36163e562e20a33041bee2fb339f8"
+  LLVM: "21.1.8"
+  LLVM_SHA256: "4633a23617fa31a3ea51242586ea7fb1da7140e426bd62fc164261fe036aa142"
+
+jobs:
+  compiler:
+    # Clang and LLD as one ARM64 library. Over an hour, so made again only when its source changes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NassCT/ie-recomp-engine
+          ref: ${{ env.DS_REF }}
+          persist-credentials: false
+      - id: key
+        run: echo "key=phone-compiler-$LLVM-${{ hashFiles('android/compiler/**', 'tools/phone_compiler.py') }}" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/phone/compiler
+          key: ${{ steps.key.outputs.key }}
+      - name: Build it
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          curl -fsSL -o "$RUNNER_TEMP/llvm.tar.xz" "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM/llvm-project-$LLVM.src.tar.xz"
+          echo "$LLVM_SHA256  $RUNNER_TEMP/llvm.tar.xz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/llvm" && tar -xf "$RUNNER_TEMP/llvm.tar.xz" -C "$RUNNER_TEMP/llvm" --strip-components=1
+          rm "$RUNNER_TEMP/llvm.tar.xz"
+          NDK=$(ls -d "$ANDROID_HOME"/ndk/29.*) || { echo "::error::this runner has no NDK r29"; exit 1; }
+          python3 tools/phone_compiler.py --llvm "$RUNNER_TEMP/llvm" --ndk "$NDK" --jobs 4
+
+  app:
+    needs: compiler
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NassCT/ie-recomp-engine
+          ref: ${{ env.DS_REF }}
+          path: ds
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: NassCT/ie-recomp-engine-3ds
+          ref: ${{ env.IE3_REF }}
+          path: ie3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1  # v4.4.4
+        with:
+          gradle-version: "8.11.1"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: |
+            src-tauri
+            ie3
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/phone/compiler
+          key: ${{ needs.compiler.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: The version and the NDK
+        id: v
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build
+          V=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          IFS=. read -r A B C <<< "$V"
+          NDK=$(ls -d "$ANDROID_HOME"/ndk/29.*) || { echo "::error::this runner has no NDK r29"; exit 1; }
+          { echo "version=$V"; echo "code=$((A * 1000000 + B * 1000 + C))"; } >> "$GITHUB_OUTPUT"
+          { echo "ANDROID_NDK_HOME=$NDK"; echo "V=$V"; } >> "$GITHUB_ENV"
+          mkdir out
+
+      - name: The host of the DS games
+        run: |
+          cd ds
+          python3 tools/android.py sdl
+          echo "$SDL_AAR_SHA256  build/android/SDL3-3.4.18.aar" | sha256sum -c
+          python3 tools/android.py host
+
+      - name: The host of the 3DS games and what prepares them
+        run: |
+          cd ie3
+          cmake -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+            -DANDROID_STL=c++_static -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DSDL3_DIR="$GITHUB_WORKSPACE/ds/build/android/sdl3/lib/cmake/SDL3"
+          cmake --build build/host --target clockwork
+          bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android24-clang" \
+            CC_aarch64_linux_android="$bin/aarch64-linux-android24-clang" AR_aarch64_linux_android="$bin/llvm-ar" \
+            cargo build --locked --release -p ie3-phone --lib --target aarch64-linux-android
+          python3 tools/phone_kit.py pack --ndk "$ANDROID_NDK_HOME" --out build/phone-3ds/pack
+
+      - name: The preparation kit
+        run: |
+          cd ds
+          for game in ie1 ie1en ie1es ie1it ie1jp ie2fr ie2en ie2es ie2it; do
+            python3 tools/phone.py pack --game "$game" --target aarch64-linux-android24 --sdl3 build/android/sdl3 \
+              --toolchain "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" --pack "$RUNNER_TEMP/packs/$game"
+            rm -rf "build/cmake-prebuilt-$game-aarch64-linux-android24"
+          done
+          python3 tools/phone.py kit --packs "$RUNNER_TEMP"/packs/* --out "$RUNNER_TEMP/ds.iekit" \
+            --compiler ../build/phone/compiler/libie_compiler.so
+          cd ../ie3
+          python3 tools/phone_kit.py extend --pack build/phone-3ds/pack \
+            --preparer target/aarch64-linux-android/release/libie3_prepare.so --ds-kit "$RUNNER_TEMP/ds.iekit" \
+            --ds-sha256 "$(sha256sum "$RUNNER_TEMP/ds.iekit" | cut -d' ' -f1)" --out "../out/ie-recomp-preparation-$V.iekit"
+
+      - run: npm ci
+      - name: The app
+        env:
+          GRADLE: gradle
+        run: |
+          scripts/build-android.sh --host ds --host3ds "$PWD/ie3/build/host/libie_recomp_3ds_host.so" \
+            --engine3ds-version "$(cat ie3/VERSION)" --kit "$PWD/out/ie-recomp-preparation-$V.iekit" \
+            --kit-url "https://github.com/NassCT/ie-recomp/releases/download/launcher-v$V/ie-recomp-preparation-$V.iekit" \
+            --version-code "${{ steps.v.outputs.code }}" --version-name "$V"
+
+      - name: Sign it
+        id: sign
+        env:
+          KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          CERTIFICATE: ${{ vars.ANDROID_CERTIFICATE_SHA256 }}
+        run: |
+          unsigned=src-tauri/gen/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name="IE-Recomp-Launcher-$V-Android-arm64"
+          if [ -z "$KEY" ]; then
+            cp "$unsigned" "out/$name-unsigned.apk"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No signing key: the app is left unsigned" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          trap 'rm -f "$RUNNER_TEMP/key.p12"' EXIT
+          printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD \
+            --out "out/$name.apk" "$unsigned"
+          rm -f "out/$name.apk.idsig"
+          # An app signed with another key could never be updated on a player's phone.
+          made=$("$tools/apksigner" verify --print-certs "out/$name.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          [ -n "$CERTIFICATE" ] && [ "$made" = "$CERTIFICATE" ] || { echo "::error::signed with $made, not the project's certificate"; exit 1; }
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - run: cd out && sha256sum -- * | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IE-Recomp-Launcher-Android
+          path: out/
+
+  publish:
+    needs: app
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == 'main' &&
+      vars.ANDROID_RELEASE == 'true' && needs.app.outputs.signed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: IE-Recomp-Launcher-Android
+          path: out
+      - name: Add them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: NassCT/ie-recomp
+          V: ${{ needs.app.outputs.version }}
+        run: |
+          cd out
+          sums="IE-Recomp-Launcher-$V-SHA256.txt"
+          gh release view "launcher-v$V" --json assets -q '.assets[].name' > "$RUNNER_TEMP/there"
+          # Published files never change: phones check them against the checksums they have read.
+          if grep -q -- "-Android-arm64.apk$\|\.iekit$" "$RUNNER_TEMP/there"; then echo "::error::launcher-v$V already has its Android files"; exit 1; fi
+          gh release download "launcher-v$V" --pattern "$sums" --dir "$RUNNER_TEMP"
+          sha256sum -- *.apk *.iekit >> "$RUNNER_TEMP/$sums"
+          # The kit first and the checksums last: a phone never sees an app it cannot use.
+          gh release upload "launcher-v$V" ./*.iekit
+          gh release upload "launcher-v$V" ./*.apk
+          gh release upload "launcher-v$V" "$RUNNER_TEMP/$sums" --clobber
