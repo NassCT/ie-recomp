@@ -1,6 +1,7 @@
 //! Taking over an old installation (decision 0005). Inventory first, then an explicit
 //! confirmation of precisely that inventory. Neither the old installation nor an existing
-//! entry in the new one is changed. Incompatible/conflicting entries stay in the old folder.
+//! entry in the new one is changed. A different save of the same name comes beside, under the next
+//! free number; the other incompatible/conflicting entries stay in the old folder.
 
 use crate::{
     cartridge::{self, Version}, error::fail, game, game_settings, migration_copy as copy,
@@ -156,7 +157,7 @@ impl Plan {
         }
     }
     /// Copy an entire logical object. An occupied but different target, including an orphaned
-    /// sidecar, is deliberately left alone (the source and its associated metadata stay together).
+    /// sidecar, is deliberately left alone (a save has another name by then, `free_target`; the source and its associated metadata stay together).
     fn add(&mut self, kind: Kind, files: Vec<File>) -> bool {
         let Some(main) = files.last() else { return false; };
         if files.iter().any(|f| copy::checked_path(&f.target).is_err()) {
@@ -169,7 +170,7 @@ impl Plan {
             self.report.duplicates += 1;
             return false;
         }
-        if files.iter().any(|f| self.targets.contains(&f.target) || (present(&f.target) && !f.matches_target())) {
+        if self.occupied(&files) {
             self.report.conflicts += 1;
             return false;
         }
@@ -183,6 +184,14 @@ impl Plan {
         self.report.add(kind, group.bytes());
         self.groups.push(group);
         true
+    }
+    /// Something else is, or will be, under one of these names.
+    fn occupied(&self, files: &[File]) -> bool {
+        files.iter().any(|f| self.targets.contains(&f.target) || (present(&f.target) && !f.matches_target()))
+    }
+    /// The same save is already there or already planned, whatever its name.
+    fn knows(&self, kind: Kind, source: &Path) -> bool {
+        logical_sha(kind, source).is_some_and(|sha| self.known.get(&kind).is_some_and(|k| k.contains(&sha)))
     }
     fn invalid(&mut self) { self.report.skipped += 1; }
     fn token(&self) -> String {
@@ -221,6 +230,20 @@ fn save_group(source: &Path, target: &Path, is_3ds: bool) -> Result<Vec<File>, S
         .transformed(serde_json::to_vec_pretty(&json).map_err(|e| e.to_string())?));
     out.push(main);
     Ok(out)
+}
+
+/// Another name for a save whose own is taken by a different one ("mark-1" → "mark-2",
+/// "ie3ogre" → "ie3ogre-1"): the first number nothing uses, neither a save, nor what goes with
+/// it, nor safety copies.
+fn free_target(plan: &Plan, to: &Paths, id: &str, edition: Option<&Version>) -> PathBuf {
+    let stem = Path::new(id).file_stem().and_then(|s| s.to_str()).unwrap_or(id);
+    let base = edition.map_or_else(|| saves::base_of(stem), |v| v.stem);
+    (1u32..).map(|n| format!("{base}-{n}")).find_map(|name| {
+        let target = to.saves().join(if edition.is_some() { name.clone() } else { format!("{name}.sav") });
+        let used = |p: &Path| present(p) || plan.targets.contains(p);
+        let beside = ["label.json", "achievements.json", "marks.json", "origin.json", "iesave", "iesave.part"].map(|ext| suffix(&target, ext));
+        (!used(&target) && !beside.iter().any(|p| used(p)) && !present(&to.backups().join(&name))).then_some(target)
+    }).expect("a free number")
 }
 
 fn valid_ds(path: &Path) -> bool {
@@ -319,12 +342,12 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
     let dest_saves = to.saves();
     let old_saves = from.join("saves");
     plan.seed(Kind::Save, save_entries(&dest_saves));
-    // Backups only follow an unchanged name which we copied, or an exact existing primary at that
-    // name. Never merge safety copies of two different saves just because they share a filename.
+    // Backups only follow a save which we copied (under the name it has here), or an exact existing
+    // primary at that name. Never merge safety copies of two different saves just because they share a filename.
     let mut backup_names = BTreeMap::new();
     for src in save_entries(&old_saves) {
         let Some(id) = name(&src) else { plan.invalid(); continue; };
-        let dst = dest_saves.join(id);
+        let mut dst = dest_saves.join(id);
         let edition = saves_3ds::version_of_id(id);
         let is_3ds = edition.is_some();
         let valid = if let Some(v) = edition {
@@ -332,10 +355,16 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
         } else { valid_ds(&src) };
         if !valid { plan.invalid(); continue; }
         let same_target = copy::fingerprint(&src).ok().zip(copy::fingerprint(&dst).ok()).is_some_and(|(a,b)| a == b);
-        if append(&mut plan, Kind::Save, save_group(&src, &dst, is_3ds)) || same_target {
-            let backup = if is_3ds { id } else { src.file_stem().and_then(|n| n.to_str()).unwrap_or(id) };
+        let mut group = save_group(&src, &dst, is_3ds);
+        if !same_target && !plan.knows(Kind::Save, &src) && group.as_ref().is_ok_and(|files| plan.occupied(files)) {
+            dst = free_target(&plan, to, id, edition);
+            group = save_group(&src, &dst, is_3ds);
+        }
+        if append(&mut plan, Kind::Save, group) || same_target {
+            // Its safety copies follow it, under its name here.
+            let backup_of = |p: &Path| (if is_3ds { p.file_name() } else { p.file_stem() }).and_then(|n| n.to_str()).unwrap_or(id).to_string();
             if let Ok(fp) = copy::fingerprint(&src) {
-                backup_names.insert(backup.to_string(), (dst, fp));
+                backup_names.insert(backup_of(&src), (backup_of(&dst), dst, fp));
             }
         }
     }
@@ -399,7 +428,7 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
         append(&mut plan, Kind::Settings, f);
     }
 
-    // Safety copies and quick saves stay on their original slots/IDs. If any target differs,
+    // Quick saves stay on their original slots, and safety copies beside their save. If any target differs,
     // it is a conflict, not a reason to overwrite or silently change the game’s active slot.
     for folder in children(&from.join("backups")) {
         let Some(id) = name(&folder) else { continue; };
@@ -407,7 +436,8 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
             plan.report.conflicts += 1;
             continue;
         }
-        let dest = to.backups().join(id);
+        let kept = backup_names.get(id);
+        let dest = to.backups().join(kept.map_or(id, |(name, ..)| name.as_str()));
         plan.seed(Kind::Backup, children(&dest));
         for src in children(&folder) {
             let Some(name) = name(&src) else { plan.invalid(); continue; };
@@ -431,7 +461,7 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
                 append(&mut plan, Kind::Backup, group)
             } else { false };
             if added {
-                plan.groups.last_mut().unwrap().required = backup_names.get(id).cloned();
+                plan.groups.last_mut().unwrap().required = kept.map(|(_, path, fp)| (path.clone(), fp.clone()));
             }
         }
     }
@@ -597,7 +627,7 @@ mod tests {
         f.put("mods/active/mod.ini", "[mod]\nname = Different\n");
         f.put("mods/dangling/mod.ini", "[mod]\nname = Dangling\n");
         f.put("mods/extra/mod.ini", "[mod]\nname = Extra\n");
-        f.dest("saves/conflict.sav", b"existing content");
+        f.dest("saves/conflict.sav", b"existing content"); // the other save comes beside
         f.put("saves/conflict.sav", saves::tests_save());
         f.put("backups/conflict/900.sav", b"unrelated backup");
         f.put("ie2.ini", "[mods]\nenabled = extra\n");
@@ -605,14 +635,55 @@ mod tests {
         let old_mod = fs::read(f.2.data.join("mods/active/mod.ini")).unwrap();
         let inv = f.review();
         assert_eq!(inv.report.mods, 1);
-        assert!(inv.report.conflicts >= 5);
+        assert_eq!((inv.report.saves, inv.report.backups), (1, 1));
+        assert!(inv.report.conflicts >= 3);
         let r = f.apply(&inv);
         assert_eq!(r.failed, 0);
         assert_eq!(fs::read(f.2.data.join("mods/active/mod.ini")).unwrap(), old_mod);
         assert_eq!(fs::read(f.2.data.join("ie2firestorm.ini")).unwrap(), old_ini);
         assert_eq!(fs::read(f.2.data.join("saves/conflict.sav")).unwrap(), b"existing content");
         assert!(!f.2.data.join("mods/dangling").exists());
+        assert_eq!(fs::read(f.2.data.join("saves/conflict-1.sav")).unwrap(), saves::tests_save());
         assert!(!f.2.data.join("backups/conflict").exists());
+    }
+
+    #[test]
+    fn another_save_of_the_same_name_comes_beside_with_its_name_marks_and_backups() {
+        let f = Fixture::new();
+        let mine = b"another game already here".to_vec();
+        f.dest("saves/mark-1.sav", &mine);
+        f.dest("saves/mark-2.label.json", br#"{"name":"Left alone"}"#); // orphan: its number is taken
+        f.dest("backups/mark-3/100.sav", b"copy of a removed save"); // so is this one
+        f.put("saves/mark-1.sav", saves::tests_save());
+        f.put("saves/mark-1.label.json", br#"{"name":"Old game"}"#);
+        f.put("backups/mark-1/900.sav", b"older copy");
+        let before = copy::fingerprint(&f.1).unwrap();
+        let inv = f.review();
+        assert_eq!((inv.report.saves, inv.report.backups, inv.report.conflicts), (1, 1, 0));
+        assert_eq!(f.apply(&inv), inv.report);
+        assert_eq!(fs::read(f.2.saves().join("mark-1.sav")).unwrap(), mine);
+        assert_eq!(fs::read(f.2.saves().join("mark-4.sav")).unwrap(), saves::tests_save());
+        assert_eq!(fs::read(f.2.saves().join("mark-4.label.json")).unwrap(), br#"{"name":"Old game"}"#);
+        assert!(saves::read_marks(&f.2.saves().join("mark-4.sav")).imported);
+        assert_eq!(fs::read(f.2.data.join("backups/mark-4/900.sav")).unwrap(), b"older copy");
+        assert!(!f.2.data.join("backups/mark-1").exists());
+        assert_eq!(copy::fingerprint(&f.1).unwrap(), before);
+        let again = f.review();
+        assert_eq!((again.report.saves, again.report.backups), (0, 0)); // not a second time
+    }
+
+    #[test]
+    fn another_3ds_save_never_takes_the_folder_the_game_plays() {
+        let f = Fixture::new();
+        let v = cartridge::versions().iter().find(|v| v.is_3ds() && v.game == "ie3").unwrap();
+        let file = saves::ie3_save_filename(v.code).unwrap();
+        f.dest(&format!("saves/{}/save/{file}", v.stem), saves::tests_save_ie3(12));
+        f.put(&format!("saves/{}/save/{file}", v.stem), saves::tests_save_ie3(27));
+        let inv = f.review();
+        assert_eq!((inv.report.saves, inv.report.conflicts), (1, 0));
+        f.apply(&inv);
+        assert_eq!(fs::read(f.2.saves().join(v.stem).join("save").join(file)).unwrap(), saves::tests_save_ie3(12));
+        assert_eq!(fs::read(f.2.saves().join(format!("{}-1", v.stem)).join("save").join(file)).unwrap(), saves::tests_save_ie3(27));
     }
 
     #[test]

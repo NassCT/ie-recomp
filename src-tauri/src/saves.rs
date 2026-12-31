@@ -935,7 +935,7 @@ pub fn file_name_for(name: &str) -> String {
 }
 
 /// "mark-2" → "mark"; a name without a number stays as is.
-fn base_of(stem: &str) -> &str {
+pub(crate) fn base_of(stem: &str) -> &str {
     match stem.rsplit_once('-') {
         Some((b, n)) if !b.is_empty() && !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()) => b,
         _ => stem,
