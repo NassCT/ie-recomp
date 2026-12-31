@@ -521,8 +521,8 @@ export type LauncherMode = "solo" | "multi";
 export const themes = ["inazuma", "arcade", "victory_dark", "victory_light"] as const;
 /** One switch for the themes. false leaves Inazuma and the DS's menus alone in their lists, whatever was chosen (it is kept). The games have the same switch (`kThemesOffered` in host.cpp). */
 export const themesOffered: boolean = false;
-/** What is not ready: the matches with the buttons, their statistics, the speedrun timer. false hides them; the games keep them
- *  off too (NTR_TRIALS in the engines). */
+/** What is not ready: the matches with the buttons, their statistics, the speedrun timer, the train between IE1 and IE2. false hides them; the games keep them
+ *  off too (NTR_TRIALS in the engines), but a train asked for in their file runs. */
 export const trialsOffered: boolean = false;
 /** The wiki shows in the tabs, in the search and in the keys' round. Hidden until its page is ready (roadmap 4.10): nothing leads to it. */
 export const wikiOffered: boolean = false;
@@ -715,6 +715,8 @@ const mockGame: GameSettings = {
   "accessibility.reduce_flashes": "false", "accessibility.hold_toggles": "false",
   "photo.size": "4", "photo.replay_offer": "true", "photo.replay_seconds": "10", "photo.replay_speed": "50",
   "ui.match_stats": "false", "ui.speedrun_timer": "false", "ui.speedrun_corner": "top_left", "game.match_difficulty": "normal",
+  // The train between IE1 and IE2, and what its other game has (train.rs).
+  "game.station": "false", "train.other": "ready",
   ...Object.fromEntries(["accessibility", "photo", "speedrun", "match_stats", "match_difficulty"].map((f) => [`has.${f}`, "true"])),
   ...Object.fromEntries((["keyboard", "gamepad"] as const).flatMap((d) => Object.entries(keyDefaults[d]).map(([a, v]) => [`${d}.${a}`, v]))),
 };

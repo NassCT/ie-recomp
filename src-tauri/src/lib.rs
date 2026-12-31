@@ -72,6 +72,7 @@ mod shared_team_ie3;
 pub mod shots;
 pub mod states;
 pub mod table_rows;
+mod train;
 pub mod updates;
 #[cfg(target_os = "linux")]
 mod webview_guard;

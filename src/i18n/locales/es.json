@@ -1226,6 +1226,15 @@
       "skySeasons": {
         "name": "Seguir la estación",
         "desc": "Para el tiempo dinámico: la nieve solo en invierno, las flores de cerezo solo en primavera. Desactivado: todos, todo el año."
+      },
+      "train": {
+        "name": "Tren entre los dos juegos",
+        "desc": "En la estación de Inazuma Eleven 1 y 2, un empleado te lleva al otro juego y te trae de vuelta. La partida se guarda antes de que salga el tren. Los guardados rápidos hechos con el tren y sin él se guardan por separado.",
+        "lacks": {
+          "game": "Falta {{game}}: añade primero su cartucho.",
+          "save": "{{game}} aún no tiene partida guardada: empieza una primero.",
+          "station": "En tu partida de {{game}}, la estación aún está cerrada: avanza en su historia."
+        }
       }
     },
     "layoutAudit": {
@@ -1367,7 +1376,8 @@
       "match": "Partido",
       "comfort": "Comodidad",
       "atmosphere": "Ambiente",
-      "language": "Idioma"
+      "language": "Idioma",
+      "travel": "Viaje"
     },
     "missing": "Todavía no está en este juego.",
     "heads": {

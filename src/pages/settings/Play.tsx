@@ -30,6 +30,9 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
       value={g[id]} onChange={(v) => save({ [id]: v })} /></Opt>
   );
   const fasts = withOwn(faster, g["game.fast_forward_speed"]), backs = withOwn(back, g["game.rewind_seconds"]);
+  // The train between IE1 and IE2: what the other game lacks for it is said under the switch.
+  const other = g["train.other"] ?? "none", line = other !== "none";
+  const lacks = line && other !== "ready" && (other !== "station" || g["game.station"] === "true");
   const dynamic = !ctr && g["video.sky_weather"] === "changing";
   return (
     <>
@@ -46,6 +49,11 @@ export function PlaySection({ g, save, game, ctr, onNote }: { g: GameSettings; s
       {list("skyTime", "video.sky_time", hours, !ctr)}
       {list("skyWeather", "video.sky_weather", weathers, !ctr)}
       <Opt k="play.skySeasons" dim={!dynamic} desc={ctr ? missing : undefined}><Toggle on={dynamic && g["video.sky_seasons"] === "true"} onChange={dynamic ? (v) => save({ "video.sky_seasons": String(v) }) : undefined} /></Opt>
+      {trialsOffered && !isAndroidLauncher() && <>
+        <Group>{t("settings.groups.travel")}</Group>
+        <Opt k="play.train" dim={!line} desc={line ? undefined : missing}><Toggle on={line && g["game.station"] === "true"} onChange={line ? (v) => save({ "game.station": String(v) }) : undefined} /></Opt>
+        {lacks && <p className="opt-note">{t(`settings.play.train.lacks.${other}`, { game: game.game === "ie1" ? "Inazuma Eleven 2" : "Inazuma Eleven" })}</p>}
+      </>}
       <GameLanguage group g={g} save={save} ctr={ctr} gameId={game.id} onNote={onNote} />
       {trialsOffered && has("speedrun") && <Opt k="play.speedrunTimer">{toggle("ui.speedrun_timer")}</Opt>}
       {trialsOffered && has("speedrun") && g["ui.speedrun_timer"] === "true" && <p className="opt-note">{t("settings.play.speedrunNote")}</p>}

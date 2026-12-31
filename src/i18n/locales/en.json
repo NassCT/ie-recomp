@@ -1226,6 +1226,15 @@
       "skySeasons": {
         "name": "Follow the season",
         "desc": "For the dynamic weather: snow in winter only, cherry blossom in spring only. Off: all of them, all year."
+      },
+      "train": {
+        "name": "Train between the two games",
+        "desc": "At the station of Inazuma Eleven 1 and 2, an agent takes you to the other game, and back. Your game is saved before the train leaves. Quick saves made with the train and without it are kept apart.",
+        "lacks": {
+          "game": "{{game}} is missing: add its cartridge first.",
+          "save": "{{game}} has no save yet: start a game there first.",
+          "station": "In your save of {{game}}, the station is still closed: go on with the story there."
+        }
       }
     },
     "layoutAudit": {
@@ -1367,7 +1376,8 @@
       "match": "Match",
       "comfort": "Comfort",
       "atmosphere": "Atmosphere",
-      "language": "Language"
+      "language": "Language",
+      "travel": "Travel"
     },
     "missing": "Not in this game yet.",
     "heads": {

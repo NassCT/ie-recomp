@@ -47,7 +47,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["appearOffline", "friendRequests", "friendOnlineNotify", "showNames", "chatBubbles", "chatChannel"].map((k): [string, string, FilledName] => ["online", `online.${k}`, "jersey"]),
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
-  ...["difficulty", "textSpeed", "fastForward", "rewind", "skyTime", "skyWeather", ...(trialsOffered ? ["matchStats", "speedrunTimer"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
+  ...["difficulty", "textSpeed", "fastForward", "rewind", "skyTime", "skyWeather", ...(trialsOffered ? ["matchStats", "speedrunTimer", "train"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
   ...["volume", "mute", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ...["gameText", "gameLanguage"].map((k): [string, string, FilledName] => ["play", k, "ball"]),
