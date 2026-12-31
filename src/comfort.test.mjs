@@ -1353,12 +1353,14 @@ describe("Mobile editor panes, honest numeric drafts and responsive controls", (
     assert.match(parts, /e\.currentTarget\.blur\(\)/);
   });
 
-  test("small screens lay out fields and real 44px item actions without clipping, with scrollable pitch and accessible roster", () => {
+  test("small screens lay out fields and real 44px item actions without clipping, with a pitch that fits and an accessible roster", () => {
     const css = sources("styles/mobile.css"), team = sources("pages/editor/TeamsTab.tsx"), editor = sources("pages/Editor.tsx");
     assert.match(css, /\.ed \.ed-val \{ grid-template-columns: 24px minmax\(0, 1fr\) 64px/);
     assert.match(css, /\.ed-shop \.its \{ grid-template-columns: minmax\(0, 1fr\)/);
     assert.match(css, /\.ed-it-acts button \{ width: 44px; height: 44px/);
-    assert.match(css, /\.ed-pitch-wrap[^}]*overflow-x: auto/);
+    // The whole pitch is on the screen: no width of its own, nothing to slide, and four cards fit beside each other.
+    assert.doesNotMatch(css, /\.ed-pitch-wrap[^}]*(?:overflow-x|min-width: [1-9])/);
+    assert.match(team, /size\[0\] \/ 4\) - 3/);
     assert.match(team, /ed-touch-roster/);
     assert.match(team, /dragRef\.current/);
     assert.match(team, /s\.id !== e\.pointerId/);

@@ -12,7 +12,9 @@ import { separate } from "../../lib/wiki";
 import { useEditing } from "./context";
 import { Choice, EditorBack, EntryColumn, faceOf, Field, Num, PlayerColumn, Reset, unnamed, useChoosing } from "./parts";
 
-const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38], TOUCH: [number, number] = [112, 44];
+const CARD: [number, number] = [132, 46], SMALL: [number, number] = [112, 38], TOUCH: [number, number] = [112, 44], TOUCH_WIDE: [number, number] = [132, 44];
+/** Under this width (a phone held upright) four cards side by side fill the pitch: they show the name, not the face. */
+const NARROW = 480;
 /** The part of the field a side stands on, from its goal, lying on its side: x and y of the pitch from a point of the formation. */
 const LONG = 2150, WIDE = 4096;
 /** A move of a place that keeps it on that part; one the game already puts further may stay there. */
@@ -121,7 +123,8 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
   const { list } = useEditing();
   const players = list("players");
   const [ref, size] = useSize();
-  const card = isMobileLayout() ? TOUCH : size[0] < 860 || size[1] < 330 ? SMALL : CARD;
+  const touch = isMobileLayout(), narrow = touch && size[0] < NARROW;
+  const card = useMemo<[number, number]>(() => (narrow ? [Math.min(92, Math.floor(size[0] / 4) - 3), 44] : touch ? (size[0] < 700 ? TOUCH : TOUCH_WIDE) : size[0] < 860 || size[1] < 330 ? SMALL : CARD), [touch, narrow, size]);
   const centres = useMemo(() => {
     if (!size[0]) return [];
     const raw = spots.map(([, x, y]) => toScreen(size, x, y));
@@ -193,7 +196,7 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
   };
   return (
     <div className="ed-pitch-group" tabIndex={-1} onBlur={(e) => { if (isMobileLayout() && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setHeld(null); }}>
-      <div className="ed-pitch-wrap"><div className={`pitch${shaping ? " shaping" : ""}`} ref={ref}><PitchLines />
+      <div className="ed-pitch-wrap"><div className={`pitch${shaping ? " shaping" : ""}${narrow ? " names" : ""}`} ref={ref}><PitchLines />
       {line.map((i, spot) => {
         if (!centres[spot]) return null;
         const uid = team.places[i][0], p = players.find((x) => x.uid === uid), moved = drag?.spot === spot;
