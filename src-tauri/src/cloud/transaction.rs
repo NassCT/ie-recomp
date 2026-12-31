@@ -128,7 +128,9 @@ fn durable_replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
         fs::remove_file(&part)?;
     }
     durable_write(&part, bytes)?;
-    fs::rename(&part, path)
+    fs::rename(&part, path)?;
+    // Windows has no directory to flush (sync_dir): flushing the file writes its new name too.
+    fs::OpenOptions::new().write(true).open(path)?.sync_all()
 }
 fn sync_dir(path: &Path) -> io::Result<()> {
     // Windows does not expose a portable directory fsync. Journal and staged
@@ -379,7 +381,9 @@ fn read_journal(dir: &Path) -> io::Result<Option<Journal>> {
         // Missing or cut. Preparation only writes new files before the journal is durable, so
         // nothing has moved: the attempt is abandoned. If any original is here, refuse to guess.
         None | Some(Err(_)) => {
-            for entry in fs::read_dir(dir)? { if entry?.file_name().to_string_lossy().starts_with("old-") { return Err(invalid("Cloud recovery journal is missing or damaged")); } }
+            for entry in fs::read_dir(dir)? { 
+                let name = entry?.file_name();
+                if ["old-", "rollback-new-"].iter().any(|p| name.to_string_lossy().starts_with(p)) { return Err(invalid("Cloud recovery journal is missing or damaged")); } }
             return Ok(None);
         }
     };
@@ -555,6 +559,17 @@ mod tests {
         drop(lock);
         assert!(recover_pending(&f.dir).is_err());
         assert_eq!(fs::read(stage_name(&dir, "old", 0)).unwrap(), b"old-save");
+    }
+
+    #[test]
+    fn a_damaged_journal_beside_a_file_set_aside_is_refused() {
+        let f = Fixture::new();
+        let (root, lock) = recovery_lock(&f.dir, true).unwrap().unwrap();
+        let (dir, _) = prepare(&f.dir, &root, f.changes()).unwrap().unwrap();
+        fs::write(dir.join("rollback-new-0-0.bin"), b"new-save").unwrap();
+        fs::write(dir.join(JOURNAL), b"{").unwrap();
+        drop(lock);
+        assert!(recover_pending(&f.dir).is_err());
     }
 
     #[test]

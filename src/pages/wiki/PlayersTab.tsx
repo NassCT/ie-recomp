@@ -114,10 +114,10 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
   };
   return <Group title={t("wiki.player3d")}>
     <div className="wk-player-model">
-      <label>{t("saveEdit.tabs.team")}<Select value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
+      <label>{t("saveEdit.tabs.team")}<Select data-list value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
         {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
       </Select></label>
-      {kit && result && <label>{t("wiki.previewKit")}<Select value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
+      {kit && result && <label>{t("wiki.previewKit")}<Select data-list value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
         {result.kits.map((entry) => <option key={entry.kit} value={entry.kit}>{t(kitNames[entry.kit])}</option>)}
       </Select></label>}
       {result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[`${player.name} · ${t(kitNames[kit.kit])}`]} title={t("wiki.player3d")} zoomable /> : <p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p> : <p className="note" role="status">{t("editor.loading")}</p>}

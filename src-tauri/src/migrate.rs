@@ -207,6 +207,8 @@ fn suffix(path: &Path, extension: &str) -> PathBuf { path.with_extension(extensi
 
 /// Keep metadata paired with its save; set the permanent imported mark even on the first import
 /// (decision 0011). The old marks JSON is never rewritten.
+const IMPORTED_SHA: &str = "importedSha";
+fn hex(sha: &[u8; 32]) -> String { sha.iter().map(|b| format!("{b:02x}")).collect() }
 fn save_group(source: &Path, target: &Path, is_3ds: bool) -> Result<Vec<File>, String> {
     let main = File::read(source, target)?;
     let mut out = Vec::new();
@@ -224,6 +226,8 @@ fn save_group(source: &Path, target: &Path, is_3ds: bool) -> Result<Vec<File>, S
     } else { serde_json::Map::new() };
     json.insert("imported".into(), true.into());
     json.entry("modified").or_insert(false.into());
+    // Played since, the save has other bytes: this is how a second import still knows it.
+    if let Some(sha) = logical_sha(Kind::Save, source) { json.insert(IMPORTED_SHA.into(), hex(&sha).into()); }
     // If no original marks file, use the primary's source fingerprint to guard this derived value.
     let marks_source = if present(&marks) { &marks } else { source };
     out.push(File::read(marks_source, &saves::marks_of(target))?
@@ -234,16 +238,33 @@ fn save_group(source: &Path, target: &Path, is_3ds: bool) -> Result<Vec<File>, S
 
 /// Another name for a save whose own is taken by a different one ("mark-1" → "mark-2",
 /// "ie3ogre" → "ie3ogre-1"): the first number nothing uses, neither a save, nor what goes with
-/// it, nor safety copies.
-fn free_target(plan: &Plan, to: &Paths, id: &str, edition: Option<&Version>) -> PathBuf {
+/// it, nor safety copies, nor another save of the old installation (`theirs`, in lowercase). What
+/// an interrupted import left there of this same save is not in the way.
+fn free_target(plan: &Plan, to: &Paths, src: &Path, id: &str, edition: Option<&Version>, theirs: &BTreeSet<String>) -> Result<(PathBuf, Vec<File>), String> {
     let stem = Path::new(id).file_stem().and_then(|s| s.to_str()).unwrap_or(id);
     let base = edition.map_or_else(|| saves::base_of(stem), |v| v.stem);
-    (1u32..).map(|n| format!("{base}-{n}")).find_map(|name| {
-        let target = to.saves().join(if edition.is_some() { name.clone() } else { format!("{name}.sav") });
-        let used = |p: &Path| present(p) || plan.targets.contains(p);
+    for n in 1u32.. {
+        let name = format!("{base}-{n}");
+        let id = if edition.is_some() { name.clone() } else { format!("{name}.sav") };
+        let target = to.saves().join(&id);
+        if theirs.contains(&id.to_lowercase()) || present(&target) || present(&to.backups().join(&name)) { continue; }
+        let group = save_group(src, &target, edition.is_some())?;
         let beside = ["label.json", "achievements.json", "marks.json", "origin.json", "iesave", "iesave.part"].map(|ext| suffix(&target, ext));
-        (!used(&target) && !beside.iter().any(|p| used(p)) && !present(&to.backups().join(&name))).then_some(target)
-    }).expect("a free number")
+        if !plan.occupied(&group) && !beside.iter().chain([&saves::bak_of(&target)])
+            .any(|p| present(p) && group.iter().all(|f| f.target != *p)) { return Ok((target, group)); }
+    }
+    Err("no free name".into())
+}
+
+/// What the save was when it was imported (`save_group`).
+fn imported_sha(save: &Path) -> Option<[u8; 32]> {
+    let marks = saves::marks_of(save);
+    if copy::fingerprint(&marks).ok()?.bytes > 1_048_576 { return None; }
+    let json: serde_json::Value = serde_json::from_slice(&fs::read(marks).ok()?).ok()?;
+    let text = json.get(IMPORTED_SHA)?.as_str().filter(|t| t.len() == 64 && t.is_ascii())?;
+    let mut sha = [0; 32];
+    for (i, byte) in sha.iter_mut().enumerate() { *byte = u8::from_str_radix(&text[i * 2..i * 2 + 2], 16).ok()?; }
+    Some(sha)
 }
 
 fn valid_ds(path: &Path) -> bool {
@@ -342,6 +363,10 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
     let dest_saves = to.saves();
     let old_saves = from.join("saves");
     plan.seed(Kind::Save, save_entries(&dest_saves));
+    for sha in save_entries(&dest_saves).iter().filter_map(|p| imported_sha(p)) {
+        plan.known.entry(Kind::Save).or_default().insert(sha);
+    }
+    let theirs: BTreeSet<_> = save_entries(&old_saves).iter().filter_map(|p| name(p)).map(str::to_lowercase).collect();
     // Backups only follow a save which we copied (under the name it has here), or an exact existing
     // primary at that name. Never merge safety copies of two different saves just because they share a filename.
     let mut backup_names = BTreeMap::new();
@@ -357,10 +382,18 @@ fn plan(to: &Paths, from: &Path) -> Result<Plan, String> {
         let same_target = copy::fingerprint(&src).ok().zip(copy::fingerprint(&dst).ok()).is_some_and(|(a,b)| a == b);
         let mut group = save_group(&src, &dst, is_3ds);
         if !same_target && !plan.knows(Kind::Save, &src) && group.as_ref().is_ok_and(|files| plan.occupied(files)) {
-            dst = free_target(&plan, to, id, edition);
-            group = save_group(&src, &dst, is_3ds);
+            match free_target(&plan, to, &src, id, edition, &theirs) {
+                Ok((target, files)) => { dst = target; group = Ok(files); }
+                Err(e) => group = Err(e),
+            }
         }
-        if append(&mut plan, Kind::Save, group) || same_target {
+        // Already here whole under another name (an import cut before the safety copies).
+        let elsewhere = (!same_target).then(|| copy::fingerprint(&src).ok()).flatten().and_then(|fp|
+            save_entries(&dest_saves).into_iter().find(|p| imported_sha(p).is_some() && copy::fingerprint(p).is_ok_and(|other| other == fp)));
+        let added = append(&mut plan, Kind::Save, group);
+        let resumed = !added && elsewhere.is_some();
+        if let Some(there) = elsewhere.filter(|_| resumed) { dst = there; }
+        if added || same_target || resumed {
             // Its safety copies follow it, under its name here.
             let backup_of = |p: &Path| (if is_3ds { p.file_name() } else { p.file_stem() }).and_then(|n| n.to_str()).unwrap_or(id).to_string();
             if let Ok(fp) = copy::fingerprint(&src) {
@@ -670,6 +703,40 @@ mod tests {
         assert_eq!(copy::fingerprint(&f.1).unwrap(), before);
         let again = f.review();
         assert_eq!((again.report.saves, again.report.backups), (0, 0)); // not a second time
+        // Nor once it has been played: its bytes are no longer those of the old installation.
+        let mut played = saves::tests_save().to_vec();
+        played[0x100] ^= 1;
+        f.dest("saves/mark-4.sav", &played);
+        f.dest("saves/mark-1.sav", b"played too");
+        assert_eq!(f.review().report.saves, 0);
+    }
+
+    #[test]
+    fn an_import_cut_under_a_new_name_is_resumed_under_that_name() {
+        let f = Fixture::new();
+        f.dest("saves/mark-1.sav", b"another game already here");
+        f.dest("saves/mark-2.sav.bak", b"copy of a save removed by hand"); // its number is taken
+        f.put("saves/mark-1.sav", saves::tests_save());
+        f.put("saves/mark-1.label.json", br#"{"name":"Old game"}"#);
+        f.put("saves/mark-3.sav", b"not a save, but a name of the old installation");
+        f.put("backups/mark-1/900.sav", b"older copy");
+        let inv = f.review();
+        f.apply(&inv);
+        let save = f.2.saves().join("mark-4.sav");
+        // Cut before the safety copies.
+        fs::remove_dir_all(f.2.data.join("backups/mark-4")).unwrap();
+        let inv = f.review();
+        assert_eq!((inv.report.saves, inv.report.backups), (0, 1));
+        f.apply(&inv);
+        assert_eq!(fs::read(f.2.data.join("backups/mark-4/900.sav")).unwrap(), b"older copy");
+        // Cut before the save itself, which comes last of its group.
+        fs::remove_dir_all(f.2.data.join("backups/mark-4")).unwrap();
+        fs::remove_file(&save).unwrap();
+        let inv = f.review();
+        assert_eq!((inv.report.saves, inv.report.backups), (1, 1));
+        f.apply(&inv);
+        assert_eq!(fs::read(&save).unwrap(), saves::tests_save());
+        assert!(!f.2.saves().join("mark-5.sav").exists());
     }
 
     #[test]

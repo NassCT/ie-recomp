@@ -5167,6 +5167,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.match(sources("lib/world.ts"), /worldData\(lang, game\)/);
     assert.match(sources("pages/wiki/parts.tsx"), /worldMap\(id, version\)/);
     assert.match(sources("pages/wiki/PlayersTab.tsx"), /worldKits\(teamId, player.uid, player.uid, version\)/);
+    assert.equal(sources("pages/wiki/PlayersTab.tsx").match(/<Select data-list/g)?.length, 2); // the controller opens them
     assert.match(sources("pages/wiki/TeamsTab.tsx"), /worldKits\(team.id, player.uid, keeper.uid, version\)/);
     assert.match(sources("components/Theatre.tsx"), /worldScene\(move.id, ours, theirs, version\)/);
   });

@@ -181,6 +181,8 @@ pub(crate) async fn import_install(path: String, token: String) -> Result<migrat
     #[cfg(not(target_os = "android"))]
     blocking(move || {
         let _guard = OPS.start_prepare().map_err(fail)?;
+        // A cloud save still being put in place: finished first, the import could take its name.
+        crate::cloud::recover_pending_bundle(&dirs().saves())?;
         migrate::import_reviewed(&dirs(), std::path::Path::new(&path), &token)
     }).await
 }
