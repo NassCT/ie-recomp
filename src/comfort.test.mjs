@@ -1374,6 +1374,7 @@ describe("Mobile editor panes, honest numeric drafts and responsive controls", (
     assert.match(editor, /drafts.get\(key\) === draft/);
     assert.match(sources("pages/editor/PlayersTab.tsx"), /<SaveEditor gameCode=\{gameCode\}/);
     assert.match(css, /\.editor-work-bar, \.rando-work-bar \{ position: sticky/);
+    assert.match(css, /\.ed\[aria-busy="false"\] \+ \.editor-work-bar:has\(\.act:disabled\) \{ position: static/);
     assert.match(css, /html\[data-compact-touch-viewport\]/);
   });
 });
