@@ -35,9 +35,25 @@ const CARD_TEAM: usize = 0x7D4;
 const CARD_LINEUP: usize = 0x814;
 const PROFILE: usize = 0x4C0;
 const MESSAGE: usize = 0x80;
-/// In the team's 0x40 bytes: its crest, and the first one of the list for a team that has none.
+/// In the team's 0x40 bytes: the story's formation, then the multiplayer one.
+const FORMATIONS: [usize; 2] = [0x22, 0x3E];
+/// The formations of eleven players, in both games; the next ones are those of matches of four.
+const ELEVENS: std::ops::RangeInclusive<u16> = 1..=27;
 const CREST: usize = 0x2D;
-const FIRST_CREST: u8 = 101;
+/// The numbers a card may use: past the end of its table the game reads what is not one.
+const KITS: u16 = 484;
+/// In the team: boots and gloves; in a player: shirt, boots, bracelet, pendant.
+const TEAM_ITEMS: [usize; 3] = [0x30, 0x32, 0x34];
+pub(crate) const PLAYER_ITEMS: [usize; 4] = [0x0E, 0x10, 0x12, 0x14];
+pub(crate) const ITEMS: u16 = 1024;
+pub(crate) const PLAYER_MOVES: usize = 0x38;
+pub(crate) const MOVES: u16 = 512;
+/// Six techniques, two partners each.
+pub(crate) const PARTNERS: usize = 0x1C;
+/// Players' numbers stop before (`unitno.dat`: 2930 at most in IE1 and IE2; IE3 reads 12 bits).
+pub(crate) const UIDS: u16 = 0x1000;
+/// The crests a player chooses from, in the three games; the first one for a team that has none.
+pub(crate) const CRESTS: std::ops::RangeInclusive<u8> = 101..=124;
 /// The items the games offer for a win when they find nothing the sender lacks.
 const GIFTS: [u16; 2] = [11, 21];
 
@@ -151,8 +167,14 @@ fn make_card(d: &[u8]) -> Result<(&'static Layout, Vec<u8>), String> {
     if layout.records != 0 {
         card[0xD0] = 2; // sent once (IE2 counts it)
     }
-    if card[CARD_TEAM + CREST] == 0 {
-        card[CARD_TEAM + CREST] = FIRST_CREST;
+    // The player's own save is not refused for its look: the first formation, the first crest.
+    for at in FORMATIONS.map(|at| CARD_TEAM + at) {
+        if !ELEVENS.contains(&u16_at(&card, at)) {
+            put16(&mut card, at, *ELEVENS.start());
+        }
+    }
+    if !CRESTS.contains(&card[CARD_TEAM + CREST]) {
+        card[CARD_TEAM + CREST] = *CRESTS.start();
     }
     check_card(&card)?;
     Ok((layout, card))
@@ -170,6 +192,11 @@ fn check_card(card: &[u8]) -> Result<(), String> {
         || b.len() != players.len()
         || a != b
         || records.clone().any(|at| !(1..=99).contains(&card[at + 0x4A]))
+        || FORMATIONS.iter().any(|&at| !ELEVENS.contains(&u16_at(card, CARD_TEAM + at)))
+        || !CRESTS.contains(&card[CARD_TEAM + CREST])
+        || u16_at(card, CARD_TEAM + 0x26) >= KITS
+        || TEAM_ITEMS.iter().any(|&at| u16_at(card, CARD_TEAM + at) >= ITEMS)
+        || records.clone().any(|at| !known_things(card, at))
         || texts.iter().any(|&(at, n)| !card[at..at + n].contains(&0))
     {
         return Err(fail("sharedTeam.badFile").into());
@@ -179,6 +206,14 @@ fn check_card(card: &[u8]) -> Result<(), String> {
 
 fn is_ie3(d: &[u8]) -> Result<bool, String> {
     Ok(matches!(kind(d)?, GameKind::Ie3))
+}
+
+/// A player, their equipment, techniques and partners are in the game's tables (the same offsets in the three games).
+pub(crate) fn known_things(d: &[u8], player: usize) -> bool {
+    u16_at(d, player + 4) < UIDS
+        && (0..12).all(|i| u16_at(d, player + PARTNERS + 2 * i) < UIDS)
+        && PLAYER_ITEMS.iter().all(|&at| u16_at(d, player + at) < ITEMS)
+        && (0..6).all(|i| u16_at(d, player + PLAYER_MOVES + 2 * i) < MOVES)
 }
 
 /// The team file of a save.
@@ -355,6 +390,9 @@ mod tests {
             d[layout.joined + usize::from(i)] = 1;
         }
         d[layout.team..layout.team + 6].copy_from_slice(b"Raimon");
+        for at in FORMATIONS {
+            put16(&mut d, layout.team + at, 1);
+        }
         fix_crcs(&mut d);
         d
     }
@@ -407,6 +445,19 @@ mod tests {
             (CARD_LINEUP, &[0xE7, 3][..]), 
             (CARD_TEAM, &[b'A'; 0x20][..]),
             (CARD_LINEUP, &[11, 0][..]),
+            // No such formation, one of four players, none for the wireless modes; no such crest.
+            (CARD_TEAM + FORMATIONS[0], &[0xFF, 0xFF][..]),
+            (CARD_TEAM + FORMATIONS[0], &[0, 0][..]),
+            (CARD_TEAM + FORMATIONS[0], &[28, 0][..]),
+            (CARD_TEAM + FORMATIONS[1], &[0xFF, 0xFF][..]),
+            (CARD_TEAM + CREST, &[100][..]),
+            (CARD_TEAM + CREST, &[125][..]),
+            // Past the end of the tables: kit, gloves, a player's boots and technique.
+            (CARD_TEAM + 0x26, &[0xE4, 1][..]),
+            (CARD_TEAM + 0x34, &[0, 4][..]),
+            (CARD_PLAYERS + 0x10, &[0, 4][..]),
+            (CARD_PLAYERS + PARTNERS + 22, &[0, 16][..]),
+            (CARD_PLAYERS + PLAYER_MOVES + 10, &[0, 2][..]),
         ] {
             let mut bad = good.clone();
             bad[FILE_HEAD + at..FILE_HEAD + at + bytes.len()].copy_from_slice(bytes);

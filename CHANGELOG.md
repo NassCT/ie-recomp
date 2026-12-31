@@ -18,6 +18,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **Hidden friends' teams: a damaged or forged team file can no longer block a game** (roadmap 4.9): a formation that is not one of eleven players, a crest no player can choose, and a kit, item or technique past the end of the game's tables are refused. In the game, a false formation or false gloves stopped Inazuma Eleven 3.
 - **« More » menu of a save cut on its left in a small window**: when the button wraps to a second row, the menu opens to its right.
 - **A power cut while a cloud save was being put in place could block « Play » for good** (roadmap 5.1): the recovery files are now written whole or not at all, and one left cut by an earlier version no longer stops the launcher: nothing had moved, or the previous save comes back.
 - **Bringing in an old installation left out a save with the name of another** (roadmap 2.3.e): it now comes beside the first one under the next free number, with its name, marks and safety copies.
