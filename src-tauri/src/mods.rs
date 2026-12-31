@@ -92,7 +92,16 @@ fn data_changes(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
     // A number as the engine reads it: "52" or "0x34".
     let number = |s: &str| s.strip_prefix("0x").map_or_else(|| s.parse().ok(), |h| u32::from_str_radix(h, 16).ok());
     let members = |v: &serde_json::Value| v.as_object().cloned().unwrap_or_default();
+    // A file as the engine finds it: whatever the case, "@" for the folder of the cartridge's language.
+    let plain = |file: String| {
+        let file = file.replace('\\', "/").to_lowercase();
+        match file.strip_prefix("data_iz/logic/").and_then(|f| f.split_once('/')) {
+            Some((language, name)) if language.len() == 2 => format!("data_iz/logic/@/{name}"),
+            _ => file,
+        }
+    };
     for (file, table) in members(&data["tables"]) {
+        let file = plain(file);
         for (row, change) in members(&table["rows"]) {
             let Some(row) = number(&row) else { continue };
             if !change["copy"].is_null() {
@@ -106,9 +115,11 @@ fn data_changes(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
         }
     }
     for (file, lines) in members(&data["texts"]) {
+        let file = plain(file);
         out.extend(members(&lines).keys().filter_map(|l| number(l)).map(|l| format!("{file} (line {l})")));
     }
     for (file, entries) in members(&data["packs"]) {
+        let file = plain(file);
         out.extend(members(&entries).keys().map(|e| format!("{file} (entry {e})")));
     }
     out
@@ -1631,7 +1642,7 @@ mod tests {
             folder_mod(&r, id, "[mod]\nname = x\n");
             std::fs::write(r.join("mods").join(id).join("data.json"), table(row, field)).unwrap();
         }
-        zip_of(&r.join("mods/b.zip"), &[("b/mod.ini", "[mod]\nname = B\n"), ("b/data.json", &table("0x158", "4:u16"))]);
+        zip_of(&r.join("mods/b.zip"), &[("b/mod.ini", "[mod]\nname = B\n"), ("b/data.json", &table("0x158", "4:u16").replace("/@/", "/FR/"))]);
         std::fs::write(r.join("ie2firestorm.ini"), "[mods]\nenabled = a,b.zip,c,d\n").unwrap();
         let l = list(&r);
         let get = |id: &str| l.iter().find(|m| m.id == id).unwrap();
