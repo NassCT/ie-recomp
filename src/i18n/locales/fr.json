@@ -1226,6 +1226,15 @@
       "skySeasons": {
         "name": "Suivre la saison",
         "desc": "Pour la météo dynamique : la neige seulement en hiver, les fleurs de cerisier seulement au printemps. Désactivé : toutes, toute l'année."
+      },
+      "train": {
+        "name": "Train entre les deux jeux",
+        "desc": "À la gare d'Inazuma Eleven 1 et 2, un agent t'emmène dans l'autre jeu, et te ramène. Ta partie est sauvegardée avant le départ du train. Les sauvegardes rapides faites avec le train et sans lui sont rangées à part.",
+        "lacks": {
+          "game": "{{game}} n'est pas là : ajoute d'abord sa cartouche.",
+          "save": "{{game}} n'a pas encore de sauvegarde : commence d'abord une partie.",
+          "station": "Dans ta sauvegarde de {{game}}, la gare est encore fermée : avance dans son histoire."
+        }
       }
     },
     "layoutAudit": {
@@ -1367,7 +1376,8 @@
       "match": "Match",
       "comfort": "Confort",
       "atmosphere": "Ambiance",
-      "language": "Langue"
+      "language": "Langue",
+      "travel": "Voyage"
     },
     "missing": "Pas encore dans ce jeu.",
     "heads": {

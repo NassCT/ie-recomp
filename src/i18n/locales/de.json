@@ -1226,6 +1226,15 @@
       "skySeasons": {
         "name": "Der Jahreszeit folgen",
         "desc": "Für das dynamische Wetter: Schnee nur im Winter, Kirschblüten nur im Frühling. Aus: alles, das ganze Jahr."
+      },
+      "train": {
+        "name": "Zug zwischen den beiden Spielen",
+        "desc": "Am Bahnhof von Inazuma Eleven 1 und 2 bringt dich ein Bahnmitarbeiter in das andere Spiel und wieder zurück. Dein Spiel wird vor der Abfahrt gespeichert. Schnellspeicherstände mit und ohne Zug werden getrennt aufbewahrt.",
+        "lacks": {
+          "game": "{{game}} fehlt: Füge zuerst das Modul hinzu.",
+          "save": "{{game}} hat noch keinen Spielstand: Beginne dort zuerst ein Spiel.",
+          "station": "In deinem Spielstand von {{game}} ist der Bahnhof noch geschlossen: Spiele dort die Geschichte weiter."
+        }
       }
     },
     "layoutAudit": {
@@ -1367,7 +1376,8 @@
       "match": "Spiel",
       "comfort": "Komfort",
       "atmosphere": "Atmosphäre",
-      "language": "Sprache"
+      "language": "Sprache",
+      "travel": "Reise"
     },
     "missing": "In diesem Spiel noch nicht vorhanden.",
     "heads": {

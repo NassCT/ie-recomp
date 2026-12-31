@@ -153,6 +153,8 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "ui", key: "speedrun_corner", kind: Kind::Choice(&["top_left", "top_right", "bottom_left", "bottom_right"]), default: "top_left" },
     // The matches with the buttons (false: with the stylus or the mouse, as on the console).
     Setting { section: "game", key: "button_play", kind: BOOL, default: "false" },
+    // The train between IE1 and IE2 (train.rs), one switch for both games. Hidden for now.
+    Setting { section: "game", key: "station", kind: BOOL, default: "false" },
     // Match difficulty (IE1 and IE2, never online): the rival team presses, marks and makes runs.
     Setting { section: "game", key: "match_difficulty", kind: Kind::Choice(&["normal", "hard", "expert"]), default: "normal" },
 ];
@@ -176,7 +178,7 @@ fn has_3ds(text: &str, name: &str) -> bool {
 }
 
 /// Settings the 3DS engine does not have.
-const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound", "game.suspend_state"];
+const ONLY_DS: &[&str] = &["video.game_menus", "video.sky_time", "video.sky_weather", "video.sky_seasons", "audio.native_sound", "game.suspend_state", "game.station"];
 
 /// Whether the game of this file takes the setting (a 3DS engine without the feature does not).
 fn takes(text: &str, id: &str, is_3ds: bool) -> bool {
@@ -207,6 +209,7 @@ pub fn for_all_games(id: &str) -> bool {
                 | "audio.mute"
                 | "audio.mute_unfocused"
                 | "game.text_speed"
+                | "game.station"
                 | "game.rewind"
                 | "video.fullscreen"
                 | "video.vsync"
@@ -855,7 +858,7 @@ mod tests {
         assert_eq!(read_text("[ui]\nlanguage = fr\n")["ui.language"], "fr", "a saved value is kept");
         // 2 settings, 16 display ones, 3 audio/game DS ones, 3 of the stylus cursor, 6 IE3/3DS ones,
         // 6 accessibility ones, 4 of the photo mode, 3 of the speedrun timer and match statistics,
-        // the match difficulty, playing with the buttons, 5 `has.` features, 37 keyboard and 37 gamepad actions,
+        // the match difficulty, playing with the buttons, the train, 5 `has.` features, 37 keyboard and 37 gamepad actions,
         // keyboard.by_position; the hour and the weather, the sound cut or not and its quality, the text's speed, the rewind on.
         // Six additional phone settings: arrangement, four touch options and DS suspend.
         for (key, value) in [("video.phone_screens", "auto"), ("touch.controls", "auto"),
@@ -864,7 +867,7 @@ mod tests {
             assert_eq!(got[key], value, "{key}");
         }
         assert_eq!(got["ui.achievement_popups"], "true");
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
     }
 
     #[test]
@@ -929,6 +932,7 @@ mod tests {
         assert!(write_text("", &one("photo.replay_speed", "75")).is_err());
         assert!(write_text("", &one("has.photo", "true")).is_err(), "not a setting");
         assert!(for_all_games("accessibility.reduce_flashes"));
+        assert!(for_all_games("game.station"), "one switch for the two games of the train");
         assert!(!for_all_games("game.match_difficulty") && !for_all_games("photo.size") && !for_all_games("ui.speedrun_timer"));
     }
 
@@ -1004,7 +1008,7 @@ mod tests {
         assert!(write_text_for("", &one("game.match_difficulty", "hard"), true).is_ok());
         // What it does not have is refused, and read as the DS games' defaults.
         for id in ONLY_DS {
-            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") || id.ends_with("suspend_state") { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
+            let value = if id.ends_with("sky_seasons") || id.ends_with("native_sound") || id.ends_with("suspend_state") || *id == "game.station" { "true" } else if id.ends_with("sky_time") { "night" } else if id.ends_with("sky_weather") { "snow" } else { "modern" };
             assert!(write_text_for("", &one(id, value), true).is_err(), "{id}");
             assert!(write_text_for("", &one(id, value), false).is_ok(), "{id}");
         }

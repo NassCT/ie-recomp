@@ -1226,6 +1226,15 @@
       "skySeasons": {
         "name": "Segui la stagione",
         "desc": "Per il meteo dinamico: la neve solo in inverno, i fiori di ciliegio solo in primavera. Disattivato: tutti, tutto l'anno."
+      },
+      "train": {
+        "name": "Treno tra i due giochi",
+        "desc": "Alla stazione di Inazuma Eleven 1 e 2, un addetto ti porta nell'altro gioco e ti riporta indietro. La partita viene salvata prima della partenza. I salvataggi rapidi fatti con il treno e senza restano separati.",
+        "lacks": {
+          "game": "{{game}} non c'è: aggiungi prima la sua cartuccia.",
+          "save": "{{game}} non ha ancora un salvataggio: inizia prima una partita.",
+          "station": "Nel tuo salvataggio di {{game}}, la stazione è ancora chiusa: vai avanti con la storia."
+        }
       }
     },
     "layoutAudit": {
@@ -1367,7 +1376,8 @@
       "match": "Partita",
       "comfort": "Comodità",
       "atmosphere": "Atmosfera",
-      "language": "Lingua"
+      "language": "Lingua",
+      "travel": "Viaggio"
     },
     "missing": "Non ancora in questo gioco.",
     "heads": {

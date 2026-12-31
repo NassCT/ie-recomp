@@ -11,7 +11,7 @@ pub(crate) fn game_settings(expected_code: Option<String>) -> Result<std::collec
     {
         let current = game::version();
         if expected_code.as_deref().is_some_and(|code| code != current.code) { return Err(fail("settings.editionChanged").into()); }
-        Ok(game_settings::read_for(&root(), current))
+        Ok(with_train(game_settings::read_for(&root(), current), current))
     }
 }
 
@@ -30,8 +30,15 @@ pub(crate) fn set_game_settings(changes: std::collections::BTreeMap<String, Stri
         let _lock = SETTINGS_WRITES.lock().unwrap_or_else(|e| e.into_inner());
         let current = game::version();
         if expected_code.as_deref().is_some_and(|code| code != current.code) { return Err(fail("settings.editionChanged").into()); }
-        game_settings::write_for(&root(), current, &changes)
+        Ok(with_train(game_settings::write_for(&root(), current, &changes)?, current))
     }
+}
+
+/// What the page says of the other game of the train (train.rs), beside the settings and never written.
+#[cfg(not(target_os = "android"))]
+fn with_train(mut settings: std::collections::BTreeMap<String, String>, v: &cartridge::Version) -> std::collections::BTreeMap<String, String> {
+    settings.insert("train.other".into(), crate::train::other_game(&dirs(), v).into());
+    settings
 }
 
 /// The launcher's Discord presence text, in the player's language (discord.rs), the name of the

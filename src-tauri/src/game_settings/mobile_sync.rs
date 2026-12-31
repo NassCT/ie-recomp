@@ -66,7 +66,7 @@ fn write_ini(path: &Path, text: &str) -> Result<(), String> {
 /// path merely because the engines serialize or reset them on exit.
 fn mobile_shared(id: &str) -> bool {
     shared(id) && !id.starts_with("photo.")
-        && !matches!(id, "game.button_play" | "ui.match_stats" | "ui.speedrun_timer" | "ui.speedrun_corner"
+        && !matches!(id, "game.button_play" | "game.station" | "ui.match_stats" | "ui.speedrun_timer" | "ui.speedrun_corner"
             | "video.fullscreen" | "video.window_scale" | "video.integer_scale" | "video.wide_side" | "video.pip")
 }
 
