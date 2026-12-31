@@ -155,6 +155,7 @@ pub(super) fn refresh_session_locked(data_dir: &Path, base_url: &str, reason: Re
     }
     let tokens: WireTokens = serde_json::from_str(&body)
         .map_err(|e| api_err_with("account.errors.badResponse", &[("detail", e.to_string())], "Unreadable refresh response"))?;
+    let sent = session.refresh_token.clone();
     let updated = StoredSession {
         server_url: base_url.trim_end_matches('/').to_string(),
         access_token: tokens.access_token,
@@ -163,6 +164,10 @@ pub(super) fn refresh_session_locked(data_dir: &Path, base_url: &str, reason: Re
         device_id: if tokens.device_id.is_empty() { session.device_id } else { tokens.device_id },
         cached_profile: session.cached_profile,
     };
+    // Signed out, or in with another account, while the server answered: those stay as they are.
+    if load_session(data_dir, base_url).map_or(true, |now| now.refresh_token != sent) {
+        return Err(api_err("account.errors.notSignedIn", "Sign in to your IE Recomp account first"));
+    }
     // The old refresh token is spent on the server now: losing the new one signs the player out
     // at the next refresh, so the write is retried before giving up.
     let mut saved = save_session(data_dir, &updated);

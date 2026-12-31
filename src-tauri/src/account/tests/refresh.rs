@@ -360,3 +360,31 @@ fn a_refused_old_refresh_token_never_clears_a_newer_sign_in() {
     assert!(load_session(&dir, base).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Signed out, or in with another account, while the refresh is on its way: its late answer
+/// brings nothing back.
+#[test]
+fn a_late_refresh_never_undoes_a_sign_out_or_another_sign_in() {
+    let session = |url: &str, refresh: &str, expires_at: u64| StoredSession {
+        server_url: url.into(), access_token: format!("iea_{refresh}"), refresh_token: refresh.into(),
+        expires_at, device_id: "dev-1".into(), cached_profile: None,
+    };
+    for other in [None, Some("ier_other")] {
+        let dir = tmp_dir("late-refresh");
+        let at = dir.clone();
+        let (base_url, server_join) = spawn_mock(1, move |req| {
+            clear_session(&at);
+            if let Some(token) = other {
+                let host = req.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("host")).unwrap().1.clone();
+                save_session(&at, &session(&format!("http://{host}"), token, now_secs() + 600)).unwrap();
+            }
+            MockResp::json("200 OK", serde_json::json!({
+                "access_token": "iea_late", "refresh_token": "ier_late", "expires_in": 600, "device_id": "dev-1", "token_type": "Bearer" }))
+        });
+        save_session(&dir, &session(&base_url, "ier_old", 1)).unwrap();
+        assert!(refresh_session_locked(&dir, &base_url, RefreshReason::Expiring).is_err());
+        server_join.join().unwrap();
+        assert_eq!(load_session(&dir, &base_url).map(|s| s.refresh_token).as_deref(), other);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
