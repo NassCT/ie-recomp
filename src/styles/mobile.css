@@ -248,7 +248,8 @@
   .page.gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; overflow: visible; gap: var(--s-3); }
   .shot { aspect-ratio: 4 / 3; min-height: 100px; }
   .mods-page { grid-template-columns: minmax(0, 1fr); }
-  .mods-list { max-height: 43dvh; padding: 8px; }
+  /* The page scrolls, not the list in a window of its own; the sides leave room for the slanted rows. */
+  .mods-list { flex: none; overflow: visible; padding: 8px 16px; }
   .mod-row { grid-template-columns: 34px minmax(0, 1fr) auto; min-height: 70px; padding: 8px; gap: var(--s-3); }
   .mod-ic { width: 34px; height: 34px; }
   .mod-row .ver { grid-column: 2; grid-row: 2; }
