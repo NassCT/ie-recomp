@@ -256,7 +256,10 @@ impl Play {
         }
         for (lang, table) in &self.rules {
             let mut ds = Tables::of_3ds(Vec::new(), Vec::new(), table.clone(), Vec::new());
-            edits.rules.iter().try_for_each(|r| ds.set_rule(r))?;
+            for r in &edits.rules {
+                ds.set_rule(r)?;
+                end_with_the_time(&mut ds.gamerule[r.id as usize * editor::RULE..][..editor::RULE]);
+            }
             out.push(Edited { file: "gamerule.dat", lang: lang.clone(), game: table.as_slice(), now: ds.gamerule });
         }
         for (lang, table) in &self.items {
@@ -345,6 +348,19 @@ impl PlayEdits {
     }
 }
 
+/// `gamerule.dat` 0x06: extra time (its two halves), then the shoot-out.
+const AFTER_TIME: u8 = 0x04 | 0x08 | 0x10;
+/// Objective kind: hold out to the end.
+const HOLD: u8 = 7;
+
+/// When one side only has to hold out, the match ends with its time, as in the game's own rules of this kind.
+/// With the flags of a story match it went on to extra time and the shoot-out, which decided it (seen on match 19).
+fn end_with_the_time(rule: &mut [u8]) {
+    if (rule[0] == HOLD) != (rule[2] == HOLD) {
+        rule[6] &= !AFTER_TIME;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,6 +416,25 @@ mod tests {
     fn differ(a: &[u8], b: &[u8]) -> Vec<usize> {
         assert_eq!(a.len(), b.len());
         (0..a.len()).filter(|&i| a[i] != b[i]).collect()
+    }
+
+    #[test]
+    fn a_side_that_holds_out_ends_the_match_with_its_time() {
+        let (mut p, teams) = play();
+        for (_, t) in &mut p.rules {
+            t[4 * editor::RULE + 6] = 0x3F;
+        }
+        let game = p.data(&PlayEdits::default(), &teams, None).unwrap().rules[0].clone();
+        for (us, them, flags) in [(7, 6, 0x23), (8, 7, 0x23), (7, 7, 0x3F), (6, 8, 0x3F), (1, 1, 0x3F)] {
+            let sides = [Objective { kind: us, count: 1 }, Objective { kind: them, count: 1 }];
+            let e = PlayEdits { rules: vec![Rule { objectives: Some(sides), ..game.clone() }], ..Default::default() };
+            let tables = p.apply(&e, &teams).unwrap();
+            let rules: Vec<_> = tables.iter().filter(|t| t.file == "gamerule.dat").collect();
+            assert_eq!(rules.len(), 2);
+            for t in rules {
+                assert_eq!(t.now[4 * editor::RULE + 6], flags, "{us} against {them}, {}", t.lang);
+            }
+        }
     }
 
     #[test]

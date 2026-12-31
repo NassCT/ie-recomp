@@ -18,6 +18,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **IE3 editor: a match where one side has to hold out ends with its time** (roadmap 4.3.b, 7.6): on a story match it went on to extra time and a shoot-out, which decided it. « Take the ball » and « Opponent keeps players you recruited » were checked in the game too, so the latter is no longer marked experimental there.
 - **IE3 editor** (roadmap 4.3.b, 7.6), each checked in the game: the length in a match's rules is said to be that of both halves; the second boots of a team are said to be its keeper's; the opponent's name is no longer squeezed in a small window; the bench shows its players and one free place; « My changes » names the music before and after.
 - **A power cut while a cloud save was being put in place could block « Play » for good** (roadmap 5.1): the recovery files are now written whole or not at all, and one left cut by an earlier version no longer stops the launcher: nothing had moved, or the previous save comes back.
 - **Bringing in an old installation left out a save with the name of another** (roadmap 2.3.e): it now comes beside the first one under the next free number, with its name, marks and safety copies.
