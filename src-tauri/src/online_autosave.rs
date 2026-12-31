@@ -630,6 +630,9 @@ mod tests {
         assert_eq!(unsent_save(&env.save, 4, &save(0)), Some(save(3)));
         assert_eq!(unsent_save(&env.save, 5, &save(1)), Some(save(3)), "the server had received the first one");
         assert_eq!(unsent_save(&env.save, 5, &save(9)), None, "played elsewhere since");
+        mark_unsent(&env.save, 0, None);
+        assert_eq!(unsent_save(&env.save, 0, &[]), Some(save(3)), "a first save the server never had");
+        mark_unsent(&env.save, 4, None);
         std::fs::write(&env.save, b"damaged").unwrap();
         assert_eq!(unsent_save(&env.save, 4, &save(0)), None);
         std::fs::write(&env.save, save(2)).unwrap();

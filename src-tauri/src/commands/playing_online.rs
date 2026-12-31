@@ -270,27 +270,28 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
         if let Some(dir) = save_path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
         }
-        let (base_version, before) = match account::online_save_download_in(&root, &base, &scope)? {
+        let held = account::online_save_download_in(&root, &base, &scope)?;
+        // Played since and never received (network down, launcher stopped): sent first. The
+        // server decides as during a session; what it does not take, its own copy replaces.
+        let unfinished = online_autosave::unfinished(&save_path);
+        let (version, bytes) = held.as_ref().map_or((0, &[][..]), |copy| (copy.version, copy.data.as_slice()));
+        let mut sent = None;
+        for data in unfinished.iter().filter_map(|p| online_autosave::unsent_save(p, version, bytes)) {
+            match account::online_save_upload_in(&root, &base, &scope, version, &data) {
+                Ok(version) => { sent = Some(account::OnlineSaveCopy { version, data }); break; }
+                Err(e) => match online_autosave::classify(&e) {
+                    online_autosave::UploadError::Conflict | online_autosave::UploadError::Refused(_) => {}
+                    _ => return Err(e),
+                },
+            }
+        }
+        let (base_version, before) = match sent.or(held) {
             Some(copy) => {
                 let local = match std::fs::read(&save_path) {
                     Ok(data) => Some(data),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                     Err(e) => return Err(fail("fs.readFailed").with("path", save_path.display()).detail(e).into()),
                 };
-                // Played since and never received (network down, launcher stopped): sent first. The
-                // server decides as during a session; what it does not take, its own copy replaces.
-                let unfinished = online_autosave::unfinished(&save_path);
-                let mut sent = None;
-                for data in unfinished.iter().filter_map(|p| online_autosave::unsent_save(p, copy.version, &copy.data)) {
-                    match account::online_save_upload_in(&root, &base, &scope, copy.version, &data) {
-                        Ok(version) => { sent = Some(account::OnlineSaveCopy { version, data }); break; }
-                        Err(e) => match online_autosave::classify(&e) {
-                            online_autosave::UploadError::Conflict | online_autosave::UploadError::Refused(_) => {}
-                            _ => return Err(e),
-                        },
-                    }
-                }
-                let copy = sent.unwrap_or(copy);
                 if local.as_deref() != Some(copy.data.as_slice()) {
                     if let Some(data) = local {
                         // Never overwrite the local file if its recovery copy could not be made.
