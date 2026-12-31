@@ -21,6 +21,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **Phone, editor** (roadmap 2.7.e): the pitch of a team fits the screen, upright or on its side, without sliding it; « Add a player » and long names are no longer cut in the players, on the pitch and in the list of matches. On its side, « Einstellungen » no longer breaks in two in the bar.
 - **Phone, editor and Randomizer** (roadmap 2.7.e): the word « Save » no longer breaks in two, and on a phone held sideways the bottom bar takes one row instead of covering half the page, and leaves the page free when there is nothing to save.
 - **Phone, « My game »** (roadmap 2.7.e): the sorting buttons and « New game » hold on one row, and the browser preview notice is above the tabs as on the other pages.
 - **Phone, Mods page** (roadmap 2.7.e): the slanted rows are no longer cut at the sides, and the page scrolls as a whole instead of cutting the list and « Drop a mod here ».
