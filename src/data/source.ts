@@ -1102,6 +1102,30 @@ export function onAndroidEvents(onStep: (s: AndroidStep) => void, onDone: (d: An
   return () => { stopped = true; stops.forEach((f) => f()); };
 }
 
+/** The modules made on this PC, offered to a phone on the same Wi-Fi with a QR code (src-tauri/src/phone_send.rs). */
+export type PhoneOffer = { id: number; svg: string; minutes: number; modules: { file: string; title: string; subtitle: string; size: number }[] };
+export type PhoneOfferEvent = { kind: "connected" | "progress" | "sent" | "installed"; file: string; percent: number };
+
+export async function phoneOfferOpen(): Promise<PhoneOffer> {
+  return inTauri ? invoke<PhoneOffer>("phone_offer_open") : browserOnly("Send to the phone");
+}
+
+/** The code still works (it ends after some minutes without a phone). */
+export async function phoneOfferLive(): Promise<boolean> {
+  return inTauri ? invoke<boolean>("phone_offer_live") : false;
+}
+
+export async function phoneOfferClose(id: number): Promise<void> {
+  if (inTauri) await invoke("phone_offer_close", { id });
+}
+
+/** Resolves once listening, so the offer opens after it; gives the function that stops. */
+export async function onPhoneOffer(cb: (e: PhoneOfferEvent) => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<PhoneOfferEvent>("phone-offer", (e) => cb(e.payload));
+}
+
 // ---------- IE Recomp Account, Cloud Saves, and Online IE1 (lib/cloud.ts) ----------
 export {
   accountAcceptConsent,

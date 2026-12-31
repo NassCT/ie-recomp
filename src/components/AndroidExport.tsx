@@ -3,7 +3,9 @@
 // Android host app. The NDK's licence is shown in full and only the player can accept it;
 // nothing of the NDK is downloaded before that.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { PhoneOffer } from "./PhoneOffer";
 import { Bar, Sk, Tag } from "./ui";
 import { errorText } from "../lib/errors";
 import { size } from "../lib/format";
@@ -19,6 +21,7 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
   const [licence, setLicence] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   useModalClose(() => setAsking(false), asking);
+  const [sending, setSending] = useState(false);
   const [made, setMade] = useState<string | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
   const refresh = useCallback(() => androidStatus().then(setSt).catch(fail), [fail]);
@@ -71,10 +74,12 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
       {modulePath && !running && (
         <div className="opt">
           <div className="tx"><b>{t("settings.android.done", { path: modulePath })}</b><small>{t("settings.android.howTo")}</small></div>
+          <Sk size="sm" icon="phone" onClick={() => setSending(true)}>{t("settings.android.send")}</Sk>
           <Sk size="sm" icon="folder" onClick={() => { openFolder("android").catch(fail); }}>{t("settings.android.openFolder")}</Sk>
         </div>
       )}
-      {asking && (
+      {sending && <PhoneOffer onClose={() => setSending(false)} onFail={(e) => { setSending(false); fail(e); }} />}
+      {asking && createPortal(
         <>
           <div className="veil" />
           <div className="vp modal confirm licence" role="alertdialog" aria-modal="true">
@@ -88,8 +93,8 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
               <Sk size="lg" onClick={() => setAsking(false)}>{t("settings.android.decline")}</Sk>
             </div>
           </div>
-        </>
-      )}
+        </>,
+        document.querySelector(".app") ?? document.body)}
     </>
   );
 }

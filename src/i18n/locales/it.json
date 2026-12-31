@@ -1042,6 +1042,18 @@
       "ndkInstalled": "L'NDK Android è su questo PC.",
       "done": "Il modulo è pronto: {{path}}",
       "openFolder": "Apri la cartella",
+      "send": "Invia al telefono",
+      "offer": {
+        "title": "Invia al telefono",
+        "intro": "Sul telefono, collegato allo stesso Wi-Fi, apri IE Recomp e scegli «Scansiona il codice QR».",
+        "connected": "Il telefono è collegato: tieni aperta questa finestra.",
+        "over": "Questo codice non funziona più. Chiudi questa finestra, poi chiedine uno nuovo.",
+        "done": "È tutto installato sul telefono.",
+        "code": "Codice QR per il telefono",
+        "secret": "Non mostrarlo a nessuno: dà accesso ai tuoi giochi. Funziona per {{count}} minuti.",
+        "installed": "installato",
+        "close": "Chiudi"
+      },
       "howTo": "Copia il file .iemod sul telefono (Wi-Fi, cavo…) e importalo dentro l’app Android IE Recomp. I moduli di gioco girano solo dentro quell’unica app host, dove i tuoi salvataggi restano intatti a ogni aggiornamento.",
       "steps": {
         "addon": "Download della parte Android del gioco",
