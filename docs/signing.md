@@ -184,7 +184,8 @@ either case.
 2. In **Settings › Secrets and variables › Actions**, paste the content of the files made:
    secrets `ANDROID_SIGNING_KEY` and `ANDROID_SIGNING_PASSWORD`, variable
    `ANDROID_CERTIFICATE_SHA256`. The workflow refuses to hand out an app signed with anything else.
-3. To publish, once the version's release exists: variable `ANDROID_RELEASE` = `true`, then
+3. To publish, once the version's release is complete (Windows, Linux, macOS) and both engines' `main`
+   have the Android sources: variable `ANDROID_RELEASE` = `true`, then
    **Actions › Android › Run workflow** on `main` with « publish » ticked. It adds
    `IE-Recomp-Launcher-<version>-Android-arm64.apk` and `ie-recomp-preparation-<version>.iekit` to
    the release, and their lines to its checksums. The app only offers an update whose checksum it

@@ -19,7 +19,7 @@ $key = Join-Path $Folder 'ie-recomp-android.p12'
 if (Test-Path $key) { throw "There is already a key in $Folder. It is the only one that can update the app: keep it." }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $full = [IO.Path]::GetFullPath($Folder)
-if (($full + [IO.Path]::DirectorySeparatorChar).StartsWith($root + [IO.Path]::DirectorySeparatorChar)) { throw 'Choose a folder outside the repository.' }
+if (($full + [IO.Path]::DirectorySeparatorChar).StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Choose a folder outside the repository.' }
 New-Item -ItemType Directory -Force $full | Out-Null
 
 $private = Join-Path $full 'private.tmp'

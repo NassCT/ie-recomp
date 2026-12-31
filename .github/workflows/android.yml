@@ -76,7 +76,6 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.v.outputs.version }}
-      signed: ${{ steps.sign.outputs.signed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -138,6 +137,7 @@ jobs:
           python3 tools/android.py sdl
           echo "$SDL_AAR_SHA256  build/android/SDL3-3.4.18.aar" | sha256sum -c
           python3 tools/android.py host
+          python3 -c "import sys; sys.path.insert(0, 'tools'); import android; android.write_icons('ie2fr')"
 
       - name: The host of the 3DS games and what prepares them
         run: |
@@ -177,43 +177,66 @@ jobs:
             --kit-url "https://github.com/NassCT/ie-recomp/releases/download/launcher-v$V/ie-recomp-preparation-$V.iekit" \
             --version-code "${{ steps.v.outputs.code }}" --version-name "$V"
 
+      - run: |
+          mv src-tauri/gen/android/app/build/outputs/apk/release/app-release-unsigned.apk "out/IE-Recomp-Launcher-$V-Android-arm64-unsigned.apk"
+          cd out && sha256sum -- * | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IE-Recomp-Launcher-Android
+          path: out/
+
+  sign:
+    # Alone, with nothing but the app already built: no other code ever runs beside the key. On main
+    # only, so that no trial is signed with the key of the players' app.
+    needs: app
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: IE-Recomp-Launcher-Android
+          path: app
       - name: Sign it
         id: sign
         env:
           KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
           KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
           CERTIFICATE: ${{ vars.ANDROID_CERTIFICATE_SHA256 }}
+          V: ${{ needs.app.outputs.version }}
         run: |
-          unsigned=src-tauri/gen/android/app/build/outputs/apk/release/app-release-unsigned.apk
-          name="IE-Recomp-Launcher-$V-Android-arm64"
           if [ -z "$KEY" ]; then
-            cp "$unsigned" "out/$name-unsigned.apk"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "No signing key: the app is left unsigned" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           tools="$ANDROID_HOME/build-tools/35.0.0"
+          name="IE-Recomp-Launcher-$V-Android-arm64"
+          mkdir signed
           trap 'rm -f "$RUNNER_TEMP/key.p12"' EXIT
           printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
           "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD \
-            --out "out/$name.apk" "$unsigned"
-          rm -f "out/$name.apk.idsig"
+            --out "signed/$name.apk" "app/$name-unsigned.apk"
+          rm -f "signed/$name.apk.idsig"
           # An app signed with another key could never be updated on a player's phone.
-          made=$("$tools/apksigner" verify --print-certs "out/$name.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          made=$("$tools/apksigner" verify --print-certs "signed/$name.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
           [ -n "$CERTIFICATE" ] && [ "$made" = "$CERTIFICATE" ] || { echo "::error::signed with $made, not the project's certificate"; exit 1; }
+          mv app/*.iekit signed/
+          (cd signed && sha256sum -- * | tee -a "$GITHUB_STEP_SUMMARY")
           echo "signed=true" >> "$GITHUB_OUTPUT"
-
-      - run: cd out && sha256sum -- * | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.signed == 'true'
         with:
-          name: IE-Recomp-Launcher-Android
-          path: out/
+          name: IE-Recomp-Launcher-Android-signed
+          path: signed/
 
   publish:
-    needs: app
+    needs: [app, sign]
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_name == 'main' &&
-      vars.ANDROID_RELEASE == 'true' && needs.app.outputs.signed == 'true'
+      vars.ANDROID_RELEASE == 'true' && needs.sign.outputs.signed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -221,7 +244,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: IE-Recomp-Launcher-Android
+          name: IE-Recomp-Launcher-Android-signed
           path: out
       - name: Add them to the release
         env:
@@ -231,12 +254,14 @@ jobs:
         run: |
           cd out
           sums="IE-Recomp-Launcher-$V-SHA256.txt"
-          gh release view "launcher-v$V" --json assets -q '.assets[].name' > "$RUNNER_TEMP/there"
-          # Published files never change: phones check them against the checksums they have read.
-          if grep -q -- "-Android-arm64.apk$\|\.iekit$" "$RUNNER_TEMP/there"; then echo "::error::launcher-v$V already has its Android files"; exit 1; fi
           gh release download "launcher-v$V" --pattern "$sums" --dir "$RUNNER_TEMP"
+          # Published files never change: phones check them against the checksums they have read.
+          if grep -q -- "-Android-arm64.apk$" "$RUNNER_TEMP/$sums"; then echo "::error::launcher-v$V already has its Android app"; exit 1; fi
+          # The Linux and macOS jobs of version.yml write the same file: not at the same time.
+          for other in Linux-x64 macOS-universal; do
+            grep -q -- "-$other" "$RUNNER_TEMP/$sums" || { echo "::error::launcher-v$V is not complete yet ($other)"; exit 1; }
+          done
           sha256sum -- *.apk *.iekit >> "$RUNNER_TEMP/$sums"
-          # The kit first and the checksums last: a phone never sees an app it cannot use.
-          gh release upload "launcher-v$V" ./*.iekit
-          gh release upload "launcher-v$V" ./*.apk
+          # The checksums last: the app offers nothing that is not in them, and until then this can be run again.
+          gh release upload "launcher-v$V" ./*.iekit ./*.apk --clobber
           gh release upload "launcher-v$V" "$RUNNER_TEMP/$sums" --clobber
