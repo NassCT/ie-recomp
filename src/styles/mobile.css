@@ -182,6 +182,10 @@
   .opt:has(.pick, .slider, .usage-bar, .seg) > .tx { flex-basis: 100%; }
   /* A wide row is a column: a basis of its text would be a height. */
   .opt.wide > .tx { flex: 0 0 auto; }
+  .graphics-profile { width: 100%; max-width: none; }
+  .graphics-profile-choice { flex-wrap: wrap; justify-content: flex-start; }
+  .graphics-profile-choice .pick { flex: 1 1 250px; width: auto; }
+  .graphics-profile .opt-note { text-align: left; }
   .opt .pick, .slider, .usage-bar { min-width: 0; max-width: 100%; width: 100%; }
   .opts .seg { justify-content: flex-start; flex-wrap: wrap; }
   .opts .seg .sk { min-height: 44px; }

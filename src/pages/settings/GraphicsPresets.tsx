@@ -19,7 +19,7 @@ export function GraphicsPresets({ g, ctr, gpu, save }: { g: GameSettings; ctr: b
     smoothing: t(preview["video.smooth_textures"] === "true" ? key + "on" : "settings.off"),
     edges: preview["video.post_aa"] === "smaa" ? "SMAA" : t("settings.off"),
   }) : "";
-  return <Opt k="graphicsPresets" wide>
+  return <Opt k="graphicsPresets">
     <div className="graphics-profile">
       <div className="graphics-profile-choice">
         <Select aria-label={t(key + "name")} value={picked} onChange={(e) => setPicked(e.target.value as GraphicsPreset | "")}>
