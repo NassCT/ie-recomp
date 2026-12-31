@@ -1930,6 +1930,7 @@
       "other": "ゲームはこの目標をそのまま使います。"
     },
     "firstHalf1": "前半の長さ",
+    "eachHalf": "前後半それぞれの長さ",
     "minutes": "分",
     "seconds": "秒",
     "ruleShared_other": "試合{{matches}}にも反映されます",

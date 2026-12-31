@@ -37,6 +37,8 @@ pub struct Play {
     pub shop_names: Copies,
     /// `itemsortlist.dat`, read only: the order of the items in the game's lists.
     pub sorted: Copies,
+    /// `bgm_collection.bin`, read only: the titles of the music (Team Ogre Attacks! alone has it).
+    pub music: Copies,
     /// `usearch.dat` and `HeadhuntData.dat`, for the randomizer: the players to recruit and what they ask for.
     pub search: Copies,
     pub transfers: Vec<u8>,
@@ -93,6 +95,8 @@ pub struct PlayData {
     pub scene_players: Vec<(u16, Option<Vec<u16>>)>,
     /// [team number, team name], for the opponents.
     pub team_numbers: Vec<(u16, String)>,
+    /// [n, title] of the tracks a match can play (P<n>).
+    pub music_titles: Vec<(u16, String)>,
 }
 
 fn bad(what: &str, value: impl std::fmt::Display) -> String {
@@ -128,6 +132,12 @@ pub(crate) fn shops_of(table: &[u8], names: &[u8]) -> Vec<Shop> {
     let names: Vec<String> = names.split(|&c| c == b'\n').map(|l| from_eu_text(l.strip_suffix(b"\r").unwrap_or(l))).collect();
     let one = |(id, r): (usize, &[u8])| Shop { id: id as u16, name: names.get(id).cloned().unwrap_or_default(), items: r.chunks_exact(2).map(|i| u16_at(i, 0)).filter(|&i| i != 0).collect() };
     table.chunks_exact(SHOP).take(u16::MAX as usize).enumerate().map(one).filter(|s| !s.items.is_empty() && s.name != "0").collect()
+}
+
+/// `bgm_collection.bin`: 144 bytes a track, its name (16 bytes, "P11") then its title. Those a match plays.
+fn track_titles(table: &[u8]) -> Vec<(u16, String)> {
+    let one = |r: &[u8]| Some((from_eu_text(&r[..16]).strip_prefix('P')?.parse().ok()?, from_eu_text(&r[16..])));
+    table.chunks_exact(144).filter_map(one).filter(|(_, title)| !title.is_empty()).collect()
 }
 
 fn set_item(table: &mut [u8], it: &Item) -> Result<(), String> {
@@ -184,10 +194,15 @@ impl Play {
             ie3_lang_order(None).into_iter().filter_map(|lang| read_b123_table(b123, romfs, &table_path(lang, tree, name)).map(|t| (lang.to_string(), t))).collect()
         };
         let (rules, items, shops, shop_names, sorted) = (all("gamerule.dat"), all("item.dat"), all("shop.dat"), all("ShopName.dat"), all("itemsortlist.dat"));
-        let search = all("usearch.dat");
+        let (search, music) = (all("usearch.dat"), all("bgm_collection.bin"));
         let mut one = |name: &str| read_b123_table(b123, romfs, &table_path("", tree, name)).unwrap_or_default();
         let (fmt, games, transfers) = (one("fmt.pkb"), one("games.dat"), one("HeadhuntData.dat"));
-        Play { fmt, games, rules, items, shops, shop_names, sorted, search, transfers, scenes: crate::world::ie3::scene_players(b123, romfs, tree) }
+        Play { fmt, games, rules, items, shops, shop_names, sorted, music, search, transfers, scenes: crate::world::ie3::scene_players(b123, romfs, tree) }
+    }
+
+    /// The items as the cartridge has them (the same numbers and kinds in every language).
+    pub(crate) fn game_items(&self) -> Vec<Item> {
+        copy_lang(&self.items, None).map(|(_, t)| items_of(t)).unwrap_or_default()
     }
 
     fn goods(&self, lang: Option<&str>) -> Vec<u16> {
@@ -292,6 +307,7 @@ impl Play {
         d.rules = ds.rules().into_iter().map(named).collect();
         d.game_rules = edits.rules.iter().filter(|r| (r.id as usize + 1) * editor::RULE <= rule.len()).map(|r| named(game.rule(r.id))).collect();
         d.team_numbers = team.chunks_exact(TEAM).map(|r| crate::editor_3ds::team_of(r, 0)).map(|t| (t.number, t.name)).filter(|(_, n)| !n.trim().is_empty()).collect();
+        d.music_titles = track_titles(&of(&self.music).1);
         Ok(d)
     }
 }
@@ -371,8 +387,14 @@ mod tests {
             r[..3].copy_from_slice(name);
             put16(r, 0x20, number);
         }
+        // A track of a match, one of a place, one without a title.
+        let mut music = vec![0; 3 * 144];
+        for (r, (name, title)) in music.chunks_exact_mut(144).zip([(&b"P33"[..], &b"\xD9t\xBA"[..]), (b"M206", b"House"), (b"P35", b"")]) {
+            r[..name.len()].copy_from_slice(name);
+            r[16..16 + title.len()].copy_from_slice(title);
+        }
         let two = |t: &Vec<u8>| -> Copies { vec![("en".into(), t.clone()), ("fr".into(), t.clone())] };
-        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())], sorted: vec![], ..Default::default() }, two(&team))
+        (Play { fmt, games, rules: two(&rules), items: two(&items), shops: two(&shops), shop_names: vec![("en".into(), b"0\r\nPort\r\n".to_vec())], sorted: vec![], music: vec![("en".into(), music)], ..Default::default() }, two(&team))
     }
 
     fn differ(a: &[u8], b: &[u8]) -> Vec<usize> {
@@ -390,6 +412,7 @@ mod tests {
         assert_eq!((d.formations[0].as_str(), d.formation_places[0].places.len()), ("4-4-2", 11));
         assert_eq!(d.matches.iter().map(|m| (m.id, m.opponent, m.level, m.rule, m.start_half, m.keep_recruited, m.music)).collect::<Vec<_>>(), [(0, 9, 10, 4, 1, Some(true), 33), (1, 8, 10, 4, 2, Some(true), 35)]);
         assert_eq!((d.rules.len(), d.rules[0].id, d.rules[0].objective.as_str()), (1, 4, "Win"));
+        assert_eq!(d.music_titles, [(33, "Été".to_string())]);
         assert_eq!(d.team_numbers, [(8, "Red".to_string()), (9, "Sea".to_string())]);
 
         let sent = Sent { items: Some(d.items.clone()), shops: Some(d.shops.clone()), formations: Some(d.formation_places.clone()), matches: Some(d.matches.clone()), rules: Some(d.rules.clone()) };

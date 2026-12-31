@@ -38,8 +38,9 @@ export function TeamsTab() {
   const form = team.formation ? get("formations", team.formation) : undefined;
   const spots = form ? spotsOfPlaces(form.roles, form.places) : book.spots[(team.formation ?? 0) - 1] ?? [];
   const line = lineOf(team.places), items = list("items");
-  const last = team.places.reduce((a, [uid], i) => (uid ? i : a), 10);
-  const bench = team.places.map((_, i) => i).slice(11, Math.min(team.places.length, last + 2));
+  // The substitutes and one free place: some teams of the game leave places empty before their last one.
+  const free = team.places.findIndex(([uid], i) => i > 10 && !uid);
+  const bench = team.places.map((_, i) => i).filter((i) => i > 10 && (team.places[i][0] || i === free));
   const who = (uid: number) => byUid.get(uid);
   const nameOf = (uid: number) => { const p = who(uid); return p ? p.short || p.name : `#${uid}`; };
   const put = (i: number, uid: number) => set("", (x) => {

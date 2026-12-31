@@ -6,7 +6,11 @@ import { clock, GROWTH, OBJECTIVES } from "./editorRules";
 
 export interface Difference { label: string; before: string; after: string }
 /** The names of the records the fields point to. */
-export interface Names { player: (uid: number) => string; technique: (id: number) => string; item: (id: number) => string; opponent: (number: number) => string; formation: (id: number) => string; kit: (kit: number) => string }
+export interface Names { player: (uid: number) => string; technique: (id: number) => string; item: (id: number) => string; opponent: (number: number) => string; formation: (id: number) => string; kit: (kit: number) => string;
+  /** The title of a music, empty when it has none. */
+  music: (id: number) => string;
+  /** The length in a rule is that of both halves (Inazuma Eleven 3); of the first one alone otherwise. */
+  eachHalf?: boolean }
 
 const statNames = ["kick", "body", "control", "guard", "speed", "stamina", "guts"];
 
@@ -53,13 +57,16 @@ export function differences<K extends Kind>(kind: K, before: Tables[K], after: T
     say(t("editor.opponent"), a.opponent, b.opponent, names.opponent); say(t("editor.opponentLevel"), a.level, b.level);
     say(t("editor.vsScreen"), a.vs_screen, b.vs_screen, yes); say(t("editor.secondHalfStart"), a.start_half === 2, b.start_half === 2, yes);
     say(t("editor.keepRecruited"), a.keep_recruited, b.keep_recruited, yes);
-    // Those only ever are another match's: their numbers say nothing.
-    for (const k of ["music", "field", "script", "rule"] as const) if (a[k] !== b[k]) out.push({ label: t(`editor.${k}`), before: "", after: t("editor.fromOther") });
-    if ((a.music_sr ?? 0) !== (b.music_sr ?? 0)) out.push({ label: t("editor.musicSr"), before: "", after: t("editor.fromOther") });
+    // A music without a title, and the rest, only ever are another match's: their numbers say nothing.
+    const other = (label: string) => out.push({ label, before: "", after: t("editor.fromOther") });
+    if (names.music(b.music)) say(t("editor.music"), a.music, b.music, names.music);
+    else if (a.music !== b.music) other(t("editor.music"));
+    for (const k of ["field", "script", "rule"] as const) if (a[k] !== b[k]) other(t(`editor.${k}`));
+    if ((a.music_sr ?? 0) !== (b.music_sr ?? 0)) other(t("editor.musicSr"));
   });
   some("rules", (a, b) => {
     [t("editor.sideYou"), t("editor.sideOpponent")].forEach((label, i) => say(label, a.objectives?.[i], b.objectives?.[i], (o?: { kind: number; count: number }) => (o ? `${t(`editor.objectives.${OBJECTIVES[o.kind]?.key ?? "other"}`, { kind: o.kind })}${OBJECTIVES[o.kind]?.count === null ? ` (${o.count})` : ""}` : "–")));
-    say(t("editor.firstHalf1"), a.first_half ?? 0, b.first_half ?? 0, clock);
+    say(t(names.eachHalf ? "editor.eachHalf" : "editor.firstHalf1"), a.first_half ?? 0, b.first_half ?? 0, clock);
   });
   some("techniques", (a, b) => {
     say(t("editor.name"), a.name, b.name); say(t("editor.kind"), a.kind, b.kind, (v: string) => t(`editor.kinds.${v}`));

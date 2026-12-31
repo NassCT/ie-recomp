@@ -413,6 +413,8 @@ export interface Technique3ds {
 export interface Team3ds {
   id: number; number: number; name: string; formation: number; kit: number; captain: number;
   places: [number, number][];
+  /** Two pairs of boots and the gloves its players wear: items. */
+  equipment?: [number, number, number];
 }
 
 export interface Editor3dsData {
@@ -455,6 +457,8 @@ export interface Editor3dsData {
   scene_players?: [number, number[] | null][];
   /** [team number, team name] for match opponents. */
   team_numbers?: [number, string][];
+  /** [n, title] of the music P<n> of a match (Team Ogre Attacks! alone has them). */
+  music_titles?: [number, string][];
   /** Experience needed for levels 2 to 99, and how many players use the curve. */
   curves: { id: number; xp: number[]; players: number }[];
   /** The archive paths read (`<lang>/<tree>/data_iz/logic/...`). */

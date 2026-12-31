@@ -4975,6 +4975,7 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     assert.deepEqual(back.rules, d.rules);
     assert.deepEqual(book.opponents, d.team_numbers);
     assert.deepEqual([...book.shopItems], d.shop_items);
+    assert.deepEqual([book.music, book.now.teams[0].equipment], [d.music_titles, [3, 3, 4]]);
     assert.deepEqual(book.scenePlayers.get(1), [1]);
     assert.equal(book.scenePlayers.get(3), null);
     assert.equal(book.most.shopItems, 35);
@@ -5033,7 +5034,7 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
   });
 
   test("My changes names only what differs", () => {
-    const names = { player: String, technique: (id) => `T${id}`, item: (id) => `I${id}`, opponent: String, formation: String, kit: String };
+    const names = { player: String, technique: (id) => `T${id}`, item: (id) => `I${id}`, opponent: String, formation: String, kit: String, music: (id) => (id < 10 ? `P${id}` : "") };
     const t = (k, o) => (o ? `${k} ${Object.values(o).join(" ")}` : k);
     const a = player(1), b = { ...a, name: "New", fp: [1, 9, 3], techniques: [] };
     assert.deepEqual(editorDiff.differences("players", a, b, t, names), [
@@ -5041,6 +5042,10 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
     ]);
     assert.deepEqual(editorDiff.differences("players", a, structuredClone(a), t, names), []);
     assert.deepEqual(editorDiff.differences("shops", { id: 1, name: "", items: [1, 2] }, { id: 1, name: "", items: [2, 3] }, t, names), [{ label: "editor.sells", before: "I1", after: "I3" }]);
+    const match = { id: 1, number: 1, opponent: 2, level: 3, field: 1, rule: 1, start_half: 1, vs_screen: true, keep_recruited: false, music: 4, script: 5 };
+    assert.deepEqual(editorDiff.differences("matches", match, { ...match, music: 5 }, t, names), [{ label: "editor.music", before: "P4", after: "P5" }], "titles");
+    assert.deepEqual(editorDiff.differences("matches", match, { ...match, music: 11, field: 2 }, t, names), [
+      { label: "editor.music", before: "", after: "editor.fromOther" }, { label: "editor.field", before: "", after: "editor.fromOther" }], "no title");
   });
 });
 
@@ -5059,6 +5064,11 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     techniques: [{ id: 4, name: "Wall", kind: "block", element: "", tp: 20, power: 60, players: 1 }],
     teams: [{ id: 9, name: "Eleven", captain: 1, formation: "4-4-2", players: [1, 2].map((uid) => ({ uid, name: "", position: "MF", element: "", shirt: uid, at: null })), matches: [] }],
   };
+
+  test("shopPlaces says where the shops of the editor are", async () => {
+    const { shopPlaces } = await import("../src/lib/wiki.ts");
+    assert.deepEqual([...shopPlaces(world)], [[7, { place: "Path", region: "North" }]], "a shop without a place is left out");
+  });
 
   test("technique capability badges distinguish long, chain and block by game and language", async () => {
     const { moveBadge } = await import("../src/lib/wiki.ts");

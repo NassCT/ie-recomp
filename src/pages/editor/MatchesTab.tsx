@@ -77,9 +77,9 @@ export function MatchesTab() {
         <EditorBack />
         <div className="vp ed-versus">
           <Face uid={faceOf(foe) ?? 0} /><div><small>{t("editor.matchNumber", { number: m.number })}</small><h2>{nameOf(m.opponent)}</h2></div>
-          <Sk size="sm" icon="pitch" on={!!choosing} onClick={() => choose(choosing ? null : true)}>{t("editor.pickOpponent")}</Sk>
+          <span className="ed-versus-do"><Sk size="sm" icon="pitch" on={!!choosing} onClick={() => choose(choosing ? null : true)}>{t("editor.pickOpponent")}</Sk>
           {foe && <Sk size="sm" icon="pen" onClick={() => go({ tab: "teams", id: foe.id })}>{t("editor.openTeam")}</Sk>}
-          <Reset kind="matches" id={m.id} />
+          <Reset kind="matches" id={m.id} /></span>
         </div>
         {autoScript && <p className="ed-note">{t("editor.ie3OpponentScript")}</p>}
         <div className="ed-halves">
@@ -128,7 +128,7 @@ export function MatchesTab() {
     return (
       <Group title={t("editor.toWin")} side={changed.rules.has(rule.id) && <Chip onClick={() => reset("rules", rule.id)}>{t("editor.reset")}</Chip>}>
         {goal(0)}{goal(1)}
-        <div className="ed-goal"><span>{t("editor.firstHalf1")}</span><div className="ed-time">
+        <div className="ed-goal"><span>{t(book.game === "ie3" ? "editor.eachHalf" : "editor.firstHalf1")}</span><div className="ed-time">
           <Num value={Math.floor(half / 60)} min={1} max={1092} label={t("editor.minutes")} changed={Math.floor(half / 60) !== Math.floor(old.first_half! / 60)} onChange={(n) => setR("half", (x) => { x.first_half = firstHalf(n * 60 + (half % 60)); })} />{t("editor.minutes")}
           <Num value={half % 60} max={59} label={t("editor.seconds")} changed={half % 60 !== old.first_half! % 60} onChange={(n) => setR("half", (x) => { x.first_half = firstHalf(Math.floor(half / 60) * 60 + n); })} />{t("editor.seconds")}</div></div>
         {rule.objective && <p className="ed-note">{t("editor.ruleText")}{t("editor.colon")}« {rule.objective} ». {t("editor.ruleTextNote")}</p>}
