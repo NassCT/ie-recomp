@@ -17,6 +17,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **Phone and short windows: buttons under a setting went off the screen** (roadmap 2.7.e), as the folders to open in Settings › Saves and files.
 - **The Fullscreen setting no longer says « Off » when it is on** (roadmap 2.7.e): its sentence is now true either way (English, French, German, Spanish, Italian, Japanese).
 - **The Randomizer and the editor no longer take a translation's texts away** (Inazuma Eleven 1 and 2, a player's report, #16; roadmap 4.3): their mods held whole tables of the game, so the last one in the list won. They now say only the values they change (`data.json`), which the game puts over the translation's own tables, whatever the order of the mods. Generate the mix again, or save once in the editor, for a mod made before. With a game kit older than 0.1.65, which does not read `data.json`, they are written as before.
 - **On a phone, the Mods page was covered** (roadmap 2.7.e): the dashed frame of « Drop a mod here » spread over the whole list. Also: the word « Paramètres » no longer breaks in two in the bar, upright or on its side, the information sign has no big empty box round it, and a place's name keeps its line in the hidden wiki.

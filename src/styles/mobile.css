@@ -180,6 +180,8 @@
   .opt b { font-size: var(--t-xl); line-height: 1.25; }
   .opt small { display: block; line-height: 1.4; font-size: var(--t-md); overflow-wrap: anywhere; }
   .opt:has(.pick, .slider, .usage-bar, .seg) > .tx { flex-basis: 100%; }
+  /* A wide row is a column: a basis of its text would be a height. */
+  .opt.wide > .tx { flex: 0 0 auto; }
   .opt .pick, .slider, .usage-bar { min-width: 0; max-width: 100%; width: 100%; }
   .opts .seg { justify-content: flex-start; flex-wrap: wrap; }
   .opts .seg .sk { min-height: 44px; }
