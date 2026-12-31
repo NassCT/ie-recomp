@@ -1044,6 +1044,18 @@
       "ndkInstalled": "Das Android NDK ist auf diesem PC installiert.",
       "done": "Das Modul ist bereit: {{path}}",
       "openFolder": "Ordner öffnen",
+      "send": "An das Handy senden",
+      "offer": {
+        "title": "An das Handy senden",
+        "intro": "Öffne auf dem Handy im selben WLAN IE Recomp und wähle „QR-Code scannen“.",
+        "connected": "Das Handy ist verbunden: Lass dieses Fenster offen.",
+        "over": "Dieser Code gilt nicht mehr. Schließe dieses Fenster und fordere einen neuen an.",
+        "done": "Alles ist auf dem Handy installiert.",
+        "code": "QR-Code für das Handy",
+        "secret": "Zeig ihn niemandem: Er gibt deine Spiele weiter. Er gilt {{count}} Minuten.",
+        "installed": "installiert",
+        "close": "Schließen"
+      },
       "howTo": "Kopiere die .iemod-Datei auf dein Smartphone (WLAN, Kabel…) und importiere sie in der IE-Recomp-App für Android. Spielmodule laufen nur innerhalb dieser einen App, in der deine Spielstände über Updates hinweg erhalten bleiben.",
       "steps": {
         "addon": "Android-Teil des Spiels wird heruntergeladen",

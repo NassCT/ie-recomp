@@ -109,6 +109,15 @@ button.brow { width: 100%; text-align: left; color: inherit; font: inherit; curs
 .modal.licence .bd p { margin: 14px 24px 8px; }
 .licence-text { max-height: 46vh; overflow: auto; margin: 0 24px 16px; padding: 10px 12px; white-space: pre-wrap; font-size: var(--t-sm); line-height: 1.45; background: var(--well); border: 1px solid var(--line); }
 
+/* The QR code for the phone (Settings › Android); its picture brings its own white margin. */
+.modal.confirm.phone-offer { top: 72px; }
+.modal.confirm.phone-offer .bd { max-height: calc(100vh - 240px); overflow-y: auto; }
+.phone-offer .qr { width: 200px; height: 200px; margin: 0 auto 10px; }
+.phone-offer .qr img { display: block; width: 100%; height: 100%; }
+.phone-module { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 6px; font-size: var(--t-md); }
+.phone-module b { flex: 1; min-width: 0; } .phone-module .bar { width: 120px; height: 10px; }
+.modal.confirm .phone-secret { color: var(--soft); font-size: var(--t-md); }
+
 /* « Don't show this message again » under the other-version question (import and play). */
 .dont-ask { display: flex; align-items: center; gap: var(--s-3); margin-top: 12px; font-size: var(--t-md); color: var(--soft); cursor: pointer; user-select: none; }
 .dont-ask input { width: 16px; height: 16px; margin: 0; accent-color: var(--cyan); cursor: pointer; }

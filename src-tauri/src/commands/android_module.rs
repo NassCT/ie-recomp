@@ -79,6 +79,113 @@ pub(crate) fn android_cancel() -> bool {
     OPS.android.request_cancel()
 }
 
+/// The modules on offer to a phone, with their QR code (phone_send.rs): one offer at a time.
+#[cfg(not(target_os = "android"))]
+static PHONE_OFFER: std::sync::Mutex<Option<(u64, phone_send::Offer)>> = std::sync::Mutex::new(None);
+#[cfg(not(target_os = "android"))]
+static PHONE_OFFER_IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// The code to show, as a picture (it is a secret: never logged), the minutes it lasts and the
+/// modules it gives.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+#[derive(serde::Serialize)]
+pub(crate) struct PhoneOffer {
+    /// Which offer this is, for the two commands below and the events: a window knows only its own.
+    pub(crate) id: u64,
+    pub(crate) svg: String,
+    pub(crate) minutes: u64,
+    pub(crate) modules: Vec<phone_send::Item>,
+}
+
+#[cfg_attr(target_os = "android", allow(dead_code))]
+/// What the phone does, sent with `phone-offer`: "connected", "progress", "sent" or "installed".
+#[derive(serde::Serialize, Clone)]
+pub(crate) struct PhoneOfferEvent {
+    pub(crate) id: u64,
+    pub(crate) kind: &'static str,
+    pub(crate) file: String,
+    pub(crate) percent: u64,
+}
+
+/// Opens the offer and gives its QR code. A new offer replaces the one before.
+#[tauri::command]
+pub(crate) async fn phone_offer_open(app: tauri::AppHandle) -> Result<PhoneOffer, String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = app;
+        Err("PC only".into())
+    }
+    // Taken now: of two offers opened in a row, the last asked stays, whichever is ready first.
+    #[cfg(not(target_os = "android"))]
+    let id = PHONE_OFFER_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    #[cfg(not(target_os = "android"))]
+    tauri::async_runtime::spawn_blocking(move || {
+        let d = dirs();
+        let sdk = prepare::Sdk::open(prepare::sdk_dir(&d));
+        let modules = phone_send::modules(&android::output_dir(&d), sdk.as_ref().map(|k| k.version.as_str()));
+        let last = std::sync::Mutex::new((String::new(), 0u64));
+        let on_event = std::sync::Arc::new(move |event: phone_send::Event| {
+            use phone_send::Event;
+            let (kind, file, percent) = match event {
+                Event::Connected => ("connected", String::new(), 0),
+                Event::Progress { file, sent, size } => ("progress", file, sent.saturating_mul(100) / size.max(1)),
+                Event::Sent { file } => ("sent", file, 100),
+                Event::Installed { file } => ("installed", file, 100),
+            };
+            if kind == "progress" {
+                // one message per percent, not one per block
+                let mut last = last.lock().unwrap_or_else(|e| e.into_inner());
+                if last.0 == file && last.1 == percent {
+                    return;
+                }
+                *last = (file.clone(), percent);
+            }
+            let _ = app.emit("phone-offer", PhoneOfferEvent { id, kind, file, percent });
+        });
+        let offer = phone_send::Offer::open(modules.clone(), on_event)?;
+        let svg = offer.svg()?;
+        let mut open = PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+        if !open.as_ref().is_some_and(|(newer, _)| *newer > id) {
+            *open = Some((id, offer));
+        }
+        Ok(PhoneOffer { id, svg, minutes: phone_send::LIFETIME.as_secs() / 60, modules })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The code still works; one whose time is up is closed here.
+#[tauri::command]
+pub(crate) fn phone_offer_live(id: u64) -> bool {
+    #[cfg(target_os = "android")]
+    {
+        let _ = id;
+        false
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let mut offer = PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+        if offer.as_ref().is_some_and(|(_, o)| o.over()) {
+            *offer = None;
+        }
+        offer.as_ref().is_some_and(|(open, _)| *open == id)
+    }
+}
+
+/// Closes the door: the code no longer works, a transfer under way stops.
+#[tauri::command]
+pub(crate) fn phone_offer_close(id: u64) {
+    #[cfg(target_os = "android")]
+    let _ = id;
+    #[cfg(not(target_os = "android"))]
+    {
+        let mut offer = PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+        if offer.as_ref().is_some_and(|(open, _)| *open == id) {
+            *offer = None;
+        }
+    }
+}
+
 /// The mobile launcher uses the native Android document picker and a camera
 /// scanner, while the PC's existing Android page makes the actual modules.
 #[tauri::command]
