@@ -105,6 +105,14 @@ pub(crate) fn online_close_should_hold() -> bool {
     ONLINE_CLOSE_GATE.should_hold(ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst))
 }
 
+/// The save of the session goes out with the account that plays: it cannot change before the end.
+pub(crate) fn account_free() -> Result<(), String> {
+    if ONLINE_SAVE_RETRYING.load(std::sync::atomic::Ordering::SeqCst) {
+        return Err(account::api_err("online.errors.savePending", "The last online save is still waiting for the server"));
+    }
+    Ok(())
+}
+
 /// The player confirmed the warning: allow just the next close request, without modifying prefs.
 #[tauri::command]
 pub(crate) fn online_close_approved(window: tauri::Window) -> Result<(), String> {
@@ -269,6 +277,20 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                     Err(e) => return Err(fail("fs.readFailed").with("path", save_path.display()).detail(e).into()),
                 };
+                // Played since and never received (network down, launcher stopped): sent first. The
+                // server decides as during a session; what it does not take, its own copy replaces.
+                let sent = match local.as_deref().filter(|data| online_autosave::unsent_base(&save_path, data) == Some(copy.version)) {
+                    Some(data) => match account::online_save_upload_in(&root, &base, &scope, copy.version, data) {
+                        Ok(version) => Some((version, data.to_vec())),
+                        Err(e) => match online_autosave::classify(&e) {
+                            online_autosave::UploadError::Conflict | online_autosave::UploadError::Refused(_) => None,
+                            _ => return Err(e),
+                        },
+                    },
+                    None => None,
+                };
+                let copy = sent.map_or(copy, |(version, data)| account::OnlineSaveCopy { version, data });
+                online_autosave::clear_unsent(&save_path);
                 if local.as_deref() != Some(copy.data.as_slice()) {
                     if let Some(data) = local {
                         // Never overwrite the local file if its recovery copy could not be made.

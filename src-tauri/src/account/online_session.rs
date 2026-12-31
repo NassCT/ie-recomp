@@ -182,6 +182,11 @@ pub fn online_save_upload_in(data_dir: &Path, base_url: &str, scope: &OnlineScop
     if !status.is_success() {
         let (code, _) = parse_server_error(&text);
         if status == StatusCode::CONFLICT && code.as_deref() == Some("version_mismatch") {
+            // The answer to the same upload may have been lost on the way: the server holds these
+            // very bytes already, under the version it gave them.
+            if let Ok(Some(copy)) = online_save_download_in(data_dir, base_url, scope) {
+                if copy.data == data { return Ok(copy.version); }
+            }
             return Err(api_err("online.errors.saveConflict", "The online save changed on the server meanwhile"));
         }
         match code.as_deref() {

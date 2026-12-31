@@ -53,6 +53,9 @@ impl MockResp {
     pub(crate) fn empty(status: &'static str) -> Self {
         Self { status, content_type: "text/plain", body: Vec::new(), retry_after: None }
     }
+    pub(crate) fn bytes(status: &'static str, body: Vec<u8>) -> Self {
+        Self { status, content_type: "application/octet-stream", body, retry_after: None }
+    }
     pub(crate) fn with_retry_after(mut self, secs: &'static str) -> Self {
         self.retry_after = Some(secs);
         self

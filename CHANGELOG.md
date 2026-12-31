@@ -19,6 +19,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ### Fixed
 - **A power cut while a cloud save was being put in place could block « Play » for good** (roadmap 5.1): the recovery files are now written whole or not at all, and one left cut by an earlier version no longer stops the launcher: nothing had moved, or the previous save comes back.
 - **Bringing in an old installation left out a save with the name of another** (roadmap 2.3.e): it now comes beside the first one under the next free number, with its name, marks and safety copies.
+- **Hidden online play** (roadmap 5.2): a save the server never received is sent at the next start instead of being replaced, a lost answer is no longer taken for a conflict, and the account cannot change during a session.
 - **Signing out while the account was being refreshed** could sign the player back in, or put the first account over the second.
 - **Title bar**: the last tab no longer touches the search button when the names are long (French).
 - **IE3 3D skinning variants in the wiki** (roadmap 4.10): read original vertex weights whose joint palette is implicit, and single-bone soft skinning without a stored weight. When an animation is absent for a partner’s build, select compatible players from the same side while keeping the original technique user.

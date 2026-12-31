@@ -44,6 +44,7 @@ pub(crate) async fn account_sign_in(app: tauri::AppHandle, provider: String, pag
     #[cfg(target_os = "android")]
     let browser_app = app.clone();
     let profile = tauri::async_runtime::spawn_blocking(move || {
+        super::playing_online::account_free()?;
         let base = account::require_server_url()?;
         #[cfg(target_os = "android")]
         return account::sign_in_browser_with(&root(), &base, &provider, &page, |url| {
@@ -83,6 +84,7 @@ pub(crate) async fn account_resend_verification() -> Result<(), String> {
 #[tauri::command]
 pub(crate) async fn account_logout() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| {
+        super::playing_online::account_free()?;
         if let Some(base) = account::server_url() {
             account::logout(&root(), &base)
         } else {
@@ -184,6 +186,7 @@ pub(crate) async fn account_remove_device(device_id: String) -> Result<(), Strin
 #[tauri::command]
 pub(crate) async fn account_delete(password: Option<String>, totp: Option<String>) -> Result<account::DeletionScheduled, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        super::playing_online::account_free()?;
         let base = account::require_server_url()?;
         account::delete_account(&root(), &base, password.as_deref(), totp.as_deref())
     })

@@ -66,6 +66,27 @@ pub fn preserve_previous(save: &Path, data: &[u8]) -> std::io::Result<()> {
     Err(std::io::Error::other("Too many local online save recovery copies"))
 }
 
+/// `<save>.unsent.json`: this very save was not received by the server yet, and what it follows.
+fn unsent_path(save: &Path) -> PathBuf {
+    let mut s = save.as_os_str().to_owned();
+    s.push(".unsent.json");
+    PathBuf::from(s)
+}
+
+/// Kept on disk until the server has it: the launcher may stop, or the network, before the end.
+fn mark_unsent(save: &Path, base_version: i32, data: &[u8]) {
+    let line = serde_json::json!({ "base_version": base_version, "sha256": crate::account::sha256_hex(data) }).to_string();
+    if let Err(e) = crate::paths::write_whole(&unsent_path(save), line) { eprintln!("[online] unsent save not noted: {e}"); }
+}
+
+pub fn clear_unsent(save: &Path) { let _ = std::fs::remove_file(unsent_path(save)); }
+
+/// The server's version that the local save `data` follows, when it is one still to be sent.
+pub fn unsent_base(save: &Path, data: &[u8]) -> Option<i32> {
+    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(unsent_path(save)).ok()?).ok()?;
+    (v.get("sha256")?.as_str()? == crate::account::sha256_hex(data)).then(|| v.get("base_version")?.as_i64()?.try_into().ok()).flatten()
+}
+
 /// One signal written by the game.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct Signal {
@@ -316,8 +337,9 @@ impl Autosave {
     /// Returns true when the page's state changed.
     pub fn tick(&mut self, now_ms: u64, upload: &mut Upload<'_>) -> bool {
         let before = self.progress.clone();
-        if self.poll_signal() && self.pending_since.is_none() {
-            self.pending_since = Some(now_ms);
+        if self.poll_signal() {
+            self.pending_since.get_or_insert(now_ms);
+            if let Ok(Some(data)) = self.changed_save() { mark_unsent(&self.save_path, self.base_version, &data); }
         }
         if self.stop_error.is_none() {
             if let Some(since) = self.pending_since {
@@ -358,11 +380,13 @@ impl Autosave {
                 return Some(UploadError::LocalInvalid);
             }
         };
+        mark_unsent(&self.save_path, self.base_version, &data);
         self.set_status(Status::Uploading { at: now_ms });
         match upload(self.base_version, &data) {
             Ok(version) => {
                 self.base_version = version;
                 self.last_sent = Some(data);
+                clear_unsent(&self.save_path);
                 self.pending_since = None;
                 self.next_allowed_ms = now_ms + UPLOAD_INTERVAL_MS;
                 self.progress.version = Some(version);
@@ -402,6 +426,7 @@ impl Autosave {
     /// When the game has exited: sends the last save at once if it changed (no 3-minute wait).
     pub fn finish(&mut self, now_ms: u64, upload: &mut Upload<'_>) -> Final {
         self.poll_signal();
+        if let Ok(Some(data)) = self.changed_save() { mark_unsent(&self.save_path, self.base_version, &data); }
         if let Some(e) = &self.stop_error {
             self.progress.running = false;
             return Final::Failed(e.clone());
@@ -538,6 +563,37 @@ mod tests {
         join.join().unwrap();
         let seen = seen.lock().unwrap();
         assert_eq!(seen.iter().map(|s| s.0.as_str()).collect::<Vec<_>>(), ["7", "8"]);
+    }
+
+    #[test]
+    fn a_save_never_received_stays_noted_until_the_server_has_it() {
+        let env = Env::new("unsent");
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 4, Some(save(0)));
+        let mut down = |_: i32, _: &[u8]| Err(r#"{"code":"account.errors.network","params":{},"message":""}"#.to_string());
+        env.game_saves(&save(1), 1);
+        a.tick(1_000, &mut down);
+        env.game_saves(&save(2), 2); // while waiting for the next try
+        a.tick(2_000, &mut down);
+        drop(a); // the launcher stops here
+        assert_eq!(unsent_base(&env.save, &save(2)), Some(4));
+        assert_eq!(unsent_base(&env.save, &save(1)), None, "only the very file the game wrote");
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 4, Some(save(0)));
+        assert!(matches!(a.finish(3_000, &mut |_, _| Ok(5)), Final::Done { version: 5, .. }));
+        assert_eq!(unsent_base(&env.save, &save(2)), None);
+    }
+
+    #[test]
+    fn a_lost_answer_is_not_a_conflict() {
+        let env = Env::new("lost-answer");
+        let held = save(1);
+        let sha = crate::account::sha256_hex(&held);
+        let (url, join) = crate::account::tests::spawn_mock_with_headers(2, move |req| match req.method.as_str() {
+            "PUT" => (MockResp::json("409 Conflict", serde_json::json!({ "error": "version_mismatch" })), String::new()),
+            _ => (MockResp::bytes("200 OK", held.clone()), format!("X-Online-Version: 8\r\nETag: \"{sha}\"\r\n")),
+        });
+        seed_session(&env.dir, &url, crate::account::now_secs() + 600);
+        assert_eq!(uploader(&env.dir, &url)(7, &save(1)), Ok(8));
+        join.join().unwrap();
     }
 
     #[test]
