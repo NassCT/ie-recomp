@@ -403,6 +403,25 @@ mod tests {
     }
 
     #[test]
+    fn a_side_that_holds_out_ends_the_match_with_its_time() {
+        let (mut p, teams) = play();
+        for (_, t) in &mut p.rules {
+            t[4 * editor::RULE + 6] = 0x3F;
+        }
+        let game = p.data(&PlayEdits::default(), &teams, None).unwrap().rules[0].clone();
+        for (us, them, flags) in [(7, 6, 0x23), (8, 7, 0x23), (7, 7, 0x3F), (6, 8, 0x3F), (1, 1, 0x3F)] {
+            let sides = [Objective { kind: us, count: 1 }, Objective { kind: them, count: 1 }];
+            let e = PlayEdits { rules: vec![Rule { objectives: Some(sides), ..game.clone() }], ..Default::default() };
+            let tables = p.apply(&e, &teams).unwrap();
+            let rules: Vec<_> = tables.iter().filter(|t| t.file == "gamerule.dat").collect();
+            assert_eq!(rules.len(), 2);
+            for t in rules {
+                assert_eq!(t.now[4 * editor::RULE + 6], flags, "{us} against {them}, {}", t.lang);
+            }
+        }
+    }
+
+    #[test]
     fn a_change_writes_its_own_bytes_in_every_language() {
         let (p, teams) = play();
         let mut e = PlayEdits::default();

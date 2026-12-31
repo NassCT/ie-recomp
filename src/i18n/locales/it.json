@@ -1981,6 +1981,7 @@
     },
     "objectiveGoals": "Gol di vantaggio",
     "objectiveSteals": "Palloni da rubare",
+    "objectiveBlocks": "Questo obiettivo può bloccare la storia: se la partita finisce in parità, lo schermo resta nero. Scegli piuttosto uno degli altri due.",
     "objectiveHelp": {
       "goals": "Vince chi ha più gol allo scadere del tempo.",
       "lead": "Devi essere in vantaggio di {{count}} nel punteggio.",

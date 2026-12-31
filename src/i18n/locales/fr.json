@@ -1981,6 +1981,7 @@
     },
     "objectiveGoals": "Buts d’avance",
     "objectiveSteals": "Ballons à prendre",
+    "objectiveBlocks": "Cet objectif peut bloquer l’histoire : si le match finit à égalité, l’écran reste noir. Choisis plutôt l’un des deux autres.",
     "objectiveHelp": {
       "goals": "Gagne celui qui a le plus de buts quand le temps est écoulé.",
       "lead": "Il faut avoir {{count}} d’avance au score.",

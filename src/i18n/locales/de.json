@@ -1981,6 +1981,7 @@
     },
     "objectiveGoals": "Tore Vorsprung",
     "objectiveSteals": "Zu erobernde Bälle",
+    "objectiveBlocks": "Dieses Ziel kann die Geschichte blockieren: Endet das Spiel unentschieden, bleibt der Bildschirm schwarz. Wähle lieber eines der beiden anderen.",
     "objectiveHelp": {
       "goals": "Wer bei Ablauf der Zeit die meisten Tore hat, gewinnt.",
       "lead": "Du musst mit {{count}} vorne liegen.",
