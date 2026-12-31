@@ -1376,22 +1376,34 @@ pub(crate) fn write_changes(game: &Tables, now: &Tables, dir: &Path, rows: bool)
     let (logic, games) = (game.logic_dir(), game.games_dir());
     let music = if game.layout == Layout::Ie1 { 0x12..0x14 } else { 0..0 };
     let points = (0..11).flat_map(|i| (0..FORMATION_POINTS * 2).map(move |j| FORMATION_PLACES + i * FORMATION_PLACE + 8 + 4 * j)).map(|at| at..at + 4).collect();
-    let numbers = (0..PLACES).map(|i| 0x42 + i * 8..0x44 + i * 8).collect();
     let name = || vec![0..NAME_SIZE];
+    // What only means something together, so that this mod and another one do not make a half of each: a value at
+    // level 1 and at level 99, a technique and its level, a player and the shirt, a shop.
+    let stats = [0..6, 8..14].into_iter().chain((0..7).map(|i| 0x10 + i * 4..0x13 + i * 4)).chain((0..4).map(|i| 0x2C + i * 4..0x30 + i * 4)).collect();
+    let members = name().into_iter().chain((0..PLACES).map(|i| 0x40 + i * 8..0x43 + i * 8)).collect();
     let tables = [
         (logic, "unitbase.dat", UNIT, 0, vec![0..NAME_SIZE, 0x20..0x20 + NAME_SIZE], vec![0x40..UNIT], &game.unit, &now.unit),
-        (logic, "unitstat.dat", STAT, 0, vec![], vec![0x10..0x2C], &game.stat, &now.stat),
+        (logic, "unitstat.dat", STAT, 0, stats, vec![], &game.stat, &now.stat),
         (logic, "command.dat", COMMAND, 0, vec![], vec![0..4, 6..12], &game.command, &now.command),
-        (logic, "team.pkb", TEAM, 0, name(), numbers, &game.team, &now.team),
+        (logic, "team.pkb", TEAM, 0, members, vec![], &game.team, &now.team),
         (logic, "item.dat", ITEM, 0, name(), vec![], &game.item, &now.item),
-        (logic, "shop.dat", SHOP, 0, vec![], vec![], &game.shop, &now.shop),
+        (logic, "shop.dat", SHOP, 0, vec![0..SHOP], vec![], &game.shop, &now.shop),
         (logic, "usearch.dat", SEARCH, 0, vec![0..NICK_SIZE, 0x10..0x10 + SEARCH_NAME], vec![0x28..0x2A, 0x2C..SEARCH], &game.usearch, &now.usearch),
         (logic, "gamerule.dat", RULE, 0, vec![], vec![0..6], &game.gamerule, &now.gamerule),
         (games, "games.dat", MATCH, 0, vec![0x14..0x18], vec![2..4, 6..0x12, music], &game.games, &now.games),
-        (COMMON, "HeadhuntData.dat", 4, 2, vec![], vec![], &game.headhunt, &now.headhunt),
-        (COMMON, "ScoutData.dat", 4, 2, vec![], vec![], &game.scout, &now.scout),
+        (COMMON, "HeadhuntData.dat", 4, 2, vec![0..4], vec![], &game.headhunt, &now.headhunt),
+        (COMMON, "ScoutData.dat", 4, 2, vec![0..4], vec![], &game.scout, &now.scout),
         (COMMON, "fmt.pkb", FORMATION, 0, points, vec![], &game.fmt, &now.fmt),
     ];
+    let document = table_rows::document(&tables.clone().map(|(folder, file, size, start, whole, bytes, before, after)| table_rows::Table {
+        path: format!("{folder}/{file}"), size, start, whole, bytes, before: if file == "usearch.dat" { &search } else { before }, after,
+    }));
+    // The new way first and whole: cut there, the mod still says what it said.
+    let path = dir.join(table_rows::FILE);
+    let document = document.filter(|_| rows);
+    if let Some(document) = &document {
+        crate::updates::write_atomic(&path, document)?;
+    }
     for (folder, file, _, _, _, _, before, after) in &tables {
         let path = dir.join("files").join(folder).join(format!("{file}.bps"));
         if rows || before == after {
@@ -1400,12 +1412,7 @@ pub(crate) fn write_changes(game: &Tables, now: &Tables, dir: &Path, rows: bool)
             write(&path, &bps(before, after))?;
         }
     }
-    let path = dir.join(table_rows::FILE);
-    let tables = tables.map(|(folder, file, size, start, whole, bytes, before, after)| table_rows::Table { path: format!("{folder}/{file}"), size, start, whole, bytes, before: if file == "usearch.dat" { &search } else { before }, after });
-    match table_rows::document(&tables).filter(|_| rows) {
-        Some(document) => write(&path, &document),
-        None => clear(&path),
-    }
+    if document.is_none() { clear(&path) } else { Ok(()) }
 }
 
 /// Saves the edited records (the others are as the game has them) in `mods/editor/` and
@@ -2065,6 +2072,14 @@ pub(crate) mod tests {
         translated[UNIT..UNIT + NAME_SIZE].copy_from_slice(&[b"Jan".as_slice(), &[0; NAME_SIZE - 3]].concat());
         let both = table_rows::applied(&doc, &format!("{LOGIC}/unitbase.dat"), &translated);
         assert_eq!((decode(&both[UNIT..UNIT + NAME_SIZE]).as_str(), decode(&both[UNIT + 0x20..UNIT + 0x40]).as_str()), ("Jan", "Jeannot"));
+        // Half of a value changed, all of it written: the other half would be another mod's.
+        let mut grown = game.player(1);
+        grown.stats[0][1] ^= 1;
+        grown.techniques[0][1] += 1;
+        assert_eq!(write_mod_as(&game, &dir, Edits { players: vec![grown], ..Default::default() }, true).unwrap(), 1);
+        let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("data.json")).unwrap()).unwrap();
+        let set = doc["tables"][format!("{LOGIC}/unitstat.dat")]["rows"]["1"]["set"].as_object().unwrap();
+        assert_eq!(set.keys().collect::<Vec<_>>(), ["0x10:hex", "0x2C:u32"]);
         // Back to the game's values: nothing left.
         assert_eq!(d.teams[0].name, "Raimon B");
         assert_eq!(write_mod(&game, &dir, Edits { players: vec![same], techniques: vec![game.technique(1)], teams: vec![game.team(0)], ..Default::default() }).unwrap(), 0);

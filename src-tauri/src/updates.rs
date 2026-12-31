@@ -489,7 +489,7 @@ pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
 }
 
 /// Writes `bytes` to `dest` via a sibling `.tmp` file, removing `.tmp` on any failure.
-fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = dest.parent() {
         std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
     }
