@@ -9,8 +9,8 @@ export interface Difference { label: string; before: string; after: string }
 export interface Names { player: (uid: number) => string; technique: (id: number) => string; item: (id: number) => string; opponent: (number: number) => string; formation: (id: number) => string; kit: (kit: number) => string;
   /** The title of a music, empty when it has none. */
   music: (id: number) => string;
-  /** The length in a rule is that of both halves (Inazuma Eleven 3); of the first one alone otherwise. */
-  eachHalf?: boolean }
+  /** Inazuma Eleven 3: a rule's length is that of both halves, and the second boots are the keeper's. Not checked in the others. */
+  ie3?: boolean }
 
 const statNames = ["kick", "body", "control", "guard", "speed", "stamina", "guts"];
 
@@ -46,7 +46,7 @@ export function differences<K extends Kind>(kind: K, before: Tables[K], after: T
   some("teams", (a, b) => {
     say(t("editor.teamName"), a.name, b.name); say(t("editor.captain"), a.captain, b.captain, names.player);
     say(t("editor.formation"), a.formation ?? 0, b.formation ?? 0, names.formation); say(t("editor.kit"), a.kit ?? 0, b.kit ?? 0, names.kit);
-    [t("editor.boots"), t("editor.boots2"), t("editor.gloves")].forEach((label, i) => say(label, a.equipment?.[i] ?? 0, b.equipment?.[i] ?? 0, names.item));
+    [t("editor.boots"), t(names.ie3 ? "editor.keeperBoots" : "editor.boots2"), t("editor.gloves")].forEach((label, i) => say(label, a.equipment?.[i] ?? 0, b.equipment?.[i] ?? 0, names.item));
     const uids = (x: Tables["teams"]) => x.places.map(([uid]) => uid).filter(Boolean);
     moved(t("editor.places"), uids(a), uids(b), names.player);
     if (sameValue(a.places.map(([u]) => u), b.places.map(([u]) => u)) && !sameValue(a.places, b.places)) {
@@ -66,7 +66,7 @@ export function differences<K extends Kind>(kind: K, before: Tables[K], after: T
   });
   some("rules", (a, b) => {
     [t("editor.sideYou"), t("editor.sideOpponent")].forEach((label, i) => say(label, a.objectives?.[i], b.objectives?.[i], (o?: { kind: number; count: number }) => (o ? `${t(`editor.objectives.${OBJECTIVES[o.kind]?.key ?? "other"}`, { kind: o.kind })}${OBJECTIVES[o.kind]?.count === null ? ` (${o.count})` : ""}` : "–")));
-    say(t(names.eachHalf ? "editor.eachHalf" : "editor.firstHalf1"), a.first_half ?? 0, b.first_half ?? 0, clock);
+    say(t(names.ie3 ? "editor.eachHalf" : "editor.firstHalf1"), a.first_half ?? 0, b.first_half ?? 0, clock);
   });
   some("techniques", (a, b) => {
     say(t("editor.name"), a.name, b.name); say(t("editor.kind"), a.kind, b.kind, (v: string) => t(`editor.kinds.${v}`));

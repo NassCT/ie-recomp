@@ -20,7 +20,7 @@ export function ChangesTab({ onResetAll }: { onResetAll: () => void }) {
     for (const x of list("teams")) if (x.kit !== undefined && !kits.has(x.kit)) kits.set(x.kit, x.name);
     return {
       player: (uid) => (uid ? people.get(uid) ?? `#${uid}` : "–"), technique: (id) => get("techniques", id)?.name ?? `#${id}`, item: (id) => (id ? get("items", id)?.name ?? `#${id}` : "–"),
-      opponent: (n) => teams.get(n) ?? `#${n}`, formation: (id) => book.formations[id - 1] ?? "–", kit: (k) => kits.get(k) ?? "–", music: (id) => music.get(id) ?? "", eachHalf: book.game === "ie3",
+      opponent: (n) => teams.get(n) ?? `#${n}`, formation: (id) => book.formations[id - 1] ?? "–", kit: (k) => kits.get(k) ?? "–", music: (id) => music.get(id) ?? "", ie3: book.game === "ie3",
     };
   }, [book, list, get]);
   const total = kinds.reduce((n, k) => n + changed[k].size, 0);
