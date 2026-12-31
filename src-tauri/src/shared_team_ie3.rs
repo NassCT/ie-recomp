@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use crate::error::fail;
 use crate::save_edit::{fix_crcs_ie3, put16, put32, u16_at, u32_at};
 use crate::saves::from_eu_text;
-use crate::shared_team::Team;
+use crate::shared_team::{known_things, Team, CRESTS, ITEMS, UIDS};
 
 /// The extra block, after the game's data.
 const BLOCK: usize = 0x5A68;
@@ -39,8 +39,6 @@ const P_GAMES: usize = 0x0A;
 const P_LEVEL: usize = 0x4A;
 /// One bit for each player who ever joined, at `JOINED`.
 const JOINED_BYTES: usize = 0x148;
-/// The game reads a player's number on 12 bits, and does not offer a match against a team with one it does not know.
-const UIDS: u16 = 0x1000;
 
 // In the save.
 const JOINED: usize = 0x784;
@@ -67,8 +65,12 @@ const TEAM_BYTES: usize = 0x4C;
 const FORMATION: usize = 0x22;
 const CONNECT_FORMATION: usize = 0x48;
 const CREST: usize = 0x2D;
-/// For a team that has no crest: one the game draws.
-const DEFAULT_CREST: u8 = 0x3A;
+/// The formations of eleven players. With 0 or one of a match of four the team has nobody on the pitch; a number
+/// far out of the table stops the game.
+const ELEVENS: std::ops::RangeInclusive<u16> = 1..=49;
+const KITS: u16 = 561;
+/// Boots and gloves. An unknown pair of gloves stops the game before the match.
+const TEAM_ITEMS: [usize; 4] = [0x30, 0x32, 0x34, 0x4A];
 
 fn card_at(place: usize) -> usize {
     CARDS + place * CARD
@@ -152,8 +154,14 @@ pub(crate) fn export(d: &[u8]) -> Result<Vec<u8>, String> {
             team.swap(FORMATION + i, CONNECT_FORMATION + i);
         }
     }
-    if team[CREST] == 0 {
-        team[CREST] = DEFAULT_CREST;
+    // The player's own save is not refused for its look: the first formation, the first crest.
+    for at in [FORMATION, CONNECT_FORMATION] {
+        if !ELEVENS.contains(&u16_at(team, at)) {
+            put16(team, at, *ELEVENS.start());
+        }
+    }
+    if !CRESTS.contains(&team[CREST]) {
+        team[CREST] = *CRESTS.start();
     }
     card.extend_from_slice(&figures(d, joined));
     check(&card)?;
@@ -203,8 +211,13 @@ pub(crate) fn check(shared: &[u8]) -> Result<(), String> {
         || a.len() != uids.len()
         || b.len() != players.len()
         || a != b
-        || players.iter().copied().chain(best).any(|uid| uid >= UIDS)
+        || best.into_iter().any(|uid| uid >= UIDS)
         || records.iter().any(|&at| !(1..=99).contains(&shared[at + P_LEVEL]))
+        || [FORMATION, CONNECT_FORMATION].iter().any(|&at| !ELEVENS.contains(&u16_at(shared, C_TEAM + at)))
+        || !CRESTS.contains(&shared[C_TEAM + CREST])
+        || u16_at(shared, C_TEAM + 0x26) >= KITS
+        || TEAM_ITEMS.iter().any(|&at| u16_at(shared, C_TEAM + at) >= ITEMS)
+        || records.iter().any(|&at| !known_things(shared, at))
         || [(C_NAME, 0x18), (C_SENDER, 0x18), (C_TEAM, 0x20)].iter().any(|&(at, n)| !shared[at..at + n].contains(&0))
     {
         return Err(fail("sharedTeam.badFile").into());
@@ -341,7 +354,7 @@ mod tests {
         let card = export(&d).unwrap();
         assert_eq!(formations(&card), (9, 5));
         assert_eq!((u16_at(&card, C_LINEUP), u16_at(&card, C_PLAYERS + P_UID)), (21, 21));
-        assert_eq!(card[C_TEAM + CREST], DEFAULT_CREST);
+        assert_eq!(card[C_TEAM + CREST], *CRESTS.start());
         // A player on the bench who left the save is not sent.
         put16(&mut d, CONNECT_LINEUP + 22, 999);
         assert_eq!(export(&d).unwrap(), card);
@@ -370,6 +383,18 @@ mod tests {
             (C_LINEUP, &[11, 0][..]),
             (C_TEAM, &[b'A'; 0x20][..]),
             (CARD, &[0xFF, 0xFF][..]),
+            (C_TEAM + FORMATION, &[0xFF, 0xFF][..]),
+            (C_TEAM + FORMATION, &[0, 0][..]),
+            (C_TEAM + FORMATION, &[50, 0][..]),
+            (C_TEAM + CONNECT_FORMATION, &[0xFF, 0xFF][..]),
+            (C_TEAM + CREST, &[100][..]),
+            (C_TEAM + CREST, &[125][..]),
+            (C_TEAM + 0x26, &[0x31, 2][..]),
+            (C_TEAM + 0x34, &[0, 4][..]),
+            (C_TEAM + 0x4A, &[0, 4][..]),
+            (C_PLAYERS + 0x10, &[0, 4][..]),
+            (C_PLAYERS + 0x1C, &[0, 16][..]),
+            (C_PLAYERS + 0x38, &[0, 2][..]),
         ] {
             let mut bad = good.clone();
             bad[16 + at..16 + at + bytes.len()].copy_from_slice(bytes);
