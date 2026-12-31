@@ -350,6 +350,7 @@
   .wk.ed .ed-versus { flex-wrap: wrap; padding: 12px; }
   .ed-versus .face { width: 72px; height: 72px; }
   .ed-versus > div { flex: 1 1 132px; }
+  .ed-versus-do { flex: 0 1 auto; display: flex; flex-wrap: wrap; }
   .ed .ed-shop-head, .ed-tip { flex-wrap: wrap; }
   .ed .ed-shop-head .wk-filters { flex: 1 1 100%; }
   .ed-shop .its { grid-template-columns: minmax(0, 1fr); }

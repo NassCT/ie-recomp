@@ -1930,6 +1930,7 @@
     },
     "boots": "Schuhe",
     "boots2": "Zweite Schuhe",
+    "keeperBoots": "Torwartschuhe",
     "gloves": "Handschuhe",
     "kit": "Trikot",
     "resetAll": "Alles wie im Spiel",
@@ -1964,6 +1965,7 @@
       "other": "Das Spiel behält dieses Ziel unverändert."
     },
     "firstHalf1": "Länge der 1. Halbzeit",
+    "eachHalf": "Länge jeder Halbzeit",
     "minutes": "Min.",
     "seconds": "s",
     "ruleShared_one": "Gilt auch für das Spiel {{matches}}",

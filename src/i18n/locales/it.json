@@ -1930,6 +1930,7 @@
     },
     "boots": "Scarpe",
     "boots2": "Seconde scarpe",
+    "keeperBoots": "Scarpe del portiere",
     "gloves": "Guanti",
     "kit": "Divisa",
     "resetAll": "Tutto come nel gioco",
@@ -1964,6 +1965,7 @@
       "other": "Il gioco tiene questo obiettivo così com’è."
     },
     "firstHalf1": "Durata del 1º tempo",
+    "eachHalf": "Durata di ogni tempo",
     "minutes": "min",
     "seconds": "s",
     "ruleShared_one": "Vale anche per la partita {{matches}}",

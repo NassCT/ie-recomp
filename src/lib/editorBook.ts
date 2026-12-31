@@ -67,7 +67,7 @@ export function backTo3ds(p: EditedPlayer): Player3ds {
 }
 const technique3ds = ({ partners, ...x }: Technique3ds): Technique => ({ ...x, players: partners + 1 });
 const techniqueTo3ds = ({ id, name, kind, element, tp, power, players }: Technique): Technique3ds => ({ id, name, kind: kind as TechniqueKind3ds, element, tp, power, partners: (players ?? 1) - 1 });
-const teamTo3ds = (x: EditedTeam): Team3ds => ({ id: x.id, number: x.number ?? 0, name: x.name, formation: x.formation ?? 0, kit: x.kit ?? 0, captain: x.captain, places: x.places });
+const teamTo3ds = (x: EditedTeam): Team3ds => ({ id: x.id, number: x.number ?? 0, name: x.name, formation: x.formation ?? 0, kit: x.kit ?? 0, captain: x.captain, places: x.places, equipment: x.equipment });
 
 export function bookOf3ds(d: Editor3dsData): Book {
   const items = d.items ?? [], shops = d.shops ?? [], formations = d.formation_places ?? [], matches = d.matches ?? [], rules = d.rules ?? [];
@@ -76,7 +76,7 @@ export function bookOf3ds(d: Editor3dsData): Book {
     now: { players: d.players.map(player3ds), teams: d.teams, techniques: d.techniques.map(technique3ds), matches, items, shops, rules, formations },
     original: { players: d.game_players.map(player3ds), teams: d.game_teams, techniques: d.game_techniques.map(technique3ds), matches: d.game_matches ?? [], items: d.game_items ?? [], shops: d.game_shops ?? [], rules: d.game_rules ?? [], formations: d.game_formations ?? [] },
     elsewhere: { players: d.changed_ids, teams: d.changed_teams, techniques: d.changed_techniques },
-    formations: d.formations, spots: d.formation_spots, opponents: d.team_numbers ?? [], music: [], curves: d.curves,
+    formations: d.formations, spots: d.formation_spots, opponents: d.team_numbers ?? [], music: d.music_titles ?? [], curves: d.curves,
     names: { lang: d.lang, langs: d.langs, text: d.text_lang },
     shopItems: d.shop_items ? new Set(d.shop_items) : undefined,
     scenePlayers: d.scene_players ? new Map(d.scene_players) : undefined,

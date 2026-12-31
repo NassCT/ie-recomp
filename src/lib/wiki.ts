@@ -227,6 +227,13 @@ export function shopRegion(index: WikiIndex, shop: WorldShop): string {
   return (!shop.name.includes(" - ") && shop.place && index.places.get(shop.place)?.region) || "";
 }
 
+/** Where each shop is, for the editor's list: a place and its region, by shop. */
+export function shopPlaces(w: World): Map<number, { place: string; region: string }> {
+  const places = new Map(w.places.map((p) => [p.id, p])), out = new Map<number, { place: string; region: string }>();
+  for (const s of w.shops) { const p = s.place ? places.get(s.place) : undefined; if (p && (p.name || p.region)) out.set(s.id, { place: p.name, region: p.region }); }
+  return out;
+}
+
 /** The nine signed equipment statistics in their defined order; zero entries need no tag. */
 export function itemBonuses(detail: WorldItemDetail | undefined): { index: number; value: number }[] {
   return (detail?.bonuses ?? []).slice(0, 9).flatMap((value, index) => Number.isInteger(value) && value !== 0 ? [{ index, value }] : []);

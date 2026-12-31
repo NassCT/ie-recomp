@@ -202,7 +202,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
         {tab === "teams" && <TeamsTab />}
         {tab === "matches" && <MatchesTab />}
         {tab === "moves" && <MovesTab />}
-        {tab === "shops" && <ShopsTab />}
+        {tab === "shops" && <ShopsTab gameCode={game.id} />}
         {tab === "changes" && <ChangesTab onResetAll={resetAll} />}
       </div>
       <div className="work-bar editor-work-bar">

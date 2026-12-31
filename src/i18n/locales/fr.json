@@ -1930,6 +1930,7 @@
     },
     "boots": "Crampons",
     "boots2": "Seconds crampons",
+    "keeperBoots": "Crampons du gardien",
     "gloves": "Gants",
     "kit": "Tenue",
     "resetAll": "Tout comme le jeu",
@@ -1964,6 +1965,7 @@
       "other": "Le jeu garde cet objectif tel quel."
     },
     "firstHalf1": "Durée de la 1re mi-temps",
+    "eachHalf": "Durée de chaque mi-temps",
     "minutes": "min",
     "seconds": "s",
     "ruleShared_one": "Vaut aussi pour le match {{matches}}",

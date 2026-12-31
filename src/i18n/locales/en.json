@@ -1930,6 +1930,7 @@
     },
     "boots": "Boots",
     "boots2": "Second boots",
+    "keeperBoots": "Keeper's boots",
     "gloves": "Gloves",
     "kit": "Kit",
     "resetAll": "All as the game",
@@ -1964,6 +1965,7 @@
       "other": "The game keeps this objective as it is."
     },
     "firstHalf1": "Length of the 1st half",
+    "eachHalf": "Length of each half",
     "minutes": "min",
     "seconds": "s",
     "ruleShared_one": "Also applies to match {{matches}}",

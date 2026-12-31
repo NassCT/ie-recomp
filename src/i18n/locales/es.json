@@ -1930,6 +1930,7 @@
     },
     "boots": "Botas",
     "boots2": "Segundas botas",
+    "keeperBoots": "Botas del portero",
     "gloves": "Guantes",
     "kit": "Equipación",
     "resetAll": "Todo como en el juego",
@@ -1964,6 +1965,7 @@
       "other": "El juego mantiene este objetivo tal cual."
     },
     "firstHalf1": "Duración de la 1.ª parte",
+    "eachHalf": "Duración de cada parte",
     "minutes": "min",
     "seconds": "s",
     "ruleShared_one": "También vale para el partido {{matches}}",

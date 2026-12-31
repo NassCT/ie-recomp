@@ -340,7 +340,7 @@ export const editor3ds: Editor3dsData = {
   ] as const).map(([id, name, kind, element, tp, power]) => ({ id, name, kind, element, tp, power, partners: 0 })),
   game_techniques: [], changed_techniques: [],
   teams: ([[0, 1, "Raimon", 1, 10], [1, 2, "Team A", 2, 11], [2, 3, "Team B", 1, 12]] as const).map(([id, number, name, formation, kit]) => ({
-    id, number, name, formation, kit, captain: id === 0 ? 1 : 0,
+    id, number, name, formation, kit, captain: id === 0 ? 1 : 0, equipment: [3, 3, 4] as [number, number, number],
     places: Array.from({ length: 36 }, (_, k): [number, number] => (id === 0 && k < 9 ? [[1, 2, 3, 4, 5, 6, 9, 12, 20][k], k + 1] : [0, 0])),
   })),
   game_teams: [], changed_teams: [], formations: ["4-4-2", "3-5-2"], formation_spots: [spots442, spots352],
@@ -356,12 +356,14 @@ export const editor3ds: Editor3dsData = {
   ],
   game_rules: [],
   team_numbers: [[1, "Raimon"], [2, "Team A"], [3, "Team B"]],
+  music_titles: [[10, "Team theme"], [11, "Match theme"]],
   scene_players: [[1, [1]], [2, []], [3, null]],
   text_lang: "en", stats: true, techniques_editable: true, teams_editable: true,
   items: [
     { id: 1, name: "Sports Drink", kind: "drink", value: 30, price: 80 },
     { id: 2, name: "Rice Ball", kind: "food", value: 40, price: 100 },
     { id: 3, name: "Training Boots", kind: "boots", value: 16385, price: 500 },
+    { id: 4, name: "Training Gloves", kind: "gloves", value: 16385, price: 500 },
   ],
   game_items: [],
   shops: [{ id: 1, name: "Station Shop", items: [1, 2] }],

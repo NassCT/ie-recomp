@@ -119,6 +119,8 @@ pub(crate) const TEAM_NUMBER: usize = 0x20;
 pub(crate) const TEAM_FORMATION: usize = 0x22;
 pub(crate) const TEAM_KIT: usize = 0x26;
 pub(crate) const TEAM_CAPTAIN: usize = 0x2E;
+/// Boots, the other boots, gloves.
+const TEAM_EQUIPMENT: usize = 0x30;
 pub(crate) const TEAM_PLACES: usize = 0x40;
 pub const PLACES: usize = 36;
 const SHIRT_MAX: u16 = 99;
@@ -222,6 +224,9 @@ pub struct Team {
     pub captain: u16,
     /// The 36 places: [player uid (0: empty), shirt number].
     pub places: Vec<[u16; 2]>,
+    /// Two pairs of boots and the gloves its players wear: items of `item.dat`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<[u16; 3]>,
 }
 
 /// An experience curve of `lvup_exp.dat`: the experience needed for levels 2 to 99.
@@ -306,6 +311,9 @@ pub struct TeamCommon {
     pub kit: u16,
     pub captain: u16,
     pub places: Vec<[u16; 2]>,
+    /// None: the game's (an `editor.json` of an earlier version).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equipment: Option<[u16; 3]>,
 }
 
 /// A technique's or a team's name in one language.
@@ -480,6 +488,7 @@ pub fn team_of(rec: &[u8], id: u16) -> Team {
         kit: u16_at(rec, TEAM_KIT),
         captain: u16_at(rec, TEAM_CAPTAIN),
         places: (0..PLACES).map(|k| [u16_at(rec, TEAM_PLACES + 8 * k), rec[TEAM_PLACES + 8 * k + 2] as u16]).collect(),
+        equipment: Some([0, 2, 4].map(|k| u16_at(rec, TEAM_EQUIPMENT + k))),
     }
 }
 
@@ -610,11 +619,14 @@ fn apply_technique(rec: &mut [u8], want: &TechCommon) -> Result<(), String> {
     Ok(())
 }
 
-/// What a team's fields may be: the formations and kits teams of the game have, the player uids.
+/// What a team's fields may be: the formations and kits teams of the game have, the player uids, the
+/// boots and the gloves of `item.dat`.
 struct TeamRules {
     formations: BTreeSet<u16>,
     kits: BTreeSet<u16>,
     uids: BTreeSet<u16>,
+    boots: BTreeSet<u16>,
+    gloves: BTreeSet<u16>,
 }
 
 /// Writes in a `team.pkb` record the fields of `want` that differ from it. A new place is
@@ -638,6 +650,13 @@ fn apply_team(rec: &mut [u8], want: &TeamCommon, rules: &TeamRules) -> Result<()
     }
     if want.captain != now.captain && want.captain != 0 && !places.iter().any(|p| p[0] == want.captain) {
         return Err(bad("captain", want.captain));
+    }
+    let equipment = want.equipment.or(now.equipment).unwrap_or_default();
+    for (k, (&w, n)) in equipment.iter().zip(now.equipment.unwrap_or_default()).enumerate() {
+        if w != n && !(if k == 2 { &rules.gloves } else { &rules.boots }).contains(&w) {
+            return Err(bad("equipment", w));
+        }
+        put16(rec, TEAM_EQUIPMENT + 2 * k, w);
     }
     for (at, v) in [(TEAM_FORMATION, want.formation), (TEAM_KIT, want.kit), (TEAM_CAPTAIN, want.captain)] {
         if u16_at(rec, at) != v {
@@ -728,10 +747,14 @@ impl Units {
 
     fn team_rules(&self, team: &[u8]) -> TeamRules {
         let teams: Vec<Team> = team.chunks_exact(TEAM_RECORD).enumerate().map(|(i, r)| team_of(r, i as u16)).collect();
+        let items = self.play.game_items();
+        let of = |kind: &str| items.iter().filter(|i| i.kind == kind).map(|i| i.id).collect();
         TeamRules {
             formations: teams.iter().map(|t| t.formation).collect(),
             kits: teams.iter().map(|t| t.kit).collect(),
             uids: self.uids.chunks_exact(2).map(|b| u16_at(b, 0)).filter(|&u| u != 0).collect(),
+            boots: of("boots"),
+            gloves: of("gloves"),
         }
     }
 
@@ -872,8 +895,9 @@ impl Units {
                 if t.places.len() > PLACES {
                     return Err(bad("places", t.places.len()));
                 }
-                if (t.formation, t.kit, t.captain, &places) != (game.formation, game.kit, game.captain, &game.places) {
-                    edits.teams.push(TeamCommon { id: t.id, formation: t.formation, kit: t.kit, captain: t.captain, places });
+                let equipment = t.equipment.filter(|e| Some(*e) != game.equipment);
+                if (t.formation, t.kit, t.captain, &places) != (game.formation, game.kit, game.captain, &game.places) || equipment.is_some() {
+                    edits.teams.push(TeamCommon { id: t.id, formation: t.formation, kit: t.kit, captain: t.captain, places, equipment });
                 }
                 if t.name != game.name {
                     names.push(Named { id: t.id, name: t.name.trim().to_string() });
@@ -1504,6 +1528,19 @@ mod tests {
         u.stats = two(&stat);
         u.commands = vec![("en".into(), cmd), ("fr".into(), cmd_fr)];
         u.strs = vec![("en".into(), strs_en), ("fr".into(), strs_fr)];
+        for (i, r) in team.chunks_exact_mut(TEAM_RECORD).enumerate() {
+            put16(r, TEAM_EQUIPMENT, 1);
+            put16(r, TEAM_EQUIPMENT + 2, 1);
+            put16(r, TEAM_EQUIPMENT + 4, 3 + i as u16);
+        }
+        // Items: two pairs of boots, a pair of gloves, a drink.
+        let mut items = vec![0xAD; crate::save_edit::IE3_ITEM_RECORD];
+        for kind in [22, 22, 23, 1] {
+            let mut r = crate::save_edit::tests::hide_ie3_item_name(b"Item");
+            r[32] = stat_raw(kind);
+            items.extend(r);
+        }
+        u.play.items = two(&items);
         u.teams = two(&team);
         u
     }
@@ -1627,6 +1664,18 @@ mod tests {
         assert_eq!((back.name.as_str(), back.captain, back.formation, back.places[2]), ("Kirkwood", 9, 1, [9, 12]));
         assert_eq!(now[TEAM_RECORD + TEAM_PLACES + 16 + 3], 3, "a new place gets its number");
         assert_eq!(now[TEAM_RECORD + 0x24], 0x68, "unknown bytes stay");
+        // Its boots and its gloves, in every language: only items of the kind.
+        let wears = |equipment| u.edits_from_all(&Edits::default(), "en", "en", &[], None, Some(&[Team { equipment, ..teams[0].clone() }]));
+        let e = wears(Some([1, 2, 3])).unwrap();
+        for lang in ["en", "fr"] {
+            assert_eq!(diff(&e, "team.pkb", lang), [TEAM_EQUIPMENT + 2]);
+        }
+        assert!([[3, 1, 3], [1, 0, 3], [1, 1, 1], [1, 1, 4]].into_iter().all(|bad| wears(Some(bad)).is_err()));
+        assert_eq!(wears(None).unwrap(), Edits::default(), "not sent: the game's");
+        // What the game gives a team is accepted, whatever it is (the second team's gloves are a drink).
+        assert!(u.edits_from_all(&Edits::default(), "en", "en", &[], None, Some(&[Team { formation: 1, ..teams[1].clone() }])).is_ok());
+        let old: TeamCommon = serde_json::from_str(r#"{"id":0,"formation":1,"kit":10,"captain":7,"places":[]}"#).unwrap();
+        assert_eq!(old.equipment, None);
         // A place emptied is cleared, its unknown bytes too.
         let mut tm = teams[0].clone();
         tm.places[1] = [0, 0];

@@ -1,5 +1,5 @@
 // What each shop sells, and the price of every item.
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip, ElementIcon, Find, itemIcons } from "../../components/game";
 import { Sk } from "../../components/ui";
@@ -8,6 +8,8 @@ import { Icon } from "../../icons/Icon";
 import type { Item } from "../../data/types";
 import { showEditorPane } from "../../lib/editorTouch";
 import { foldQuery } from "../../lib/virtualList";
+import { shopPlaces } from "../../lib/wiki";
+import { loadWorld } from "../../lib/world";
 import { Line } from "../wiki/parts";
 import { useEditing, useKept } from "./context";
 import { EditorBack, EntryColumn, Num, Reset, unnamed, useChoosing, useEditorRowHeight } from "./parts";
@@ -18,16 +20,24 @@ const gives = ["drink", "food", "meal"];
 /** Every item, on the page of the shops: not a shop's number. */
 const EVERY = -1;
 
-export function ShopsTab() {
-  const { t } = useTranslation();
+export function ShopsTab({ gameCode }: { gameCode: string }) {
+  const { t, i18n } = useTranslation();
   const rowHeight = useEditorRowHeight(42);
   const { book, list, get, before, edit, reset, changed, at, pick } = useEditing();
   const most = book.most.shopItems;
   const shops = list("shops"), items = list("items");
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const entries = useMemo(() => shops.map((s) => ({ id: s.id, name: unnamed(s.name) ? `#${s.id}` : s.name, note: s.items.length, mine: changed.shops.has(s.id), hidden: unnamed(s.name) })), [shops, changed]);
+  // Shops of different towns share a name: the wiki knows where each is. Without it the list still works.
+  const [places, setPlaces] = useState<ReturnType<typeof shopPlaces>>(() => new Map());
+  useEffect(() => {
+    let alive = true;
+    loadWorld(gameCode, i18n.language).then((w) => { if (alive) setPlaces(shopPlaces(w)); }).catch(() => { if (alive) setPlaces(new Map()); });
+    return () => { alive = false; };
+  }, [gameCode, i18n.language]);
+  const entries = useMemo(() => shops.map((s) => ({ id: s.id, name: unnamed(s.name) ? `#${s.id}` : s.name, words: Object.values(places.get(s.id) ?? {}).join(" "), note: (!s.name.includes(" - ") && places.get(s.id)?.region) || s.items.length, mine: changed.shops.has(s.id), hidden: unnamed(s.name) })), [shops, changed, places]);
   const every = at.id === EVERY;
   const shop = every ? undefined : (at.id !== undefined && get("shops", at.id)) || shops.find((s) => !unnamed(s.name)) || shops[0];
+  const where = shop && places.get(shop.id);
   const [slot, choose] = useChoosing<number>(at.id);
   const [filter, setFilter] = useKept("items", { query: "", kind: "", mine: false });
   const q = foldQuery(filter.query.trim());
@@ -65,7 +75,7 @@ export function ShopsTab() {
             renderItem={(i) => <button type="button" className={`who ed-pick it-${i.kind}`} disabled={shop.items.includes(i.id)} onClick={() => { edit("shops", shop.id, (x) => { x.items[Math.min(slot, x.items.length)] = i.id; }); if (slot < shop.items.length || slot + 1 >= most) choose(null); else choose(slot + 1); }}><Icon name={itemIcons[i.kind] ?? "chest"} /><b>{i.name}</b><small>{i.price}</small></button>} /></div>}
       <div className="ed-shop ed-record" tabIndex={-1} key={shop?.id ?? EVERY}>
         <EditorBack />
-        <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{t("editor.stock", { count: shop.items.length, most })}</small>
+        <div className="vp ed-panel ed-shop-head">{shop ? <><h2>{unnamed(shop.name) ? `#${shop.id}` : shop.name}</h2><small>{where && <>{[where.place, where.region].filter(Boolean).join(", ")}<br /></>}{t("editor.stock", { count: shop.items.length, most })}</small>
           <Sk size="sm" on={slot === shop.items.length} icon="shop" disabled={shop.items.length >= most} onClick={() => choose(slot === null ? shop.items.length : null)}>{t("editor.addItem")}</Sk><Reset kind="shops" id={shop.id} /></>
           : <div className="wk-filters">{filters}</div>}</div>
         <div className="vp ed-fill"><div className="its">{shop ? shop.items.map((id, n) => card(byId.get(id), id, `${n}-${id}`, n)) : matching.map((i) => card(i, i.id, `${i.id}`))}</div>

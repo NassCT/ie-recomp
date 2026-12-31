@@ -38,7 +38,7 @@
 .ed .nb.changed, .ed .fd.changed > input, .ed .fd.changed > select { border-color: var(--line-ok); color: var(--ok-ink); }
 .ed-fields { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--s-4); }
 .ed-fields.ed-many { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.ed-many .fd { flex: 1 1 112px; }
+.ed-many .fd { flex: 1 1 132px; white-space: nowrap; }
 .ed-many .fd.wide { flex-basis: 170px; }
 .ed-traits { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font: 400 var(--t-lg) var(--f-sub); color: var(--soft); }
 .ed-reset { margin-left: auto; }
@@ -111,6 +111,8 @@
 /* A match, a technique. */
 .ed-stack { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .wk.ed .ed-versus { flex: none; display: flex; align-items: center; gap: var(--s-4); padding: 0 16px 0 0; overflow: hidden; }
+.ed-stack > .ed-note { padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.ed-versus-do { flex: none; display: grid; grid-template-rows: auto auto; grid-auto-flow: column; align-items: center; gap: 6px var(--s-3); }
 .ed-versus .face { width: 92px; height: 78px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
 .ed-versus > div { flex: 1; min-width: 0; }
 .ed-versus h2, .ed-shop-head h2, .ed-title h2 { margin: 0; font: 400 var(--t-3xl)/1.1 var(--f-title); color: var(--ink); overflow-wrap: anywhere; }
@@ -149,7 +151,7 @@
 .ed-it { cursor: default; }
 .ed-it.added { box-shadow: inset 0 0 0 1px var(--line-ok); }
 .ed-it label { flex: none; display: grid; gap: 2px; font-size: var(--t-xs); color: var(--mute); text-align: center; }
-.ed .ed-it .nb { width: 54px; height: 24px; }
+.ed .ed-it .nb { width: 58px; height: 24px; }
 .ed .ed-it > .ed-it-acts { width: 24px; height: auto; background: none; display: grid; gap: 2px; }
 .ed-it-acts button { width: 24px; height: 22px; padding: 4px; border: 0; border-radius: var(--r-1); background: none; color: var(--mute); cursor: pointer; }
 .ed-it-acts button:hover, .key-nav .ed-it-acts button:focus { background: var(--lift-2); color: var(--yellow); outline: 0; }
@@ -173,8 +175,8 @@
   .ed-body { grid-template-columns: 262px minmax(0, 1fr); }
   .ed-body.ed-wide { grid-template-columns: 330px minmax(0, 1fr); }
   .ed-fields, .ed-fields.ed-many { gap: 8px; }
-  .ed-many .fd { flex-basis: 78px; }
-  .ed-many .fd.wide { flex-basis: 110px; }
+  .ed-many .fd { flex-basis: 132px; }
+  .ed-many .fd.wide { flex-basis: 150px; }
   .ed .ed-many .ed-reset:disabled { display: none; }
   .ed-traits { gap: 6px 9px; }
   .ed .ed-traits .chip { height: 28px; padding: 0 7px; min-width: 28px; font-size: var(--t-sm); }

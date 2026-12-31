@@ -38,8 +38,9 @@ export function TeamsTab() {
   const form = team.formation ? get("formations", team.formation) : undefined;
   const spots = form ? spotsOfPlaces(form.roles, form.places) : book.spots[(team.formation ?? 0) - 1] ?? [];
   const line = lineOf(team.places), items = list("items");
-  const last = team.places.reduce((a, [uid], i) => (uid ? i : a), 10);
-  const bench = team.places.map((_, i) => i).slice(11, Math.min(team.places.length, last + 2));
+  // The substitutes and one free place: some teams of the game leave places empty before their last one.
+  const free = team.places.findIndex(([uid], i) => i > 10 && !uid);
+  const bench = team.places.map((_, i) => i).filter((i) => i > 10 && (team.places[i][0] || i === free));
   const who = (uid: number) => byUid.get(uid);
   const nameOf = (uid: number) => { const p = who(uid); return p ? p.short || p.name : `#${uid}`; };
   const put = (i: number, uid: number) => set("", (x) => {
@@ -81,7 +82,7 @@ export function TeamsTab() {
           {formations.length > 0 && <Field label={t("editor.formation")} changed={team.formation !== was.formation}><Choice value={team.formation ?? 0} disabled={locked} onChange={(v) => { setShaping(null); set("", (x) => { x.formation = Number(v); }); }}
             options={formations.map(([id, name]) => [id, twice(name).length > 1 ? `${name} (${twice(name).findIndex(([n]) => n === id) + 1})` : name] as const)} /></Field>}
           {team.kit !== undefined && <Field label={t("editor.kit")} changed={team.kit !== was.kit}><Choice value={team.kit} disabled={locked} onChange={(v) => set("", (x) => { x.kit = Number(v); })} options={[...(kits.has(team.kit) ? [] : [[team.kit, "–"] as const]), ...kits]} /></Field>}
-          {gear(0, "boots", t("editor.boots"))}{gear(1, "boots", t("editor.boots2"))}{gear(2, "gloves", t("editor.gloves"))}
+          {gear(0, "boots", t("editor.boots"))}{gear(1, "boots", t(book.game === "ie3" ? "editor.keeperBoots" : "editor.boots2"))}{gear(2, "gloves", t("editor.gloves"))}
           <Reset kind="teams" id={team.id} />
         </div>
         {spots.length === 11 ? <Line key={`${team.formation}`} team={team} line={line} spots={spots} shaping={!!shaping} on={place} nameOf={nameOf} locked={locked} onPlace={(i) => choose(place === i ? null : i)}
