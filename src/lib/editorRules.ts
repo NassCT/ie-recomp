@@ -14,6 +14,9 @@ export function withKind(o: Objective, kind: number): Objective {
   const fixed = OBJECTIVES[kind]?.count;
   return { kind, count: fixed ?? Math.max(1, Math.min(99, o.count)) };
 }
+/** The kinds that can end an 11-a-side match of IE1 level: its story then reads the score, and a level one leaves the
+ *  game on a black screen (seen on the match against Otaku). Its 4 against 4 rules (80 and up) have them. */
+export const blocksStory = (game: string | undefined, rule: number, kind: number) => game === "ie1" && rule < 80 && (kind === 7 || kind === 8);
 /** "15:00" for 900 seconds. */
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 /** The first half the game accepts: 60 to 65 535 seconds. */

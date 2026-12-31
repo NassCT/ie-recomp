@@ -1981,6 +1981,7 @@
     },
     "objectiveGoals": "Goal lead",
     "objectiveSteals": "Balls to take",
+    "objectiveBlocks": "This objective can block the story: if the match ends level, the screen stays black. Choose one of the other two instead.",
     "objectiveHelp": {
       "goals": "Whoever has the most goals when time is up wins.",
       "lead": "You must be {{count}} ahead on the score.",

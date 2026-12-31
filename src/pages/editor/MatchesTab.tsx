@@ -5,7 +5,7 @@ import { Chip, Face } from "../../components/game";
 import { More, Sk, Tag, Toggle } from "../../components/ui";
 import type { FilledName } from "../../icons/Icon";
 import type { Match, Objective, Rule } from "../../data/types";
-import { countMatters, firstHalf, OBJECTIVES, withKind } from "../../lib/editorRules";
+import { countMatters, firstHalf, OBJECTIVES, withKind, blocksStory } from "../../lib/editorRules";
 import { sameValue } from "../../lib/editor3ds";
 import { Group } from "../wiki/parts";
 import { useEditing } from "./context";
@@ -69,6 +69,8 @@ export function MatchesTab() {
     return usual !== undefined && usual !== m.script;
   })();
 
+  const checked = book.game === "ie3"; // « keeps players you recruited » was checked in a match of IE3 only
+
   return (
     <div className="wk-body ed-body">
       {choosing ? <EntryColumn key="foes" name="foes" kind="teams" label={t("wiki.findTeam")} entries={foes} on={m.opponent} choosing={{ title: t("editor.pickOpponent"), onClose: () => choose(null) }} onPick={(n) => { set("", (x) => { x.opponent = n; }); choose(null); }} />
@@ -102,7 +104,7 @@ export function MatchesTab() {
                 <Field label={t("editor.field")} changed={m.field !== was.field}><Choice value={m.field} options={like("field")} onChange={(v) => set("", (x) => { x.field = Number(v); })} /></Field>
                 <Field label={t("editor.script")} changed={m.script !== was.script}><Choice value={m.script} options={like("script")} onChange={(v) => set("", (x) => { x.script = Number(v); })} /></Field>
                 <Field label={t("editor.rule")} changed={m.rule !== was.rule}><Choice value={m.rule} options={like("rule")} onChange={(v) => set("", (x) => { x.rule = Number(v); })} /></Field>
-                <div className="ed-switch" title={t("editor.experimentalHint")}><span>{t("editor.keepRecruited")} <Tag tone="warn" size="sm">{t("editor.experimental")}</Tag></span><Toggle on={m.keep_recruited} label={t("editor.keepRecruited")} onChange={(on) => set("", (x) => { x.keep_recruited = on; })} /></div>
+                <div className="ed-switch" title={checked ? undefined : t("editor.experimentalHint")}><span>{t("editor.keepRecruited")}{!checked && <> <Tag tone="warn" size="sm">{t("editor.experimental")}</Tag></>}</span><Toggle on={m.keep_recruited} label={t("editor.keepRecruited")} onChange={(on) => set("", (x) => { x.keep_recruited = on; })} /></div>
                 <p className="ed-note">{t("editor.keepRecruitedHint")}</p>
               </More>
             </Group>
@@ -121,7 +123,7 @@ export function MatchesTab() {
       const o = sides[side], to = (n: Objective) => setR(`goal${side}`, (x) => { x.objectives![side] = n; });
       return (
         <div className={`ed-goal${sameValue(o, old.objectives?.[side]) ? "" : " changed"}`}><span>{t(side ? "editor.sideOpponent" : "editor.sideYou")}</span>
-          <div className="chips">{Object.entries(OBJECTIVES).map(([k, { key }]) => <Chip key={k} icon={goalIcons[Number(k)]} on={o.kind === Number(k)} title={t(`editor.objectiveHelp.${key}`, { count: withKind(o, Number(k)).count })} onClick={() => o.kind !== Number(k) && to(withKind(o, Number(k)))}>{t(`editor.objectives.${key}`)}</Chip>)}</div>
+          <div className="chips">{Object.entries(OBJECTIVES).filter(([k]) => o.kind === Number(k) || !blocksStory(book.game, rule.id, Number(k))).map(([k, { key }]) => <Chip key={k} icon={goalIcons[Number(k)]} on={o.kind === Number(k)} title={t(`editor.objectiveHelp.${key}`, { count: withKind(o, Number(k)).count })} onClick={() => o.kind !== Number(k) && to(withKind(o, Number(k)))}>{t(`editor.objectives.${key}`)}</Chip>)}</div>
           {countMatters(o.kind) && <Field label={t(o.kind === 8 ? "editor.objectiveSteals" : "editor.objectiveGoals")}><Num value={o.count} min={1} max={99} label={t(o.kind === 8 ? "editor.objectiveSteals" : "editor.objectiveGoals")} onChange={(n) => to({ ...o, count: n })} /></Field>}</div>
       );
     };
@@ -131,6 +133,7 @@ export function MatchesTab() {
         <div className="ed-goal"><span>{t(book.game === "ie3" ? "editor.eachHalf" : "editor.firstHalf1")}</span><div className="ed-time">
           <Num value={Math.floor(half / 60)} min={1} max={1092} label={t("editor.minutes")} changed={Math.floor(half / 60) !== Math.floor(old.first_half! / 60)} onChange={(n) => setR("half", (x) => { x.first_half = firstHalf(n * 60 + (half % 60)); })} />{t("editor.minutes")}
           <Num value={half % 60} max={59} label={t("editor.seconds")} changed={half % 60 !== old.first_half! % 60} onChange={(n) => setR("half", (x) => { x.first_half = firstHalf(Math.floor(half / 60) * 60 + n); })} />{t("editor.seconds")}</div></div>
+        {sides.some((o) => blocksStory(book.game, rule.id, o.kind)) && <p className="ed-note">{t("editor.objectiveBlocks")}</p>}
         {rule.objective && <p className="ed-note">{t("editor.ruleText")}{t("editor.colon")}« {rule.objective} ». {t("editor.ruleTextNote")}</p>}
         {others.length > 0 && <p className="ed-note">{t("editor.ruleShared", { matches: others.slice(0, 6).join(", ") + (others.length > 6 ? "…" : ""), count: others.length })}</p>}
       </Group>

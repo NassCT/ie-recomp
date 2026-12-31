@@ -4495,7 +4495,9 @@ describe("Settings: the game's accessibility, In game page and new shortcuts (ro
 // ---------- Editor: match rules and the formation editor (roadmap 4.3.b) ----------
 describe("src/lib/editorRules.ts: match objectives and formation points", () => {
   test("objectives: friendly kinds, fixed or chosen counts, unknown kinds kept", () => {
-    const { OBJECTIVES, countMatters, withKind } = editorRules;
+    const { OBJECTIVES, blocksStory, countMatters, withKind } = editorRules;
+    assert.deepEqual([1, 6, 7, 8].map((k) => blocksStory("ie1", 16, k)), [false, false, true, true]);
+    assert.ok(!blocksStory("ie1", 92, 8) && !blocksStory("ie2", 16, 7) && !blocksStory("ie3", 16, 8));
     assert.deepEqual(Object.keys(OBJECTIVES).map(Number), [1, 6, 7, 8]);
     assert.equal(countMatters(1), false); // the most goals: count 1
     assert.equal(countMatters(7), false); // hold: count 0

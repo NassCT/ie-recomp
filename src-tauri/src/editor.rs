@@ -37,6 +37,10 @@ pub(crate) const RULE: usize = 72; // gamerule.dat
 /// gamerule.dat 0x00-0x03: the kinds of objectives a side can be given (tools/ie2_data.py OBJECTIVES): 1 the most
 /// goals, 6 lead by <count> goals, 7 still standing when time runs out, 8 take the ball <count> times.
 pub const OBJECTIVE_KINDS: [u8; 4] = [1, 6, 7, 8];
+/// The kind « hold out to the end ».
+const HOLD: u8 = 7;
+/// gamerule.dat 0x06: extra time (its two halves), then the shoot-out.
+const AFTER_TIME: u8 = 0x04 | 0x08 | 0x10;
 /// gamerule.dat 0x08: the first half, 60 to 65 535 (1 800 in the 11-a-side rules; the clock of the 4 against 4 ones).
 const MIN_FIRST_HALF: u16 = 60;
 /// games.dat 0x0A: the rule is `gamerule.dat` record 4 times the byte.
@@ -784,7 +788,9 @@ impl Tables {
 
     /// Changes a rule's objectives and first half (as tools/ie2_data.py apply_rules): only a rule a match can have; a
     /// kind of OBJECTIVE_KINDS and a count from 0 to 99, a first half from 60 to 65 535, or the game's own value.
-    /// The text and the flags are not changed.
+    /// The text is not changed. When one side only has to hold out, the match ends with its time, as in the game's own
+    /// rules of this kind: with the flags of a story match it went on to extra time and the shoot-out, which decided
+    /// it (seen in IE2 and IE3). Not in IE1, whose story reads the score: a match that ends level leaves a black screen.
     pub fn set_rule(&mut self, rule: &Rule) -> Result<(), String> {
         let id = rule.id as usize;
         let bad = |what: &str, value: String| -> Result<(), String> { Err(fail("editor.badValue").with("what", what).with("value", value).into()) };
@@ -807,6 +813,7 @@ impl Tables {
                 }
             }
         }
+        let ie1 = self.layout == Layout::Ie1;
         let r = &mut self.gamerule[id * RULE..][..RULE];
         if let Some(half) = rule.first_half {
             put16(r, 8, half);
@@ -815,6 +822,9 @@ impl Tables {
             for (t, o) in sides.iter().enumerate() {
                 r[2 * t] = o.kind;
                 r[2 * t + 1] = o.count as u8;
+            }
+            if !ie1 && (sides[0].kind == HOLD) != (sides[1].kind == HOLD) {
+                r[6] &= !AFTER_TIME;
             }
         }
         Ok(())
@@ -1909,13 +1919,20 @@ pub(crate) mod tests {
         let old: Rule = serde_json::from_str(r#"{"id":8}"#).unwrap();
         t.set_rule(&old).unwrap();
         assert_eq!(t.gamerule, before);
-        // Hold against take the ball 3 times, a first half of 90 s; the text and the flags stay.
+        // Hold against take the ball 3 times, a first half of 90 s; the text and the flags stay
+        // (the match of one side that holds ends with its time: no extra time, no shoot-out).
+        t.gamerule[8 * RULE + 6] = 0x3F;
         let hold = Objective { kind: 7, count: 0 };
         let steal = Objective { kind: 8, count: 3 };
         t.set_rule(&Rule { objectives: Some([hold, steal]), first_half: Some(90), ..t.rule(8) }).unwrap();
-        assert_eq!(&t.gamerule[8 * RULE..8 * RULE + 10], &[7, 0, 8, 3, 0, 0, 0, 0, 90, 0]);
-        assert_eq!((t.rule(8).objective.as_str(), t.rule(8).flags), ("Goal", 0));
+        assert_eq!(&t.gamerule[8 * RULE..8 * RULE + 10], &[7, 0, 8, 3, 0, 0, 0x23, 0, 90, 0]);
+        assert_eq!((t.rule(8).objective.as_str(), t.rule(8).flags), ("Goal", 0x23));
         assert_eq!(t.rule(8).objectives, Some([hold, steal]));
+        // IE1 keeps the flags: its story needs a winner on the score.
+        let mut one = tables();
+        (one.layout, one.gamerule[8 * RULE + 6]) = (Layout::Ie1, 0x3F);
+        one.set_rule(&Rule { objectives: Some([hold, steal]), ..one.rule(8) }).unwrap();
+        assert_eq!(one.rule(8).flags, 0x3F);
         // Only a rule a match can have, a known kind, a count of 0 to 99, a first half of at least 60 s.
         for bad in [0u16, 6, 12, 400] {
             assert!(t.set_rule(&Rule { id: bad, ..t.rule(8) }).is_err(), "rule {bad}");
