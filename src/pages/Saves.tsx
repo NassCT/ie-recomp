@@ -73,7 +73,7 @@ export function Saves({ game, saves, current, running, playPhase, onPick, onPlay
   return (
     <>
       <PageTitle title={t("saves.title")}>{t("home.count", { count: saves.length })}</PageTitle>
-      <div className="tools">
+      <div className="tools saves-tools">
         {(["recent", "chapter", "level"] as Sort[]).map((k) => (
           <Sk key={k} size="sm" icon={k === "recent" ? "clock" : undefined} on={sort === k} onClick={() => setSort(k)}>{t(`saves.${k}`)}</Sk>
         ))}

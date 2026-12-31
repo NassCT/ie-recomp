@@ -680,6 +680,8 @@ export default function App() {
       {home && !prep.busy && !prep.unknown && <MobilePreparationState game={game} disabled={running || linking || !!mobile.active || ready === null || inventoryUnknown}
         onReprepare={() => setReprepareFor(game)} />}
   </>;
+  // Above the pages' tabs where there are some, else at the top of the page.
+  const previewNote = !inTauri && <p className="mobile-preview">{t("app.preview")}</p>;
   return (
     <div className={`app${home ? " is-home" : ""}${solo ? "" : " mode-multi"}${grouped ? " grouped" : ""}${modeAnim ? ` mode-anim to-${modeAnim}` : ""}`}>
       <Backdrop className={`backdrop${home ? "" : " banner"}`} banner={!home} neutral={noGame} />
@@ -687,10 +689,11 @@ export default function App() {
       {switched && <SwitchEffect key={switched.n} edition={switched.edition} onEnd={() => setSwitched(null)} />}
       <TitleBar game={game} noGame={noGame} inventoryUnknown={inventoryUnknown} page={page} onPage={go} requests={hub.requests} menu={menu} music={music}
         onGame={() => toggleMenu("game")} onSupport={() => toggleMenu("support")} onMusic={() => toggleMenu("music")} onLanguage={() => toggleMenu("lang")} onSearch={() => { setMenu(null); setSearch(true); }} mode={mode} modeLocked={hub.busy} onMode={online ? setMode : undefined} />
+      {grouped && previewNote}
       <SubNav page={page} mode={mode} randomizer={randomizer} onPage={go} />
 
       <main className="main" aria-label={t(pageLabel(page, mode))}>
-      {!inTauri && <p className="mobile-preview">{t("app.preview")}</p>}
+      {!grouped && previewNote}
       {playPhase === "unknown" && <div className="msg-err inventory-err" role="alert">
         {t("home.launchUnknown")} <Sk size="sm" icon="refresh" onClick={() => void gameLaunch.reconcile()}>{t("home.launchRetry")}</Sk>
       </div>}
