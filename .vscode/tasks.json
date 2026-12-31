@@ -20,6 +20,23 @@
       "problemMatcher": []
     },
     {
+      "label": "Launcher: newest of everything + trials (test)",
+      "detail": "The same with what players do not see yet, for this run only: weather and street lamps, menus in the themes, wiki, matches with the buttons; asks for the match level",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\dev-latest.ps1",
+        "-Trials",
+        "${input:matchLevel}"
+      ],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
       "label": "Kit: build on Windows",
       "detail": "git pull + py tools/release.py (every game: IE2 and IE1) in ..\\ie-recomp-engine; the kit lands in ..\\ie-recomp-engine\\build\\release",
       "type": "shell",
@@ -94,6 +111,18 @@
       "type": "shell",
       "command": "npm test; cd src-tauri; cargo test --lib",
       "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "matchLevel",
+      "type": "pickString",
+      "description": "Match level",
+      "options": [
+        { "label": "The one chosen in the game's menu", "value": "menu" },
+        { "label": "Legend, in every match", "value": "legend" }
+      ],
+      "default": "menu"
     }
   ]
 }

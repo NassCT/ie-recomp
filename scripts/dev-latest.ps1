@@ -9,11 +9,15 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-latest.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-latest.ps1 -Dir "..\test-1221" -Branch3ds dev
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\dev-latest.ps1 -Trials menu   # what players do not see yet
 param(
     [string]$Dir = "..\test-latest",
     [string]$BranchDs = "dev",
     [string]$Branch3ds = "ie3-parity",
     [string]$Server = "https://api.ierecomp.com",
+    # What is hidden from players, for this run only: the trials of the pause menus, the menus in the themes, the weather
+    # that knows the scenery with its street lamps, and the launcher's wiki. "legend" also forces that match level.
+    [ValidateSet("", "menu", "legend")][string]$Trials = "",
     [switch]$NoPull,
     [switch]$LegacyLayout
 )
@@ -79,6 +83,14 @@ if (-not $kitDs) { throw "The DS kit zip is missing from $kits\ds-dev." }
 
 $env:IE_3DS_KIT_DIR = $kit3.FullName
 $env:IE_SERVER_URL = $Server
+if ($Trials) {
+    $env:NTR_TRIALS = "1"
+    $env:NTR_WEATHER_VOLUME = "1"
+    $env:NTR_THEME = "inazuma"  # the one at the start; the pause menu's Display page changes it
+    $env:VITE_IE_TRIALS = "1"
+    if ($Trials -eq "legend") { $env:NTR_MATCH_DIFFICULTY = "legend" }
+    Write-Host "== Trials:  on (match level: $Trials)"
+}
 Write-Host "== DS kit:  $($kitDs.FullName)"
 Write-Host "== 3DS kit: $($kit3.FullName)"
 Write-Host "== Server:  $Server"
