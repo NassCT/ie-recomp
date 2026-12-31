@@ -58,3 +58,11 @@ webkit2gtk = { version = "3", features = ["v2_20"] }
 # started from a terminal (cli.rs).
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Pipes", "Win32_Foundation", "Win32_System_Console", "Win32_Storage_FileSystem", "Win32_Security"] }
+
+# The development launcher checks whole games by their SHA-256 (cartridges, kits, the organised folder): without
+# this, each check of a few gigabytes takes minutes before the window opens.
+[profile.dev.package]
+sha2 = { opt-level = 3 }
+digest = { opt-level = 3 }
+block-buffer = { opt-level = 3 }
+generic-array = { opt-level = 3 }
