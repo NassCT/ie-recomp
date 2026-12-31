@@ -595,8 +595,15 @@ fn sync_all_transfers_achievement_label_and_marks_without_changing_identical_gam
     assert_eq!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap().pushed, 1);
     sync_all(&pc1, &srv.url, "ie2-eu").unwrap();
     assert_eq!(saves::read_marks(&first), saves::Marks { modified: true, imported: true });
-    assert_eq!(std::fs::read(first).unwrap(), bytes);
-    assert_eq!(std::fs::read(target).unwrap(), bytes);
+    assert_eq!(std::fs::read(&first).unwrap(), bytes);
+    assert_eq!(std::fs::read(&target).unwrap(), bytes);
+    // The save imported there gives way to another: importing it again is not a duplicate.
+    std::fs::write(saves::marks_of(&target), br#"{"imported":false,"modified":false,"importedSha":"00","randomizer":"7"}"#).unwrap();
+    std::fs::write(&first, make_save(9, "MARK")).unwrap();
+    assert_eq!(sync_all(&pc1, &srv.url, "ie2-eu").unwrap().pushed, 1);
+    assert_eq!(sync_all(&pc2, &srv.url, "ie2-eu").unwrap().pulled, 1);
+    let marks: serde_json::Value = serde_json::from_slice(&std::fs::read(saves::marks_of(&target)).unwrap()).unwrap();
+    assert_eq!((marks.get("importedSha"), marks["randomizer"].as_str()), (None, Some("7")));
     let _ = std::fs::remove_dir_all(pc1); let _ = std::fs::remove_dir_all(pc2);
 }
 

@@ -279,18 +279,18 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
                 };
                 // Played since and never received (network down, launcher stopped): sent first. The
                 // server decides as during a session; what it does not take, its own copy replaces.
-                let sent = match local.as_deref().filter(|data| online_autosave::unsent_base(&save_path, data) == Some(copy.version)) {
-                    Some(data) => match account::online_save_upload_in(&root, &base, &scope, copy.version, data) {
-                        Ok(version) => Some((version, data.to_vec())),
+                let unfinished = online_autosave::unfinished(&save_path);
+                let mut sent = None;
+                for data in unfinished.iter().filter_map(|p| online_autosave::unsent_save(p, copy.version, &copy.data)) {
+                    match account::online_save_upload_in(&root, &base, &scope, copy.version, &data) {
+                        Ok(version) => { sent = Some(account::OnlineSaveCopy { version, data }); break; }
                         Err(e) => match online_autosave::classify(&e) {
-                            online_autosave::UploadError::Conflict | online_autosave::UploadError::Refused(_) => None,
+                            online_autosave::UploadError::Conflict | online_autosave::UploadError::Refused(_) => {}
                             _ => return Err(e),
                         },
-                    },
-                    None => None,
-                };
-                let copy = sent.map_or(copy, |(version, data)| account::OnlineSaveCopy { version, data });
-                online_autosave::clear_unsent(&save_path);
+                    }
+                }
+                let copy = sent.unwrap_or(copy);
                 if local.as_deref() != Some(copy.data.as_slice()) {
                     if let Some(data) = local {
                         // Never overwrite the local file if its recovery copy could not be made.
@@ -301,6 +301,7 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
                         .map_err(|e| fail("fs.writeFailed").with("path", save_path.display()).detail(e))?;
                     crate::saves::sav_replaced(&save_path);
                 }
+                for path in &unfinished { online_autosave::clear_unsent(path); }
                 (copy.version, Some(copy.data))
             }
             // A local file may be left from a first upload interrupted by a network failure.

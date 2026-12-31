@@ -66,25 +66,45 @@ pub fn preserve_previous(save: &Path, data: &[u8]) -> std::io::Result<()> {
     Err(std::io::Error::other("Too many local online save recovery copies"))
 }
 
-/// `<save>.unsent.json`: this very save was not received by the server yet, and what it follows.
+/// `<save>.unsent.json`: a session is not finished, and what its local save follows.
 fn unsent_path(save: &Path) -> PathBuf {
     let mut s = save.as_os_str().to_owned();
     s.push(".unsent.json");
     PathBuf::from(s)
 }
 
-/// Kept on disk until the server has it: the launcher may stop, or the network, before the end.
-fn mark_unsent(save: &Path, base_version: i32, data: &[u8]) {
-    let line = serde_json::json!({ "base_version": base_version, "sha256": crate::account::sha256_hex(data) }).to_string();
+/// Written when a session starts and removed once the server has its last save: the launcher may
+/// stop, or the network, before the end. `asked` is a save sent whose answer never came.
+fn mark_unsent(save: &Path, base_version: i32, asked: Option<&[u8]>) {
+    let line = serde_json::json!({ "base_version": base_version, "asked_sha256": asked.map(crate::account::sha256_hex) }).to_string();
     if let Err(e) = crate::paths::write_whole(&unsent_path(save), line) { eprintln!("[online] unsent save not noted: {e}"); }
 }
 
 pub fn clear_unsent(save: &Path) { let _ = std::fs::remove_file(unsent_path(save)); }
 
-/// The server's version that the local save `data` follows, when it is one still to be sent.
-pub fn unsent_base(save: &Path, data: &[u8]) -> Option<i32> {
+/// The local save when it was played after the server's copy and never received: that copy is the
+/// one the session started from (or last sent), or a save whose answer was lost.
+pub fn unsent_save(save: &Path, version: i32, server_copy: &[u8]) -> Option<Vec<u8>> {
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(unsent_path(save)).ok()?).ok()?;
-    (v.get("sha256")?.as_str()? == crate::account::sha256_hex(data)).then(|| v.get("base_version")?.as_i64()?.try_into().ok()).flatten()
+    let follows = v.get("base_version").and_then(|b| b.as_i64()) == Some(version.into())
+        || v.get("asked_sha256").and_then(|s| s.as_str()).is_some_and(|s| s == crate::account::sha256_hex(server_copy));
+    let data = std::fs::read(save).ok().filter(|data| follows && data != server_copy)?;
+    let summary = crate::saves::read(&data);
+    (summary.valid && !summary.unknown && !summary.empty).then_some(data)
+}
+
+/// The character's local saves with an unfinished session, the last written first: an IE2
+/// character plays on Fire or Blizzard, each with its own file (`<code>-<character>.sav`).
+pub fn unfinished(save: &Path) -> Vec<PathBuf> {
+    let Some((dir, name)) = save.parent().zip(save.file_name().and_then(|n| n.to_str())) else { return Vec::new() };
+    let Some((_, character)) = name.split_once('-') else { return Vec::new() };
+    let mut found: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten()
+        .filter(|e| e.file_name().to_str().and_then(|n| n.split_once('-')).is_some_and(|(_, c)| c == character))
+        .map(|e| e.path())
+        .filter(|p| unsent_path(p).is_file())
+        .collect();
+    found.sort_by_key(|p| std::cmp::Reverse(p.metadata().and_then(|m| m.modified()).ok()));
+    found
 }
 
 /// One signal written by the game.
@@ -131,6 +151,8 @@ pub fn classify(err: &str) -> UploadError {
     match code {
         "online.errors.saveConflict" => UploadError::Conflict,
         "online.errors.saveRefused" => UploadError::Refused(param("reason").unwrap_or_else(|| "refused".into())),
+        // This cartridge or this kind of save is not the character's: asking again changes nothing.
+        "online.errors.cartridgeMismatch" | "online.errors.ie1OnlineOnly" | "online.errors.ie2OnlineOnly" => UploadError::Refused(code.rsplit('.').next().unwrap_or_default().into()),
         "account.errors.rateLimited" => {
             UploadError::RateLimited(param("seconds").and_then(|s| s.trim().parse().ok()).unwrap_or(60).clamp(1, 3600))
         }
@@ -248,6 +270,8 @@ pub struct Autosave {
     base_version: i32,
     /// The bytes the server holds (downloaded before the launch, then each one sent).
     last_sent: Option<Vec<u8>>,
+    /// A save sent whose answer never came: the server may hold it.
+    asked: Option<Vec<u8>>,
     /// The last signal line read (a restart from the pause menu starts `seq` again at 1).
     last_signal: Option<String>,
     has_signal: bool,
@@ -264,12 +288,14 @@ impl Autosave {
     /// it was on disk before the launch (the server's copy, or nothing for a new character).
     pub fn new(save_path: PathBuf, signal_path: PathBuf, base_version: i32, server_copy: Option<Vec<u8>>) -> Self {
         let status_path = status_path(&signal_path);
+        mark_unsent(&save_path, base_version, None);
         Self {
             save_path,
             signal_path,
             status_path,
             base_version,
             last_sent: server_copy,
+            asked: None,
             last_signal: None,
             has_signal: false,
             pending_since: None,
@@ -339,7 +365,6 @@ impl Autosave {
         let before = self.progress.clone();
         if self.poll_signal() {
             self.pending_since.get_or_insert(now_ms);
-            if let Ok(Some(data)) = self.changed_save() { mark_unsent(&self.save_path, self.base_version, &data); }
         }
         if self.stop_error.is_none() {
             if let Some(since) = self.pending_since {
@@ -380,13 +405,9 @@ impl Autosave {
                 return Some(UploadError::LocalInvalid);
             }
         };
-        mark_unsent(&self.save_path, self.base_version, &data);
         self.set_status(Status::Uploading { at: now_ms });
-        match upload(self.base_version, &data) {
+        match self.send_in_order(&data, upload) {
             Ok(version) => {
-                self.base_version = version;
-                self.last_sent = Some(data);
-                clear_unsent(&self.save_path);
                 self.pending_since = None;
                 self.next_allowed_ms = now_ms + UPLOAD_INTERVAL_MS;
                 self.progress.version = Some(version);
@@ -423,17 +444,46 @@ impl Autosave {
         }
     }
 
+    /// Sends `data`, after the save whose answer never came if there is one: the server says
+    /// whether it holds it, and `data` then follows the right version instead of being a conflict.
+    fn send_in_order(&mut self, data: &[u8], upload: &mut Upload<'_>) -> Result<i32, String> {
+        if let Some(asked) = self.asked.clone().filter(|asked| asked != data) {
+            match upload(self.base_version, &asked) {
+                Ok(version) => self.received(version, asked),
+                // Not taken for itself: only the newest save counts.
+                Err(e) if matches!(classify(&e), UploadError::Refused(_)) => self.asked = None,
+                Err(e) => return Err(e),
+            }
+        }
+        // Noted before asking: the launcher may stop before the answer.
+        mark_unsent(&self.save_path, self.base_version, Some(data));
+        let version = upload(self.base_version, data).inspect_err(|e| {
+            if matches!(classify(e), UploadError::Network | UploadError::Server | UploadError::Other(_)) { self.asked = Some(data.to_vec()); }
+        })?;
+        self.received(version, data.to_vec());
+        Ok(version)
+    }
+
+    fn received(&mut self, version: i32, data: Vec<u8>) {
+        self.base_version = version;
+        self.last_sent = Some(data);
+        self.asked = None;
+        mark_unsent(&self.save_path, version, None);
+    }
+
     /// When the game has exited: sends the last save at once if it changed (no 3-minute wait).
     pub fn finish(&mut self, now_ms: u64, upload: &mut Upload<'_>) -> Final {
         self.poll_signal();
-        if let Ok(Some(data)) = self.changed_save() { mark_unsent(&self.save_path, self.base_version, &data); }
         if let Some(e) = &self.stop_error {
             self.progress.running = false;
             return Final::Failed(e.clone());
         }
         self.pending_since = Some(now_ms);
         let result = match self.send(now_ms, upload) {
-            None => Final::Done { uploaded: self.progress.uploads > 0, version: self.base_version },
+            None => {
+                clear_unsent(&self.save_path);
+                Final::Done { uploaded: self.progress.uploads > 0, version: self.base_version }
+            }
             Some(UploadError::RateLimited(secs)) => {
                 return Final::RetryAfter(secs, self.progress.error.clone().unwrap_or_default());
             }
@@ -507,7 +557,8 @@ mod tests {
         let answers = Mutex::new(answers.into_iter());
         let n = answers.lock().unwrap().len();
         let (url, join) = spawn_mock(n, move |req| {
-            assert_eq!((req.method.as_str(), req.target.as_str()), ("PUT", "/v1/online/saves/current"));
+            assert_eq!(req.target, "/v1/online/saves/current");
+            assert!(req.method == "PUT" || req.method == "GET");
             log.lock().unwrap().push((req.headers.get("x-online-base-version").cloned().unwrap_or_default(), req.body.len()));
             answers.lock().unwrap().next().unwrap()
         });
@@ -575,11 +626,45 @@ mod tests {
         env.game_saves(&save(2), 2); // while waiting for the next try
         a.tick(2_000, &mut down);
         drop(a); // the launcher stops here
-        assert_eq!(unsent_base(&env.save, &save(2)), Some(4));
-        assert_eq!(unsent_base(&env.save, &save(1)), None, "only the very file the game wrote");
+        env.game_saves(&save(3), 3); // the game may go on without the launcher
+        assert_eq!(unsent_save(&env.save, 4, &save(0)), Some(save(3)));
+        assert_eq!(unsent_save(&env.save, 5, &save(1)), Some(save(3)), "the server had received the first one");
+        assert_eq!(unsent_save(&env.save, 5, &save(9)), None, "played elsewhere since");
+        std::fs::write(&env.save, b"damaged").unwrap();
+        assert_eq!(unsent_save(&env.save, 4, &save(0)), None);
+        std::fs::write(&env.save, save(2)).unwrap();
         let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 4, Some(save(0)));
         assert!(matches!(a.finish(3_000, &mut |_, _| Ok(5)), Final::Done { version: 5, .. }));
-        assert_eq!(unsent_base(&env.save, &save(2)), None);
+        assert_eq!(unsent_save(&env.save, 4, &save(0)), None);
+    }
+
+    #[test]
+    fn a_newer_save_after_a_lost_answer_is_not_a_conflict() {
+        let env = Env::new("lost-then-newer");
+        let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 4, Some(save(0)));
+        // The server takes the save, its answer is lost.
+        env.game_saves(&save(1), 1);
+        a.tick(1_000, &mut |_, _| Err(r#"{"code":"account.errors.network","params":{},"message":""}"#.to_string()));
+        env.game_saves(&save(2), 2);
+        let mut held = (5, save(1));
+        a.tick(1_000 + RETRY_MS, &mut |base, data| {
+            if data != held.1.as_slice() {
+                if base != held.0 { return Err(r#"{"code":"online.errors.saveConflict","params":{},"message":""}"#.to_string()); }
+                held = (base + 1, data.to_vec());
+            }
+            Ok(held.0)
+        });
+        assert_eq!((a.base_version(), a.progress().stopped), (6, false));
+        assert_eq!(held, (6, save(2)));
+    }
+
+    #[test]
+    fn an_unfinished_session_is_found_on_the_other_edition() {
+        let env = Env::new("editions");
+        let (fire, ice, other) = (env.dir.join("YEES-a-1.sav"), env.dir.join("YEET-a-1.sav"), env.dir.join("YEES-b-1.sav"));
+        for path in [&fire, &other] { std::fs::write(path, save(1)).unwrap(); mark_unsent(path, 4, None); }
+        std::fs::write(&ice, save(0)).unwrap();
+        assert_eq!(unfinished(&ice), [fire]);
     }
 
     #[test]
@@ -648,12 +733,14 @@ mod tests {
 
     #[test]
     fn a_conflict_or_a_refusal_stops_the_session() {
-        for (answer, code) in [
-            (MockResp::json("409 Conflict", serde_json::json!({ "error": "version_mismatch" })), "version_mismatch"),
-            (MockResp::json("422 Unprocessable Entity", serde_json::json!({ "error": "initial_chapter_too_high" })), "initial_chapter_too_high"),
+        for (answers, code) in [
+            // After a conflict the launcher asks what the server holds: here, nothing it knows.
+            (vec![MockResp::json("409 Conflict", serde_json::json!({ "error": "version_mismatch" })), MockResp::json("404 Not Found", serde_json::json!({}))], "version_mismatch"),
+            (vec![MockResp::json("422 Unprocessable Entity", serde_json::json!({ "error": "initial_chapter_too_high" }))], "initial_chapter_too_high"),
         ] {
             let env = Env::new(code);
-            let (url, seen, join) = server(vec![answer]);
+            let asked = answers.len();
+            let (url, seen, join) = server(answers);
             seed_session(&env.dir, &url, crate::account::now_secs() + 600);
             let mut a = Autosave::new(env.save.clone(), env.signal.clone(), 3, None);
             let mut up = uploader(&env.dir, &url);
@@ -665,7 +752,7 @@ mod tests {
             a.tick(1_000 + 10 * UPLOAD_INTERVAL_MS, &mut up);
             assert!(matches!(a.finish(2_000 + 10 * UPLOAD_INTERVAL_MS, &mut up), Final::Failed(_)));
             join.join().unwrap();
-            assert_eq!(seen.lock().unwrap().len(), 1, "{code}: nothing more is sent");
+            assert_eq!(seen.lock().unwrap().len(), asked, "{code}: nothing more is sent");
             assert_eq!(a.base_version(), 3);
         }
     }

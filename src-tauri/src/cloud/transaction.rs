@@ -130,7 +130,9 @@ fn durable_replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     durable_write(&part, bytes)?;
     fs::rename(&part, path)?;
     // Windows has no directory to flush (sync_dir): flushing the file writes its new name too.
-    fs::OpenOptions::new().write(true).open(path)?.sync_all()
+    // The file is in place: one that something else holds open there is not a failure.
+    if let Ok(file) = fs::OpenOptions::new().write(true).open(path) { file.sync_all()?; }
+    Ok(())
 }
 fn sync_dir(path: &Path) -> io::Result<()> {
     // Windows does not expose a portable directory fsync. Journal and staged

@@ -164,6 +164,14 @@ pub(super) fn clear_session_if_refresh(data_dir: &Path, base_url: &str, refresh_
     }
 }
 
+/// Writes `updated` only while the session still holds `refresh_token`, checked and written under
+/// one lock: a sign-out or another sign-in meanwhile stays as it is (`false`).
+pub(super) fn save_session_if_refresh(data_dir: &Path, base_url: &str, refresh_token: &str, updated: &StoredSession) -> Result<bool, String> {
+    let _io = SESSION_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if load_session_unlocked(data_dir, base_url).map_or(true, |now| now.refresh_token != refresh_token) { return Ok(false); }
+    save_session_unlocked(data_dir, updated).map(|()| true)
+}
+
 /// Cross-process advisory lock on `<data>/account.lock`, held while the refresh token is rotated:
 /// two launchers sharing a data folder (an installed one and a development build) would otherwise
 /// both spend the same refresh token, and the server revokes the device on reuse.

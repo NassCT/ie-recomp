@@ -450,6 +450,8 @@ fn restore_marks(current: Option<&[u8]>, backed: Option<&[u8]>, ds: bool) -> Res
     };
     let merged = flags(&original)?.merge(flags(&backed)?);
     let mut next = original.clone();
+    // It names the save that was imported here: the backup's own, not the replaced one's.
+    next.remove(crate::migrate::IMPORTED_SHA);
     for (key, value) in &backed {
         if !["modified", "imported", "randomizer"].contains(&key.as_str()) { next.entry(key.clone()).or_insert_with(|| value.clone()); }
     }
@@ -610,6 +612,16 @@ pub fn restore(root: &Path, saves: &Path, id: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_restored_save_keeps_its_own_import_not_the_replaced_one_s() {
+        let sha = |marks: &[u8], backed: &[u8]| {
+            let out = restore_marks(Some(marks), Some(backed), true).unwrap().unwrap();
+            serde_json::from_slice::<serde_json::Value>(&out).unwrap().get("importedSha").and_then(|v| v.as_str()).map(String::from)
+        };
+        assert_eq!(sha(br#"{"imported":true,"importedSha":"aa"}"#, br#"{"imported":true,"importedSha":"bb"}"#).as_deref(), Some("bb"));
+        assert_eq!(sha(br#"{"imported":true,"importedSha":"aa"}"#, br#"{"modified":true}"#), None);
+    }
 
     fn dir(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("ie-backups-{name}-{}", std::process::id()));

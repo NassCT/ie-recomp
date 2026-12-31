@@ -207,7 +207,7 @@ fn suffix(path: &Path, extension: &str) -> PathBuf { path.with_extension(extensi
 
 /// Keep metadata paired with its save; set the permanent imported mark even on the first import
 /// (decision 0011). The old marks JSON is never rewritten.
-const IMPORTED_SHA: &str = "importedSha";
+pub(crate) const IMPORTED_SHA: &str = "importedSha";
 fn hex(sha: &[u8; 32]) -> String { sha.iter().map(|b| format!("{b:02x}")).collect() }
 fn save_group(source: &Path, target: &Path, is_3ds: bool) -> Result<Vec<File>, String> {
     let main = File::read(source, target)?;

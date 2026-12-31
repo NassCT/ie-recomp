@@ -251,11 +251,15 @@ pub(super) fn write_prepared_save(
     let raw = transaction::optional_file(&marks_path).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not read local marks"))?;
     let current_marks = saves::read_marks(&target);
     let merged = current_marks.merge(remote_marks);
-    if merged != current_marks {
+    let imported = |bytes: &[u8]| serde_json::from_slice::<serde_json::Value>(bytes).is_ok_and(|v| v.get(crate::migrate::IMPORTED_SHA).is_some());
+    // Another save takes the place of an imported one, which can then be imported again.
+    let forget = sav_changed && raw.as_deref().is_some_and(imported);
+    if merged != current_marks || forget {
         let mut map: serde_json::Map<String, serde_json::Value> = match raw.as_deref() {
             Some(bytes) => serde_json::from_slice(bytes).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not preserve local marks"))?,
             None => serde_json::Map::new(),
         };
+        if forget { map.remove(crate::migrate::IMPORTED_SHA); }
         map.insert("modified".into(), merged.modified.into()); map.insert("imported".into(), merged.imported.into());
         let bytes = serde_json::to_vec_pretty(&map).map_err(|e| api_err_with("cloud.errors.storageFailed", &[("detail", e.to_string())], "Could not prepare marks"))?;
         changes.push(Change { target: marks_path, expected_old: raw.as_deref().map(sha256_hex), new_bytes: Some(bytes) });
