@@ -119,6 +119,17 @@ fn durable_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     f.write_all(bytes)?;
     f.sync_all()
 }
+/// The journal and the phase markers appear whole or not at all: a power loss or a full disk while
+/// writing leaves only the `.part` file, which nothing reads and the next attempt writes again.
+fn durable_replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let part = path.with_extension("part");
+    if !was_missing(&part) {
+        if !part.symlink_metadata()?.file_type().is_file() { return Err(invalid("Invalid cloud recovery part file")); }
+        fs::remove_file(&part)?;
+    }
+    durable_write(&part, bytes)?;
+    fs::rename(&part, path)
+}
 fn sync_dir(path: &Path) -> io::Result<()> {
     // Windows does not expose a portable directory fsync. Journal and staged
     // files themselves are still flushed; native rename is used on that host.
@@ -210,11 +221,12 @@ fn recovery_lock(saves: &Path, create: bool) -> io::Result<Option<(PathBuf, File
 }
 fn marker(dir: &Path, name: &str) -> io::Result<bool> {
     let Some(bytes) = optional_file_bounded(&dir.join(name), name.len())? else { return Ok(false); };
-    if bytes != name.as_bytes() { return Err(invalid("Invalid cloud recovery phase marker")); }
-    Ok(true)
+    // Cut while it was written (before durable_replace): the phase was not reached. The journal
+    // is still there and rolls back, with the exact identities of the files.
+    Ok(bytes == name.as_bytes())
 }
 fn finish_marker(dir: &Path, name: &str) -> io::Result<()> {
-    durable_write(&dir.join(name), name.as_bytes())?;
+    durable_replace(&dir.join(name), name.as_bytes())?;
     sync_dir(dir)
 }
 fn fresh_dir(root: &Path) -> io::Result<PathBuf> {
@@ -287,7 +299,7 @@ fn prepare_plan(saves: &Path, root: &Path, changes: Vec<PlannedChange>) -> io::R
     }
     // The complete immutable plan and staged bytes are durable before the
     // first original leaves its active location.
-    durable_write(&dir.join(JOURNAL), &serde_json::to_vec_pretty(&journal).map_err(io::Error::other)?)?;
+    durable_replace(&dir.join(JOURNAL), &serde_json::to_vec_pretty(&journal).map_err(io::Error::other)?)?;
     sync_dir(&dir)?;
     Ok(Some((dir, journal)))
 }
@@ -359,13 +371,18 @@ fn rollback(saves: &Path, dir: &Path, journal: &Journal) -> io::Result<()> {
 }
 fn read_journal(dir: &Path) -> io::Result<Option<Journal>> {
     let path = dir.join(JOURNAL);
-    let Some(bytes) = optional_file_bounded(&path, MAX_JOURNAL)? else {
-        // Preparation only writes new files before the journal. If any
-        // original exists without a valid journal, refuse to guess.
-        for entry in fs::read_dir(dir)? { if entry?.file_name().to_string_lossy().starts_with("old-") { return Err(invalid("Cloud recovery journal is missing")); } }
-        return Ok(None);
+    let read = optional_file_bounded(&path, MAX_JOURNAL)?.map(|bytes| serde_json::from_slice::<Journal>(&bytes));
+    let journal = match read {
+        Some(Ok(journal)) => journal,
+        // Whole JSON that is not our journal: someone else's change, not a cut write.
+        Some(Err(e)) if e.is_data() => return Err(io::Error::other(e)),
+        // Missing or cut. Preparation only writes new files before the journal is durable, so
+        // nothing has moved: the attempt is abandoned. If any original is here, refuse to guess.
+        None | Some(Err(_)) => {
+            for entry in fs::read_dir(dir)? { if entry?.file_name().to_string_lossy().starts_with("old-") { return Err(invalid("Cloud recovery journal is missing or damaged")); } }
+            return Ok(None);
+        }
     };
-    let journal: Journal = serde_json::from_slice(&bytes).map_err(io::Error::other)?;
     validate_journal(&journal)?;
     Ok(Some(journal))
 }
@@ -510,6 +527,51 @@ mod tests {
         f.unchanged();
         assert!(marker(&dir, ROLLED_BACK).unwrap());
         recover_pending(&f.dir).unwrap();
+    }
+
+    #[test]
+    fn a_journal_cut_by_a_power_loss_before_any_move_never_blocks_the_game() {
+        for torn in [&b""[..], &b"{\n  \"version\": 1,\n  \"entr"[..], &[0u8; 64][..]] {
+            let f = Fixture::new();
+            let (root, lock) = recovery_lock(&f.dir, true).unwrap().unwrap();
+            let (dir, _) = prepare(&f.dir, &root, f.changes()).unwrap().unwrap();
+            fs::write(dir.join(JOURNAL), torn).unwrap();
+            drop(lock);
+            check_pending(&f.dir).unwrap();
+            recover_pending(&f.dir).unwrap();
+            f.unchanged();
+            apply(&f.dir, f.changes(), None).unwrap();
+            assert_eq!(fs::read(f.dir.join("a.sav")).unwrap(), b"new-save");
+        }
+    }
+
+    #[test]
+    fn a_cut_journal_beside_moved_originals_is_still_refused() {
+        let f = Fixture::new();
+        let (root, lock) = recovery_lock(&f.dir, true).unwrap().unwrap();
+        let (dir, journal) = prepare(&f.dir, &root, f.changes()).unwrap().unwrap();
+        publish_entry(&f.dir, &dir, 0, &journal.entries[0], &mut |_| Ok(())).unwrap();
+        fs::write(dir.join(JOURNAL), b"{").unwrap();
+        drop(lock);
+        assert!(recover_pending(&f.dir).is_err());
+        assert_eq!(fs::read(stage_name(&dir, "old", 0)).unwrap(), b"old-save");
+    }
+
+    #[test]
+    fn a_cut_phase_marker_counts_as_not_written_and_recovery_finishes() {
+        for torn in [&b""[..], &b"comm"[..], &[0u8; 9][..]] {
+            let f = Fixture::new();
+            let (root, lock) = recovery_lock(&f.dir, true).unwrap().unwrap();
+            let (dir, journal) = prepare(&f.dir, &root, f.changes()).unwrap().unwrap();
+            for (i, entry) in journal.entries.iter().enumerate() { publish_entry(&f.dir, &dir, i, entry, &mut |_| Ok(())).unwrap(); }
+            fs::write(dir.join(COMMITTED), torn).unwrap();
+            fs::write(dir.join(ROLLED_BACK), &torn[..torn.len().min(4)]).unwrap();
+            drop(lock);
+            assert!(check_pending(&f.dir).is_err()); // recovery still to do, by recover_pending
+            recover_pending(&f.dir).unwrap();
+            f.unchanged();
+            check_pending(&f.dir).unwrap();
+        }
     }
 
     #[test]
