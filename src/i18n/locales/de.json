@@ -876,7 +876,7 @@
     "off": "Aus",
     "mode": {
       "name": "Vollbild",
-      "desc": "Aus: Das Spiel läuft in einem Fenster. F11 schaltet während des Spiels um."
+      "desc": "Spiele im Fenster oder auf dem ganzen Bildschirm. F11 schaltet während des Spiels um."
     },
     "layout": {
       "name": "Bildschirmanordnung",

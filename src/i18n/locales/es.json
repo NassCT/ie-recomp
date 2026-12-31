@@ -876,7 +876,7 @@
     "off": "Desactivado",
     "mode": {
       "name": "Pantalla completa",
-      "desc": "Desactivado: el juego está en una ventana. F11 lo cambia durante la partida."
+      "desc": "Juega en una ventana o a pantalla completa. F11 lo cambia durante la partida."
     },
     "layout": {
       "name": "Disposición de pantallas",

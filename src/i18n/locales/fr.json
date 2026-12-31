@@ -876,7 +876,7 @@
     "off": "Désactivé",
     "mode": {
       "name": "Plein écran",
-      "desc": "Désactivé : le jeu est dans une fenêtre. F11 change pendant la partie."
+      "desc": "Jouer dans une fenêtre ou en plein écran. F11 change pendant la partie."
     },
     "layout": {
       "name": "Disposition des écrans",

@@ -876,7 +876,7 @@
     "off": "No",
     "mode": {
       "name": "Schermo intero",
-      "desc": "Disattivato: il gioco è in una finestra. F11 cambia durante la partita."
+      "desc": "Gioca in una finestra o a tutto schermo. F11 cambia durante la partita."
     },
     "layout": {
       "name": "Disposizione degli schermi",

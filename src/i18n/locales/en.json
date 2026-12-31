@@ -876,7 +876,7 @@
     "off": "Off",
     "mode": {
       "name": "Fullscreen",
-      "desc": "Off: the game is in a window. F11 switches during the game."
+      "desc": "Play in a window or on the whole screen. F11 switches during the game."
     },
     "layout": {
       "name": "Screen layout",
