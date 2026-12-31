@@ -271,6 +271,8 @@
   .work-bar { flex-wrap: wrap; padding: 12px; gap: var(--s-3); }
   .work-bar p { flex: 1 1 100%; flex-wrap: wrap; }
   .work-bar .act { min-height: 54px; height: auto; margin: 0; }
+  /* « Save » is one word: it takes its own line rather than breaking. */
+  .work-bar .act b { white-space: nowrap; }
   .wk { container-type: inline-size; }
   .wk-body, .wk-clubs, .wk-things, .wk-moves, .wk-atlas, .wk-card, .ed-body, .ed-body.ed-wide, .ed-sheet, .ed-halves { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .wk .vp { padding: 14px 12px; }
@@ -489,6 +491,8 @@
   :where(html:not([data-touch-portrait])) .main { padding-block: 10px 16px; }
   :where(html:not([data-touch-portrait])) .main > .hero { margin-top: 0; }
   :where(html:not([data-touch-portrait])) .app .hero-acts > .act { min-height: 52px; }
+  /* Little height: the bar of the editor and the Randomizer is one row. */
+  :where(html:not([data-touch-portrait])) .work-bar p { flex: 1 1 200px; }
   :where(html:not([data-touch-portrait])) .saves-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   :where(html:not([data-touch-portrait])) .saves-page > .list { max-height: none; }
   :where(html:not([data-touch-portrait])) .saves-page .mobile-detail-back { display: none; }
