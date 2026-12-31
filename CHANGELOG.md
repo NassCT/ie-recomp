@@ -11,12 +11,14 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Added
+- **Friends' teams for Inazuma Eleven 3, hidden for now** (roadmap 4.9, 3DS engine `docs/IE3-SAVE.md`): « More » › « Friends' teams » shares a save's team in a file and puts a friend's among the save's favourites, played against from the game's StreetPass page. A safety copy is made first. Shown only with `ie.test.teams3ds` = `1` in the window's storage.
 - **Recruitment checklist in the hidden wiki** (roadmap 4.10): manually mark recruits, track remaining known costs and positions per edition, without reading or changing the save.
 - **Android private storage overview** (roadmap 2.7.e): Settings › Saves and files shows available space and logical file sizes for modules, previous module copies, compilation kit, preparation, game data, launcher, associated cartridges and cache. Bounded metadata scans mark partial results; nothing is deleted.
 - **Player 3D preview in the wiki** (roadmap 4.10): see and rotate the selected player in an original cartridge kit. Free recruits can preview a kit without being assigned to its team; the portrait remains available when a model cannot be read.
 - **Real cartridge item icons in the wiki** (roadmap 4.10): the item list, details and chest contents use the original small sprites from IE1, IE2 and IE3, with shared images decoded once and a fallback for an absent image. Nothing is distributed with the launcher.
 
 ### Fixed
+- **« More » menu of a save cut on its left in a small window**: when the button wraps to a second row, the menu opens to its right.
 - **A power cut while a cloud save was being put in place could block « Play » for good** (roadmap 5.1): the recovery files are now written whole or not at all, and one left cut by an earlier version no longer stops the launcher: nothing had moved, or the previous save comes back.
 - **Bringing in an old installation left out a save with the name of another** (roadmap 2.3.e): it now comes beside the first one under the next free number, with its name, marks and safety copies.
 - **Hidden online play** (roadmap 5.2): a save the server never received is sent at the next start instead of being replaced, a lost answer is no longer taken for a conflict, and the account cannot change during a session.

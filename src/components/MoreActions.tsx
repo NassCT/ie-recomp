@@ -1,5 +1,5 @@
 // « More »: the rarer actions of a row of buttons, each with its name, in a menu above the button.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type FilledName } from "../icons/Icon";
 import { useModalClose } from "../lib/nav";
@@ -16,6 +16,13 @@ export function MoreActions({ items }: { items: MoreAction[] }) {
     if (back) box.current?.querySelector<HTMLElement>("button")?.focus();
   }, []);
   useModalClose(close, open);
+  // The button wraps to the start of a second row in a small window: the menu then opens to its right.
+  useLayoutEffect(() => {
+    const at = box.current, menu = at?.querySelector(".menu");
+    if (!open || !at || !menu) return;
+    const panel = at.closest(".detail")?.getBoundingClientRect().left ?? 0;
+    menu.classList.toggle("start", at.getBoundingClientRect().right - menu.clientWidth < panel);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     box.current?.querySelector<HTMLElement>(".mi:not(:disabled)")?.focus();

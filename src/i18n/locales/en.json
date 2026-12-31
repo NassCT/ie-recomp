@@ -307,8 +307,10 @@
       "share": "Share my team",
       "add": "Add a team",
       "hint": "To play against one, open the Multiplayer menu on the game's title screen, then Teamshare and Match. You need a save of the same game, and 11 players on each side. A safety copy is made, and the save is marked “Modified”.",
+      "hint3ds": "To play against one: in the game, on the title screen, open Connect, then StreetPass Challenge and the received teams, “Favourite teams” tab. Your own team needs 11 players, a name and an emblem, chosen on the same page. A safety copy is made, and the save is marked “Modified”.",
       "shared": "Team file saved: send it to a friend",
       "added": "Team added: play against it in the game's Teamshare menu",
+      "added3ds": "Team added: play against it from the game's StreetPass page",
       "removed": "Team removed"
     },
     "markModified": "Modified",
@@ -2325,7 +2327,7 @@
     "sharedTeam": {
       "notATeam": "This file is not a team shared from a save",
       "badFile": "This team file is damaged",
-      "otherGame": "This team comes from another game: Inazuma Eleven 1 and 2 cannot play each other",
+      "otherGame": "This team comes from another game: both saves must be of the same Inazuma Eleven",
       "fewPlayers": "Starters in this team: {{count}}. A match needs {{min}}",
       "full": "This save already holds {{max}} teams: remove one first",
       "noTeam": "There is no team in this place"

@@ -307,8 +307,10 @@
       "share": "Partager mon équipe",
       "add": "Ajouter une équipe",
       "hint": "Pour en affronter une : dans le jeu, menu Multijoueur de l’écran titre, puis Contact Mode et Match. Il faut le même jeu et 11 joueurs de chaque côté. Une copie de sécurité est faite, et la sauvegarde est marquée « Modifiée ».",
+      "hint3ds": "Pour en affronter une : dans le jeu, menu Multijoueur de l’écran titre, puis Challenge StreetPass et les équipes reçues, onglet des favorites. Ton équipe doit avoir 11 joueurs, un nom et un écusson, à choisir sur la même page. Une copie de sécurité est faite, et la sauvegarde est marquée « Modifiée ».",
       "shared": "Fichier de l’équipe enregistré : envoie-le à un ami",
       "added": "Équipe ajoutée : affronte-la dans le Contact Mode du jeu",
+      "added3ds": "Équipe ajoutée : affronte-la depuis la page StreetPass du jeu",
       "removed": "Équipe retirée"
     },
     "markModified": "Modifiée",
@@ -2325,7 +2327,7 @@
     "sharedTeam": {
       "notATeam": "Ce fichier n’est pas une équipe partagée",
       "badFile": "Ce fichier d’équipe est abîmé",
-      "otherGame": "Cette équipe vient d’un autre jeu : Inazuma Eleven 1 et 2 ne peuvent pas s’affronter",
+      "otherGame": "Cette équipe vient d’un autre jeu : les deux sauvegardes doivent être du même Inazuma Eleven",
       "fewPlayers": "Titulaires dans cette équipe : {{count}}. Il en faut {{min}} pour un match",
       "full": "Cette sauvegarde a déjà {{max}} équipes : retires-en une d’abord",
       "noTeam": "Il n’y a pas d’équipe à cette place"

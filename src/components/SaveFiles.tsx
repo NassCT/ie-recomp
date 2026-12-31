@@ -68,9 +68,16 @@ export function DeletedSaves({ list, onRestore, onClose, folder3ds }: {
   );
 }
 
-/** The teams received from friends (the game's Contact Mode), played against in the game itself. */
-export function SharedTeams({ list, busy, onShare, onAdd, onRemove, onClose }: {
-  list: SharedTeam[] | null; busy: boolean; onShare: () => void; onAdd: () => void; onRemove: (place: number) => void; onClose: () => void;
+/** Whether a game's page of friends' teams is offered: Inazuma Eleven 3's is still being tested, and
+ * only shows with `ie.test.teams3ds` at "1" in the window's storage. */
+export const sharedTeamsShown = (ctr: boolean) => {
+  if (!ctr) return true;
+  try { return localStorage.getItem("ie.test.teams3ds") === "1"; } catch { return false; }
+};
+
+/** The teams received from friends (Contact Mode, or StreetPass in a 3DS game), played against in the game itself. */
+export function SharedTeams({ list, busy, ctr = false, onShare, onAdd, onRemove, onClose }: {
+  list: SharedTeam[] | null; busy: boolean; ctr?: boolean; onShare: () => void; onAdd: () => void; onRemove: (place: number) => void; onClose: () => void;
 }) {
   const { t } = useTranslation();
   useModalClose(onClose);
@@ -90,7 +97,7 @@ export function SharedTeams({ list, busy, onShare, onAdd, onRemove, onClose }: {
             ))}
           </div>
         )}
-        <p className="hint">{t("saves.teams.hint")}</p>
+        <p className="hint">{ctr ? t("saves.teams.hint3ds") : t("saves.teams.hint")}</p>
       </div>
       <div className="ft">
         <Sk size="lg" icon="export" disabled={busy} onClick={onShare}>{t("saves.teams.share")}</Sk>

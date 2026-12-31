@@ -299,7 +299,7 @@ export async function exportSave(id: string, exportedCode?: string, expectedCode
   return true;
 }
 
-/** A friend's team a save holds (Rust side: src-tauri/src/shared_team.rs); `place`: 0 to 9. */
+/** A friend's team a save holds (Rust side: src-tauri/src/shared_team.rs); `place`: 0 to 9; 0 to 19 in Inazuma Eleven 3. */
 export interface SharedTeam { place: number; team: string; player: string; level: number; playMinutes: number; players: number }
 
 const teamFilter = () => [{ name: i18n.t("dialogs.teamFilter"), extensions: ["ieteam"] }];
