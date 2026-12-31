@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { PhoneOffer } from "./PhoneOffer";
+import { useDialogFocus } from "./Dialogs";
 import { Bar, Sk, Tag } from "./ui";
 import { errorText } from "../lib/errors";
 import { size } from "../lib/format";
@@ -21,6 +22,8 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
   const [licence, setLicence] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   useModalClose(() => setAsking(false), asking);
+  const licenceBox = useRef<HTMLDivElement>(null);
+  useDialogFocus(licenceBox, asking);
   const [sending, setSending] = useState(false);
   const [made, setMade] = useState<string | null>(null);
   const fail = useCallback((e: unknown) => onNote({ text: errorText(e, t), error: true }), [onNote, t]);
@@ -82,7 +85,7 @@ export function AndroidSection({ onNote }: { onNote: (n: Note) => void }) {
       {asking && createPortal(
         <>
           <div className="veil" />
-          <div className="vp modal confirm licence" role="alertdialog" aria-modal="true">
+          <div className="vp modal confirm licence" ref={licenceBox} tabIndex={-1} role="alertdialog" aria-modal="true">
             <div className="hd"><h2>{t("settings.android.licenceTitle")}</h2></div>
             <div className="bd">
               <p>{t("settings.android.licenceIntro", { size: size(t, st.ndkSize || 830e6, i18n.language) })}</p>

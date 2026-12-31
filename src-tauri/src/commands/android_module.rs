@@ -87,9 +87,10 @@ static PHONE_OFFER_IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::Atomic
 
 /// The code to show, as a picture (it is a secret: never logged), the minutes it lasts and the
 /// modules it gives.
+#[cfg_attr(target_os = "android", allow(dead_code))]
 #[derive(serde::Serialize)]
 pub(crate) struct PhoneOffer {
-    /// For `phone_offer_close`: a window closed late does not close the offer of the next one.
+    /// Which offer this is, for the two commands below and the events: a window knows only its own.
     pub(crate) id: u64,
     pub(crate) svg: String,
     pub(crate) minutes: u64,
@@ -100,6 +101,7 @@ pub(crate) struct PhoneOffer {
 /// What the phone does, sent with `phone-offer`: "connected", "progress", "sent" or "installed".
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct PhoneOfferEvent {
+    pub(crate) id: u64,
     pub(crate) kind: &'static str,
     pub(crate) file: String,
     pub(crate) percent: u64,
@@ -113,6 +115,9 @@ pub(crate) async fn phone_offer_open(app: tauri::AppHandle) -> Result<PhoneOffer
         let _ = app;
         Err("PC only".into())
     }
+    // Taken now: of two offers opened in a row, the last asked stays, whichever is ready first.
+    #[cfg(not(target_os = "android"))]
+    let id = PHONE_OFFER_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     #[cfg(not(target_os = "android"))]
     tauri::async_runtime::spawn_blocking(move || {
         let d = dirs();
@@ -135,12 +140,14 @@ pub(crate) async fn phone_offer_open(app: tauri::AppHandle) -> Result<PhoneOffer
                 }
                 *last = (file.clone(), percent);
             }
-            let _ = app.emit("phone-offer", PhoneOfferEvent { kind, file, percent });
+            let _ = app.emit("phone-offer", PhoneOfferEvent { id, kind, file, percent });
         });
         let offer = phone_send::Offer::open(modules.clone(), on_event)?;
         let svg = offer.svg()?;
-        let id = PHONE_OFFER_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        *PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner()) = Some((id, offer));
+        let mut open = PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner());
+        if !open.as_ref().is_some_and(|(newer, _)| *newer > id) {
+            *open = Some((id, offer));
+        }
         Ok(PhoneOffer { id, svg, minutes: phone_send::LIFETIME.as_secs() / 60, modules })
     })
     .await
@@ -149,16 +156,19 @@ pub(crate) async fn phone_offer_open(app: tauri::AppHandle) -> Result<PhoneOffer
 
 /// The code still works; one whose time is up is closed here.
 #[tauri::command]
-pub(crate) fn phone_offer_live() -> bool {
+pub(crate) fn phone_offer_live(id: u64) -> bool {
     #[cfg(target_os = "android")]
-    return false;
+    {
+        let _ = id;
+        false
+    }
     #[cfg(not(target_os = "android"))]
     {
         let mut offer = PHONE_OFFER.lock().unwrap_or_else(|e| e.into_inner());
         if offer.as_ref().is_some_and(|(_, o)| o.over()) {
             *offer = None;
         }
-        offer.is_some()
+        offer.as_ref().is_some_and(|(open, _)| *open == id)
     }
 }
 

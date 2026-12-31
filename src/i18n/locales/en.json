@@ -1050,7 +1050,7 @@
         "over": "This code no longer works. Close this window, then ask for a new one.",
         "done": "Everything is installed on the phone.",
         "code": "QR code for the phone",
-        "secret": "Do not show it to anyone: it gives your games. It works for {{count}} minutes.",
+        "secret": "Do not show it to anyone: it gives access to your games. It works for {{count}} minutes.",
         "installed": "installed",
         "close": "Close"
       },

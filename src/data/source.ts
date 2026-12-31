@@ -1104,15 +1104,15 @@ export function onAndroidEvents(onStep: (s: AndroidStep) => void, onDone: (d: An
 
 /** The modules made on this PC, offered to a phone on the same Wi-Fi with a QR code (src-tauri/src/phone_send.rs). */
 export type PhoneOffer = { id: number; svg: string; minutes: number; modules: { file: string; title: string; subtitle: string; size: number }[] };
-export type PhoneOfferEvent = { kind: "connected" | "progress" | "sent" | "installed"; file: string; percent: number };
+export type PhoneOfferEvent = { id: number; kind: "connected" | "progress" | "sent" | "installed"; file: string; percent: number };
 
 export async function phoneOfferOpen(): Promise<PhoneOffer> {
   return inTauri ? invoke<PhoneOffer>("phone_offer_open") : browserOnly("Send to the phone");
 }
 
 /** The code still works (it ends after some minutes without a phone). */
-export async function phoneOfferLive(): Promise<boolean> {
-  return inTauri ? invoke<boolean>("phone_offer_live") : false;
+export async function phoneOfferLive(id: number): Promise<boolean> {
+  return inTauri ? invoke<boolean>("phone_offer_live", { id }) : false;
 }
 
 export async function phoneOfferClose(id: number): Promise<void> {

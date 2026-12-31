@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { useDialogFocus } from "./Dialogs";
 import { Bar, Sk } from "./ui";
 import { useModalClose } from "../lib/nav";
 import { onPhoneOffer, phoneOfferClose, phoneOfferLive, phoneOfferOpen, type PhoneOffer as Offer } from "../data/source";
@@ -17,17 +18,19 @@ export function PhoneOffer({ onClose, onFail }: { onClose: () => void; onFail: (
   const fail = useRef(onFail);
   fail.current = onFail;
   useModalClose(onClose);
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box, true);
 
   useEffect(() => {
     let closed = false, stop = () => {}, timer = 0, id = 0;
     const watch = async () => {
       if (closed) return;
-      if (!(await phoneOfferLive().catch(() => false))) { if (!closed) setOver(true); return; }
+      if (!(await phoneOfferLive(id).catch(() => false))) { if (!closed) setOver(true); return; }
       timer = window.setTimeout(watch, 3000);
     };
     const opened = (async () => {
       const off = await onPhoneOffer((e) => {
-        if (closed) return;
+        if (closed || e.id !== id) return;
         setConnected(true);
         if (e.file) setState((s) => ({ ...s, [e.file]: { percent: e.percent, installed: e.kind === "installed" || !!s[e.file]?.installed } }));
       });
@@ -48,7 +51,7 @@ export function PhoneOffer({ onClose, onFail }: { onClose: () => void; onFail: (
   return createPortal(
     <>
       <div className="veil" />
-      <div className="vp modal confirm phone-offer" role="dialog" aria-modal="true" aria-labelledby="phone-offer-title">
+      <div className="vp modal confirm phone-offer" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="phone-offer-title">
         <div className="hd"><h2 id="phone-offer-title">{t("settings.android.offer.title")}</h2></div>
         <div className="bd">
           <p role="status">{done ? t("settings.android.offer.done") : over ? t("settings.android.offer.over")

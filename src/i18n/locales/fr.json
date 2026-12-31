@@ -1050,7 +1050,7 @@
         "over": "Ce code ne marche plus. Ferme cette fenêtre, puis demande-en un nouveau.",
         "done": "Tout est installé sur le téléphone.",
         "code": "QR code pour le téléphone",
-        "secret": "Ne le montre à personne : il donne tes jeux. Il marche {{count}} minutes.",
+        "secret": "Ne le montre à personne : il donne accès à tes jeux. Il marche {{count}} minutes.",
         "installed": "installé",
         "close": "Fermer"
       },

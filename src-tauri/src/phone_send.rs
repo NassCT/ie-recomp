@@ -355,6 +355,10 @@ fn serve(stream: TcpStream, from: SocketAddr, shared: &Shared) -> std::io::Resul
     let session = rustls::ServerConnection::new(shared.tls.clone()).map_err(std::io::Error::other)?;
     let mut tls = rustls::StreamOwned::new(session, Timed { stream, end: Instant::now() + TO_ASK });
     let request = read_request(&mut tls)?;
+    // Closed while the phone was asking: no answer, no event.
+    if shared.stop.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let answer = Request::parse(&request).filter(|r| allowed(shared, r, from.ip()));
     let Some(request) = answer else {
         return finish(tls, "403 Forbidden", b"");
