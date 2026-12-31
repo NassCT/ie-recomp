@@ -387,6 +387,8 @@
   .ed .ed-fill { overflow: visible; }
   .ed .ed-shop { grid-template-rows: auto; }
   .editor-work-bar, .rando-work-bar { position: sticky; bottom: 0; z-index: 18; background: var(--bar); }
+  /* Nothing to save: it waits at the end of the page. It stays in view while it saves. */
+  .ed[aria-busy="false"] + .editor-work-bar:has(.act:disabled) { position: static; }
   .editor-work-bar .act, .rando-work-bar .act { flex: 1 1 160px; }
   html[data-compact-touch-viewport] :is(.editor-work-bar, .rando-work-bar),
   .work-main:has(input:focus:not([type="range"])) :is(.editor-work-bar, .rando-work-bar) { position: static; }
