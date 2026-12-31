@@ -209,7 +209,7 @@ pub(crate) async fn randomizer_generate(seed: String, options: serde_json::Value
         }
         let options: randomizer::Options = serde_json::from_value(options).map_err(|e| String::from(fail("randomizer.badOptions").detail(e)))?;
         let tables = editor::load_tables(&table_cartridge_of(&d, v)?)?;
-        randomizer::generate(&tables, &d.data, v, &seed, &options)
+        randomizer::generate(&tables, &d.data, v, &seed, &options, table_rows::read_by_kit(&prepare::sdk_dir(&d)))
     })
     .await
 }

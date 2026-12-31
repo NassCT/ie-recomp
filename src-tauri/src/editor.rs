@@ -1,8 +1,8 @@
 //! The editor (roadmap 4.3.b): the players and the special techniques of IE2, read from the
 //! player's copied cartridge (`cartridge/ie2firestorm.nds`), changed in the launcher and kept as a mod,
-//! `mods/editor/`. The mod holds BPS patches over the game's tables (`files/data_iz/logic/fr/
-//! *.dat.bps`), so it carries no game data and can be shared, plus `editor.json`, the edited
-//! records, which the editor reads back. The formats are those of the engine's
+//! `mods/editor/`. The mod holds the fields that change (`data.json`, table_rows.rs; BPS patches for the games
+//! of a kit that does not read it), so it carries no game data, can be shared and adds up with a translation,
+//! plus `editor.json`, the edited records, which the editor reads back. The formats are those of the engine's
 //! `docs/modding/IE2-DATA.md` (tools/ie2_data.py does the same from the command line).
 //!
 //! Inazuma Eleven 1 (YEEF) has the same tables and records (`docs/modding/IE1-DATA.md`,
@@ -13,6 +13,7 @@
 use crate::art::rom_file;
 use crate::error::fail;
 use crate::nds::NdsFile;
+use crate::table_rows;
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Seek};
 use std::path::Path;
@@ -1352,23 +1353,81 @@ pub fn data_of(game: &Tables, edits: &Edits) -> Result<Data, String> {
     })
 }
 
+/// The tables that change, in the mod `dir`: its `data.json` with `rows`, else a patch for each. What the other way
+/// wrote before goes.
+pub(crate) fn write_changes(game: &Tables, now: &Tables, dir: &Path, rows: bool) -> Result<(), String> {
+    let failed = |code: &'static str, path: &Path, e: std::io::Error| String::from(fail(code).with("path", path.display()).detail(e));
+    let write = |path: &Path, bytes: &[u8]| {
+        let folder = path.parent().unwrap_or(dir);
+        std::fs::create_dir_all(folder).map_err(|e| failed("fs.createFailed", folder, e))?;
+        std::fs::write(path, bytes).map_err(|e| failed("fs.writeFailed", path, e))
+    };
+    let clear = |path: &Path| match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(failed("fs.writeFailed", path, e)),
+        _ => Ok(()),
+    };
+    // The name of the player search follows the player's: one only made the same again is no change of the mod.
+    let name_of = |t: &Tables, id: usize| t.unit[id * UNIT..][..NAME_SIZE].to_vec();
+    let renamed: std::collections::HashSet<u16> = (0..game.unit.len() / UNIT).filter(|&id| name_of(game, id) != name_of(now, id)).map(|id| u16_at(&game.uids, id * 2)).collect();
+    let mut search = game.usearch.clone();
+    for (old, new) in search.chunks_exact_mut(SEARCH).zip(now.usearch.chunks_exact(SEARCH)).filter(|(old, _)| !renamed.contains(&u16_at(old, 0x2A))) {
+        old[0x10..0x10 + SEARCH_NAME].copy_from_slice(&new[0x10..0x10 + SEARCH_NAME]);
+    }
+    let (logic, games) = (game.logic_dir(), game.games_dir());
+    let music = if game.layout == Layout::Ie1 { 0x12..0x14 } else { 0..0 };
+    let points = (0..11).flat_map(|i| (0..FORMATION_POINTS * 2).map(move |j| FORMATION_PLACES + i * FORMATION_PLACE + 8 + 4 * j)).map(|at| at..at + 4).collect();
+    let numbers = (0..PLACES).map(|i| 0x42 + i * 8..0x44 + i * 8).collect();
+    let name = || vec![0..NAME_SIZE];
+    let tables = [
+        (logic, "unitbase.dat", UNIT, 0, vec![0..NAME_SIZE, 0x20..0x20 + NAME_SIZE], vec![0x40..UNIT], &game.unit, &now.unit),
+        (logic, "unitstat.dat", STAT, 0, vec![], vec![0x10..0x2C], &game.stat, &now.stat),
+        (logic, "command.dat", COMMAND, 0, vec![], vec![0..4, 6..12], &game.command, &now.command),
+        (logic, "team.pkb", TEAM, 0, name(), numbers, &game.team, &now.team),
+        (logic, "item.dat", ITEM, 0, name(), vec![], &game.item, &now.item),
+        (logic, "shop.dat", SHOP, 0, vec![], vec![], &game.shop, &now.shop),
+        (logic, "usearch.dat", SEARCH, 0, vec![0..NICK_SIZE, 0x10..0x10 + SEARCH_NAME], vec![0x28..0x2A, 0x2C..SEARCH], &game.usearch, &now.usearch),
+        (logic, "gamerule.dat", RULE, 0, vec![], vec![0..6], &game.gamerule, &now.gamerule),
+        (games, "games.dat", MATCH, 0, vec![0x14..0x18], vec![2..4, 6..0x12, music], &game.games, &now.games),
+        (COMMON, "HeadhuntData.dat", 4, 2, vec![], vec![], &game.headhunt, &now.headhunt),
+        (COMMON, "ScoutData.dat", 4, 2, vec![], vec![], &game.scout, &now.scout),
+        (COMMON, "fmt.pkb", FORMATION, 0, points, vec![], &game.fmt, &now.fmt),
+    ];
+    for (folder, file, _, _, _, _, before, after) in &tables {
+        let path = dir.join("files").join(folder).join(format!("{file}.bps"));
+        if rows || before == after {
+            clear(&path)?;
+        } else {
+            write(&path, &bps(before, after))?;
+        }
+    }
+    let path = dir.join(table_rows::FILE);
+    let tables = tables.map(|(folder, file, size, start, whole, bytes, before, after)| table_rows::Table { path: format!("{folder}/{file}"), size, start, whole, bytes, before: if file == "usearch.dat" { &search } else { before }, after });
+    match table_rows::document(&tables).filter(|_| rows) {
+        Some(document) => write(&path, &document),
+        None => clear(&path),
+    }
+}
+
 /// Saves the edited records (the others are as the game has them) in `mods/editor/` and
 /// enables the mod; returns how many records it changes. Records like the game's are dropped;
 /// with none left, the mod is emptied and turned off.
-pub fn save(cartridge: &Path, root: &Path, edits: Edits) -> Result<usize, String> {
-    save_for(cartridge, root, crate::game::version(), edits)
-}
-
-pub fn save_for(cartridge: &Path, root: &Path, version: &crate::cartridge::Version, edits: Edits) -> Result<usize, String> {
+/// `rows`: the games read `data.json` (table_rows::read_by_kit).
+pub fn save_for(cartridge: &Path, root: &Path, version: &crate::cartridge::Version, edits: Edits, rows: bool) -> Result<usize, String> {
     let game = load_tables(cartridge)?;
     let id = game.mod_id();
     let dir = root.join("mods").join(id);
-    let count = write_mod(&game, &dir, edits)?;
+    let count = write_mod_as(&game, &dir, edits, rows)?;
     crate::mods::set_enabled_for(root, version, id, count > 0)?;
     Ok(count)
 }
 
-pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, String> {
+#[cfg(test)]
+pub fn write_mod(game: &Tables, dir: &Path, edits: Edits) -> Result<usize, String> {
+    write_mod_as(game, dir, edits, false)
+}
+
+/// Writes the mod: `data.json` with `rows`, else the patches the games of older kits read.
+pub fn write_mod_as(game: &Tables, dir: &Path, mut edits: Edits, rows: bool) -> Result<usize, String> {
     let mut now = game.clone();
     for p in &edits.players {
         now.set_player(p)?;
@@ -1411,27 +1470,8 @@ pub fn write_mod(game: &Tables, dir: &Path, mut edits: Edits) -> Result<usize, S
         now.fmt[at..at + FORMATION] != game.fmt[at..at + FORMATION]
     });
     edits.techniques.retain(|t| now.command[t.id as usize * COMMAND..][..COMMAND] != game.command[t.id as usize * COMMAND..][..COMMAND]);
-    let files = dir.join("files").join(game.logic_dir());
-    std::fs::create_dir_all(&files).map_err(|e| String::from(fail("fs.createFailed").with("path", files.display()).detail(e)))?;
+    write_changes(game, &now, dir, rows)?;
     let write = |path: &Path, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)));
-    for (name, before, after) in [("unitbase.dat", &game.unit, &now.unit), ("unitstat.dat", &game.stat, &now.stat), ("command.dat", &game.command, &now.command), ("team.pkb", &game.team, &now.team), ("item.dat", &game.item, &now.item), ("shop.dat", &game.shop, &now.shop), ("usearch.dat", &game.usearch, &now.usearch), ("gamerule.dat", &game.gamerule, &now.gamerule)] {
-        let path = files.join(format!("{name}.bps"));
-        if before == after {
-            let _ = std::fs::remove_file(&path);
-        } else {
-            write(&path, &bps(before, after))?;
-        }
-    }
-    for (folder, name, before, after) in [(game.games_dir(), "games.dat", &game.games, &now.games), (COMMON, "HeadhuntData.dat", &game.headhunt, &now.headhunt), (COMMON, "ScoutData.dat", &game.scout, &now.scout), (COMMON, "fmt.pkb", &game.fmt, &now.fmt)] {
-        let at = dir.join("files").join(folder);
-        let path = at.join(format!("{name}.bps"));
-        if before == after {
-            let _ = std::fs::remove_file(&path);
-        } else {
-            std::fs::create_dir_all(&at).map_err(|e| String::from(fail("fs.createFailed").with("path", at.display()).detail(e)))?;
-            write(&path, &bps(before, after))?;
-        }
-    }
     let count = edits.players.len() + edits.techniques.len() + edits.teams.len() + edits.matches.len() + edits.items.len() + edits.shops.len() + edits.rules.len() + edits.formations.len();
     // IE2 French versions share their tables; each IE1 language cartridge has its own mod.
     let games = game.mod_games();
@@ -2015,9 +2055,20 @@ pub(crate) mod tests {
         let d = data_of(&game, &read_edits(&dir)).unwrap();
         assert_eq!((d.players[0].short.as_str(), d.techniques[0].power), ("Jeannot", 99));
         assert_eq!(d.game_players[0].short, "Jean");
+        // The same as data.json: a translation's own names stay, but for those changed here.
+        let edits = read_edits(&dir);
+        assert_eq!(write_mod_as(&game, &dir, edits, true).unwrap(), 3);
+        assert!(!files.join("unitbase.dat.bps").exists() && !files.join("command.dat.bps").exists() && !files.join("team.pkb.bps").exists());
+        let doc = std::fs::read(dir.join("data.json")).unwrap();
+        assert!(table_rows::applied(&doc, &format!("{LOGIC}/unitbase.dat"), &game.unit) == unit);
+        let mut translated = game.unit.clone();
+        translated[UNIT..UNIT + NAME_SIZE].copy_from_slice(&[b"Jan".as_slice(), &[0; NAME_SIZE - 3]].concat());
+        let both = table_rows::applied(&doc, &format!("{LOGIC}/unitbase.dat"), &translated);
+        assert_eq!((decode(&both[UNIT..UNIT + NAME_SIZE]).as_str(), decode(&both[UNIT + 0x20..UNIT + 0x40]).as_str()), ("Jan", "Jeannot"));
         // Back to the game's values: nothing left.
         assert_eq!(d.teams[0].name, "Raimon B");
         assert_eq!(write_mod(&game, &dir, Edits { players: vec![same], techniques: vec![game.technique(1)], teams: vec![game.team(0)], ..Default::default() }).unwrap(), 0);
+        assert!(!dir.join("data.json").exists());
         assert!(!files.join("unitbase.dat.bps").exists() && !files.join("command.dat.bps").exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }

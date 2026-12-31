@@ -7,7 +7,8 @@
 //! its numbers exactly as Python's `random.Random(str)` does (Mersenne Twister seeded from the
 //! seed's SHA-512, `shuffle`, `choice`, `sample`, `uniform`, `round` half to even), reads the tables
 //! with the same filters as `ie2_data.py export`, and writes them with the same rules as its `apply`.
-//! Only the `.bps` patches may differ in their bytes (another encoder): they make the same files.
+//! The mod says them row by row (`data.json`, table_rows.rs), so that they add up with a translation; the tool
+//! writes `.bps` patches, as this does for the games of a kit that does not read `data.json`.
 //!
 //! The spoiler (what changed, with the names of the game's players) is never put in the mod: it goes
 //! to `randomizer/<mod id>.spoiler.txt` in the player's folder, and is only read when the player asks.
@@ -1107,32 +1108,10 @@ fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
 }
 
-/// Writes the mod (`mod.ini`, `randomizer.json`, the `.bps` patches of the tables that change) in `dir`.
-pub fn write_mod(game: &Tables, run: &Run, dir: &Path, seed: &str, opt: &Options) -> Result<Manifest, String> {
-    let files = dir.join("files");
-    if files.exists() {
-        std::fs::remove_dir_all(&files).map_err(|e| String::from(fail("fs.writeFailed").with("path", files.display()).detail(e)))?;
-    }
-    let now = &run.tables;
-    let logic = game.logic_dir();
-    for (folder, name, before, after) in [
-        (logic, "unitbase.dat", &game.unit, &now.unit),
-        (logic, "unitstat.dat", &game.stat, &now.stat),
-        (logic, "command.dat", &game.command, &now.command),
-        (logic, "team.pkb", &game.team, &now.team),
-        (game.games_dir(), "games.dat", &game.games, &now.games),
-        (logic, "item.dat", &game.item, &now.item),
-        (logic, "shop.dat", &game.shop, &now.shop),
-        (logic, "usearch.dat", &game.usearch, &now.usearch),
-        (logic, "gamerule.dat", &game.gamerule, &now.gamerule),
-        (COMMON, "HeadhuntData.dat", &game.headhunt, &now.headhunt),
-        (COMMON, "ScoutData.dat", &game.scout, &now.scout),
-        (COMMON, "fmt.pkb", &game.fmt, &now.fmt),
-    ] {
-        if before != after {
-            write(&files.join(folder).join(format!("{name}.bps")), &editor::bps(before, after))?;
-        }
-    }
+/// Writes the mod (`mod.ini`, `randomizer.json`, the changes of the tables) in `dir`; `rows`: as `data.json`, else as
+/// `.bps` patches (table_rows::read_by_kit).
+pub fn write_mod(game: &Tables, run: &Run, dir: &Path, seed: &str, opt: &Options, rows: bool) -> Result<Manifest, String> {
+    editor::write_changes(game, &run.tables, dir, rows)?;
     let code = String::from_utf8_lossy(&game.code).into_owned();
     write(
         &dir.join("mod.ini"),
@@ -1192,12 +1171,12 @@ pub struct Generated {
 
 /// Makes the mod for the version `v` from its cartridge's tables, installs it in `mods/`, turns it on
 /// and turns off the other randomizer mods of that version (two would fight over the same tables).
-pub fn generate(game: &Tables, root: &Path, v: &crate::cartridge::Version, seed: &str, opt: &Options) -> Result<Generated, String> {
+pub fn generate(game: &Tables, root: &Path, v: &crate::cartridge::Version, seed: &str, opt: &Options, rows: bool) -> Result<Generated, String> {
     let seed = clean_seed(seed)?;
     let id = mod_id(game, &seed);
     let dir = root.join("mods").join(&id);
     let run = run(game, &seed, opt);
-    let manifest = write_mod(game, &run, &dir, &seed, opt)?;
+    let manifest = write_mod(game, &run, &dir, &seed, opt, rows)?;
     write(&spoiler_path(root, &id), run.spoiler.as_bytes())?;
     for m in crate::mods::list_for(root, v) {
         if m.enabled && m.id != id && manifest_of(&root.join("mods").join(&m.id)).is_some() {
@@ -1258,8 +1237,25 @@ mod tests {
         let opt: Options = std::env::var("IE_TEST_RANDO_OPTIONS").ok().map(|o| serde_json::from_str(&o).unwrap()).unwrap_or_default();
         let r = run(&game, &seed, &opt);
         let dir = Path::new(&out);
-        write_mod(&game, &r, dir, &seed, &opt).unwrap();
+        write_mod(&game, &r, dir, &seed, &opt, false).unwrap();
         std::fs::write(dir.with_extension("spoiler.txt"), &r.spoiler).unwrap();
+        // the same tables from data.json
+        let rows = dir.with_extension("rows");
+        write_mod(&game, &r, &rows, &seed, &opt, true).unwrap();
+        let doc = std::fs::read(rows.join("data.json")).unwrap();
+        let logic = game.logic_dir();
+        for (path, before, after) in [
+            (format!("{logic}/unitbase.dat"), &game.unit, &r.tables.unit),
+            (format!("{logic}/unitstat.dat"), &game.stat, &r.tables.stat),
+            (format!("{logic}/command.dat"), &game.command, &r.tables.command),
+            (format!("{logic}/team.pkb"), &game.team, &r.tables.team),
+            (format!("{logic}/shop.dat"), &game.shop, &r.tables.shop),
+            (format!("{}/games.dat", game.games_dir()), &game.games, &r.tables.games),
+            (format!("{COMMON}/HeadhuntData.dat"), &game.headhunt, &r.tables.headhunt),
+            (format!("{COMMON}/ScoutData.dat"), &game.scout, &r.tables.scout),
+        ] {
+            assert!(crate::table_rows::applied(&doc, &path, before) == *after, "{path}");
+        }
         // Raimon's players keep what they know at level 1, and their stats
         let doc = read_doc(&game);
         let after = read_doc(&r.tables);
@@ -1549,19 +1545,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let v = crate::cartridge::version_of("BEEF").unwrap();
         let game = synthetic();
-        let a = generate(&game, &root, v, "hello", &Options::default()).unwrap();
+        let a = generate(&game, &root, v, "hello", &Options::default(), true).unwrap();
         assert_eq!((a.id.as_str(), a.name.as_str()), ("randomizer-ie2fr-hello", "Randomizer hello"));
         let dir = root.join("mods").join(&a.id);
         let ini = std::fs::read_to_string(dir.join("mod.ini")).unwrap();
         assert!(ini.contains("name = Randomizer hello\n") && ini.contains("game = BEEF, BEBF\n"), "{ini}");
         let m = manifest_of(&dir).unwrap();
         assert_eq!((m.seed.as_str(), m.version, m.options), ("hello", VERSION, Options::default()));
-        assert!(dir.join("files/data_iz/logic/fr/unitstat.dat.bps").is_file());
+        assert!(!dir.join("files").exists(), "nothing that takes a translation's tables away");
+        let (doc, made) = (std::fs::read(dir.join("data.json")).unwrap(), run(&game, "hello", &Options::default()).tables);
+        let rows = |path: &str, file: &[u8]| crate::table_rows::applied(&doc, &format!("data_iz/logic/{path}"), file);
+        assert!(rows("fr/unitstat.dat", &game.stat) == made.stat && rows("fr/team.pkb", &game.team) == made.team);
+        assert!(rows("fr/unitbase.dat", &game.unit) == made.unit && rows("fr/shop.dat", &game.shop) == made.shop);
         // the spoiler stays out of the mod
         assert!(spoiler_path(&root, &a.id).is_file());
         assert!(!std::fs::read_dir(&dir).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().contains("spoiler")));
         assert_eq!(enabled_seed(&root, v).as_deref(), Some("hello"));
-        let b = generate(&game, &root, v, "other", &all_chaos()).unwrap();
+        let b = generate(&game, &root, v, "other", &all_chaos(), false).unwrap();
         let mods = crate::mods::list_for(&root, v);
         assert!(mods.iter().any(|m| m.id == b.id && m.enabled) && mods.iter().any(|m| m.id == a.id && !m.enabled));
         assert_eq!(enabled_seed(&root, v).as_deref(), Some("other"));

@@ -70,6 +70,7 @@ pub mod settings;
 pub mod shared_team;
 pub mod shots;
 pub mod states;
+pub mod table_rows;
 pub mod updates;
 #[cfg(target_os = "linux")]
 mod webview_guard;
