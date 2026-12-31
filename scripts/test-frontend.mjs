@@ -5660,7 +5660,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(recruitmentPlan(ix, new Set([12, 13]), marked).completed, 0, "unbookmark does not delete or count a mark");
     assert.equal(recruitmentPlan(ix, favorites, marked).completed, 1, "rebookmark keeps the mark");
     assert.match(sources("pages/wiki/PlayersTab.tsx"), /checked=\{marked.has\(player.uid\)\}/);
-    assert.match(sources("data/source.ts"), /wikiOffered: boolean = false/);
+    assert.match(sources("data/source.ts"), /wikiOffered: boolean = false \|\| trying;/);
   });
 
   test("direct relations keep condition text and resolve merged players without self or duplicate links", async () => {
@@ -5681,6 +5681,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   test("the wiki is a Solo page, and every key it uses is there in the six languages", () => {
     const nav = sources("components/Nav.tsx");
     assert.match(nav, /wikiOffered \? \[\["wiki", "map"\]/, "one switch shows or hides it");
+    assert.match(sources("data/source.ts"), /const trying: boolean = .*env\?\.DEV === true && .*VITE_IE_TRIALS === "1";/, "only the development launcher, when asked");
     assert.ok(!nav.slice(nav.indexOf("export const multiPages")).includes('"wiki"'));
     const files = ["Wiki.tsx", ...["Map", "Players", "Teams", "Moves", "Items"].map((x) => `wiki/${x}Tab.tsx`)];
     const keys = files.flatMap((f) => [...sources(`pages/${f}`).matchAll(/"wiki\.(\w+)"/g)]).map((m) => m[1]);
