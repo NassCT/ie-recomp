@@ -69,6 +69,8 @@ export function MatchesTab() {
     return usual !== undefined && usual !== m.script;
   })();
 
+  const checked = book.game === "ie3"; // « keeps players you recruited » was checked in a match of IE3 only
+
   return (
     <div className="wk-body ed-body">
       {choosing ? <EntryColumn key="foes" name="foes" kind="teams" label={t("wiki.findTeam")} entries={foes} on={m.opponent} choosing={{ title: t("editor.pickOpponent"), onClose: () => choose(null) }} onPick={(n) => { set("", (x) => { x.opponent = n; }); choose(null); }} />
@@ -102,7 +104,7 @@ export function MatchesTab() {
                 <Field label={t("editor.field")} changed={m.field !== was.field}><Choice value={m.field} options={like("field")} onChange={(v) => set("", (x) => { x.field = Number(v); })} /></Field>
                 <Field label={t("editor.script")} changed={m.script !== was.script}><Choice value={m.script} options={like("script")} onChange={(v) => set("", (x) => { x.script = Number(v); })} /></Field>
                 <Field label={t("editor.rule")} changed={m.rule !== was.rule}><Choice value={m.rule} options={like("rule")} onChange={(v) => set("", (x) => { x.rule = Number(v); })} /></Field>
-                <div className="ed-switch" title={t("editor.experimentalHint")}><span>{t("editor.keepRecruited")} <Tag tone="warn" size="sm">{t("editor.experimental")}</Tag></span><Toggle on={m.keep_recruited} label={t("editor.keepRecruited")} onChange={(on) => set("", (x) => { x.keep_recruited = on; })} /></div>
+                <div className="ed-switch" title={checked ? undefined : t("editor.experimentalHint")}><span>{t("editor.keepRecruited")}{!checked && <> <Tag tone="warn" size="sm">{t("editor.experimental")}</Tag></>}</span><Toggle on={m.keep_recruited} label={t("editor.keepRecruited")} onChange={(on) => set("", (x) => { x.keep_recruited = on; })} /></div>
                 <p className="ed-note">{t("editor.keepRecruitedHint")}</p>
               </More>
             </Group>
