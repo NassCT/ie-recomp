@@ -507,13 +507,19 @@ pub fn prepare_runtime(root: &Path, versions: &[Version], external_kit: Option<&
     let entries: Vec<_> = actual.iter().map(|name| (root.join(name), dest.join(name))).collect();
     check_space(root, &entries, &root_real)?;
     if !begin(&dest)? { return Ok(false); }
-    for name in &actual {
+    // The window only opens afterwards: the terminal says what is being waited for.
+    if !actual.is_empty() {
+        eprintln!("[startup] First start with the organised folder: the prepared games are copied to {} and checked. The window opens at the end; do not close.", dest.display());
+    }
+    for (i, name) in actual.iter().enumerate() {
+        eprintln!("[startup] Copy {}/{}: {}", i + 1, actual.len(), name.to_string_lossy());
         copy_entry(&root.join(name), &dest.join(name), &root_real, 0).map_err(|e| format!("Cannot copy {}: {e}", name.to_string_lossy()))?;
     }
     if child_names(&dest)? != actual {
         return Err("The runtime destination contains additional files; no layout change made".into());
     }
-    for name in &actual {
+    for (i, name) in actual.iter().enumerate() {
+        eprintln!("[startup] Check {}/{}: {}", i + 1, actual.len(), name.to_string_lossy());
         verify_entry(&root.join(name), &dest.join(name), &root_real, 0).map_err(|e| format!("Cannot verify {}: {e}", name.to_string_lossy()))?;
     }
     finish(&dest)?;
