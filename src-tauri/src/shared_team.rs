@@ -1,4 +1,4 @@
-//! A team shared from one save to another, to play against it offline (IE1 and IE2).
+//! A team shared from one save to another, to play against it offline (IE1 and IE2; `shared_team_ie3.rs` for IE3).
 //!
 //! The games keep the teams received in their Contact Mode ("Teamshare") in the save: ten places,
 //! played against in Multiplayer > Contact Mode > Match. This makes the card of a save's team as
@@ -11,12 +11,16 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::error::fail;
+use crate::shared_team_ie3;
 use crate::saves::from_save_text;
 use crate::save_edit::{data_end, fix_crcs, kind, put16, put32, u16_at, u32_at, GameKind};
 
 const FILE_MAGIC: &[u8; 8] = b"IETEAM1\0";
 const FILE_HEAD: usize = 16; // the magic, then the game ("ie1", "ie2") in 8 bytes
-pub(crate) const FILE_SIZE: usize = FILE_HEAD + CARD + 4;
+const FILE_SIZE: usize = FILE_HEAD + CARD + 4;
+const IE3_FILE_SIZE: usize = FILE_HEAD + shared_team_ie3::SHARED + 4;
+/// The largest team file.
+pub(crate) const MAX_FILE_SIZE: usize = if FILE_SIZE > IE3_FILE_SIZE { FILE_SIZE } else { IE3_FILE_SIZE };
 const BLOCK_CRC: usize = 0x8C;
 const BLOCK_SIZE: usize = 0x90;
 pub const PLACES: usize = 10;
@@ -69,7 +73,7 @@ impl Layout {
 #[derive(Serialize, Debug, PartialEq, Eq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Team {
-    /// 0 to 9.
+    /// 0 to 9; 0 to 19 in IE3.
     pub place: usize,
     pub team: String,
     pub player: String,
@@ -173,12 +177,21 @@ fn check_card(card: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+fn is_ie3(d: &[u8]) -> Result<bool, String> {
+    Ok(matches!(kind(d)?, GameKind::Ie3))
+}
+
 /// The team file of a save.
 pub fn export(d: &[u8]) -> Result<Vec<u8>, String> {
-    let (layout, card) = make_card(d)?;
-    let mut out = Vec::with_capacity(FILE_SIZE);
+    let (name, card) = if is_ie3(d)? {
+        ("ie3", shared_team_ie3::export(d)?)
+    } else {
+        let (layout, card) = make_card(d)?;
+        (layout.name, card)
+    };
+    let mut out = Vec::with_capacity(MAX_FILE_SIZE);
     out.extend_from_slice(FILE_MAGIC);
-    out.extend_from_slice(layout.name.as_bytes());
+    out.extend_from_slice(name.as_bytes());
     out.resize(FILE_HEAD, 0);
     out.extend_from_slice(&card);
     let crc = crc32fast::hash(&out);
@@ -186,21 +199,25 @@ pub fn export(d: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// The game and the card of a team file.
-fn open_file(data: &[u8]) -> Result<(&'static Layout, &[u8]), String> {
-    if data.len() != FILE_SIZE || &data[..8] != FILE_MAGIC {
-        return Err(fail("sharedTeam.notATeam").into());
+/// The game ("ie1", "ie2", "ie3") and the card of a team file.
+fn open_file(data: &[u8]) -> Result<(&'static str, &[u8]), String> {
+    let not_a_team = || String::from(fail("sharedTeam.notATeam"));
+    if data.len() < FILE_HEAD || &data[..8] != FILE_MAGIC || data[11..FILE_HEAD].iter().any(|&b| b != 0) {
+        return Err(not_a_team());
     }
-    if u32_at(data, FILE_SIZE - 4) != crc32fast::hash(&data[..FILE_SIZE - 4]) {
+    let (name, size) = [("ie1", FILE_SIZE), ("ie2", FILE_SIZE), ("ie3", IE3_FILE_SIZE)]
+        .into_iter()
+        .find(|(name, _)| data[8..11] == *name.as_bytes())
+        .ok_or_else(not_a_team)?;
+    if data.len() != size {
+        return Err(not_a_team());
+    }
+    if u32_at(data, size - 4) != crc32fast::hash(&data[..size - 4]) {
         return Err(fail("sharedTeam.badFile").into());
     }
-    let card = &data[FILE_HEAD..FILE_SIZE - 4];
-    let layout = [&IE1, &IE2]
-        .into_iter()
-        .find(|l| data[8..11] == *l.name.as_bytes() && data[11..FILE_HEAD].iter().all(|&b| b == 0))
-        .ok_or_else(|| String::from(fail("sharedTeam.notATeam")))?;
-    check_card(card)?;
-    Ok((layout, card))
+    let card = &data[FILE_HEAD..size - 4];
+    if name == "ie3" { shared_team_ie3::check(card)? } else { check_card(card)? }
+    Ok((name, card))
 }
 
 /// The received teams of a save; an empty block when it never had one.
@@ -228,6 +245,9 @@ fn put_block(d: &mut [u8], layout: &Layout, mut block: Vec<u8>) {
 
 /// The teams received, by place.
 pub fn list(d: &[u8]) -> Result<Vec<Team>, String> {
+    if is_ie3(d)? {
+        return shared_team_ie3::list(d);
+    }
     let layout = layout_of(d)?;
     let block = block_of(d, layout)?;
     let code = String::from_utf8_lossy(&d[0x14..0x18]).into_owned();
@@ -248,9 +268,15 @@ pub fn list(d: &[u8]) -> Result<Vec<Team>, String> {
 
 /// Puts the team of a file in the first free place; returns the place.
 pub fn add(d: &mut [u8], file: &[u8]) -> Result<usize, String> {
-    let layout = layout_of(d)?;
     let (other, card) = open_file(file)?;
-    if other.name != layout.name {
+    if is_ie3(d)? {
+        if other != "ie3" {
+            return Err(fail("sharedTeam.otherGame").into());
+        }
+        return shared_team_ie3::add(d, card);
+    }
+    let layout = layout_of(d)?;
+    if other != layout.name {
         return Err(fail("sharedTeam.otherGame").into());
     }
     let mut block = block_of(d, layout)?;
@@ -277,6 +303,9 @@ pub fn add(d: &mut [u8], file: &[u8]) -> Result<usize, String> {
 
 /// Frees a place.
 pub fn remove(d: &mut [u8], place: usize) -> Result<(), String> {
+    if is_ie3(d)? {
+        return shared_team_ie3::remove(d, place);
+    }
     let layout = layout_of(d)?;
     let mut block = block_of(d, layout)?;
     if place >= PLACES || block[layout.card(place)] == 0 {
@@ -291,7 +320,8 @@ pub fn remove(d: &mut [u8], place: usize) -> Result<(), String> {
 /// Reads a team file, refusing a large one before it is loaded.
 pub fn read_file(path: &Path) -> Result<Vec<u8>, String> {
     let failed = |e: std::io::Error| String::from(fail("fs.readFailed").with("path", path.display()).detail(e));
-    if std::fs::metadata(path).map_err(failed)?.len() != FILE_SIZE as u64 {
+    let file = std::fs::metadata(path).map_err(failed)?;
+    if !file.is_file() || ![FILE_SIZE as u64, IE3_FILE_SIZE as u64].contains(&file.len()) {
         return Err(fail("sharedTeam.notATeam").into());
     }
     std::fs::read(path).map_err(failed)

@@ -495,36 +495,43 @@ pub(crate) async fn restore_backup(id: String, expected_code: Option<String>) ->
     .await
 }
 
+/// The bytes of a save, of a DS game or of IE3.
+fn save_bytes(d: &paths::Paths, v: &'static cartridge::Version, id: &str) -> Result<Vec<u8>, String> {
+    match save_3ds_for(d, v, id) {
+        Some(v) => save_edit::bytes_of_3ds(&d.saves(), id, v.code),
+        None => save_edit::bytes_of(&d.saves(), id),
+    }
+}
+
 /// The teams received from friends that a save holds (shared_team.rs).
 #[tauri::command]
 pub(crate) async fn shared_teams(id: String, expected_code: Option<String>) -> Result<Vec<shared_team::Team>, String> {
     blocking(move || {
-        let (_, d) = edition_paths(expected_code.as_deref())?;
-        shared_team::list(&save_edit::bytes_of(&d.saves(), &id)?)
+        let (v, d) = edition_paths(expected_code.as_deref())?;
+        shared_team::list(&save_bytes(&d, v, &id)?)
     }).await
 }
 
 /// Writes the team of a save in a file, for a friend.
 #[tauri::command]
 pub(crate) async fn export_shared_team(app: tauri::AppHandle, id: String, path: String, expected_code: Option<String>) -> Result<(), String> {
-    let (_, d) = edition_paths(expected_code.as_deref())?;
-    let source = d.saves();
+    let (v, d) = edition_paths(expected_code.as_deref())?;
     #[cfg(target_os = "android")]
     {
         let doc = crate::mobile::export_document(&app, &path, "team.ieteam").await?;
         let to = doc.path().to_path_buf();
-        blocking(move || export_team_to(&source, &id, &to)).await?;
-        return crate::mobile::write_document(&app, &path, &doc, shared_team::FILE_SIZE as u64).await;
+        blocking(move || export_team_to(&d, v, &id, &to)).await?;
+        return crate::mobile::write_document(&app, &path, &doc, shared_team::MAX_FILE_SIZE as u64).await;
     }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        blocking(move || export_team_to(&source, &id, std::path::Path::new(&path))).await
+        blocking(move || export_team_to(&d, v, &id, std::path::Path::new(&path))).await
     }
 }
 
-fn export_team_to(saves: &std::path::Path, id: &str, path: &std::path::Path) -> Result<(), String> {
-    let team = shared_team::export(&save_edit::bytes_of(saves, id)?)?;
+fn export_team_to(d: &paths::Paths, v: &'static cartridge::Version, id: &str, path: &std::path::Path) -> Result<(), String> {
+    let team = shared_team::export(&save_bytes(d, v, id)?)?;
     std::fs::write(path, team).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
 }
 
@@ -535,7 +542,7 @@ pub(crate) async fn add_shared_team(app: tauri::AppHandle, id: String, path: Str
     let expected = Some(selected.code.to_string());
     #[cfg(target_os = "android")]
     {
-        let doc = crate::mobile::read_document(&app, &path, shared_team::FILE_SIZE as u64).await?;
+        let doc = crate::mobile::read_document(&app, &path, shared_team::MAX_FILE_SIZE as u64).await?;
         change_teams(id, expected, move |bytes| {
             shared_team::add(bytes, &shared_team::read_file(doc.path())?)?;
             Ok(())
@@ -561,6 +568,9 @@ async fn change_teams(id: String, expected_code: Option<String>, f: impl FnOnce(
     blocking(move || {
         let (_guard, v, d) = reserve_edition_paths(expected_code.as_deref())?;
         cloud::recover_pending_bundle(&d.saves())?;
+        if let Some(v) = save_3ds_for(&d, v, &id) {
+            return save_edit::change_3ds(&d.saves(), &d.backups(), &id, v.code, f).map(|_| ());
+        }
         if !save_checked_for(&d, v, &id) {
             return Err(fail("saveEdit.regionNotChecked").into());
         }

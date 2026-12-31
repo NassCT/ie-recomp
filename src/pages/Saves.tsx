@@ -14,7 +14,7 @@ import type { Game, Save } from "../data/types";
 import { usePageKeys } from "../lib/nav";
 import { openFolder } from "../data/source";
 import { is3ds } from "../lib/cartridges";
-import { DamagedSaves, QuickSavesOnly } from "../components/SaveFiles";
+import { DamagedSaves, QuickSavesOnly, sharedTeamsShown } from "../components/SaveFiles";
 import { SaveEditButton } from "../components/SaveEditor";
 import { CloudSaves } from "../components/account/CloudSaves";
 
@@ -123,7 +123,7 @@ export function Saves({ game, saves, current, running, playPhase, onPick, onPlay
               { icon: "pen", label: t("saves.rename"), onClick: () => actions.onRename(s.id) },
               { icon: "clock", label: t("backups.title"), onClick: () => actions.onBackups(s.id) },
               { icon: "export", label: t("saves.export"), onClick: () => actions.onExport(s.id) },
-              ...(ctr ? [] : [{ icon: "person" as const, label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) }]),
+              ...(!sharedTeamsShown(ctr) ? [] : [{ icon: "person" as const, label: t("saves.teams.title"), onClick: () => actions.onTeams(s.id) }]),
               { icon: "trash", label: t("saves.delete"), red: true, onClick: () => actions.onDelete(s.id) },
             ]} />
           </div>

@@ -1369,11 +1369,28 @@ pub fn write_3ds(
     preferred_lang: Option<&str>,
     e: &Edit,
 ) -> Result<Option<String>, String> {
+    let gm = dump.and_then(|p| Game::from_3ds_rom_with_lang(p, preferred_lang));
+    change_3ds(saves, backups, stem, code, |d| apply(d, e, gm.as_ref()))
+}
+
+/// The bytes of an IE3 save.
+pub(crate) fn bytes_of_3ds(saves: &Path, stem: &str, code: &str) -> Result<Vec<u8>, String> {
+    let (_, path) = ie3_paths_of(saves, stem, code)?;
+    std::fs::read(path).map_err(|e| fail("fs.readFailed").with("path", stem).detail(e).into())
+}
+
+/// Changes an IE3 save with `f`, as `write_3ds` says.
+pub(crate) fn change_3ds(
+    saves: &Path,
+    backups: &Path,
+    stem: &str,
+    code: &str,
+    f: impl FnOnce(&mut [u8]) -> Result<(), String>,
+) -> Result<Option<String>, String> {
     let (folder, save_path) = ie3_paths_of(saves, stem, code)?;
     let mut d = std::fs::read(&save_path).map_err(|err| fail("fs.readFailed").with("path", stem).detail(err))?;
     let before = d.clone();
-    let gm = dump.and_then(|p| Game::from_3ds_rom_with_lang(p, preferred_lang));
-    apply(&mut d, e, gm.as_ref())?;
+    f(&mut d)?;
     if d == before {
         return Ok(None);
     }

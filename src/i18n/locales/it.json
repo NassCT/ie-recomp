@@ -307,8 +307,10 @@
       "share": "Condividi la mia squadra",
       "add": "Aggiungi una squadra",
       "hint": "Per affrontarne una: nel gioco, menu Multigiocatore della schermata iniziale, poi modalità contatto (Teamshare) e Partita. Servono lo stesso gioco e 11 giocatori per parte. Viene fatta una copia di sicurezza e il salvataggio è segnato come «Modificato».",
+      "hint3ds": "Per affrontarne una: nel gioco, apri il menu multigiocatore della schermata del titolo, poi la pagina StreetPass e le squadre ricevute, scheda delle preferite. La tua squadra deve avere 11 giocatori, un nome e uno stemma, da scegliere nella stessa pagina. Viene fatta una copia di sicurezza e il salvataggio viene contrassegnato come “Modificato”.",
       "shared": "File della squadra salvato: invialo a un amico",
       "added": "Squadra aggiunta: affrontala nel menu Teamshare del gioco",
+      "added3ds": "Squadra aggiunta: affrontala dalla pagina StreetPass del gioco",
       "removed": "Squadra rimossa"
     },
     "markModified": "Modificato",
@@ -2327,7 +2329,7 @@
     "sharedTeam": {
       "notATeam": "Questo file non è una squadra condivisa",
       "badFile": "Questo file di squadra è danneggiato",
-      "otherGame": "Questa squadra viene da un altro gioco: Inazuma Eleven 1 e 2 non possono affrontarsi",
+      "otherGame": "Questa squadra viene da un altro gioco: i due salvataggi devono essere dello stesso Inazuma Eleven",
       "fewPlayers": "Titolari in questa squadra: {{count}}. Per una partita ne servono {{min}}",
       "full": "Questo salvataggio contiene già {{max}} squadre: prima rimuovine una",
       "noTeam": "Non c’è nessuna squadra in questo posto"

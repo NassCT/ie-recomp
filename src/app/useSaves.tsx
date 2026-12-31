@@ -234,9 +234,9 @@ export function useSaves({ page, game, setNote }: { page: string | null; game: G
       </>}
       {teams && <>
         <div className="veil" onClick={() => setTeams(null)} />
-        <SharedTeams list={teams.list} busy={teamsBusy} onClose={() => setTeams(null)}
+        <SharedTeams list={teams.list} ctr={ctr} busy={teamsBusy} onClose={() => setTeams(null)}
           onShare={() => onTeamsOf(exportSharedTeam(teams.save.id, teams.save.team ?? "team", edition).then((done) => { if (done) setNote({ text: t("saves.teams.shared") }); }))}
-          onAdd={() => { const { save } = teams; onTeamsOf(addSharedTeam(save.id, edition).then((done) => (done ? teamsChanged(save, t("saves.teams.added")) : undefined))); }}
+          onAdd={() => { const { save } = teams; onTeamsOf(addSharedTeam(save.id, edition).then((done) => (done ? teamsChanged(save, ctr ? t("saves.teams.added3ds") : t("saves.teams.added")) : undefined))); }}
           onRemove={(place) => { const { save } = teams; onTeamsOf(removeSharedTeam(save.id, place, edition).then(() => teamsChanged(save, t("saves.teams.removed")))); }} />
       </>}
       {restoring && <>

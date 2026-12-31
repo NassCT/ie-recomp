@@ -150,7 +150,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Teams shared between saves
     ("sharedTeam.notATeam", "This file is not a team shared from a save"),
     ("sharedTeam.badFile", "This team file is damaged"),
-    ("sharedTeam.otherGame", "This team comes from another game: Inazuma Eleven 1 and 2 cannot play each other"),
+    ("sharedTeam.otherGame", "This team comes from another game: both saves must be of the same Inazuma Eleven"),
     ("sharedTeam.fewPlayers", "Starters in this team: {count}. A match needs {min}"),
     ("sharedTeam.full", "This save already holds {max} teams: remove one first"),
     ("sharedTeam.noTeam", "There is no team in this place"),

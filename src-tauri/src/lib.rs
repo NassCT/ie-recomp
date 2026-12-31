@@ -68,6 +68,7 @@ pub mod saves;
 pub mod saves_3ds;
 pub mod settings;
 pub mod shared_team;
+mod shared_team_ie3;
 pub mod shots;
 pub mod states;
 pub mod table_rows;

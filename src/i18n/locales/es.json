@@ -307,8 +307,10 @@
       "share": "Compartir mi equipo",
       "add": "Añadir un equipo",
       "hint": "Para enfrentarte a uno: en el juego, menú Multijugador de la pantalla de título, luego el modo de contacto (Teamshare) y Partido. Hacen falta el mismo juego y 11 jugadores por equipo. Se hace una copia de seguridad y la partida queda marcada como «Modificada».",
+      "hint3ds": "Para enfrentarte a uno: en el juego, abre el menú multijugador de la pantalla de título, luego la página de StreetPass y los equipos recibidos, pestaña de favoritos. Tu equipo necesita 11 jugadores, un nombre y un escudo, que se eligen en la misma página. Se hace una copia de seguridad y la partida queda marcada como «Modificada».",
       "shared": "Archivo del equipo guardado: envíaselo a un amigo",
       "added": "Equipo añadido: enfréntate a él en el menú Teamshare del juego",
+      "added3ds": "Equipo añadido: enfréntate a él desde la página de StreetPass del juego",
       "removed": "Equipo quitado"
     },
     "markModified": "Modificada",
@@ -2327,7 +2329,7 @@
     "sharedTeam": {
       "notATeam": "Este archivo no es un equipo compartido",
       "badFile": "Este archivo de equipo está dañado",
-      "otherGame": "Este equipo es de otro juego: Inazuma Eleven 1 y 2 no pueden enfrentarse",
+      "otherGame": "Este equipo es de otro juego: las dos partidas deben ser del mismo Inazuma Eleven",
       "fewPlayers": "Titulares de este equipo: {{count}}. Un partido necesita {{min}}",
       "full": "Esta partida ya tiene {{max}} equipos: quita uno primero",
       "noTeam": "No hay ningún equipo en este lugar"
