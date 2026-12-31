@@ -123,6 +123,7 @@
   --t-xs: calc(11px * var(--text-scale));       /* tags, units, keys */
   --t-sm: calc(12px * var(--text-scale));       /* help sentences */
   --t-md: calc(13px * var(--text-scale));       /* running text, small buttons */
+  --t-dock: min(var(--t-md), 3.1vw * var(--text-scale)); /* a word of the phone's bar, whole on a narrow screen */
   --t-lg: calc(14px * var(--text-scale));       /* buttons, names in a list */
   --t-xl: calc(16px * var(--text-scale));       /* names on a card */
   --t-2xl: calc(20px * var(--text-scale));      /* window titles, figures */

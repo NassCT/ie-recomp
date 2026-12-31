@@ -51,8 +51,8 @@
     gap: var(--s-1); padding: 5px 8px 7px; background: var(--bar); border-top: 1px solid var(--line-2);
     overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
   }
-  .dock-tab { position: relative; min-width: 0; min-height: 60px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-    color: var(--mute); border-radius: var(--r-2); border: 1px solid transparent; font-family: var(--f-sub); font-size: var(--t-md); line-height: 1.12; text-align: center; }
+  .dock-tab { position: relative; min-width: 0; min-height: 60px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    color: var(--mute); border-radius: var(--r-2); border: 1px solid transparent; font-family: var(--f-sub); font-size: var(--t-dock); line-height: 1.12; text-align: center; }
   .dock-tab > span:last-child { display: block; max-width: 100%; overflow-wrap: anywhere; }
   .dock-tab .dock-icon { position: relative; display: grid; place-items: center; width: 32px; height: 27px; color: var(--accent-icon); }
   .dock-tab .dock-icon .ic { width: 23px; height: 23px; --i2: var(--cutout); }
@@ -91,7 +91,9 @@
   .act .box, .act.compact .box { width: 42px; height: 34px; flex: none; }
   .field, .field.sm, .pick, .chip, .find { min-height: 44px; height: auto; }
   .field, .field.sm, .field.area, .pick select, .find input { font-size: var(--t-xl); }
-  .info-b { min-width: 44px; min-height: 44px; }
+  /* A finger's size to touch, but only the sign to see. */
+  .info-b { min-width: 44px; min-height: 44px; border-color: transparent; background: none; }
+  .info-b .ic { width: 18px; height: 18px; }
   .empty-card { flex-wrap: wrap; min-height: 0; padding: 18px 14px; gap: var(--s-3); align-items: flex-start; }
   .empty-card .tx { flex: 1 1 160px; min-width: 0; }
   .empty-card .empty-actions, .empty-card > .act { flex: 1 1 100%; }
@@ -247,7 +249,8 @@
   .mod-row .toggle { grid-column: 3; grid-row: 1 / 3; }
   .mod-detail { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 14px; }
   .mods-empty { padding: 14px; gap: var(--s-3); }
-  .mods-list > .drop { position: static; }
+  /* Not static: its dashed frame is placed against it, and covered the whole page. */
+  .mods-list > .drop { position: relative; }
   .order-line .key { display: none; }
   .rando-seed-line { flex-wrap: wrap; }
   .rando-seed-line .field { flex: 1 1 160px; min-width: 0; }
@@ -262,6 +265,7 @@
   .wk-list, .wk-grid, .ed-tiles { min-height: 220px; max-height: 43dvh; }
   .wk-rows { min-height: 160px; max-height: 36dvh; overflow-y: auto; }
   .wk-side, .wk-stock, .ed .ed-panel, .ed-club { overflow: visible; }
+  .wk-view .wk-head { flex-wrap: wrap; }
   .wk-filters { padding: 10px 12px; }
   .wk-filters .find { flex: 1 1 100%; }
   .wk-filters select { max-width: 100%; min-height: 44px; }
@@ -466,7 +470,7 @@
   :where(html:not([data-touch-portrait])) .tbar .gsel, :where(html:not([data-touch-portrait])) .tbar .gsel.has-sub { min-height: 44px; }
   :where(html:not([data-touch-portrait])) .tbar .gsel .thumb { width: 26px; height: 26px; }
   :where(html:not([data-touch-portrait])) .mobile-dock { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: minmax(54px, 1fr); gap: var(--s-1); border-top: 0; border-left: 1px solid var(--line-2); padding: 6px; overflow: hidden auto; }
-  :where(html:not([data-touch-portrait])) .dock-tab { min-height: 52px; padding: 4px; }
+  :where(html:not([data-touch-portrait])) .dock-tab { min-height: 52px; padding: 4px 1px; font-size: var(--t-sm); }
   :where(html:not([data-touch-portrait])) .dock-tab.active::before { top: 4px; bottom: 4px; left: -1px; width: 3px; height: auto; transform: none; }
   :where(html:not([data-touch-portrait])) .main { padding-block: 10px 16px; }
   :where(html:not([data-touch-portrait])) .main > .hero { margin-top: 0; }
