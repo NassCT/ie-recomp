@@ -23,6 +23,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **A switch for the train between Inazuma Eleven 1 and 2, hidden for now** (roadmap 4.9, engine `docs/features/STATION.md`): Settings › Game, in the six languages, one setting for both games. A line under it says what is missing: the other game, its save, or its station still closed.
 
 ### Fixed
+- **Randomizer: no more weak spots on any seed** (roadmap 4.3): tried with many seeds and every set of options on eight cartridges. With "Opponents' captains stay" off, the captain is now a player of the team (Inazuma Eleven 1 and 2). Inazuma Eleven 1's Soccer Club team keeps its empty place. In Inazuma Eleven 3, no recruit takes the stats of a player who has none any more.
 - **A mod received from a friend took the place of the player's own changes** (roadmap 4.3.b, the three games): every editor mod was called « Editor », so installing one set the other aside. It is now added beside, and an exported mod takes the name given to its .zip.
 - **An Inazuma Eleven 3 editor mod can be shared** (roadmap 4.3.b, 7.6): « Export » refused it, because it holds whole tables of the game. The .zip now holds only the changes, and the launcher that installs it makes the tables from its player's own cartridge.
 - **The editor's mod spoke English on the Mods page** (roadmap 4.3.b): « 1 players, 0 techniques… ». It now says how many changes it holds, in the launcher's language.
