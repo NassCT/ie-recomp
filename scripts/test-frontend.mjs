@@ -5484,7 +5484,12 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     const words = [2, 2, real(0.5), 1, real(0.5), ...camera, 1, 1, 1, 0x80112233, 1, /* object */ 0, 1, 1, 1, 0, 0, 0xffffffff, 0b010001, 1, ...corner, ...reals(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 8, 9), ...looks];
     const s = readScene(new Uint32Array(words).buffer), [thing] = s.things;
     assert.deepEqual([s.parts, s.seconds, s.pictures[0].soft], [[{ from: 0, frames: 2, lasts: 0.5 }, { from: 2, frames: 1, lasts: 0.5 }], 0.5, true]);
-    assert.deepEqual([[...thing.shown], [...thing.meshes[0].corners], thing.states[9], thing.pictures[22]], [[0, 0, 0xffffffff], [1, 2, 3, 0.5, 0.25, 1, 0, 0, 1], 7, 0]);
+    assert.deepEqual([[...thing.shown], [...thing.meshes[0].corners], thing.states[9], thing.pictures[22]], [[0, 0, 0xffffffff], [1, 2, 3, 0.5, 0.25, 1, 0, 0, 1, 0, 0, 0], 7, 0]);
+    assert.equal(s.wide, false);
+    // A mesh of the 3DS with a dark line around it: each corner also has its normal.
+    const at = words.indexOf(0b010001), lined = words.slice(); lined[at] |= 1 << 23 | 1 << 22; lined.splice(at + 2 + corner.length, 0, 0x0081007f);
+    const other = readScene(new Uint32Array(lined).buffer);
+    assert.deepEqual([other.wide, [...other.things[0].meshes[0].corners].slice(9)], [true, [1, 0, -1]]);
     assert.deepEqual([frameAt(s, 0.25), frameAt(s, 9)], [[0, 1, 0.5], [2, 2, 0]]);
     for (let n = 0; n < words.length; n++) assert.throws(() => readScene(new Uint32Array(words.slice(0, n)).buffer), /Invalid scene/);
     const huge = words.slice(); huge[0] = 0xffffffff;

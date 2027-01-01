@@ -67,7 +67,7 @@ export function Theatre({ version, move, ours, theirs }: { version: string; move
   if (broken) return <p className="note" role="status">{t("wiki.no3d")}</p>;
   if (read.status !== "ready") return <p className="note" role="status">{t(read.status === "loading" ? "editor.loading" : read.status === "missing" ? "wiki.noTechnique3d" : "wiki.technique3dFailed")}</p>;
   return (
-    <div className={on ? "theatre on" : "theatre"} ref={place}>
+    <div className={`theatre${scene?.wide ? " wide" : ""}${on ? " on" : ""}`} ref={place}>
       <button type="button" aria-label={t("wiki.watch", { move: move.name })} onClick={() => played.current?.play()}><PlayIcon /></button>
     </div>
   );

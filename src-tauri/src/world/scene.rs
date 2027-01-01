@@ -29,6 +29,8 @@ const STADIUM: [u32; 2] = [12_401, 73_601];
 const AROUND: f32 = 5.;
 /// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
 const AWAY: f32 = 500.;
+/// The number of the shadows, which are not laid over each other: those of the cartridges stop at 63.
+const SHADOWS: u8 = 100;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -315,7 +317,46 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
     out
 }
 
+/// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and a third darker than
+/// the grass. Measured on films of IE2 on the console.
+const WIDE: [f32; 2] = [7.3, 3.7];
+const DARK: f32 = 0.32;
+/// A little above the grass.
+const GROUND: f32 = 0.1;
+
 impl Actor {
+    /// The round shadow the DS lays on the grass under a player or the ball. `around`: when the field is there.
+    fn shadow(&self, track: &Track, around: &Track, pictures: &mut Pictures) -> Option<Object> {
+        let files = inside(&self.pack);
+        let (moves, rig) = (one(&files, b"BCA0")?, Rig::read(&self.pieces.first()?.model)?);
+        let waist = rig.names.iter().position(|n| n == "waist")?;
+        pictures.all.push(Picture { width: 1, height: 1, rgba: vec![255; 4] });
+        let picture = pictures.all.len() as u32 - 1;
+        let wide = WIDE[usize::from(self.thing == Thing::Ball)];
+        let rim = |i: usize| { let (x, z) = ((i as f32 + 0.5) * std::f32::consts::FRAC_PI_4).sin_cos(); [x * wide, 0., z * wide] };
+        let corners = (0..8).flat_map(|i| [[0.; 3], rim(i), rim(i + 1)]).map(|at| (0, Corner { at, normal: [0., 1., 0.], uv: [0.; 2], colour: None })).collect();
+        let paint = Material { number: Some(SHADOWS), sides: [true; 2], colour: [0., 0., 0., DARK], ..Default::default() };
+        let mut out = Object { flat: false, meshes: vec![Mesh { paint, corners }], joints: 1, states: vec![], shown: vec![] };
+        for (now, field) in track.iter().zip(around) {
+            let (Some((frame, by)), Some((_, field))) = (now, field) else {
+                out.shown.push(NONE);
+                continue;
+            };
+            let pose = nitro::pose(moves, *frame)?;
+            let at = rig.stand(&|i| pose.get(i).copied().flatten(), None)?.world[waist][3];
+            // The ball waits under the ground until it is needed.
+            if at[1] + by[1] < field[1] - 1. {
+                out.shown.push(NONE);
+                continue;
+            }
+            let mut joint = STILL;
+            joint[3] = [at[0] + by[0], field[1] + GROUND, at[2] + by[2]];
+            out.states.push((vec![joint], vec![Look { colour: [0., 0., 0., DARK], placed: Placed::default(), picture }]));
+            out.shown.push(out.states.len() as u32 - 1);
+        }
+        (!out.states.is_empty()).then_some(out)
+    }
+
     fn object(&self, number: usize, flat: bool, track: &Track, frames: &[Frame], pictures: &mut Pictures) -> Option<Object> {
         let files = inside(&self.pack);
         let moves = one(&files, b"BCA0");
@@ -452,7 +493,8 @@ impl CtrActor {
                         if let Some(id) = register(name) { patterns.insert(name.to_string(), id); }
                     }
                 }
-                out.meshes.push(Mesh { paint: paint.clone(), corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
+                let paint = Material { lined: paint.lined && self.thing != Thing::Around && !flat, ..paint.clone() };
+                out.meshes.push(Mesh { paint, corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
                 paints.push((i, m, id, patterns));
             }
             first = next;
@@ -668,6 +710,11 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
             objects.push(o);
         }
     }
+    let field = track(&parts, Thing::Around, &HashMap::new());
+    // On the ground, under the smoke and the lights.
+    let shadows: Vec<Object> = actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball))
+        .filter_map(|a| a.shadow(&track(&parts, a.thing, &a.clips), &field, &mut pictures)).collect();
+    objects.splice(0..0, shadows);
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 
@@ -873,8 +920,9 @@ impl Scene {
     ///   states and meshes; the state shown at each frame (all ones: none); for each mesh how its texture
     ///   repeats (bits: across, down, turned over across, down) its sides drawn (front, back), then its
     ///   number on the console and one more (none: 0; 7 bits), whether it is laid whole, its turn among
-    ///   what is seen through (8 bits), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
-    ///   byte each, and whether it has one); for each state the joints (4 lines of 3), then for each mesh
+    ///   what is seen through (8 bits), whether it hides what comes after it, whether a dark line runs around it,
+    ///   how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
+    ///   byte each, and whether it has one), and for a line its normal (a signed byte each); for each state the joints (4 lines of 3), then for each mesh
     ///   its colour (4), its texture's scale, turn and move (2 each) and its picture.
     pub fn bytes(&self) -> Vec<u8> {
         let mut out: Vec<u8> = vec![];
@@ -898,12 +946,16 @@ impl Scene {
             [o.flat as usize, o.joints, o.states.len(), o.meshes.len()].into_iter().for_each(|v| put(v as u32));
             o.shown.iter().for_each(|&s| put(s));
             for m in &o.meshes {
-                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14, |all, (i, on)| all | (on as u32) << i));
+                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6) | (m.paint.whole as u32) << 13 | (m.paint.turn as u32) << 14 | (m.paint.hides as u32) << 22 | (m.paint.lined as u32) << 23, |all, (i, on)| all | (on as u32) << i));
                 put(m.corners.len() as u32);
                 for (joint, c) in &m.corners {
                     put(*joint as u32);
                     c.at.into_iter().chain(c.uv).for_each(|v| put(v.to_bits()));
                     put(c.colour.map_or(0, |[r, g, b]| u32::from_le_bytes([r, g, b, 1])));
+                    if m.paint.lined {
+                        let [x, y, z] = nitro::unit(c.normal).map(|v| (v * 127.).round() as i8 as u8);
+                        put(u32::from_le_bytes([x, y, z, 0]));
+                    }
                 }
             }
             for (joints, looks) in &o.states {

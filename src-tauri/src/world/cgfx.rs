@@ -253,6 +253,7 @@ impl Rig {
                 repeat: [across > 1, down > 1],
                 flip: [across == 3, down == 3],
                 sides: [word(0x110) != 1, word(0x110) != 2],
+                hides: word(0x118) & 2 != 0,
                 whole: word(0x144) & 0xFFFF == 0x100 && word(0x148) >> 16 & 0xFF == 1,
                 placed,
                 ..Default::default()
@@ -281,6 +282,8 @@ impl Rig {
             for f in list(d, buffer + 0x28)? {
                 fields.insert(u32_at(d, f + 4)?, Field { kind: u32_at(d, f + 0x24)?, count: number(d, f + 0x28)?, scale: float(d, f + 0x2C)?, at: number(d, f + 0x30)? });
             }
+            // The game draws its dark line only around what has normals: a wall of fire has none.
+            out.materials[paint].lined |= fields.contains_key(&NORMAL);
             for part in list(d, shape + 0x2C)? {
                 let held = number(d, part)?;
                 let held: Vec<usize> = if held == 0 { vec![0] } else { let at = to(d, part + 4)?; (0..held).map(|i| number(d, at + 4 * i)).collect::<Option<_>>()? };
