@@ -25,7 +25,7 @@ export function MoveStill({ move }: { move: WorldMove }) {
     }, 150);
     return () => { clearTimeout(wait); forget(); };
   }, [version, world, index, move]);
-  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <KindIcon kind={move.kind} />}</span>;
+  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <KindIcon kind={move.kind} id={move.id} />}</span>;
 }
 
 export function MoveTile({ line: { move, all }, on, onClick }: { line: MoveLine; on: boolean; onClick: () => void }) {
