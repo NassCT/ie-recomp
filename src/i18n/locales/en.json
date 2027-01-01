@@ -775,6 +775,7 @@
       },
       "dpad": "D-pad",
       "help": {
+        "menu": "On a controller, View + Menu pressed together open it too (Share + Options, − and +).",
         "fast_forward": "Runs the game several times faster while held (the speed is in the pause menu, General).",
         "fast_forward_toggle": "Switches fast-forward on or off.",
         "turbo": "Presses A over and over while held, to go through dialogue quickly.",
@@ -1488,6 +1489,22 @@
     "title": "Your copy differs from the cartridge",
     "modified": "Part of it does not match what the cartridge says about itself. With a translation or a modified version, this is normal: there is nothing to do.",
     "again": "Otherwise the copy went wrong, and the game could stop later on. Copy your cartridge again, then add the new file here. Your saves stay."
+  },
+  "padKeys": {
+    "title": "On-screen keyboard",
+    "capitals": "Capitals",
+    "space": "Space",
+    "erase": "Erase",
+    "clear": "Erase all"
+  },
+  "padFiles": {
+    "up": "Folder above",
+    "none": "No {{kinds}} file here.",
+    "folder": "Choose a folder",
+    "here": "This folder",
+    "saveTitle": "Keep the file",
+    "saveText": "It goes to {{path}}",
+    "save": "Keep"
   },
   "failedStart": {
     "title": "The game stopped right after starting",

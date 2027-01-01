@@ -775,6 +775,7 @@
       },
       "dpad": "Croix",
       "help": {
+        "menu": "À la manette, View + Menu pressés ensemble l'ouvrent aussi (Share + Options, − et +).",
         "fast_forward": "Fait tourner le jeu plusieurs fois plus vite tant qu’on maintient (la vitesse est dans le menu pause, Général).",
         "fast_forward_toggle": "Active ou désactive l’accélération.",
         "turbo": "Appuie sur A en boucle tant qu’on maintient, pour faire défiler les dialogues vite.",
@@ -1488,6 +1489,22 @@
     "title": "Ta copie diffère de la cartouche",
     "modified": "Une partie ne correspond pas à ce que la cartouche dit d’elle-même. Avec une traduction ou une version modifiée, c’est normal : il n’y a rien à faire.",
     "again": "Sinon, la copie est ratée, et le jeu pourrait s’arrêter plus tard. Refais la copie de ta cartouche, puis ajoute le nouveau fichier ici. Tes sauvegardes restent."
+  },
+  "padKeys": {
+    "title": "Clavier à l’écran",
+    "capitals": "Majuscules",
+    "space": "Espace",
+    "erase": "Effacer",
+    "clear": "Tout effacer"
+  },
+  "padFiles": {
+    "up": "Dossier au-dessus",
+    "none": "Aucun fichier {{kinds}} ici.",
+    "folder": "Choisir un dossier",
+    "here": "Ce dossier",
+    "saveTitle": "Garder le fichier",
+    "saveText": "Il ira dans {{path}}",
+    "save": "Garder"
   },
   "failedStart": {
     "title": "Le jeu s’est arrêté juste après son départ",

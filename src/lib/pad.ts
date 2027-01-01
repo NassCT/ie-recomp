@@ -70,6 +70,9 @@ export function noteInputDevice(device: "keyboard" | "gamepad", padId?: string) 
   }
 }
 
+/** A controller is what the player holds: the last thing used, still connected. */
+export const holdsPad = () => lastDevice === "gamepad" && !!connectedPad();
+
 function detected(): PadStyle {
   const pad = connectedPad();
   if (!pad) return "keyboard";

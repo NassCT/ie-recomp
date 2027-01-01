@@ -7,6 +7,7 @@ import { PrivateFolder } from "../components/PrivateFolder";
 import { isMobileLayout, isAndroidLauncher } from "../lib/mobile";
 import { Art } from "../lib/art";
 import { ago, cartridgeLanguages, cartridgeLanguagesCompact, cssUrl } from "../lib/format";
+import { useThumbnail } from "../lib/thumbnail";
 import { errorText } from "../lib/errors";
 import { useModalClose, usePageKeys } from "../lib/nav";
 import { codeLabel, copyShot, deleteShot, gameName, gameOfCode, knownCodes, loadDeletedShots, openFolder, restoreShot, shotVersion } from "../data/source";
@@ -26,12 +27,14 @@ export function toggleZoomLevel(current: number): number {
   return current > 1 ? 1 : 2;
 }
 
-/** A screenshot as a picture: the real file, or an illustration in the browser's examples. */
-function Picture({ shot, className, children, elemRef, style, ...rest }: {
-  shot: Shot; className: string; children?: ReactNode; elemRef?: (el: HTMLElement | null) => void;
+/** A screenshot as a picture: the real file (a small copy of it in a list), or an illustration in the browser's examples. */
+function Picture({ shot, className, children, elemRef, style, small, ...rest }: {
+  shot: Shot; className: string; children?: ReactNode; elemRef?: (el: HTMLElement | null) => void; small?: boolean;
 } & HTMLAttributes<HTMLElement>) {
+  const { element, url } = useThumbnail(small ? shot.src : undefined);
+  const src = small ? url : shot.src;
   return shot.src
-    ? <i ref={elemRef} className={`${className} real`} style={{ ...style, backgroundImage: cssUrl(shot.src) }} {...rest}>{children}</i>
+    ? <i ref={(el) => { element.current = el; elemRef?.(el); }} className={`${className} real`} style={{ ...style, backgroundImage: src && cssUrl(src) }} {...rest}>{children}</i>
     : <span ref={elemRef} className="shot-art-wrap" style={{ display: "contents" }}><Art id={shot.art ?? ""} className={className} style={style} {...rest}>{children}</Art></span>;
 }
 
@@ -355,7 +358,7 @@ export function Gallery({ gameCode, shots, phase, onChanged, onNote }: {
             const g = gameOfCode(v);
             const chip = filter === "all" && versions.length > 1 && g ? `${gameName(t, g)} · ${g.region}` : "";
             return (
-              <Picture key={s.id} shot={s} elemRef={(el) => registerShotEl(s.id, el)}
+              <Picture key={s.id} shot={s} small elemRef={(el) => registerShotEl(s.id, el)}
                 className={`shot${s.id === shot?.id ? " on" : ""}`} role="button" tabIndex={0}
                 aria-pressed={s.id === shot?.id}
                 onClick={() => { setSel(s.id); if (isMobileLayout()) setLarge(true); }} onFocus={() => setSel(s.id)}
@@ -425,7 +428,7 @@ export function Gallery({ gameCode, shots, phase, onChanged, onNote }: {
               <div className="blist">
                 {deleted.map((s) => (
                   <div key={s.id} className="brow">
-                    <Picture shot={s} className="bthumb" />
+                    <Picture shot={s} small className="bthumb" />
                     <div className="tx"><b>{shotVersion(s.id) ? versionName(versionOf(s)) : s.id}</b><small>{time(s.taken)}</small></div>
                     <Sk size="sm" icon="refresh" disabled={disabled || binPhase !== "ready"} onClick={() => restore(s)}>{t("saves.restore")}</Sk>
                   </div>

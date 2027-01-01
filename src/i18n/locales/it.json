@@ -775,6 +775,7 @@
       },
       "dpad": "Croce direzionale",
       "help": {
+        "menu": "Con il controller lo aprono anche View + Menu premuti insieme (Share + Options, − e +).",
         "fast_forward": "Fa andare il gioco più volte più veloce finché lo tieni premuto (la velocità è nel menu di pausa, Generale).",
         "fast_forward_toggle": "Attiva o disattiva l’avanti veloce.",
         "turbo": "Preme A di continuo finché lo tieni premuto, per far scorrere i dialoghi in fretta.",
@@ -1488,6 +1489,22 @@
     "title": "La tua copia è diversa dalla cartuccia",
     "modified": "Una parte non corrisponde a quello che la cartuccia dice di sé. Con una traduzione o una versione modificata è normale: non c’è niente da fare.",
     "again": "Altrimenti la copia è riuscita male e il gioco potrebbe fermarsi più avanti. Copia di nuovo la tua cartuccia, poi aggiungi qui il nuovo file. I tuoi salvataggi restano."
+  },
+  "padKeys": {
+    "title": "Tastiera su schermo",
+    "capitals": "Maiuscole",
+    "space": "Spazio",
+    "erase": "Cancella",
+    "clear": "Cancella tutto"
+  },
+  "padFiles": {
+    "up": "Cartella superiore",
+    "none": "Nessun file {{kinds}} qui.",
+    "folder": "Scegli una cartella",
+    "here": "Questa cartella",
+    "saveTitle": "Conserva il file",
+    "saveText": "Andrà in {{path}}",
+    "save": "Conserva"
   },
   "failedStart": {
     "title": "Il gioco si è chiuso subito dopo l’avvio",

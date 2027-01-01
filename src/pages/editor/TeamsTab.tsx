@@ -148,7 +148,7 @@ function Line({ team, line, spots, shaping, on, locked, nameOf, onPlace, onSwap,
   const nudge = (dx: number, dy: number) => { if (held !== null) onMove(held, dy * STEP * 2, -dx * STEP * 2); };
   // With a controller: A takes the place, the D-pad moves it, A or B puts it down.
   usePageKeys(shaping && held !== null ? {
-    side: (step) => { nudge(step, 0); return true; }, up: () => nudge(0, -1), down: () => nudge(0, 1), back: () => { setHeld(null); return true; },
+    side: (step) => { nudge(step, 0); return true; }, up: () => nudge(0, -1), down: () => nudge(0, 1), scrolls: true, back: () => { setHeld(null); return true; },
   } : on !== null ? { back: () => { onPlace(on); return true; } } : {});
 
   const down = (e: PointerEvent<HTMLButtonElement>, spot: number) => {

@@ -32,6 +32,7 @@ import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
 import { cartridgeTitle, editionOf, is3ds, isComingSoon, rememberRegion, versionPicker, type AddFor, type Edition, type InventoryState } from "./lib/cartridges";
+import { PadDialogs } from "./components/PadDialogs";
 import { Search } from "./components/Search";
 import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/backend";
@@ -853,6 +854,7 @@ export default function App() {
         <Logs games={games} start={logs.start} onNote={setNote} onClose={() => setLogs(null)}
           onAttach={(l) => { setLogs(null); setReport((r) => ({ ...r, log: l })); setNote({ text: t("logs.attached") }); }} />
       </>}
+      {!android && <PadDialogs />}
       {note && <Toast note={note} onDone={() => setNote(null)} />}
       {news && <News status={upd.status} checking={upd.checking} running={upd.running} error={upd.error}
         onUpdate={updateAll} onCheck={() => upd.refresh(true)} onClose={() => { setNews(false); upd.setError(null); }} />}

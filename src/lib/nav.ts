@@ -13,7 +13,11 @@ import { trapTab } from "./dialogFocus";
 
 /** A page's actions, for the keys and buttons of its hints. */
 export interface PageKeys {
-  a?: () => void; x?: () => void; y?: () => void; up?: () => void; down?: () => void;
+  a?: () => void; x?: () => void; y?: () => void;
+  /** The selection of a list, or the page's scroll; false when it is at its end: the focus moves instead. */
+  up?: () => void | boolean; down?: () => void | boolean;
+  /** up and down go through the page wherever the focus is (it scrolls), not only from its list. */
+  scrolls?: boolean;
   /** Esc (B) inside the page (a picture shown large): true when it handled it. */
   back?: () => boolean;
   /** Left / right, LB / RB and the tab keys inside the page (the previous or next picture
@@ -22,6 +26,12 @@ export interface PageKeys {
 }
 
 let page: PageKeys = {};
+/** X and Y of the dialog over the page (the on-screen keyboard). */
+let sheet: PageKeys | null = null;
+type Field = HTMLInputElement | HTMLTextAreaElement;
+/** Opens the on-screen keyboard of a field (components/PadDialogs.tsx). */
+let openField: ((field: Field) => void) | null = null;
+export function setFieldOpener(open: ((field: Field) => void) | null) { openField = open; }
 let paused = false;
 
 type ModalCloser = { id: number; close: () => void };
@@ -78,6 +88,14 @@ export function usePageKeys(keys: PageKeys) {
   });
 }
 
+/** The same for a dialog, while it is open. */
+export function useSheetKeys(keys: PageKeys) {
+  useEffect(() => {
+    sheet = keys;
+    return () => { if (sheet === keys) sheet = null; };
+  });
+}
+
 /** Registers a close callback on the LIFO modal stack (closed on Esc / gamepad B). */
 export function pushModalClose(close: () => void): () => void {
   const id = nextCloserId++;
@@ -113,6 +131,9 @@ export function useModalClose(onClose: () => void, active = true) {
   }, [active]);
 }
 
+/** The chosen row of a page's list. */
+const chosen = ".row.picked, .row.selected";
+
 type Dir = "up" | "down" | "left" | "right";
 
 /** Where the focus may go: the open dialog or menu, else the whole window. */
@@ -120,7 +141,14 @@ function scope(): ParentNode {
   return topLayer() ?? document;
 }
 
+/** In a folded part, which the browser still gives a size: it cannot take the focus. */
+function folded(el: Element): boolean {
+  const part = el.closest("details:not([open])");
+  return !!part && !(el.matches("summary") && el.parentElement === part && !part.parentElement?.closest("details:not([open])"));
+}
+
 function visible(el: Element): boolean {
+  if (folded(el)) return false;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
 }
@@ -133,16 +161,34 @@ function focus(el: HTMLElement) {
   el.scrollIntoView({ block: "nearest" });
 }
 
-/** Moves the focus to the closest control in that direction. */
+/** What scrolls up and down around a control, inside the open dialog or the window. */
+function scroller(el: HTMLElement): HTMLElement | null {
+  const root = scope();
+  for (let p = el.parentElement; p && p !== root && p !== document.body; p = p.parentElement)
+    if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return null;
+}
+
+/** Moves the focus to the closest control in that direction. Up and down first go through what scrolls around it, shown or
+ *  not yet: else a bar under it would take the focus, and its end could never be reached. */
 function move(dir: Dir) {
   const all = [...scope().querySelectorAll<HTMLElement>(focusable)].filter(visible);
-  const from = document.activeElement instanceof HTMLElement && all.includes(document.activeElement) ? document.activeElement : null;
+  let from = document.activeElement instanceof HTMLElement && all.includes(document.activeElement) ? document.activeElement : null;
+  // The list's chosen row stands for the focus: left and right leave it at once.
+  if (!from && (dir === "left" || dir === "right")) from = all.find((el) => el.matches(chosen)) ?? null;
   if (!from) {
     // Nothing focused yet: the chosen item of the page, else its first control under the tabs.
-    const picked = all.find((el) => el.matches(".picked, .selected, .on:not(.nav .sk):not(.tbar *)")) ?? all.find((el) => !el.closest(".tbar, .nav"));
+    const picked = all.find((el) => el.matches(chosen)) ?? all.find((el) => el.matches(".picked, .selected, .on:not(.nav .sk):not(.tbar *)")) ?? all.find((el) => !el.closest(".tbar, .nav"));
     if (picked) focus(picked);
     return;
   }
+  const around = dir === "up" || dir === "down" ? scroller(from) : null;
+  const inside = around ? [...around.querySelectorAll<HTMLElement>(focusable)].filter((el) => el.getClientRects().length > 0 && !folded(el)) : [];
+  const best = closest(inside, from, dir) ?? closest(all, from, dir);
+  if (best) focus(best);
+}
+
+function closest(all: HTMLElement[], from: HTMLElement, dir: Dir): HTMLElement | null {
   const a = from.getBoundingClientRect();
   const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
   let best: HTMLElement | null = null, score = Infinity;
@@ -158,7 +204,7 @@ function move(dir: Dir) {
     const s = Math.max(0, along) + 2 * across;
     if (s < score) { score = s; best = el; }
   }
-  if (best) focus(best);
+  return best;
 }
 
 /** A list of the Settings pages (pages/settings/rows.tsx): it is moved through like a button, its
@@ -190,14 +236,37 @@ const onItem = () => document.activeElement instanceof HTMLElement && document.a
  *  of the page itself, which keeps the focus after a click on it. */
 const onPage = () => !activeInScope() || onItem() || !!document.activeElement?.matches(".nav .sk.on");
 
+/** A controller moves a slider by its own step, or by a twentieth of a long one. */
+export function slide(range: HTMLInputElement, by: 1 | -1) {
+  const min = Number(range.min || 0), max = Number(range.max || 100), step = Number(range.step) || 1;
+  const jump = Math.max(step, Math.round((max - min) / 20 / step) * step);
+  const next = Math.min(max, Math.max(min, Number(range.value) + by * jump));
+  if (next === Number(range.value)) return;
+  // React reads a change made by hand only through the element's own setter.
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(range, String(next));
+  range.dispatchEvent(new Event("input", { bubbles: true }));
+}
+const writable = (el: HTMLElement | null): el is Field =>
+  (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "range", "file", "button", "submit", "color"].includes(el.type))) && !el.readOnly;
+
 function arrow(dir: Dir) {
   // Something that turns with left / right (figures in 3D) takes them, from a controller too.
   const held = dir === "left" || dir === "right" ? activeInScope() : null;
   if (held?.matches("[role=slider]")) { held.dispatchEvent(new KeyboardEvent("keydown", { key: dir === "left" ? "ArrowLeft" : "ArrowRight", bubbles: true })); return; }
   if ((dir === "left" || dir === "right") && pageSide(dir === "left" ? -1 : 1)) return;
-  // In the list of a page's parts, up and down go through it.
-  if ((dir === "up" || dir === "down") && page[dir] && !modalOpen() && !activeInScope()?.closest(".side-menu")) page[dir]!();
-  else move(dir);
+  if (held?.matches("input[type=range]")) { slide(held as HTMLInputElement, dir === "left" ? -1 : 1); return; }
+  // Up and down go through the page's list while nothing else is focused, the focus following it; at its end, and from
+  // the controls around it, they move the focus. In the list of a page's parts, they go through that one.
+  const at = activeInScope();
+  if ((dir === "up" || dir === "down") && page[dir] && !modalOpen() && !at?.closest(".side-menu") && (page.scrolls || onPage())) {
+    const row = !!at?.matches(".row");
+    if (page[dir]!() !== false) {
+      if (row) requestAnimationFrame(() => { const now = document.querySelector<HTMLElement>(chosen); if (now) focus(now); });
+      return;
+    }
+    if (!row && !page.scrolls) document.querySelector<HTMLElement>(chosen)?.focus({ preventScroll: true });
+  }
+  move(dir);
 }
 
 /** The keys and the controller for the whole window. `onBack` is Esc (B), `onTab` LB / RB,
@@ -251,33 +320,47 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
     window.addEventListener("mousedown", onMouse);
     window.addEventListener("mousemove", onMove);
 
-    // Controllers: read on each frame only while a gamepad is connected and the window is visible.
+    // Controllers: read on each frame only while a gamepad is connected and the window is visible and in front: the
+    // launcher stays open behind the game, which has the same controller.
     const held = new Map<string, number>();
     let frame = 0;
-    const activePad = () => {
-      const pads = navigator.getGamepads?.() ?? [];
-      return pads.find((p) => p?.mapping === "standard") ?? pads.find(Boolean) ?? null;
+    // What is held when the window comes back was pressed for the game: nothing until it is released.
+    let fresh = false;
+    const activePads = () => {
+      const pads = (navigator.getGamepads?.() ?? []).filter((p): p is Gamepad => !!p);
+      // One without the standard mapping may rest with a stick at its end: only when it is alone.
+      const known = pads.filter((p) => p.mapping === "standard");
+      return known.length ? known : pads.slice(0, 1);
     };
     const stopLoop = () => {
       if (frame) { cancelAnimationFrame(frame); frame = 0; }
-      held.clear();
+      fresh = false;
     };
     const poll = () => {
       frame = 0;
-      if (document.hidden) { held.clear(); return; }
-      const pad = activePad();
-      if (!pad) { held.clear(); return; }
+      if (document.hidden) { fresh = false; return; }
+      const pads = activePads();
+      if (!pads.length) { fresh = false; return; }
       frame = requestAnimationFrame(poll);
-      if (paused) { held.clear(); return; }
-      const anyActive = pad.buttons.some((btn) => btn.pressed || btn.value > 0.5) || pad.axes.some((a) => Math.abs(a) > 0.6);
-      if (anyActive) noteInputDevice("gamepad", pad.id);
-      const b = (i: number) => !!pad.buttons[i]?.pressed;
-      const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;
+      if (paused || !document.hasFocus()) { fresh = false; return; }
+      const used = pads.find((p) => p.buttons.some((btn) => btn.pressed || btn.value > 0.5) || p.axes.some((a) => Math.abs(a) > 0.6));
+      const b = (i: number) => pads.some((p) => p.buttons[i]?.pressed);
+      const ax = (i: number, side: 1 | -1) => pads.some((p) => (p.axes[i] ?? 0) * side > 0.6);
       const state: Record<string, boolean> = {
         a: b(0), b: b(1), x: b(2), y: b(3), lb: b(4), rb: b(5), view: b(8),
-        up: b(12) || ay < -0.6, down: b(13) || ay > 0.6, left: b(14) || ax < -0.6, right: b(15) || ax > 0.6,
+        up: b(12) || ax(1, -1), down: b(13) || ax(1, 1), left: b(14) || ax(0, -1), right: b(15) || ax(0, 1),
       };
       const now = performance.now();
+      if (!fresh) {
+        fresh = true;
+        held.clear();
+        for (const [name, on] of Object.entries(state)) if (on) held.set(name, Infinity);
+        return;
+      }
+      if (used) {
+        noteInputDevice("gamepad", used.id);
+        document.documentElement.classList.add("key-nav");
+      }
       for (const [name, on] of Object.entries(state)) {
         if (!on) { held.delete(name); continue; }
         const since = held.get(name);
@@ -288,19 +371,20 @@ export function useNavigation(onBack: () => void, onTab: (step: 1 | -1) => void,
         else if (name === "a") {
           const active = activeInScope();
           if (!modalOpen() && onPage() && page.a) page.a();
-          else if (settingList(active)) nextChoice(active);
+          else if (active instanceof HTMLSelectElement) nextChoice(active);
+          else if (writable(active) && openField) openField(active);
           else if (active) active.click();
           else move("down");
         } else if (name === "b") goBack();
-        else if (name === "x") { if (!modalOpen()) page.x?.(); }
-        else if (name === "y") { if (!modalOpen()) page.y?.(); }
+        else if (name === "x") { if (sheet) sheet.x?.(); else if (!modalOpen()) page.x?.(); }
+        else if (name === "y") { if (sheet) sheet.y?.(); else if (!modalOpen()) page.y?.(); }
         else if (name === "lb") { if (!pageSide(-1) && !modalOpen()) onTab(-1); }
         else if (name === "rb") { if (!pageSide(1) && !modalOpen()) onTab(1); }
         else if (name === "view") { if (!modalOpen()) onMode?.(); }
       }
     };
     const syncLoop = () => {
-      if (document.hidden || !activePad()) stopLoop();
+      if (document.hidden || !activePads().length) stopLoop();
       else if (!frame) frame = requestAnimationFrame(poll);
     };
     window.addEventListener("gamepadconnected", syncLoop);
