@@ -725,7 +725,8 @@ fn toolchain_by_parts(
                     let _ = std::fs::remove_dir_all(&dir);
                     return Err(cancelled());
                 }
-                Err(Stop::Failed(out)) if out.contains("curl: (33)") || out.contains("curl: (63)") => return give_up(out.trim()),
+                // Refused (22), or not given by parts (33, 63): the whole archive may still pass.
+                Err(Stop::Failed(out)) if ["(22)", "(33)", "(63)"].iter().any(|n| out.contains(&format!("curl: {n}"))) => return give_up(out.trim()),
                 Err(Stop::Failed(out)) => return Err(fail("prepare.compilerDownloadFailed").detail(out.trim()).into()),
             }
         }
