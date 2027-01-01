@@ -92,7 +92,7 @@
 .wk-side .tiles .tile b, .wk-grid-rows .tile b { display: grid; align-content: center; height: 34px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
 .wk-side .tile .tile-favorite, .wk-grid-rows .tile .tile-favorite { bottom: 38px; }
 .wk-grid-rows { display: flex; flex-direction: column; gap: 8px; }
-.wk-grid-row { display: grid; gap: 8px; height: 108px; flex: none; }
+.wk-grid-row { display: grid; gap: 8px; height: 122px; flex: none; }
 
 /* A player's page. */
 .wk-hero { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: var(--s-5); height: 104px; padding-right: 16px; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(105deg, var(--e) 0 150px, transparent 151px); }
@@ -209,6 +209,8 @@
 /* Techniques and items. */
 .wk-move { display: flex; align-items: center; gap: var(--s-5); }
 .wk-move > div { flex: 1; min-width: 0; }
+.wk-move > span { flex: none; display: grid; place-items: center; width: 66px; height: 66px; background: var(--e); color: var(--white); --i2: var(--shade); border-radius: var(--r-1); }
+.wk-move > span .ic { width: 38px; height: 38px; }
 .wk-move p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 7px 0 0; font: 400 var(--t-lg) var(--f-sub); color: var(--soft); }
 .wk-move p b { margin-left: 6px; font: 400 var(--t-xl) var(--f-title); color: var(--ink); }
 .wk-tiles { display: flex; flex-direction: column; gap: 6px; }

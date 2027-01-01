@@ -43,7 +43,7 @@ export function MovesTab() {
   const cast = useMemo(() => (move ? castOf(world, move.id, learners.map((l) => l.player.uid)) : null), [world, move]); // eslint-disable-line react-hooks/exhaustive-deps
   const manuals = line ? line.all.flatMap((m) => index.manuals.get(m.id) ?? []) : [];
   const capabilityLabel = (m: WorldMove) => m.capability && t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock");
-  const chests = manuals.flatMap((m) => index.chests.get(m.id) ?? []), sellers = manuals.flatMap((m) => index.sellers.get(m.id) ?? []);
+  const chests = manuals.flatMap((m) => index.chests.get(m.id) ?? []), sellers = manuals.flatMap((manual) => (index.sellers.get(manual.id) ?? []).map((shop) => ({ manual, shop })));
   return (
     <div className="wk-body wk-moves">
       <div className="wk-filters">
@@ -67,7 +67,7 @@ export function MovesTab() {
       {move && <div className="vp wk-side" key={move.id}>
         {move.kind !== "skill" && (cast ? <Theatre version={version} move={move} {...cast} /> : <p className="note" role="status">{t("wiki.noTechnique3d")}</p>)}
         <div className="wk-move">
-          <div><h2>{move.name}</h2><p>{line!.all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("wiki.doneBy", { count: move.players })}</span>}{move.capability && <span>{moveBadge(move, world.game, i18n.language)} · {capabilityLabel(move)}</span>}</p></div><EditLink to={{ tab: "moves", id: move.id }} /></div>
+          <div><h2>{move.name}</h2><p>{line!.all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("wiki.doneBy", { count: move.players })}</span>}{move.capability && <span>{moveBadge(move, world.game, i18n.language)} · {capabilityLabel(move)}</span>}</p></div><EditLink to={{ tab: "moves", id: line!.all.find((m) => m.id === at.id)?.id ?? move.id }} /></div>
         {move.description && <p className="wk-item-description">{move.description}</p>}
         {!!move.evolution?.length && <Group title={t("wiki.moveEvolution")}>
           <div className="wk-evolution">{move.evolution.map((stage) => <div key={stage.label}><b>{stage.label}</b><span>{t("wiki.useCount", { count: stage.uses })}</span><small>{t("wiki.powerBonus", { points: stage.powerBonus })}</small></div>)}</div>
@@ -75,7 +75,7 @@ export function MovesTab() {
         <Group title={t("wiki.learners")} count={learners.length}>{learners.length ? <div className="tiles">{learners.map(({ player, level }) => <FaceTile key={player.uid} player={namesakes.has(player.name) ? { ...player, name: playerLabel(player.name, index.teams.get(player.uid)?.[0]?.name) } : player} titleName={player.name} team={index.teams.get(player.uid)?.[0]?.name} corner={level < 100 ? t("wiki.lv", { level }) : null} onClick={() => go({ tab: "players", id: player.uid })} />)}</div> : <p className="wk-note">{t(manuals.length ? "wiki.manualOnly" : "wiki.noLearner")}</p>}</Group>
         <Group title={t("editor.itemKinds.manual")}>{chests.length + sellers.length > 0 ? <div className="lns">
           {chests.map((c, i) => <Line key={`c${i}`} icon="chest" note={regionOf(c.place)} onClick={() => go({ tab: "map", id: c.place })}>{nameOf(c.place)}</Line>)}
-          {sellers.map((s, i) => <Line key={`s${i}`} icon="shop" note={shopRegion(index, s) || manuals[0].price} onClick={() => go({ tab: "items", shop: s.id, id: manuals[0].id })}>{s.name || `#${s.id}`}</Line>)}
+          {sellers.map(({ manual, shop: s }, i) => <Line key={`s${i}`} icon="shop" note={shopRegion(index, s) || manual.price} onClick={() => go({ tab: "items", shop: s.id, id: manual.id })}>{s.name || `#${s.id}`}</Line>)}
         </div> : <p className="wk-note">{t(manuals.length ? "wiki.manualNowhere" : "wiki.noManual")}</p>}</Group>
       </div>}
     </div>

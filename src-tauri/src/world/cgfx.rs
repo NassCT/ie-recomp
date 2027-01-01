@@ -432,6 +432,7 @@ impl CameraChannel {
                     }
                 }
                 keys.push((frame, value));
+                if keys.len() > 2 * MOST { return None; }
             }
         }
         if keys.is_empty() { return None; }

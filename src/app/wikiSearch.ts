@@ -4,7 +4,7 @@ import type { SearchItem } from "../components/Search";
 import { itemIcons, moveIcons } from "../components/game";
 import type { World } from "../data/types";
 import { facesOf } from "../lib/faces";
-import { indexWorld, listedItems, placeName, placesOf } from "../lib/wiki";
+import { indexWorld, listedItems, moveLines, placeName, placesOf } from "../lib/wiki";
 import { loadWorld } from "../lib/world";
 import type { WikiTarget } from "../pages/wiki/context";
 
@@ -22,7 +22,7 @@ export function buildWikiSearchItems(world: World, open: (to: WikiTarget) => voi
     ...index.roster.filter((p) => p.position).sort((a, b) => a.uid - b.uid).map((p) => item(`player:${p.uid}`, t("editor.players"), p.name, [t(`editor.positions.${p.position}`), ...teams(p.uid), p.edition && t(`games.${p.edition}`)].filter(Boolean).join(" · "), { tab: "players", id: p.uid }, { face: { uid: p.uid, element: p.element }, keywords: [p.nickname, ...(p.aliases ?? [])].filter(Boolean).join(" ") })),
     ...world.people.filter((p) => p.spots.length).map((p) => item(`person:${p.uid}`, t("wiki.people"), p.name, placesOf(p).map(nameOf).join(" · "), { tab: "map", id: p.spots[0].place, who: p.uid }, { face: { uid: p.uid, element: "" } })),
     ...world.teams.map((x) => item(`team:${x.id}`, t("editor.teams"), x.name, [x.formation, x.edition && t(`games.${x.edition}`)].filter(Boolean).join(" · "), { tab: "teams", id: x.id }, { icon: "pitch" })),
-    ...world.techniques.map((m) => item(`move:${m.id}`, t("wiki.moves"), m.name, t(`editor.kinds.${m.kind}`), { tab: "moves", id: m.id }, { icon: moveIcons[m.kind] ?? "technique" })),
+    ...moveLines(world.techniques).map(({ move: m }) => item(`move:${m.id}`, t("wiki.moves"), m.name, t(`editor.kinds.${m.kind}`), { tab: "moves", id: m.id }, { icon: moveIcons[m.kind] ?? "technique" })),
     // A manual has its technique's name: the technique says where it is.
     ...listedItems(world, index).filter((i) => i.name && i.kind !== "manual").map((i) => item(`item:${i.id}`, t("editor.items"), i.name, t(`editor.itemKinds.${i.kind}`), { tab: "items", id: i.id }, { icon: itemIcons[i.kind] ?? "chest" })),
     ...world.places.filter((p) => p.name).map((p) => item(`place:${p.id}`, t("wiki.places"), nameOf(p.id), p.region, { tab: "map", id: p.id }, { icon: "map" })),

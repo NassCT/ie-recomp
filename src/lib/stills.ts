@@ -47,13 +47,14 @@ interface Asked { key: string; read: () => Promise<ArrayBuffer>; answer: ((still
 
 const known = new Map<string, Still | null>();
 const waiting: Asked[] = [];
-let busy = false;
+/** The one being drawn. */
+let drawn: Asked | undefined;
 
 async function take({ read }: Asked): Promise<Still | null> {
   const bytes = await read();
   if (!bytes.byteLength) return null;
   const scene = readScene(bytes), canvas = document.createElement("canvas"), stage = theatre(canvas);
-  if (!stage) return null;
+  if (!stage) throw new Error("No WebGL");
   try {
     stage.show(scene);
     const seconds = bestMoment(stage, canvas, scene.seconds);
@@ -62,15 +63,19 @@ async function take({ read }: Asked): Promise<Still | null> {
 }
 
 async function work() {
-  if (busy) return;
-  busy = true;
+  if (drawn) return;
   // The last one asked first: it is what is on the screen now.
-  for (let next = waiting.pop(); next; next = waiting.pop()) {
-    const still = await take(next).catch(() => null);
-    known.set(next.key, still);
-    next.answer.forEach((tell) => tell(still));
+  while ((drawn = waiting.pop())) {
+    const { key } = drawn;
+    try {
+      const still = await take(drawn);
+      known.set(key, still);
+      drawn.answer.forEach((tell) => tell(still));
+    } catch (e) {
+      // Not kept: the row asks again the next time it is shown.
+      console.error("Could not draw a technique", key, e);
+    }
   }
-  busy = false;
 }
 
 /** What is known already of a technique's picture; undefined when it was never drawn. */
@@ -79,7 +84,7 @@ export const stillOf = (version: string, id: number) => known.get(`${version}:${
 /** Draws the picture of a technique and tells it. Returns what forgets the wish, for a row that left. */
 export function askStill(version: string, id: number, cast: { ours: number[][]; theirs: number[][] }, tell: (still: Still | null) => void): () => void {
   const key = `${version}:${id}`;
-  let asked = waiting.find((a) => a.key === key);
+  let asked = drawn?.key === key ? drawn : waiting.find((a) => a.key === key);
   if (asked) asked.answer.push(tell);
   else waiting.push((asked = { key, read: () => worldScene(id, cast.ours, cast.theirs, version), answer: [tell] }));
   const mine = asked;
