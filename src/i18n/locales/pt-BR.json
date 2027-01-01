@@ -809,6 +809,18 @@
     "saved": "Log salvo",
     "attached": "Log anexado ao relato"
   },
+  "failedStart": {
+    "title": "O jogo fechou logo depois de iniciar",
+    "first": "Seus saves estão intactos. Tente iniciar de novo.",
+    "again": "Isso aconteceu {{count}} vezes seguidas. Seus saves estão intactos.",
+    "mods": "Você tem mods ativados: tente primeiro sem eles, na página Mods.",
+    "canGoBack": "Isso acontece com a versão {{version}}. Você pode voltar à versão {{previous}}, que funcionava: o jogo será preparado de novo. A versão {{version}} não será mais oferecida, mas a próxima será.",
+    "goBack": "Voltar à {{previous}}",
+    "back": "A versão {{version}} voltou. O jogo está sendo preparado de novo.",
+    "report": "Criar um relatório",
+    "reportHint": "Dentro: os logs do jogo, as versões, os nomes dos seus mods e a sua placa de vídeo. Nunca seus saves nem os nomes das suas pastas.",
+    "made": "{{file}} está na pasta que acabou de abrir. Publique no nosso Discord, no fórum de bugs."
+  },
   "report": {
     "title": "Relatar um bug",
     "short": "Relatar um bug",
@@ -917,7 +929,6 @@
     },
     "retry": "Tentar de novo",
     "errorTitle": "A preparação não foi concluída",
-    "log": "Log",
     "ready": "O jogo está pronto",
     "kitDownloading": "O launcher está baixando o jogo (alguns MB). Depois ele vai pedir seu cartucho.",
     "kitError": "O download não foi concluído",
@@ -1327,6 +1338,7 @@
       "managed": "Esta cópia é mantida atualizada pelo launcher de jogos que a instalou",
       "portable": "Esta cópia portátil não se atualiza sozinha: baixe a nova versão na página de versões",
       "devKit": "Um kit de desenvolvimento está em uso (IE_RECOMP_DEV_KIT): as atualizações do kit estão desativadas",
+      "noPrevious": "Não há versão anterior para a qual voltar",
       "devKitMissing": "O kit de desenvolvimento não foi encontrado: {{path}}",
       "devKitFailed": "Não foi possível instalar o kit de desenvolvimento: {{detail}}",
       "closeGame": "Feche o jogo antes de atualizar",

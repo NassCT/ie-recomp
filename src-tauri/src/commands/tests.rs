@@ -122,12 +122,16 @@ fn an_installed_3ds_kit_hears_about_new_versions() {
     };
     let here = |v: &str| format!("ie-recomp-kit-3ds-{v}-{}-{}.zip", std::env::consts::OS, std::env::consts::ARCH);
     let list = || Ok(vec![release("game3ds-v0.1.1", &[here("0.1.1")]), release("game3ds-v0.1.0", &[here("0.1.0")]), release("game-v0.1.64", &[])]);
-    let kits = |version: Option<&str>, fixed: bool| Kits { ds: None, n3ds: updates::InstalledKit3ds { version: version.map(String::from), fixed, dev: false } };
+    let kits = |version: Option<&str>, fixed: bool| Kits { ds: None, n3ds: updates::InstalledKit3ds { version: version.map(String::from), fixed, dev: false }, ..Kits::default() };
     let st = status_of_mode(kits(Some("0.1.0"), false), None, false, false, None, false, list);
     assert_eq!((st.kit3ds.current.as_deref(), st.kit3ds.latest.as_deref()), (Some("0.1.0"), Some("0.1.1")));
     assert_eq!(st.kit3ds.notes.as_deref(), Some("notes of game3ds-v0.1.1"));
     assert_eq!(st.kit3ds.history.len(), 2);
     assert_eq!(st.kit.latest.as_deref(), Some("0.1.64"));
+    // The one the player went back from is not offered again; a later one would be.
+    let back = |v: &str| Kits { skipped: [None, updates::parse_version(v)], ..kits(Some("0.1.0"), false) };
+    assert_eq!(status_of_mode(back("0.1.1"), None, false, false, None, false, list).kit3ds.latest, None);
+    assert_eq!(status_of_mode(back("0.1.0"), None, false, false, None, false, list).kit3ds.latest.as_deref(), Some("0.1.1"));
     // A kit used as it is (IE_3DS_KIT_DIR, bundled) is never offered another one.
     let st = status_of_mode(kits(Some("0.1.0"), true), None, false, false, None, false, list);
     assert!(st.kit3ds.latest.is_none() && st.kit3ds.current.is_some());

@@ -553,6 +553,28 @@ export async function settingsDamaged(): Promise<string | null> {
   return inTauri ? invoke<string | null>("settings_damaged") : launcherParams.has("damagedsettings") ? JSON.stringify({ code: "settings.damaged" }) : null;
 }
 
+/** A game that stopped right after it was started (Rust kit_trial.rs, the "game-failed-start" event). */
+export interface FailedStart { gameCode: string; failures: number; version: string; previous: string | null; mods: boolean }
+
+/** In the browser, "?failedstart" shows a first failed start, "?failedstart=2" one with a version to go back to. */
+export const mockFailedStart: FailedStart | null = inTauri || !launcherParams.has("failedstart") ? null
+  : { gameCode: "BEEF", failures: launcherParams.get("failedstart") === "2" ? 2 : 1, version: "0.1.66", previous: launcherParams.get("failedstart") === "2" ? "0.1.65" : null, mods: true };
+
+/** The same for a game the last launcher left alone (« close on play »). */
+export async function failedStartBefore(): Promise<FailedStart | null> {
+  return inTauri ? invoke<FailedStart | null>("failed_start") : null;
+}
+
+/** The kit before takes its place again; its version. */
+export async function kitGoBack(gameCode: string): Promise<string> {
+  return inTauri ? invoke<string>("kit_go_back", { gameCode }) : "0.1.65";
+}
+
+/** Puts the logs, the versions and the graphics card in a .zip of the Downloads folder (Rust crash_report.rs); its name. */
+export async function crashReport(gameCode: string, error?: string): Promise<string> {
+  return inTauri ? invoke<string>("crash_report", { gameCode, error }) : "IE-Recomp-report.zip";
+}
+
 /** The game's lettering, from the player's cartridge (Rust game_font.rs); empty without one. In the browser, a file of
  *  public/art/ (ignored by Git), if there is one. */
 export async function gameFont(bold: boolean): Promise<ArrayBuffer | null> {

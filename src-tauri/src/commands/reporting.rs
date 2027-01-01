@@ -185,6 +185,23 @@ fn report_data(r: &report::Report) -> Result<PathBuf, String> {
     }
 }
 
+/// One click after a failed start or preparation: a .zip of the logs and the machine in the Downloads folder (crash_report.rs),
+/// which is then opened. Returns the file's name.
+#[tauri::command]
+pub(crate) async fn crash_report(game_code: String, error: Option<String>) -> Result<String, String> {
+    blocking(move || {
+        let v = cartridge::version_of(&game_code).ok_or_else(|| fail("game.editionChanged"))?;
+        let d = dirs();
+        let to = dirs::download_dir().filter(|p| p.is_dir()).unwrap_or_else(|| d.data.clone());
+        let made = crash_report::make(&d, v, error.as_deref(), &to)?;
+        if let Err(e) = shots::open_folder(&to) {
+            eprintln!("[report] {e}");
+        }
+        Ok(made.file_name().unwrap_or_default().to_string_lossy().into_owned())
+    })
+    .await
+}
+
 /// Sends a bug report to the project's Discord bot.
 #[tauri::command]
 pub(crate) async fn send_report(report: report::Report) -> Result<(), String> {

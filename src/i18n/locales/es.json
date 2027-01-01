@@ -1482,6 +1482,18 @@
     "saved": "Registro guardado",
     "attached": "Registro adjuntado al informe"
   },
+  "failedStart": {
+    "title": "El juego se ha cerrado nada más empezar",
+    "first": "Tus partidas están a salvo. Prueba a iniciarlo otra vez.",
+    "again": "Ha pasado {{count}} veces seguidas. Tus partidas están a salvo.",
+    "mods": "Tienes mods activados: prueba primero sin ellos, en la página Mods.",
+    "canGoBack": "Esto pasa con la versión {{version}}. Puedes volver a la versión {{previous}}, que funcionaba: el juego se preparará de nuevo. La versión {{version}} no se volverá a ofrecer, pero la siguiente sí.",
+    "goBack": "Volver a la {{previous}}",
+    "back": "Ha vuelto la versión {{version}}. El juego se prepara de nuevo.",
+    "report": "Crear un informe",
+    "reportHint": "Contiene los registros del juego, las versiones, los nombres de tus mods y tu tarjeta gráfica. Nunca tus partidas ni los nombres de tus carpetas.",
+    "made": "{{file}} está en la carpeta que se acaba de abrir. Publícalo en nuestro Discord, en el foro de errores."
+  },
   "report": {
     "title": "Informar de un error",
     "short": "Informar de un error",
@@ -1636,7 +1648,6 @@
     },
     "retry": "Reintentar",
     "errorTitle": "La preparación no ha terminado",
-    "log": "Registro",
     "ready": "El juego está listo",
     "kitDownloading": "El lanzador está descargando el juego (unos pocos MB). Después te pedirá tu cartucho.",
     "kitError": "La descarga no ha terminado",
@@ -2341,6 +2352,7 @@
       "managed": "Esta copia la mantiene al día el lanzador de juegos que la instaló",
       "portable": "Esta copia portátil no se actualiza sola: descarga la nueva versión desde la página de versiones",
       "devKit": "Hay un kit de desarrollo activo (IE_RECOMP_DEV_KIT): las actualizaciones del kit están desactivadas",
+      "noPrevious": "No hay ninguna versión anterior a la que volver",
       "devKitMissing": "No se encuentra el kit de desarrollo: {{path}}",
       "devKitFailed": "No se pudo instalar el kit de desarrollo: {{detail}}",
       "closeGame": "Cierra el juego antes de actualizar",

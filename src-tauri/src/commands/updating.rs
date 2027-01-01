@@ -85,7 +85,8 @@ pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool
     #[cfg(not(target_os = "android"))]
     { let local = local_only.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
-        let kits = Kits { ds: prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version), n3ds: updates::installed_kit3ds(&dirs()) };
+        let kits = Kits { ds: prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version), n3ds: updates::installed_kit3ds(&dirs()),
+            skipped: [updates::kit_dir(&dirs()), updates::kit3ds_dir(&dirs())].map(|k| kit_trial::skipped(&k)) };
         let dev_error = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone());
         status_of_mode(kits, catalog::managed_by(), updates::portable(), updates::dev_kit_source().is_some(), dev_error, local, updates::releases)
     })
@@ -99,6 +100,8 @@ pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool
 pub(crate) struct Kits {
     pub(crate) ds: Option<String>,
     pub(crate) n3ds: updates::InstalledKit3ds,
+    /// The versions the player went back from (kit_trial.rs), DS then 3DS: not offered again.
+    pub(crate) skipped: [Option<semver::Version>; 2],
 }
 
 /// `update_status` without the system: the installed DS kit, who installed the launcher, a portable
@@ -149,8 +152,8 @@ pub(crate) fn status_of_mode(
     }
     match releases() {
         Ok(list) => {
-            for (v, kind) in [(&mut st.kit, updates::Kind::Kit), (&mut st.launcher, updates::Kind::Launcher)] {
-                if let Some(r) = updates::latest_of(&list, kind) {
+            for (v, kind, skipped) in [(&mut st.kit, updates::Kind::Kit, kits.skipped[0].as_ref()), (&mut st.launcher, updates::Kind::Launcher, None)] {
+                if let Some(r) = updates::latest_kit(&list, kind, skipped) {
                     v.latest = r.version().map(|x| x.to_string());
                     v.notes = r.body.clone();
                     v.date = r.published_at.clone();
@@ -160,7 +163,7 @@ pub(crate) fn status_of_mode(
             // The 3DS kit: only a version published for this computer, and never over a kit used
             // as it is (IE_3DS_KIT_DIR, bundled beside the launcher).
             let v = &mut st.kit3ds;
-            if let Some(r) = updates::latest_of(&list, updates::Kind::Kit3ds).filter(|r| !kits.n3ds.fixed && r.kit3ds_asset().is_some()) {
+            if let Some(r) = updates::latest_kit(&list, updates::Kind::Kit3ds, kits.skipped[1].as_ref()).filter(|r| !kits.n3ds.fixed && r.kit3ds_asset().is_some()) {
                 v.latest = r.version().map(|x| x.to_string());
                 v.notes = r.body.clone();
                 v.date = r.published_at.clone();
@@ -206,6 +209,23 @@ pub(crate) fn sync_dev_kit() {
             }
         }
     }
+}
+
+/// At the window's start: a game left alone by the last launcher (« close on play ») that did not really start.
+#[tauri::command]
+pub(crate) async fn failed_start() -> Option<kit_trial::Trouble> {
+    blocking_or_default(|| kit_trial::catch_up(&dirs())).await
+}
+
+/// After a game that stops as soon as it starts (kit_trial.rs): the kit before takes its place again. Returns its version.
+#[tauri::command]
+pub(crate) async fn kit_go_back(game_code: String) -> Result<String, String> {
+    blocking(move || {
+        let _job = OPS.start_update().map_err(fail)?;
+        let v = cartridge::version_of(&game_code).ok_or_else(|| fail("game.editionChanged"))?;
+        kit_trial::go_back(&dirs(), v)
+    })
+    .await
 }
 
 #[derive(serde::Serialize, Clone)]
