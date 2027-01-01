@@ -38,6 +38,10 @@ pub(crate) fn rename(from: &Path, to: &Path) -> io::Result<()> {
 
 /// What is in the file is on the disk, not only on its way there.
 pub(crate) fn settle(path: &Path) -> io::Result<()> {
+    // A read-only copy of a read-only file of the kit cannot be asked: it is left to the system.
+    if path.metadata()?.permissions().readonly() {
+        return Ok(());
+    }
     patiently(|| std::fs::OpenOptions::new().write(true).open(path)?.sync_all())
 }
 

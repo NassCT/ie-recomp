@@ -798,29 +798,55 @@ fn place_toolchain(tools: &Path, dir: &str, cancel: &AtomicBool, unpack: impl Fn
 /// and it was installed again. One installed before anything was written down about it is, once, in doubt.
 #[cfg(windows)]
 pub(crate) fn toolchain_again(paths: &Paths, spec_path: &Path, error: &str, report: Report, cancel: &AtomicBool) -> Result<bool, String> {
-    let blamed = ["prepare.compileFailed", "prepare.linkFailed", "prepare.compilerBlocked"];
+    let blamed = ["prepare.compileFailed", "prepare.linkFailed", "prepare.compilerBlocked", "prepare.compilerMissing"];
     if !crate::error::code_of(error).is_some_and(|c| blamed.contains(&c.as_str())) {
         return Ok(false);
     }
     let Ok(spec) = parse_toolchain_spec(&read(spec_path)) else { return Ok(false) };
     let place = paths.local.join("tools").join(&spec.dir);
-    let why = match crate::toolchain_parts::whole(&place, cancel) {
+    let state = crate::toolchain_parts::whole(&place, cancel);
+    go_on(cancel)?;
+    let why = match &state {
         Some(Ok(())) => return Ok(false),
         Some(Err(e)) => e,
-        None => "installed by an earlier launcher".into(),
+        None => "installed by an earlier launcher",
     };
-    go_on(cancel)?;
     log(paths, &format!("[compiler] installed again: {why}"));
-    patience::clear(&place).map_err(|e| write_failed(&place, e))?;
-    ensure_toolchain_from(paths, spec_path, report, cancel)?;
-    Ok(true)
+    // The one there goes only once the other is ready beside it.
+    match install_toolchain(paths, &spec, report, cancel) {
+        Ok(()) => Ok(true),
+        // Only in doubt, and it cannot be replaced: what failed first is what to say.
+        Err(e) if state.is_none() && !is_cancelled(&e) => {
+            log(paths, &format!("[compiler] not installed again: {e}"));
+            Ok(false)
+        }
+        Err(e) => Err(e),
+    }
 }
 
 #[cfg(windows)]
 pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
-    let spec = read(spec_path);
-    let parsed = parse_toolchain_spec(&spec)?;
-    let cxx = paths.local.join("tools").join(&parsed.dir).join("bin").join("x86_64-w64-mingw32-clang++.exe");
+    let parsed = parse_toolchain_spec(&read(spec_path))?;
+    let place = paths.local.join("tools").join(&parsed.dir);
+    // The .zip still there ("download.zip" up to 0.1.35): unpacking it was cut short.
+    let cut_short = [format!("{}.zip", parsed.dir), "download.zip".into()].iter().any(|n| paths.local.join("tools").join(n).exists());
+    if compilers(&place) && !cut_short {
+        step(report, "installCompiler", -1.0);
+        let Err(e) = crate::toolchain_parts::whole_once(&place, cancel) else { return go_on(cancel) };
+        log(paths, &format!("[compiler] installed again: {e}"));
+    }
+    install_toolchain(paths, &parsed, report, cancel)
+}
+
+/// Both compilers are there: C++ for the DS games, C for the 3DS ones.
+#[cfg(windows)]
+fn compilers(place: &Path) -> bool {
+    ["clang++.exe", "clang.exe"].iter().all(|n| place.join("bin").join(format!("x86_64-w64-mingw32-{n}")).is_file())
+}
+
+#[cfg(windows)]
+fn install_toolchain(paths: &Paths, parsed: &ToolchainSpec, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let place = paths.local.join("tools").join(&parsed.dir);
     let tools = paths.local.join("tools");
     // Each compiler its own: the two kits may pin different ones.
     let zip = tools.join(format!("{}.zip", parsed.dir));
@@ -844,17 +870,11 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
             let _ = std::fs::remove_file(&before);
         }
     }
-    // The .zip still there: unpacking it was cut short.
-    if cxx.is_file() && !zip.exists() {
-        step(report, "installCompiler", -1.0);
-        let Err(e) = crate::toolchain_parts::whole_once(&tools.join(&parsed.dir), cancel) else { return go_on(cancel) };
-        log(paths, &format!("[compiler] installed again: {e}"));
-    }
     std::fs::create_dir_all(&tools).map_err(|e| write_failed(&tools, e))?;
     // A whole archive begun by an earlier launcher goes on; else only the parts a game needs.
     if !zip.exists() {
         if let Some((size, parts)) = crate::toolchain_parts::of(&parsed.sha256) {
-            if toolchain_by_parts(paths, &tools, &parsed, size, &parts, report, cancel)? && cxx.is_file() {
+            if toolchain_by_parts(paths, &tools, parsed, size, &parts, report, cancel)? && compilers(&place) {
                 return Ok(());
             }
         }
@@ -903,7 +923,7 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     place_toolchain(&tools, &parsed.dir, cancel, |to| crate::toolchain_parts::unpack_whole(&zip, to, cancel))?
         .map_err(|e| fail("prepare.compilerExtractFailed").detail(e))?;
     let _ = std::fs::remove_file(&zip);
-    if cxx.is_file() { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
+    if compilers(&place) { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
 }
 
 /// The cores used: all of them, as what runs on them lets the rest of the PC go first (`run_or_cancel`); fewer
