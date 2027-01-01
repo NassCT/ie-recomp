@@ -92,5 +92,25 @@ html.high-contrast.key-nav :focus { outline-width: 3px; }
 /* The browser lights :focus-visible after any key, Esc too: the ring comes with .key-nav only (lib/nav.ts). */
 html:not(.key-nav) :focus-visible { outline: none; }
 
+html.high-contrast .modal .hd { background: var(--bar); }
+html.high-contrast.theme-victory .tbar .gsel .gm-lang { color: var(--navy); }
+html.high-contrast .row.picked small, html.high-contrast .row.picked .n { color: var(--white); }
+html.high-contrast.theme-arcade .order-line .sk .key { color: var(--white); }
+html.high-contrast .row .sub, html.high-contrast .row .n small, html.high-contrast .sk em { opacity: 1; }
+
+/* The system's own colors (Windows' contrast themes) leave out every background: what is drawn
+   with one only, the switches and the bars, keeps an outline and a fill. */
+@media (forced-colors: active) {
+  .toggle { border: 1px solid ButtonText; }
+  .toggle i { background: ButtonText; forced-color-adjust: none; }
+  .toggle.on { background: Highlight; forced-color-adjust: none; }
+  .toggle.on i { background: HighlightText; }
+  .bar { border: 1px solid CanvasText; }
+  .bar i, .chapters i.done, .range .knob { background: Highlight; forced-color-adjust: none; }
+  .chapters i { border: 1px solid CanvasText; }
+  :is(.sk, .row, .mi, .chip).on, .row:is(.picked, .selected), [aria-selected="true"], [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .key-nav :focus { outline: 3px solid CanvasText; }
+}
+
 /* Text for screen readers only. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
