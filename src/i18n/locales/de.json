@@ -1482,6 +1482,18 @@
     "saved": "Protokoll gespeichert",
     "attached": "Protokoll an den Bericht angehängt"
   },
+  "failedStart": {
+    "title": "Das Spiel wurde direkt nach dem Start beendet",
+    "first": "Deine Spielstände sind sicher. Versuche, es erneut zu starten.",
+    "again": "Das ist {{count}} Mal hintereinander passiert. Deine Spielstände sind sicher.",
+    "mods": "Du hast Mods aktiviert: Versuche es zuerst ohne sie, auf der Mods-Seite.",
+    "canGoBack": "Das passiert mit Version {{version}}. Du kannst zu Version {{previous}} zurückkehren, die funktioniert hat: Das Spiel wird dann erneut eingerichtet. Version {{version}} wird nicht mehr angeboten, die nächste schon.",
+    "goBack": "Zurück zu {{previous}}",
+    "back": "Version {{version}} ist zurück. Das Spiel wird erneut eingerichtet.",
+    "report": "Bericht erstellen",
+    "reportHint": "Enthalten sind: die Protokolle des Spiels, die Versionen, die Namen deiner Mods und deine Grafikkarte. Nie deine Spielstände oder die Namen deiner Ordner.",
+    "made": "{{file}} liegt in dem Ordner, der sich gerade geöffnet hat. Poste die Datei auf unserem Discord im Bug-Forum."
+  },
   "report": {
     "title": "Fehler melden",
     "short": "Fehler melden",
@@ -1636,7 +1648,6 @@
     },
     "retry": "Erneut versuchen",
     "errorTitle": "Vorbereitung nicht abgeschlossen",
-    "log": "Protokoll",
     "ready": "Das Spiel ist bereit",
     "kitDownloading": "Der Launcher lädt das Spiel-Kit herunter (einige MB). Danach fragt er nach deinem Modul.",
     "kitError": "Der Download wurde nicht abgeschlossen",
@@ -2341,6 +2352,7 @@
       "managed": "Diese Kopie wird von dem Spiele-Launcher aktuell gehalten, der sie installiert hat",
       "portable": "Diese portable Kopie aktualisiert sich nicht selbst: Lade die neue Version von der Releases-Seite herunter",
       "devKit": "Ein Entwickler-Kit ist aktiv (IE_RECOMP_DEV_KIT): Kit-Updates sind ausgeschaltet",
+      "noPrevious": "Es gibt keine vorherige Version, zu der man zurückkehren könnte",
       "devKitMissing": "Das Entwickler-Kit wurde nicht gefunden: {{path}}",
       "devKitFailed": "Das Entwickler-Kit konnte nicht installiert werden: {{detail}}",
       "closeGame": "Schließe das Spiel vor dem Aktualisieren",

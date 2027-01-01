@@ -1482,6 +1482,18 @@
     "saved": "Registro salvato",
     "attached": "Registro allegato alla segnalazione"
   },
+  "failedStart": {
+    "title": "Il gioco si è chiuso subito dopo l’avvio",
+    "first": "I tuoi salvataggi sono al sicuro. Prova ad avviarlo di nuovo.",
+    "again": "È successo {{count}} volte di seguito. I tuoi salvataggi sono al sicuro.",
+    "mods": "Hai delle mod attive: prova prima senza, nella pagina Mod.",
+    "canGoBack": "Succede con la versione {{version}}. Puoi tornare alla versione {{previous}}, che funzionava: il gioco sarà preparato di nuovo. La versione {{version}} non sarà più proposta, la prossima sì.",
+    "goBack": "Torna alla {{previous}}",
+    "back": "È tornata la versione {{version}}. Il gioco viene preparato di nuovo.",
+    "report": "Crea un rapporto",
+    "reportHint": "Contiene i registri del gioco, le versioni, i nomi delle tue mod e la tua scheda grafica. Mai i tuoi salvataggi né i nomi delle tue cartelle.",
+    "made": "{{file}} è nella cartella appena aperta. Pubblicalo sul nostro Discord, nel forum dei bug."
+  },
   "report": {
     "title": "Segnala un bug",
     "short": "Segnala un bug",
@@ -1636,7 +1648,6 @@
     },
     "retry": "Riprova",
     "errorTitle": "La preparazione non è terminata",
-    "log": "Log",
     "ready": "Il gioco è pronto",
     "kitDownloading": "Il launcher sta scaricando il gioco (qualche MB). Poi ti chiederà la cartuccia.",
     "kitError": "Il download non è terminato",
@@ -2341,6 +2352,7 @@
       "managed": "Questa copia è tenuta aggiornata dal launcher di giochi che l’ha installata",
       "portable": "Questa copia portatile non si aggiorna da sola: scarica la nuova versione dalla pagina delle versioni",
       "devKit": "È in uso un kit di sviluppo (IE_RECOMP_DEV_KIT): gli aggiornamenti del kit sono disattivati",
+      "noPrevious": "Non c’è una versione precedente a cui tornare",
       "devKitMissing": "Impossibile trovare il kit di sviluppo: {{path}}",
       "devKitFailed": "Impossibile installare il kit di sviluppo: {{detail}}",
       "closeGame": "Chiudi il gioco prima di aggiornare",

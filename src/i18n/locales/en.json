@@ -1482,6 +1482,18 @@
     "saved": "Log saved",
     "attached": "Log attached to the report"
   },
+  "failedStart": {
+    "title": "The game stopped right after starting",
+    "first": "Your saves are safe. Try starting it again.",
+    "again": "It has happened {{count}} times in a row. Your saves are safe.",
+    "mods": "You have mods turned on: try without them first, on the Mods page.",
+    "canGoBack": "This happens with version {{version}}. You can go back to version {{previous}}, which worked: the game is then prepared again. Version {{version}} will not be offered again, but the next one will.",
+    "goBack": "Go back to {{previous}}",
+    "back": "Version {{version}} is back. The game is prepared again.",
+    "report": "Make a report",
+    "reportHint": "Inside: the game’s logs, the versions, the names of your mods and your graphics card. Never your saves or the names of your folders.",
+    "made": "{{file}} is in the folder that has just opened. Post it on our Discord, in the bug forum."
+  },
   "report": {
     "title": "Report a bug",
     "short": "Report a bug",
@@ -1636,7 +1648,6 @@
     },
     "retry": "Try again",
     "errorTitle": "Preparation did not finish",
-    "log": "Log",
     "ready": "The game is ready",
     "kitDownloading": "The launcher is downloading the game (a few MB). Then it will ask for your cartridge.",
     "kitError": "The download did not finish",
@@ -2341,6 +2352,7 @@
       "managed": "This copy is kept up to date by the game launcher that installed it",
       "portable": "This portable copy does not update itself: download the new version from the releases page",
       "devKit": "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off",
+      "noPrevious": "There is no previous version to go back to",
       "devKitMissing": "The development kit cannot be found: {{path}}",
       "devKitFailed": "The development kit could not be installed: {{detail}}",
       "closeGame": "Close the game before updating",

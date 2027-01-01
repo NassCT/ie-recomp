@@ -15,7 +15,7 @@ import { cartridgeLanguages, size } from "../lib/format";
 import { Compatible } from "./Cartridges";
 import { cartridgeTitle, isComingSoon, otherThanAsked } from "../lib/cartridges";
 import type { Prep, PrepActions } from "../lib/preparation";
-import { gameName, gameOfCode, openFolder, pickCartridge, readiness, type Kit3dsStatus, type Readiness } from "../data/source";
+import { gameName, gameOfCode, pickCartridge, readiness, type Kit3dsStatus, type Readiness } from "../data/source";
 
 import { androidCompileMeasurement, elapsedLabel, elapsedMs, measuredPreparation, monotonicNow, phaseSteps, preparationPhase } from "../lib/preparation";
 
@@ -39,6 +39,8 @@ type Props = {
   prep: Prep & PrepActions;
   onImportInstall: () => void;
   onOpenLogs?: () => void;
+  /** PC: puts the logs and the machine in one file to send. */
+  onReport?: (error: string) => void;
   importingInstall?: boolean;
   /** Without a kit: the kit download (updates, updates.rs). */
   kit: { running: Running | null; error: string | null; onDownload: () => void };
@@ -47,7 +49,7 @@ type Props = {
   kit3ds?: { status: Kit3dsStatus | null; running: Running | null; error: string | null; onDownload: () => void };
 };
 
-export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, readinessUnknown = false, onRetry, onPickError, onImportInstall, onOpenLogs, importingInstall = false, kit, kit3ds }: Props) {
+export function Preparation({ visible, state, game, asks, cartridges = [], prep, returning, readinessUnknown = false, onRetry, onPickError, onImportInstall, onOpenLogs, onReport, importingInstall = false, kit, kit3ds }: Props) {
   const { t, i18n } = useTranslation();
   const { busy, step, error, detected, asked, cancelling, unknown, clock } = prep;
   const android = isAndroidLauncher();
@@ -270,7 +272,9 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
         <div className="prep-card err">
           <Icon name="info" />
           <div className="tx"><b>{t("prep.errorTitle")}</b><p>{errorText(error, t)}</p></div>
-          <Sk size="sm" icon={android ? "news" : "folder"} disabled={android && !onOpenLogs} onClick={android ? onOpenLogs : () => void openFolder("logs").catch((e) => onPickError?.(e))}>{t(android ? "logs.title" : "prep.log")}</Sk>
+          {android || !onReport
+            ? <Sk size="sm" icon="news" disabled={!onOpenLogs} onClick={onOpenLogs}>{t("logs.title")}</Sk>
+            : <Sk size="sm" icon="bug" title={t("failedStart.reportHint")} onClick={() => onReport(error)}>{t("failedStart.report")}</Sk>}
         </div>
       )}
       {state === "needsCartridge" || android ? (

@@ -1482,6 +1482,18 @@
     "saved": "Journal enregistré",
     "attached": "Journal joint au rapport"
   },
+  "failedStart": {
+    "title": "Le jeu s’est arrêté juste après son départ",
+    "first": "Tes sauvegardes sont intactes. Essaie de le relancer.",
+    "again": "C’est arrivé {{count}} fois de suite. Tes sauvegardes sont intactes.",
+    "mods": "Tu as des mods activés : essaie d’abord sans eux, dans la page Mods.",
+    "canGoBack": "Cela arrive avec la version {{version}}. Tu peux revenir à la version {{previous}}, qui marchait : le jeu sera alors préparé de nouveau. La version {{version}} ne sera plus proposée, mais la suivante le sera.",
+    "goBack": "Revenir à la {{previous}}",
+    "back": "La version {{version}} est revenue. Le jeu est préparé de nouveau.",
+    "report": "Faire un rapport",
+    "reportHint": "Dedans : les journaux du jeu, les versions, le nom de tes mods et ta carte graphique. Jamais tes sauvegardes ni le nom de tes dossiers.",
+    "made": "{{file}} est dans le dossier qui vient de s’ouvrir. Poste-le sur notre Discord, dans le forum des bugs."
+  },
   "report": {
     "title": "Signaler un bug",
     "short": "Signaler un bug",
@@ -1636,7 +1648,6 @@
     },
     "retry": "Réessayer",
     "errorTitle": "Échec de la préparation",
-    "log": "Journal",
     "ready": "Le jeu est prêt",
     "kitDownloading": "Le launcher télécharge le jeu (quelques Mo). Ensuite, il te demandera ta cartouche.",
     "kitError": "Échec du téléchargement",
@@ -2341,6 +2352,7 @@
       "managed": "Cette copie est mise à jour par le lanceur de jeux qui l'a installée",
       "portable": "Cette copie portable ne se met pas à jour : télécharge la nouvelle version depuis la page des versions",
       "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
+      "noPrevious": "Il n’y a pas de version précédente à remettre",
       "devKitMissing": "Le kit de développement est introuvable : {{path}}",
       "devKitFailed": "Le kit de développement n’a pas pu être installé : {{detail}}",
       "closeGame": "Ferme le jeu avant de mettre à jour",

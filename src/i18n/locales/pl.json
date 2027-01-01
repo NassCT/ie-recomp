@@ -772,6 +772,18 @@
     "saved": "Log zapisany",
     "attached": "Log załączony do raportu"
   },
+  "failedStart": {
+    "title": "Gra zamknęła się zaraz po uruchomieniu",
+    "first": "Twoje zapisy są bezpieczne. Spróbuj uruchomić ją ponownie.",
+    "again": "Zdarzyło się to {{count}} razy z rzędu. Twoje zapisy są bezpieczne.",
+    "mods": "Masz włączone mody: najpierw spróbuj bez nich, na stronie Mody.",
+    "canGoBack": "Dzieje się tak w wersji {{version}}. Możesz wrócić do wersji {{previous}}, która działała: gra zostanie wtedy przygotowana ponownie. Wersja {{version}} nie będzie już proponowana, ale następna tak.",
+    "goBack": "Wróć do {{previous}}",
+    "back": "Wróciła wersja {{version}}. Gra jest przygotowywana ponownie.",
+    "report": "Utwórz raport",
+    "reportHint": "W środku: logi gry, wersje, nazwy twoich modów i karta graficzna. Nigdy twoje zapisy ani nazwy folderów.",
+    "made": "Plik {{file}} jest w folderze, który właśnie się otworzył. Opublikuj go na naszym Discordzie, na forum błędów."
+  },
   "report": {
     "title": "Zgłoś błąd",
     "short": "Zgłoś błąd",
@@ -880,7 +892,6 @@
     },
     "retry": "Spróbuj ponownie",
     "errorTitle": "Przygotowanie nie zostało ukończone",
-    "log": "Log",
     "ready": "Gra jest gotowa",
     "kitDownloading": "Launcher pobiera grę (kilka MB). Następnie poprosi o twój kartridż.",
     "kitError": "Pobieranie nie zostało zakończone",
@@ -1277,6 +1288,7 @@
       "managed": "Ta kopia jest aktualizowana przez program uruchamiający grę, który ją zainstalował",
       "portable": "Ta wersja przenośna nie aktualizuje się automatycznie: pobierz nową wersję ze strony z wydaniami",
       "devKit": "W użyciu jest zestaw deweloperski (IE_RECOMP_DEV_KIT): aktualizacje zestawu są wyłączone",
+      "noPrevious": "Nie ma poprzedniej wersji, do której można wrócić",
       "devKitMissing": "Nie można znaleźć zestawu deweloperskiego: {{path}}",
       "devKitFailed": "Nie udało się zainstalować zestawu deweloperskiego: {{detail}}",
       "closeGame": "Przed aktualizacją zamknij grę",

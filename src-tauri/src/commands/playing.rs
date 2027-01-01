@@ -299,6 +299,7 @@ pub(crate) fn finish_play(
 ) {
     // Capture while the launch reservation still owns this edition.
     let (data, played) = (root(), game::version());
+    let started = std::time::Instant::now();
     OPS.game.started_followed(reserved, child);
     discord::set_game_running(true); // the game shows its own presence
     let window = app.get_webview_window("main");
@@ -308,6 +309,9 @@ pub(crate) fn finish_play(
             let _ = w.minimize();
         }
         (settings::OnPlay::Close, _) => {
+            if on_exit.is_none() {
+                kit_trial::leaves(&dirs(), played, log.as_deref());
+            }
             // The game goes on alone; the answer reaches the interface first.
             let quit = app.clone();
             std::thread::spawn(move || {
@@ -323,6 +327,8 @@ pub(crate) fn finish_play(
             report::note_unexpected_end(log, code);
         }
         discord::set_game_running(false);
+        // Online, a game may also leave because of the server.
+        let trouble = if on_exit.is_none() { kit_trial::ended(&dirs(), played, started.elapsed(), code) } else { None };
         if let Some(done) = on_exit {
             done(&app);
         }
@@ -339,6 +345,9 @@ pub(crate) fn finish_play(
             let _ = w.set_focus();
         }
         let _ = app.emit("game-exited", code);
+        if let Some(t) = trouble {
+            let _ = app.emit("game-failed-start", t);
+        }
     });
 }
 

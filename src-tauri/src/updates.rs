@@ -488,6 +488,11 @@ pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
     Ok(latest_of(&releases()?, kind))
 }
 
+/// The latest kit to offer: none up to the version the player went back from (kit_trial.rs).
+pub fn latest_kit(list: &[Release], kind: Kind, skipped: Option<&semver::Version>) -> Option<Release> {
+    latest_of(list, kind).filter(|r| skipped.is_none_or(|s| r.version().is_none_or(|v| v > *s)))
+}
+
 /// Writes `bytes` to `dest` via a sibling `.tmp` file, removing `.tmp` on any failure.
 pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = dest.parent() {
@@ -694,6 +699,8 @@ fn swap_in(fresh: &Path, kit: &Path, valid: impl Fn(&Path) -> bool) -> Result<()
     }
     let _ = std::fs::remove_dir_all(&old);
     let had_old = kit.exists();
+    let previous = with_suffix(kit, ".previous");
+    let keep = had_old && crate::kit_trial::worth_keeping(kit);
     if had_old {
         if let Err(e) = std::fs::rename(kit, &old) {
             let _ = std::fs::remove_dir_all(fresh);
@@ -707,17 +714,18 @@ fn swap_in(fresh: &Path, kit: &Path, valid: impl Fn(&Path) -> bool) -> Result<()
         let _ = std::fs::remove_dir_all(fresh);
         return Err(fail("fs.writeFailed").with("path", kit.display()).detail(e).into());
     }
-    // The last kit that built a game stays until this one has built one too (`kit_built`, `previous_kit_back`).
-    let previous = with_suffix(kit, ".previous");
-    if !had_old || previous.exists() || std::fs::rename(&old, &previous).is_err() {
+    // The last kit that works stays until the games have run with this one (kit_trial.rs, `previous_kit_back`).
+    // One already there is not replaced: the games have not all run with the kit that leaves, or it would be gone.
+    if !keep || previous.exists() || std::fs::rename(&old, &previous).is_err() {
         let _ = std::fs::remove_dir_all(&old);
     }
+    crate::kit_trial::installed(kit);
     Ok(())
 }
 
-/// A game was built with `kit`: the one before is not needed any more.
+/// A game was built with `kit`. The one before stays until the games have run with this one (kit_trial.rs).
 pub(crate) fn kit_built(kit: &Path) {
-    let _ = std::fs::remove_dir_all(with_suffix(kit, ".previous"));
+    crate::kit_trial::built(kit);
 }
 
 /// No game could be built with `kit`, new since the last one: the kit before takes its place again, so that the game it
@@ -737,6 +745,9 @@ pub(crate) fn previous_kit_back(kit: &Path) -> bool {
         let _ = std::fs::rename(&refused, kit);
     }
     let _ = std::fs::remove_dir_all(&refused);
+    if back {
+        kit_built(kit); // it was kept because it works
+    }
     back
 }
 
@@ -773,7 +784,7 @@ pub fn finish_kit_swap(paths: &Paths) {
 /// The variable naming the development kit.
 pub const DEV_KIT_VAR: &str = "IE_RECOMP_DEV_KIT";
 /// The fingerprint of the installed development kit, in the local folder.
-const DEV_ST: &str = "kit.dev";
+const DEV_STAMP: &str = "kit.dev";
 
 /// The development kit given by `IE_RECOMP_DEV_KIT`, if any.
 pub fn dev_kit_source() -> Option<PathBuf> {
@@ -831,7 +842,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 /// rebuilt as after a kit update: the stamp of the prepared game is removed (prepare.rs).
 pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String> {
     let print = dev_fingerprint(src)?;
-    let stamp = paths.local.join(DEV_ST);
+    let stamp = paths.local.join(DEV_STAMP);
     let installed = kit_dir(paths).join("version.txt").is_file();
     if installed && std::fs::read_to_string(&stamp).is_ok_and(|s| s.trim() == print) {
         return Ok(None);
@@ -848,7 +859,7 @@ pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String>
     } else {
         install_kit(paths, src)?;
     }
-    kit_built(&kit_dir(paths)); // no way back from a kit under development
+    let _ = std::fs::remove_dir_all(with_suffix(&kit_dir(paths), ".previous")); // no way back from a kit under development
     write_atomic(&stamp, print.as_bytes())?;
     crate::prepare::forget_build(paths);
     Ok(Some(std::fs::read_to_string(kit_dir(paths).join("version.txt")).unwrap_or_default().trim().to_string()))
@@ -857,7 +868,7 @@ pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String>
 /// The kit in `kit/` is a development kit (installed by `sync_dev_kit`).
 #[cfg(test)]
 fn is_dev_kit_installed(paths: &Paths) -> bool {
-    paths.local.join(DEV_ST).is_file()
+    paths.local.join(DEV_STAMP).is_file()
 }
 
 /// Where an update stands, for the screen.
@@ -877,7 +888,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     not_portable(crate::prepare::Sdk::open(crate::prepare::sdk_dir(paths)).is_none())?;
     let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });
-    let rel = latest(Kind::Kit)?.ok_or(fail("updates.noGameRelease"))?;
+    let rel = latest_kit(&releases()?, Kind::Kit, crate::kit_trial::skipped(&kit_dir(paths)).as_ref()).ok_or(fail("updates.noGameRelease"))?;
     let asset = rel.kit_asset().ok_or_else(|| fail("updates.noKitForSystem").with("version", &rel.tag_name))?.clone();
     let zip = paths.downloads().join(&asset.name);
     fetch_checked(&rel, &asset, &zip, &mut |p| report(Step { step: "download", progress: p }))?;
@@ -885,7 +896,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     let installed = install_kit(paths, &zip);
     let _ = std::fs::remove_file(&zip);
     installed?;
-    let _ = std::fs::remove_file(paths.local.join(DEV_ST)); // a published kit again
+    let _ = std::fs::remove_file(paths.local.join(DEV_STAMP)); // a published kit again
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
 }
 
@@ -980,7 +991,7 @@ pub fn update_kit_3ds(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, St
     }
     let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });
-    let rel = latest(Kind::Kit3ds)?.ok_or(fail("updates.noGameRelease"))?;
+    let rel = latest_kit(&releases()?, Kind::Kit3ds, crate::kit_trial::skipped(&kit3ds_dir(paths)).as_ref()).ok_or(fail("updates.noGameRelease"))?;
     install_kit3ds_from(paths, &rel, report)
 }
 
@@ -1093,7 +1104,7 @@ fn old_exe(exe: &Path) -> PathBuf {
     with_suffix(exe, ".old")
 }
 
-fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+pub(crate) fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut s = path.as_os_str().to_owned();
     s.push(suffix);
     PathBuf::from(s)
@@ -1693,12 +1704,24 @@ mod tests {
         // 2 never built anything: 1 is the one that did.
         assert_eq!(version_in(&kit).as_deref(), Some("1"));
         assert!(!previous_kit_back(&kit), "only once");
-        a_kit(&fresh, "4");
+        // 4 built but its games have not all run (kit_trial.rs): 1 stays the one to go back to.
+        for v in ["4", "5"] {
+            a_kit(&fresh, v);
+            swap_in(&fresh, &kit, |_| true).unwrap();
+            kit_built(&kit);
+        }
+        assert!(previous_kit_back(&kit));
+        assert_eq!(version_in(&kit).as_deref(), Some("1"));
+        // One that never built is not worth going back to, when there is none before it.
+        for v in ["6", "7"] {
+            a_kit(&fresh, v);
+            swap_in(&fresh, &kit, |_| true).unwrap();
+            let _ = std::fs::remove_dir_all(with_suffix(&kit, ".previous"));
+        }
+        a_kit(&fresh, "8");
         swap_in(&fresh, &kit, |_| true).unwrap();
-        kit_built(&kit);
         assert!(!previous_kit_back(&kit));
-        assert_eq!(version_in(&kit).as_deref(), Some("4"));
-        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1, "nothing left beside");
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 2, "the kit and what is known of it");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

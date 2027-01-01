@@ -27,7 +27,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, mockFailedStart, failedStartBefore, kitGoBack, crashReport, type FailedStart, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -583,6 +583,29 @@ export default function App() {
     return () => { alive = false; off?.(); };
   }, [reloadGames]);
 
+  // A game that stopped as soon as it started (kit_trial.rs): what to try, the version before, a report.
+  const [failedStart, setFailedStart] = useState<FailedStart | null>(mockFailedStart);
+  useEffect(() => {
+    if (!inTauri) return;
+    let alive = true;
+    let off: (() => void) | undefined;
+    failedStartBefore().then((f) => { if (alive && f) setFailedStart(f); }).catch(() => {});
+    void listen<FailedStart>("game-failed-start", (e) => { if (alive) setFailedStart(e.payload); }).then((f) => { if (alive) off = f; else f(); }).catch(() => {});
+    return () => { alive = false; off?.(); };
+  }, []);
+  const makeReport = (code: string, error?: string) => {
+    crashReport(code, error).then((file) => setNote({ text: t("failedStart.made", { file }), durationMs: 15000 })).catch(fail);
+  };
+  const goBack = (code: string) => {
+    setFailedStart(null);
+    kitGoBack(code).then((version) => {
+      setNote({ text: t("failedStart.back", { version }), durationMs: 10000 });
+      setPage("home");
+      onRefresh();
+      void upd.refresh(true).catch(() => {});
+    }).catch(fail);
+  };
+
   // A friend clicked "Join" on this player's Discord presence: no multiplayer yet (discord.rs).
   useEffect(() => {
     if (!inTauri) return;
@@ -602,13 +625,13 @@ export default function App() {
   modsRef.current = mods;
   // Something drawn over the page (a menu, a dialog, the search): Back closes it first.
   const overlayOpen = useRef(false);
-  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || saved.open || mods.open);
+  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || failedStart || saved.open || mods.open);
   const back = useCallback(() => {
     if (onlineCloseOpen.current) { setConfirmOnlineClose(false); return; }
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
     if (overlayOpen.current) {
-      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(null); setReprepareFor(null); modsRef.current.close();
+      setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(null); setReprepareFor(null); setFailedStart(null); modsRef.current.close();
       return;
     }
     // Nothing open: Back leaves a text field, then a settings panel for its list of sections,
@@ -702,7 +725,7 @@ export default function App() {
       {playPhase === "unconfirmed" && <p className="msg-err inventory-err" role="status">{t("home.launchUnconfirmed")}</p>}
       {prepping && homeLibrary}
       {home && inventoryUnknown && inventory.phase === "unknown" && <p className="msg-err inventory-err" role="alert">{errorText(inventory.error ?? t("errors.game.inventoryUnavailable"), t)}</p>}
-      {prepping && <Preparation visible={home} state={effectiveReady ?? "needsCartridge"} readinessUnknown={ready === null || inventoryUnknown} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} kit={kitSetup} kit3ds={kit3dsSetup} />}
+      {prepping && <Preparation visible={home} state={effectiveReady ?? "needsCartridge"} readinessUnknown={ready === null || inventoryUnknown} onRetry={onRefresh} onPickError={fail} game={game} asks={games.some((g) => g.ready && g.id !== game.id)} cartridges={listed} prep={prep} returning={!!saves?.length} onImportInstall={onImportInstall} importingInstall={importingInstall} onOpenLogs={() => setLogs({})} onReport={(error) => makeReport(game.id, error)} kit={kitSetup} kit3ds={kit3dsSetup} />}
       {!solo && <LazyPage quiet={page === "settings"}><Multiplayer page={page as MultiPageId} game={game} games={games} running={running} busy={hub.busy} status={account} onPage={setPage}
         onPick={(id) => pickGame(id, true)} onAuto={pickForOnline} onAdd={addCartridge} onRefresh={refreshAccount} onState={setHub} /></LazyPage>}
       {solo && save && (<>
@@ -771,6 +794,17 @@ export default function App() {
         <Confirm safe title={t("prep.reprepareTitle")} ok={t("prep.repreparePick")}
           text={t("prep.reprepareWarning", { game: versionLabel(reprepareFor), code: reprepareFor.id })}
           onOk={chooseReprepare} onCancel={() => setReprepareFor(null)} />
+      </>}
+      {failedStart && <>
+        <div className="veil" onClick={() => setFailedStart(null)} />
+        <Confirm safe title={t("failedStart.title")} text={failedStart.failures > 1 ? t("failedStart.again", { count: failedStart.failures }) : t("failedStart.first")}
+          ok={failedStart.previous ? t("failedStart.goBack", { previous: failedStart.previous }) : undefined}
+          onOk={() => goBack(failedStart.gameCode)} onCancel={() => setFailedStart(null)} cancel={t("app.close")}>
+          {failedStart.mods && <p>{t("failedStart.mods")}</p>}
+          {failedStart.previous && <p>{t("failedStart.canGoBack", { version: failedStart.version, previous: failedStart.previous })}</p>}
+          <p className="hint"><Sk size="sm" icon="bug" onClick={() => makeReport(failedStart.gameCode)}>{t("failedStart.report")}</Sk></p>
+          <p className="hint">{t("failedStart.reportHint")}</p>
+        </Confirm>
       </>}
       {confirmNew && <>
         <div className="veil" onClick={() => setConfirmNew(null)} />
