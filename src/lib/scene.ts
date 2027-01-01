@@ -102,6 +102,8 @@ const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** How much the camera sees, up and down: half of it, as a slope. */
 const OPEN = 0.36;
+/** From here on a point is whole, nothing is seen through it. */
+const WHOLE = 0.98;
 const NEAR = 1, FAR = 6000;
 /** The console's screen, in its own points. */
 const SCREEN = [256, 192];
@@ -114,12 +116,12 @@ void main() {
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
 }`;
-const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform float least; varying vec2 place; varying vec4 colour;
-void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= least) discard; gl_FragColor = c; }`;
+const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform vec2 kept; varying vec2 place; varying vec4 colour;
+void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= kept.x || c.a > kept.y) discard; gl_FragColor = c; }`;
 
 /** Draws scenes on a canvas; null where WebGL is missing. */
 export function theatre(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: true, stencil: true, powerPreference: "low-power" });
   const program = gl?.createProgram();
   if (!gl || !program) return null;
   for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
@@ -129,7 +131,7 @@ export function theatre(canvas: HTMLCanvasElement) {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const where = Object.fromEntries(["view", "paint", "put", "turned", "least"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept"].map((n) => [n, gl.getUniformLocation(program, n)]));
   const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
   let scene: Scene | null = null, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
@@ -170,7 +172,7 @@ export function theatre(canvas: HTMLCanvasElement) {
     draw(seconds: number) {
       const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       if (!scene || !w || !h) return;
       const [a, b, far] = frameAt(scene, seconds), wide = w / h;
       gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -195,8 +197,6 @@ export function theatre(canvas: HTMLCanvasElement) {
           }
           gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, m.count * VERTEX_SIZE), gl.DYNAMIC_DRAW);
           gl.bindTexture(gl.TEXTURE_2D, texture(picture, m.ways));
-          if (soft || pass === 2) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
-          gl.depthMask(!soft && pass < 2);
           if (pass === 2) gl.disable(gl.DEPTH_TEST);
           const front = m.ways >> 4 & 1, behind = m.ways >> 5 & 1;
           if (front && behind) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.cullFace(front ? gl.BACK : gl.FRONT); }
@@ -204,8 +204,20 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform4f(where.paint, own(0), own(1), own(2), clear);
           gl.uniform4f(where.put, own(4), own(5), -own(8), own(9));
           gl.uniform2f(where.turned, own(6), own(7));
-          gl.uniform1f(where.least, soft ? 0.004 : 0.5);
-          gl.drawArrays(gl.TRIANGLES, 0, m.count);
+          const draw = (through: boolean, least: number, most: number, number: number) => {
+            if (through) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+            gl.depthMask(!through && pass < 2);
+            if (number >= 0) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(number ? gl.NOTEQUAL : gl.ALWAYS, number, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); } else gl.disable(gl.STENCIL_TEST);
+            gl.uniform2f(where.kept, least, most);
+            gl.drawArrays(gl.TRIANGLES, 0, m.count);
+          };
+          const number = m.ways >> 6 & 127;
+          if (!soft) return draw(false, 0.5, 2, -1);
+          if (!number || pass === 2) return draw(true, 0.004, 2, -1);
+          // As the console does: what is whole in a surface hides what is behind it, and what is seen through is laid
+          // once only over a point for each number (the rays of "Arrêt tout-puissant", yellow among the red ones).
+          if (clear > 0.99) draw(false, WHOLE, 2, 0);
+          draw(true, 0.004, clear > 0.99 ? WHOLE : 2, number);
         });
       }
     },

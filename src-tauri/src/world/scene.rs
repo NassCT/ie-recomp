@@ -325,7 +325,7 @@ impl Actor {
         let (mut paints, mut first) = (vec![], 0u16);
         for (i, rig) in rigs.iter().enumerate() {
             let next = first.checked_add(rig.joints() as u16)?;
-            for (m, paint) in rig.materials.iter().enumerate().filter(|&(m, _)| !rig.corners[m].is_empty()) {
+            for (m, paint) in rig.order.iter().map(|&m| (m, &rig.materials[m])).filter(|&(m, _)| !rig.corners[m].is_empty()) {
                 let cloth = self.pieces[i].cloth.as_ref().unwrap_or(&self.pieces[i].model);
                 if pictures.get(number, i, cloth, &paint.texture, &paint.palette).is_some() {
                     out.meshes.push(Mesh { paint: paint.clone(), corners: rig.corners[m].iter().map(|&(j, c)| (first + j, c)).collect() });
@@ -870,8 +870,8 @@ impl Scene {
     /// - the pictures: how many, then for each its width, its height, its points (4 bytes);
     /// - the objects: how many, then for each: whether it is flat over the picture, how many joints,
     ///   states and meshes; the state shown at each frame (all ones: none); for each mesh how its texture
-    ///   repeats (bits: across, down, turned over across, down) and its sides drawn (front, back), how
-    ///   many corners, and the corners: the joint, the place, the place on the texture, the colour (one
+    ///   repeats (bits: across, down, turned over across, down) its sides drawn (front, back), then its
+    ///   number on the console and one more (none: 0), how many corners, and the corners: the joint, the place, the place on the texture, the colour (one
     ///   byte each, and whether it has one); for each state the joints (4 lines of 3), then for each mesh
     ///   its colour (4), its texture's scale, turn and move (2 each) and its picture.
     pub fn bytes(&self) -> Vec<u8> {
@@ -896,7 +896,7 @@ impl Scene {
             [o.flat as usize, o.joints, o.states.len(), o.meshes.len()].into_iter().for_each(|v| put(v as u32));
             o.shown.iter().for_each(|&s| put(s));
             for m in &o.meshes {
-                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(0, |all, (i, on)| all | (on as u32) << i));
+                put(m.paint.repeat.into_iter().chain(m.paint.flip).chain(m.paint.sides).enumerate().fold(m.paint.number.map_or(0, |n| (1 + n as u32) << 6), |all, (i, on)| all | (on as u32) << i));
                 put(m.corners.len() as u32);
                 for (joint, c) in &m.corners {
                     put(*joint as u32);
