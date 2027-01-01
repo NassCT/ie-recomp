@@ -180,6 +180,14 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
                     _ => None,
                 };
                 let Some(act) = act else { continue };
+                // "Cible mouvante" moves the field one way for a team and the other way for the other, right after: on the
+                // films of the DS it stays near its place.
+                if let (Act::Away(to), Some((_, Act::Away(last)))) = (&act, out.parts.last().and_then(|p| p.acts.last())) {
+                    if *to != [0.; 3] && *to == last.map(|v| -v) {
+                        out.parts.last_mut()?.acts.pop();
+                        continue;
+                    }
+                }
                 if out.parts.is_empty() {
                     out.parts.push(Part::default()); // what is set before the first part
                 }
@@ -325,7 +333,9 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
                 None => None,
             };
             // A field put far away is out of sight, its sky with it.
-            out.push(frame.filter(|_| by.iter().all(|v| v.abs() < AWAY)).map(|f| (f, by)));
+            // Moved a little, it goes by its own size, and it is set the other way round: "Tir d'attrape" puts the goal
+            // farther behind the keeper (measured on films of IE1 and IE3).
+            out.push(frame.filter(|_| by.iter().all(|v| v.abs() < AWAY)).map(|f| (f, [-by[0] * AROUND, by[1] * AROUND, -by[2] * AROUND])));
             if k + 1 < *frames {
                 since += lasts;
             }
@@ -358,7 +368,7 @@ fn shadow(thing: Thing, sides: usize, track: &Track, around: &Track, pictures: &
         };
         let at = waist(*frame)?;
         // The ball waits under the ground until it is needed.
-        if at[1] + by[1] < field[1] - 1. {
+        if at.iter().any(|v| !v.is_finite()) || at[1] + by[1] < field[1] - 1. {
             out.shown.push(NONE);
             continue;
         }
@@ -537,9 +547,11 @@ impl CtrActor {
         let turned = !flat && self.pieces.iter().any(|p| p.rig.faces_eye());
         for (k, now) in track.iter().enumerate() {
             let Some((frame, by)) = *now else { out.shown.push(NONE); continue; };
-            let key = (frame, by.map(f32::to_bits), if turned { k } else { 0 });
-            // What is flat over the picture has the screen before it, not the camera of the scene.
-            let eye = turned.then(|| cgfx::Eye { axes: frames[k].axes(), at: std::array::from_fn(|i| frames[k].eye[i] - by[i]) });
+            // What is flat over the picture has the screen before it, not the camera of the scene. The field is made bigger after.
+            let grown = if self.thing == Thing::Around { AROUND } else { 1. };
+            let eye = turned.then(|| cgfx::Eye { axes: frames[k].axes(), at: std::array::from_fn(|i| (frames[k].eye[i] - by[i]) / grown) });
+            let seen = eye.as_ref().map(|e| [e.axes[0], e.axes[1], e.axes[2], e.at].map(|r| r.map(f32::to_bits)));
+            let key = (frame, by.map(f32::to_bits), seen);
             if let Some(&n) = known.get(&key) { out.shown.push(n); continue; }
             if (out.states.len() + 1) * out.joints > MOST_JOINTS { return None; }
             let pose = match moves { Some(d) => cgfx::pose(d, frame, self.pieces.first().map(|p| &p.rig))?, None => empty.clone() };
