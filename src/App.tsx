@@ -27,7 +27,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, mockFailedStart, failedStartBefore, kitGoBack, crashReport, type FailedStart, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, mockFailedStart, failedStartBefore, kitGoBack, crashReport, damagedCopy, damagedCopyTold, type FailedStart, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -593,6 +593,25 @@ export default function App() {
     void listen<FailedStart>("game-failed-start", (e) => { if (alive) setFailedStart(e.payload); }).then((f) => { if (alive) off = f; else f(); }).catch(() => {});
     return () => { alive = false; off?.(); };
   }, []);
+  // A 3DS copy whose own sums are wrong: read once, when the game is ready and nothing else works the disk. Not on
+  // Android yet: never timed on a phone.
+  const [damaged, setDamaged] = useState<string | null>(null);
+  const readCopy = ready === "ready" && ctr && !android && !prep.busy && !prep.unknown && !running ? game.id : null;
+  useEffect(() => {
+    if (!readCopy) return;
+    let alive = true;
+    const timer = window.setTimeout(() => damagedCopy(readCopy).then((act) => {
+      if (act === "rebuild") onRefresh();
+      else if (alive && act === "tell") setDamaged(readCopy);
+    }).catch(() => {}), 2000);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [readCopy, onRefresh]);
+  const damagedRef = useRef(damaged);
+  damagedRef.current = damaged;
+  const closeDamaged = useCallback(() => {
+    if (damagedRef.current) void damagedCopyTold(damagedRef.current).catch(() => {});
+    setDamaged(null);
+  }, []);
   const makeReport = (code: string, error?: string) => {
     crashReport(code, error).then((file) => setNote({ text: t("failedStart.made", { file }), durationMs: 15000 })).catch(fail);
   };
@@ -625,11 +644,17 @@ export default function App() {
   modsRef.current = mods;
   // Something drawn over the page (a menu, a dialog, the search): Back closes it first.
   const overlayOpen = useRef(false);
-  overlayOpen.current = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || failedStart || saved.open || mods.open);
+  const otherOverlay = !!(report || addFor || search || menu || news || confirmNew || confirmOnlineClose || reprepareFor || failedStart || saved.open || mods.open);
+  // It waits for its turn: under another dialog it would be closed unread.
+  const showDamaged = !!damaged && !otherOverlay && !logs && !linking;
+  const damagedShown = useRef(false);
+  damagedShown.current = showDamaged;
+  overlayOpen.current = otherOverlay || showDamaged;
   const back = useCallback(() => {
     if (onlineCloseOpen.current) { setConfirmOnlineClose(false); return; }
     if (logsOpen.current) { setLogs(null); return; }
     if (savedRef.current.open) { savedRef.current.close(); return; }
+    if (damagedShown.current) { closeDamaged(); return; }
     if (overlayOpen.current) {
       setReport(null); setAddFor(null); setSearch(false); setMenu(null); setNews(false); setConfirmNew(null); setReprepareFor(null); setFailedStart(null); modsRef.current.close();
       return;
@@ -644,7 +669,7 @@ export default function App() {
     }
     const home: PageId = modeRef.current === "multi" ? "online" : "home";
     setPage(home);
-  }, []);
+  }, [closeDamaged]);
   const tab = useCallback((step: 1 | -1) => {
     setMenu(null);
     const list = pagesOf(modeRef.current, randomizer);
@@ -804,6 +829,12 @@ export default function App() {
           {failedStart.previous && <p>{t("failedStart.canGoBack", { version: failedStart.version, previous: failedStart.previous })}</p>}
           <p className="hint"><Sk size="sm" icon="bug" onClick={() => makeReport(failedStart.gameCode)}>{t("failedStart.report")}</Sk></p>
           <p className="hint">{t("failedStart.reportHint")}</p>
+        </Confirm>
+      </>}
+      {showDamaged && <>
+        <div className="veil" onClick={closeDamaged} />
+        <Confirm safe title={t("damagedCopy.title")} text={t("damagedCopy.modified")} onOk={closeDamaged} onCancel={closeDamaged} cancel={t("app.close")}>
+          <p>{t("damagedCopy.again")}</p>
         </Confirm>
       </>}
       {confirmNew && <>

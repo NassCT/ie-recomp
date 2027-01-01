@@ -1482,6 +1482,11 @@
     "saved": "Log saved",
     "attached": "Log attached to the report"
   },
+  "damagedCopy": {
+    "title": "Your copy differs from the cartridge",
+    "modified": "Part of it does not match what the cartridge says about itself. With a translation or a modified version, this is normal: there is nothing to do.",
+    "again": "Otherwise the copy went wrong, and the game could stop later on. Copy your cartridge again, then add the new file here. Your saves stay."
+  },
   "failedStart": {
     "title": "The game stopped right after starting",
     "first": "Your saves are safe. Try starting it again.",
@@ -2264,7 +2269,7 @@
       "otherVersion": "This cartridge is {{given}}, not {{wanted}}. Give your {{wanted}} cartridge, or choose {{given}} in the game menu at the top.",
       "notSupported": "This is {{title}} ({{region}}, {{language}}, {{code}}): the launcher recognises it, but this cartridge is not supported yet",
       "modified": "This cartridge is a modified version ({{variant}}) that is not supported yet",
-      "unknown": "This cartridge dump is not recognised (it may have been modified, or badly copied). SHA-1: {{sha1}}, expected: {{expected}}",
+      "unknown": "This copy is not the one expected. The launcher needs an unchanged copy: a translated or modified one does not work. If you made it from your own cartridge, something probably went wrong: copy it again. SHA-1: {{sha1}}, expected: {{expected}}",
       "badSha1": "Invalid SHA-1",
       "copyDiskFull": "Could not copy the cartridge (is the disk full?): {{detail}}",
       "copyFailed": "Could not copy the cartridge: {{detail}}",

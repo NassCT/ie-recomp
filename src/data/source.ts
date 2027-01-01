@@ -565,6 +565,17 @@ export async function failedStartBefore(): Promise<FailedStart | null> {
   return inTauri ? invoke<FailedStart | null>("failed_start") : null;
 }
 
+/** tell: a 3DS copy whose own sums are wrong (damaged, or a translation), not told yet; rebuild: a good one took its
+ *  place, the game is to be prepared again. In the browser, "?damagedcopy". */
+export async function damagedCopy(gameCode: string): Promise<"nothing" | "tell" | "rebuild"> {
+  return inTauri ? invoke("damaged_copy", { gameCode }) : launcherParams.has("damagedcopy") ? "tell" : "nothing";
+}
+
+/** The player closed that message: not shown again for this copy. */
+export async function damagedCopyTold(gameCode: string): Promise<void> {
+  if (inTauri) await invoke("damaged_copy_told", { gameCode });
+}
+
 /** The kit before takes its place again; its version. */
 export async function kitGoBack(gameCode: string): Promise<string> {
   return inTauri ? invoke<string>("kit_go_back", { gameCode }) : "0.1.65";

@@ -202,6 +202,24 @@ pub(crate) async fn crash_report(game_code: String, error: Option<String>) -> Re
     .await
 }
 
+/// Is this 3DS copy damaged or modified, and the player not told yet? Or good, after a damaged one? Reads the whole copy the first time (dump_check.rs).
+#[tauri::command]
+pub(crate) async fn damaged_copy(game_code: String) -> Result<dump_check::Act, String> {
+    blocking(move || Ok(cartridge::version_of(&game_code).map_or(dump_check::Act::Nothing, |v| dump_check::look(&dirs(), v)))).await
+}
+
+/// The player closed that message.
+#[tauri::command]
+pub(crate) async fn damaged_copy_told(game_code: String) -> Result<(), String> {
+    blocking(move || {
+        if let Some(v) = cartridge::version_of(&game_code) {
+            dump_check::told(&dirs(), v);
+        }
+        Ok(())
+    })
+    .await
+}
+
 /// Sends a bug report to the project's Discord bot.
 #[tauri::command]
 pub(crate) async fn send_report(report: report::Report) -> Result<(), String> {
