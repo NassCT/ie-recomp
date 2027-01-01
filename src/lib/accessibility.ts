@@ -36,6 +36,13 @@ export function motionReduced(conf?: Pick<LauncherSettings, "reduceMotion"> | nu
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Whether the contrast is to be raised: the switch, or the system's « increase contrast »
+ *  (macOS, GNOME, Windows' contrast themes). */
+export function contrastRaised(conf?: Pick<LauncherSettings, "highContrast"> | null): boolean {
+  return !!conf?.highContrast || (typeof matchMedia !== "undefined" && matchMedia(moreContrast).matches);
+}
+const moreContrast = "(prefers-contrast: more), (forced-colors: active)";
+
 let chosen: number | undefined;
 let zoom: number | undefined;
 /** Follows the window. Its size is asked of the system, not of the page: the page's own shrinks as
@@ -65,17 +72,22 @@ export function applyAccessibility(conf: Pick<LauncherSettings, "uiScale" | "red
   if (nativeTextScale()) root.style.setProperty("--text-scale", String(zoomOf(conf.uiScale)));
   else if (inTauri) followZoom();
   root.classList.toggle("reduce-motion", !!conf.reduceMotion);
-  root.classList.toggle("high-contrast", !!conf.highContrast);
+  root.classList.toggle("high-contrast", contrastRaised(conf));
 }
 
 /** Reads the settings once and follows their changes (setLauncherSettings sends
  *  « launcher-settings »). */
 export function followAccessibility(): () => void {
-  launcherSettings().then(applyAccessibility).catch(() => {});
-  const on = (e: Event) => applyAccessibility((e as CustomEvent<LauncherSettings>).detail ?? {});
+  let conf: Partial<LauncherSettings> = {};
+  const apply = (next: Partial<LauncherSettings>) => { conf = next; applyAccessibility(conf); };
+  launcherSettings().then(apply).catch(() => {});
+  const on = (e: Event) => apply((e as CustomEvent<LauncherSettings>).detail ?? {});
+  const contrast = matchMedia(moreContrast);
+  const onContrast = () => applyAccessibility(conf);
+  contrast.addEventListener("change", onContrast);
   window.addEventListener("launcher-settings", on);
   let timer: number | undefined;
   const onResize = () => { window.clearTimeout(timer); timer = window.setTimeout(followZoom, 150); };
   if (inTauri && !nativeTextScale()) window.addEventListener("resize", onResize);
-  return () => { window.removeEventListener("launcher-settings", on); window.removeEventListener("resize", onResize); window.clearTimeout(timer); };
+  return () => { contrast.removeEventListener("change", onContrast); window.removeEventListener("launcher-settings", on); window.removeEventListener("resize", onResize); window.clearTimeout(timer); };
 }

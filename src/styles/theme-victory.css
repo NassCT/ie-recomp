@@ -77,6 +77,7 @@
 .theme-victory .row.picked .chapters i.done { background: var(--gold); }
 .theme-victory .tag-solid, .theme-victory .tag-conflict { background: var(--gold); border-color: var(--gold); color: var(--navy); }
 .theme-victory .tag-conflict { background: var(--red); border-color: var(--red); color: var(--fill); }
+.theme-victory-dark .tag-conflict { background: var(--red); border-color: var(--red); color: var(--white); }
 .theme-victory .bar i { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
 .theme-victory .chapters i.done { background: linear-gradient(90deg, var(--accent-fill-1), var(--accent-fill-2)); }
 

@@ -434,6 +434,15 @@ html.high-contrast {
   --line: rgba(255, 255, 255, .4);
   --line-2: rgba(255, 255, 255, .55);
 }
+/* White text stands on these fills: 4.5:1 at least, all along them (the online green already has it). */
+html.high-contrast { --solo-fill-1: #0a45b8; --solo-fill-2: #1a5cd6; }
+html.high-contrast.theme-arcade { --solo-fill-1: #a63f00; --solo-fill-2: #b04400; --orange-2: #b04400; --picked: #a63f00; --board: #a63f00; }
+html.high-contrast :is(.act, .row.picked, .mi.mi-save, .menu.music .transport .icb.big)::before {
+  --orange: #a63f00;
+  --orange-2: #b04400;
+  --yellow: #b04400;
+}
+html.high-contrast .act .box { --orange: #a63f00; }
 html.high-contrast.theme-victory {
   --mute: #14285f;
   --faint: #14285f;
