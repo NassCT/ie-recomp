@@ -177,3 +177,13 @@
 /* ---------- the wiki and the editor ---------- */
 .theme-victory .mv-kind .ic { color: var(--fill); --i2: var(--e); }
 .theme-victory .pitch { background: repeating-linear-gradient(90deg, transparent 0 9.09%, var(--fill-lift) 9.09% 18.18%), var(--pitch); }
+
+/* ---------- small texts ---------- */
+.theme-victory:not(.theme-victory-dark) .tbar .gsel:not(.on) .gm-lang { color: var(--navy); }
+.theme-victory .tbar :is(.search, .langsel):not(.on) { --glass: var(--fill-well); --mute: var(--fill); }
+.theme-victory :is(.nav, .filters, .gallery-filters, .ach-summary) .sk.on.on em, .theme-victory .sk.on em, .theme-victory .row.picked .sub { opacity: 1; }
+.theme-victory .modal .hd span { color: var(--soft); }
+.theme-victory .rando-chaos-warn { color: var(--ink); }
+.theme-victory .ach.ach :is(.ach-pt, small) { color: var(--soft); }
+.theme-victory-dark :is(.ach-pt, .mod-order) { color: var(--soft); }
+.theme-victory-dark :is(.mod-row.selected :is(small, .ver), .brow.on small) { color: var(--white); }

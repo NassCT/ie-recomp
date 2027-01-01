@@ -100,7 +100,7 @@ export function TeamsTab() {
         {spots.length === 11 && !shaping && <div className="vp ed-touch-roster"><h3 className="vt">{t("editor.players")}</h3><div className="tiles">{line.map(tile)}</div></div>}
         <div className="vp ed-bench">
           <div className="ed-tip">
-            {shaping ? <p>{sharing.length ? t("editor.shapeShared", { teams: sharing.slice(0, 4).map((x) => x.name).join(", ") + (sharing.length > 4 ? "…" : ""), count: sharing.length }) : t("editor.shapeHint")}</p> : <p>{t("editor.lineHint")}</p>}
+            {shaping ? <p>{sharing.length ? t("editor.shapeShared", { teams: sharing.slice(0, 4).map((x) => x.name).join(", ") + (sharing.length > 4 ? "…" : ""), count: sharing.length }) : t("editor.shapeHint")}</p> : <p>{t("editor.lineHint")}{book.game === "ie2" && team.id !== 0 && ` ${t("editor.recruitedHint", { option: t("editor.keepRecruited") })}`}</p>}
             {form && spots.length === 11 && <><Sk size="sm" icon="pitch" on={!!shaping} onClick={() => { choose(null); setShaping(shaping ? null : true); if (!shaping) showEditorPane("pitch"); }}>{t(shaping ? "editor.shapeDone" : "editor.shape")}</Sk>
               {changed.formations.has(form.id) && <Sk size="sm" icon="refresh" onClick={() => reset("formations", form.id)}>{t("editor.shapeReset")}</Sk>}</>}
           </div>

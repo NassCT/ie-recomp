@@ -213,6 +213,10 @@ struct Toolchain3ds {
 /// Finds the C compiler for 3DS module compilation: reuses the downloaded llvm-mingw
 /// `x86_64-w64-mingw32-clang.exe` on Windows, or `CC` / system `cc` on Linux and macOS.
 fn toolchain(paths: &Paths, sdk: &Sdk3ds) -> Toolchain3ds {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if let Some(cc) = crate::linux_compiler::cc(paths) {
+        return Toolchain3ds { id: crate::linux_compiler::NAME.into(), cc, toolchain_spec: None };
+    }
     if cfg!(windows) {
         let candidates = [sdk.dir.join("toolchain.txt"), prepare::sdk_dir(paths).join("toolchain.txt")];
         for spec_path in &candidates {
@@ -488,6 +492,8 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
 }
 
 fn build_once(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    let _work = crate::linux_compiler::ensure(paths, report, cancel)?;
     let tc = toolchain(paths, sdk);
     if !cfg!(windows) && prepare::run(&[prepare::s(&tc.cc), "--version".into()]).is_err() {
         prepare::log(paths, &format!("[compile-3ds] {} --version failed", tc.cc.display()));

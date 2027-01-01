@@ -650,6 +650,7 @@
       "sound": "Ton",
       "saves": "Spielstände und Dateien"
     },
+    "controlsNote": "„B halten zum“ (Laufen oder Gehen) steht in deinem Spielstand: Du stellst es im Pausenmenü des Spiels ein (Esc).",
     "buttonIcons": {
       "name": "Tastensymbole",
       "desc": "Die Tasten unten am Bildschirm und im Pausenmenü des Spiels",
@@ -697,6 +698,7 @@
       "managed": "Von deinem Spiele-Launcher verwaltet",
       "managedBy": "Verwaltet von {{name}}",
       "managedHint": "Über Quiver Launcher oder RecompLauncher installiert: Updates kommen von dort und alle Daten liegen in dessen Ordner.",
+      "wentBack": "Version {{version}} ist nicht gestartet: Die vorherige ist zurück, deine Spielstände sind unverändert",
       "portable": "Portable Version",
       "portableHint": "Keine automatischen Updates: Lade die neue Version von der Releases-Seite herunter.",
       "releases": "Releases-Seite",
@@ -910,7 +912,7 @@
       "right": "Rechts"
     },
     "integerScale": {
-      "name": "Ganzzahlige Skalierung",
+      "name": "Pixelgenaue Skalierung",
       "desc": "Vergrößert nur um ganze Vielfache, damit alle Pixel gleich groß sind; schwarze Ränder füllen den Rest."
     },
     "resolution3d": {
@@ -948,6 +950,16 @@
       "desc": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem DS wird ein Spiel mit dem Stift oder der Maus gespielt.",
       "desc3ds": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem 3DS wird ein Spiel mit dem Stift oder der Maus gespielt."
     },
+    "rumble": {
+      "name": "Vibration (Test)",
+      "desc": "Kurze Vibrationen des Controllers in den Spielen: Schüsse, Techniken, Paraden, Duelle und Tore",
+      "choices": {
+        "off": "Aus",
+        "light": "Leicht",
+        "medium": "Mittel",
+        "strong": "Stark"
+      }
+    },
     "textures": {
       "name": "Texturfilterung",
       "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",
@@ -978,7 +990,7 @@
     "stylus": {
       "title": "Touchscreen per Controller",
       "stick": {
-        "name": "Zeiger-Stick",
+        "name": "Touchpen-Zeiger",
         "desc": "Der Stick, der einen Zeiger über den unteren Bildschirm bewegt, zum Spielen ohne Maus",
         "choices": {
           "right": "Rechts",
@@ -991,7 +1003,7 @@
         "desc": "Wie schnell sich der Zeiger bei voll durchgedrücktem Stick bewegt"
       },
       "acceleration": {
-        "name": "Beschleunigung",
+        "name": "Zeigerbeschleunigung",
         "desc": "Langsamer nahe der Mitte für präzise Eingaben, schneller bei anhaltendem Ausschlag"
       }
     },
@@ -1072,7 +1084,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Konsolensprache",
+      "name": "Spielsprache",
       "auto": "Auto",
       "note": "Auto folgt der Launcher-Sprache. Die europäischen Module enthalten Englisch, Französisch und Deutsch (AXGP, AXBP, AXSP) oder Englisch, Spanisch und Italienisch (AXGZ, AXBZ, AXSZ)."
     },
@@ -1394,6 +1406,14 @@
       "mute": {
         "name": "Stummschalten",
         "desc": "Gar kein Ton im Spiel."
+      },
+      "music": {
+        "name": "Musik",
+        "desc": "Nur die Musik, unter der Gesamtlautstärke. 100: wie im Spiel."
+      },
+      "effects": {
+        "name": "Soundeffekte",
+        "desc": "Die Effekte und die Stimmen, unter der Gesamtlautstärke. 100: wie im Spiel."
       },
       "quality": {
         "name": "Klangqualität",
@@ -2042,6 +2062,7 @@
     "ruleTextNote": "Dieser Text des Spiels folgt deinen Änderungen nicht.",
     "addPlayer": "Spieler hinzufügen",
     "allSaved": "Alles gespeichert",
+    "saveAgain": "Dieser Mod stammt aus einem älteren Launcher: Speichere ihn erneut.",
     "around": "Rahmen",
     "changes": "Meine Änderungen",
     "elsewhere": "In einer anderen Sprache geändert",
@@ -2106,7 +2127,25 @@
     "scenePlayerMissing_other": "Fehlen in diesem Team (in einer Spiel-Zwischensequenz verwendet): {{players}}. Das Entfernen kann das Spiel abstürzen lassen.",
     "sceneUnknownMissing_one": "Aus einem Team mit unbekanntem Spielskript entfernt: {{players}}. Dies kann das Spiel beim Anstoß abstürzen lassen.",
     "sceneUnknownMissing_other": "Aus einem Team mit unbekanntem Spielskript entfernt: {{players}}. Dies kann das Spiel beim Anstoß abstürzen lassen.",
-    "ie3OpponentScript": "Wenn du den Gegner änderst, wechselt das Vorgespräch automatisch auf das Freundschaftsspiel-Skript, damit das Spiel nicht abstürzt."
+    "ie3OpponentScript": "Wenn du den Gegner änderst, wechselt das Vorgespräch automatisch auf das Freundschaftsspiel-Skript, damit das Spiel nicht abstürzt.",
+    "shopsDistrict": "Geschäfte",
+    "spareItem": "Vom Spiel nicht benutzt: nimm es heraus",
+    "chapter": "Kapitel {{number}}",
+    "offStory": "Außerhalb der Geschichte",
+    "fromHalf": "Fortsetzung in der 2. Halbzeit",
+    "teach": "In meinen Spielstand übernehmen",
+    "teachHint": "Im gewählten Spielstand macht jede ersetzte Technik des Spiels der neuen Platz. Vorher wird eine Kopie des Spielstands angelegt.",
+    "teachDone": "Im gewählten Spielstand erledigt. Eine Kopie des vorherigen bleibt erhalten.",
+    "teachNone": "Nichts zu ersetzen: Dieser Spieler hat die geänderten Techniken nicht erlernt oder kann die neuen schon. Zum Auswählen von Hand: „Techniken in meinem Spielstand“.",
+    "teachSave": "Speichere zuerst deine Änderungen.",
+    "teachAbsent": "Dieser Spieler ist nicht im gewählten Spielstand.",
+    "recruitedHint": "Ein Spieler, der schon in deinem Team ist, wird durch einen Ersatzspieler ersetzt, außer das Spiel hat „{{option}}“.",
+    "statNote": "Ein Wert endet bei 205: Training bringt bis zu 50 dazu, und über 255 beginnt das Spiel wieder bei 0. Er ändert sich auch in einem begonnenen Spielstand, beim nächsten Spielstart.",
+    "shopAfter": {
+      "chapter10": "Ab Kapitel 10 geöffnet",
+      "credits": "Nach dem Abspann geöffnet",
+      "cybertech": "Ihre Straße öffnet, sobald {{team}} im Freundschaftsspiel besiegt ist"
+    }
   },
   "saveEdit": {
     "button": "Diesen Spielstand bearbeiten",
@@ -2383,6 +2422,7 @@
       "replaceFailed": "Der Launcher kann nicht ersetzt werden: {{detail}}",
       "placeFailed": "Der neue Launcher konnte nicht platziert werden: {{detail}}",
       "managed": "Diese Kopie wird von dem Spiele-Launcher aktuell gehalten, der sie installiert hat",
+      "cannotRun": "Version {{version}} läuft nicht auf diesem Computer: Es wurde nichts geändert",
       "portable": "Diese portable Kopie aktualisiert sich nicht selbst: Lade die neue Version von der Releases-Seite herunter",
       "devKit": "Ein Entwickler-Kit ist aktiv (IE_RECOMP_DEV_KIT): Kit-Updates sind ausgeschaltet",
       "noPrevious": "Es gibt keine vorherige Version, zu der man zurückkehren könnte",

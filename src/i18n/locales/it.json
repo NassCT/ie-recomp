@@ -650,6 +650,7 @@
       "sound": "Audio",
       "saves": "Salvataggi e file"
     },
+    "controlsNote": "«Tieni premuto B per» (correre o camminare) resta nel tuo salvataggio: si imposta nel menu pausa del gioco (Esc).",
     "buttonIcons": {
       "name": "Icone dei pulsanti",
       "desc": "I tasti mostrati in fondo allo schermo e nel menu di pausa del gioco",
@@ -697,6 +698,7 @@
       "managed": "Gestito dal tuo launcher di giochi",
       "managedBy": "Gestito da {{name}}",
       "managedHint": "Installato da Quiver Launcher o RecompLauncher: gli aggiornamenti arrivano da lì, e tutto è conservato nella sua cartella dei dati.",
+      "wentBack": "La versione {{version}} non si è avviata: è tornata la precedente e i tuoi salvataggi non sono cambiati",
       "portable": "Versione portatile",
       "portableHint": "Nessun aggiornamento automatico: scarica la nuova versione dalla pagina delle versioni.",
       "releases": "Pagina delle versioni",
@@ -948,15 +950,25 @@
       "desc": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul DS, una partita si gioca con lo stilo o il mouse.",
       "desc3ds": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul 3DS, una partita si gioca con lo stilo o il mouse."
     },
+    "rumble": {
+      "name": "Vibrazione (prova)",
+      "desc": "Brevi vibrazioni del controller nelle partite: tiri, tecniche, parate, duelli e gol",
+      "choices": {
+        "off": "No",
+        "light": "Leggera",
+        "medium": "Media",
+        "strong": "Forte"
+      }
+    },
     "textures": {
-      "name": "Texture levigate",
+      "name": "Filtro texture",
       "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",
       "desc3ds": "Come sul 3DS: sfuma i pixel dei terreni e degli edifici. I personaggi restano nitidi."
     },
     "renderer": {
       "descAndroid": "Auto prova Vulkan quando possibile. Il gioco può usare un altro renderer se necessario. Si applica all’avvio.",
       "unavailable": "Il renderer salvato non è disponibile su questo dispositivo. Scegline uno disponibile per il prossimo avvio.",
-      "name": "Renderer",
+      "name": "Motore di rendering",
       "desc": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Direct3D 12, Vulkan o Metal quando può. Usato all’avvio del gioco.",
       "desc3ds": "Come il gioco mostra l’immagine tramite la tua scheda grafica; Auto sceglie Vulkan o Metal quando può. Usato all’avvio del gioco.",
       "choices": {
@@ -971,14 +983,14 @@
     "antialiasing": {
       "needsAvailable": "Richiede un renderer compatibile: {{renderers}}. Selezionane uno nel motore di rendering e riavvia il gioco.",
       "autoConditional": "Smussa i bordi con un renderer compatibile. Auto può ripiegare su un altro renderer.",
-      "name": "Bordi levigati (anti-aliasing)",
+      "name": "Bordi levigati",
       "desc": "Ammorbidisce i bordi a scaletta del 3D.",
-      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Renderer, poi riavvia il gioco."
+      "needs": "Serve Direct3D 12, Vulkan o Metal: scegline uno in Motore di rendering, poi riavvia il gioco."
     },
     "stylus": {
       "title": "Touch screen con il controller",
       "stick": {
-        "name": "Levetta del cursore",
+        "name": "Cursore dello stilo",
         "desc": "La levetta che muove un cursore sullo schermo inferiore, per usare il touch screen senza mouse",
         "choices": {
           "right": "Destra",
@@ -991,12 +1003,12 @@
         "desc": "Quanto è veloce il cursore con la levetta spinta fino in fondo"
       },
       "acceleration": {
-        "name": "Accelerazione",
+        "name": "Accelerazione del cursore",
         "desc": "Più lento vicino al centro della levetta per tocchi precisi, più veloce se resta spinta"
       }
     },
     "vsync": {
-      "name": "Sincronia verticale",
+      "name": "VSync",
       "desc": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del DS.",
       "desc3ds": "Ogni immagine è mostrata al ritmo dello schermo: l'immagine non scatta e non si strappa più quando scorre. Auto: sugli schermi a circa 60 Hz; Attiva: su tutti gli schermi; Disattivata: il ritmo del 3DS.",
       "auto": "Auto",
@@ -1072,7 +1084,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Lingua della console",
+      "name": "Lingua del gioco",
       "auto": "Auto",
       "note": "Auto segue la lingua del launcher. Le cartucce europee includono inglese, francese e tedesco (AXGP, AXBP, AXSP) oppure inglese, spagnolo e italiano (AXGZ, AXBZ, AXSZ)."
     },
@@ -1128,7 +1140,7 @@
     },
     "gameA11y": {
       "achievementPopups": {
-        "name": "Notifiche dei traguardi",
+        "name": "Notifiche obiettivi",
         "desc": "Mostra una notifica in un angolo del gioco quando sblocchi un traguardo."
       },
       "title": "Nel gioco",
@@ -1303,7 +1315,7 @@
       "desc": "Lo schermo superiore e quello inferiore si scambiano di posto (F4 durante la partita)."
     },
     "filter": {
-      "name": "Filtro dello schermo",
+      "name": "Filtro schermo",
       "desc": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del DS, Griglia DS aggiunge le linee del suo schermo.",
       "desc3ds": "L’aspetto dei pixel dell’immagine: Pixel mostra quelli del 3DS, Griglia 3DS aggiunge le linee del suo schermo.",
       "choices": {
@@ -1394,6 +1406,14 @@
       "mute": {
         "name": "Muto",
         "desc": "Nessun suono nel gioco."
+      },
+      "music": {
+        "name": "Musica",
+        "desc": "Solo la musica, sotto il volume generale. 100: come nel gioco."
+      },
+      "effects": {
+        "name": "Effetti sonori",
+        "desc": "Gli effetti e le voci, sotto il volume generale. 100: come nel gioco."
       },
       "quality": {
         "name": "Qualità del suono",
@@ -2042,6 +2062,7 @@
     "ruleTextNote": "Questo testo del gioco non segue le tue modifiche.",
     "addPlayer": "Aggiungi un giocatore",
     "allSaved": "Tutto è salvato",
+    "saveAgain": "Questa mod viene da un launcher precedente: salvala di nuovo.",
     "around": "Atmosfera",
     "changes": "Le mie modifiche",
     "elsewhere": "Modificato in un'altra lingua",
@@ -2106,7 +2127,25 @@
     "scenePlayerMissing_other": "Assenti da questa squadra (richiamati da un filmato di partita): {{players}}. Toglierli può far bloccare il gioco.",
     "sceneUnknownMissing_one": "Tolto da una squadra con uno script di partita sconosciuto: {{players}}. Può far bloccare il gioco al calcio d’inizio.",
     "sceneUnknownMissing_other": "Tolti da una squadra con uno script di partita sconosciuto: {{players}}. Può far bloccare il gioco al calcio d’inizio.",
-    "ie3OpponentScript": "Cambiando avversario il dialogo pre-partita passa automaticamente allo script delle amichevoli per evitare blocchi."
+    "ie3OpponentScript": "Cambiando avversario il dialogo pre-partita passa automaticamente allo script delle amichevoli per evitare blocchi.",
+    "shopsDistrict": "Negozi",
+    "spareItem": "Non usato dal gioco: toglilo",
+    "chapter": "Capitolo {{number}}",
+    "offStory": "Fuori dalla storia",
+    "fromHalf": "ripresa nel 2° tempo",
+    "teach": "Mettile nella mia partita",
+    "teachHint": "Nel salvataggio scelto, ogni tecnica del gioco che hai sostituito lascia il posto a quella nuova. Prima viene fatta una copia del salvataggio.",
+    "teachDone": "Fatto nel salvataggio scelto. Viene conservata una copia di quello di prima.",
+    "teachNone": "Niente da sostituire: questo giocatore non ha imparato le tecniche che hai cambiato, o ha già quelle nuove. Per scegliere a mano: «Le sue tecniche nella mia partita».",
+    "teachSave": "Salva prima le modifiche.",
+    "teachAbsent": "Questo giocatore non è nel salvataggio scelto.",
+    "recruitedHint": "Un giocatore già nella tua squadra lascia il posto a una riserva, a meno che la partita abbia «{{option}}».",
+    "statNote": "Una statistica si ferma a 205: l’allenamento aggiunge fino a 50 e il gioco riparte da 0 oltre 255. Cambia anche in una partita già iniziata, al prossimo avvio del gioco.",
+    "shopAfter": {
+      "chapter10": "Aperto dal capitolo 10",
+      "credits": "Aperto dopo i titoli di coda",
+      "cybertech": "La sua via si apre dopo aver battuto {{team}} in amichevole"
+    }
   },
   "saveEdit": {
     "button": "Modifica questo salvataggio",
@@ -2383,6 +2422,7 @@
       "replaceFailed": "Impossibile sostituire il launcher: {{detail}}",
       "placeFailed": "Impossibile mettere al suo posto il nuovo launcher: {{detail}}",
       "managed": "Questa copia è tenuta aggiornata dal launcher di giochi che l’ha installata",
+      "cannotRun": "La versione {{version}} non funziona su questo computer: non è stato cambiato nulla",
       "portable": "Questa copia portatile non si aggiorna da sola: scarica la nuova versione dalla pagina delle versioni",
       "devKit": "È in uso un kit di sviluppo (IE_RECOMP_DEV_KIT): gli aggiornamenti del kit sono disattivati",
       "noPrevious": "Non c’è una versione precedente a cui tornare",

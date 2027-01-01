@@ -111,6 +111,9 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "video", key: "sky_seasons", kind: BOOL, default: "false" },
     // Sound and speed ([audio] and [game]); three are on a game catalog's page too (catalog.rs, the catalog's settings).
     Setting { section: "audio", key: "volume", kind: Kind::Range(0, 100), default: "35" },
+    // The music and the effects beside each other, under the volume (100: as the game plays them).
+    Setting { section: "audio", key: "music_volume", kind: Kind::Range(0, 100), default: "100" },
+    Setting { section: "audio", key: "effects_volume", kind: Kind::Range(0, 100), default: "100" },
     Setting { section: "audio", key: "mute", kind: BOOL, default: "false" },
     Setting { section: "audio", key: "mute_unfocused", kind: BOOL, default: "false" },
     // true: the port plays the notes itself (IE1 and IE2).
@@ -127,6 +130,8 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "gamepad", key: "cursor_stick", kind: Kind::Choice(&["right", "left", "off"]), default: "right" },
     Setting { section: "gamepad", key: "cursor_speed", kind: Kind::Range(1, 10), default: "4" },
     Setting { section: "gamepad", key: "cursor_acceleration", kind: BOOL, default: "true" },
+    // The gamepad's vibrations in a match, a trial: the games keep them off without NTR_TRIALS, whatever the file says.
+    Setting { section: "gamepad", key: "rumble", kind: Kind::Choice(&["off", "light", "medium", "strong"]), default: "off" },
     // Inazuma Eleven 3 (3DS engine, ie_config.cpp): console language, HUD/camera/PiP, mono/latency.
     Setting { section: "game", key: "language", kind: Kind::Choice(&["auto", "en", "fr", "de", "it", "es"]), default: "auto" },
     Setting { section: "video", key: "hud_size", kind: Kind::Range(50, 120), default: "80" },
@@ -208,6 +213,8 @@ pub fn for_all_games(id: &str) -> bool {
                 | "ui.button_icons"
                 | "ui.achievement_popups"
                 | "audio.volume"
+                | "audio.music_volume"
+                | "audio.effects_volume"
                 | "audio.mute"
                 | "audio.mute_unfocused"
                 | "game.text_speed"
@@ -583,6 +590,10 @@ fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3d
         if is_3ds && id == "video.camera_zoom" {
             out = ini_set(&out, "video", "zoom_starts_at", "100");
         }
+        // Chosen here, so IE3 no longer takes its first save's own level in its place.
+        if is_3ds && LEVELS.contains(&id.as_str()) && read_text_for_platform(text, true, phone).get(id) != Some(&value) {
+            out = levels_chosen(&out);
+        }
     }
     // The game would read an older wide layout again as widescreen: the file says it the new way.
     if let Some(wide) = old_wide(&out).filter(|_| !phone) {
@@ -609,6 +620,19 @@ fn write_text_for_platform(text: &str, changes: &BTreeMap<String, String>, is_3d
         out = ini_set(&out, "keyboard", "by_position", "true");
     }
     Ok(out)
+}
+
+/// The two levels IE3 has as well, in its save: it takes them from the first one loaded, unless they were chosen.
+const LEVELS: [&str; 2] = ["audio.music_volume", "audio.effects_volume"];
+
+fn levels_chosen(text: &str) -> String {
+    ini_set(text, "audio", "game_levels_read", "true")
+}
+
+/// `text`, for a version of IE3 that gets its settings from `source`: its levels are chosen once they are there.
+fn with_levels_chosen(text: String, is_3ds: bool, source: &str) -> String {
+    let there = ini_get(source, "audio", "game_levels_read").is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    if is_3ds && there { levels_chosen(&text) } else { text }
 }
 
 pub fn read_for(root: &Path, current: &crate::cartridge::Version) -> BTreeMap<String, String> {
@@ -643,7 +667,8 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
     }
     let common: BTreeMap<String, String> = changes.iter().filter(|(id, _)| for_all_games(id)).map(|(k, v)| (k.clone(), v.clone())).collect();
     // The same controls as the other console names them, for its games.
-    let now = read_text_for(&std::fs::read_to_string(ini_of(root, current)).unwrap_or_default(), current.is_3ds());
+    let source = std::fs::read_to_string(ini_of(root, current)).unwrap_or_default();
+    let now = read_text_for(&source, current.is_3ds());
     let other_console = for_other_console(&common, &now, current.is_3ds());
     for v in versions().iter().filter(|v| v.code != current.code) {
         let to_apply = if v.is_3ds() != current.is_3ds() {
@@ -658,7 +683,7 @@ fn propagate(root: &Path, current: &crate::cartridge::Version, changes: &BTreeMa
         }
         let other = ini_of(root, v);
         let Ok(text) = std::fs::read_to_string(&other) else { continue };
-        let out = write_accepted(&text, to_apply, v.is_3ds())?;
+        let out = with_levels_chosen(write_accepted(&text, to_apply, v.is_3ds())?, v.is_3ds(), &source);
         if out != text {
             crate::paths::write_whole(&other, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", other.display()).detail(e)))?;
         }
@@ -803,12 +828,12 @@ pub fn seed_shared(root: &Path, current: &crate::cartridge::Version) -> Result<(
                     changes = for_other_console(&changes, &read_text_for(&text, v.is_3ds()), v.is_3ds());
                 }
                 let modified = std::fs::metadata(&p).and_then(|m| m.modified()).ok()?;
-                (!changes.is_empty()).then_some((modified, changes))
+                (!changes.is_empty()).then_some((modified, changes, text))
             })
-            .max_by_key(|(modified, _)| *modified)
+            .max_by_key(|(modified, ..)| *modified)
     };
-    let Some((_, changes)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
-    let out = write_accepted(&text, &changes, current.is_3ds())?;
+    let Some((_, changes, source)) = newest(true).or_else(|| newest(false)) else { return Ok(()) };
+    let out = with_levels_chosen(write_accepted(&text, &changes, current.is_3ds())?, current.is_3ds(), &source);
     std::fs::create_dir_all(root).map_err(|e| String::from(fail("fs.writeFailed").with("path", root.display()).detail(e)))?;
     crate::paths::write_whole(&path, &out).map_err(|e| String::from(fail("fs.writeFailed").with("path", path.display()).detail(e)))
 }
@@ -828,6 +853,18 @@ mod tests {
             let out = for_other_console(&changes, &BTreeMap::new(), from_3ds);
             assert_eq!(out, one("audio.volume", "40"));
         }
+    }
+
+    #[test]
+    fn a_level_chosen_is_not_taken_from_the_save() {
+        let chosen = |text: &str| ini_get(text, "audio", "game_levels_read").is_some();
+        let set = |text: &str, v: &str, is_3ds| write_text_for(text, &one("audio.effects_volume", v), is_3ds).unwrap();
+        assert!(chosen(&set("", "60", true)) && !chosen(&set("", "60", false)));
+        assert!(chosen(&set("[audio]\neffects_volume = 80\n", "100", true)), "back to 100 is a choice");
+        assert!(!chosen(&set("", "100", true)), "a DS game's file that holds the start value says nothing");
+        let taken = "[audio]\ngame_levels_read = true\n";
+        assert!(chosen(&with_levels_chosen(String::new(), true, taken)) && !chosen(&with_levels_chosen(String::new(), false, taken)));
+        assert!(!chosen(&with_levels_chosen(String::new(), true, "")));
     }
 
     #[test]
@@ -866,7 +903,7 @@ mod tests {
             assert_eq!(got[key], value, "{key}");
         }
         assert_eq!(got["ui.achievement_popups"], "true");
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+        assert_eq!(got.len(), 8 + 2 + 21 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1 + 2);
     }
 
     #[test]
@@ -931,6 +968,17 @@ mod tests {
         assert!(write_text("", &one("photo.replay_speed", "75")).is_err());
         assert!(write_text("", &one("has.photo", "true")).is_err(), "not a setting");
         assert!(for_all_games("accessibility.reduce_flashes"));
+        for id in ["audio.volume", "audio.music_volume", "audio.effects_volume"] {
+            assert!(for_all_games(id) && !ONLY_DS.contains(&id), "{id}: one sound for the three games");
+            for is_3ds in [false, true] {
+                let out = write_text_for("", &one(id, "45"), is_3ds).unwrap();
+                assert_eq!(read_text_for(&out, is_3ds)[id], "45");
+                assert!(write_text_for("", &one(id, "101"), is_3ds).is_err());
+            }
+        }
+        // A file from before the two levels: as the game plays them.
+        let old = read_text_for("[audio]\nvolume = 20\n", false);
+        assert_eq!((old["audio.music_volume"].as_str(), old["audio.effects_volume"].as_str()), ("100", "100"));
         assert!(for_all_games("game.station"), "one switch for the two games of the train");
         assert!(!for_all_games("game.match_difficulty") && !for_all_games("photo.size") && !for_all_games("ui.speedrun_timer"));
     }
@@ -992,6 +1040,18 @@ mod tests {
             assert!(for_all_games(id));
         }
         assert!(!shared("touch.haptic") && !for_all_games("touch.haptic"));
+    }
+
+    /// The vibrations: off at first, one choice for the three games.
+    #[test]
+    fn rumble_is_one_choice_for_every_game() {
+        assert!(for_all_games("gamepad.rumble"));
+        for is_3ds in [false, true] {
+            assert_eq!(read_text_for("", is_3ds)["gamepad.rumble"], "off");
+            let out = write_text_for("", &one("gamepad.rumble", "strong"), is_3ds).unwrap();
+            assert_eq!(read_text_for(&out, is_3ds)["gamepad.rumble"], "strong");
+            assert!(write_text_for("", &one("gamepad.rumble", "earthquake"), is_3ds).is_err());
+        }
     }
 
     #[test]

@@ -262,7 +262,7 @@ pub(crate) async fn editor_save(players: Vec<editor::Player>, techniques: Vec<ed
         editor_checked(v)?;
         let (matches, items, shops) = (matches.unwrap_or_default(), items.unwrap_or_default(), shops.unwrap_or_default());
         let (rules, formations) = (rules.unwrap_or_default(), formations.unwrap_or_default());
-        editor::save_for(&table_cartridge_of(&d, v)?, &d.data, v, editor::Edits { players, techniques, teams, matches, items, shops, rules, formations }, table_rows::read_by_kit(&prepare::sdk_dir(&d)))
+        editor::save_for(&table_cartridge_of(&d, v)?, &d.data, v, editor::Edits { version: 0, players, techniques, teams, matches, items, shops, rules, formations }, table_rows::read_by_kit(&prepare::sdk_dir(&d)))
     })
     .await
 }

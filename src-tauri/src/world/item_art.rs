@@ -9,6 +9,9 @@ use std::collections::BTreeMap;
 
 const MAX_ICONS: usize = 4096;
 const MAX_SLOT: usize = 4096;
+/// Each point is drawn this many times over: shown smaller, at any scale of the window, all the
+/// points keep the same width.
+const SCALE: usize = 8;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,7 +63,7 @@ fn picture(d: &[u8]) -> Option<Vec<u8>> {
             rgba.push(if colour == 0 { 0 } else { 255 });
         }
     }
-    art::png(w, h, &rgba, 4, 1).ok()
+    art::png(w, h, &rgba, 4, SCALE).ok()
 }
 
 pub(super) fn artwork(table: &[u8], header: &[u8], body: &[u8], ie3: bool) -> Option<Artwork> {
@@ -108,7 +111,8 @@ mod tests {
         let mut reader = decoder.read_info().unwrap();
         let mut pixels = vec![0; reader.output_buffer_size()];
         reader.next_frame(&mut pixels).unwrap();
-        assert_eq!(&pixels[..8], &[0, 0, 0, 0, 255, 0, 0, 255]);
+        assert_eq!(&pixels[..4 * SCALE], &[0; 4 * SCALE]);
+        assert_eq!(&pixels[4 * SCALE..8 * SCALE], &[255, 0, 0, 255].repeat(SCALE));
         // Some 3DS sprites omit unused palette entries or carry a little padding.
         let mut short = sprite();
         put(&mut short, 16, 4);

@@ -148,7 +148,7 @@ Cada lanzamiento en la [página de versiones](https://github.com/NassCT/ie-recom
 | `IE-Recomp-Launcher-<versión>-Windows-x64-Setup.exe` | **Instalador** (Windows, recomendado): entrada en Inicio, desinstalador | **Se actualiza solo**: lanzador y kit del juego en un clic en **Actualizar** |
 | `IE-Recomp-Launcher-<versión>-Windows-x64-Portable.exe` | **Portátil** en un solo archivo: solo el lanzador, sin instalación | Sin actualización automática: descarga la nueva versión desde la página de versiones |
 | `IE-Recomp-<versión>-Windows-x64.zip` | Archivo portátil: `IE-Recomp.exe`, kit del juego (`sdk/`) y `recomplauncher.json`; descomprime donde quieras | Sin actualización automática (actualizado por los catálogos de juegos) |
-| `IE-Recomp-<versión>-Linux-x64.AppImage` | Linux, portátil, con el kit del juego incluido | Sin actualización automática (actualizado por los catálogos de juegos) |
+| `IE-Recomp-<versión>-Linux-x64.AppImage` | Linux, portátil, con el kit del juego incluido | Se actualiza solo con un clic |
 | `IE-Recomp-<versión>-Linux-x64.tar.xz` | Lo mismo en carpeta: ejecuta `AppRun` | Sin actualización automática |
 | `IE-Recomp-Launcher-<versión>-macOS-universal.dmg` | macOS (Apple Silicon e Intel, macOS 11 o posterior): arrastra la aplicación a Aplicaciones | **Actualizar** descarga y abre el nuevo `.dmg` (arrastra la aplicación sobre la anterior) |
 | `IE-Recomp-<versión>-macOS-universal.zip` | Archivo portátil para macOS: `IE-Recomp.app`, kit del juego (`sdk/`) y `recomplauncher.json` | Sin actualización automática (actualizado por los catálogos de juegos) |
@@ -157,7 +157,7 @@ Cada lanzamiento en la [página de versiones](https://github.com/NassCT/ie-recom
 
 **Las copias portátiles nunca se actualizan solas** ni buscan versiones nuevas (Ajustes › Actualizaciones lo indica con un botón a la página de versiones). Una copia se considera portátil cuando su nombre incluye `-Portable`, cuando tiene un archivo `portable` (o `portable.txt`) al lado, cuando es uno de los archivos anteriores (`recomplauncher.json` o `sdk/` al lado) o, en Windows, cuando no se instaló con el instalador (sin `uninstall.exe` junto a ella). La comprobación automática del instalador puede desactivarse en Ajustes › Lanzador.
 
-Si aún no tienes un kit del juego, el lanzador lo descarga primero (unos pocos MB); los archivos comprimidos ya lo incluyen. En Linux, el lanzador compila el juego con el compilador de C++ del sistema, `c++` (g++ en la mayoría de sistemas; la variable `CXX` elige otro): [En Linux](../player-guide.es.md#en-linux) explica cómo instalarlo.
+Si aún no tienes un kit del juego, el lanzador lo descarga primero (unos pocos MB); los archivos comprimidos ya lo incluyen. En Linux, el lanzador compila el juego con el compilador de C++ del sistema, `c++` (g++ en la mayoría de sistemas; la variable `CXX` elige otro): si no hay ninguno, descarga uno por sí mismo ([En Linux](../player-guide.es.md#en-linux)).
 
 </details>
 

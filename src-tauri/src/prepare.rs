@@ -188,6 +188,10 @@ struct Toolchain {
 }
 
 fn toolchain(paths: &Paths, sdk: &Sdk) -> Toolchain {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if let Some(cxx) = crate::linux_compiler::cxx(paths) {
+        return Toolchain { dir: crate::linux_compiler::NAME.into(), cxx };
+    }
     if cfg!(windows) {
         let dir = value(&read(&sdk.dir.join("toolchain.txt")), "dir");
         let cxx = paths.local.join("tools").join(&dir).join("bin").join("x86_64-w64-mingw32-clang++.exe");
@@ -1205,6 +1209,8 @@ fn build_ready(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) ->
 }
 
 fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    let _work = crate::linux_compiler::ensure(paths, report, cancel)?;
     let tc = toolchain(paths, sdk);
     // Linux and macOS use the system's compiler: without one, say so plainly. On macOS, asking
     // for it opens Apple's window to install the Command Line Tools.

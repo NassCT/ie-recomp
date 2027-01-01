@@ -563,6 +563,18 @@ export const mockFailedStart: FailedStart | null = inTauri || !launcherParams.ha
   : { gameCode: "BEEF", failures: launcherParams.get("failedstart") === "2" ? 2 : 1, version: "0.1.66", previous: launcherParams.get("failedstart") === "2" ? "0.1.65" : null, mods: true };
 
 /** The same for a game the last launcher left alone (« close on play »). */
+/** The page is there (Linux: an update is then known to have started). The launcher's version that did not start, if the
+ *  one before was brought back. */
+export async function pageUp(): Promise<string | null> {
+  return inTauri ? (wentBack ??= invoke<string | null>("page_up")) : null;
+}
+// Told once: React mounts twice in development.
+let wentBack: Promise<string | null> | undefined;
+
+export async function pageSettled(): Promise<void> {
+  if (inTauri) await invoke("page_settled");
+}
+
 export async function failedStartBefore(): Promise<FailedStart | null> {
   return inTauri ? invoke<FailedStart | null>("failed_start") : null;
 }
@@ -697,8 +709,8 @@ export interface Versions { current?: string | null; latest?: string | null; not
 /** `managed`: installed by a game catalog (src-tauri/src/catalog.rs), which brings the updates: its
  *  name, or "" when it does not say it. `portable`: a portable copy (updates.rs, `portable`), which
  *  never updates itself nor asks GitHub. `kit3ds`: Inazuma Eleven 3's kit, without `current` until
- *  the player downloads it. */
-export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean; inventoryUnknown?: boolean }
+ *  the player downloads it. `kitsInside`: a Linux AppImage (appimage.rs), whose kits come with it. */
+export interface UpdateStatus { launcher: Versions; kit: Versions; kit3ds?: Versions; error?: string | null; managed?: string | null; portable?: boolean; kitsInside?: boolean; inventoryUnknown?: boolean }
 export interface UpdateStep { step: string; progress: number }
 export interface UpdateDone { target: "kit" | "kit3ds" | "launcher"; ok: boolean; version?: string | null; error?: string | null }
 /** The Inazuma Eleven 3 (3DS) kit (Rust `kit3ds_status`, updates.rs): installed, published as
@@ -768,10 +780,10 @@ const mockGame: GameSettings = {
   "video.game_menus": "original", "video.smooth_textures": "false", "video.hd_textures": "false", "video.filter": "nearest", "video.swap_screens": "false", "video.api": "auto", "video.post_aa": "off", "game.button_play": "false",
   "video.pip": "true", "video.hud_size": "80", "video.camera_zoom": "100",
   "video.text_font": "ds", "video.sky_time": "game", "video.sky_weather": "game", "video.sky_seasons": "false",
-  "audio.volume": "35", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
+  "audio.volume": "35", "audio.music_volume": "100", "audio.effects_volume": "100", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
   "game.text_speed": "game", "game.fast_forward_speed": "3", "game.rewind": "true", "game.rewind_seconds": "30", "game.suspend_state": "true",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
-  "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
+  "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true", "gamepad.rumble": "off",
   // Accessibility, photo mode, speedrun timer, match statistics and difficulty (game_settings.rs).
   "accessibility.color_filter": "off", "accessibility.color_strength": "100", "accessibility.ui_scale": "100", "accessibility.high_contrast": "false",
   "accessibility.reduce_flashes": "false", "accessibility.hold_toggles": "false",

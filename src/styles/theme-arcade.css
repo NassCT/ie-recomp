@@ -43,13 +43,21 @@
 .theme-arcade :is(.row, .mi) { color: var(--white); }
 .theme-arcade :is(.row, .mi)::before { background: var(--board); border: 0; border-bottom: 3px solid var(--board-line); }
 .theme-arcade .mi { margin-bottom: 0; }
-.theme-arcade :is(.row, .mi):hover::before { background: var(--orange); }
+.theme-arcade :is(.row, .mi):hover::before { background: var(--board-hover); }
 .theme-arcade :is(.row.picked, .row.selected, .mi.on, .mi.mi-save)::before { background: var(--orange-2); border-bottom: 3px solid var(--board-line); }
 .theme-arcade :is(.row.picked, .row.selected, .mi.on, .mi.mi-save)::after { content: ""; position: absolute; inset: 0 0 3px; border: 3px solid var(--white); opacity: 1; pointer-events: none; }
-.theme-arcade :is(.row.picked, .row.selected, .mi.on, .mi.mi-save) :is(b, small, .sub) { text-shadow: 1px 1px 0 var(--board-line); }
+/* The bright orange of the chosen line: its letters have the dark edge of the DS's. */
+.theme-arcade :is(.row, .mi):is(.picked, .selected, .on, .mi-save, :hover) :is(b, small, span, .sub, .n, .ver, .mod-order, em) { text-shadow: 1px 0 0 var(--board-line), -1px 0 0 var(--board-line), 0 1px 0 var(--board-line), 0 -1px 0 var(--board-line), 1px 1px 0 var(--board-line); }
 .theme-arcade .mi.dim::before { background: var(--board-off); }
 
 /* On orange: nothing yellow nor orange. */
+.theme-arcade :is(.row, .mi) .tag-info { background: none; }
+.theme-arcade :is(.row, .mi) :is(small, .sub, .n, em, .ver, .mod-order, .tag-region, .tag-info) { color: var(--white); opacity: 1; }
+.theme-arcade :is(.nav, .filters, .gallery-filters, .ach-summary) .sk.on.on em, .theme-arcade .sk.on em { color: var(--white); opacity: 1; }
+.theme-arcade .ach.unlocked .ach-pt { color: var(--white); background: none; }
+.theme-arcade .modal.confirm .report-notice p { color: var(--white); }
+.theme-arcade .modal .hd span { color: var(--white); }
+.theme-arcade .order-line .sk .key { color: var(--white); }
 .theme-arcade :is(.row, .mi) .chapters i { border: 0; }
 .theme-arcade .tag-conflict { background: var(--red); border-color: var(--white); color: var(--white); }
 
@@ -92,3 +100,4 @@
 }
 .theme-arcade .gname-series { display: none; } /* said by the title bar */
 .theme-arcade .menu.saves .mfoot { background: var(--panel-1); }
+.theme-arcade .brow.on small { color: var(--white); }

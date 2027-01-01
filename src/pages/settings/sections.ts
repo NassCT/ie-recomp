@@ -48,7 +48,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ["controls", "buttonIcons", "pad"],
   ["controls", "binder", "pad"],
   ...["difficulty", "textSpeed", "fastForward", "rewind", "skyTime", "skyWeather", ...(trialsOffered ? ["matchStats", "speedrunTimer", "train"] : [])].map((k): [string, string, FilledName] => ["play", `play.${k}`, "ball"]),
-  ...["volume", "mute", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
+  ...["volume", "mute", "music", "effects", "quality", "muteUnfocused"].map((k): [string, string, FilledName] => ["sound", `sound.${k}`, "speaker"]),
   ...["backups", "folders", "importInstall"].map((k): [string, string, FilledName] => ["saves", k, "save"]),
   ...["gameText", "gameLanguage"].map((k): [string, string, FilledName] => ["play", k, "ball"]),
   ["launcher", "onPlay", "sliders"],
@@ -58,7 +58,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles", "achievementPopups"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
   ...["rebuild", "gameLogs", "diagnostic", "warnOtherVersion"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "licences", "info"],
-  ...(trialsOffered ? [["controls", "buttonPlay", "pad"]] as [string, string, FilledName][] : []),
+  ...(trialsOffered ? [["controls", "buttonPlay", "pad"], ["controls", "rumble", "pad"]] as [string, string, FilledName][] : []),
   ["display", "gameMenus", "monitor"],
   ["launcher", "theme", "sliders"],
 ];

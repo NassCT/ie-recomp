@@ -62,6 +62,7 @@ pub struct Args {
     pub send_to_phone: bool,
     /// A read-only audit of root executable files, without initialising a kit or layout.
     pub audit_layout: bool,
+    pub version: bool,
     pub help: bool,
     pub dry_run: bool,
     pub game: Option<&'static Version>,
@@ -181,6 +182,7 @@ pub fn parse(raw: Vec<OsString>) -> Args {
             "--send-to-phone" => a.send_to_phone = true,
             "--audit-layout" => a.audit_layout = true,
             "--dry-run" => a.dry_run = true,
+            "--version" => a.version = true,
             "--help" | "-h" => a.help = true,
             "--data" => a.data = value(&mut a).filter(|p| !p.as_os_str().is_empty()),
             "--game" => {
@@ -231,7 +233,16 @@ pub fn main() -> Option<i32> {
     if raw.is_empty() {
         return None;
     }
+    #[cfg(target_os = "linux")]
+    if raw[0] == crate::appimage::WATCH {
+        return Some(crate::appimage::watch(&Paths::system(), &raw[1..]));
+    }
     let args = parse(raw);
+    if args.version {
+        attach_console();
+        println!("IE Recomp {}", env!("CARGO_PKG_VERSION"));
+        return Some(EXIT_OK);
+    }
     if let Some(dir) = &args.data {
         let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.clone());
         catalog::set_data_arg(dir);
@@ -389,7 +400,7 @@ fn stage(step: &str) -> (f64, f64, &'static str) {
         "copy" => (0.05, 0.06, "Copying your cartridge"),
         "pack" => (0.06, 0.10, "Reading the game's data"),
         "extract" => (0.10, 0.12, "Extracting the game's code"),
-        "download" => (0.12, 0.30, "Downloading the compiler (once, about 190 MB)"),
+        "download" => (0.12, 0.30, if cfg!(target_os = "linux") { "Downloading the compiler (once, about 57 MB)" } else { "Downloading the compiler (once, about 190 MB)" }),
         "verifyDownload" => (0.30, 0.31, "Checking the compiler"),
         "installCompiler" => (0.31, 0.34, "Installing the compiler"),
         "recompile" => (0.34, 0.38, "Translating the game's code"),

@@ -148,7 +148,7 @@ Jedes Release auf der [Releases-Seite](https://github.com/NassCT/ie-recomp/relea
 | `IE-Recomp-Launcher-<Version>-Windows-x64-Setup.exe` | **Installationsprogramm** (Windows, empfohlen): Startmenü-Eintrag, Deinstallation | **Aktualisiert sich selbst**: Launcher und Spiel-Kit mit einem Klick auf **Aktualisieren** |
 | `IE-Recomp-Launcher-<Version>-Windows-x64-Portable.exe` | **Portable** Einzeldatei: nur der Launcher, ohne Installation | Kein Auto-Update: neue Version von der Releases-Seite herunterladen |
 | `IE-Recomp-<Version>-Windows-x64.zip` | Portables Archiv: `IE-Recomp.exe`, Spiel-Kit (`sdk/`) und `recomplauncher.json`; beliebig entpacken | Kein Auto-Update (wird von Spielekatalogen aktualisiert) |
-| `IE-Recomp-<Version>-Linux-x64.AppImage` | Linux, portabel, inklusive Spiel-Kit | Kein Auto-Update (wird von Spielekatalogen aktualisiert) |
+| `IE-Recomp-<Version>-Linux-x64.AppImage` | Linux, portabel, inklusive Spiel-Kit | Aktualisiert sich selbst mit einem Klick |
 | `IE-Recomp-<Version>-Linux-x64.tar.xz` | Dasselbe als Ordner: `AppRun` starten | Kein Auto-Update |
 | `IE-Recomp-Launcher-<Version>-macOS-universal.dmg` | macOS (Apple Silicon und Intel, ab macOS 11): App in Programme ziehen | **Aktualisieren** lädt und öffnet das neue `.dmg` (App über die alte ziehen) |
 | `IE-Recomp-<Version>-macOS-universal.zip` | Portables macOS-Archiv: `IE-Recomp.app`, Spiel-Kit (`sdk/`) und `recomplauncher.json` | Kein Auto-Update (wird von Spielekatalogen aktualisiert) |
@@ -157,7 +157,7 @@ Jedes Release auf der [Releases-Seite](https://github.com/NassCT/ie-recomp/relea
 
 **Portable Kopien aktualisieren sich niemals selbst** und suchen nicht nach neuen Versionen (Einstellungen › Updates weist darauf hin und bietet einen Link zur Releases-Seite). Eine Kopie gilt als portabel, wenn ihr Dateiname `-Portable` enthält, daneben eine Datei `portable` (oder `portable.txt`) liegt, es sich um eines der obigen Archive handelt (`recomplauncher.json` oder `sdk/` daneben) oder sie unter Windows nicht per Installer eingerichtet wurde (kein `uninstall.exe` daneben). Die automatische Suche des Installers lässt sich unter Einstellungen › Launcher abschalten.
 
-Fehlt noch ein Spiel-Kit, lädt der Launcher es zuerst herunter (einige MB); die Archive enthalten es bereits. Unter Linux baut der Launcher das Spiel mit dem C++-Compiler des Systems, `c++` (meist g++; die Variable `CXX` wählt einen anderen): [Unter Linux](../player-guide.de.md#unter-linux) erklärt die Installation.
+Fehlt noch ein Spiel-Kit, lädt der Launcher es zuerst herunter (einige MB); die Archive enthalten es bereits. Unter Linux baut der Launcher das Spiel mit dem C++-Compiler des Systems, `c++` (meist g++; die Variable `CXX` wählt einen anderen): fehlt er, lädt er selbst einen herunter ([Unter Linux](../player-guide.de.md#unter-linux)).
 
 </details>
 

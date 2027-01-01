@@ -156,7 +156,7 @@ Every release on the [releases page](https://github.com/NassCT/ie-recomp/release
 | `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installer** (Windows, recommended): Start menu entry, uninstaller | **Updates itself**: launcher and game kit, one click on **Update** |
 | `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** single file: the launcher alone, nothing installed | No auto-update: download the new version from the releases page |
 | `IE-Recomp-<version>-Windows-x64.zip` | Portable archive: `IE-Recomp.exe`, the game kit (`sdk/`) and `recomplauncher.json`; unzip anywhere | No auto-update (updated by the game catalogs) |
-| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | No auto-update (updated by the game catalogs) |
+| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | Updates itself in one click |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | The same as a folder: start `AppRun` | No auto-update |
 | `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon and Intel, macOS 11 or later): drag the app into Applications | **Update** downloads and opens the new `.dmg` (drag the app over the old one) |
 | `IE-Recomp-<version>-macOS-universal.zip` | Portable macOS archive: `IE-Recomp.app`, the game kit (`sdk/`) and `recomplauncher.json` | No auto-update (updated by the game catalogs) |
@@ -165,7 +165,7 @@ Every release on the [releases page](https://github.com/NassCT/ie-recomp/release
 
 **Portable copies never update themselves** and do not even look for new versions (Settings › Launcher says so, with a button to the releases page). A copy counts as portable when its file name contains `-Portable`, when a file named `portable` (or `portable.txt`) sits beside it, when it is one of the archives above (`recomplauncher.json` or `sdk/` beside it), or, on Windows, when it was not installed by the installer (no `uninstall.exe` beside it). The installer's automatic check can be turned off in Settings › Launcher.
 
-Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it. On Linux the launcher builds the game with the system's C++ compiler, `c++` (g++ on most systems; the `CXX` variable chooses another one): [On Linux](docs/player-guide.md#on-linux) says how to install it.
+Without a game kit yet, the launcher downloads it first (a few MB); the archives already have it. On Linux the launcher builds the game with the system's C++ compiler, `c++` (g++ on most systems; the `CXX` variable chooses another one), or downloads one by itself when there is none: [On Linux](docs/player-guide.md#on-linux).
 
 </details>
 

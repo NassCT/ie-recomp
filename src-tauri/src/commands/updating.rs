@@ -38,6 +38,8 @@ pub(crate) struct UpdateStatus {
     pub(crate) managed: Option<String>,
     /// A portable copy (updates.rs, `portable`): it never updates itself nor asks GitHub.
     pub(crate) portable: bool,
+    /// A Linux AppImage, which replaces itself (appimage.rs): the kits are inside, and come with the launcher.
+    pub(crate) kits_inside: bool,
     /// A failed Android inventory read is not proof of a portable preview.
     pub(crate) inventory_unknown: bool,
 }
@@ -88,11 +90,55 @@ pub(crate) async fn update_status(app: tauri::AppHandle, local_only: Option<bool
         let kits = Kits { ds: prepare::Sdk::open(prepare::sdk_dir(&dirs())).map(|s| s.version), n3ds: updates::installed_kit3ds(&dirs()),
             skipped: [updates::kit_dir(&dirs()), updates::kit3ds_dir(&dirs())].map(|k| kit_trial::skipped(&k)) };
         let dev_error = DEV_KIT_ERROR.lock().ok().and_then(|e| e.clone());
+        #[cfg(target_os = "linux")]
+        if appimage::here().is_some() {
+            return appimage_status(&dirs(), kits, dev_error, local, updates::releases);
+        }
         status_of_mode(kits, catalog::managed_by(), updates::portable(), updates::dev_kit_source().is_some(), dev_error, local, updates::releases)
     })
     .await
     .unwrap_or_default()
     }
+}
+
+/// An AppImage: only the launcher is looked for, and with its AppImage.
+#[cfg(target_os = "linux")]
+pub(crate) fn appimage_status(paths: &paths::Paths, kits: Kits, dev_error: Option<String>, local_only: bool, releases: impl FnOnce() -> Result<Vec<updates::Release>, String>) -> UpdateStatus {
+    let mut st = status_of_mode(kits, None, false, updates::dev_kit_source().is_some(), dev_error, true, || Ok(Vec::new()));
+    st.kits_inside = true;
+    if local_only {
+        return st;
+    }
+    match releases() {
+        Ok(list) => {
+            if let Some(r) = appimage::latest(paths, &list) {
+                st.launcher.latest = r.version().map(|x| x.to_string());
+                st.launcher.notes = r.body.clone();
+                st.launcher.date = r.published_at.clone();
+            }
+            for (v, kind) in [(&mut st.launcher, updates::Kind::Launcher), (&mut st.kit, updates::Kind::Kit), (&mut st.kit3ds, updates::Kind::Kit3ds)] {
+                v.history = past(&list, kind);
+            }
+        }
+        Err(e) => st.error = Some(e),
+    }
+    st
+}
+
+/// The page is there. After an update that did not start: the version the player was brought back from (appimage.rs).
+#[tauri::command]
+pub(crate) async fn page_up() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    return blocking_or_default(|| appimage::page_up(&dirs())).await;
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+/// The page has lived ten seconds.
+#[tauri::command]
+pub(crate) async fn page_settled() {
+    #[cfg(target_os = "linux")]
+    blocking_or_default(appimage::settled).await
 }
 
 /// The kits installed: the DS games', and Inazuma Eleven 3's.
@@ -303,6 +349,8 @@ pub(crate) fn update(app: tauri::AppHandle, target: String) -> Result<(), String
                     std::thread::sleep(std::time::Duration::from_secs(2));
                     app.exit(0)
                 }
+                #[cfg(target_os = "linux")]
+                Some(updates::Placed::Watched) => app.exit(0),
                 _ => app.restart(),
             }
         }

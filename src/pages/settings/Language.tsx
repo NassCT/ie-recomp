@@ -21,7 +21,11 @@ function GameText({ gameId, group, fail }: { gameId?: string; group: boolean; fa
   }, [fail, gameId]);
   // An existing unsupported translation can be turned off, never enabled.
   const translations = mods.filter((m) => m.language && (m.native?.problem !== "androidUnsupported" || m.enabled));
-  if (!translations.length) return null;
+  // None: the cartridge's own, in grey as in the pause menu (not chosen by the game, as the 3DS's is).
+  if (!translations.length) return (
+    <>{group && <Group>{t("settings.groups.language")}</Group>}
+    <Opt k="gameLanguage" dim desc={t("settings.missing")}><Pick values={["cartridge"]} disabled labels={[t("settings.gameText.cartridge", { region: currentGame()?.region ?? "FR" })]} value="cartridge" onChange={() => {}} /></Opt></>
+  );
   const pick = (i: number) => {
     const chosen = i ? translations[i - 1] : undefined;
     if (chosen?.native?.problem === "androidUnsupported") return;

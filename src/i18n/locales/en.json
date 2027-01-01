@@ -650,6 +650,7 @@
       "sound": "Sound",
       "saves": "Saves and files"
     },
+    "controlsNote": "“Hold B to” (run or walk) is kept in your save: it is set in the game's pause menu (Esc).",
     "buttonIcons": {
       "name": "Button icons",
       "desc": "The keys shown at the bottom of the screen and in the game's pause menu",
@@ -697,6 +698,7 @@
       "managed": "Managed by your game launcher",
       "managedBy": "Managed by {{name}}",
       "managedHint": "Installed from Quiver Launcher or RecompLauncher: updates come from there, and everything is kept in its data folder.",
+      "wentBack": "Version {{version}} did not start: the one before is back, and your saves did not move",
       "portable": "Portable version",
       "portableHint": "No automatic updates: download the new version from the releases page.",
       "releases": "Releases page",
@@ -948,6 +950,16 @@
       "desc": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the DS, a match is played with the stylus or the mouse.",
       "desc3ds": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the 3DS, a match is played with the stylus or the mouse."
     },
+    "rumble": {
+      "name": "Vibrations (trial)",
+      "desc": "Short vibrations of the controller in the matches: shots, techniques, saves, duels and goals",
+      "choices": {
+        "off": "Off",
+        "light": "Light",
+        "medium": "Medium",
+        "strong": "Strong"
+      }
+    },
     "textures": {
       "name": "Texture smoothing",
       "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original.",
@@ -971,14 +983,14 @@
     "antialiasing": {
       "needsAvailable": "Requires a compatible renderer: {{renderers}}. Choose one in Renderer, then start the game again.",
       "autoConditional": "Softens jagged edges with a compatible renderer. Auto may fall back to another renderer.",
-      "name": "Edge smoothing (anti-aliasing)",
+      "name": "Edge smoothing",
       "desc": "Softens the jagged edges of the 3D.",
       "needs": "Needs Direct3D 12, Vulkan or Metal: choose one in Renderer, then start the game again."
     },
     "stylus": {
       "title": "Touch screen with a controller",
       "stick": {
-        "name": "Cursor stick",
+        "name": "Stylus cursor",
         "desc": "The stick that moves a cursor over the bottom screen, to play the touch screen without a mouse",
         "choices": {
           "right": "Right",
@@ -991,7 +1003,7 @@
         "desc": "How fast the cursor moves with the stick pushed all the way"
       },
       "acceleration": {
-        "name": "Acceleration",
+        "name": "Cursor acceleration",
         "desc": "Slower near the middle of the stick for precise touches, faster when it stays pushed"
       }
     },
@@ -1072,7 +1084,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Console language",
+      "name": "Game language",
       "auto": "Auto",
       "note": "Auto follows the launcher language. The European cartridges include English, French and German (AXGP, AXBP, AXSP) or English, Spanish and Italian (AXGZ, AXBZ, AXSZ)."
     },
@@ -1394,6 +1406,14 @@
       "mute": {
         "name": "Mute",
         "desc": "No sound at all in the game."
+      },
+      "music": {
+        "name": "Music volume",
+        "desc": "The music alone, under the main volume. 100 is as the game plays it."
+      },
+      "effects": {
+        "name": "Sound effects",
+        "desc": "The effects and the voices, under the main volume. 100 is as the game plays them."
       },
       "quality": {
         "name": "Sound quality",
@@ -2042,6 +2062,7 @@
     "ruleTextNote": "This text of the game does not follow your changes.",
     "addPlayer": "Add a player",
     "allSaved": "Everything is saved",
+    "saveAgain": "This mod comes from an older launcher: save it again.",
     "around": "Setting",
     "changes": "My changes",
     "elsewhere": "Changed in another language",
@@ -2106,7 +2127,25 @@
     "scenePlayerMissing_other": "Missing from this team (named by a match cutscene): {{players}}. Removing them can crash the game.",
     "sceneUnknownMissing_one": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
     "sceneUnknownMissing_other": "Removed from a team with an unknown match script: {{players}}. This can crash the game at kick-off.",
-    "ie3OpponentScript": "Changing the opponent automatically switches the pre-match talk to the friendly script so the game does not crash."
+    "ie3OpponentScript": "Changing the opponent automatically switches the pre-match talk to the friendly script so the game does not crash.",
+    "shopsDistrict": "Shops",
+    "spareItem": "Unused by the game: take it out",
+    "chapter": "Chapter {{number}}",
+    "offStory": "Outside the story",
+    "fromHalf": "resumed in the 2nd half",
+    "teach": "Put them in my save",
+    "teachHint": "Each technique of the game you replaced gives its place to the new one in the chosen save. A copy of the save is made first.",
+    "teachDone": "Done in the chosen save. A copy of the save before is kept.",
+    "teachNone": "Nothing to replace: this player has not learnt the techniques you changed, or already has the new ones. To choose by hand: “Techniques known in my save”.",
+    "teachSave": "Save your changes first.",
+    "teachAbsent": "This player is not in the chosen save.",
+    "recruitedHint": "A player already in your team is replaced by a substitute, unless the match has “{{option}}” on.",
+    "statNote": "A statistic stops at 205: training adds up to 50, and the game starts again from 0 past 255. It changes in a started game too, the next time the game is launched.",
+    "shopAfter": {
+      "chapter10": "Open from chapter 10",
+      "credits": "Open after the credits",
+      "cybertech": "Its street opens once {{team}} is beaten in a friendly match"
+    }
   },
   "saveEdit": {
     "button": "Edit this save",
@@ -2383,6 +2422,7 @@
       "replaceFailed": "The launcher cannot be replaced: {{detail}}",
       "placeFailed": "The new launcher could not be put in place: {{detail}}",
       "managed": "This copy is kept up to date by the game launcher that installed it",
+      "cannotRun": "Version {{version}} does not run on this computer: nothing was changed",
       "portable": "This portable copy does not update itself: download the new version from the releases page",
       "devKit": "A development kit is in use (IE_RECOMP_DEV_KIT): kit updates are off",
       "noPrevious": "There is no previous version to go back to",

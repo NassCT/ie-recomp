@@ -9,7 +9,7 @@ import { useFace } from "../lib/faces";
 export const moveIcons: Record<string, FilledName> = { shoot: "ball", dribble: "speed", block: "shield", catch: "glove", skill: "star" };
 export const itemIcons: Record<string, FilledName> = {
   drink: "bottle", food: "heart", meal: "heart", story: "book", key: "lock", formation: "pitch", manual: "book", tactic: "flag",
-  shirt: "shirt", boots: "boot", gloves: "glove", bracelet: "power", pendant: "medal", friendship: "heart", money: "star", other: "chest",
+  shirt: "shirt", boots: "boot", gloves: "glove", bracelet: "power", pendant: "medal", friendship: "heart", money: "star", other: "info",
 };
 /** The statistics after FP and TP, in the order of the game's tables. */
 export const statKeys = ["kick", "body", "control", "guard", "speed", "stamina", "guts"] as const;
@@ -45,22 +45,23 @@ export function FaceTile({ player, team, titleName = player.name, corner, on, on
   );
 }
 
-/** The pictures of the manuals of each kind of technique, where the cartridge's are known. */
+/** The pictures of the manuals, by technique and by kind, where the cartridge's are known. */
 export const ManualSigns = createContext<Record<string, string>>({});
 
-/** The sign of a kind of technique: the game's manual, or ours where it has none. */
-export function KindIcon({ kind = "" }: { kind?: string }) {
-  const sign = useContext(ManualSigns)[kind];
+/** The sign of a technique or of a kind of them: the game's manual, or ours where it has none. */
+export function KindIcon({ kind = "", id }: { kind?: string; id?: number }) {
+  const signs = useContext(ManualSigns), sign = (id !== undefined && signs[id]) || signs[kind];
   return sign ? <img className="ic sign" src={sign} alt="" draggable={false} /> : <Icon name={moveIcons[kind] ?? "technique"} />;
 }
 
-/** A technique in a line: its kind on the colour of its element, its name, and what follows. */
-export function MoveRow({ move, on, children, onClick }: { move: Pick<WorldMove, "name" | "kind" | "element">; on?: boolean; children?: ReactNode; onClick?: () => void }) {
+/** A technique in a line: its manual and its element, or its kind on the colour of its element; its name, and what follows. */
+export function MoveRow({ move, on, children, onClick }: { move: Pick<WorldMove, "id" | "name" | "kind" | "element">; on?: boolean; children?: ReactNode; onClick?: () => void }) {
   const { t } = useTranslation();
+  const signs = useContext(ManualSigns), manual = !!(signs[move.id] ?? signs[move.kind]);
   return (
     <button type="button" className={`mv${on ? " selected" : ""}`} title={move.name} onClick={onClick}>
-      <span className={`mv-kind ${elementClass(move.element)}`} title={t(`editor.kinds.${move.kind}`)}><KindIcon kind={move.kind} /></span>
-      <b>{move.name}</b>{children}
+      <span className={manual ? "mv-sign" : `mv-kind ${elementClass(move.element)}`} title={t(`editor.kinds.${move.kind}`)}><KindIcon kind={move.kind} id={move.id} /></span>
+      {manual && <ElementIcon element={move.element} />}<b>{move.name}</b>{children}
     </button>
   );
 }

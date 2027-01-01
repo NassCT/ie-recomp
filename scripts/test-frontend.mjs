@@ -5097,6 +5097,28 @@ describe("src/lib/editorBook.ts: one editor for the three games (roadmap 4.3.b, 
   });
 });
 
+describe("the editor and a game already started (roadmap 4.3.b)", () => {
+  test("the techniques changed take the place of the game's in the save", async () => {
+    const { taughtSlots } = await import("../src/data/saveEdit.ts");
+    const game = [[70, 1], [203, 1], [210, 1], [303, 50]], now = [[311, 1], [203, 1], [210, 1], [303, 1]];
+    assert.deepEqual(taughtSlots([70, 203, 210, 303, 61, 59], game, now), [311, 203, 210, 303, 61, 59]);
+    assert.equal(taughtSlots([311, 203, 210, 303, 61, 59], game, now), null, "already there");
+    assert.equal(taughtSlots([203, 210], game, now), null, "never learned");
+    assert.equal(taughtSlots([70, 311], game, now), null, "known twice otherwise");
+    assert.equal(taughtSlots([70, 203], game, [[203, 1], [70, 1]]), null, "only in another order");
+    assert.equal(taughtSlots([70, 203], game, [[0, 0], [203, 1]]), null, "a technique taken off stays learned");
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[2, 1], [3, 1]]), [3, 2, 0, 0, 0, 0], "moved up a line");
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[3, 1], [1, 1]]), [1, 3, 0, 0, 0, 0]);
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[3, 1], [4, 1]]), [3, 4, 0, 0, 0, 0], "each in its own line");
+  });
+
+  test("items left in Japanese are not offered, unless the cartridge is Japanese", () => {
+    const { leftoverItems } = editorBook;
+    assert.deepEqual([...leftoverItems([{ id: 1, name: "Pointe" }, { id: 2, name: "Triangle" }, { id: 512, name: "友情ポイント" }])], [512]);
+    assert.equal(leftoverItems([{ id: 1, name: "おにぎり" }, { id: 2, name: "牛乳" }]).size, 0);
+  });
+});
+
 describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   const points = { money: "Prestige", friendship: "Friendship" };
   const place = (id, name, region, chests = [], exits = []) => ({ id, name, region, map: true, exits: exits.map((to) => ({ to, at: [1, 1] })), chests: chests.map(([item, count]) => ({ item, count, at: null })) });
@@ -5115,7 +5137,18 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
 
   test("shopPlaces says where the shops of the editor are", async () => {
     const { shopPlaces } = await import("../src/lib/wiki.ts");
-    assert.deepEqual([...shopPlaces(world)], [[7, { place: "Path", region: "North" }]], "a shop without a place is left out");
+    const spots = [...shopPlaces(world)];
+    assert.deepEqual(spots.map(([id, s]) => [id, s.place, s.region]), [[7, "Path", "North"]], "a shop without a place is left out");
+  });
+
+  test("a shop is said by its street, the district of the town map and its town", async () => {
+    const { shopPlaces, spotLine } = await import("../src/lib/wiki.ts");
+    const shop = (id, where, more = {}) => ({ id, name: `S${id}`, items: [], place: where, ...more });
+    const w = { ...world, places: [place("mr02b08", "Shopping Street", "Tokyo", [], ["mr02i02"]), place("mr02i02", "Sports", "Tokyo", [], ["mr02b08"]), place("mr09b03", "Nara East", "Nara", [], ["mr09i01"]), place("mr09i01", "Shoes", "Nara"), place("mr16b10", "Forest road", "Mount Fuji")],
+      shops: [shop(1, "mr02i02", { after: "cybertech" }), shop(5, "mr09i01"), shop(26, "mr16b10"), shop(32, null)] };
+    const spots = shopPlaces(w);
+    assert.deepEqual([...spots].map(([id, s]) => [id, spotLine(s, "Shops")]), [[1, "Shopping Street, Shops, Tokyo"], [5, "Nara East"], [26, "Forest road, Mount Fuji"]]);
+    assert.equal(spots.get(1).after, "cybertech");
   });
 
   test("technique capability badges distinguish long, chain and block by game and language", async () => {

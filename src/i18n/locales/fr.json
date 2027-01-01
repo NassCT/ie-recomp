@@ -650,6 +650,7 @@
       "sound": "Son",
       "saves": "Sauvegardes et fichiers"
     },
+    "controlsNote": "« Maintenir B pour » (courir ou marcher) est gardé dans ta sauvegarde : il se règle dans le menu pause du jeu (Échap).",
     "buttonIcons": {
       "name": "Icônes des boutons",
       "desc": "Les touches montrées en bas de l’écran et dans le menu pause du jeu",
@@ -697,6 +698,7 @@
       "managed": "Géré par ton lanceur de jeux",
       "managedBy": "Géré par {{name}}",
       "managedHint": "Installé depuis Quiver Launcher ou RecompLauncher : les mises à jour viennent de lui, et tout est rangé dans son dossier de données.",
+      "wentBack": "La version {{version}} n’a pas démarré : la précédente est revenue, tes sauvegardes n’ont pas bougé",
       "portable": "Version portable",
       "portableHint": "Pas de mise à jour automatique : télécharge la nouvelle version depuis la page des versions.",
       "releases": "Page des versions",
@@ -948,6 +950,16 @@
       "desc": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la DS, un match se joue au stylet ou à la souris.",
       "desc3ds": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la 3DS, un match se joue au stylet ou à la souris."
     },
+    "rumble": {
+      "name": "Vibrations (essai)",
+      "desc": "Courtes vibrations de la manette dans les matchs : tirs, techniques, arrêts, duels et buts",
+      "choices": {
+        "off": "Aucune",
+        "light": "Légères",
+        "medium": "Moyennes",
+        "strong": "Fortes"
+      }
+    },
     "textures": {
       "name": "Lissage des textures",
       "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine.",
@@ -971,14 +983,14 @@
     "antialiasing": {
       "needsAvailable": "Il faut un moteur compatible : {{renderers}}. Choisis-en un dans Moteur de rendu, puis relance le jeu.",
       "autoConditional": "Adoucit les contours avec un moteur graphique compatible. Auto peut utiliser un autre moteur si nécessaire.",
-      "name": "Lissage des contours (anticrénelage)",
+      "name": "Lissage des contours",
       "desc": "Adoucit les bords en escalier de la 3D.",
       "needs": "Il faut Direct3D 12, Vulkan ou Metal : choisis-en un dans Moteur de rendu, puis relance le jeu."
     },
     "stylus": {
       "title": "Écran tactile à la manette",
       "stick": {
-        "name": "Stick du curseur",
+        "name": "Curseur du stylet",
         "desc": "Le stick qui déplace un curseur sur l'écran du bas, pour jouer l'écran tactile sans souris",
         "choices": {
           "right": "Droit",
@@ -991,7 +1003,7 @@
         "desc": "La vitesse du curseur quand le stick est poussé à fond"
       },
       "acceleration": {
-        "name": "Accélération",
+        "name": "Accélération du curseur",
         "desc": "Plus lent près du centre du stick pour viser juste, plus rapide quand il reste poussé"
       }
     },
@@ -1072,7 +1084,7 @@
       }
     },
     "gameLanguage": {
-      "name": "Langue de la console",
+      "name": "Langue du jeu",
       "auto": "Auto",
       "note": "Auto suit la langue du launcher. Les cartouches européennes incluent le français, l’anglais et l’allemand (AXGP, AXBP, AXSP) ou l’anglais, l’espagnol et l’italien (AXGZ, AXBZ, AXSZ)."
     },
@@ -1134,7 +1146,7 @@
       "title": "Dans le jeu",
       "note": "Les réglages du jeu ci-dessus sont les mêmes que dans son menu pause (Accessibilité) et valent pour tous les jeux.",
       "colorFilter": {
-        "name": "Filtre de couleurs",
+        "name": "Filtre de couleur",
         "desc": "Recolore l'image pour que les couleurs que cette vision des couleurs confond se distinguent mieux.",
         "choices": {
           "protanopia": "Protanopie",
@@ -1394,6 +1406,14 @@
       "mute": {
         "name": "Couper le son",
         "desc": "Aucun son dans le jeu."
+      },
+      "music": {
+        "name": "Musique",
+        "desc": "La musique seule, sous le volume général. 100 : comme dans le jeu."
+      },
+      "effects": {
+        "name": "Effets sonores",
+        "desc": "Les effets et les voix, sous le volume général. 100 : comme dans le jeu."
       },
       "quality": {
         "name": "Qualité du son",
@@ -2042,6 +2062,7 @@
     "ruleTextNote": "Ce texte du jeu ne suit pas tes changements.",
     "addPlayer": "Ajouter un joueur",
     "allSaved": "Tout est enregistré",
+    "saveAgain": "Ce mod vient d’un launcher plus ancien : enregistre-le de nouveau.",
     "around": "Ambiance",
     "changes": "Mes changements",
     "elsewhere": "Changé dans une autre langue",
@@ -2106,7 +2127,25 @@
     "scenePlayerMissing_other": "Absents de l'équipe (appelés par une cinématique de match) : {{players}}. Les retirer peut faire planter le jeu.",
     "sceneUnknownMissing_one": "Retiré d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
     "sceneUnknownMissing_other": "Retirés d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
-    "ie3OpponentScript": "Changer d'adversaire bascule automatiquement la discussion d'avant-match sur le script des matchs amicaux pour éviter un plantage."
+    "ie3OpponentScript": "Changer d'adversaire bascule automatiquement la discussion d'avant-match sur le script des matchs amicaux pour éviter un plantage.",
+    "shopsDistrict": "Commerces",
+    "spareItem": "Inutilisé par le jeu : retire-le",
+    "chapter": "Chapitre {{number}}",
+    "offStory": "Hors de l’histoire",
+    "fromHalf": "reprise en 2e mi-temps",
+    "teach": "Les mettre dans ma partie",
+    "teachHint": "Dans la sauvegarde choisie, chaque technique du jeu que tu as remplacée laisse sa place à la nouvelle. Une copie de la sauvegarde est faite avant.",
+    "teachDone": "C’est fait dans la sauvegarde choisie. Une copie de celle d’avant est gardée.",
+    "teachNone": "Rien à remplacer : ce joueur n’a pas appris les techniques que tu as changées, ou a déjà les nouvelles. Pour choisir à la main : « Ses techniques dans ma partie ».",
+    "teachSave": "Enregistre d’abord tes changements.",
+    "teachAbsent": "Ce joueur n’est pas dans la sauvegarde choisie.",
+    "recruitedHint": "Un joueur déjà dans ton équipe laisse sa place à un remplaçant, sauf si le match a « {{option}} ».",
+    "statNote": "Une statistique s’arrête à 205 : l’entraînement ajoute jusqu’à 50, et le jeu repart de 0 après 255. Elle change aussi dans une partie commencée, au prochain lancement du jeu.",
+    "shopAfter": {
+      "chapter10": "Ouverte à partir du chapitre 10",
+      "credits": "Ouverte après le générique",
+      "cybertech": "Sa rue s’ouvre une fois {{team}} battu en match amical"
+    }
   },
   "saveEdit": {
     "button": "Modifier cette sauvegarde",
@@ -2383,6 +2422,7 @@
       "replaceFailed": "Le launcher ne peut pas être remplacé : {{detail}}",
       "placeFailed": "Le nouveau launcher n’a pas pu être posé : {{detail}}",
       "managed": "Cette copie est mise à jour par le lanceur de jeux qui l'a installée",
+      "cannotRun": "La version {{version}} ne marche pas sur cet ordinateur : rien n’a été changé",
       "portable": "Cette copie portable ne se met pas à jour : télécharge la nouvelle version depuis la page des versions",
       "devKit": "Un kit de développement est utilisé (IE_RECOMP_DEV_KIT) : les mises à jour du kit sont coupées",
       "noPrevious": "Il n’y a pas de version précédente à remettre",

@@ -156,7 +156,7 @@ Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/re
 | `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installateur** (Windows, conseillé) : entrée dans le menu Démarrer, désinstallateur | **Se met à jour tout seul** : launcher et kit du jeu, un clic sur **Mise à jour** |
 | `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** en un seul fichier : le launcher seul, rien d'installé | Pas de mise à jour automatique : télécharge la nouvelle version sur la page des versions |
 | `IE-Recomp-<version>-Windows-x64.zip` | Archive portable : `IE-Recomp.exe`, le kit du jeu (`sdk/`) et `recomplauncher.json` ; à dézipper où tu veux | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
-| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
+| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Se met à jour tout seul en un clic |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | La même chose en dossier : lance `AppRun` | Pas de mise à jour automatique |
 | `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon et Intel, macOS 11 ou plus récent) : glisse l'appli dans Applications | **Mise à jour** télécharge et ouvre le nouveau `.dmg` (glisse l'appli pour remplacer l'ancienne) |
 | `IE-Recomp-<version>-macOS-universal.zip` | Archive portable macOS : `IE-Recomp.app`, le kit du jeu (`sdk/`) et `recomplauncher.json` | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
@@ -165,7 +165,7 @@ Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/re
 
 **Les copies portables ne se mettent jamais à jour toutes seules** et ne cherchent même pas de nouvelle version (Paramètres › Mises à jour l'indique, avec un bouton vers la page des versions). Une copie compte comme portable quand son nom de fichier contient `-Portable`, quand un fichier nommé `portable` (ou `portable.txt`) se trouve à côté, quand c'est l'une des archives ci-dessus (`recomplauncher.json` ou `sdk/` à côté), ou, sous Windows, quand elle n'a pas été installée par l'installateur (pas de `uninstall.exe` à côté). La vérification automatique de l'installateur se désactive dans Paramètres › Launcher.
 
-S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques Mo) ; les archives l'ont déjà. Sous Linux, le launcher construit le jeu avec le compilateur C++ du système, `c++` (g++ sur la plupart des systèmes ; la variable `CXX` en choisit un autre) : [Sur Linux](../player-guide.fr.md#sur-linux) explique comment l'installer.
+S'il n'a pas encore de kit du jeu, le launcher le télécharge d'abord (quelques Mo) ; les archives l'ont déjà. Sous Linux, le launcher construit le jeu avec le compilateur C++ du système, `c++` (g++ sur la plupart des systèmes ; la variable `CXX` en choisit un autre) : s'il n'y en a pas, il en télécharge un tout seul ([Sur Linux](../player-guide.fr.md#sur-linux)).
 
 </details>
 

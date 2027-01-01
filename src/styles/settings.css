@@ -11,7 +11,7 @@
 .seg { display: flex; gap: var(--s-1); }
 .opt .pick { min-width: 200px; max-width: 320px; flex-shrink: 0; }
 .opt .tx > .upd-ready { color: var(--yellow); } .opt .tx > .upd-bad { color: var(--danger-ink); }
-.slider { display: flex; align-items: center; gap: var(--s-4); width: 250px; } .slider .bar { flex: 1; } .slider em { font-family: var(--f-title); font-style: normal; font-size: var(--t-xl); width: 44px; text-align: right; }
+.slider { display: flex; align-items: center; gap: var(--s-4); width: 268px; } .slider .bar { flex: 1; } .slider em { font-family: var(--f-title); font-style: normal; font-size: var(--t-xl); width: 62px; text-align: right; white-space: nowrap; }
 .usage-bar { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); width: 260px; }
 .usage-bar .bar { width: 100%; height: 10px; } .usage-bar em { font-family: var(--f-title); font-style: normal; font-size: var(--t-lg); color: var(--white); }
 .opt .tx { min-width: 0; max-width: 720px; } .opt small.path { display: block; font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
