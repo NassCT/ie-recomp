@@ -384,6 +384,8 @@
     }
   },
   "mods": {
+    "editorChanges_one": "{{count}} changement fait dans l'éditeur du launcher",
+    "editorChanges_other": "{{count}} changements faits dans l'éditeur du launcher",
     "title": "Mods",
     "listed": "Installés",
     "folder": "Ouvrir le dossier",

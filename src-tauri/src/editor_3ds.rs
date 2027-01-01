@@ -1154,10 +1154,7 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
     write_file(
         &dir.join("mod.ini"),
         format!(
-            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: to share it, use « Export » on the Mods page.\n",
-            players.len(),
-            techniques.len(),
-            teams.len()
+            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Made in the launcher's editor. Changes: {count}. Made from your own cartridge: to share it, use « Export » on the Mods page.\n"
         )
         .as_bytes(),
     )?;
@@ -1746,7 +1743,7 @@ mod tests {
         }
         assert_eq!(read_edits(&dir), e);
         let ini = std::fs::read_to_string(dir.join("mod.ini")).unwrap();
-        assert!(ini.contains("1 players, 1 techniques, 1 teams"));
+        assert!(ini.contains("Changes: 3."));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

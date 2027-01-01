@@ -27,7 +27,8 @@ fn reserve_edition_paths(expected: Option<&str>) -> Result<(process::Running<'st
     return mobile::reserve_edition_data(expected);
     #[cfg(not(target_os = "android"))]
     {
-        let guard = OPS.start_prepare().map_err(fail)?;
+        // The player saves, not prepares: say what to wait for.
+        let guard = OPS.start_prepare().map_err(|code| fail(if code == "prepare.alreadyRunning" { "prepare.wait" } else { code }))?;
         let (v, d) = edition_paths(expected)?;
         if v.is_3ds() && prepare_3ds::game_open(&d) { return Err(fail("game.alreadyRunning").into()); }
         Ok((guard, v, d))

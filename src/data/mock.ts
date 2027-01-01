@@ -42,7 +42,7 @@ export const ie3Save: Save = {
 
 // Only mods a player can really have: the ones the launcher makes (the editor's, a randomizer). Nothing invented.
 export const mods: Mod[] = [
-  { id: "editor-ie2fr", name: "Editor", description: "3 players, special techniques, teams, formations, matches, match rules, items and shops changed in the launcher's editor.",
+  { id: "editor-ie2fr", name: "Editor", description: "Made in the launcher's editor. Changes: 3.",
     version: "1", enabled: true, author: "", games: ["BEEF", "BEBF"], offOnline: true, conflicts: [{ id: "randomizer-ie2fr-hello", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: false }] },
   { id: "randomizer-ie2fr-hello", name: "Randomizer hello", description: "Randomizer: seed hello, default options.", version: "1.0", enabled: true, author: "ie_randomizer",
     randomizer: "hello", offOnline: true, games: ["BEEF", "BEBF"], conflicts: [{ id: "editor-ie2fr", name: "", files: ["data_iz/logic/unitbase.dat"], count: 1, wins: true }] },

@@ -254,6 +254,14 @@ describe("Mods reorder shortcuts and conflict visibility", () => {
     assert.equal(modsPage.totalConflictFiles(sampleMods[2]), 0);
   });
 
+  test("modDescription tells how many changes an editor mod holds, older wordings included", () => {
+    const say = (description) => modsPage.modDescription({ description }, (key, o) => `${key} ${o?.count}`);
+    assert.equal(say("Made in the launcher's editor. Changes: 1."), "mods.editorChanges 1");
+    assert.equal(say("4 players, special techniques, teams changed in the launcher's editor."), "mods.editorChanges 4");
+    assert.equal(say("Changed in the launcher's editor: 1 players, 0 techniques, 2 teams, 3 items, shops."), "mods.editorChanges 6");
+    assert.equal(say("12 new kits."), "12 new kits.");
+  });
+
   test("Mods.tsx wires Alt+ArrowUp/Down reorder, conflict wins/loses hierarchy, and quick jump actions", () => {
     const src = readFileSync(join(srcDir, "pages", "Mods.tsx"), "utf8");
     assert.ok(src.includes('e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")'), "Alt+Up/Down keyboard reorder must be wired");
