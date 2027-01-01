@@ -374,6 +374,11 @@ impl Actor {
             let looks = out.meshes.iter().zip(&paints).map(|(mesh, &(i, m))| {
                 let (name, cloth) = (&rigs[i].paints[m], self.pieces[i].cloth.as_ref().unwrap_or(&self.pieces[i].model));
                 let mut look = Look { colour: mesh.paint.colour, placed: mesh.paint.placed, picture: 0 };
+                // The game shows an effect whole until its movement of colours clears it: the moving background of
+                // "Passe en duo" has no such movement, and its material says "clear".
+                if matches!(self.thing, Thing::Effect(_)) && look.colour[3] == 0. {
+                    look.colour[3] = 1.;
+                }
                 let mut shown = (&mesh.paint.texture, &mesh.paint.palette);
                 for (_, c) in changes.iter().flatten().filter(|(n, _)| n == name) {
                     look.colour = c.colour.unwrap_or(look.colour);
@@ -1121,6 +1126,9 @@ mod tests {
                 continue;
             };
             let b = s.bytes();
+            if let Some(d) = var("IE_TEST_DIR") {
+                std::fs::write(Path::new(&d).join(format!("{}.scene", t.id)), &b).unwrap();
+            }
             if let (Some(_), Some(out)) = (only, var("IE_TEST_OUT")) {
                 println!("{}: {:.1} s, {} parts, {} objects, {} pictures", t.name, s.seconds(), s.parts.len(), s.objects.len(), s.pictures.len());
                 for o in &s.objects {
