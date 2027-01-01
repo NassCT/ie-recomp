@@ -553,6 +553,7 @@ pub struct Edits {
     elements: BTreeMap<u16, u8>,
     /// team id -> members, formation, kit.
     members: BTreeMap<u16, Vec<(u16, u8)>>,
+    captains: BTreeMap<u16, u16>,
     formations: BTreeMap<u16, u16>,
     kits: BTreeMap<u16, u16>,
     shops: Vec<(u16, Vec<u16>)>,
@@ -753,6 +754,9 @@ fn randomize_opponents(doc: &Doc, opt: &Options, r: &mut PyRandom, log: &mut Vec
             }
             let q = *r.choice(&choices);
             taken.insert(q.uid);
+            if uid == t.captain {
+                edits.captains.insert(t.id, q.uid); // who takes his place leads the team
+            }
             members.push((q.uid, number));
         }
         if members != t.members {
@@ -1017,15 +1021,15 @@ fn apply(game: &Tables, edits: &Edits) -> Tables {
             put16(&mut t.team, r + 0x26, k);
         }
         if let Some(members) = edits.members.get(&id) {
-            for i in 0..PLACES {
-                let at = r + 0x40 + i * 8;
-                if let Some(&(uid, number)) = members.get(i) {
-                    put16(&mut t.team, at, uid);
-                    t.team[at + 2] = number;
-                } else {
-                    put16(&mut t.team, at, 0);
-                }
+            // As many as before: each takes a place in use (IE1's team 21 has an empty first one).
+            let used: Vec<usize> = (0..PLACES).map(|i| r + 0x40 + i * 8).filter(|&at| u16_at(&t.team, at) != 0).collect();
+            for (at, &(uid, number)) in used.into_iter().zip(members) {
+                put16(&mut t.team, at, uid);
+                t.team[at + 2] = number;
             }
+        }
+        if let Some(&captain) = edits.captains.get(&id) {
+            put16(&mut t.team, r + 0x2E, captain);
         }
     }
     for (id, items) in &edits.shops {
@@ -1223,6 +1227,76 @@ mod tests {
     const PYTHON_HELLO_SHUFFLE: [u32; 10] = [6, 4, 3, 9, 0, 2, 7, 1, 8, 5];
     const PYTHON_EMPTY_BELOW_1000: usize = 983;
     const PYTHON_SECTION_UNIFORM: f64 = 1.4772130499571907;
+
+    /// Many seeds on a real cartridge: the same seed gives the same game, and nothing that could stop the story.
+    ///   IE_TEST_ROM=…/ie2.nds [IE_TEST_SEEDS=200] cargo test --lib randomizer::tests::many_seeds -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn many_seeds() {
+        let Ok(rom) = std::env::var("IE_TEST_ROM") else { return };
+        let game = editor::load_tables(Path::new(&rom)).unwrap();
+        let seeds: usize = std::env::var("IE_TEST_SEEDS").ok().and_then(|n| n.parse().ok()).unwrap_or(200);
+        let was = read_doc(&game);
+        let chaos = Options { chaos_techniques: true, chaos_opponents: true, chaos_elements: true, chaos_levels: true, chaos_kits: true, ..Options::default() };
+        let all = [("default", Options::default()), ("chaos", chaos), ("captains", Options { keep_captains: false, ..chaos }), ("element", Options { same_element: true, ..Options::default() })];
+        let position: HashMap<u16, &str> = was.players.iter().map(|p| (p.uid, p.position)).collect();
+        let kinds: HashMap<u16, u8> = was.techniques.iter().map(|t| (t.id, t.kind)).collect();
+        let roles: HashMap<u16, &F> = was.formations.iter().map(|f| (f.id, f)).collect();
+        let doubles = |ids: &[u16]| ids.len() - ids.iter().collect::<HashSet<_>>().len();
+        let sold = |d: &Doc| { let mut v: Vec<u16> = d.shops.iter().flat_map(|s| s.items.clone()).collect(); v.sort(); v };
+        let mut bad: BTreeMap<String, usize> = BTreeMap::new();
+        for (name, opt) in all {
+            let mut fault = |what: String| *bad.entry(format!("{name}: {what}")).or_default() += 1;
+            for n in 0..seeds {
+                let seed = format!("seed{n}");
+                let now = run(&game, &seed, &opt);
+                let same = |a: &Tables, b: &Tables| [(&a.unit, &b.unit), (&a.stat, &b.stat), (&a.team, &b.team), (&a.games, &b.games), (&a.shop, &b.shop), (&a.headhunt, &b.headhunt), (&a.scout, &b.scout), (&a.usearch, &b.usearch)].iter().all(|(a, b)| a == b);
+                if n < 5 && !same(&run(&game, &seed, &opt).tables, &now.tables) {
+                    fault("the same seed gives another game".into());
+                }
+                let d = read_doc(&now.tables);
+                assert_eq!((d.players.len(), d.teams.len(), d.shops.len(), d.matches.len()), (was.players.len(), was.teams.len(), was.shops.len(), was.matches.len()));
+                for (p, q) in was.players.iter().zip(&d.players) {
+                    let known = |p: &P| p.techniques.iter().map(|t| t[0]).filter(|t| *t != 0).collect::<Vec<_>>();
+                    if doubles(&known(q)) > doubles(&known(p)) { fault(format!("{} knows a technique twice", p.name)); }
+                    if known(q).len() != known(p).len() { fault(format!("{} has more or fewer techniques", p.name)); }
+                    for (a, b) in known(p).iter().zip(known(q)) {
+                        if (kinds.get(a) == Some(&8)) != (kinds.get(&b) == Some(&8)) { fault(format!("{} a catch for another kind", p.name)); }
+                    }
+                    if p.team == RAIMON && p.techniques.iter().zip(&q.techniques).any(|(a, b)| a[1] <= 1 && a != b) { fault(format!("{} first techniques", p.name)); }
+                    if q.stats.iter().any(|s| s[1] == 0) && !p.stats.iter().any(|s| s[1] == 0) { fault(format!("{} a stat of 0", p.name)); }
+                }
+                for (t, u) in was.teams.iter().zip(&d.teams) {
+                    let of = |t: &Tm| t.members.iter().map(|m| m.0).collect::<Vec<_>>();
+                    if doubles(&of(u)) > doubles(&of(t)) { fault(format!("{} ({}) a player twice", t.name, t.id)); }
+                    if of(t).contains(&t.captain) && !of(u).contains(&u.captain) { fault("a captain who is not in the team".into()); }
+                    let places = |t: &Tables, id: u16| (0..PLACES).map(|i| u16_at(&t.team, id as usize * TEAM + 0x40 + i * 8) != 0).collect::<Vec<_>>();
+                    if places(&game, t.id) != places(&now.tables, t.id) { fault(format!("{} ({}) an empty place moved", t.name, t.id)); }
+                    for (k, (a, b)) in t.members.iter().zip(&u.members).enumerate() {
+                        if position.get(&a.0) != position.get(&b.0) { fault(format!("{} place {k} another position", t.name)); }
+                    }
+                    if t.formation != u.formation {
+                        let keeper = roles[&u.formation].roles.iter().position(|r| *r == 1);
+                        let before = roles[&t.formation].roles.iter().position(|r| *r == 1);
+                        if keeper != before { fault(format!("{} the keeper's place", t.name)); }
+                    }
+                }
+                if sold(&d) != sold(&was) { fault("the shops sell something else".into()); }
+                for (a, b) in was.shops.iter().zip(&d.shops) {
+                    if doubles(&b.items) > doubles(&a.items) { fault(format!("shop {} an item twice", a.id)); }
+                }
+                for (a, b) in was.matches.iter().zip(&d.matches) {
+                    if b.level == 0 && a.level != 0 || b.level > 99 && a.level <= 99 || (a.opponent, a.rule) != (b.opponent, b.rule) { fault(format!("match {}", a.id)); }
+                }
+                for (a, b) in was.transfer_prices.iter().chain(&was.search_prices).zip(d.transfer_prices.iter().chain(&d.search_prices)) {
+                    if b.cost as u32 * 2 > a.cost as u32 * 3 + 10 || (a.cost > 1 && b.cost == 0) { fault(format!("price {} -> {}", a.cost, b.cost)); }
+                }
+            }
+        }
+        println!("{} seeds x 4 sets of options: {} kinds of fault", seeds, bad.len());
+        bad.iter().take(60).for_each(|(what, n)| println!("  {what}: {n}"));
+        assert!(bad.is_empty());
+    }
 
     /// The same mod as the engine's tool, on a real cartridge (kept out of the repositories):
     ///   IE_TEST_ROM=…/ie2.nds IE_TEST_RANDO_OUT=/tmp/out IE_TEST_RANDO_SEED=hello \

@@ -57,7 +57,6 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
             <div className="ed-fields">
               <Field label={t("editor.name")} changed={p.name !== was.name}><input value={p.name} maxLength={p.nickname != null ? 23 : book.most.name} readOnly={locked} onChange={(e) => set("name", (x) => { x.name = e.target.value; })} /></Field>
               <Field label={t("editor.short")} changed={p.short !== was.short}><input value={p.short} maxLength={book.most.short} readOnly={locked} onChange={(e) => set("short", (x) => { x.short = e.target.value; })} /></Field>
-              {p.nickname != null && <Field label={t("editor.nickname")} changed={p.nickname !== was.nickname}><input value={p.nickname} maxLength={15} onChange={(e) => set("nickname", (x) => { x.nickname = e.target.value; })} /></Field>}
             </div>
             <div className="ed-traits">
               <div className="chips">{positions.map((o) => <Chip key={o} on={p.position === o} onClick={() => !locked && set("", (x) => { x.position = o; })}>{t(`editor.positions.${o}`)}</Chip>)}</div>

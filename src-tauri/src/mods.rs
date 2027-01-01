@@ -125,6 +125,28 @@ fn data_changes(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
     out
 }
 
+/// Inazuma Eleven 3: the rows that each table of a mod made here changes, beside its `mod.ini` (`write_rows`). Its engine
+/// puts together the rows of the mods in use (`add_rows` in its runtime/src/mods.cpp).
+const ROWS: &str = "rows.json";
+
+/// Writes `ROWS`: the tables (their path in the archives) and the numbers of the rows that change.
+pub fn write_rows(dir: &Path, tables: &std::collections::BTreeMap<String, std::collections::BTreeSet<u16>>) -> Result<(), String> {
+    let path = dir.join(ROWS);
+    if tables.is_empty() {
+        let _ = std::fs::remove_file(&path);
+        return Ok(());
+    }
+    std::fs::write(&path, serde_json::json!(tables).to_string()).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e).into())
+}
+
+/// The tables of `ROWS`, by their path in the mod, in lower case. None: not said, a table counts as a whole file.
+fn rows_of(path: &Path) -> std::collections::BTreeMap<String, std::collections::BTreeSet<u16>> {
+    let mut bytes = Vec::new();
+    let read = std::fs::File::open(path.join(ROWS)).ok().and_then(|f| f.take(MAX_DATA_BYTES).read_to_end(&mut bytes).ok());
+    let tables: std::collections::BTreeMap<String, std::collections::BTreeSet<u16>> = read.and_then(|_| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    tables.into_iter().map(|(file, rows)| (format!("include/{}", file.to_lowercase()), rows)).collect()
+}
+
 /// The mod changes the game (its files, overlays or program), not only how it looks and sounds
 /// (`hd/`, `music/`): the engine leaves the whole mod out online (`apply_mods` of
 /// runtime/src/mods.cpp). Native mods are left out too.
@@ -176,6 +198,7 @@ fn replaced_of(entries: Vec<String>) -> std::collections::BTreeSet<String> {
 /// Fills `conflicts` of the enabled mods of `list` (in `enabled` order).
 fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
     let order: Vec<usize> = enabled.iter().filter_map(|id| list.iter().position(|m| m.id == *id)).collect();
+    let rows: Vec<_> = order.iter().map(|&i| rows_of(&root.join("mods").join(&list[i].id))).collect();
     let sets: Vec<std::collections::BTreeSet<String>> = order
         .iter()
         .map(|&i| {
@@ -193,7 +216,13 @@ fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
             if a == b {
                 continue;
             }
-            let both: Vec<String> = sets[a].intersection(&sets[b]).cloned().collect();
+            let both: Vec<String> = sets[a]
+                .intersection(&sets[b])
+                .flat_map(|file| match (rows[a].get(file), rows[b].get(file)) {
+                    (Some(ours), Some(theirs)) => ours.intersection(theirs).map(|r| format!("{file} (row {r})")).collect(),
+                    _ => vec![file.clone()],
+                })
+                .collect();
             if !both.is_empty() {
                 found.push(Conflict { id: list[j].id.clone(), name: list[j].name.clone(), count: both.len(), files: both.into_iter().take(MAX_FILES).collect(), wins: a > b });
             }
@@ -1717,6 +1746,33 @@ mod tests {
     }
 
     /// The .zip to share holds patches in place of the game's files, and installs again.
+    /// Inazuma Eleven 3: two mods made here that change the same table are only in conflict on the same rows.
+    #[test]
+    fn conflicts_on_the_rows_of_ie3_tables() {
+        let r = root("conflicts-ie3");
+        let (team, stat) = ("fr/inazuma3_ogre/data_iz/logic/team.pkb", "fr/inazuma3_ogre/data_iz/logic/unitstat.dat");
+        for (id, rows) in [("a", vec![(team, vec![1, 2]), (stat, vec![7])]), ("b", vec![(team, vec![2, 3]), (stat, vec![8])]), ("c", vec![])] {
+            let dir = r.join("mods").join(id);
+            for file in [team, stat] {
+                let path = dir.join("include").join(file);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, id).unwrap();
+            }
+            std::fs::write(dir.join("mod.ini"), "[mod]\ngame = AXGP\n").unwrap();
+            write_rows(&dir, &rows.into_iter().map(|(f, n)| (f.to_string(), n.into_iter().collect())).collect()).unwrap();
+        }
+        let ogre = version("AXGP");
+        set_enabled_for(&r, ogre, "a", true).unwrap();
+        set_enabled_for(&r, ogre, "b", true).unwrap();
+        let conflicts = || list_for(&r, ogre).into_iter().find(|m| m.id == "b").unwrap().conflicts;
+        let found = conflicts();
+        assert_eq!((found.len(), found[0].count, found[0].wins), (1, 1, true));
+        assert_eq!(found[0].files, [format!("include/{team} (row 2)")]);
+        set_enabled_for(&r, ogre, "c", true).unwrap(); // a mod that does not say its rows
+        assert_eq!(conflicts()[1].files, [format!("include/{team}"), format!("include/{stat}")]);
+        std::fs::remove_dir_all(&r).unwrap();
+    }
+
     #[test]
     fn export_holds_no_file_of_the_game() {
         let r = root("export");

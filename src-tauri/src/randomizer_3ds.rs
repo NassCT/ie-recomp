@@ -384,7 +384,8 @@ fn ours(teams: &[Team]) -> HashSet<u16> {
     teams.iter().filter(|t| OURS.contains(&t.number)).flat_map(|t| t.places.iter().map(|p| p[0])).filter(|&u| u != 0).collect()
 }
 
-/// The recruits who take the stats of another one of their position: record → record.
+/// The recruits who take the stats of another one of their position: record → record. Some lines of the
+/// game's search name a player without any stat: nobody takes those.
 fn swapped_stats(units: &Units, unit: &[u8], stat: &[u8], lang: &str, seed: &str) -> HashMap<u16, u16> {
     let search = copy_lang(&units.play.search, Some(lang)).map_or(&[][..], |(_, t)| t.as_slice());
     let ours = ours(&teams(units, lang));
@@ -393,7 +394,7 @@ fn swapped_stats(units: &Units, unit: &[u8], stat: &[u8], lang: &str, seed: &str
     let mut r = section(seed, "recruits");
     let mut out = HashMap::new();
     for (position, _) in POSITIONS {
-        let group: Vec<u16> = field.iter().filter(|(_, p)| p.position == position && recruits.contains(&p.uid)).map(|(&i, _)| i).collect();
+        let group: Vec<u16> = field.iter().filter(|(_, p)| p.position == position && p.rating > 0 && recruits.contains(&p.uid)).map(|(&i, _)| i).collect();
         let mut from = group.clone();
         r.shuffle(&mut from);
         out.extend(group.into_iter().zip(from).filter(|(a, b)| a != b));
@@ -699,7 +700,7 @@ pub fn write_mod(units: &Units, run: &Run, dir: &Path, code: &str, seed: &str, o
         std::fs::remove_dir_all(&include).map_err(|e| String::from(fail("fs.writeFailed").with("path", include.display()).detail(e)))?;
     }
     let mut ids: HashMap<&str, BTreeSet<usize>> = HashMap::new(); // what changed, by file
-    for e in tables {
+    for e in &tables {
         if e.game == e.now.as_slice() {
             continue;
         }
@@ -739,6 +740,7 @@ pub fn write_mod(units: &Units, run: &Run, dir: &Path, code: &str, seed: &str, o
     let mut json = serde_json::to_vec_pretty(&manifest).map_err(|e| String::from(fail("fs.writeFailed").with("path", dir.display()).detail(e)))?;
     json.push(b'\n');
     write_file(&dir.join("randomizer.json"), &json)?;
+    crate::editor_3ds::write_rows(dir, units.tree, &tables)?;
     Ok(changed)
 }
 
@@ -1093,5 +1095,65 @@ mod tests {
         assert!(!eleven_a_side(&was).is_empty(), "{:?}", was.formations);
         println!("formations of eleven: {:?}", eleven_a_side(&was));
         println!("{changed:?} -> {out}\n{}", run.spoiler.join("\n"));
+    }
+
+    /// Many seeds on a real cartridge: the same seed gives the same game, and nothing that could stop the story.
+    ///   IE3_ROM=…/ie3.3ds [IE_TEST_SEEDS=50] cargo test --lib randomizer_3ds::tests::many_seeds -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn many_seeds_ie3() {
+        let Ok(rom) = std::env::var("IE3_ROM") else { return };
+        let seeds: usize = std::env::var("IE_TEST_SEEDS").ok().and_then(|n| n.parse().ok()).unwrap_or(50);
+        let mut romfs = crate::cartridge_3ds::RomFs3ds::open(Path::new(&rom)).unwrap();
+        let b123 = crate::cartridge_3ds::B123Index::open(&mut romfs).unwrap().unwrap();
+        let u = Units::read(&b123, &mut romfs).unwrap();
+        let chaos = Options { chaos_techniques: true, chaos_opponents: true, chaos_levels: true, chaos_kits: true, ..Options::default() };
+        let all = [("default", Options::default()), ("chaos", chaos), ("captains", Options { keep_captains: false, ..chaos })];
+        let (_, unit) = copy_lang(&u.copies, Some("en")).unwrap();
+        let (_, cmd) = copy_lang(&u.commands, Some("en")).unwrap();
+        let position = |uid: u16| (0..u.uids.len() / 2).find(|i| u16_at(&u.uids, i * 2) == uid).and_then(|i| unit.get(i * IE3_UNIT_RECORD + POSITION_OFFSET)).map(|p| p >> 4);
+        let doubles = |ids: &[u16]| { let v: Vec<&u16> = ids.iter().filter(|i| **i != 0).collect(); v.len() - v.iter().collect::<HashSet<_>>().len() };
+        let mut bad: BTreeMap<String, usize> = BTreeMap::new();
+        for (name, opt) in all {
+            let mut fault = |what: String| *bad.entry(format!("{name}: {what}")).or_default() += 1;
+            for n in 0..seeds {
+                let seed = format!("seed{n}");
+                let now = apply(&u, &randomize(&u, &seed, &opt).unwrap()).unwrap();
+                if n < 3 {
+                    let again = apply(&u, &randomize(&u, &seed, &opt).unwrap()).unwrap();
+                    if again.iter().zip(&now).any(|(a, b)| a.now != b.now) { fault("the same seed gives another game".into()); }
+                }
+                for e in &now {
+                    if e.game.len() != e.now.len() { fault(format!("{} another size", e.file)); }
+                    match e.file {
+                        "unitstat.dat" => for (i, (a, b)) in e.game.chunks_exact(STAT_RECORD).zip(e.now.chunks_exact(STAT_RECORD)).enumerate() {
+                            let known = |r: &[u8]| STAT_TECHS.iter().map(|&(lo, hi, _)| stat_byte(r[lo]) as u16 | (stat_byte(r[hi]) as u16) << 8).collect::<Vec<u16>>();
+                            let (p, q) = (known(a), known(b));
+                            if doubles(&q) > doubles(&p) { fault(format!("player {i} knows a technique twice")); }
+                            let kind = |t: u16| cmd.get(t as usize * IE3_COMMAND_RECORD).copied();
+                            for (x, y) in p.iter().zip(&q) {
+                                if (*x == 0) != (*y == 0) || (kind(*x) == Some(CATCH)) != (kind(*y) == Some(CATCH)) { fault(format!("player {i} a technique of another use")); }
+                            }
+                            for (k, &(_, hi)) in STAT_PAIRS.iter().enumerate() { if stat_byte(a[hi]) != 0 && stat_byte(b[hi]) == 0 { fault(format!("stat {k} of 0")); } }
+                        },
+                        "team.pkb" => for (i, (a, b)) in e.game.chunks_exact(TEAM_RECORD).zip(e.now.chunks_exact(TEAM_RECORD)).enumerate() {
+                            let (t, v) = (team_of(a, i as u16), team_of(b, i as u16));
+                            let of = |t: &Team| t.places.iter().map(|p| p[0]).collect::<Vec<u16>>();
+                            if doubles(&of(&v)) > doubles(&of(&t)) { fault(format!("team {i} a player twice")); }
+                            if of(&t).contains(&t.captain) && !of(&v).contains(&v.captain) { fault("a captain who is not in the team".into()); }
+                            for (x, y) in of(&t).into_iter().zip(of(&v)).filter(|(x, y)| x != y) {
+                                if (x == 0) != (y == 0) || position(x) != position(y) { fault(format!("team {i} a place of another use")); }
+                            }
+                        },
+                        _ => {}
+                    }
+                }
+                let firsts: Vec<&Edited> = now.iter().filter(|e| e.file == "unitstat.dat").collect();
+                if firsts.windows(2).any(|w| w[0].game == w[1].game && w[0].now != w[1].now) { fault("languages that differ".into()); }
+            }
+        }
+        println!("{seeds} seeds x 3 sets of options: {} kinds of fault", bad.len());
+        bad.iter().take(60).for_each(|(what, n)| println!("  {what}: {n}"));
+        assert!(bad.is_empty());
     }
 }

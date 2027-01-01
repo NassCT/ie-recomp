@@ -28,7 +28,7 @@ export function differences<K extends Kind>(kind: K, before: Tables[K], after: T
   };
 
   some("players", (a, b) => {
-    say(t("editor.name"), a.name, b.name); say(t("editor.short"), a.short, b.short); say(t("editor.nickname"), a.nickname ?? "", b.nickname ?? "");
+    say(t("editor.name"), a.name, b.name); say(t("editor.short"), a.short, b.short);
     say(t("editor.position"), a.position, b.position, (v: string) => (v ? t(`editor.positions.${v}`) : "–"));
     say(t("editor.element"), a.element, b.element, (v: string) => (v ? t(`editor.elements.${v}`) : "–"));
     say(t("editor.female"), a.female, b.female, yes);

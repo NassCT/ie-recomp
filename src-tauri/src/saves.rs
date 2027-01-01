@@ -1155,14 +1155,19 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
     }
     let data = std::fs::read(from).map_err(|e| fail("fs.readFailed").with("path", from.display()).detail(e))?;
 
+    // A chip never written, as an emulator or a flashcard makes it before the first save.
+    if data.len() >= 512 && (data.iter().all(|&b| b == 0) || data.iter().all(|&b| b == 0xFF)) {
+        return Err(fail("saves.empty").into());
+    }
+
     if let Some(cur_v) = expected_code.and_then(crate::cartridge::version_of).filter(|v| v.is_3ds()) {
-        if data.len() >= SAVE_SIZE && data.iter().all(|&b| b == 0) {
-            return Err(fail("saves.empty").into());
-        }
         let (save, whole_file) = ie3_in(&data);
         let ie3 = read_ie3(save);
         if !ie3.valid {
-            let ds = read(&data);
+            if data.len() < SAVE_SIZE && data.get(0x04..0x14) == Some(&IE3_MAGIC[..]) {
+                return Err(fail("saves.corrupt").into()); // cut
+            }
+            let ds = read(&chip_in(&data).0);
             if ds.valid {
                 if let Some(imported_v) = crate::cartridge::version_of_save(&ds.code) {
                     return Err(fail("saves.otherGame")
@@ -1216,7 +1221,10 @@ pub fn import_checked(dir: &Path, from: &Path, expected_code: Option<&str>, warn
         return Ok(id);
     }
 
-    let (data, short) = if is_ie3_3ds_container(&data) { (data, false) } else { chip_in(&data) };
+    let (data, short) = match ie3_in(&data) {
+        (save, _) if is_ie3_3ds_container(save) => (save.to_vec(), false),
+        _ => chip_in(&data),
+    };
     let s = read(&data);
     if !s.valid {
         return Err(fail("saves.notIe2").into());
@@ -3044,6 +3052,7 @@ mod tests {
         put(&mut changed, SUMMARY_OFFSET, summary);
         assert_eq!(refused(&changed[..0x8000]), "saves.corrupt", "cut, and nothing to check the rest with");
         assert_eq!(refused(b""), "saves.notIe2");
+        assert_eq!(refused(&[0xFF; SAVE_SIZE]), "saves.empty", "a chip never written");
         assert_eq!(refused(b"NocashGbaBackupMediaSavDataFile"), "saves.notIe2");
         assert_eq!(refused(&with(&nocash(1, 9, &[0; 4]), &[0x80, 1], &[])), "saves.notIe2");
         let _ = std::fs::remove_dir_all(&root);
@@ -3113,6 +3122,35 @@ mod tests {
             }
         }
         println!("{} ({} bytes): chapter {}, level {}, {} members: listed under {IE1_EU:?}", s.code, data.len(), s.chapter, s.level, s.members);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Real files of emulators, local only (names and saves stay out of the output): each is imported or refused.
+    ///   IE_IMPORT_FILES=folder IE_IMPORT_CODE=BEEF cargo test --lib saves::tests::real_import_files -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_import_files() {
+        let (Ok(folder), Ok(code)) = (std::env::var("IE_IMPORT_FILES"), std::env::var("IE_IMPORT_CODE")) else { return };
+        let root = std::env::temp_dir().join(format!("ie-real-import-{}", std::process::id()));
+        let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
+        files.sort();
+        for (i, from) in files.iter().enumerate() {
+            let before = std::fs::read(from).unwrap();
+            let dir = root.join(i.to_string());
+            std::fs::create_dir_all(&dir).unwrap();
+            let says = match import_checked(&dir, from, Some(&code), true, false) {
+                Ok(id) => {
+                    let one = list_for(&dir, &code).into_iter().find(|s| s.id == id).expect("the save is listed");
+                    format!("imported, {} chapter {} level {}", one.summary.code, one.summary.chapter, one.summary.level)
+                }
+                Err(e) => {
+                    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "nothing is left of a refused file");
+                    e
+                }
+            };
+            assert!(std::fs::read(from).unwrap() == before, "the player's file is never changed");
+            println!("{:28} {says}", from.file_name().unwrap().to_string_lossy());
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 }

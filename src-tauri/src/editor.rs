@@ -150,7 +150,8 @@ pub struct Player {
     pub stats: [[u8; 3]; 7],
     /// The 4 special techniques: technique id, level it is learnt at (100: not by level).
     pub techniques: [[u16; 2]; 4],
-    /// The nickname the game's player search shows ("Eager"; `usearch.dat` 0x00), when it has one.
+    /// The name the game's index and player search sort by ("Eager"; `usearch.dat` 0x00), when it has one. The same as
+    /// `short` for every player of the cartridges: read-only, it follows `short`.
     #[serde(default)]
     pub nickname: Option<String>,
     /// Its price (`usearch.dat` 0x2C): a line, from 1, of `HeadhuntData.dat` and `ScoutData.dat`, which other
@@ -1060,20 +1061,20 @@ impl Tables {
         };
         let (full, short) = (name(&p.name)?, name(&p.short)?);
         let uid = u16_at(&self.uids, p.id as usize * 2);
-        let has_search = self.search_records(uid).next().is_some();
-        if has_search && full.len() >= SEARCH_NAME {
+        if self.search_records(uid).next().is_some() && full.len() >= SEARCH_NAME {
             return Err(fail("editor.badName").with("name", &p.name).into());
         }
-        let nick = match &p.nickname {
-            Some(s) if has_search => match encode(s) {
-                Some(b) if b.len() < NICK_SIZE => Some(b),
-                _ => return Err(fail("editor.badName").with("name", s).into()),
-            },
-            _ => None,
-        };
         let pos = POSITIONS.iter().position(|x| *x == p.position).ok_or_else(|| String::from(fail("editor.badValue").with("what", "position").with("value", &p.position)))?;
         let el = ELEMENTS.iter().position(|x| *x == p.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &p.element)))?;
         let u = &mut self.unit[p.id as usize * UNIT..][..UNIT];
+        // A new short name also goes where the index and the search sort by it, cut to what they hold.
+        let nick = (decode(&u[0x20..0x20 + NAME_SIZE]) != decode(&short)).then(|| {
+            let mut kept = p.short.clone();
+            while encode(&kept).is_some_and(|b| b.len() >= NICK_SIZE) {
+                kept.pop();
+            }
+            encode(&kept).unwrap_or_default()
+        });
         for (at, b) in [(0usize, &full), (0x20, &short)] {
             if decode(&u[at..at + NAME_SIZE]) != decode(b) {
                 u[at..at + NAME_SIZE].fill(0);
@@ -1103,7 +1104,7 @@ impl Tables {
         let (el_now, pos_now) = (self.unit[p.id as usize * UNIT + 0x5A], self.unit[p.id as usize * UNIT + 0x55] >> 5);
         for at in self.search_records(uid).collect::<Vec<_>>() {
             let r = &mut self.usearch[at..at + SEARCH];
-            for (off, size, b) in [(0x10, SEARCH_NAME, Some(&full)), (0, NICK_SIZE, nick.as_ref())] {
+            for (off, size, b) in [(0x10, SEARCH_NAME, Some(&full[..])), (0, NICK_SIZE, nick.as_deref())] {
                 if let Some(b) = b {
                     if decode(&r[off..off + size]) != decode(b) {
                         r[off..off + size].fill(0);
@@ -1651,7 +1652,7 @@ pub(crate) mod tests {
         assert_eq!(p.nickname.as_deref(), Some("Eager"));
         assert_eq!(t.player(0).nickname, None);
         p.name = "Paul Martin".into();
-        p.nickname = Some("Rapide".into());
+        p.short = "Rapide".into();
         p.element = "wood".into();
         p.position = "FW".into();
         t.set_player(&p).unwrap();
@@ -1661,20 +1662,23 @@ pub(crate) mod tests {
         }
         assert_eq!(u16_at(&t.usearch, SEARCH + 0x2A), 9);
         assert!(t.usearch[SEARCH..SEARCH + 0x10].iter().all(|&b| b == 0));
-        // The search keeps 23 bytes of a name; a nickname 15.
+        // The search keeps 23 bytes of a name, 15 of a short one.
         p.name = "A".repeat(24);
         assert!(t.set_player(&p).is_err());
         p.name = "Paul".into();
-        p.nickname = Some("B".repeat(16));
-        assert!(t.set_player(&p).is_err());
-        // A nickname alone is a change worth saving.
+        p.short = "B".repeat(20);
+        t.set_player(&p).unwrap();
+        assert_eq!((t.player(1).short, t.player(1).nickname), ("B".repeat(20), Some("B".repeat(15))));
+        // The nickname alone (an older mod of the editor) changes nothing.
         let game = tables();
         let mut p = game.player(1);
         p.nickname = Some("Rapide".into());
         let dir = std::env::temp_dir().join(format!("ie-editor-search-{}", std::process::id()));
+        assert_eq!(write_mod(&game, &dir, Edits { players: vec![p.clone()], ..Default::default() }).unwrap(), 0);
+        p.short = "Rapide".into();
         assert_eq!(write_mod(&game, &dir, Edits { players: vec![p], ..Default::default() }).unwrap(), 1);
         assert!(dir.join("files").join(LOGIC).join("usearch.dat.bps").exists());
-        assert!(!dir.join("files").join(LOGIC).join("unitbase.dat.bps").exists());
+        assert!(dir.join("files").join(LOGIC).join("unitbase.dat.bps").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2136,6 +2140,7 @@ pub(crate) mod tests {
     /// The editor's mod, and the cartridge's tables as it leaves them, to see a change in the real game:
     /// IE_ROM=….nds IE_OUT=folder IE_EDIT='{"players":[{"id":1,"short":"Abc"}]}' cargo test --lib edits_the_game -- --ignored --nocapture
     /// A record takes what is not said from the game. Without IE_EDIT, IE_OUT is the file where the game's data goes.
+    /// IE_ROWS=1: data.json, as the launcher of today writes it.
     #[test]
     #[ignore]
     fn edits_the_game() {
@@ -2156,7 +2161,7 @@ pub(crate) mod tests {
             }
         }
         let edits: Edits = serde_json::from_value(edit).unwrap();
-        println!("{} changes", write_mod(&game, Path::new(&out), edits).unwrap());
+        println!("{} changes", write_mod_as(&game, Path::new(&out), edits, get("IE_ROWS").is_some()).unwrap());
         write_name_pictures(&game, Path::new(&out), |path| nds.read_file(path).unwrap()).unwrap();
     }
 
