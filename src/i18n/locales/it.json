@@ -1482,6 +1482,11 @@
     "saved": "Registro salvato",
     "attached": "Registro allegato alla segnalazione"
   },
+  "damagedCopy": {
+    "title": "La tua copia è diversa dalla cartuccia",
+    "modified": "Una parte non corrisponde a quello che la cartuccia dice di sé. Con una traduzione o una versione modificata è normale: non c’è niente da fare.",
+    "again": "Altrimenti la copia è riuscita male e il gioco potrebbe fermarsi più avanti. Copia di nuovo la tua cartuccia, poi aggiungi qui il nuovo file. I tuoi salvataggi restano."
+  },
   "failedStart": {
     "title": "Il gioco si è chiuso subito dopo l’avvio",
     "first": "I tuoi salvataggi sono al sicuro. Prova ad avviarlo di nuovo.",
@@ -2264,7 +2269,7 @@
       "otherVersion": "Questa cartuccia è {{given}}, non {{wanted}}. Fornisci la tua cartuccia di {{wanted}}, oppure scegli {{given}} nel menu dei giochi in alto.",
       "notSupported": "È {{title}} ({{region}}, {{language}}, {{code}}): il launcher la riconosce, ma questa cartuccia non è ancora supportata",
       "modified": "Questa cartuccia è una versione modificata ({{variant}}) non ancora supportata",
-      "unknown": "Questa copia della cartuccia non è riconosciuta (potrebbe essere stata modificata o copiata male). SHA-1: {{sha1}}, atteso: {{expected}}",
+      "unknown": "Questa non è la copia prevista. Il launcher ha bisogno di una copia non modificata: una tradotta o modificata non funziona. Se l’hai fatta dalla tua cartuccia, probabilmente qualcosa è andato storto: copiala di nuovo. SHA-1: {{sha1}}, atteso: {{expected}}",
       "badSha1": "SHA-1 non valido",
       "copyDiskFull": "Impossibile copiare la cartuccia (il disco è pieno?): {{detail}}",
       "copyFailed": "Impossibile copiare la cartuccia: {{detail}}",

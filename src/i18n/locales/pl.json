@@ -772,6 +772,11 @@
     "saved": "Log zapisany",
     "attached": "Log załączony do raportu"
   },
+  "damagedCopy": {
+    "title": "Twoja kopia różni się od kartridża",
+    "modified": "Część danych nie zgadza się z tym, co kartridż sam o sobie podaje. Przy tłumaczeniu lub zmodyfikowanej wersji to normalne: nic nie trzeba robić.",
+    "again": "W innym razie kopia się nie udała i gra może się później zatrzymać. Skopiuj kartridż jeszcze raz i dodaj tutaj nowy plik. Twoje zapisy zostaną."
+  },
   "failedStart": {
     "title": "Gra zamknęła się zaraz po uruchomieniu",
     "first": "Twoje zapisy są bezpieczne. Spróbuj uruchomić ją ponownie.",
@@ -1222,7 +1227,7 @@
       "otherVersion": "Ten kartridż to {{given}}, a nie {{wanted}}. Użyj swojego kartridża {{wanted}} lub wybierz {{given}} w menu gry u góry.",
       "notSupported": "To jest {{title}} ({{region}}, {{language}}, {{code}}): launcher rozpoznaje go, ale ten kartridż nie jest jeszcze obsługiwany",
       "modified": "Ten kartridż jest zmodyfikowaną wersją ({{variant}}), która nie jest jeszcze obsługiwana",
-      "unknown": "Ten zrzut zawartości kartridża nie został rozpoznany (być może został zmodyfikowany lub źle skopiowany). SHA-1: {{sha1}}, oczekiwane: {{expected}}",
+      "unknown": "To nie jest oczekiwana kopia. Launcher potrzebuje niezmienionej kopii: przetłumaczona lub zmodyfikowana nie działa. Jeśli pochodzi z twojego kartridża, prawdopodobnie coś poszło nie tak: skopiuj go jeszcze raz. SHA-1: {{sha1}}, oczekiwano: {{expected}}",
       "badSha1": "Nieprawidłowe SHA-1",
       "copyDiskFull": "Nie udało się skopiować kartridża (czy dysk jest pełny?): {{detail}}",
       "copyFailed": "Nie udało się skopiować kartridża: {{detail}}"

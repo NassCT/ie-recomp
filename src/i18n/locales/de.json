@@ -1482,6 +1482,11 @@
     "saved": "Protokoll gespeichert",
     "attached": "Protokoll an den Bericht angehängt"
   },
+  "damagedCopy": {
+    "title": "Deine Kopie weicht vom Spielmodul ab",
+    "modified": "Ein Teil stimmt nicht mit den Angaben des Spielmoduls überein. Bei einer Übersetzung oder einer veränderten Version ist das normal: Du musst nichts tun.",
+    "again": "Sonst ist die Kopie fehlerhaft, und das Spiel könnte später abbrechen. Kopiere dein Spielmodul noch einmal und füge die neue Datei hier hinzu. Deine Spielstände bleiben erhalten."
+  },
   "failedStart": {
     "title": "Das Spiel wurde direkt nach dem Start beendet",
     "first": "Deine Spielstände sind sicher. Versuche, es erneut zu starten.",
@@ -2264,7 +2269,7 @@
       "otherVersion": "Dieses Modul ist {{given}}, nicht {{wanted}}. Wähle dein Modul von {{wanted}} oder stelle oben im Spielemenü {{given}} ein.",
       "notSupported": "Das ist {{title}} ({{region}}, {{language}}, {{code}}): Der Launcher erkennt es, aber dieses Modul wird noch nicht unterstützt",
       "modified": "Dieses Modul ist eine veränderte Version ({{variant}}), die noch nicht unterstützt wird",
-      "unknown": "Dieser Modul-Dump wird nicht erkannt (möglicherweise verändert oder fehlerhaft kopiert). SHA-1: {{sha1}}, erwartet: {{expected}}",
+      "unknown": "Das ist nicht die erwartete Kopie. Der Launcher braucht eine unveränderte Kopie: Eine übersetzte oder veränderte funktioniert nicht. Wenn du sie von deinem Spielmodul gemacht hast, ist wahrscheinlich etwas schiefgegangen: Kopiere es noch einmal. SHA-1: {{sha1}}, erwartet: {{expected}}",
       "badSha1": "Ungültige SHA-1-Prüfsumme",
       "copyDiskFull": "Das Modul konnte nicht kopiert werden (ist der Datenträger voll?): {{detail}}",
       "copyFailed": "Das Modul konnte nicht kopiert werden: {{detail}}",

@@ -185,7 +185,7 @@ fn kit_version(dir: &Path) -> String {
     if v.trim().is_empty() { "none".into() } else { v.trim().into() }
 }
 
-fn summary(paths: &Paths, v: &Version, error: Option<&str>, cards: &[String]) -> String {
+pub(crate) fn summary(paths: &Paths, v: &Version, error: Option<&str>, cards: &[String]) -> String {
     let now = report::stamp(SystemTime::now()).replacen('_', " ", 1);
     let mods: Vec<String> = crate::mods::list_for(&paths.data, v).into_iter().filter(|m| m.enabled).map(|m| m.id).collect();
     let list = |l: &[String]| if l.is_empty() { "none found".to_string() } else { l.join("; ") };
@@ -203,6 +203,9 @@ fn summary(paths: &Paths, v: &Version, error: Option<&str>, cards: &[String]) ->
     );
     if let Some(e) = error.map(|e| crate::error::message_of(e).unwrap_or_else(|| e.into())) {
         out.push_str(&format!("message shown: {e}\n"));
+    }
+    if let Some(copy) = crate::dump_check::line(paths, v) {
+        out.push_str(&format!("3DS copy: {copy}\n"));
     }
     for name in ["kit.starts", "kit-3ds.starts"] {
         if let Ok(t) = std::fs::read_to_string(paths.local.join(name)) {
