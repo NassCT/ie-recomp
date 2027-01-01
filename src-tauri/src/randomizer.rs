@@ -820,7 +820,7 @@ fn randomize(doc: &Doc, seed: &str, opt: &Options) -> (Edits, Vec<String>) {
             r.shuffle(&mut sets);
             for (p, s) in group.iter().zip(sets) {
                 if s != (p.fp, p.tp, p.stats) {
-                    log.push(format!("{} ({pos}): kick {}, guard {}, speed {} at 99", p.name, s.2[0][1], s.2[3][1], s.2[4][1]));
+                    log.push(format!("{} ({pos}): kick {}, guard {}, speed {} at 99", p.name, s.2[0][1], s.2[2][1], s.2[4][1]));
                     edits.stats.insert(p.id, s);
                 }
             }
@@ -988,6 +988,7 @@ fn apply(game: &Tables, edits: &Edits) -> Tables {
         for (i, st) in stats.iter().enumerate() {
             t.stat[s + 0x10 + i * 4..s + 0x13 + i * 4].copy_from_slice(st);
         }
+        editor::keep_training(&game.stat[s..s + STAT], &mut t.stat[s..s + STAT]);
     }
     for (&id, &e) in &edits.elements {
         t.unit[id as usize * UNIT + 0x5A] = e;

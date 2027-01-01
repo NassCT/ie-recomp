@@ -22,7 +22,7 @@ const BY_EVENT = 100;
 
 export function PlayersTab({ gameCode, save, running }: { gameCode: string; save?: Save | null; running: boolean }) {
   const { t, i18n } = useTranslation();
-  const { book, list, get, before, edit, at, pick, go } = useEditing();
+  const { book, list, get, before, edit, unsaved, at, pick, go } = useEditing();
   const all = list("players");
   const p = (at.id !== undefined && get("players", at.id)) || all.find((x) => x.position) || all[0];
   const [slot, choose] = useChoosing<number>(p?.id);
@@ -89,7 +89,7 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
               );
             })}</div>
             {p.techniques.some(([id]) => id > 0) && <p className="ed-note">{t("editor.learntNote")}</p>}
-            {save && book.game !== "ie3" && <Teach key={p.uid} gameCode={gameCode} save={save} running={running} player={p} was={was} onEdit={() => setKnown(true)} />}
+            {save && book.game !== "ie3" && <Teach key={p.uid} gameCode={gameCode} save={save} running={running} player={p} was={was} unsaved={unsaved("players", p.id)} onEdit={() => setKnown(true)} />}
           </Group>}
           {(p.transfer || p.search) && <Group title={t("editor.recruit")}>
             {(["transfer", "search"] as const).map((k) => p[k] && (
@@ -114,7 +114,7 @@ export function PlayersTab({ gameCode, save, running }: { gameCode: string; save
 }
 
 /** A save keeps the techniques learned: the ones of the mod are put there only when asked. */
-function Teach({ gameCode, save, running, player, was, onEdit }: { gameCode: string; save: Save; running: boolean; player: EditedPlayer; was: EditedPlayer; onEdit: () => void }) {
+function Teach({ gameCode, save, running, player, was, unsaved, onEdit }: { gameCode: string; save: Save; running: boolean; player: EditedPlayer; was: EditedPlayer; unsaved: boolean; onEdit: () => void }) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [said, say] = useState<{ text: string; error?: boolean } | null>(null);
@@ -131,7 +131,7 @@ function Teach({ gameCode, save, running, player, was, onEdit }: { gameCode: str
     } catch (e) { say({ text: errorText(e, t), error: true }); } finally { setBusy(false); }
   };
   return <>
-    <div className="ed-teach">{!sameValue(player.techniques.map(([id]) => id), was.techniques.map(([id]) => id)) && <Sk size="sm" icon="save" disabled={running || busy} title={t("editor.teachHint")} onClick={() => void teach()}>{t("editor.teach")}</Sk>}
+    <div className="ed-teach">{!sameValue(player.techniques.map(([id]) => id), was.techniques.map(([id]) => id)) && <Sk size="sm" icon="save" disabled={running || busy || unsaved} title={t(unsaved ? "editor.teachSave" : "editor.teachHint")} onClick={() => void teach()}>{t("editor.teach")}</Sk>}
       <Sk size="sm" icon="pen" disabled={running || busy} onClick={onEdit}>{t("editor.knownEdit")}</Sk></div>
     {said && <p className={`ed-note${said.error ? " ed-warn" : ""}`} role={said.error ? "alert" : "status"}>{said.text}</p>}
   </>;

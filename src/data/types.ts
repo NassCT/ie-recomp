@@ -332,6 +332,8 @@ export interface EditorData {
   items?: Item[]; game_items?: Item[]; shops?: Shop[]; game_shops?: Shop[];
   /** The game the tables are of (older launchers' Rust sends none: IE2). */
   game?: "ie2" | "ie1";
+  /** The mod was made before the launcher wrote it as it does now: it has to be saved again. */
+  again?: boolean;
 }
 
 export type {

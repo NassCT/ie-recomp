@@ -121,7 +121,7 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
 
   const pending = pendingCount(edits);
   const save = async () => {
-    if (toolState !== "ready" || !book || busy || saving.current || !pending) return;
+    if (toolState !== "ready" || !book || busy || saving.current || !(pending || book.again)) return;
     setBusy(true); setSaveError(null); saving.current = true;
     try {
       const l = savedLists(book, edits);
@@ -206,10 +206,10 @@ export function Editor({ game, chosenSave, running = false, onNote, open, ways, 
         {tab === "changes" && <ChangesTab onResetAll={resetAll} />}
       </div>
       <div className="work-bar editor-work-bar">
-        <p className={saveError ? "err" : undefined} role={saveError ? "alert" : "status"}>{saveError ?? (pending ? t("editor.toSave", { count: pending }) : t("editor.allSaved"))}{saveError && <button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => setSaveError(null)}><LineIcon name="x" /></button>}</p>
+        <p className={saveError ? "err" : undefined} role={saveError ? "alert" : "status"}>{saveError ?? (pending ? t("editor.toSave", { count: pending }) : t(book.again ? "editor.saveAgain" : "editor.allSaved"))}{saveError && <button type="button" className="wk-clear" title={t("app.close")} aria-label={t("app.close")} onClick={() => setSaveError(null)}><LineIcon name="x" /></button>}</p>
         <Sk size="sm" title="Ctrl Z" disabled={!draft.past.length || busy} onClick={() => put(undo)}>{t("editor.undo")}</Sk>
         <Sk size="sm" title="Ctrl Y" disabled={!draft.future.length || busy} onClick={() => put(redo)}>{t("editor.redo")}</Sk>
-        <Act compact icon="save" label={t(busy ? "editor.saving" : "editor.saveAct")} busy={busy} disabled={!pending} onClick={() => void save()} />
+        <Act compact icon="save" label={t(busy ? "editor.saving" : "editor.saveAct")} busy={busy} disabled={!pending && !book.again} onClick={() => void save()} />
       </div>
       </div></div>
     </Editing.Provider>

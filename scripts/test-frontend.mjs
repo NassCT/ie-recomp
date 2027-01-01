@@ -5076,6 +5076,9 @@ describe("the editor and a game already started (roadmap 4.3.b)", () => {
     assert.equal(taughtSlots([70, 311], game, now), null, "known twice otherwise");
     assert.equal(taughtSlots([70, 203], game, [[203, 1], [70, 1]]), null, "only in another order");
     assert.equal(taughtSlots([70, 203], game, [[0, 0], [203, 1]]), null, "a technique taken off stays learned");
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[2, 1], [3, 1]]), [3, 2, 0, 0, 0, 0], "moved up a line");
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[3, 1], [1, 1]]), [1, 3, 0, 0, 0, 0]);
+    assert.deepEqual(taughtSlots([1, 2], [[1, 1], [2, 1]], [[3, 1], [4, 1]]), [3, 4, 0, 0, 0, 0], "each in its own line");
   });
 
   test("items left in Japanese are not offered, unless the cartridge is Japanese", () => {
