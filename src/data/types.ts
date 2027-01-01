@@ -193,7 +193,7 @@ export interface Player {
   stats: [number, number, number][];
   /** The 4 special techniques: [technique id, level it is learnt at (100: not by level)]. */
   techniques: [number, number][];
-  /** The nickname the game's player search shows, when it has one. */
+  /** The name the game's index and player search sort by, when it has one: it follows `short` (read-only). */
   nickname?: string | null;
   /** Its price: a line (from 1) of the recruitment tables, which other players may share (0: none). */
   price?: number;

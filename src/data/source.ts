@@ -232,9 +232,11 @@ export async function uninstallMod(id: string, expectedCode: string | null = nul
 // ---------- managing saves (Rust side: src-tauri/src/saves.rs) ----------
 
 /** The file types the import dialog offers: a DS save is a `.sav` (flashcards, the game) or an
- *  emulator's `.dsv` (DeSmuME, its footer is cut on import, saves.rs); a 3DS one a `.dat` or `.sav`. */
+ *  emulator's `.dsv` (DeSmuME, its footer is cut on import, saves.rs) or `.srm` (RetroArch); a 3DS one a `.dat`
+ *  or `.sav`. In capitals too (flashcards, no$gba): Linux's dialog tells them apart. */
 export function saveImportExtensions(platform?: string): string[] {
-  return platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv", "duc"];
+  const types = platform === "3ds" ? ["dat", "sav"] : ["sav", "dsv", "srm", "duc"];
+  return [...types, ...types.map((x) => x.toUpperCase())];
 }
 
 /** Asks the player for a save file (`saveImportExtensions`) and imports it; returns its id, or null if cancelled. */

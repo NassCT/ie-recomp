@@ -1108,6 +1108,32 @@ fn changed_records<'a>(game: &'a [u8], now: &'a [u8], size: usize) -> impl Itera
     game.chunks_exact(size).zip(now.chunks_exact(size)).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| i as u16)
 }
 
+/// The size of a row in the tables that the engine puts together when two mods change them (`table_row` in its
+/// runtime/src/mods.cpp).
+fn row_size(file: &str) -> Option<usize> {
+    Some(match file {
+        "unitbase.dat" => IE3_UNIT_RECORD,
+        "unitstat.dat" => STAT_RECORD,
+        "command.dat" => IE3_COMMAND_RECORD,
+        "command.STR" => IE3_COMMAND_STR_RECORD,
+        "team.pkb" => TEAM_RECORD,
+        "item.dat" => crate::save_edit::IE3_ITEM_RECORD,
+        "shop.dat" => 2 * crate::editor_3ds_tables::SHOP_ITEMS,
+        "games.dat" => crate::editor::MATCH,
+        "gamerule.dat" => crate::editor::RULE,
+        "fmt.pkb" => crate::editor::FORMATION,
+        "usearch.dat" => 44,
+        _ => return None,
+    })
+}
+
+/// Says beside the mod which rows of each table it changes, for the conflicts of the Mods page (`mods::write_rows`).
+pub(crate) fn write_rows(dir: &Path, tree: &str, tables: &[Edited]) -> Result<(), String> {
+    let rows = tables.iter().filter(|e| e.game != e.now.as_slice());
+    let rows: BTreeMap<String, Vec<u16>> = rows.filter_map(|e| Some((table_path(&e.lang, tree, e.file), changed_records(e.game, &e.now, row_size(e.file)?).collect()))).collect();
+    crate::mods::write_rows(dir, &rows)
+}
+
 /// Writes the editor's mod in `dir` for the cartridge `code`: every edited table of every
 /// language that it changes (the others are removed), `editor.json` and `mod.ini`. Returns how
 /// many records it changes (0: nothing left to load; the caller turns
@@ -1160,6 +1186,7 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
     )?;
     let json = serde_json::to_vec_pretty(&kept).map_err(|e| String::from(fail("fs.writeFailed").with("path", dir.display()).detail(e)))?;
     write_file(&dir.join("editor.json"), &json)?;
+    write_rows(dir, units.tree, &tables)?;
     Ok(count)
 }
 

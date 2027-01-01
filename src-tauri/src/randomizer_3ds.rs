@@ -700,7 +700,7 @@ pub fn write_mod(units: &Units, run: &Run, dir: &Path, code: &str, seed: &str, o
         std::fs::remove_dir_all(&include).map_err(|e| String::from(fail("fs.writeFailed").with("path", include.display()).detail(e)))?;
     }
     let mut ids: HashMap<&str, BTreeSet<usize>> = HashMap::new(); // what changed, by file
-    for e in tables {
+    for e in &tables {
         if e.game == e.now.as_slice() {
             continue;
         }
@@ -740,6 +740,7 @@ pub fn write_mod(units: &Units, run: &Run, dir: &Path, code: &str, seed: &str, o
     let mut json = serde_json::to_vec_pretty(&manifest).map_err(|e| String::from(fail("fs.writeFailed").with("path", dir.display()).detail(e)))?;
     json.push(b'\n');
     write_file(&dir.join("randomizer.json"), &json)?;
+    crate::editor_3ds::write_rows(dir, units.tree, &tables)?;
     Ok(changed)
 }
 
