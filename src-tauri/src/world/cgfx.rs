@@ -2,7 +2,7 @@
 //! (`CMDL`), textures (`TXOB`) and the movements of a skeleton (`CANM`), in a `CGFX`. A public format, only
 //! the parts the players' models use. Every read is checked: a file that is not what it says gives `None`.
 
-use super::nitro::{then, Corner, Material, Matrix, Model, Picture, MOST_CORNERS, STILL};
+use super::nitro::{then, Corner, Material, Matrix, Picture, MOST_CORNERS, STILL};
 use super::{u16_at, u32_at};
 use std::collections::HashMap;
 
@@ -391,16 +391,6 @@ impl Rig {
         }).collect();
         Some(super::nitro::Stance { joints, world })
     }
-}
-
-/// A model standing in one pose. Figures and animated scenes use identical bindings.
-pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
-    let rig = Rig::read(d)?;
-    let stance = rig.stand(pose, None)?;
-    let corners = rig.corners.iter().map(|mesh| mesh.iter().map(|(j, c)| {
-        Some(c.carried(stance.joints.get(*j as usize)?.as_ref()?))
-    }).collect::<Option<Vec<_>>>()).collect::<Option<Vec<_>>>()?;
-    Some(Model { materials: rig.materials, corners, nodes: rig.names, world: stance.world })
 }
 
 /// Where each node of a skeleton stands from the one above it, at a frame of a movement. A movement may say only
@@ -892,7 +882,7 @@ mod tests {
         for at in 0x80..0x240 {
             let mut d = whole.clone();
             d[at] ^= 0xFF;
-            let _ = (textures(&d, &[]), model(&d, &HashMap::new()), pose(&d, 0, None));
+            let _ = (textures(&d, &[]), Rig::read(&d), pose(&d, 0, None));
         }
     }
 }

@@ -706,6 +706,9 @@ export default function App() {
   });
   // The wiki's records too, read from the cartridge once the search is open.
   const openWiki = useCallback((to: WikiTarget) => { setWikiAt({ game: game.id, to }); setPage("wiki"); }, [game.id]);
+  // A record of another of the player's games: that game is the one played from then on, as when it is chosen in the menu.
+  const visitWiki = useCallback((id: string, to: WikiTarget) => { void pickGameRef.current(id, true).then((done) => { if (done) { setWikiAt({ game: id, to }); setPage("wiki"); } }); }, []);
+  const otherGames = useMemo(() => games.filter((g) => g.ready && g.id !== game.id), [games, game.id]);
   const openEditor = useCallback((to: EditorTarget) => { setEditorAt({ game: game.id, to }); setPage("editor"); }, [game.id]);
   useEffect(() => { if (page !== "wiki") setWikiAt(null); if (page !== "editor") setEditorAt(null); }, [page]);
   const wikiItems = useWikiItems(wikiOffered && search && mode === "solo" && !noGame && game.ready ? game.id : null, openWiki);
@@ -774,7 +777,7 @@ export default function App() {
         deleted={mods.deleted} onDeleted={mods.openDeleted}
         randomizer={page === "randomizer"} ie3={isIe3(game)} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={() => go("home")} onError={(e) => { fail(e); if (errorCode(e) === "editor.cartridgeNotLinked") onRefresh(); }}
         onRandomized={(r) => { if (currentGame()?.id !== game.id) return; void mods.reload().catch(() => {}); setNote({ text: t("randomizer.done", { name: r.name }) }); }} /></LazyPage>}
-      {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && toolState === "ready" ? openEditor : undefined} /></LazyPage>}
+      {page === "wiki" && <LazyPage><Wiki key={game.id} game={game} others={otherGames} onVisit={visitWiki} open={wikiAt?.game === game.id ? wikiAt.to : null} onEdit={solo && toolState === "ready" ? openEditor : undefined} /></LazyPage>}
       {page === "editor" && <LazyPage><Editor key={game.id} ways={ways} game={game} toolState={toolState} cartridgeLink={cartridgeLink} onPrepare={() => go("home")} chosenSave={ctr ? null : save} running={running} onNote={setNote} open={editorAt?.game === game.id ? editorAt.to : null} /></LazyPage>}
       {page === "settings" && <LazyPage><Settings key={`${mode}-${settingsAt?.n ?? 0}`} multi={!solo} game={noGame ? undefined : game} open={settingsAt?.section} onNote={setNote} onNews={() => setNews(true)}
         onRebuild={async () => {

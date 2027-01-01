@@ -1,7 +1,7 @@
 // The special techniques: a ranking with its filters, who learns each one and where its manual is.
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Chip, ElementChips, ElementIcon, FaceTile, Find, moveIcons } from "../../components/game";
+import { Chip, ElementChips, ElementIcon, FaceTile, Find, KindIcon } from "../../components/game";
 import type { Element, WorldMove } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
 import { visibleWikiRecord } from "../../lib/wikiNav";
@@ -30,27 +30,26 @@ export function MovesTab() {
   // Two versions of a player learn it: their teams tell them apart.
   const namesakes = new Set(learners.map((l) => l.player.name).filter((n, i, all) => all.indexOf(n) !== i));
   const manuals = line ? line.all.flatMap((m) => index.manuals.get(m.id) ?? []) : [];
-  const capabilityLabel = (m: WorldMove) => m.capability && t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock");
   const chests = manuals.flatMap((m) => index.chests.get(m.id) ?? []), sellers = manuals.flatMap((manual) => (index.sellers.get(manual.id) ?? []).map((shop) => ({ manual, shop })));
   return (
     <div className="wk-body wk-moves">
       <div className="wk-filters">
         <Find value={filter.query} label={t("wiki.findMove")} onChange={(query) => set({ query })} />
-        <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} icon={moveIcons[k]} onClick={() => set({ kind: filter.kind === k ? "" : k })}>{t(`editor.kinds.${k}`)}</Chip>)}</div>
+        <div className="chips">{kinds.map((k) => <Chip key={k} on={filter.kind === k} onClick={() => set({ kind: filter.kind === k ? "" : k })}><KindIcon kind={k} />{t(`editor.kinds.${k}`)}</Chip>)}</div>
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         {world.techniques.some((m) => m.capability) && <select data-list value={filter.capability ?? ""} aria-label={t("wiki.moveCapability")} onChange={(e) => set({ capability: e.target.value as Filter["capability"] })}>
-          <option value="">{t("wiki.allCapabilities")}</option><option value="long">{t("wiki.longShot")}</option><option value="chain">{t("wiki.chainShot")}</option><option value="block">{t("wiki.shotBlock")}</option>
+          <option value="">{t("wiki.allCapabilities")}</option><option value="long">{t("wiki.longShot")}</option>{world.game === "ie3" && <option value="chain">{t("wiki.chainShot")}</option>}<option value="block">{t("wiki.shotBlock")}</option>
         </select>}
         <span className="wk-count">{list.length}</span>
         <select data-list value={filter.order} aria-label={t("wiki.sort")} onChange={(e) => set({ order: e.target.value as Order })}>{(["power", "tp", "name"] as const).map((o) => <option key={o} value={o}>{t(o === "name" ? "wiki.orders.name" : `editor.${o}`)}</option>)}</select>
       </div>
       <Tiles items={list} on={line} keyOf={(l) => l.id} resetKey={`${filter.query}|${filter.kind}|${filter.element}|${filter.capability}|${filter.order}`}>
-        {(l, on) => <MoveTile key={l.id} line={l} on={on} badgeTitle={capabilityLabel(l.move) || undefined} onClick={() => pick({ tab: "moves", id: l.id })} />}
+        {(l, on) => <MoveTile key={l.id} line={l} on={on} onClick={() => pick({ tab: "moves", id: l.id })} />}
       </Tiles>
       {move && <div className="vp wk-side" key={move.id}>
         <MoveScene move={move} learners={learners.map((l) => l.player.uid)} without={move.kind !== "skill" && <p className="note" role="status">{t("wiki.noTechnique3d")}</p>} />
         <div className="wk-move">
-          <div><h2>{move.name}</h2><p>{line!.all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("wiki.doneBy", { count: move.players })}</span>}{move.capability && <span>{moveBadge(move, world.game, i18n.language)} · {capabilityLabel(move)}</span>}</p></div><EditLink to={{ tab: "moves", id: line!.all.find((m) => m.id === at.id)?.id ?? move.id }} /></div>
+          <div><h2>{move.name}</h2><p>{line!.all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{powerOf(move) > 0 && <span>{t("editor.power")}<b>{powerOf(move)}</b></span>}<span>{t("editor.tp")}<b>{move.tp}</b></span>{move.players > 1 && <span>{t("wiki.doneBy", { count: move.players })}</span>}{move.capability && <span><b>{moveBadge(move, world.game, i18n.language)}</b>{t(`wiki.letter.${move.capability}`)}</span>}</p></div><EditLink to={{ tab: "moves", id: line!.all.find((m) => m.id === at.id)?.id ?? move.id }} /></div>
         {move.description && <p className="wk-item-description">{move.description}</p>}
         {!!move.evolution?.length && <Group title={t("wiki.moveEvolution")}>
           <div className="wk-evolution">{move.evolution.map((stage) => <div key={stage.label}><b>{stage.label}</b><span>{t("wiki.useCount", { count: stage.uses })}</span><small>{t("wiki.powerBonus", { points: stage.powerBonus })}</small></div>)}</div>

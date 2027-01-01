@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import type { World } from "../../data/types";
+import type { Game, World } from "../../data/types";
 import type { EditorTarget } from "../editor/context";
 import type { WikiIndex } from "../../lib/wiki";
 
@@ -29,6 +29,9 @@ export interface WikiContext {
   itemName: (id: number) => string;
   /** The filters of each tab, kept from one visit to the next. */
   kept: Map<string, unknown>;
+  /** The other games one can look at, and the way to a record of theirs. */
+  others: readonly Game[];
+  visit?: (game: string, to: WikiTarget) => void;
   /** Opens the editor on a record; none where the game cannot be edited. */
   onEdit?: (to: EditorTarget) => void;
 }

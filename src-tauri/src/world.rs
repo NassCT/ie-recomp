@@ -25,6 +25,7 @@ use std::io::{Read, Seek};
 use std::path::Path;
 
 mod cgfx;
+mod dse;
 pub mod faces;
 pub mod figure;
 pub mod ie3;
@@ -1418,7 +1419,7 @@ mod tests {
         let move_descriptions = w.techniques.iter().filter(|m| !m.description.is_empty()).count();
         assert!(move_descriptions * 100 >= w.techniques.len() * 95, "technique descriptions from command.STR");
         assert!(w.techniques.iter().any(|m| m.capability == Some("long")));
-        assert!(w.techniques.iter().any(|m| m.capability == Some("chain")));
+        assert!(w.techniques.iter().all(|m| m.capability != Some("chain")), "only IE3 has chains");
         assert!(w.techniques.iter().any(|m| m.capability == Some("block")));
 
         if nds.code().starts_with(b"BE") {

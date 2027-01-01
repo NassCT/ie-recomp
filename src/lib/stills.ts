@@ -1,6 +1,7 @@
 // A real picture of each special technique, taken from its own scene: the cartridges have no icon for them.
-// Drawn one at a time, only for the rows one stops at, and kept while the launcher is open.
-import { worldScene } from "../data/source";
+// Drawn one at a time, only for the rows one stops at, then kept on the disk: read back the next time, and drawn again
+// only by another version of the launcher, whose scenes may be better.
+import { launcherVersion, worldScene } from "../data/source";
 import { readScene, theatre } from "./scene";
 
 /** The picture's size, in points: twice the one of a row. */
@@ -45,6 +46,37 @@ export function bestMoment(stage: NonNullable<ReturnType<typeof theatre>>, canva
 export interface Still { url: string; seconds: number }
 interface Asked { key: string; read: () => Promise<ArrayBuffer>; answer: ((still: Still | null) => void)[] }
 
+const SHELF = "stills";
+/** The pictures kept by this version of the launcher; nothing where the window cannot keep any. */
+const shelf = (() => {
+  let open: Promise<IDBDatabase | null> | undefined;
+  return () => (open ??= (async () => {
+    if (typeof indexedDB === "undefined") return null;
+    const mine = await launcherVersion();
+    const db = await new Promise<IDBDatabase>((done, fail) => {
+      const asked = indexedDB.open("wiki-stills", 1);
+      asked.onupgradeneeded = () => asked.result.createObjectStore(SHELF);
+      asked.onsuccess = () => done(asked.result); asked.onerror = () => fail(asked.error);
+    });
+    const made = await settled(db.transaction(SHELF).objectStore(SHELF).get("version"));
+    if (made !== mine) {
+      const all = db.transaction(SHELF, "readwrite").objectStore(SHELF);
+      all.clear();
+      await settled(all.put(mine, "version"));
+    }
+    return db;
+  })().catch((e) => { console.error("Techniques' pictures are not kept", e); return null; }));
+})();
+const settled = <T>(asked: IDBRequest<T>) => new Promise<T>((done, fail) => { asked.onsuccess = () => done(asked.result); asked.onerror = () => fail(asked.error); });
+const onShelf = async (key: string): Promise<Still | null | undefined> => {
+  const db = await shelf();
+  return db ? settled(db.transaction(SHELF).objectStore(SHELF).get(key)).catch(() => undefined) : undefined;
+};
+const keep = async (key: string, still: Still | null) => {
+  const db = await shelf();
+  if (db) await settled(db.transaction(SHELF, "readwrite").objectStore(SHELF).put(still, key)).catch((e) => console.error("Could not keep a technique's picture", e));
+};
+
 const known = new Map<string, Still | null>();
 const waiting: Asked[] = [];
 /** The one being drawn. */
@@ -68,7 +100,8 @@ async function work() {
   while ((drawn = waiting.pop())) {
     const { key } = drawn;
     try {
-      const still = await take(drawn);
+      const kept = await onShelf(key), still = kept === undefined ? await take(drawn) : kept;
+      if (kept === undefined) void keep(key, still);
       known.set(key, still);
       drawn.answer.forEach((tell) => tell(still));
     } catch (e) {

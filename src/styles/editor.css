@@ -136,6 +136,10 @@
 .ed-goal.changed > span { color: var(--ok-ink); }
 .ed-time { display: flex; align-items: center; gap: var(--s-2); color: var(--mute); }
 .ed .ed-title { flex: none; }
+.ed-title > span { flex: none; display: grid; place-items: center; width: 66px; height: 66px; background: var(--e); color: var(--white); --i2: var(--shade); border-radius: var(--r-1); }
+.ed-title > span .ic { width: 38px; height: 38px; }
+.ed-title .wk-move-badge { display: block; margin-top: 4px; font: 400 var(--t-md)/1.3 var(--f-text); color: var(--mute); }
+.ed-title .wk-move-badge b { margin-right: 6px; font: 400 var(--t-lg) var(--f-title); color: var(--accent-title); }
 .ed-title > div { flex: 1; min-width: 0; }
 .ed .ed-title .ed-traits span { display: inline-flex; }
 .ed-val { display: grid; grid-template-columns: 18px 96px minmax(0, 1fr) 56px 90px; align-items: center; gap: 12px; min-height: 40px; font-size: var(--t-lg); color: var(--soft); }

@@ -215,11 +215,16 @@ export function useWorld(gameCode: string): World | null {
   return world;
 }
 /** The letter the game writes beside a technique (T: shot from afar, B: stops a shot, C: follows another shot), with what it means. */
-export function useLetters(gameCode: string): (id: number) => ReactNode {
+export function useLetters(gameCode: string): (id: number, whole?: boolean) => ReactNode {
   const { t, i18n } = useTranslation();
   const world = useWorld(gameCode);
   const moves = useMemo(() => new Map(world?.techniques.filter((m) => m.capability).map((m) => [m.id, m])), [world]);
-  return (id) => { const m = moves.get(id); return m?.capability && world ? <small className="wk-move-badge" title={t(m.capability === "long" ? "wiki.longShot" : m.capability === "chain" ? "wiki.chainShot" : "wiki.shotBlock")}>{moveBadge(m, world.game, i18n.language)}</small> : null; };
+  return (id, whole) => {
+    const m = moves.get(id);
+    if (!m?.capability || !world) return null;
+    const letter = moveBadge(m, world.game, i18n.language), means = t(`wiki.letter.${m.capability}`);
+    return <small className="wk-move-badge" title={whole ? undefined : means}>{whole ? <><b>{letter}</b>{means}</> : letter}</small>;
+  };
 }
 /** A name the game keeps for a record without one. */
 export const unnamed = (name: string) => /^(なし|[?？\s]*)$/.test(name);

@@ -952,6 +952,14 @@ export async function worldKits(team: number, player: number, keeper: number, ve
   return inTauri ? invoke<ArrayBuffer>("world_kits", { team, player, keeper, version }) : new ArrayBuffer(0);
 }
 
+/** The version of the launcher itself. */
+export const launcherVersion = async (): Promise<string> => (inTauri ? invoke<string>("version") : "dev");
+
+/** The sound of a technique's scene (lib/sceneSound.ts), empty when it has none. */
+export async function worldSceneSound(technique: number, version?: string): Promise<ArrayBuffer> {
+  return inTauri ? invoke<ArrayBuffer>("world_scene_sound", { technique, version }) : new ArrayBuffer(0);
+}
+
 /** The scene of a special technique (lib/scene.ts, `readScene`), empty when it has none: who does it and
  *  their partners, then who faces them, as [player, team, kit]. */
 export async function worldScene(technique: number, ours: number[][], theirs: number[][], version?: string): Promise<ArrayBuffer> {

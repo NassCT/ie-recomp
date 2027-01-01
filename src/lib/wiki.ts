@@ -250,7 +250,7 @@ export const powerOf = (m: WorldMove): number => (m.kind === "skill" ? 0 : m.pow
 /** The command's flag is distinct from its kind; DS and 3DS use different long-shot badges. */
 export function moveBadge(move: WorldMove, game: string, language: string): string {
   return move.capability === "chain" ? "C" : move.capability === "block" ? "B" :
-    move.capability === "long" ? (language.startsWith("fr") ? "T" : game === "ie3" ? "L" : "S") : "";
+    move.capability === "long" ? (language.startsWith("fr") || (game === "ie2" && /^(it|es)/.test(language)) ? "T" : game === "ie3" ? "L" : "S") : "";
 }
 
 /** The region of a shop, when its name does not say where it is ("Footech - Nara"): IE3 has the same
@@ -287,9 +287,19 @@ export function itemBonuses(detail: WorldItemDetail | undefined): { index: numbe
 }
 
 /** The real cartridge icon, if this item has a decoded image. */
-export function itemPicture(world: World, id: number): string | undefined {
+export function itemPicture(world: Pick<World, "itemArt">, id: number): string | undefined {
   const number = world.itemArt?.byItem[id];
   return number === undefined ? undefined : world.itemArt?.images[number];
+}
+
+/** The game's own sign of each kind of technique: the picture of its manuals. */
+export function manualSigns(w: Pick<World, "items" | "itemArt" | "techniques">): Record<string, string> {
+  const kinds = new Map(w.techniques.map((m) => [m.id, m.kind])), out: Record<string, string> = {};
+  for (const i of w.items) {
+    const kind = i.kind === "manual" ? kinds.get(i.value) : undefined, picture = kind && !out[kind] && itemPicture(w, i.id);
+    if (kind && picture) out[kind] = picture;
+  }
+  return out;
 }
 
 /** The items the wiki lists: a record in no chest and no shop, under the name of one that is, is a spare of the game. */

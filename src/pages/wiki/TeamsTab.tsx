@@ -51,7 +51,7 @@ function Kits({ team }: { team: WorldTeam }) {
     const player = field.find((p) => p.uid === team.captain) ?? field[Math.min(9, field.length - 1)] ?? keeper;
     // Going through the list fast reads only the team one stops at.
     const wait = setTimeout(() => {
-      worldKits(team.id, player.uid, keeper.uid, version).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits: kits.filter((kit) => kit.figure.length > 0) }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
+      worldKits(team.id, player.uid, keeper.uid, version).then(readKits).then((kits) => { if (alive) setShown({ of: team, kits: kits.filter((kit) => kit.figure.meshes.length > 0) }); }, (e) => { if (alive) setShown({ of: team, kits: [], error: errorText(e, t) }); });
     }, 120);
     return () => { alive = false; clearTimeout(wait); };
   }, [team, t, version]);
