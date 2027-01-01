@@ -454,6 +454,8 @@ fn separate(d: &[u8], node: usize, frame: f32, own: &Matrix) -> Option<Matrix> {
     let (a, b, c) = (of(3, y[2].atan2(z[2]))?, of(4, (-x[2]).clamp(-1., 1.).asin())?, of(5, x[1].atan2(x[0]))?);
     let ((sa, ca), (sb, cb), (sc, cc)) = (a.sin_cos(), b.sin_cos(), c.sin_cos());
     let turned = [[cb * cc, cb * sc, -sb], [sa * sb * cc - ca * sc, sa * sb * sc + ca * cc, sa * cb], [ca * sb * cc + sa * sc, ca * sb * sc - sa * cc, ca * cb]];
+    // Left alone, the model's own turn stays exactly as it is.
+    let turned = if flags >> 19 & 7 == 7 { [x, y, z] } else { turned };
     let mut out = [[0.; 3]; 4];
     for i in 0..3 {
         let grown = of(i, size[i])?;
@@ -485,7 +487,7 @@ fn other_keys(d: &[u8], part: usize) -> Option<Option<Vec<(f32, f32)>>> {
     if ![begins, scale, least, pace].iter().all(|v| v.is_finite()) { return None; }
     if kind == 0xE4 {
         let keys: Vec<_> = (0..count).map(|i| u32_at(d, part + 0x20 + 4 * i).map(|w| (begins + (w & 0xFFF) as f32 * pace, (w >> 12) as f32 * scale + least))).collect::<Option<_>>()?;
-        return keys.windows(2).all(|k| k[0].0 < k[1].0).then_some(Some(keys));
+        return (keys.windows(2).all(|k| k[0].0 < k[1].0) && keys.iter().all(|k| k.1.is_finite())).then_some(Some(keys));
     }
     // The frame, the value, how much it changes in a frame: on 48 bits, in 32nds and in 256ths; on 32, whole and in 32nds.
     let keys: Vec<[f32; 3]> = (0..count).map(|i| {
@@ -513,7 +515,7 @@ fn other_keys(d: &[u8], part: usize) -> Option<Option<Vec<(f32, f32)>>> {
         }
     }
     out.push((last[0], last[1]));
-    Some(Some(out))
+    out.iter().all(|k| k.1.is_finite()).then_some(Some(out))
 }
 
 impl CameraChannel {
@@ -682,7 +684,7 @@ impl CameraTrack {
         };
         let (eye, target, up) = (get("Transform")?, get("ViewUpdater.TargetPosition")?, get("ViewUpdater.UpwardVector")?);
         if u32_at(d, eye + 8)? != 5 || u32_at(d, target + 8)? != 4 || u32_at(d, up + 8)? != 4 { return None; }
-        Some(Self { frames, eye: channels(eye, 0x28, 12)?, target: channels(target, 12, 0)?, up: channels(up, 12, 0)? })
+        Some(Self { frames, eye: channels(eye, 0x28, 13)?, target: channels(target, 12, 0)?, up: channels(up, 12, 0)? })
     }
 
     pub fn at(&self, frame: f32) -> [[f32; 3]; 3] {
