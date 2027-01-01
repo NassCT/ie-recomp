@@ -319,7 +319,7 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
 
 /// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and black, a third of
 /// what is under them. Measured on films of IE2 on the console.
-const WIDE: [f32; 2] = [8., 4.];
+const WIDE: [f32; 2] = [7.3, 3.7];
 const DARK: f32 = 0.32;
 /// A little above the grass.
 const GROUND: f32 = 0.1;
