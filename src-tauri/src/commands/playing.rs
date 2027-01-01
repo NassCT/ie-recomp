@@ -339,9 +339,12 @@ pub(crate) fn finish_play(
         if let Err(e) = settings::theme_from_game(&data) {
             eprintln!("[settings] {e}");
         }
-        if let (settings::OnPlay::Minimize, Some(w)) = (on_play, &window) {
+        if let Some(w) = &window {
             #[cfg(not(target_os = "android"))]
-            let _ = w.unminimize();
+            if on_play == settings::OnPlay::Minimize {
+                let _ = w.unminimize();
+            }
+            // A controller only acts in the window in front (src/lib/nav.ts).
             let _ = w.set_focus();
         }
         let _ = app.emit("game-exited", code);

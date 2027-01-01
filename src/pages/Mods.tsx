@@ -128,9 +128,10 @@ export function Mods({ ways, gameCode, mods, onToggle, onInstall, onUninstall, o
 
   const step = useCallback((d: number) => {
     const i = mods.findIndex((x) => x.id === m?.id);
-    if (!m || i < 0) return;
-    const next = mods[Math.min(mods.length - 1, Math.max(0, i + d))];
-    if (next) selectAndReveal(next.id);
+    const next = m && i >= 0 ? mods[i + d] : undefined;
+    if (!next) return false;
+    selectAndReveal(next.id);
+    return true;
   }, [mods, m, selectAndReveal]);
 
   // A native mod that cannot run here is only turned off, never on.

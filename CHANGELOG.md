@@ -12,6 +12,9 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **The Mods page, the Randomizer, the editor and the wiki are laid out like Settings** (roadmap 4.10, 4.3.b and 4.2, asked by the owner): the list of parts on the left, one panel beside it, plain rows and thin lines instead of boxes inside boxes. The Mods tab has a single list for the mods installed, the Randomizer and the editor's pages; Save and Generate stay at the foot of the panel. In a narrow window the list keeps its icons. The arrow keys and the controller go through it from one page to the next. A mod is turned on and off on its row only. The wiki is still hidden (`wikiOffered`).
 
 ### Added
+- **The whole launcher with a controller alone** (roadmap 2.3, 2.4): every page, list, slider and message can be reached and left, with the yellow ring always shown; checked at 1280×800.
+  - Press A on a text field: a keyboard appears on the screen (the layout, accents and signs of the launcher's language). Choosing a cartridge, a save or a folder opens the launcher's own list of files instead of the system's window, which a controller cannot use.
+  - While the game is in front, the launcher behind it no longer reacts to the controller, and a button still held when the game closes does nothing until it is released.
 - **IE3 editor: the titles of the match music, a team's boots and gloves, and where each shop is** (roadmap 4.3.b, 7.6): read from the cartridge. Shops of different quarters share a name (seven « Magic Moves »): the list shows the quarter, and the search finds it.
 - **Hidden friends' teams: an Inazuma Eleven 3 team brings its tournament** (roadmap 4.9): the friend's first tournament comes in the team file and goes in a free place among the player's own, never over one. A file whose tournament has values the game does not know is refused.
 - **Friends' teams for Inazuma Eleven 3, hidden for now** (roadmap 4.9, 3DS engine `docs/IE3-SAVE.md`): « More » › « Friends' teams » shares a save's team in a file and puts a friend's among the save's favourites, played against from the game's StreetPass page. A safety copy is made first. Shown only with `ie.test.teams3ds` = `1` in the window's storage.
@@ -23,6 +26,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **A switch for the train between Inazuma Eleven 1 and 2, hidden for now** (roadmap 4.9, engine `docs/features/STATION.md`): Settings › Game, in the six languages, one setting for both games. A line under it says what is missing: the other game, its save, or its station still closed.
 
 ### Fixed
+- **The gallery with many screenshots took a lot of memory** (roadmap 2.3): it shows small copies, made when they come near the visible part. With a hundred 1920×1080 screenshots, about 0.7 GB instead of 1.3 GB on Linux.
 - **A mod received from a friend took the place of the player's own changes** (roadmap 4.3.b, the three games): every editor mod was called « Editor », so installing one set the other aside. It is now added beside, and an exported mod takes the name given to its .zip.
 - **An Inazuma Eleven 3 editor mod can be shared** (roadmap 4.3.b, 7.6): « Export » refused it, because it holds whole tables of the game. The .zip now holds only the changes, and the launcher that installs it makes the tables from its player's own cartridge.
 - **Every change undone in the editor, its mod stayed in the list, empty** (roadmap 4.3.b): it goes away.

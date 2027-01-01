@@ -1487,6 +1487,22 @@
     "modified": "Part of it does not match what the cartridge says about itself. With a translation or a modified version, this is normal: there is nothing to do.",
     "again": "Otherwise the copy went wrong, and the game could stop later on. Copy your cartridge again, then add the new file here. Your saves stay."
   },
+  "padKeys": {
+    "title": "On-screen keyboard",
+    "capitals": "Capitals",
+    "space": "Space",
+    "erase": "Erase",
+    "clear": "Erase all"
+  },
+  "padFiles": {
+    "up": "Folder above",
+    "none": "No {{kinds}} file here.",
+    "folder": "Choose a folder",
+    "here": "This folder",
+    "saveTitle": "Keep the file",
+    "saveText": "It goes to {{path}}",
+    "save": "Keep"
+  },
   "failedStart": {
     "title": "The game stopped right after starting",
     "first": "Your saves are safe. Try starting it again.",

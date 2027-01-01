@@ -1487,6 +1487,22 @@
     "modified": "Ein Teil stimmt nicht mit den Angaben des Spielmoduls überein. Bei einer Übersetzung oder einer veränderten Version ist das normal: Du musst nichts tun.",
     "again": "Sonst ist die Kopie fehlerhaft, und das Spiel könnte später abbrechen. Kopiere dein Spielmodul noch einmal und füge die neue Datei hier hinzu. Deine Spielstände bleiben erhalten."
   },
+  "padKeys": {
+    "title": "Bildschirmtastatur",
+    "capitals": "Großbuchstaben",
+    "space": "Leerzeichen",
+    "erase": "Löschen",
+    "clear": "Alles löschen"
+  },
+  "padFiles": {
+    "up": "Übergeordneter Ordner",
+    "none": "Hier ist keine {{kinds}}-Datei.",
+    "folder": "Ordner wählen",
+    "here": "Dieser Ordner",
+    "saveTitle": "Datei behalten",
+    "saveText": "Sie kommt nach {{path}}",
+    "save": "Behalten"
+  },
   "failedStart": {
     "title": "Das Spiel wurde direkt nach dem Start beendet",
     "first": "Deine Spielstände sind sicher. Versuche, es erneut zu starten.",

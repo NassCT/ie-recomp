@@ -777,6 +777,22 @@
     "modified": "Część danych nie zgadza się z tym, co kartridż sam o sobie podaje. Przy tłumaczeniu lub zmodyfikowanej wersji to normalne: nic nie trzeba robić.",
     "again": "W innym razie kopia się nie udała i gra może się później zatrzymać. Skopiuj kartridż jeszcze raz i dodaj tutaj nowy plik. Twoje zapisy zostaną."
   },
+  "padKeys": {
+    "title": "Klawiatura ekranowa",
+    "capitals": "Wielkie litery",
+    "space": "Spacja",
+    "erase": "Usuń",
+    "clear": "Usuń wszystko"
+  },
+  "padFiles": {
+    "up": "Folder wyżej",
+    "none": "Nie ma tu pliku {{kinds}}.",
+    "folder": "Wybierz folder",
+    "here": "Ten folder",
+    "saveTitle": "Zachowaj plik",
+    "saveText": "Trafi do {{path}}",
+    "save": "Zachowaj"
+  },
   "failedStart": {
     "title": "Gra zamknęła się zaraz po uruchomieniu",
     "first": "Twoje zapisy są bezpieczne. Spróbuj uruchomić ją ponownie.",

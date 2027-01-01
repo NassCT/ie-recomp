@@ -814,6 +814,22 @@
     "modified": "Uma parte não bate com o que o cartucho diz de si mesmo. Com uma tradução ou uma versão modificada, isso é normal: não há nada a fazer.",
     "again": "Caso contrário, a cópia deu errado e o jogo pode parar mais adiante. Copie seu cartucho de novo e adicione o novo arquivo aqui. Seus saves continuam."
   },
+  "padKeys": {
+    "title": "Teclado na tela",
+    "capitals": "Maiúsculas",
+    "space": "Espaço",
+    "erase": "Apagar",
+    "clear": "Apagar tudo"
+  },
+  "padFiles": {
+    "up": "Pasta acima",
+    "none": "Nenhum arquivo {{kinds}} aqui.",
+    "folder": "Escolher uma pasta",
+    "here": "Esta pasta",
+    "saveTitle": "Guardar o arquivo",
+    "saveText": "Ele vai para {{path}}",
+    "save": "Guardar"
+  },
   "failedStart": {
     "title": "O jogo fechou logo depois de iniciar",
     "first": "Seus saves estão intactos. Tente iniciar de novo.",

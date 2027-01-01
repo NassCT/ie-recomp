@@ -60,7 +60,7 @@ export function Saves({ game, saves, current, running, playPhase, onPick, onPlay
     }
     onPick(x.id);
   };
-  const step = (d: number) => { const i = sorted.findIndex((x) => x.id === s.id); onPick(sorted[Math.min(sorted.length - 1, Math.max(0, i + d))].id); };
+  const step = (d: number) => { const next = sorted[sorted.findIndex((x) => x.id === s.id) + d]; if (!next) return false; onPick(next.id); return true; };
   usePageKeys({ a: onPlay, x: () => actions.onDuplicate(s.id), up: () => step(-1), down: () => step(1) });
   const tag = (x: Save) => (
     <>
