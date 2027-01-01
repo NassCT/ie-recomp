@@ -468,7 +468,7 @@ export function BugReport({ hidden, game, games, log: given, draft, onLogs, onCl
           <div className="rf rf-log">
             <small>{t("report.logs")}</small>
             <div className="rf-log-row">
-              <Toggle on={withLog && !!log} onChange={log ? setWithLog : undefined} />
+              <Toggle label={t("report.logs")} on={withLog && !!log} onChange={log ? setWithLog : undefined} />
               <span className="log-name" title={log ? `${logGame(t, log, games)} · ${log.name}` : undefined}>{log ? `${logGame(t, log, games)} · ${t("report.logOf", { date: logDate(log, i18n.language) })}` : t("report.noLog")}</span>
               <Sk size="sm" icon="news" onClick={() => onLogs(log?.name)}>{t("report.seeLogs")}</Sk>
             </div>

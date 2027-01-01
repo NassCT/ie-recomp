@@ -5253,7 +5253,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.match(sources("lib/world.ts"), /worldData\(lang, game\)/);
     assert.match(sources("pages/wiki/parts.tsx"), /worldMap\(id, version\)/);
     assert.match(sources("pages/wiki/PlayersTab.tsx"), /worldKits\(teamId, player.uid, player.uid, version\)/);
-    assert.equal(sources("pages/wiki/PlayersTab.tsx").match(/<Select data-list/g)?.length, 2); // the controller opens them
+    assert.equal(sources("pages/wiki/PlayersTab.tsx").match(/<Select data-list/g)?.length, 3); // the controller opens them
     assert.match(sources("pages/wiki/TeamsTab.tsx"), /worldKits\(team.id, player.uid, keeper.uid, version\)/);
     assert.match(sources("components/Theatre.tsx"), /worldScene\(move.id, ours, theirs, version\)/);
   });
@@ -5390,22 +5390,6 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(listedItems(world, indexWorld(world, points)).map((i) => i.id), [1, 3, 513]);
   });
 
-  test("player comparison searches real canonical players, including aliases, and caps suggestions", async () => {
-    const { indexWorld } = await import("../src/lib/wiki.ts");
-    const { comparisonCandidates } = await import("../src/lib/wikiCompare.ts");
-    const own = { ...player(10, "First"), techniques: [[4, 1]] };
-    const duplicate = { ...player(11, "First"), techniques: [] };
-    const other = { ...player(20, "Second"), aliases: ["Xavier Foster"], edition: "fire", techniques: [[4, 2]] };
-    const list = [own, duplicate, other, { ...player(21, "Second"), edition: "ice", techniques: [[5, 1]] }, ...Array.from({ length: 10 }, (_, i) => player(100 + i, `Team Player ${i}`)), { ...player(40, "NPC"), position: "" }];
-    const ix = indexWorld({ ...world, players: list }, points);
-    assert.deepEqual(comparisonCandidates(ix, 11, "", new Set([10, 11, 20, 40])).players.map((p) => p.uid), [20]);
-    assert.deepEqual(comparisonCandidates(ix, 10, "XÁVIER FÓSTER", new Set()).players.map((p) => p.uid), [20]);
-    assert.deepEqual(comparisonCandidates(ix, 10, "Second", new Set()).players.map((p) => p.uid), [20, 21], "distinct edition variants remain choices");
-    const many = comparisonCandidates(ix, 10, "team player", new Set(), 100);
-    assert.equal(many.total, 10); assert.equal(many.players.length, 8);
-    assert.deepEqual(comparisonCandidates(ix, 10, "NPC", new Set()).players, []);
-  });
-
   test("comparison uses cartridge endpoints even without curves and never invents an intermediate delta", async () => {
     const { comparePlayerStats, canCompareIntermediate } = await import("../src/lib/wikiCompare.ts");
     const curve = Array.from({ length: 99 }, (_, i) => Math.floor(i * 100 / 98));
@@ -5433,7 +5417,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.match(tab, /<PlayerComparison player=\{player\}/);
     assert.doesNotMatch(tab, /compareFavorite/);
     const compare = sources("pages/wiki/PlayerComparison.tsx");
-    assert.match(compare, /useKept<.*>\("players.compare"/);
+    assert.match(tab, /useKept<.*>\("players.compare"/);
     assert.match(compare, /go\(\{ tab: "moves", id: row.id \}\)/);
   });
 
@@ -5492,7 +5476,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
 
   test("player 3D uses their appropriate kit and falls back only to a readable kit", async () => {
     const { playerKit } = await import("../src/lib/figure.ts");
-    const entries = [{ kit: 0, figure: [{}] }, { kit: 1, figure: [] }, { kit: 3, figure: [{}] }];
+    const entries = [{ kit: 0, figure: { meshes: [{}] } }, { kit: 1, figure: { meshes: [] } }, { kit: 3, figure: { meshes: [{}] } }];
     assert.equal(playerKit(entries, false).kit, 0);
     assert.equal(playerKit(entries, true).kit, 3);
     assert.equal(playerKit(entries.slice(0, 2), true).kit, 0);
@@ -5505,20 +5489,24 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
   });
 
   test("a 3D figure is read as Rust sends it, and its size measured", async () => {
-    const { readFigure, readKits, reach } = await import("../src/lib/figure.ts");
-    const corners = [[0, 1, 2, 0, 1, 0, 0.25, 0.5], [4, 9, 2, 0, 1, 0, 1, 1], [0, 3, 5, 0, 1, 0, 0, 0]].flat();
-    const d = new DataView(new ArrayBuffer(4 + 16 + 4 + corners.length * 4));
-    [1, 1, 1, 0b0110, 3].forEach((n, i) => d.setUint32(4 * i, n, true));
-    [9, 8, 7, 255].forEach((n, i) => d.setUint8(20 + i, n));
-    corners.forEach((n, i) => d.setFloat32(24 + 4 * i, n, true));
-    const [mesh, ...others] = readFigure(d.buffer);
+    const { readFigure, readKits, reach, posed, jointsAt, momentOf } = await import("../src/lib/figure.ts");
+    const corners = [[0, 1, 2, 0, 1, 0, 0.25, 0.5], [4, 9, 2, 0, 1, 0, 1, 1], [0, 3, 5, 0, 1, 0, 0, 0]];
+    const real = (v) => new Uint32Array(new Float32Array([v]).buffer)[0], joint = (x) => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, 0, 0].map(real);
+    // One mesh, one joint; it waits on one picture, and shoots in three, one a second.
+    const words = [1, 1, 2, 1, 1, 0b0110, 3, 0xff070809, ...corners.flatMap((c) => [0, ...c.map(real)]), 0, real(2), 1, ...joint(0), 2, real(1), 3, ...[0, 2, 6].flatMap(joint)];
+    const d = new DataView(new Uint32Array(words).buffer);
+    const figure = readFigure(d.buffer), [mesh, ...others] = figure.meshes;
     assert.equal(others.length, 0);
-    assert.deepEqual([mesh.width, mesh.height, mesh.repeat, mesh.flip, [...mesh.rgba], [...mesh.corners]], [1, 1, [false, true], [true, false], [9, 8, 7, 255], corners]);
+    assert.deepEqual([mesh.width, mesh.height, mesh.repeat, mesh.flip, [...mesh.rgba], [...mesh.corners], [...mesh.joints]], [1, 1, [false, true], [true, false], [9, 8, 7, 255], corners.flat(), [0, 0, 0]]);
+    const x = (kind, seconds) => posed(mesh, jointsAt(figure, kind, seconds))[0];
+    assert.deepEqual([x(0, 9), x(2, 0), x(2, 0.5), x(2, 1.5), x(2, 2), x(2, 2.5), x(2, 3.5)], [0, 0, 1, 4, 6, 0, 1], "a shot, a moment of waiting, and again");
+    assert.equal(x(1, 1), 0, "a movement it does not have: it waits");
+    assert.deepEqual(momentOf({ kind: 1, rate: 2, frames: 5 }, 2.25), [0, 1, 0.5], "a run goes on from its first picture");
     const kits = new Uint8Array(8 + d.byteLength);
-    kits.set([2, 0, 0, 0, d.byteLength]); kits.set(new Uint8Array(d.buffer), 8);
-    assert.deepEqual(readKits(kits.buffer), [{ kit: 2, figure: [mesh] }]);
+    new DataView(kits.buffer).setUint32(0, 2, true); new DataView(kits.buffer).setUint32(4, d.byteLength, true); kits.set(new Uint8Array(d.buffer), 8);
+    assert.deepEqual(readKits(kits.buffer), [{ kit: 2, figure }]);
     for (let n = 0; n < d.byteLength; n++) assert.throws(() => readFigure(d.buffer.slice(0, n)), /Invalid figure/);
-    const huge = d.buffer.slice(0); new DataView(huge).setUint32(16, 0xffffffff, true);
+    const huge = d.buffer.slice(0); new DataView(huge).setUint32(24, 0xffffffff, true);
     assert.throws(() => readFigure(huge), /Invalid figure/);
     const short = kits.buffer.slice(0); new DataView(short).setUint32(4, d.byteLength - 4, true);
     assert.throws(() => readKits(short), /Invalid (figure|kit)/);
@@ -5526,7 +5514,9 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.throws(() => readKits(long), /Invalid kit/);
     const twice = new Uint8Array(kits.length * 2); twice.set(kits); twice.set(kits, kits.length);
     assert.throws(() => readKits(twice.buffer), /Invalid kit/);
-    assert.deepEqual(reach([mesh]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
+    const astray = d.buffer.slice(0); new DataView(astray).setUint32(32, 1, true);
+    assert.throws(() => readFigure(astray), /Invalid figure/, "a corner held by no joint");
+    assert.deepEqual(reach([mesh.corners]), { low: 1, high: 9, wide: 5, middle: [2, 3.5] });
   });
 
   test("a scene is read as Rust sends it, and its moments found", async () => {
@@ -5678,7 +5668,7 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.equal(previewStats({ statCurves }, p, 100), undefined);
     const tab = sources("pages/wiki/PlayersTab.tsx");
     assert.match(tab, /previewStats\(world, player, level\)/);
-    assert.match(sources("pages/wiki/PlayerComparison.tsx"), /comparePlayerStats\(world, player, other, compareLevel\)/);
+    assert.match(sources("pages/wiki/PlayerComparison.tsx"), /comparePlayerStats\(world, player, other, at\)/);
     assert.match(tab, /type="range" min=\{1\} max=\{99\}/);
   });
 

@@ -617,13 +617,22 @@ describe("Settings › Accessibility (roadmap 2.3.e)", () => {
     assert.equal(a11y.launcherZoom(90, 1920, 1080), 1.03);
     assert.equal(a11y.launcherZoom(150, 1920, 1080), 1.73);
     assert.equal(a11y.motionReduced({ reduceMotion: true }), true);
+    assert.equal(a11y.contrastRaised({ highContrast: true }), true);
+    assert.equal(a11y.contrastRaised({}), false);
     const rust = readFileSync(join(root, "src-tauri", "src", "settings.rs"), "utf8");
     assert.ok(rust.includes("pub const UI_SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];"), "the Rust list must match lib/accessibility.ts");
   });
 
   test("styles, settings page, capability and landmarks", () => {
-    const css = ["base", "tokens"].map((f) => readFileSync(join(srcDir, "styles", `${f}.css`), "utf8")).join("\n");
+    const css = ["base", "tokens", "forced-colors"].map((f) => readFileSync(join(srcDir, "styles", `${f}.css`), "utf8")).join("\n");
     assert.ok(css.includes("html.reduce-motion *") && css.includes("html.high-contrast {"), "the styles must cover both switches");
+    // High contrast: white text on the chosen, blue and orange fills, 4.5:1 at least (WCAG AA).
+    const fills = css.slice(css.indexOf("White text stands on these fills"), css.indexOf("html.high-contrast.theme-victory {"));
+    const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const colors = fills.match(/#[0-9a-f]{6}/g);
+    assert.ok(colors.length >= 8, "the high contrast fills are in tokens.css");
+    for (const hex of colors) assert.ok(1.05 / (light(hex) + 0.05) >= 4.5, `white on ${hex} must reach 4.5:1`);
+    assert.ok(css.includes("@media (forced-colors: active)"), "the switches and bars must be seen with the system's own colors");
     assert.ok(css.includes(".sr-only {"), "base.css must hide screen-reader-only text");
     const settings = sources("pages/Settings.tsx", "pages/settings");
     assert.ok(settings.includes('["accessibility", "eye"]') && settings.includes("<AccessibilitySection"), "Settings must show the Accessibility section");

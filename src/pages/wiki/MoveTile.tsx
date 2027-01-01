@@ -1,8 +1,7 @@
 // A technique in the list: a picture of its own scene, its name, its element and its kind, what it is worth.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ElementIcon, moveIcons } from "../../components/game";
-import { Icon } from "../../icons/Icon";
+import { ElementIcon, KindIcon } from "../../components/game";
 import type { WorldMove } from "../../data/types";
 import { askStill, stillOf } from "../../lib/stills";
 import { castOf, moveBadge, powerOf, type MoveLine } from "../../lib/wiki";
@@ -10,7 +9,7 @@ import { Tile } from "./parts";
 import { useWiki } from "./context";
 
 /** The picture of a technique; the sign of its kind until it is drawn, and for what has no scene. */
-function MoveStill({ move }: { move: WorldMove }) {
+export function MoveStill({ move }: { move: WorldMove }) {
   const { version, world, index } = useWiki();
   const [still, setStill] = useState(() => stillOf(version, move.id));
   useEffect(() => {
@@ -26,15 +25,15 @@ function MoveStill({ move }: { move: WorldMove }) {
     }, 150);
     return () => { clearTimeout(wait); forget(); };
   }, [version, world, index, move]);
-  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <Icon name={moveIcons[move.kind] ?? "technique"} />}</span>;
+  return <span className="mvt-still">{still ? <img src={still.url} alt="" draggable={false} /> : <KindIcon kind={move.kind} />}</span>;
 }
 
-export function MoveTile({ line: { move, all }, on, badgeTitle, onClick }: { line: MoveLine; on: boolean; badgeTitle?: string; onClick: () => void }) {
+export function MoveTile({ line: { move, all }, on, onClick }: { line: MoveLine; on: boolean; onClick: () => void }) {
   const { t, i18n } = useTranslation();
   const { world } = useWiki();
   return (
     <Tile on={on} title={move.name} picture={<MoveStill move={move} />} name={move.name} onClick={onClick} worth={<>{powerOf(move) > 0 && <strong title={t("editor.power")}>{powerOf(move)}</strong>}<small>{t("editor.tp")} {move.tp}</small></>}>
-      {all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{move.capability && <em title={badgeTitle}>{moveBadge(move, world.game, i18n.language)}</em>}
+      {all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{move.capability && <em title={t(`wiki.letter.${move.capability}`)}>{moveBadge(move, world.game, i18n.language)}</em>}
     </Tile>
   );
 }

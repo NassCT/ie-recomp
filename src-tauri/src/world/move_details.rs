@@ -17,11 +17,13 @@ pub struct Stage {
     pub power_bonus: u8,
 }
 
+/// The letter the game puts after a technique's name. IE1 and IE2 have no chain: a shot with the flag 4 is, like a tackle
+/// with the flag 2, what their code lets a defender answer a shot with ("Météore géant" has a B there).
 fn capability(kind: &str, flag: u8, ie3: bool) -> Option<&'static str> {
     match (kind, flag, ie3) {
         ("shoot", 1, _) => Some("long"),
-        ("block", 2, _) | ("shoot", 4, true) => Some("block"),
-        ("shoot", 4, false) | ("shoot", 8, true) => Some("chain"),
+        ("block", 2, _) | ("shoot", 4, _) => Some("block"),
+        ("shoot", 8, true) => Some("chain"),
         _ => None,
     }
 }
@@ -86,7 +88,8 @@ mod tests {
     #[test]
     fn exact_capability_flags_differ_by_game() {
         assert_eq!(capability("shoot", 1, false), Some("long"));
-        assert_eq!(capability("shoot", 4, false), Some("chain"));
+        assert_eq!(capability("shoot", 4, false), Some("block"));
+        assert_eq!(capability("shoot", 8, false), None);
         assert_eq!(capability("shoot", 4, true), Some("block"));
         assert_eq!(capability("shoot", 8, true), Some("chain"));
         assert_eq!(capability("block", 2, false), Some("block"));
@@ -117,7 +120,25 @@ mod tests {
         let mut ds_move = sample(1, "shoot");
         fill(std::slice::from_mut(&mut ds_move), &ds, &words, &evolution, false);
         assert_eq!(ds_move.description, "Test\nwords!");
-        assert_eq!(ds_move.capability, Some("chain"));
+        assert_eq!(ds_move.capability, Some("block"));
         assert!(ds_move.evolution.is_empty());
+    }
+
+    /// IE3 writes what each letter stands for at the end of its descriptions: they have to agree for every technique.
+    /// IE_TEST_3DS=….3ds cargo test --lib real_ie3_letters -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_ie3_letters() {
+        let path = std::env::var("IE_TEST_3DS").expect("real IE3 cartridge path");
+        let world = crate::world::ie3::read(&mut crate::cartridge_3ds::RomFs3ds::open(std::path::Path::new(&path)).unwrap(), Some("fr")).unwrap();
+        let (mut wrong, mut seen) = (vec![], BTreeMap::<&str, usize>::new());
+        for m in world.techniques.iter().filter(|m| m.kind != "skill" && !m.description.is_empty()) {
+            let said = [("Tir de loin", "long"), ("Tir en chaîne", "chain"), ("Bloc", "block")].iter().find(|w| m.description.contains(w.0)).map(|w| w.1);
+            *seen.entry(said.unwrap_or("none")).or_default() += 1;
+            if said != m.capability { wrong.push((m.id, &m.name, &m.description, m.capability)); }
+        }
+        println!("{seen:?}, {} wrong: {wrong:?}", wrong.len());
+        // "Trampoline du tonnerre" is said to block, without the flag: the game gives it no letter.
+        assert!(wrong.iter().all(|w| w.0 == 218));
     }
 }
