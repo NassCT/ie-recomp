@@ -26,6 +26,8 @@ const ROW: usize = 28;
 const SCHOOL: [u32; 2] = [5201, 8801];
 /// The fields are made five times smaller than the players of the scenes: the goal is then where the game shows it.
 const AROUND: f32 = 5.;
+/// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
+const AWAY: f32 = 500.;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -302,7 +304,8 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
                 }
                 None => None,
             };
-            out.push(frame.map(|f| (f, by)));
+            // A field put far away is out of sight, its sky with it.
+            out.push(frame.filter(|_| by.iter().all(|v| v.abs() < AWAY)).map(|f| (f, by)));
             if k + 1 < *frames {
                 since += lasts;
             }
