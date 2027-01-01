@@ -119,7 +119,7 @@ export function DisplaySection({ g, save, ctr = false, family }: { g: GameSettin
       <Opt k="showFps">{toggle("video.show_fps")}</Opt>
       {!dsPhone && <Group>{t("settings.groups.appearance")}</Group>}
       {/* The 3DS game has only its own menus: shown for the day it has others. */}
-      {!dsPhone && <Opt k="gameMenus" dim={ctr || !themesOffered} desc={ctr ? t("settings.missing") : !themesOffered ? t("settings.gameMenus.onlyOriginal") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr || !themesOffered}
+      {!dsPhone && <Opt k="gameMenus" dim={ctr || !themesOffered} desc={ctr || !themesOffered ? t("settings.gameMenus.onlyOriginal") : undefined}><Pick values={themesOffered && !ctr ? ["original", "modern"] : ["original"]} disabled={ctr || !themesOffered}
         labels={[ctr ? native : t("settings.gameMenus.original"), ...(themesOffered && !ctr ? [t("settings.gameMenus.modern")] : [])]} value={themesOffered ? g["video.game_menus"] : "original"} onChange={(v) => themesOffered && set("video.game_menus")(v)} /></Opt>}
       <More label={t("settings.sections.advanced")} open={apiValue !== "auto"}>
         <Opt k="renderer" desc={apiValue === undefined ? t("settings.renderer.unavailable") : android ? t("settings.renderer.descAndroid") : ctr ? t("settings.renderer.desc3ds") : undefined}><Pick values={apis} labels={apis.map((a) => android && !ctr && a === "opengl" ? "OpenGL ES" : t(`settings.renderer.choices.${a}`))} value={apiValue} onChange={set("video.api")} /></Opt>
