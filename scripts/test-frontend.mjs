@@ -1033,6 +1033,28 @@ describe("trustworthy preparation state and progress", () => {
     assert.equal(prepPolicy.preparationPhase({ step: "unreported", detail: "", progress: -1 }), -1);
     assert.equal(prepPolicy.preparationPhase({ step: "link", detail: "", progress: -1 }), 3);
   });
+  test("the time left comes from the pace seen, and from nothing else", () => {
+    const pace = new prepPolicy.CompilePace(), s = 1000;
+    assert.equal(pace.left(0, 100, 0), null);
+    assert.equal(pace.left(10, 100, 10 * s), null, "too early to tell");
+    assert.equal(pace.left(20, 100, 40 * s), 160 * s);
+    assert.equal(pace.left(50, 100, 100 * s), 100 * s);
+    assert.equal(pace.left(50, 100, 110 * s), 110 * s, "a long file slows the pace");
+    assert.equal(pace.left(100, 100, 200 * s), null, "nothing left");
+    // A retry, another game, the phone asleep, a clock gone back: measured again.
+    assert.equal(pace.left(0, 100, 201 * s), null);
+    assert.equal(pace.left(50, 100, 251 * s), 50 * s);
+    assert.equal(pace.left(60, 200, 252 * s), null);
+    assert.equal(pace.left(100, 200, 292 * s), 100 * s);
+    assert.equal(pace.left(110, 200, 500 * s), null);
+    assert.equal(pace.left(120, 200, 400 * s), null);
+    // Most files taken from before, in no time: what follows counts alone once measured again.
+    const kept = new prepPolicy.CompilePace();
+    assert.equal(kept.left(0, 100, 0), null);
+    assert.equal(kept.left(2, 100, 60 * s), null, "too little to tell");
+    for (const bad of [[1, 0], [-1, 10], [11, 10], [NaN, 10], [1, NaN]]) assert.equal(kept.left(bad[0], bad[1], 0), null);
+    assert.equal(kept.left(1, 10, NaN), null);
+  });
   test("UI connects recovery, real status and selection guards to the backend", () => {
     const hook = sources("lib/preparation.ts"), ui = sources("components/Preparation.tsx"), app = sources("App.tsx");
     assert.match(hook, /seen === revision.current/);

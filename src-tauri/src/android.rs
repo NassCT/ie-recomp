@@ -28,6 +28,7 @@
 
 use crate::apk;
 use crate::error::fail;
+use crate::object_cache::ObjectCache;
 use crate::paths::Paths;
 use crate::prepare::{self, compile_jobs, go_on, log, read, run_or_cancel, s, step, value, Report, Sdk, Stop};
 use p256::ecdsa::signature::Signer;
@@ -986,7 +987,8 @@ fn build_in(paths: &Paths, sdk: &Sdk, v: &crate::cartridge::Version, ndk: &Ndk, 
         }
     }
     add(sdk.dir.join("game").join("main.cpp"), "main".into(), &opt);
-    compile_jobs(paths, &jobs, report, cancel)?;
+    let kept = ObjectCache::open(&paths.local, &format!("android-{}", sdk.game), &cxx);
+    compile_jobs(paths, &jobs, kept.as_ref(), report, cancel)?;
 
     step(report, "link", -1.0);
     let rsp: String = objects.iter().map(|o| format!("\"{}\"\n", s(o).replace('\\', "/"))).collect();
@@ -994,13 +996,16 @@ fn build_in(paths: &Paths, sdk: &Sdk, v: &crate::cartridge::Version, ndk: &Ndk, 
     let lib_file_name = format!("lib{}.so", sdk.stem);
     let lib = work.join(&lib_file_name);
     let link = ndk_link_flags(&cxx, &target, &lib, &work.join("objects.rsp"), &addon(paths), &lib_file_name);
-    run_or_cancel(&link, cancel).map_err(|e| match e {
+    prepare::link_objects(paths, &link, &jobs, kept.as_ref(), report, cancel).map_err(|e| match e {
         Stop::Cancelled => prepare::cancelled(),
         Stop::Failed(out) => {
             log(paths, &format!("[android link] {out}"));
             String::from(fail("prepare.linkFailed"))
         }
     })?;
+    if let Some(k) = kept {
+        k.clean();
+    }
     go_on(cancel)?;
 
     step(report, "sign", -1.0);

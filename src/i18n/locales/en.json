@@ -1568,6 +1568,9 @@
     "explanation": "A backup is made before each session (settings in Settings › Saves and files)."
   },
   "prep": {
+    "timeLeft": "About {{count}} min left",
+    "timeLeftShort": "Less than a minute left",
+    "batteryLow": "Low battery: plug your phone in. If it stops, what is done is kept.",
     "nativeRetry": "Retrying compilation",
     "nativeUnits": "C units ready: {{done}} / {{total}}",
     "nativeSourceBytes": "Source processed: {{done}} / {{total}}",
@@ -1593,7 +1596,7 @@
     "repreparePick": "Choose cartridge",
     "reprepareWarning": "Only this edition will be accepted: {{game}} ({{code}}). The current module stays intact until the new one is verified. The previous module and automatic resume state will be archived privately. In-game saves and manual states are retained, but state compatibility is not guaranteed. The archive uses storage; restoring it is not yet available in the launcher.",
     "mobileIntro": "Choose your own Inazuma Eleven cartridge file. The launcher prepares the game on your phone without changing the original.",
-    "mobileWait": "Preparation time depends on the phone, game and cached work. There is no reliable time remaining estimate. If the phone gets hot, let it cool before resuming.",
+    "mobileWait": "Preparation time depends on the phone, game and cached work. The time left appears while the code compiles. If the phone gets hot, let it cool before resuming.",
     "desktopWait": "Preparation time depends on the game, computer and cached work. Leave the launcher open; there is no reliable time remaining estimate.",
     "mobileStopped": "Preparation stopped. Select the same cartridge to reuse any work that was kept.",
     "checkingTitle": "Checking game preparation",

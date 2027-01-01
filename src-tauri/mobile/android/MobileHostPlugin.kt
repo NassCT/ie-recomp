@@ -338,6 +338,7 @@ class MobileHostPlugin(private val activity: Activity) : Plugin(activity) {
                     // Don't show the previous job's terminal time during
                     // the service startup grace for a new job.
                     put("nativeElapsedMs", if (status.elapsedMs >= 0 && (status.active || !running)) status.elapsedMs else org.json.JSONObject.NULL)
+                    put("batteryLow", running && PrepareService.batteryLow(activity))
                     put("committedCode", committedPreparation ?: org.json.JSONObject.NULL)
                     put("commitError", commitError ?: org.json.JSONObject.NULL)
                 })

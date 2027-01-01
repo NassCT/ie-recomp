@@ -1568,6 +1568,9 @@
     "explanation": "Prima di ogni sessione viene fatta una copia (impostazioni in Impostazioni › Salvataggi e file)."
   },
   "prep": {
+    "timeLeft": "Ancora circa {{count}} min",
+    "timeLeftShort": "Ancora meno di un minuto",
+    "batteryLow": "Batteria scarica: collega il telefono. Se si ferma, il lavoro fatto viene conservato.",
     "nativeRetry": "Nuova compilazione",
     "nativeUnits": "Unità C pronte: {{done}} / {{total}}",
     "nativeSourceBytes": "Sorgenti elaborati: {{done}} / {{total}}",
@@ -1593,7 +1596,7 @@
     "repreparePick": "Scegli cartuccia",
     "reprepareWarning": "Sarà accettata solo questa edizione: {{game}} ({{code}}). Il modulo attuale resta intatto fino alla verifica di quello nuovo. Il modulo precedente e lo stato di ripresa automatica saranno archiviati in privato. I salvataggi del gioco e gli stati manuali vengono conservati, ma la compatibilità degli stati non è garantita. L’archivio occupa spazio; il ripristino non è ancora disponibile nel launcher.",
     "mobileIntro": "Scegli il file della tua cartuccia Inazuma Eleven. Il launcher prepara il gioco sul telefono senza modificare l’originale.",
-    "mobileWait": "La durata dipende dal telefono, dal gioco e dal lavoro conservato. Non c’è una stima affidabile del tempo rimanente. Se il telefono si scalda, lascialo raffreddare prima di riprendere.",
+    "mobileWait": "La durata dipende dal telefono, dal gioco e dal lavoro conservato. Il tempo rimanente appare durante la compilazione. Se il telefono si scalda, lascialo raffreddare prima di riprendere.",
     "desktopWait": "La durata dipende dal gioco, dal computer e dal lavoro conservato. Lascia aperto il launcher; non c’è una stima affidabile del tempo rimanente.",
     "mobileStopped": "Preparazione interrotta. Scegli la stessa cartuccia per riutilizzare il lavoro conservato.",
     "checkingTitle": "Verifica della preparazione",

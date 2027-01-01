@@ -97,6 +97,26 @@ export function measuredPreparation(step: PrepStep | null, android: boolean): { 
   return { fraction: step.progress, files };
 }
 
+/** The time left of the compilation, from the pace seen so far: null until that says something.
+ * Files differ, so it is an estimate, told as one; the steps after it take seconds. */
+export class CompilePace {
+  private total = -1;
+  private done = -1;
+  private at = 0;
+  private from: { done: number; at: number } | null = null;
+  /** `total` identifies the work: another one starts again. `done` counts in the same unit. */
+  left(done: number, total: number, now: number): number | null {
+    if (!(total > 0) || !(done >= 0) || done > total || !Number.isFinite(now)) return null;
+    // Another game, a retry, or minutes without news (the phone slept): the pace is measured again.
+    if (!this.from || total !== this.total || done < this.done || now < this.at || now - this.at > 120_000)
+      this.from = { done, at: now };
+    this.total = total; this.done = done; this.at = now;
+    const made = done - this.from.done, time = now - this.from.at;
+    if (done === total || time < 20_000 || made < total * 0.03) return null;
+    return (total - done) * time / made;
+  }
+}
+
 export const phaseSteps = [
   { id: "cartridge", steps: ["read", "verify", "copy", "pack", "extract"] },
   { id: "translate", steps: ["download", "verifyDownload", "installCompiler", "recompile"] },

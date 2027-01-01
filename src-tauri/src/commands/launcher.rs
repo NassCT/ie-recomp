@@ -112,6 +112,8 @@ pub(crate) async fn rebuild_game() -> Result<(), String> {
         OPS.check_idle("prepare.closeGame", "prepare.alreadyRunning").map_err(fail)?;
         let d = dirs();
         let v = game::version();
+        // Asked for when something is wrong: nothing compiled before is trusted.
+        crate::object_cache::forget(&d.local);
         if v.is_3ds() {
             prepare_3ds::Sdk3ds::open(prepare_3ds::sdk_dir(&d)).ok_or(fail("prepare.noGameKit"))?;
             let _ = std::fs::remove_file(prepare_3ds::stamp_file(&d, v));

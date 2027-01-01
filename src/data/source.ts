@@ -608,6 +608,8 @@ export interface PrepStep {
   step: string; progress: number; detail: string; jobId?: number;
   compileMeasurement?: NativeCompileMeasurement | null;
   nativeElapsedMs?: number | null;
+  /** Android: little battery left, and not charging. */
+  batteryLow?: boolean;
 }
 
 // In the browser, "?prep=cartridge|compile|error|kit" shows the preparation screen (screenshots).

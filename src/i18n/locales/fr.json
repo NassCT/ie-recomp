@@ -1568,6 +1568,9 @@
     "explanation": "Une copie est faite avant chaque partie (réglages dans Paramètres › Sauvegardes et fichiers)."
   },
   "prep": {
+    "timeLeft": "Encore environ {{count}} min",
+    "timeLeftShort": "Encore moins d’une minute",
+    "batteryLow": "Batterie faible : branche ton téléphone. Si ça s’arrête, ce qui est fait est gardé.",
     "nativeRetry": "Nouvelle compilation",
     "nativeUnits": "Unités C prêtes : {{done}} / {{total}}",
     "nativeSourceBytes": "Sources traitées : {{done}} / {{total}}",
@@ -1593,7 +1596,7 @@
     "repreparePick": "Choisir la cartouche",
     "reprepareWarning": "Seule cette édition sera acceptée : {{game}} ({{code}}). Le module actuel reste intact jusqu’à la validation du nouveau. L’ancien module et la reprise automatique seront archivés en privé. Les sauvegardes du jeu et les états manuels sont conservés, mais la compatibilité des états n’est pas garantie. L’archive utilise du stockage ; sa restauration n’est pas encore proposée dans le launcher.",
     "mobileIntro": "Choisis le fichier de ta propre cartouche Inazuma Eleven. Le launcher prépare le jeu sur ton téléphone sans modifier l’original.",
-    "mobileWait": "La durée dépend du téléphone, du jeu et du travail en cache. Pas d’estimation fiable du temps restant. Si ton téléphone chauffe, laisse-le refroidir avant de reprendre.",
+    "mobileWait": "La durée dépend du téléphone, du jeu et du travail en cache. Le temps restant s’affiche pendant la compilation. Si ton téléphone chauffe, laisse-le refroidir avant de reprendre.",
     "desktopWait": "La durée dépend du jeu, de ton ordinateur et du travail en cache. Laisse le launcher ouvert ; le temps restant n’est pas estimable de façon fiable.",
     "mobileStopped": "Préparation arrêtée. Choisis la même cartouche pour reprendre le travail conservé.",
     "checkingTitle": "Vérification de la préparation",

@@ -26,6 +26,7 @@
 
 use crate::cartridge::{versions, Version};
 use crate::error::{fail, write_failed};
+use crate::object_cache::ObjectCache;
 use crate::{cartridge, game, paths::Paths, settings};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -391,7 +392,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     })
 }
 
-/// Runs a program, and stops it as soon as `cancel` is set (checked every 100 ms): a long step
+/// Runs a program, and stops it as soon as `cancel` is set (checked every 100 ms or sooner): a long step
 /// (the code extraction, the translation, the compiler download) is not waited for.
 pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
     use std::io::Read;
@@ -418,6 +419,7 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
         })
     }
     let (out, err) = (drain(child.stdout.take()), drain(child.stderr.take()));
+    let mut pause = 2; // ms: soon over, soon seen
     let status = loop {
         if cancel.load(Ordering::SeqCst) {
             let _ = child.kill();
@@ -426,7 +428,10 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
         }
         match child.try_wait() {
             Ok(Some(status)) => break status,
-            Ok(None) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            Ok(None) => {
+                std::thread::sleep(std::time::Duration::from_millis(pause));
+                pause = (pause * 2).min(100);
+            }
             Err(e) => return Err(Stop::Failed(e.to_string())),
         }
     };
@@ -475,6 +480,9 @@ fn failed_with(paths: &Paths, error: String, full: bool) -> String {
     }
     for work in ["build", "build-3ds"] {
         let _ = std::fs::remove_dir_all(paths.local.join(work));
+    }
+    if full {
+        crate::object_cache::forget(&paths.local);
     }
     for dir in [paths.cartridge(), paths.game()] {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -791,7 +799,8 @@ fn copy_sdl3_libs(lib_dir: &Path, game: &Path) -> std::io::Result<()> {
 
 /// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
 /// reporting the `compile` step; the first failure stops the others (in logs/preparation.log).
-pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], report: Report, cancel: &AtomicBool) -> Result<(), String> {
+/// A file compiled by an earlier preparation, and still the same, comes from `kept`.
+pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let total = jobs.len();
     let threads = workers();
     report(Step { step: "compile", progress: 0.0, detail: format!("{total}|{threads}") });
@@ -805,7 +814,7 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], repor
                 if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
                     return;
                 }
-                match run_or_cancel(&jobs[i].0, cancel) {
+                match compile_or_take(&jobs[i].0, &jobs[i].1, kept, cancel) {
                     Ok(()) => {}
                     Err(Stop::Cancelled) => return,
                     Err(Stop::Failed(out)) => {
@@ -823,7 +832,43 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], repor
         log(paths, &format!("[compile] {f}"));
         return Err(fail("prepare.compileFailed").into());
     }
+    if let Some(k) = kept {
+        log(paths, &format!("[compile] {} of {total} files kept from before", k.taken()));
+    }
     Ok(())
+}
+
+fn compile_or_take(command: &[String], source: &Path, kept: Option<&ObjectCache>, cancel: &AtomicBool) -> Result<(), Stop> {
+    let object = command.iter().position(|a| a == "-o").and_then(|i| command.get(i + 1)).map(PathBuf::from);
+    let (Some(kept), Some(object)) = (kept, object) else { return run_or_cancel(command, cancel) };
+    let key = kept.key(command, source, &object, cancel)?;
+    if key.as_ref().is_some_and(|k| kept.take(k, &object)) {
+        return Ok(());
+    }
+    run_or_cancel(command, cancel)?;
+    if let Some(k) = &key {
+        kept.keep(k, &object);
+    }
+    Ok(())
+}
+
+/// Links the files `compile_jobs` left. When that fails with files kept from before among them, the
+/// doubt is on those: they go, and everything is compiled again before the kit is said not to build.
+pub(crate) fn link_objects(
+    paths: &Paths, link: &[String], jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool,
+) -> Result<(), Stop> {
+    match (run_or_cancel(link, cancel), kept) {
+        (Err(Stop::Failed(out)), Some(k)) if k.taken() > 0 => {
+            log(paths, &format!("[link] again, without the files kept from before: {out}"));
+            k.forget();
+            if compile_jobs(paths, jobs, None, report, cancel).is_err() {
+                return Err(if cancel.load(Ordering::SeqCst) { Stop::Cancelled } else { Stop::Failed(out) });
+            }
+            step(report, "link", -1.0);
+            run_or_cancel(link, cancel)
+        }
+        (result, _) => result,
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -946,7 +991,8 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     add(sdk.dir.join("game").join("main.cpp"), "main".into(), &opt);
 
-    compile_jobs(paths, &jobs, report, cancel)?;
+    let kept = ObjectCache::open(&paths.local, &sdk.game, &tc.cxx);
+    compile_jobs(paths, &jobs, kept.as_ref(), report, cancel)?;
 
     step(report, "link", -1.0);
     let game = paths.game();
@@ -973,7 +1019,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     let target = game_exe(paths, sdk);
     let tmp = target.with_extension("tmp");
     let link = link_args(&tc.cxx, &tmp, &rsp_path, &sdk.dir, own_sdl, LinkTarget::current());
-    run_or_cancel(&link, cancel).map_err(|e| match e {
+    link_objects(paths, &link, &jobs, kept.as_ref(), report, cancel).map_err(|e| match e {
         Stop::Cancelled => {
             let _ = std::fs::remove_file(&tmp);
             cancelled()
@@ -1019,6 +1065,9 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         let _ = copy_dir(&ach, &to);
     }
     std::fs::write(sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk))).map_err(|e| write_failed(&game, e))?;
+    if let Some(k) = kept {
+        k.clean();
+    }
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
 }
@@ -1390,6 +1439,7 @@ mod tests {
             }
         };
         prepare(&paths, &sdk, Some(&rom), None, &report, &cancel).unwrap();
+        let sdk = sdk.for_version(game::version());
         assert_eq!(readiness(&paths, Some(&sdk)), Readiness::Ready);
         assert!(game_exe(&paths, &sdk).is_file());
         assert!(pak(&paths, game::version()).is_file());
