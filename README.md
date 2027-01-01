@@ -156,7 +156,7 @@ Every release on the [releases page](https://github.com/NassCT/ie-recomp/release
 | `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installer** (Windows, recommended): Start menu entry, uninstaller | **Updates itself**: launcher and game kit, one click on **Update** |
 | `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** single file: the launcher alone, nothing installed | No auto-update: download the new version from the releases page |
 | `IE-Recomp-<version>-Windows-x64.zip` | Portable archive: `IE-Recomp.exe`, the game kit (`sdk/`) and `recomplauncher.json`; unzip anywhere | No auto-update (updated by the game catalogs) |
-| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | No auto-update (updated by the game catalogs) |
+| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, with the game kit inside | Updates itself in one click |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | The same as a folder: start `AppRun` | No auto-update |
 | `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon and Intel, macOS 11 or later): drag the app into Applications | **Update** downloads and opens the new `.dmg` (drag the app over the old one) |
 | `IE-Recomp-<version>-macOS-universal.zip` | Portable macOS archive: `IE-Recomp.app`, the game kit (`sdk/`) and `recomplauncher.json` | No auto-update (updated by the game catalogs) |

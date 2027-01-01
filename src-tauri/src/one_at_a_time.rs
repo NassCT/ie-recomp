@@ -36,6 +36,12 @@ pub fn work(paths: &Paths) -> Result<Held, String> {
     take(&paths.local.join("work.lock")).ok_or_else(|| fail("prepare.otherLauncher").into())
 }
 
+/// To hold while an old launcher watches the new one (appimage.rs); `None`: one does.
+#[cfg(target_os = "linux")]
+pub fn watcher(paths: &Paths) -> Option<Held> {
+    take(&paths.local.join("watch.lock"))
+}
+
 fn window_lock(paths: &Paths) -> PathBuf {
     paths.local.join("window.lock")
 }

@@ -156,7 +156,7 @@ Chaque version sur la [page des versions](https://github.com/NassCT/ie-recomp/re
 | `IE-Recomp-Launcher-<version>-Windows-x64-Setup.exe` | **Installateur** (Windows, conseillé) : entrée dans le menu Démarrer, désinstallateur | **Se met à jour tout seul** : launcher et kit du jeu, un clic sur **Mise à jour** |
 | `IE-Recomp-Launcher-<version>-Windows-x64-Portable.exe` | **Portable** en un seul fichier : le launcher seul, rien d'installé | Pas de mise à jour automatique : télécharge la nouvelle version sur la page des versions |
 | `IE-Recomp-<version>-Windows-x64.zip` | Archive portable : `IE-Recomp.exe`, le kit du jeu (`sdk/`) et `recomplauncher.json` ; à dézipper où tu veux | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
-| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |
+| `IE-Recomp-<version>-Linux-x64.AppImage` | Linux, portable, avec le kit du jeu dedans | Se met à jour tout seul en un clic |
 | `IE-Recomp-<version>-Linux-x64.tar.xz` | La même chose en dossier : lance `AppRun` | Pas de mise à jour automatique |
 | `IE-Recomp-Launcher-<version>-macOS-universal.dmg` | macOS (Apple silicon et Intel, macOS 11 ou plus récent) : glisse l'appli dans Applications | **Mise à jour** télécharge et ouvre le nouveau `.dmg` (glisse l'appli pour remplacer l'ancienne) |
 | `IE-Recomp-<version>-macOS-universal.zip` | Archive portable macOS : `IE-Recomp.app`, le kit du jeu (`sdk/`) et `recomplauncher.json` | Pas de mise à jour automatique (mise à jour par les catalogues de jeux) |

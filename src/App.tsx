@@ -27,7 +27,7 @@ import { kit3dsPublished, useUpdates } from "./lib/updates";
 import { followAccessibility, motionReduced } from "./lib/accessibility";
 import { followTheme } from "./lib/theme";
 import { blockingDialogOpen, modalOpen, navigationPaused, pageSide, useNavigation } from "./lib/nav";
-import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, mockFailedStart, failedStartBefore, kitGoBack, crashReport, damagedCopy, damagedCopyTold, type FailedStart, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
+import { gameSettings, setGameSettings, discordText, loadGames, setGame, pickCartridge, currentGame, musicSource, importInstall, readiness, kit3dsStatus, type Kit3dsStatus, gameName, type Readiness, launcherSettings, setLauncherSettings, settingsDamaged, mockFailedStart, failedStartBefore, pageUp, pageSettled, kitGoBack, crashReport, damagedCopy, damagedCopyTold, type FailedStart, rebuildGame, loadShots, play as startGame, wikiOffered, multiplayerOffered, linkMobileCartridge } from "./data/source";
 import { BugReport, Confirm, Logs, Toast, type Note, type ReportDraft } from "./components/Dialogs";
 import { Preparation } from "./components/Preparation";
 import { AddCartridge } from "./components/Cartridges";
@@ -593,6 +593,14 @@ export default function App() {
     failedStartBefore().then((f) => { if (alive && f) setFailedStart(f); }).catch(() => {});
     void listen<FailedStart>("game-failed-start", (e) => { if (alive) setFailedStart(e.payload); }).then((f) => { if (alive) off = f; else f(); }).catch(() => {});
     return () => { alive = false; off?.(); };
+  }, []);
+  // After an update (appimage.rs): this page is there, then it stays; or the version before is back.
+  useEffect(() => {
+    let alive = true;
+    pageUp().then((version) => { if (alive && version) setNote({ text: t("settings.updates.wentBack", { version }), durationMs: 20000, error: true }); }).catch(() => {});
+    const timer = window.setTimeout(() => void pageSettled().catch(() => {}), 10_000);
+    return () => { alive = false; window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // A 3DS copy whose own sums are wrong: read once, when the game is ready and nothing else works the disk. Not on
   // Android yet: never timed on a phone.

@@ -23,7 +23,9 @@
 //!   downloads the new disk image, checks it, opens it in the Finder and closes the launcher; the
 //!   player drags the new app onto the Applications folder, as at the first install.
 //!
-//! The **portable** copies never update themselves (`portable`): the single file, and the game
+//! - On Linux, the AppImage replaces itself in place (appimage.rs): `IE-Recomp-<version>-Linux-x64.AppImage`, the kits inside.
+//!
+//! The other **portable** copies never update themselves (`portable`): the single file, and the game
 //! catalogs' archive run outside a catalog. Only the installed copy (the Windows installer, the
 //! macOS app) does.
 //!
@@ -42,6 +44,12 @@ pub const RELEASES: &str = "NassCT/ie-recomp";
 /// Its releases page, where a portable copy's player downloads new versions.
 pub const RELEASES_PAGE: &str = "https://github.com/NassCT/ie-recomp/releases";
 const API: &str = "https://api.github.com";
+
+/// GitHub; a development build can be given a server of its own, to try an update (docs/development.md).
+fn api() -> String {
+    std::env::var("IE_RECOMP_TEST_RELEASES").ok().filter(|_| cfg!(debug_assertions)).unwrap_or_else(|| API.into())
+}
+
 /// The checksums file of older releases and of the kit.
 const SUMS: &str = "sha256sums.txt";
 
@@ -95,6 +103,11 @@ const OLD_SINGLE_FILES: &[&str] = &["ie-recomp-windows.exe", "ie-recomp-linux", 
 /// What the Windows installer writes beside the program it installs.
 const UNINSTALLER: &str = "uninstall.exe";
 
+/// The player, or a packager, says that the copy in `dir` is portable (rule 2).
+pub(crate) fn marked_portable(dir: &Path) -> bool {
+    PORTABLE_MARKERS.iter().any(|m| dir.join(m).is_file())
+}
+
 /// The program at `exe` is a portable copy (rules 1 to 4 above). `installer_rule`: apply rule 4
 /// (only on Windows, in a release build; a parameter so that the tests cover it everywhere).
 pub fn is_portable_exe(exe: &Path, installer_rule: bool) -> bool {
@@ -103,7 +116,7 @@ pub fn is_portable_exe(exe: &Path, installer_rule: bool) -> bool {
         return true;
     }
     let Some(dir) = exe.parent() else { return false };
-    if PORTABLE_MARKERS.iter().any(|m| dir.join(m).is_file()) {
+    if marked_portable(dir) {
         return true;
     }
     if dir.join("recomplauncher.json").is_file() || dir.join("sdk").join("version.txt").is_file() {
@@ -248,6 +261,13 @@ impl Release {
             .or_else(|| self.asset(|n| n == format!("ie-recomp-{OS}{ext}")))
     }
 
+    /// The Linux AppImage of a launcher release, by its exact name.
+    #[cfg(target_os = "linux")]
+    pub fn appimage_asset(&self) -> Option<&Asset> {
+        let name = format!("IE-Recomp-{}-Linux-x64.AppImage", self.version()?);
+        (self.kind() == Some(Kind::Launcher)).then(|| self.asset(|n| n == name)).flatten()
+    }
+
     /// The macOS disk image of a launcher release.
     fn disk_image(&self) -> Option<&Asset> {
         self.asset(|n| n.starts_with(LAUNCHER_PREFIX) && n.ends_with("-macOS-universal.dmg"))
@@ -304,7 +324,7 @@ fn is_disk_image(name: &str) -> bool {
 }
 
 fn is_stale_download(name: &str) -> bool {
-    is_setup(name) || is_disk_image(name) || name.ends_with(".tmp") || name.ends_with(".part")
+    is_setup(name) || is_disk_image(name) || name.ends_with(".AppImage") || name.ends_with(".tmp") || name.ends_with(".part")
 }
 
 pub fn parse_version(s: &str) -> Option<semver::Version> {
@@ -459,13 +479,13 @@ fn fetch_releases_from(
 /// The published releases (no drafts or pre-releases), most recent first.
 pub fn releases() -> Result<Vec<Release>, String> {
     managed()?;
-    eprintln!("[updates] asking GitHub for the releases of {RELEASES}");
+    eprintln!("[updates] asking {} for the releases of {RELEASES}", api());
     let http = client()?;
     let mut cached = RELEASES_CACHE.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let list = fetch_releases_from(
         &http,
-        &format!("{API}/repos/{RELEASES}/releases?per_page=100"),
-        &format!("{API}/"),
+        &format!("{}/repos/{RELEASES}/releases?per_page=100", api()),
+        &format!("{}/", api()),
         &mut cached,
     )?;
     *RELEASES_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = cached;
@@ -1034,6 +1054,9 @@ pub enum Placed {
     /// macOS: the new disk image is open in the Finder; the launcher must close so that the
     /// player can drag the new app onto the Applications folder, over the old one.
     DiskImage,
+    /// The Linux AppImage is in place, and the old one starts it once this launcher has closed (appimage.rs).
+    #[cfg(target_os = "linux")]
+    Watched,
 }
 
 /// Runs `program <image>` (macOS `open <dmg>`) and verifies that it exited with status 0.
@@ -1075,6 +1098,21 @@ fn cleanup_stale_downloads(downloads: &Path, keep: Option<&str>) {
 /// renamed.
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
     managed()?;
+    #[cfg(target_os = "linux")]
+    if let Some(file) = crate::appimage::here() {
+        let _alone = crate::one_at_a_time::work(paths)?;
+        report(Step { step: "check", progress: -1.0 });
+        let rel = crate::appimage::latest(paths, &releases()?).ok_or(fail("updates.noLauncherRelease"))?;
+        let (version, asset) = rel.version().zip(rel.appimage_asset()).ok_or(fail("updates.noLauncherRelease"))?;
+        if parse_version(env!("CARGO_PKG_VERSION")).is_some_and(|v| version <= v) {
+            return Err(fail("updates.noLauncherRelease").into());
+        }
+        let new = paths.downloads().join(&asset.name);
+        fetch_checked(&rel, asset, &new, &mut |p| report(Step { step: "download", progress: p }))?;
+        report(Step { step: "install", progress: -1.0 });
+        crate::appimage::update(paths, &file, &new, &version.to_string())?;
+        return Ok((version.to_string(), Placed::Watched));
+    }
     not_portable(false)?;
     let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });

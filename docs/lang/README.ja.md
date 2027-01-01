@@ -156,7 +156,7 @@
 | `IE-Recomp-Launcher-<バージョン>-Windows-x64-Setup.exe` | **インストーラー**（Windows、推奨）：スタートメニューに登録、アンインストーラー付き | **自動更新**：ランチャーとゲームキットを**アップデート**のワンクリックで |
 | `IE-Recomp-Launcher-<バージョン>-Windows-x64-Portable.exe` | **ポータブル**の単一ファイル：ランチャーのみ、インストール不要 | 自動更新なし：新しいバージョンはリリースページからダウンロード |
 | `IE-Recomp-<バージョン>-Windows-x64.zip` | ポータブルアーカイブ：`IE-Recomp.exe`、ゲームキット（`sdk/`）、`recomplauncher.json`。好きな場所に展開 | 自動更新なし（ゲームカタログが更新） |
-| `IE-Recomp-<バージョン>-Linux-x64.AppImage` | Linux 用、ポータブル、ゲームキット入り | 自動更新なし（ゲームカタログが更新） |
+| `IE-Recomp-<バージョン>-Linux-x64.AppImage` | Linux 用、ポータブル、ゲームキット入り | ワンクリックで自動更新 |
 | `IE-Recomp-<バージョン>-Linux-x64.tar.xz` | 同じものをフォルダーで：`AppRun` を起動 | 自動更新なし |
 | `IE-Recomp-Launcher-<バージョン>-macOS-universal.dmg` | macOS 用（Apple シリコンと Intel、macOS 11 以降）：アプリを「アプリケーション」にドラッグ | **アップデート**で新しい `.dmg` をダウンロードして開きます（アプリをドラッグして置き換え） |
 | `IE-Recomp-<バージョン>-macOS-universal.zip` | macOS 用ポータブルアーカイブ：`IE-Recomp.app`、ゲームキット（`sdk/`）、`recomplauncher.json` | 自動更新なし（ゲームカタログが更新） |

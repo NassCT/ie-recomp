@@ -97,8 +97,10 @@ export function News({ status, checking, running, error, onUpdate, onCheck, onCl
   const kit3ds = selfUpdate && status != null && kit3dsUpdate(status);
   // A quick save only loads in the build that made it: said before the update, while there is still time to save in the game.
   const [states, setStates] = useState<[number, number]>([0, 0]);
-  useEffect(() => { if (kit || kit3ds) statesLostByUpdate().then(setStates).catch(() => {}); }, [kit, kit3ds]);
-  const lost = (kit ? states[0] : 0) + (kit3ds ? states[1] : 0);
+  // A Linux AppImage brings its kits along.
+  const inside = launcher && !!status?.kitsInside;
+  useEffect(() => { if (kit || kit3ds || inside) statesLostByUpdate().then(setStates).catch(() => {}); }, [kit, kit3ds, inside]);
+  const lost = (kit || inside ? states[0] : 0) + (kit3ds || inside ? states[1] : 0);
   const version = launcher ? status!.launcher.latest : kit ? status!.kit.latest : kit3ds ? status!.kit3ds!.latest : null;
   return (
     <div ref={box} tabIndex={-1} className="vp modal news-modal" role="dialog" aria-modal="true" aria-label={t("news.title")}>
