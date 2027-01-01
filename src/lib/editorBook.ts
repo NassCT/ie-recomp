@@ -194,7 +194,7 @@ export function putPlayer(places: [number, number][], place: number, uid: number
   }
   const worn = new Set(places.map(([u, s], i) => (u && i !== place ? s : 0)));
   let shirt = uid ? places[place][1] : 0;
-  if (uid && (!shirt || worn.has(shirt))) for (shirt = 1; worn.has(shirt); shirt++);
+  if (uid && (!shirt || shirt > SHIRTS || worn.has(shirt))) for (shirt = 1; worn.has(shirt); shirt++);
   if (shirt > SHIRTS) shirt = 0;
   return places.map((p, i) => (i === place ? [uid, shirt] : p));
 }

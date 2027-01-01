@@ -1189,7 +1189,7 @@ pub fn name_picture_jobs(units: &Units, edits: &Edits) -> Vec<(String, name_pict
 pub fn write_name_pictures<R: Read + Seek>(units: &Units, b123: &B123Index, romfs: &mut RomFs3ds<R>, dir: &Path, edits: &Edits) -> Result<usize, String> {
     for lang in ie3_lang_order(None) {
         for folder in name_pictures::FOLDERS {
-            let _ = std::fs::remove_dir_all(dir.join("include").join(format!("{lang}/{}/data_iz/a_data_replace/{folder}", units.tree)));
+            let _ = std::fs::remove_dir_all(dir.join("include").join(name_pictures::Kind::folder(lang, folder)));
         }
     }
     let mut fonts: BTreeMap<&'static str, Option<name_pictures::Font>> = BTreeMap::new();
@@ -1197,10 +1197,10 @@ pub fn write_name_pictures<R: Read + Seek>(units: &Units, b123: &B123Index, romf
     for (lang, kind, n, new, old) in name_picture_jobs(units, edits) {
         let font = fonts.entry(kind.font()).or_insert_with(|| read_b123_table(b123, romfs, &format!("font/{}.bcfnt", kind.font())).and_then(|b| name_pictures::Font::parse(&b)));
         let Some(font) = font.as_ref() else { continue };
-        let path = kind.path(&lang, units.tree, n);
+        let path = kind.path(&lang, n);
         let Some(picture) = read_b123_table(b123, romfs, &path) else { continue };
         let drawn = match kind {
-            name_pictures::Kind::Title => read_b123_table(b123, romfs, &kind.path(&lang, units.tree, name_pictures::NOBODY)),
+            name_pictures::Kind::Title => read_b123_table(b123, romfs, &kind.path(&lang, name_pictures::NOBODY)),
             _ => name_pictures::render(&picture, kind, font, &new, &old),
         };
         if let Some(drawn) = drawn {
@@ -1752,7 +1752,7 @@ mod tests {
         let paths: Vec<(Kind, u16)> = vec![(Kind::Technique, 1), (Kind::TechniqueGrey, 1), (Kind::Vs, 2), (Kind::Score, 2), (Kind::Penalty, 2)];
         let mut entries: Vec<(String, Vec<u8>)> = vec![("font/FONT8.bcfnt".into(), font.clone()), ("font/FONT12.bcfnt".into(), font.clone())];
         for (k, n) in &paths {
-            entries.push((k.path("en", "inazuma3_ogre", *n), if *n == 1 { tech.clone() } else { team.clone() }));
+            entries.push((k.path("en", *n), if *n == 1 { tech.clone() } else { team.clone() }));
         }
         let refs: Vec<(&str, &[u8])> = entries.iter().map(|(p, b)| (p.as_str(), b.as_slice())).collect();
         let b123 = synthetic_b123(&refs);
@@ -1771,10 +1771,10 @@ mod tests {
         // the French pictures and three of the team's are not in this cartridge: skipped
         assert_eq!(write_name_pictures(&u, &index, &mut romfs, &dir, &edits).unwrap(), 5);
         for (k, n) in &paths {
-            let drawn = std::fs::read(dir.join("include").join(k.path("en", "inazuma3_ogre", *n))).unwrap();
+            let drawn = std::fs::read(dir.join("include").join(k.path("en", *n))).unwrap();
             assert_eq!(drawn.len(), if *n == 1 { tech.len() } else { team.len() });
         }
-        assert_ne!(std::fs::read(dir.join("include").join(Kind::Technique.path("en", "inazuma3_ogre", 1))).unwrap(), tech);
+        assert_ne!(std::fs::read(dir.join("include").join(Kind::Technique.path("en", 1))).unwrap(), tech);
         assert_eq!(write_name_pictures(&u, &index, &mut romfs, &dir, &Edits::default()).unwrap(), 0);
         assert!(!dir.join("include/en/inazuma3_ogre/data_iz/a_data_replace/command_technique").exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -1830,7 +1830,8 @@ mod tests {
         let (u, dir) = (Units::read(&b123, &mut romfs).unwrap(), std::path::Path::new(&out));
         let mut edits = u.edits_from_all(&Edits::default(), &lang, &text_lang, &sent(&edit, "players").unwrap_or_default(), sent(&edit, "techniques").as_deref(), sent(&edit, "teams").as_deref()).unwrap();
         edits.play.take(crate::editor_3ds_tables::Sent { items: sent(&edit, "items"), shops: sent(&edit, "shops"), formations: sent(&edit, "formations"), matches: sent(&edit, "matches"), rules: sent(&edit, "rules") });
-        println!("{} changes", write_mod(&u, "AXGP", dir, &edits).unwrap());
+        let code = romfs.product_code().rsplit('-').next().unwrap().to_string();
+        println!("{} changes", write_mod(&u, &code, dir, &edits).unwrap());
         write_name_pictures(&u, &b123, &mut romfs, dir, &read_edits(dir)).unwrap();
     }
 

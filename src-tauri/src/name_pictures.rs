@@ -73,20 +73,25 @@ impl Kind {
         }
     }
 
+    /// The folder of the pictures in the archive, the same one in the six cartridges: Lightning Bolt and Bomb Blast have
+    /// their tables in `inazuma3`, and no name picture there.
+    pub fn folder(lang: &str, name: &str) -> String {
+        format!("{lang}/inazuma3_ogre/data_iz/a_data_replace/{name}")
+    }
+
     /// The archive path of the picture of technique id / team number `n` (`team.pkb` 0x20).
-    pub fn path(self, lang: &str, tree: &str, n: u16) -> String {
-        let tag = if tree.ends_with("_ogre") { "ie03o" } else { "ie03" };
+    pub fn path(self, lang: &str, n: u16) -> String {
         let (folder, file) = match self {
-            Kind::Technique => ("command_technique", format!("{tag}_command_tec_bc{n:03}.arc")),
-            Kind::TechniqueGrey => ("command_technique", format!("{tag}_command_tec_bg{n:03}.arc")),
-            Kind::Vs => ("vs_school_name", format!("{tag}_vs_school_name_{n:03}.arc")),
-            Kind::Lineup => ("formation_emblem", format!("{tag}_formation_emblem_{n:03}.arc")),
-            Kind::HalfTime => ("game_school", format!("{tag}_game_school_s{n:03}.arc")),
-            Kind::Title => ("formation_school", format!("{tag}_formation_school_{n:03}.arc")),
-            Kind::Score => ("score_school", format!("{tag}_score_school_td{n:03}.arc")),
-            Kind::Penalty => ("pk_school_name", format!("{tag}_pk_school_name_t{n:03}.arc")),
+            Kind::Technique => ("command_technique", format!("ie03o_command_tec_bc{n:03}.arc")),
+            Kind::TechniqueGrey => ("command_technique", format!("ie03o_command_tec_bg{n:03}.arc")),
+            Kind::Vs => ("vs_school_name", format!("ie03o_vs_school_name_{n:03}.arc")),
+            Kind::Lineup => ("formation_emblem", format!("ie03o_formation_emblem_{n:03}.arc")),
+            Kind::HalfTime => ("game_school", format!("ie03o_game_school_s{n:03}.arc")),
+            Kind::Title => ("formation_school", format!("ie03o_formation_school_{n:03}.arc")),
+            Kind::Score => ("score_school", format!("ie03o_score_school_td{n:03}.arc")),
+            Kind::Penalty => ("pk_school_name", format!("ie03o_pk_school_name_t{n:03}.arc")),
         };
-        format!("{lang}/{tree}/data_iz/a_data_replace/{folder}/data/{file}")
+        format!("{}/data/{file}", Self::folder(lang, folder))
     }
 
     /// The font file the kind is drawn with (`font/<name>.bcfnt` in the archive).
@@ -1035,8 +1040,8 @@ pub(crate) mod tests {
 
     #[test]
     fn paths() {
-        assert_eq!(Kind::Technique.path("en", "inazuma3_ogre", 7), "en/inazuma3_ogre/data_iz/a_data_replace/command_technique/data/ie03o_command_tec_bc007.arc");
-        assert_eq!(Kind::Penalty.path("fr", "inazuma3", 663), "fr/inazuma3/data_iz/a_data_replace/pk_school_name/data/ie03_pk_school_name_t663.arc");
+        assert_eq!(Kind::Technique.path("en", 7), "en/inazuma3_ogre/data_iz/a_data_replace/command_technique/data/ie03o_command_tec_bc007.arc");
+        assert_eq!(Kind::Penalty.path("fr", 663), "fr/inazuma3_ogre/data_iz/a_data_replace/pk_school_name/data/ie03o_pk_school_name_t663.arc");
         assert_eq!(Kind::Vs.font(), "FONT12");
     }
 
