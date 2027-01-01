@@ -37,6 +37,7 @@ const TICKS: f32 = 60.;
 /// Far more than any scene's: a false file stops there.
 const MOST_FRAMES: usize = 2_000;
 const MOST_PLAYERS: usize = 12;
+const MOST_BALLS: usize = 8;
 const MOST_EFFECTS: usize = 32;
 const MOST_CLIPS: usize = 256;
 const MOST_JOINTS: usize = 1 << 20; // over the states of an object
@@ -83,11 +84,11 @@ fn one<'a>(files: &[&'a [u8]], name: &[u8; 4]) -> Option<&'a [u8]> {
     files.iter().find(|f| f.starts_with(name)).copied()
 }
 
-/// What a script moves: a player (who, and which of their doubles), the ball, an effect.
+/// What a script moves: a player (who, and which of their doubles), a ball (the first, or one more of it), an effect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Thing {
     Player(i32, i32),
-    Ball,
+    Ball(i32),
     Effect(i32),
     /// The field and its stands.
     Around,
@@ -119,7 +120,8 @@ struct Script {
     asset_scene: u32,
     /// The effects: which of the scene's files each is (or one of all scenes), its place and size on the screen.
     effects: Vec<(i32, u32)>,
-    ball: i32,
+    /// The model of each ball.
+    balls: HashMap<i32, i32>,
     /// Who the technique is shown for.
     user: i32,
 }
@@ -151,7 +153,7 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
             }
             // A value of the scene (its length, for the fade at its end) is no time of a movement.
             0x6014 => at = if r.args.first().is_some_and(|a| a.0 == 1) { n(0) as f32 } else { f32::MAX },
-            0x3029 => out.ball = n(1),
+            0x3029 => drop(out.balls.insert(n(0), n(1))),
             0x3078 => out.user = n(0),
             // The script chooses the resource set. A distinct command scene can reuse actual
             // camera, player, ball and effect files from another scene. This is not a fallback
@@ -170,7 +172,7 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
             _ => {
                 let act = match r.op {
                     0x3026 => word(3).map(|w| Act::Move(Thing::Player(n(0), n(1)), w, false)),
-                    0x302E if n(0) == 0 => word(2).map(|w| Act::Move(Thing::Ball, w, false)),
+                    0x302E => word(2).map(|w| Act::Move(Thing::Ball(n(0)), w, false)),
                     0x3038 => word(2).map(|w| Act::Move(Thing::Effect(n(0)), w, n(2) == 1)),
                     0x3020 => Some(Act::Gone(Thing::Player(n(0), n(1)))),
                     0x3032 => Some(Act::Gone(Thing::Effect(n(0)))),
@@ -197,6 +199,21 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
     // The chosen outcome has one resource set in the cartridges checked. If a
     // different script switches sets during that outcome, do not mix the files.
     out.parts.iter().all(|p| p.asset_scene == out.asset_scene).then_some(out)
+}
+
+impl Script {
+    /// The balls that move, and the model of each: some techniques show two more of them ("Ballon illusoire").
+    fn balls(&self) -> Vec<(Thing, u32)> {
+        let mut out: Vec<(Thing, u32)> = vec![];
+        for (_, act) in self.parts.iter().flat_map(|p| &p.acts) {
+            if let Act::Move(t @ Thing::Ball(n), ..) = act {
+                if out.len() < MOST_BALLS && out.iter().all(|b| b.0 != *t) {
+                    out.push((*t, self.balls.get(n).or_else(|| self.balls.get(&0)).copied().unwrap_or(0).max(0) as u32));
+                }
+            }
+        }
+        out
+    }
 }
 
 /// A frame shown: the camera, then the state of each object (none: not shown).
@@ -317,44 +334,51 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
     out
 }
 
-/// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and a third darker than
-/// the grass. Measured on films of IE2 on the console.
+/// The shadows: this far from the middle for a player and for a ball, and a third darker than the grass. Measured on
+/// films of IE2 on the console; those of IE3 are the same.
 const WIDE: [f32; 2] = [7.3, 3.7];
 const DARK: f32 = 0.32;
 /// A little above the grass.
 const GROUND: f32 = 0.1;
 
+/// The round shadow the consoles lay on the grass under a player or a ball. `waist`: where its middle is at a frame of its
+/// movement; `around`: when the field is there; `sides`: a shadow has eight on the DS, and looks round on the 3DS.
+fn shadow(thing: Thing, sides: usize, track: &Track, around: &Track, pictures: &mut Pictures, waist: impl Fn(usize) -> Option<[f32; 3]>) -> Option<Object> {
+    pictures.all.push(Picture { width: 1, height: 1, rgba: vec![255; 4] });
+    let picture = pictures.all.len() as u32 - 1;
+    let wide = WIDE[usize::from(matches!(thing, Thing::Ball(_)))];
+    let rim = |i: usize| { let (x, z) = ((i as f32 + 0.5) * std::f32::consts::TAU / sides as f32).sin_cos(); [x * wide, 0., z * wide] };
+    let corners = (0..sides).flat_map(|i| [[0.; 3], rim(i), rim(i + 1)]).map(|at| (0, Corner { at, normal: [0., 1., 0.], uv: [0.; 2], colour: None })).collect();
+    let paint = Material { number: Some(SHADOWS), sides: [true; 2], colour: [0., 0., 0., DARK], ..Default::default() };
+    let mut out = Object { flat: false, meshes: vec![Mesh { paint, corners }], joints: 1, states: vec![], shown: vec![] };
+    for (now, field) in track.iter().zip(around) {
+        let (Some((frame, by)), Some((_, field))) = (now, field) else {
+            out.shown.push(NONE);
+            continue;
+        };
+        let at = waist(*frame)?;
+        // The ball waits under the ground until it is needed.
+        if at[1] + by[1] < field[1] - 1. {
+            out.shown.push(NONE);
+            continue;
+        }
+        let mut joint = STILL;
+        joint[3] = [at[0] + by[0], field[1] + GROUND, at[2] + by[2]];
+        out.states.push((vec![joint], vec![Look { colour: [0., 0., 0., DARK], placed: Placed::default(), picture }]));
+        out.shown.push(out.states.len() as u32 - 1);
+    }
+    (!out.states.is_empty()).then_some(out)
+}
+
 impl Actor {
-    /// The round shadow the DS lays on the grass under a player or the ball. `around`: when the field is there.
     fn shadow(&self, track: &Track, around: &Track, pictures: &mut Pictures) -> Option<Object> {
         let files = inside(&self.pack);
         let (moves, rig) = (one(&files, b"BCA0")?, Rig::read(&self.pieces.first()?.model)?);
         let waist = rig.names.iter().position(|n| n == "waist")?;
-        pictures.all.push(Picture { width: 1, height: 1, rgba: vec![255; 4] });
-        let picture = pictures.all.len() as u32 - 1;
-        let wide = WIDE[usize::from(self.thing == Thing::Ball)];
-        let rim = |i: usize| { let (x, z) = ((i as f32 + 0.5) * std::f32::consts::FRAC_PI_4).sin_cos(); [x * wide, 0., z * wide] };
-        let corners = (0..8).flat_map(|i| [[0.; 3], rim(i), rim(i + 1)]).map(|at| (0, Corner { at, normal: [0., 1., 0.], uv: [0.; 2], colour: None })).collect();
-        let paint = Material { number: Some(SHADOWS), sides: [true; 2], colour: [0., 0., 0., DARK], ..Default::default() };
-        let mut out = Object { flat: false, meshes: vec![Mesh { paint, corners }], joints: 1, states: vec![], shown: vec![] };
-        for (now, field) in track.iter().zip(around) {
-            let (Some((frame, by)), Some((_, field))) = (now, field) else {
-                out.shown.push(NONE);
-                continue;
-            };
-            let pose = nitro::pose(moves, *frame)?;
-            let at = rig.stand(&|i| pose.get(i).copied().flatten(), None)?.world[waist][3];
-            // The ball waits under the ground until it is needed.
-            if at[1] + by[1] < field[1] - 1. {
-                out.shown.push(NONE);
-                continue;
-            }
-            let mut joint = STILL;
-            joint[3] = [at[0] + by[0], field[1] + GROUND, at[2] + by[2]];
-            out.states.push((vec![joint], vec![Look { colour: [0., 0., 0., DARK], placed: Placed::default(), picture }]));
-            out.shown.push(out.states.len() as u32 - 1);
-        }
-        (!out.states.is_empty()).then_some(out)
+        shadow(self.thing, 8, track, around, pictures, |frame| {
+            let pose = nitro::pose(moves, frame)?;
+            Some(rig.stand(&|i| pose.get(i).copied().flatten(), None)?.world[waist][3])
+        })
     }
 
     fn object(&self, number: usize, flat: bool, track: &Track, frames: &[Frame], pictures: &mut Pictures) -> Option<Object> {
@@ -465,7 +489,14 @@ struct CtrActor {
 }
 
 impl CtrActor {
-    fn object(&self, track: &Track, pictures: &mut Pictures, flat: bool) -> Option<Object> {
+    fn shadow(&self, track: &Track, around: &Track, pictures: &mut Pictures) -> Option<Object> {
+        let files = inside(&self.pack);
+        let (moves, rig) = (one(&files, b"BCA0")?, &self.pieces.first()?.rig);
+        let waist = rig.names.iter().position(|n| n == "waist")?;
+        shadow(self.thing, 24, track, around, pictures, |frame| Some(rig.stand(&cgfx::pose(moves, frame, Some(rig))?, None)?.world[waist][3]))
+    }
+
+    fn object(&self, track: &Track, frames: &[Frame], pictures: &mut Pictures, flat: bool) -> Option<Object> {
         let files = inside(&self.pack);
         let moves = one(&files, b"BCA0");
         let animations = cgfx::MaterialTrack::read(&files)?;
@@ -503,16 +534,19 @@ impl CtrActor {
         out.joints = first as usize;
         let mut known = HashMap::new();
         let empty = HashMap::new();
-        for now in track {
+        let turned = !flat && self.pieces.iter().any(|p| p.rig.faces_eye());
+        for (k, now) in track.iter().enumerate() {
             let Some((frame, by)) = *now else { out.shown.push(NONE); continue; };
-            let key = (frame, by.map(f32::to_bits));
+            let key = (frame, by.map(f32::to_bits), if turned { k } else { 0 });
+            // What is flat over the picture has the screen before it, not the camera of the scene.
+            let eye = turned.then(|| cgfx::Eye { axes: frames[k].axes(), at: std::array::from_fn(|i| frames[k].eye[i] - by[i]) });
             if let Some(&n) = known.get(&key) { out.shown.push(n); continue; }
             if (out.states.len() + 1) * out.joints > MOST_JOINTS { return None; }
             let pose = match moves { Some(d) => cgfx::pose(d, frame, self.pieces.first().map(|p| &p.rig))?, None => empty.clone() };
             let mut joints = Vec::with_capacity(out.joints);
             let mut hold = STILL;
             for (i, p) in self.pieces.iter().enumerate() {
-                let stance = p.rig.stand(if p.held { &empty } else { &pose })?;
+                let stance = p.rig.stand(if p.held { &empty } else { &pose }, eye.as_ref())?;
                 if i == 0 {
                     hold = p.rig.names.iter().position(|n| n == "head").map_or(STILL, |n| stance.world[n]);
                 }
@@ -684,9 +718,10 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         actors.push(Actor { thing, pieces, pack, clips });
     }
     let ball = [asset * 100, asset * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
-    if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
-        if let Some(clips) = one(&inside(&pack), b"CTB\0").and_then(clips) {
-            actors.push(Actor { thing: Thing::Ball, pieces: vec![Piece { model, cloth: None, held: false }], pack, clips });
+    for (thing, model) in script.balls() {
+        let (Some(pack), Some(model)) = (&ball, packed(&mut read, "model/obj/ball_nsbmd", model)) else { continue };
+        if let Some(clips) = one(&inside(pack), b"CTB\0").and_then(clips) {
+            actors.push(Actor { thing, pieces: vec![Piece { model, cloth: None, held: false }], pack: pack.clone(), clips });
         }
     }
     for &(slot, number) in &script.effects {
@@ -713,7 +748,7 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
     }
     let field = track(&parts, Thing::Around, &HashMap::new());
     // On the ground, under the smoke and the lights.
-    let shadows: Vec<Object> = actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball))
+    let shadows: Vec<Object> = actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball(_)))
         .filter_map(|a| a.shadow(&track(&parts, a.thing, &a.clips), &field, &mut pictures)).collect();
     objects.splice(0..0, shadows);
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
@@ -847,9 +882,10 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
         actors.push(CtrActor { thing, pieces, pack, clips });
     }
     let ball = [asset * 100, asset * 100 + 1].into_iter().find_map(|n| packed(&mut read, "model/pac/bal_pac", n));
-    if let (Some(pack), Some(model)) = (ball, packed(&mut read, "model/obj/ball_nsbmd", script.ball.max(0) as u32)) {
-        if let (Some(clips), Some(piece)) = (one(&inside(&pack), b"CTB\0").and_then(clips), CtrPiece::read(&model, &model, &[], false)) {
-            actors.push(CtrActor { thing: Thing::Ball, pieces: vec![piece], pack, clips });
+    for (thing, model) in script.balls() {
+        let (Some(pack), Some(model)) = (&ball, packed(&mut read, "model/obj/ball_nsbmd", model)) else { continue };
+        if let (Some(clips), Some(piece)) = (one(&inside(pack), b"CTB\0").and_then(clips), CtrPiece::read(&model, &model, &[], false)) {
+            actors.push(CtrActor { thing, pieces: vec![piece], pack: pack.clone(), clips });
         }
     }
     for &(slot, number) in &script.effects {
@@ -875,13 +911,17 @@ pub fn ie3<R: Read + Seek>(romfs: &mut RomFs3ds<R>, faces: &Faces, technique: u1
         let flat = script.effects.iter().any(|e| actor.thing == Thing::Effect(e.0) && e.1 < scene);
         let track = track(&parts, actor.thing, &actor.clips);
         if track.iter().all(Option::is_none) { continue; }
-        let o = actor.object(&track, &mut pictures, flat);
+        let o = actor.object(&track, &frames, &mut pictures, flat);
         if matches!(actor.thing, Thing::Player(..)) {
             let o = o.as_ref()?;
             animated_player |= o.states.windows(2).any(|s| s[0].0 != s[1].0);
         }
         if let Some(o) = o { objects.push(o); }
     }
+    let field = track(&parts, Thing::Around, &HashMap::new());
+    let shadows: Vec<Object> = actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball(_)))
+        .filter_map(|a| a.shadow(&track(&parts, a.thing, &a.clips), &field, &mut pictures)).collect();
+    objects.splice(0..0, shadows);
     animated_player.then_some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }
 

@@ -208,8 +208,34 @@ fn blended_joint(held: &[usize], indices: Option<[f32; 4]>, shares: Option<[f32;
 
 struct Bone {
     parent: Option<usize>,
+    /// How it turns to the camera (0: it does not).
+    faces: u32,
     local: Matrix,
     inverse: Matrix,
+}
+
+/// The camera: its axes (across, up, toward the eye), and where it is.
+pub struct Eye {
+    pub axes: [[f32; 3]; 3],
+    pub at: [f32; 3],
+}
+
+impl Eye {
+    /// A node turned to the camera, its size and its place kept. Ways 2, 4 and 6 look at the eye itself, 1, 3 and 5 only the
+    /// way the camera looks; with 1 and 2 the node's own top stays up, with 3 and 4 the picture's, with 5 and 6 it turns
+    /// around its own height only.
+    fn faced(&self, way: u32, m: &Matrix) -> Matrix {
+        use super::nitro::{cross, unit};
+        let size = [0, 1, 2].map(|i| m[i].iter().map(|v| v * v).sum::<f32>().sqrt());
+        let toward = if way % 2 == 0 { unit(std::array::from_fn(|i| self.at[i] - m[3][i])) } else { self.axes[2] };
+        let top = if matches!(way, 3 | 4) { self.axes[1] } else { unit(m[1]) };
+        let mut across = cross(top, toward);
+        if across.iter().map(|v| v * v).sum::<f32>() < 1e-6 { across = self.axes[0]; }
+        let across = unit(across);
+        let turned = if way > 4 { [across, top, cross(across, top)] } else { [across, cross(toward, across), toward] };
+        let row = |i: usize| turned[i].map(|v| v * size[i]);
+        [row(0), row(1), row(2), m[3]]
+    }
 }
 
 /// Where a texture is put, from the 3DS's own numbers: it is moved, then made bigger, from its bottom; ours are
@@ -266,7 +292,7 @@ impl Rig {
             let above = u32_at(d, bone + 12)? as i32;
             let parent = (above >= 0).then_some(above as usize);
             if parent.is_some_and(|p| p >= out.bones.len()) { return None; }
-            out.bones.push(Bone { parent, local: matrix(d, bone + 0x44)?, inverse: matrix(d, bone + 0xA4)? });
+            out.bones.push(Bone { parent, faces: u32_at(d, bone + 0xD4).filter(|f| *f <= 6).unwrap_or(0), local: matrix(d, bone + 0x44)?, inverse: matrix(d, bone + 0xA4)? });
             out.names.push(name);
         }
         let mut known = HashMap::<Joint, u16>::new();
@@ -334,17 +360,25 @@ impl Rig {
     }
     pub fn joints(&self) -> usize { self.joints.len() }
 
-    pub fn stand(&self, pose: &HashMap<String, Matrix>) -> Option<super::nitro::Stance> {
+    /// Some of its parts always face the camera.
+    pub fn faces_eye(&self) -> bool { self.bones.iter().any(|b| b.faces != 0) }
+
+    pub fn stand(&self, pose: &HashMap<String, Matrix>, eye: Option<&Eye>) -> Option<super::nitro::Stance> {
         let mut world = Vec::with_capacity(self.bones.len());
+        let mut seen = Vec::with_capacity(self.bones.len());
         let mut moved_by = Vec::with_capacity(self.bones.len());
         for (bone, name) in self.bones.iter().zip(&self.names) {
             let own = pose.get(name).unwrap_or(&bone.local);
             let at = if let Some(parent) = bone.parent { then(own, world.get(parent)?) } else { *own };
             world.push(at);
+            // Only what the node itself holds is turned: the nodes under it stand as if it were not (the lightning of
+            // "Blizzard éternel", measured on films of the game).
+            let at = match eye { Some(eye) if bone.faces != 0 => eye.faced(bone.faces, &at), _ => at };
+            seen.push(at);
             moved_by.push(then(&bone.inverse, &at));
         }
         let joints = self.joints.iter().map(|joint| match joint {
-            Joint::Rigid(n) => world.get(*n).copied(),
+            Joint::Rigid(n) => seen.get(*n).copied(),
             Joint::Blended(bones) => {
                 let mut mixed = [[0.; 3]; 4];
                 for &(bone, share) in bones {
@@ -362,7 +396,7 @@ impl Rig {
 /// A model standing in one pose. Figures and animated scenes use identical bindings.
 pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
     let rig = Rig::read(d)?;
-    let stance = rig.stand(pose)?;
+    let stance = rig.stand(pose, None)?;
     let corners = rig.corners.iter().map(|mesh| mesh.iter().map(|(j, c)| {
         Some(c.carried(stance.joints.get(*j as usize)?.as_ref()?))
     }).collect::<Option<Vec<_>>>()).collect::<Option<Vec<_>>>()?;
@@ -649,14 +683,29 @@ mod tests {
         let translated = |x: f32| { let mut m = STILL; m[3][0] = x; m };
         let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![],
             names: vec!["root".into(), "child".into()],
-            bones: vec![Bone { parent: None, local: STILL, inverse: STILL },
-                Bone { parent: Some(0), local: translated(2.), inverse: translated(-2.) }],
+            bones: vec![Bone { parent: None, faces: 0, local: STILL, inverse: STILL },
+                Bone { parent: Some(0), faces: 0, local: translated(2.), inverse: translated(-2.) }],
             joints: vec![Joint::Rigid(1), Joint::Blended(vec![(0, 0.25f32.to_bits()), (1, 0.75f32.to_bits())])] };
-        let rest = rig.stand(&HashMap::new()).unwrap();
+        let rest = rig.stand(&HashMap::new(), None).unwrap();
         assert_eq!(rest.joints, vec![Some(translated(2.)), Some(STILL)]);
         let pose = HashMap::from([("root".into(), translated(4.)), ("child".into(), translated(6.))]);
-        let moved = rig.stand(&pose).unwrap();
+        let moved = rig.stand(&pose, None).unwrap();
         assert_eq!(moved.joints, vec![Some(translated(10.)), Some(translated(7.))]);
+    }
+
+    #[test]
+    fn a_node_turns_to_the_eye_without_those_under_it() {
+        let bone = |parent, faces, x: f32| { let mut local = STILL; local[3][0] = x; Bone { parent, faces, local, inverse: STILL } };
+        let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![], names: vec!["light".into(), "spark".into()],
+            bones: vec![bone(None, 2, 0.), bone(Some(0), 0, 3.)], joints: vec![Joint::Rigid(0), Joint::Rigid(1)] };
+        assert!(rig.faces_eye());
+        // The eye is on the right: what looked toward +z looks toward +x, its top still up.
+        let eye = Eye { axes: [[0., 0., -1.], [0., 1., 0.], [1., 0., 0.]], at: [10., 0., 0.] };
+        let seen = rig.stand(&HashMap::new(), Some(&eye)).unwrap().joints;
+        assert_eq!(seen[0], Some([[0., 0., -1.], [0., 1., 0.], [1., 0., 0.], [0., 0., 0.]]));
+        let mut spark = STILL;
+        spark[3][0] = 3.;
+        assert_eq!(seen[1], Some(spark));
     }
 
     #[test]
