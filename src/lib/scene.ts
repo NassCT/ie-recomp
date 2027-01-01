@@ -83,7 +83,7 @@ export function readScene(buffer: ArrayBuffer): Scene {
   if (at !== words.length) bad();
   const seconds = parts.reduce((all, p) => all + (p.frames - 1) * p.lasts, 0);
   if (!Number.isFinite(seconds)) bad();
-  return { parts, camera, pictures, things, seconds, wide: things.some((t) => t.meshes.some((m) => m.ways & (WHOLE_LAID | HIDES))) };
+  return { parts, camera, pictures, things, seconds, wide: things.some((t) => t.meshes.some((m) => m.ways & (WHOLE_LAID | HIDES | LINED))) };
 }
 
 /** The two frames a moment is between, and how far from the first. */
@@ -106,8 +106,9 @@ const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** How much the camera sees, up and down: half of it, as a slope, on the DS and on the 3DS. */
 const OPEN = 0.36, OPEN_3DS = 0.3445;
 /** The 3DS draws the line as a larger copy seen from inside: how far out (for a slope of one), and its
- * colour. Ours is also a hair further away, or a fold of a cape would be covered by its own line. */
-const OUT = 1 / 256, LINE = [78 / 255, 60 / 255, 44 / 255];
+ * colour. Around what is not whole ours also stands 6 % further away, or a fold of a cape would be covered by its
+ * own line. */
+const OUT = 1 / 256, BEHIND = 30 * OUT, LINE = [78 / 255, 60 / 255, 44 / 255];
 /** From here on a point is whole, nothing is seen through it. */
 const WHOLE = 0.98;
 /** Below it the 3DS draws no line. */
@@ -117,11 +118,11 @@ const NEAR = 1, FAR = 6000;
 const SCREEN = [256, 192];
 
 const VERTEX = `attribute vec3 at; attribute vec2 uv; attribute vec4 tint; attribute vec3 normal;
-uniform mat4 view; uniform vec4 paint; uniform vec4 put; uniform vec2 turned; uniform float out_; varying vec2 place; varying vec4 colour;
+uniform mat4 view; uniform vec4 paint; uniform vec4 put; uniform vec2 turned; uniform float out_; uniform float behind; varying vec2 place; varying vec4 colour;
 void main() {
   gl_Position = view * vec4(at, 1.);
   gl_Position.xy += (view * vec4(normal, 0.)).xy * gl_Position.w * out_;
-  gl_Position.z += out_ * 30.;
+  gl_Position.z += behind;
   vec2 p = uv * put.xy;
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
@@ -141,7 +142,7 @@ export function theatre(canvas: HTMLCanvasElement) {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept", "out_", "ink"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept", "out_", "behind", "ink"].map((n) => [n, gl.getUniformLocation(program, n)]));
   const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20], ["normal", 3, 36]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
   let scene: Scene | null = null, open = OPEN, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
@@ -212,8 +213,10 @@ export function theatre(canvas: HTMLCanvasElement) {
             for (let n = 0; n < 3; n++) room[c + n] = x * joints[j + n] + y * joints[j + 3 + n] + z * joints[j + 6 + n] + joints[j + 9 + n];
             for (let n = 3; n < 9; n++) room[c + n] = m.corners[c + n];
             if (!line) continue;
-            const [u, v, w] = [m.corners[c + 9], m.corners[c + 10], m.corners[c + 11]], turned = [0, 1, 2].map((n) => u * joints[j + n] + v * joints[j + 3 + n] + w * joints[j + 6 + n]) as Three;
-            room.set(unit(turned), c + 9);
+            const u = m.corners[c + 9], v = m.corners[c + 10], w = m.corners[c + 11];
+            for (let n = 0; n < 3; n++) room[c + 9 + n] = u * joints[j + n] + v * joints[j + 3 + n] + w * joints[j + 6 + n];
+            const long = Math.hypot(room[c + 9], room[c + 10], room[c + 11]) || 1;
+            for (let n = 9; n < 12; n++) room[c + n] /= long;
           }
           gl.bufferData(gl.ARRAY_BUFFER, room.subarray(0, m.count * VERTEX_SIZE), gl.DYNAMIC_DRAW);
           gl.bindTexture(gl.TEXTURE_2D, texture(picture, m.ways));
@@ -225,6 +228,7 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform4f(where.put, own(4), own(5), -own(8), own(9));
           gl.uniform2f(where.turned, own(6), own(7));
           gl.uniform1f(where.out_, line ? OUT : 0);
+          gl.uniform1f(where.behind, line && soft ? BEHIND : 0);
           gl.uniform4f(where.ink, LINE[0], LINE[1], LINE[2], line);
           if (line) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); }
           const draw = (through: boolean, least: number, most: number, number: number) => {

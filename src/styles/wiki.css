@@ -186,6 +186,8 @@
 /* The scene of a technique, in the shape of the console's screen. */
 /* Always the shape of the console's screen: wider, it shows what the game keeps out of sight. */
 .theatre { position: relative; aspect-ratio: 4 / 3; width: min(100%, 84cqh); align-self: flex-start; border-radius: var(--r-1); overflow: hidden; flex: none; }
+/* The top screen of the 3DS. */
+.theatre.wide { aspect-ratio: 5 / 3; width: min(100%, 105cqh); }
 .theatre canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .theatre button { position: absolute; inset: 0; width: 100%; display: grid; place-items: end start; padding: 12px; background: none; border: 0; cursor: pointer; color: var(--ink); }
 .theatre button .ic { width: 30px; height: 30px; opacity: .9; }
