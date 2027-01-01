@@ -87,6 +87,10 @@ pub(crate) async fn play(app: tauri::AppHandle, save: Option<String>, force: Opt
         if !exe.is_file() {
             return Err(fail("game.notFound").with("path", exe.display()).into());
         }
+        // Started by a window closed since, or by a game catalog: two games at once would write over each other's save.
+        if prepare::program_open(&exe) {
+            return Err(fail("game.alreadyRunning").into());
+        }
         cloud::recover_pending_bundle(&d.saves())?;
         sync_builtin_mods_with(&d, &mut app_settings); // a kit update may bring new ones
         // A safety copy before playing (decision 0005); a failure does not prevent playing.

@@ -2163,13 +2163,15 @@
       "createFailed": "Could not create {{path}}: {{detail}}",
       "readFailed": "Could not read {{path}}: {{detail}}",
       "writeFailed": "Could not write {{path}}: {{detail}}",
-      "writeDiskFull": "Could not write {{path}} (is the disk full?): {{detail}}"
+      "writeDiskFull": "Could not write {{path}} (is the disk full?): {{detail}}",
+      "notAllowed": "IE Recomp is not allowed to write in {{path}}. Check that this folder is not read-only and that your antivirus does not protect it, then try again."
     },
     "folders": {
       "unknown": "Unknown folder: {{name}}",
       "openFailed": "Could not open {{path}}: {{detail}}"
     },
     "settings": {
+      "damaged": "The launcher’s settings were damaged: what could not be read is back to its default. Your saves are not touched.",
       "editionChanged": "The edition changed before settings were saved. Try again.",
       "preparationNoticesFailed": "Could not verify or read these notices.",
       "writeFailed": "Could not save the settings: {{detail}}",
@@ -2307,6 +2309,8 @@
       "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
       "compilerIncomplete": "The extracted compiler is incomplete",
       "wait": "A cartridge is being prepared: wait for the end, or cancel it on the home page",
+      "otherLauncher": "Another IE Recomp is preparing or updating a game on this computer: wait for it to finish, then try again",
+      "previousKitBack": "The new version of the game could not be built on this computer: the previous one is back. If a game still needs to be set up, start it again. The log says why.",
       "diskFull": "The disk is full ({{path}}). Free some space (about 2 GB per game), then try again.",
       "crashed": "The preparation stopped unexpectedly: the log says why"
     },

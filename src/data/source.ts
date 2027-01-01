@@ -548,6 +548,11 @@ export async function launcherSettings(): Promise<LauncherSettings> {
   return inTauri ? invoke<LauncherSettings>("launcher_settings") : { ...mockLauncher };
 }
 
+/** A launcher settings file found damaged: the error to show once (Rust settings.rs), else null. */
+export async function settingsDamaged(): Promise<string | null> {
+  return inTauri ? invoke<string | null>("settings_damaged") : launcherParams.has("damagedsettings") ? JSON.stringify({ code: "settings.damaged" }) : null;
+}
+
 /** The game's lettering, from the player's cartridge (Rust game_font.rs); empty without one. In the browser, a file of
  *  public/art/ (ignored by Git), if there is one. */
 export async function gameFont(bold: boolean): Promise<ArrayBuffer | null> {

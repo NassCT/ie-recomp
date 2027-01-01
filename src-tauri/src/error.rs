@@ -20,8 +20,10 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("fs.readFailed", "Could not read {path}: {detail}"),
     ("fs.writeFailed", "Could not write {path}: {detail}"),
     ("fs.writeDiskFull", "Could not write {path} (is the disk full?): {detail}"),
+    ("fs.notAllowed", "IE Recomp is not allowed to write in {path}. Check that this folder is not read-only and that your antivirus does not protect it, then try again."),
     ("folders.unknown", "Unknown folder: {name}"),
     ("folders.openFailed", "Could not open {path}: {detail}"),
+    ("settings.damaged", "The launcher’s settings were damaged: what could not be read is back to its default. Your saves are not touched."),
     ("settings.writeFailed", "Could not save the settings: {detail}"),
     ("settings.unknown", "Unknown setting: {id}"),
     ("settings.editionChanged", "The edition changed before settings were saved. Try again."),
@@ -157,6 +159,8 @@ pub const MESSAGES: &[(&str, &str)] = &[
     // Preparing the game
     ("prepare.closeGame", "The game is still running: close it before preparing"),
     ("prepare.wait", "A cartridge is being prepared: wait for the end, or cancel it on the home page"),
+    ("prepare.otherLauncher", "Another IE Recomp is preparing or updating a game on this computer: wait for it to finish, then try again"),
+    ("prepare.previousKitBack", "The new version of the game could not be built on this computer: the previous one is back. If a game still needs to be set up, start it again. The log says why."),
     ("prepare.diskFull", "The disk is full ({path}). Free some space (about 2 GB per game), then try again."),
     ("prepare.crashed", "The preparation stopped unexpectedly: the log says why"),
     ("prepare.statusUnavailable", "The preparation status could not be verified. Check it again before starting another job."),
@@ -311,6 +315,31 @@ pub fn code_of(error: &str) -> Option<String> {
     v.get("code")?.as_str().map(String::from)
 }
 
+/// A file of ours that could not be written: a full disk or a folder closed to us is said in the player's language.
+pub fn write_failed(path: &std::path::Path, e: std::io::Error) -> String {
+    refused("fs.writeFailed", path, e)
+}
+
+/// The same for a folder of ours that could not be made.
+pub fn create_failed(path: &std::path::Path, e: std::io::Error) -> String {
+    refused("fs.createFailed", path, e)
+}
+
+fn refused(code: &'static str, path: &std::path::Path, e: std::io::Error) -> String {
+    disk_full_or(path, e, |e| match e.kind() {
+        std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => fail("fs.notAllowed").with("path", path.display()).into(),
+        _ => fail(code).with("path", path.display()).detail(e).into(),
+    })
+}
+
+/// The same, with its own words when it is not the disk.
+pub fn disk_full_or(path: &std::path::Path, e: std::io::Error, other: impl FnOnce(std::io::Error) -> String) -> String {
+    match e.kind() {
+        std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => fail("prepare.diskFull").with("path", path.display()).into(),
+        _ => other(e),
+    }
+}
+
 /// The plain message of an error string made by [`Fail`] (`None` for any other string).
 pub fn message_of(error: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(error).ok()?;
@@ -345,6 +374,19 @@ mod tests {
     }
 
     /// Every code in MESSAGES matches en.json, and every errors.* key in en.json is in MESSAGES.
+    #[test]
+    fn what_stops_a_write_is_said() {
+        use std::io::{Error, ErrorKind};
+        let code = |made: fn(&std::path::Path, Error) -> String, kind: ErrorKind| code_of(&made(std::path::Path::new("x"), Error::from(kind))).unwrap();
+        for made in [write_failed as fn(&std::path::Path, Error) -> String, create_failed] {
+            assert_eq!(code(made, ErrorKind::StorageFull), "prepare.diskFull");
+            assert_eq!(code(made, ErrorKind::PermissionDenied), "fs.notAllowed");
+            assert_eq!(code(made, ErrorKind::ReadOnlyFilesystem), "fs.notAllowed");
+        }
+        assert_eq!(code(write_failed, ErrorKind::NotFound), "fs.writeFailed");
+        assert_eq!(code(create_failed, ErrorKind::NotFound), "fs.createFailed");
+    }
+
     #[test]
     fn matches_en_json() {
         let en: serde_json::Value = serde_json::from_str(include_str!("../../src/i18n/locales/en.json")).unwrap();

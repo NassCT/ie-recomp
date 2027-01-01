@@ -30,7 +30,7 @@
 //! Each release also publishes its checksums (`IE-Recomp-Launcher-<version>-SHA256.txt`, or
 //! `sha256sums.txt` for the kit and older releases): every downloaded file is checked before use.
 
-use crate::error::fail;
+use crate::error::{create_failed, fail, write_failed};
 use crate::paths::Paths;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -491,7 +491,7 @@ pub fn latest(kind: Kind) -> Result<Option<Release>, String> {
 /// Writes `bytes` to `dest` via a sibling `.tmp` file, removing `.tmp` on any failure.
 pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = dest.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
+        std::fs::create_dir_all(dir).map_err(|e| create_failed(dir, e))?;
     }
     let tmp = with_suffix(dest, ".tmp");
     let _ = std::fs::remove_file(&tmp);
@@ -512,22 +512,27 @@ pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
 
 /// Downloads a release file to `dest` (staged beside it as `<name>.tmp`, then renamed; the `.tmp`
 /// file is always removed if the transfer, write, size check, or rename fails).
+///
+/// However slow the connection, it goes on as long as something comes: the client's 30 s count from one read to the next.
 pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
-    let mut r = client()?
+    download_with(&client()?, asset, dest, progress)
+}
+
+fn download_with(http: &reqwest::blocking::Client, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+    let mut r = http
         .get(&asset.browser_download_url)
-        .timeout(std::time::Duration::from_secs(600))
         .send()
         .map_err(net_error)?;
     if !r.status().is_success() {
         return Err(http_error(r.status()));
     }
     if let Some(dir) = dest.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
+        std::fs::create_dir_all(dir).map_err(|e| create_failed(dir, e))?;
     }
     let part = with_suffix(dest, ".tmp");
     let _ = std::fs::remove_file(&part);
     let mut stream_to_part = || -> Result<u64, String> {
-        let mut out = std::fs::File::create(&part).map_err(|e| fail("fs.writeFailed").with("path", part.display()).detail(e))?;
+        let mut out = std::fs::File::create(&part).map_err(|e| write_failed(&part, e))?;
         let total = asset.size.max(1) as f64;
         let mut got = 0u64;
         let mut buf = vec![0u8; 1 << 16];
@@ -539,11 +544,11 @@ pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Re
             if got.saturating_add(n as u64) > asset.size {
                 return Err(fail("updates.incomplete").with("got", got + n as u64).with("size", asset.size).into());
             }
-            out.write_all(&buf[..n]).map_err(|e| fail("fs.writeFailed").with("path", part.display()).detail(e))?;
+            out.write_all(&buf[..n]).map_err(|e| write_failed(&part, e))?;
             got += n as u64;
             progress((got as f64 / total).min(1.0));
         }
-        out.flush().map_err(|e| fail("fs.writeFailed").with("path", part.display()).detail(e))?;
+        out.flush().map_err(|e| write_failed(&part, e))?;
         Ok(got)
     };
     let got = match stream_to_part() {
@@ -655,14 +660,14 @@ fn install_zip_into(zip_path: &Path, target: &Path, valid: impl Fn(&Path) -> boo
             }
             let out = fresh.join(&rel);
             if f.is_dir() {
-                std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(&out).map_err(|e| write_failed(&out, e))?;
                 continue;
             }
             if let Some(d) = out.parent() {
-                std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(d).map_err(|e| write_failed(d, e))?;
             }
-            let mut w = std::fs::File::create(&out).map_err(|e| e.to_string())?;
-            std::io::copy(&mut f, &mut w).map_err(|e| e.to_string())?;
+            let mut w = std::fs::File::create(&out).map_err(|e| write_failed(&out, e))?;
+            std::io::copy(&mut f, &mut w).map_err(|e| write_failed(&out, e))?;
             #[cfg(unix)]
             if let Some(mode) = f.unix_mode() {
                 use std::os::unix::fs::PermissionsExt;
@@ -702,8 +707,57 @@ fn swap_in(fresh: &Path, kit: &Path, valid: impl Fn(&Path) -> bool) -> Result<()
         let _ = std::fs::remove_dir_all(fresh);
         return Err(fail("fs.writeFailed").with("path", kit.display()).detail(e).into());
     }
-    let _ = std::fs::remove_dir_all(&old);
+    // The last kit that built a game stays until this one has built one too (`kit_built`, `previous_kit_back`).
+    let previous = with_suffix(kit, ".previous");
+    if !had_old || previous.exists() || std::fs::rename(&old, &previous).is_err() {
+        let _ = std::fs::remove_dir_all(&old);
+    }
     Ok(())
+}
+
+/// A game was built with `kit`: the one before is not needed any more.
+pub(crate) fn kit_built(kit: &Path) {
+    let _ = std::fs::remove_dir_all(with_suffix(kit, ".previous"));
+}
+
+/// No game could be built with `kit`, new since the last one: the kit before takes its place again, so that the game it
+/// built is still played. Whether there was one.
+pub(crate) fn previous_kit_back(kit: &Path) -> bool {
+    let previous = with_suffix(kit, ".previous");
+    if !previous.join("version.txt").is_file() {
+        return false;
+    }
+    let refused = with_suffix(kit, ".refused");
+    let _ = std::fs::remove_dir_all(&refused);
+    if std::fs::rename(kit, &refused).is_err() {
+        return false;
+    }
+    let back = std::fs::rename(&previous, kit).is_ok();
+    if !back {
+        let _ = std::fs::rename(&refused, kit);
+    }
+    let _ = std::fs::remove_dir_all(&refused);
+    back
+}
+
+/// At startup: an update or a return cut short between two moves (the PC turned off) left no kit, or the last one that
+/// built a game under its passing name.
+pub fn finish_kit_swap(paths: &Paths) {
+    let Ok(_alone) = crate::one_at_a_time::work(paths) else { return };
+    for kit in [kit_dir(paths), kit3ds_dir(paths)] {
+        let (old, previous) = (with_suffix(&kit, ".old"), with_suffix(&kit, ".previous"));
+        for from in [&old, &previous] {
+            if !kit.exists() && from.join("version.txt").is_file() {
+                let _ = std::fs::rename(from, &kit);
+            }
+        }
+        if !previous.exists() && old.join("version.txt").is_file() {
+            let _ = std::fs::rename(&old, &previous);
+        }
+        for left in [with_suffix(&kit, ".new"), with_suffix(&kit, ".refused"), old] {
+            let _ = std::fs::remove_dir_all(left);
+        }
+    }
 }
 
 // ---------- the development kit ----------
@@ -719,7 +773,7 @@ fn swap_in(fresh: &Path, kit: &Path, valid: impl Fn(&Path) -> bool) -> Result<()
 /// The variable naming the development kit.
 pub const DEV_KIT_VAR: &str = "IE_RECOMP_DEV_KIT";
 /// The fingerprint of the installed development kit, in the local folder.
-const DEV_STAMP: &str = "kit.dev";
+const DEV_ST: &str = "kit.dev";
 
 /// The development kit given by `IE_RECOMP_DEV_KIT`, if any.
 pub fn dev_kit_source() -> Option<PathBuf> {
@@ -777,7 +831,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
 /// rebuilt as after a kit update: the stamp of the prepared game is removed (prepare.rs).
 pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String> {
     let print = dev_fingerprint(src)?;
-    let stamp = paths.local.join(DEV_STAMP);
+    let stamp = paths.local.join(DEV_ST);
     let installed = kit_dir(paths).join("version.txt").is_file();
     if installed && std::fs::read_to_string(&stamp).is_ok_and(|s| s.trim() == print) {
         return Ok(None);
@@ -794,6 +848,7 @@ pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String>
     } else {
         install_kit(paths, src)?;
     }
+    kit_built(&kit_dir(paths)); // no way back from a kit under development
     write_atomic(&stamp, print.as_bytes())?;
     crate::prepare::forget_build(paths);
     Ok(Some(std::fs::read_to_string(kit_dir(paths).join("version.txt")).unwrap_or_default().trim().to_string()))
@@ -802,7 +857,7 @@ pub fn sync_dev_kit(paths: &Paths, src: &Path) -> Result<Option<String>, String>
 /// The kit in `kit/` is a development kit (installed by `sync_dev_kit`).
 #[cfg(test)]
 fn is_dev_kit_installed(paths: &Paths) -> bool {
-    paths.local.join(DEV_STAMP).is_file()
+    paths.local.join(DEV_ST).is_file()
 }
 
 /// Where an update stands, for the screen.
@@ -820,6 +875,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
         return Err(fail("updates.devKit").into());
     }
     not_portable(crate::prepare::Sdk::open(crate::prepare::sdk_dir(paths)).is_none())?;
+    let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Kit)?.ok_or(fail("updates.noGameRelease"))?;
     let asset = rel.kit_asset().ok_or_else(|| fail("updates.noKitForSystem").with("version", &rel.tag_name))?.clone();
@@ -829,7 +885,7 @@ pub fn update_kit(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, String
     let installed = install_kit(paths, &zip);
     let _ = std::fs::remove_file(&zip);
     installed?;
-    let _ = std::fs::remove_file(paths.local.join(DEV_STAMP)); // a published kit again
+    let _ = std::fs::remove_file(paths.local.join(DEV_ST)); // a published kit again
     Ok(rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name))
 }
 
@@ -922,6 +978,7 @@ pub fn update_kit_3ds(paths: &Paths, report: &dyn Fn(Step)) -> Result<String, St
     if installed.is_some() && crate::prepare_3ds::bundled_kit().is_some() {
         return Err(fail("updates.portable").into()); // the kit beside the launcher is used as it is
     }
+    let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Kit3ds)?.ok_or(fail("updates.noGameRelease"))?;
     install_kit3ds_from(paths, &rel, report)
@@ -999,6 +1056,7 @@ fn cleanup_stale_downloads(downloads: &Path, keep: Option<&str>) {
 pub fn update_launcher(paths: &Paths, report: &dyn Fn(Step)) -> Result<(String, Placed), String> {
     managed()?;
     not_portable(false)?;
+    let _alone = crate::one_at_a_time::work(paths)?;
     report(Step { step: "check", progress: -1.0 });
     let rel = latest(Kind::Launcher)?.ok_or(fail("updates.noLauncherRelease"))?;
     let version = rel.version().map(|v| v.to_string()).unwrap_or(rel.tag_name.clone());
@@ -1609,6 +1667,112 @@ mod tests {
     }
 
     // ---------- the 3DS kit ----------
+
+    fn a_kit(at: &Path, version: &str) {
+        std::fs::create_dir_all(at).unwrap();
+        std::fs::write(at.join("version.txt"), version).unwrap();
+    }
+
+    fn version_in(kit: &Path) -> Option<String> {
+        std::fs::read_to_string(kit.join("version.txt")).ok()
+    }
+
+    /// The kit before stays until the new one has built a game, and comes back when it cannot.
+    #[test]
+    fn the_previous_kit_comes_back() {
+        let d = std::env::temp_dir().join(format!("ie-kit-back-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (kit, fresh) = (d.join("kit"), d.join("kit.new"));
+        a_kit(&kit, "1");
+        for v in ["2", "3"] {
+            a_kit(&fresh, v);
+            swap_in(&fresh, &kit, |_| true).unwrap();
+        }
+        assert_eq!(version_in(&kit).as_deref(), Some("3"));
+        assert!(previous_kit_back(&kit));
+        // 2 never built anything: 1 is the one that did.
+        assert_eq!(version_in(&kit).as_deref(), Some("1"));
+        assert!(!previous_kit_back(&kit), "only once");
+        a_kit(&fresh, "4");
+        swap_in(&fresh, &kit, |_| true).unwrap();
+        kit_built(&kit);
+        assert!(!previous_kit_back(&kit));
+        assert_eq!(version_in(&kit).as_deref(), Some("4"));
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1, "nothing left beside");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// The PC turned off at each moment of an update: the next start finds a kit.
+    #[test]
+    fn an_update_cut_short() {
+        let d = std::env::temp_dir().join(format!("ie-kit-cut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let kit = kit_dir(&paths);
+        let beside = |suffix| with_suffix(&kit, suffix);
+        // While it is unpacked.
+        a_kit(&kit, "1");
+        std::fs::create_dir_all(beside(".new")).unwrap();
+        finish_kit_swap(&paths);
+        assert_eq!((version_in(&kit).as_deref(), beside(".new").exists()), (Some("1"), false));
+        // Between the two moves.
+        std::fs::rename(&kit, beside(".old")).unwrap();
+        a_kit(&beside(".new"), "2");
+        finish_kit_swap(&paths);
+        assert_eq!((version_in(&kit).as_deref(), beside(".old").exists(), beside(".new").exists()), (Some("1"), false, false));
+        // After them: the old one can still come back.
+        a_kit(&beside(".old"), "0");
+        finish_kit_swap(&paths);
+        assert_eq!((version_in(&kit).as_deref(), version_in(&beside(".previous")).as_deref(), beside(".old").exists()), (Some("1"), Some("0"), false));
+        // While it comes back.
+        std::fs::rename(&kit, beside(".refused")).unwrap();
+        finish_kit_swap(&paths);
+        assert_eq!((version_in(&kit).as_deref(), beside(".refused").exists(), beside(".previous").exists()), (Some("0"), false, false));
+        // Another launcher is at it: nothing is touched.
+        a_kit(&beside(".new"), "2");
+        let other = crate::one_at_a_time::work(&paths).unwrap();
+        finish_kit_swap(&paths);
+        assert!(beside(".new").exists());
+        drop(other);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A slow connection is waited for however long the whole takes; one that stops is not.
+    #[test]
+    fn a_slow_download_goes_on() {
+        use std::time::{Duration, Instant};
+        let d = std::env::temp_dir().join(format!("ie-slow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let asset = Asset { name: "f".into(), size: 20, browser_download_url: format!("http://{}/f", listener.local_addr().unwrap()) };
+        let server = std::thread::spawn(move || {
+            for stops in [false, true] {
+                let (mut s, _) = listener.accept().unwrap();
+                let _ = s.read(&mut [0; 4096]).unwrap();
+                s.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\n").unwrap();
+                for _ in 0..if stops { 5 } else { 20 } {
+                    s.write_all(b"x").unwrap();
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                if stops {
+                    // Silent until the other side gives up.
+                    s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+                    let _ = s.read(&mut [0; 16]);
+                }
+            }
+        });
+        let http = reqwest::blocking::Client::builder().no_proxy().timeout(Duration::from_secs(1)).build().unwrap();
+        let started = Instant::now();
+        download_with(&http, &asset, &d.join("f"), &mut |_| {}).unwrap();
+        assert!(started.elapsed() > Duration::from_secs(1), "longer than the client's wait");
+        let started = Instant::now();
+        let error = download_with(&http, &asset, &d.join("g"), &mut |_| {}).unwrap_err();
+        assert_eq!(crate::error::code_of(&error).as_deref(), Some("updates.interrupted"));
+        assert!(started.elapsed() < Duration::from_secs(20), "it gave up by itself");
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1, "nothing left of the second one");
+        server.join().unwrap();
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 
     fn kit3ds_release(tag: &str, version: &str, systems: &[&str]) -> Release {
         let mut names: Vec<String> = systems.iter().map(|s| format!("ie-recomp-kit-3ds-{version}-{s}.zip")).collect();

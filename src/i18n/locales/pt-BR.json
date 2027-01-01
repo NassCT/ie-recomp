@@ -1183,13 +1183,15 @@
       "createFailed": "Não foi possível criar {{path}}: {{detail}}",
       "readFailed": "Não foi possível ler {{path}}: {{detail}}",
       "writeFailed": "Não foi possível gravar {{path}}: {{detail}}",
-      "writeDiskFull": "Não foi possível gravar {{path}} (o disco está cheio?): {{detail}}"
+      "writeDiskFull": "Não foi possível gravar {{path}} (o disco está cheio?): {{detail}}",
+      "notAllowed": "O IE Recomp não tem permissão para gravar em {{path}}. Verifique se esta pasta não é somente leitura e se o antivírus não a protege e tente de novo."
     },
     "folders": {
       "unknown": "Pasta desconhecida: {{name}}",
       "openFailed": "Não foi possível abrir {{path}}: {{detail}}"
     },
     "settings": {
+      "damaged": "As configurações do launcher estavam danificadas: as que não puderam ser lidas voltaram ao padrão. Seus jogos salvos estão intactos.",
       "writeFailed": "Não foi possível salvar as configurações: {{detail}}",
       "unknown": "Configuração desconhecida: {{id}}",
       "badValue": "A configuração {{id}} não aceita \"{{value}}\""
@@ -1292,6 +1294,8 @@
       "compilerExtractFailed": "Não foi possível extrair o compilador: {{detail}}",
       "compilerIncomplete": "O compilador extraído está incompleto",
       "wait": "Um cartucho está sendo preparado: espere terminar ou cancele na página inicial",
+      "otherLauncher": "Outro IE Recomp está preparando ou atualizando um jogo neste computador: espere terminar e tente de novo",
+      "previousKitBack": "Não foi possível criar a nova versão do jogo neste computador: a anterior voltou. Se ainda houver um jogo para preparar, comece a preparação de novo. O log diz por quê.",
       "diskFull": "O disco está cheio ({{path}}). Libere espaço (cerca de 2 GB por jogo) e tente de novo.",
       "crashed": "A preparação parou inesperadamente: o log diz por quê"
     },

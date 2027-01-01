@@ -1138,13 +1138,15 @@
       "createFailed": "Nie udało się utworzyć {{path}}: {{detail}}",
       "readFailed": "Nie udało się odczytać {{path}}: {{detail}}",
       "writeFailed": "Nie udało się zapisać {{path}}: {{detail}}",
-      "writeDiskFull": "Nie udało się zapisać {{path}} (czy dysk jest pełny?): {{detail}}"
+      "writeDiskFull": "Nie udało się zapisać {{path}} (czy dysk jest pełny?): {{detail}}",
+      "notAllowed": "IE Recomp nie ma prawa zapisu w {{path}}. Sprawdź, czy ten folder nie jest tylko do odczytu i czy nie chroni go program antywirusowy, a potem spróbuj ponownie."
     },
     "folders": {
       "unknown": "Nieznany folder: {{name}}",
       "openFailed": "Nie udało się otworzyć {{path}}: {{detail}}"
     },
     "settings": {
+      "damaged": "Ustawienia launchera były uszkodzone: te, których nie dało się odczytać, wróciły do wartości domyślnych. Twoje zapisy są nienaruszone.",
       "writeFailed": "Nie udało się zapisać ustawień: {{detail}}",
       "unknown": "Nieznane ustawienie: {{id}}",
       "badValue": "Ustawienie {{id}} nie akceptuje \"{{value}}\""
@@ -1242,6 +1244,8 @@
       "compilerExtractFailed": "Nie udało się wyodrębnić kompilatora: {{detail}}",
       "compilerIncomplete": "Wyodrębniony kompilator jest niekompletny",
       "wait": "Trwa przygotowywanie kartridża: poczekaj na zakończenie lub anuluj tę czynność na stronie głównej",
+      "otherLauncher": "Inny IE Recomp przygotowuje lub aktualizuje grę na tym komputerze: poczekaj, aż skończy, i spróbuj ponownie",
+      "previousKitBack": "Nowej wersji gry nie udało się zbudować na tym komputerze: wróciła poprzednia. Jeśli jakaś gra wymaga jeszcze przygotowania, uruchom je ponownie. Przyczyna jest w logu.",
       "diskFull": "Dysk jest pełny ({{path}}). Zwolnij miejsce (około 2 GB na grę) i spróbuj ponownie.",
       "crashed": "Przygotowanie nieoczekiwanie się zatrzymało: przyczyna jest w logu"
     },
