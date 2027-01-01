@@ -24,6 +24,9 @@ const FORMAT: &str = "ie-objects-2";
 const HEAD: usize = 65;
 /// Nothing is kept when less than this is free: the preparation needs the room itself.
 const ROOM: u64 = 512 << 20;
+/// What a game's folder may hold (a game is some 50 MiB). Preparations that never end, each with
+/// another kit, would only add to it: past this, it starts empty again.
+const MOST: u64 = 256 << 20;
 
 pub(crate) struct ObjectCache {
     dir: PathBuf,
@@ -36,6 +39,10 @@ impl ObjectCache {
     /// The kept files of `name`, compiled by `cc`. None when the compiler does not say what it is.
     pub(crate) fn open(local: &Path, name: &str, cc: &Path) -> Option<ObjectCache> {
         let dir = local.join("objects").join(name);
+        let held: u64 = std::fs::read_dir(&dir).into_iter().flatten().flatten().filter_map(|e| Some(e.metadata().ok()?.len())).sum();
+        if held > MOST {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
         std::fs::create_dir_all(&dir).ok()?;
         Some(ObjectCache { dir, compiler: identity(cc)?, used: Mutex::default(), taken: AtomicUsize::new(0) })
     }
@@ -351,6 +358,18 @@ mod tests {
             assert_eq!(std::fs::read(&g.object).unwrap(), good);
         }
         assert!(g.prepare(&["-DEXTRA=1"]));
+    }
+
+    #[test]
+    fn a_folder_that_only_grew_starts_empty_again() {
+        let g = Game::new("grew");
+        let old = g.dir.join("objects/ie1/old");
+        assert!(!g.prepare(&["-DEXTRA=1"]));
+        for (size, stays) in [(MOST / 2, true), (MOST + 1, false)] {
+            std::fs::File::create(&old).unwrap().set_len(size).unwrap();
+            ObjectCache::open(&g.dir, "ie1", Path::new("cc")).unwrap();
+            assert_eq!((old.exists(), g.files().len()), (stays, if stays { 2 } else { 0 }));
+        }
     }
 
     /// What the text does not say, or a compiler that does not answer: nothing is kept.
