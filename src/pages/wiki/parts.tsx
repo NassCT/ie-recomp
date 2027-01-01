@@ -18,14 +18,15 @@ const TILE = 54, GAP = 6;
 export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, children }: { items: readonly T[]; on?: T; narrowest?: number; resetKey: string; keyOf: (item: T) => string | number; children: (item: T, on: boolean) => ReactNode }) {
   const { t } = useTranslation();
   const [ref, [width]] = useSize();
-  const [first] = useState(resetKey);
+  const [first] = useState(resetKey), [filtered, setFiltered] = useState(false);
+  if (first !== resetKey && !filtered) setFiltered(true);
   const across = Math.max(1, Math.floor((width - 32 + GAP) / (narrowest + GAP)));
   const rows = useMemo(() => Array.from({ length: Math.ceil(items.length / across) }, (_, i) => items.slice(i * across, (i + 1) * across)), [items, across]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = on === undefined ? -1 : items.indexOf(on); return i < 0 || !width ? null : { index: Math.floor(i / across) }; }, [across, !width]);
   return (
     <div className="vp wk-list" ref={ref}>
-      <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-tiles" resetKey={resetKey} reveal={first === resetKey ? reveal : null} empty={<p className="note">{t("editor.none")}</p>} getKey={(r, i) => `${keyOf(r[0])}-${i}`}
+      <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-tiles" resetKey={resetKey} reveal={filtered ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(r, i) => `${keyOf(r[0])}-${i}`}
         renderItem={(row) => <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>{row.map((item) => children(item, item === on))}</div>} />
     </div>
   );

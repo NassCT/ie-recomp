@@ -31,7 +31,8 @@ export function ItemsTab() {
   const kindName = (k: string) => t(points(k) ? "saveEdit.tabs.money" : `editor.itemKinds.${k}`);
   const q = foldQuery(query);
   const shown = useMemo(() => (q ? items.filter((i) => foldQuery(itemName(i.id)).includes(q)) : shop ? [...new Set(shop.items)].flatMap((id) => byId.get(id) ?? []) : kind ? items.filter((i) => shelf(i.kind) === kind) : items), [q, shop, kind, items, byId, itemName]);
-  const item = visibleWikiRecord(shown, at.id);
+  const linked = at.id === undefined ? undefined : byId.get(Number(at.id));
+  const item = linked && !q && !shop && !items.includes(linked) ? linked : visibleWikiRecord(shown, at.id); // a link may lead to one in no list
   const artOf = (i: Item) => {
     const src = itemPicture(world, i.id);
     return src ? <img className="wk-item-art" src={src} alt="" /> : <Icon name={itemIcons[i.kind] ?? "chest"} />;
