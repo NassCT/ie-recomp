@@ -1327,6 +1327,7 @@
       "compilerDamaged": "O compilador baixado está corrompido (SHA-256 diferente): tente de novo",
       "compilerExtractFailed": "Não foi possível extrair o compilador: {{detail}}",
       "compilerIncomplete": "O compilador extraído está incompleto",
+      "compilerBlocked": "O Windows não deixa o compilador iniciar: provavelmente um antivírus está bloqueando. Permita nele a pasta {{path}} e tente de novo.",
       "wait": "Um cartucho está sendo preparado: espere terminar ou cancele na página inicial",
       "otherLauncher": "Outro IE Recomp está preparando ou atualizando um jogo neste computador: espere terminar e tente de novo",
       "previousKitBack": "Não foi possível criar a nova versão do jogo neste computador: a anterior voltou. Se ainda houver um jogo para preparar, comece a preparação de novo. O log diz por quê.",

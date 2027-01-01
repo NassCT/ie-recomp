@@ -2389,6 +2389,7 @@
       "compilerDamaged": "Le compilateur téléchargé est abîmé (SHA-256 différent) : réessaie",
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
       "compilerIncomplete": "Le compilateur extrait est incomplet",
+      "compilerBlocked": "Windows empêche le compilateur de démarrer : un antivirus le bloque sans doute. Autorise-y le dossier {{path}}, puis réessaie.",
       "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
       "otherLauncher": "Un autre IE Recomp prépare ou met à jour un jeu sur cet ordinateur : attends qu’il ait fini, puis réessaie",
       "previousKitBack": "La nouvelle version du jeu n’a pas pu être fabriquée sur cet ordinateur : la précédente est revenue. Si un jeu reste à préparer, relance sa préparation. Le journal dit pourquoi.",

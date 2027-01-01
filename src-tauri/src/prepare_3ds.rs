@@ -475,16 +475,23 @@ fn prepare_steps(
     Ok(())
 }
 
+/// The module of this edition; once more when the compiler had to be repaired.
 fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let tc = toolchain(paths, sdk);
-        if !tc.cc.is_file() {
-            if let Some(spec_path) = tc.toolchain_spec {
-                prepare::ensure_toolchain_from(paths, &spec_path, report, cancel)?;
-            }
+        if let Some(spec) = toolchain(paths, sdk).toolchain_spec {
+            prepare::ensure_toolchain_from(paths, &spec, report, cancel)?;
+            let result = build_once(paths, sdk, version, dump_path, report, cancel);
+            return match &result {
+                Err(e) if prepare::toolchain_again(paths, &spec, e, report, cancel)? => build_once(paths, sdk, version, dump_path, report, cancel),
+                _ => result,
+            };
         }
     }
+    build_once(paths, sdk, version, dump_path, report, cancel)
+}
+
+fn build_once(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     let _work = crate::linux_compiler::ensure(paths, report, cancel)?;
     let tc = toolchain(paths, sdk);
@@ -500,17 +507,17 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     let work = paths.local.join("build-3ds");
     let gen = work.join("gen");
     let obj = work.join("obj");
-    let _ = std::fs::remove_dir_all(&work);
+    crate::patience::clear(&work).map_err(|e| create_failed(&work, e))?;
     std::fs::create_dir_all(&gen).map_err(|e| create_failed(&gen, e))?;
     std::fs::create_dir_all(&obj).map_err(|e| create_failed(&obj, e))?;
 
     // 1. Extract code + CRO/CRS/CRR modules via ctrx --code-only -> <local>/modules-<stem>
     let modules = modules_dir(paths, version);
-    let _ = std::fs::remove_dir_all(&modules);
+    crate::patience::clear(&modules).map_err(|e| create_failed(&modules, e))?;
     std::fs::create_dir_all(&modules).map_err(|e| create_failed(&modules, e))?;
     prepare::go_on(cancel)?;
     prepare::step(report, "extract", -1.0);
-    prepare::run_or_cancel(&[prepare::s(&sdk.ctrx()), "--code-only".into(), prepare::s(dump_path), prepare::s(&modules)], cancel).map_err(|e| match e {
+    prepare::run_again(&[prepare::s(&sdk.ctrx()), "--code-only".into(), prepare::s(dump_path), prepare::s(&modules)], cancel).map_err(|e| match e {
         Stop::Cancelled => prepare::cancelled(),
         Stop::Failed(out) => {
             prepare::log(paths, &format!("[ctrx] {out}"));
@@ -522,7 +529,7 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     // 2. Emit generated C via recomp emit -> <local>/build-3ds/gen
     prepare::go_on(cancel)?;
     prepare::step(report, "recompile", -1.0);
-    prepare::run_or_cancel(&[prepare::s(&sdk.recomp()), "emit".into(), prepare::s(&modules), prepare::s(&gen)], cancel).map_err(|e| match e {
+    prepare::run_again(&[prepare::s(&sdk.recomp()), "emit".into(), prepare::s(&modules), prepare::s(&gen)], cancel).map_err(|e| match e {
         Stop::Cancelled => prepare::cancelled(),
         Stop::Failed(out) => {
             prepare::log(paths, &format!("[recomp] {out}"));
@@ -602,7 +609,7 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
 
     // 5. Copy clockwork runtime + runtime libraries, write stamp, clean temp directory.
     copy_runtime(paths, sdk)?;
-    std::fs::write(stamp_file(paths, version), format!("{}\n", stamp(paths, sdk)))
+    crate::patience::write(&stamp_file(paths, version), format!("{}\n", stamp(paths, sdk)).as_bytes())
         .map_err(|e| fail("fs.writeFailed").with("path", stamp_file(paths, version).display()).detail(e))?;
     if let Some(k) = kept {
         k.clean();

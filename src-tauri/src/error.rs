@@ -195,6 +195,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("prepare.compilerDamaged", "The downloaded compiler is damaged (different SHA-256): try again"),
     ("prepare.compilerExtractFailed", "Could not extract the compiler: {detail}"),
     ("prepare.compilerIncomplete", "The extracted compiler is incomplete"),
+    ("prepare.compilerBlocked", "Windows does not let the compiler start: an antivirus is probably blocking it. Allow the folder {path} in it, then try again."),
     // Updates
     ("updates.unknownTarget", "Unknown update: {target}"),
     ("updates.closeGame", "Close the game before updating"),

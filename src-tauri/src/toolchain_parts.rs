@@ -2,7 +2,11 @@
 //! ranges of its archive listed in `toolchain_parts.txt` (scripts/toolchain-parts.py), 90 MB of 190. Each is checked by
 //! its SHA-256; one already there from a download cut short is not asked again. Only for the very archive the list was
 //! made from: any other is downloaded whole.
+//!
+//! What was unpacked is written down (`LIST`): a power cut can leave files with nothing in them, an antivirus take one
+//! away, and the compiler still looks there.
 
+use std::collections::BTreeMap;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -42,10 +46,14 @@ impl Part {
 
     /// Whether it is there, whole.
     pub(crate) fn good(&self, dir: &Path) -> bool {
-        let Ok(mut f) = std::fs::File::open(self.file(dir)) else { return false };
+        let Ok(mut f) = open(&self.file(dir)) else { return false };
         let mut h = Sha256::new();
         io::copy(&mut f, &mut h).is_ok_and(|n| n == self.to - self.from) && format!("{:x}", h.finalize()) == self.sha256
     }
+}
+
+fn open(path: &Path) -> io::Result<std::fs::File> {
+    crate::patience::patiently(|| std::fs::File::open(path))
 }
 
 /// The archive, of which only the parts can be read.
@@ -87,10 +95,32 @@ impl Seek for Parts {
     }
 }
 
+/// In the compiler's folder: "<CRC-32> <size> <name>" for each of its files, then how many there are.
+const LIST: &str = "ie-recomp.files";
+/// Beside it once they have all been read again.
+const READ_AGAIN: &str = "ie-recomp.checked";
+
+/// The compilers for other processors, 210 MB.
+fn left_out(name: &Path) -> bool {
+    name.components().nth(1).is_some_and(|c| ["armv7-w64-mingw32", "i686-w64-mingw32", "aarch64-w64-mingw32"].iter().any(|d| c.as_os_str() == *d))
+}
+
 /// Unpacks in `to` the files that are whole in the parts of `dir`; returns how many.
 pub(crate) fn unpack(dir: &Path, size: u64, parts: &[Part], to: &Path, cancel: &AtomicBool) -> Result<usize, String> {
+    let files = parts.iter().map(|p| Ok((p.from, p.to, open(&p.file(dir))?))).collect::<io::Result<_>>().map_err(|e| e.to_string())?;
+    unpack_from(files, size, to, cancel)
+}
+
+/// The same with the whole archive.
+pub(crate) fn unpack_whole(archive: &Path, to: &Path, cancel: &AtomicBool) -> Result<usize, String> {
+    let file = open(archive).map_err(|e| e.to_string())?;
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    unpack_from(vec![(0, size, file)], size, to, cancel)
+}
+
+fn unpack_from(files: Vec<(u64, u64, std::fs::File)>, size: u64, to: &Path, cancel: &AtomicBool) -> Result<usize, String> {
     let missed = Arc::new(AtomicBool::new(false));
-    let files = parts.iter().map(|p| Ok((p.from, p.to, std::fs::File::open(p.file(dir))?))).collect::<io::Result<_>>().map_err(|e| e.to_string())?;
+    let mut lists: BTreeMap<PathBuf, (usize, String)> = BTreeMap::new();
     let mut zip = zip::ZipArchive::new(Parts { files, size, at: 0, missed: missed.clone() }).map_err(|e| e.to_string())?;
     let mut count = 0;
     for i in 0..zip.len() {
@@ -104,7 +134,10 @@ pub(crate) fn unpack(dir: &Path, size: u64, parts: &[Part], to: &Path, cancel: &
             Err(e) => return Err(e.to_string()),
         };
         let name = entry.enclosed_name().ok_or("unsafe name in the archive")?;
-        let path = to.join(name);
+        if left_out(&name) {
+            continue;
+        }
+        let path = to.join(&name);
         if entry.is_dir() {
             std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
             continue;
@@ -112,9 +145,17 @@ pub(crate) fn unpack(dir: &Path, size: u64, parts: &[Part], to: &Path, cancel: &
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
         }
-        let mut out = std::fs::File::create(&path).map_err(|e| e.to_string())?;
+        let mut out = crate::patience::patiently(|| std::fs::File::create(&path)).map_err(|e| e.to_string())?;
         match io::copy(&mut entry, &mut out) {
-            Ok(_) => count += 1,
+            Ok(n) => {
+                count += 1;
+                if let Some(root) = name.components().next().filter(|r| r.as_os_str() != name.as_os_str()) {
+                    let list = lists.entry(to.join(root)).or_default();
+                    let inside: Vec<_> = name.components().skip(1).map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
+                    list.0 += 1;
+                    list.1.push_str(&format!("{:08x} {n} {}\n", entry.crc32(), inside.join("/")));
+                }
+            }
             // Half of it only: it is one of those left out.
             Err(_) if missed.load(Ordering::SeqCst) => {
                 drop(out);
@@ -123,7 +164,67 @@ pub(crate) fn unpack(dir: &Path, size: u64, parts: &[Part], to: &Path, cancel: &
             Err(e) => return Err(format!("{}: {e}", path.display())),
         }
     }
+    for (root, (n, mut list)) in lists {
+        list.push_str(&format!("{n}\n"));
+        crate::patience::write(&root.join(LIST), list.as_bytes()).map_err(|e| e.to_string())?;
+    }
     Ok(count)
+}
+
+/// Whether the compiler of `root` is as it was unpacked: what is wrong with it, None when nothing is known (a launcher up
+/// to 0.1.35 unpacked it, and wrote nothing down).
+pub(crate) fn whole(root: &Path, cancel: &AtomicBool) -> Option<Result<(), String>> {
+    let list = match crate::patience::patiently(|| std::fs::read(root.join(LIST))) {
+        Ok(l) => String::from_utf8_lossy(&l).into_owned(),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return None,
+        Err(e) => return Some(Err(format!("{LIST}: {e}"))),
+    };
+    let lines: Vec<&str> = list.lines().collect();
+    let Some((_, files)) = lines.split_last().filter(|(n, files)| n.parse() == Ok(files.len())) else {
+        return Some(Err(format!("{LIST}: cut short")));
+    };
+    for line in files {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
+        let mut words = line.splitn(3, ' ');
+        let (Some(crc), Some(size), Some(name)) = (words.next(), words.next(), words.next()) else { return Some(Err(format!("{LIST}: {line}"))) };
+        let mut h = crc32fast::Hasher::new();
+        let read = open(&root.join(name)).and_then(|mut f| {
+            let mut block = vec![0u8; 1 << 16];
+            let mut n = 0u64;
+            loop {
+                match f.read(&mut block)? {
+                    0 => return Ok(n),
+                    k => {
+                        h.update(&block[..k]);
+                        n += k as u64;
+                    }
+                }
+            }
+        });
+        match read {
+            Ok(n) if n.to_string() == size && format!("{:08x}", h.finalize()) == crc => {}
+            Ok(_) => return Some(Err(format!("{name} is damaged"))),
+            Err(e) => return Some(Err(format!("{name}: {e}"))),
+        }
+    }
+    Some(Ok(()))
+}
+
+/// The same, once for each compiler: what has been read again after it was unpacked is on the disk for good.
+pub(crate) fn whole_once(root: &Path, cancel: &AtomicBool) -> Result<(), String> {
+    if root.join(READ_AGAIN).is_file() {
+        return Ok(());
+    }
+    match whole(root, cancel) {
+        Some(Ok(())) if !cancel.load(Ordering::SeqCst) => {
+            let _ = crate::patience::write(&root.join(READ_AGAIN), b"");
+            Ok(())
+        }
+        Some(Err(e)) => Err(e),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
@@ -171,6 +272,27 @@ mod tests {
         assert_eq!(std::fs::read(out.join("cc/first")).unwrap(), vec![b'f'; 10_000]);
         assert_eq!(std::fs::read(out.join("cc/bin/last")).unwrap(), vec![b'b'; 10_000]);
         assert!(!out.join("cc/second").exists() && !out.join("cc/third").exists());
+        // What is there is known: a file emptied by a power cut, or taken away.
+        let (cc, first) = (out.join("cc"), out.join("cc/first"));
+        assert_eq!(whole(&cc, &go), Some(Ok(())));
+        assert_eq!(whole_once(&cc, &go), Ok(()));
+        std::fs::write(&first, vec![0u8; 10_000]).unwrap();
+        assert_eq!(whole(&cc, &go), Some(Err("first is damaged".into())));
+        std::fs::remove_file(&first).unwrap();
+        assert!(whole(&cc, &go).unwrap().is_err());
+        // Read again once already: only a failure makes it look again.
+        assert_eq!(whole_once(&cc, &go), Ok(()));
+        std::fs::remove_file(cc.join(READ_AGAIN)).unwrap();
+        assert!(whole_once(&cc, &go).is_err());
+        std::fs::write(cc.join(LIST), "").unwrap();
+        assert!(whole(&cc, &go).unwrap().is_err());
+        std::fs::remove_file(cc.join(LIST)).unwrap();
+        assert_eq!(whole(&cc, &go), None);
+        assert!(left_out(Path::new("cc/i686-w64-mingw32/lib/x.a")) && !left_out(Path::new("cc/x86_64-w64-mingw32/lib/x.a")));
+        // The whole archive gives everything.
+        std::fs::write(dir.join("all.zip"), &bytes).unwrap();
+        assert_eq!(unpack_whole(&dir.join("all.zip"), &dir.join("all"), &go), Ok(4));
+        assert_eq!(whole(&dir.join("all/cc"), &go), Some(Ok(())));
         // Damaged: not good, and the archive's own sum says so too.
         let mut bad = std::fs::read(parts[0].file(&dir)).unwrap();
         bad[500] ^= 1;

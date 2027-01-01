@@ -1277,6 +1277,7 @@
       "compilerDamaged": "Pobrany kompilator jest uszkodzony (inny kod SHA-256): spróbuj ponownie",
       "compilerExtractFailed": "Nie udało się wyodrębnić kompilatora: {{detail}}",
       "compilerIncomplete": "Wyodrębniony kompilator jest niekompletny",
+      "compilerBlocked": "System Windows nie pozwala uruchomić kompilatora: prawdopodobnie blokuje go program antywirusowy. Zezwól w nim na folder {{path}}, a potem spróbuj ponownie.",
       "wait": "Trwa przygotowywanie kartridża: poczekaj na zakończenie lub anuluj tę czynność na stronie głównej",
       "otherLauncher": "Inny IE Recomp przygotowuje lub aktualizuje grę na tym komputerze: poczekaj, aż skończy, i spróbuj ponownie",
       "previousKitBack": "Nowej wersji gry nie udało się zbudować na tym komputerze: wróciła poprzednia. Jeśli jakaś gra wymaga jeszcze przygotowania, uruchom je ponownie. Przyczyna jest w logu.",

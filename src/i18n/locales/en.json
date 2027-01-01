@@ -2389,6 +2389,7 @@
       "compilerDamaged": "The downloaded compiler is damaged (different SHA-256): try again",
       "compilerExtractFailed": "Could not extract the compiler: {{detail}}",
       "compilerIncomplete": "The extracted compiler is incomplete",
+      "compilerBlocked": "Windows does not let the compiler start: an antivirus is probably blocking it. Allow the folder {{path}} in it, then try again.",
       "wait": "A cartridge is being prepared: wait for the end, or cancel it on the home page",
       "otherLauncher": "Another IE Recomp is preparing or updating a game on this computer: wait for it to finish, then try again",
       "previousKitBack": "The new version of the game could not be built on this computer: the previous one is back. If a game still needs to be set up, start it again. The log says why.",
