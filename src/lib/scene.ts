@@ -169,8 +169,9 @@ export function theatre(canvas: HTMLCanvasElement) {
       scene = s;
       room = new Float32Array(Math.max(0, ...s.things.flatMap((t) => t.meshes.map((m) => m.count))) * VERTEX_SIZE);
     },
-    draw(seconds: number) {
-      const ratio = Math.min(2, window.devicePixelRatio || 1), w = Math.round(canvas.clientWidth * ratio), h = Math.round(canvas.clientHeight * ratio);
+    /** `size`: the picture's, in points, for a canvas that is not on the page. */
+    draw(seconds: number, size?: [number, number]) {
+      const ratio = Math.min(2, window.devicePixelRatio || 1), [w, h] = size ?? [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)];
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       if (!scene || !w || !h) return;

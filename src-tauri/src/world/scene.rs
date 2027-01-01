@@ -434,7 +434,7 @@ impl CtrActor {
             let rig = &p.rig;
             let next = first.checked_add(u16::try_from(rig.joints()).ok()?)?;
             let mut ids = HashMap::<String, u32>::new();
-            for (m, paint) in rig.materials.iter().enumerate().filter(|(m, _)| !rig.corners[*m].is_empty()) {
+            for (m, paint) in rig.order.iter().map(|&m| (m, &rig.materials[m])).filter(|&(m, _)| !rig.corners[m].is_empty()) {
                 let mut register = |name: &str| {
                     if let Some(&id) = ids.get(name) { return Some(id); }
                     let picture = p.pictures.get(name)?;

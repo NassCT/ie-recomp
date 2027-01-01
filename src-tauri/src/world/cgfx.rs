@@ -221,6 +221,8 @@ fn laid(scale: [f32; 2], angle: f32, by: [f32; 2]) -> super::nitro::Placed {
 /// Geometry and binding, parsed only once for a whole movement.
 pub(super) struct Rig {
     pub materials: Vec<Material>,
+    /// The materials in the order the model draws them, which shows where it is seen through.
+    pub order: Vec<usize>,
     pub paints: Vec<String>,
     pub corners: Vec<Vec<(u16, Corner)>>,
     pub names: Vec<String>,
@@ -256,7 +258,7 @@ impl Rig {
                 ..Default::default()
             }
         }).collect();
-        let mut out = Rig { corners: vec![vec![]; materials.len()], materials,
+        let mut out = Rig { order: vec![], corners: vec![vec![]; materials.len()], materials,
             paints: paint.into_iter().map(|(name, _)| name).collect(),
             names: vec![], bones: vec![], joints: vec![] };
         for (name, bone) in records(d, to(d, to(d, o + 0xE0)? + 0x1C)?)? {
@@ -271,6 +273,7 @@ impl Rig {
         for mesh in list(d, o + 0xB4)? {
             let (shape, paint) = (*shapes.get(number(d, mesh + 0x18)?)?, number(d, mesh + 0x1C)?);
             let into = out.corners.get_mut(paint)?;
+            if !out.order.contains(&paint) { out.order.push(paint); }
             out.materials[paint].turn = *d.get(mesh + 0x25)?;
             let buffer = *list(d, shape + 0x38)?.first()?;
             let (bytes, from, step) = (u32_at(d, buffer + 0x14)? as usize, to(d, buffer + 0x18)?, number(d, buffer + 0x24)?);
@@ -640,7 +643,7 @@ mod tests {
     #[test]
     fn rig_blends_bones_and_keeps_rigid_vertices() {
         let translated = |x: f32| { let mut m = STILL; m[3][0] = x; m };
-        let rig = Rig { materials: vec![], paints: vec![], corners: vec![],
+        let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![],
             names: vec!["root".into(), "child".into()],
             bones: vec![Bone { parent: None, local: STILL, inverse: STILL },
                 Bone { parent: Some(0), local: translated(2.), inverse: translated(-2.) }],

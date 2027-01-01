@@ -37,7 +37,23 @@ export function taughtMoves(w: Pick<World, "techniques" | "players" | "items">):
   const taught = new Set([...w.players.flatMap((p) => p.techniques.map(([id]) => id)), ...w.items.filter((i) => i.kind === "manual").map((i) => i.value)]);
   const name = (m: WorldMove) => `${m.kind}\n${normName(m.name)}`;
   const names = new Set(w.techniques.filter((m) => taught.has(m.id)).map(name));
-  return w.techniques.filter((m) => taught.has(m.id) || !names.has(name(m)));
+  const left = w.techniques.filter((m) => taught.has(m.id) || !names.has(name(m)));
+  // Of two alike that nobody learns, one line is enough too.
+  const like = (m: WorldMove) => `${name(m)}\n${m.element}\n${m.power}\n${m.tp}`, seen = new Set<string>();
+  return left.filter((m) => taught.has(m.id) || (!seen.has(like(m)) && seen.add(like(m))));
+}
+
+/** A line of the list: a technique, and the other half of one that two players do, each with an element
+ *  ("Blizzard enflammé", fire and wind): the same scene and the same power under two numbers. */
+export interface MoveLine { id: number; move: WorldMove; all: WorldMove[] }
+export function moveLines(moves: readonly WorldMove[]): MoveLine[] {
+  const lines = new Map<string, MoveLine>();
+  for (const move of moves) {
+    const key = move.players > 1 ? [move.kind, normName(move.name), move.power, move.tp, move.players].join("\n") : String(move.id);
+    const line = lines.get(key);
+    if (line) line.all.push(move); else lines.set(key, { id: move.id, move, all: [move] });
+  }
+  return [...lines.values()];
 }
 
 /** Display label for a player with their team in parentheses when known ("Axel Blaze (Raimon)"). */

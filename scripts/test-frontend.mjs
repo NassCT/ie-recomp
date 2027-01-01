@@ -5117,6 +5117,24 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.deepEqual(left.map((m) => m.id), [1, 3, 4, 5, 6], "two that are taught both stay, and one of a name of its own");
   });
 
+  test("of two alike that nobody learns one is left, and the halves of a technique done by two share a line", async () => {
+    const { moveLines, taughtMoves } = await import("../src/lib/wiki.ts");
+    const move = (id, name, element, players = 1, power = 90) => ({ id, name, kind: "shoot", element, players, power, tp: 30 });
+    const all = [move(1, "Double Tornado", "wood"), move(2, "Double Tornado", "wood"), move(3, "Double Tornado", "wood", 1, 50), move(4, "Ice Fire", "fire", 2), move(5, "Ice Fire", "wind", 2), move(6, "Meteor", "fire"), move(7, "Meteor", "wind")];
+    const left = taughtMoves({ techniques: all, players: [], items: [] });
+    assert.deepEqual(left.map((m) => m.id), [1, 3, 4, 5, 6, 7]);
+    assert.deepEqual(moveLines(left).map((l) => l.all.map((m) => m.id)), [[1], [3], [4, 5], [6], [7]], "one that a player does alone stays apart from its namesake");
+  });
+
+  test("the picture of a technique prefers its colours to the grass, to the dark and to a white flash", async () => {
+    const { tells } = await import("../src/lib/stills.ts");
+    const all = (...rgb) => Array.from({ length: 16 }, () => [...rgb, 255]).flat();
+    const fire = tells(all(250, 90, 10), 4);
+    for (const other of [all(60, 190, 50), all(5, 5, 20), all(255, 255, 250)]) assert.ok(fire > 4 * tells(other, 4));
+    const stripes = Array.from({ length: 16 }, (_, i) => [250, i % 2 ? 90 : 20, 10, 255]).flat();
+    assert.ok(tells(stripes, 4) > fire, "a surface seen from too near says little");
+  });
+
   test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
     const { indexWorld } = await import("../src/lib/wiki.ts");
     const ix = indexWorld(world, points);
