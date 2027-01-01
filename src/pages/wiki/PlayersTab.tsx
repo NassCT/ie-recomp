@@ -6,6 +6,8 @@ import { Select } from "../../components/ui";
 import { Icon, type FilledName } from "../../icons/Icon";
 import { Figures } from "../../components/Figures";
 import { worldKits } from "../../data/source";
+import { gameInFull } from "../../lib/cartridges";
+import { findElsewhere, type Found } from "../../lib/elsewhere";
 import { errorText } from "../../lib/errors";
 import { kitNames, motionNames, playerKit, readKits } from "../../lib/figure";
 import { visibleWikiRecord } from "../../lib/wikiNav";
@@ -68,7 +70,7 @@ export function PlayersTab() {
           <p className="wk-plan-note">{t(plan.total ? "wiki.recruitMarksLocal" : "wiki.planEmpty")}</p>
         </div>}
       </div>
-      <Tiles items={list} on={player} narrowest={210} keyOf={(p) => p.uid} resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.edition}|${filter.favoriteOnly}|${filter.plan}|${filter.order}`}>
+      <Tiles items={list} on={player} narrowest={210} empty={<Elsewhere query={foldQuery(filter.query)} />} keyOf={(p) => p.uid} resetKey={`${filter.query}|${filter.position}|${filter.element}|${filter.region}|${filter.recruit}|${filter.edition}|${filter.favoriteOnly}|${filter.plan}|${filter.order}`}>
         {(p, on) => {
           const team = index.teams.get(p.uid)?.[0]?.name, note = marked.has(p.uid) ? t("wiki.markedRecruit") : favorites.has(p.uid) ? t("wiki.inNotebook") : "";
           return <Tile key={p.uid} on={on || p === rival} title={playerLabel(p.name, team)} picture={<Face uid={p.uid} element={p.element} />} name={p.name} worth={worth(p)} onClick={() => choose(p.uid)}><ElementIcon element={p.element} />{t(`wiki.pos.${p.position}`)}{p.edition && <em title={t(`games.${p.edition}`)}>{t(`saves.versionShort.${p.edition}`)}</em>}{note && <span title={note} className={marked.has(p.uid) ? "marked" : undefined}><Icon name={marked.has(p.uid) ? "check" : "star"} /><span className="sr-only">{note}</span></span>}{team && <i>{team}</i>}</Tile>;
@@ -79,12 +81,34 @@ export function PlayersTab() {
   );
 }
 
+/** Nobody of that name here: the other games where there is someone. */
+function Elsewhere({ query }: { query: string }) {
+  const { t, i18n } = useTranslation();
+  const { others, visit } = useWiki();
+  const asks = query.trim().length >= 3 && others.length > 0 && !!visit;
+  const [found, setFound] = useState<{ query: string; players: Found[] }>();
+  useEffect(() => {
+    if (!asks) return;
+    let alive = true;
+    const wait = setTimeout(() => void findElsewhere(others.map((g) => g.id), i18n.language, query, foldQuery).then((players) => { if (alive) setFound({ query, players }); }), 400);
+    return () => { alive = false; clearTimeout(wait); };
+  }, [asks, others, i18n.language, query]);
+  const gameOf = (id: string) => { const g = others.find((o) => o.id === id); return g ? gameInFull(t, g) : id; };
+  const players = found?.query === query ? found.players : undefined;
+  if (!asks || players?.length === 0) return <p className="note">{t("editor.none")}</p>;
+  if (!players) return <p className="note" role="status">{t("wiki.elsewhereLoading")}</p>;
+  return <><p className="note">{t("wiki.elsewhere")}</p><div className="lns">{players.map((p) => <Line key={`${p.game}:${p.uid}`} icon="player" note={gameOf(p.game)} onClick={() => visit!(p.game, { tab: "players", id: p.uid })}>{p.name}</Line>)}</div></>;
+}
+
+/** The number of Mark Evans in the three games. */
+const HERO = 1;
+
 /** The selected player, not the team's captain, in the chosen cartridge kit; the face where there is no kit to wear. */
-function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam[] }) {
+export function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam[] }) {
   const { t } = useTranslation();
-  const { world, version } = useWiki();
-  // A free recruit can wear a kit as a preview, but is not assigned to that team.
-  const options = teams.length ? teams : world.teams.filter((team) => team.players.length > 0);
+  const { world, index, version } = useWiki();
+  // Without a team in this game: the kit of the hero's, as for anyone one recruits, and said to be a preview.
+  const options = teams.length ? teams : [index.teams.get(HERO)?.[0] ?? world.teams.find((team) => team.players.length > 0)].filter((team) => !!team);
   const [chosen, setChosen] = useState<number>();
   const team = options.find((option) => option.id === chosen) ?? options[0];
   const [shown, setShown] = useState<{ team: number; kits: ReturnType<typeof readKits>; error?: string }>();
@@ -113,9 +137,10 @@ function PlayerFigure({ player, teams }: { player: WorldPlayer; teams: WorldTeam
     <div className="wk-player-model">
       <div className={`wk-stage el-${player.element || "none"}`}>{result ? kit ? <Figures key={`${team.id}:${kit.kit}`} figures={figures} labels={[]} title={t("wiki.player3d")} motion={motion} zoomable /> : <><Face uid={player.uid} /><p className="note" role="status">{result.error ?? t("wiki.noPlayer3d")}</p></> : <p className="note" role="status">{t("editor.loading")}</p>}</div>
       <div className="wk-wear">
-        <label><Icon name="pitch" /><Select data-list aria-label={t("saveEdit.tabs.team")} value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
+        {!teams.length && <p className="wk-note">{t("wiki.noTeamPreview", { team: team.name })}</p>}
+        {teams.length > 0 && <label><Icon name="pitch" /><Select data-list aria-label={t("saveEdit.tabs.team")} value={team.id} onChange={(e) => setChosen(Number(e.target.value))}>
           {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-        </Select></label>
+        </Select></label>}
         {kit && result && <label><Icon name="player" /><Select data-list aria-label={t("wiki.previewKit")} value={kit.kit} onChange={(e) => chooseKit(Number(e.target.value))}>
           {result.kits.map((entry) => <option key={entry.kit} value={entry.kit}>{t(kitNames[entry.kit])}</option>)}
         </Select></label>}

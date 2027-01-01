@@ -9,7 +9,7 @@ import { Tile } from "./parts";
 import { useWiki } from "./context";
 
 /** The picture of a technique; the sign of its kind until it is drawn, and for what has no scene. */
-function MoveStill({ move }: { move: WorldMove }) {
+export function MoveStill({ move }: { move: WorldMove }) {
   const { version, world, index } = useWiki();
   const [still, setStill] = useState(() => stillOf(version, move.id));
   useEffect(() => {
