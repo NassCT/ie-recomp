@@ -277,12 +277,16 @@ export function itemPicture(world: Pick<World, "itemArt">, id: number): string |
   return number === undefined ? undefined : world.itemArt?.images[number];
 }
 
-/** The game's own sign of each kind of technique: the picture of its manuals. */
+/** The pictures of the manuals: a technique's own, under its number (Inazuma Eleven tells their strength
+ *  apart), and the plainest of each kind, under its name, for the techniques no manual teaches. */
 export function manualSigns(w: Pick<World, "items" | "itemArt" | "techniques">): Record<string, string> {
-  const kinds = new Map(w.techniques.map((m) => [m.id, m.kind])), out: Record<string, string> = {};
+  const kinds = new Map(w.techniques.map((m) => [m.id, m.kind])), plainest = new Map<string, number>(), out: Record<string, string> = {};
   for (const i of w.items) {
-    const kind = i.kind === "manual" ? kinds.get(i.value) : undefined, picture = kind && !out[kind] && itemPicture(w, i.id);
-    if (kind && picture) out[kind] = picture;
+    const kind = i.kind === "manual" ? kinds.get(i.value) : undefined, picture = kind && itemPicture(w, i.id);
+    if (!kind || !picture) continue;
+    out[i.value] ??= picture;
+    const number = w.itemArt!.byItem[i.id];
+    if (number < (plainest.get(kind) ?? Infinity)) { plainest.set(kind, number); out[kind] = picture; }
   }
   return out;
 }

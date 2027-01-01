@@ -39,9 +39,10 @@
 .mv.selected strong { color: var(--white); }
 .mv-kind { flex: none; display: grid; place-items: center; width: 40px; height: 100%; background: var(--e); color: var(--white); --i2: var(--shade); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 .mv-kind .ic { width: 18px; height: 18px; }
-/* The picture of a manual, in whole points. */
-.ic.sign { width: 16px; height: 16px; transform: none; object-fit: contain; image-rendering: pixelated; }
-.mv-kind .ic.sign { width: 32px; height: 32px; }
+/* The picture of a manual, as it is: no colour behind it. */
+.ic.sign { width: 16px; height: 16px; transform: none; object-fit: contain; }
+.mv-sign { flex: none; display: grid; place-items: center; width: 32px; height: 100%; margin-left: 2px; }
+.mv-sign .ic.sign { width: 32px; height: 32px; }
 .mv .meter { width: 22%; max-width: 130px; }
 .mv > small:last-child { min-width: 46px; justify-content: flex-end; }
 .who { height: 42px; gap: 10px; padding-right: 10px; }

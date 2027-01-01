@@ -235,7 +235,7 @@
 .it.selected, .key-nav .it:focus { box-shadow: inset 0 0 0 2px var(--yellow); }
 .it > span { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-1); background: var(--well); color: var(--c); --i2: var(--cutout); }
 .it > span .ic { width: 21px; height: 21px; }
-.wk-item-art { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.wk-item-art { width: 32px; height: 32px; object-fit: contain; }
 .ln .wk-item-art { width: 24px; height: 24px; flex: none; }
 .it > div { flex: 1; min-width: 0; }
 .it b { display: block; font: 400 var(--t-lg)/1.2 var(--f-sub); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
