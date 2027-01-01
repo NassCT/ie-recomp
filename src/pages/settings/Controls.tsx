@@ -55,6 +55,8 @@ export function TouchControlsSection({ g, save, ctr, multi }: { g: GameSettings;
   </>;
 }
 
+const rumbles = ["off", "light", "medium", "strong"];
+
 export function ControlsSection({ g, save, ctr, multi, hasGame = true }: { g: GameSettings | null; save: (c: GameSettings) => void; ctr: boolean; multi: boolean; hasGame?: boolean }) {
   const { t } = useTranslation();
   const [pad, setPad] = useState(getPadChoice);
@@ -78,6 +80,8 @@ export function ControlsSection({ g, save, ctr, multi, hasGame = true }: { g: Ga
       {isAndroidLauncher() && g && hasGame && <TouchControlsSection g={g} save={save} ctr={ctr} multi={multi} />}
       {trialsOffered && g && <Opt k="buttonPlay" desc={ctr ? t("settings.buttonPlay.desc3ds") : undefined}><Toggle on={g["game.button_play"] === "true"}
         onChange={(v) => save({ "game.button_play": String(v) })} /></Opt>}
+      {trialsOffered && g && <Opt k="rumble"><Pick values={rumbles} labels={rumbles.map((r) => t(`settings.rumble.choices.${r}`))} value={g["gamepad.rumble"] ?? "off"}
+        onChange={(v) => save({ "gamepad.rumble": v })} /></Opt>}
       {g && <Binder settings={g} onChange={save} is3ds={ctr} online={multi} />}
       {g && <StylusSection g={g} save={save} />}
       <Opt k="buttonIcons"><Seg items={padChoices.map((c) => t(`settings.buttonIcons.choices.${c}`))} value={padChoices.indexOf(pad)} disabled={!g}

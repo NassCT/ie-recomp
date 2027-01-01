@@ -184,14 +184,14 @@ html.theme-arcade {
   --ink: #fff;
   --soft: #ffd6b2;
   --mute: #f0c8aa;
-  --faint: #c99a7c;
+  --faint: #d4a688;
   --on-bright: #2e1411;
   --cutout: #24100e;
 
   --cyan: #ffb066;
   --cyan-soft: #ffd6b2;
-  --blue: #de5200;
-  --orange: #de5200;
+  --blue: #cc4a00;
+  --orange: #cc4a00;
   --orange-2: #ee7410;
   --orange-edge: #6b3108;
   --orange-line: #fff;
@@ -206,7 +206,7 @@ html.theme-arcade {
   --veil: rgba(28, 12, 12, .74);
   --lift: rgba(255, 255, 255, .08);
   --lift-2: rgba(255, 255, 255, .18);
-  --picked: #de5200;
+  --picked: #cc4a00;
 
   --line: #a65228;
   --line-2: #a65228;
@@ -215,9 +215,9 @@ html.theme-arcade {
   --tint-cyan: rgba(255, 140, 28, .16);
   --tint-danger: rgba(179, 32, 44, .55);
 
-  --solo-fill-1: #de5200;
-  --solo-fill-2: #de5200;
-  --solo-edge: #de5200;
+  --solo-fill-1: #cc4a00;
+  --solo-fill-2: #cc4a00;
+  --solo-edge: #cc4a00;
   --solo-line: #fff;
   --solo-glow: transparent;
   --multi-glow: transparent;
@@ -230,11 +230,12 @@ html.theme-arcade {
   --top-1: #220e0e;           /* the title bar, from left to right */
   --top-2: #8c2e0a;
   --top-line: #ff8c1c;
-  --board: #c84a00;           /* a line of an orange board */
+  --board: #c04600;           /* a line of an orange board */
   --board-side: #b03e00;
   --board-line: #6b3108;
   --board-empty: #24100e;
   --board-off: #783416;
+  --board-hover: #d65000;
   --frame: #1c0c0c;           /* the black outline of a board, of a key */
   --keycap: #393939;
 
@@ -270,7 +271,7 @@ html.theme-victory {
   --ink: #0c1f5e;
   --soft: #1f3a7a;
   --mute: #48618f;
-  --faint: #64799f;
+  --faint: #5a6f95;
   --on-bright: #0c1f5e;
   --cutout: #fff;
 
@@ -342,6 +343,7 @@ html.theme-victory {
   --fill-mute: #dbe8ff;
   --fill-lift: rgba(255, 255, 255, .16);
   --fill-lift-2: rgba(255, 255, 255, .3);
+  --fill-well: rgba(12, 31, 94, .3); /* the search and the language, sunk in the title bar */
   --fill-cut: #1a66e6;
   --card-shadow: 0 6px 18px rgba(20, 50, 110, .16);
 
@@ -357,7 +359,7 @@ html.theme-victory-dark {
   --ink: #ecf0f7;
   --soft: #d2def4;
   --mute: #acc0e4;
-  --faint: #8ca2d0;
+  --faint: #9ab0da;
   --cutout: #0f1f4a;
 
   --cyan: #60aaff;
@@ -402,7 +404,7 @@ html.theme-victory-dark {
   --tint-violet: #33284f;
 
   --solo-fill-1: #0a49cf;
-  --solo-fill-2: #0d8bff;
+  --solo-fill-2: #0b7bea;
   --solo-edge: #0a49cf;
   --solo-glow: rgba(13, 139, 255, .24);
   --accent-title: #60aaff;

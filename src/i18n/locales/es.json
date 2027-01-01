@@ -948,6 +948,16 @@
       "desc": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la DS, un partido se juega con el lápiz o el ratón.",
       "desc3ds": "Activado: los botones hacen lo que hace el lápiz, también en los partidos (correr, pasar, tirar). Desactivado: como en la 3DS, un partido se juega con el lápiz o el ratón."
     },
+    "rumble": {
+      "name": "Vibración (prueba)",
+      "desc": "Vibraciones cortas del mando en los partidos: tiros, técnicas, paradas, duelos y goles",
+      "choices": {
+        "off": "No",
+        "light": "Suave",
+        "medium": "Media",
+        "strong": "Fuerte"
+      }
+    },
     "textures": {
       "name": "Filtrado de texturas",
       "desc": "Suaviza los píxeles de las texturas sobre el 3D, algo que la DS no hacía. Requiere una resolución 3D superior a DS original.",

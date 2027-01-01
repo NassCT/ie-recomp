@@ -157,7 +157,7 @@ Jedes Release auf der [Releases-Seite](https://github.com/NassCT/ie-recomp/relea
 
 **Portable Kopien aktualisieren sich niemals selbst** und suchen nicht nach neuen Versionen (Einstellungen › Updates weist darauf hin und bietet einen Link zur Releases-Seite). Eine Kopie gilt als portabel, wenn ihr Dateiname `-Portable` enthält, daneben eine Datei `portable` (oder `portable.txt`) liegt, es sich um eines der obigen Archive handelt (`recomplauncher.json` oder `sdk/` daneben) oder sie unter Windows nicht per Installer eingerichtet wurde (kein `uninstall.exe` daneben). Die automatische Suche des Installers lässt sich unter Einstellungen › Launcher abschalten.
 
-Fehlt noch ein Spiel-Kit, lädt der Launcher es zuerst herunter (einige MB); die Archive enthalten es bereits. Unter Linux baut der Launcher das Spiel mit dem C++-Compiler des Systems, `c++` (meist g++; die Variable `CXX` wählt einen anderen): [Unter Linux](../player-guide.de.md#unter-linux) erklärt die Installation.
+Fehlt noch ein Spiel-Kit, lädt der Launcher es zuerst herunter (einige MB); die Archive enthalten es bereits. Unter Linux baut der Launcher das Spiel mit dem C++-Compiler des Systems, `c++` (meist g++; die Variable `CXX` wählt einen anderen): fehlt er, lädt er selbst einen herunter ([Unter Linux](../player-guide.de.md#unter-linux)).
 
 </details>
 

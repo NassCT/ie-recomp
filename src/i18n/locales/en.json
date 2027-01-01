@@ -948,6 +948,16 @@
       "desc": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the DS, a match is played with the stylus or the mouse.",
       "desc3ds": "On: the buttons do what the stylus does, matches included (move, pass, shoot). Off: as on the 3DS, a match is played with the stylus or the mouse."
     },
+    "rumble": {
+      "name": "Vibrations (trial)",
+      "desc": "Short vibrations of the controller in the matches: shots, techniques, saves, duels and goals",
+      "choices": {
+        "off": "Off",
+        "light": "Light",
+        "medium": "Medium",
+        "strong": "Strong"
+      }
+    },
     "textures": {
       "name": "Texture smoothing",
       "desc": "Blends the pixels of the pictures on the 3D, which the DS did not do. Needs a 3D resolution above DS original.",

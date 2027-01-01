@@ -143,10 +143,12 @@ El lanzador funciona en ordenadores de 64 bits (x86-64). Se compila en Ubuntu 22
 
 1. **Descarga**: en la [página de versiones](https://github.com/NassCT/ie-recomp/releases/latest), descarga `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (un solo archivo) o `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (lo mismo en forma de carpeta). Ambos incluyen el kit del juego.
 2. **Inicio**: haz ejecutable el AppImage (gestor de archivos: Propiedades › Permisos › «Permitir ejecutar el archivo como un programa», o `chmod +x IE-Recomp-*.AppImage` en un terminal) y ábrelo. Con el tar.xz: descomprímelo donde quieras y ejecuta `AppRun`.
-3. **Compilador de C++**: el juego se compila en tu ordenador con el compilador de C++ del sistema (`c++`, incluido con g++); SDL3 viene en el kit del juego y no hace falta nada más. Si falta, el lanzador te avisa: instálalo y pulsa «Reintentar». Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
+3. **Compilador de C++**: no hay que hacer nada. El juego se compila en tu ordenador con el compilador del sistema (`c++`, incluido con g++) si hay uno que funcione; si no, el lanzador descarga uno por sí mismo (57 MB, una sola vez, unos 460 MB ya instalado) en su propia carpeta. No se instala nada en el sistema.
 4. **Actualizaciones**: los archivos de Linux son portátiles, así que no se actualizan solos (Ajustes › Acerca de tiene un botón a la página de versiones). Descarga la nueva versión y ejecútala en lugar de la anterior: tus partidas y ajustes se conservan.
 
 Si el AppImage no abre y dice «No suitable fusermount binary found», instala FUSE 3 (el paquete `fuse3` de tu distribución) o utiliza el tar.xz, que no necesita FUSE.
+
+**En Steam Deck**, sin terminal: en el modo Escritorio, descarga el AppImage con el navegador, permite que se ejecute (paso 2), haz clic derecho y elige «Añadir a Steam» (o, en Steam: Juegos › Añadir un juego que no es de Steam). Ábrelo allí una vez para dar tu cartucho; después se abre desde el modo Juego y todo se hace con el mando. **Vista + Menú** a la vez abren el menú de pausa de un juego, porque Steam se queda con su propio botón. Aún no se ha probado en un Steam Deck real: dinos si algún paso es distinto.
 
 Tus partidas, ajustes, mods y registros, la copia del cartucho y el juego preparado se guardan en `~/.local/share/ie-recomp`, y las capturas de pantalla en la carpeta `IE Recomp` de tu carpeta de imágenes (`~/Pictures/IE Recomp`). La presencia de Discord funciona con la aplicación de Discord, también en sus versiones Flatpak y Snap.
 
@@ -177,7 +179,7 @@ Tus partidas y ajustes están en `~/Library/Application Support/IE Recomp`, y la
 | Sin sonido | Comprueba el volumen (menú de pausa › Sonido) y la salida de audio de tu sistema. |
 | Un guardado rápido no carga tras una actualización | Es normal: los guardados rápidos pertenecen a una compilación concreta. Carga tu partida guardada del juego. |
 | Linux: el AppImage no se abre | Hazlo ejecutable («Permitir ejecutar el archivo como un programa» o `chmod +x`). Si indica «No suitable fusermount binary found», instala `fuse3` o usa el tar.xz. |
-| Linux: «No hay ningún compilador de C++ en este ordenador» | Instala g++ ([En Linux](#en-linux), paso 3) y pulsa «Reintentar». |
+| Linux: el compilador no se descarga | El lanzador necesita internet una vez para ello. O instala g++ tú mismo (Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`) y pulsa «Reintentar». |
 | El juego no arranca en absoluto | En el lanzador, Ajustes › Partidas y archivos › Registros abre la carpeta de registros (un archivo por sesión). Envía el más reciente con tu informe. Si sigue fallando, prueba Ajustes › Avanzado › «Preparar el juego de nuevo». |
 
 **Informar de un error**: «Informar de un error» abajo a la derecha del lanzador (o Ajustes › Avanzado) envía un título, lo sucedido, hasta 3 capturas de pantalla (arrastrar, pegar o explorar) y el último registro del juego al foro de errores de Discord; el juego, las versiones y el sistema se rellenan solos. Si no se puede enviar, «Guardar el informe» crea un `.zip` para que lo publiques tú mismo en Discord. Si te lo piden en Discord, activa **Modo diagnóstico** (Ajustes › Avanzado) y juega hasta reproducir el error: el juego escribirá registros detallados. Ajustes › Avanzado › Registros del juego muestra los registros (los 10 últimos por juego) para copiarlos, guardarlos o adjuntarlos. **Nunca envíes tu cartucho ni una copia del juego.**

@@ -948,6 +948,16 @@
       "desc": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la DS, un match se joue au stylet ou à la souris.",
       "desc3ds": "Activé : les boutons font ce que fait le stylet, matchs compris (courir, passer, tirer). Désactivé : comme sur la 3DS, un match se joue au stylet ou à la souris."
     },
+    "rumble": {
+      "name": "Vibrations (essai)",
+      "desc": "Courtes vibrations de la manette dans les matchs : tirs, techniques, arrêts, duels et buts",
+      "choices": {
+        "off": "Aucune",
+        "light": "Légères",
+        "medium": "Moyennes",
+        "strong": "Fortes"
+      }
+    },
     "textures": {
       "name": "Lissage des textures",
       "desc": "Adoucit les pixels des images posées sur la 3D, ce que la DS ne faisait pas. Il faut une résolution 3D au-dessus de DS d’origine.",

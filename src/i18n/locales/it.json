@@ -948,6 +948,16 @@
       "desc": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul DS, una partita si gioca con lo stilo o il mouse.",
       "desc3ds": "Attivo: i pulsanti fanno ciò che fa lo stilo, partite comprese (correre, passare, tirare). Disattivo: come sul 3DS, una partita si gioca con lo stilo o il mouse."
     },
+    "rumble": {
+      "name": "Vibrazione (prova)",
+      "desc": "Brevi vibrazioni del controller nelle partite: tiri, tecniche, parate, duelli e gol",
+      "choices": {
+        "off": "No",
+        "light": "Leggera",
+        "medium": "Media",
+        "strong": "Forte"
+      }
+    },
     "textures": {
       "name": "Texture levigate",
       "desc": "Ammorbidisce i pixel delle immagini sul 3D, cosa che il DS non faceva. Serve una risoluzione 3D sopra DS originale.",

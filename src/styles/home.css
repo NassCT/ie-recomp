@@ -52,7 +52,7 @@
 .prep-total .bar { flex: 1; height: 14px; }
 .prep-total em { width: 56px; text-align: right; font-family: var(--f-title); font-style: normal; font-size: var(--t-2xl); color: var(--white); }
 .prep-steps { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: var(--s-5); }
-.prep-steps li { display: flex; align-items: flex-start; gap: var(--s-3); min-width: 0; opacity: .5; }
+.prep-steps li { display: flex; align-items: flex-start; gap: var(--s-3); min-width: 0; opacity: .7; }
 .prep-steps li.now, .prep-steps li.done { opacity: 1; }
 .prep-steps i { display: grid; place-items: center; flex: none; width: 30px; height: 26px; border-radius: var(--r-1); transform: skewX(var(--skew));
   border: 1px solid var(--line-2); font-family: var(--f-title); font-style: normal; font-size: var(--t-xl); color: var(--soft); }

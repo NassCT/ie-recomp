@@ -58,7 +58,7 @@ export const searchableSettings: [string, string, FilledName][] = [
   ...["colorFilter", "menuSize", "reduceFlashes", "holdToggles", "achievementPopups"].map((k): [string, string, FilledName] => ["accessibility", `gameA11y.${k}`, "eye"]),
   ...["rebuild", "gameLogs", "diagnostic", "warnOtherVersion"].map((k): [string, string, FilledName] => ["advanced", k, "bolt"]),
   ["about", "licences", "info"],
-  ...(trialsOffered ? [["controls", "buttonPlay", "pad"]] as [string, string, FilledName][] : []),
+  ...(trialsOffered ? [["controls", "buttonPlay", "pad"], ["controls", "rumble", "pad"]] as [string, string, FilledName][] : []),
   ["display", "gameMenus", "monitor"],
   ["launcher", "theme", "sliders"],
 ];

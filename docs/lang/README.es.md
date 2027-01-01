@@ -157,7 +157,7 @@ Cada lanzamiento en la [página de versiones](https://github.com/NassCT/ie-recom
 
 **Las copias portátiles nunca se actualizan solas** ni buscan versiones nuevas (Ajustes › Actualizaciones lo indica con un botón a la página de versiones). Una copia se considera portátil cuando su nombre incluye `-Portable`, cuando tiene un archivo `portable` (o `portable.txt`) al lado, cuando es uno de los archivos anteriores (`recomplauncher.json` o `sdk/` al lado) o, en Windows, cuando no se instaló con el instalador (sin `uninstall.exe` junto a ella). La comprobación automática del instalador puede desactivarse en Ajustes › Lanzador.
 
-Si aún no tienes un kit del juego, el lanzador lo descarga primero (unos pocos MB); los archivos comprimidos ya lo incluyen. En Linux, el lanzador compila el juego con el compilador de C++ del sistema, `c++` (g++ en la mayoría de sistemas; la variable `CXX` elige otro): [En Linux](../player-guide.es.md#en-linux) explica cómo instalarlo.
+Si aún no tienes un kit del juego, el lanzador lo descarga primero (unos pocos MB); los archivos comprimidos ya lo incluyen. En Linux, el lanzador compila el juego con el compilador de C++ del sistema, `c++` (g++ en la mayoría de sistemas; la variable `CXX` elige otro): si no hay ninguno, descarga uno por sí mismo ([En Linux](../player-guide.es.md#en-linux)).
 
 </details>
 

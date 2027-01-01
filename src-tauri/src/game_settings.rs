@@ -127,6 +127,8 @@ const SETTINGS: &[Setting] = &[
     Setting { section: "gamepad", key: "cursor_stick", kind: Kind::Choice(&["right", "left", "off"]), default: "right" },
     Setting { section: "gamepad", key: "cursor_speed", kind: Kind::Range(1, 10), default: "4" },
     Setting { section: "gamepad", key: "cursor_acceleration", kind: BOOL, default: "true" },
+    // The gamepad's vibrations in a match, a trial: the games keep them off without NTR_TRIALS, whatever the file says.
+    Setting { section: "gamepad", key: "rumble", kind: Kind::Choice(&["off", "light", "medium", "strong"]), default: "off" },
     // Inazuma Eleven 3 (3DS engine, ie_config.cpp): console language, HUD/camera/PiP, mono/latency.
     Setting { section: "game", key: "language", kind: Kind::Choice(&["auto", "en", "fr", "de", "it", "es"]), default: "auto" },
     Setting { section: "video", key: "hud_size", kind: Kind::Range(50, 120), default: "80" },
@@ -866,7 +868,7 @@ mod tests {
             assert_eq!(got[key], value, "{key}");
         }
         assert_eq!(got["ui.achievement_popups"], "true");
-        assert_eq!(got.len(), 8 + 2 + 20 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
+        assert_eq!(got.len(), 8 + 2 + 21 + 3 + 3 + 6 + 6 + 4 + 3 + 1 + 1 + 1 + 5 + 37 * 2 + 1 + 6 + 1);
     }
 
     #[test]
@@ -992,6 +994,18 @@ mod tests {
             assert!(for_all_games(id));
         }
         assert!(!shared("touch.haptic") && !for_all_games("touch.haptic"));
+    }
+
+    /// The vibrations: off at first, one choice for the three games.
+    #[test]
+    fn rumble_is_one_choice_for_every_game() {
+        assert!(for_all_games("gamepad.rumble"));
+        for is_3ds in [false, true] {
+            assert_eq!(read_text_for("", is_3ds)["gamepad.rumble"], "off");
+            let out = write_text_for("", &one("gamepad.rumble", "strong"), is_3ds).unwrap();
+            assert_eq!(read_text_for(&out, is_3ds)["gamepad.rumble"], "strong");
+            assert!(write_text_for("", &one("gamepad.rumble", "earthquake"), is_3ds).is_err());
+        }
     }
 
     #[test]

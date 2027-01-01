@@ -141,10 +141,12 @@ The launcher runs on 64-bit PCs (x86-64). It is built on Ubuntu 22.04, so it als
 
 1. **Download**: on the [releases page](https://github.com/NassCT/ie-recomp/releases/latest), take `IE-Recomp-X.Y.Z-Linux-x64.AppImage` (one file) or `IE-Recomp-X.Y.Z-Linux-x64.tar.xz` (the same as a folder). Both have the game kit inside.
 2. **Start**: make the AppImage executable (file manager: Properties › Permissions › "Allow executing file as program", or `chmod +x IE-Recomp-*.AppImage` in a terminal), then open it. The tar.xz: unpack it anywhere and start `AppRun`.
-3. **The C++ compiler**: the game is prepared on your computer with the system's C++ compiler (`c++`, which comes with g++); SDL3 comes with the game kit, nothing else is needed. If it is missing, the launcher says so: install it, then "Try again". Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`.
+3. **The C++ compiler**: nothing to do. The game is prepared on your computer with the system's compiler (`c++`, which comes with g++) when there is one that works; otherwise the launcher downloads one by itself (57 MB, once, about 460 MB once in place) into its own folder. Nothing is installed in the system.
 4. **Updates**: the Linux files are portable, so they never update themselves (Settings › About has a button to the releases page). Download the new version and start it instead of the old one: your saves and settings stay.
 
 If the AppImage does not open and says "No suitable fusermount binary found", install FUSE 3 (the `fuse3` package of your distribution), or take the tar.xz, which needs no FUSE.
+
+**On the Steam Deck**, without a terminal: in Desktop Mode, download the AppImage with the browser, allow it to run (step 2), right-click it and choose "Add to Steam" (or, in Steam: Games › Add a Non-Steam Game). Start it once there to give your cartridge; afterwards it opens from Gaming Mode, and everything works with the controller. **View + Menu** together open the pause menu of a game, as Steam keeps its own button. Not tried on a real Steam Deck yet: tell us if a step is different.
 
 Your saves, settings, mods and logs, the cartridge copy and the prepared game are in `~/.local/share/ie-recomp`, the screenshots in the `IE Recomp` folder of your pictures folder (`~/Pictures/IE Recomp`). The Discord presence works with the Discord app, also in its Flatpak and Snap versions.
 
@@ -175,7 +177,7 @@ Your saves and settings are in `~/Library/Application Support/IE Recomp`, the sc
 | No sound | Check the volume (pause menu: Sound) and the Windows sound output. |
 | A quick save does not load after an update | Normal: quick saves belong to one version. Load your in-game save. |
 | Linux: the AppImage does not open | Make it executable ("Allow executing file as program", or `chmod +x`). If it says "No suitable fusermount binary found", install the `fuse3` package or take the tar.xz. |
-| Linux: "No C++ compiler on this computer" | Install g++ ([On Linux](#on-linux), step 3), then "Try again". |
+| Linux: the compiler cannot be downloaded | The launcher needs the internet once for it. Or install g++ yourself (Fedora: `sudo dnf install gcc-c++`; Debian, Ubuntu, Mint: `sudo apt install g++`; Arch: `sudo pacman -S gcc`), then "Try again". |
 | The game does not start at all | In the launcher, Settings, Saves and files, Logs opens the logs folder: it has a file per session. Send the latest one with your report. If it keeps failing, try Settings, Advanced, "Prepare the game again". |
 
 **Report a bug**: "Report a bug" at the bottom right of the launcher (or Settings › Advanced) sends a title, what happened, up to 3 screenshots (drop, paste or browse) and the latest log of the game to the bug forum of the Discord server; the game, versions and system are filled in for you. If it cannot be sent, "Save the report" makes a .zip to post on Discord yourself. If someone asks you on Discord, turn on **Diagnostic mode** (Settings › Advanced) and play until the bug comes back: the game then writes detailed logs. Settings › Advanced › Game logs shows the logs (the last 10 per game) to copy, save or attach to a report. **Never send your cartridge or a copy of the game.**
