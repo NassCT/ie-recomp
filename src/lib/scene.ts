@@ -106,9 +106,9 @@ const dot = (a: Three, b: Three) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** How much the camera sees, up and down: half of it, as a slope, on the DS and on the 3DS. */
 const OPEN = 0.36, OPEN_3DS = 0.3445;
 /** The 3DS draws the line as a larger copy seen from inside: how far out (for a slope of one), and its
- * colour. Around what is not whole ours also stands 6 % further away, or a fold of a cape would be covered by its
- * own line. */
-const OUT = 1 / 256, BEHIND = 30 * OUT, LINE = [78 / 255, 60 / 255, 44 / 255];
+ * colour. Ours also stands a little further away than what it goes around, or hair would be striped by its own
+ * lines; much further (6 %) for what is not whole, for the folds of a cape. */
+const OUT = 1 / 256, CLOSE = 8 * OUT, BEHIND = 30 * OUT, LINE = [78 / 255, 60 / 255, 44 / 255];
 /** From here on a point is whole, nothing is seen through it. */
 const WHOLE = 0.98;
 /** Below it the 3DS draws no line. */
@@ -228,7 +228,7 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform4f(where.put, own(4), own(5), -own(8), own(9));
           gl.uniform2f(where.turned, own(6), own(7));
           gl.uniform1f(where.out_, line ? OUT : 0);
-          gl.uniform1f(where.behind, line && soft ? BEHIND : 0);
+          gl.uniform1f(where.behind, line && (soft ? BEHIND : CLOSE));
           gl.uniform4f(where.ink, LINE[0], LINE[1], LINE[2], line);
           if (line) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); }
           const draw = (through: boolean, least: number, most: number, number: number) => {
