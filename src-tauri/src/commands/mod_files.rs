@@ -151,14 +151,9 @@ pub(crate) async fn install_mod(app: tauri::AppHandle, path: String, expected_co
 }
 
 fn install_mod_from(d: &paths::Paths, v: &cartridge::Version, from: &std::path::Path) -> Result<mods::Installed, String> {
-    let added = mods::install_for(&d.data, v, from)?;
-    if let Some(dir) = v.is_3ds().then(|| mods::remade_from_values(&d.data, &added.id)).flatten() {
-        if let Err(e) = super::editing::remake_3ds_mod(d, v, &dir, &added.name) {
-            let _ = mods::uninstall_for(&d.data, v, &added.id);
-            return Err(e);
-        }
-    }
-    Ok(added)
+    mods::install_for_with(&d.data, v, from, |dir, name| {
+        if v.is_3ds() && mods::holds_only_values(dir) { super::editing::remake_3ds_mod(d, v, dir, name) } else { Ok(()) }
+    })
 }
 
 /// Exports the requested edition's mod as a verified patch, never a later edition's file.

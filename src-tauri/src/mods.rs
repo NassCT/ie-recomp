@@ -790,6 +790,7 @@ fn set_translation_for_platform(root: &Path, v: &crate::cartridge::Version, id: 
 
 /// The names of the folders the editor writes this player's own changes in (`editor`, `editor-ie1`…).
 fn editor_id(id: &str) -> bool {
+    let id = id.to_lowercase(); // Windows and macOS take `Editor` for `editor`
     id == crate::editor::MOD_ID || id.strip_prefix(crate::editor::MOD_ID).is_some_and(|rest| rest.starts_with('-'))
 }
 
@@ -826,10 +827,21 @@ pub fn install(root: &Path, from: &Path) -> Result<Installed, String> {
 
 /// Version-explicit [`install`] targeting `v` without depending on global `game::version()`.
 pub fn install_for(root: &Path, v: &crate::cartridge::Version, from: &Path) -> Result<Installed, String> {
-    install_for_platform(root, v, from, crate::native_mods::platform())
+    install_for_with(root, v, from, |_, _| Ok(()))
 }
 
+/// [`install_for`], with `finish` given the copy of the mod and its name before it takes its place: what it refuses
+/// is not installed, and nothing is replaced.
+pub fn install_for_with(root: &Path, v: &crate::cartridge::Version, from: &Path, finish: impl FnOnce(&Path, &str) -> Result<(), String>) -> Result<Installed, String> {
+    install_finished(root, v, from, crate::native_mods::platform(), finish)
+}
+
+#[cfg(test)]
 fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path, os: &str) -> Result<Installed, String> {
+    install_finished(root, v, from, os, |_, _| Ok(()))
+}
+
+fn install_finished(root: &Path, v: &crate::cartridge::Version, from: &Path, os: &str, finish: impl FnOnce(&Path, &str) -> Result<(), String>) -> Result<Installed, String> {
     let file = from.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let dir = from.is_dir();
     if !dir && !is_zip(&file) {
@@ -882,7 +894,8 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
     if target.exists() && std::fs::canonicalize(&target).ok() == std::fs::canonicalize(from).ok() {
         return Err(fail("mods.alreadyThere").with("id", id).into());
     }
-    if made_by_the_editor(&mods, &id) {
+    // A folder may be the player's own copy of their changes, put back; a .zip comes from someone else.
+    if editor_id(&id) && (!dir || made_by_the_editor(&mods, &id)) {
         id = format!("shared-{id}");
         target = mods.join(&id);
     }
@@ -909,6 +922,12 @@ fn install_for_platform(root: &Path, v: &crate::cartridge::Version, from: &Path,
     // Recheck the staged copy before replacing anything; even a source that
     // changed while being copied cannot introduce an unsupported manifest.
     if let Err(error) = reject_native_platform(&tmp, tmp.is_dir(), &id, os) {
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(error);
+    }
+    let called = game::ini_get(&text, "mod", "name").filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
+    if let Err(error) = finish(&tmp, &called) {
         let _ = std::fs::remove_dir_all(&tmp);
         let _ = std::fs::remove_file(&tmp);
         return Err(error);
@@ -953,10 +972,9 @@ pub fn editor_saved(root: &Path, v: &crate::cartridge::Version, id: &str, count:
     Ok(())
 }
 
-/// The folder of an IE3 editor mod just received: its tables are still to be made from the cartridge here.
-pub fn remade_from_values(root: &Path, id: &str) -> Option<PathBuf> {
-    let dir = root.join("mods").join(id);
-    (dir.join("editor.json").is_file() && !dir.join("include").exists()).then_some(dir)
+/// `dir` is an IE3 editor mod just received: its tables are still to be made from the cartridge here.
+pub fn holds_only_values(dir: &Path) -> bool {
+    dir.join("editor.json").is_file() && !dir.join("include").exists()
 }
 
 /// Writes the mod `id` as the one `.zip` to share, in a folder of its name. Nothing of the game goes in: a
@@ -975,7 +993,7 @@ pub fn export(root: &Path, id: &str, to: &Path, mut game_file: impl FnMut(&str) 
     let mut names = entries_of(&from, zip);
     names.sort();
     // IE3's editor mod holds tables of the game, made from `editor.json`: only the changes leave, and the one who
-    // receives them makes the tables from their own cartridge (`remade_from_values`).
+    // receives them makes the tables from their own cartridge (`holds_only_values`).
     if !zip && from.join("editor.json").is_file() {
         names.retain(|n| !n.replace('\\', "/").to_lowercase().starts_with("include/"));
     }
@@ -1775,6 +1793,23 @@ mod tests {
         let c = install(&me, &r.join("mods/editor")).unwrap();
         assert_eq!((c.id.as_str(), c.replaced), ("shared-editor", true)); // in place of editor.zip
         assert_eq!(mine(), "mine");
+        // IE3's .zip, unpacked: never this player's own mod, whatever its letters; refused, it replaces nothing.
+        let ie3 = crate::cartridge::version_of("AXGP").unwrap();
+        folder_mod(&me, "editor-ie3ogre", "[mod]\nname = Editor\ngame = AXGP\n");
+        std::fs::write(me.join("mods/editor-ie3ogre/editor.json"), "mine").unwrap();
+        folder_mod(&r, "editor-ie3ogre", "[mod]\nname = Editor\ngame = AXGP\n");
+        std::fs::write(r.join("mods/editor-ie3ogre/editor.json"), "theirs").unwrap();
+        std::fs::create_dir_all(r.join("mods/editor-ie3ogre/include")).unwrap();
+        std::fs::write(r.join("mods/editor-ie3ogre/include/unitbase.dat"), "the game's").unwrap();
+        let zip = r.join("Editor-ie3ogre.zip");
+        export(&r, "editor-ie3ogre", &zip, |_| None).unwrap();
+        assert!(install_for_with(&me, ie3, &zip, |dir, name| {
+            assert!(holds_only_values(dir) && name == "Editor");
+            Err("no".into())
+        }).is_err());
+        assert!(!me.join("mods/shared-Editor-ie3ogre").exists() && !me.join("mods/.copy").exists());
+        assert_eq!(install_for(&me, ie3, &zip).unwrap().id, "shared-Editor-ie3ogre");
+        assert_eq!(std::fs::read_to_string(me.join("mods/editor-ie3ogre/editor.json")).unwrap(), "mine");
         assert!(enabled_list(&me).contains(&"editor".to_string()));
         std::fs::remove_dir_all(&r).unwrap();
     }

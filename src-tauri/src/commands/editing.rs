@@ -207,7 +207,7 @@ pub(crate) fn remake_3ds_mod(d: &paths::Paths, v: &cartridge::Version, dir: &std
     let mut romfs = open_3ds_dump_in(d, v)?;
     let b123 = cartridge_3ds::B123Index::open(&mut romfs).ok().flatten().ok_or_else(|| fail("editor.ie3Tables"))?;
     let units = editor_3ds::Units::read(&b123, &mut romfs).ok_or_else(|| fail("editor.ie3Tables"))?;
-    editor_3ds::write_mod(&units, v.code, dir, &editor_3ds::read_edits(dir))?;
+    editor_3ds::write_mod(&units, v.code, dir, &editor_3ds::received_edits(dir)?)?;
     editor_3ds::write_name_pictures(&units, &b123, &mut romfs, dir, &editor_3ds::read_edits(dir))?;
     let ini = dir.join("mod.ini");
     let text = std::fs::read_to_string(&ini).unwrap_or_default();

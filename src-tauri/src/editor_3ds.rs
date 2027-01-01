@@ -1084,6 +1084,17 @@ pub fn read_edits(dir: &Path) -> Edits {
     std::fs::read(dir.join("editor.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
+/// The changes of a mod someone else made: a file that is damaged, or larger than the editor ever writes, is refused.
+pub fn received_edits(dir: &Path) -> Result<Edits, String> {
+    const MAX: u64 = 8 << 20;
+    let path = dir.join("editor.json");
+    let damaged = || String::from(fail("mods.zipDamaged").with("file", "editor.json"));
+    if std::fs::metadata(&path).map_or(true, |m| m.len() > MAX) {
+        return Err(damaged());
+    }
+    std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).ok_or_else(damaged)
+}
+
 /// Writes `bytes` at `path`, its folder made first.
 pub(crate) fn write_file(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
