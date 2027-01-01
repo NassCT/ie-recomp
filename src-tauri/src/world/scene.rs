@@ -29,6 +29,8 @@ const STADIUM: [u32; 2] = [12_401, 73_601];
 const AROUND: f32 = 5.;
 /// From here on a field put elsewhere is no longer seen: the scripts move it by 100 at most, or by 500 and more.
 const AWAY: f32 = 500.;
+/// The number of the shadows, which are not laid over each other: no surface of the cartridges has it.
+const SHADOWS: u8 = 15;
 /// The frames of a movement in a second, at the speed 1; the scripts count in 60ths.
 const RATE: f32 = 15.;
 const TICKS: f32 = 60.;
@@ -315,7 +317,46 @@ fn track(parts: &[(&Part, usize, f32)], thing: Thing, clips: &HashMap<String, Cl
     out
 }
 
+/// The shadows of the DS: eight sides, this far from the middle for a player and for the ball, and black, a third of
+/// what is under them. Measured on films of IE2 on the console.
+const WIDE: [f32; 2] = [8., 4.];
+const DARK: f32 = 0.32;
+/// A little above the grass.
+const GROUND: f32 = 0.1;
+
 impl Actor {
+    /// The round shadow the DS lays on the grass under a player or the ball. `around`: when the field is there.
+    fn shadow(&self, track: &Track, around: &Track, pictures: &mut Pictures) -> Option<Object> {
+        let files = inside(&self.pack);
+        let (moves, rig) = (one(&files, b"BCA0")?, Rig::read(&self.pieces.first()?.model)?);
+        let waist = rig.names.iter().position(|n| n == "waist")?;
+        pictures.all.push(Picture { width: 1, height: 1, rgba: vec![255; 4] });
+        let picture = pictures.all.len() as u32 - 1;
+        let wide = WIDE[usize::from(self.thing == Thing::Ball)];
+        let rim = |i: usize| { let (x, z) = ((i as f32 + 0.5) * std::f32::consts::FRAC_PI_4).sin_cos(); [x * wide, 0., z * wide] };
+        let corners = (0..8).flat_map(|i| [[0.; 3], rim(i), rim(i + 1)]).map(|at| (0, Corner { at, normal: [0., 1., 0.], uv: [0.; 2], colour: None })).collect();
+        let paint = Material { number: Some(SHADOWS), sides: [true; 2], colour: [0., 0., 0., DARK], ..Default::default() };
+        let mut out = Object { flat: false, meshes: vec![Mesh { paint, corners }], joints: 1, states: vec![], shown: vec![] };
+        for (now, field) in track.iter().zip(around) {
+            let (Some((frame, by)), Some((_, field))) = (now, field) else {
+                out.shown.push(NONE);
+                continue;
+            };
+            let pose = nitro::pose(moves, *frame)?;
+            let at = rig.stand(&|i| pose.get(i).copied().flatten(), None)?.world[waist][3];
+            // The ball waits under the ground until it is needed.
+            if at[1] + by[1] < field[1] - 1. {
+                out.shown.push(NONE);
+                continue;
+            }
+            let mut joint = STILL;
+            joint[3] = [at[0] + by[0], field[1] + GROUND, at[2] + by[2]];
+            out.states.push((vec![joint], vec![Look { colour: [0., 0., 0., DARK], placed: Placed::default(), picture }]));
+            out.shown.push(out.states.len() as u32 - 1);
+        }
+        (!out.states.is_empty()).then_some(out)
+    }
+
     fn object(&self, number: usize, flat: bool, track: &Track, frames: &[Frame], pictures: &mut Pictures) -> Option<Object> {
         let files = inside(&self.pack);
         let moves = one(&files, b"BCA0");
@@ -668,6 +709,10 @@ pub fn ds<R: Read + Seek>(nds: &mut NdsFile<R>, faces: &Faces, technique: u16, o
         if let Some(o) = actor.object(i, flat, &track(&parts, actor.thing, &actor.clips), &frames, &mut pictures) {
             objects.push(o);
         }
+    }
+    let field = track(&parts, Thing::Around, &HashMap::new());
+    for actor in actors.iter().filter(|a| matches!(a.thing, Thing::Player(..) | Thing::Ball)) {
+        objects.extend(actor.shadow(&track(&parts, actor.thing, &actor.clips), &field, &mut pictures));
     }
     Some(Scene { parts: parts.iter().map(|p| (p.1 as u32, p.2)).collect(), frames, objects, pictures: pictures.all })
 }

@@ -127,25 +127,88 @@ void main() {
   place = vec2(p.x * turned.y - p.y * turned.x, p.x * turned.x + p.y * turned.y) + put.zw;
   colour = vec4(mix(paint.rgb, tint.rgb, tint.a), paint.a);
 }`;
-const FRAGMENT = `precision mediump float; uniform sampler2D cloth; uniform vec2 kept; uniform vec4 ink; varying vec2 place; varying vec4 colour;
-void main() { vec4 c = texture2D(cloth, place) * colour; if (c.a <= kept.x || c.a > kept.y) discard; gl_FragColor = mix(c, vec4(ink.rgb, 1.), ink.a); }`;
+// With a number, what is kept is not a colour but that number and how near the point is, for the DS's lines.
+const FRAGMENT = `precision highp float; uniform sampler2D cloth; uniform vec2 kept; uniform vec4 ink; uniform float number; varying vec2 place; varying vec4 colour;
+void main() {
+  vec4 c = texture2D(cloth, place) * colour;
+  if (c.a <= kept.x || c.a > kept.y) discard;
+  vec2 near = fract(min(gl_FragCoord.w * 4., .9999) * vec2(1., 255.));
+  gl_FragColor = number > 0. ? vec4(number / 255., near.x - near.y / 255., near.y, 1.) : mix(c, vec4(ink.rgb, 1.), ink.a);
+}`;
+/** The DS draws a dark line, one of its points wide, inside what stands before something of another number. */
+const POINT = `attribute vec3 at; varying vec2 place; void main() { place = at.xy * .5 + .5; gl_Position = vec4(at.xy, 0., 1.); }`;
+const EDGE = `precision highp float; uniform sampler2D cloth; uniform vec3 reach; varying vec2 place;
+float near(vec4 c) { return c.g + c.b / 255.; }
+void main() {
+  vec4 here = texture2D(cloth, place);
+  float number = floor(here.r * 255. + .5), out_ = 0.;
+  if (number < 1. || number > 63.) discard;
+  for (int i = 0; i < 12; i++) {
+    float turn = float(i) * .5235988;
+    vec4 c = texture2D(cloth, place + vec2(cos(turn), sin(turn)) * reach.xy);
+    if (abs(c.r - here.r) > .002 && near(c) < near(here)) out_ += 1.;
+  }
+  gl_FragColor = vec4(0., 0., 0., reach.z * min(1., out_ / 2.));
+}`;
+/** How dark that line is: the console mixes it half and half. */
+const DARK = 17 / 32;
 
 /** Draws scenes on a canvas; null where WebGL is missing. */
 export function theatre(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: true, stencil: true, powerPreference: "low-power" });
-  const program = gl?.createProgram();
-  if (!gl || !program) return null;
-  for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-    const s = gl.createShader(kind);
-    if (!s) return null;
-    gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(program, s);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept", "out_", "behind", "ink"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  if (!gl) return null;
+  const built = (texts: [string, string]) => {
+    const made = gl.createProgram();
+    for (const [i, text] of texts.entries()) {
+      const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
+      if (!made || !s) return null;
+      gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(made, s);
+    }
+    if (!made) return null;
+    gl.linkProgram(made);
+    return gl.getProgramParameter(made, gl.LINK_STATUS) ? made : null;
+  };
+  const program = built([VERTEX, FRAGMENT]), edge = built([POINT, EDGE]);
+  if (!program || !edge) return null;
+  const where = Object.fromEntries(["view", "paint", "put", "turned", "kept", "out_", "behind", "ink", "number"].map((n) => [n, gl.getUniformLocation(program, n)]));
   const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20], ["normal", 3, 36]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
   let scene: Scene | null = null, open = OPEN, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
+  const edgeAt = gl.getAttribLocation(edge, "at"), reach = gl.getUniformLocation(edge, "reach"), corners = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), gl.STATIC_DRAW);
+  // Beside the picture, the numbers of what is on it.
+  const numbers = gl.createTexture(), deep = gl.createRenderbuffer(), aside = gl.createFramebuffer();
+  let size = "";
+  const toNumbers = (w: number, h: number) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, aside);
+    if (size !== (size = `${w}x${h}`)) {
+      gl.bindTexture(gl.TEXTURE_2D, numbers); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+      for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, numbers, 0);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, deep);
+    }
+    gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  };
+  /** The dark lines of the DS, over what is on the picture so far. */
+  const edges = (w: number, h: number) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.useProgram(edge); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST); gl.enable(gl.BLEND);
+    gl.bindTexture(gl.TEXTURE_2D, numbers); gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    for (const [i] of inputs) gl.disableVertexAttribArray(i);
+    gl.enableVertexAttribArray(edgeAt); gl.vertexAttribPointer(edgeAt, 3, gl.FLOAT, false, 0, 0);
+    // On a picture smaller than the console's the line stays one point wide, but lighter.
+    const point = Math.max(1, h / SCREEN[1]);
+    gl.uniform3f(reach, point / w, point / h, DARK * Math.min(1, h / SCREEN[1]));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disableVertexAttribArray(edgeAt);
+    ready();
+  };
+  const ready = () => {
+    gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    for (const [i, n, from] of inputs) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, VERTEX_SIZE * 4, from); }
+  };
   const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const drop = () => { textures.flat().forEach((t) => gl.deleteTexture(t)); textures = []; scene = null; };
   // A picture repeats in the way of the mesh that shows it: one texture for each way.
@@ -188,16 +251,20 @@ export function theatre(canvas: HTMLCanvasElement) {
       gl.viewport(0, 0, w, h); gl.depthMask(true); gl.clearColor(0.36, 0.45, 0.52, 1); gl.clearStencil(0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       if (!scene || !w || !h) return;
       const [a, b, far] = frameAt(scene, seconds), wide = w / h;
-      gl.useProgram(program); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      for (const [i, n, from] of inputs) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, VERTEX_SIZE * 4, from); }
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      ready();
       const world = view(a, b, far, wide), screen = new Float32Array([16 / SCREEN[0], 0, 0, 0, 0, 16 / SCREEN[1], 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
       const s = scene;
       // What hides what is behind it first, then what is seen through, then what is flat on the picture.
       const turns = [...new Set(s.things.flatMap((t) => t.meshes.map((m) => m.ways >> 14 & 255)))].sort((x, y) => x - y);
       const passes = [[0, -1, 0], ...turns.map((n) => [1, n, 0]), [2, -1, 0]].flatMap((p) => s.wide && p[0] < 2 ? [p, [p[0], p[1], 1]] : [p]);
+      // On the DS, the numbers of what hides what is behind it; its lines are drawn from them once they are all there.
+      if (!s.wide) passes.splice(1, 0, [0, -1, 2]);
       const stances = new Map<Thing, Float32Array>();
-      for (const [pass, turn, line] of passes) for (const t of s.things) {
+      for (const [pass, turn, kind] of passes) {
+       const line = kind === 1 ? 1 : 0, marking = kind === 2;
+       if (marking) toNumbers(w, h);
+       for (const t of s.things) {
         if (t.flat !== (pass === 2) || t.shown[a] === NONE) continue;
         const from = t.shown[a] * t.size, to = (t.shown[b] === NONE ? t.shown[a] : t.shown[b]) * t.size;
         // The joints glide from a frame to the next; the colours and the pictures jump, as in the game.
@@ -231,6 +298,8 @@ export function theatre(canvas: HTMLCanvasElement) {
           gl.uniform1f(where.behind, line && (soft ? BEHIND : CLOSE));
           gl.uniform4f(where.ink, LINE[0], LINE[1], LINE[2], line);
           if (line) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); }
+          const number = m.ways >> 6 & 127;
+          gl.uniform1f(where.number, marking ? number : 0);
           const draw = (through: boolean, least: number, most: number, number: number) => {
             if (through) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
             gl.depthMask(pass < 2 && (s.wide && soft ? !line && !!(m.ways & HIDES) : !through));
@@ -238,7 +307,6 @@ export function theatre(canvas: HTMLCanvasElement) {
             gl.uniform2f(where.kept, least, most);
             gl.drawArrays(gl.TRIANGLES, 0, m.count);
           };
-          const number = m.ways >> 6 & 127;
           if (line) return draw(false, soft ? ALL : 0.5, 2, -1);
           if (!soft) return draw(false, 0.5, 2, -1);
           if (!number || pass === 2) return draw(true, 0.004, 2, -1);
@@ -247,8 +315,10 @@ export function theatre(canvas: HTMLCanvasElement) {
           if (clear > 0.99) draw(false, WHOLE, 2, 0);
           draw(true, 0.004, clear > 0.99 ? WHOLE : 2, number);
         });
+       }
+       if (marking) edges(w, h);
       }
     },
-    end() { drop(); gl.deleteBuffer(buffer); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
+    end() { drop(); gl.deleteBuffer(buffer); gl.deleteBuffer(corners); gl.deleteTexture(numbers); gl.deleteRenderbuffer(deep); gl.deleteFramebuffer(aside); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 }
