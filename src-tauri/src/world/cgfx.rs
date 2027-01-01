@@ -208,8 +208,34 @@ fn blended_joint(held: &[usize], indices: Option<[f32; 4]>, shares: Option<[f32;
 
 struct Bone {
     parent: Option<usize>,
+    /// How it turns to the camera (0: it does not).
+    faces: u32,
     local: Matrix,
     inverse: Matrix,
+}
+
+/// The camera: its axes (across, up, toward the eye), and where it is.
+pub struct Eye {
+    pub axes: [[f32; 3]; 3],
+    pub at: [f32; 3],
+}
+
+impl Eye {
+    /// A node turned to the camera, its size and its place kept. Ways 2, 4 and 6 look at the eye itself, 1, 3 and 5 only the
+    /// way the camera looks; with 1 and 2 the node's own top stays up, with 3 and 4 the picture's, with 5 and 6 it turns
+    /// around its own height only.
+    fn faced(&self, way: u32, m: &Matrix) -> Matrix {
+        use super::nitro::{cross, unit};
+        let size = [0, 1, 2].map(|i| m[i].iter().map(|v| v * v).sum::<f32>().sqrt());
+        let toward = if way % 2 == 0 { unit(std::array::from_fn(|i| self.at[i] - m[3][i])) } else { self.axes[2] };
+        let top = if matches!(way, 3 | 4) { self.axes[1] } else { unit(m[1]) };
+        let mut across = cross(top, toward);
+        if across.iter().map(|v| v * v).sum::<f32>() < 1e-6 { across = self.axes[0]; }
+        let across = unit(across);
+        let turned = if way > 4 { [across, top, cross(across, top)] } else { [across, cross(toward, across), toward] };
+        let row = |i: usize| turned[i].map(|v| v * size[i]);
+        [row(0), row(1), row(2), m[3]]
+    }
 }
 
 /// Where a texture is put, from the 3DS's own numbers: it is moved, then made bigger, from its bottom; ours are
@@ -266,7 +292,7 @@ impl Rig {
             let above = u32_at(d, bone + 12)? as i32;
             let parent = (above >= 0).then_some(above as usize);
             if parent.is_some_and(|p| p >= out.bones.len()) { return None; }
-            out.bones.push(Bone { parent, local: matrix(d, bone + 0x44)?, inverse: matrix(d, bone + 0xA4)? });
+            out.bones.push(Bone { parent, faces: u32_at(d, bone + 0xD4).filter(|f| *f <= 6).unwrap_or(0), local: matrix(d, bone + 0x44)?, inverse: matrix(d, bone + 0xA4)? });
             out.names.push(name);
         }
         let mut known = HashMap::<Joint, u16>::new();
@@ -334,17 +360,25 @@ impl Rig {
     }
     pub fn joints(&self) -> usize { self.joints.len() }
 
-    pub fn stand(&self, pose: &HashMap<String, Matrix>) -> Option<super::nitro::Stance> {
+    /// Some of its parts always face the camera.
+    pub fn faces_eye(&self) -> bool { self.bones.iter().any(|b| b.faces != 0) }
+
+    pub fn stand(&self, pose: &HashMap<String, Matrix>, eye: Option<&Eye>) -> Option<super::nitro::Stance> {
         let mut world = Vec::with_capacity(self.bones.len());
+        let mut seen = Vec::with_capacity(self.bones.len());
         let mut moved_by = Vec::with_capacity(self.bones.len());
         for (bone, name) in self.bones.iter().zip(&self.names) {
             let own = pose.get(name).unwrap_or(&bone.local);
             let at = if let Some(parent) = bone.parent { then(own, world.get(parent)?) } else { *own };
             world.push(at);
+            // Only what the node itself holds is turned: the nodes under it stand as if it were not (the lightning of
+            // "Blizzard éternel", measured on films of the game).
+            let at = match eye { Some(eye) if bone.faces != 0 => eye.faced(bone.faces, &at), _ => at };
+            seen.push(at);
             moved_by.push(then(&bone.inverse, &at));
         }
         let joints = self.joints.iter().map(|joint| match joint {
-            Joint::Rigid(n) => world.get(*n).copied(),
+            Joint::Rigid(n) => seen.get(*n).copied(),
             Joint::Blended(bones) => {
                 let mut mixed = [[0.; 3]; 4];
                 for &(bone, share) in bones {
@@ -362,7 +396,7 @@ impl Rig {
 /// A model standing in one pose. Figures and animated scenes use identical bindings.
 pub fn model(d: &[u8], pose: &HashMap<String, Matrix>) -> Option<Model> {
     let rig = Rig::read(d)?;
-    let stance = rig.stand(pose)?;
+    let stance = rig.stand(pose, None)?;
     let corners = rig.corners.iter().map(|mesh| mesh.iter().map(|(j, c)| {
         Some(c.carried(stance.joints.get(*j as usize)?.as_ref()?))
     }).collect::<Option<Vec<_>>>()).collect::<Option<Vec<_>>>()?;
@@ -384,8 +418,9 @@ pub(super) fn pose(d: &[u8], frame: usize, rest: Option<&Rig>) -> Option<HashMap
     records(d, to(d, moves + 0x1C)?)?
         .into_iter()
         .map(|(name, node)| {
-            let (turn, place, scale) = (kept(node, 0, 4)?, kept(node, 1, 3)?, kept(node, 2, 3)?);
             let own = rest.and_then(|r| r.names.iter().position(|n| *n == name).map(|i| r.bones[i].local)).unwrap_or(STILL);
+            if u32_at(d, node + 8)? == SEPARATE { return Some((name, separate(d, node, frame as f32, &own)?)); }
+            let (turn, place, scale) = (kept(node, 0, 4)?, kept(node, 1, 3)?, kept(node, 2, 3)?);
             let size: [f32; 3] = std::array::from_fn(|i| own[i].iter().map(|v| v * v).sum::<f32>().sqrt());
             let axes = match turn.as_deref() {
                 Some(&[x, y, z, w]) => [
@@ -401,6 +436,35 @@ pub(super) fn pose(d: &[u8], frame: usize, rest: Option<&Rig>) -> Option<HashMap
         .collect()
 }
 
+/// The kind of a node's movement whose nine numbers each have a channel of their own (the breath of "Protecto-bulle").
+const SEPARATE: u32 = 5;
+
+/// Where such a node stands: its size, its turns around its three axes, its place. Each may be one number, a channel,
+/// or left to the model.
+fn separate(d: &[u8], node: usize, frame: f32, own: &Matrix) -> Option<Matrix> {
+    let flags = u32_at(d, node)?;
+    // The seventh of the ten is not used.
+    let of = |i: usize, rest: f32| -> Option<f32> {
+        if flags >> (16 + i) & 1 == 1 { return Some(rest); }
+        Some(CameraChannel::read(d, node + 12 + 4 * i, flags >> (6 + i) & 1 == 1)?.at(frame))
+    };
+    let size: [f32; 3] = std::array::from_fn(|i| own[i].iter().map(|v| v * v).sum::<f32>().sqrt());
+    let axis = |i: usize| own[i].map(|v| if size[i] > 0. { v / size[i] } else { 0. });
+    let (x, y, z) = (axis(0), axis(1), axis(2));
+    let (a, b, c) = (of(3, y[2].atan2(z[2]))?, of(4, (-x[2]).clamp(-1., 1.).asin())?, of(5, x[1].atan2(x[0]))?);
+    let ((sa, ca), (sb, cb), (sc, cc)) = (a.sin_cos(), b.sin_cos(), c.sin_cos());
+    let turned = [[cb * cc, cb * sc, -sb], [sa * sb * cc - ca * sc, sa * sb * sc + ca * cc, sa * cb], [ca * sb * cc + sa * sc, ca * sb * sc - sa * cc, ca * cb]];
+    // Left alone, the model's own turn stays exactly as it is.
+    let turned = if flags >> 19 & 7 == 7 { [x, y, z] } else { turned };
+    let mut out = [[0.; 3]; 4];
+    for i in 0..3 {
+        let grown = of(i, size[i])?;
+        out[i] = turned[i].map(|v| v * grown);
+        out[3][i] = of(7 + i, own[3][i])?;
+    }
+    Some(out)
+}
+
 /// A scalar animation channel is constant or uses sampled float keys (linear or step).
 /// Unsupported or malformed
 /// formats return None rather than fabricating a movement.
@@ -411,10 +475,56 @@ pub(super) enum CameraChannel {
     Steps(Vec<(f32, f32)>),
 }
 
+/// The keys of a part written another way, if it is one: 0xE4, lines between keys of 32 bits; 0xA8, 0x88 and 0x68, curves
+/// between keys of 32, 48 and 96 bits, given here at each frame.
+fn other_keys(d: &[u8], part: usize) -> Option<Option<Vec<(f32, f32)>>> {
+    let (kind, count) = (u32_at(d, part + 8)?, number(d, part + 12)?);
+    if !matches!(kind, 0x68 | 0x88 | 0xA8 | 0xE4) { return Some(None); }
+    if count == 0 || count > MOST { return None; }
+    let begins = float(d, part)?;
+    // Keys of 96 bits are as they are; the others have a scale.
+    let [scale, least, pace] = if kind == 0x68 { [1., 0., 1.] } else { [float(d, part + 0x14)?, float(d, part + 0x18)?, float(d, part + 0x1C)?] };
+    if ![begins, scale, least, pace].iter().all(|v| v.is_finite()) { return None; }
+    if kind == 0xE4 {
+        let keys: Vec<_> = (0..count).map(|i| u32_at(d, part + 0x20 + 4 * i).map(|w| (begins + (w & 0xFFF) as f32 * pace, (w >> 12) as f32 * scale + least))).collect::<Option<_>>()?;
+        return (keys.windows(2).all(|k| k[0].0 < k[1].0) && keys.iter().all(|k| k.1.is_finite())).then_some(Some(keys));
+    }
+    // The frame, the value, how much it changes in a frame: on 48 bits, in 32nds and in 256ths; on 32, whole and in 32nds.
+    let keys: Vec<[f32; 3]> = (0..count).map(|i| {
+        if kind == 0x68 {
+            let of = |k: usize| float(d, part + 0x14 + 12 * i + 4 * k);
+            return Some([begins + of(0)?, of(1)?, of(2)?]);
+        }
+        if kind == 0xA8 {
+            let w = u32_at(d, part + 0x20 + 4 * i)?;
+            return Some([begins + (w & 0xFF) as f32 * pace, (w >> 8 & 0xFFF) as f32 * scale + least, (w as i32 >> 20) as f32 / 32.]);
+        }
+        let half = |k: usize| super::u16_at(d, part + 0x20 + 6 * i + 2 * k);
+        Some([begins + half(0)? as f32 / 32. * pace, half(1)? as f32 * scale + least, half(2)? as i16 as f32 / 256.])
+    }).collect::<Option<_>>()?;
+    let (first, last) = (keys[0], keys[count - 1]);
+    if !keys.as_flattened().iter().all(|v| v.is_finite()) || last[0] - first[0] > MOST as f32 || keys.windows(2).any(|k| k[0][0] >= k[1][0]) { return None; }
+    let mut out = vec![];
+    for k in keys.windows(2) {
+        let ([a, v, rise], [b, w, fall]) = (k[0], k[1]);
+        let long = b - a;
+        for n in 0..long.ceil() as usize {
+            let t = n as f32 / long;
+            let curve = (1. + 2. * t) * (1. - t) * (1. - t) * v + t * (1. - t) * (1. - t) * long * rise + t * t * (3. - 2. * t) * w + t * t * (t - 1.) * long * fall;
+            out.push((a + n as f32, curve));
+        }
+    }
+    out.push((last[0], last[1]));
+    out.iter().all(|k| k.1.is_finite()).then_some(Some(out))
+}
+
 impl CameraChannel {
     fn read(d: &[u8], at: usize, constant: bool) -> Option<Self> {
         if constant { return Some(Self::Constant(float(d, at)?)); }
         let group = to(d, at)?;
+        if number(d, group + 0x10)? == 1 {
+            if let Some(keys) = other_keys(d, to(d, group + 0x14)?)? { return Some(Self::Keys(keys)); }
+        }
         let parts = (0..number(d, group + 0x10)?).map(|i| {
             let part = to(d, group + 0x14 + 4 * i)?;
             Some((part, float(d, part)?, u32_at(d, part + 8).filter(|kind| matches!(kind, 0xC0 | 0xC4))? == 0xC0))
@@ -574,7 +684,7 @@ impl CameraTrack {
         };
         let (eye, target, up) = (get("Transform")?, get("ViewUpdater.TargetPosition")?, get("ViewUpdater.UpwardVector")?);
         if u32_at(d, eye + 8)? != 5 || u32_at(d, target + 8)? != 4 || u32_at(d, up + 8)? != 4 { return None; }
-        Some(Self { frames, eye: channels(eye, 0x28, 12)?, target: channels(target, 12, 0)?, up: channels(up, 12, 0)? })
+        Some(Self { frames, eye: channels(eye, 0x28, 13)?, target: channels(target, 12, 0)?, up: channels(up, 12, 0)? })
     }
 
     pub fn at(&self, frame: f32) -> [[f32; 3]; 3] {
@@ -649,14 +759,72 @@ mod tests {
         let translated = |x: f32| { let mut m = STILL; m[3][0] = x; m };
         let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![],
             names: vec!["root".into(), "child".into()],
-            bones: vec![Bone { parent: None, local: STILL, inverse: STILL },
-                Bone { parent: Some(0), local: translated(2.), inverse: translated(-2.) }],
+            bones: vec![Bone { parent: None, faces: 0, local: STILL, inverse: STILL },
+                Bone { parent: Some(0), faces: 0, local: translated(2.), inverse: translated(-2.) }],
             joints: vec![Joint::Rigid(1), Joint::Blended(vec![(0, 0.25f32.to_bits()), (1, 0.75f32.to_bits())])] };
-        let rest = rig.stand(&HashMap::new()).unwrap();
+        let rest = rig.stand(&HashMap::new(), None).unwrap();
         assert_eq!(rest.joints, vec![Some(translated(2.)), Some(STILL)]);
         let pose = HashMap::from([("root".into(), translated(4.)), ("child".into(), translated(6.))]);
-        let moved = rig.stand(&pose).unwrap();
+        let moved = rig.stand(&pose, None).unwrap();
         assert_eq!(moved.joints, vec![Some(translated(10.)), Some(translated(7.))]);
+    }
+
+    #[test]
+    fn a_node_turns_to_the_eye_without_those_under_it() {
+        let bone = |parent, faces, x: f32| { let mut local = STILL; local[3][0] = x; Bone { parent, faces, local, inverse: STILL } };
+        let rig = Rig { materials: vec![], order: vec![], paints: vec![], corners: vec![], names: vec!["light".into(), "spark".into()],
+            bones: vec![bone(None, 2, 0.), bone(Some(0), 0, 3.)], joints: vec![Joint::Rigid(0), Joint::Rigid(1)] };
+        assert!(rig.faces_eye());
+        // The eye is on the right: what looked toward +z looks toward +x, its top still up.
+        let eye = Eye { axes: [[0., 0., -1.], [0., 1., 0.], [1., 0., 0.]], at: [10., 0., 0.] };
+        let seen = rig.stand(&HashMap::new(), Some(&eye)).unwrap().joints;
+        assert_eq!(seen[0], Some([[0., 0., -1.], [0., 1., 0.], [1., 0., 0.], [0., 0., 0.]]));
+        let mut spark = STILL;
+        spark[3][0] = 3.;
+        assert_eq!(seen[1], Some(spark));
+    }
+
+    #[test]
+    fn a_node_moved_number_by_number_keeps_what_the_movement_leaves_out() {
+        let mut d = vec![0; 0x40];
+        // Its height is twice, it is a quarter turned around z, it goes to 7 in x: the rest is the model's.
+        put(&mut d, 0, (0x3FF & !(1 << 1 | 1 << 5 | 1 << 7)) << 16 | 0x3FF << 6);
+        put(&mut d, 12 + 4, 2f32.to_bits());
+        put(&mut d, 12 + 20, std::f32::consts::FRAC_PI_2.to_bits());
+        put(&mut d, 12 + 28, 7f32.to_bits());
+        let own = [[3., 0., 0.], [0., 1., 0.], [0., 0., 1.], [1., 2., 4.]];
+        let near = |a: Matrix, b: Matrix| a.iter().flatten().zip(b.iter().flatten()).all(|(a, b)| (a - b).abs() < 1e-5);
+        assert!(near(separate(&d, 0, 0., &own).unwrap(), [[0., 3., 0.], [-2., 0., 0.], [0., 0., 1.], [7., 2., 4.]]));
+        // Nothing said: as the model, turned any way.
+        put(&mut d, 0, 0x3FF << 16);
+        let (s, c) = 0.5f32.sin_cos();
+        let own = [[c, 0., -s], [0., 2., 0.], [s, 0., c], [1., 2., 4.]];
+        assert!(near(separate(&d, 0, 0., &own).unwrap(), own));
+    }
+
+    #[test]
+    fn keys_on_fewer_bits_are_read() {
+        let part = |kind: u32, count: u32, scale: f32, least: f32, words: &[u32]| {
+            let mut d = vec![0; 0x80];
+            put(&mut d, 0, 4);
+            put(&mut d, 4 + 0x10, 1);
+            put(&mut d, 4 + 0x14, 0x40 - (4 + 0x14));
+            for (i, w) in [0, 0, kind, count, 0, scale.to_bits(), least.to_bits(), 1f32.to_bits()].iter().chain(words).enumerate() { put(&mut d, 0x40 + 4 * i, *w); }
+            CameraChannel::read(&d, 0, false)
+        };
+        // Lines: 1 at frame 0, 5 at frame 2.
+        let lines = part(0xE4, 2, 2., 1., &[0, 2 << 12 | 2]).unwrap();
+        assert_eq!([0., 1., 2., 9.].map(|f| lines.at(f)), [1., 3., 5., 5.]);
+        // A curve from 0 to 4 in 4 frames, flat at both ends: half-way at the middle, and slow at first.
+        let curve = part(0x88, 2, 1., 0., &[0, 128 << 16, 4]).unwrap();
+        assert_eq!([0., 1., 2., 4.].map(|f| curve.at(f)), [0., 0.625, 2., 4.]);
+        let short = part(0xA8, 2, 1., 0., &[0, 4 << 8 | 4]).unwrap();
+        assert_eq!([0., 1., 2., 4.].map(|f| short.at(f)), [0., 0.625, 2., 4.]);
+        // On 96 bits, the keys begin where the others have their scale: here 3 at frame 0, then 1 at frame 1.
+        let wide = part(0x68, 2, 0., 3., &[1f32.to_bits(), 1f32.to_bits(), 0]).unwrap();
+        assert_eq!([0., 1.].map(|f| wide.at(f)), [3., 1.]);
+        assert!(part(0x80, 1, 1., 0., &[0]).is_none());
+        assert!(part(0xE4, 2, 1., 0., &[1, 1]).is_none());
     }
 
     #[test]

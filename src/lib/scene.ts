@@ -113,7 +113,8 @@ const OUT = 1 / 256, CLOSE = 8 * OUT, BEHIND = 30 * OUT, LINE = [78 / 255, 60 / 
 const WHOLE = 0.98;
 /** Below it the 3DS draws no line. */
 const ALL = 0.997;
-const NEAR = 1, FAR = 6000;
+/** Nearer than this nothing is seen, on the DS (a cloud would cover the whole screen) and on the 3DS. */
+const NEAR = 5, NEAR_3DS = 1, FAR = 6000;
 /** The console's screen, in its own points. */
 const SCREEN = [256, 192];
 
@@ -234,9 +235,9 @@ export function theatre(canvas: HTMLCanvasElement) {
     return (textures[n][key] = made);
   };
   const view = (a: number, b: number, far: number, wide: number) => {
-    const c = scene!.camera, of = (k: number) => [0, 1, 2].map((i) => c[a * 9 + k + i] + (c[b * 9 + k + i] - c[a * 9 + k + i]) * far) as Three;
+    const c = scene!.camera, near = scene!.wide ? NEAR_3DS : NEAR, of = (k: number) => [0, 1, 2].map((i) => c[a * 9 + k + i] + (c[b * 9 + k + i] - c[a * 9 + k + i]) * far) as Three;
     const eye = of(0), look = of(3), back = unit([eye[0] - look[0], eye[1] - look[1], eye[2] - look[2]]), across = unit(cross(of(6), back)), up = cross(back, across);
-    const x = 1 / (open * wide), y = 1 / open, z = (FAR + NEAR) / (NEAR - FAR), w = (2 * FAR * NEAR) / (NEAR - FAR), d = dot(back, eye);
+    const x = 1 / (open * wide), y = 1 / open, z = (FAR + near) / (near - FAR), w = (2 * FAR * near) / (near - FAR), d = dot(back, eye);
     return new Float32Array([
       across[0] * x, up[0] * y, back[0] * z, -back[0],
       across[1] * x, up[1] * y, back[1] * z, -back[1],

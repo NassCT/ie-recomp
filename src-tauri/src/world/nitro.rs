@@ -154,6 +154,15 @@ pub struct Placed {
     pub by: [f32; 2],
 }
 
+impl Placed {
+    /// As the drawing takes it, from the DS's own numbers: these move and turn a picture from its bottom left corner,
+    /// then its scale is laid over the whole; ours are read from the top left one. Set against films of the games.
+    pub fn laid(self) -> Placed {
+        let ([wide, tall], [sine, cosine], [across, up]) = (self.scale, self.turn, self.by);
+        Placed { by: [wide * (across - sine), 1. + tall * (up - cosine)], ..self }
+    }
+}
+
 impl Default for Placed {
     fn default() -> Placed {
         Placed { scale: [1.; 2], turn: [0., 1.], by: [0.; 2] }
@@ -319,7 +328,8 @@ impl<'a> Rig<'a> {
                     p += 2 * wide;
                 }
             }
-            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], number: Some((look >> 24 & 63) as u8), placed, ..Default::default() });
+            // The DS has no picture under eight points: one of four was made larger, its corners still count in points.
+            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?, u16_at(d, m + 34)?].map(|v| v.max(8) as f32), colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], number: Some((look >> 24 & 63) as u8), placed, ..Default::default() });
         }
         for palette in [false, true] {
             for (name, r) in records(d, paints + u16_at(d, paints + if palette { 2 } else { 0 })? as usize)? {
@@ -840,5 +850,18 @@ mod camera_pose_tests {
         let mut d = animation();
         d[68] = 0;
         assert!(camera_pose(&d, 0).is_none());
+    }
+
+    #[test]
+    fn a_picture_is_made_bigger_and_turned_from_its_bottom_left_corner() {
+        let where_is = |p: Placed, [u, v]: [f32; 2]| {
+            let (p, [x, y]) = (p.laid(), [u * p.scale[0], v * p.scale[1]]);
+            [x * p.turn[1] - y * p.turn[0] - p.by[0], x * p.turn[0] + y * p.turn[1] + p.by[1]]
+        };
+        let near = |a: [f32; 2], b: [f32; 2]| assert!((a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5, "{a:?} {b:?}");
+        near(where_is(Placed { by: [0.25, 0.5], ..Default::default() }, [0., 0.]), [-0.25, 0.5]);
+        near(where_is(Placed { scale: [2., 3.], ..Default::default() }, [0., 1.]), [0., 1.]);
+        near(where_is(Placed { scale: [2., 3.], by: [0.5, -1.], ..Default::default() }, [0., 1.]), [-1., -2.]);
+        near(where_is(Placed { scale: [2., 2.], turn: [0.6, 0.8], ..Default::default() }, [0., 1.]), [0., 1.]);
     }
 }
