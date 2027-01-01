@@ -27,6 +27,7 @@
 use crate::cartridge::{versions, Version};
 use crate::error::{fail, write_failed};
 use crate::object_cache::ObjectCache;
+use crate::ready_engine::ReadyEngine;
 use crate::{cartridge, game, paths::Paths, settings};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -405,21 +406,34 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no flashing console
+        // CREATE_NO_WINDOW: no flashing console. BELOW_NORMAL_PRIORITY_CLASS: all the cores work, and whatever else
+        // the player does goes first.
+        cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+    }
+    #[cfg(unix)]
+    unsafe {
+        use std::os::unix::process::CommandExt;
+        cmd.pre_exec(|| {
+            libc::setpriority(libc::PRIO_PROCESS, 0, 10);
+            Ok(())
+        });
     }
     let mut child = cmd.spawn().map_err(|e| Stop::Failed(format!("could not start {}: {e}", args[0])))?;
-    // The output is read while the program runs (a full pipe would block it).
-    fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<Vec<u8>> {
+    // The output is read while the program runs (a full pipe would block it). Its end is the program's: seen at once,
+    // where a clock asked every 100 ms lost seconds over the hundreds of files of a game.
+    let (told, over) = std::sync::mpsc::channel::<()>();
+    fn drain<R: Read + Send + 'static>(pipe: Option<R>, told: std::sync::mpsc::Sender<()>) -> std::thread::JoinHandle<Vec<u8>> {
         std::thread::spawn(move || {
             let mut v = Vec::new();
             if let Some(mut p) = pipe {
                 let _ = p.read_to_end(&mut v);
             }
+            drop(told);
             v
         })
     }
-    let (out, err) = (drain(child.stdout.take()), drain(child.stderr.take()));
-    let mut pause = 2; // ms: soon over, soon seen
+    let (out, err) = (drain(child.stdout.take(), told.clone()), drain(child.stderr.take(), told));
+    let mut pause = 1; // ms, once its output is closed
     let status = loop {
         if cancel.load(Ordering::SeqCst) {
             let _ = child.kill();
@@ -429,8 +443,11 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
         match child.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) => {
-                std::thread::sleep(std::time::Duration::from_millis(pause));
-                pause = (pause * 2).min(100);
+                // Disconnected: both pipes are closed, the program is ending (or works on without them).
+                if over.recv_timeout(std::time::Duration::from_millis(100)) == Err(std::sync::mpsc::RecvTimeoutError::Disconnected) {
+                    std::thread::sleep(std::time::Duration::from_millis(pause));
+                    pause = (pause * 2).min(100);
+                }
             }
             Err(e) => return Err(Stop::Failed(e.to_string())),
         }
@@ -753,9 +770,41 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     if cxx.is_file() { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
 }
 
-/// The cores used: 80 % (at least one), so the PC stays usable during the compilation.
+/// The cores used: all of them, as what runs on them lets the rest of the PC go first (`run_or_cancel`); fewer
+/// when the memory is short.
 pub fn workers() -> usize {
-    (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2) * 4 / 5).max(1)
+    workers_for(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2), memory())
+}
+
+/// A compiler takes up to 250 MB for the game's code and 570 MB for the engine's: 400 MB each, past what the system and
+/// the player's other programs need.
+fn workers_for(cores: usize, memory: Option<u64>) -> usize {
+    let room = memory.map_or(cores, |m| (m.saturating_sub(2 << 30) / (400 << 20)) as usize);
+    cores.min(room).max(1)
+}
+
+/// The memory of this PC, in bytes.
+fn memory() -> Option<u64> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut m: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+        m.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+        (unsafe { GlobalMemoryStatusEx(&mut m) } != 0).then_some(m.ullTotalPhys)
+    }
+    #[cfg(unix)]
+    {
+        let (pages, size) = unsafe { (libc::sysconf(libc::_SC_PHYS_PAGES), libc::sysconf(libc::_SC_PAGESIZE)) };
+        (pages > 0 && size > 0).then(|| pages as u64 * size as u64)
+    }
+}
+
+/// How long a file takes to compile, next to the others: the game's code is long but plain, a line of the engine costs
+/// some nine times more, and reading the headers counts for the small ones.
+fn weight(source: &Path) -> u64 {
+    let size = source.metadata().map_or(0, |m| m.len());
+    let game = source.parent().is_some_and(|d| d.ends_with("gen"));
+    100_000 + size * if game { 1 } else { 9 }
 }
 
 pub(crate) fn cpp_files(dir: &Path) -> Vec<PathBuf> {
@@ -814,16 +863,20 @@ fn copy_sdl3_libs(lib_dir: &Path, game: &Path) -> std::io::Result<()> {
 }
 
 /// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
-/// reporting the `compile` step; the first failure stops the others (in logs/preparation.log).
+/// the longest files first, so that no core ends up waiting for the last one. Reports the `compile` step: the part of the
+/// work done, then how many files that is. The first failure stops the others (in logs/preparation.log).
 /// A file compiled by an earlier preparation, and still the same, comes from `kept`.
 pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let total = jobs.len();
     let threads = workers();
     // The files kept from before cost no time: the screen leaves them out of the pace.
-    let detail = || format!("{total}|{threads}|{}", kept.map_or(0, |k| k.taken()));
-    report(Step { step: "compile", progress: 0.0, detail: detail() });
+    let detail = |n: usize| format!("{total}|{threads}|{}|{n}", kept.map_or(0, |k| k.taken()));
+    report(Step { step: "compile", progress: 0.0, detail: detail(0) });
+    let mut order: Vec<(u64, usize)> = jobs.iter().enumerate().map(|(i, j)| (weight(&j.1), i)).collect();
+    order.sort_by_key(|&(w, i)| (std::cmp::Reverse(w), i));
+    let all: u64 = order.iter().map(|o| o.0).sum();
+    let finished = Mutex::new((0usize, 0u64));
     let next = AtomicUsize::new(0);
-    let done = AtomicUsize::new(0);
     let failure: Mutex<Option<String>> = Mutex::new(None);
     std::thread::scope(|scope| {
         for _ in 0..threads {
@@ -832,6 +885,7 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept:
                 if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
                     return;
                 }
+                let (weight, i) = order[i];
                 match compile_or_take(&jobs[i].0, &jobs[i].1, kept, cancel) {
                     Ok(()) => {}
                     Err(Stop::Cancelled) => return,
@@ -840,8 +894,12 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept:
                         return;
                     }
                 }
-                let n = done.fetch_add(1, Ordering::SeqCst) + 1;
-                report(Step { step: "compile", progress: n as f64 / total as f64, detail: detail() });
+                let (n, part) = {
+                    let mut f = finished.lock().unwrap();
+                    *f = (f.0 + 1, f.1 + weight);
+                    *f
+                };
+                report(Step { step: "compile", progress: part as f64 / all as f64, detail: detail(n) });
             });
         }
     });
@@ -942,8 +1000,21 @@ fn link_args(cxx: &Path, output: &Path, rsp: &Path, sdk_dir: &Path, own_sdl: boo
     link
 }
 
-/// Modules → C++ → executable, in `game/`.
+/// Modules → C++ → executable, in `game/`. With the kit's compiled engine when it is this compiler's;
+/// if a game cannot be linked with it, everything is compiled here.
 fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let ready = if cfg!(windows) { ReadyEngine::open(&sdk.dir, &sdk.game) } else { None };
+    let result = build_with(paths, sdk, ready.as_ref(), report, cancel);
+    match &result {
+        Err(e) if ready.is_some() && crate::error::code_of(e).as_deref() == Some("prepare.linkFailed") => {
+            log(paths, "[link] again, without the kit's compiled engine");
+            build_with(paths, sdk, None, report, cancel)
+        }
+        _ => result,
+    }
+}
+
+fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let tc = toolchain(paths, sdk);
     // Linux and macOS use the system's compiler: without one, say so plainly. On macOS, asking
     // for it opens Apple's window to install the Command Line Tools.
@@ -991,6 +1062,10 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         let mut args = common.clone();
         args.extend_from_slice(flags);
         args.extend(["-c".into(), s(&source), "-o".into(), s(&obj)]);
+        if let Some(made) = ready.and_then(|r| r.object(&args, &source)) {
+            objects.push(made);
+            return;
+        }
         jobs.push((args, source));
         objects.push(obj);
     };
@@ -1009,6 +1084,9 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     add(sdk.dir.join("game").join("main.cpp"), "main".into(), &opt);
 
+    if ready.is_some() {
+        log(paths, &format!("[compile] {} files of the engine came compiled with the kit", objects.len() - jobs.len()));
+    }
     let kept = ObjectCache::open(&paths.local, &sdk.game, &tc.cxx);
     compile_jobs(paths, &jobs, kept.as_ref(), report, cancel)?;
 
@@ -1468,6 +1546,11 @@ mod tests {
         assert_eq!(value("url=a\ndir=llvm\n", "dir"), "llvm");
         assert_eq!(value("url=a", "size"), "");
         assert!(workers() >= 1);
+        assert!(memory().unwrap() > 100 << 20);
+        for (cores, gib, used) in [(4, 4, 4), (8, 4, 5), (8, 8, 8), (16, 8, 15), (2, 2, 1), (2, 1, 1), (32, 32, 32)] {
+            assert_eq!(workers_for(cores, Some(gib << 30)), used, "{cores} cores, {gib} GiB");
+        }
+        assert_eq!(workers_for(6, None), 6);
     }
 
     /// A long program is stopped as soon as the player cancels, without waiting for its end.

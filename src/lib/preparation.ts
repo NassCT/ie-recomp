@@ -88,11 +88,12 @@ export function measuredPreparation(step: PrepStep | null, android: boolean): { 
     return { fraction: null, files: null };
   let files = null;
   if (step.step === "compile") {
-    const m = /^(\d+)\|(\d+)(?:\|(\d+))?$/.exec(step.detail);
+    const m = /^(\d+)\|(\d+)(?:\|(\d+)(?:\|(\d+))?)?$/.exec(step.detail);
     const total = m ? Number(m[1]) : 0, threads = m ? Number(m[2]) : 0;
     if (!Number.isSafeInteger(total) || total < 1 || !Number.isSafeInteger(threads) || threads < 1)
       return { fraction: null, files: null };
-    const done = Math.min(total, Math.round(step.progress * total));
+    // Files differ: the progress is a part of the work, the fourth number how many files that is.
+    const done = Math.min(total, m?.[4] ? Number(m[4]) : Math.round(step.progress * total));
     // Counted by several workers at once: it may be a file ahead.
     files = { done, total, threads, reused: Math.min(done, Number(m?.[3] ?? 0)) };
   }
