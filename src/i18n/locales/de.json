@@ -948,6 +948,16 @@
       "desc": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem DS wird ein Spiel mit dem Stift oder der Maus gespielt.",
       "desc3ds": "An: Die Tasten tun, was der Stift tut, auch in Spielen (laufen, passen, schießen). Aus: Wie auf dem 3DS wird ein Spiel mit dem Stift oder der Maus gespielt."
     },
+    "rumble": {
+      "name": "Vibration (Test)",
+      "desc": "Kurze Vibrationen des Controllers in den Spielen: Schüsse, Techniken, Paraden, Duelle und Tore",
+      "choices": {
+        "off": "Aus",
+        "light": "Leicht",
+        "medium": "Mittel",
+        "strong": "Stark"
+      }
+    },
     "textures": {
       "name": "Texturfilterung",
       "desc": "Glättet die Pixel der 3D-Texturen, was der DS nicht tat. Erfordert eine 3D-Auflösung über Original-DS.",

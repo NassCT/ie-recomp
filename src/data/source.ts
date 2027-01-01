@@ -771,7 +771,7 @@ const mockGame: GameSettings = {
   "audio.volume": "35", "audio.mute": "false", "audio.mute_unfocused": "false", "audio.native_sound": "false",
   "game.text_speed": "game", "game.fast_forward_speed": "3", "game.rewind": "true", "game.rewind_seconds": "30", "game.suspend_state": "true",
   "audio.mono": "false", "audio.latency": "1", "game.language": "auto",
-  "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true",
+  "gamepad.cursor_stick": "right", "gamepad.cursor_speed": "4", "gamepad.cursor_acceleration": "true", "gamepad.rumble": "off",
   // Accessibility, photo mode, speedrun timer, match statistics and difficulty (game_settings.rs).
   "accessibility.color_filter": "off", "accessibility.color_strength": "100", "accessibility.ui_scale": "100", "accessibility.high_contrast": "false",
   "accessibility.reduce_flashes": "false", "accessibility.hold_toggles": "false",
