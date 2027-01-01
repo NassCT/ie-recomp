@@ -328,7 +328,8 @@ impl<'a> Rig<'a> {
                     p += 2 * wide;
                 }
             }
-            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?.max(1) as f32, u16_at(d, m + 34)?.max(1) as f32], colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], number: Some((look >> 24 & 63) as u8), placed, ..Default::default() });
+            // The DS has no picture under eight points: one of four was made larger, its corners still count in points.
+            materials.push(Material { repeat: [on(16), on(17)], flip: [on(18), on(19)], size: [u16_at(d, m + 32)?, u16_at(d, m + 34)?].map(|v| v.max(8) as f32), colour: [r, g, b, (look >> 16 & 31) as f32 / 31.], sides: [look >> 7 & 1 == 1, look >> 6 & 1 == 1], number: Some((look >> 24 & 63) as u8), placed, ..Default::default() });
         }
         for palette in [false, true] {
             for (name, r) in records(d, paints + u16_at(d, paints + if palette { 2 } else { 0 })? as usize)? {
