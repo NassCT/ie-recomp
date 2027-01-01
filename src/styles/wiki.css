@@ -202,7 +202,7 @@
 .wk-move > div { flex: 1; min-width: 0; }
 .wk-move p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 7px 0 0; font: 400 var(--t-lg) var(--f-sub); color: var(--soft); }
 .wk-move p b { margin-left: 6px; font: 400 var(--t-xl) var(--f-title); color: var(--ink); }
-.wk-move p span > b:first-child { margin: 0 6px 0 0; }
+.wk-move p .wk-letter > b { margin: 0 6px 0 0; }
 .wk-tiles { display: flex; flex-direction: column; gap: 6px; }
 .wk-tiles .wk-grid-row { height: 54px; gap: 6px; }
 .mvt { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 54px; padding: 4px 10px 4px 4px; box-sizing: border-box; border: 0; border-radius: var(--r-1); background: var(--lift); color: var(--soft); text-align: left; cursor: pointer; overflow: hidden; }
