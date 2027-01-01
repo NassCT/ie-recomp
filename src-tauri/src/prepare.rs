@@ -676,6 +676,80 @@ fn ensure_toolchain(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBoo
     ensure_toolchain_from(paths, &sdk.dir.join("toolchain.txt"), report, cancel)
 }
 
+/// Downloads and unpacks the compiler without what a game does not use. False when this server does not give a part of a
+/// file, or when the parts do not make a compiler: it is then downloaded whole. The parts already there are kept when
+/// the network fails.
+#[cfg(windows)]
+fn toolchain_by_parts(
+    paths: &Paths, tools: &Path, spec: &ToolchainSpec, size: u64, parts: &[crate::toolchain_parts::Part], report: Report, cancel: &AtomicBool,
+) -> Result<bool, String> {
+    let dir = tools.join("parts");
+    std::fs::create_dir_all(&dir).map_err(|e| write_failed(&dir, e))?;
+    let total: u64 = parts.iter().map(|p| p.to - p.from).sum();
+    let mut before = 0;
+    let give_up = |why: &str| {
+        log(paths, &format!("[compiler] whole archive instead of its parts: {why}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        Ok(false)
+    };
+    for p in parts {
+        step(report, "download", before as f64 / total as f64);
+        if !p.good(&dir) {
+            let (file, length) = (p.file(&dir), p.to - p.from);
+            let _ = std::fs::remove_file(&file);
+            let done = AtomicBool::new(false);
+            let result = std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    while !done.load(Ordering::SeqCst) {
+                        std::thread::sleep(std::time::Duration::from_millis(250));
+                        if let Ok(m) = file.metadata() {
+                            step(report, "download", (before + m.len().min(length)) as f64 / total as f64);
+                        }
+                    }
+                });
+                // More than asked for (--max-filesize): the server sends the whole file.
+                let r = run_or_cancel(
+                    &["curl.exe".into(), "-L".into(), "--fail".into(), "--silent".into(), "--show-error".into(), "--retry".into(), "3".into(),
+                        "--connect-timeout".into(), "30".into(), "--speed-limit".into(), "1".into(), "--speed-time".into(), "60".into(),
+                        "--max-filesize".into(), length.to_string(), "-r".into(), format!("{}-{}", p.from, p.to - 1),
+                        "-o".into(), s(&file), spec.url.clone()],
+                    cancel,
+                );
+                done.store(true, Ordering::SeqCst);
+                r
+            });
+            match result {
+                Ok(()) if p.good(&dir) => {}
+                Ok(()) => return give_up("a part is not the one expected"),
+                Err(Stop::Cancelled) => {
+                    let _ = std::fs::remove_dir_all(&dir);
+                    return Err(cancelled());
+                }
+                Err(Stop::Failed(out)) if out.contains("curl: (33)") || out.contains("curl: (63)") => return give_up(out.trim()),
+                Err(Stop::Failed(out)) => return Err(fail("prepare.compilerDownloadFailed").detail(out.trim()).into()),
+            }
+        }
+        before += p.to - p.from;
+    }
+    step(report, "installCompiler", -1.0);
+    let fresh = tools.join("new");
+    let _ = std::fs::remove_dir_all(&fresh);
+    std::fs::create_dir_all(&fresh).map_err(|e| write_failed(&fresh, e))?;
+    let unpacked = crate::toolchain_parts::unpack(&dir, size, parts, &fresh, cancel);
+    if let Err(e) = unpacked {
+        let _ = std::fs::remove_dir_all(&fresh);
+        go_on(cancel)?;
+        return give_up(&e);
+    }
+    let whole = tools.join(&spec.dir);
+    let _ = std::fs::remove_dir_all(&whole);
+    let placed = std::fs::rename(fresh.join(&spec.dir), &whole);
+    let _ = std::fs::remove_dir_all(&fresh);
+    placed.map_err(|e| write_failed(&whole, e))?;
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(true)
+}
+
 #[cfg(windows)]
 pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let spec = read(spec_path);
@@ -709,6 +783,14 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
         return Ok(());
     }
     std::fs::create_dir_all(&tools).map_err(|e| write_failed(&tools, e))?;
+    // A whole archive begun by an earlier launcher goes on; else only the parts a game needs.
+    if !zip.exists() {
+        if let Some((size, parts)) = crate::toolchain_parts::of(&parsed.sha256) {
+            if toolchain_by_parts(paths, &tools, &parsed, size, &parts, report, cancel)? && cxx.is_file() {
+                return Ok(());
+            }
+        }
+    }
     if sum(&zip) != parsed.sha256 {
         step(report, "download", 0.0);
         // A download cut short goes on from there; a whole file that is not the right one starts again.
