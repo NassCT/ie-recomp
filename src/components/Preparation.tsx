@@ -207,7 +207,7 @@ export function Preparation({ visible, state, game, asks, cartridges = [], prep,
   const nativeUnits = androidCompileMeasurement(step, android, unknown || cancelling);
   const elapsed = elapsedMs(clock, readingTime);
   const left = nativeUnits ? pace.current.left(nativeUnits.sourceBytesDone, nativeUnits.sourceBytesTotal, nativeUnits.completed, nativeUnits.reused, monotonicNow())
-    : files ? pace.current.left(files.done, files.total, files.done, files.reused, monotonicNow()) : null;
+    : files ? pace.current.left(fraction ?? 0, 1, files.done, files.reused, monotonicNow()) : null;
   const stage = nativeUnits?.attempt === 2 ? t("prep.nativeRetry")
     : step?.step === "done" ? t("prep.finalizing") : step ? t(`prep.step.${step.step}`, { defaultValue: t("prep.step.start") }) : t("prep.step.start");
   // Unknown progress never becomes a numerical bar, and a completed sub-step

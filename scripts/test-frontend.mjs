@@ -981,6 +981,7 @@ describe("trustworthy preparation state and progress", () => {
     assert.deepEqual(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3", progress: 0.3 }, false),
       { fraction: 0.3, files: { done: 3, total: 10, threads: 3, reused: 0 } });
     assert.equal(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3|2", progress: 0.3 }, false).files.reused, 2);
+    assert.deepEqual(prepPolicy.measuredPreparation({ step: "compile", detail: "10|3|2|4", progress: 0.7 }, false), { fraction: 0.7, files: { done: 4, total: 10, threads: 3, reused: 2 } });
     for (const step of [
       { step: "compile", detail: "10|3", progress: 0.99 },
       { step: "link", detail: "", progress: 1 },

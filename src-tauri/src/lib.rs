@@ -65,6 +65,9 @@ pub mod phone_send;
 mod player;
 pub mod prepare;
 pub mod prepare_3ds;
+mod ready_engine;
+#[cfg(any(windows, test))]
+mod toolchain_parts;
 pub mod process;
 pub mod rename;
 pub mod report;
