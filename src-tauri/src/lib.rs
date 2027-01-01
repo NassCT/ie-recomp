@@ -51,6 +51,7 @@ mod mobile_gallery;
 pub mod native_mods;
 pub mod name_pictures;
 pub mod nds;
+pub mod one_at_a_time;
 pub mod online_autosave;
 pub mod online_tunnel;
 pub mod paths;
@@ -121,6 +122,24 @@ async fn blocking_or_default<T: Default + Send + 'static>(f: impl FnOnce() -> T 
 pub fn run() {
     #[cfg(not(target_os = "android"))]
     desktop_layout::prepare_requested();
+    // Held until the launcher closes.
+    #[cfg(not(target_os = "android"))]
+    let Some(_only_window) = one_at_a_time::first_window(&dirs(), std::time::Duration::from_secs(5)) else { return };
+    // The icon clicked again while it is open, or minimised: this window, not a second one. Answered from the start, before
+    // a slow PC has the window ready.
+    #[cfg(not(target_os = "android"))]
+    static OPENED: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
+    #[cfg(not(target_os = "android"))]
+    std::thread::spawn(|| loop {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if one_at_a_time::called(&dirs()) {
+            if let Some(w) = OPENED.get().and_then(|app| app.get_webview_window("main")) {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }
+    });
     let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(mobile::init());
@@ -176,8 +195,10 @@ pub fn run() {
             // Linux: a web process that ends on its own reloads the page (webview_guard.rs).
             #[cfg(target_os = "linux")]
             let _ = _window.with_webview(|w| webview_guard::watch(&w.inner()));
+            let _ = OPENED.set(app.handle().clone());
             let d = dirs();
             updates::cleanup_old_exe(&d);
+            updates::finish_kit_swap(&d);
             // A portable copy says so in the log at startup (it never updates itself).
             let _ = updates::portable();
             // Sync any dev kit and load kit version metadata before renaming old files or picking
@@ -247,7 +268,7 @@ pub fn run() {
             Ok(())
             }
         })
-        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, game_launch_status, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_damaged_saves, repair_save, list_states, states_lost_by_update, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, mobile_storage_snapshot, launcher_settings, set_launcher_settings, rebuild_game, list_backups, restore_backup, inventory_install, import_install, folders, audit_runtime_layout, readiness, kit3ds_status, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, art_large, background, music_list, music_track, music_native, player_load, player_set, player_seek, player_status, discord_text, editor_data, world_data, world_map, world_faces, world_kits, world_scene, randomizer_generate, randomizer_spoiler, editor_3ds_data, editor_3ds_save, editor_save, save_edit_read, save_edit_write, shared_teams, export_shared_team, add_shared_team, remove_shared_team, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report, android_status, android_licence, android_accept_licence, android_build, android_cancel, phone_offer_open, phone_offer_live, phone_offer_close, is_mobile_launcher, mobile_receive_modules, mobile_cancel_transfer, mobile_link_cartridge, mobile_preparation_notices, mobile_preparation_notice, account_status, mobile_account_consent, set_mobile_account_consent, account_sign_in, account_cancel_sign_in, account_resend_verification, account_logout, account_set_age, account_consents, account_accept_consent, account_sanctions, account_appeal_sanction, account_open_legal, account_devices, account_remove_device, account_delete, account_cancel_deletion, account_totp_setup, account_totp_enable, cloud_overview, cloud_push, cloud_pull, cloud_resolve_conflict, cloud_delete_remote, cloud_sync_all, online_set_game, online_status, online_live_matches, online_leaderboard, online_my_matches, online_friends, online_send_friend_request, online_accept_friend_request, online_remove_friend, online_my_club, online_create_club, online_join_club, online_leave_club, online_find_clubs, online_set_club_role, online_kick_club_member, online_blocks, online_unblock, online_characters, online_choose_character, online_delete_character, online_restore_character, online_my_trades, online_my_coop_milestones, online_character_me, online_create_character, online_set_look, online_set_avatar, avatar_catalog, avatar_preview, look_faces, online_preferences, online_set_preferences, online_queue_join, online_queue_status, online_queue_leave, online_request_ticket, online_play, online_save_progress, online_close_approved, online_submit_report, game_font, export_mod])
+        .invoke_handler(tauri::generate_handler![version, list_saves, current_save, play, game_launch_status, list_shots, delete_shot, list_deleted_shots, restore_shot, copy_shot, open_folder, open_link, list_mods, set_mod_enabled, move_mod, list_deleted_mods, restore_mod, import_save, duplicate_save, rename_save, export_save, delete_save, list_deleted_saves, restore_save, list_damaged_saves, repair_save, list_states, states_lost_by_update, delete_state, install_mod, uninstall_mod, backup_settings, set_backup_settings, mobile_storage_snapshot, launcher_settings, set_launcher_settings, settings_damaged, rebuild_game, list_backups, restore_backup, inventory_install, import_install, folders, audit_runtime_layout, readiness, kit3ds_status, prepare_status, prepare_game, cancel_prepare, update_status, update, game_settings, set_game_settings, art_dir, art_large, background, music_list, music_track, music_native, player_load, player_set, player_seek, player_status, discord_text, editor_data, world_data, world_map, world_faces, world_kits, world_scene, randomizer_generate, randomizer_spoiler, editor_3ds_data, editor_3ds_save, editor_save, save_edit_read, save_edit_write, shared_teams, export_shared_team, add_shared_team, remove_shared_team, set_translation, versions, set_version, list_logs, read_log, export_log, copy_log, report_info, load_picture, send_report, save_report, android_status, android_licence, android_accept_licence, android_build, android_cancel, phone_offer_open, phone_offer_live, phone_offer_close, is_mobile_launcher, mobile_receive_modules, mobile_cancel_transfer, mobile_link_cartridge, mobile_preparation_notices, mobile_preparation_notice, account_status, mobile_account_consent, set_mobile_account_consent, account_sign_in, account_cancel_sign_in, account_resend_verification, account_logout, account_set_age, account_consents, account_accept_consent, account_sanctions, account_appeal_sanction, account_open_legal, account_devices, account_remove_device, account_delete, account_cancel_deletion, account_totp_setup, account_totp_enable, cloud_overview, cloud_push, cloud_pull, cloud_resolve_conflict, cloud_delete_remote, cloud_sync_all, online_set_game, online_status, online_live_matches, online_leaderboard, online_my_matches, online_friends, online_send_friend_request, online_accept_friend_request, online_remove_friend, online_my_club, online_create_club, online_join_club, online_leave_club, online_find_clubs, online_set_club_role, online_kick_club_member, online_blocks, online_unblock, online_characters, online_choose_character, online_delete_character, online_restore_character, online_my_trades, online_my_coop_milestones, online_character_me, online_create_character, online_set_look, online_set_avatar, avatar_catalog, avatar_preview, look_faces, online_preferences, online_set_preferences, online_queue_join, online_queue_status, online_queue_leave, online_request_ticket, online_play, online_save_progress, online_close_approved, online_submit_report, game_font, export_mod])
         .run(tauri::generate_context!())
         .expect("could not start the launcher");
 }

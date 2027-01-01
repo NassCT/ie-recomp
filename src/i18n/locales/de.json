@@ -2162,13 +2162,15 @@
       "createFailed": "{{path}} konnte nicht erstellt werden: {{detail}}",
       "readFailed": "{{path}} konnte nicht gelesen werden: {{detail}}",
       "writeFailed": "{{path}} konnte nicht geschrieben werden: {{detail}}",
-      "writeDiskFull": "{{path}} konnte nicht geschrieben werden (ist der Datenträger voll?): {{detail}}"
+      "writeDiskFull": "{{path}} konnte nicht geschrieben werden (ist der Datenträger voll?): {{detail}}",
+      "notAllowed": "IE Recomp darf nicht in {{path}} schreiben. Prüfe, dass dieser Ordner nicht schreibgeschützt ist und dein Virenschutz ihn nicht sperrt, und versuche es dann erneut."
     },
     "folders": {
       "unknown": "Unbekannter Ordner: {{name}}",
       "openFailed": "{{path}} konnte nicht geöffnet werden: {{detail}}"
     },
     "settings": {
+      "damaged": "Die Einstellungen des Launchers waren beschädigt: Was nicht lesbar war, steht wieder auf dem Standardwert. Deine Spielstände sind unberührt.",
       "editionChanged": "Die Edition wurde vor dem Speichern der Einstellungen gewechselt. Versuche es erneut.",
       "preparationNoticesFailed": "Diese Hinweise konnten nicht geprüft oder gelesen werden.",
       "writeFailed": "Einstellungen konnten nicht gespeichert werden: {{detail}}",
@@ -2306,6 +2308,8 @@
       "compilerExtractFailed": "Der Compiler konnte nicht entpackt werden: {{detail}}",
       "compilerIncomplete": "Der entpackte Compiler ist unvollständig",
       "wait": "Ein Modul wird gerade vorbereitet: Warte bis zum Ende oder brich auf der Startseite ab",
+      "otherLauncher": "Ein anderes IE Recomp bereitet auf diesem Computer gerade ein Spiel vor oder aktualisiert es: Warte, bis es fertig ist, und versuche es dann erneut",
+      "previousKitBack": "Die neue Version des Spiels konnte auf diesem Computer nicht erstellt werden: Die vorherige ist zurück. Wenn ein Spiel noch eingerichtet werden muss, starte das Einrichten erneut. Das Protokoll sagt, warum.",
       "diskFull": "Der Datenträger ist voll ({{path}}). Schaffe Platz (etwa 2 GB pro Spiel) und versuche es erneut.",
       "crashed": "Die Vorbereitung wurde unerwartet beendet: Das Protokoll sagt, warum"
     },

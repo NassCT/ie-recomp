@@ -2162,13 +2162,15 @@
       "createFailed": "No se pudo crear {{path}}: {{detail}}",
       "readFailed": "No se pudo leer {{path}}: {{detail}}",
       "writeFailed": "No se pudo escribir {{path}}: {{detail}}",
-      "writeDiskFull": "No se pudo escribir {{path}} (¿está lleno el disco?): {{detail}}"
+      "writeDiskFull": "No se pudo escribir {{path}} (¿está lleno el disco?): {{detail}}",
+      "notAllowed": "IE Recomp no tiene permiso para escribir en {{path}}. Comprueba que esta carpeta no sea de solo lectura y que tu antivirus no la proteja, y vuelve a intentarlo."
     },
     "folders": {
       "unknown": "Carpeta desconocida: {{name}}",
       "openFailed": "No se pudo abrir {{path}}: {{detail}}"
     },
     "settings": {
+      "damaged": "Los ajustes del launcher estaban dañados: los que no se podían leer vuelven a su valor inicial. Tus partidas están intactas.",
       "editionChanged": "La edición cambió antes de guardar los ajustes. Inténtalo de nuevo.",
       "preparationNoticesFailed": "No se han podido verificar o leer estos avisos.",
       "writeFailed": "No se pudieron guardar los ajustes: {{detail}}",
@@ -2306,6 +2308,8 @@
       "compilerExtractFailed": "No se pudo extraer el compilador: {{detail}}",
       "compilerIncomplete": "El compilador extraído está incompleto",
       "wait": "Se está preparando un cartucho: espera a que termine o cancélalo en la página Inicio",
+      "otherLauncher": "Otro IE Recomp está preparando o actualizando un juego en este ordenador: espera a que termine y vuelve a intentarlo",
+      "previousKitBack": "La nueva versión del juego no se pudo crear en este ordenador: ha vuelto la anterior. Si queda algún juego por preparar, vuelve a empezar su preparación. El registro explica por qué.",
       "diskFull": "El disco está lleno ({{path}}). Libera espacio (unos 2 GB por juego) y vuelve a intentarlo.",
       "crashed": "La preparación se detuvo de forma inesperada: el registro explica por qué"
     },

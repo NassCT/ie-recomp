@@ -515,7 +515,7 @@ fn unzip_nds(path: &Path, accepted: &[&'static Version]) -> Result<Cartridge, St
     let v = accepted[0];
     let bad = || format!("This zip holds no DS cartridge (.nds). Choose your {} cartridge ({}).", wanted(accepted), codes_of(accepted));
     let file = std::fs::File::open(path).map_err(|_| bad())?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|_| bad())?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|_| format!("This zip is cut short or damaged: copy or download it again, or choose the {} cartridge unpacked ({}).", wanted(accepted), codes_of(accepted)))?;
     let index = (0..zip.len()).find(|&i| zip.by_index(i).is_ok_and(|f| f.is_file() && f.name().to_ascii_lowercase().ends_with(".nds"))).ok_or_else(bad)?;
     let entry = zip.by_index(index).map_err(|_| bad())?;
     let to = std::env::temp_dir().join(format!("ie-recomp-{}-{}.nds", v.stem, std::process::id()));
@@ -723,6 +723,11 @@ fn play_with(paths: &Paths, sdk: Option<&Sdk>, game_version: Option<&'static Ver
     if prepare::readiness_of(paths, sdk, v) != Readiness::Ready {
         eprintln!("{} is not built yet: set it up again with your cartridge.", title(v));
         return EXIT_NOT_BUILT;
+    }
+    // Two DS games at once would write over each other's save.
+    if !v.is_3ds() && prepare::program_open(&prepare::exe_of(paths, sdk, v)) {
+        eprintln!("{}", crate::error::fail("game.alreadyRunning").message());
+        return EXIT_FAILED;
     }
     // A CLI launch is outside the window's OPS lease. If an external 3DS
     // engine is running, only inspect the journal; do not recover over it.

@@ -25,7 +25,7 @@
 //! the top of the kit, where a kit of one game has them.
 
 use crate::cartridge::{versions, Version};
-use crate::error::fail;
+use crate::error::{fail, write_failed};
 use crate::{cartridge, game, paths::Paths, settings};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -214,6 +214,21 @@ pub fn forget_build(paths: &Paths) {
 
 pub fn game_exe(paths: &Paths, sdk: &Sdk) -> PathBuf {
     paths.game().join(format!("{}{EXE}", sdk.exe))
+}
+
+/// Whether the program `exe` runs, whoever started it: the system refuses to open a running program for writing. Asked again
+/// for a second, as an antivirus may hold the file for a moment.
+pub(crate) fn program_open(exe: &Path) -> bool {
+    let busy = || {
+        let e = std::fs::OpenOptions::new().write(true).open(exe).err()?.raw_os_error()?;
+        Some(e == if cfg!(windows) { 32 } else { 26 }) // ERROR_SHARING_VIOLATION, ETXTBSY
+    };
+    (0..5).all(|n| {
+        if n > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        busy().unwrap_or(false)
+    })
 }
 
 /// The executable that plays version `v`: its game's in the kit, `clockwork` for 3DS, else the series' name (`ie2`).
@@ -574,12 +589,12 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     go_on(cancel)?;
     let modules = sdk.modules(paths);
     let _ = std::fs::remove_dir_all(&modules);
-    std::fs::create_dir_all(&modules).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&modules).map_err(|e| write_failed(&modules, e))?;
     for part in ["arm9", "arm9_overlays"] {
         std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| fail("fs.writeFailed").with("path", modules.display()).detail(e))?;
     }
     let _ = std::fs::remove_dir_all(&extract); // the rest is already in the pack
-    std::fs::write(modules.join("ok"), format!("{} {}\n", sdk.version, sdk.game)).map_err(|e| e.to_string())?;
+    std::fs::write(modules.join("ok"), format!("{} {}\n", sdk.version, sdk.game)).map_err(|e| write_failed(&modules, e))?;
     log(paths, &format!("[cartridge] {} ({}), {}", version.code, checked.region, checked.sha1));
     Ok(version)
 }
@@ -625,12 +640,9 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     let spec = read(spec_path);
     let parsed = parse_toolchain_spec(&spec)?;
     let cxx = paths.local.join("tools").join(&parsed.dir).join("bin").join("x86_64-w64-mingw32-clang++.exe");
-    if cxx.is_file() {
-        return Ok(());
-    }
     let tools = paths.local.join("tools");
-    std::fs::create_dir_all(&tools).map_err(|e| e.to_string())?;
-    let zip = tools.join("download.zip");
+    // Each compiler its own: the two kits may pin different ones.
+    let zip = tools.join(format!("{}.zip", parsed.dir));
     let sum = |p: &Path| -> String {
         use sha2::Digest;
         std::fs::File::open(p)
@@ -642,8 +654,26 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
             })
             .unwrap_or_default()
     };
+    // Up to 0.1.35 it was unpacked in place from this name: a whole one still there means a compiler cut short.
+    let before = tools.join("download.zip");
+    if before.exists() {
+        if sum(&before) == parsed.sha256 {
+            let _ = std::fs::rename(&before, &zip);
+        } else {
+            let _ = std::fs::remove_file(&before);
+        }
+    }
+    // The .zip still there: unpacking it was cut short.
+    if cxx.is_file() && !zip.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&tools).map_err(|e| write_failed(&tools, e))?;
     if sum(&zip) != parsed.sha256 {
         step(report, "download", 0.0);
+        // A download cut short goes on from there; a whole file that is not the right one starts again.
+        if zip.metadata().is_ok_and(|m| m.len() >= parsed.size) {
+            let _ = std::fs::remove_file(&zip);
+        }
         let done = AtomicBool::new(false);
         let result = std::thread::scope(|scope| {
             scope.spawn(|| {
@@ -655,7 +685,10 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
                 }
             });
             let r = run_or_cancel(
-                &["curl.exe".into(), "-L".into(), "--fail".into(), "--silent".into(), "--show-error".into(), "--retry".into(), "3".into(), "-o".into(), s(&zip), parsed.url.clone()],
+                &["curl.exe".into(), "-L".into(), "--fail".into(), "--silent".into(), "--show-error".into(), "--retry".into(), "3".into(),
+                    // Nothing received for a minute: it stops, instead of waiting for ever.
+                    "--connect-timeout".into(), "30".into(), "--speed-limit".into(), "1".into(), "--speed-time".into(), "60".into(),
+                    "-C".into(), "-".into(), "-o".into(), s(&zip), parsed.url.clone()],
                 cancel,
             );
             done.store(true, Ordering::SeqCst);
@@ -676,11 +709,22 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     }
     go_on(cancel)?;
     step(report, "installCompiler", -1.0);
-    // Only the x86-64 target: the other three (≈ 210 MB) are never used. Not cancelled halfway:
-    // a half-unpacked compiler would look complete to the next preparation.
-    run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&tools), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
+    // Only the x86-64 target: the other three (≈ 210 MB) are never used. Unpacked beside, then put in its place: one
+    // unpacked halfway (the PC turned off, the disk full) would look complete to the next preparation.
+    let fresh = tools.join("new");
+    let _ = std::fs::remove_dir_all(&fresh);
+    std::fs::create_dir_all(&fresh).map_err(|e| write_failed(&fresh, e))?;
+    run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&fresh), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
         "--exclude".into(), "*/i686-w64-mingw32/*".into(), "--exclude".into(), "*/aarch64-w64-mingw32/*".into()])
-        .map_err(|out| fail("prepare.compilerExtractFailed").detail(out.trim()))?;
+        .map_err(|out| {
+            let _ = std::fs::remove_dir_all(&fresh);
+            fail("prepare.compilerExtractFailed").detail(out.trim())
+        })?;
+    let whole = tools.join(&parsed.dir);
+    let _ = std::fs::remove_dir_all(&whole);
+    let placed = std::fs::rename(fresh.join(&parsed.dir), &whole);
+    let _ = std::fs::remove_dir_all(&fresh);
+    placed.map_err(|e| write_failed(&whole, e))?;
     let _ = std::fs::remove_file(&zip);
     if cxx.is_file() { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
 }
@@ -846,12 +890,12 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     }
     let work = paths.local.join("build");
     let _ = std::fs::remove_dir_all(&work);
-    std::fs::create_dir_all(work.join("obj")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(work.join("obj")).map_err(|e| write_failed(&work, e))?;
 
     // The manifest names the modules {modules}/…: they exist only on this PC.
     let modules = s(&sdk.modules(paths)).replace('\\', "/");
     let manifest = std::fs::read_to_string(sdk.files.join("manifest.tsv")).map_err(|e| fail("prepare.kitIncomplete").detail(e))?;
-    std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| e.to_string())?;
+    std::fs::write(work.join("manifest.tsv"), manifest.replace("{modules}", &modules)).map_err(|e| write_failed(&work, e))?;
     go_on(cancel)?;
     step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
@@ -906,7 +950,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 
     step(report, "link", -1.0);
     let game = paths.game();
-    std::fs::create_dir_all(&game).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&game).map_err(|e| write_failed(&game, e))?;
     if cfg!(windows) {
         // The icon (game/icon.rc); without windres, the game simply has no icon.
         let windres = tc.cxx.with_file_name(format!("x86_64-w64-mingw32-windres{EXE}"));
@@ -916,7 +960,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         let own = sdk.files.join("icon.ico");
         if sdk.files != sdk.dir && own.is_file() {
             rc = work.join("icon.rc");
-            std::fs::write(&rc, format!("1 ICON \"{}\"\n", s(&own).replace('\\', "/"))).map_err(|e| e.to_string())?;
+            std::fs::write(&rc, format!("1 ICON \"{}\"\n", s(&own).replace('\\', "/"))).map_err(|e| write_failed(&rc, e))?;
         }
         if run(&[s(&windres), s(&rc), "-O".into(), "coff".into(), "-o".into(), s(&icon)]).is_ok() {
             objects.push(icon);
@@ -925,7 +969,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
     // The response file: forward slashes, as it reads backslashes as escapes.
     let rsp: String = objects.iter().map(|o| format!("\"{}\"\n", s(o).replace('\\', "/"))).collect();
     let rsp_path = work.join("objects.rsp");
-    std::fs::write(&rsp_path, rsp).map_err(|e| e.to_string())?;
+    std::fs::write(&rsp_path, rsp).map_err(|e| write_failed(&rsp_path, e))?;
     let target = game_exe(paths, sdk);
     let tmp = target.with_extension("tmp");
     let link = link_args(&tc.cxx, &tmp, &rsp_path, &sdk.dir, own_sdl, LinkTarget::current());
@@ -974,7 +1018,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
         let _ = std::fs::remove_dir_all(&to);
         let _ = copy_dir(&ach, &to);
     }
-    std::fs::write(sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk))).map_err(|e| e.to_string())?;
+    std::fs::write(sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk))).map_err(|e| write_failed(&game, e))?;
     let _ = std::fs::remove_dir_all(&work);
     Ok(())
 }
@@ -988,6 +1032,7 @@ fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Resul
 /// cartridge the player was adding is taken away again (no half-copied cartridge, nor a version
 /// that looks given), the version played goes back to the one before, and the work folder goes.
 pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Option<&Version>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let _alone = crate::one_at_a_time::work(paths)?;
     let previous = game::version();
     let mut added = None;
     let result = prepare_steps(paths, sdk, cartridge, expected, report, cancel, &mut added);
@@ -996,7 +1041,28 @@ pub fn prepare(paths: &Paths, sdk: &Sdk, cartridge: Option<&Path>, expected: Opt
             undo(paths, previous, added);
         }
     }
-    result.map_err(|e| failed(paths, e))
+    kit_answers(paths, &crate::updates::kit_dir(paths), &sdk.dir, result.map_err(|e| failed(paths, e)))
+}
+
+/// After a preparation with the kit `used`: one that builds replaces the kit before for good; one that cannot, when it was
+/// just updated, gives its place back. Only for the kit the launcher downloads (`kit`).
+pub(crate) fn kit_answers(paths: &Paths, kit: &Path, used: &Path, result: Result<(), String>) -> Result<(), String> {
+    if kit != used {
+        return result;
+    }
+    match &result {
+        Ok(()) if readiness(paths, Sdk::open(sdk_dir(paths)).as_ref()) == Readiness::Ready => crate::updates::kit_built(kit),
+        Err(e) => {
+            let code = crate::error::code_of(e).unwrap_or_default();
+            let build = ["kitIncomplete", "extractFailed", "recompileFailed", "compileFailed", "linkFailed"];
+            if code.strip_prefix("prepare.").is_some_and(|c| build.contains(&c)) && crate::updates::previous_kit_back(kit) {
+                log(paths, &format!("[kit] the previous version is back: {e}"));
+                return Err(fail("prepare.previousKitBack").into());
+            }
+        }
+        _ => {}
+    }
+    result
 }
 
 /// After a cancel: the work in progress goes, and the cartridge being added if it was new.
@@ -1209,6 +1275,33 @@ mod tests {
         assert_eq!(readiness_of(&paths, Some(&sdk), fire), Readiness::NeedsCartridge);
         // Blizzard needs the code variants of its engine game, Firestorm (canonical) does not.
         assert!(fire_eu.canonical && !ice_eu.canonical);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A kit just updated that builds nothing gives its place back to the one before; a full disk, a cancel or a wrong
+    /// cartridge say nothing about the kit.
+    #[test]
+    fn a_kit_that_builds_nothing() {
+        let d = std::env::temp_dir().join(format!("ie-prep-kit-back-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let paths = Paths { data: d.join("data"), shots: d.join("shots"), local: d.join("local"), single: false };
+        let (kit, before) = (d.join("local/kit"), d.join("local/kit.previous"));
+        for (dir, version) in [(&kit, "2"), (&before, "1")] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("version.txt"), version).unwrap();
+        }
+        let answer = |code: &'static str| {
+            let error = kit_answers(&paths, &kit, &kit, Err(fail(code).into())).unwrap_err();
+            (crate::error::code_of(&error).unwrap(), read(&kit.join("version.txt")))
+        };
+        for other in ["prepare.diskFull", "prepare.cancelled", "prepare.compilerMissing", "cartridge.unknown"] {
+            assert_eq!(answer(other), (other.to_string(), "2".to_string()));
+        }
+        // A kit of the developer's, used in place, is left alone.
+        assert!(kit_answers(&paths, &kit, &d, Err(fail("prepare.compileFailed").into())).is_err() && before.exists());
+        assert_eq!(answer("prepare.compileFailed"), ("prepare.previousKitBack".to_string(), "1".to_string()));
+        // Nothing before this one: the failure is told as it is.
+        assert_eq!(answer("prepare.compileFailed"), ("prepare.compileFailed".to_string(), "1".to_string()));
         std::fs::remove_dir_all(&d).unwrap();
     }
 

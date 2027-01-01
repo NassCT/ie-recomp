@@ -7,7 +7,7 @@
 //! copy at `<data>/cartridge/<stem>.3ds`).
 
 use crate::cartridge::Version;
-use crate::error::fail;
+use crate::error::{create_failed, fail};
 use crate::paths::Paths;
 use crate::prepare::{self, Readiness, Report, Step, Stop};
 use crate::{cartridge, cartridge_3ds, game};
@@ -131,17 +131,7 @@ pub fn clockwork_exe(paths: &Paths) -> PathBuf {
 /// window closed since): the system refuses to open a running program for writing. Asked again for a
 /// second, as an antivirus may hold the file for a moment.
 pub fn game_open(paths: &Paths) -> bool {
-    let exe = clockwork_exe(paths);
-    let busy = || {
-        let e = std::fs::OpenOptions::new().write(true).open(&exe).err()?.raw_os_error()?;
-        Some(e == if cfg!(windows) { 32 } else { 26 }) // ERROR_SHARING_VIOLATION, ETXTBSY
-    };
-    (0..5).all(|n| {
-        if n > 0 {
-            std::thread::sleep(std::time::Duration::from_millis(250));
-        }
-        busy().unwrap_or(false)
-    })
+    prepare::program_open(&clockwork_exe(paths))
 }
 
 /// Build stamp recording the 3DS kit and compiler version (`<local>/game-<stem>.version`).
@@ -314,7 +304,7 @@ fn c_files(dir: &Path) -> Vec<PathBuf> {
 /// kit into `<local>/game/`.
 fn copy_runtime(paths: &Paths, sdk: &Sdk3ds) -> Result<(), String> {
     let game = paths.game();
-    std::fs::create_dir_all(&game).map_err(|e| fail("fs.createFailed").with("path", game.display()).detail(e))?;
+    std::fs::create_dir_all(&game).map_err(|e| create_failed(&game, e))?;
     let target = clockwork_exe(paths);
     prepare::copy_replace(&sdk.clockwork(), &target).map_err(|e| fail("prepare.replaceFailed").detail(e))?;
 
@@ -388,6 +378,7 @@ pub fn prepare(
     report: Report,
     cancel: &AtomicBool,
 ) -> Result<(), String> {
+    let _alone = crate::one_at_a_time::work(paths)?;
     let previous = game::version();
     let mut added = None;
     let result = prepare_steps(paths, sdk, cartridge, expected, report, cancel, &mut added);
@@ -396,7 +387,11 @@ pub fn prepare(
             undo(paths, previous, added);
         }
     }
-    result.map_err(|e| prepare::failed(paths, e))
+    let result = result.map_err(|e| prepare::failed(paths, e));
+    match sdk {
+        Some(sdk) => prepare::kit_answers(paths, &crate::updates::kit3ds_dir(paths), &sdk.dir, result),
+        None => result,
+    }
 }
 
 fn prepare_steps(
@@ -499,13 +494,13 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
     let gen = work.join("gen");
     let obj = work.join("obj");
     let _ = std::fs::remove_dir_all(&work);
-    std::fs::create_dir_all(&gen).map_err(|e| fail("fs.createFailed").with("path", gen.display()).detail(e))?;
-    std::fs::create_dir_all(&obj).map_err(|e| fail("fs.createFailed").with("path", obj.display()).detail(e))?;
+    std::fs::create_dir_all(&gen).map_err(|e| create_failed(&gen, e))?;
+    std::fs::create_dir_all(&obj).map_err(|e| create_failed(&obj, e))?;
 
     // 1. Extract code + CRO/CRS/CRR modules via ctrx --code-only -> <local>/modules-<stem>
     let modules = modules_dir(paths, version);
     let _ = std::fs::remove_dir_all(&modules);
-    std::fs::create_dir_all(&modules).map_err(|e| fail("fs.createFailed").with("path", modules.display()).detail(e))?;
+    std::fs::create_dir_all(&modules).map_err(|e| create_failed(&modules, e))?;
     prepare::go_on(cancel)?;
     prepare::step(report, "extract", -1.0);
     prepare::run_or_cancel(&[prepare::s(&sdk.ctrx()), "--code-only".into(), prepare::s(dump_path), prepare::s(&modules)], cancel).map_err(|e| match e {
@@ -567,7 +562,7 @@ fn build(paths: &Paths, sdk: &Sdk3ds, version: &Version, dump_path: &Path, repor
 
     let mod_dir = module_dir(paths, version);
     let target = module_path(paths, version);
-    std::fs::create_dir_all(&mod_dir).map_err(|e| fail("fs.createFailed").with("path", mod_dir.display()).detail(e))?;
+    std::fs::create_dir_all(&mod_dir).map_err(|e| create_failed(&mod_dir, e))?;
     let staged = work.join(target.file_name().unwrap());
     let mut link = vec![prepare::s(&tc.cc)];
     if cfg!(target_os = "macos") {

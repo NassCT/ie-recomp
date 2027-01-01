@@ -80,6 +80,12 @@ pub(crate) fn launcher_settings() -> settings::Launcher {
     settings::load(&d.data).launcher
 }
 
+/// A settings file found damaged at startup: the error to show, once.
+#[tauri::command]
+pub(crate) fn settings_damaged() -> Option<String> {
+    settings::damaged_notice()
+}
+
 #[tauri::command]
 pub(crate) fn set_launcher_settings(conf: settings::Launcher) -> Result<(), String> {
     #[cfg(target_os = "android")]

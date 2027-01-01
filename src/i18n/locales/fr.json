@@ -2162,13 +2162,15 @@
       "createFailed": "Création de {{path}} impossible : {{detail}}",
       "readFailed": "Lecture de {{path}} impossible : {{detail}}",
       "writeFailed": "Écriture de {{path}} impossible : {{detail}}",
-      "writeDiskFull": "Écriture de {{path}} impossible (disque plein ?) : {{detail}}"
+      "writeDiskFull": "Écriture de {{path}} impossible (disque plein ?) : {{detail}}",
+      "notAllowed": "IE Recomp n’a pas le droit d’écrire dans {{path}}. Vérifie que ce dossier n’est pas en lecture seule et que ton antivirus ne le protège pas, puis réessaie."
     },
     "folders": {
       "unknown": "Dossier inconnu : {{name}}",
       "openFailed": "Impossible d’ouvrir {{path}} : {{detail}}"
     },
     "settings": {
+      "damaged": "Les réglages du launcher étaient abîmés : ceux qui étaient illisibles sont revenus à leur valeur de départ. Tes sauvegardes n’ont rien.",
       "editionChanged": "L’édition a changé avant l’enregistrement des réglages. Réessaie.",
       "preparationNoticesFailed": "Impossible de vérifier ou de lire ces mentions.",
       "writeFailed": "Écriture des réglages impossible : {{detail}}",
@@ -2306,6 +2308,8 @@
       "compilerExtractFailed": "Impossible d’extraire le compilateur : {{detail}}",
       "compilerIncomplete": "Le compilateur extrait est incomplet",
       "wait": "Une cartouche est en cours de préparation : attends la fin, ou annule-la sur l’accueil",
+      "otherLauncher": "Un autre IE Recomp prépare ou met à jour un jeu sur cet ordinateur : attends qu’il ait fini, puis réessaie",
+      "previousKitBack": "La nouvelle version du jeu n’a pas pu être fabriquée sur cet ordinateur : la précédente est revenue. Si un jeu reste à préparer, relance sa préparation. Le journal dit pourquoi.",
       "diskFull": "Le disque est plein ({{path}}). Fais de la place (environ 2 Go par jeu), puis réessaie.",
       "crashed": "La préparation s’est arrêtée de façon inattendue : le journal dit pourquoi"
     },

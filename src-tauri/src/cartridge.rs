@@ -16,7 +16,7 @@
 //! `tools/ntr/pak.py`'s: an "NTRPAK" header, then the cartridge areas the game reads, aligned
 //! on 4 KiB.
 
-use crate::error::fail;
+use crate::error::{create_failed, disk_full_or, fail};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Write};
@@ -958,9 +958,12 @@ pub fn copy_in(dir: &Path, from: &Path, rom: &[u8], v: &Version) -> Result<PathB
     if std::fs::canonicalize(from).ok().is_some_and(|f| std::fs::canonicalize(&to).ok() == Some(f)) {
         return Ok(to);
     }
-    std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
+    std::fs::create_dir_all(dir).map_err(|e| create_failed(dir, e))?;
     let tmp = to.with_extension("nds.tmp");
-    std::fs::write(&tmp, rom).map_err(|e| fail("cartridge.copyDiskFull").detail(e))?;
+    std::fs::write(&tmp, rom).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        disk_full_or(&to, e, |e| fail("cartridge.copyDiskFull").detail(e).into())
+    })?;
     std::fs::rename(&tmp, &to).map_err(|e| fail("cartridge.copyFailed").detail(e))?;
     Ok(to)
 }
@@ -1034,7 +1037,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
         total += end - start;
     }
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
+        std::fs::create_dir_all(dir).map_err(|e| create_failed(dir, e))?;
     }
     let tmp = path.with_extension("pak.tmp");
     let mut write = || -> std::io::Result<()> {
@@ -1055,7 +1058,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
     };
     if let Err(e) = write().and_then(|()| std::fs::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
-        return Err(fail("fs.writeDiskFull").with("path", path.display()).detail(e).into());
+        return Err(disk_full_or(path, e, |e| fail("fs.writeDiskFull").with("path", path.display()).detail(e).into()));
     }
     Ok(())
 }

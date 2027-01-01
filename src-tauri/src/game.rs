@@ -7,7 +7,7 @@
 //! Feu, `ie2blizzard.ini` and `ie2blizzard.sav` for Tempête de Glace.
 
 use crate::cartridge::{versions, Version};
-use crate::error::fail;
+use crate::error::{create_failed, fail};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -197,7 +197,7 @@ pub fn new_save_of(root: &Path, v: &Version) -> Result<String, String> {
     };
     let path = ini_of(root, v);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    std::fs::create_dir_all(root).map_err(|e| fail("fs.createFailed").with("path", root.display()).detail(e))?;
+    std::fs::create_dir_all(root).map_err(|e| create_failed(root, e))?;
     crate::paths::write_whole(&path, ini_set(&text, "game", "save", &name)).map_err(|e| fail("fs.writeFailed").with("path", path.display()).detail(e))?;
     Ok(name)
 }

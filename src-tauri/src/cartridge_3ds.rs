@@ -6,7 +6,7 @@
 //! exact requested file byte ranges by seeking; the full file is never loaded into RAM.
 
 use crate::cartridge::Version;
-use crate::error::fail;
+use crate::error::{create_failed, fail};
 use crate::paths::Paths;
 use serde::Serialize;
 use std::collections::HashSet;
@@ -201,7 +201,7 @@ pub fn copied_dump_file(data: &Path, v: &Version) -> PathBuf {
 /// Persists the player's dump path in `<data>/cartridge/<stem>.3ds.path`.
 pub fn save_dump_path(data: &Path, v: &Version, dump: &Path) -> Result<PathBuf, String> {
     let dir = data.join("cartridge");
-    std::fs::create_dir_all(&dir).map_err(|e| fail("fs.createFailed").with("path", dir.display()).detail(e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| create_failed(&dir, e))?;
     let resolved = std::fs::canonicalize(dump).or_else(|_| std::path::absolute(dump)).unwrap_or_else(|_| dump.to_path_buf());
     let text = resolved.to_str().ok_or_else(|| fail("fs.writeFailed").with("path", resolved.display()).detail("non-UTF-8 path"))?;
     let path_file = dump_path_file(data, v);

@@ -266,6 +266,9 @@ pub(crate) async fn online_play(app: tauri::AppHandle, cartridge: Option<String>
         if !exe.is_file() {
             return Err(fail("game.notFound").with("path", exe.display()).into());
         }
+        if prepare::program_open(&exe) {
+            return Err(fail("game.alreadyRunning").into());
+        }
         // The server's copy is the reference: preserve any different local file before replacing it.
         let save_path = online_save_path(&root, v.code, &character.id);
         if let Some(dir) = save_path.parent() {

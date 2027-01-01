@@ -1,6 +1,6 @@
 //! The launcher's own settings, in `launcher.json` next to the player's data (the game's
-//! settings stay in `ie2firestorm.ini`, which the game reads). A damaged or missing file gives the
-//! default settings; an unknown setting is ignored.
+//! settings stay in `ie2firestorm.ini`, which the game reads). A missing file gives the default settings; of a damaged one,
+//! whatever can still be read is kept, and the file itself beside (`launcher.damaged.json`); an unknown setting is ignored.
 
 use crate::backups;
 use crate::cartridge::{version_of, Version};
@@ -218,10 +218,68 @@ fn file(data: &Path) -> std::path::PathBuf {
 }
 
 pub fn load(data: &Path) -> Settings {
-    let mut s: Settings =
-        std::fs::read_to_string(file(data)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let mut s: Settings = match read(&file(data)) {
+        None => Settings::default(),
+        Some(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
+            // The next change writes the file again: the damaged one stays beside.
+            let kept = data.join(DAMAGED);
+            if std::fs::read(&kept).ok().as_ref() != Some(&bytes) && std::fs::write(&kept, &bytes).is_ok() {
+                TO_TELL.store(true, std::sync::atomic::Ordering::Relaxed);
+                eprintln!("[settings] launcher.json is damaged ({e}): kept as {DAMAGED}");
+            }
+            readable_part(&bytes)
+        }),
+    };
     migrate(&mut s);
     s
+}
+
+/// The player was not told yet that the settings were damaged.
+static TO_TELL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What to tell the player, once, about a settings file found damaged.
+pub fn damaged_notice() -> Option<String> {
+    TO_TELL.swap(false, std::sync::atomic::Ordering::Relaxed).then(|| fail("settings.damaged").into())
+}
+
+/// The settings file as it was when it could not be read whole.
+pub const DAMAGED: &str = "launcher.damaged.json";
+
+/// The file's content; `None`: there is none. One held for a moment by another program (an antivirus, a copy of the folder) is
+/// asked for again: taken for missing, its settings would be written over.
+fn read(path: &Path) -> Option<Vec<u8>> {
+    for _ in 0..10 {
+        match std::fs::read(path) {
+            Ok(bytes) => return Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
+        }
+    }
+    None
+}
+
+/// The settings of a damaged file one by one, each one that is not understood at its default value.
+fn readable_part(bytes: &[u8]) -> Settings {
+    fn merge(whole: &mut serde_json::Value, at: &str, from: &serde_json::Value) {
+        for (name, value) in from.as_object().into_iter().flatten() {
+            let here = format!("{at}/{}", name.replace('~', "~0").replace('/', "~1"));
+            if value.is_object() && whole.pointer(&here).is_some_and(|v| v.is_object()) {
+                merge(whole, &here, value);
+                continue;
+            }
+            let mut tried = whole.clone();
+            let Some(place) = tried.pointer_mut(at).and_then(|v| v.as_object_mut()) else { continue };
+            place.insert(name.clone(), value.clone());
+            if serde_json::from_value::<Settings>(tried.clone()).is_ok() {
+                *whole = tried;
+            }
+        }
+    }
+    let mut whole = serde_json::to_value(Settings::default()).unwrap_or_default();
+    if let Ok(damaged) = serde_json::from_slice(bytes) {
+        merge(&mut whole, "", &damaged);
+    }
+    serde_json::from_value(whole).unwrap_or_default()
 }
 
 /// Once: a player still on the old 100 MB default moves to 250 MB; any
@@ -241,10 +299,8 @@ fn migrate(s: &mut Settings) {
 }
 
 pub fn save(data: &Path, s: &Settings) -> Result<(), String> {
-    std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
-    let tmp = file(data).with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_string_pretty(s).unwrap()).map_err(|e| fail("settings.writeFailed").detail(e))?;
-    std::fs::rename(&tmp, file(data)).map_err(|e| fail("settings.writeFailed").detail(e).into())
+    std::fs::create_dir_all(data).map_err(|e| fail("settings.writeFailed").detail(e))?;
+    crate::paths::write_whole(&file(data), serde_json::to_string_pretty(s).unwrap()).map_err(|e| fail("settings.writeFailed").detail(e).into())
 }
 
 #[cfg(test)]
@@ -266,6 +322,29 @@ mod tests {
         std::fs::write(file(&dir), r#"{"backups":{"enabled":true,"maxMb":500,"states":false}}"#).unwrap();
         assert_eq!(load(&dir).backups, backups::Settings { enabled: true, max_mb: 500 });
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// One value not understood (a newer launcher's, an edited file) loses that one only; a file cut short or full of zeros
+    /// (a power cut) gives the defaults. The file is kept beside, whatever is saved next.
+    #[test]
+    fn a_damaged_file() {
+        let d = std::env::temp_dir().join(format!("ie-settings-damaged-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let text = r#"{"version":"BEBF","backups":{"enabled":"yes","maxMb":500},"launcher":{"onPlay":"dance","uiScale":125},"backups250":true}"#;
+        std::fs::write(file(&d), text).unwrap();
+        let s = load(&d);
+        assert_eq!((s.version.as_deref(), s.backups.max_mb, s.backups.enabled), (Some("BEBF"), 500, true));
+        assert_eq!((s.launcher.on_play, s.launcher.ui_scale), (OnPlay::Stay, 125));
+        save(&d, &s).unwrap();
+        assert_eq!(load(&d), s);
+        assert_eq!(std::fs::read_to_string(d.join(DAMAGED)).unwrap(), text);
+        for bytes in [&text.as_bytes()[..60], &[0; 200], b"", b"\"x\""] {
+            std::fs::write(file(&d), bytes).unwrap();
+            assert_eq!(load(&d), Settings::default());
+            assert_eq!(std::fs::read(d.join(DAMAGED)).unwrap(), bytes);
+        }
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]
