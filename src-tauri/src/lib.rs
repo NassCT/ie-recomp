@@ -57,6 +57,8 @@ mod disk_space;
 mod object_cache;
 pub mod dump_check;
 pub mod one_at_a_time;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub mod linux_compiler;
 pub mod online_autosave;
 pub mod online_tunnel;
 pub mod paths;

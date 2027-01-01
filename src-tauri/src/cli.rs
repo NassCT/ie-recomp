@@ -389,7 +389,7 @@ fn stage(step: &str) -> (f64, f64, &'static str) {
         "copy" => (0.05, 0.06, "Copying your cartridge"),
         "pack" => (0.06, 0.10, "Reading the game's data"),
         "extract" => (0.10, 0.12, "Extracting the game's code"),
-        "download" => (0.12, 0.30, "Downloading the compiler (once, about 190 MB)"),
+        "download" => (0.12, 0.30, if cfg!(target_os = "linux") { "Downloading the compiler (once, about 57 MB)" } else { "Downloading the compiler (once, about 190 MB)" }),
         "verifyDownload" => (0.30, 0.31, "Checking the compiler"),
         "installCompiler" => (0.31, 0.34, "Installing the compiler"),
         "recompile" => (0.34, 0.38, "Translating the game's code"),

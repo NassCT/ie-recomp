@@ -32,7 +32,7 @@
 まず 3D解像度を下げてください（またはゲームのポーズメニュー › 表示で「自動」を選択）。標準は ×2 で、×4 以上はマルチコアのプロセッサーが必要です（3D 描画は複数のコアを使い、30 fps 上限オプションもあります）。
 
 ### Linux や macOS で動きますか？
-はい、どちらもテスト済みです。Linux：リリースページの AppImage または tar.xz（システムの C++ コンパイラーを使います。Fedora でテスト済み）。[Linux 版](player-guide.ja.md#linux-版)を参照してください。macOS：リリースページの .dmg（macOS 11 以降）。Apple シリコンでテスト済みで（輪郭のなめらかさ（SMAA）に対応するネイティブ Metal シェーダーも使えます）、Intel の Mac でも動くはずです。[Mac 版](player-guide.ja.md#mac-版)を参照してください。Android：今のところ公開版はありません。
+はい、どちらもテスト済みです。Linux：リリースページの AppImage または tar.xz（Fedora でテスト済み）。[Linux 版](player-guide.ja.md#linux-版)を参照してください。macOS：リリースページの .dmg（macOS 11 以降）。Apple シリコンでテスト済みで（輪郭のなめらかさ（SMAA）に対応するネイティブ Metal シェーダーも使えます）、Intel の Mac でも動くはずです。[Mac 版](player-guide.ja.md#mac-版)を参照してください。Android：今のところ公開版はありません。
 
 ### iOS 版（iPhone / iPad）は出ますか？
 App Store には出ません。Apple の規約により、ゲームのコードを配布せずに静的再コンパイルを行うアプリは認められないためです（IE Recomp はゲームデータを一切配布しません）。iOS 版は、Android 版と *イナズマイレブン3*（3DS）の後で、サイドローディングでのみ検討します。

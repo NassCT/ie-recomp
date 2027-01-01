@@ -165,7 +165,7 @@ Ogni versione nella [pagina delle versioni](https://github.com/NassCT/ie-recomp/
 
 **Le copie portatili non si aggiornano mai da sole** e non cercano nemmeno nuove versioni (Impostazioni › Aggiornamenti lo indica, con un pulsante verso la pagina delle versioni). Una copia è portatile quando il suo nome contiene `-Portable`, quando accanto c’è un file chiamato `portable` (o `portable.txt`), quando è uno degli archivi qui sopra (`recomplauncher.json` o `sdk/` accanto), oppure, su Windows, quando non è stata installata dal programma di installazione (nessun `uninstall.exe` accanto). La verifica automatica del programma di installazione si disattiva in Impostazioni › Launcher.
 
-Senza un kit di gioco, il launcher lo scarica prima (qualche MB); gli archivi lo contengono già. Su Linux il launcher costruisce il gioco con il compilatore C++ del sistema, `c++` (g++ sulla maggior parte dei sistemi; la variabile `CXX` ne sceglie un altro): [Su Linux](../player-guide.it.md#su-linux) spiega come installarlo.
+Senza un kit di gioco, il launcher lo scarica prima (qualche MB); gli archivi lo contengono già. Su Linux il launcher costruisce il gioco con il compilatore C++ del sistema, `c++` (g++ sulla maggior parte dei sistemi; la variabile `CXX` ne sceglie un altro): se manca, ne scarica uno da solo ([Su Linux](../player-guide.it.md#su-linux)).
 
 </details>
 

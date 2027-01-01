@@ -520,10 +520,16 @@ pub(crate) fn write_atomic(dest: &Path, bytes: &[u8]) -> Result<(), String> {
 ///
 /// However slow the connection, it goes on as long as something comes: the client's 30 s count from one read to the next.
 pub fn download(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
-    download_with(&client()?, asset, dest, progress)
+    download_with(&client()?, asset, dest, progress, None)
 }
 
-fn download_with(http: &reqwest::blocking::Client, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64)) -> Result<(), String> {
+/// The same, stopped as soon as `cancel` is set (an error like another: the caller knows that it asked).
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(crate) fn download_until(asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64), cancel: &std::sync::atomic::AtomicBool) -> Result<(), String> {
+    download_with(&client()?, asset, dest, progress, Some(cancel))
+}
+
+fn download_with(http: &reqwest::blocking::Client, asset: &Asset, dest: &Path, progress: &mut dyn FnMut(f64), cancel: Option<&std::sync::atomic::AtomicBool>) -> Result<(), String> {
     let mut r = http
         .get(&asset.browser_download_url)
         .send()
@@ -542,6 +548,9 @@ fn download_with(http: &reqwest::blocking::Client, asset: &Asset, dest: &Path, p
         let mut got = 0u64;
         let mut buf = vec![0u8; 1 << 16];
         loop {
+            if cancel.is_some_and(|c| c.load(std::sync::atomic::Ordering::SeqCst)) {
+                return Err(fail("updates.interrupted").into());
+            }
             let n = r.read(&mut buf).map_err(|e| fail("updates.interrupted").detail(e))?;
             if n == 0 {
                 break;
@@ -1786,10 +1795,10 @@ mod tests {
         });
         let http = reqwest::blocking::Client::builder().no_proxy().timeout(Duration::from_secs(1)).build().unwrap();
         let started = Instant::now();
-        download_with(&http, &asset, &d.join("f"), &mut |_| {}).unwrap();
+        download_with(&http, &asset, &d.join("f"), &mut |_| {}, None).unwrap();
         assert!(started.elapsed() > Duration::from_secs(1), "longer than the client's wait");
         let started = Instant::now();
-        let error = download_with(&http, &asset, &d.join("g"), &mut |_| {}).unwrap_err();
+        let error = download_with(&http, &asset, &d.join("g"), &mut |_| {}, None).unwrap_err();
         assert_eq!(crate::error::code_of(&error).as_deref(), Some("updates.interrupted"));
         assert!(started.elapsed() < Duration::from_secs(20), "it gave up by itself");
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1, "nothing left of the second one");
