@@ -973,6 +973,7 @@
  "errors.prepare.compilerDamaged": "e003f3c2:a5d4f246",
  "errors.prepare.compilerExtractFailed": "17d94605:f4eafe2d",
  "errors.prepare.compilerIncomplete": "9f28140d:2b6b9d93",
+ "errors.prepare.compilerBlocked": "cc15101f:2408deda",
  "errors.prepare.wait": "f7b26dfb:31112bf7",
  "errors.prepare.diskFull": "ada7d01e:19b981a0",
  "errors.prepare.crashed": "473303cb:6b53bdd8",

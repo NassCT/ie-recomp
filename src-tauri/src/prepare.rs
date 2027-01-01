@@ -26,6 +26,7 @@
 
 use crate::cartridge::{versions, Version};
 use crate::error::{fail, write_failed};
+use crate::patience;
 use crate::object_cache::ObjectCache;
 use crate::ready_engine::ReadyEngine;
 use crate::{cartridge, game, paths::Paths, settings};
@@ -393,6 +394,8 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
     })
 }
 
+const NOT_STARTED: &str = "could not start";
+
 /// Runs a program, and stops it as soon as `cancel` is set (checked every 100 ms or sooner): a long step
 /// (the code extraction, the translation, the compiler download) is not waited for.
 pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
@@ -418,7 +421,7 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
             Ok(())
         });
     }
-    let mut child = cmd.spawn().map_err(|e| Stop::Failed(format!("could not start {}: {e}", args[0])))?;
+    let mut child = cmd.spawn().map_err(|e| Stop::Failed(format!("{NOT_STARTED} {}: {e}", args[0])))?;
     // The output is read while the program runs (a full pipe would block it). Its end is the program's: seen at once,
     // where a clock asked every 100 ms lost seconds over the hundreds of files of a game.
     let (told, over) = std::sync::mpsc::channel::<()>();
@@ -457,6 +460,38 @@ pub(crate) fn run_or_cancel(args: &[String], cancel: &AtomicBool) -> Result<(), 
     }
     let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
     Err(Stop::Failed(format!("{}{}", String::from_utf8_lossy(&out), String::from_utf8_lossy(&err))))
+}
+
+/// The same, twice more when it fails: another program (an antivirus) may hold one of its files, or the memory be short,
+/// for a moment. What fails for good only fails six seconds later.
+pub(crate) fn run_again(args: &[String], cancel: &AtomicBool) -> Result<(), Stop> {
+    again(cancel, || run_or_cancel(args, cancel))
+}
+
+fn again(cancel: &AtomicBool, mut it: impl FnMut() -> Result<(), Stop>) -> Result<(), Stop> {
+    for wait in if cfg!(test) { [10, 10] } else { [1500, 4500] } {
+        match it() {
+            Err(Stop::Failed(_)) => {}
+            done => return done,
+        }
+        if !patience::wait(std::time::Duration::from_millis(wait), cancel) {
+            return Err(Stop::Cancelled);
+        }
+    }
+    it()
+}
+
+/// Every file of a folder is on the disk for good.
+fn settle_all(dir: &Path) -> std::io::Result<()> {
+    for e in std::fs::read_dir(dir)? {
+        let e = e?;
+        if e.file_type()?.is_dir() {
+            settle_all(&e.path())?;
+        } else {
+            patience::settle(&e.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// The error of a cancelled preparation.
@@ -606,7 +641,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
 
     step(report, "extract", -1.0);
     let extract = paths.local.join("build").join("extract");
-    let _ = std::fs::remove_dir_all(&extract);
+    patience::clear(&extract).map_err(|e| write_failed(&extract, e))?;
     // Kits that carry dsprot.tsv have "ntr-recomp extract"; older ones only dsd.
     let dsprot = sdk.files.join("dsprot.tsv");
     let (tag, command) = if dsprot.is_file() {
@@ -620,7 +655,7 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
         let dsd = sdk.dir.join("bin").join(format!("dsd{EXE}"));
         ("dsd", vec![s(&dsd), "rom".into(), "extract".into(), "--rom".into(), s(&copy), "--output-path".into(), s(&extract)])
     };
-    run_or_cancel(&command, cancel).map_err(|e| match e {
+    run_again(&command, cancel).map_err(|e| match e {
         Stop::Cancelled => cancelled(),
         Stop::Failed(out) => {
             log(paths, &format!("[{tag}] {out}"));
@@ -629,13 +664,14 @@ fn import_cartridge(paths: &Paths, sdk: &Sdk, from: &Path, expected: Option<&Ver
     })?;
     go_on(cancel)?;
     let modules = sdk.modules(paths);
-    let _ = std::fs::remove_dir_all(&modules);
+    patience::clear(&modules).map_err(|e| write_failed(&modules, e))?;
     std::fs::create_dir_all(&modules).map_err(|e| write_failed(&modules, e))?;
     for part in ["arm9", "arm9_overlays"] {
-        std::fs::rename(extract.join(part), modules.join(part)).map_err(|e| fail("fs.writeFailed").with("path", modules.display()).detail(e))?;
+        // On the disk before "ok" says so: the next preparations start from them.
+        settle_all(&extract.join(part)).and_then(|()| patience::rename(&extract.join(part), &modules.join(part))).map_err(|e| write_failed(&modules, e))?;
     }
     let _ = std::fs::remove_dir_all(&extract); // the rest is already in the pack
-    std::fs::write(modules.join("ok"), format!("{} {}\n", sdk.version, sdk.game)).map_err(|e| write_failed(&modules, e))?;
+    patience::write(&modules.join("ok"), format!("{} {}\n", sdk.version, sdk.game).as_bytes()).map_err(|e| write_failed(&modules, e))?;
     log(paths, &format!("[cartridge] {} ({}), {}", version.code, checked.region, checked.sha1));
     Ok(version)
 }
@@ -733,21 +769,50 @@ fn toolchain_by_parts(
         before += p.to - p.from;
     }
     step(report, "installCompiler", -1.0);
-    let fresh = tools.join("new");
-    let _ = std::fs::remove_dir_all(&fresh);
-    std::fs::create_dir_all(&fresh).map_err(|e| write_failed(&fresh, e))?;
-    let unpacked = crate::toolchain_parts::unpack(&dir, size, parts, &fresh, cancel);
-    if let Err(e) = unpacked {
-        let _ = std::fs::remove_dir_all(&fresh);
+    if let Err(e) = place_toolchain(tools, &spec.dir, cancel, |to| crate::toolchain_parts::unpack(&dir, size, parts, to, cancel))? {
         go_on(cancel)?;
         return give_up(&e);
     }
-    let whole = tools.join(&spec.dir);
-    let _ = std::fs::remove_dir_all(&whole);
-    let placed = std::fs::rename(fresh.join(&spec.dir), &whole);
-    let _ = std::fs::remove_dir_all(&fresh);
-    placed.map_err(|e| write_failed(&whole, e))?;
-    let _ = std::fs::remove_dir_all(&dir);
+    let _ = patience::clear(&dir);
+    Ok(true)
+}
+
+/// Unpacks the compiler beside, then puts it in its place: one unpacked halfway (the PC turned off, the disk full) would
+/// look complete to the next preparation. `Ok(Err)`: it does not unpack.
+#[cfg(windows)]
+fn place_toolchain(tools: &Path, dir: &str, cancel: &AtomicBool, unpack: impl Fn(&Path) -> Result<usize, String>) -> Result<Result<(), String>, String> {
+    let (fresh, place) = (tools.join("new"), tools.join(dir));
+    patience::clear(&fresh).and_then(|()| std::fs::create_dir_all(&fresh)).map_err(|e| write_failed(&fresh, e))?;
+    if let Err(e) = unpack(&fresh) {
+        let _ = patience::clear(&fresh);
+        go_on(cancel)?;
+        return Ok(Err(e));
+    }
+    let placed = patience::clear(&place).and_then(|()| patience::rename(&fresh.join(dir), &place));
+    let _ = patience::clear(&fresh);
+    placed.map_err(|e| write_failed(&place, e))?;
+    Ok(Ok(()))
+}
+
+/// After a game that could not be built: whether the compiler was the cause (damaged by a power cut, a file taken away),
+/// and it was installed again. One installed before anything was written down about it is, once, in doubt.
+#[cfg(windows)]
+pub(crate) fn toolchain_again(paths: &Paths, spec_path: &Path, error: &str, report: Report, cancel: &AtomicBool) -> Result<bool, String> {
+    let blamed = ["prepare.compileFailed", "prepare.linkFailed", "prepare.compilerBlocked"];
+    if !crate::error::code_of(error).is_some_and(|c| blamed.contains(&c.as_str())) {
+        return Ok(false);
+    }
+    let Ok(spec) = parse_toolchain_spec(&read(spec_path)) else { return Ok(false) };
+    let place = paths.local.join("tools").join(&spec.dir);
+    let why = match crate::toolchain_parts::whole(&place, cancel) {
+        Some(Ok(())) => return Ok(false),
+        Some(Err(e)) => e,
+        None => "installed by an earlier launcher".into(),
+    };
+    go_on(cancel)?;
+    log(paths, &format!("[compiler] installed again: {why}"));
+    patience::clear(&place).map_err(|e| write_failed(&place, e))?;
+    ensure_toolchain_from(paths, spec_path, report, cancel)?;
     Ok(true)
 }
 
@@ -761,7 +826,7 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     let zip = tools.join(format!("{}.zip", parsed.dir));
     let sum = |p: &Path| -> String {
         use sha2::Digest;
-        std::fs::File::open(p)
+        patience::patiently(|| std::fs::File::open(p))
             .ok()
             .and_then(|mut f| {
                 let mut h = sha2::Sha256::new();
@@ -781,7 +846,9 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     }
     // The .zip still there: unpacking it was cut short.
     if cxx.is_file() && !zip.exists() {
-        return Ok(());
+        step(report, "installCompiler", -1.0);
+        let Err(e) = crate::toolchain_parts::whole_once(&tools.join(&parsed.dir), cancel) else { return go_on(cancel) };
+        log(paths, &format!("[compiler] installed again: {e}"));
     }
     std::fs::create_dir_all(&tools).map_err(|e| write_failed(&tools, e))?;
     // A whole archive begun by an earlier launcher goes on; else only the parts a game needs.
@@ -833,22 +900,8 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
     }
     go_on(cancel)?;
     step(report, "installCompiler", -1.0);
-    // Only the x86-64 target: the other three (≈ 210 MB) are never used. Unpacked beside, then put in its place: one
-    // unpacked halfway (the PC turned off, the disk full) would look complete to the next preparation.
-    let fresh = tools.join("new");
-    let _ = std::fs::remove_dir_all(&fresh);
-    std::fs::create_dir_all(&fresh).map_err(|e| write_failed(&fresh, e))?;
-    run(&["tar.exe".into(), "-xf".into(), s(&zip), "-C".into(), s(&fresh), "--exclude".into(), "*/armv7-w64-mingw32/*".into(),
-        "--exclude".into(), "*/i686-w64-mingw32/*".into(), "--exclude".into(), "*/aarch64-w64-mingw32/*".into()])
-        .map_err(|out| {
-            let _ = std::fs::remove_dir_all(&fresh);
-            fail("prepare.compilerExtractFailed").detail(out.trim())
-        })?;
-    let whole = tools.join(&parsed.dir);
-    let _ = std::fs::remove_dir_all(&whole);
-    let placed = std::fs::rename(fresh.join(&parsed.dir), &whole);
-    let _ = std::fs::remove_dir_all(&fresh);
-    placed.map_err(|e| write_failed(&whole, e))?;
+    place_toolchain(&tools, &parsed.dir, cancel, |to| crate::toolchain_parts::unpack_whole(&zip, to, cancel))?
+        .map_err(|e| fail("prepare.compilerExtractFailed").detail(e))?;
     let _ = std::fs::remove_file(&zip);
     if cxx.is_file() { Ok(()) } else { Err(fail("prepare.compilerIncomplete").into()) }
 }
@@ -856,6 +909,10 @@ pub(crate) fn ensure_toolchain_from(paths: &Paths, spec_path: &Path, report: Rep
 /// The cores used: all of them, as what runs on them lets the rest of the PC go first (`run_or_cancel`); fewer
 /// when the memory is short.
 pub fn workers() -> usize {
+    #[cfg(test)]
+    if let Some(n) = std::env::var("IE_TEST_WORKERS").ok().and_then(|n| n.parse().ok()) {
+        return n;
+    }
     workers_for(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2), memory())
 }
 
@@ -924,7 +981,7 @@ pub(crate) fn copy_replace(from: &Path, to: &Path) -> std::io::Result<()> {
     tmp_name.push(format!(".{}.{seq}.tmp", std::process::id()));
     let tmp = to.with_file_name(tmp_name);
     let _ = std::fs::remove_file(&tmp);
-    let result = std::fs::copy(from, &tmp).and_then(|_| std::fs::rename(&tmp, to));
+    let result = patience::patiently(|| std::fs::copy(from, &tmp)).and_then(|_| patience::settle(&tmp)).and_then(|()| patience::rename(&tmp, to));
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -947,7 +1004,7 @@ fn copy_sdl3_libs(lib_dir: &Path, game: &Path) -> std::io::Result<()> {
 
 /// Runs the compiler commands (`jobs`: the command and its source file) on `workers()` cores,
 /// the longest files first, so that no core ends up waiting for the last one. Reports the `compile` step: the part of the
-/// work done, then how many files that is. The first failure stops the others (in logs/preparation.log).
+/// work done, then how many files that is. A file that fails three times stops the others (in logs/preparation.log).
 /// A file compiled by an earlier preparation, and still the same, comes from `kept`.
 pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let total = jobs.len();
@@ -955,42 +1012,60 @@ pub(crate) fn compile_jobs(paths: &Paths, jobs: &[(Vec<String>, PathBuf)], kept:
     // The files kept from before cost no time: the screen leaves them out of the pace.
     let detail = |n: usize| format!("{total}|{threads}|{}|{n}", kept.map_or(0, |k| k.taken()));
     report(Step { step: "compile", progress: 0.0, detail: detail(0) });
-    let mut order: Vec<(u64, usize)> = jobs.iter().enumerate().map(|(i, j)| (weight(&j.1), i)).collect();
-    order.sort_by_key(|&(w, i)| (std::cmp::Reverse(w), i));
-    let all: u64 = order.iter().map(|o| o.0).sum();
+    let mut left: Vec<(u64, usize)> = jobs.iter().enumerate().map(|(i, j)| (weight(&j.1), i)).collect();
+    left.sort_by_key(|&(w, i)| (std::cmp::Reverse(w), i));
+    let all: u64 = left.iter().map(|o| o.0).sum();
     let finished = Mutex::new((0usize, 0u64));
-    let next = AtomicUsize::new(0);
-    let failure: Mutex<Option<String>> = Mutex::new(None);
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                if i >= total || cancel.load(Ordering::SeqCst) || failure.lock().unwrap().is_some() {
-                    return;
-                }
-                let (weight, i) = order[i];
-                match compile_or_take(&jobs[i].0, &jobs[i].1, kept, cancel) {
-                    Ok(()) => {}
-                    Err(Stop::Cancelled) => return,
-                    Err(Stop::Failed(out)) => {
-                        failure.lock().unwrap().get_or_insert(format!("{}:\n{out}", jobs[i].1.display()));
+    let done = |weight: u64| {
+        let (n, part) = {
+            let mut f = finished.lock().unwrap();
+            *f = (f.0 + 1, f.1 + weight);
+            *f
+        };
+        report(Step { step: "compile", progress: part as f64 / all as f64, detail: detail(n) });
+    };
+    let mut working = threads;
+    let mut stumbled = false;
+    while !left.is_empty() {
+        let next = AtomicUsize::new(0);
+        let failures: Mutex<Vec<(u64, usize)>> = Mutex::default();
+        std::thread::scope(|scope| {
+            for _ in 0..working {
+                scope.spawn(|| loop {
+                    if cancel.load(Ordering::SeqCst) || !failures.lock().unwrap().is_empty() {
                         return;
                     }
+                    let Some(&(weight, i)) = left.get(next.fetch_add(1, Ordering::SeqCst)) else { return };
+                    match compile_or_take(&jobs[i].0, &jobs[i].1, kept, cancel) {
+                        Ok(()) => done(weight),
+                        Err(Stop::Cancelled) => return,
+                        Err(Stop::Failed(_)) => failures.lock().unwrap().push((weight, i)),
+                    }
+                });
+            }
+        });
+        go_on(cancel)?;
+        // Not enough memory for several at once, or a file held by an antivirus: again, alone and a little later.
+        for (weight, i) in failures.into_inner().unwrap() {
+            log(paths, &format!("[compile] again, alone: {}", jobs[i].1.display()));
+            match again(cancel, || compile_or_take(&jobs[i].0, &jobs[i].1, kept, cancel)) {
+                Ok(()) => done(weight),
+                Err(Stop::Cancelled) => return Err(cancelled()),
+                Err(Stop::Failed(out)) => {
+                    log(paths, &format!("[compile] {}:\n{out}", jobs[i].1.display()));
+                    let blocked = cfg!(windows) && out.starts_with(NOT_STARTED);
+                    return Err(if blocked { fail("prepare.compilerBlocked").with("path", paths.local.join("tools").display()) } else { fail("prepare.compileFailed") }.into());
                 }
-                let (n, part) = {
-                    let mut f = finished.lock().unwrap();
-                    *f = (f.0 + 1, f.1 + weight);
-                    *f
-                };
-                report(Step { step: "compile", progress: part as f64 / all as f64, detail: detail(n) });
-            });
+            }
+            // Once is an accident; twice, there are too many of them.
+            if stumbled {
+                working = (working / 2).max(1);
+            }
+            stumbled = true;
         }
-    });
-    go_on(cancel)?;
-    if let Some(f) = failure.into_inner().unwrap() {
-        log(paths, &format!("[compile] {f}"));
-        return Err(fail("prepare.compileFailed").into());
+        left.drain(..next.into_inner().min(left.len()));
     }
+    go_on(cancel)?;
     if let Some(k) = kept {
         log(paths, &format!("[compile] {} of {total} files kept from before", k.taken()));
     }
@@ -1016,7 +1091,7 @@ fn compile_or_take(command: &[String], source: &Path, kept: Option<&ObjectCache>
 pub(crate) fn link_objects(
     paths: &Paths, link: &[String], jobs: &[(Vec<String>, PathBuf)], kept: Option<&ObjectCache>, report: Report, cancel: &AtomicBool,
 ) -> Result<(), Stop> {
-    match (run_or_cancel(link, cancel), kept) {
+    match (run_again(link, cancel), kept) {
         (Err(Stop::Failed(out)), Some(k)) if k.taken() > 0 => {
             log(paths, &format!("[link] again, without the files kept from before: {out}"));
             k.forget();
@@ -1083,9 +1158,21 @@ fn link_args(cxx: &Path, output: &Path, rsp: &Path, sdk_dir: &Path, own_sdl: boo
     link
 }
 
-/// Modules → C++ → executable, in `game/`. With the kit's compiled engine when it is this compiler's;
-/// if a game cannot be linked with it, everything is compiled here.
+/// Modules → C++ → executable, in `game/`; once more when the compiler had to be repaired.
 fn build(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
+    let result = build_ready(paths, sdk, report, cancel);
+    #[cfg(windows)]
+    if let Err(e) = &result {
+        if toolchain_again(paths, &sdk.dir.join("toolchain.txt"), e, report, cancel)? {
+            return build_ready(paths, sdk, report, cancel);
+        }
+    }
+    result
+}
+
+/// With the kit's compiled engine when it is this compiler's;
+/// if a game cannot be linked with it, everything is compiled here.
+fn build_ready(paths: &Paths, sdk: &Sdk, report: Report, cancel: &AtomicBool) -> Result<(), String> {
     let ready = if cfg!(windows) { ReadyEngine::open(&sdk.dir, &sdk.game) } else { None };
     let result = build_with(paths, sdk, ready.as_ref(), report, cancel);
     match &result {
@@ -1106,7 +1193,7 @@ fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Rep
         return Err(fail("prepare.compilerMissing").into());
     }
     let work = paths.local.join("build");
-    let _ = std::fs::remove_dir_all(&work);
+    patience::clear(&work).map_err(|e| write_failed(&work, e))?;
     std::fs::create_dir_all(work.join("obj")).map_err(|e| write_failed(&work, e))?;
 
     // The manifest names the modules {modules}/…: they exist only on this PC.
@@ -1116,7 +1203,7 @@ fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Rep
     go_on(cancel)?;
     step(report, "recompile", -1.0);
     let recomp = sdk.dir.join("bin").join(format!("ntr-recomp{EXE}"));
-    run_or_cancel(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))], cancel).map_err(|e| match e {
+    run_again(&[s(&recomp), s(&work.join("manifest.tsv")), s(&work.join("gen"))], cancel).map_err(|e| match e {
         Stop::Cancelled => cancelled(),
         Stop::Failed(out) => {
             log(paths, &format!("[ntr-recomp] {out}"));
@@ -1187,7 +1274,7 @@ fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Rep
             rc = work.join("icon.rc");
             std::fs::write(&rc, format!("1 ICON \"{}\"\n", s(&own).replace('\\', "/"))).map_err(|e| write_failed(&rc, e))?;
         }
-        if run(&[s(&windres), s(&rc), "-O".into(), "coff".into(), "-o".into(), s(&icon)]).is_ok() {
+        if run_again(&[s(&windres), s(&rc), "-O".into(), "coff".into(), "-o".into(), s(&icon)], cancel).is_ok() {
             objects.push(icon);
         }
     }
@@ -1213,15 +1300,15 @@ fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Rep
     let _ = std::fs::remove_file(&old);
     let had_old = target.exists();
     if had_old {
-        if let Err(e) = std::fs::rename(&target, &old) {
+        if let Err(e) = patience::rename(&target, &old) {
             let _ = std::fs::remove_file(&tmp);
             return Err(fail("prepare.replaceFailed").detail(e).into());
         }
     }
-    if let Err(e) = std::fs::rename(&tmp, &target) {
+    if let Err(e) = patience::settle(&tmp).and_then(|()| patience::rename(&tmp, &target)) {
         let _ = std::fs::remove_file(&tmp);
         if had_old {
-            let _ = std::fs::rename(&old, &target);
+            let _ = patience::rename(&old, &target);
         }
         return Err(fail("prepare.replaceFailed").detail(e).into());
     }
@@ -1243,7 +1330,7 @@ fn build_with(paths: &Paths, sdk: &Sdk, ready: Option<&ReadyEngine>, report: Rep
         let _ = std::fs::remove_dir_all(&to);
         let _ = copy_dir(&ach, &to);
     }
-    std::fs::write(sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk))).map_err(|e| write_failed(&game, e))?;
+    patience::write(&sdk.stamp_file(paths), format!("{}\n", stamp(paths, sdk)).as_bytes()).map_err(|e| write_failed(&game, e))?;
     if let Some(k) = kept {
         k.clean();
     }

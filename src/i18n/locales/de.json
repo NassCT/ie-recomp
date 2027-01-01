@@ -2350,6 +2350,7 @@
       "compilerDamaged": "Der heruntergeladene Compiler ist beschädigt (abweichende SHA-256-Prüfsumme): Versuche es erneut",
       "compilerExtractFailed": "Der Compiler konnte nicht entpackt werden: {{detail}}",
       "compilerIncomplete": "Der entpackte Compiler ist unvollständig",
+      "compilerBlocked": "Windows lässt den Compiler nicht starten: Wahrscheinlich blockiert ihn ein Virenschutz. Erlaube dort den Ordner {{path}} und versuche es erneut.",
       "wait": "Ein Modul wird gerade vorbereitet: Warte bis zum Ende oder brich auf der Startseite ab",
       "otherLauncher": "Ein anderes IE Recomp bereitet auf diesem Computer gerade ein Spiel vor oder aktualisiert es: Warte, bis es fertig ist, und versuche es dann erneut",
       "previousKitBack": "Die neue Version des Spiels konnte auf diesem Computer nicht erstellt werden: Die vorherige ist zurück. Wenn ein Spiel noch eingerichtet werden muss, starte das Einrichten erneut. Das Protokoll sagt, warum.",

@@ -63,6 +63,7 @@ pub mod paths;
 pub mod phone_send;
 #[cfg(target_os = "linux")]
 mod player;
+mod patience;
 pub mod prepare;
 pub mod prepare_3ds;
 mod ready_engine;

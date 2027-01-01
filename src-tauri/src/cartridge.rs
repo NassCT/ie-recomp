@@ -964,7 +964,7 @@ pub fn copy_in(dir: &Path, from: &Path, rom: &[u8], v: &Version) -> Result<PathB
         let _ = std::fs::remove_file(&tmp);
         disk_full_or(&to, e, |e| fail("cartridge.copyDiskFull").detail(e).into())
     })?;
-    std::fs::rename(&tmp, &to).map_err(|e| fail("cartridge.copyFailed").detail(e))?;
+    crate::patience::settle(&tmp).and_then(|()| crate::patience::rename(&tmp, &to)).map_err(|e| fail("cartridge.copyFailed").detail(e))?;
     Ok(to)
 }
 
@@ -1056,7 +1056,7 @@ pub fn write_pak(rom: &[u8], sha1: &str, path: &Path, progress: &mut dyn FnMut(f
         }
         f.flush()
     };
-    if let Err(e) = write().and_then(|()| std::fs::rename(&tmp, path)) {
+    if let Err(e) = write().and_then(|()| crate::patience::settle(&tmp)).and_then(|()| crate::patience::rename(&tmp, path)) {
         let _ = std::fs::remove_file(&tmp);
         return Err(disk_full_or(path, e, |e| fail("fs.writeDiskFull").with("path", path.display()).detail(e).into()));
     }

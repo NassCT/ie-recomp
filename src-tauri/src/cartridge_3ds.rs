@@ -207,7 +207,7 @@ pub fn save_dump_path(data: &Path, v: &Version, dump: &Path) -> Result<PathBuf, 
     let path_file = dump_path_file(data, v);
     let tmp = path_file.with_extension("path.tmp");
     std::fs::write(&tmp, format!("{text}\n")).map_err(|e| fail("fs.writeFailed").with("path", path_file.display()).detail(e))?;
-    std::fs::rename(&tmp, &path_file).map_err(|e| fail("fs.writeFailed").with("path", path_file.display()).detail(e))?;
+    crate::patience::rename(&tmp, &path_file).map_err(|e| fail("fs.writeFailed").with("path", path_file.display()).detail(e))?;
     Ok(path_file)
 }
 

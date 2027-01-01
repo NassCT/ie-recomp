@@ -335,7 +335,7 @@ fn write_icon_bytes(bytes: Option<Vec<u8>>, dir: &Path) -> Result<bool, String> 
         let _ = std::fs::remove_file(&tmp);
         return Err(fail("fs.writeFailed").with("path", tmp.display()).detail(e).into());
     }
-    if let Err(e) = std::fs::rename(&tmp, &path) {
+    if let Err(e) = crate::patience::rename(&tmp, &path) {
         let _ = std::fs::remove_file(&tmp);
         return Err(fail("fs.writeFailed").with("path", path.display()).detail(e).into());
     }
@@ -787,8 +787,8 @@ fn extract_decoded_with(
         write_icon_bytes(icon_bytes, dir)?;
         return Ok(0);
     }
-    let _ = std::fs::remove_dir_all(dir);
-    if let Err(e) = std::fs::rename(&tmp, dir) {
+    let _ = crate::patience::clear(dir);
+    if let Err(e) = crate::patience::rename(&tmp, dir) {
         let _ = std::fs::remove_dir_all(&tmp);
         return Err(fail("fs.writeFailed").with("path", dir.display()).detail(e).into());
     }
