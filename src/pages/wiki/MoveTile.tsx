@@ -6,6 +6,7 @@ import { Icon } from "../../icons/Icon";
 import type { WorldMove } from "../../data/types";
 import { askStill, stillOf } from "../../lib/stills";
 import { castOf, moveBadge, powerOf, type MoveLine } from "../../lib/wiki";
+import { Tile } from "./parts";
 import { useWiki } from "./context";
 
 /** The picture of a technique; the sign of its kind until it is drawn, and for what has no scene. */
@@ -32,10 +33,8 @@ export function MoveTile({ line: { move, all }, on, badgeTitle, onClick }: { lin
   const { t, i18n } = useTranslation();
   const { world } = useWiki();
   return (
-    <button type="button" className={`mvt${on ? " selected" : ""}`} title={move.name} onClick={onClick}>
-      <MoveStill move={move} />
-      <span className="mvt-name"><b>{move.name}</b><small>{all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{move.capability && <em title={badgeTitle}>{moveBadge(move, world.game, i18n.language)}</em>}</small></span>
-      <span className="mvt-worth">{powerOf(move) > 0 && <strong title={t("editor.power")}>{powerOf(move)}</strong>}<small>{t("editor.tp")} {move.tp}</small></span>
-    </button>
+    <Tile on={on} title={move.name} picture={<MoveStill move={move} />} name={move.name} onClick={onClick} worth={<>{powerOf(move) > 0 && <strong title={t("editor.power")}>{powerOf(move)}</strong>}<small>{t("editor.tp")} {move.tp}</small></>}>
+      {all.map((m) => <ElementIcon key={m.id} element={m.element} />)}{t(`editor.kinds.${move.kind}`)}{move.capability && <em title={badgeTitle}>{moveBadge(move, world.game, i18n.language)}</em>}
+    </Tile>
   );
 }

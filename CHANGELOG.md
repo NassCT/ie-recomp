@@ -5,6 +5,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Changed
+- **Hidden wiki: players, items and teams laid out like the techniques** (roadmap 4.10, chosen by the owner): on the left a list with a picture, a name and what matters; on the right what is chosen, large, then its details. A player stands in 3D on the colour of their element instead of on a page of their own, a manual plays its technique, a shop is a filter. In Inazuma Eleven 3 a player is shown with their own team, no longer with the first that borrows them (Mark Evans: Raimon, not Kirkwood).
 - **Editor: the « Nickname » field of Inazuma Eleven 2's players is gone** (roadmap 4.3.b): on the cartridge it is the short name written a second time (the same for all 2,063 players who have one), by which the game's index and player search sort. It now follows the short name, so that a renamed player is listed under the right letter.
 - **Mods page: two Inazuma Eleven 3 mods made in the launcher are in conflict only on the rows both change** (roadmap 4.3): the 3DS engine now adds up their changes to the game's tables.
 - **Load language catalogs on demand** (roadmap 2.7.e): English fallback and the chosen language are ready before the first screen; other catalogs load only when selected. The language list and credits still reflect each source catalog, and quick language switches cannot restore an older selection.

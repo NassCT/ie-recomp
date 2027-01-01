@@ -1,13 +1,48 @@
-// Pieces the wiki's tabs share: a place's map, links to a place or a shop, titled groups.
+// Pieces the wiki's tabs share: the list of records, a technique's scene, a place's map, links to a place or a shop, titled groups.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type FilledName } from "../../icons/Icon";
+import { Theatre } from "../../components/Theatre";
+import { VirtualList } from "../../components/VirtualList";
 import { Chip, Face, useSize } from "../../components/game";
 import { worldMap } from "../../data/source";
-import type { Element, MapPoint } from "../../data/types";
-import { separate } from "../../lib/wiki";
+import type { Element, MapPoint, WorldMove } from "../../data/types";
+import { castOf, separate } from "../../lib/wiki";
 import type { EditorTarget } from "../editor/context";
 import { useWiki } from "./context";
+
+/** The height of a record in the list, the space between two. */
+const TILE = 54, GAP = 6;
+
+/** The records of a tab, as many on a line as there is room for. A link that leads here shows its record; a filter changed since starts again from the top. */
+export function Tiles<T>({ items, on, narrowest = 250, resetKey, keyOf, children }: { items: readonly T[]; on?: T; narrowest?: number; resetKey: string; keyOf: (item: T) => string | number; children: (item: T, on: boolean) => ReactNode }) {
+  const { t } = useTranslation();
+  const [ref, [width]] = useSize();
+  const [first] = useState(resetKey);
+  const across = Math.max(1, Math.floor((width - 32 + GAP) / (narrowest + GAP)));
+  const rows = useMemo(() => Array.from({ length: Math.ceil(items.length / across) }, (_, i) => items.slice(i * across, (i + 1) * across)), [items, across]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const reveal = useMemo(() => { const i = on === undefined ? -1 : items.indexOf(on); return i < 0 || !width ? null : { index: Math.floor(i / across) }; }, [across, !width]);
+  return (
+    <div className="vp wk-list" ref={ref}>
+      <VirtualList items={rows} itemHeight={TILE} gap={GAP} overscan={2} className="wk-rows" innerClassName="wk-tiles" resetKey={resetKey} reveal={first === resetKey ? reveal : null} empty={<p className="note">{t("editor.none")}</p>} getKey={(r, i) => `${keyOf(r[0])}-${i}`}
+        renderItem={(row) => <div className="wk-grid-row" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>{row.map((item) => children(item, item === on))}</div>} />
+    </div>
+  );
+}
+
+/** A record in the list: its picture, its name, a line about it, and what it is worth. */
+export function Tile({ on, title, picture, name, worth, children, onClick }: { on: boolean; title: string; picture: ReactNode; name: string; worth?: ReactNode; children?: ReactNode; onClick: () => void }) {
+  return <button type="button" className={`mvt${on ? " selected" : ""}`} title={title} onClick={onClick}>{picture}<span className="mvt-name"><b>{name}</b><small>{children}</small></span>{worth && <span className="mvt-worth">{worth}</span>}</button>;
+}
+
+/** The scene of a technique, on those who learn it. */
+export function MoveScene({ move, learners, without }: { move: WorldMove; learners?: number[]; without?: ReactNode }) {
+  const { version, world, index } = useWiki();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cast = useMemo(() => castOf(world, move.id, learners ?? [...(index.learners.get(move.id) ?? [])].filter((l) => l.player.position).sort((a, b) => a.level - b.level).map((l) => l.player.uid)), [world, move]);
+  return move.kind !== "skill" && cast ? <Theatre version={version} move={move} {...cast} /> : without;
+}
 
 const MAP_SIZE = 256;
 const PIN = 40;

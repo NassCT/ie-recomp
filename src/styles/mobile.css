@@ -274,17 +274,18 @@
   /* « Save » is one word: it takes its own line rather than breaking. */
   .work-bar .act b { white-space: nowrap; }
   .wk { container-type: inline-size; }
-  .wk-body, .wk-clubs, .wk-things, .wk-moves, .wk-atlas, .wk-card, .ed-body, .ed-body.ed-wide, .ed-sheet, .ed-halves { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .wk-body, .wk-clubs, .wk-things, .wk-moves, .wk-atlas, .wk-people, .ed-body, .ed-body.ed-wide, .ed-sheet, .ed-halves { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .wk .vp { padding: 14px 12px; }
-  .wk .wk-list, .wk .wk-stock, .wk-card > .wk-side:not(:last-child), .ed-sheet > .ed-panel:not(.ed-learnt), .ed-halves > .vp + .vp { border-right: 0; border-left: 0; border-bottom: 1px solid var(--line); }
-  .wk-list, .wk-grid, .ed-tiles { min-height: 220px; max-height: 43dvh; }
+  .wk .wk-list, .ed-sheet > .ed-panel:not(.ed-learnt), .ed-halves > .vp + .vp { border-right: 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  .wk-list, .ed-tiles { min-height: 220px; max-height: 43dvh; }
   .wk-rows { min-height: 160px; max-height: 36dvh; overflow-y: auto; }
-  .wk-side, .wk-stock, .ed .ed-panel, .ed-club { overflow: visible; }
+  .wk-side, .ed .ed-panel, .ed-club { overflow: visible; }
   .wk-view .wk-head { flex-wrap: wrap; }
   .wk-filters { padding: 10px 12px; }
   .wk-filters .find { flex: 1 1 100%; }
   .wk-filters select { max-width: 100%; min-height: 44px; }
   .figures-tools .sk { min-width: 44px; min-height: 44px; }
+  .wk-club > .pitch { height: 380px; }
   .wk-kits .figures-stage { min-height: clamp(180px, 32dvh, 320px); }
   .figure-names > span { min-width: 0; overflow-wrap: anywhere; }
   .wk-compare-pair { grid-template-columns: minmax(0, 1fr); }
@@ -399,8 +400,6 @@
   .mod-row-tx b, .mod-detail h2, .mod-detail .kv b, .conflict-files li { overflow-wrap: anywhere; }
   .mod-detail .kv { grid-template-columns: minmax(0, 1fr); }
   .mod-detail .conflict-actions .sk.sm { min-height: 44px; height: auto; }
-  .wk-hero { gap: var(--s-3); }
-  .wk-hero > .face { width: 86px; }
 
   /* Menus and dialogs become safe-area-aware bottom sheets. The native picker
      and keyboard can shrink the viewport; the body's actions stay scrollable. */
