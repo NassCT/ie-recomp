@@ -519,6 +519,22 @@ function applyMockEdit(target: SaveView, edit: SaveEdit): boolean {
   return changed;
 }
 
+/** The learned slots of a player in a save once the techniques changed in the editor are put there: each technique the mod
+ *  adds takes the place of a learned one that it removes, the one of its own line first. null: nothing to change. */
+export function taughtSlots(known: readonly number[], game: readonly (readonly [number, number])[], now: readonly (readonly [number, number])[]): TechniqueSlots | null {
+  const slots = Array.from({ length: TECHNIQUE_SLOTS }, (_, i) => known[i] ?? 0) as TechniqueSlots;
+  const removed = new Set(game.map(([id]) => id).filter((id) => id && slots.includes(id) && !now.some(([other]) => other === id)));
+  const added = now.map(([id], i) => ({ id, line: game[i]?.[0] ?? 0 })).filter(({ id }) => id && !slots.includes(id) && !game.some(([other]) => other === id));
+  added.sort((a, b) => Number(removed.has(b.line)) - Number(removed.has(a.line)));
+  let changed = false;
+  for (const { id, line } of added) {
+    const old = removed.has(line) ? line : removed.values().next().value;
+    if (!old || slots.includes(id)) continue;
+    removed.delete(old); slots[slots.indexOf(old)] = id; changed = true;
+  }
+  return changed ? slots : null;
+}
+
 /** Reads a save; `lang` (the interface's language) picks the names of a cartridge holding several (IE3). */
 export async function readSave(id: string, lang?: string, expectedCode: string | null = null): Promise<SaveView> {
   if (!inTauri) {

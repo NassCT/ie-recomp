@@ -2061,6 +2061,7 @@
     "ruleTextNote": "Ce texte du jeu ne suit pas tes changements.",
     "addPlayer": "Ajouter un joueur",
     "allSaved": "Tout est enregistré",
+    "saveAgain": "Ce mod vient d’un launcher plus ancien : enregistre-le de nouveau.",
     "around": "Ambiance",
     "changes": "Mes changements",
     "elsewhere": "Changé dans une autre langue",
@@ -2125,7 +2126,25 @@
     "scenePlayerMissing_other": "Absents de l'équipe (appelés par une cinématique de match) : {{players}}. Les retirer peut faire planter le jeu.",
     "sceneUnknownMissing_one": "Retiré d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
     "sceneUnknownMissing_other": "Retirés d'une équipe dont le script de match est inconnu : {{players}}. Cela peut faire planter le jeu au coup d'envoi.",
-    "ie3OpponentScript": "Changer d'adversaire bascule automatiquement la discussion d'avant-match sur le script des matchs amicaux pour éviter un plantage."
+    "ie3OpponentScript": "Changer d'adversaire bascule automatiquement la discussion d'avant-match sur le script des matchs amicaux pour éviter un plantage.",
+    "shopsDistrict": "Commerces",
+    "spareItem": "Inutilisé par le jeu : retire-le",
+    "chapter": "Chapitre {{number}}",
+    "offStory": "Hors de l’histoire",
+    "fromHalf": "reprise en 2e mi-temps",
+    "teach": "Les mettre dans ma partie",
+    "teachHint": "Dans la sauvegarde choisie, chaque technique du jeu que tu as remplacée laisse sa place à la nouvelle. Une copie de la sauvegarde est faite avant.",
+    "teachDone": "C’est fait dans la sauvegarde choisie. Une copie de celle d’avant est gardée.",
+    "teachNone": "Rien à remplacer : ce joueur n’a pas appris les techniques que tu as changées, ou a déjà les nouvelles. Pour choisir à la main : « Ses techniques dans ma partie ».",
+    "teachSave": "Enregistre d’abord tes changements.",
+    "teachAbsent": "Ce joueur n’est pas dans la sauvegarde choisie.",
+    "recruitedHint": "Un joueur déjà dans ton équipe laisse sa place à un remplaçant, sauf si le match a « {{option}} ».",
+    "statNote": "Une statistique s’arrête à 205 : l’entraînement ajoute jusqu’à 50, et le jeu repart de 0 après 255. Elle change aussi dans une partie commencée, au prochain lancement du jeu.",
+    "shopAfter": {
+      "chapter10": "Ouverte à partir du chapitre 10",
+      "credits": "Ouverte après le générique",
+      "cybertech": "Sa rue s’ouvre une fois {{team}} battu en match amical"
+    }
   },
   "saveEdit": {
     "button": "Modifier cette sauvegarde",

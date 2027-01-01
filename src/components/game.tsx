@@ -9,7 +9,7 @@ import { useFace } from "../lib/faces";
 export const moveIcons: Record<string, FilledName> = { shoot: "ball", dribble: "speed", block: "shield", catch: "glove", skill: "star" };
 export const itemIcons: Record<string, FilledName> = {
   drink: "bottle", food: "heart", meal: "heart", story: "book", key: "lock", formation: "pitch", manual: "book", tactic: "flag",
-  shirt: "shirt", boots: "boot", gloves: "glove", bracelet: "power", pendant: "medal", friendship: "heart", money: "star", other: "chest",
+  shirt: "shirt", boots: "boot", gloves: "glove", bracelet: "power", pendant: "medal", friendship: "heart", money: "star", other: "info",
 };
 /** The statistics after FP and TP, in the order of the game's tables. */
 export const statKeys = ["kick", "body", "control", "guard", "speed", "stamina", "guts"] as const;

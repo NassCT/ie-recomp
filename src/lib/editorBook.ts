@@ -26,6 +26,8 @@ export interface Book {
   formations: string[]; spots: [number, number, number][][];
   /** The team each number of a match is of, and the titles of the music. */
   opponents: [number, string][]; music: [number, string][];
+  /** The mod was made by a launcher of before that made it less well: saving it again is enough. */
+  again?: boolean;
   curves: { id: number; xp: number[]; players: number }[];
   /** IE3: the language of the players' names, those to choose from, and that of the other names. */
   names?: { lang: string; langs: string[]; text: string };
@@ -38,14 +40,24 @@ export interface Book {
   most: { name: number; short: number; points: number; stat: number; curve: [number, number]; tp: number; shopItems: number };
 }
 
+/** IE1 and IE2 add up to 50 by training to a stat, on one byte that starts again from 0 past 255 (Rust editor.rs STAT_MOST). */
+const STAT_MOST = 205;
+
+const japanese = (name: string) => /[\u3040-\u30ff\u4e00-\u9fff]/.test(name);
+/** The items a translated cartridge left in Japanese: records the game keeps and never gives ("友情ポイント"). */
+export function leftoverItems(items: readonly { id: number; name: string }[]): Set<number> {
+  const kept = items.filter((i) => japanese(i.name));
+  return new Set(kept.length * 2 < items.length ? kept.map((i) => i.id) : []);
+}
+
 export function bookOf(d: EditorData): Book {
   return {
     game: d.game ?? "ie2",
     now: { players: d.players, teams: d.teams, techniques: d.techniques, matches: d.matches ?? [], items: d.items ?? [], shops: d.shops ?? [], rules: d.rules ?? [], formations: d.formation_places ?? [] },
     original: { players: d.game_players, teams: d.game_teams, techniques: d.game_techniques, matches: d.game_matches ?? [], items: d.game_items ?? [], shops: d.game_shops ?? [], rules: d.game_rules ?? [], formations: d.game_formations ?? [] },
-    elsewhere: {}, formations: d.formations, spots: d.formation_spots ?? [], opponents: d.team_numbers ?? [], music: d.music_titles ?? [], curves: [],
+    elsewhere: {}, formations: d.formations, spots: d.formation_spots ?? [], opponents: d.team_numbers ?? [], music: d.music_titles ?? [], curves: [], again: d.again,
     can: { players: true, teams: true, techniques: true, matches: true, items: true, shops: true, rules: true, formations: true, techniqueNames: false },
-    most: { name: 31, short: 31, points: 999, stat: 255, curve: [0, 5], tp: 999, shopItems: 32 },
+    most: { name: 31, short: 31, points: 999, stat: STAT_MOST, curve: [0, 5], tp: 999, shopItems: 32 },
   };
 }
 

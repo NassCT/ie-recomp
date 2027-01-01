@@ -6,11 +6,12 @@ import { Icon, type FilledName } from "../../icons/Icon";
 import type { Element, Technique } from "../../data/types";
 import { Group } from "../wiki/parts";
 import { useEditing } from "./context";
-import { EditorBack, Field, MoveColumn, Num, Range, Reset } from "./parts";
+import { EditorBack, Field, MoveColumn, Num, Range, Reset, useLetters } from "./parts";
 
-export function MovesTab() {
+export function MovesTab({ gameCode }: { gameCode: string }) {
   const { t } = useTranslation();
   const { book, list, get, before, edit, at, pick, go } = useEditing();
+  const letterOf = useLetters(gameCode);
   const all = list("techniques"), players = list("players");
   const strongest = useMemo(() => all.filter((m) => m.kind === "shoot").reduce<Technique | undefined>((a, m) => (a && a.power >= m.power ? a : m), undefined), [book]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = (at.id !== undefined && get("techniques", at.id)) || (strongest && get("techniques", strongest.id)) || all[0];
@@ -27,11 +28,11 @@ export function MovesTab() {
   );
   return (
     <div className="wk-body ed-body ed-wide">
-      <MoveColumn on={m.id} onPick={(x) => pick(x.id)} />
+      <MoveColumn gameCode={gameCode} on={m.id} onPick={(x) => pick(x.id)} />
       <div className="ed-stack ed-record" tabIndex={-1} key={m.id}>
         <EditorBack />
         <div className={`vp wk-move ed-title el-${m.element || "none"}`}><span><Icon name={moveIcons[m.kind] ?? "technique"} /></span>
-          <div>{book.can.techniqueNames ? <Field label={t("editor.name")} changed={m.name !== was.name}><input value={m.name} maxLength={31} onChange={(e) => set("name", (x) => { x.name = e.target.value; })} /></Field> : <h2>{m.name}</h2>}
+          <div>{book.can.techniqueNames ? <Field label={t("editor.name")} changed={m.name !== was.name}><input value={m.name} maxLength={31} onChange={(e) => set("name", (x) => { x.name = e.target.value; })} /></Field> : <h2>{m.name}</h2>}{letterOf(m.id, true)}
             <div className="ed-traits">
               {book.can.techniqueNames ? <div className="chips">{Object.entries(moveIcons).map(([k, icon]) => <Chip key={k} icon={icon} on={m.kind === k} title={t(`editor.kinds.${k}`)} onClick={() => set("", (x) => { x.kind = k; })} />)}</div> : <span>{t(`editor.kinds.${m.kind}`)}</span>}
               <div className="chips">{elementList.map((e) => <Chip key={e} on={m.element === e} title={t(`editor.elements.${e}`)} onClick={() => !locked && set("", (x) => { x.element = e as Element; })}><ElementIcon element={e} /></Chip>)}</div>

@@ -20,6 +20,10 @@
 .ed-tile-row > span { height: 100%; }
 .ed-tile-row .tile { width: 100%; height: 100%; }
 .ed-mine::after { content: ""; position: absolute; z-index: 1; right: -2px; top: -2px; width: 9px; height: 9px; border-radius: var(--round); background: var(--yellow); box-shadow: 0 0 0 2px var(--cutout); pointer-events: none; }
+.ed .who b i { display: block; margin-top: 1px; font: 400 var(--t-sm)/1.2 var(--f-text); color: var(--mute); overflow: hidden; text-overflow: ellipsis; }
+.ed .who.selected b i { color: var(--white); }
+.ed-spare { color: var(--warn-ink); }
+.ed-teach { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: 9px; }
 .ed .who small em { min-width: 20px; font: 400 var(--t-lg) var(--f-title); color: var(--ink); text-align: right; }
 .ed .who.selected small em { color: var(--white); }
 .ed-pick .ic { flex: none; width: 18px; height: 18px; margin-left: 10px; color: var(--c); --i2: var(--cutout); }
@@ -132,6 +136,10 @@
 .ed-goal.changed > span { color: var(--ok-ink); }
 .ed-time { display: flex; align-items: center; gap: var(--s-2); color: var(--mute); }
 .ed .ed-title { flex: none; }
+.ed-title > span { flex: none; display: grid; place-items: center; width: 66px; height: 66px; background: var(--e); color: var(--white); --i2: var(--shade); border-radius: var(--r-1); }
+.ed-title > span .ic { width: 38px; height: 38px; }
+.ed-title .wk-move-badge { display: block; margin-top: 4px; font: 400 var(--t-md)/1.3 var(--f-text); color: var(--mute); }
+.ed-title .wk-move-badge b { margin-right: 6px; font: 400 var(--t-lg) var(--f-title); color: var(--accent-title); }
 .ed-title > div { flex: 1; min-width: 0; }
 .ed .ed-title .ed-traits span { display: inline-flex; }
 .ed-val { display: grid; grid-template-columns: 18px 96px minmax(0, 1fr) 56px 90px; align-items: center; gap: 12px; min-height: 40px; font-size: var(--t-lg); color: var(--soft); }

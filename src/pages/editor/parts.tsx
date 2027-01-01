@@ -11,7 +11,10 @@ import { VirtualList } from "../../components/VirtualList";
 import type { FilledName } from "../../icons/Icon";
 import type { Element, Technique } from "../../data/types";
 import type { EditedPlayer, EditedTeam, Kind } from "../../lib/editorBook";
+import type { World } from "../../data/types";
 import { foldQuery } from "../../lib/virtualList";
+import { moveBadge } from "../../lib/wiki";
+import { loadWorld } from "../../lib/world";
 import { useEditing, useKept } from "./context";
 
 /** A number: typed freely, kept between its two ends. */
@@ -139,14 +142,14 @@ export function Mine({ on, kind, onClick }: { on: boolean; kind: Kind; onClick: 
 }
 
 /** The special techniques: the one to edit, or the one a player learns. */
-export function MoveColumn({ choosing, on, first, onPick }: Column & { first?: ReactNode; onPick: (m: Technique) => void }) {
+export function MoveColumn({ gameCode, choosing, on, first, onPick }: Column & { gameCode: string; first?: ReactNode; onPick: (m: Technique) => void }) {
   const { t, i18n } = useTranslation();
   const rowHeight = useEditorRowHeight(38);
   const { list, changed, before, jump, book } = useEditing();
   const [filter, setFilter] = useKept<{ query: string; kind: string; element: Element; mine: boolean }>(choosing ? "choose.moves" : "moves", { query: "", kind: "", element: "", mine: false });
   const [touched, setTouched] = useState(-1);
   const set = (change: Partial<typeof filter>) => { setTouched(jump); setFilter({ ...filter, ...change }); };
-  const all = list("techniques");
+  const all = list("techniques"), letterOf = useLetters(gameCode);
   // By the game's power: a technique stays where it is while its own is changed.
   const order = useMemo(() => {
     const names = new Intl.Collator(i18n.language), power = (m: Technique) => (m.kind === "skill" ? -1 : before("techniques", m.id)?.power ?? m.power);
@@ -167,12 +170,12 @@ export function MoveColumn({ choosing, on, first, onPick }: Column & { first?: R
         <ElementChips value={filter.element} onChange={(element) => set({ element })} />
         {!choosing && <Mine on={filter.mine} kind="techniques" onClick={() => set({ mine: !filter.mine })} />}</div>
       <VirtualList items={shown} itemHeight={rowHeight} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${rowHeight}|${filter.query}|${filter.kind}|${filter.element}|${filter.mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(m) => m.id}
-        renderItem={(m) => <span className={changed.techniques.has(m.id) ? "ed-mine" : undefined}><MoveRow move={m} on={m.id === on} onClick={() => { onPick(m); if (!choosing) showEditorPane("detail"); }}><strong>{(m.kind !== "skill" && m.power) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow></span>} />
+        renderItem={(m) => <span className={changed.techniques.has(m.id) ? "ed-mine" : undefined}><MoveRow move={m} on={m.id === on} onClick={() => { onPick(m); if (!choosing) showEditorPane("detail"); }}>{letterOf(m.id)}<strong>{(m.kind !== "skill" && m.power) || "–"}</strong><small>{t("editor.tp")} {m.tp}</small></MoveRow></span>} />
     </div>
   );
 }
 
-export interface Entry { id: number; name: string; uid?: number; icon?: FilledName; note?: ReactNode; mine?: boolean; words?: string; hidden?: boolean }
+export interface Entry { id: number; name: string; sub?: string; uid?: number; icon?: FilledName; note?: ReactNode; mine?: boolean; words?: string; hidden?: boolean }
 
 /** Teams, matches or shops: one line each. `hidden`: found by name only. */
 export function EntryColumn({ name, entries, kind, label, choosing, on, first, onPick }: Column & { name: string; entries: Entry[]; kind: Kind; label: string; first?: ReactNode; onPick: (id: number) => void }) {
@@ -183,7 +186,7 @@ export function EntryColumn({ name, entries, kind, label, choosing, on, first, o
   const [mine, setMine] = useKept(`${name}.mine`, false);
   const [touched, setTouched] = useState(-1);
   const q = foldQuery(query.trim());
-  const shown = useMemo(() => entries.filter((x) => (q ? foldQuery(`${x.name} ${x.words ?? ""}`).includes(q) : !x.hidden || x.mine || x.id === on) && (!mine || x.mine)), [entries, q, mine, on]);
+  const shown = useMemo(() => entries.filter((x) => (q ? foldQuery(`${x.name} ${x.sub ?? ""} ${x.words ?? ""}`).includes(q) : !x.hidden || x.mine || x.id === on) && (!mine || x.mine)), [entries, q, mine, on]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const reveal = useMemo(() => { const i = shown.findIndex((x) => x.id === on); return i < 0 ? null : { index: i }; }, [jump]);
   return (
@@ -192,13 +195,37 @@ export function EntryColumn({ name, entries, kind, label, choosing, on, first, o
       <div className="ed-find"><Find value={query} label={label} onChange={(v) => { setTouched(jump); setQuery(v); }} />{!choosing && <Mine on={mine} kind={kind} onClick={() => { setTouched(jump); setMine(!mine); }} />}</div>
       {first}
       <VirtualList items={shown} itemHeight={rowHeight} gap={4} className="wk-rows" innerClassName="wk-lines" resetKey={`${rowHeight}|${q}|${mine}`} reveal={touched === jump ? null : reveal} empty={<p className="note">{t("editor.none")}</p>} getKey={(x) => x.id}
-        renderItem={(x) => <span className={x.mine && !choosing ? "ed-mine" : undefined}><button type="button" className={`who${x.id === on ? " selected" : ""}`} title={x.name} onClick={() => { onPick(x.id); if (!choosing) showEditorPane("detail"); }}>{x.uid !== undefined && <Face uid={x.uid} />}<b>{x.name}</b><small>{x.note}</small></button></span>} />
+        renderItem={(x) => <span className={x.mine && !choosing ? "ed-mine" : undefined}><button type="button" className={`who${x.id === on ? " selected" : ""}`} title={x.sub ? `${x.name}, ${x.sub}` : x.name} onClick={() => { onPick(x.id); if (!choosing) showEditorPane("detail"); }}>{x.uid !== undefined && <Face uid={x.uid} />}<b>{x.name}{x.sub && <i>{x.sub}</i>}</b><small>{x.note}</small></button></span>} />
     </div>
   );
 }
 
 /** Someone of a team to show it by: its captain, else its first player. */
 export const faceOf = (team?: EditedTeam) => team && (team.captain || team.places.find(([uid]) => uid)?.[0] || undefined);
+/** What the wiki knows of the cartridge (where a shop is, when a match comes). null until it is read, or when it cannot be:
+ *  the editor works without it. */
+export function useWorld(gameCode: string): World | null {
+  const { i18n } = useTranslation();
+  const [world, setWorld] = useState<World | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadWorld(gameCode, i18n.language).then((w) => { if (alive) setWorld(w); }).catch(() => { if (alive) setWorld(null); });
+    return () => { alive = false; };
+  }, [gameCode, i18n.language]);
+  return world;
+}
+/** The letter the game writes beside a technique (T: shot from afar, B: stops a shot, C: follows another shot), with what it means. */
+export function useLetters(gameCode: string): (id: number, whole?: boolean) => ReactNode {
+  const { t, i18n } = useTranslation();
+  const world = useWorld(gameCode);
+  const moves = useMemo(() => new Map(world?.techniques.filter((m) => m.capability).map((m) => [m.id, m])), [world]);
+  return (id, whole) => {
+    const m = moves.get(id);
+    if (!m?.capability || !world) return null;
+    const letter = moveBadge(m, world.game, i18n.language), means = t(`wiki.letter.${m.capability}`);
+    return <small className="wk-move-badge" title={whole ? undefined : means}>{whole ? <><b>{letter}</b>{means}</> : letter}</small>;
+  };
+}
 /** A name the game keeps for a record without one. */
 export const unnamed = (name: string) => /^(なし|[?？\s]*)$/.test(name);
 

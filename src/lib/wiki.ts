@@ -259,12 +259,27 @@ export function shopRegion(index: WikiIndex, shop: WorldShop): string {
   return (!shop.name.includes(" - ") && shop.place && index.places.get(shop.place)?.region) || "";
 }
 
-/** Where each shop is, for the editor's list: a place and its region, by shop. */
-export function shopPlaces(w: World): Map<number, { place: string; region: string }> {
-  const places = new Map(w.places.map((p) => [p.id, p])), out = new Map<number, { place: string; region: string }>();
-  for (const s of w.shops) { const p = s.place ? places.get(s.place) : undefined; if (p && (p.name || p.region)) out.set(s.id, { place: p.name, region: p.region }); }
+/** The places of Tokyo that IE2's town map shows under one name, drawn in a picture ("Commerces"). */
+const SHOPS_DISTRICT = ["mr02b08", "mr02b09"];
+
+export interface ShopSpot { place: string; street: string; district: boolean; region: string; edition?: WorldShop["edition"]; after?: WorldShop["after"] }
+
+/** Where each shop is, for the editor: its room, the street its door is in, and the town. */
+export function shopPlaces(w: World): Map<number, ShopSpot> {
+  const places = new Map(w.places.map((p) => [p.id, p])), out = new Map<number, ShopSpot>();
+  for (const s of w.shops) {
+    const p = s.place ? places.get(s.place) : undefined;
+    if (!p || (!p.name && !p.region)) continue;
+    // A room (mr02i02) has its door in a street (mr02b08); a counter outside is where it stands.
+    const street = /^mr\d\di/.test(p.id) ? w.places.find((x) => /^mr\d\db/.test(x.id) && x.name && x.exits.some((e) => e.to === p.id)) : undefined;
+    out.set(s.id, { place: p.name, street: street?.name ?? p.name, district: w.game === "ie2" && !!street && SHOPS_DISTRICT.includes(street.id), region: p.region, edition: s.edition, after: s.after });
+  }
   return out;
 }
+
+/** "Rue commerçante, Commerces, Tokyo": the street, the district when the town map names it, the town unless the street says it. */
+export const spotLine = (s: ShopSpot, district: string): string =>
+  [s.street, s.district ? district : "", s.region && !s.street.includes(s.region) ? s.region : ""].filter(Boolean).join(", ");
 
 /** The nine signed equipment statistics in their defined order; zero entries need no tag. */
 export function itemBonuses(detail: WorldItemDetail | undefined): { index: number; value: number }[] {
