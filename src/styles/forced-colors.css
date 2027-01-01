@@ -1,0 +1,14 @@
+/* The system's own colors (Windows' contrast themes) leave out every background: what is drawn
+   with one only, the switches and the bars, keeps an outline and a fill. Imported last, and
+   html:root on each selector: over every theme. */
+@media (forced-colors: active) {
+  html:root .toggle { border: 1px solid ButtonText; }
+  html:root .toggle i { background: ButtonText; forced-color-adjust: none; }
+  html:root .toggle.on { background: Highlight; forced-color-adjust: none; }
+  html:root .toggle.on i { background: HighlightText; }
+  html:root .bar { border: 1px solid CanvasText; }
+  html:root :is(.bar i, .chapters i.done, .range .knob, .slider .knob) { background: Highlight; forced-color-adjust: none; }
+  html:root .chapters i { border: 1px solid CanvasText; }
+  html:root :is(:is(.sk, .row, .mi, .chip).on, .row:is(.picked, .selected), [aria-selected="true"], [aria-pressed="true"]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  html:root.key-nav :focus { outline: 3px solid CanvasText; }
+}

@@ -624,7 +624,7 @@ describe("Settings › Accessibility (roadmap 2.3.e)", () => {
   });
 
   test("styles, settings page, capability and landmarks", () => {
-    const css = ["base", "tokens"].map((f) => readFileSync(join(srcDir, "styles", `${f}.css`), "utf8")).join("\n");
+    const css = ["base", "tokens", "forced-colors"].map((f) => readFileSync(join(srcDir, "styles", `${f}.css`), "utf8")).join("\n");
     assert.ok(css.includes("html.reduce-motion *") && css.includes("html.high-contrast {"), "the styles must cover both switches");
     // High contrast: white text on the chosen, blue and orange fills, 4.5:1 at least (WCAG AA).
     const fills = css.slice(css.indexOf("White text stands on these fills"), css.indexOf("html.high-contrast.theme-victory {"));
