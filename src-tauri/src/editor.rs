@@ -1068,7 +1068,13 @@ impl Tables {
         let el = ELEMENTS.iter().position(|x| *x == p.element).ok_or_else(|| String::from(fail("editor.badValue").with("what", "element").with("value", &p.element)))?;
         let u = &mut self.unit[p.id as usize * UNIT..][..UNIT];
         // A new short name also goes where the index and the search sort by it, cut to what they hold.
-        let nick = (decode(&u[0x20..0x20 + NAME_SIZE]) != decode(&short)).then(|| &short[..short.len().min(NICK_SIZE - 1)]);
+        let nick = (decode(&u[0x20..0x20 + NAME_SIZE]) != decode(&short)).then(|| {
+            let mut kept = p.short.clone();
+            while encode(&kept).is_some_and(|b| b.len() >= NICK_SIZE) {
+                kept.pop();
+            }
+            encode(&kept).unwrap_or_default()
+        });
         for (at, b) in [(0usize, &full), (0x20, &short)] {
             if decode(&u[at..at + NAME_SIZE]) != decode(b) {
                 u[at..at + NAME_SIZE].fill(0);
@@ -1098,7 +1104,7 @@ impl Tables {
         let (el_now, pos_now) = (self.unit[p.id as usize * UNIT + 0x5A], self.unit[p.id as usize * UNIT + 0x55] >> 5);
         for at in self.search_records(uid).collect::<Vec<_>>() {
             let r = &mut self.usearch[at..at + SEARCH];
-            for (off, size, b) in [(0x10, SEARCH_NAME, Some(&full[..])), (0, NICK_SIZE, nick)] {
+            for (off, size, b) in [(0x10, SEARCH_NAME, Some(&full[..])), (0, NICK_SIZE, nick.as_deref())] {
                 if let Some(b) = b {
                     if decode(&r[off..off + size]) != decode(b) {
                         r[off..off + size].fill(0);

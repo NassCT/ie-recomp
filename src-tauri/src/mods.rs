@@ -130,7 +130,7 @@ fn data_changes(path: &Path, zip: bool) -> std::collections::BTreeSet<String> {
 const ROWS: &str = "rows.json";
 
 /// Writes `ROWS`: the tables (their path in the archives) and the numbers of the rows that change.
-pub fn write_rows(dir: &Path, tables: &std::collections::BTreeMap<String, Vec<u16>>) -> Result<(), String> {
+pub fn write_rows(dir: &Path, tables: &std::collections::BTreeMap<String, std::collections::BTreeSet<u16>>) -> Result<(), String> {
     let path = dir.join(ROWS);
     if tables.is_empty() {
         let _ = std::fs::remove_file(&path);
@@ -140,10 +140,10 @@ pub fn write_rows(dir: &Path, tables: &std::collections::BTreeMap<String, Vec<u1
 }
 
 /// The tables of `ROWS`, by their path in the mod, in lower case. None: not said, a table counts as a whole file.
-fn rows_of(path: &Path) -> std::collections::BTreeMap<String, Vec<u16>> {
+fn rows_of(path: &Path) -> std::collections::BTreeMap<String, std::collections::BTreeSet<u16>> {
     let mut bytes = Vec::new();
     let read = std::fs::File::open(path.join(ROWS)).ok().and_then(|f| f.take(MAX_DATA_BYTES).read_to_end(&mut bytes).ok());
-    let tables: std::collections::BTreeMap<String, Vec<u16>> = read.and_then(|_| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    let tables: std::collections::BTreeMap<String, std::collections::BTreeSet<u16>> = read.and_then(|_| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     tables.into_iter().map(|(file, rows)| (format!("include/{}", file.to_lowercase()), rows)).collect()
 }
 
@@ -219,7 +219,7 @@ fn find_conflicts(root: &Path, list: &mut [ModInfo], enabled: &[String]) {
             let both: Vec<String> = sets[a]
                 .intersection(&sets[b])
                 .flat_map(|file| match (rows[a].get(file), rows[b].get(file)) {
-                    (Some(ours), Some(theirs)) => ours.iter().filter(|r| theirs.contains(r)).map(|r| format!("{file} (row {r})")).collect(),
+                    (Some(ours), Some(theirs)) => ours.intersection(theirs).map(|r| format!("{file} (row {r})")).collect(),
                     _ => vec![file.clone()],
                 })
                 .collect();
@@ -1759,7 +1759,7 @@ mod tests {
                 std::fs::write(path, id).unwrap();
             }
             std::fs::write(dir.join("mod.ini"), "[mod]\ngame = AXGP\n").unwrap();
-            write_rows(&dir, &rows.into_iter().map(|(f, n)| (f.to_string(), n)).collect()).unwrap();
+            write_rows(&dir, &rows.into_iter().map(|(f, n)| (f.to_string(), n.into_iter().collect())).collect()).unwrap();
         }
         let ogre = version("AXGP");
         set_enabled_for(&r, ogre, "a", true).unwrap();

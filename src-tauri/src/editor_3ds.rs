@@ -1130,7 +1130,7 @@ fn row_size(file: &str) -> Option<usize> {
 /// Says beside the mod which rows of each table it changes, for the conflicts of the Mods page (`mods::write_rows`).
 pub(crate) fn write_rows(dir: &Path, tree: &str, tables: &[Edited]) -> Result<(), String> {
     let rows = tables.iter().filter(|e| e.game != e.now.as_slice());
-    let rows: BTreeMap<String, Vec<u16>> = rows.filter_map(|e| Some((table_path(&e.lang, tree, e.file), changed_records(e.game, &e.now, row_size(e.file)?).collect()))).collect();
+    let rows: BTreeMap<String, std::collections::BTreeSet<u16>> = rows.filter_map(|e| Some((table_path(&e.lang, tree, e.file), changed_records(e.game, &e.now, row_size(e.file)?).collect()))).collect();
     crate::mods::write_rows(dir, &rows)
 }
 
