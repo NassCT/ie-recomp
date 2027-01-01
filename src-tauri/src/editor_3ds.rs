@@ -1143,7 +1143,7 @@ pub fn write_mod(units: &Units, code: &str, dir: &Path, edits: &Edits) -> Result
     write_file(
         &dir.join("mod.ini"),
         format!(
-            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: not for sharing.\n",
+            "[mod]\nname = Editor\nversion = 1\nauthor = \ngame = {code}\ndescription = Changed in the launcher's editor: {} players, {} techniques, {} teams, {others} items, shops, formations, matches and rules. Made from your own cartridge: to share it, use « Export » on the Mods page.\n",
             players.len(),
             techniques.len(),
             teams.len()

@@ -1426,7 +1426,7 @@ pub fn save_for(cartridge: &Path, root: &Path, version: &crate::cartridge::Versi
     let count = write_mod_as(&game, &dir, edits, rows)?;
     let mut nds = std::fs::File::open(cartridge).ok().and_then(|f| NdsFile::from_reader(f).ok()).ok_or_else(|| fail("editor.noCartridge"))?;
     write_name_pictures(&game, &dir, |path| nds.read_file(path).ok().flatten())?;
-    crate::mods::set_enabled_for(root, version, id, count > 0)?;
+    crate::mods::editor_saved(root, version, id, count)?;
     Ok(count)
 }
 

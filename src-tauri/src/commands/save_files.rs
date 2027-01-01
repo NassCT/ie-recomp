@@ -25,6 +25,7 @@ pub(crate) async fn mobile_storage_snapshot(app: tauri::AppHandle) -> Option<ser
 pub(crate) async fn list_saves(expected_code: Option<String>) -> Vec<saves::SaveFile> {
     blocking_or_default(move || {
         let Ok((v, d)) = edition_paths(expected_code.as_deref()) else { return Vec::new() };
+        recover_interrupted(&d.saves(), || reserve_edition_paths(expected_code.as_deref()).map(|(guard, ..)| guard));
         let mut all = saves::list_for(&d.saves(), v.code);
         if v.is_3ds() {
             all.retain(|s| !s.summary.empty); // a game never saved, or a damaged save (list_damaged_saves)
@@ -32,6 +33,18 @@ pub(crate) async fn list_saves(expected_code: Option<String>) -> Vec<saves::Save
         all
     })
     .await
+}
+
+/// A stop in the middle of putting a copy back or a cloud save in place leaves the save set aside: it comes back before
+/// the list is read, or the player would be told that there is no save. Left for later while a game or another
+/// operation is under way (`reserve`).
+fn recover_interrupted<G>(saves_dir: &std::path::Path, reserve: impl FnOnce() -> Result<G, String>) {
+    if cloud::check_pending_bundle(saves_dir).is_ok() {
+        return;
+    }
+    if let Err(e) = reserve().and_then(|_guard| cloud::recover_pending_bundle(saves_dir)) {
+        eprintln!("[saves] an interrupted change is still to be undone: {e}");
+    }
 }
 
 /// Imports a save chosen by the player; returns its name in saves/.
