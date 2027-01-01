@@ -1799,6 +1799,8 @@
     "average": "Durchschnitt der ersten Elf, Level 99",
     "learners": "Wer sie lernt",
     "noLearner": "Kein Spieler lernt sie.",
+    "manualOnly": "Kein Spieler lernt sie durch Levelaufstieg: Dafür braucht es ihr Handbuch.",
+    "doneBy": "Zu {{count}} ausgeführt",
     "noManual": "Kein Handbuch bringt sie bei.",
     "manualNowhere": "Ihr Handbuch liegt in keiner Truhe und keinem Laden.",
     "byKind": "Nach Art",

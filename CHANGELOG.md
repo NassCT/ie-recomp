@@ -22,6 +22,7 @@ All notable changes to the launcher. Format: [Keep a Changelog](https://keepacha
 - **A switch for the train between Inazuma Eleven 1 and 2, hidden for now** (roadmap 4.9, engine `docs/features/STATION.md`): Settings › Game, in the six languages, one setting for both games. A line under it says what is missing: the other game, its save, or its station still closed.
 
 ### Fixed
+- **Hidden wiki: techniques** (roadmap 4.10, the owner's captures): the doubles of a player leave the picture when the game puts them away (« Mains de l'infini »), the picture keeps the shape of the game's screen, without grey corners, and the far stands no longer sparkle. The list leaves out the game's second copy of a technique, which nobody learns, and the learners of the same name show their team.
 - **Phone, editor** (roadmap 2.7.e): the pitch of a team fits the screen, upright or on its side, without sliding it; « Add a player » and long names are no longer cut in the players, on the pitch and in the list of matches. The bar at the bottom only stays over the page when there is something to save. On its side, « Einstellungen » no longer breaks in two in the bar.
 - **Phone, editor and Randomizer** (roadmap 2.7.e): the word « Save » no longer breaks in two, and on a phone held sideways the bottom bar takes one row instead of covering half the page, and leaves the page free when there is nothing to save.
 - **Phone, « My game »** (roadmap 2.7.e): the sorting buttons and « New game » hold on one row, and the browser preview notice is above the tabs as on the other pages.

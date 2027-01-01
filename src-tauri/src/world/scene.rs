@@ -91,7 +91,7 @@ enum Thing {
 #[derive(Clone, Debug, PartialEq)]
 enum Act {
     Move(Thing, String, bool),
-    /// An effect put away.
+    /// An effect or a player's double put away.
     Gone(Thing),
     /// The field put elsewhere, for the scenes with a background of their own.
     Away([f32; 3]),
@@ -167,6 +167,7 @@ fn script(d: &[u8], scene: u32, header: Header) -> Option<Script> {
                     0x3026 => word(3).map(|w| Act::Move(Thing::Player(n(0), n(1)), w, false)),
                     0x302E if n(0) == 0 => word(2).map(|w| Act::Move(Thing::Ball, w, false)),
                     0x3038 => word(2).map(|w| Act::Move(Thing::Effect(n(0)), w, n(2) == 1)),
+                    0x3020 => Some(Act::Gone(Thing::Player(n(0), n(1)))),
                     0x3032 => Some(Act::Gone(Thing::Effect(n(0)))),
                     0x3071 => Some(Act::Away([r.number(0)?, r.number(1)?, r.number(2)?])),
                     _ => None,
@@ -968,6 +969,15 @@ mod tests {
         assert_eq!(out.asset_scene, 300);
         assert_eq!(out.effects, [(1, 30_003)]);
         assert_eq!(out.parts[0].camera, "second_clip");
+    }
+
+    #[test]
+    fn a_double_of_the_player_is_put_away_when_the_script_says_so() {
+        use super::super::tests::{record, script as synthetic_script};
+        let text = [5u16.to_le_bytes().to_vec(), vec![1, 9], b"clip\0".to_vec()].concat();
+        let all = synthetic_script(&[record(1, 0x6013, &[]), record(2, 0x6014, &[(1, 7)]), record(3, 0x3020, &[(1, 1), (1, 2)]), record(5, 0x3048, &[(3, 0)])], &[text]);
+        let out = script(&all, 100, Header::Short).unwrap();
+        assert!(matches!(out.parts[0].acts[..], [(at, Act::Gone(Thing::Player(1, 2)))] if at == 7.));
     }
 
     #[test]

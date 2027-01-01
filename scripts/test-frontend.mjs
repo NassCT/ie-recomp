@@ -5107,6 +5107,16 @@ describe("src/lib/wiki.ts: the wiki (roadmap 4.10)", () => {
     assert.equal(itemPicture(world, 1), undefined);
   });
 
+  test("the second copy of a technique, which nothing teaches, is left out", async () => {
+    const { taughtMoves } = await import("../src/lib/wiki.ts");
+    const move = (id, name, kind = "shoot") => ({ id, name, kind });
+    const left = taughtMoves({
+      techniques: [move(1, "Fire Tornado"), move(2, "Fire Tornado"), move(3, "Ice Fire"), move(4, "Ice Fire"), move(5, "Secret"), move(6, "Fire Tornado", "block")],
+      players: [{ techniques: [[1, 5]] }], items: [{ id: 9, kind: "manual", value: 3 }, { id: 10, kind: "manual", value: 4 }, { id: 11, kind: "boots", value: 2 }],
+    });
+    assert.deepEqual(left.map((m) => m.id), [1, 3, 4, 5, 6], "two that are taught both stay, and one of a name of its own");
+  });
+
   test("each item knows its chests and shops, each place who waits and what is sold there", async () => {
     const { indexWorld } = await import("../src/lib/wiki.ts");
     const ix = indexWorld(world, points);

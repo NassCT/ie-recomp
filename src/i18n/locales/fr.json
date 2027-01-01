@@ -1799,6 +1799,8 @@
     "average": "Moyenne des onze titulaires, niveau 99",
     "learners": "Ils l'apprennent",
     "noLearner": "Aucun joueur ne l'apprend.",
+    "manualOnly": "Aucun joueur ne l'apprend en montant de niveau : il faut son manuel.",
+    "doneBy": "Se fait à {{count}}",
     "noManual": "Aucun manuel ne l'apprend.",
     "manualNowhere": "Son manuel n'est dans aucun coffre ni aucune boutique.",
     "byKind": "Par genre",

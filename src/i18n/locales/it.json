@@ -1799,6 +1799,8 @@
     "average": "Media degli undici titolari, livello 99",
     "learners": "Chi la impara",
     "noLearner": "Nessun giocatore la impara.",
+    "manualOnly": "Nessun giocatore la impara salendo di livello: serve il suo manuale.",
+    "doneBy": "Si fa in {{count}}",
     "noManual": "Nessun manuale la insegna.",
     "manualNowhere": "Il suo manuale non è in nessun forziere né negozio.",
     "byKind": "Per tipo",

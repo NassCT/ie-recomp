@@ -3,7 +3,7 @@
 
 interface Mesh { ways: number; count: number; /** joint, place, place on the texture, colour and whether it has one */ corners: Float32Array; joints: Uint16Array }
 interface Thing { flat: boolean; joints: number; meshes: Mesh[]; shown: Uint32Array; /** a state: its joints, then its meshes' looks */ states: Float32Array; pictures: Uint32Array; size: number }
-interface Picture { width: number; height: number; rgba: Uint8Array; soft: boolean }
+interface Picture { width: number; height: number; rgba: Uint8Array; soft: boolean; /** without a hole */ solid: boolean }
 export interface Scene { parts: { from: number; frames: number; lasts: number }[]; camera: Float32Array; pictures: Picture[]; things: Thing[]; seconds: number }
 
 const NONE = 0xffffffff, JOINT = 12, LOOK = 11, CORNER = 9, VERTEX_SIZE = 9;
@@ -37,7 +37,7 @@ export function readScene(buffer: ArrayBuffer): Scene {
     const width = next(), height = next();
     if (!width || !height) bad();
     const pixels = width * height, start = take(pixels), rgba = new Uint8Array(buffer, start * 4, pixels * 4);
-    return { width, height, rgba, soft: rgba.some((v, i) => i % 4 === 3 && v > 0 && v < 255) };
+    return { width, height, rgba, soft: rgba.some((v, i) => i % 4 === 3 && v > 0 && v < 255), solid: rgba.every((v, i) => i % 4 !== 3 || v === 255) };
   });
   const bytes = new Uint8Array(buffer);
   const things = Array.from({ length: count(4) }, () => {
@@ -133,16 +133,21 @@ export function theatre(canvas: HTMLCanvasElement) {
   const inputs = ([["at", 3, 0], ["uv", 2, 12], ["tint", 4, 20]] as const).map(([name, n, from]) => [gl.getAttribLocation(program, name), n, from]);
   let scene: Scene | null = null, textures: WebGLTexture[][] = [], room = new Float32Array(0);
   const buffer = gl.createBuffer();
+  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
   const drop = () => { textures.flat().forEach((t) => gl.deleteTexture(t)); textures = []; scene = null; };
   // A picture repeats in the way of the mesh that shows it: one texture for each way.
   const texture = (n: number, ways: number) => {
     const key = ways & 15, known = (textures[n] ??= [])[key];
     if (known) return known;
-    const { width, height, rgba } = scene!.pictures[n], made = gl.createTexture()!;
+    const { width, height, rgba, solid } = scene!.pictures[n], made = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, made);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
     for (const [i, side] of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].entries()) gl.texParameteri(gl.TEXTURE_2D, side, !(key >> i & 1) ? gl.CLAMP_TO_EDGE : key >> (i + 2) & 1 ? gl.MIRRORED_REPEAT : gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // Far stands and grass would sparkle: a smaller copy stands for what is seen small. Not for what has holes
+    // (the net of a goal), which would fill up.
+    const small = solid && !(width & (width - 1)) && !(height & (height - 1));
+    if (small) { gl.generateMipmap(gl.TEXTURE_2D); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     return (textures[n][key] = made);
   };
   const view = (a: number, b: number, far: number, wide: number) => {

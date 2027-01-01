@@ -1799,6 +1799,8 @@
     "average": "Average of the first eleven, level 99",
     "learners": "Who learns it",
     "noLearner": "No player learns it.",
+    "manualOnly": "No player learns it by level: only its manual teaches it.",
+    "doneBy": "Done by {{count}}",
     "noManual": "No manual teaches it.",
     "manualNowhere": "Its manual is in no chest and no shop.",
     "byKind": "By kind",

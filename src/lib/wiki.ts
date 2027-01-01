@@ -30,6 +30,16 @@ export interface WikiIndex {
 const push = <K, V>(m: Map<K, V[]>, k: K, v: V) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
 const normName = (s: string) => s.trim().toLocaleLowerCase();
 
+/** The techniques a player can get. The DS games keep a second copy of those of a chain of shots or of a blocked
+ *  shot, with another scene for the middle of the action: nobody learns it and no manual teaches it, so beside
+ *  the one of the same name that is taught it is only the same line twice. */
+export function taughtMoves(w: Pick<World, "techniques" | "players" | "items">): WorldMove[] {
+  const taught = new Set([...w.players.flatMap((p) => p.techniques.map(([id]) => id)), ...w.items.filter((i) => i.kind === "manual").map((i) => i.value)]);
+  const name = (m: WorldMove) => `${m.kind}\n${normName(m.name)}`;
+  const names = new Set(w.techniques.filter((m) => taught.has(m.id)).map(name));
+  return w.techniques.filter((m) => taught.has(m.id) || !names.has(name(m)));
+}
+
 /** Display label for a player with their team in parentheses when known ("Axel Blaze (Raimon)"). */
 export function playerLabel(name: string, team?: string): string {
   return team ? `${name} (${team})` : name;
